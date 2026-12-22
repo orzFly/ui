@@ -198,11 +198,14 @@ function Doc({ source }: { source: string }) {
   the link does. Links are not touched. The image's alt goes to the renderer as the
   source's `alt`, so a picture keeps the author's words, an empty alt included, except where the
   picture is all a link holds: a link needs a name, and the file's gives it one.
+  A picture whose source has `dimensions` holds its place until it arrives and loads once scrolled
+  near, inside a link as well; `@orz/ui-content`'s README says how ("Images in a document").
   `useSource(href, source)` is what the app knows of the file now, called as a hook by the element
   that draws the address, always the same hooks, and only for an address `resolve` turned into a
   source. `undefined` says the app is still looking: the file goes to the renderers marked
   `pending`, so a card draws its frame by the address's name over `ContentLoading` and a picture
-  is a `PendingAttachmentMark`, neither loading anything. `null` says there is no such file, a
+  is a `PendingAttachmentMark`, or its place where `resolve` gave its `dimensions`, neither loading
+  anything. `null` says there is no such file, a
   `MissingAttachmentMark`; a file marked `deleted` is a `DeletedAttachmentMark`; any other source
   is drawn as it is, its address, name and size included. Return `source` itself when the lookup
   fails or has nothing to add. The paragraph is still laid out by `resolve` alone: an answer that
@@ -240,6 +243,8 @@ function Doc({ source }: { source: string }) {
   drawn from its `url` and named by its `name`, and one marked `deleted` is a side that failed.
   `useSource` is asked only about the sides `resolve` turned into a file: while it looks, the side
   is a `PendingAttachmentMark` and has not failed; `null` fails it with a `MissingAttachmentMark`.
+  A side whose file has `dimensions` is laid out before its picture arrives, and with both sides'
+  every mode can be chosen and the viewer opened from the first frame.
   The tags are read from the alts and `resolve`'s names alone, so they hold still when an answer
   comes. The paragraph becomes `div.markdown-paragraph`, keeping its props. Within an
   `AttachmentViewerProvider`, a click on either picture opens the pair in the viewer through

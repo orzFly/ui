@@ -2,6 +2,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@orz/ui/components/segmented-control";
+import { DelayedSkeletonProvider } from "@orz/ui/components/skeleton";
 import { Slider } from "@orz/ui/components/slider";
 import { Toggle } from "@orz/ui/components/toggle";
 import { useToolbar } from "@orz/ui/components/toolbar";
@@ -21,13 +22,13 @@ import {
 } from "react";
 import { ContentOpen } from "../attachment/content-commands.tsx";
 import { ContentFrame, ContentHeader } from "../attachment/content-frame.tsx";
+import { ImageSkeleton } from "../image-skeleton.tsx";
+import type { Dimensions } from "../types.ts";
 import {
   COMPARE_MODES,
   type CompareMode,
   useCompareMode,
 } from "./compare-mode.tsx";
-
-type Size = { width: number; height: number };
 
 /** One of the two pictures a comparison sets against each other. */
 export type CompareSide = {
@@ -35,9 +36,17 @@ export type CompareSide = {
   label: string;
   /** An `<img>`, or a block holding an SVG; the comparison sets its width. */
   content: ReactNode;
-  /** Natural size in px; null while loading, or when it failed to. */
-  size: Size | null;
-  /** This side cannot be drawn: a deleted file, an image that 404s. */
+  /** Natural size in px; null while it is not known. */
+  size: Dimensions | null;
+  /**
+   * The picture is still on its way, `size` being known without it: a skeleton stands in the box
+   * its size gives it. Without a `size` there is no box to hold, and this says nothing.
+   */
+  loading?: boolean;
+  /**
+   * This side cannot be drawn: a deleted file, an image that 404s. With a `size`, its box keeps
+   * the room the picture would have taken.
+   */
   failed?: boolean;
 };
 
@@ -138,7 +147,10 @@ type Which = "before" | "after";
  * neither is enlarged past its own size), so a picture that grew still looks
  * bigger, and in the overlay modes a pixel sits on the pixel it replaced.
  * The overlay modes wait until both sides have a size, and a side that
- * failed leaves side by side the only one.
+ * failed leaves side by side the only one. A side whose size is known before
+ * its picture arrives (`loading`) holds its box from the start, and every
+ * mode can be chosen meanwhile; an overlay shows a skeleton until both
+ * pictures are there, as one alone would read as a change.
  *
  * Each side's label, once both could overlay, is a toggle: pressed, the
  * comparison shows that side alone in the room the two shared, in any mode;
@@ -269,40 +281,43 @@ export function MediaCompare({
           {open !== undefined && <ContentOpen onOpen={open} />}
         </ContentHeader>
       )}
-      {replacement ??
-        // Both overlays stand in one place, so going alone from swipe or
-        // onion skin and back keeps the split and the fade.
-        (shown !== null && before.size !== null && after.size !== null ? (
-          <Overlay
-            mode={mode}
-            solo={shown}
-            onSolo={onSolo}
-            onOpen={open}
-            before={{ ...before, size: before.size }}
-            after={{ ...after, size: after.size }}
-            align={align}
-            backdrop={backdrop}
-          />
-        ) : mode === "2up" || before.size === null || after.size === null ? (
-          <SideBySide
-            before={before}
-            after={after}
-            align={align}
-            backdrop={backdrop}
-            onSolo={onSolo}
-            onOpen={onOpen === undefined ? undefined : () => onOpen(null)}
-          />
-        ) : (
-          <Overlay
-            mode={mode}
-            solo={null}
-            onSolo={onSolo}
-            before={{ ...before, size: before.size }}
-            after={{ ...after, size: after.size }}
-            align={align}
-            backdrop={backdrop}
-          />
-        ))}
+      {/* One wait, whichever mode draws it. */}
+      <DelayedSkeletonProvider>
+        {replacement ??
+          // Both overlays stand in one place, so going alone from swipe or
+          // onion skin and back keeps the split and the fade.
+          (shown !== null && before.size !== null && after.size !== null ? (
+            <Overlay
+              mode={mode}
+              solo={shown}
+              onSolo={onSolo}
+              onOpen={open}
+              before={{ ...before, size: before.size }}
+              after={{ ...after, size: after.size }}
+              align={align}
+              backdrop={backdrop}
+            />
+          ) : mode === "2up" || before.size === null || after.size === null ? (
+            <SideBySide
+              before={before}
+              after={after}
+              align={align}
+              backdrop={backdrop}
+              onSolo={onSolo}
+              onOpen={onOpen === undefined ? undefined : () => onOpen(null)}
+            />
+          ) : (
+            <Overlay
+              mode={mode}
+              solo={null}
+              onSolo={onSolo}
+              before={{ ...before, size: before.size }}
+              after={{ ...after, size: after.size }}
+              align={align}
+              backdrop={backdrop}
+            />
+          ))}
+      </DelayedSkeletonProvider>
     </ContentFrame>
   );
 }
@@ -418,16 +433,24 @@ function SideBySide({
           : null;
   const pane = (side: CompareSide, which: "before" | "after") => {
     const sized = side.size !== null;
+    const loading = sized && side.loading === true;
+    // The box keeps the picture's shape itself while there is no picture to
+    // give it one: WebKit draws a broken one with an alt as a square.
+    const held = sized && (loading || side.failed === true);
     // Unsized until both are known: a box guessed at now would jump when
     // the other side's size arrives.
-    const style: CSSProperties | undefined =
-      widest === null || side.size === null
-        ? undefined
-        : {
+    const style: CSSProperties = {
+      ...(widest !== null && side.size !== null
+        ? {
             width: `${(side.size.width / widest) * 100}%`,
             maxWidth: `${side.size.width}px`,
             ...(align === "center" ? { marginInline: "auto" } : {}),
-          };
+          }
+        : {}),
+      ...(held && side.size !== null
+        ? { aspectRatio: `${side.size.width} / ${side.size.height}` }
+        : {}),
+    };
     // A sized box is framed and filled with the backdrop, a strip of the
     // side's colour along its top.
     const box = cn(
@@ -436,7 +459,16 @@ function SideBySide({
       sized &&
         "overflow-clip rounded-item outline-1 outline-border -outline-offset-1 before:absolute before:inset-x-0 before:top-0 before:z-1 before:h-0.5 before:content-['']",
       sized && STRIP[which],
-      sized && (backdrop === "checker" ? CHECKER : "bg-background"),
+      // Nothing shows through a picture that is not there.
+      sized && !held && (backdrop === "checker" ? CHECKER : "bg-background"),
+      held && "isolate min-h-0",
+      side.failed && held && "[&>:is(img,svg)]:h-full",
+    );
+    const content = (
+      <>
+        {loading && <ImageSkeleton className="-z-1" />}
+        {side.content}
+      </>
     );
     return (
       <div
@@ -469,7 +501,7 @@ function SideBySide({
             )}
             style={style}
           >
-            {side.content}
+            {content}
           </button>
         ) : (
           <div
@@ -478,7 +510,7 @@ function SideBySide({
             className={box}
             style={style}
           >
-            {side.content}
+            {content}
           </div>
         )}
       </div>
@@ -497,7 +529,7 @@ function SideBySide({
   );
 }
 
-type SizedSide = CompareSide & { size: Size };
+type SizedSide = CompareSide & { size: Dimensions };
 
 function Overlay({
   mode,
@@ -552,6 +584,12 @@ function Overlay({
   // What the mode draws over the two: nothing while one is shown alone.
   const drawn = alone ? null : mode;
   const hidden = (which: Which) => alone && solo !== which;
+  // One picture without the other would read as a change, so an overlay
+  // shows neither until both are there.
+  const waiting =
+    solo === null
+      ? before.loading === true || after.loading === true
+      : (solo === "before" ? before : after).loading === true;
   const width = Math.max(before.size.width, after.size.width);
   const height = Math.max(before.size.height, after.size.height);
   const place = (side: SizedSide): CSSProperties => ({
@@ -602,11 +640,12 @@ function Overlay({
               "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-2 before:h-0.5 before:content-['']",
             solo !== null && STRIP[solo],
             // `isolation` keeps the blend off the page.
-            diff
-              ? "isolate bg-black"
-              : backdrop === "checker"
-                ? CHECKER
-                : "bg-background",
+            !waiting &&
+              (diff
+                ? "isolate bg-black"
+                : backdrop === "checker"
+                  ? CHECKER
+                  : "bg-background"),
           )}
           style={
             {
@@ -625,7 +664,7 @@ function Overlay({
               layer,
               drawn === "swipe" &&
                 "[clip-path:inset(0_calc(100%-var(--cut))_0_0)]",
-              hidden("before") && "opacity-0",
+              (waiting || hidden("before")) && "opacity-0",
             )}
           >
             <div className={box} style={place(before)}>
@@ -641,14 +680,19 @@ function Overlay({
               layer,
               drawn === "swipe" && "[clip-path:inset(0_0_0_var(--cut))]",
               diff && "mix-blend-difference",
-              hidden("after") && "opacity-0",
+              (waiting || hidden("after")) && "opacity-0",
             )}
-            style={drawn === "onion" ? { opacity: fade / 100 } : undefined}
+            style={
+              drawn === "onion" && !waiting
+                ? { opacity: fade / 100 }
+                : undefined
+            }
           >
             <div className={box} style={place(after)}>
               {after.content}
             </div>
           </div>
+          {waiting && <ImageSkeleton />}
           {alone && onOpen !== undefined && (
             <button
               type="button"
@@ -793,7 +837,7 @@ export function CompareLabel({
   // A drawing's natural size can be a fraction (a mermaid viewBox is), but the
   // label speaks in whole pixels, as an image's does; two sizes that round
   // alike read the same, so they are not marked either.
-  const dimension = (key: keyof Size) => {
+  const dimension = (key: keyof Dimensions) => {
     const value = side.size === null ? undefined : Math.round(side.size[key]);
     const differs =
       other.size !== null &&

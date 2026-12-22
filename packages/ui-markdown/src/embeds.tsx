@@ -10,6 +10,7 @@ import {
   DeletedAttachmentMark,
   type FileSource,
   fileIcon,
+  ImagePlace,
   MissingAttachmentMark,
   PendingAttachmentMark,
 } from "@orz/ui-content/attachment";
@@ -79,6 +80,7 @@ type ImageProps = ElementProps<"img">;
  * A file no renderer accepts is an `AttachmentLink`, unless it is an image, which stays the
  * markdown's own `<img>`. A file `resolve` marks `deleted` is a `DeletedAttachmentMark` instead.
  * An image file inside a link stays a plain image of the file, and a click on it is the link's.
+ * A source with `dimensions` holds the image's place until it arrives (`ImagePlace`).
  * A file drawn as a block where the markdown holds only text, in emphasis, a heading or a link, is
  * an `AttachmentLink`, and inside a link the same chip with no link of its own.
  *
@@ -164,12 +166,21 @@ export function markdownEmbeds({
       if (source.kind === "file" && !isImageFile(source)) {
         return <FileLink file={source} linked={linked} className={className} />;
       }
-      return <Next node={node} {...props} />;
+      return (
+        <ImagePlace
+          src={href}
+          dimensions={source.kind === "file" ? source.dimensions : undefined}
+        >
+          {(placed) => <Next node={node} {...props} {...placed} />}
+        </ImagePlace>
+      );
     }
     if (linked && source.kind === "file" && isImageFile(source)) {
       // The image renderer draws a link of its own, which a link cannot
       // hold (UI-249).
-      if (look.state === "pending") {
+      const { url, dimensions } = source;
+      const pending = look.state === "pending";
+      if (pending && (url === undefined || dimensions === undefined)) {
         return (
           <PendingAttachmentMark
             file={source}
@@ -178,18 +189,22 @@ export function markdownEmbeds({
           />
         );
       }
-      if (source.url !== undefined) {
+      if (url !== undefined) {
+        // The author's alt, an empty one included (UI-299), unless it would
+        // leave the link around the image with no name.
+        const alt = namesLink
+          ? props.alt || source.name
+          : (props.alt ?? source.name);
         return (
-          <Next
-            node={node}
-            {...props}
-            src={source.url}
-            // The author's alt, an empty one included (UI-299), unless it
-            // would leave the link around the image with no name.
-            alt={
-              namesLink ? props.alt || source.name : (props.alt ?? source.name)
-            }
-          />
+          <ImagePlace
+            src={pending ? undefined : url}
+            dimensions={dimensions}
+            alt={alt}
+          >
+            {(placed) => (
+              <Next node={node} {...props} {...placed} src={url} alt={alt} />
+            )}
+          </ImagePlace>
         );
       }
     }

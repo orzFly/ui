@@ -56,3 +56,14 @@ export const SLOW_LOOKUP: FileResolver = {
   resolve: resolveAddress,
   useSource: useSlowLookup,
 };
+
+/** The same, for an app whose addresses say how large a picture is, so its place is held at once. */
+export const SIZED_LOOKUP: FileResolver = {
+  resolve: (href) => {
+    const source = resolveAddress(href);
+    return source?.kind === "file"
+      ? { ...source, dimensions: FILES[source.name]?.dimensions }
+      : source;
+  },
+  useSource: useSlowLookup,
+};

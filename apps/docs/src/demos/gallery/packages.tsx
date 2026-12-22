@@ -51,6 +51,7 @@ import {
   ContentFrame,
   ContentHeader,
   DocumentCard,
+  ImagePlace,
   VideoPlayer,
 } from "@orz/ui-content/attachment";
 import { MediaCompare } from "@orz/ui-content/compare";
@@ -400,6 +401,22 @@ function DocumentCardBody() {
   );
 }
 
+const LOGO = file("logo.svg");
+
+/** The place as it is held, and the picture in it. */
+function ImagePlaceBody() {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <ImagePlace src={undefined} dimensions={LOGO.dimensions} alt="Logo">
+        {() => null}
+      </ImagePlace>
+      <ImagePlace src={LOGO.url} dimensions={LOGO.dimensions}>
+        {(image) => <img {...image} src={LOGO.url} alt="Logo" />}
+      </ImagePlace>
+    </div>
+  );
+}
+
 function MediaCompareBody() {
   return (
     <MediaCompare
@@ -664,6 +681,7 @@ export const PACKAGE_TILES: Tile[] = [
   viewer("ui-content/AttachmentLink", "wide", AttachmentLinkBody, {
     fit: "center",
   }),
+  viewer("ui-content/ImagePlace", "wide", ImagePlaceBody, { fit: "center" }),
   viewer("ui-content/VideoPlayer", undefined, VideoPlayerBody, { fit: "flow" }),
   viewer(
     "ui-content/AttachmentViewerProvider",

@@ -11,6 +11,7 @@ export const meta = {
     "ui/Hooks/usePagedAppend",
     "ui-markdown/Markdown",
     "ui-content/AttachmentLink",
+    "ui-content/ImagePlace",
   ],
 };
 
@@ -18,6 +19,7 @@ import { BareEmptyState } from "../../../examples/loading-empty-and-error/bare-e
 import { EmptyWithNextStep } from "../../../examples/loading-empty-and-error/empty-with-next-step.tsx";
 import { FileReferences } from "../../../examples/loading-empty-and-error/file-references.tsx";
 import { FilteredNotes } from "../../../examples/loading-empty-and-error/filtered-notes.tsx";
+import { HeldPictures } from "../../../examples/loading-empty-and-error/held-pictures.tsx";
 import { InboxList } from "../../../examples/loading-empty-and-error/inbox-list.tsx";
 import { ListStates } from "../../../examples/loading-empty-and-error/list-states.tsx";
 import { OpeningNotes } from "../../../examples/loading-empty-and-error/opening-notes.tsx";
@@ -123,6 +125,24 @@ Press **Refresh**: the first one fails, and the conversations already shown stay
 warning. Press **Load more** twice: the second page fails in place of the button, and its **Retry**
 loads only that page.
 
+## Pictures in a document
+
+**A picture whose size the app knows has its place in the text before it arrives, so the line the
+reader is on stays where it is.**
+
+<Example of={HeldPictures} />
+
+Press **Reload**: the places are there from the first frame, their skeletons fade in, and the
+pictures fill them. Turn **Sizes known** off and reload: the last line starts high and is pushed
+down as the pictures come.
+
+- Give an image's file its `dimensions`, its natural width and height, wherever the app has them:
+  read once when the file is uploaded, and carried beside its name and size.
+- With them the picture also loads only once the reader scrolls near it. Without them it loads at
+  once: a picture that waited for the reader would take its room just as they reached it.
+- A size that turns out wrong is dropped when the picture arrives, which is then drawn at its own.
+- A picture that does not load keeps its place, framed, with what it was meant to show in words.
+
 ## Files a document names
 
 **A file that a document links or embeds looks one way while the app looks it up, another when
@@ -138,7 +158,7 @@ says it was deleted.
 
 | The app's lookup | A link | A picture | An embedded file |
 |---|---|---|---|
-| Still running | The chip it will be, a plain link to the address | Nothing at first, then `PendingAttachmentMark` | The card, named by the address, over `ContentLoading` |
+| Still running | The chip it will be, a plain link to the address | Its place, where the address says its size; else nothing at first, then `PendingAttachmentMark` | The card, named by the address, over `ContentLoading` |
 | Found | `AttachmentLink`, which opens the viewer | The picture | The card, its size and its contents |
 | No such file | `MissingAttachmentMark` | `MissingAttachmentMark` | `MissingAttachmentMark` |
 | Deleted | `DeletedAttachmentMark` | `DeletedAttachmentMark` | `DeletedAttachmentMark` |
@@ -163,6 +183,7 @@ address:
 - When the lookup fails, or there is nothing more to know, return the source `useSource` was
   handed: the file is drawn as its address says, and an address that works keeps working.
 - Give a text file its `size`. A card does not load text of unknown size until the reader asks.
+- Give an image its `dimensions`, from `resolve` where the address says them, else with the answer.
 
 ## Retrying
 

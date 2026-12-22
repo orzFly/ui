@@ -33,6 +33,7 @@ type ContentSource =
       name: string;
       mime?: string;
       size?: number;
+      dimensions?: { width: number; height: number }; // an image's natural size in px, as its <img> reports it
       url?: string; // where the page shows it: an <img>, a player, a frame, a link to it
       downloadUrl?: string; // where Download saves it from; default `url`
       rawUrl?: string; // where the page's own scripts fetch its bytes; default `url`
@@ -87,7 +88,7 @@ const file = {
 A file marked `pending` is one the app is still looking up, known so far by its name and the
 address it was written with. A renderer draws it as it draws a file whose contents are on their
 way, and loads nothing for it: `useSourceText` reports it loading, an image is a
-`PendingAttachmentMark`, a player is its header over `ContentLoading`. The viewer does not open it,
+`PendingAttachmentMark`, or its place where `dimensions` gives its size, a player is its header over `ContentLoading`. The viewer does not open it,
 and a link to it goes to its `url` as written.
 
 ## Registering and drawing
@@ -466,7 +467,7 @@ The order matters, because the first renderer that accepts a source draws it:
 | Renderer | Accepts | Placement | Draws |
 |---|---|---|---|
 | `attachmentCard({ maxBytes?, hardMaxBytes?, maxDepth? })` | text files that are not images, and mail messages | `document` | `DocumentCard` around `Next` |
-| `imageContent()` | images with a `url` | both | `<img>`, its alt the source's `alt` or the file's name; in a document under a viewer, a link to the file whose plain click opens the viewer, named by the file where `alt` is empty; in the viewer, a zoomable canvas |
+| `imageContent()` | images with a `url` | both | `<img>`, its alt the source's `alt` or the file's name; in a document under a viewer, a link to the file whose plain click opens the viewer, named by the file where `alt` is empty, its place held where the source has `dimensions`; in the viewer, a zoomable canvas |
 | `htmlContent({ src?, sandbox? })` | HTML with a `url` | both | `<iframe sandbox="allow-scripts">`, or the tokens `sandbox` gives for the file: filling the viewer's pane, or in an `attachmentCard` as tall as its cut and loaded lazily; Source shows the page's text through `Next`. In a document with no card around, `Next` |
 | `pdfContent({ src? })` | PDF with a `url` | `viewer` | `<iframe>`, unsandboxed |
 | `videoContent()` | video with a `url` | both | `VideoPlayer`; in a document, under a `ContentHeader` with the file's icon, name, size, Download and, inside a provider, ⤢ |
@@ -511,6 +512,45 @@ from a URL that cannot be mistaken for the app.
 A video or audio file the browser cannot play (an `.avi`, a `.wma`) falls through to the renderers
 after `videoContent`/`audioContent`, usually the download link, with "This browser can't play this
 file." under it.
+
+### Images in a document
+
+An `<img>` takes no room until its picture arrives, and then pushes away whatever the reader had
+got to. Where the app knows how large an image is, it says so in the source, and the document
+holds the image's place from the first frame, a server-rendered one included:
+
+```ts
+{ kind: "file", name: "settings.png", url: "/files/42/view", dimensions: { width: 1280, height: 800 } }
+```
+
+- `dimensions` is the natural size, what `naturalWidth` and `naturalHeight` read once the image is
+  loaded, so a photo's is turned as its EXIF orientation says. An app that reads the size from the
+  file at upload has it; a list of files may carry it beside `size`.
+- The image loads once the reader scrolls near (`loading="lazy"`), its place under a skeleton that
+  fades in after half a second. While the file is `pending` the place is held too, and nothing
+  loads.
+- Loaded, the image is drawn at its own size. Where `dimensions` was wrong the text below moves
+  once, and the image is never drawn out of shape.
+- One that fails keeps its place, framed, around the browser's broken picture and the `alt`.
+- Without `dimensions` nothing is held and the image loads at once. It is not left to load lazily:
+  one that waited for a reader scrolling up to it would only then take its room, and move the line
+  they were reading.
+
+`imageContent` does this, and so do `@orz/ui-markdown`'s `markdownEmbeds`, for a picture inside a
+link too, and `imagePairs`. `ImagePlace` is the place on its own, for a renderer that draws an
+`<img>` itself:
+
+```tsx
+import { ImagePlace } from "@orz/ui-content/attachment";
+
+<ImagePlace src={file.url} dimensions={file.dimensions} alt={file.name}>
+  {(image) => <img {...image} src={file.url} alt={file.name} />}
+</ImagePlace>;
+```
+
+It hands the `<img>` its `width`, `height`, `loading` and the listeners that see it arrive, and
+nothing where `dimensions` is undefined. With `src` undefined it holds the place for an image there
+is no address for yet.
 
 ### Video and audio players
 
@@ -608,7 +648,9 @@ the outer one, so a surface can page through its own set.
   in document order, whichever component drew it (`imagePairs`, `MermaidCompare`, an app's own
   `MediaCompare`). `anchor` is an element of the comparison, which places it in that order; the
   order is read at the click, so a comparison that mounted late or left the page is placed right.
-  It returns undefined outside a provider and while `pair` is null, as while a side still loads.
+  It returns undefined outside a provider and while `pair` is null, as while a side's size is not
+  known. A pair whose sizes the app knew ahead opens before its pictures arrive, and an image that
+  turns out another size is drawn at its own.
   A nested provider's comparisons are a set of their own, and so are those of a document drawn in
   the viewer, which page among themselves.
 - **`state`** and **`onStateChange`** hand what the viewer shows to the app, so that it can live in
@@ -729,8 +771,8 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
 - **`<MissingAttachmentMark name className?>`** is the same box for a file that does not exist: a
   questioned file, the name as written, and "not found". The markdown plugins draw it when the app's
   `useSource` answers `null`.
-- **`<PendingAttachmentMark file link? className?>`** is a picture the app is still looking up: a
-  muted chip with the file's icon and name, linking to its `url`, that fades in only once the wait
+- **`<PendingAttachmentMark file link? className?>`** is a picture the app is still looking up, its
+  size not known: a muted chip with the file's icon and name, linking to its `url`, that fades in only once the wait
   is long enough to notice. `link={false}` draws it as a `span`, for a picture already inside a
   link.
 - **`<DocumentCard name icon? meta? headerActions? titleBarFor? href? downloadUrl? onExpand?
@@ -799,7 +841,10 @@ side by side, by swipe, by onion skin or by difference. It is a block as any oth
 name, set in monospace unless `mono={false}`, and "Comparison" where nothing names it, as the viewer
 calls an untitled pair. The modes stand on the header and, short of room, fold to a dropdown of
 the chosen one, then go into its `⋯`. Each side's label is a toggle showing that side alone, in
-any mode, until it is pressed again or a mode is chosen (`solo`, `onSoloChange`). `actions` are
+any mode, until it is pressed again or a mode is chosen (`solo`, `onSoloChange`). A side's `size`
+lays it out, and with both sides' the overlay modes can be chosen; an app that knows it before the
+picture arrives gives it with `loading`, which holds the side's box under a skeleton, and one that
+failed keeps the box its `size` gave it. `actions` are
 the comparison's own commands after the modes, and `onOpen` adds ⤢ and makes each side's picture
 open the viewer, on the side shown alone if there is one. `CompareModeProvider` switches every
 comparison below it together.
@@ -809,6 +854,6 @@ comparison below it together.
 | Import | Contents |
 |---|---|
 | `@orz/ui-content` | `Content`, `ContentRenderers`, `ContentFallback`, the `useContent…` hooks, `ContentTitleBar`, `useContentTitleBar`, `ContentStatusBar`, `useContentStatusBar`, `useContentView`, `useSourceText`, the file-kind predicates, `formatSize`, `textPreviewGate` and its limits, types |
-| `@orz/ui-content/attachment` | the attachment renderers, viewer, links, cards and icons, the parts a block in a document is built from, and `ZoomCanvas` for a renderer that zooms in the viewer |
+| `@orz/ui-content/attachment` | the attachment renderers, viewer, links, cards and icons, the parts a block in a document is built from, `ImagePlace` for a renderer that draws an image, and `ZoomCanvas` for one that zooms in the viewer |
 | `@orz/ui-content/compare` | `MediaCompare`, its labels, mode control and swipe handle, `CompareModeProvider`, `useCompareMode` |
 | `@orz/ui-content/styles.css` | `@source "./dist"` |

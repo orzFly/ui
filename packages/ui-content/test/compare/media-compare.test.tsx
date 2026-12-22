@@ -855,3 +855,67 @@ describe("MediaCompare solo", () => {
     expect(labelOf("after", two).getAttribute("aria-pressed")).toBe("false");
   });
 });
+
+describe("a side whose picture is on its way", () => {
+  const TALL = { width: 720, height: 460 };
+  const skeletons = () => document.querySelectorAll("[data-slot=skeleton]");
+  const box = (which: "before" | "after") =>
+    document.querySelector<HTMLElement>(
+      `[data-side=${which}] > [data-slot=compare-box]`,
+    );
+
+  it("holds its box under a skeleton, and offers every mode", () => {
+    renderCompare({ after: { ...side("v5", TALL), loading: true } });
+    expect(box("after")?.style.aspectRatio).toBe("720 / 460");
+    expect(box("after")?.querySelector("[data-slot=skeleton]")).not.toBeNull();
+    expect(box("before")?.style.aspectRatio).toBe("");
+    expect(skeletons()).toHaveLength(1);
+    expect(mode("Swipe").disabled).toBe(false);
+    expect(mode("Difference").disabled).toBe(false);
+  });
+
+  it.each(["swipe", "onion", "diff"] as const)(
+    "shows neither picture in %s until both are there",
+    (chosen) => {
+      const layers = () =>
+        [
+          ...document.querySelectorAll<HTMLElement>(
+            "[data-slot=compare-layer]",
+          ),
+        ].map((layer) => layer.classList.contains("opacity-0"));
+      const { rerender } = renderCompare({
+        mode: chosen,
+        after: { ...side("v5", TALL), loading: true },
+      });
+      expect(slot("compare-stage")?.style.aspectRatio).toBe("720 / 460");
+      expect(layers()).toEqual([true, true]);
+      expect(skeletons()).toHaveLength(1);
+      rerender(
+        <MediaCompare
+          before={side("v2", SAME)}
+          after={side("v5", TALL)}
+          mode={chosen}
+        />,
+      );
+      expect(layers()).toEqual([false, false]);
+      expect(skeletons()).toHaveLength(0);
+    },
+  );
+
+  it("waits only for the side shown alone", () => {
+    const after = { ...side("v5", TALL), loading: true };
+    const { rerender } = renderCompare({ after, solo: "before" });
+    expect(skeletons()).toHaveLength(0);
+    rerender(
+      <MediaCompare before={side("v2", SAME)} after={after} solo="after" />,
+    );
+    expect(skeletons()).toHaveLength(1);
+  });
+
+  it("keeps the room of a side that failed, its size known", () => {
+    renderCompare({ before: side("v2", TALL, true) });
+    expect(box("before")?.style.aspectRatio).toBe("720 / 460");
+    expect(skeletons()).toHaveLength(0);
+    expect(mode("Swipe").disabled).toBe(true);
+  });
+});

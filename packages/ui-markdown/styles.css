@@ -124,8 +124,9 @@
      the DOM so a copy of the paragraph does not pick it up; the empty alt
      keeps screen readers from announcing an arrow. Inline-block stops the
      underline running under it. An image link is its own affordance and
-     gets no arrow. */
-  .markdown-body a[target="_blank"]:not(:has(img))::after {
+     gets no arrow, nor while only the image's place is there. */
+  .markdown-body
+  a[target="_blank"]:not(:has(img, [data-slot="image-place"]))::after {
     content: "↗";
     /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is the fallback where content takes no alt text */
     content: "↗" / "";
@@ -280,8 +281,11 @@
     grid-column: 1 / -1;
   }
 
+  /* A picture whose size is known carries it as width and height until it is
+     there: cut to the column, it keeps its shape. */
   .markdown-body img {
     max-width: 100%;
+    height: auto;
   }
 
   /* Code styling stays intentionally shallow: a registered renderer usually

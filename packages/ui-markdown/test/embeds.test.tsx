@@ -740,4 +740,51 @@ describe("an embedded image", () => {
     expect(fireEvent.click(img)).toBe(true);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  describe("whose source has dimensions", () => {
+    const sized = (href: string): ContentSource | null => {
+      const source = shots(href);
+      return source?.kind === "file"
+        ? { ...source, dimensions: { width: 640, height: 360 } }
+        : source;
+    };
+    const held = (img: HTMLImageElement | null) =>
+      ["width", "height", "loading"].map((name) => img?.getAttribute(name));
+
+    it.each([
+      ["alone", "![shot](shots/a.png)", [imageContent()]],
+      ["in a link", "[![shot](shots/a.png)](/there)", [imageContent()]],
+      ["with nothing registered to draw it", "![shot](shots/a.png)", []],
+    ])("holds its place until it arrives, %s", (_, markdown, renderers) => {
+      const { container } = render(
+        <ContentRenderers renderers={renderers}>
+          <Markdown plugins={[markdownEmbeds({ resolve: sized })]}>
+            {markdown}
+          </Markdown>
+        </ContentRenderers>,
+      );
+      const img = container.querySelector("img") as HTMLImageElement;
+      expect(held(img)).toEqual(["640", "360", "lazy"]);
+      fireEvent.load(img);
+      expect(held(container.querySelector("img"))).toEqual([null, null, null]);
+    });
+
+    it("holds it in a link while the lookup runs, naming the picture", () => {
+      const { container } = render(
+        <ContentRenderers renderers={[imageContent()]}>
+          <Markdown
+            plugins={[
+              markdownEmbeds({ resolve: sized, useSource: () => undefined }),
+            ]}
+          >
+            {"[![shot](shots/a.png)](/there)"}
+          </Markdown>
+        </ContentRenderers>,
+      );
+      expect(container.querySelector("img")).toBeNull();
+      expect(screen.getByRole("link", { name: "shot" })).toBeTruthy();
+      const place = screen.getByRole("img", { name: "shot" });
+      expect(place.querySelector("svg")?.getAttribute("width")).toBe("640");
+    });
+  });
 });

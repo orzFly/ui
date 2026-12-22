@@ -1,3 +1,4 @@
+import type { Dimensions } from "@orz/ui-content";
 import {
   type ComparePair,
   DeletedAttachmentMark,
@@ -37,7 +38,8 @@ export type ImagePairsOptions = {
   useSource?: SourceLookup;
 };
 
-type Size = { width: number; height: number };
+/** What a side's `<img>` said of the address it loaded: its natural size, or null once it failed. */
+type Report = { src: string; size: Dimensions | null };
 
 type Image = { src: string; alt: string };
 
@@ -59,6 +61,9 @@ type Side =
  * fades in only once the wait is long enough to notice, then draws the file the app found, or
  * fails with a `MissingAttachmentMark` or a `DeletedAttachmentMark`. The tags are the alts' and
  * `resolve`'s names alone, so they hold still when the answer comes.
+ *
+ * A side whose file has `dimensions` holds its box from the start, and with both the modes and the
+ * viewer wait for neither picture.
  *
  * Put it before `markdownEmbeds` or after it, as you like: the embeds plugin leaves a pair alone.
  * Returns a new plugin on every call, so memoise the call along with the rest of the plugin list.
@@ -120,9 +125,10 @@ export function imagePairs({
     const beforeSide = sideOf(before, beforeFile, beforeAnswer);
     const afterSide = sideOf(after, afterFile, afterAnswer);
 
-    // undefined until reported; null once it failed.
-    const [beforeSize, setBeforeSize] = useState<Size | null>();
-    const [afterSize, setAfterSize] = useState<Size | null>();
+    const [beforeReport, setBeforeReport] = useState<Report>();
+    const [afterReport, setAfterReport] = useState<Report>();
+    const beforeSize = sizeOf(beforeSide, beforeReport);
+    const afterSize = sizeOf(afterSide, afterReport);
     // Named by `resolve` rather than by the lookup, so a tag and the header
     // hold still when the answer comes.
     const names = {
@@ -146,18 +152,20 @@ export function imagePairs({
     const pair: ComparePair | null =
       beforeSide.state !== "drawn" ||
       afterSide.state !== "drawn" ||
-      beforeSize == null ||
-      afterSize == null
+      beforeSize.failed ||
+      afterSize.failed ||
+      beforeSize.size === null ||
+      afterSize.size === null
         ? null
         : {
             before: {
               label: labels.before,
-              size: beforeSize,
+              size: beforeSize.size,
               file: beforeSide.file,
             },
             after: {
               label: labels.after,
-              size: afterSize,
+              size: afterSize.size,
               file: afterSide.file,
             },
           };
@@ -169,16 +177,20 @@ export function imagePairs({
       label: string,
       image: Image,
       drawn: Side,
-      size: Size | null | undefined,
-      onSize: (size: Size | null) => void,
+      { size, loading, failed }: SideSize,
+      onReport: (report: Report) => void,
     ): CompareSide => {
       switch (drawn.state) {
         case "pending":
           // Waiting, not failed: the box stays open for the picture.
           return {
             label,
-            size: null,
-            content: <PendingAttachmentMark file={drawn.file} />,
+            size,
+            loading,
+            content:
+              size === null ? (
+                <PendingAttachmentMark file={drawn.file} />
+              ) : null,
           };
         case "missing":
           return {
@@ -197,13 +209,15 @@ export function imagePairs({
         case "drawn":
           return {
             label,
-            size: size ?? null,
-            failed: size === null,
+            size,
+            loading,
+            failed,
             content: (
               <PairImage
                 src={drawn.file.url ?? image.src}
                 alt={image.alt}
-                onSize={onSize}
+                held={loading || failed ? size : null}
+                onReport={onReport}
               />
             ),
           };
@@ -218,9 +232,15 @@ export function imagePairs({
             before,
             beforeSide,
             beforeSize,
-            setBeforeSize,
+            setBeforeReport,
           )}
-          after={side(labels.after, after, afterSide, afterSize, setAfterSize)}
+          after={side(
+            labels.after,
+            after,
+            afterSide,
+            afterSize,
+            setAfterReport,
+          )}
           // Named as the viewer names a pair.
           title={
             names.before === names.after
@@ -324,6 +344,31 @@ function sideOf(
   }
 }
 
+type SideSize = { size: Dimensions | null; loading: boolean; failed: boolean };
+
+/** How large to draw a side, from what the app knows of its file and what its `<img>` reported. */
+function sizeOf(side: Side, report: Report | undefined): SideSize {
+  if (side.state === "missing" || side.state === "deleted") {
+    return { size: null, loading: false, failed: true };
+  }
+  const known = side.file.dimensions ?? null;
+  const now =
+    side.state === "drawn" && report?.src === side.file.url
+      ? report
+      : undefined;
+  if (now === undefined) {
+    // An address edited to another image keeps the last one's box until the
+    // new one says its size.
+    const size = known ?? report?.size ?? null;
+    return { size, loading: known !== null, failed: false };
+  }
+  return {
+    size: now.size ?? known,
+    loading: false,
+    failed: now.size === null,
+  };
+}
+
 function nameOf(image: Image): string {
   try {
     const last = new URL(image.src, "http://x").pathname.split("/").pop();
@@ -339,32 +384,42 @@ function nameOf(image: Image): string {
 function PairImage({
   src,
   alt,
-  onSize,
+  held,
+  onReport,
 }: {
   src: string;
   alt: string;
-  onSize(size: Size | null): void;
+  /** The size its box is held at while there is no picture in it. */
+  held: Dimensions | null;
+  onReport(report: Report): void;
 }) {
   const report = useCallback(
     (img: HTMLImageElement) =>
-      onSize({ width: img.naturalWidth, height: img.naturalHeight }),
-    [onSize],
+      onReport({
+        src,
+        size: { width: img.naturalWidth, height: img.naturalHeight },
+      }),
+    [src, onReport],
   );
-  // An image the browser had cached can finish before React listens for it.
+  // An image cached, or rendered on the server, can finish or fail before
+  // React listens for it.
   const ref = useCallback(
     (img: HTMLImageElement | null) => {
-      if (img?.complete && img.naturalWidth > 0) report(img);
+      if (!img?.complete) return;
+      if (img.naturalWidth > 0) report(img);
+      else img.decode().catch(() => onReport({ src, size: null }));
     },
-    [report],
+    [src, report, onReport],
   );
   return (
     <img
       ref={ref}
+      {...(held === null ? undefined : { ...held, loading: "lazy" })}
       src={src}
       alt={alt}
       draggable={false}
       onLoad={(e: SyntheticEvent<HTMLImageElement>) => report(e.currentTarget)}
-      onError={() => onSize(null)}
+      onError={() => onReport({ src, size: null })}
     />
   );
 }

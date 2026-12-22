@@ -370,3 +370,89 @@ describe("pairLabel", () => {
     expect(pairLabel("Screenshot.JPEG", "/x/y", "Before")).toBe("Before");
   });
 });
+
+describe("a pair whose files have dimensions", () => {
+  const SIZES: Record<string, { width: number; height: number }> = {
+    "a.png": { width: 720, height: 400 },
+    "b.png": { width: 720, height: 460 },
+  };
+  const resolve = (href: string): ContentSource | null => {
+    const name = href.slice("shots/".length);
+    return href.startsWith("shots/")
+      ? { kind: "file", name, url: `/files/${name}`, dimensions: SIZES[name] }
+      : null;
+  };
+  const draw = (options: Parameters<typeof imagePairs>[0] = {}) =>
+    render(
+      <AttachmentViewerProvider>
+        <Markdown plugins={[imagePairs({ resolve, ...options })]}>
+          {"![v1](shots/a.png) → ![v2](shots/b.png)\n"}
+        </Markdown>
+      </AttachmentViewerProvider>,
+    );
+  const swipe = () =>
+    screen.getByRole<HTMLButtonElement>("button", { name: "Swipe" });
+  const boxes = (root: ParentNode) => [
+    ...root.querySelectorAll<HTMLElement>("[data-slot=compare-box]"),
+  ];
+  const skeletons = (root: ParentNode) =>
+    root.querySelectorAll("[data-slot=skeleton]").length;
+
+  it("is laid out, takes any mode and opens in the viewer before either picture arrives", () => {
+    const { container } = draw();
+    expect(boxes(container).map((box) => box.style.aspectRatio)).toEqual([
+      "720 / 400",
+      "720 / 460",
+    ]);
+    expect(skeletons(container)).toBe(2);
+    expect(swipe().disabled).toBe(false);
+    for (const img of container.querySelectorAll("img"))
+      expect(img.getAttribute("loading")).toBe("lazy");
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Open in the viewer",
+      })[0] as HTMLElement,
+    );
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("goes by the pictures' own sizes once they are there", () => {
+    const { container } = draw();
+    load(container, 1000, 500);
+    expect(skeletons(container)).toBe(0);
+    expect(compares(container)[0]?.textContent).toContain("1000×500");
+    for (const img of container.querySelectorAll("img"))
+      expect(img.hasAttribute("width")).toBe(false);
+  });
+
+  it("keeps the room of a side that fails", () => {
+    const { container } = draw();
+    const [before] = container.querySelectorAll("img");
+    fireEvent.error(before as HTMLImageElement);
+    expect(boxes(container)[0]?.style.aspectRatio).toBe("720 / 400");
+    expect(skeletons(container)).toBe(1);
+    expect(swipe().disabled).toBe(true);
+  });
+
+  it("holds both boxes while the lookup runs, loading nothing", () => {
+    const { container } = draw({ useSource: () => undefined });
+    expect(container.querySelector("img")).toBeNull();
+    expect(boxes(container).map((box) => box.style.aspectRatio)).toEqual([
+      "720 / 400",
+      "720 / 460",
+    ]);
+    expect(swipe().disabled).toBe(false);
+  });
+
+  it("holds none for a side the app finds deleted", () => {
+    const { container } = draw({
+      useSource: (href, source) =>
+        href.endsWith("a.png") && source.kind === "file"
+          ? { ...source, deleted: true }
+          : source,
+    });
+    expect(boxes(container)[0]?.style.aspectRatio).toBe("");
+    expect(boxes(container)[0]?.textContent).toContain("deleted");
+    expect(swipe().disabled).toBe(true);
+  });
+});

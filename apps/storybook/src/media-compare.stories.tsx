@@ -1,4 +1,4 @@
-import { SETTINGS_PAIR } from "@orz/fixtures/files.ts";
+import { BROKEN_PICTURE, SETTINGS_PAIR } from "@orz/fixtures/files.ts";
 import { ContentSourceToggle } from "@orz/ui-content/attachment";
 import {
   CompareModeProvider,
@@ -129,6 +129,14 @@ export const Icon: Story = {
 /** `onOpen` adds ⤢ to the header and makes each picture a button, for opening the pair in a viewer. */
 export const OnOpen: Story = { args: { onOpen: fn() } };
 
+/**
+ * A side whose picture is on its way, its size known already: its box is held under a skeleton,
+ * and every mode can be chosen. An overlay shows neither picture until both are there.
+ */
+export const Loading: Story = {
+  args: { after: { ...AFTER, content: null, loading: true } },
+};
+
 /** One mode for every comparison under a `CompareModeProvider`. */
 export const SharedMode: Story = {
   render: (args) => (
@@ -150,8 +158,20 @@ export const FailedSide: Story = {
   },
 };
 
+/** A side that failed, its size known: its box keeps the room the picture would have taken. */
+export const FailedSideSized: Story = {
+  tags: ["edge", "!autodocs"],
+  args: {
+    before: {
+      ...BEFORE,
+      content: <img src={BROKEN_PICTURE.url} alt="Settings, v1" />,
+      failed: true,
+    },
+  },
+};
+
 /** While a side's size is unknown the overlay modes wait, and the boxes are not sized yet. */
-export const Loading: Story = {
+export const UnknownSize: Story = {
   tags: ["edge", "!autodocs"],
   args: { after: { ...AFTER, size: null } },
 };

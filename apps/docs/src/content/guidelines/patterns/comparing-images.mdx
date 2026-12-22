@@ -38,6 +38,11 @@ The overlay modes line the two up at their top-left corner, as a screenshot is t
 drawn about its centre, as a diagram is, takes `align="center"`. They wait until both sides have
 a size, and a side that failed to load leaves side by side the only mode.
 
+Say each picture's `size` where the app knows it before the picture arrives, with `loading` on the
+side until it has: the comparison is then laid out from the start, nothing below it moves, and
+every mode can be chosen at once. An overlay shows a skeleton until both pictures are there, since
+one alone over nothing would read as a change.
+
 ## One side alone
 
 Each side's label is a toggle. Pressed, the comparison shows that side alone in the room the two
@@ -90,6 +95,7 @@ In Markdown, an author compares two images by giving them a paragraph of their o
 between them, `![v1](before.png) → ![v2](after.png)` (or `->`). Register `imagePairs` with the
 same resolver as `markdownEmbeds`, its `useSource` included, and that paragraph is one
 `MediaCompare`, tagged by the two alts, or Before and After where an alt is only the file's name.
+A file that `resolve` or `useSource` gives `dimensions` has its side laid out before it loads.
 Anywhere else, in a sentence or with a third image, the images stay images: the author chose the
 pair, so never pair images for them. Under an `AttachmentViewerProvider` a click opens the pair in the viewer, paging through
 every comparison below the provider in reading order, the rest of the page's as well as the

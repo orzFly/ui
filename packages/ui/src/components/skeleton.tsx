@@ -6,9 +6,15 @@ import * as React from "react";
 import { mergeRefs } from "../lib/utils.ts";
 import { partClass } from "../names/index.ts";
 
-function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
+/** With `asChild` the child is the block, such as a `span` where a `div` cannot stand. */
+function Skeleton({
+  className,
+  asChild = false,
+  ...props
+}: React.ComponentProps<"div"> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot.Root : "div";
   return (
-    <div
+    <Comp
       data-slot="skeleton"
       className={clsx(partClass("skeleton"), className)}
       {...props}

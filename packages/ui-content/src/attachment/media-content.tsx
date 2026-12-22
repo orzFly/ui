@@ -16,6 +16,7 @@ import type {
   Placement,
 } from "../types.ts";
 import { ImageCanvas } from "./image-canvas.tsx";
+import { ImagePlace } from "./image-place.tsx";
 import { PendingAttachmentMark } from "./marks.tsx";
 import {
   type FrameContentOptions,
@@ -49,8 +50,9 @@ const VIEWER: readonly Placement[] = ["viewer"];
  * the image is a link to the file whose plain click opens the viewer; outside
  * one it is a plain image. In a document its alt is the source's `alt`, else
  * the file's name, which also stands in for an empty `alt` where the image is
- * the link. In the viewer it zooms and pans, with its controls in the viewer's
- * title bar.
+ * the link. A source with `dimensions` holds its place there until it arrives,
+ * and loads once scrolled near (`ImagePlace`). In the viewer it zooms and pans,
+ * with its controls in the viewer's title bar.
  */
 export function imageContent(): ContentRenderer {
   function ImageFile({ source, placement, className }: ContentProps) {
@@ -61,7 +63,10 @@ export function imageContent(): ContentRenderer {
     const titleBar = useContentTitleBar(source);
     // Loading the address before the app has looked it up would flash a
     // broken picture for a deleted file, and follow a redirect for an alias.
-    if (file.pending) {
+    if (
+      file.pending &&
+      (placement === "viewer" || file.dimensions === undefined)
+    ) {
       return <PendingAttachmentMark file={file} className={className} />;
     }
     if (
@@ -93,11 +98,29 @@ export function imageContent(): ContentRenderer {
         />
       );
     }
-    if (viewer === null) {
-      return (
-        <img src={file.url} alt={file.alt ?? file.name} className={className} />
-      );
-    }
+    // Under a viewer the picture is all the link holds, and names it: an
+    // empty alt would leave the link with no name.
+    const alt =
+      viewer === null ? (file.alt ?? file.name) : file.alt || file.name;
+    const picture = (
+      <ImagePlace
+        src={file.pending ? undefined : file.url}
+        dimensions={file.dimensions}
+        alt={alt}
+      >
+        {(placed) => (
+          <img
+            {...placed}
+            src={file.url}
+            alt={alt}
+            className={
+              viewer === null ? className : cn("cursor-zoom-in", className)
+            }
+          />
+        )}
+      </ImagePlace>
+    );
+    if (viewer === null || file.pending) return picture;
     return (
       // A link to the file, as a thumbnail in `AttachmentList` is: Tab
       // reaches it, a modified click opens the file where the reader asked,
@@ -114,13 +137,7 @@ export function imageContent(): ContentRenderer {
           viewer.show(file);
         }}
       >
-        <img
-          src={file.url}
-          // The picture is all the link holds, and names it: an empty alt
-          // would leave the link with no name.
-          alt={file.alt || file.name}
-          className={cn("cursor-zoom-in", className)}
-        />
+        {picture}
       </a>
     );
   }

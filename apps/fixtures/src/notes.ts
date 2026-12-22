@@ -153,6 +153,9 @@ A first week for newcomer, who joins on Nov 2. #onboarding
 - [ ] Accounts: the forge, the tracker, the chat
 - [ ] Clone the repository and run the tests
 - [ ] Read the [release guide](files/guide.md)
+- [ ] Set your time zone, which the reminders go by
+
+![Settings, with the time zone under the display name](files/settings-after.svg)
 
 ## Questions people ask
 

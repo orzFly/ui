@@ -147,6 +147,33 @@ describe("the viewer's comparison", () => {
     expect(b).toBe(a);
   });
 
+  it("draws an image at its own size once it is there, whatever the pair said", () => {
+    render(<Viewer pairs={[pair("shot.png", "next.png")]} />);
+    const sizes = () =>
+      [...canvas().querySelectorAll("img")].map((img) => [
+        img.style.width,
+        img.style.height,
+      ]);
+    const arrive = (
+      img: Element | undefined,
+      width: number,
+      height: number,
+    ) => {
+      Object.defineProperty(img, "naturalWidth", { value: width });
+      Object.defineProperty(img, "naturalHeight", { value: height });
+      fireEvent.load(img as Element);
+    };
+    const [before, after] = canvas().querySelectorAll("img");
+    arrive(before, 400, 300);
+    arrive(after, 800, 200);
+    expect(sizes()).toEqual([
+      ["400px", "300px"],
+      ["800px", "200px"],
+    ]);
+    // The bar's labels go by it too.
+    expect(screen.getByRole("dialog").textContent).toContain("800×200");
+  });
+
   it("stacks a pair far wider than tall", () => {
     const wide: ComparePair = {
       before: image("v1", "a.png", { size: { width: 2000, height: 300 } }),

@@ -272,3 +272,19 @@ describe("DelayedSkeleton", () => {
     });
   });
 });
+
+describe("Skeleton", () => {
+  it("is its child with asChild, where a div cannot stand", () => {
+    const { container } = render(
+      <p>
+        <Skeleton asChild className="h-4">
+          <span />
+        </Skeleton>
+      </p>,
+    );
+    const block = container.querySelector("[data-slot=skeleton]");
+    expect(block?.tagName).toBe("SPAN");
+    expect(block?.className).toBe("orz-skeleton h-4");
+    expect(container.querySelector("div div")).toBeNull();
+  });
+});

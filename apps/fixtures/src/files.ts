@@ -1,4 +1,4 @@
-import type { ContentSource } from "@orz/ui-content";
+import type { ContentSource, Dimensions } from "@orz/ui-content";
 import type { FileSource } from "@orz/ui-content/attachment";
 import type { FileResolver } from "@orz/ui-markdown";
 import { useSyncExternalStore } from "react";
@@ -47,6 +47,15 @@ export const binary = (
   url: string,
   size: number,
 ): FileSource => ({ kind: "file", name, mime, size, url });
+
+/** A picture, its natural size known, as an app that read it at upload describes one. */
+const picture = (
+  name: string,
+  mime: string,
+  url: string,
+  size: number,
+  dimensions: Dimensions,
+): FileSource => ({ ...binary(name, mime, url, size), dimensions });
 
 /** Bytes made in code, at a blob: URL made in the browser alone, as `textFile`'s is. */
 export function bytesFile(
@@ -101,15 +110,17 @@ export function dataUrlBytes(dataUrl: string): Uint8Array<ArrayBuffer> {
 
 const subscribeToNothing = () => () => {};
 
-function withoutUrl(file: FileSource): FileSource {
+/** The file as the server knows it, which has no blob: URL to give; a served asset keeps its own. */
+function asServed(file: FileSource): FileSource {
+  if (file.url !== undefined && !file.url.startsWith("blob:")) return file;
   const { url: _, ...rest } = file;
   return rest;
 }
 
 /**
- * The file plugins' resolver for a page that prerenders `files`: `resolve` gives a file without
- * its url, and `useSource` gives it its url once the page is hydrated. The server has no blob:
- * URL to write, so a link it did not draw would fail hydration.
+ * The file plugins' resolver for a page that prerenders `files`: `resolve` gives a file made in
+ * code without its url, and `useSource` gives it its url once the page is hydrated. The server has
+ * no blob: URL to write, so a link it did not draw would fail hydration.
  *
  * Each embed and link takes its url by itself, so the plugins built over this stay the same
  * objects through hydration. A new plugin list reaches every lazy view in the document, and one
@@ -121,7 +132,7 @@ export function hydratedResolver(
 ): FileResolver {
   const full = new Map(Object.entries(files));
   const bare = new Map(
-    [...full].map(([name, file]) => [name, withoutUrl(file)] as const),
+    [...full].map(([name, file]) => [name, asServed(file)] as const),
   );
   const fileAt = (map: Map<string, FileSource>, href: string) => {
     const name = nameOf(href);
@@ -154,12 +165,19 @@ index d1e5c0a..e2f6a1b 100644
 `;
 
 export const FILES: Record<string, FileSource> = {
-  "gradient.png": binary("gradient.png", "image/png", pngUrl, 1510),
+  "gradient.png": picture("gradient.png", "image/png", pngUrl, 1510, {
+    width: 320,
+    height: 200,
+  }),
   // Tiny and transparent: zoomed in, it shows the checkerboard and pixelated scaling.
-  "sprite.png": binary("sprite.png", "image/png", spriteUrl, 232),
+  "sprite.png": picture("sprite.png", "image/png", spriteUrl, 232, {
+    width: 24,
+    height: 24,
+  }),
   "logo.svg": {
     ...textFile("logo.svg", "image/svg+xml", svgText),
     url: svgUrl,
+    dimensions: { width: 160, height: 160 },
   },
   // A blob, not a served asset: Vite's dev server answers an .html asset URL
   // with a 404. The sandboxed frame still runs it on an opaque origin.
@@ -178,17 +196,19 @@ export const FILES: Record<string, FileSource> = {
   ),
   "bundle.zip": binary("bundle.zip", "application/zip", zipUrl, 182),
   // Two versions of one screenshot, for comparing: the newer is taller.
-  "settings-before.svg": binary(
+  "settings-before.svg": picture(
     "settings-before.svg",
     "image/svg+xml",
     settingsBeforeUrl,
     1704,
+    { width: 720, height: 400 },
   ),
-  "settings-after.svg": binary(
+  "settings-after.svg": picture(
     "settings-after.svg",
     "image/svg+xml",
     settingsAfterUrl,
     2120,
+    { width: 720, height: 460 },
   ),
   "series.patch": textFile("series.patch", "text/x-patch", seriesText),
   // The CLI uploads code under a generic type; the name makes it a patch.
@@ -201,6 +221,15 @@ export const FILES: Record<string, FileSource> = {
 };
 
 export const file = (name: string) => FILES[name] as FileSource;
+
+/** A picture file whose address loads nothing an `<img>` can draw. */
+export const BROKEN_PICTURE: FileSource = picture(
+  "coverage.png",
+  "image/png",
+  "data:image/png;base64,AAAA",
+  48213,
+  { width: 640, height: 360 },
+);
 
 /** Every kind the viewer knows, plus one it does not. */
 export const MIXED = [
@@ -217,15 +246,13 @@ export const MIXED = [
 ].map(file);
 
 /** A screenshot's two versions, with the natural sizes a comparison is drawn at. */
+const versionOf = (name: string) => {
+  const picture = file(name);
+  return { file: picture, size: picture.dimensions as Dimensions };
+};
 export const SETTINGS_PAIR = {
-  before: {
-    file: file("settings-before.svg"),
-    size: { width: 720, height: 400 },
-  },
-  after: {
-    file: file("settings-after.svg"),
-    size: { width: 720, height: 460 },
-  },
+  before: versionOf("settings-before.svg"),
+  after: versionOf("settings-after.svg"),
 };
 
 export const PATCHES = ["series.patch", "pause.diff", "notes.patch"].map(file);

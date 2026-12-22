@@ -65,11 +65,12 @@ import {
   type ContentTitleBarSlot,
   useContentTitleBarSlot,
 } from "../title-bar.tsx";
-import type { ContentSource } from "../types.ts";
+import type { ContentSource, Dimensions } from "../types.ts";
 import type { ContentView } from "../view.ts";
 import {
   CompareBar,
   CompareCanvas,
+  type CompareItem,
   type ComparePair,
   pairMode,
   pairTitle,
@@ -833,6 +834,26 @@ function keepsArrowKeys(target: EventTarget): boolean {
   );
 }
 
+/**
+ * The pair with each image at the size it turned out to have: one opened before its pictures
+ * arrived carries what the app said of them. The very pair where that was right.
+ */
+function asMeasured(
+  pair: ComparePair,
+  measured: ReadonlyMap<string, Dimensions>,
+): ComparePair {
+  const sizeOf = ({ file }: CompareItem) =>
+    file?.url === undefined ? undefined : measured.get(file.url);
+  const before = sizeOf(pair.before);
+  const after = sizeOf(pair.after);
+  if (before === undefined && after === undefined) return pair;
+  return {
+    ...pair,
+    before: { ...pair.before, size: before ?? pair.before.size },
+    after: { ...pair.after, size: after ?? pair.after.size },
+  };
+}
+
 export type AttachmentViewerProps = {
   /** null, or an index outside `items`: closed. */
   state: AttachmentViewerState | null;
@@ -869,10 +890,17 @@ export function AttachmentViewer({
     state !== null && "items" in state ? state.items[state.index] : undefined;
   const file = item?.kind === "file" ? item : undefined;
   const inline = item?.kind === "inline" ? item : undefined;
-  const pair =
+  const given =
     state !== null && "compare" in state
       ? state.compare[state.index]
       : undefined;
+  const [measured, setMeasured] = useState<ReadonlyMap<string, Dimensions>>(
+    () => new Map(),
+  );
+  const pair = useMemo(
+    () => (given === undefined ? undefined : asMeasured(given, measured)),
+    [given, measured],
+  );
   const count =
     state === null
       ? 0
@@ -1159,6 +1187,9 @@ export function AttachmentViewer({
                     onCut={setCut}
                     fade={fade}
                     solo={solo}
+                    onMeasure={(url, size) =>
+                      setMeasured((known) => new Map(known).set(url, size))
+                    }
                   />
                 </ViewerPane>
                 <CompareBar

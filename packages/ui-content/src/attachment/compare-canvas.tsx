@@ -23,6 +23,7 @@ import {
   ContentTitleBarControls,
   type ContentTitleBarSlot,
 } from "../title-bar.tsx";
+import type { Dimensions } from "../types.ts";
 import type { ImageLook } from "./image-look.ts";
 import {
   fitScale,
@@ -39,8 +40,11 @@ import { ZoomControls } from "./zoom-controls.tsx";
 export type CompareItem = {
   /** The side's tag, such as "v2". */
   label: string;
-  /** Natural size, already measured where the comparison was drawn. */
-  size: { width: number; height: number };
+  /**
+   * Natural size, as measured where the comparison was drawn or as the app knows it. An image that
+   * turns out another size is drawn at its own once it is there.
+   */
+  size: Dimensions;
   /** The image, drawn as an `<img>` and offered for download. */
   file?: FileSource;
   /** Drawn in place of `file`'s image, at `size`: an SVG, say, zoomed as vectors. */
@@ -159,6 +163,7 @@ export function CompareCanvas({
   onCut,
   fade,
   solo,
+  onMeasure,
 }: {
   pair: ComparePair;
   /** The pair's mode, from `pairMode`. */
@@ -182,6 +187,8 @@ export function CompareCanvas({
   onCut(cut: number): void;
   /** Onion skin's opacity of the after side, in percent. */
   fade: number;
+  /** Called with an image's natural size once it is there, where the pair said another. */
+  onMeasure(url: string, size: Dimensions): void;
 }) {
   const isDrawn = drawn(pair);
   const twoUp = mode === "2up" && solo === null;
@@ -330,6 +337,7 @@ export function CompareCanvas({
       round={round && fitted}
       pixelated={look.smoothing === "pixelated"}
       onError={onError}
+      onMeasure={onMeasure}
     />
   );
   const checker = (size: { width: number; height: number }, round: boolean) =>
@@ -504,12 +512,14 @@ function Placed({
   round,
   pixelated,
   onError,
+  onMeasure,
 }: {
   side: CompareItem;
   view: View | null;
   round: boolean;
   pixelated: boolean;
   onError(): void;
+  onMeasure(url: string, size: Dimensions): void;
 }) {
   const style: CSSProperties =
     view === null
@@ -536,11 +546,18 @@ function Placed({
       </div>
     );
   }
+  const url = side.file?.url;
   return (
     <img
-      src={side.file?.url}
+      src={url}
       alt={`${side.label}: ${side.file?.name ?? ""}`}
       draggable={false}
+      onLoad={(e) => {
+        const { naturalWidth: width, naturalHeight: height } = e.currentTarget;
+        if (url === undefined || width === 0) return;
+        if (width !== side.size.width || height !== side.size.height)
+          onMeasure(url, { width, height });
+      }}
       onError={onError}
       className={className}
       style={style}

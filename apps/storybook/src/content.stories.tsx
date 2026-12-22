@@ -1,4 +1,4 @@
-import { file, PATCHES } from "@orz/fixtures/files.ts";
+import { BROKEN_PICTURE, file, PATCHES } from "@orz/fixtures/files.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import { Frame } from "@orz/ui/components/frame";
 import { codeContent } from "@orz/ui-code";
@@ -341,6 +341,25 @@ const IMAGE_SNIPPET = registrationSnippet({
   body: '<AttachmentViewerProvider>\n  <Content source={file} placement="document" />\n</AttachmentViewerProvider>',
 });
 
+const IMAGE_DIMENSIONS_SNIPPET = registrationSnippet({
+  renderers: [["@orz/ui-content/attachment", "imageContent()"]],
+  uses: [
+    ["@orz/ui-content", "Content"],
+    ["@orz/ui-content/attachment", "AttachmentViewerProvider"],
+  ],
+  body: `<AttachmentViewerProvider>
+  <Content
+    source={{
+      kind: "file",
+      name: "settings.png",
+      url: "/files/42/view",
+      dimensions: { width: 720, height: 460 },
+    }}
+    placement="document"
+  />
+</AttachmentViewerProvider>`,
+});
+
 const frameSnippet = (renderer: string) =>
   registrationSnippet({
     renderers: [["@orz/ui-content/attachment", renderer]],
@@ -502,12 +521,31 @@ export const AttachmentCardUnknownSize: Story = {
 
 /**
  * An image in a document, a link to the file; a plain click opens it in the viewer, where it
- * zooms and pans, and closing the viewer hands the focus back to the image.
+ * zooms and pans, and closing the viewer hands the focus back to the image. The file gives its
+ * `dimensions`, so its place is held until it arrives and it loads once scrolled near.
  */
 export const Image: Story = {
   args: { source: file("gradient.png") },
   decorators: [withViewer({}), withRenderers(IMAGE)],
   parameters: code(IMAGE_SNIPPET),
+};
+
+/**
+ * An image the app is still looking up, its `dimensions` known already: its place is held under a
+ * skeleton, which fades in after half a second, and nothing is loaded. An image on its way looks
+ * the same.
+ */
+export const ImageDimensions: Story = {
+  args: { source: { ...file("settings-after.svg"), pending: true } },
+  decorators: [withViewer({}), withRenderers(IMAGE)],
+  parameters: code(IMAGE_DIMENSIONS_SNIPPET),
+};
+
+/** An image that does not load keeps the place its `dimensions` gave it, framed. */
+export const ImageFailed: Story = {
+  args: { source: BROKEN_PICTURE },
+  decorators: [withViewer({}), withRenderers(IMAGE)],
+  tags: ["edge", "!autodocs"],
 };
 
 /**

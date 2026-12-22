@@ -40,6 +40,11 @@ export {
   parseImageLook,
   useStoredImageLook,
 } from "./image-look.ts";
+export {
+  ImagePlace,
+  type ImagePlaceProps,
+  type PlacedImageProps,
+} from "./image-place.tsx";
 export { AttachmentLink, type AttachmentLinkProps } from "./link.tsx";
 export {
   type AttachmentItem,

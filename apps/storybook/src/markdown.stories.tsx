@@ -1,6 +1,6 @@
 import guideText from "@orz/fixtures/attachment/guide.md?raw";
 import { group, resolve } from "@orz/fixtures/files.ts";
-import { SLOW_LOOKUP } from "@orz/fixtures/lookup.ts";
+import { SIZED_LOOKUP, SLOW_LOOKUP } from "@orz/fixtures/lookup.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import {
   Card,
@@ -256,6 +256,20 @@ const LOOKUP_DOC = `Read [the appendix](files/appendix.md) before tagging; [the 
 ![v1](files/settings-before.svg) → ![v2](files/settings-after.svg)
 
 The first logo, ![logo](files/deleted/logo.svg), and its notes, ![](files/missing/logo-notes.md), are not coming back.
+`;
+
+const DIMENSIONS_PLUGINS = [
+  imagePairs(SIZED_LOOKUP),
+  markdownEmbeds(SIZED_LOOKUP),
+];
+
+const DIMENSIONS_DOC = `The new mark, and the screen it goes on:
+
+![logo](files/logo.svg)
+
+![v1](files/settings-before.svg) → ![v2](files/settings-after.svg)
+
+Nothing below them moves when they arrive.
 `;
 
 const HEADING_DOC = `# Release 0.4
@@ -571,6 +585,24 @@ const plugins = [imagePairs(files), markdownEmbeds(files), attachmentLinks(files
   </AttachmentViewerProvider>
 </ContentRenderers>`;
 
+const DIMENSIONS_SNIPPET = `import { type FileResolver, imagePairs, Markdown, markdownEmbeds } from "@orz/ui-markdown";
+
+const files: FileResolver = {
+  // Said with the address, the size holds the picture's place while the lookup runs too.
+  resolve: (href) => ({
+    kind: "file",
+    name: nameOf(href),
+    url: href,
+    dimensions: { width: 720, height: 460 },
+  }),
+  // Said by the lookup alone, it holds the place from the answer on, while the picture loads.
+  useSource: (href, source) => useFile(href),
+};
+
+const plugins = [imagePairs(files), markdownEmbeds(files)];
+
+<Markdown plugins={plugins}>{source}</Markdown>`;
+
 const EXTERNAL_SNIPPET = `import { attachmentLinks, externalLinks, Markdown } from "@orz/ui-markdown";
 
 // Last, so attachment links are claimed first. Leave it out to keep every link in this tab.
@@ -726,6 +758,18 @@ export const FileLookup: Story = {
   render: (args) => <Markdown {...args} plugins={LOOKUP_PLUGINS} />,
   decorators: ATTACHMENTS,
   parameters: code(LOOKUP_SNIPPET),
+};
+
+/**
+ * Pictures whose `dimensions` `resolve` gives with the address: their places are held from the
+ * first frame, while the lookup runs and while they load, and the text under them stays where it
+ * is. The comparison takes any mode meanwhile.
+ */
+export const Dimensions: Story = {
+  args: { children: DIMENSIONS_DOC },
+  render: (args) => <Markdown {...args} plugins={DIMENSIONS_PLUGINS} />,
+  decorators: ATTACHMENTS,
+  parameters: code(DIMENSIONS_SNIPPET),
 };
 
 /** Links to another origin open in a new tab, marked ↗; file, same-page and mail links do not. */

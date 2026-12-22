@@ -55,6 +55,7 @@ export type {
   ContentRenderer,
   ContentRendererProps,
   ContentSource,
+  Dimensions,
   Placement,
 } from "./types.ts";
 export { type ContentView, useContentView } from "./view.ts";

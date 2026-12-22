@@ -1,5 +1,8 @@
 import type { ComponentType } from "react";
 
+/** A width and a height in px, both above zero. */
+export type Dimensions = { width: number; height: number };
+
 export type ContentSource =
   | {
       kind: "inline";
@@ -18,6 +21,14 @@ export type ContentSource =
       name: string;
       mime?: string;
       size?: number;
+      /**
+       * An image's natural size in CSS px, as an `<img>` of it reports: turned as its EXIF
+       * orientation says. Given it, a document holds the image's place before it arrives and
+       * loads it once the reader scrolls near; without it, the image takes no room until it is
+       * there, and loads at once. Leave it out where the app does not know: an image of another
+       * size is drawn at its own once it arrives, moving what is below it.
+       */
+      dimensions?: Dimensions;
       /**
        * Where the page shows the file in place: what an `<img>`, a player or a frame loads, and
        * where a link to it goes when the viewer gives no `viewHref`. It stands in for
