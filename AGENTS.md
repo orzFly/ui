@@ -174,11 +174,11 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
 - Shipped CSS lives at the package root (`styles.css`, `vendor/`), not in `src/`. `tsc` never
   touches it, `files` lists it, and `exports` points straight at it.
 - A part's look (see **Look**) is written in `src/css/` and is not shipped as written:
-  `scripts/build-css.ts`, run by the package's `build` after `tsc`, compiles each file to plain
-  CSS in `dist/css/` and writes `properties.css`, `all.css` and `dist/contract.json` beside it. A
-  component imports its part's files as `#look/<part>.css` and `#base/<part>.css`, the `imports`
-  entries `scripts/look-imports.ts` writes from `src/contract.ts` (`pnpm fmt`; `pnpm lint` fails
-  when they are stale).
+  `packages/ui/scripts/build-css.ts <package dir>`, run by the package's `build` after `tsc`,
+  compiles each file to plain CSS in `dist/css/` and writes `properties.css`, `all.css` and
+  `dist/contract.json` beside it. A component imports its part's files as `#look/<look>.css` and
+  `#base/<look>.css`, the `imports` entries `scripts/look-imports.ts` writes from
+  `src/contract.ts` (`pnpm fmt`; `pnpm lint` fails when they are stale).
 - New shadcn primitives arrive with `shadcn add` run inside `packages/ui`. It writes `@/…` imports
   through `components.json`'s aliases. Rewrite them to relative `.ts`/`.tsx` paths, because the build
   only rewrites relative imports and biome rejects `@/`.
@@ -191,6 +191,37 @@ turns a component's look off (`orz({ unstyled })` from `@orz/ui/vite`) and draws
 the contract, `src/contract.ts`, which names each part, the values of its dimensions and the
 look that draws it, and ships as `contract.json`. Components join the contract a family at a
 time; one not in it yet still draws with Tailwind classes through `cn`.
+
+Each package that draws has a contract of its own, in the same shape, and `scripts/contracts.ts`
+lists them all: the CSS build, the look imports, the workspace apps' `orz({ contracts })`, the
+inventories and the tests read that list, and a new package's contract takes its line there. An
+app only writes `orz()`: the plugin, and `orzui skin lint`, find the contracts of the `@orz/*`
+packages it installed. What follows is written for `@orz/ui` and holds in every package, but
+for these:
+
+- A sibling's look is named after the component it exports, in kebab-case (`attachment-list`,
+  `json-view`), not after the module: `list.tsx` and `toolbar.tsx` would share `@orz/ui`'s
+  names. Pieces several components share are a look under a name of their own (`chart`, `hex`).
+  A part without a `data-slot` gets `<look>-<role>`. No two packages share a look, a part or a
+  short name (`packages/ui/test/contracts.test.ts`).
+- A sibling takes its names from its own `src/names.ts`, `namesOf(CONTRACT)` of `@orz/ui/names`,
+  and exports them as `./names`.
+- A package's CSS names its own parts and those of the `@orz/*` packages its package.json
+  depends on, and `build-css.ts` refuses any other: an app may not have installed it. So a rule
+  across packages is written downstream, in `orz.context`: an `@orz/ui` part a sibling tweaks
+  is an attached part of the sibling's, and what a sibling's container says about one inside it
+  starts from the container's part class. Two packages' files load in no fixed order, so where
+  such a rule meets the host's own in `orz.context`, it names the host's class as well
+  (`.orz-button.orz-json-row-menu`) and wins by weight; `part-css.ts` throws on a tie.
+- A container that sizes whatever icon stands in it weighs one class
+  (`.orz-x :where(svg:not([class*="size-"]))`), so an icon's own part still wins.
+- DOM another library draws (CodeMirror's `.cm-*`, pierre's shadow root, recharts' svg,
+  asciinema-player's `.ap-*`, a mail's document) is in no contract. A rule of ours for it goes
+  into the look of the part that holds it, its selector starting from that part's class.
+  CodeMirror's themes stay in JS, in no layer, so a look reaches one through a custom property
+  the theme reads.
+
+In every package:
 
 - A component module (`src/components/<module>.tsx` and its `<module>/` directory) has one look,
   named after the module, which `LOOKS` lists and `orz({ unstyled: ["<module>"] })` turns off; a

@@ -103,16 +103,18 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   in `<head>` and gives the components' classes short names in a production build. Without Vite,
   write `layerStatement()`'s `@layer …;` first in the first stylesheet.
 - Keep the default look unless the app has a design of its own. Then turn a component's look
-  off by its module name (`orz({ unstyled: ["button"] })`, `"dialog"` for every part a dialog
+  off by the look's name (`orz({ unstyled: ["button"] })`, `"dialog"` for every part a dialog
   draws, or `true` for every look) and style its parts' classes in `@layer components`:
   `.orz-button`, `.orz-button--variant-ghost`, `.orz-button:hover`. Each part keeps its size and
   its touch hit area and room. `@orz/ui/contract.json` lists the parts, their values, the look
-  that draws each and the tokens a skin may read (Your own look).
+  that draws each and the tokens a skin may read; another `@orz/*` package's look goes in the
+  same list, from its own `contract.json` (Your own look has a table of every look).
 - Select a part only by its classes, never `[class*="orz-…"]`. Check a skin with
   `npx orzui skin lint <file.css>…`.
 - Production builds rename the classes in CSS, never in JS. In a script, take names from
   `@orz/ui/names`: `sel("orz-button")`, `cls(…)`, and `readPart(el, "button")` for a button's
-  variant, size and intent, which no attribute carries.
+  variant, size and intent, which no attribute carries. Another package's parts have the same
+  functions in its own `names` entry.
 - In a CSS Module, write `:global(.orz-button)`.
 
 ## Packages

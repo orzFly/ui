@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCsf } from "storybook/internal/csf-tools";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { workspaces } from "../../../scripts/install.ts";
 import { sharedImports } from "../src/demos/demo-imports.ts";
 
@@ -33,6 +34,19 @@ export function packageSummaries(): PackageSummary[] {
           ? 1
           : a.name.localeCompare(b.name),
     );
+}
+
+export interface PackageLooks {
+  package: string;
+  looks: string[];
+}
+
+/** The looks of every package with a contract, as `orz({ unstyled })` takes them: `@orz/ui`'s first, each package's by name. */
+export function packageLooks(): PackageLooks[] {
+  return CONTRACTS.map((contract) => ({
+    package: contract.package,
+    looks: [...contract.LOOKS].sort(),
+  }));
 }
 
 const filesIn = (dir: string, test: (file: string) => boolean) =>

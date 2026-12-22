@@ -1,4 +1,5 @@
 import installs from "virtual:orz-install";
+import packageLooks from "virtual:orz-looks";
 import packages from "virtual:orz-packages";
 import themeTable from "virtual:orz-themes";
 import { buttonVariants } from "@orz/ui/components/button";
@@ -261,6 +262,37 @@ function Packages() {
   );
 }
 
+/** Every look `orz({ unstyled })` turns off, by package. */
+function Looks() {
+  return (
+    <ProseTable>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Package</TableHead>
+          <TableHead>Looks</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {packageLooks.map(({ package: name, looks }) => (
+          <TableRow key={name}>
+            <TableCell>
+              <InlineCode className="whitespace-nowrap">{name}</InlineCode>
+            </TableCell>
+            <TableCell>
+              {looks.map((look, index) => (
+                <span key={look}>
+                  {index > 0 && ", "}
+                  <InlineCode className="whitespace-nowrap">{look}</InlineCode>
+                </span>
+              ))}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </ProseTable>
+  );
+}
+
 /** `@orz/themes`' built-in themes, each side's own name and its variants, as its README has them. */
 function BuiltinThemes() {
   return (
@@ -378,6 +410,7 @@ export const mdxComponents = {
   BuiltinThemes,
   Install,
   LinkButton,
+  Looks,
   PackageInstalls,
   Packages,
   StorybookLink,
