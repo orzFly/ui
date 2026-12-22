@@ -1,3 +1,5 @@
+import "#base/editor-shortcuts-help.css";
+import "#look/editor-shortcuts-help.css";
 import { Button } from "@orz/ui/components/button";
 import { Kbd } from "@orz/ui/components/kbd";
 import {
@@ -14,6 +16,7 @@ import {
 import { KeyboardIcon } from "lucide-react";
 import { useState } from "react";
 import { type ModKeyLabels, modKeyLabels } from "../lib/platform.ts";
+import { partClass } from "../names.ts";
 
 /** A key and what it does, for `EditorShortcutsHelp`'s `shortcuts`. */
 export type EditorShortcut = {
@@ -114,7 +117,11 @@ export function EditorShortcutsHelp({
   // keeps it unclipped here all the same.
   const [host, setHost] = useState<HTMLElement | null>(null);
   const help = (
-    <div ref={setHost} data-slot="editor-shortcuts-help" className="contents">
+    <div
+      ref={setHost}
+      data-slot="editor-shortcuts-help"
+      className={partClass("editor-shortcuts-help")}
+    >
       <Popover>
         <PopoverTrigger asChild>
           {toolbar ? (
@@ -139,27 +146,33 @@ export function EditorShortcutsHelp({
         <PopoverContent
           container={host}
           aria-label="Keyboard shortcuts"
-          className="w-auto max-w-[calc(100vw-1rem)] p-2"
+          className={partClass("editor-shortcuts-help-content")}
         >
-          <table data-slot="editor-shortcuts-help-table" className="text-ui-sm">
+          <table
+            data-slot="editor-shortcuts-help-table"
+            className={partClass("editor-shortcuts-help-table")}
+          >
             <tbody>
               {rows.map(({ key, text }) => (
                 <tr key={`${key} ${text}`}>
                   <th
                     scope="row"
                     data-slot="editor-shortcuts-help-keys"
-                    className="py-1 pr-4 text-left font-normal whitespace-nowrap"
+                    className={partClass("editor-shortcuts-help-keys")}
                   >
                     <span
                       data-slot="editor-shortcuts-help-caps"
-                      className="inline-flex gap-1"
+                      className={partClass("editor-shortcuts-help-caps")}
                     >
                       {keyCaps(key, labels).map((cap) => (
                         <Kbd key={cap}>{cap}</Kbd>
                       ))}
                     </span>
                   </th>
-                  <td data-slot="editor-shortcuts-help-text" className="py-1">
+                  <td
+                    data-slot="editor-shortcuts-help-text"
+                    className={partClass("editor-shortcuts-help-text")}
+                  >
                     {text}
                   </td>
                 </tr>

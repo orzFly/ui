@@ -1,0 +1,26 @@
+/* The list of an editor's keys as it is drawn by default: a small table, a row a key, its caps in
+   the first column and what pressing them does in the second. Each cap is a Kbd. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-editor-shortcuts-help-table {
+    @apply text-ui-sm;
+  }
+  .orz-editor-shortcuts-help-keys {
+    @apply py-1 pr-4 text-left font-normal whitespace-nowrap;
+  }
+  .orz-editor-shortcuts-help-caps {
+    @apply inline-flex gap-1;
+  }
+  .orz-editor-shortcuts-help-text {
+    @apply py-1;
+  }
+}
+
+@layer orz.context {
+  .orz-popover-content.orz-editor-shortcuts-help-content {
+    @apply p-2;
+  }
+}
