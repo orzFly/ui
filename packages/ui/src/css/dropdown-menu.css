@@ -40,6 +40,7 @@
 @reference "../../theme.css";
 @reference "./shared/menu-sheet.css";
 @reference "./shared/rows.css";
+@reference "./shared/filter.css";
 
 @layer orz.default {
   .orz-dropdown-menu-content,
@@ -73,7 +74,7 @@
     @apply p-1;
   }
   .orz-dropdown-menu-filter-empty {
-    @apply px-2 py-4 text-center text-ui text-muted-foreground;
+    @apply filter-empty;
   }
 
   :is(

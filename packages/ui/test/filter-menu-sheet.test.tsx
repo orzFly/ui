@@ -126,7 +126,7 @@ function sheetNamed(name: string) {
 const chevron = (name: string) =>
   screen
     .getByRole("option", { name })
-    .querySelector('[data-slot="submenu-trigger"]') as Element;
+    .querySelector('[data-slot="filter-menu-submenu-trigger"]') as Element;
 
 const highlighted = () => {
   const id = screen
@@ -162,7 +162,7 @@ describe("FilterMenu on a phone", () => {
     expect(
       screen
         .getByRole("listbox", { hidden: true, name: "Fruit" })
-        .closest(".hidden"),
+        .closest("[hidden]"),
     ).not.toBeNull();
   });
 

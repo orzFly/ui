@@ -25,7 +25,7 @@ import {
   ThemeProvider,
   type ThemeStore,
 } from "../src/theme/index.ts";
-import { drawn, partCascaded } from "./part-css.ts";
+import { drawn, partCascaded, partPx } from "./part-css.ts";
 import {
   dusk,
   ink,
@@ -274,6 +274,63 @@ describe("ThemeEditor: opening", () => {
     expect(screen.getByText(/is no longer available/).textContent).toContain(
       "not-here",
     );
+  });
+});
+
+describe("ThemeEditor: look", () => {
+  // The body is a SheetBody, which the sheet lets shrink and scroll while every other child of it
+  // keeps its height (sheet.css): as a plain box it would keep its own, and the whole sheet would
+  // scroll, header and footer with it.
+  it("scrolls its body between a header and a footer that keep their height", () => {
+    setup({ customs: [sunrise] });
+    const slot = (name: string) =>
+      document.querySelector(`[data-slot="${name}"]`) as HTMLElement;
+    const body = slot("sheet-body");
+    expect(partCascaded(body, "flex-grow")).toBe("1");
+    expect(partCascaded(body, "flex-shrink")).toBe("1");
+    expect(partCascaded(body, "min-height")).toBe("0");
+    expect(partCascaded(body, "overflow-y")).toBe("auto");
+    for (const name of ["sheet-header", "sheet-footer"])
+      expect(partCascaded(slot(name), "flex-shrink"), name).toBe("0");
+  });
+
+  // Words for a screen reader alone, kept hidden with the look off too (theme-editor.base.css).
+  it("draws its description nowhere", () => {
+    setup({ customs: [sunrise] });
+    const description = document.querySelector(
+      '[data-slot="sheet-description"]',
+    ) as HTMLElement;
+    expect(description.textContent).toContain("Edit a custom theme.");
+    expect(partCascaded(description, "position")).toBe("absolute");
+    expect(partCascaded(description, "clip-path")).toBe("inset(50%)");
+    for (const side of ["width", "height"])
+      expect(partPx(description, side)).toBe(1);
+  });
+
+  // Radix copies an item's words into the trigger's value; both size each svg that names no size
+  // of its own at 16px (select.css).
+  it("draws a missing base's warning as small as the words beside it, in the list and in the trigger", () => {
+    const orphan: CustomTheme = {
+      id: "custom-orphan",
+      label: "Orphan",
+      dark: { base: { theme: "not-here" } },
+    };
+    setup({ customs: [sunrise, orphan], themeId: sunrise.id });
+    const warning = (root: Element) => {
+      const icon = root.querySelector("[data-unavailable] svg");
+      if (icon === null) throw new Error("no warning");
+      return icon;
+    };
+    const options = themeOptions();
+    const listed = warning(options[1] as HTMLElement);
+    for (const side of ["width", "height"])
+      expect(partPx(listed, side)).toBe(14);
+    fireEvent.click(options[1] as HTMLElement);
+    const shown = warning(
+      screen.getByRole("combobox", { name: "Custom theme" }),
+    );
+    for (const side of ["width", "height"])
+      expect(partPx(shown, side)).toBe(14);
   });
 });
 

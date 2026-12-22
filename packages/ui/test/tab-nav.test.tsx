@@ -465,7 +465,8 @@ describe("TabNav", () => {
       "[data-slot=tab-nav-overflow-trigger]",
     ) as HTMLElement;
     expect(trigger.hasAttribute("inert")).toBe(true);
-    expect(trigger.className).toContain("invisible");
+    expect(trigger.hasAttribute("data-out-of-flow")).toBe(true);
+    expect(trigger.style.visibility).toBe("hidden");
   });
 
   it("counts a child it does not know, and never folds it", async () => {

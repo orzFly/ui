@@ -1,3 +1,5 @@
+import "#base/theme-editor.css";
+import "#look/theme-editor.css";
 import {
   type AnyCustomTheme,
   type ColorScheme,
@@ -8,10 +10,11 @@ import {
   type Tokens,
   tagFill,
 } from "@orz/themes";
+import { clsx } from "clsx";
 import { ChevronRightIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import { type Dispatch, useId, useRef, useState } from "react";
 import { contrastRatio, formatColor, parseColor } from "../../lib/color.ts";
-import { cn } from "../../lib/utils.ts";
+import { partClass } from "../../names/index.ts";
 import { BUTTON_IN_FIELD, Button } from "../button.tsx";
 import { ColorPickerPopover } from "../color-picker.tsx";
 import { MatchedText, matchText } from "../filter-menu.tsx";
@@ -224,7 +227,7 @@ function TokenListView<N extends string>({
     if (controlledOpen === undefined) setOwnOpen(next);
   };
 
-  const swatchFor = (entry: TokenEntry<N>, className?: string) => {
+  const swatchFor = (entry: TokenEntry<N>) => {
     const others = new Set<string>();
     for (const [name, value] of Object.entries(values) as [N, string][]) {
       if (name !== entry.name) others.add(value);
@@ -248,15 +251,14 @@ function TokenListView<N extends string>({
       >
         <button
           type="button"
+          data-slot="theme-editor-swatch"
           title={values[entry.name]}
-          className={cn(
-            "size-control-sm shrink-0 overflow-hidden rounded-[min(var(--radius-control),8px)] border border-black/15 shadow-raised outline-none focus-visible:focus-ring dark:border-white/15",
-            className,
-          )}
+          className={partClass("theme-editor-swatch")}
           style={CHECKERBOARD}
         >
           <span
-            className="block size-full"
+            data-slot="theme-editor-swatch-colour"
+            className={partClass("theme-editor-swatch-colour")}
             style={{ backgroundColor: values[entry.name] }}
           />
         </button>
@@ -271,7 +273,7 @@ function TokenListView<N extends string>({
       aria-label={`Reset ${entry.name}`}
       title="Remove the override"
       onClick={() => onReset(entry.name)}
-      className="text-muted-foreground hover:text-foreground"
+      className={partClass("theme-editor-reset")}
     >
       <RotateCcwIcon />
     </Button>
@@ -280,30 +282,48 @@ function TokenListView<N extends string>({
   const state = (entry: TokenEntry<N>) => {
     if (!showState) return null;
     return overridden(entry.name) ? (
-      <span className="flex shrink-0 items-center gap-0.5 text-ui-sm">
+      <span
+        data-slot="theme-editor-overridden"
+        className={partClass("theme-editor-overridden")}
+      >
         overridden
         {resetButton(entry)}
       </span>
     ) : (
-      <span className="shrink-0 text-ui-sm text-muted-foreground">
+      <span
+        data-slot="theme-editor-inherited"
+        className={partClass("theme-editor-inherited")}
+      >
         inherited
       </span>
     );
   };
 
   const entryRow = (entry: TokenEntry<N>) => (
-    <div key={entry.name} className="flex min-h-control items-center gap-2">
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-ui">
+    <div
+      key={entry.name}
+      data-slot="theme-editor-token"
+      className={partClass("theme-editor-token")}
+    >
+      <div
+        data-slot="theme-editor-token-names"
+        className={partClass("theme-editor-token-names")}
+      >
+        <div
+          data-slot="theme-editor-token-label"
+          className={partClass("theme-editor-token-label")}
+        >
           <MatchedText text={entry.label} query={q} />
         </div>
-        <div className="truncate font-mono text-ui-2xs text-muted-foreground">
+        <div
+          data-slot="theme-editor-token-name"
+          className={partClass("theme-editor-token-name")}
+        >
           <MatchedText text={entry.name} query={q} />
         </div>
       </div>
       {state(entry)}
-      {/* As tall as the reset button beside it, on touch too. */}
-      {swatchFor(entry, "touch:size-field-touch")}
+      {swatchFor(entry)}
     </div>
   );
 
@@ -313,13 +333,20 @@ function TokenListView<N extends string>({
     }
     if (row.kind === "pair") {
       return (
-        <li key={key} className="flex gap-3">
+        <li
+          key={key}
+          data-slot="theme-editor-pair"
+          className={partClass("theme-editor-pair")}
+        >
           <PairSample
             surface={values[row.surface.name]}
             text={values[row.text.name]}
             label={`${row.text.label} on ${row.surface.label}`}
           />
-          <div className="min-w-0 flex-1 space-y-1">
+          <div
+            data-slot="theme-editor-pair-tokens"
+            className={partClass("theme-editor-pair-tokens")}
+          >
             {entryRow(row.surface)}
             {entryRow(row.text)}
           </div>
@@ -329,7 +356,8 @@ function TokenListView<N extends string>({
     return (
       <li
         key={key}
-        className="grid gap-1"
+        data-slot="theme-editor-strip"
+        className={partClass("theme-editor-strip")}
         style={{
           gridTemplateColumns: `repeat(${row.tokens.length}, minmax(0, 1fr))`,
         }}
@@ -338,17 +366,17 @@ function TokenListView<N extends string>({
           passes(entry) ? (
             <div
               key={entry.name}
-              className="flex min-w-0 flex-col items-center gap-0.5"
+              data-slot="theme-editor-strip-cell"
+              className={partClass("theme-editor-strip-cell")}
             >
-              {swatchFor(entry, "h-control-sm w-full")}
+              {swatchFor(entry)}
               <span
+                data-slot="theme-editor-strip-label"
+                data-inherited={
+                  showState && !overridden(entry.name) ? "" : undefined
+                }
                 title={entry.name}
-                className={cn(
-                  "max-w-full truncate text-ui-3xs",
-                  showState && !overridden(entry.name)
-                    ? "text-muted-foreground"
-                    : undefined,
-                )}
+                className={partClass("theme-editor-strip-label")}
               >
                 <MatchedText text={entry.label} query={q} />
               </span>
@@ -363,13 +391,22 @@ function TokenListView<N extends string>({
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-3">
+    <div
+      data-slot="theme-editor-tokens"
+      className={partClass("theme-editor-tokens")}
+    >
+      <div
+        data-slot="theme-editor-tokens-bar"
+        className={partClass("theme-editor-tokens-bar")}
+      >
         {/* The browser draws its own clear button for a search field, in its
             own colours or not at all; this one is the library's, laid over
             the field's end so it takes none of the room the query is read
             in. */}
-        <div className="relative flex min-w-0 flex-1 items-center">
+        <div
+          data-slot="theme-editor-find-box"
+          className={partClass("theme-editor-find-box")}
+        >
           <Input
             ref={field}
             type="search"
@@ -381,7 +418,7 @@ function TokenListView<N extends string>({
             data-keeps-escape={query !== "" ? "" : undefined}
             placeholder="Find a colour…"
             aria-label="Find a colour"
-            className={cn("w-full", query !== "" && "pe-8")}
+            className={partClass("theme-editor-find")}
           />
           {query !== "" && (
             <Button
@@ -389,9 +426,9 @@ function TokenListView<N extends string>({
               variant="ghost"
               size="icon-xs"
               aria-label="Clear"
-              className={cn(
+              className={clsx(
                 BUTTON_IN_FIELD,
-                "absolute end-1 mx-0 [&_svg]:translate-y-(--sunken-centre)",
+                partClass("theme-editor-find-clear"),
               )}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
@@ -404,50 +441,69 @@ function TokenListView<N extends string>({
           )}
         </div>
         {showState && (
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div
+            data-slot="theme-editor-only"
+            className={partClass("theme-editor-only")}
+          >
             <Switch
               id={`${id}-only`}
               checked={onlyOverridden}
               onCheckedChange={setOnlyOverridden}
             />
-            <Label htmlFor={`${id}-only`} className="text-ui-sm font-normal">
+            <Label
+              htmlFor={`${id}-only`}
+              className={partClass("theme-editor-only-label")}
+            >
               Only overridden
             </Label>
           </div>
         )}
       </div>
       {shown.length === 0 ? (
-        <p className="py-4 text-center text-ui text-muted-foreground">
+        <p
+          data-slot="theme-editor-tokens-empty"
+          className={partClass("theme-editor-tokens-empty")}
+        >
           {only && q === ""
             ? "No colours are overridden."
             : "No colours match."}
         </p>
       ) : (
         shown.map(({ group, count, rows, open }) => (
-          <section key={group.id} className="border-t pt-1">
+          <section
+            key={group.id}
+            data-slot="theme-editor-group"
+            className={partClass("theme-editor-group")}
+          >
             <button
               type="button"
+              data-slot="theme-editor-group-toggle"
               aria-expanded={open}
               aria-controls={`${id}-${group.id}`}
               onClick={() => toggle(group.id, !open)}
-              className="flex w-full items-center gap-1.5 rounded-[min(var(--radius-item),4px)] py-1 text-left text-ui font-medium hover:bg-accent/50"
+              className={partClass("theme-editor-group-toggle")}
             >
               <ChevronRightIcon
                 aria-hidden
-                className={cn(
-                  "size-3.5 text-muted-foreground transition-transform",
-                  open && "rotate-90",
-                )}
+                data-slot="theme-editor-group-chevron"
+                className={partClass("theme-editor-group-chevron")}
               />
               {group.label}
               {count > 0 && (
-                <span className="ml-auto text-ui-sm font-normal text-muted-foreground">
+                <span
+                  data-slot="theme-editor-group-count"
+                  className={partClass("theme-editor-group-count")}
+                >
                   {count} overridden
                 </span>
               )}
             </button>
             {open && (
-              <ul id={`${id}-${group.id}`} className="space-y-2 pt-1 pb-2">
+              <ul
+                id={`${id}-${group.id}`}
+                data-slot="theme-editor-group-rows"
+                className={partClass("theme-editor-group-rows")}
+              >
                 {rows.map((r) => renderRow(r, group.rows.indexOf(r)))}
               </ul>
             )}
@@ -473,23 +529,25 @@ function PairSample({
   const ratio = bg && fg ? contrastRatio(fg.color, bg.color) : null;
   const low = ratio !== null && ratio < 4.5;
   return (
-    <div className="flex w-14 shrink-0 flex-col items-center gap-1 pt-0.5">
+    <div
+      data-slot="theme-editor-pair-sample"
+      className={partClass("theme-editor-pair-sample")}
+    >
       <div
         aria-hidden
-        className="flex h-control-lg w-full items-center justify-center rounded-item border text-base font-semibold"
+        data-slot="theme-editor-pair-preview"
+        className={partClass("theme-editor-pair-preview")}
         style={{ backgroundColor: surface, color: text }}
       >
         Aa
       </div>
       {ratio !== null && (
         <span
+          data-slot="theme-editor-pair-ratio"
           data-contrast
           data-low={low || undefined}
           title={`WCAG 2 contrast of ${label}`}
-          className={cn(
-            "font-mono text-ui-2xs tabular-nums",
-            low ? "text-warning" : "text-muted-foreground",
-          )}
+          className={partClass("theme-editor-pair-ratio")}
         >
           {/* Truncated as the picker does, so 4.4997 never reads 4.50. */}
           {`${(Math.floor(ratio * 100 + 1e-6) / 100).toFixed(2)}:1`}

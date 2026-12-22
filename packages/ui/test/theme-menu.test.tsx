@@ -26,6 +26,7 @@ import {
 import { buttonPx } from "./button-css.ts";
 import { token } from "./control-box.ts";
 import { drawnIconSize } from "./icon-size.ts";
+import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 import {
   dusk,
   ink,
@@ -153,7 +154,7 @@ const editOf = (el: HTMLElement) =>
 /** A row's ☀ or ☾ mark. */
 function markOf(el: HTMLElement, side: "light" | "dark") {
   const found = el.querySelector<HTMLElement>(
-    `[data-slot="scheme-mark"][data-side="${side}"]`,
+    `[data-slot="theme-menu-scheme-mark"][data-side="${side}"]`,
   );
   if (!found) throw new Error(`no ${side} mark`);
   return found;
@@ -163,7 +164,7 @@ function markOf(el: HTMLElement, side: "light" | "dark") {
 const PLAIN: ThemePref = { ui: { theme: "github", mode: "light" } };
 
 const chevronOf = (el: HTMLElement) =>
-  el.querySelector<HTMLElement>('[data-slot="submenu-trigger"]');
+  el.querySelector<HTMLElement>('[data-slot="filter-menu-submenu-trigger"]');
 
 /** The size a plain Button of this size draws an icon at. */
 function buttonIconSize(size: "icon-xs" | "icon-sm" | "icon") {
@@ -738,6 +739,9 @@ describe("ThemeMenu: Use AMOLED", () => {
     const themes = setup({ pref: { ui: { theme: "vs", mode: "light" } } });
     const preview = vi.spyOn(themes, "preview");
     open();
+    expect(segment("Dark").querySelector("svg")?.getAttribute("fill")).toBe(
+      "none",
+    );
     key("ArrowDown");
     fireEvent.click(openOptions());
     expect(themes.getPref().ui).toEqual({
@@ -747,9 +751,9 @@ describe("ThemeMenu: Use AMOLED", () => {
     });
     expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
     expect(segment("AMOLED").getAttribute("aria-pressed")).toBe("false");
-    expect(
-      segment("AMOLED").querySelector("svg")?.getAttribute("class"),
-    ).toMatch(/fill-current/);
+    expect(segment("AMOLED").querySelector("svg")?.getAttribute("fill")).toBe(
+      "currentColor",
+    );
     expect(highlighted()).toBe("Visual Studio");
     settle();
     expect(preview).not.toHaveBeenCalled();
@@ -795,16 +799,22 @@ describe("ThemeMenu: marks", () => {
   it("marks each side a row has, faded where it has none, with no words", () => {
     setup();
     open();
-    expect(markOf(row("GitHub"), "light").className).not.toMatch(/opacity-25/);
-    expect(markOf(row("GitHub"), "dark").className).not.toMatch(/opacity-25/);
-    expect(markOf(row("Dracula"), "light").className).toMatch(/opacity-25/);
+    const faded = drawn("theme-menu-scheme-mark", "opacity-25", "opacity");
+    for (const side of ["light", "dark"] as const) {
+      const mark = markOf(row("GitHub"), side);
+      expect(mark.hasAttribute("data-missing"), side).toBe(false);
+      expect(partCascaded(mark, "opacity"), side).toBeUndefined();
+    }
+    const missing = markOf(row("Dracula"), "light");
+    expect(missing.getAttribute("data-missing")).toBe("");
+    expect(partCascaded(missing, "opacity")).toBe(faded);
     expect(markOf(row("Dracula"), "dark").getAttribute("aria-hidden")).toBe(
       "true",
     );
     fireEvent.click(chevronOf(row("Catppuccin")) as HTMLElement);
     const frappe = row("Frappé");
-    expect(markOf(frappe, "light").className).toMatch(/opacity-25/);
-    expect(markOf(frappe, "dark").className).not.toMatch(/opacity-25/);
+    expect(partCascaded(markOf(frappe, "light"), "opacity")).toBe(faded);
+    expect(partCascaded(markOf(frappe, "dark"), "opacity")).toBeUndefined();
     expect(document.body.textContent).not.toMatch(/only\)/);
   });
 
@@ -812,8 +822,25 @@ describe("ThemeMenu: marks", () => {
     setup({ pref: { ui: { theme: "github", mode: "light", amoled: true } } });
     open();
     const moon = markOf(row("Nord"), "dark").querySelector("svg");
-    expect(moon?.getAttribute("class")).toMatch(/fill-current/);
+    expect(moon?.getAttribute("fill")).toBe("currentColor");
+    expect(
+      markOf(row("Nord"), "light").querySelector("svg")?.getAttribute("fill"),
+    ).toBe("none");
     expect(markOf(row("Nord"), "dark").title).toBe("AMOLED");
+  });
+
+  // Any svg in a mark, sized by a rule that weighs a class and a type: a row sizes the icons
+  // it holds at 16px by a rule of one class in the same layer, and a tie would be left to the
+  // stylesheets' order (drawnIconSize throws on one).
+  it("draws its marks' icons at 12px, over the 16px of a row's own icons", () => {
+    setup({ onCustomize: () => {} });
+    open();
+    expect(drawnIconSize(markOf(row("GitHub"), "light"))).toBe("size-3");
+    expect(drawnIconSize(markOf(row("Dracula"), "light"))).toBe("size-3");
+    const palette = row("Custom themes…").querySelector(
+      '[data-slot="theme-menu-customize-icon"]',
+    ) as Element;
+    expect(drawnIconSize(palette)).toBe("size-4");
   });
 
   it("previews the side a mark stands for, on the same dwell", () => {
@@ -997,10 +1024,11 @@ describe("ThemeMenu: trigger", () => {
     });
     const Icon = lastInfo()?.Icon as LucideIcon;
     expect(Icon).not.toBe(MoonIcon);
-    const view = render(<Icon data-testid="moon" />);
-    expect(view.getByTestId("moon").getAttribute("class")).toMatch(
-      /fill-current/,
-    );
+    const view = render(<Icon data-testid="moon" className="size-3.5" />);
+    const moon = view.getByTestId("moon");
+    expect(moon.getAttribute("fill")).toBe("currentColor");
+    // A trigger's own class still reaches it, as the README sizes it.
+    expect(moon.getAttribute("class")?.split(/\s+/)).toContain("size-3.5");
   });
 
   it("hands the terminal slot its own icon and name", () => {
@@ -1051,19 +1079,15 @@ describe("ThemeMenu: onCustomize", () => {
     expect(edit.tagName).toBe("SPAN");
     expect(edit.getAttribute("aria-hidden")).toBe("true");
     expect(within(row("Sunrise")).queryByRole("button")).toBeNull();
-    const classes = edit.className.split(/\s+/);
     // A button's look, so it takes the xs control size and a touch hit area.
     expect(readPart(edit, "button")?.size).toBe("icon-xs");
     for (const side of ["width", "height"])
       expect(buttonPx(edit, side), side).toBe(token("spacing-control-xs"));
-    // Hidden only where a pointer can hover onto the row to bring it up.
-    expect(classes).toEqual(
-      expect.arrayContaining([
-        "can-hover:invisible",
-        "can-hover:[:where([data-slot=filter-menu-row])[data-highlighted]_&]:visible",
-      ]),
-    );
-    expect(classes).not.toContain("invisible");
+    // Hidden only where a pointer can hover onto the row to bring it up: the highlight rests
+    // on the committed theme, not on this row.
+    expect(highlighted()).not.toBe("Sunrise");
+    expect(partCascaded(edit, "visibility")).toBe("hidden");
+    expect(partCascaded(edit, "visibility", { touch: true })).toBeUndefined();
     // With no size of its own: the row's sizing leaves the button's alone.
     expect(edit.querySelector("svg")?.getAttribute("class")).not.toMatch(
       /size-/,
@@ -1074,6 +1098,48 @@ describe("ThemeMenu: onCustomize", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(themes.getPreview()).toBeNull();
     expect(themes.getPref().ui?.theme).toBe("default");
+  });
+
+  // The probe puts no state on an ancestor, so the ✎ on a highlighted row is read here. Each
+  // element is read once, after the highlight has moved: happy-dom keeps a selector's match
+  // after an ancestor changes.
+  it("brings the ✎ up on the row the pointer moves onto, and only there", () => {
+    setup({ customs: [sunrise, creme], onCustomize: () => {} });
+    open();
+    fireEvent.pointerMove(row("Crème"));
+    expect(highlighted()).toBe("Crème");
+    const lit = editOf(row("Crème")) as HTMLElement;
+    const other = editOf(row("Sunrise")) as HTMLElement;
+    expect(partCascaded(lit, "visibility")).toBe("visible");
+    expect(partCascaded(other, "visibility")).toBe("hidden");
+    // With nothing to hover, on every custom row.
+    expect(partCascaded(other, "visibility", { touch: true })).toBeUndefined();
+  });
+
+  it("draws the ✎ muted, the foreground's under the pointer, no taller than its row", () => {
+    setup({ customs: [sunrise], onCustomize: () => {} });
+    open();
+    const edit = editOf(row("Sunrise")) as HTMLElement;
+    expect(partCascaded(edit, "color")).toBe(
+      drawn("button", "text-muted-foreground", "color"),
+    );
+    // Written again over the ghost button's own, which the muted colour beats in every state.
+    expect(partCascaded(edit, "color", { hover: true })).toBe(
+      drawn("button", "text-foreground", "color"),
+    );
+    for (const side of ["margin-top", "margin-bottom"])
+      expect(partCascaded(edit, side), side).toBe(
+        drawn("button", "-my-1", side),
+      );
+    // Not the button's `transition-all`, which would fade its visibility too and keep it on a
+    // row the highlight has left.
+    expect(partCascaded(edit, "transition-property")).toBe(
+      drawn(
+        "button",
+        "transition-[color,background-color,box-shadow]",
+        "transition-property",
+      ),
+    );
   });
 
   it("offers the row in the terminal picker too, passing its slot", () => {
@@ -1107,5 +1173,86 @@ describe("ThemeMenu: onCustomize", () => {
     setup({ slot: "terminal", customs: [sunrise, dusk] });
     open("terminal");
     expect(groupRows("Custom")).toEqual(["Sunrise", "Dusk"]);
+  });
+});
+
+// What the theme menu draws on the parts it is built from, attached in orz.context, read from
+// its CSS (part-css.ts) and held to the classes it was written in.
+describe("ThemeMenu: its look on the menu's parts", () => {
+  it("sets the modes in from the menu's sides, three equal and the ▾ as narrow as its chevron", () => {
+    setup();
+    open();
+    const run = screen.getByRole("group", { name: "Mode" });
+    // Over the run's own columns for a menu's key, which its look writes for any run.
+    expect(partCascaded(run, "grid-template-columns")).toBe(
+      drawn(
+        "segmented-control",
+        "grid-cols-[1fr_1fr_1fr_auto]",
+        "grid-template-columns",
+      ),
+    );
+    for (const [side, from] of [
+      ["margin-left", "mx-2"],
+      ["margin-right", "mx-2"],
+      ["margin-top", "mt-2"],
+      ["margin-bottom", "mb-1"],
+    ] as const)
+      expect(partCascaded(run, side), side).toBe(
+        drawn("segmented-control", from, side),
+      );
+  });
+
+  it("opens 20rem wide, over a FilterMenu's own width", () => {
+    setup();
+    const surface = open().closest('[data-slot="popover-content"]');
+    if (surface === null) throw new Error("no surface");
+    const won = partDeclaration(surface, "width");
+    expect(won?.value).toBe(drawn("popover-content", "w-80", "width"));
+    // At a class, over FilterMenu's own, which weighs nothing: not by the files' order, which
+    // an app's imports decide.
+    expect(won?.selector).toBe(".orz-theme-menu-content");
+    expect(won?.weight).toEqual([0, 1, 0]);
+  });
+
+  it("draws a terminal theme's swatch as a bar of its six colours, inline", () => {
+    setup({ slot: "terminal" });
+    open("terminal");
+    const swatch = row("Nord").querySelector<HTMLElement>(
+      '[data-slot="theme-menu-terminal-swatch"]',
+    );
+    if (swatch === null) throw new Error("no terminal swatch");
+    expect(swatch.style.backgroundColor).not.toBe("");
+    expect(partCascaded(swatch, "height")).toBe(
+      drawn("theme-menu-terminal-swatch", "h-4", "height"),
+    );
+    expect(partCascaded(swatch, "flex-shrink")).toBe("0");
+    const chips = [...swatch.children] as HTMLElement[];
+    expect(new Set(chips.map((chip) => chip.style.backgroundColor)).size).toBe(
+      6,
+    );
+    for (const [side, from] of [
+      ["width", "w-1"],
+      ["height", "h-2.5"],
+    ] as const)
+      expect(partCascaded(chips[0] as HTMLElement, side), side).toBe(
+        drawn("theme-menu-terminal-swatch-chip", from, side),
+      );
+  });
+
+  it("cuts a long name short on its line, its marks kept whole beside it", () => {
+    setup();
+    open();
+    const label = row("GitHub").querySelector(
+      '[data-slot="theme-menu-row-label"]',
+    ) as Element;
+    expect(partCascaded(label, "min-width")).toBe("0");
+    expect(partCascaded(label, "white-space")).toBe("nowrap");
+    expect(partCascaded(label, "overflow")).toBe("hidden");
+    expect(partCascaded(label, "text-overflow")).toBe("ellipsis");
+    expect(partCascaded(label, "flex-grow")).toBe("1");
+    const marks = row("GitHub").querySelector(
+      '[data-slot="theme-menu-marks"]',
+    ) as Element;
+    expect(partCascaded(marks, "flex-shrink")).toBe("0");
   });
 });

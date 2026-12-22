@@ -187,7 +187,9 @@ describe("FilterMenu with multiple selection", () => {
       ),
     ).toEqual(["selected", "mixed", "none", "none", "none"]);
     // No check at the row's end, which single selection draws.
-    expect(option("bug").querySelector(".absolute svg")).toBeNull();
+    expect(
+      option("bug").querySelector("[data-slot=filter-menu-check]"),
+    ).toBeNull();
 
     fireEvent.change(box, { target: { value: "new" } });
     const create = option("Create “new”");
@@ -413,7 +415,9 @@ describe("FilterMenu with multiple selection", () => {
 
     // The parent's own half picks the parent alone.
     fireEvent.click(
-      option("ui").querySelector("[data-slot=submenu-action]") as Element,
+      option("ui").querySelector(
+        "[data-slot=filter-menu-submenu-action]",
+      ) as Element,
     );
     expect(onSelect.mock.calls.at(-1)?.[0].id).toBe("ui");
     expect(option("ui").getAttribute("aria-checked")).toBe("true");

@@ -17,8 +17,8 @@
    separator is as wide as a separator button, narrower at `xs`, read from the root's modifier.
 
    A level in the … menu, a hidden name and the … held out of sight are taken out of the flow by
-   a class of the overflow machinery's (`OUT_OF_FLOW`, overflow/util.ts), which wins over any of
-   this.
+   the overflow machinery, on the element (overflow/util.ts's `outOfFlow`: `data-out-of-flow` and
+   an inline style), which wins over any of this.
 
    How a level and its names are displayed is the look's: with the look off, the last level's
    words are inline and cannot clip as it is cut. So is everything this family draws on another's

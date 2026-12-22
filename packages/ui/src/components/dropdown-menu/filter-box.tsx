@@ -6,11 +6,6 @@ import type { ComponentProps } from "react";
 import { POINTER_FINE } from "../../hooks/use-media-query.ts";
 import { partClass } from "../../names/index.ts";
 
-// An inline FilterMenu sits in containers not in the contract yet that size each svg in them
-// whose class names no size, with a utility a look's rule loses to: the magnifier keeps its size
-// class, which leaves it out, until they join.
-const HELD_ICON_SIZE = "size-4";
-
 /** The search row both filter surfaces draw: FilterMenu's and a filtering submenu's. */
 export function FilterBox({
   expanded,
@@ -25,7 +20,7 @@ export function FilterBox({
       <SearchIcon
         data-slot="dropdown-menu-filter-icon"
         aria-hidden
-        className={clsx(partClass("dropdown-menu-filter-icon"), HELD_ICON_SIZE)}
+        className={partClass("dropdown-menu-filter-icon")}
       />
       <input
         data-slot="dropdown-menu-filter-input"

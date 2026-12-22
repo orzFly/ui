@@ -18,9 +18,9 @@ import {
 
 export {
   dev,
-  OUT_OF_FLOW,
   outerHeight,
   outerWidth,
+  outOfFlow,
   slotProps,
   useComposedRef,
 } from "../overflow/util.ts";
@@ -580,7 +580,7 @@ export interface LabelHost {
   collapsible: boolean;
   hidden: boolean;
   /** The type its words show in, which they keep while hidden in a button that swaps to an icon size. */
-  font?: string;
+  font?: React.CSSProperties;
   button: React.RefObject<HTMLElement | null>;
   setText: (text: string) => void;
   /** What its `ToolbarCount` reads, `""` without one: said after the words while they hide. */

@@ -61,7 +61,8 @@ import {
 } from "../src/components/toolbar.tsx";
 import { TOOLTIP_DELAY_MS } from "../src/components/tooltip.tsx";
 import { partClass, readPart } from "../src/names/index.ts";
-import { buttonCascaded } from "./button-css.ts";
+import { buttonDeclaration } from "./button-css.ts";
+import { byName } from "./by-name.ts";
 import { FIELD_TOUCH, token } from "./control-box.ts";
 import {
   drawn,
@@ -161,9 +162,7 @@ describe("Toolbar", () => {
     expect(overflowed("Delete")).toBe(false);
     expect(overflowed("Unread")).toBe(true);
     expect(overflowed("Snooze")).toBe(true);
-    expect(
-      screen.getByRole("button", { name: "Snooze", hidden: true }),
-    ).toHaveProperty("inert", true);
+    expect(byName("button", "Snooze")).toHaveProperty("inert", true);
     expect(await openMore()).toEqual(["Unread", "Snooze"]);
     await layout.resize(1000);
     expect(trigger()).toBeNull();
@@ -438,11 +437,7 @@ describe("Toolbar", () => {
     fireEvent.click(right);
     await settle();
     expect(onValueChange).toHaveBeenCalledWith("right");
-    expect(
-      screen
-        .getByRole("radio", { name: "Right", hidden: true })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(byName("radio", "Right").getAttribute("aria-checked")).toBe("true");
   });
 
   it("makes no toolbar of a group in the bar, whatever may be chosen in it", async () => {
@@ -722,9 +717,11 @@ describe("Toolbar", () => {
     );
     await settle();
     const separator = screen.getByTestId("separator");
-    expect(separator.className).not.toContain("invisible");
+    expect(separator.hasAttribute("data-out-of-flow")).toBe(false);
+    expect(separator.style.visibility).toBe("");
     await layout.resize(60);
-    expect(separator.className).toContain("invisible");
+    expect(separator.hasAttribute("data-out-of-flow")).toBe(true);
+    expect(separator.style.visibility).toBe("hidden");
   });
 
   it("stays as tall as a part it holds for the ⋯ menu", async () => {
@@ -896,15 +893,15 @@ describe("ToolbarSearch", () => {
     ).toBe(true);
   });
 
-  // A FilterMenu held open on the bar, not in the contract yet, draws its item's
-  // display with a utility, which toolbar.css's hide alone would lose to.
-  it("hides a part of the row that draws its display with a utility while it holds the bar", async () => {
+  // FilterMenu's own item on the bar is the bar's part, whose display is toolbar.css's own: the
+  // bar's hide, in orz.context, wins over it by its layer, as over any part's look.
+  it("hides an item in the row while it holds the bar, by the bar's own rule", async () => {
     render(<Search />);
     await settle();
-    const strip = document.createElement("div");
-    strip.className = "flex";
-    row()?.prepend(strip);
-    expect(partCascaded(strip, "display")).toBe("flex");
+    const item = document.createElement("span");
+    item.className = partClass("toolbar-item");
+    row()?.prepend(item);
+    expect(partCascaded(item, "display")).toBe("flex");
     await layout.resize(120);
     fireEvent.click(screen.getByRole("button", { name: "Search issues" }));
     await settle();
@@ -914,12 +911,14 @@ describe("ToolbarSearch", () => {
         .querySelector("[data-slot=toolbar]")
         ?.hasAttribute("data-search-takeover"),
     ).toBe(true);
-    expect(partCascaded(strip, "display")).toBe("none");
-    strip.remove();
+    const won = partDeclaration(item, "display");
+    expect(won?.value).toBe("none");
+    expect(won?.layer).toBe("orz.context");
+    item.remove();
   });
 
   // A tab strip draws its display in its own look's layers, which toolbar.css's hide wins over
-  // alone: the strip is its own part, so the row's held class is not read for it here.
+  // by its layer, as over the bar's own item.
   it("hides a tab strip in the row while it holds the bar, by the bar's own rule", async () => {
     render(<Search />);
     await settle();
@@ -1246,6 +1245,20 @@ describe("FilterMenu in a Toolbar", () => {
     );
   }
 
+  // Drawn as any item of the bar's: its look's flex line, which an item standing in a row or
+  // a group, or held out of the flow, takes whether it is written inline or not.
+  it("stands on the bar as one of its items", async () => {
+    render(<Filters />);
+    await settle();
+    const item = screen
+      .getByRole("button", { name: "Status" })
+      .closest("[data-slot=toolbar-item]") as HTMLElement;
+    expect(readPart(item, "toolbar-item")).toEqual({});
+    expect(partCascaded(item, "display")).toBe("flex");
+    expect(partCascaded(item, "align-items")).toBe("center");
+    expect(partCascaded(item, "flex-shrink")).toBe("0");
+  });
+
   it("opens from its row in the ⋯ menu, and hands the focus back to the ⋯", async () => {
     render(<Filters />);
     await settle();
@@ -1358,12 +1371,9 @@ describe("FilterMenu held where it stands in a Toolbar while open", () => {
     );
   }
 
-  const labels = () =>
-    screen.getByRole("button", { name: "Labels", hidden: true });
+  const labels = () => byName("button", "Labels");
   const inMore = (name: string) =>
-    screen
-      .getByRole("button", { name, hidden: true })
-      .closest("[data-overflowed]") !== null;
+    byName("button", name).closest("[data-overflowed]") !== null;
 
   /** Opens Labels from its row in the ⋯ menu. */
   async function openFromMore() {
@@ -1526,8 +1536,7 @@ describe("FilterMenu with a ToolbarButton for its trigger", () => {
     );
   }
 
-  const button = (name: string) =>
-    screen.getByRole("button", { name, hidden: true });
+  const button = (name: string) => byName("button", name);
   const wordsHidden = (name: string) =>
     button(name)
       .querySelector("[data-slot=toolbar-label]")
@@ -1749,13 +1758,28 @@ describe("Toolbar as it lays itself out again", () => {
   });
 
   it("draws nothing it holds for the ⋯ menu with a transition", async () => {
+    const clock = stubFrames();
     render(<Commands />);
     await settle();
     await layout.resize(90);
-    const snooze = screen.getByRole("button", { name: "Snooze", hidden: true });
-    expect(snooze.className).toContain("transition-none");
-    // The Button's own transition, from its CSS, gives way to it.
-    expect(buttonCascaded(snooze, "transition-property")).toBe("none");
+    // Past the frame a new layout is drawn in, whose own freeze would answer.
+    clock.run();
+    expect(row()?.hasAttribute("data-relayout")).toBe(false);
+    const snooze = byName("button", "Snooze");
+    // On the element, over the Button's own transition from its CSS.
+    expect(snooze.hasAttribute("data-out-of-flow")).toBe(true);
+    expect(snooze.style.transitionProperty).toBe("none");
+    // Under it, the row's rule, over any look's own: the rulers, held out of
+    // the flow for good, hold Buttons, whose CSS draws a transition.
+    const rulers = row()?.querySelector("[data-slot=toolbar-rulers]");
+    expect(rulers?.hasAttribute("data-out-of-flow")).toBe(true);
+    const ruler = rulers?.querySelector("button") as Element;
+    const frozen = buttonDeclaration(ruler, "transition-property");
+    expect(frozen?.value).toBe("none");
+    expect(frozen?.layer).toBe("orz.context");
+    await layout.resize(1000);
+    expect(snooze.hasAttribute("data-out-of-flow")).toBe(false);
+    expect(snooze.style.transitionProperty).toBe("");
   });
 });
 
@@ -1793,11 +1817,7 @@ describe("Toolbar parts set away from their defaults", () => {
     expect(overflowed("Bold")).toBe(true);
     expect(overflowed("Archive")).toBe(false);
     expect(count()).toBeNull();
-    expect(
-      screen
-        .getByRole("button", { name: "Bold", hidden: true })
-        .hasAttribute("active"),
-    ).toBe(false);
+    expect(byName("button", "Bold").hasAttribute("active")).toBe(false);
   });
 
   it("counts a single-choice ToolbarGroup given active, and marks its heading in the menu", async () => {

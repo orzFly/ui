@@ -4,8 +4,7 @@
    src/css/ itself, and each look that applies one carries it expanded.
 
    While a module not in the contract still draws with the constant each replaces (`ROW_ICONS`,
-   `GROUP_LABEL`, `MENU_GROUP_LABEL`), the two stay equal: test/shared-looks.test.ts compiles both
-   and compares them. */
+   `GROUP_LABEL`), the two stay equal: test/shared-looks.test.ts compiles both and compares them. */
 
 /* How a row (a menu's item, a select's, a FilterMenu's, a NavList's link, a tree's item) sizes
    the icons it holds: one that sets no size of its own is drawn at 16px, and none takes the

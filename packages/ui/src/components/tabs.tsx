@@ -20,7 +20,7 @@ import { FrameBarContext } from "./frame-bar-context.ts";
 import { OverflowMenu } from "./overflow/menu.tsx";
 import { useOverflowPart } from "./overflow/part.ts";
 import { useOverflowRoot } from "./overflow/root.ts";
-import { OUT_OF_FLOW, slotProps, useComposedRef } from "./overflow/util.ts";
+import { outOfFlow, slotProps, useComposedRef } from "./overflow/util.ts";
 import { type TabNavMeta, TabNavStore } from "./tab-nav/store.ts";
 import { ownText, ownWords } from "./tab-nav/words.tsx";
 import { CommandTooltip } from "./toolbar/command.tsx";
@@ -350,12 +350,9 @@ function TabsTrigger({
       data-cut={cut ? "" : undefined}
       {...slotProps(overflowed)}
       aria-hidden={overflowed || undefined}
-      className={clsx(
-        partClass("tabs-trigger"),
-        overflowed && OUT_OF_FLOW,
-        className,
-      )}
+      className={clsx(partClass("tabs-trigger"), className)}
       {...props}
+      {...outOfFlow(overflowed, props.style)}
     >
       {/* Its own words a box of their own, which the current tab cuts short
           rather than fold while it still fits. The box is this look's part,
@@ -411,10 +408,8 @@ function TabsOverflowTrigger({
           data-current={currentFolded ? "" : undefined}
           aria-label={name}
           {...(more ? {} : { inert: true, "aria-hidden": true })}
-          className={clsx(
-            partClass("tabs-overflow-trigger"),
-            !more && OUT_OF_FLOW,
-          )}
+          {...outOfFlow(!more)}
+          className={partClass("tabs-overflow-trigger")}
         >
           <EllipsisIcon aria-hidden />
         </button>

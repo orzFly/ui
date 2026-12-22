@@ -235,6 +235,30 @@
       "@orz/source": "./src/css/checkbox.base.css",
       "default": "./dist/css/checkbox.base.css"
     },
+    "#look/color-picker.css": {
+      "orz-unstyled-color-picker": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/color-picker.css",
+      "default": "./dist/css/color-picker.css"
+    },
+    "#base/color-picker.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/color-picker.base.css",
+      "default": "./dist/css/color-picker.base.css"
+    },
     "#look/copy-button.css": {
       "orz-unstyled-copy-button": {
         "@orz/source": "./src/look/off.ts",
@@ -1530,6 +1554,54 @@
       },
       "@orz/source": "./src/css/textarea.base.css",
       "default": "./dist/css/textarea.base.css"
+    },
+    "#look/theme-editor.css": {
+      "orz-unstyled-theme-editor": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/theme-editor.css",
+      "default": "./dist/css/theme-editor.css"
+    },
+    "#base/theme-editor.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/theme-editor.base.css",
+      "default": "./dist/css/theme-editor.base.css"
+    },
+    "#look/theme-menu.css": {
+      "orz-unstyled-theme-menu": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/theme-menu.css",
+      "default": "./dist/css/theme-menu.css"
+    },
+    "#base/theme-menu.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/theme-menu.base.css",
+      "default": "./dist/css/theme-menu.base.css"
     },
     "#look/timestamp.css": {
       "orz-unstyled-timestamp": {

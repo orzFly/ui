@@ -1,0 +1,356 @@
+/* ThemeEditor's default look: a panel docked to the window's right edge, its header over a body
+   that scrolls and a footer of actions, each part 16px in and parted from the next by a rule.
+
+   The header holds the theme list: a select of the custom themes, which takes the row's room,
+   then its actions. In the list a theme with unsaved changes is marked by a dot in the primary
+   colour, and one whose bases are gone by a warning in the warning colour. A form is a column of
+   fields 16px apart; a field's label is the small UI size over its control; fields side by side
+   share their row evenly; a side's palette is a tab of a framed set whose tabs share the strip
+   evenly, each over a line of what it holds, quieter and smaller. A mode is chosen with keys
+   joined edge over edge, drawn as a SegmentedControl's keys are: grey, a step lighter under the
+   pointer, the chosen one held down. A note is the small UI size, muted; a notice, and the word
+   that the theme was deleted elsewhere, a warning's wash edged in the warning colour; an error
+   the danger colour, pulled toward the text so it reads on any ground.
+
+   The colours are listed in groups, each under a rule and a header that opens it, its chevron
+   turned down while open (`aria-expanded`) and its count of overrides at its end, muted. A row
+   names a token, its label over its name in the monospaced face, then says whether it is
+   overridden or inherited, and ends in its swatch: a small control's square edged in a line that
+   reads on either scheme, raised, over a checkerboard so a translucent colour reads as one (the
+   checkerboard and the colour are inline, as they are the token's). A pair of tokens stands
+   beside a sample of the text on its surface and their contrast ratio, in the warning colour
+   below 4.5:1 (`data-low`). A strip lays its tokens' swatches side by side over their labels,
+   the 3xs UI size, muted where the token is inherited (`data-inherited`). Words cut short end in
+   an ellipsis.
+
+   The import panel lists what a file holds, each theme a framed row: its checkbox, its name, a
+   chip for a terminal theme and one for what becomes of it (`data-status` on the row: kept,
+   renamed, adjusted or rejected), in the success, a sky, the warning and the danger colours.
+
+   The parts this family places on other families' (the sheet's width and its parts' rules, the
+   select triggers' widths, the labels' type, the palette tabs and their panels, the finder's
+   room for its clear button and that button's place in the field, the ↺'s quiet colour, the file
+   fields' type and heights, the checkbox's drop to the first line) are attached parts, written
+   in orz.context so they win over their hosts' looks in every state, as the classes they were
+   drawn in did; where the host changes a property in a state, the rule writes that state too:
+   the sheet's widest from `sm` up, the tab's least width on touch, the file field's text at `md`
+   and on touch (16px, which iOS Safari needs not to zoom the page into it), the ↺'s colour under
+   the pointer. With this look off they all go: the sheet takes its own width, the tabs and the
+   selects theirs, and the clear button stands in the flow after the field. The sheet's
+   description is the one attached part not here: it is drawn nowhere whatever the skin
+   (theme-editor.base.css). Any child of a list of rows and of a pair's tokens is parted from the
+   next (`space-y`), a rule for whatever stands there, in orz.context too. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-theme-editor-deleted {
+    @apply mb-3 rounded-frame border border-warning/40 bg-warning/10 p-2.5 text-ui-sm;
+  }
+  .orz-theme-editor-notice {
+    @apply flex flex-col gap-2 rounded-frame border border-warning/40 bg-warning/10 p-2.5 text-ui-sm;
+  }
+  .orz-theme-editor-error {
+    @apply text-ui-sm text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)];
+  }
+  .orz-theme-editor-note {
+    @apply text-ui-sm text-muted-foreground;
+  }
+  .orz-theme-editor-actions {
+    @apply flex flex-wrap items-center gap-1.5;
+  }
+
+  .orz-theme-editor-themes {
+    @apply flex items-center gap-1.5;
+  }
+  .orz-theme-editor-theme-name {
+    @apply text-ellipsis;
+  }
+  .orz-theme-editor-unsaved {
+    @apply rounded-full bg-primary;
+  }
+  .orz-theme-editor-unavailable {
+    @apply text-warning;
+  }
+
+  .orz-theme-editor-form {
+    @apply flex flex-col gap-4;
+  }
+  .orz-theme-editor-fields {
+    @apply flex gap-2;
+  }
+  .orz-theme-editor-field {
+    @apply flex flex-col gap-1.5;
+  }
+  .orz-theme-editor-field-head {
+    @apply flex items-center gap-1;
+  }
+  .orz-theme-editor-end-actions {
+    @apply flex justify-end;
+  }
+  .orz-theme-editor-notice-actions {
+    @apply flex gap-2;
+  }
+  .orz-theme-editor-share {
+    @apply flex items-center gap-2;
+  }
+  .orz-theme-editor-palette-summary {
+    @apply text-ellipsis text-ui-2xs font-normal text-muted-foreground;
+  }
+
+  .orz-theme-editor-mode {
+    @apply grid auto-cols-fr grid-flow-col;
+  }
+  .orz-theme-editor-mode-option {
+    @apply inline-flex items-center justify-center rounded-none border border-key-edge bg-key px-2.5 text-ui-sm text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control enabled:not-aria-checked:hover:bg-key-hover focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-key-held-edge aria-checked:bg-key-held aria-checked:shadow-pressed;
+  }
+
+  .orz-theme-editor-tokens {
+    @apply flex flex-col gap-2;
+  }
+  .orz-theme-editor-tokens-bar {
+    @apply flex items-center gap-3;
+  }
+  .orz-theme-editor-find-box {
+    @apply flex items-center;
+  }
+  .orz-theme-editor-only {
+    @apply flex items-center gap-1.5;
+  }
+  .orz-theme-editor-tokens-empty {
+    @apply py-4 text-center text-ui text-muted-foreground;
+  }
+
+  .orz-theme-editor-group {
+    @apply border-t pt-1;
+  }
+  .orz-theme-editor-group-toggle {
+    @apply flex items-center gap-1.5 rounded-[min(var(--radius-item),4px)] py-1 text-left text-ui font-medium hover:bg-accent/50;
+  }
+  .orz-theme-editor-group-chevron {
+    @apply text-muted-foreground transition-transform;
+  }
+  .orz-theme-editor-group-toggle[aria-expanded="true"]
+    > .orz-theme-editor-group-chevron {
+    @apply rotate-90;
+  }
+  .orz-theme-editor-group-count {
+    @apply ml-auto text-ui-sm font-normal text-muted-foreground;
+  }
+  .orz-theme-editor-group-rows {
+    @apply pt-1 pb-2;
+  }
+
+  .orz-theme-editor-token {
+    @apply flex items-center gap-2;
+  }
+  .orz-theme-editor-token-label {
+    @apply text-ellipsis text-ui;
+  }
+  .orz-theme-editor-token-name {
+    @apply text-ellipsis font-mono text-ui-2xs text-muted-foreground;
+  }
+  .orz-theme-editor-overridden {
+    @apply flex items-center gap-0.5 text-ui-sm;
+  }
+  .orz-theme-editor-inherited {
+    @apply text-ui-sm text-muted-foreground;
+  }
+
+  .orz-theme-editor-swatch {
+    @apply overflow-hidden rounded-[min(var(--radius-control),8px)] border border-black/15 shadow-raised outline-none focus-visible:focus-ring dark:border-white/15;
+  }
+  .orz-theme-editor-swatch-colour {
+    @apply block;
+  }
+
+  .orz-theme-editor-pair {
+    @apply flex gap-3;
+  }
+  .orz-theme-editor-strip {
+    @apply grid gap-1;
+  }
+  .orz-theme-editor-strip-cell {
+    @apply flex flex-col items-center gap-0.5;
+  }
+  .orz-theme-editor-strip-label {
+    @apply text-ellipsis text-ui-3xs;
+  }
+  .orz-theme-editor-strip-label[data-inherited] {
+    @apply text-muted-foreground;
+  }
+  .orz-theme-editor-pair-sample {
+    @apply flex flex-col items-center gap-1 pt-0.5;
+  }
+  .orz-theme-editor-pair-preview {
+    @apply flex items-center justify-center rounded-item border text-base font-semibold;
+  }
+  .orz-theme-editor-pair-ratio {
+    @apply font-mono text-ui-2xs text-muted-foreground tabular-nums;
+  }
+  .orz-theme-editor-pair-ratio[data-low] {
+    @apply text-warning;
+  }
+
+  .orz-theme-editor-panel-head {
+    @apply flex items-center gap-2;
+  }
+  .orz-theme-editor-import-heading {
+    @apply flex items-center gap-1;
+  }
+  .orz-theme-editor-import-title {
+    @apply text-ui font-medium;
+  }
+  .orz-theme-editor-import-choose {
+    @apply flex items-center gap-2;
+  }
+  .orz-theme-editor-import-list {
+    @apply flex flex-col gap-1.5;
+  }
+  .orz-theme-editor-import-row {
+    @apply flex items-start gap-2.5 rounded-frame border p-2.5;
+  }
+  .orz-theme-editor-import-body {
+    @apply flex flex-col gap-1;
+  }
+  .orz-theme-editor-import-head {
+    @apply flex items-center gap-2;
+  }
+  .orz-theme-editor-import-name {
+    @apply text-ellipsis text-ui;
+  }
+  .orz-theme-editor-import-kind {
+    @apply rounded-chip bg-muted px-2 py-0.5 text-ui-sm font-medium text-muted-foreground;
+  }
+  .orz-theme-editor-import-status {
+    @apply rounded-chip px-2 py-0.5 text-ui-sm font-medium;
+  }
+  /* What becomes of each theme, from its row's status. */
+  .orz-theme-editor-import-row[data-status="ok"]
+  .orz-theme-editor-import-status {
+    @apply bg-success/10 text-[color-mix(in_oklab,var(--success),var(--foreground)_65%)];
+  }
+  .orz-theme-editor-import-row[data-status="renamed"]
+    .orz-theme-editor-import-status {
+    @apply bg-sky-500/15 text-sky-800 dark:text-sky-200;
+  }
+  .orz-theme-editor-import-row[data-status="adjusted"]
+    .orz-theme-editor-import-status {
+    @apply bg-warning/10 text-[color-mix(in_oklab,var(--warning),var(--foreground)_65%)];
+  }
+  .orz-theme-editor-import-row[data-status="rejected"]
+    .orz-theme-editor-import-status {
+    @apply bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)];
+  }
+
+  .orz-theme-editor-export {
+    @apply flex flex-col gap-3;
+  }
+  .orz-theme-editor-export-title {
+    @apply text-ellipsis text-ui font-medium;
+  }
+  .orz-theme-editor-export-actions {
+    @apply flex justify-end gap-2;
+  }
+}
+
+@layer orz.context {
+  /* The panel (SheetContent): the window's width on a phone, 460px at most from `sm` up, which
+     the sheet's own `sm` width would take back; its header, body and footer laid edge to edge,
+     each parted from the next by a rule. The title leaves room for the ✕ (`sheet-close`). */
+  .orz-theme-editor {
+    @apply w-full gap-0 sm:max-w-[460px];
+  }
+  .orz-theme-editor-header {
+    @apply gap-3 border-b;
+  }
+  .orz-theme-editor-title {
+    @apply pr-8;
+  }
+  /* The body (SheetBody) takes what the header and footer leave, and scrolls it, as a SheetBody
+     does (sheet.base.css), from no least height of its own. */
+  .orz-theme-editor-body {
+    @apply min-h-0 flex-1 p-4;
+  }
+  .orz-theme-editor-footer {
+    @apply gap-2 border-t;
+  }
+
+  /* The theme list's select (SelectTrigger) takes the header row's room; a field's select its
+     field's width. */
+  .orz-theme-editor-pick {
+    @apply min-w-0 flex-1;
+  }
+  .orz-theme-editor-field-select {
+    @apply w-full;
+  }
+  /* Labels (Label): a field's in the small UI size, the switches' at the regular weight. */
+  .orz-theme-editor-field-label {
+    @apply text-ui-sm;
+  }
+  .orz-theme-editor-share-label {
+    @apply font-normal;
+  }
+  .orz-theme-editor-only-label {
+    @apply text-ui-sm font-normal;
+  }
+
+  /* The palettes' strip (TabsList's strip) runs across its lid, and the tabs (TabsTrigger) share
+     it evenly, free to shrink, a line over the next: on touch no narrower than the touch spacing
+     a tab keeps there, which min-w-0 would take from it. A panel (TabsContent) is a column. */
+  .orz-theme-editor-palettes {
+    @apply w-full;
+  }
+  .orz-theme-editor-palette-tab {
+    @apply h-auto min-w-0 flex-1 flex-col gap-0 touch:min-w-touch;
+  }
+  .orz-theme-editor-palette {
+    @apply flex flex-col gap-3 p-3;
+  }
+
+  /* The finder (Input) leaves room at its end for its clear button while it holds a query
+     (`data-keeps-escape`, which marks it then for the panel's Esc); the button (a Button, with
+     `field-button`) lies over the field's end, its icon moved down to the well's lit middle, as
+     Button never moves it. */
+  .orz-theme-editor-find {
+    @apply w-full;
+  }
+  .orz-theme-editor-find[data-keeps-escape] {
+    @apply pe-8;
+  }
+  .orz-theme-editor-find-clear {
+    @apply absolute end-1 mx-0 [&_svg]:translate-y-(--sunken-centre);
+  }
+
+  /* The ↺ (a ghost Button) muted, the foreground under the pointer as a ghost button is. */
+  .orz-theme-editor-reset {
+    @apply text-muted-foreground hover:text-foreground;
+  }
+
+  /* The import panel (FileDrop) is a column; a file field (Textarea) is a fixed height, which it
+     can be dragged from, in the monospaced face at the small UI size, 16px on touch. */
+  .orz-theme-editor-import {
+    @apply flex flex-col gap-3;
+  }
+  .orz-theme-editor-file {
+    @apply field-sizing-fixed resize-y font-mono text-ui-sm md:text-ui-sm touch:text-base;
+  }
+  .orz-theme-editor-import > .orz-theme-editor-file {
+    @apply h-40;
+  }
+  .orz-theme-editor-export > .orz-theme-editor-file {
+    @apply h-80;
+  }
+  /* A row's Checkbox stands on its first line. */
+  .orz-theme-editor-import-check {
+    @apply mt-0.5;
+  }
+
+  .orz-theme-editor-group-rows {
+    @apply space-y-2;
+  }
+  .orz-theme-editor-pair-tokens {
+    @apply space-y-1;
+  }
+}

@@ -1,0 +1,11 @@
+/* Looks the two filtering surfaces share, a FilterMenu's and a DropdownMenu's filtering submenu,
+   which draw the same box over the same kind of list (dropdown-menu/filter-box.tsx). An
+   @utility each part's file @references and @applies; no part class and no file of its own:
+   build-css.ts compiles only src/css/ itself, and each look that applies one carries it
+   expanded. */
+
+/* Where the rows would be when the filter leaves none: the list's words in the middle of a
+   row's width, quiet, with room above and below so they read as the list's state, not a row. */
+@utility filter-empty {
+  @apply px-2 py-4 text-center text-ui text-muted-foreground;
+}

@@ -17,6 +17,7 @@ import { ThemeEditor } from "../src/components/theme-editor.tsx";
 import { serializeThemeFile } from "../src/lib/theme-file.ts";
 import { ThemeProvider } from "../src/theme/index.ts";
 import { FakeDataTransfer, fireDrag } from "./fake-data-transfer.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 import {
   dusk,
   ink,
@@ -146,6 +147,36 @@ describe("ThemeEditor: import", () => {
     expect(checkbox(rejected as HTMLElement).disabled).toBe(true);
     expect(themes.getCustomThemes()).toEqual([sunrise]);
     expect(button("Import 3")).toBeTruthy();
+  });
+
+  // What becomes of each theme is drawn as its chip's colours, which the look reads from its
+  // row's status (theme-editor.css), as the classes each status picked did.
+  it("colours each theme's status chip after its row's status", async () => {
+    setup({ customs: [sunrise] });
+    fireEvent.click(button("Import…"));
+    paste(mixedFile());
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    const looks: Record<string, string> = {
+      ok: "bg-success/10 text-[color-mix(in_oklab,var(--success),var(--foreground)_65%)]",
+      renamed: "bg-sky-500/15 text-sky-800",
+      adjusted:
+        "bg-warning/10 text-[color-mix(in_oklab,var(--warning),var(--foreground)_65%)]",
+      rejected:
+        "bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)]",
+    };
+    const seen = new Set<string>();
+    for (const row of rows()) {
+      const status = row.dataset.status ?? "";
+      seen.add(status);
+      const chip = row.querySelector(
+        '[data-slot="theme-editor-import-status"]',
+      ) as Element;
+      for (const property of ["color", "background-color"])
+        expect(partCascaded(chip, property), `${status} ${property}`).toBe(
+          drawn("theme-editor-import-status", looks[status] ?? "", property),
+        );
+    }
+    expect([...seen].sort()).toEqual(Object.keys(looks).sort());
   });
 
   it("imports the checked themes with new ids and opens the first", async () => {

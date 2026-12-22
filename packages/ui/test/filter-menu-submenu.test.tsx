@@ -22,8 +22,9 @@ import {
   matchText,
 } from "../src/components/filter-menu.tsx";
 import { roundedEdgePadding } from "../src/lib/collision-padding.ts";
+import { cls } from "../src/names/index.ts";
 import { closeWindows, openWindow, renderThere } from "./other-window.tsx";
-import { partCascaded } from "./part-css.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 
 /** What a pick under single selection carries. */
 const PICKED = expect.objectContaining({ selected: true });
@@ -209,13 +210,17 @@ describe("FilterMenu submenus", () => {
     const root = document.documentElement;
     const width = vi.spyOn(root, "clientWidth", "get").mockReturnValue(1000);
     vi.spyOn(root, "clientHeight", "get").mockReturnValue(800);
-    // happy-dom applies no CSS, so stand in for PopoverContent's max-width:
+    // happy-dom lays nothing out, so stand in for PopoverContent's max-width:
     // the room right of the menu, less the right collision padding it hands
-    // Radix.
+    // Radix; none where the submenu's look takes the cap off, as it does
+    // beside the menu (part-css.ts reads the look).
     const { right: padding = 0 } = roundedEdgePadding(8);
+    const uncapped = (el: HTMLElement) =>
+      el.classList.contains(cls("orz-filter-menu-submenu-content")) &&
+      partCascaded(el, "max-width") === "none";
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
       function (this: HTMLElement) {
-        return this.classList.contains("max-w-none")
+        return uncapped(this)
           ? 240
           : Math.min(240, root.clientWidth - 272 - padding);
       },
@@ -558,10 +563,14 @@ describe("FilterMenu submenus", () => {
     const chevron = (name: string) =>
       screen
         .getByRole("option", { name })
-        .querySelector('[data-slot="submenu-trigger"]') as HTMLElement | null;
+        .querySelector(
+          '[data-slot="filter-menu-submenu-trigger"]',
+        ) as HTMLElement | null;
     expect(chevron("Pear")).toBeNull();
     const apple = chevron("Apple") as HTMLElement;
-    expect(apple.querySelector('[data-slot="submenu-divider"]')).not.toBeNull();
+    expect(
+      apple.querySelector('[data-slot="filter-menu-submenu-divider"]'),
+    ).not.toBeNull();
     // A tap: no hover moved the highlight first.
     fireEvent.click(apple);
     expect(highlighted()).toBe("Apple");
@@ -582,30 +591,40 @@ describe("FilterMenu submenus", () => {
   });
 
   it("lights only a split row's left half, the one that picks the row", () => {
-    render(<Harness selectedId="apple" />);
+    const fill = (el: Element) => partCascaded(el, "background-color");
+    const accent = drawn("filter-menu-row", "bg-accent", "background-color");
+    const view = render(<Harness selectedId="apple" />);
     const box = open();
     key(box, "ArrowDown");
     key(box, "ArrowUp");
     const apple = screen.getByRole("option", { name: "Apple" });
     expect(apple.hasAttribute("data-highlighted")).toBe(true);
-    expect(apple.className).not.toMatch(/data-highlighted:bg-accent/);
+    expect(apple.hasAttribute("data-split")).toBe(true);
+    expect(fill(apple)).toBeUndefined();
     const action = apple.querySelector(
-      '[data-slot="submenu-action"]',
+      '[data-slot="filter-menu-submenu-action"]',
     ) as HTMLElement;
-    expect(action.className.split(/\s+/)).toContain(
-      "[:where([data-slot=filter-menu-row])[data-highlighted]_&]:bg-accent",
-    );
+    expect(fill(action)).toBe(accent);
     expect(apple.dataset.slot).toBe("filter-menu-row");
     // The row's content and its check sit in that half; the chevron does not.
     expect(action.textContent).toBe("Apple");
     expect(action.querySelector("svg")).not.toBeNull();
     expect(
-      action.contains(apple.querySelector('[data-slot="submenu-trigger"]')),
+      action.contains(
+        apple.querySelector('[data-slot="filter-menu-submenu-trigger"]'),
+      ),
     ).toBe(false);
-    // A row with no submenu lights whole.
+    view.unmount();
+    // A row with no submenu lights whole: here the highlight rests on it.
+    render(<Harness selectedId="pear" />);
+    open();
     const pear = screen.getByRole("option", { name: "Pear" });
-    expect(pear.querySelector('[data-slot="submenu-action"]')).toBeNull();
-    expect(pear.className).toMatch(/data-highlighted:bg-accent/);
+    expect(pear.hasAttribute("data-highlighted")).toBe(true);
+    expect(pear.hasAttribute("data-split")).toBe(false);
+    expect(
+      pear.querySelector('[data-slot="filter-menu-submenu-action"]'),
+    ).toBeNull();
+    expect(fill(pear)).toBe(accent);
   });
 
   it("opens the submenu of a row the highlight rests on once the pointer hovers it", () => {
@@ -663,7 +682,9 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
   const chevron = (name: string) =>
     screen
       .getByRole("option", { name })
-      .querySelector('[data-slot="submenu-trigger"]') as HTMLElement;
+      .querySelector(
+        '[data-slot="filter-menu-submenu-trigger"]',
+      ) as HTMLElement;
   const submenu = (name: string) =>
     screen.queryByRole("listbox", { name: `${name} varieties` });
 
@@ -723,19 +744,43 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
   });
 
   it("gives the chevron a hover look of its own, which the default leaves alone", () => {
-    const { unmount } = render(<Harness openSubmenuOn="click" />);
+    const fill = (el: Element, hover = false) =>
+      partCascaded(el, "background-color", { hover });
+    const keyFill = (classes: string) =>
+      drawn("filter-menu-submenu-trigger", classes, "background-color");
+    const first = render(<Harness openSubmenuOn="click" />);
     open();
-    expect(chevron("Apple").className).toMatch(/hover:bg-key-hover/);
-    // As tall as its row, as wide as it on touch, held while its submenu is open.
-    expect(chevron("Apple").className).not.toMatch(/\bmy-0\.5\b/);
-    expect(chevron("Apple").className).toMatch(/touch:w-touch/);
-    expect(chevron("Apple").className.split(/\s+/)).toContain(
-      "[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:bg-key-held",
+    expect(fill(chevron("Apple"))).toBeUndefined();
+    expect(fill(chevron("Apple"), true)).toBe(keyFill("bg-key-hover"));
+    // As tall as its row, as wide as it on touch.
+    expect(partCascaded(chevron("Apple"), "align-self")).toBe("stretch");
+    expect(partCascaded(chevron("Apple"), "margin-top")).toBeUndefined();
+    expect(partCascaded(chevron("Apple"), "width", { touch: true })).toMatch(
+      /^var\(--spacing-touch\b/,
     );
-    unmount();
+    first.unmount();
+    // Held while its submenu is open, the pointer's look over it while the pointer is on it.
+    // A tree of its own: the row's state is read before any look of the key is.
+    const held = render(<Harness openSubmenuOn="click" />);
+    open();
+    fireEvent.click(chevron("Apple"));
+    expect(
+      screen
+        .getByRole("option", { name: "Apple" })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    expect(fill(chevron("Apple"))).toBe(keyFill("bg-key-held"));
+    expect(partCascaded(chevron("Apple"), "--tw-shadow")).toBe(
+      "var(--shadow-pressed)",
+    );
+    expect(fill(chevron("Apple"), true)).toBe(keyFill("bg-key-hover"));
+    held.unmount();
     render(<Harness />);
     open();
-    expect(chevron("Apple").className).not.toMatch(/hover:bg-key-hover/);
+    expect(fill(chevron("Apple"), true)).toBeUndefined();
+    expect(partCascaded(chevron("Apple"), "width", { touch: true })).toBe(
+      "1.625rem",
+    );
   });
 });
 

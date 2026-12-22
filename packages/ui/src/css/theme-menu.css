@@ -1,0 +1,106 @@
+/* ThemeMenu's default look, and ThemeSwatch's, which the menu's rows draw and an app may draw on
+   its own (the docs site's search box): what the theme menu draws inside a FilterMenu's rows, and
+   on the parts of the other families it is built from.
+
+   A theme's swatch is a round chip, edged, a slice for each scheme the theme paints, side by
+   side, the chip turned 45° so they part on the diagonal; each slice is its scheme's background
+   with a dot of its primary at its foot. A terminal theme's swatch is a bar on the terminal's
+   background, edged and cornered as an item is (6px at most), holding a chip of each of six ANSI
+   colours a pixel apart. The colours are the theme's own and stay inline on the elements
+   (theme-menu.tsx), so an app's skin with this look off still has them to draw.
+
+   A row's name takes the room its row leaves and ends in an ellipsis when cut short; what is
+   said beside it to place it (the UI theme a terminal theme follows, the palette a query found,
+   the theme of a variant found on its own) is muted, as is Custom themes…'s palette, whose size
+   is a row's icon's. The ☀ and ☾ after a theme's name are muted and 2px apart, the side a theme
+   lacks faded to a quarter (`data-missing`). Their icons are 12px. They are any svg in a mark,
+   so the rule is the context's, and it weighs a class and a type: a FilterMenu row sizes the
+   icons it holds at 16px by a rule of one class in the same layer (`row-icons`, filter-menu.css),
+   which file order must not decide. The moon under Use AMOLED is filled by an svg attribute
+   (theme-menu.tsx), no rule here: it tells AMOLED from Dark on a trigger whose only words are
+   its label, so it stays with this look off, and on a caller's own trigger.
+
+   What it draws on other families' parts sits in orz.context, as an attached part's does, and
+   so wins over their looks in every state:
+   - A custom row's ✎ (`theme-menu-edit`) is a span drawn as a ghost icon button, `icon-xs`. It
+     rests muted, and reaches 4px into its row above and below, so the row keeps a pointer row's
+     height, as tall as the rows without one. Under the pointer its words go to the foreground as
+     a ghost button's do, written again here, as this rule's colour beats the button's own
+     hover. Only its colour, fill and shadow ease, not `transition-all`: a faded visibility would
+     keep it on a row the highlight has left for the length of the fade. Where the pointer can
+     hover, it is hidden until its row is highlighted, which moving onto the row does; with
+     nothing to hover (touch, some styluses) it stays on every custom row, or it could never be
+     reached. The ✎ is the rule's subject, so a highlight moving restyles the ✎s alone, and the
+     row is named plainly, not in `:where()`, so the state-shadow inventory reads it as the row
+     a caller's `in-[.orz-filter-menu-row]:` would write back.
+   - The modes in the menu's header (`theme-menu-modes`, on a SegmentedControl) stand 8px in from
+     the menu's sides, 8px under the filter box and 4px over the list, the three modes sharing
+     the room equally and the AMOLED menu's key as narrow as its chevron, in place of the run's
+     own columns.
+   - The menu (`theme-menu-content`, on the PopoverContent a FilterMenu draws, through its
+     `className`) is 20rem wide, wider than a FilterMenu is, whose own width weighs nothing
+     (`:where()`, filter-menu.css) so this one wins at a class, whatever order the files load
+     in. On a phone the sheet's width, written inline, wins over both. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-theme-menu-swatch {
+    @apply flex -rotate-45 overflow-hidden rounded-full border;
+  }
+  .orz-theme-menu-swatch-scheme {
+    @apply flex flex-1 items-end justify-center;
+  }
+  .orz-theme-menu-swatch-dot {
+    @apply mb-0.5 rounded-full;
+  }
+
+  .orz-theme-menu-terminal-swatch {
+    @apply flex items-center gap-px rounded-[min(var(--radius-item),6px)] border px-0.5;
+  }
+  .orz-theme-menu-terminal-swatch-chip {
+    @apply rounded-[min(var(--radius-item),1px)];
+  }
+
+  .orz-theme-menu-row-label {
+    @apply flex-1 text-ellipsis;
+  }
+  .orz-theme-menu-row-detail {
+    @apply text-muted-foreground;
+  }
+  .orz-theme-menu-customize-icon {
+    @apply text-muted-foreground;
+  }
+
+  .orz-theme-menu-marks {
+    @apply flex gap-0.5 text-muted-foreground;
+  }
+  .orz-theme-menu-scheme-mark {
+    @apply flex;
+  }
+  .orz-theme-menu-scheme-mark[data-missing] {
+    @apply opacity-25;
+  }
+}
+
+@layer orz.context {
+  .orz-theme-menu-scheme-mark > svg {
+    @apply size-3;
+  }
+
+  .orz-theme-menu-edit {
+    @apply -my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible;
+  }
+  .orz-filter-menu-row[data-highlighted] .orz-theme-menu-edit {
+    @apply can-hover:visible;
+  }
+
+  .orz-theme-menu-modes {
+    @apply mx-2 mt-2 mb-1 grid-cols-[1fr_1fr_1fr_auto];
+  }
+
+  .orz-theme-menu-content {
+    @apply w-80;
+  }
+}

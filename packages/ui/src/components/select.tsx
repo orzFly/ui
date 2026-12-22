@@ -114,13 +114,8 @@ function SelectValue({
 /** A field trigger's size, `SelectTrigger`'s and `SelectButton`'s alike. */
 type SelectSize = PartState<"select-trigger">["size"];
 
-// The ▾ keeps its size class: a trigger sits in containers not in the contract yet (a toolbar,
-// a bar of media controls) that size each svg in them whose class names no size, with a utility
-// a look's rule loses to, and the class leaves it out of theirs, as of the trigger's own.
-const HELD_ICON_SIZE = "size-4";
-
 /** The ▾ at a field trigger's end. */
-const SELECT_ICON = clsx(partClass("select-icon"), HELD_ICON_SIZE);
+const SELECT_ICON = partClass("select-icon");
 
 function SelectTrigger({
   ref,

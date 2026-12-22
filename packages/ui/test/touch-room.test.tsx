@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { render, screen } from "@testing-library/react";
+import type { CustomTheme } from "@orz/themes";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
   Breadcrumb,
@@ -54,11 +55,14 @@ import {
   TabsList,
   TabsTrigger,
 } from "../src/components/tabs.tsx";
+import { ThemeEditor } from "../src/components/theme-editor.tsx";
 import { Toggle } from "../src/components/toggle.tsx";
 import { WindowTitleBar } from "../src/components/window.tsx";
 import { cls, readPart } from "../src/names/index.ts";
+import { ThemeProvider } from "../src/theme/index.ts";
 import { buttonCascaded, buttonPx } from "./button-css.ts";
 import { partCascaded, partPx } from "./part-css.ts";
+import { store, sunrise } from "./theme-helpers.ts";
 import { buttonLengths, tokenPx } from "./touch-lengths.ts";
 
 // What a box that clips its controls leaves them on touch, so a hit area
@@ -667,5 +671,63 @@ describe("room on touch", () => {
     expect(
       clear.closest("[data-slot=toolbar-item]")?.previousElementSibling,
     ).toHaveProperty("dataset.slot", "toolbar-spacer");
+  });
+
+  // An (i) keeps the rest of its hit area above and below it (InfoPopover's case above), so the
+  // line it stands on is the touch spacing tall; the heads of the fields beside it take that
+  // height too, so their fields still line up. A row without an (i) keeps its heads' own height.
+  it("makes the heads of a ThemeEditor's row of fields the touch spacing tall where one holds an (i)", () => {
+    const orphan: CustomTheme = {
+      id: "custom-orphan",
+      label: "Orphan",
+      dark: { base: { theme: "not-here" } },
+    };
+    const themes = store();
+    themes.setCustomThemes([sunrise, orphan]);
+    const heads = () => {
+      const row = document.querySelector("[data-slot=theme-editor-fields]");
+      if (row === null) throw new Error("no row of fields");
+      return [...row.querySelectorAll("[data-slot=theme-editor-field-head]")];
+    };
+    try {
+      // Sunrise's light side is based on a theme that is there: its Base theme field explains
+      // itself behind an (i), its Variant field beside it does not.
+      const { unmount } = render(
+        <ThemeProvider store={themes}>
+          <ThemeEditor open themeId={sunrise.id} onOpenChange={() => {}} />
+        </ThemeProvider>,
+      );
+      const withInfo = heads();
+      expect(withInfo).toHaveLength(2);
+      expect(
+        withInfo.map((head) =>
+          head.querySelector("[data-slot=info-popover-trigger]"),
+        ),
+      ).toEqual([expect.anything(), null]);
+      for (const head of withInfo) {
+        expect(partCascaded(head, "min-height")).toBeUndefined();
+        expect(partPx(head, "min-height", TOUCH)).toBe(
+          tokenPx("spacing-touch")[0],
+        );
+      }
+      unmount();
+      // The orphan's dark side names a base that is gone: no (i) explains it.
+      render(
+        <ThemeProvider store={themes}>
+          <ThemeEditor open themeId={orphan.id} onOpenChange={() => {}} />
+        </ThemeProvider>,
+      );
+      fireEvent.mouseDown(screen.getByRole("tab", { name: /^Dark/ }));
+      const without = heads();
+      expect(without).toHaveLength(2);
+      for (const head of without) {
+        expect(head.querySelector("[data-slot=info-popover-trigger]")).toBe(
+          null,
+        );
+        expect(partCascaded(head, "min-height", TOUCH)).toBeUndefined();
+      }
+    } finally {
+      themes.dispose();
+    }
   });
 });

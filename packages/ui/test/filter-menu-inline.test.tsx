@@ -7,6 +7,7 @@ import {
   matchText,
 } from "../src/components/filter-menu.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 
 /** What a pick under single selection carries. */
 const PICKED = expect.objectContaining({ selected: true });
@@ -113,7 +114,9 @@ function key(el: HTMLElement, k: string) {
 
 /** A row's ▾, the split row's other half. */
 const chevron = (name: string) =>
-  option(name).querySelector('[data-slot="submenu-trigger"]') as HTMLElement;
+  option(name).querySelector(
+    '[data-slot="filter-menu-submenu-trigger"]',
+  ) as HTMLElement;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -313,20 +316,35 @@ describe('FilterMenu, submenus="inline"', () => {
   });
 
   it("draws the ▾ as a key as tall as its row, turning to ▴ while open rather than held", () => {
-    render(<Harness />);
+    // The group holding the committed row opens with the menu.
+    render(<Harness selectedId="apple" selectedSubmenuId="apple:gala" />);
     open();
+    expect(option("Apple").getAttribute("aria-expanded")).toBe("true");
+    expect(option("Plum").getAttribute("aria-expanded")).toBe("false");
     const key = chevron("Apple");
-    expect(key.className).not.toMatch(/\bmy-0\.5\b/);
-    expect(key.className).toMatch(/\bself-stretch\b/);
-    expect(key.className).toMatch(/hover:bg-key-hover/);
-    expect(key.className).toMatch(/touch:w-touch/);
-    expect(key.className).not.toMatch(/bg-key-held/);
-    const down = key.querySelector("svg.lucide-chevron-down");
-    expect(down?.getAttribute("class")?.split(/\s+/)).toContain(
-      "[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:rotate-180",
+    expect(partCascaded(key, "margin-top")).toBeUndefined();
+    expect(partCascaded(key, "align-self")).toBe("stretch");
+    expect(partCascaded(key, "background-color", { hover: true })).toBe(
+      drawn("filter-menu-submenu-trigger", "bg-key-hover", "background-color"),
     );
+    expect(partCascaded(key, "width", { touch: true })).toMatch(
+      /^var\(--spacing-touch\b/,
+    );
+    // Open, never held: no popup hangs from it.
+    expect(partCascaded(key, "background-color")).toBeUndefined();
+    expect(partCascaded(key, "--tw-shadow")).toBeUndefined();
+    const turned = (name: string) =>
+      partCascaded(
+        chevron(name).querySelector("svg.lucide-chevron-down") as Element,
+        "rotate",
+      );
+    expect(turned("Apple")).toBe("180deg");
+    expect(turned("Plum")).toBeUndefined();
     // The rows without one leave room for the wider key on touch.
-    expect(option("Pear").className).toMatch(/touch:pr-15\.5/);
+    expect(partCascaded(option("Pear"), "padding-right")).toBe("3.25rem");
+    expect(partCascaded(option("Pear"), "padding-right", { touch: true })).toBe(
+      "3.875rem",
+    );
   });
 });
 

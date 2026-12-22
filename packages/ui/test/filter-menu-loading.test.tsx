@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FilterMenu } from "../src/components/filter-menu.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
+import { readPart } from "../src/names/index.ts";
+import { partCascaded } from "./part-css.ts";
 
 interface Issue {
   id: string;
@@ -107,26 +109,48 @@ describe("FilterMenu while its rows are on their way", () => {
   });
 
   it("sizes a placeholder row as a row of text is sized", () => {
+    /** What sizes a row, under either pointer, and the room after its words. */
+    const sizing = (el: HTMLElement) =>
+      [false, true].flatMap((touch) =>
+        [
+          "min-height",
+          "padding-top",
+          "padding-bottom",
+          "padding-right",
+          "font-size",
+          "line-height",
+        ].map((property) => [
+          property,
+          touch,
+          partCascaded(el, property, { touch }),
+        ]),
+      );
+    const widths: (string | undefined)[] = [];
     for (const multiple of [false, true]) {
       const { unmount } = render(
         picker({ rows: ISSUES, loading: true, multiple }),
       );
       open();
       const option = screen.getAllByRole("option")[0] as HTMLElement;
-      const sizing = (el: HTMLElement) =>
-        [...el.classList].filter((name) =>
-          /^(?:touch:)?(?:min-h-|h-|py-|pt-|pb-|text-ui)/.test(name),
-        );
+      expect(partCascaded(option, "min-height")).toMatch(
+        /^var\(--spacing-row\b/,
+      );
       expect(placeholderRows()).toHaveLength(3);
       for (const row of placeholderRows()) {
-        expect(sizing(row).sort()).toEqual(sizing(option).sort());
+        expect(readPart(row, "filter-menu-placeholder")).toEqual({});
+        expect(sizing(row)).toEqual(sizing(option));
         // The bar stands on a line of the row's own text, as tall as the words.
         const line = row.firstElementChild as HTMLElement;
-        expect(line.classList).toContain("h-lh");
-        expect(line.querySelector("[data-slot=skeleton]")).not.toBeNull();
+        expect(partCascaded(line, "height")).toBe("1lh");
+        const bar = line.querySelector("[data-slot=skeleton]") as HTMLElement;
+        expect(bar).not.toBeNull();
+        expect(partCascaded(bar, "height")).toBe(".75rem");
+        widths.push(partCascaded(bar, "width"));
       }
       unmount();
     }
+    // Three widths, so the wait reads as words rather than a grid.
+    expect(widths).toEqual(["60%", "40%", "50%", "60%", "40%", "50%"]);
   });
 
   it("keeps the keys on the rows that are in", () => {
@@ -198,7 +222,9 @@ describe("FilterMenu while its rows are on their way", () => {
     expect(list().getAttribute("aria-busy")).toBe("true");
     expect(placeholderRows()).toHaveLength(3);
     for (const row of placeholderRows()) {
-      expect(row.classList).toContain("touch:min-h-touch");
+      expect(partCascaded(row, "min-height", { touch: true })).toMatch(
+        /^var\(--spacing-touch\b/,
+      );
     }
   });
 });

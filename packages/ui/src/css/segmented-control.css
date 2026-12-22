@@ -25,7 +25,12 @@
    A count after a key's words is a toolbar's count (shared/toolbar.css, `toolbar-count`); in a
    menu's row, where the collapsed run and the ⋯ carry it, it goes to the row's end, as a
    shortcut does. The collapsed run's chevron is muted, unless the dropdown's button takes the
-   chosen key's intent, whose icons, the chevron among them, take the colour (button.css). */
+   chosen key's intent, whose icons, the chevron among them, take the colour (button.css).
+
+   Nothing transitions under the keys held out of sight behind the dropdown, nor in the probe,
+   which the overflow machinery holds out of the flow (`data-out-of-flow`, overflow/util.ts's
+   `outOfFlow`, which takes their own transition off on the element): the toolbar measures the
+   run at the width it ends at, whatever the bar's look does. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -85,6 +90,10 @@
 }
 
 @layer orz.context {
+  .orz-segmented-control [data-out-of-flow] * {
+    @apply transition-none;
+  }
+
   .orz-segmented-control-item :where(svg),
   .orz-segmented-control-menu :where(svg) {
     @apply size-3.5 shrink-0;

@@ -27,7 +27,7 @@ import { OverflowMenu } from "./overflow/menu.tsx";
 import { useOverflowPart } from "./overflow/part.ts";
 import { useOverflowRoot } from "./overflow/root.ts";
 import type { PartMeta } from "./overflow/store.ts";
-import { OUT_OF_FLOW, slotProps, useComposedRef } from "./overflow/util.ts";
+import { outOfFlow, slotProps, useComposedRef } from "./overflow/util.ts";
 import { ownWords } from "./tab-nav/words.tsx";
 import { CommandTooltip, Roving } from "./toolbar/command.tsx";
 import { iconSize } from "./toolbar/look.ts";
@@ -202,7 +202,8 @@ function BreadcrumbOverflow({ shown }: { shown: boolean }) {
       data-slot="breadcrumb-overflow"
       data-overflow-internal=""
       {...(shown ? {} : { inert: true, "aria-hidden": true })}
-      className={clsx(partClass("breadcrumb-overflow"), !shown && OUT_OF_FLOW)}
+      {...outOfFlow(!shown)}
+      className={partClass("breadcrumb-overflow")}
     >
       <Roving>
         <DropdownMenuTrigger asChild>
@@ -282,12 +283,9 @@ function BreadcrumbItem({
         {...slotProps(folded)}
         aria-hidden={folded || undefined}
         data-squeeze={squeeze ? "" : undefined}
-        className={clsx(
-          partClass("breadcrumb-item"),
-          folded && OUT_OF_FLOW,
-          className,
-        )}
+        className={clsx(partClass("breadcrumb-item"), className)}
         {...props}
+        {...outOfFlow(folded, props.style)}
       >
         <LevelContext.Provider value={level}>{children}</LevelContext.Provider>
       </li>
@@ -319,17 +317,16 @@ function words(
 /**
  * What a name drawn on the bar takes in each view of its level: squeezed,
  * it gives its width up (css/breadcrumb.base.css, and on a link
- * css/breadcrumb.css); hidden, it is held out of the flow.
+ * css/breadcrumb.css); hidden, it is held out of the flow, over the
+ * caller's `style`, which it carries.
  */
-function nameState(level: LevelState) {
+function nameState(level: LevelState, style: React.CSSProperties | undefined) {
   const hidden = level.view === "separator";
   return {
-    attrs: {
-      ...slotProps(hidden),
-      "aria-hidden": hidden || undefined,
-      "data-squeeze": level.squeeze ? "" : undefined,
-    },
-    held: hidden ? OUT_OF_FLOW : undefined,
+    ...slotProps(hidden),
+    "aria-hidden": hidden || undefined,
+    "data-squeeze": level.squeeze ? "" : undefined,
+    ...outOfFlow(hidden, style),
   };
 }
 
@@ -359,7 +356,6 @@ function BreadcrumbLink({
       </DropdownMenuItem>
     );
   }
-  const name = nameState(level);
   const content = words(children, asChild, level.squeeze);
   return (
     <Roving link>
@@ -368,15 +364,15 @@ function BreadcrumbLink({
         variant="ghost"
         size={level.size}
         data-slot="breadcrumb-link"
-        {...name.attrs}
-        className={clsx(cls("orz-breadcrumb-link"), name.held, className)}
+        {...nameState(level, style)}
+        className={clsx(cls("orz-breadcrumb-link"), className)}
       >
         {asChild ? (
-          <Slot.Root ref={ref} id={id} style={style} {...props}>
+          <Slot.Root ref={ref} id={id} {...props}>
             {content}
           </Slot.Root>
         ) : (
-          <a ref={ref} id={id} style={style} {...props}>
+          <a ref={ref} id={id} {...props}>
             {content}
           </a>
         )}
@@ -388,6 +384,7 @@ function BreadcrumbLink({
 /** A level with no page of its own, as a folder or a heading; its menu still opens. */
 function BreadcrumbText({
   className,
+  style,
   children,
   ...props
 }: React.ComponentProps<"span">) {
@@ -395,12 +392,11 @@ function BreadcrumbText({
   if (level.surface === "overflow") {
     return <DropdownMenuLabel>{children}</DropdownMenuLabel>;
   }
-  const name = nameState(level);
   return (
     <span
       data-slot="breadcrumb-text"
-      {...name.attrs}
-      className={clsx(partClass("breadcrumb-text"), name.held, className)}
+      {...nameState(level, style)}
+      className={clsx(partClass("breadcrumb-text"), className)}
       {...props}
     >
       {words(children, false, level.squeeze)}
@@ -415,6 +411,7 @@ function BreadcrumbText({
 function BreadcrumbPage({
   asChild = false,
   className,
+  style,
   children,
   ...props
 }: React.ComponentProps<"span"> & { asChild?: boolean }) {
@@ -426,14 +423,13 @@ function BreadcrumbPage({
         : children;
     return <DropdownMenuLabel>{own}</DropdownMenuLabel>;
   }
-  const name = nameState(level);
   const Comp = asChild ? Slot.Root : "span";
   return (
     <Comp
       data-slot="breadcrumb-page"
       aria-current="page"
-      {...name.attrs}
-      className={clsx(partClass("breadcrumb-page"), name.held, className)}
+      {...nameState(level, style)}
+      className={clsx(partClass("breadcrumb-page"), className)}
       {...props}
     >
       {words(children, asChild, level.squeeze)}

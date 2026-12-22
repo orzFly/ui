@@ -1,5 +1,8 @@
 import "#base/filter-menu.css";
 import "#look/filter-menu.css";
+import "#base/toolbar.css";
+import "#look/toolbar.css";
+import { clsx } from "clsx";
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import type {
@@ -31,8 +34,7 @@ import {
   isNode,
   windowOf,
 } from "../lib/other-window.ts";
-import { cn } from "../lib/utils.ts";
-import { cls } from "../names/index.ts";
+import { cls, partClass } from "../names/index.ts";
 import { CheckboxMark } from "./checkbox/mark.tsx";
 import {
   FilterBox,
@@ -41,7 +43,6 @@ import {
 } from "./dropdown-menu/filter-box.tsx";
 import { FilterStatus, resultCount } from "./dropdown-menu/filter-status.tsx";
 import { DropdownMenuItem } from "./dropdown-menu.tsx";
-import { MENU_GROUP_LABEL } from "./group-label.ts";
 import { nameOf, SheetFormContext, useSheetForm } from "./menu-sheet/form.ts";
 import { markHandoff } from "./menu-sheet/handoff.ts";
 import { MenuSheetTitleBar } from "./menu-sheet/title-bar.tsx";
@@ -51,12 +52,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "./popover.tsx";
-import { ROW_ICONS } from "./row-icons.ts";
 import { DelayedSkeleton, Skeleton } from "./skeleton.tsx";
 import { RovingItem, RovingTaken } from "./toolbar/command.tsx";
 import { OverflowName, OverflowValue } from "./toolbar/overflow.tsx";
 import {
-  OUT_OF_FLOW,
+  outOfFlow,
   slotProps,
   ToolbarItemContext,
   type ToolbarPriority,
@@ -329,7 +329,10 @@ export function MatchedText({ text, query }: { text: string; query: string }) {
   return (
     <span>
       {text.slice(0, range.start)}
-      <mark className="bg-transparent font-semibold text-inherit underline decoration-primary/60 underline-offset-2">
+      <mark
+        data-slot="filter-menu-match"
+        className={partClass("filter-menu-match")}
+      >
         {text.slice(range.start, range.end)}
       </mark>
       {text.slice(range.end)}
@@ -404,84 +407,11 @@ function insidePolygon(point: Point, polygon: readonly Point[]): boolean {
 /** How long the pointer may take crossing other rows toward an open submenu. */
 const GRACE_MS = 300;
 
-// A menu's frame over the popover's it is built on, as DropdownMenuContent and
-// its submenu draw theirs: a field beside one opening a DropdownMenu or a
-// Select opens the same depth of surface. Floating only; a sheet keeps its own.
-const MENU_FRAME = "border-0 shadow-menu ring-1 ring-border";
-// A ring is drawn outside the box. Against the menu's side, the submenu's
-// would run a pixel inside the menu's, stepping where the submenu's top meets
-// it; a pixel out, the two are one line.
-const SUBMENU_FRAME =
-  "border-0 ring-1 ring-border data-[side=right]:ml-px data-[side=left]:-ml-px";
-
-const ROW_CLASS =
-  "group/option relative flex w-full cursor-default items-center rounded-item text-ui min-h-row touch:min-h-touch select-none data-disabled:pointer-events-none data-disabled:opacity-50";
-
-/** A row with the sizing of the icons it holds. */
-const ROW = cn(ROW_CLASS, ROW_ICONS);
-
-const CELL_CLASS = "gap-1.5 py-1 pl-1.5";
-
-// The parts of a row read its states by its slot, never `group-…/option:`:
-// Tailwind writes that `.part:is(… *)`, from which Chromium cannot tell which
-// elements a state styles, so the same state toggled anywhere restyled
-// everything under it. `group/option` stays for an app's own parts in a row.
-const OPTION_CLASS = cn(
-  ROW,
-  CELL_CLASS,
-  "data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue",
-);
-
 /**
- * A split row's left half, the part that picks the row. Only it lights up:
- * the chevron's half opens the submenu, which hovering the row already did.
+ * The placeholder rows `loading` draws, each a bar of a width of its own
+ * (css/filter-menu.css), so the wait reads as words rather than a grid.
  */
-const ACTION_CLASS = cn(
-  "relative flex min-w-0 flex-1 items-center self-stretch rounded-item pr-6.5",
-  CELL_CLASS,
-  "[:where([data-slot=filter-menu-row])[data-highlighted]_&]:bg-accent [:where([data-slot=filter-menu-row])[data-highlighted]_&]:text-accent-foreground [:where([data-slot=filter-menu-row])[data-highlighted]_&]:state-cue",
-);
-
-/**
- * The chevron where only a click opens the submenu or the group: a ghost icon
- * button as tall as its row, with its own hover apart from the row's
- * highlight, and on touch as wide as the row is tall.
- */
-const SUBMENU_KEY =
-  "justify-center rounded-item pr-0 hover:bg-key-hover hover:text-foreground touch:w-touch";
-
-/** The key of a submenu beside the menu: held while it is open. */
-// The pointer's look stays over the held one while the pointer is on the key,
-// as it did when the held look was a `group-aria-expanded/option:` class, which
-// sorted before `hover:`; read from the row, it sorts after, so the pointer's
-// look over it is a rule of its own.
-const BESIDE_KEY =
-  "[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:bg-key-held [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:shadow-pressed [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:hover:bg-key-hover";
-
-/**
- * The room a row of a menu with submenus leaves after its content, single
- * and multiple: the chevron's, and the check's under single selection; on
- * touch the chevron is a key as wide as the row is tall, and they grow by
- * the difference.
- */
-const GUTTER = { single: "pr-13", multiple: "pr-8" };
-const KEY_GUTTER = {
-  single: "pr-13 touch:pr-15.5",
-  multiple: "pr-8 touch:pr-10.5",
-};
-
-/** Where the check stands in a row that has no chevron, in a menu with them. */
-const GUTTER_CHECK = "right-7";
-const KEY_GUTTER_CHECK = "right-7 touch:right-9.5";
-
-/**
- * A row of a group opened in place: one icon and its gap further in, so its
- * own icon stands under the words of the row it belongs to.
- */
-const INLINE_INDENT = "pl-7";
-
-/** The placeholder rows `loading` draws, a bar each, of these widths. */
-const PLACEHOLDER_WIDTHS = ["w-3/5", "w-2/5", "w-1/2"];
+const PLACEHOLDERS = ["first", "second", "third"] as const;
 
 /**
  * A row's part in the selection; `null` for a row that is no choice: an
@@ -513,19 +443,12 @@ function step<R extends FilterMenuRow>(
   return undefined;
 }
 
-function Mark({
-  className,
-  children,
-}: {
-  className: string;
-  children: ReactNode;
-}) {
+/** A checked row's mark, at its end (css/filter-menu.base.css places it). */
+function Mark({ children }: { children: ReactNode }) {
   return (
     <span
-      className={cn(
-        "pointer-events-none absolute flex size-4 items-center justify-center",
-        className,
-      )}
+      data-slot="filter-menu-check"
+      className={partClass("filter-menu-check")}
     >
       {children}
     </span>
@@ -758,7 +681,8 @@ export function FilterMenu<R extends FilterMenuRow>({
     const surface = content.current;
     const wrapper = surface?.parentElement;
     if (!was || pin !== null || !open || !surface || !wrapper) return;
-    // The slide's duration comes from the surface's class, none under reduced motion.
+    // The slide's duration comes from the surface's look, none under reduced
+    // motion, and none with the look off (css/filter-menu.css).
     const duration = getComputedStyle(surface)
       .getPropertyValue("--filter-menu-slide")
       .trim();
@@ -1653,27 +1577,10 @@ export function FilterMenu<R extends FilterMenuRow>({
       ? backToMore
       : undefined;
 
-  // Where only a click opens a row's submenu or group, its chevron is a key
-  // of its own, and the rows without one leave room for it.
-  const keyed = byClick || inline;
   // One gutter for every row of a menu with submenus, so what renderRow puts
-  // at the right edge lines up.
+  // at the right edge lines up: the list says so, and each row's look leaves
+  // the chevron's room, and the check's place past it (css/filter-menu.css).
   const gutter = getSubmenu !== undefined;
-  const gutterOf = keyed ? KEY_GUTTER : GUTTER;
-  // Room after the content for the check, which a box before it replaces,
-  // and in a menu with submenus for the chevron.
-  const roomAfter = multiple
-    ? gutter
-      ? gutterOf.multiple
-      : "pr-1.5"
-    : gutter
-      ? gutterOf.single
-      : "pr-8";
-  const checkAt = gutter
-    ? keyed
-      ? KEY_GUTTER_CHECK
-      : GUTTER_CHECK
-    : "right-2";
 
   /**
    * A row of the menu's list. `under`: the index of the row whose group,
@@ -1697,7 +1604,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           query: inGroup ? "" : query,
         })}
         {!multiple && selected && (
-          <Mark className={split ? "right-0.5" : checkAt}>
+          <Mark>
             <CheckIcon aria-hidden />
           </Mark>
         )}
@@ -1709,8 +1616,8 @@ export function FilterMenu<R extends FilterMenuRow>({
       <>
         {split ? (
           <span
-            data-slot="submenu-action"
-            className={multiple ? cn(ACTION_CLASS, "pr-1.5") : ACTION_CLASS}
+            data-slot="filter-menu-submenu-action"
+            className={partClass("filter-menu-submenu-action")}
           >
             {cell}
           </span>
@@ -1720,12 +1627,8 @@ export function FilterMenu<R extends FilterMenuRow>({
         {split && (
           <span
             aria-hidden
-            data-slot="submenu-trigger"
-            className={cn(
-              "relative flex w-6.5 shrink-0 items-center justify-end self-stretch pr-2 text-muted-foreground [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:text-foreground",
-              keyed && SUBMENU_KEY,
-              byClick && BESIDE_KEY,
-            )}
+            data-slot="filter-menu-submenu-trigger"
+            className={partClass("filter-menu-submenu-trigger")}
             // A split button's other half: it opens the submenu, or opens
             // and closes the group, where the rest of the row picks the
             // row. A touch has no hover to open it any other way. In a link
@@ -1747,15 +1650,16 @@ export function FilterMenu<R extends FilterMenuRow>({
             }}
           >
             <span
-              data-slot="submenu-divider"
-              className="absolute inset-y-1.5 left-0 w-px bg-current opacity-20"
+              data-slot="filter-menu-submenu-divider"
+              className={partClass("filter-menu-submenu-divider")}
             />
             {inline ? (
               // Opened in place, no popup hangs from the group's key, so it is
               // never held: its ▾ turns to ▴.
               <ChevronDownIcon
                 aria-hidden
-                className="transition-transform [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:rotate-180 motion-reduce:transition-none"
+                data-slot="filter-menu-group-chevron"
+                className={partClass("filter-menu-group-chevron")}
               />
             ) : (
               <ChevronRightIcon aria-hidden />
@@ -1793,10 +1697,9 @@ export function FilterMenu<R extends FilterMenuRow>({
         data-highlighted={highlighted ? "" : undefined}
         data-selected={selected ? "" : undefined}
         data-disabled={row.disabled ? "" : undefined}
-        className={cn(
-          cls("orz-filter-menu-row"),
-          split ? ROW : [OPTION_CLASS, inGroup && INLINE_INDENT, roomAfter],
-        )}
+        // Two halves rather than one cell: only the action half lights up.
+        data-split={split ? "" : undefined}
+        className={partClass("filter-menu-row")}
         onPointerMove={(event) => {
           // In a sheet a submenu takes the menu's place, which a finger
           // brushing a row on its way to a scroll must not do: there the ›,
@@ -1856,9 +1759,10 @@ export function FilterMenu<R extends FilterMenuRow>({
         }}
       />
       {header !== undefined && (
-        // Short of room, the list scrolls; the controls above it keep their
-        // height.
-        <div data-slot="filter-menu-header" className="flex shrink-0 flex-col">
+        <div
+          data-slot="filter-menu-header"
+          className={partClass("filter-menu-header")}
+        >
           {header}
         </div>
       )}
@@ -1875,10 +1779,17 @@ export function FilterMenu<R extends FilterMenuRow>({
         }
         aria-multiselectable={multiple || undefined}
         aria-busy={loading || undefined}
-        // Where the focus lands without a fine pointer. No ring: the
-        // highlight shows where the keys act, as it does from the box.
+        // Where the focus lands without a fine pointer.
         tabIndex={-1}
-        className="min-h-0 flex-1 overflow-y-auto p-1 outline-none"
+        data-slot="filter-menu-list"
+        // Its rows' room and keys are drawn from these (css/filter-menu.css):
+        // the surface is the popover's, so the list is the menu's outermost part.
+        data-gutter={gutter ? "" : undefined}
+        className={partClass("filter-menu-list", {
+          selection,
+          submenus,
+          "open-submenu-on": openSubmenuOn,
+        })}
         onKeyDown={onListKeyDown}
         onWheel={stopRevealOnResize}
         onTouchMove={stopRevealOnResize}
@@ -1915,7 +1826,8 @@ export function FilterMenu<R extends FilterMenuRow>({
           <div
             ref={emptyRow}
             role="presentation"
-            className="px-2 py-4 text-center text-muted-foreground text-ui"
+            data-slot="filter-menu-empty"
+            className={partClass("filter-menu-empty")}
           >
             {empty(query)}
           </div>
@@ -1941,7 +1853,11 @@ export function FilterMenu<R extends FilterMenuRow>({
           ) : (
             // biome-ignore lint/a11y/useSemanticElements: a fieldset is not allowed in a listbox or a tree
             <div key={section.id} role="group" aria-labelledby={labelId}>
-              <div id={labelId} className={MENU_GROUP_LABEL}>
+              <div
+                id={labelId}
+                data-slot="filter-menu-label"
+                className={partClass("filter-menu-label")}
+              >
                 {section.label}
               </div>
               {options}
@@ -1951,21 +1867,28 @@ export function FilterMenu<R extends FilterMenuRow>({
         {loading && (
           <div role="presentation" data-slot="filter-menu-loading">
             {/* Read where the rows will be, as the empty state's words are. */}
-            <span className="sr-only">{loadingLabel}</span>
+            <span
+              data-slot="filter-menu-loading-label"
+              className={partClass("filter-menu-loading-label")}
+            >
+              {loadingLabel}
+            </span>
             <DelayedSkeleton aria-hidden>
-              {PLACEHOLDER_WIDTHS.map((width) => (
+              {PLACEHOLDERS.map((key) => (
                 <div
-                  key={width}
-                  className={cn(
-                    ROW_CLASS,
-                    CELL_CLASS,
-                    multiple ? "pr-1.5" : "pr-8",
-                  )}
+                  key={key}
+                  data-slot="filter-menu-placeholder"
+                  className={partClass("filter-menu-placeholder")}
                 >
                   {/* A line of the row's text, which sizes the row as a
                       row of words is sized. */}
-                  <span className="flex h-lh min-w-0 flex-1 items-center">
-                    <Skeleton className={cn("h-3", width)} />
+                  <span
+                    data-slot="filter-menu-placeholder-line"
+                    className={partClass("filter-menu-placeholder-line")}
+                  >
+                    <Skeleton
+                      className={cls("orz-filter-menu-placeholder-bar")}
+                    />
                   </span>
                 </div>
               ))}
@@ -2029,7 +1952,8 @@ export function FilterMenu<R extends FilterMenuRow>({
         role="listbox"
         aria-label={parent ? submenuLabel?.(parent) : undefined}
         aria-multiselectable={multiple || undefined}
-        className="min-h-0 flex-1 overflow-y-auto p-1 outline-none"
+        data-slot="filter-menu-list"
+        className={partClass("filter-menu-list", { selection })}
         // In a sheet it stands in for the menu's list, the focus with it.
         {...(sheet && {
           ref: subList,
@@ -2048,7 +1972,8 @@ export function FilterMenu<R extends FilterMenuRow>({
           <div
             ref={subEmptyRow}
             role="presentation"
-            className="px-2 py-4 text-center text-muted-foreground text-ui"
+            data-slot="filter-menu-empty"
+            className={partClass("filter-menu-empty")}
           >
             {empty(subText)}
           </div>
@@ -2069,7 +1994,7 @@ export function FilterMenu<R extends FilterMenuRow>({
                 query: subText,
               })}
               {!multiple && selected && (
-                <Mark className="right-2">
+                <Mark>
                   <CheckIcon aria-hidden />
                 </Mark>
               )}
@@ -2088,11 +2013,7 @@ export function FilterMenu<R extends FilterMenuRow>({
               data-highlighted={highlighted ? "" : undefined}
               data-selected={selected ? "" : undefined}
               data-disabled={row.disabled ? "" : undefined}
-              className={cn(
-                cls("orz-filter-menu-row"),
-                OPTION_CLASS,
-                multiple ? "pr-1.5" : "pr-8",
-              )}
+              className={partClass("filter-menu-row")}
               onPointerMove={(event) => {
                 if (sheet && event.pointerType !== "mouse") return;
                 if (!row.disabled && !highlighted) {
@@ -2130,11 +2051,9 @@ export function FilterMenu<R extends FilterMenuRow>({
             <span
               ref={unit.ref}
               {...slotProps(overflowed)}
+              {...outOfFlow(overflowed)}
               data-slot="toolbar-item"
-              className={cn(
-                "inline-flex shrink-0 items-center",
-                overflowed && OUT_OF_FLOW,
-              )}
+              className={partClass("toolbar-item")}
             >
               <RovingTaken.Provider value>{triggerPart}</RovingTaken.Provider>
             </span>
@@ -2154,15 +2073,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           align={align}
           side={side}
           sideOffset={sideOffset}
-          className={cn(
-            "flex max-h-[min(24rem,var(--radix-popover-content-available-height))] flex-col overflow-hidden p-0 [--filter-menu-slide:150ms] motion-reduce:[--filter-menu-slide:0s]",
-            // As wide as a DropdownMenu people pick from, never narrower than
-            // its trigger; not its rows' width, which a filter would change
-            // with every key.
-            "w-[max(var(--radix-popover-trigger-width),--spacing(72))]",
-            !sheet && MENU_FRAME,
-            className,
-          )}
+          className={clsx(cls("orz-filter-menu-content"), className)}
           {...(sheet && {
             "aria-labelledby": sheetTitle === "" ? undefined : titleId,
             "data-handoff": form.handoff ? "" : undefined,
@@ -2263,7 +2174,13 @@ export function FilterMenu<R extends FilterMenuRow>({
             />
           )}
           {sheet ? (
-            <div className={sheetSub ? "hidden" : "contents"}>{menuParts}</div>
+            <div
+              data-slot="filter-menu-sheet-menu"
+              className={partClass("filter-menu-sheet-menu")}
+              hidden={sheetSub}
+            >
+              {menuParts}
+            </div>
           ) : (
             menuParts
           )}
@@ -2279,14 +2196,12 @@ export function FilterMenu<R extends FilterMenuRow>({
                 side={subBelow ? "bottom" : "right"}
                 align="start"
                 sideOffset={0}
-                className={cn(
-                  "flex max-h-[min(24rem,var(--radix-popover-content-available-height))] w-60 flex-col overflow-hidden p-0",
-                  SUBMENU_FRAME,
-                  // placeSubmenu measures this width to decide whether it fits
-                  // beside the menu. Capped to the room beside it, it would
-                  // always fit, and stay there ever narrower instead of dropping.
-                  !subBelow && "max-w-none",
-                )}
+                // The side asked for, which Radix's placed side is not: a
+                // submenu asked below may be flipped above. Beside the menu its
+                // width is never capped, as placeSubmenu measures it there
+                // (css/filter-menu.css).
+                data-below={subBelow ? "" : undefined}
+                className={cls("orz-filter-menu-submenu-content")}
                 style={
                   ownQuery
                     ? {

@@ -411,7 +411,8 @@ describe("Breadcrumb", () => {
         "[data-slot=breadcrumb-overflow]",
       ) as HTMLElement;
       expect(overflow.hasAttribute("inert")).toBe(true);
-      expect(overflow.className).toContain("invisible");
+      expect(overflow.hasAttribute("data-out-of-flow")).toBe(true);
+      expect(overflow.style.visibility).toBe("hidden");
       // One line, shrinking to nothing, with no width of its own yet.
       const nav = host.querySelector("nav") as Element;
       expect(nav.hasAttribute("data-measured")).toBe(false);

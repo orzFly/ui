@@ -1,3 +1,5 @@
+import "#base/theme-editor.css";
+import "#look/theme-editor.css";
 import {
   type AnyCustomTheme,
   type ColorScheme,
@@ -18,6 +20,7 @@ import {
 } from "react";
 import { type ImportEntry, serializeThemeFile } from "../lib/theme-file.ts";
 import { useDirtySource } from "../lib/unsaved-guard.ts";
+import { partClass } from "../names/index.ts";
 import {
   type ThemeMode,
   useTerminalTheme,
@@ -28,6 +31,7 @@ import { Button } from "./button.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetFooter,
@@ -120,7 +124,7 @@ export function ThemeEditor(props: ThemeEditorProps) {
       <SheetContent
         side="right"
         overlay="clear"
-        className="w-full gap-0 sm:max-w-[460px]"
+        className={partClass("theme-editor")}
         onEscapeKeyDown={(event) => {
           // An Esc that clears the colour filter or ends an IME composition is not a close.
           const { target } = event;
@@ -641,9 +645,11 @@ function EditorSession({
 
   return (
     <>
-      <SheetHeader className="gap-3 border-b">
-        <SheetTitle className="pr-8">Custom themes</SheetTitle>
-        <SheetDescription className="sr-only">
+      <SheetHeader className={partClass("theme-editor-header")}>
+        <SheetTitle className={partClass("theme-editor-title")}>
+          Custom themes
+        </SheetTitle>
+        <SheetDescription className={partClass("theme-editor-description")}>
           Edit a custom theme. The page previews every change until you save or
           close.
         </SheetDescription>
@@ -663,13 +669,14 @@ function EditorSession({
           onExportAll={() => setPanel({ kind: "export", scope: "all" })}
         />
       </SheetHeader>
-      <div ref={body} className="min-h-0 flex-1 overflow-y-auto p-4">
+      <SheetBody ref={body} className={partClass("theme-editor-body")}>
         {panel.kind === "form" ? (
           <>
             {deletedElsewhere && (
               <p
                 role="status"
-                className="mb-3 rounded-frame border border-warning/40 bg-warning/10 p-2.5 text-ui-sm"
+                data-slot="theme-editor-deleted"
+                className={partClass("theme-editor-deleted")}
               >
                 This theme was deleted elsewhere. Save adds it again.
               </p>
@@ -723,22 +730,26 @@ function EditorSession({
             <ExportPanel {...exported} onBack={() => setPanel(FORM)} />
           )
         )}
-      </div>
+      </SheetBody>
       {panel.kind === "form" && (
-        <SheetFooter className="gap-2 border-t">
+        <SheetFooter className={partClass("theme-editor-footer")}>
           {[sideError, saveError].map(
             (message) =>
               message && (
                 <p
                   key={message}
                   role="alert"
-                  className="text-ui-sm text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)]"
+                  data-slot="theme-editor-error"
+                  className={partClass("theme-editor-error")}
                 >
                   {message}
                 </p>
               ),
           )}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div
+            data-slot="theme-editor-actions"
+            className={partClass("theme-editor-actions")}
+          >
             <Button
               type="button"
               variant="destructive"
@@ -757,7 +768,10 @@ function EditorSession({
             >
               Export
             </Button>
-            <div className="flex-1" />
+            <div
+              data-slot="theme-editor-spacer"
+              className={partClass("theme-editor-spacer")}
+            />
             <Button type="button" variant="outline" onClick={close}>
               Cancel
             </Button>

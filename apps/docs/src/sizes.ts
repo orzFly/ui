@@ -39,10 +39,7 @@ export interface Options {
 }
 
 /** The class strings of `@orz/ui`'s parts, by the part. */
-export const classes = {
-  ...source.classes,
-  filterOption: `${source.classes.filterRow} ${source.classes.filterCell}`,
-};
+export const classes = source.classes;
 
 /** Tailwind's own text steps: font size and line height. */
 const TEXT: Record<string, [size: number, line: number]> = {

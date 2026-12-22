@@ -282,3 +282,121 @@ export const TokenList: Story = {
     );
   },
 };
+
+/**
+ * A panel for each state it draws: oklch inside sRGB with its swatch pressed, a reset to go back
+ * to and the chroma lock on; a P3 colour pinned at the sRGB edge, its map button shown; a colour
+ * outside P3 on the absolute surface, in hex; the HSV surface alone, in hsl without alpha, at its
+ * reset value; text that is no colour, in rgb, with two groups of swatches; and a disabled panel.
+ * Across them the contrast chip passes, passes for large text and fails. A panel's own controls
+ * carry the same names in each, so a computed-style probe (`scripts/style-probe.ts`) pairs them
+ * by their order, which a change to the looks leaves as it is.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  decorators: [panel],
+  render: (args) => (
+    <div className="flex flex-wrap items-start gap-4">
+      <ColorPicker
+        {...args}
+        value="oklch(0.5 0.15 260)"
+        gamut="p3"
+        contrastWith="#ffffff"
+        resetValue="#3b82f6"
+        defaultChromaLock
+        swatches={["oklch(0.5 0.15 260)", ...PRESETS.slice(0, 9)]}
+      />
+      <ColorPicker
+        {...args}
+        value="oklch(0.6 0.24 145)"
+        contrastWith="#ffffff"
+      />
+      <ColorPicker
+        {...args}
+        value="oklch(0.7 0.37 145)"
+        format="hex"
+        defaultSurface="absolute"
+        contrastWith="#ffffff"
+      />
+      <ColorPicker
+        {...args}
+        value="#ef4444"
+        resetValue="#ef4444"
+        format="hsl"
+        alpha={false}
+        surfaces={["hsv"]}
+      />
+      <ColorPicker
+        {...args}
+        value="not a colour"
+        format="rgb"
+        contrastWith={TOKENS[0][1]}
+        contrastLabel={TOKENS[0][0]}
+        swatches={[
+          { label: "This theme", colors: TOKENS.map(([, value]) => value) },
+          { label: "Presets", colors: PRESETS },
+        ]}
+      />
+      <ColorPicker
+        {...args}
+        value="oklch(0.7 0.25 145)"
+        contrastWith="#000000"
+        resetValue="#3b82f6"
+        swatches={["oklch(0.7 0.25 145)", "#3b82f6", "#ef4444"]}
+        disabled
+      />
+    </div>
+  ),
+};
+
+/**
+ * The default trigger with a value, with none, and disabled, then one open on its panel, last in
+ * the row so the panel covers none of the others.
+ */
+export const MatrixPopover: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <div className="flex flex-wrap items-start gap-3">
+      <ColorPickerPopoverView
+        {...args}
+        value="#3b82f6"
+        format="hex"
+        alpha={false}
+        aria-label="Label colour"
+      />
+      <ColorPickerPopoverView {...args} value="" aria-label="No colour" />
+      <ColorPickerPopoverView
+        {...args}
+        value="oklch(0.7 0.15 145)"
+        disabled
+        aria-label="Disabled colour"
+      />
+      <ColorPickerPopoverView
+        {...args}
+        value="#22c55e"
+        format="hex"
+        alpha={false}
+        swatches={PRESETS}
+        defaultOpen
+        aria-label="Open colour"
+      />
+    </div>
+  ),
+};
+
+/**
+ * The matrix on a phone, under a finger: the bars and the gamut line the touch spacing tall, the
+ * fields a field's touch height in the text a phone does not zoom, six swatches a row, each with
+ * a hit area.
+ */
+export const MatrixOnAPhone: Story = {
+  tags: ["edge", "!autodocs"],
+  globals: {
+    pointer: "coarse",
+    viewport: { value: "mobile2", isRotated: false },
+  },
+  parameters: { docs: { story: { inline: false } } },
+  decorators: [panel],
+  render: Matrix.render,
+};

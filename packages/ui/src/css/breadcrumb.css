@@ -11,14 +11,16 @@
    open. A pointer that cannot hover never turns it: the hover is held to `(hover: hover)`, as
    Tailwind holds its own. The turn is the icon's own rule, the icon its subject: written on the
    button about the svg in it, a rule restyled every svg under any element whose focus or
-   `aria-expanded` changed (test/restyle-keys.test.ts). It is in orz.default, so the relayout
-   freezes below and a toolbar's win over its transition by layer.
+   `aria-expanded` changed (test/restyle-keys.test.ts). It is in orz.default, so the freezes
+   below and a toolbar's win over its transition by layer.
 
    Context, in orz.context: what the list does to the parts in it, and what this family draws on
    another family's part (an attached part), which wins over that part's look in every state, as
    a caller's class did:
    - nothing in the list transitions in the frame a new layout is drawn in (`data-relayout`,
-     OverflowStore's `markRelayout`), so a level is measured at the width it ends at;
+     OverflowStore's `markRelayout`), so a level is measured at the width it ends at, nor under
+     a level, a name or the … the overflow machinery holds out of the flow (`data-out-of-flow`,
+     overflow/util.ts's `outOfFlow`, which takes the part's own transition off on the element);
    - a separator's icon, its › or the caller's, is sized as a button of the breadcrumb's size
      sizes its own; an icon's own size class wins by layer, and the rule weighs one class, so
      another part's icon rule here (`.orz-badge > svg`) outweighs it;
@@ -94,6 +96,9 @@
 
 @layer orz.context {
   .orz-breadcrumb-list[data-relayout] * {
+    @apply transition-none;
+  }
+  .orz-breadcrumb-list [data-out-of-flow] * {
     @apply transition-none;
   }
 

@@ -1,3 +1,6 @@
+import "#base/color-picker.css";
+import "#look/color-picker.css";
+import { clsx } from "clsx";
 import { converter } from "culori/fn";
 import {
   LockIcon,
@@ -27,7 +30,7 @@ import {
   type Oklch,
   parseColor,
 } from "../lib/color.ts";
-import { cn } from "../lib/utils.ts";
+import { cls, partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { Input } from "./input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
@@ -545,11 +548,12 @@ function stateFor(
   };
 }
 
-function gradeOf(ratio: number): string {
-  if (ratio >= 7) return "AAA";
-  if (ratio >= 4.5) return "AA";
-  if (ratio >= 3) return "AA large";
-  return "fails";
+/** `key` is the contrast chip's `data-contrast`, which its look colours. */
+function graded(ratio: number): { ratio: number; words: string; key: string } {
+  if (ratio >= 7) return { ratio, words: "AAA", key: "aaa" };
+  if (ratio >= 4.5) return { ratio, words: "AA", key: "aa" };
+  if (ratio >= 3) return { ratio, words: "AA large", key: "aa-large" };
+  return { ratio, words: "fails", key: "fails" };
 }
 
 function isGrouped(
@@ -943,8 +947,10 @@ export function ColorPicker({
       ? contrastWith(formatColor(color, "hex", { alpha: false }))
       : contrastWith;
   const contrastTarget = against === undefined ? null : parseColor(against);
-  const ratio =
-    contrastTarget === null ? null : contrastRatio(color, contrastTarget.color);
+  const contrast =
+    contrastTarget === null
+      ? null
+      : graded(contrastRatio(color, contrastTarget.color));
 
   // --- swatches ---
   const groups: { label: string; colors: readonly string[] }[] =
@@ -1007,14 +1013,14 @@ export function ColorPicker({
   return (
     <div
       data-slot="color-picker"
-      className={cn("grid w-64 gap-2 text-ui-sm", className)}
+      className={clsx(partClass("color-picker"), className)}
     >
       {offered.length > 1 && (
         <SegmentedControl
           aria-label="Picking surface"
           value={shown}
           onValueChange={(s) => pickSurface(s as ColorSurface)}
-          className="auto-cols-fr"
+          className={cls("orz-color-picker-surfaces")}
         >
           {offered.map((s) => (
             <SegmentedControlItem key={s} value={s} disabled={disabled}>
@@ -1026,6 +1032,7 @@ export function ColorPicker({
 
       <div
         ref={areaRef}
+        data-slot="color-picker-area"
         role="slider"
         tabIndex={disabled ? -1 : 0}
         aria-label="Colour"
@@ -1043,10 +1050,7 @@ export function ColorPicker({
                 ? `lightness ${round(color.l * 100, 1)}%, chroma ${round(color.c, 3)}, beyond the ${gamutName} edge`
                 : `lightness ${round(color.l * 100, 1)}%, chroma ${round(color.c, 3)} (${Math.round(rel * 100)}% of ${gamutName} max)`
         }
-        className={cn(
-          "relative h-42 cursor-crosshair touch-none overflow-hidden rounded-item outline-none focus-visible:focus-ring",
-          disabled && "pointer-events-none opacity-50",
-        )}
+        className={partClass("color-picker-area")}
         style={
           shown === "hsv"
             ? {
@@ -1080,15 +1084,20 @@ export function ColorPicker({
         onKeyDown={disabled ? undefined : onAreaKey}
       >
         {shown !== "hsv" && (
-          <canvas ref={areaCanvas} className="block size-full" />
+          <canvas
+            ref={areaCanvas}
+            data-slot="color-picker-area-canvas"
+            className={partClass("color-picker-area-canvas")}
+          />
         )}
         {edges.length > 0 && (
           <svg
             aria-hidden
+            data-slot="color-picker-gamut-edges"
             data-gamut-edges
             width={areaSize.w}
             height={areaSize.h}
-            className="pointer-events-none absolute inset-0"
+            className={partClass("color-picker-gamut-edges")}
           >
             {edges.map((edge) => (
               <polyline
@@ -1111,26 +1120,32 @@ export function ColorPicker({
         )}
         <span
           aria-hidden
+          data-slot="color-picker-area-thumb"
           data-thumb
           data-pinned={pinned || undefined}
-          className="pointer-events-none absolute -mt-[7px] -ml-[7px] size-3.5 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.3)] data-pinned:outline-[1.5px] data-pinned:outline-offset-2 data-pinned:outline-destructive/70 data-pinned:outline-dashed"
+          className={partClass("color-picker-area-thumb")}
           style={{ left: percent(areaX), top: percent(areaY) }}
         />
         <span
           aria-hidden
-          className="pointer-events-none absolute top-1 left-1 rounded-[min(var(--radius-item),6px)] bg-black/45 px-1 text-ui-3xs text-white"
+          data-slot="color-picker-y-axis"
+          className={partClass("color-picker-y-axis")}
         >
           {shown === "hsv" ? "V ↑" : "L ↑"}
         </span>
         <span
           aria-hidden
-          className="pointer-events-none absolute right-1 bottom-1 rounded-[min(var(--radius-item),6px)] bg-black/45 px-1 text-ui-3xs text-white"
+          data-slot="color-picker-x-axis"
+          className={partClass("color-picker-x-axis")}
         >
           {shown === "oklch" ? "C/max →" : shown === "absolute" ? "C →" : "S →"}
         </span>
       </div>
 
-      <div className="flex items-center gap-1.5">
+      <div
+        data-slot="color-picker-row"
+        className={partClass("color-picker-row")}
+      >
         <TrackSlider
           label="Hue"
           value={hueValue}
@@ -1150,7 +1165,8 @@ export function ColorPicker({
           {shown !== "hsv" && (
             <canvas
               ref={hueCanvas}
-              className="absolute inset-0 block size-full"
+              data-slot="color-picker-hue-canvas"
+              className={partClass("color-picker-hue-canvas")}
             />
           )}
         </TrackSlider>
@@ -1185,7 +1201,8 @@ export function ColorPicker({
           trackStyle={CHECKERBOARD}
         >
           <span
-            className="absolute inset-0"
+            data-slot="color-picker-alpha-fill"
+            className={partClass("color-picker-alpha-fill")}
             style={{
               backgroundImage: `linear-gradient(to right, ${css(color, 0)}, ${css(color, 1)})`,
             }}
@@ -1193,14 +1210,16 @@ export function ColorPicker({
         </TrackSlider>
       )}
 
-      <div className="flex items-center gap-1.5">
+      <div
+        data-slot="color-picker-row"
+        className={partClass("color-picker-row")}
+      >
         <div
+          data-slot="color-picker-compare"
           role="img"
           aria-label="Before and after"
           title="Before / after"
-          // As tall as the value's field and the button beside it, on touch
-          // too.
-          className="grid h-control-sm w-9 shrink-0 touch:h-field-touch grid-cols-2 overflow-hidden rounded-[min(var(--radius-control),8px)] border"
+          className={partClass("color-picker-compare")}
           style={CHECKERBOARD}
         >
           <span
@@ -1234,9 +1253,7 @@ export function ColorPicker({
             endText();
             commitPending();
           }}
-          // On touch a field's height and its 16px text, which a size of the
-          // caller's own wins over under any pointer.
-          className="h-control-sm flex-1 px-1.5 font-mono text-base md:text-ui-sm touch:h-field-touch touch:text-base"
+          className={cls("orz-color-picker-value")}
         />
         {showEyeDropper && (
           <Button
@@ -1274,27 +1291,23 @@ export function ColorPicker({
         onSet={setChannel}
       />
 
-      {/* A line of its own per chip, never wrapped, and the map button holding its place while
-          hidden: a chip that wrapped or a button that came and went changed the panel's height
-          mid-drag, and in a popover opened upwards that moved the surface from under the pointer. */}
-      <div className="grid gap-1 text-ui-2xs">
-        {/* On touch the touch spacing tall, so its button stands that far from the fields above. */}
-        <div className="flex h-5 items-center gap-1.5 touch:h-touch">
+      <div
+        data-slot="color-picker-chips"
+        className={partClass("color-picker-chips")}
+      >
+        <div
+          data-slot="color-picker-gamut-row"
+          className={partClass("color-picker-gamut-row")}
+        >
           <span
+            data-slot="color-picker-chip"
             data-gamut={colorGamut}
             title={
               colorGamut !== "srgb" && outFormat !== "oklch"
                 ? `Mapped to sRGB in ${outFormat}`
                 : undefined
             }
-            className={cn(
-              "min-w-0 truncate rounded-chip border px-1.5 py-px",
-              colorGamut === "srgb"
-                ? "border-success/60 text-success"
-                : colorGamut === "p3"
-                  ? "border-warning/70 text-warning"
-                  : "border-destructive/70 text-destructive",
-            )}
+            className={partClass("color-picker-chip")}
           >
             {colorGamut === "srgb"
               ? "in sRGB"
@@ -1303,6 +1316,7 @@ export function ColorPicker({
                 : "outside P3"}
           </span>
           <button
+            data-slot="color-picker-map"
             type="button"
             disabled={disabled}
             title="Replace with the nearest colour inside sRGB"
@@ -1311,7 +1325,7 @@ export function ColorPicker({
                 draft: null,
               })
             }
-            className="relative ml-auto shrink-0 underline underline-offset-2 disabled:opacity-50 touch:hit-area"
+            className={partClass("color-picker-map")}
             // visibility rather than unmounting, for the space; inline rather than a class, so
             // jsdom sees it too and the button leaves the accessibility tree there as well.
             style={colorGamut === "srgb" ? { visibility: "hidden" } : undefined}
@@ -1319,22 +1333,19 @@ export function ColorPicker({
             map to sRGB
           </button>
         </div>
-        {ratio !== null && (
-          <div className="flex h-5 items-center">
+        {contrast !== null && (
+          <div
+            data-slot="color-picker-contrast-row"
+            className={partClass("color-picker-contrast-row")}
+          >
             <span
-              data-contrast
+              data-slot="color-picker-chip"
+              data-contrast={contrast.key}
               title={`WCAG 2 contrast against ${against}`}
-              className={cn(
-                "min-w-0 truncate rounded-chip border px-1.5 py-px",
-                ratio >= 4.5
-                  ? "border-success/60 text-success"
-                  : ratio >= 3
-                    ? "border-warning/70 text-warning"
-                    : "border-destructive/70 text-destructive",
-              )}
+              className={partClass("color-picker-chip")}
             >
               {/* Truncated, so 4.4997 does not read 4.50 beside a grade that says it misses AA. */}
-              {`${(Math.floor(ratio * 100 + 1e-6) / 100).toFixed(2)}:1 vs ${contrastLabel} · ${gradeOf(ratio)}`}
+              {`${(Math.floor(contrast.ratio * 100 + 1e-6) / 100).toFixed(2)}:1 vs ${contrastLabel} · ${contrast.words}`}
             </span>
           </div>
         )}
@@ -1347,23 +1358,34 @@ export function ColorPicker({
         });
         if (usable.length === 0) return null;
         return (
-          <div key={group.label} className="grid gap-1">
-            <div className="text-ui-3xs tracking-wide text-muted-foreground uppercase">
+          <div
+            key={group.label}
+            data-slot="color-picker-swatch-group"
+            className={partClass("color-picker-swatch-group")}
+          >
+            <div
+              data-slot="color-picker-swatch-label"
+              className={partClass("color-picker-swatch-label")}
+            >
               {group.label}
             </div>
-            <div className="grid grid-cols-10 gap-1 touch:grid-cols-6 touch:gap-2">
+            <div
+              data-slot="color-picker-swatches"
+              className={partClass("color-picker-swatches")}
+            >
               {usable.map(({ text, parsed }) => {
                 const pressed = isCurrent(parsed.color);
                 return (
                   <button
                     key={text}
+                    data-slot="color-picker-swatch"
                     type="button"
                     aria-label={text}
                     title={text}
                     aria-pressed={pressed}
                     disabled={disabled}
                     onClick={() => pickSwatch(text)}
-                    className="relative aspect-square rounded-full border border-black/15 outline-none focus-visible:focus-ring focus-visible:outline-offset-0 disabled:opacity-50 aria-pressed:ring-2 aria-pressed:ring-foreground aria-pressed:ring-offset-2 aria-pressed:ring-offset-popover touch:hit-area"
+                    className={partClass("color-picker-swatch")}
                     style={{
                       ...CHECKERBOARD,
                       backgroundImage: `linear-gradient(${css(parsed.color)}, ${css(parsed.color)}), ${CHECKERBOARD.backgroundImage}`,
@@ -1403,6 +1425,7 @@ function TrackSlider({
 }) {
   return (
     <SliderPrimitive.Root
+      data-slot="color-picker-slider"
       value={[value]}
       min={0}
       max={max}
@@ -1410,20 +1433,19 @@ function TrackSlider({
       disabled={disabled}
       onValueChange={([v]) => onChange(v)}
       onValueCommit={([v]) => onCommit(v)}
-      // On touch the bar is the touch spacing tall around its drawn track,
-      // so the whole of it takes a tap and the tracks stacked, and the
-      // controls beside and under them, stand that far apart.
-      className="relative flex h-3 w-full touch-none items-center select-none data-disabled:opacity-50 touch:h-touch"
+      className={partClass("color-picker-slider")}
     >
       <SliderPrimitive.Track
-        className="relative h-3 grow overflow-hidden rounded-full"
+        data-slot="color-picker-slider-track"
+        className={partClass("color-picker-slider-track")}
         style={trackStyle}
       >
         {children}
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
+        data-slot="color-picker-slider-thumb"
         aria-label={label}
-        className="block size-3.5 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.3)] outline-none focus-visible:focus-ring"
+        className={partClass("color-picker-slider-thumb")}
       />
     </SliderPrimitive.Root>
   );
@@ -1562,7 +1584,8 @@ function ChannelFields({
   const specs = channelSpecs(color, format, alpha);
   return (
     <div
-      className="grid gap-1"
+      data-slot="color-picker-channels"
+      className={partClass("color-picker-channels")}
       style={{ gridTemplateColumns: `repeat(${specs.length}, minmax(0, 1fr))` }}
     >
       {specs.map((spec) => (
@@ -1598,8 +1621,15 @@ function ChannelField({
     onSet(spec.apply(n), spec.key);
   };
   return (
-    <div className="grid gap-px text-center">
-      <label htmlFor={id} className="text-ui-3xs text-muted-foreground">
+    <div
+      data-slot="color-picker-channel"
+      className={partClass("color-picker-channel")}
+    >
+      <label
+        htmlFor={id}
+        data-slot="color-picker-channel-label"
+        className={partClass("color-picker-channel-label")}
+      >
         {spec.label}
       </label>
       <Input
@@ -1616,9 +1646,7 @@ function ChannelField({
           else if (event.key === "Escape") setDraft(null);
         }}
         onBlur={settle}
-        // On touch a field's height and its 16px text, which a size of the
-        // caller's own wins over under any pointer.
-        className="h-control-xs px-1 text-center font-mono text-base md:text-ui-2xs touch:h-field-touch touch:text-base"
+        className={cls("orz-color-picker-channel-input")}
       />
     </div>
   );
@@ -1665,15 +1693,17 @@ export function ColorPickerPopover({
             type="button"
             variant="outline"
             size="sm"
-            className="justify-start pl-1 font-mono text-ui-sm"
+            className={cls("orz-color-picker-trigger")}
           >
             <span
               aria-hidden
-              className="size-5 shrink-0 overflow-hidden rounded-[min(var(--radius-item),6px)] border border-black/15"
+              data-slot="color-picker-trigger-swatch"
+              className={partClass("color-picker-trigger-swatch")}
               style={CHECKERBOARD}
             >
               <span
-                className="block size-full"
+                data-slot="color-picker-trigger-fill"
+                className={partClass("color-picker-trigger-fill")}
                 style={{
                   backgroundColor:
                     parsed === null ? "transparent" : css(parsed.color),
@@ -1685,7 +1715,11 @@ export function ColorPickerPopover({
         )}
       </PopoverTrigger>
       {/* The panel mounts on each open, so its before half is the value at that moment. */}
-      <PopoverContent align={align} side={side} className="w-auto p-2">
+      <PopoverContent
+        align={align}
+        side={side}
+        className={cls("orz-color-picker-content")}
+      >
         <ColorPicker {...picker} />
       </PopoverContent>
     </Popover>

@@ -26,7 +26,8 @@ function closestSize(el: Element) {
  * happy-dom lays nothing out, so a toolbar would read every width as 0 and
  * never move a part. This gives it a small model to read instead: an icon
  * 16px, a letter 7px (a `ToolbarLabel`'s 6px in the smaller type of an `xs`
- * or `sm` button, or of `text-ui-sm`, which an icon button does not set),
+ * or `sm` button, or of the `--text-ui-sm` a hidden one keeps on itself,
+ * `textType`, which an icon button does not set),
  * an icon button 28px (24 at `icon-sm`), the ⋯'s count
  * its letters plus 4px each side, at least 16px, and the ⋯ holding one 3px
  * and the count wider than its icon button, a text button its content plus
@@ -34,7 +35,8 @@ function closestSize(el: Element) {
  * input 200px, and the row the width the test sets. Everything is 28px
  * tall, an input 32px, and a box as tall as its tallest child; a
  * `data-test-width` or `data-test-height` sets either. Out-of-flow elements
- * (`absolute`, or a part its look places so, `PLACED`) keep their own size
+ * (held so by the overflow machinery, `data-out-of-flow`; a caller's
+ * `absolute`; or a part its look places so, `PLACED`) keep their own size
  * but add none to their parent's. `row` is the `data-slot` of the element
  * whose `clientWidth` is the width set.
  */
@@ -43,6 +45,7 @@ export function stubToolbarLayout(initial: number, row = "toolbar-row") {
   const classes = (el: Element) =>
     (el.getAttribute("class") ?? "").split(/\s+/);
   const inFlow = (el: Element) =>
+    !el.hasAttribute("data-out-of-flow") &&
     !classes(el).includes("absolute") &&
     !el.matches(PLACED) &&
     (el as HTMLElement).style?.display !== "none";
@@ -57,7 +60,8 @@ export function stubToolbarLayout(initial: number, row = "toolbar-row") {
     );
   };
   const letter = (label: Element) => {
-    if (classes(label).includes("text-ui-sm")) return 6;
+    if (/^var\(--text-ui-sm[,)]/.test((label as HTMLElement).style.fontSize))
+      return 6;
     const size = closestSize(label);
     return size === "xs" || size === "sm" ? 6 : 7;
   };

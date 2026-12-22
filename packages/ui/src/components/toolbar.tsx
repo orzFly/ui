@@ -67,7 +67,7 @@ import { ToolbarSearch, type ToolbarSearchHandle } from "./toolbar/search.tsx";
 import {
   dev,
   LabelHostContext,
-  OUT_OF_FLOW,
+  outOfFlow,
   slotProps,
   type ToolbarCloseOverflowOptions,
   ToolbarContext,
@@ -87,14 +87,6 @@ import {
 import { TooltipProvider } from "./tooltip.tsx";
 
 const noSubscribe = () => () => {};
-
-// The search's takeover hide, held on the row beside toolbar.css's rule while a
-// part not in the contract stands in a row: a FilterMenu held open on the bar
-// draws its own item's display with a utility, which a rule in orz.context
-// loses to. A tab strip's display is in its own look's layers, which the rule
-// wins over alone. The `:not()`s are chained, as the tests' cascade reads them.
-const HELD_TAKEOVER =
-  "[&>*:not(.orz-toolbar-search):not(.orz-toolbar-rulers)]:hidden";
 
 /**
  * A row of commands that fits the width it is given: what does not fit goes
@@ -297,10 +289,7 @@ function Toolbar({
         // does not fit wraps onto a line of its own, cut off, rather than
         // show half a button (css/toolbar.base.css).
         data-measured={hydrated ? "" : undefined}
-        className={clsx(
-          partClass("toolbar-row"),
-          result.takeover && HELD_TAKEOVER,
-        )}
+        className={partClass("toolbar-row")}
       >
         {children}
         {result.trigger?.at === "end" && <OverflowTrigger />}
@@ -395,7 +384,8 @@ function Rulers() {
       data-toolbar-internal=""
       aria-hidden
       inert
-      className={clsx(partClass("toolbar-rulers"), OUT_OF_FLOW)}
+      {...outOfFlow(true)}
+      className={partClass("toolbar-rulers")}
     >
       <Button
         ref={refs.icon}
@@ -560,14 +550,11 @@ function GroupBar(props: ToolbarGroupProps) {
   const shared = {
     ...rest,
     ...slotProps(overflowed),
+    ...outOfFlow(overflowed, rest.style),
     ref: composed,
     "aria-label": rest["aria-label"] ?? label,
     "data-slot": "toolbar-group",
-    className: clsx(
-      partClass("toolbar-group"),
-      overflowed && OUT_OF_FLOW,
-      className,
-    ),
+    className: clsx(partClass("toolbar-group"), className),
   };
   let body: React.ReactNode;
   if (selection === "none") {
@@ -854,17 +841,14 @@ function BarToolbarButton(props: ToolbarButtonProps) {
       <Button
         {...rest}
         {...slotProps(overflowed)}
+        {...outOfFlow(overflowed, rest.style)}
         ref={composed}
         variant={variant}
         size={resolved}
         asChild={asChild}
         data-slot="toolbar-button"
         aria-label={name}
-        className={clsx(
-          cls("orz-toolbar-button"),
-          overflowed && OUT_OF_FLOW,
-          className,
-        )}
+        className={clsx(cls("orz-toolbar-button"), className)}
       >
         {children}
       </Button>
@@ -1033,6 +1017,7 @@ function BarToolbarMenu(props: ToolbarMenuProps) {
         <DropdownMenuTrigger asChild>
           <ToolbarMenuButton
             {...slotProps(overflowed)}
+            {...outOfFlow(overflowed)}
             ref={unit.ref}
             icon={icon}
             label={label}
@@ -1041,7 +1026,6 @@ function BarToolbarMenu(props: ToolbarMenuProps) {
             variant={variant}
             labelCollapse={labelCollapse}
             disabled={disabled}
-            className={overflowed ? OUT_OF_FLOW : undefined}
           />
         </DropdownMenuTrigger>
       </Roving>
@@ -1261,12 +1245,9 @@ function BarSeparator({ className, ref, ...props }: ToolbarSeparatorProps) {
     <Separator
       orientation="vertical"
       data-slot="toolbar-separator"
-      className={clsx(
-        cls("orz-toolbar-separator"),
-        unit.view === "hidden" && OUT_OF_FLOW,
-        className,
-      )}
+      className={clsx(cls("orz-toolbar-separator"), className)}
       {...props}
+      {...outOfFlow(unit.view === "hidden", props.style)}
       ref={composed}
     />
   );
@@ -1481,12 +1462,11 @@ function BarItem({
         ref={composed}
         data-slot="toolbar-item"
         data-flex={flex ? "" : undefined}
-        className={clsx(
-          partClass("toolbar-item"),
-          overflowed && OUT_OF_FLOW,
-          className,
+        className={clsx(partClass("toolbar-item"), className)}
+        {...outOfFlow(
+          overflowed,
+          least !== undefined ? { minWidth: least, ...style } : style,
         )}
-        style={least !== undefined ? { minWidth: least, ...style } : style}
       >
         {children}
       </div>

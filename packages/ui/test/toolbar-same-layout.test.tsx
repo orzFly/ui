@@ -22,7 +22,7 @@ import {
   ToolbarSeparator,
   ToolbarSpacer,
 } from "../src/components/toolbar.tsx";
-import { box } from "./control-box.ts";
+import { box, token } from "./control-box.ts";
 import { FakeResizeObserver } from "./fake-resize-observer.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
@@ -183,10 +183,25 @@ describe("Toolbar gives a width the same layout however it was reached", () => {
   });
 
   it("keeps a hidden label in the type its button's text size sets", () => {
+    // The token a value reads, and its fallback in px, which a page without theme.css draws.
+    const read = (value: unknown) => {
+      const [, name, rem] =
+        /^var\(--([\w-]+), ([\d.]+)rem\)$/.exec(String(value)) ?? [];
+      return { name, px: Number(rem) * 16 };
+    };
     for (const size of ["xs", "sm", "default", "lg"] as const) {
       const button = document.createElement("button");
       button.className = buttonVariants({ size });
-      expect(textType(size)).toBe(box(button).type);
+      const type = box(button).type ?? "no type";
+      const kept = textType(size);
+      expect(read(kept.fontSize), size).toEqual({
+        name: type,
+        px: token(type),
+      });
+      expect(read(kept.lineHeight), size).toEqual({
+        name: `${type}--line-height`,
+        px: token(`${type}--line-height`),
+      });
     }
   });
 

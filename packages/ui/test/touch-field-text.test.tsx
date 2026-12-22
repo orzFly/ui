@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { builtinThemes, type CustomTheme, type Tokens } from "@orz/themes";
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -13,6 +14,9 @@ import { PasswordInput } from "../src/components/password-input.tsx";
 import { QueryBox } from "../src/components/query-box.tsx";
 import { SearchInput } from "../src/components/search-input.tsx";
 import { Textarea } from "../src/components/textarea.tsx";
+import { ExportPanel } from "../src/components/theme-editor/export-panel.tsx";
+import { ImportPanel } from "../src/components/theme-editor/import-panel.tsx";
+import { TokenList } from "../src/components/theme-editor/token-list.tsx";
 import { Toolbar, ToolbarSearch } from "../src/components/toolbar.tsx";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 import { TYPED, touchTextPx } from "./touch-text.ts";
@@ -28,6 +32,13 @@ beforeEach(() => {
   layout = stubToolbarLayout(1000);
 });
 afterEach(() => layout.restore());
+
+const solarized = builtinThemes.find((t) => t.id === "solarized");
+const based: CustomTheme = {
+  id: "custom-sample",
+  label: "Sample",
+  light: { base: { theme: "solarized" } },
+};
 
 const FIELDS: [string, () => ReactNode][] = [
   ["Input", () => <Input aria-label="Name" />],
@@ -63,6 +74,43 @@ const FIELDS: [string, () => ReactNode][] = [
   [
     "ColorPicker",
     () => <ColorPicker value="#3366cc" onValueChange={() => {}} />,
+  ],
+  // The theme editor's file fields and its colour finder.
+  [
+    "ImportPanel",
+    () => (
+      <ImportPanel
+        themes={builtinThemes}
+        labels={[]}
+        slots={{ ui: true, terminal: false }}
+        onImport={() => {}}
+        error={null}
+        onBack={() => {}}
+      />
+    ),
+  ],
+  [
+    "ExportPanel",
+    () => (
+      <ExportPanel
+        title="Sample"
+        text="{}"
+        fileName="sample.orz-themes.json"
+        onBack={() => {}}
+      />
+    ),
+  ],
+  [
+    "TokenList",
+    () => (
+      <TokenList
+        kind="ui"
+        draft={based}
+        dispatch={() => {}}
+        scheme="light"
+        values={solarized?.light?.tokens as Tokens}
+      />
+    ),
   ],
   ...(["xs", "sm", "default"] as const).map(
     (size): [string, () => ReactNode] => [
