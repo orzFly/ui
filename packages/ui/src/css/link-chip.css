@@ -62,12 +62,19 @@
   }
 
   .orz-link-chip:not([data-wrap]) .orz-link-chip-icon {
-    @apply inline size-[1em] align-top mt-[0.1em] mr-[0.24em];
+    @apply inline align-top mt-[0.1em] mr-[0.24em];
   }
   .orz-link-chip[data-wrap] .orz-link-chip-icon {
-    @apply inline size-[1em] align-[-0.125em] me-[0.24em];
+    @apply inline align-[-0.125em] me-[0.24em];
   }
   .orz-link-chip[data-wrap] .orz-link-chip-label {
     @apply whitespace-normal;
+  }
+}
+
+/* Over the rule of a row or a trigger that sizes any icon in it, which weighs one class. */
+@layer orz.context {
+  .orz-link-chip .orz-link-chip-icon {
+    @apply size-[1em];
   }
 }

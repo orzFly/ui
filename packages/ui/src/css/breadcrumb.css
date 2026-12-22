@@ -22,8 +22,8 @@
      a level, a name or the … the overflow machinery holds out of the flow (`data-out-of-flow`,
      overflow/util.ts's `outOfFlow`, which takes the part's own transition off on the element);
    - a separator's icon, its › or the caller's, is sized as a button of the breadcrumb's size
-     sizes its own; an icon's own size class wins by layer, and the rule weighs one class, so
-     another part's icon rule here (`.orz-badge > svg`) outweighs it;
+     sizes its own; it is the separator's own, so it wins over the rule of a row that sizes any
+     icon in it, and an icon's own size class wins by layer;
    - a level's link, a ghost Button at the breadcrumb's size, is tightened to its words, 6px of
      room either side over the Button size's; squeezed (`data-squeeze`, as a name is in the base),
      it gives its width up down to nothing, on touch down to the touch spacing, over the width a
@@ -103,13 +103,13 @@
   }
 
   /* `:where()` round the root's modifier too, after the default, which each size replaces. */
-  .orz-breadcrumb-separator > :where(svg) {
+  .orz-breadcrumb-separator > svg {
     @apply size-4;
   }
-  :where(.orz-breadcrumb--size-sm) .orz-breadcrumb-separator > :where(svg) {
+  :where(.orz-breadcrumb--size-sm) .orz-breadcrumb-separator > svg {
     @apply size-3.5;
   }
-  :where(.orz-breadcrumb--size-xs) .orz-breadcrumb-separator > :where(svg) {
+  :where(.orz-breadcrumb--size-xs) .orz-breadcrumb-separator > svg {
     @apply size-3;
   }
 

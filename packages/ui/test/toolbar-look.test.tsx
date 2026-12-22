@@ -39,6 +39,7 @@ import { type ButtonQuery, buttonCascaded } from "./button-css.ts";
 import { matches, rulesOf } from "./cascade.ts";
 import { compiledParts } from "./compiled-selectors.ts";
 import { drawnBy } from "./drawn-by.ts";
+import { drawnIconSize } from "./icon-size.ts";
 import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
@@ -738,8 +739,9 @@ describe("ToolbarSearch's look", () => {
       expect(partCascaded(glass, "inset-inline-start", TOUCH)).toBe(
         drawn("toolbar-search-glass", "start-2.5", "inset-inline-start"),
       );
-      // Its size is a class it holds: a container that sizes the icons in it skips it.
-      expect(glass.getAttribute("class")).toMatch(/(^|\s)size-/);
+      // As small as an xs command's icon, and on touch a field's own.
+      expect(drawnIconSize(glass)).toBe(size === "xs" ? "size-3" : "size-4");
+      expect(drawnIconSize(glass, { touch: true })).toBe("size-4");
     },
   );
 

@@ -230,8 +230,8 @@ describe("Breadcrumb's look", () => {
           drawn("breadcrumb-separator", icon[size], property),
         );
         expect(won?.layer).toBe("orz.context");
-        // One class: a badge's own icon rule, `.orz-badge > svg`, outweighs it.
-        expect(won?.weight).toEqual([0, 1, 0]);
+        // Over the one class of a row that sizes any icon in it.
+        expect(won?.weight).toEqual([0, 1, 1]);
       }
     }
     const own = within(nav("own"), "breadcrumb-separator").querySelector(

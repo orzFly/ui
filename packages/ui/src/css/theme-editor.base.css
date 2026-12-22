@@ -219,3 +219,12 @@
     flex-shrink: 0;
   }
 }
+
+/* The missing-base warning's icon, as small as the words beside it: over the 16px select.css gives
+   any icon in an item, and in the trigger, whose value Radix copies the item's words into. */
+@layer orz.context {
+  .orz-theme-editor-unavailable > svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}

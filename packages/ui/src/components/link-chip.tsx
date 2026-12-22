@@ -25,11 +25,6 @@ export const RICH_CHIP_STRUCTURE =
 export const RICH_CHIP_ICON =
   "inline size-[1em] align-top mt-[0.1em] mr-[0.24em]";
 
-// The rows not in the contract yet size each svg in them whose class names no size (a menu's, a
-// select's, a toggle's), with a utility a look's rule loses to: the icon keeps its size class,
-// which leaves it out, until they join.
-const HELD_ICON_SIZE = "size-[1em]";
-
 /** @deprecated Use `isPlainClick` from `@orz/ui/lib/link`. */
 export const isPlainLeftClick = isPlainClick;
 
@@ -75,7 +70,7 @@ export function LinkChip({
       {Icon && (
         <Icon
           data-slot="link-chip-icon"
-          className={clsx(partClass("link-chip-icon"), HELD_ICON_SIZE)}
+          className={partClass("link-chip-icon")}
         />
       )}
       <span
