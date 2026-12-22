@@ -1,6 +1,7 @@
 import { cn } from "@orz/ui/lib/utils";
 import { ImageOffIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { followInMessage } from "./in-message.ts";
 
 const URL_PATTERN = /https?:\/\/[^\s<>"')\]]*[^\s<>"')\].,;:!?]/g;
 
@@ -109,6 +110,12 @@ export function HtmlBody({
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     return () => observer.disconnect();
+  }, [loaded]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `loaded` marks a new document in the frame
+  useEffect(() => {
+    const doc = frameRef.current?.contentDocument;
+    return doc ? followInMessage(doc) : undefined;
   }, [loaded]);
 
   return (
