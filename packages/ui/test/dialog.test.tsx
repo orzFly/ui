@@ -52,6 +52,7 @@ import {
   SheetTrigger,
 } from "../src/components/sheet.tsx";
 import { ToolbarButton } from "../src/components/toolbar.tsx";
+import { byName } from "./by-name.ts";
 import { drawn, partCascaded } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
@@ -1222,11 +1223,9 @@ describe("a DialogTitleBar short of room", () => {
     await layout.resize(140);
     const trigger = more();
     expect(trigger).not.toBeNull();
-    expect(
-      screen
-        .getByRole("button", { name: "Download", hidden: true })
-        .hasAttribute("data-overflowed"),
-    ).toBe(true);
+    expect(byName("button", "Download").hasAttribute("data-overflowed")).toBe(
+      true,
+    );
     expect(close().closest("[data-overflowed]")).toBeNull();
     expect(
       (trigger as HTMLElement).compareDocumentPosition(close()) &

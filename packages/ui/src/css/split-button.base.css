@@ -4,8 +4,9 @@
    is drawn, and a root that shrank would be measured as fitting where it does not. Plain
    declarations, not @apply.
 
-   A root that has gone into a toolbar's ⋯ menu is taken out of the flow by its held classes
-   (overflow/util.ts's OUT_OF_FLOW, a later layer), whose `absolute` wins over the position here. */
+   A root that has gone into a toolbar's ⋯ menu is taken out of the flow by the overflow
+   machinery, on the element (overflow/util.ts's `outOfFlow`), whose inline `position: absolute`
+   wins over the position here. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";

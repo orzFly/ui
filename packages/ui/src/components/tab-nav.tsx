@@ -11,7 +11,7 @@ import { DropdownMenu } from "./dropdown-menu.tsx";
 import { OverflowMenu } from "./overflow/menu.tsx";
 import { useOverflowPart } from "./overflow/part.ts";
 import { useOverflowRoot } from "./overflow/root.ts";
-import { OUT_OF_FLOW, slotProps, useComposedRef } from "./overflow/util.ts";
+import { outOfFlow, slotProps, useComposedRef } from "./overflow/util.ts";
 import {
   ariaCurrent,
   type TabNavLinkProps,
@@ -181,18 +181,14 @@ function TabNavLink({
     <Comp
       ref={composed}
       id={id}
-      style={style}
+      {...outOfFlow(overflowed, style)}
       data-slot="tab-nav-link"
       data-current={current ? "" : undefined}
       data-cut={cut ? "" : undefined}
       aria-current={ariaCurrent(current)}
       {...slotProps(overflowed)}
       aria-hidden={overflowed || undefined}
-      className={clsx(
-        partClass("tab-nav-link"),
-        overflowed && OUT_OF_FLOW,
-        className,
-      )}
+      className={clsx(partClass("tab-nav-link"), className)}
       {...props}
     >
       {content}

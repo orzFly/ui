@@ -61,7 +61,8 @@ import {
 } from "../src/components/toolbar.tsx";
 import { TOOLTIP_DELAY_MS } from "../src/components/tooltip.tsx";
 import { partClass, readPart } from "../src/names/index.ts";
-import { buttonCascaded } from "./button-css.ts";
+import { buttonDeclaration } from "./button-css.ts";
+import { byName } from "./by-name.ts";
 import { FIELD_TOUCH, token } from "./control-box.ts";
 import {
   drawn,
@@ -161,9 +162,7 @@ describe("Toolbar", () => {
     expect(overflowed("Delete")).toBe(false);
     expect(overflowed("Unread")).toBe(true);
     expect(overflowed("Snooze")).toBe(true);
-    expect(
-      screen.getByRole("button", { name: "Snooze", hidden: true }),
-    ).toHaveProperty("inert", true);
+    expect(byName("button", "Snooze")).toHaveProperty("inert", true);
     expect(await openMore()).toEqual(["Unread", "Snooze"]);
     await layout.resize(1000);
     expect(trigger()).toBeNull();
@@ -438,11 +437,7 @@ describe("Toolbar", () => {
     fireEvent.click(right);
     await settle();
     expect(onValueChange).toHaveBeenCalledWith("right");
-    expect(
-      screen
-        .getByRole("radio", { name: "Right", hidden: true })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(byName("radio", "Right").getAttribute("aria-checked")).toBe("true");
   });
 
   it("makes no toolbar of a group in the bar, whatever may be chosen in it", async () => {
@@ -722,9 +717,11 @@ describe("Toolbar", () => {
     );
     await settle();
     const separator = screen.getByTestId("separator");
-    expect(separator.className).not.toContain("invisible");
+    expect(separator.hasAttribute("data-out-of-flow")).toBe(false);
+    expect(separator.style.visibility).toBe("");
     await layout.resize(60);
-    expect(separator.className).toContain("invisible");
+    expect(separator.hasAttribute("data-out-of-flow")).toBe(true);
+    expect(separator.style.visibility).toBe("hidden");
   });
 
   it("stays as tall as a part it holds for the ⋯ menu", async () => {
@@ -1358,12 +1355,9 @@ describe("FilterMenu held where it stands in a Toolbar while open", () => {
     );
   }
 
-  const labels = () =>
-    screen.getByRole("button", { name: "Labels", hidden: true });
+  const labels = () => byName("button", "Labels");
   const inMore = (name: string) =>
-    screen
-      .getByRole("button", { name, hidden: true })
-      .closest("[data-overflowed]") !== null;
+    byName("button", name).closest("[data-overflowed]") !== null;
 
   /** Opens Labels from its row in the ⋯ menu. */
   async function openFromMore() {
@@ -1526,8 +1520,7 @@ describe("FilterMenu with a ToolbarButton for its trigger", () => {
     );
   }
 
-  const button = (name: string) =>
-    screen.getByRole("button", { name, hidden: true });
+  const button = (name: string) => byName("button", name);
   const wordsHidden = (name: string) =>
     button(name)
       .querySelector("[data-slot=toolbar-label]")
@@ -1749,13 +1742,28 @@ describe("Toolbar as it lays itself out again", () => {
   });
 
   it("draws nothing it holds for the ⋯ menu with a transition", async () => {
+    const clock = stubFrames();
     render(<Commands />);
     await settle();
     await layout.resize(90);
-    const snooze = screen.getByRole("button", { name: "Snooze", hidden: true });
-    expect(snooze.className).toContain("transition-none");
-    // The Button's own transition, from its CSS, gives way to it.
-    expect(buttonCascaded(snooze, "transition-property")).toBe("none");
+    // Past the frame a new layout is drawn in, whose own freeze would answer.
+    clock.run();
+    expect(row()?.hasAttribute("data-relayout")).toBe(false);
+    const snooze = byName("button", "Snooze");
+    // On the element, over the Button's own transition from its CSS.
+    expect(snooze.hasAttribute("data-out-of-flow")).toBe(true);
+    expect(snooze.style.transitionProperty).toBe("none");
+    // Under it, the row's rule, over any look's own: the rulers, held out of
+    // the flow for good, hold Buttons, whose CSS draws a transition.
+    const rulers = row()?.querySelector("[data-slot=toolbar-rulers]");
+    expect(rulers?.hasAttribute("data-out-of-flow")).toBe(true);
+    const ruler = rulers?.querySelector("button") as Element;
+    const frozen = buttonDeclaration(ruler, "transition-property");
+    expect(frozen?.value).toBe("none");
+    expect(frozen?.layer).toBe("orz.context");
+    await layout.resize(1000);
+    expect(snooze.hasAttribute("data-out-of-flow")).toBe(false);
+    expect(snooze.style.transitionProperty).toBe("");
   });
 });
 
@@ -1793,11 +1801,7 @@ describe("Toolbar parts set away from their defaults", () => {
     expect(overflowed("Bold")).toBe(true);
     expect(overflowed("Archive")).toBe(false);
     expect(count()).toBeNull();
-    expect(
-      screen
-        .getByRole("button", { name: "Bold", hidden: true })
-        .hasAttribute("active"),
-    ).toBe(false);
+    expect(byName("button", "Bold").hasAttribute("active")).toBe(false);
   });
 
   it("counts a single-choice ToolbarGroup given active, and marks its heading in the menu", async () => {

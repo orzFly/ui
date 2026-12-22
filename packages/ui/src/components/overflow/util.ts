@@ -1,13 +1,38 @@
 import * as React from "react";
 
+// Written on the element, after the caller's own style: it wins over every
+// look and every class in every state, and holds with any look turned off, so
+// a bar in an app's own skin still folds. `display` is left alone: a search's
+// takeover hides the part, and the solver reads that.
+const HELD_OUT: React.CSSProperties = {
+  position: "absolute",
+  top: 0,
+  insetInlineStart: 0,
+  visibility: "hidden",
+  pointerEvents: "none",
+  whiteSpace: "nowrap",
+  // The longhand: beside a caller's own `transitionDuration`, a shorthand
+  // would make React warn each time the part folds or comes back.
+  transitionProperty: "none",
+};
+
 /**
- * Out of the flow and out of sight, still measured: a part in the ⋯ menu, a
- * hidden label, a probe. Its width is its own, unwrapped: no `w-max`, which
- * would take a button's `size-*` with it. Nothing in it transitions: it is
- * never seen to move, and the width it is measured at is the one it ends at.
+ * The props that hold a part out of the flow and out of sight, still
+ * measured: a part in the ⋯ menu, a hidden label, a probe. Spread on the
+ * element in place of its `style`, which it keeps. Its width is its own,
+ * unwrapped: no `width: max-content`, which would take a button's size with
+ * it. Nothing in it transitions: it is never seen to move, and the width it is
+ * measured at is the one it ends at; what is under it, each row's look stops
+ * (`[data-out-of-flow] *`, in orz.context).
  */
-export const OUT_OF_FLOW =
-  "pointer-events-none invisible absolute top-0 start-0 whitespace-nowrap transition-none **:transition-none";
+export function outOfFlow(
+  on: boolean,
+  style?: React.CSSProperties,
+): { "data-out-of-flow"?: ""; style?: React.CSSProperties } {
+  return on
+    ? { "data-out-of-flow": "", style: { ...style, ...HELD_OUT } }
+    : { style };
+}
 
 /** The width a part takes in its row, margins included. */
 export function outerWidth(el: Element): number {

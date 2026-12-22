@@ -18,10 +18,11 @@ import {
   type RowChild,
 } from "../src/components/overflow/store.ts";
 import {
-  OUT_OF_FLOW,
   outerWidth,
+  outOfFlow,
   slotProps,
 } from "../src/components/overflow/util.ts";
+import { byName } from "./by-name.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 interface TestMeta extends PartMeta {
@@ -105,7 +106,7 @@ function Part({ store, name }: { store: TestStore; name: string }) {
       ref={part.ref}
       type="button"
       {...slotProps(overflowed)}
-      className={overflowed ? OUT_OF_FLOW : undefined}
+      {...outOfFlow(overflowed)}
     >
       {name}
     </button>
@@ -169,8 +170,7 @@ afterEach(() => layout.restore());
 
 const settle = () => act(async () => {});
 
-const part = (name: string) =>
-  screen.getByRole("button", { name, hidden: true });
+const part = (name: string) => byName("button", name);
 
 const folded = (name: string) => part(name).hasAttribute("data-overflowed");
 
@@ -210,10 +210,32 @@ describe("OverflowStore", () => {
     expect(folded("Gamma")).toBe(true);
     expect(folded("Delta")).toBe(true);
     expect(part("Delta")).toHaveProperty("inert", true);
-    expect(part("Delta").className).toContain("absolute");
+    expect(part("Delta").style.position).toBe("absolute");
+    expect(part("Delta").style.visibility).toBe("hidden");
     await layout.resize(1000);
     expect(folded("Delta")).toBe(false);
     expect(part("Delta")).toHaveProperty("inert", false);
+    expect(part("Delta").style.position).toBe("");
+  });
+
+  it("holds a part out of the flow over its own style, which it keeps", () => {
+    const own = { position: "relative", color: "red" } as const;
+    expect(outOfFlow(false, own)).toEqual({ style: own });
+    expect(outOfFlow(false)).toEqual({ style: undefined });
+    const held = outOfFlow(true, own);
+    expect(held["data-out-of-flow"]).toBe("");
+    expect(held.style).toMatchObject({
+      color: "red",
+      position: "absolute",
+      top: 0,
+      insetInlineStart: 0,
+      visibility: "hidden",
+      pointerEvents: "none",
+      whiteSpace: "nowrap",
+      transitionProperty: "none",
+    });
+    // The display is the row's to read and a takeover's to set.
+    expect(held.style).not.toHaveProperty("display");
   });
 
   it("counts a child it does not know at its width, and never folds it", async () => {

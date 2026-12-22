@@ -14,6 +14,7 @@ import {
 } from "../src/components/toolbar.tsx";
 import { readPart } from "../src/names/index.ts";
 import { buttonOf } from "./button-css.ts";
+import { byName } from "./by-name.ts";
 import { box } from "./control-box.ts";
 import { drawn, partCascaded, partOf, px } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
@@ -56,8 +57,7 @@ const checkbox = () => screen.getByRole("checkbox", { name: "Select all" });
 const bar = () => screen.getByRole("toolbar", { name: "Inbox" });
 const more = () =>
   document.querySelector<HTMLElement>("[data-slot=toolbar-overflow-trigger]");
-const button = (name: string) =>
-  screen.getByRole("button", { name, hidden: true });
+const button = (name: string) => byName("button", name);
 const inMore = (name: string) =>
   button(name).closest("[data-overflowed]") !== null;
 const precedes = (a: Element, b: Element) =>

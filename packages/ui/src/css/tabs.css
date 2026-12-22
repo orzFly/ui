@@ -37,7 +37,9 @@
 
    Context, in orz.context:
    - nothing in the tab list transitions in the frame a new layout is drawn in (`data-relayout`,
-     OverflowStore's `markRelayout`), so a tab is measured at the width it ends at;
+     OverflowStore's `markRelayout`), so a tab is measured at the width it ends at, nor in the
+     strip under a tab or the ⋯ the overflow machinery holds out of the flow (`data-out-of-flow`,
+     overflow/util.ts's `outOfFlow`, which takes the part's own transition off on the element);
    - on a frame's lid a band is the bar's: the strip gives back the bar's padding above and
      below, so its tabs run from the bar's top to its rule and the current one over the rule
      into the panel, in the panel's ground; a line there lays its rule on the bar's and draws
@@ -136,6 +138,9 @@
 
 @layer orz.context {
   .orz-tabs-list[data-relayout] * {
+    @apply transition-none;
+  }
+  .orz-tabs-strip [data-out-of-flow] * {
     @apply transition-none;
   }
 

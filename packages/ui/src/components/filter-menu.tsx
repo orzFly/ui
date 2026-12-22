@@ -56,7 +56,7 @@ import { DelayedSkeleton, Skeleton } from "./skeleton.tsx";
 import { RovingItem, RovingTaken } from "./toolbar/command.tsx";
 import { OverflowName, OverflowValue } from "./toolbar/overflow.tsx";
 import {
-  OUT_OF_FLOW,
+  outOfFlow,
   slotProps,
   ToolbarItemContext,
   type ToolbarPriority,
@@ -2149,11 +2149,9 @@ export function FilterMenu<R extends FilterMenuRow>({
             <span
               ref={unit.ref}
               {...slotProps(overflowed)}
+              {...outOfFlow(overflowed)}
               data-slot="toolbar-item"
-              className={cn(
-                "inline-flex shrink-0 items-center",
-                overflowed && OUT_OF_FLOW,
-              )}
+              className="inline-flex shrink-0 items-center"
             >
               <RovingTaken.Provider value>{triggerPart}</RovingTaken.Provider>
             </span>

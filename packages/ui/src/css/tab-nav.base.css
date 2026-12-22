@@ -22,8 +22,9 @@
    words', in a rule an attribute heavier so its shrink wins; its words (`data-cut` too, from
    `ownWords`) clip on one line, as the store reads how much they hold from what they clip.
 
-   A link in the ⋯ menu, and the ⋯ while nothing is folded, are held out of the flow by a class
-   of the overflow machinery's (`OUT_OF_FLOW`, overflow/util.ts), which wins over any of this. */
+   A link in the ⋯ menu, and the ⋯ while nothing is folded, are held out of the flow by the
+   overflow machinery, on the element (overflow/util.ts's `outOfFlow`: `data-out-of-flow` and an
+   inline style), which wins over any of this. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";

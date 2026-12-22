@@ -21,8 +21,10 @@
    on another family's part (an attached part), which wins over that part's look in every state,
    as a caller's class did:
    - nothing in the row transitions in the frame a new layout is drawn in (`data-relayout`,
-     ToolbarStore's `markRelayout`), so a part is measured at the width it ends at; a search
-     holding the bar (`data-search-takeover`) leaves only itself and the rulers in the row;
+     ToolbarStore's `markRelayout`), so a part is measured at the width it ends at, nor under a
+     part the overflow machinery holds out of the flow (`data-out-of-flow`, overflow/util.ts's
+     `outOfFlow`, which takes the part's own transition off on the element); a search holding
+     the bar (`data-search-takeover`) leaves only itself and the rulers in the row;
    - a command that is a toggle of a group with a selection, which Radix marks `data-state=on`,
      is held down as a key that stays down is, under the pointer and held too;
    - a menu button that holds a value names it in quiet words, and its ▾ is quiet unless it is
@@ -105,6 +107,9 @@
 
 @layer orz.context {
   .orz-toolbar-row[data-relayout] * {
+    @apply transition-none;
+  }
+  .orz-toolbar-row [data-out-of-flow] * {
     @apply transition-none;
   }
   /* Chained `:not()`s, which the tests' cascade reads as a plain compound. */

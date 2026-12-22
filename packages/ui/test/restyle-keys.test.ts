@@ -41,6 +41,8 @@ const SET_ONCE: Record<string, string> = {
   "data-pointer": "the pointer a page or an example forces, set once",
   "data-relayout":
     "set by the overflow logic on a row alone, for one frame, to take every transition in the row off: the restyle of the whole row is what it is for",
+  "data-out-of-flow":
+    "set by the overflow logic on a part it holds out of the flow and out of sight, to take every transition under it off: the part's visibility, which all of it inherits, restyles the whole of it as it toggles anyway",
   "data-search-takeover":
     "set by a toolbar on its own root while a search holds the bar, to hide every other part of its row: the restyle of the row is what it is for",
   "data-in-toolbar":

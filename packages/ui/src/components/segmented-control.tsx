@@ -21,9 +21,9 @@ import { CommandTooltip, RovingItem } from "./toolbar/command.tsx";
 import { type ToolbarSize, textSize } from "./toolbar/look.ts";
 import { OverflowLabel } from "./toolbar/overflow.tsx";
 import {
-  OUT_OF_FLOW,
   outerHeight,
   outerWidth,
+  outOfFlow,
   slotProps,
   ToolbarItemContext,
   type ToolbarPriority,
@@ -323,20 +323,16 @@ function SegmentedControl({
           data-collapsed={dropdown ? "" : undefined}
           data-in-toolbar={inToolbar ? "" : undefined}
           data-with-menu={menu === null ? undefined : ""}
-          style={
+          {...outOfFlow(
+            overflowed,
             menu === null
               ? props.style
               : ({
                   "--segments": segments.current.size,
                   ...props.style,
-                } as React.CSSProperties)
-          }
-          className={clsx(
-            partClass("segmented-control", { size }),
-            // Held: the overflow machinery's, shared with parts not in the contract yet.
-            overflowed && OUT_OF_FLOW,
-            className,
+                } as React.CSSProperties),
           )}
+          className={clsx(partClass("segmented-control", { size }), className)}
         >
           {inToolbar ? (
             // Kept as a dropdown too, out of sight: they hold the choices,
@@ -345,10 +341,8 @@ function SegmentedControl({
               ref={items}
               inert={dropdown || undefined}
               data-slot="segmented-control-items"
-              className={clsx(
-                cls("orz-segmented-control-items"),
-                dropdown && OUT_OF_FLOW,
-              )}
+              {...outOfFlow(dropdown)}
+              className={cls("orz-segmented-control-items")}
             >
               {children}
             </div>
@@ -400,7 +394,8 @@ function SegmentedControl({
               aria-hidden
               inert
               data-slot="segmented-control-probe"
-              className={clsx(cls("orz-segmented-control-probe"), OUT_OF_FLOW)}
+              {...outOfFlow(true)}
+              className={cls("orz-segmented-control-probe")}
             >
               <Button
                 ref={probe}

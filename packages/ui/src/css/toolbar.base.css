@@ -23,8 +23,9 @@
    reads from the root's modifier; its size is a class it holds (toolbar/search.tsx), as a
    container that sizes the icons in it skips one whose class names a size.
 
-   A bar's parts in the ⋯ menu, a hidden label and the probes are held out of the flow by a class
-   of the overflow machinery's (`OUT_OF_FLOW`, overflow/util.ts), which wins over any of this.
+   A bar's parts in the ⋯ menu, a hidden label and the probes are held out of the flow by the
+   overflow machinery, on the element (overflow/util.ts's `outOfFlow`: `data-out-of-flow` and an
+   inline style, a hidden label's type with it), which wins over any of this.
 
    The display, alignment, gap and padding of the bar and its other parts are the look's, and so
    is everything this family draws on another's part (a command on its Button, the ⋯'s count on

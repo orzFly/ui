@@ -47,8 +47,9 @@
    lid draws), read by a tab below the list and by the ⋯ beside it. A disabled tab takes no
    pointer.
 
-   A tab in the ⋯ menu, and the ⋯ while nothing is folded, are held out of the flow by a class of
-   the overflow machinery's (`OUT_OF_FLOW`, overflow/util.ts), which wins over any of this. */
+   A tab in the ⋯ menu, and the ⋯ while nothing is folded, are held out of the flow by the
+   overflow machinery, on the element (overflow/util.ts's `outOfFlow`: `data-out-of-flow` and an
+   inline style), which wins over any of this. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";

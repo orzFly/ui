@@ -12,8 +12,9 @@
 
    Collapsed on a toolbar to a dropdown (`data-collapsed`), the run is the dropdown's button
    alone, and the containing block of its keys, held out of sight at the run's height behind it by
-   their held classes (overflow/util.ts's OUT_OF_FLOW). With the look off they keep that height
-   but are laid out as the app's skin lays them, not in a row, and the toolbar measures them so. */
+   the overflow machinery, on the element (overflow/util.ts's `outOfFlow`). With the look off they
+   keep that height but are laid out as the app's skin lays them, not in a row, and the toolbar
+   measures them so. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";

@@ -32,7 +32,7 @@ import {
 import { menuIntent, textType } from "./toolbar/look.ts";
 import {
   LabelHostContext,
-  OUT_OF_FLOW,
+  outOfFlow,
   slotProps,
   ToolbarInternalContext,
   ToolbarItemContext,
@@ -159,12 +159,11 @@ function SplitButton({
           role="group"
           {...props}
           {...slotProps(overflowed)}
+          {...outOfFlow(overflowed, props.style)}
           ref={composed}
           data-slot="button-group"
           className={clsx(
             partClass("button-group", { variant: resolvedVariant }),
-            // Held: the overflow machinery's, shared with parts not in the contract yet.
-            overflowed && OUT_OF_FLOW,
             className,
           )}
         >

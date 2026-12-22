@@ -9,7 +9,9 @@
 
    Context, in orz.context:
    - nothing in the row transitions in the frame a new layout is drawn in (`data-relayout`,
-     OverflowStore's `markRelayout`), so a link is measured at the width it ends at;
+     OverflowStore's `markRelayout`), so a link is measured at the width it ends at, nor under a
+     link or the ⋯ the overflow machinery holds out of the flow (`data-out-of-flow`,
+     overflow/util.ts's `outOfFlow`, which takes the part's own transition off on the element);
    - on a masthead, which has no rule for its rule to lie on, the row keeps inside the bar and
      draws no rule of its own: the pixel it reached past the bar's foot, drawn in no colour, would
      take the clicks meant for the page under the bar;
@@ -42,6 +44,9 @@
 
 @layer orz.context {
   .orz-tab-nav[data-relayout] * {
+    @apply transition-none;
+  }
+  .orz-tab-nav [data-out-of-flow] * {
     @apply transition-none;
   }
   .orz-masthead .orz-tab-nav {

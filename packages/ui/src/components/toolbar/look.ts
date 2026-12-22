@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { PartState } from "../../contract.ts";
 
 /** A toolbar's `size`: the size of the controls in it that are given none. */
@@ -21,10 +22,23 @@ export const iconSize = (size: ToolbarSize) =>
       : ("icon" as const);
 export const textSize = (size: ToolbarSize) => size;
 
+// Written on the hidden label beside the overflow machinery's style, so it
+// holds with any look off as that does; picked by the size that picks the
+// button's icon size, which no rule has to read back from the button. Each a
+// single object: `useLabelHost` memoizes the label's host on it.
+const UI_SM: CSSProperties = {
+  fontSize: "var(--text-ui-sm, 0.75rem)",
+  lineHeight: "var(--text-ui-sm--line-height, 1.125rem)",
+};
+const UI: CSSProperties = {
+  fontSize: "var(--text-ui, 0.8125rem)",
+  lineHeight: "var(--text-ui--line-height, 1.25rem)",
+};
+
 /**
  * The type a text size sets on a button's words, which its hidden
  * `ToolbarLabel` keeps in the icon size it turns to: there it would take the
  * icon button's larger type and be measured wider than it shows.
  */
 export const textType = (size: string | null | undefined) =>
-  size === "xs" || size === "sm" ? "text-ui-sm" : "text-ui";
+  size === "xs" || size === "sm" ? UI_SM : UI;

@@ -10,9 +10,9 @@ import { Input } from "../input.tsx";
 import { CommandTooltip, Roving } from "./command.tsx";
 import { iconSize } from "./look.ts";
 import {
-  OUT_OF_FLOW,
   outerHeight,
   outerWidth,
+  outOfFlow,
   ToolbarItemContext,
   type ToolbarPriority,
   useToolbarUnit,
@@ -395,10 +395,8 @@ export function ToolbarSearch({
           ref={field}
           data-slot="toolbar-search-field"
           inert={iconView || undefined}
-          className={clsx(
-            partClass("toolbar-search-field"),
-            iconView && OUT_OF_FLOW,
-          )}
+          {...outOfFlow(iconView)}
+          className={partClass("toolbar-search-field")}
           // The caret's keys, not the toolbar's.
           onKeyDown={(event) => {
             if (
@@ -418,7 +416,8 @@ export function ToolbarSearch({
             aria-hidden
             inert
             data-slot="toolbar-search-probe"
-            className={clsx(partClass("toolbar-search-probe"), OUT_OF_FLOW)}
+            {...outOfFlow(true)}
+            className={partClass("toolbar-search-probe")}
           >
             <Button
               ref={probeRef}

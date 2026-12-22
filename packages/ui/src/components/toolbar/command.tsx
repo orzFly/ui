@@ -15,7 +15,7 @@ import {
 import {
   type LabelHost,
   LabelHostContext,
-  OUT_OF_FLOW,
+  outOfFlow,
   type ToolbarInternal,
   ToolbarInternalContext,
   ToolbarItemContext,
@@ -58,11 +58,8 @@ export function ToolbarLabel({
       ref={ref}
       data-slot="toolbar-label"
       aria-hidden={hidden || undefined}
-      className={clsx(
-        partClass("toolbar-label"),
-        hidden && [OUT_OF_FLOW, font],
-        className,
-      )}
+      {...outOfFlow(hidden, hidden ? font : undefined)}
+      className={clsx(partClass("toolbar-label"), className)}
     >
       {children}
     </span>
@@ -189,7 +186,7 @@ export function useLabelHost(
   mode: "swap" | "stay",
   collapsible: boolean,
   hidden: boolean,
-  font?: string,
+  font?: React.CSSProperties,
 ) {
   const button = React.useRef<HTMLElement | null>(null);
   const [text, setText] = React.useState("");

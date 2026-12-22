@@ -614,28 +614,28 @@ describe("touch sizes", () => {
     const more = document.querySelector(
       "[data-slot=tab-nav-overflow-trigger]",
     ) as Element;
-    // Read from its look alone: with nothing folded it is held out of sight (`OUT_OF_FLOW`),
-    // whose classes win over it. Not expectPartHitAreaOnly, as touch widens it.
-    const own = { utilities: false } as const;
-    const touch = { ...own, touch: true } as const;
-    const after = { ...touch, pseudo: "::after" } as const;
-    for (const query of [own, touch])
-      expect(partCascaded(more, "position", query)).toBe("relative");
+    // Read from its look: with nothing folded it is held out of sight on the element
+    // (`outOfFlow`), which wins over it and these reads leave out. Not expectPartHitAreaOnly,
+    // as touch widens it.
+    expect(more.hasAttribute("data-out-of-flow")).toBe(true);
+    const after = { touch: true, pseudo: "::after" } as const;
+    for (const touch of [false, true])
+      expect(partCascaded(more, "position", { touch })).toBe("relative");
     expect(partCascaded(more, "content", after)).toBe('""');
     expect(partCascaded(more, "position", after)).toBe("absolute");
     expect(partCascaded(more, "translate", after)).toBe("-50% -50%");
     for (const side of ["min-width", "min-height"])
       expect(partPx(more, side, after), side).toBe(tokenPx("spacing-touch")[0]);
-    expect(partCascaded(more, "contain", touch)).toBe("layout");
-    expect(partCascaded(more, "vertical-align", touch)).toBe("middle");
+    expect(partCascaded(more, "contain", TOUCH)).toBe("layout");
+    expect(partCascaded(more, "vertical-align", TOUCH)).toBe("middle");
     expect(
-      partCascaded(more, "content", { ...own, pseudo: "::after" }),
+      partCascaded(more, "content", { pseudo: "::after" }),
     ).toBeUndefined();
-    expect(partCascaded(more, "min-width", own)).toBeUndefined();
-    expect(partPx(more, "min-width", touch)).toBe(tokenPx("spacing-touch")[0]);
+    expect(partCascaded(more, "min-width")).toBeUndefined();
+    expect(partPx(more, "min-width", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
     for (const side of ["width", "height", "min-height"])
-      expect(partCascaded(more, side, touch), side).toBe(
-        partCascaded(more, side, own),
+      expect(partCascaded(more, side, TOUCH), side).toBe(
+        partCascaded(more, side),
       );
   });
 
