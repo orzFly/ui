@@ -414,8 +414,13 @@ needs `@orz/ui-content`'s stylesheet after `@orz/ui`'s:
 @import "@orz/ui-content/styles.css"; /* after @orz/ui's; only when ./attachment is used */
 ```
 
-The stylesheet registers the package's shipped JS with Tailwind, so the classes the attachment
-components use are generated.
+The components bring their own look, as `@orz/ui`'s do; the stylesheet only has the app's Tailwind
+read the package's shipped JS. A look is named after the component it draws, `attachment-list`,
+`attachment-viewer`, `media-player` or `media-compare` among them, and `contract.json` lists each with
+its parts. They are drawn in cascade layers that come before the app's own classes, so a class passed
+through `className`, and any rule of the app's for a part (`.orz-attachment-list-row`), wins over them
+in every state. `orz({ unstyled: ["media-compare"] })` from `@orz/ui/vite` turns one off and leaves
+what makes it work: the two pictures at one scale, the cut and the blend.
 
 ### Registering the renderers
 
