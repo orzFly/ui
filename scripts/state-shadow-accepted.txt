@@ -153,7 +153,7 @@ apps/docs/src/examples/principles/mail-states.tsx	min-h-row	@media (pointer: coa
 apps/docs/src/examples/principles/themed-checks.tsx	min-h-row	@media (pointer: coarse) .orz-list-item--orientation-vertical:has(button, a[href], input, [role="checkbox"])	min-height	# never enters: the row holds no control and is no button or link
 apps/docs/src/examples/principles/themed-checks.tsx	min-h-row	@media (pointer: coarse) .orz-list-item--orientation-vertical:is(button, a[href])	min-height	# never enters: the row holds no control and is no button or link
 packages/ui-ansi/src/view/ansi-view.tsx	cls("orz-ansi-view")	.orz-frame[data-inset]	background-color	# never enters: its ContentFrame is never inset; the terminal's ground is the point
-packages/ui-asciinema/src/asciinema-player.tsx	bg-terminal-background	.orz-frame[data-inset]	background-color	# never enters: its ContentFrame is never inset; the terminal's ground is the point
+packages/ui-asciinema/src/asciinema-player.tsx	cls("orz-asciinema-player")	.orz-frame[data-inset]	background-color	# never enters: its ContentFrame is never inset; the terminal's ground is the point
 packages/ui-content/src/attachment/list.tsx	py-0	.orz-card:has( > .orz-card-header)	padding-top	# same value: a card that holds a header takes its top padding to 0, as py-0 does
 packages/ui-content/src/attachment/list.tsx	py-0	.orz-card:has( > img:first-child)	padding-top	# same value: a card that opens on a picture takes its top padding to 0, as py-0 does
 packages/ui-content/src/attachment/list.tsx	py-0	.orz-card:has(.orz-card-footer)	padding-bottom	# same value: a card that holds a footer takes its bottom padding to 0, as py-0 does

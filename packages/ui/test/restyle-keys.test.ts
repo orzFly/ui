@@ -53,7 +53,6 @@ const SET_ONCE: Record<string, string> = {
   role: "a part's role, set as it is drawn",
   type: "a control's type, set as it is drawn",
   tabindex: "whether a part takes the focus, set as it is drawn",
-  "data-orz-cast": "a player's own mark, set as it is drawn",
   "data-header-follow":
     "an element an app marks as it draws it, to read the viewport chrome variables; never toggled",
   "data-vv-follow":

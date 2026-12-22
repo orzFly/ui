@@ -1,5 +1,6 @@
+import "#base/asciinema-player.css";
+import "#look/asciinema-player.css";
 import { Button } from "@orz/ui/components/button";
-import { cn } from "@orz/ui/lib/utils";
 import {
   ContentFallback,
   ContentLoading,
@@ -20,10 +21,12 @@ import {
   useCanPreview,
   useViewHref,
 } from "@orz/ui-content/attachment";
+import { clsx } from "clsx";
 import { FilePlayIcon } from "lucide-react";
 import { useMemo } from "react";
 import { AsciinemaPlayer } from "./asciinema-player.tsx";
 import { isCastError, scanCast } from "./cast.ts";
+import { partClass } from "./names.ts";
 import { CAST_MAX_BYTES } from "./preview-limit.ts";
 
 type FileSource = Extract<ContentSource, { kind: "file" }>;
@@ -122,7 +125,7 @@ function LoadedCast({ source, placement, className, Next }: CastProps) {
         {scan !== undefined && (
           <p
             data-slot="asciinema-player-note"
-            className="text-muted-foreground text-ui-sm"
+            className={partClass("asciinema-player-note")}
           >
             {scan.error}
           </p>
@@ -145,8 +148,8 @@ function LoadedCast({ source, placement, className, Next }: CastProps) {
           />
         )
       }
-      className={cn(
-        placement === "viewer" && "max-h-(--attachment-pane-height)",
+      className={clsx(
+        placement === "viewer" && partClass("asciinema-player-pane"),
         className,
       )}
     />

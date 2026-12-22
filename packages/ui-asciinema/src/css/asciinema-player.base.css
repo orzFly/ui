@@ -1,0 +1,88 @@
+/* What a recording keeps with its look turned off: the player's own stylesheet, and the boxes it
+   sizes its terminal to.
+
+   The player draws its terminal by that sheet, so it is no part of a look, and it comes in this
+   layer so every rule here and in the look is over it. It is imported by `url()`, which Tailwind
+   leaves where it stands for the app's bundler to resolve. The player's own play overlay is
+   never shown: the frame draws one, whatever skin it wears. Nor is the player held to its own
+   width: it is as wide as its box.
+
+   Fitted both ways (`fit`), or filling the screen, the frame is a column, and the terminal takes
+   the height the bars leave of it. The player sizes itself to its box, so there the box has a size
+   without it: the terminal's shape, inline, until the frame's cap takes height off it, and what
+   stands in it is placed over it. The column is written in `orz.context`, as is the size of the play
+   button's icon: the root is a Frame as well, whose own `display` is its look's.
+
+   The button over a recording that has not started lies over the whole terminal, its mark in the
+   middle: at an edge, where a button's words would start, it would stand on the text.
+
+   The probe for the terminal's font is never drawn; the player is handed the family it computes
+   to. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import url("asciinema-player/dist/bundle/asciinema-player.css") layer(orz.base);
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-asciinema-player .ap-player .ap-overlay-start {
+    display: none;
+  }
+  .orz-asciinema-player div.ap-wrapper div.ap-player {
+    max-width: none;
+  }
+
+  .orz-asciinema-player-pane {
+    max-height: var(--attachment-pane-height, none);
+  }
+
+  .orz-asciinema-player-font {
+    display: none;
+    font-family: var(--font-mono, ui-monospace, monospace);
+  }
+
+  .orz-cast-screen {
+    position: relative;
+  }
+  .orz-asciinema-player--fit-both > .orz-cast-screen {
+    min-height: 0;
+  }
+  .orz-asciinema-player:fullscreen > .orz-cast-screen {
+    flex: 1;
+    min-height: 0;
+  }
+  .orz-asciinema-player:fullscreen .orz-cast-host {
+    height: 100%;
+  }
+  .orz-asciinema-player-placeholder {
+    width: 100%;
+  }
+  .orz-asciinema-player--fit-both
+    :is(.orz-cast-host, .orz-asciinema-player-placeholder) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .orz-asciinema-player-play {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+  .orz-asciinema-player-play-disc {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+}
+
+@layer orz.context {
+  :is(.orz-asciinema-player--fit-both, .orz-asciinema-player:fullscreen) {
+    display: flex;
+    flex-direction: column;
+  }
+  svg.orz-asciinema-player-play-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}

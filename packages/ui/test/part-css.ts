@@ -249,8 +249,12 @@ function parse(
   of: string | null = null,
 ): Rule[] {
   const rules: Rule[] = [];
-  // A layer order statement is no block; left in, it would join the next rule's prelude.
-  for (const rule of rulesOf(css.replace(/@layer[^{};]*;/g, ""))) {
+  // Neither a layer order statement nor the import of another library's stylesheet
+  // (asciinema-player's), which no part's class reads, is a block; left in, it would join the next
+  // rule's prelude.
+  for (const rule of rulesOf(
+    css.replace(/@layer[^{};]*;|@import[^;]*;/g, ""),
+  )) {
     const named = rule.conditions.find((c) => c.startsWith("@layer "));
     // Tailwind's fallback for a browser without @property, which every browser here has.
     if (named === "@layer properties") continue;

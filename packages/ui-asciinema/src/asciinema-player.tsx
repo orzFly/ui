@@ -1,10 +1,13 @@
+import "#base/asciinema-player.css";
+import "#look/asciinema-player.css";
 import { LoadFailure } from "@orz/ui/components/load-failure";
 import { MediaControls } from "@orz/ui/components/media-controls";
 import { documentOf, isElement, isNode } from "@orz/ui/lib/other-window";
-import { cn } from "@orz/ui/lib/utils";
+import { sel } from "@orz/ui/names";
 import { useTerminalTheme } from "@orz/ui/theme";
 import { ContentFrame } from "@orz/ui-content/attachment";
 import type { Player } from "asciinema-player";
+import { clsx } from "clsx";
 import { Play } from "lucide-react";
 import {
   type KeyboardEvent,
@@ -18,6 +21,7 @@ import {
 } from "react";
 import { type CastInfo, isCastError, scanCast } from "./cast.ts";
 import { loadPlayer } from "./load-player.ts";
+import { partClass } from "./names.ts";
 import { playerThemeVars } from "./player-theme.ts";
 
 export type AsciinemaPlayerProps = {
@@ -56,8 +60,7 @@ const PLAYER_KEYS = /^(?: |,|\.|\[|\]|[0-9]|ArrowLeft|ArrowRight)$/;
  * Where a key belongs to what has the focus: the bar's ⋯ menu and speed list,
  * floating or as a sheet, whose title bar sits outside the menu or the list.
  */
-const OWNS_KEYS =
-  "input, textarea, [role=listbox], [role=option], [role=menu], [data-slot=dropdown-menu-content], [data-slot=select-content]";
+const OWNS_KEYS = `input, textarea, [role=listbox], [role=option], [role=menu], ${sel("orz-dropdown-menu-content")}, ${sel("orz-select-content")}`;
 
 /** A cell's width and height in em, for a placeholder the size the terminal will be. */
 const CELL_WIDTH = 0.6;
@@ -77,7 +80,7 @@ export function AsciinemaPlayer(props: AsciinemaPlayerProps) {
     return (
       <p
         data-slot="asciinema-player-error"
-        className={cn("text-destructive text-ui", props.className)}
+        className={clsx(partClass("asciinema-player-error"), props.className)}
       >
         {scan.error}
       </p>
@@ -343,16 +346,10 @@ function CastPlayer({
   const ratio = `${info.cols * CELL_WIDTH} / ${info.rows * LINE_HEIGHT}`;
 
   return (
-    // A block in a document as any other is, on the terminal's own ground;
-    // filling the screen, it has no edge.
     <ContentFrame
       ref={frameRef}
       data-orz-cast={id}
-      className={cn(
-        "bg-terminal-background [&:fullscreen]:rounded-none [&:fullscreen]:shadow-none [&:fullscreen]:ring-0",
-        capped && "flex flex-col",
-        className,
-      )}
+      className={clsx(partClass("asciinema-player", { fit }), className)}
       onKeyDownCapture={onKeyDownCapture}
     >
       <style>{css}</style>
@@ -360,7 +357,7 @@ function CastPlayer({
         ref={probeRef}
         data-slot="asciinema-player-font"
         aria-hidden
-        className="hidden font-mono"
+        className={partClass("asciinema-player-font")}
       />
       {header}
       {/* Capped, the screen takes the terminal's shape until the cap takes
@@ -370,20 +367,14 @@ function CastPlayer({
           ground. */}
       <div
         data-slot="cast-screen"
-        className={cn("relative", capped && "min-h-0")}
+        className={partClass("cast-screen")}
         style={capped ? { aspectRatio: ratio } : undefined}
       >
         {!ready && (
           <div
             data-slot="asciinema-player-placeholder"
-            className={cn(
-              "grid w-full place-items-center text-terminal-foreground text-ui",
-              capped && "absolute inset-0",
-              // No terminal came, so the failure stands on the frame's own
-              // ground rather than the terminal's, which its colours are not
-              // drawn for.
-              load instanceof Error && "bg-background text-foreground",
-            )}
+            data-failed={load instanceof Error ? "" : undefined}
+            className={partClass("asciinema-player-placeholder")}
             style={capped ? undefined : { aspectRatio: ratio }}
           >
             {load instanceof Error && (
@@ -396,7 +387,7 @@ function CastPlayer({
                   setAttempt((n) => n + 1);
                 }}
                 retrying={false}
-                className="p-4"
+                className={partClass("asciinema-player-failure")}
               />
             )}
           </div>
@@ -404,9 +395,7 @@ function CastPlayer({
         <div
           ref={hostRef}
           data-slot="cast-host"
-          className={cn(
-            capped && "absolute inset-0 [&_.ap-wrapper]:items-center",
-          )}
+          className={partClass("cast-host")}
         />
         {ready && !started && (
           <button
@@ -415,16 +404,16 @@ function CastPlayer({
             aria-label="Play recording"
             // The bar's play button is the keyboard's way in.
             tabIndex={-1}
-            className="absolute inset-0 grid cursor-pointer place-items-center bg-terminal-background/40 outline-none"
+            className={partClass("asciinema-player-play")}
             onClick={toggle}
           >
             <span
               data-slot="asciinema-player-play-disc"
-              className="grid size-14 place-items-center rounded-full bg-terminal-foreground/85 text-terminal-background"
+              className={partClass("asciinema-player-play-disc")}
             >
               <Play
                 data-slot="asciinema-player-play-icon"
-                className="size-6 translate-x-0.5 fill-current"
+                className={partClass("asciinema-player-play-icon")}
               />
             </span>
           </button>

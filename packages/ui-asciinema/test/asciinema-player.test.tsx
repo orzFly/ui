@@ -15,6 +15,7 @@ import {
 import type { Options, Player } from "asciinema-player";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { drawnInDocument } from "../../ui/test/in-document.ts";
 import {
   closeWindows,
   openWindow,
@@ -25,8 +26,10 @@ import {
   drawn,
   partCascaded,
   partDeclaration,
+  partPx,
 } from "../../ui/test/part-css.ts";
 import { AsciinemaPlayer } from "../src/asciinema-player.tsx";
+import { readPart } from "../src/names.ts";
 import { playerThemeVars } from "../src/player-theme.ts";
 
 /** The element whose whole text is `text`, though its parts are spans of their own. */
@@ -198,11 +201,45 @@ describe("AsciinemaPlayer", () => {
     expect((await built()).opts.fit).toBe("both");
     const frame = container.querySelector<HTMLElement>("[data-orz-cast]");
     expect(frame?.classList).toContain("max-h-96");
-    expect(frame?.classList).toContain("flex-col");
+    expect(readPart(frame as Element, "asciinema-player")?.fit).toBe("both");
+    // Over the frame's own flow root.
+    expect(partCascaded(frame as Element, "display")).toBe("flex");
+    expect(partCascaded(frame as Element, "flex-direction")).toBe("column");
     // The player sizes itself to its box, which therefore has a size first.
-    expect(
-      container.querySelector("[data-slot=cast-host]")?.classList,
-    ).toContain("absolute");
+    const host = container.querySelector("[data-slot=cast-host]") as Element;
+    expect(partCascaded(host, "position")).toBe("absolute");
+  });
+
+  it("is as tall as the terminal where only the width is given", async () => {
+    const { container } = mount(<AsciinemaPlayer cast={CAST} />);
+    await built();
+    const frame = container.querySelector("[data-orz-cast]") as Element;
+    expect(readPart(frame, "asciinema-player")?.fit).toBe("width");
+    expect(partCascaded(frame, "display")).toBe("flow-root");
+    const host = container.querySelector("[data-slot=cast-host]") as Element;
+    expect(partCascaded(host, "position")).toBeUndefined();
+  });
+
+  it("holds the terminal's place until the player comes", () => {
+    const placeholderOf = (fit: "width" | "both") => {
+      loadPlayer.mockReturnValueOnce(new Promise(() => {}));
+      const { container, unmount } = mount(
+        <AsciinemaPlayer cast={CAST} fit={fit} />,
+      );
+      const place = container.querySelector(
+        ".orz-asciinema-player-placeholder",
+      ) as HTMLElement;
+      const drawnAs = [
+        partCascaded(place, "position"),
+        place.style.aspectRatio !== "",
+        partCascaded(place, "background-color"),
+      ];
+      unmount();
+      return drawnAs;
+    };
+    expect(placeholderOf("width")).toEqual([undefined, true, undefined]);
+    // Fitted both ways the box round it has the shape, and it lies over it.
+    expect(placeholderOf("both")).toEqual(["absolute", false, undefined]);
   });
 
   it("plays, pauses and seeks through the bar, and to a marker", async () => {
@@ -270,7 +307,10 @@ describe("AsciinemaPlayer", () => {
       name: "Play recording",
     });
     // Flat on the picture, as the video's disc is.
-    expect(overlay.firstElementChild?.className).not.toContain("shadow");
+    const disc = overlay.firstElementChild as Element;
+    expect(partCascaded(disc, "box-shadow")).toBeUndefined();
+    expect(partPx(disc, "width")).toBe(56);
+    expect(partPx(disc.firstElementChild as Element, "width")).toBe(24);
     fireEvent.click(overlay);
     expect(player.play).toHaveBeenCalledTimes(1);
   });
@@ -281,7 +321,9 @@ describe("AsciinemaPlayer", () => {
     if (frame === null) throw new Error("no player frame");
     expect(frame.dataset.slot).toBe("content-frame");
     // The player's ground over the frame's card.
-    expect(partDeclaration(frame, "background-color")?.layer).toBe("utilities");
+    expect(partDeclaration(frame, "background-color")?.layer).toBe(
+      "orz.context",
+    );
     expect(partCascaded(frame, "background-color")).toBe(
       drawn("frame", "bg-terminal-background", "background-color"),
     );
@@ -531,9 +573,10 @@ describe("AsciinemaPlayer", () => {
     const failure = await screen.findByRole("status");
     expect(failure.textContent).toContain("Couldn't load the player.");
     expect(screen.getByText("chunk failed")).toBeTruthy();
-    expect(failure.parentElement?.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["bg-background", "text-foreground"]),
-    );
+    const place = failure.parentElement as Element;
+    expect(partCascaded(place, "background-color")).toBe("var(--background)");
+    expect(partCascaded(place, "color")).toBe("var(--foreground)");
+    expect(partPx(failure, "padding-top")).toBe(16);
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     await built();
     expect(loadPlayer).toHaveBeenCalledTimes(2);
@@ -542,7 +585,12 @@ describe("AsciinemaPlayer", () => {
 
   it("shows why a cast cannot play, and never builds a player", () => {
     mount(<AsciinemaPlayer cast="not a cast" />);
-    expect(screen.getByText("Line 1: not JSON")).toBeTruthy();
+    const why = screen.getByText("Line 1: not JSON");
+    const { outside, inside } = drawnInDocument(
+      why.parentElement as HTMLElement,
+    );
+    expect(Object.keys(outside)).toEqual(["0 p.orz-asciinema-player-error"]);
+    expect(inside).toEqual(outside);
     expect(loadPlayer).not.toHaveBeenCalled();
   });
 });

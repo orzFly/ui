@@ -232,8 +232,14 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "the same search's buttons, square",
   },
   {
-    file: "ui-asciinema/src/asciinema-player.tsx",
-    utility: "size-6",
+    file: "ui-asciinema/src/css/asciinema-player.base.css",
+    utility: "width: 1.5rem",
+    reason:
+      "the play mark over a recording that has not started is a picture, not a control",
+  },
+  {
+    file: "ui-asciinema/src/css/asciinema-player.base.css",
+    utility: "height: 1.5rem",
     reason:
       "the play mark over a recording that has not started is a picture, not a control",
   },
