@@ -90,29 +90,38 @@ export function HexInspector({
 
   return (
     <div
+      data-slot="hex-inspector"
       className={
         className ? `orz-hex-inspector ${className}` : "orz-hex-inspector"
       }
     >
-      <p className="orz-hex-inspector-heading">
+      <p
+        data-slot="hex-inspector-heading"
+        className="orz-hex-inspector-heading"
+      >
         {selection
           ? `Offset ${formatOffset(start)} · ${length} ${length === 1 ? "byte" : "bytes"}${failed ? " · read failed" : ""}`
           : "No selection"}
       </p>
-      <dl className="orz-hex-inspector-list">
+      <dl data-slot="hex-inspector-list" className="orz-hex-inspector-list">
         {rows.map((row) => {
           const dimmed = !selection || length < row.width ? "" : undefined;
           return (
             <Fragment key={row.label}>
-              <dt data-dimmed={dimmed}>{row.label}</dt>
-              <dd data-dimmed={dimmed}>
+              <dt data-slot="hex-inspector-label" data-dimmed={dimmed}>
+                {row.label}
+              </dt>
+              <dd data-slot="hex-inspector-value" data-dimmed={dimmed}>
                 {!selection || loading || failed ? "" : (row.value ?? "—")}
               </dd>
             </Fragment>
           );
         })}
       </dl>
-      <div className="orz-hex-inspector-endian">
+      <div
+        data-slot="hex-inspector-endian"
+        className="orz-hex-inspector-endian"
+      >
         <Switch
           id={switchId}
           checked={littleEndian}

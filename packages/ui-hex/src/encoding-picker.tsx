@@ -110,11 +110,17 @@ export const EncodingPicker = memo(function EncodingPicker({
         const alias = aliasHit(info, query);
         return (
           <>
-            <span className="orz-hex-encoding-label">
+            <span
+              data-slot="hex-encoding-label"
+              className="orz-hex-encoding-label"
+            >
               <MatchedText text={info.label} query={query} />
             </span>
             {alias !== undefined && (
-              <span className="orz-hex-encoding-alias">
+              <span
+                data-slot="hex-encoding-alias"
+                className="orz-hex-encoding-alias"
+              >
                 <MatchedText text={alias} query={query} />
               </span>
             )}
@@ -137,8 +143,11 @@ export const EncodingPicker = memo(function EncodingPicker({
         // Names the value it shows, so a reader hears it and speech finds it.
         aria-label={`Text encoding: ${label}`}
       >
-        <span className="orz-hex-encoding-value">{label}</span>
+        <span data-slot="hex-encoding-value" className="orz-hex-encoding-value">
+          {label}
+        </span>
         <ChevronDownIcon
+          data-slot="hex-encoding-icon"
           aria-hidden
           data-icon="inline-end"
           className="text-muted-foreground"

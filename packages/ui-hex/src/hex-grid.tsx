@@ -1015,6 +1015,7 @@ export function HexGrid({
   return (
     <div
       ref={rootRef}
+      data-slot="hex"
       className={className ? `orz-hex ${className}` : "orz-hex"}
       style={
         fit
@@ -1037,20 +1038,31 @@ export function HexGrid({
       aria-roledescription={editing ? "hex editor" : "hex view"}
       onKeyDown={handleKey}
     >
-      <div ref={probeRef} className="orz-hex-probe" aria-hidden />
+      <div
+        ref={probeRef}
+        data-slot="hex-probe"
+        className="orz-hex-probe"
+        aria-hidden
+      />
       <div
         ref={headerProbeRef}
+        data-slot="hex-header-probe"
         className="orz-hex-probe orz-hex-header-probe"
         aria-hidden
       />
       {autoColumns && (
         <div
           ref={measureRef}
+          data-slot="hex-measure"
           className="orz-hex-row orz-hex-measure"
           aria-hidden
         >
           {showAddresses && (
-            <span className="orz-hex-addr" data-measure="addr">
+            <span
+              data-slot="hex-addr"
+              className="orz-hex-addr"
+              data-measure="addr"
+            >
               {formatAddress(baseAddress, digits, uppercase)}
             </span>
           )}
@@ -1066,7 +1078,11 @@ export function HexGrid({
           </span>
           {showText && (
             <>
-              <span className="orz-hex-pane-gap" data-measure="gap" />
+              <span
+                data-slot="hex-pane-gap"
+                className="orz-hex-pane-gap"
+                data-measure="gap"
+              />
               <span
                 className="orz-hex-cell orz-hex-text-cell"
                 data-measure="text"
@@ -1077,6 +1093,7 @@ export function HexGrid({
       )}
       <div
         ref={scrollerRef}
+        data-slot="hex-scroller"
         className="orz-hex-scroller"
         style={
           rowsHeight === undefined
@@ -1096,12 +1113,24 @@ export function HexGrid({
         }}
       >
         {showColumnLabels && (
-          <div ref={headerRef} className="orz-hex-row orz-hex-header">
-            <span className="orz-hex-header-labels" aria-hidden>
+          <div
+            ref={headerRef}
+            data-slot="hex-header"
+            className="orz-hex-row orz-hex-header"
+          >
+            <span
+              data-slot="hex-header-labels"
+              className="orz-hex-header-labels"
+              aria-hidden
+            >
               {showAddresses && (
                 // The module marker heads the address column, which the
                 // header row otherwise leaves empty.
-                <span className="orz-hex-addr" style={{ width: `${digits}ch` }}>
+                <span
+                  data-slot="hex-addr"
+                  className="orz-hex-addr"
+                  style={{ width: `${digits}ch` }}
+                >
                   <ModuleMarker icon={<BinaryIcon />} />
                 </span>
               )}
@@ -1119,10 +1148,13 @@ export function HexGrid({
                   </span>
                 </span>
               ))}
-              {showText && <span className="orz-hex-pane-gap" />}
+              {showText && (
+                <span data-slot="hex-pane-gap" className="orz-hex-pane-gap" />
+              )}
             </span>
             {showText && (
               <span
+                data-slot="hex-text-label"
                 className="orz-hex-text-label"
                 style={{ width: `calc(var(--hex-text-cell) * ${columns})` }}
               >
@@ -1139,20 +1171,25 @@ export function HexGrid({
           </div>
         )}
         <div
+          data-slot="hex-spacer"
           className="orz-hex-spacer"
           style={{ height: `${geometry.spacerHeight}px` }}
         >
-          <div className="orz-hex-layer" style={{ top: headerHeight }}>
+          <div
+            data-slot="hex-layer"
+            className="orz-hex-layer"
+            style={{ top: headerHeight }}
+          >
             {rowElements}
           </div>
         </div>
       </div>
       {statusBar?.(statusText === "" ? null : statusText)}
       {showStatusBar && statusBar === undefined && (
-        <div className="orz-hex-status">
+        <div data-slot="hex-status" className="orz-hex-status">
           <span>{statusText}</span>
           {editing?.statusExtra ? (
-            <span className="orz-hex-status-end">
+            <span data-slot="hex-status-end" className="orz-hex-status-end">
               {editing.statusExtra}
               <span>{formatSize(size)}</span>
             </span>
@@ -1161,7 +1198,12 @@ export function HexGrid({
           )}
         </div>
       )}
-      <div ref={liveRef} className="orz-hex-live" aria-live="polite" />
+      <div
+        ref={liveRef}
+        data-slot="hex-live"
+        className="orz-hex-live"
+        aria-live="polite"
+      />
     </div>
   );
 }
@@ -1602,12 +1644,16 @@ function HexRowImpl({
     );
   }
   return (
-    <div className="orz-hex-row">
-      {address !== undefined && <span className="orz-hex-addr">{address}</span>}
+    <div data-slot="hex-row" className="orz-hex-row">
+      {address !== undefined && (
+        <span data-slot="hex-addr" className="orz-hex-addr">
+          {address}
+        </span>
+      )}
       {hexCells}
       {showText && (
         <>
-          <span className="orz-hex-pane-gap" />
+          <span data-slot="hex-pane-gap" className="orz-hex-pane-gap" />
           {textCells}
         </>
       )}

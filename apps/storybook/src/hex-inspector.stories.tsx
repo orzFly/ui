@@ -1,4 +1,4 @@
-import { SAMPLE_PNG } from "@orz/fixtures/hex.ts";
+import { SAMPLE_PNG, UNREADABLE_SOURCE } from "@orz/fixtures/hex.ts";
 import { bytesSource, HexInspector } from "@orz/ui-hex";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { withWidth } from "./decorators.tsx";
@@ -38,4 +38,27 @@ export const Playground: Story = {
 export const BigEndian: Story = {
   args: { defaultLittleEndian: false },
   parameters: { docs: { source: { code: BIG_ENDIAN, language: "tsx" } } },
+};
+
+/** Every row dimmed for want of a selection, the wide rows dimmed for one of four bytes, and a read that failed. */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <div className="flex w-max gap-6">
+      <HexInspector {...args} className="w-72" selection={null} />
+      <HexInspector
+        {...args}
+        className="w-72"
+        selection={{ anchor: 0x10, focus: 0x13, pane: "hex" }}
+        defaultLittleEndian={false}
+      />
+      <HexInspector
+        {...args}
+        className="w-72"
+        source={UNREADABLE_SOURCE}
+        selection={{ anchor: 0, focus: 0, pane: "hex" }}
+      />
+    </div>
+  ),
 };
