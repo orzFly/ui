@@ -190,6 +190,7 @@ describe("Toolbar gives a width the same layout however it was reached", () => {
     }
   });
 
+  // Six hundred relayouts: about a second alone, and past the default five in a busy full run.
   it("lays every width out alike, narrowing a pixel at a time and widening back", async () => {
     render(<IssueList />);
     await settle();
@@ -217,5 +218,5 @@ describe("Toolbar gives a width the same layout however it was reached", () => {
         "Status· Labels· Assignee· Sort· Grouped⋯ New issue",
       ]),
     );
-  });
+  }, 15_000);
 });
