@@ -1116,9 +1116,15 @@ export const MatrixSubmenuBelow: Story = {
     viewport: { value: "mobile2", isRotated: false },
   },
   parameters: { docs: { story: { inline: false } } },
-  args: { ...WithSearchableSubmenus.args, open: true },
-  play: async ({ canvasElement, userEvent }) => {
+  args: WithSearchableSubmenus.args,
+  play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
+    // Opened here rather than by `open`: the menu takes a sheet or a surface
+    // as it opens, and the pointer this story sets reaches the page only
+    // once it has drawn.
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Anywhere" }),
+    );
     (await body.findByRole("combobox", { name: "Filter regions" })).focus();
     await userEvent.keyboard("{ArrowDown}");
     const stops = await body.findByRole("combobox", {
