@@ -25,6 +25,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { boundedDiff, DIFF_LIBRARY } from "./bounded-diff.tsx";
 import {
   type CodeWorkerFactory,
   useCodeWorkerFactory,
@@ -235,14 +236,18 @@ const LazyWorkerCodeView = chunkComponent(() =>
  * renders. It draws `fallback` (nothing by default) until the chunk arrives
  * rather than suspending, so it needs no `<Suspense>` above it and a page's
  * first render is not thrown away waiting for it.
+ *
+ * Two versions more than 2,000 lines removed and added apart are not compared:
+ * the old text stands whole above the new, between what they open and close
+ * with alike, under a line that says so. A comparison costs the square of what
+ * changed, and without a bound it holds the tab for seconds.
  */
 export const LazyMultiFileDiff = chunkComponent(() =>
-  Promise.all([import("@pierre/diffs/react"), loadPierre()]).then(
-    ([m]) =>
-      m.MultiFileDiff as ComponentType<
-        MultiFileDiffProps<undefined, undefined>
-      >,
-  ),
+  Promise.all([
+    import("@pierre/diffs"),
+    import("@pierre/diffs/react"),
+    loadPierre(),
+  ]).then(([pierre, react]) => boundedDiff(pierre, react)),
 );
 
 /**
@@ -663,6 +668,7 @@ function patchOptions(
     diffStyle: "unified",
     overflow: "wrap",
     preferredHighlighter: PIERRE_HIGHLIGHTER,
+    parseDiffOptions: DIFF_LIBRARY,
     onPostRender: handlePostRender,
     unsafeCSS: SELECTION_CSS + COMMIT_MESSAGE_CSS + WRAP_INDENT_CSS,
     layout: { paddingTop: 0, paddingBottom: 0, gap: 8 },
@@ -1130,7 +1136,8 @@ function FenceDiff({
 /**
  * One code block shown as the line-level diff between two versions of it:
  * red for the lines the baseline had, green for the ones that replaced them
- * (T-343).
+ * (T-343). Versions too far apart are shown one after the other, as
+ * `LazyMultiFileDiff` shows them.
  *
  * Nothing is injected into the code. pierre is handed both bodies as plain
  * strings and does its own diffing, highlighting and theming, so T-31's

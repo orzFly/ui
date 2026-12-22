@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_EDITS } from "../src/edit-path.ts";
 import {
   bagWith,
   coalescedWordDiff,
@@ -171,6 +172,58 @@ describe("coalescedWordDiff (T-180)", () => {
       ins: [],
       del: [],
     });
+  });
+});
+
+describe("two texts too far apart to compare", () => {
+  const words = (mark: string, count: number) =>
+    Array.from({ length: count }, (_, i) => `${mark}${i}`).join(" ");
+  // A word all of whose letters are its own, removed and added: two edits each.
+  const most = MAX_EDITS / 2;
+
+  it("are compared word by word up to the limit", () => {
+    const [before, after] = [words("a", most), words("b", most)];
+    const { del, ins, coarse } = wordDiff(before, after);
+    expect(coarse).toBeUndefined();
+    expect([del.length, ins.length]).toEqual([most, most]);
+  });
+
+  it("are one deletion and one insertion past it, but for how they open and close", () => {
+    const [before, after] = [
+      `Kept. ${words("a", most + 1)} the end`,
+      `Kept. ${words("b", most + 1)} the end`,
+    ];
+    for (const diff of [wordDiff, coalescedWordDiff]) {
+      const result = diff(before, after);
+      expect(result.coarse).toBe(true);
+      expect(script(before, after, result)).toEqual([
+        "eq Kept. ",
+        `del ${words("a", most + 1)}`,
+        `ins ${words("b", most + 1)}`,
+        "eq  the end",
+      ]);
+    }
+  });
+
+  it("keep the few changes of a long text", () => {
+    const before = words("a", 20_000);
+    const after = before.replace("a7 ", "b7 ").replace("a19000 ", "b19000 ");
+    const result = coalescedWordDiff(before, after);
+    expect(result.coarse).toBeUndefined();
+    expect(script(before, after, result).filter((s) => s[0] !== "e")).toEqual([
+      "del a7",
+      "ins b7",
+      "del a19000",
+      "ins b19000",
+    ]);
+  });
+
+  it("cost no more than the limit allows", () => {
+    const start = process.threadCpuUsage();
+    coalescedWordDiff(words("a", 8000), words("b", 8000));
+    const { user, system } = process.threadCpuUsage(start);
+    // 0.02 s here; unbounded, jsdiff took 9 s over half as many.
+    expect((user + system) / 1000).toBeLessThan(1500);
   });
 });
 

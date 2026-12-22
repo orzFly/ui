@@ -41,6 +41,7 @@ const meta = {
   title: "ui-code/CodeDiffBlock",
   component: CodeDiffBlock,
   args: { filename: "retry.ts", before: BEFORE, after: ONE_LINE_EDIT },
+  parameters: { guidelines: "/guidelines/patterns/code-blocks/" },
 } satisfies Meta<typeof CodeDiffBlock>;
 
 export default meta;
@@ -50,6 +51,25 @@ export const Playground: Story = {};
 
 export const Rewrite: Story = {
   args: { after: REWRITE },
+};
+
+const generated = (word: string) =>
+  [
+    "// Written by scripts/codes.ts.",
+    ...Array.from(
+      { length: 1100 },
+      (_, i) => `export const ${word}${i} = ${i};`,
+    ),
+  ].join("\n");
+
+/** Too much changed to compare line by line: the old text stands whole above the new. */
+export const TooManyChanges: Story = {
+  tags: ["edge", "!autodocs"],
+  args: {
+    filename: "codes.ts",
+    before: generated("CODE_"),
+    after: generated("STATUS_"),
+  },
 };
 
 export const Identical: Story = {

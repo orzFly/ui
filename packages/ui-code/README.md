@@ -87,6 +87,11 @@ import { CodeBlock, CodeDiffBlock, fenceFilename } from "@orz/ui-code";
 <CodeDiffBlock filename="main.ts" before={previous} after={current} />
 ```
 
+Finding what changed costs the square of it, so a comparison stops looking past 2,000 lines removed
+and added. `CodeDiffBlock` and `LazyMultiFileDiff` then show the old text whole above the new,
+between the lines both open and close with, under a line that says so. A few changes in a file of
+any length are found as ever.
+
 `CodeBlock` takes `plain` to skip highlighting, and a `className` that caps a long file's height:
 the code view virtualizes against its own box. Cap it with Tailwind's `max-h-*` or `h-*`: seeing
 one, the plain text before the view draws the file's start alone, and any other class leaves it
@@ -284,6 +289,12 @@ const { ins, del } = coalescedWordDiff(oldText, newText);
 `wordDiff` is the bare word-level diff, for measuring how much changed. `coalescedWordDiff` folds
 anchors lighter than the changes around them into those changes, which is what a reader should see
 for a heavily rewritten line.
+
+Both stop looking at as many words removed and added as a code comparison does lines, about
+a thousand words all rewritten. The result then has `coarse: true`, and everything between what
+the two texts open and close with is one deletion and one insertion; an app that draws it can say
+that it was not compared word by word. The bound is for one call: an app that compares hundreds of
+paragraphs as a page opens spreads or bounds those itself.
 
 ## Your own pierre surfaces
 
