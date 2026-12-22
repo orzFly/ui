@@ -31,9 +31,9 @@ component's look draws every part it renders and is named after the component's 
 `orz-button-group`, which the `split-button` look draws; how a button sits in it is the
 button's look, turned off with it.
 
-A package beside `@orz/ui` whose parts carry such classes has a contract of its own at the same
-path, `contract.json`, and its looks are named after the components it exports. No two packages
-share a name, so nothing below names the package:
+Another package in this table has a contract of its own at the same path, `contract.json`. Its
+looks are named after the components it exports, or the piece several of them share. No two
+packages share a look's name, so a look is turned off without naming its package.
 
 <Looks />
 
@@ -54,7 +54,7 @@ its look to an empty module, in the dev server and the build alike, so the style
 reaches your bundle. Another bundler does the same with the condition `orz-unstyled-<look>`, or
 `orz-unstyled` for every look. A page that loads the stylesheets itself, rather than through the
 components' imports, takes the files it keeps from `@orz/ui/css/`, and from the same path in
-each other package: `all.css` holds every look's base and look.
+each other package of the table: `all.css` holds every look's base and look.
 
 What stays is the part's base, which is how it is reached rather than how it looks: its height
 at each size, an icon size's square, and on a coarse pointer a field's height for any variant
@@ -167,8 +167,8 @@ them: a `Button` writes them in no attribute. `partClass("button", { variant: "g
 an element of your own the classes a `Button` with those props carries, as `buttonVariants`
 does.
 
-Another package's parts are read through that package's own `names` entry, which exports the
-same four functions.
+The parts of another package in [the table](#parts-and-their-classes) are read through its own
+`names` entry, which exports the same four functions.
 
 A class of your own that a short name would collide with fails a hashed build, rather than
 being drawn as a part.

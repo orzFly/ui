@@ -192,12 +192,11 @@ the contract, `src/contract.ts`, which names each part, the values of its dimens
 look that draws it, and ships as `contract.json`. Components join the contract a family at a
 time; one not in it yet still draws with Tailwind classes through `cn`.
 
-Each package that draws has a contract of its own, in the same shape, and `scripts/contracts.ts`
-lists them all: the CSS build, the look imports, the workspace apps' `orz({ contracts })`, the
-inventories and the tests read that list, and a new package's contract takes its line there. An
-app only writes `orz()`: the plugin, and `orzui skin lint`, find the contracts of the `@orz/*`
-packages it installed. What follows is written for `@orz/ui` and holds in every package, but
-for these:
+A package beside `@orz/ui` joins with a contract of its own, in the same shape, and
+`scripts/contracts.ts` lists them all: the CSS build, the look imports, the workspace apps'
+`orz({ contracts })`, the inventories and the tests read that list, and a new package's contract
+takes its line there. An app only writes `orz()`: the plugin, and `orzui skin lint`, find the
+contracts of the `@orz/*` packages it installed. What holds for the others and not for `@orz/ui`:
 
 - A sibling's look is named after the component it exports, in kebab-case (`attachment-list`,
   `json-view`), not after the module: `list.tsx` and `toolbar.tsx` would share `@orz/ui`'s
@@ -205,7 +204,9 @@ for these:
   A part without a `data-slot` gets `<look>-<role>`. No two packages share a look, a part or a
   short name (`packages/ui/test/contracts.test.ts`).
 - A sibling takes its names from its own `src/names.ts`, `namesOf(CONTRACT)` of `@orz/ui/names`,
-  and exports them as `./names`.
+  and exports them as `./names`: `const names: NamesOf<typeof CONTRACT> = …`, then each of the
+  four annotated as `typeof names.cls`. Destructured, each would spell the whole contract out in
+  the declarations.
 - A package's CSS names its own parts and those of the `@orz/*` packages its package.json
   depends on, and `build-css.ts` refuses any other: an app may not have installed it. So a rule
   across packages is written downstream, in `orz.context`: an `@orz/ui` part a sibling tweaks
@@ -221,7 +222,7 @@ for these:
   CodeMirror's themes stay in JS, in no layer, so a look reaches one through a custom property
   the theme reads.
 
-In every package:
+In `@orz/ui`, and in every package but for the above:
 
 - A component module (`src/components/<module>.tsx` and its `<module>/` directory) has one look,
   named after the module, which `LOOKS` lists and `orz({ unstyled: ["<module>"] })` turns off; a
