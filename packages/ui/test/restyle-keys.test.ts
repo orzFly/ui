@@ -95,9 +95,9 @@ beforeAll(async () => {
 
 describe("restyle on a state's toggle (UI-508)", () => {
   it("compiles every package's classes", () => {
-    // Each module that joins the contract takes its classes out of the sources: 533 rules are
-    // left after UI-534 batch 8.
-    expect(rules.length).toBeGreaterThan(500);
+    // Only that the sources were read: each module that joins the contract takes its classes out
+    // of them, 497 rules once ui-content's shared pieces and ui-codemirror had (UI-535).
+    expect(rules.length).toBeGreaterThan(30);
     // A package outside @orz/ui, read too.
     expect(rules.some((rule) => rule.selector.includes("json-row"))).toBe(true);
   });
