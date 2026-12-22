@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { DownloadIcon } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonCascaded, buttonPx, px } from "../../../ui/test/button-css.ts";
+import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import { stubToolbarLayout } from "../../../ui/test/stub-toolbar-layout.ts";
 import {
   type AttachmentItem,
@@ -716,6 +717,19 @@ describe("an attachment list drawn as a card", () => {
     expect(screen.getByRole("status").textContent).toBe("9 selected");
     // The toggle stays as the bar turns, still named for the list.
     expect(expanded()).toBe("true");
+  });
+
+  // A fill is the open row's, and an attachment list opens none.
+  it("draws a selected row as a List draws a picked one: a bar, no fill", () => {
+    drawCard({ selectable: true, defaultOpen: true });
+    const box = (n: number) =>
+      screen.getByRole("checkbox", { name: `select shot-${n}.png` });
+    const row = (n: number) => box(n).closest("li") as HTMLElement;
+    fireEvent.click(box(2));
+    const bar = drawn("list-item", "pick-cue", "background-image");
+    expect(partCascaded(row(2), "background-image")).toBe(bar);
+    expect(partCascaded(row(2), "background-color")).toBeUndefined();
+    expect(partCascaded(row(1), "background-image")).toBeUndefined();
   });
 
   it("sweeps a drag down the boxes once open", () => {

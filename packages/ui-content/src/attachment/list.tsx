@@ -123,10 +123,6 @@ const CAP = 5;
  */
 const MIN_HIDDEN = 3;
 
-// A selected row takes a listbox's picked look, as `ListItem` draws it.
-const SELECTED_ROW =
-  "data-selected:bg-accent data-selected:text-accent-foreground data-selected:state-cue data-selected:hover:bg-accent";
-
 function AttachmentRow({
   items,
   index,
@@ -175,13 +171,13 @@ function AttachmentRow({
   return (
     <li
       data-sweep-key={selection ? String(item.key) : undefined}
-      data-selected={selected ? "" : undefined}
+      // "true", as the theme's data-selected variant reads it.
+      data-selected={selected || undefined}
       // On touch the touch spacing tall, as a ListItem that holds a control
-      // is, so the actions of rows stacked share no tap.
-      className={cn(
-        "flex items-center hover:bg-muted/40 touch:min-h-touch",
-        SELECTED_ROW,
-      )}
+      // is, so the actions of rows stacked share no tap. A ticked row takes a
+      // listbox's picked look, as ListItem draws it: the bar and no fill,
+      // which is the open row's.
+      className="flex items-center hover:bg-muted/40 data-selected:pick-cue touch:min-h-touch"
       onPointerEnter={(e) => {
         if (selection && e.pointerType !== "touch") setHovered(true);
       }}

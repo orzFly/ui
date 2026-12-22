@@ -181,11 +181,16 @@ const [deleting, setDeleting] = useState<AttachmentItem[]>([]);
 
 /**
  * `selectable`: hover a row and its icon gives way to a checkbox. Shift-click selects a range,
- * a drag down the boxes selects every row it crosses, and the paperclip selects them all. The
- * header then counts them and holds `selectionActions`, here a delete that asks first.
+ * a drag down the boxes selects every row it crosses, and the box in the header selects them all.
+ * A selected row carries a bar down its leading edge, as a `List`'s picked row does; the header
+ * counts them and holds `selectionActions`, here a delete that asks first.
  */
 export const Selectable: Story = {
-  args: { items: LISTED.slice(0, 6), selectable: true, selected: [] },
+  args: {
+    items: LISTED.slice(0, 6),
+    selectable: true,
+    selected: ["demo.html", "paper.pdf"],
+  },
   parameters: {
     docs: { source: { code: SELECTABLE_SNIPPET, language: "tsx" } },
   },
