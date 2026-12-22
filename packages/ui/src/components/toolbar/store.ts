@@ -482,7 +482,7 @@ export class ToolbarStore extends OverflowStore<
       }
       units.push(unit);
     }
-    this.hold(tallest);
+    this.tallest = tallest;
     // A part the caller's class shows or hides at a width moves no other
     // part, so the result, and the render that would ask, may stay the same.
     this.scheduleStop();
@@ -531,6 +531,20 @@ export class ToolbarStore extends OverflowStore<
     );
   }
 
+  /** The tallest part as last measured. */
+  private tallest = 0;
+
+  protected override ownWrite() {
+    const { row, tallest } = this;
+    const height = `${tallest}px`;
+    // Measured as nothing, the bar is out of sight: it keeps what it had.
+    if (!row || tallest <= 0) return undefined;
+    if (row.style.minHeight === height && this.minHeight === height) {
+      return undefined;
+    }
+    return () => this.hold(tallest);
+  }
+
   /**
    * Keeps the row as tall as its tallest part in any form, so the bar keeps
    * its height as a search turns into its icon or a part goes into the ⋯
@@ -541,8 +555,7 @@ export class ToolbarStore extends OverflowStore<
    */
   private hold(tallest: number) {
     const row = this.row;
-    // Measured as nothing, the bar is out of sight: it keeps what it had.
-    if (!row || tallest <= 0) return;
+    if (!row) return;
     this.minHeight = `${tallest}px`;
     if (row.style.minHeight === this.minHeight) return;
     // The row's window's frame, as `markRelayout` takes.

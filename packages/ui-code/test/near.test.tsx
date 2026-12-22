@@ -59,7 +59,7 @@ const plain = (root: ParentNode) =>
   root.querySelector("pre code")?.textContent ?? null;
 
 // The package keeps one observer for the page, so this one outlives a test.
-const watched = new Map<Element, (near: boolean, top: number) => void>();
+const watched = new Map<Element, (near: boolean) => void>();
 const made: IntersectionObserverInit[] = [];
 class FakeObserver {
   #report: IntersectionObserverCallback;
@@ -71,15 +71,9 @@ class FakeObserver {
     made.push(options);
   }
   observe(target: Element) {
-    watched.set(target, (isIntersecting, top) =>
+    watched.set(target, (isIntersecting) =>
       this.#report(
-        [
-          {
-            target,
-            isIntersecting,
-            boundingClientRect: { top, bottom: top + 100 },
-          } as unknown as IntersectionObserverEntry,
-        ],
+        [{ target, isIntersecting } as IntersectionObserverEntry],
         this as unknown as IntersectionObserver,
       ),
     );
@@ -89,11 +83,19 @@ class FakeObserver {
   }
 }
 
-/** Reports the block in `root` near or not, `top` px below the window's top. */
-function report(root: ParentNode, near: boolean, top = near ? 1500 : 9000) {
+/** Reports the block in `root` near or not. */
+function report(root: ParentNode, near: boolean) {
   for (const [element, say] of [...watched]) {
-    if (root.contains(element)) act(() => say(near, top));
+    if (root.contains(element)) act(() => say(near));
   }
+}
+
+/** Sets the block in `root` `top` px below the window's top. */
+function place(root: ParentNode, top: number) {
+  const block = root.querySelector(".relative") as Element;
+  vi.spyOn(block, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, top, 600, 100),
+  );
 }
 
 describe("a code block away from the window", () => {
@@ -175,11 +177,13 @@ describe("a code block away from the window", () => {
   });
 
   // The find bar takes the focus from the page and jumps to a match.
-  it("keeps the text find in page jumped to until the page has its focus back", async () => {
+  it("keeps the text find in page stands on until the page has its focus back", async () => {
     const focus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
     const { container } = render(<CodeBlock filename="a.ts" contents="a" />);
     report(container, false);
-    report(container, true, 200);
+    // A find that jumps as it is typed may bring the block near before it lands on it.
+    report(container, true);
+    place(container, 200);
     await drawn(container);
     expect(plain(container)).toBe("a");
     focus.mockReturnValue(true);
@@ -192,10 +196,12 @@ describe("a code block away from the window", () => {
     const scrolled = render(<CodeBlock filename="a.ts" contents="a" />);
     report(scrolled.container, false);
     report(scrolled.container, true);
+    place(scrolled.container, 1500);
     await drawn(scrolled.container);
     expect(plain(scrolled.container)).toBeNull();
     const opened = render(<CodeBlock filename="b.ts" contents="b" />);
-    report(opened.container, true, 200);
+    report(opened.container, true);
+    place(opened.container, 200);
     await drawn(opened.container);
     expect(plain(opened.container)).toBeNull();
   });

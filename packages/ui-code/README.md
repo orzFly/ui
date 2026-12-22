@@ -251,6 +251,12 @@ const RENDERERS = [attachmentCard(), markdownContent(), patchContent, codeConten
   70vh scroller, and in the viewer the 75vh pane less its bar (maximized too, for now). Outside a
   collapse, `fit` picks it; a box its caller clipped, with no cut to lift, lists its files in the
   menu without jumping to them, since nothing would scroll back.
+- Until it is about to scroll into view a patch is its own plain form: the same headers, line
+  numbers and rows, tinted as they will be, at the same height, with none of the syntax's colours.
+  It is read off the text at once, so the form is there from the first frame and in what a server
+  writes, and nothing moves when pierre has parsed and drawn it. As with a `CodeBlock`, that keeps
+  a page of many patches from stopping as it opens; what the reader selects, finds and prints is
+  there all along, and `PatchView` takes `eager` too.
 - Each file's header row stays pinned to the top of the box while the file scrolls under it.
 - With more than one file, a chevron at the start of each header folds that file down to its row
   and back. Jumping to a folded file from the files menu unfolds it, and folding a file whose top

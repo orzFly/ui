@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useLayoutRead } from "../../lib/read-layout.ts";
 import type { OverflowResult, OverflowStore, PartMeta } from "./store.ts";
 
 /**
@@ -24,10 +25,18 @@ export function useOverflowRoot<M extends PartMeta>(
     setHydrated(true);
     return store.connect();
   }, [store]);
-  React.useLayoutEffect(() => {
-    store.solve();
+  useLayoutRead(() => {
+    const draw = store.propose();
+    if (draw !== undefined) {
+      return () => {
+        draw();
+        if (store.result === drawn) store.handFocus();
+      };
+    }
     // A layout solved just now is drawn in the next commit, which hands it on.
-    if (store.result === drawn) store.handFocus();
+    return store.owesFocus && store.result === drawn
+      ? () => store.handFocus()
+      : undefined;
   });
   return { hydrated };
 }
