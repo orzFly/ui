@@ -1,6 +1,7 @@
 import clipUrl from "@orz/fixtures/attachment/clip.webm?url&no-inline";
 import { VideoPlayer } from "@orz/ui-content/attachment";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fireEvent, waitFor } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
 
 /**
@@ -35,4 +36,32 @@ export const Header: Story = {
 export const Unsupported: Story = {
   tags: ["edge", "!autodocs"],
   args: { src: "data:video/x-msvideo;base64,AAAA", title: "clip.avi" },
+};
+
+/**
+ * For the computed-style probe: a video under a header before it is first played, one under way
+ * and paused at its start, and one the browser cannot play.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid w-64 gap-4">
+      <VideoPlayer {...args} {...Header.args} title="not started" />
+      <VideoPlayer {...args} title="under way" />
+      <VideoPlayer {...args} {...Unsupported.args} title="unplayable" />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await waitFor(() => {
+      const videos = [...canvasElement.querySelectorAll("video")];
+      expect(videos.map((video) => video.readyState > 0)).toEqual([true, true]);
+    });
+    await canvas.findByText("This browser can't play this file.");
+    // Seeked, a video counts as started, and stands where every reading finds it.
+    const picture = canvas.getByRole("region", { name: "under way" });
+    await waitFor(() => {
+      fireEvent.keyDown(picture, { key: "0" });
+      expect(picture.querySelector("button")).toBeNull();
+    });
+  },
 };

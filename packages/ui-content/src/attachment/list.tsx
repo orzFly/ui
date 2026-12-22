@@ -142,7 +142,12 @@ function AttachmentRow({
   const [hovered, setHovered] = useState(false);
   const boxId = useId();
   const Icon = fileIcon(item);
-  const icon = <Icon className="size-4 shrink-0 text-muted-foreground" />;
+  const icon = (
+    <Icon
+      data-slot="attachment-list-icon"
+      className="size-4 shrink-0 text-muted-foreground"
+    />
+  );
   const selected = selection?.isSelected(item.key) ?? false;
   const rowClass = cn(
     "flex min-w-0 flex-1 items-center gap-2 py-2 text-ui",
@@ -151,9 +156,17 @@ function AttachmentRow({
   const label = (
     <>
       {!selection && icon}
-      <span className="truncate font-medium hover:underline">{item.name}</span>
+      <span
+        data-slot="attachment-list-name"
+        className="truncate font-medium hover:underline"
+      >
+        {item.name}
+      </span>
       {item.size !== undefined && (
-        <span className="ml-auto shrink-0 text-ui-sm text-muted-foreground">
+        <span
+          data-slot="attachment-list-size"
+          className="ml-auto shrink-0 text-ui-sm text-muted-foreground"
+        >
           {formatSize(item.size)}
         </span>
       )}
@@ -170,6 +183,7 @@ function AttachmentRow({
   );
   return (
     <li
+      data-slot="attachment-list-row"
       data-sweep-key={selection ? String(item.key) : undefined}
       // "true", as the theme's data-selected variant reads it.
       data-selected={selected || undefined}
@@ -188,6 +202,7 @@ function AttachmentRow({
         // rather than a 16px box beside a link. The icon lives in it, so a
         // tap on the icon selects on touch too.
         <label
+          data-slot="attachment-list-select"
           htmlFor={boxId}
           data-sweep-start=""
           className="flex shrink-0 cursor-pointer items-center self-stretch pr-2 pl-3"
@@ -210,6 +225,7 @@ function AttachmentRow({
         // mouse's alone.
         <button
           type="button"
+          data-slot="attachment-list-link"
           className={cn(rowClass, "cursor-pointer text-left")}
           onClick={() => viewer.open(items, index)}
         >
@@ -217,6 +233,7 @@ function AttachmentRow({
         </button>
       ) : (
         <a
+          data-slot="attachment-list-link"
           href={href === "" ? undefined : href}
           className={rowClass}
           onClick={(e) => {
@@ -267,8 +284,12 @@ function AttachmentThumbnail({
   // The picture and the name read the link's hover as `[:where(.group):hover_&]:`, never
   // `group-hover:`, whose `.part:is(… *)` restyled everything in any group the pointer crossed.
   return (
-    <div className="flex w-40 min-w-0 flex-col">
+    <div
+      data-slot="attachment-list-thumbnail"
+      className="flex w-40 min-w-0 flex-col"
+    >
       <a
+        data-slot="attachment-list-thumbnail-link"
         href={href === "" ? undefined : href}
         className="group flex min-w-0 flex-col gap-1"
         onClick={(e) => {
@@ -281,10 +302,12 @@ function AttachmentThumbnail({
         {/* The checker shows where a transparent image has no pixels, as
             the viewer's canvas does; the image keeps its own proportions. */}
         <span
+          data-slot="attachment-list-picture"
           className="flex h-24 items-center justify-center overflow-hidden rounded-item ring-1 ring-border [@media(hover:hover)]:[:where(.group):hover_&]:ring-foreground/40"
           style={CHECKER}
         >
           <img
+            data-slot="attachment-list-image"
             src={item.url}
             alt=""
             loading="lazy"
@@ -292,11 +315,17 @@ function AttachmentThumbnail({
             className="max-h-full max-w-full object-contain"
           />
         </span>
-        <span className="truncate font-medium text-ui-sm [@media(hover:hover)]:[:where(.group):hover_&]:underline">
+        <span
+          data-slot="attachment-list-thumbnail-name"
+          className="truncate font-medium text-ui-sm [@media(hover:hover)]:[:where(.group):hover_&]:underline"
+        >
           {item.name}
         </span>
       </a>
-      <span className="flex items-center gap-1 text-muted-foreground text-ui-sm">
+      <span
+        data-slot="attachment-list-thumbnail-details"
+        className="flex items-center gap-1 text-muted-foreground text-ui-sm"
+      >
         {selection && (
           <Checkbox
             className="mr-1"
@@ -308,6 +337,7 @@ function AttachmentThumbnail({
         {item.size !== undefined && <span>{formatSize(item.size)}</span>}
         {download !== undefined && (
           <a
+            data-slot="attachment-list-thumbnail-download"
             href={download}
             download={item.name}
             aria-label={`download ${item.name}`}
@@ -490,6 +520,7 @@ export function AttachmentList({
     <>
       {shown.length > 0 && (
         <ul
+          data-slot="attachment-list-rows"
           className="divide-y"
           onPointerDownCapture={
             selection ? sweep.onPointerDownCapture : undefined
@@ -511,6 +542,7 @@ export function AttachmentList({
       )}
       {pictures.length > 0 && (
         <div
+          data-slot="attachment-list-pictures"
           className={cn(
             "flex flex-wrap gap-3 p-3",
             shown.length > 0 && "border-t",
@@ -530,7 +562,12 @@ export function AttachmentList({
   );
 
   if (card) {
-    const clip = <PaperclipIcon className="size-3.5 text-muted-foreground" />;
+    const clip = (
+      <PaperclipIcon
+        data-slot="attachment-list-clip"
+        className="size-3.5 text-muted-foreground"
+      />
+    );
     // Hidden from a screen reader: the toggle is named after the title and
     // the count whatever the bar shows, and described by the summary while
     // the card is closed.
@@ -543,7 +580,10 @@ export function AttachmentList({
         aria-hidden
       >
         <CardTitle className="shrink-0">{title}</CardTitle>
-        <span className="shrink-0 text-muted-foreground tabular-nums">
+        <span
+          data-slot="attachment-list-count"
+          className="shrink-0 text-muted-foreground tabular-nums"
+        >
           {items.length}
         </span>
         {!isOpen && (
@@ -586,13 +626,14 @@ export function AttachmentList({
             className="flex shrink-0 cursor-pointer items-center self-stretch text-muted-foreground outline-none before:absolute before:inset-0 before:content-[''] hover:text-foreground"
           >
             <ChevronRightIcon
+              data-slot="attachment-list-chevron"
               aria-hidden
               className={cn(
                 "size-4 transition-transform duration-150 motion-reduce:transition-none",
                 isOpen && "rotate-90",
               )}
             />
-            <span className="sr-only">
+            <span data-slot="attachment-list-toggle-label" className="sr-only">
               {title} {items.length}
             </span>
           </button>
@@ -654,6 +695,7 @@ export function AttachmentList({
 
   return (
     <section
+      data-slot="attachment-list"
       data-selecting={selecting}
       className={cn("rounded-frame ring-1 ring-border", className)}
       id={id}
@@ -667,13 +709,28 @@ export function AttachmentList({
           total={items.length}
           onSelectAll={selection.toggleAll}
           onClear={selection.clear}
-          icon={<PaperclipIcon className="size-3.5 text-muted-foreground" />}
+          icon={
+            <PaperclipIcon
+              data-slot="attachment-list-clip"
+              className="size-3.5 text-muted-foreground"
+            />
+          }
           idle={
             <>
               {/* The room the actions leave, down to a title's worth. */}
               <ToolbarItem flex minWidth={80} className="gap-2 px-1">
-                <span className="truncate font-medium">{title}</span>
-                <span className="text-muted-foreground">{items.length}</span>
+                <span
+                  data-slot="attachment-list-title"
+                  className="truncate font-medium"
+                >
+                  {title}
+                </span>
+                <span
+                  data-slot="attachment-list-count"
+                  className="text-muted-foreground"
+                >
+                  {items.length}
+                </span>
               </ToolbarItem>
               {whole}
             </>
@@ -684,16 +741,33 @@ export function AttachmentList({
           )}
         </SelectionBar>
       ) : (
-        <div className="flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-ui">
-          <PaperclipIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="truncate font-medium">{title}</span>
-          <span className="text-muted-foreground">{items.length}</span>
+        <div
+          data-slot="attachment-list-lid"
+          className="flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-ui"
+        >
+          <PaperclipIcon
+            data-slot="attachment-list-clip"
+            className="size-3.5 shrink-0 text-muted-foreground"
+          />
+          <span
+            data-slot="attachment-list-title"
+            className="truncate font-medium"
+          >
+            {title}
+          </span>
+          <span
+            data-slot="attachment-list-count"
+            className="text-muted-foreground"
+          >
+            {items.length}
+          </span>
           {wholeActions}
         </div>
       )}
       {collapsible && (
         <button
           type="button"
+          data-slot="attachment-list-fold"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
           className="flex w-full items-center gap-1 border-b px-3 py-2 text-ui-sm text-muted-foreground touch:min-h-touch hover:bg-muted/40 hover:text-foreground"

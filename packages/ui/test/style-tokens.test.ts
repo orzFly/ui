@@ -155,6 +155,18 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "the icon over a preview held back in the viewer is a picture, not a control",
   },
   {
+    file: "ui-content/src/attachment/viewer.tsx",
+    utility: "size-8",
+    reason:
+      "the icon over a file with no preview in the viewer is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/attachment/media-player.tsx",
+    utility: "size-6",
+    reason:
+      "the play mark on the disc over a video is a picture, not a control",
+  },
+  {
     file: "ui-content/src/attachment/media-player.tsx",
     utility: "shadow-md",
     reason:
@@ -165,6 +177,18 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     utility: "shadow-[0_0_0_1px_rgb(0_0_0/0.65)]",
     reason:
       "the crosshair's dark ring keeps it visible on any picture; it is its drawing, not depth",
+  },
+  {
+    file: "ui-content/src/compare/media-compare.tsx",
+    utility: "size-7",
+    reason:
+      "swipe's grip on the page shows where the split is; the whole stage is the slider",
+  },
+  {
+    file: "ui-content/src/compare/media-compare.tsx",
+    utility: "size-8",
+    reason:
+      "swipe's grip in the viewer is a handle on the split, its target 52px round it under any pointer",
   },
   {
     file: "ui-content/src/compare/media-compare.tsx",

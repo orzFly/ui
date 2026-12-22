@@ -308,12 +308,14 @@ export function CompareCanvas({
       <>
         {controls}
         <div
+          data-slot="compare-canvas-failed"
           data-testid="compare-canvas"
           className="flex flex-col items-center gap-2"
         >
           {[before, after].map((side) => (
             <img
               key={side.label}
+              data-slot="compare-canvas-failed-image"
               src={side.file?.url}
               alt={`${side.label}: ${side.file?.name ?? ""}`}
               className={cn(
@@ -345,6 +347,7 @@ export function CompareCanvas({
     view !== null && (
       // In screen pixels like ImageCanvas's, under the picture only.
       <div
+        data-slot="compare-checker"
         aria-hidden
         className="absolute"
         style={{
@@ -424,6 +427,7 @@ export function CompareCanvas({
             })
           : natural !== null && (
               <div
+                data-slot="compare-overlay"
                 className={cn(
                   "absolute inset-0 overflow-hidden",
                   // `isolation` keeps the blend off the dialog.
@@ -489,6 +493,7 @@ export function CompareCanvas({
               }}
             />
             <input
+              data-slot="compare-canvas-swipe"
               type="range"
               min={0}
               max={100}
@@ -550,6 +555,7 @@ function Placed({
   const url = side.file?.url;
   return (
     <img
+      data-slot="compare-image"
       src={url}
       alt={`${side.label}: ${side.file?.name ?? ""}`}
       draggable={false}
@@ -571,6 +577,7 @@ function Crosshair({ x, y }: { x: number; y: number }) {
   return (
     <span
       aria-hidden
+      data-slot="compare-crosshair"
       data-testid="compare-crosshair"
       className="pointer-events-none absolute z-3 -m-2.5 size-[21px] before:absolute before:top-0 before:left-2.5 before:h-[21px] before:w-px before:bg-white before:shadow-[0_0_0_1px_rgb(0_0_0/0.65)] before:content-[''] after:absolute after:top-2.5 after:left-0 after:h-px after:w-[21px] after:bg-white after:shadow-[0_0_0_1px_rgb(0_0_0/0.65)] after:content-['']"
       style={{ left: x, top: y }}
@@ -613,7 +620,7 @@ export function CompareBar({
   const extra =
     "col-span-full flex justify-center text-muted-foreground text-ui-sm";
   return (
-    <div className="@container">
+    <div data-slot="compare-bar-box" className="@container">
       <div
         data-slot="compare-bar"
         data-mode={mode}
@@ -650,7 +657,7 @@ export function CompareBar({
           className="justify-self-end @max-[40rem]:row-start-2"
         />
         {shown === "onion" && (
-          <div className={extra}>
+          <div data-slot="compare-bar-extra" className={extra}>
             <Slider
               min={0}
               max={100}
@@ -663,7 +670,9 @@ export function CompareBar({
           </div>
         )}
         {shown === "diff" && (
-          <div className={extra}>Unchanged pixels are black.</div>
+          <div data-slot="compare-bar-extra" className={extra}>
+            Unchanged pixels are black.
+          </div>
         )}
       </div>
     </div>

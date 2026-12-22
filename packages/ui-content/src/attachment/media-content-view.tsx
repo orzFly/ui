@@ -77,6 +77,7 @@ function HtmlFrame({
     // @orz/ui-mail's HTML body is the reverse, allow-same-origin without
     // allow-scripts: mail never needs a script, and the page measures it.
     <iframe
+      data-slot="attachment-viewer-page"
       src={options.src?.(file) ?? viewHref}
       sandbox={options.sandbox?.(file) ?? "allow-scripts"}
       title={file.name}
@@ -186,6 +187,7 @@ export function pdfFile(options: FrameContentOptions) {
     return (
       // No sandbox: Chromium's PDF viewer refuses to run in a sandboxed frame.
       <iframe
+        data-slot="attachment-viewer-pdf"
         src={options.src?.(file) ?? viewHref}
         title={file.name}
         {...flush}
@@ -244,7 +246,7 @@ function PendingMedia({
   return (
     <ContentFrame className={className}>
       <MediaHeader file={file} />
-      <div className="p-3">
+      <div data-slot="attachment-viewer-pending" className="p-3">
         <ContentLoading />
       </div>
     </ContentFrame>
@@ -261,7 +263,12 @@ function Unplayable({
   return (
     <div className={className}>
       <Next source={source} placement={placement} />
-      <p className="text-muted-foreground text-ui-sm">{UNPLAYABLE}</p>
+      <p
+        data-slot="attachment-viewer-unplayable"
+        className="text-muted-foreground text-ui-sm"
+      >
+        {UNPLAYABLE}
+      </p>
     </div>
   );
 }

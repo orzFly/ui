@@ -89,6 +89,7 @@ export function imageContent(): ContentRenderer {
     if (placement === "viewer") {
       return (
         <img
+          data-slot="zoom-canvas-still"
           src={file.url}
           alt={file.name}
           className={cn(
@@ -111,6 +112,9 @@ export function imageContent(): ContentRenderer {
         {(placed) => (
           <img
             {...placed}
+            data-slot={
+              viewer === null ? undefined : "attachment-viewer-linked-image"
+            }
             src={file.url}
             alt={alt}
             className={
@@ -126,6 +130,7 @@ export function imageContent(): ContentRenderer {
       // reaches it, a modified click opens the file where the reader asked,
       // and the viewer hands the focus back to it on close (UI-249).
       <a
+        data-slot="attachment-viewer-image-link"
         href={viewHref}
         // A block the picture's width, as preflight draws a bare <img>: an
         // inline box would sit on a text line and add its gap below the

@@ -239,6 +239,7 @@ function MediaFrame({
             <>
               {/* biome-ignore lint/a11y/useMediaCaption: an uploaded file carries no caption track to offer */}
               <video
+                data-slot="media-player-video"
                 ref={setElement}
                 src={src}
                 // A page of embeds must not download every file.
@@ -255,14 +256,21 @@ function MediaFrame({
               {!media.started && element !== null && (
                 <button
                   type="button"
+                  data-slot="media-player-start"
                   aria-label="Play video"
                   // The bar's play button is the keyboard's way in.
                   tabIndex={-1}
                   className="absolute inset-0 grid cursor-pointer place-items-center bg-black/40 outline-none"
                   onClick={actions.toggle}
                 >
-                  <span className="grid size-14 place-items-center rounded-full bg-white/85 text-black shadow-md">
-                    <Play className="size-6 translate-x-0.5 fill-current" />
+                  <span
+                    data-slot="media-player-start-disc"
+                    className="grid size-14 place-items-center rounded-full bg-white/85 text-black shadow-md"
+                  >
+                    <Play
+                      data-slot="media-player-start-icon"
+                      className="size-6 translate-x-0.5 fill-current"
+                    />
                   </span>
                 </button>
               )}

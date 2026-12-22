@@ -393,8 +393,17 @@ export function CompareModes({
             NAMES[value].long
           ) : (
             <>
-              <span className="@max-[26rem]:hidden">{NAMES[value].long}</span>
-              <span aria-hidden className="hidden @max-[26rem]:inline">
+              <span
+                data-slot="compare-mode-name"
+                className="@max-[26rem]:hidden"
+              >
+                {NAMES[value].long}
+              </span>
+              <span
+                data-slot="compare-mode-short"
+                aria-hidden
+                className="hidden @max-[26rem]:inline"
+              >
                 {NAMES[value].short}
               </span>
             </>
@@ -519,7 +528,7 @@ function SideBySide({
     );
   };
   return (
-    <div className="p-3">
+    <div data-slot="compare-body" className="p-3">
       <div
         data-slot="compare-sides"
         className="grid grid-cols-2 items-start gap-3 @max-[30rem]:grid-cols-1"
@@ -630,7 +639,7 @@ function Overlay({
   );
 
   return (
-    <div className="p-3">
+    <div data-slot="compare-body" className="p-3">
       <div data-slot="compare-cell">
         <div
           data-slot="compare-stage"
@@ -669,7 +678,11 @@ function Overlay({
               (waiting || hidden("before")) && "opacity-0",
             )}
           >
-            <div className={box} style={place(before)}>
+            <div
+              data-slot="compare-picture"
+              className={box}
+              style={place(before)}
+            >
               {before.content}
             </div>
           </div>
@@ -690,7 +703,11 @@ function Overlay({
                 : undefined
             }
           >
-            <div className={box} style={place(after)}>
+            <div
+              data-slot="compare-picture"
+              className={box}
+              style={place(after)}
+            >
               {after.content}
             </div>
           </div>
@@ -712,6 +729,7 @@ function Overlay({
                 thumb's half-width would put the two up to 8px apart near
                 either edge. */}
               <input
+                data-slot="compare-swipe"
                 type="range"
                 min={0}
                 max={100}
@@ -733,6 +751,7 @@ function Overlay({
           colour sets it over the picture. */}
       <div
         ref={setRow}
+        data-slot="compare-foot"
         data-mode={mode}
         data-stuck={alone && stuck ? "" : undefined}
         className={cn(
@@ -755,7 +774,10 @@ function Overlay({
           />
         )}
         {diff && (
-          <span className="@max-[26rem]:order-3 @max-[26rem]:basis-full @max-[26rem]:text-center">
+          <span
+            data-slot="compare-hint"
+            className="@max-[26rem]:order-3 @max-[26rem]:basis-full @max-[26rem]:text-center"
+          >
             Unchanged pixels are black.
           </span>
         )}
@@ -785,6 +807,7 @@ export function SwipeHandle({
 }) {
   return (
     <div
+      data-slot="compare-swipe-handle"
       aria-hidden
       className={cn(
         "pointer-events-none absolute inset-y-0 left-(--cut) z-2 -ml-px w-0.5 bg-foreground shadow-[0_0_0_1px_color-mix(in_oklab,var(--background)_70%,transparent)]",
@@ -796,6 +819,7 @@ export function SwipeHandle({
           page's stage or the viewer's canvas, never `group-has-…/stage:`, whose
           `.part:is(… *)` restyled everything under any element whose focus changed. */}
       <span
+        data-slot="compare-swipe-grip"
         data-cutting={grip?.cutting ? "" : undefined}
         onPointerDown={grip?.onPointerDown}
         onPointerMove={grip?.onPointerMove}
@@ -848,6 +872,7 @@ export function CompareLabel({
       value !== Math.round(other.size[key]);
     return differs ? (
       <mark
+        data-slot="compare-label-changed"
         data-changed=""
         className={cn(
           "rounded-[min(var(--radius-chip),3px)] px-0.5 text-inherit",
@@ -875,6 +900,7 @@ export function CompareLabel({
       </span>
       {side.size !== null && (
         <span
+          data-slot="compare-label-size"
           className={cn(
             "flex-none font-mono text-ui-xs leading-none tabular-nums",
             // On a key the key's own ink: the quiet grey holds 4.5:1 on the
@@ -903,7 +929,9 @@ export function CompareLabel({
           className,
         )}
       >
-        <span className="sr-only">Show only </span>
+        <span data-slot="compare-label-action" className="sr-only">
+          Show only{" "}
+        </span>
         {parts}
       </Toggle>
     );
@@ -926,6 +954,7 @@ export function CompareLabel({
 export function CompareTick({ which }: { which: "before" | "after" }) {
   return (
     <span
+      data-slot="compare-tick"
       aria-hidden
       className={cn(
         "size-2 flex-none rounded-[min(var(--radius-chip),2px)]",

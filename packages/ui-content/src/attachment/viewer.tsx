@@ -459,9 +459,20 @@ export function useCanPreview(file: FileSource): boolean {
  */
 function DownloadOnlyPane({ file }: { file: FileSource }) {
   return (
-    <div className="flex flex-col items-center gap-2 py-16 text-ui text-muted-foreground">
-      <FileIcon className="size-8" />
-      <span className="font-medium text-foreground">{file.name}</span>
+    <div
+      data-slot="attachment-viewer-no-preview"
+      className="flex flex-col items-center gap-2 py-16 text-ui text-muted-foreground"
+    >
+      <FileIcon
+        data-slot="attachment-viewer-no-preview-icon"
+        className="size-8"
+      />
+      <span
+        data-slot="attachment-viewer-no-preview-name"
+        className="font-medium text-foreground"
+      >
+        {file.name}
+      </span>
       <span>No inline preview for this file type.</span>
     </div>
   );
@@ -610,6 +621,7 @@ function CopyAction({
     <>
       <button
         type="button"
+        data-slot="attachment-viewer-action"
         data-side={which}
         aria-label={ariaLabel}
         className={FOOTER_ACTION}
@@ -628,7 +640,11 @@ function CopyAction({
         )}
         {children}
       </button>
-      <span className="sr-only" aria-live="polite">
+      <span
+        data-slot="attachment-viewer-spoken"
+        className="sr-only"
+        aria-live="polite"
+      >
         {copied ? "Copied" : ""}
       </span>
     </>
@@ -666,9 +682,17 @@ function FooterRow({
   const reports = useLends(status);
   if (meta === "" && children === undefined && !reports) return null;
   return (
-    <div className="flex items-center justify-between gap-3 text-ui-sm text-muted-foreground">
-      <span className="flex min-w-0 items-center">
-        <span className="truncate">{meta}</span>
+    <div
+      data-slot="attachment-viewer-footer"
+      className="flex items-center justify-between gap-3 text-ui-sm text-muted-foreground"
+    >
+      <span
+        data-slot="attachment-viewer-report"
+        className="flex min-w-0 items-center"
+      >
+        <span data-slot="attachment-viewer-meta" className="truncate">
+          {meta}
+        </span>
         {status !== undefined && (
           <span
             data-slot="viewer-status"
@@ -682,7 +706,12 @@ function FooterRow({
         )}
       </span>
       {children !== undefined && (
-        <span className="flex shrink-0 items-center gap-3">{children}</span>
+        <span
+          data-slot="attachment-viewer-actions"
+          className="flex shrink-0 items-center gap-3"
+        >
+          {children}
+        </span>
       )}
     </div>
   );
@@ -761,6 +790,7 @@ function CompareFooter({ pair }: { pair: ComparePair }) {
       return [
         <a
           key={which}
+          data-slot="attachment-viewer-action"
           href={download}
           download={side.file.name}
           data-side={which}
@@ -1139,7 +1169,11 @@ export function AttachmentViewer({
               <DialogTitle
                 icon={createElement(iconFor({ file, inline, pair }))}
               >
-                <span title={title} className={cn(mono && "font-mono")}>
+                <span
+                  data-slot="attachment-viewer-title"
+                  title={title}
+                  className={cn(mono && "font-mono")}
+                >
                   {title}
                 </span>
               </DialogTitle>
@@ -1190,7 +1224,10 @@ export function AttachmentViewer({
                   >
                     <ChevronLeftIcon />
                   </PageButton>
-                  <span className="text-ui-sm whitespace-nowrap text-muted-foreground tabular-nums">
+                  <span
+                    data-slot="attachment-viewer-position"
+                    className="text-ui-sm whitespace-nowrap text-muted-foreground tabular-nums"
+                  >
                     {position}
                   </span>
                   <PageButton name={`Next ${noun}`} onClick={() => step(1)}>

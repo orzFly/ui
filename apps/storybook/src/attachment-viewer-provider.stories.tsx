@@ -8,6 +8,7 @@ import {
   PLAIN_DIFF,
   SETTINGS_PAIR,
   textFile,
+  tile,
 } from "@orz/fixtures/files.ts";
 import { syntheticBytes } from "@orz/fixtures/hex.ts";
 import { largeLog } from "@orz/fixtures/logs.ts";
@@ -28,6 +29,7 @@ import {
   AttachmentList,
   AttachmentViewerProvider,
   AttachmentViewerScope,
+  type AttachmentViewerState,
   AttachmentViewer as AttachmentViewerView,
   type CompareItem,
   type ComparePair,
@@ -42,9 +44,14 @@ import {
   useViewHref,
   ZoomCanvas,
 } from "@orz/ui-content/attachment";
-import { type CompareSide, MediaCompare } from "@orz/ui-content/compare";
+import {
+  type CompareMode,
+  CompareModeProvider,
+  type CompareSide,
+  MediaCompare,
+} from "@orz/ui-content/compare";
 import { hexContent } from "@orz/ui-hex/content";
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { type CSSProperties, type ReactNode, useRef } from "react";
 import { expect, fireEvent, fn, waitFor, within } from "storybook/test";
 import { argsUpdater } from "./args.ts";
@@ -930,5 +937,227 @@ export const MatrixZoomStill: StoryObj<typeof AttachmentViewerView> = {
         ),
       ).not.toBeNull(),
     );
+  },
+};
+
+type ViewerStory = StoryObj<typeof AttachmentViewerView>;
+
+/** The mode a comparison in the viewer opens in. */
+const withMode =
+  (mode: CompareMode): Decorator =>
+  (Story) => (
+    <CompareModeProvider defaultMode={mode}>
+      <Story />
+    </CompareModeProvider>
+  );
+
+const opened = (state: AttachmentViewerState) => ({
+  state,
+  onNavigate: fn(),
+  onClose: fn(),
+});
+
+const DUMPS = ["firmware.bin", "bootloader.bin"].map((name) =>
+  bytesFile(name, "application/octet-stream", syntheticBytes(32)),
+);
+
+/**
+ * The viewer for the computed-style probe, on a view that fills its pane: one of two, so it pages,
+ * over a footer with the file's type and what its view reports, the byte it is on.
+ */
+export const MatrixFile: ViewerStory = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: opened({ items: DUMPS, index: 0 }),
+  decorators: [withRenderers(hexContent)],
+  render: (args) => <AttachmentViewerView {...args} />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const bytes = await body.findByRole("application", {
+      name: "firmware.bin",
+    });
+    fireEvent.keyDown(bytes, { key: "Home" });
+    await waitFor(() =>
+      expect(
+        canvasElement.ownerDocument.querySelector('[data-slot="viewer-status"]')
+          ?.textContent,
+      ).toBe("0x0"),
+    );
+  },
+};
+
+/** The same, filling the window, its type and size not known: what its view reports stands alone. */
+export const MatrixMaximized: ViewerStory = {
+  ...MatrixFile,
+  tags: ["edge", "!autodocs"],
+  args: opened({
+    items: [{ kind: "file", name: "firmware.bin", url: DUMPS[0]?.url }],
+    index: 0,
+  }),
+  play: async (context) => {
+    await MatrixFile.play?.(context);
+    const body = within(context.canvasElement.ownerDocument.body);
+    fireEvent.click(body.getByRole("button", { name: "Maximize" }));
+  },
+};
+
+/** A file nothing draws, of which nothing is known: no preview, and no footer under it. */
+export const MatrixNoPreview: ViewerStory = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: opened({ items: [{ kind: "file", name: "bundle.zip" }], index: 0 }),
+  render: (args) => <AttachmentViewerView {...args} />,
+};
+
+const sided = (label: string, height: number): CompareItem => ({
+  label,
+  file: tile(`${label}.svg`, "#9db8dc", 320, height),
+  size: { width: 320, height },
+});
+const TILES: ComparePair = {
+  before: sided("before", 60),
+  after: sided("after", 80),
+};
+
+/** Two pictures side by side in the viewer; the stories below are its other modes and forms. */
+export const MatrixCompare: ViewerStory = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: opened({ compare: [TILES], index: 0 }),
+  render: (args) => <AttachmentViewerView {...args} />,
+  // Measured, and drawn at its zoom.
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(
+        canvasElement.ownerDocument.querySelector(
+          '[data-slot="compare-canvas"][data-zoom]',
+        ),
+      ).not.toBeNull(),
+    );
+  },
+};
+
+/** Its grip ringed: the slider that moves it, which nothing shows, has the keyboard's focus. */
+export const MatrixCompareSwipe: ViewerStory = {
+  ...MatrixCompare,
+  tags: ["edge", "!autodocs"],
+  decorators: [withMode("swipe")],
+  play: async (context) => {
+    await MatrixCompare.play?.(context);
+    const body = within(context.canvasElement.ownerDocument.body);
+    body.getByRole("slider", { name: /^Swipe between/ }).focus();
+  },
+};
+
+/** Under pictures on black. */
+export const MatrixCompareOnion: ViewerStory = {
+  ...MatrixCompare,
+  tags: ["edge", "!autodocs"],
+  args: {
+    ...opened({ compare: [TILES], index: 0 }),
+    imageLook: ON_BLACK,
+    onImageLookChange: fn(),
+  },
+  decorators: [withMode("onion")],
+};
+
+export const MatrixCompareDifference: ViewerStory = {
+  ...MatrixCompare,
+  tags: ["edge", "!autodocs"],
+  decorators: [withMode("diff")],
+};
+
+/** One side alone, the other unseen under it: difference's black and its blend are gone. */
+export const MatrixCompareAlone: ViewerStory = {
+  ...MatrixCompare,
+  tags: ["edge", "!autodocs"],
+  args: opened({ compare: [TILES], index: 0, solo: "after" }),
+  decorators: [withMode("diff")],
+};
+
+/**
+ * Two drawings, side by side their only mode, each side's source to copy in the footer. The pointer
+ * is over the first, and its place marked in the second.
+ */
+export const MatrixCompareDrawn: ViewerStory = {
+  ...MatrixCompare,
+  tags: ["edge", "!autodocs"],
+  args: opened({ compare: [FLOW], index: 0 }),
+  play: async (context) => {
+    await MatrixCompare.play?.(context);
+    const body = within(context.canvasElement.ownerDocument.body);
+    const canvas = body.getByTestId("compare-canvas");
+    const { left, top } = canvas.getBoundingClientRect();
+    fireEvent.pointerMove(canvas, {
+      pointerType: "mouse",
+      clientX: left + 40,
+      clientY: top + 40,
+    });
+    await body.findByTestId("compare-crosshair");
+  },
+};
+
+/** Swipe in a viewer that fills the window, zoomed past the size it fits at, so a drag pans. */
+export const MatrixCompareMaximized: ViewerStory = {
+  ...MatrixCompareSwipe,
+  tags: ["edge", "!autodocs"],
+  play: async (context) => {
+    await MatrixCompare.play?.(context);
+    const body = within(context.canvasElement.ownerDocument.body);
+    fireEvent.click(body.getByRole("button", { name: "Maximize" }));
+    const zoomIn = body.getByRole("button", { name: "Zoom in" });
+    await waitFor(() => expect(zoomIn).toBeEnabled());
+    fireEvent.click(zoomIn);
+  },
+};
+
+/** Two pictures that do not load: the browser's own, one above the other. */
+export const MatrixCompareFailed: ViewerStory = {
+  ...MatrixCompare,
+  tags: ["edge", "!autodocs"],
+  args: opened({
+    compare: [
+      {
+        before: { ...TILES.before, file: BROKEN_PICTURE },
+        after: { ...TILES.after, file: BROKEN_PICTURE },
+      },
+    ],
+    index: 0,
+  }),
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(
+        canvasElement.ownerDocument.querySelector(
+          '[data-slot="compare-canvas-failed"]',
+        ),
+      ).not.toBeNull(),
+    );
+  },
+};
+
+/** The same, maximized: each picture is held to half the pane it is given there. */
+export const MatrixCompareFailedMaximized: ViewerStory = {
+  ...MatrixCompareFailed,
+  tags: ["edge", "!autodocs"],
+  play: async (context) => {
+    await MatrixCompareFailed.play?.(context);
+    const body = within(context.canvasElement.ownerDocument.body);
+    fireEvent.click(body.getByRole("button", { name: "Maximize" }));
+  },
+};
+
+/** On a phone: the bar under the pictures in two rows, and the paging a menu's, under its count. */
+export const MatrixPhone: ViewerStory = {
+  ...MatrixCompare,
+  tags: ["edge", "!autodocs"],
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  args: opened({ compare: [TILES, FLOW], index: 0 }),
+  play: async (context) => {
+    await MatrixCompare.play?.(context);
+    const body = within(context.canvasElement.ownerDocument.body);
+    fireEvent.pointerDown(
+      await body.findByRole("button", { name: "More actions" }),
+    );
+    await body.findByRole("menuitem", { name: "Next comparison" });
   },
 };
