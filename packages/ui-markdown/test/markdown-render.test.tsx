@@ -3,7 +3,11 @@ import ReactMarkdown from "react-markdown";
 import { describe, expect, it } from "vitest";
 import { rehypeSourceLines } from "../src/lib/rehype-source-lines.ts";
 import { Markdown } from "../src/markdown.tsx";
+import { sel } from "../src/names.ts";
 import type { MarkdownPlugin } from "../src/plugin.ts";
+
+const BODY = sel("orz-markdown");
+const FRONTMATTER = sel("orz-markdown-frontmatter");
 
 /** Stamps every block with its source lines, the way a caller anchoring selections mounts it. */
 const STAMPED: readonly MarkdownPlugin[] = [
@@ -16,13 +20,13 @@ function mount(
   { plugins }: { plugins?: readonly MarkdownPlugin[] } = {},
 ): HTMLElement {
   const { container } = render(<Markdown plugins={plugins}>{source}</Markdown>);
-  expect(container.querySelector(".markdown-body")).not.toBeNull();
+  expect(container.querySelector(BODY)).not.toBeNull();
   return container;
 }
 
 /** The frontmatter grid, or null when nothing recognised one. */
 function gridOf(container: HTMLElement): HTMLTableElement | null {
-  return container.querySelector("table.markdown-frontmatter");
+  return container.querySelector(`table${FRONTMATTER}`);
 }
 
 /** Each field row as `[key, value]`, read off the rendered DOM. */
@@ -96,7 +100,7 @@ describe("frontmatter rendering", () => {
 
   it("still parses the body's own emphasis", () => {
     const container = mount("---\nnote: *em*\n---\n\nBody with *em*.\n");
-    expect(container.querySelector(".markdown-frontmatter em")).toBeNull();
+    expect(container.querySelector(`${FRONTMATTER} em`)).toBeNull();
     expect(container.querySelector("p em")?.textContent).toBe("em");
   });
 
@@ -616,7 +620,7 @@ it("builds no element the whitelist does not name", () => {
   const seen = new Set<string>();
   for (const row of ROWS) {
     const container = mount(row.source, { plugins: STAMPED });
-    for (const el of container.querySelectorAll(".markdown-body *")) {
+    for (const el of container.querySelectorAll(`${BODY} *`)) {
       seen.add(el.tagName.toLowerCase());
     }
   }

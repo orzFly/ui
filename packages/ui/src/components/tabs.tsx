@@ -173,7 +173,7 @@ function TabsList({
   const set = React.useContext(TabsVariantContext);
   const tabs = React.useContext(TabsValueContext);
   const [store] = React.useState(() => new TabsStore());
-  useOverflowRoot(store);
+  const { solver } = useOverflowRoot(store);
   const folds = !tabs.vertical;
   const measured = React.useSyncExternalStore(
     store.subscribe,
@@ -292,6 +292,7 @@ function TabsList({
             )}
           />
         )}
+        {solver}
       </DropdownMenu>
     </TabsStripContext.Provider>
   );

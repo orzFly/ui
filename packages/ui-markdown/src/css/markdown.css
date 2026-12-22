@@ -1,0 +1,349 @@
+/* A markdown document's default look: GitHub-flavoured typography, on the sizes of github.com's
+   issue comments (14px, line height 1.6). Plain CSS on the tags markdown writes, so an element a
+   plugin swaps in takes it without a class; the theme's tokens carry it into dark mode.
+
+   The rules for a tag stand in `orz.base`, though they are the look's and go with it
+   (`unstyled`): the file says what turning the look off takes away, the layer says what the rule
+   gives way to. They reach whatever stands in a document, and an orz component there has to draw
+   as it does anywhere else. So they come in the first layer a component writes in, and each
+   weighs less than one class, the document in `:where()`: a component's class beats them in its
+   base file, its look and its context alike, and so does another library's stylesheet kept in
+   `orz.base`. Only a document's own parts are drawn in `orz.default`: its root, and the
+   frontmatter, which being a table has every rule for a table's tags under it.
+
+   What a component leaves to the browser's reset, the rules for its tag would still draw. So the
+   parts of a Table, and a link drawn as a Button or a Badge, are left out of them by name: no box
+   round a Table's cell, no line under a Button's words.
+
+   Among themselves the tags' rules settle by the tags they name, one in another over one alone,
+   and at the same weight by their order here. The blocks' margins are a group of their own that
+   weighs nothing at all, settled by order alone: `:first-child` weighs a class, which would beat a
+   component's own margin in this layer, and once those two weigh nothing, any margin that kept its
+   tag's weight would beat them. So a rule for a block's margin goes in that group, at its place in
+   the order, the document's stand-ins for a block (a paragraph holding an embed, a fence, an
+   embed) with the rest. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+/* The blocks' margins, in the order that settles them. */
+@layer orz.base {
+  /* `div.orz-markdown-paragraph` stands in for a <p> that carries a block-level embed: block
+     content HTML forbids inside a real one. A Table keeps this margin, having none of its own. */
+  :where(.orz-markdown)
+  :where(
+    p,
+    .orz-markdown-paragraph,
+    blockquote,
+    ul,
+    ol,
+    table,
+    details,
+    .orz-markdown-fence,
+    .orz-markdown-embed,
+    pre
+  ) {
+    margin-block: 0 1rem;
+  }
+  :where(.orz-markdown) :where(h1, h2, h3, h4, h5, h6) {
+    margin-block: 1.5rem 1rem;
+  }
+  :where(.orz-markdown) :where(hr) {
+    margin: 1.5rem 0;
+  }
+  /* Nested lists sit tight under their parent item instead of taking the block gap. */
+  :where(.orz-markdown) :where(ul, ol) :where(ul, ol) {
+    margin-block: 0.25em 0;
+  }
+  :where(.orz-markdown) :where(li) + :where(li) {
+    margin-top: 0.25em;
+  }
+  :where(.orz-markdown) :where(summary, details) > :where(:last-child) {
+    margin-bottom: 0;
+  }
+  :where(.orz-markdown) > :where(:first-child) {
+    margin-top: 0;
+  }
+  :where(.orz-markdown) > :where(:last-child) {
+    margin-bottom: 0;
+  }
+  /* An embed ending the document's last paragraph would carry its margin out through the
+     paragraph, which keeps none there. */
+  :where(.orz-markdown)
+    > :where(.orz-markdown-paragraph:last-child)
+    > :where(.orz-markdown-embed:last-child) {
+    margin-bottom: 0;
+  }
+}
+
+/* The tags. */
+@layer orz.base {
+  /* No JS toggle anywhere: native <summary> brings Enter/Space, the `open` state and the
+     screen-reader semantics with it. The fold is said on the <details> itself, as a value its own
+     marker turns by: a rule over `[open]` that named the summary would restyle every summary
+     under whatever else carries the attribute (UI-508), and a fold in a fold says its own. */
+  :where(.orz-markdown) details {
+    --markdown-fold: 0deg;
+  }
+  :where(.orz-markdown) details:where([open]) {
+    --markdown-fold: 90deg;
+  }
+  :where(.orz-markdown) summary {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+  }
+  :where(.orz-markdown) summary::-webkit-details-marker {
+    display: none;
+  }
+  /* lucide's `chevron-right`, painted through a mask so it follows the text colour into dark
+     mode. */
+  :where(.orz-markdown) summary::before {
+    content: "";
+    flex: none;
+    width: 1em;
+    height: 1em;
+    background-color: currentColor;
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    rotate: var(--markdown-fold);
+    transition: rotate 120ms ease;
+  }
+
+  :where(.orz-markdown) :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  :where(.orz-markdown) :is(h1, h2) {
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--border);
+  }
+  :where(.orz-markdown) h1 {
+    font-size: 2em;
+  }
+  :where(.orz-markdown) h2 {
+    font-size: 1.5em;
+  }
+  :where(.orz-markdown) h3 {
+    font-size: 1.25em;
+  }
+  :where(.orz-markdown) h4 {
+    font-size: 1em;
+  }
+  :where(.orz-markdown) h5 {
+    font-size: 0.875em;
+  }
+  :where(.orz-markdown) h6 {
+    font-size: 0.85em;
+    color: var(--muted-foreground);
+  }
+
+  :where(.orz-markdown)
+    a:where(:not(.orz-button, .orz-badge, .orz-table-row-link)) {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  /* What externalLinks sets a target on. Generated rather than written into the DOM so a copy of
+     the paragraph does not pick it up; the empty alt keeps screen readers from announcing an
+     arrow. Inline-block stops the underline running under it. An image link is its own affordance
+     and gets no arrow, nor while only the image's place is there: that is read by its slot until
+     @orz/ui-content has a contract to name it from. */
+  :where(.orz-markdown)
+  a:where(
+    [target="_blank"]:not(:has(img, [data-slot="image-place"])):not(
+      .orz-button,
+      .orz-badge,
+      .orz-table-row-link
+    )
+  )::after {
+    content: "↗";
+    /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is the fallback where content takes no alt text */
+    content: "↗" / "";
+    display: inline-block;
+    margin-left: 0.1em;
+    font-size: 0.8em;
+    text-decoration: none;
+  }
+
+  :where(.orz-markdown) :is(ul, ol) {
+    padding-left: 2em;
+  }
+  :where(.orz-markdown) ul {
+    list-style-type: disc;
+  }
+  :where(.orz-markdown) ol {
+    list-style-type: decimal;
+  }
+  :where(.orz-markdown) :is(ul, ol) ul {
+    list-style-type: circle;
+  }
+  :where(.orz-markdown) :is(ul, ol) ul ul {
+    list-style-type: square;
+  }
+  /* remark-gfm task lists: the checkbox replaces the marker. */
+  :where(.orz-markdown) li:where(.task-list-item) {
+    list-style-type: none;
+  }
+  /* After the lists' own padding, which it weighs the same as. */
+  :where(.orz-markdown) ul:where(.contains-task-list) {
+    padding-left: 1.25em;
+  }
+  :where(.orz-markdown .task-list-item) input:where([type="checkbox"]) {
+    margin-right: 0.4em;
+    vertical-align: middle;
+  }
+
+  :where(.orz-markdown) blockquote {
+    padding: 0 1em;
+    border-left: 0.25em solid var(--border);
+    color: var(--muted-foreground);
+  }
+
+  :where(.orz-markdown) hr {
+    border: 0;
+    background-color: var(--border);
+  }
+
+  :where(.orz-markdown) table:where(:not(.orz-table)) {
+    border-collapse: collapse;
+    border-spacing: 0;
+  }
+  :where(.orz-markdown) th:where(:not(.orz-table-head)),
+  :where(.orz-markdown) td:where(:not(.orz-table-cell)) {
+    padding: 6px 13px;
+    border: 1px solid var(--border);
+  }
+  :where(.orz-markdown) th:where(:not(.orz-table-head)) {
+    font-weight: 600;
+    background-color: var(--muted);
+  }
+  :where(.orz-markdown) tbody tr:where(:nth-child(2n):not(.orz-table-row)) {
+    background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+  }
+
+  /* Code styling stays intentionally shallow: a registered renderer usually replaces the <pre>, so
+     these rules only carry the unrendered fallback (T-31). Inline code takes InlineCode's chip and
+     words: the ink laid thin over whatever it sits on, so a tinted or highlighted line keeps its
+     colour under it, and the line's words with a little ink, which holds what the theme holds to
+     4.5:1 on the ground. */
+  :where(.orz-markdown) code {
+    @apply bg-code text-code-ink;
+    padding: 0.2em 0.4em;
+    border-radius: min(var(--radius-chip), 6px);
+    font-size: 0.85em;
+  }
+  :where(.orz-markdown) pre {
+    padding: 0.75rem;
+    border-radius: min(var(--radius-frame), 8px);
+    background-color: var(--muted);
+    line-height: 1.45;
+  }
+  :where(.orz-markdown) pre code {
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent;
+    color: inherit;
+  }
+  /* A fence no renderer draws is still a block in the document, so it takes the frame the others
+     have: the card's colour, in the hairline rule, lifted a hair. Only the fence's own <pre>: a
+     code view's are drawn in a frame already, and reset no shadow. After the rule for any <pre>,
+     which it weighs the same as. */
+  :where(.orz-markdown .orz-markdown-fence) > pre {
+    border-radius: var(--radius-frame);
+    background-color: var(--card);
+    box-shadow:
+      0 0 0 1px var(--border),
+      var(--shadow-lift);
+  }
+}
+
+@layer orz.default {
+  .orz-markdown {
+    font-size: var(--text-prose-sm);
+    line-height: 1.6;
+    overflow-wrap: break-word;
+  }
+
+  /* A document's frontmatter, as a metadata grid (T-240). It is a `<table>` so that anything
+     reading the tree as tables gets one, and it must not look like one: the keys are syntax, not a
+     header row, so they get mono at small size in the muted tone while the values keep body
+     typography.
+
+     Grid rather than table layout for one concrete reason: a table here is as wide as its words
+     want (markdown.base.css), which would let a long value push the grid into its own horizontal
+     scrollbar. `minmax(0, 1fr)` on the value column caps it at the container instead, and
+     `subgrid` is what still aligns every key against every other. */
+  .orz-markdown-frontmatter {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    border: 1px solid var(--border);
+    border-radius: min(var(--radius-frame), 6px);
+    background-color: color-mix(in oklab, var(--muted) 45%, transparent);
+    font-size: 0.9375em;
+  }
+  .orz-markdown-frontmatter tbody,
+  .orz-markdown-frontmatter tr {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  /* A table's stripes count rows; here every row is a field and reads better separated by a
+     hairline than by alternating fills. */
+  .orz-markdown-frontmatter tr {
+    background-color: transparent;
+  }
+  .orz-markdown-frontmatter tr + tr {
+    border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+  }
+  .orz-markdown-frontmatter th,
+  .orz-markdown-frontmatter td {
+    border: 0;
+    padding: 0.2rem 0.6rem;
+    text-align: left;
+    font-weight: 400;
+    background-color: transparent;
+  }
+  /* `--font-mono` is @orz/ui's; the fallback serves a page without it. */
+  .orz-markdown-frontmatter th {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.8125em;
+    line-height: 1.7;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+  }
+  /* Indentation and line breaks are the whole of what a nested map or a block scalar shows, since
+     the value is never parsed (T-240). */
+  .orz-markdown-frontmatter td {
+    white-space: pre-wrap;
+  }
+  /* A field with no key at all: TOML's `[section]`, or a line ahead of the first field. Its key
+     cell exists so a reader of the table still sees two columns, and spans away here so the row
+     reads as the full-width line it is. */
+  .orz-markdown-frontmatter th:empty {
+    display: none;
+  }
+  .orz-markdown-frontmatter th:empty + td {
+    grid-column: 1 / -1;
+  }
+
+  /* Inset as the title bar over it is, where the surface hands its inset down. */
+  .orz-markdown-source-note {
+    @apply py-2 text-ui-sm text-muted-foreground;
+    padding-inline: var(--content-inset, 0.75rem);
+  }
+}
+
+/* A chip that is not framed is read as the link it is drawn beside, so it is underlined at rest
+   as one, a button too: that is what a chip is where its file has no address and opens only in
+   the viewer. A chip drawn as a `span` inside a link is not, and a framed one draws its frame
+   instead of an underline. */
+@layer orz.context {
+  .orz-markdown .orz-link-chip:where(a, button):not([data-boxed]) {
+    text-decoration-line: underline;
+    text-underline-offset: 2px;
+  }
+}

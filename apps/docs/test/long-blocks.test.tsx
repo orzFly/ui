@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { sel } from "@orz/ui-markdown/names";
 import type { ComponentType } from "react";
 import { act } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
@@ -80,7 +81,7 @@ describe("LongBlocks", () => {
     const host = document.createElement("div");
     host.innerHTML = html;
     document.body.append(host);
-    const served = [...host.querySelectorAll(".markdown-fence")].map(
+    const served = [...host.querySelectorAll(sel("orz-markdown-fence"))].map(
       (fence) => fence.firstElementChild,
     );
     expect(served).not.toEqual([]);

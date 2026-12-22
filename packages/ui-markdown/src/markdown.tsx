@@ -1,4 +1,7 @@
+import "#base/markdown.css";
+import "#look/markdown.css";
 import { Content } from "@orz/ui-content";
+import { clsx } from "clsx";
 import type { Element, ElementContent } from "hast";
 import {
   type ComponentType,
@@ -23,12 +26,16 @@ import {
   parseSourceLoc,
   SOURCE_LINE_ATTR,
 } from "./lib/rehype-source-lines.ts";
+import { partClass } from "./names.ts";
 import type {
   ElementProps,
   FenceProps,
   MarkdownPlugin,
   WrappableTag,
 } from "./plugin.ts";
+
+const MARKDOWN = partClass("markdown");
+const FENCE = partClass("markdown-fence");
 
 const NO_PLUGINS: readonly MarkdownPlugin[] = [];
 
@@ -212,9 +219,7 @@ function preOf(Fence: ComponentType<FenceProps>) {
     const loc = typeof stamp === "string" ? parseSourceLoc(stamp) : null;
     // Decoration classes ride on the <pre> too (T-158) and would otherwise
     // vanish in the swap.
-    const className = ["markdown-fence", props.className]
-      .filter(Boolean)
-      .join(" ");
+    const className = clsx(FENCE, props.className);
     const wrapperProps =
       loc === null
         ? { className }
@@ -295,7 +300,7 @@ export type MarkdownProps = {
    * The first plugin is outermost: its wrappers render first, and their `Next` reaches the second.
    */
   plugins?: readonly MarkdownPlugin[];
-  /** Added to the `.markdown-body` root. */
+  /** Added to the root, the `markdown` part. */
   className?: string;
   /**
    * Cut a code block past `FENCE_COLLAPSE_LINES`, and a long patch, behind Show all (default: the
@@ -389,11 +394,7 @@ export const Markdown = memo(function Markdown({
   );
 
   return (
-    <div
-      data-slot="markdown"
-      ref={ref}
-      className={className ? `markdown-body ${className}` : "markdown-body"}
-    >
+    <div data-slot="markdown" ref={ref} className={clsx(MARKDOWN, className)}>
       <MarkdownPluginsContext.Provider value={inheritedOf(plugins)}>
         <CollapseFencesContext.Provider value={collapseFences}>
           <HeadingLevelContext.Provider value={level}>

@@ -60,15 +60,6 @@ const SET_ONCE: Record<string, string> = {
     "an element an app marks as it draws it, to read the viewport chrome variables; never toggled",
 };
 
-/** A package stylesheet's rules over a state a page toggles that stay, each with why. */
-const SHEET_ALLOWED: { selector: string; reason: string }[] = [
-  {
-    selector: ".markdown-body details[open] > summary::before",
-    reason:
-      "a details' own summary, the one element of its kind under it, which is what the toggle redraws",
-  },
-];
-
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -136,20 +127,13 @@ describe("restyle on a state's toggle (UI-508)", () => {
         if (!known.has(rule.selector))
           seen.set(`${pkg}/styles.css: ${rule.selector}`, rule);
     }
-    expect(seen.size).toBeGreaterThan(300);
-    const allowed = (selector: string) =>
-      SHEET_ALLOWED.some((each) => each.selector === selector);
+    // Each package that joins the contract takes its rules out of its stylesheet: 256 are left
+    // after ui-markdown's (UI-535 batch 5).
+    expect(seen.size).toBeGreaterThan(240);
     const unkeyed = [...seen]
-      .filter(([, rule]) => toggled(rule).length > 0 && !allowed(rule.selector))
+      .filter(([, rule]) => toggled(rule).length > 0)
       .map(([where]) => where);
     expect(unkeyed).toEqual([]);
-    const stale = SHEET_ALLOWED.filter(
-      ({ selector }) =>
-        ![...seen.values()].some(
-          (rule) => rule.selector === selector && toggled(rule).length > 0,
-        ),
-    );
-    expect(stale).toEqual([]);
   });
 
   // A part whose look is its own CSS (src/css/, `.orz-button`) carries no classes a source could

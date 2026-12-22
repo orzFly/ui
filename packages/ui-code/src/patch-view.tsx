@@ -10,6 +10,7 @@ import {
   type ContentView,
   downloadUrlOf,
   formatSize,
+  TEXT_PREVIEW_MAX_BYTES,
   useContentView,
 } from "@orz/ui-content";
 import {
@@ -21,11 +22,7 @@ import {
   useViewerImage,
   useViewHref,
 } from "@orz/ui-content/attachment";
-import type {
-  CodeViewItem,
-  FileDiffMetadata,
-  ParsedPatch,
-} from "@pierre/diffs";
+import type { CodeViewItem, ParsedPatch } from "@pierre/diffs";
 import type { CodeViewHandle } from "@pierre/diffs/react";
 import {
   ChevronDownIcon,
@@ -46,6 +43,7 @@ import {
 import { CappedCodeBlock } from "./capped-code-block.tsx";
 import {
   LoadingCodeFallback,
+  PATCH_HEADER_ROOM,
   PatchFiles,
   parsePatch,
   patchCommitId,
@@ -57,6 +55,8 @@ import {
   type PatchCommit,
   parsePatchCommit,
 } from "./patch-commit.ts";
+import { type OutlinePatch, outlinePatch } from "./patch-outline.ts";
+import { PatchStandIn, type StandInItem } from "./patch-stand-in.tsx";
 
 type Parsed =
   | { kind: "pending" }
@@ -68,15 +68,8 @@ type Parsed =
 
 type Stat = { plus: number; minus: number };
 
-function countLines(file: FileDiffMetadata): Stat {
-  let plus = 0;
-  let minus = 0;
-  for (const hunk of file.hunks) {
-    plus += hunk.additionLines;
-    minus += hunk.deletionLines;
-  }
-  return { plus, minus };
-}
+/** What the rows and menus around the diffs need of a file, whoever read it off the text. */
+type PatchFile = { name: string; prevName?: string };
 
 function Counts({ plus, minus }: Stat) {
   return (
@@ -87,7 +80,7 @@ function Counts({ plus, minus }: Stat) {
   );
 }
 
-function fileLabel(file: FileDiffMetadata): string {
+function fileLabel(file: PatchFile): string {
   return file.prevName !== undefined && file.prevName !== file.name
     ? `${file.prevName} → ${file.name}`
     : file.name;
@@ -138,7 +131,7 @@ function FileHeader({
   onToggle,
   onLoad,
 }: {
-  file: FileDiffMetadata;
+  file: PatchFile;
   stat: Stat;
   /** Drawn as this row alone. */
   folded: boolean;
@@ -189,7 +182,7 @@ function FileHeader({
 }
 
 type FilesMenuProps = {
-  files: FileDiffMetadata[];
+  files: PatchFile[];
   stats: Stat[];
   /** Takes the reader to a file; absent where nothing could scroll to one. */
   onJump?: (index: number) => void;
@@ -302,15 +295,64 @@ export type PatchViewProps = {
    * viewer. It takes the place of `title` and `lang`, which name text written into a document.
    */
   file?: FileSource;
+  /**
+   * Draw the diffs as they mount. By default a patch is headers and lines in plain text, at its
+   * full height, until it is about to scroll into view, as a `CodeBlock` is.
+   */
+  eager?: boolean;
 };
 
 type Drawn = {
-  files: FileDiffMetadata[];
+  files: PatchFile[];
   stats: Stat[];
   commits: (PatchCommit | null)[];
   messages: (string | null)[];
   large: Set<number>;
 };
+
+/** A parsed patch as its outline, whose counts and names are pierre's own. */
+function outlineOf(patches: ParsedPatch[]): OutlinePatch[] {
+  return patches.map(({ patchMetadata, files }) => ({
+    preamble: patchMetadata,
+    files: files.map(({ name, prevName, hunks }) => ({
+      name,
+      prevName,
+      plus: hunks.reduce((sum, hunk) => sum + hunk.additionLines, 0),
+      minus: hunks.reduce((sum, hunk) => sum + hunk.deletionLines, 0),
+      rows: [],
+      last: 0,
+    })),
+  }));
+}
+
+function drawnOf(patches: OutlinePatch[]): Drawn {
+  const files = patches.flatMap((patch) => patch.files);
+  const stats = files.map(({ plus, minus }) => ({ plus, minus }));
+  const commits = patches.map((patch) =>
+    parsePatchCommit(patch.preamble ?? ""),
+  );
+  const messages = commits.map((commit) => commit?.body ?? null);
+  // A lone file is what the reader opened the patch for.
+  const large = new Set<number>();
+  if (files.length > 1) {
+    stats.forEach((stat, index) => {
+      if (stat.plus + stat.minus > LARGE_DIFF_LINES) large.add(index);
+    });
+  }
+  return { files, stats, commits, messages, large };
+}
+
+/**
+ * The text read at once, to stand in for its diffs until pierre has parsed and drawn it; null for
+ * one that is not a patch, and for one over 1 MiB, whose reading would hold the page: it fills
+ * its capped box as text too.
+ */
+function useOutline(text: string): OutlinePatch[] | null {
+  return useMemo(
+    () => (text.length > TEXT_PREVIEW_MAX_BYTES ? null : outlinePatch(text)),
+    [text],
+  );
+}
 
 type ViewRef = RefObject<CodeViewHandle<undefined, undefined> | null>;
 
@@ -364,6 +406,7 @@ function PatchControls({
 /** One diff per file under its commit, in the box `fit` and the collapse around pick. */
 function PatchDiffs({
   patches,
+  outline,
   drawn,
   fit,
   text,
@@ -372,8 +415,12 @@ function PatchDiffs({
   view,
   jump,
   onJumped,
+  eager,
 }: {
-  patches: ParsedPatch[];
+  /** Null until pierre has parsed them. */
+  patches: ParsedPatch[] | null;
+  /** Null where there is none; the text as written stands in then. */
+  outline: OutlinePatch[] | null;
   drawn: Drawn;
   fit: Fit;
   text: string;
@@ -382,6 +429,7 @@ function PatchDiffs({
   view: ViewRef;
   jump: Jump | null;
   onJumped: () => void;
+  eager: boolean;
 }) {
   const box = useFit(fit);
   const clipped = box === "clipped";
@@ -455,23 +503,66 @@ function PatchDiffs({
     });
     return rows;
   }, [drawn, collapsed, clipped, onFold, view]);
+  const items = useMemo(() => {
+    if (outline === null) return null;
+    let position = 0;
+    return outline.flatMap((patch, index): StandInItem[] => {
+      const files = patch.files.map(({ rows, last }) => {
+        const at = position++;
+        const id = patchFileId(at);
+        return {
+          id,
+          header: headers.get(id),
+          rows: collapsed.has(at) ? undefined : rows,
+          digits: String(last).length,
+        };
+      });
+      const message = drawn.messages[index];
+      if (message == null) return files;
+      const id = patchCommitId(index);
+      return [{ id, header: headers.get(id), message }, ...files];
+    });
+  }, [outline, headers, collapsed, drawn]);
   return (
     <PatchFiles
       patches={patches}
+      standIn={
+        items === null ? (
+          <LoadingCodeFallback contents={text} className={FIT_CLASS[box]} />
+        ) : (
+          <PatchStandIn
+            items={items}
+            className={cn(PATCH_HEADER_ROOM, FIT_CLASS[box])}
+          />
+        )
+      }
       messages={drawn.messages}
       collapsedFiles={collapsed}
       text={text}
       viewRef={view}
       renderHeader={(item: CodeViewItem<undefined>) => headers.get(item.id)}
       className={FIT_CLASS[box]}
+      eager={eager}
     />
   );
 }
 
-/** The text while it is parsed, in the box the diffs will take. */
-function PendingPatch({ text, fit }: { text: string; fit: Fit }) {
+/** A text that is likely no patch while pierre has yet to say so, as it is drawn once it has. */
+function PendingPatch({
+  text,
+  lineNumbers,
+  fit,
+}: {
+  text: string;
+  lineNumbers: boolean;
+  fit: Fit;
+}) {
   return (
-    <LoadingCodeFallback contents={text} className={FIT_CLASS[useFit(fit)]} />
+    <LoadingCodeFallback
+      contents={text.replace(/\r?\n$/, "")}
+      lineNumbers={lineNumbers}
+      className={FIT_CLASS[useFit(fit)]}
+    />
   );
 }
 
@@ -540,6 +631,7 @@ export function PatchViewOf({
   title,
   lang,
   file,
+  eager = false,
   of,
 }: PatchViewProps & { of?: ContentSource }) {
   const [parsed, setParsed] = useState<Parsed>({ kind: "pending" });
@@ -576,23 +668,17 @@ export function PatchViewOf({
   }, [text]);
 
   const patches = parsed.kind === "patch" ? parsed.patches : null;
+  const outline = useOutline(text);
+  // pierre's reading is the one drawn, so it is the one counted once it is there.
   const drawn = useMemo((): Drawn | null => {
-    if (patches === null) return null;
-    const files = patches.flatMap((patch) => patch.files);
-    const stats = files.map(countLines);
-    const commits = patches.map((patch) =>
-      parsePatchCommit(patch.patchMetadata ?? ""),
-    );
-    const messages = commits.map((commit) => commit?.body ?? null);
-    // A lone file is what the reader opened the patch for.
-    const large = new Set<number>();
-    if (files.length > 1) {
-      stats.forEach((stat, index) => {
-        if (stat.plus + stat.minus > LARGE_DIFF_LINES) large.add(index);
-      });
-    }
-    return { files, stats, commits, messages, large };
-  }, [patches]);
+    const read =
+      patches !== null
+        ? outlineOf(patches)
+        : parsed.kind === "pending"
+          ? outline
+          : null;
+    return read === null ? null : drawnOf(read);
+  }, [patches, parsed.kind, outline]);
   const collapsed = useMemo(() => {
     const shut = new Set<number>();
     drawn?.files.forEach((_, index) => {
@@ -613,15 +699,15 @@ export function PatchViewOf({
   );
   const { view: shown, setView } = useContentView(of ?? own, {
     initial: "rendered",
-    rendered: drawn !== null,
+    rendered: patches !== null,
   });
   const raw = shown === "source";
 
   const framed = titleBar === undefined;
   const body =
-    parsed.kind === "pending" ? (
-      <PendingPatch text={text} fit={fit} />
-    ) : patches === null || drawn === null || raw ? (
+    parsed.kind === "pending" && drawn === null ? (
+      <PendingPatch text={text} lineNumbers={lineNumbers} fit={fit} />
+    ) : drawn === null || (raw && patches !== null) ? (
       <RawPatch
         filename={filename}
         text={text}
@@ -631,6 +717,7 @@ export function PatchViewOf({
     ) : (
       <PatchDiffs
         patches={patches}
+        outline={outline}
         drawn={drawn}
         fit={fit}
         text={text}
@@ -639,11 +726,12 @@ export function PatchViewOf({
         view={view}
         jump={jump}
         onJumped={jumped}
+        eager={eager}
       />
     );
   // Only once parsed: nothing is drawn disabled to hold its place, and Copy,
   // after them, never moves.
-  const controls = drawn !== null && (
+  const controls = patches !== null && drawn !== null && (
     <PatchControls
       drawn={drawn}
       fit={fit}
@@ -655,7 +743,13 @@ export function PatchViewOf({
       }}
     />
   );
-  const note = parsed.kind === "invalid" && invalidNote && (
+  // From the first frame where the outline has settled it, so it moves nothing.
+  const invalid =
+    parsed.kind === "invalid" ||
+    (parsed.kind === "pending" &&
+      outline === null &&
+      text.length <= TEXT_PREVIEW_MAX_BYTES);
+  const note = invalid && invalidNote && (
     <p className="mb-2 text-ui-sm text-muted-foreground">
       Not a valid patch — showing the text.
     </p>
@@ -675,7 +769,8 @@ export function PatchViewOf({
       </>
     );
   }
-  const one = drawn?.files.length === 1 ? drawn.stats[0] : undefined;
+  const one =
+    patches !== null && drawn?.files.length === 1 ? drawn.stats[0] : undefined;
   const frame: Omit<PatchFrameProps, "view"> = {
     text,
     icon: <FileDiffIcon />,

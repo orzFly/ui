@@ -1,4 +1,5 @@
 import { frameBarClass } from "@orz/ui/components/frame";
+import { useLayoutRead } from "@orz/ui/lib/read-layout";
 import { cn } from "@orz/ui/lib/utils";
 import { ChevronDownIcon, ChevronUpIcon, Maximize2Icon } from "lucide-react";
 import {
@@ -157,12 +158,17 @@ export function ContentCollapseBody({
   // Not while expanded: the body may then be drawn in a shorter box than it
   // was cut from (a patch's 70vh scroller), and measured there its bar would
   // go. Measured again on the way back.
-  useLayoutEffect(() => {
-    if (collapse !== "measure" || expanded) return;
+  const measures = collapse === "measure" && !expanded;
+  useLayoutRead(() => {
     const el = inner.current;
-    if (el === null) return;
+    if (!measures || el === null) return undefined;
+    const tall = el.offsetHeight > threshold();
+    return () => setTall(tall);
+  }, [measures]);
+  useLayoutEffect(() => {
+    const el = inner.current;
+    if (!measures || el === null) return;
     const check = () => setTall(el.offsetHeight > threshold());
-    check();
     window.addEventListener("resize", check);
     const observer =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
@@ -171,7 +177,7 @@ export function ContentCollapseBody({
       window.removeEventListener("resize", check);
       observer?.disconnect();
     };
-  }, [collapse, expanded]);
+  }, [measures]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs on the commit that expanded or cut the body, whose layout the shift is measured against
   useLayoutEffect(() => {

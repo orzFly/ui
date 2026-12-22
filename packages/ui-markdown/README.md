@@ -15,22 +15,24 @@ pnpm add @orz/ui-markdown @orz/query @orz/themes @orz/ui @orz/ui-content lucide-
 <!-- /generated -->
 
 `@orz/ui-content` is a peer dependency so that the app, this package and every other content package
-share one registry. `@orz/ui` provides the Retry button and the theme tokens the stylesheet paints
-with.
+share one registry. `@orz/ui` provides the Retry button and the theme tokens the look paints with.
 
 ## CSS
 
 ```css
 @import "tailwindcss";
 @import "@orz/ui/styles.css";
-@import "@orz/ui-markdown/styles.css";
 ```
 
-Import it after `@orz/ui/styles.css`. It holds the `.markdown-body` typography, in
-`@layer components`, and no Tailwind directives: what the package draws beyond it is `@orz/ui`'s
-and `@orz/ui-content`'s components, whose stylesheets register their own classes, and the few
-utility classes of its own are ones `@orz/ui`'s files carry too, so `@orz/ui/styles.css` already
-generates them.
+`<Markdown>` brings its typography with it, the `markdown` look, so there is no stylesheet of this
+package's to import: `styles.css` holds no rule. `orz({ unstyled: ["markdown"] })` from
+`@orz/ui/vite` turns the look off, and what keeps a wide table, picture or code block inside its
+column stays. The parts it draws are in `contract.json`, and `@orz/ui-markdown/names` gives their
+classes to a selector written in JS.
+
+The rules for a tag (`h2`, `table`, `code`) weigh less than one class and sit in `orz.base`, the
+first layer a component draws in, so an `@orz/ui` component a plugin puts in a document looks as it
+does anywhere else, and so does one with a class of the app's own.
 
 ## `<Markdown>`
 
@@ -58,9 +60,9 @@ code is left alone. A file embedded in such a text keeps its newlines spaces. Wh
 follows a block embed, `markdownEmbeds` drops it: the embed already ends its line. An image pair may
 still run across lines.
 
-A `<pre>` holding one `<code>` is a code block. It renders inside
-`<div class="markdown-fence">`, which carries the `<pre>`'s classes and, under `rehypeSourceLines`,
-its `data-loc` stamp plus `data-loc-content-start`, the line the code starts on. Inside, the block is
+A `<pre>` holding one `<code>` is a code block. It renders inside the `markdown-fence` part, a
+`<div>` that carries the `<pre>`'s classes and, under `rehypeSourceLines`, its `data-loc` stamp plus
+`data-loc-content-start`, the line the code starts on. Inside, the block is
 `<Content source={{ kind: "inline", text, lang, title, collapse }} placement="document">`: whichever
 renderer is registered draws it, and with none it is a plain `<pre><code>`. `title` is the filename
 the info string names after the language, read by `fenceTitle`: ```` ```yaml compose.yaml ```` or
@@ -190,9 +192,9 @@ function Doc({ source }: { source: string }) {
   whose source some registered renderer accepts is drawn by it, keeping the `<img>`'s class. A file
   no renderer accepts is an `AttachmentLink`, or inside a link the same chip with no link of its
   own, unless it is an image, which stays the `<img>`: an `<img>` of a PDF is a broken picture. A
-  paragraph carrying a block embed becomes `div.markdown-paragraph`, decided from the markdown,
-  `resolve` and the renderers' `accepts`, never from loaded data, so it cannot flip when the text
-  arrives. A file drawn as a block where the markdown holds only text (in emphasis, a heading or a
+  paragraph carrying a block embed becomes a `<div>`, the `markdown-paragraph` part, decided from
+  the markdown, `resolve` and the renderers' `accepts`, never from loaded data, so it cannot flip
+  when the text arrives. A file drawn as a block where the markdown holds only text (in emphasis, a heading or a
   link) is an `AttachmentLink`, and inside a link the same chip with no link of its own. An image
   file inside a link is a plain `<img>` of the file it resolves to, so a click on it goes where
   the link does. Links are not touched. The image's alt goes to the renderer as the
@@ -246,12 +248,12 @@ function Doc({ source }: { source: string }) {
   A side whose file has `dimensions` is laid out before its picture arrives, and with both sides'
   every mode can be chosen and the viewer opened from the first frame.
   The tags are read from the alts and `resolve`'s names alone, so they hold still when an answer
-  comes. The paragraph becomes `div.markdown-paragraph`, keeping its props. Within an
-  `AttachmentViewerProvider`, a click on either picture opens the pair in the viewer through
+  comes. The paragraph becomes a `<div>`, the `markdown-paragraph` part, keeping its props. Within
+  an `AttachmentViewerProvider`, a click on either picture opens the pair in the viewer through
   `useViewerCompare`, paging through every comparison below the provider in document order, other
   documents' and the app's own included. `markdownEmbeds` leaves a pair to it, in either order.
 - **`externalLinks({ origin? })`** opens a link to an http(s) address on another origin (the
-  page's, by default) in a new tab, with `rel="noopener noreferrer"`; `styles.css` draws a ↗
+  page's, by default) in a new tab, with `rel="noopener noreferrer"`; the look draws a ↗
   after it, except on an image link. Relative, same-origin, fragment and `mailto:` links are left
   alone. Pass `origin` when the page is rendered on a server: there is no page there, so every
   absolute http(s) address would count, a same-origin one included, and hydration would disagree.
@@ -275,7 +277,10 @@ refuses is drawn as source text before `resolve` sees it: use relative addresses
 | `@orz/ui-markdown/lib/rehype-heading-levels` | `rehypeHeadingLevels`, `RehypeHeadingLevelsOptions` |
 | `@orz/ui-markdown/lib/rehype-image-pairs` | `rehypeImagePairs`, `imagePairOf`, `isPairImage`, `pairLabel`, `PAIR_ATTR`, `PAIR_BEFORE_SRC_ATTR`, `PAIR_BEFORE_ALT_ATTR`, `PAIR_BEFORE_AT_ATTR` |
 | `@orz/ui-markdown/lib/fence-meta` | `fenceTitle` |
-| `@orz/ui-markdown/styles.css` | the `.markdown-body` typography |
+| `@orz/ui-markdown/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
+| `@orz/ui-markdown/css/<name>` | `all.css`, `markdown.base.css`, `markdown.css`, `properties.css` |
+| `@orz/ui-markdown/contract.json` | its parts, their classes and short names, and the look that draws each |
+| `@orz/ui-markdown/styles.css` | no rule: `<Markdown>` brings its look with it |
 
 The unified pieces are exported one by one so that code rebuilding the same tree outside React (an
 index over the source, a diff) runs exactly the renderer's chain.

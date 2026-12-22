@@ -7,9 +7,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export const NEAR_MARGIN = 1000;
 
 interface Waiting {
-  /** Whether the observer has said where the block was when it mounted. */
+  /** Whether the observer has said where the block was when it mounted: away, or it had arrived. */
   placed: boolean;
-  arrive: (jumped: boolean) => void;
+  arrive: (later: boolean) => void;
 }
 
 // One for the whole page: a document may hold hundreds of blocks, and the ones that come near
@@ -20,12 +20,10 @@ const waiting = new WeakMap<Element, Waiting>();
 function observer(): IntersectionObserver {
   shared ??= new IntersectionObserver(
     (entries) => {
-      for (const { target, isIntersecting, boundingClientRect } of entries) {
+      for (const { target, isIntersecting } of entries) {
         const block = waiting.get(target);
         if (block === undefined) continue;
-        const { top, bottom } = boundingClientRect;
-        const onScreen = bottom > 0 && top < window.innerHeight;
-        if (isIntersecting) block.arrive(block.placed && onScreen);
+        if (isIntersecting) block.arrive(block.placed);
         block.placed = true;
       }
     },
@@ -63,7 +61,7 @@ export function useNear(eager: boolean): Near {
   const [arrived, setArrived] = useState(false);
   const near = eager || arrived;
   const element = useRef<Element | null>(null);
-  const jumped = useRef(false);
+  const cameLater = useRef(false);
   const release = useRef<(() => void) | undefined>(undefined);
   const ref = useCallback((node: Element | null) => {
     element.current = node;
@@ -77,8 +75,8 @@ export function useNear(eager: boolean): Near {
     }
     waiting.set(node, {
       placed: false,
-      arrive: (byJump) => {
-        jumped.current = byJump;
+      arrive: (later) => {
+        cameLater.current = later;
         setArrived(true);
       },
     });
@@ -93,7 +91,8 @@ export function useNear(eager: boolean): Near {
     release.current?.();
     const inUse = () =>
       element.current !== null &&
-      (isSelected(element.current) || (jumped.current && inFindBar()));
+      (isSelected(element.current) ||
+        (cameLater.current && inFindBar() && isOnScreen(element.current)));
     if (!inUse()) {
       then();
       return;
@@ -131,11 +130,17 @@ function isSelected(element: Element): boolean {
   );
 }
 
+function isOnScreen(element: Element): boolean {
+  const { top, bottom } = element.getBoundingClientRect();
+  return bottom > 0 && top < window.innerHeight;
+}
+
 /**
  * Whether the reader is, as far as a page can tell, in the browser's find bar: it takes the
- * focus from the page, and says nothing else of itself. Read only for a block the page jumped
- * to, which without the focus little else does. A framed page lacks the focus whenever the
- * reader is in the page around it, so there it says nothing.
+ * focus from the page, and says nothing else of itself. Asked only of a block that was away as
+ * the page opened and is on screen as it is drawn, where little but a find's jump brings one
+ * without the focus. A framed page lacks the focus whenever the reader is in the page around it,
+ * so there it says nothing.
  */
 function inFindBar(): boolean {
   return window.parent === window && !document.hasFocus();

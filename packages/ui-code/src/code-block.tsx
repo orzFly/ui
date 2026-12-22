@@ -23,7 +23,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { boundedDiff, DIFF_LIBRARY } from "./bounded-diff.tsx";
 import {
@@ -31,6 +30,7 @@ import {
   useCodeWorkerFactory,
 } from "./code-worker.tsx";
 import { useNear } from "./near.ts";
+import { STAND_IN_LINES, useServed } from "./stand-in.ts";
 import {
   ensureSyntaxTheme,
   loadPierre,
@@ -335,8 +335,8 @@ export function usePierreSyntaxTheme(): SyntaxTheme | null {
   return loaded ? theme : null;
 }
 
-// `.markdown-body pre` and `code`, which a fence sits inside, draw a grey box,
-// padding and smaller type that pierre never draws; each class here beats them.
+// A markdown document, which a fence sits inside, draws its `pre` and `code` in a grey box,
+// padded and in smaller type, that pierre never draws; each class here beats it.
 const PLAIN_PRE = "m-0 rounded-none bg-transparent p-0 [font:inherit]";
 
 // A block per line carries the line's own hang. The newlines stay in the text
@@ -423,14 +423,6 @@ export function PlainCodeFallback({
   );
 }
 
-// Storybook's a11y check (axe's color-contrast) runs over whatever a story
-// shows when it renders, which for a long file is this stand-in: it held the
-// tab 51 ms over 500 lines, 4 s over 10,000, and past a minute over the
-// CodeWorkerProvider story's 45,000 (UI-134).
-const LOADING_LINES = 500;
-
-const never = () => () => {};
-
 /** Whether a view's classes cap its height, `max-h-96` or `md:h-full`: they are Tailwind's. */
 function capsHeight(className: string | undefined): boolean {
   return className !== undefined && /(^|[\s:])(max-)?h-/.test(className);
@@ -459,16 +451,11 @@ export function LoadingCodeFallback({
   lineNumbers?: boolean;
   className?: string;
 }) {
-  const hydrating = useSyncExternalStore(
-    never,
-    () => false,
-    () => true,
-  );
-  const [served] = useState(hydrating);
+  const served = useServed();
   const cut = !served && capsHeight(className);
   const drawn = useMemo(() => {
     let end = -1;
-    for (let line = 0; cut && line < LOADING_LINES; line++) {
+    for (let line = 0; cut && line < STAND_IN_LINES; line++) {
       end = contents.indexOf("\n", end + 1);
       if (end === -1) break;
     }
@@ -542,6 +529,21 @@ function handlePostRender(container: HTMLElement): void {
         ready();
         return;
       }
+    }
+  }
+}
+
+/**
+ * `handlePostRender` for a patch, which has drawn as soon as one of its items has: a file that
+ * is only renamed, or folded, is a header row with no line in it.
+ */
+function handlePatchPostRender(container: HTMLElement): void {
+  handlePostRender(container);
+  for (let node: Element | null = container; node; node = node.parentElement) {
+    const ready = READY_HANDLERS.get(node);
+    if (ready !== undefined) {
+      ready();
+      return;
     }
   }
 }
@@ -649,7 +651,7 @@ const PATCH_HEADER_HEIGHT = 36;
 // clips a shorter row's controls at its top and bottom, and the row pinned
 // to its top. Literal, for Tailwind to find; pierre reserves the height
 // without measuring, so PatchFiles reads it back off its box.
-const PATCH_HEADER_ROOM =
+export const PATCH_HEADER_ROOM =
   "[--patch-header-height:36px] touch:[--patch-header-height:var(--spacing-touch)]";
 
 function patchOptions(
@@ -669,7 +671,7 @@ function patchOptions(
     overflow: "wrap",
     preferredHighlighter: PIERRE_HIGHLIGHTER,
     parseDiffOptions: DIFF_LIBRARY,
-    onPostRender: handlePostRender,
+    onPostRender: handlePatchPostRender,
     unsafeCSS: SELECTION_CSS + COMMIT_MESSAGE_CSS + WRAP_INDENT_CSS,
     layout: { paddingTop: 0, paddingBottom: 0, gap: 8 },
     itemMetrics: { diffHeaderHeight: headerHeight },
@@ -1189,12 +1191,15 @@ export function PatchFiles({
   patches,
   messages,
   text,
+  standIn,
   className,
   viewRef,
   collapsedFiles,
   renderHeader,
+  eager = false,
 }: {
-  patches: ParsedPatch[];
+  /** Null until the patch is parsed, while `standIn` shows. */
+  patches: ParsedPatch[] | null;
   /**
    * Each patch's commit message, index for index with `patches`, drawn as an
    * item of its own above its files: an empty one is only its header row, and
@@ -1203,6 +1208,11 @@ export function PatchFiles({
   messages: (string | null)[];
   /** The patch as written, for the plain-text fallback. */
   text: string;
+  /**
+   * Shows until the diffs are drawn, which is not before the reader is near:
+   * as tall as they will be, given `className` and `PATCH_HEADER_ROOM`.
+   */
+  standIn?: ReactNode;
   className: string;
   /** For scrolling to an item by `patchFileId`. */
   viewRef?: Ref<CodeViewHandle<undefined, undefined>>;
@@ -1213,6 +1223,8 @@ export function PatchFiles({
    * reserves that height for it without measuring.
    */
   renderHeader: (item: CodeViewItem<undefined>) => ReactNode;
+  /** Draw them as they mount, wherever the reader is; see `CodeBlock`'s. */
+  eager?: boolean;
 }) {
   const syntaxTheme = useSyntaxTheme();
   const [headerHeight, setHeaderHeight] = useState(PATCH_HEADER_HEIGHT);
@@ -1226,80 +1238,98 @@ export function PatchFiles({
   const messageGeneration = useGeneration(messages);
   const items = useMemo(() => {
     let position = 0;
-    return patches.flatMap((patch, index): CodeViewItem<undefined>[] => {
-      const files = patch.files.map((fileDiff): CodeViewItem<undefined> => {
-        const collapsed = collapsedFiles?.has(position) ?? false;
-        return {
-          id: patchFileId(position++),
-          type: "diff",
-          fileDiff,
-          collapsed,
-          version: patchGeneration * 2 + (collapsed ? 0 : 1),
-        };
-      });
-      const message = messages[index];
-      if (message == null) return files;
-      return [
-        {
-          id: patchCommitId(index),
-          type: "file",
-          collapsed: message === "",
-          version: messageGeneration,
-          file: {
-            name: patchCommitId(index),
-            contents: message,
-            lang: "text",
+    return (patches ?? []).flatMap(
+      (patch, index): CodeViewItem<undefined>[] => {
+        const files = patch.files.map((fileDiff): CodeViewItem<undefined> => {
+          const collapsed = collapsedFiles?.has(position) ?? false;
+          return {
+            id: patchFileId(position++),
+            type: "diff",
+            fileDiff,
+            collapsed,
+            version: patchGeneration * 2 + (collapsed ? 0 : 1),
+          };
+        });
+        const message = messages[index];
+        if (message == null) return files;
+        return [
+          {
+            id: patchCommitId(index),
+            type: "file",
+            collapsed: message === "",
+            version: messageGeneration,
+            file: {
+              name: patchCommitId(index),
+              contents: message,
+              lang: "text",
+            },
           },
-        },
-        ...files,
-      ];
-    });
+          ...files,
+        ];
+      },
+    );
   }, [patches, messages, collapsedFiles, patchGeneration, messageGeneration]);
   const [degraded, setDegraded] = useState(false);
   const warned = useRef(false);
+  const [ready, setReady] = useState(false);
+  const { ref: nearRef, near, onceFree } = useNear(eager);
+  if (!near) LazyCodeView.fetch();
   const unlistenPointer = useRef<(() => void) | null>(null);
-  const containerRef = useCallback((node: HTMLDivElement | null) => {
-    // settling() and pierre pass this ref on and drop a cleanup it returns,
-    // so the listener goes here, when the node is replaced or gone (null):
-    // it holds the node, and with it the whole diff DOM.
-    unlistenPointer.current?.();
-    unlistenPointer.current = null;
-    if (node === null) return;
-    DEGRADE_HANDLERS.set(node, () => {
-      if (!warned.current) {
-        warned.current = true;
-        console.warn(
-          "syntax highlighting failed for a patch; showing plain text",
+  const containerRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      // settling() and pierre pass this ref on and drop a cleanup it returns,
+      // so the listener goes here, when the node is replaced or gone (null):
+      // it holds the node, and with it the whole diff DOM.
+      unlistenPointer.current?.();
+      unlistenPointer.current = null;
+      if (node === null) return;
+      DEGRADE_HANDLERS.set(node, () => {
+        if (!warned.current) {
+          warned.current = true;
+          console.warn(
+            "syntax highlighting failed for a patch; showing plain text",
+          );
+        }
+        setDegraded(true);
+      });
+      READY_HANDLERS.set(node, () => {
+        READY_HANDLERS.delete(node);
+        settled(() => onceFree(() => setReady(true)));
+      });
+      const readHeader = () =>
+        setHeaderHeight(
+          Number.parseFloat(
+            getComputedStyle(node).getPropertyValue("--patch-header-height"),
+          ) || PATCH_HEADER_HEIGHT,
         );
-      }
-      setDegraded(true);
-    });
-    const readHeader = () =>
-      setHeaderHeight(
-        Number.parseFloat(
-          getComputedStyle(node).getPropertyValue("--patch-header-height"),
-        ) || PATCH_HEADER_HEIGHT,
-      );
-    readHeader();
-    const pointer = window.matchMedia?.("(pointer: coarse)");
-    if (pointer == null) return;
-    pointer.addEventListener("change", readHeader);
-    unlistenPointer.current = () =>
-      pointer.removeEventListener("change", readHeader);
-  }, []);
+      readHeader();
+      const pointer = window.matchMedia?.("(pointer: coarse)");
+      if (pointer == null) return;
+      pointer.addEventListener("change", readHeader);
+      unlistenPointer.current = () =>
+        pointer.removeEventListener("change", readHeader);
+    },
+    [onceFree],
+  );
   if (degraded)
     return <PlainCodeFallback contents={text} className={className} />;
   return (
     <CodeViewBoundary contents={text} className={className}>
-      <LazyCodeView
-        fallback={<LoadingCodeFallback contents={text} className={className} />}
-        ref={viewRef}
-        items={items}
-        options={options}
-        className={cn(PATCH_HEADER_ROOM, className)}
-        containerRef={containerRef}
-        renderCustomHeader={renderHeader}
-      />
+      <div ref={nearRef} className="relative">
+        {!ready && standIn}
+        {near && patches !== null && (
+          <div style={ready ? undefined : MOUNTING}>
+            <LazyCodeView
+              ref={viewRef}
+              items={items}
+              options={options}
+              className={cn(PATCH_HEADER_ROOM, className)}
+              containerRef={containerRef}
+              renderCustomHeader={renderHeader}
+            />
+          </div>
+        )}
+      </div>
     </CodeViewBoundary>
   );
 }

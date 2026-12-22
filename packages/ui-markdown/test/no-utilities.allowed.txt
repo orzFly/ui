@@ -1,0 +1,13 @@
+# Each word of a string in src/ that is a Tailwind utility's name and no class
+# (test/no-utilities.test.ts), one line for the word and each file that writes it:
+#
+#   <word> <file>: word: <what it is>
+
+block src/content.tsx: word: the renderer's `display`
+block src/embeds.tsx: word: a renderer's `display` compared
+inline src/content.tsx: word: a source's `kind`
+inline src/markdown.tsx: word: a source's `kind`
+outline src/content.tsx: word: Button's `variant`
+table src/lib/rehype-image-pairs.ts: word: a tag's name
+table src/lib/rehype-source-lines.ts: word: a tag's name
+table src/lib/remark-frontmatter-table.ts: word: a tag's name

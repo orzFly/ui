@@ -1,0 +1,69 @@
+/* What a markdown document keeps with its look turned off (`orz({ unstyled })`): what keeps a
+   wide thing inside its column, the thickness of a rule, and the boxes of a markdown file shown
+   as its source. Plain declarations, each token with a fallback.
+
+   A table runs as wide as its words want and no wider than the column, scrolling across past
+   that: GitHub's own mechanism, a block table as wide as its content, which needs no wrapper
+   element round the <table>. The frontmatter, a table too, runs the column's width instead and
+   wraps its values. A picture whose size is known carries it as width and height until it is
+   there: cut to the column, it keeps its shape. A code block no renderer draws scrolls across.
+
+   The rules for a tag (`table`, `img`, `pre`, `hr`) reach whatever stands in a document, an orz
+   component's own elements among them, so each weighs its tag alone, the document in `:where()`,
+   and any component's class beats it, in this layer as in the later ones. A Table is left out by
+   name, as it would otherwise shrink to its words: it sets no `display` of its own to say it does
+   not. No property here is set for the same element in markdown.css at the same weight, so
+   neither file counts on the other's place.
+
+   A large file in a viewer opens as its source under a note, and the two share the pane's height
+   (`data-fill`): the note keeps its own and the code takes the rest and scrolls in it. The code
+   is handed that rest as the pane's height, as a container's, since its cap is a percentage of
+   nothing through the wrappers between. A pane that gives no height is filled as a box is.
+
+   The box round a pair of pictures is only a place to find the pair by, and draws none. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  :where(.orz-markdown) table:where(:not(.orz-table)) {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  :where(.orz-markdown) hr {
+    height: 0.25em;
+  }
+  :where(.orz-markdown) img {
+    max-width: 100%;
+    height: auto;
+  }
+  :where(.orz-markdown) pre {
+    overflow-x: auto;
+  }
+
+  .orz-markdown-frontmatter {
+    width: 100%;
+    overflow-x: visible;
+  }
+
+  .orz-markdown-image-pair {
+    display: contents;
+  }
+
+  .orz-markdown-source[data-fill] {
+    display: flex;
+    flex-direction: column;
+    height: var(--attachment-pane-height, 100%);
+  }
+  .orz-markdown-source-note {
+    flex-shrink: 0;
+  }
+  .orz-markdown-source-code {
+    flex: 1 1 0%;
+    min-height: 0;
+    container-type: size;
+    --attachment-pane-height: 100cqh;
+  }
+}

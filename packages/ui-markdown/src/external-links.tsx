@@ -35,7 +35,7 @@ export function isExternalHref(
 }
 
 /**
- * Opens external links in a new tab, with `rel="noopener noreferrer"`; `styles.css` draws a ↗
+ * Opens external links in a new tab, with `rel="noopener noreferrer"`; the look draws a ↗
  * after each one but image links. Links stay real `<a href>`s, and every other link is untouched.
  * Leave it out of the list to keep every link in this tab, as when the reader has not asked for
  * new tabs. A page rendered on a server passes `origin`.

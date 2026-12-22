@@ -120,7 +120,7 @@ function Row({
   store: TestStore;
   children: React.ReactNode;
 }) {
-  useOverflowRoot(store);
+  const { solver } = useOverflowRoot(store);
   const open = React.useSyncExternalStore(
     store.subscribe,
     () => store.overflowOpen,
@@ -158,6 +158,7 @@ function Row({
         </DropdownMenuTrigger>
       </div>
       <OverflowMenu store={store} align="start" data-slot="test-menu" />
+      {solver}
     </DropdownMenu>
   );
 }

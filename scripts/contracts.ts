@@ -4,6 +4,7 @@
 // fails on one that is missing.
 import * as ui from "../packages/ui/src/contract.ts";
 import type { ContractInput } from "../packages/ui/src/vite/contracts.ts";
+import * as uiMarkdown from "../packages/ui-markdown/src/contract.ts";
 
 /** A package's contract and its directory, from the repository's root. */
 export interface WorkspaceContract extends ContractInput {
@@ -19,4 +20,5 @@ const contract = (
 /** Every package with a contract, `@orz/ui` first. */
 export const CONTRACTS: readonly WorkspaceContract[] = [
   contract("@orz/ui", "packages/ui", ui),
+  contract("@orz/ui-markdown", "packages/ui-markdown", uiMarkdown),
 ];
