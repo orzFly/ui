@@ -96,11 +96,19 @@ export function islandCss(): string {
 /* Unlayered: Storybook's unlayered button { font-size: inherit } beats any layered rule. */
 @import "tailwindcss/utilities.css" source(none);
 @import "@orz/ui/theme.css";
-/* No automatic detection: broader globs generate .container, which Storybook's
-   sidebar uses. These are the files whose classes the toolbar renders; add one
-   when ThemeMenu starts rendering another component. */
-@source "${components}/{theme-menu,filter-menu,popover,button}.tsx";
+/* No automatic detection. These are the files whose utilities the toolbar's menus carry; what
+   the looks draw comes with the components. test/toolbar-css.test.tsx fails on a class with no
+   rule here: add the file it is written in. */
+@source "${components}/{theme-menu,filter-menu,popover,button,dropdown-menu}.tsx";
+/* A word in those files, and the class of Storybook's sidebar. */
+@source not inline("container");
 @source "${at("./island.tsx")}";
+/* Storybook's reset (button, input { font-size: inherit }) is unlayered, so inside the island it
+   would beat every look, each in a layer. This takes what a rule by tag sets back to the layers:
+   two tags outweigh the reset's one, and a utility's class outweighs both. */
+html body ${SCOPE} * {
+  all: revert-layer;
+}
 /* The menus' overlays portal into this layer (island.tsx), where they stack
    among themselves at a page's scale (popover.base.css,
    dropdown-menu.base.css), each over the one it opened from, the ▾'s menu

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { act } from "react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
@@ -25,7 +25,29 @@ function rulesOf(css: string): Rule[] {
   ].map(([, selector, body]) => ({ selector: selector.trim(), body }));
 }
 
+/** The class names a selector, or a stylesheet's source, spells. */
+const classesIn = (selector: string): string[] =>
+  [...selector.matchAll(/\.((?:\\.|[\w-])+)/g)].map(([, name]) =>
+    name.replace(/\\(.)/g, "$1"),
+  );
+
+const LOOKS = join(import.meta.dirname, "../../../packages/ui/src/css");
+/** The part classes some look draws. The contract names others, which mean "the default". */
+const drawn = new Set(
+  readdirSync(LOOKS)
+    .filter((file) => file.endsWith(".css"))
+    .flatMap((file) =>
+      classesIn(
+        readFileSync(join(LOOKS, file), "utf8").replace(
+          /\/\*[\s\S]*?\*\//g,
+          "",
+        ),
+      ),
+    ),
+);
+
 let rules: Rule[] = [];
+let ruled = new Set<string>();
 
 beforeAll(() => {
   // The stylesheet the manager loads, built as main.ts builds it. By Node: Vite and Tailwind do
@@ -44,6 +66,7 @@ beforeAll(() => {
   rules = rulesOf(
     readFileSync(join(dirname(entry), "dist/island.css"), "utf8"),
   );
+  ruled = new Set(rules.flatMap(({ selector }) => classesIn(selector)));
 }, 60_000);
 
 afterEach(() => {
@@ -92,6 +115,51 @@ async function visitAll(
   await visit(trigger);
 }
 
+const cases = (["pointer", "phone"] as const).flatMap((device) =>
+  (["ui", "terminal"] as const).map((slot) => ({ device, slot })),
+);
+
+it.each(cases)(
+  "has a rule for every class the $slot menu draws with, on a $device",
+  async ({ device, slot }) => {
+    if (device === "phone") asPhone();
+    // Rows of their own, with an edit mark: what the preview's editor saved, which the toolbar's
+    // store reads.
+    localStorage.setItem(
+      "orz-storybook-theme-custom",
+      JSON.stringify([
+        {
+          id: "custom-paper",
+          label: "Paper",
+          light: { base: { theme: "solarized" } },
+        },
+      ]),
+    );
+    const missing = new Map<string, string>();
+    let read = 0;
+    let custom = false;
+    await visitAll(slot, (popup) => {
+      custom ||= popup.textContent?.includes("Paper") ?? false;
+      for (const el of document.querySelectorAll(
+        "[data-orz-toolbar] *, [data-orz-toolbar-layer] *",
+      ))
+        for (const name of el.classList) {
+          read++;
+          // An icon's name, which lucide writes on it and nothing styles.
+          if (/^lucide(-|$)/.test(name) || ruled.has(name)) continue;
+          if (name.startsWith("orz-") && !drawn.has(name)) continue;
+          missing.set(
+            name,
+            el.closest("[data-slot]")?.getAttribute("data-slot") ?? el.tagName,
+          );
+        }
+    });
+    expect(read).toBeGreaterThan(100);
+    expect(custom).toBe(true);
+    expect(Object.fromEntries(missing)).toEqual({});
+  },
+);
+
 /** What the rules for the wrapper Radix places a popup in declare on this one, or on its scrim. */
 const declaredOn = (wrapper: Element, before = false): string =>
   rules
@@ -127,3 +195,18 @@ it.each(["ui", "terminal"] as const)(
     if (slot === "ui") expect(opened).toContain("dropdown-menu-content");
   },
 );
+
+it("takes Storybook's reset back from everything the menus draw", async () => {
+  const back = rules.filter(({ body }) => /\ball:\s*revert-layer/.test(body));
+  expect(back).toHaveLength(1);
+  await visitAll("ui", (popup) => {
+    for (const el of [popup, ...popup.querySelectorAll("*")])
+      expect(el.matches(back[0].selector), el.outerHTML.slice(0, 80)).toBe(
+        true,
+      );
+  });
+});
+
+it("has no rule for the class of Storybook's sidebar", () => {
+  expect(ruled.has("container")).toBe(false);
+});
