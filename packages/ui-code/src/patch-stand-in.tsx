@@ -39,12 +39,16 @@ function Row({ row, first }: { row: OutlineRow; first: boolean }) {
   if (row.kind === "gap") {
     return (
       <span
+        data-slot="patch-view-stand-in-gap"
         className={cn(
           "col-span-2 mb-2 flex h-8 px-2 font-ui text-muted-foreground select-none",
           !first && "mt-2",
         )}
       >
-        <span className="flex min-w-0 flex-1 items-center truncate rounded-control bg-[color-mix(in_lab,var(--background)_96%,black)] px-[1ch] dark:bg-[color-mix(in_lab,var(--background)_85%,white)]">
+        <span
+          data-slot="patch-view-stand-in-gap-text"
+          className="flex min-w-0 flex-1 items-center truncate rounded-control bg-[color-mix(in_lab,var(--background)_96%,black)] px-[1ch] dark:bg-[color-mix(in_lab,var(--background)_85%,white)]"
+        >
           {row.lines} unmodified {row.lines === 1 ? "line" : "lines"}
         </span>
       </span>
@@ -53,8 +57,13 @@ function Row({ row, first }: { row: OutlineRow; first: boolean }) {
   if (row.kind === "no-newline") {
     return (
       <>
-        <span aria-hidden className={cn(NUMBER, NUMBER_TINT[row.of])} />
         <span
+          data-slot="patch-view-stand-in-number"
+          aria-hidden
+          className={cn(NUMBER, NUMBER_TINT[row.of])}
+        />
+        <span
+          data-slot="patch-view-stand-in-end"
           className={cn(
             "px-[1ch] text-muted-foreground select-none",
             LINE_TINT[row.of],
@@ -67,10 +76,15 @@ function Row({ row, first }: { row: OutlineRow; first: boolean }) {
   }
   return (
     <>
-      <span aria-hidden className={cn(NUMBER, NUMBER_TINT[row.kind])}>
+      <span
+        data-slot="patch-view-stand-in-number"
+        aria-hidden
+        className={cn(NUMBER, NUMBER_TINT[row.kind])}
+      >
         {row.number}
       </span>
       <span
+        data-slot="patch-view-stand-in-line"
         className={cn("wrap-anywhere whitespace-pre-wrap", LINE_TINT[row.kind])}
         style={wrapLineStyle(row.text)}
       >
@@ -110,19 +124,33 @@ export function PatchStandIn({
   }, [items, served]);
   return (
     <div data-slot="patch-stand-in" className={className}>
-      <div className="flex flex-col gap-2 font-mono text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [tab-size:var(--diffs-tab-size,2)]">
+      <div
+        data-slot="patch-view-stand-in-list"
+        className="flex flex-col gap-2 font-mono text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [tab-size:var(--diffs-tab-size,2)]"
+      >
         {shown.map(({ id, header, message, rows = [], digits = 1 }) => (
-          <div key={id} className="bg-background">
-            <div className="sticky top-0 z-10 font-ui leading-normal">
+          <div
+            key={id}
+            data-slot="patch-view-stand-in-item"
+            className="bg-background"
+          >
+            <div
+              data-slot="patch-view-stand-in-header"
+              className="sticky top-0 z-10 font-ui leading-normal"
+            >
               {header}
             </div>
             {message !== undefined && message !== "" && (
-              <pre className="m-0 rounded-none bg-transparent px-[1ch] pt-0 pb-2 wrap-anywhere whitespace-pre-wrap [font:inherit]">
+              <pre
+                data-slot="patch-view-stand-in-message"
+                className="m-0 rounded-none bg-transparent px-[1ch] pt-0 pb-2 wrap-anywhere whitespace-pre-wrap [font:inherit]"
+              >
                 {message}
               </pre>
             )}
             {rows.length > 0 && (
               <div
+                data-slot="patch-view-stand-in-rows"
                 className="grid pb-2"
                 style={{
                   gridTemplateColumns: `calc(${digits}ch + 3ch + 2px) minmax(0, 1fr)`,

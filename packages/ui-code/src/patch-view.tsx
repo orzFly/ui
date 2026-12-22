@@ -73,9 +73,20 @@ type PatchFile = { name: string; prevName?: string };
 
 function Counts({ plus, minus }: Stat) {
   return (
-    <span className="shrink-0 space-x-1 font-mono text-ui-sm tabular-nums">
-      {plus > 0 && <span className="diff-addition-text">+{plus}</span>}
-      {minus > 0 && <span className="diff-deletion-text">−{minus}</span>}
+    <span
+      data-slot="patch-view-counts"
+      className="shrink-0 space-x-1 font-mono text-ui-sm tabular-nums"
+    >
+      {plus > 0 && (
+        <span data-slot="patch-view-added" className="diff-addition-text">
+          +{plus}
+        </span>
+      )}
+      {minus > 0 && (
+        <span data-slot="patch-view-deleted" className="diff-deletion-text">
+          −{minus}
+        </span>
+      )}
     </span>
   );
 }
@@ -95,22 +106,41 @@ function CommitHeader({ commit }: { commit: PatchCommit }) {
   const date =
     commit.date === undefined ? undefined : formatCommitDate(commit.date);
   return (
-    <div className={HEADER_ROW} style={HEADER_HEIGHT}>
-      <GitCommitHorizontalIcon className="size-4 shrink-0 text-muted-foreground" />
+    <div
+      data-slot="patch-view-header"
+      className={HEADER_ROW}
+      style={HEADER_HEIGHT}
+    >
+      <GitCommitHorizontalIcon
+        data-slot="patch-view-commit-icon"
+        className="size-4 shrink-0 text-muted-foreground"
+      />
       {commit.series !== undefined && (
-        <span className="shrink-0 rounded-chip border px-1.5 text-ui-2xs leading-4 text-muted-foreground tabular-nums">
+        <span
+          data-slot="patch-view-series"
+          className="shrink-0 rounded-chip border px-1.5 text-ui-2xs leading-4 text-muted-foreground tabular-nums"
+        >
           {commit.series}
         </span>
       )}
-      <span className="min-w-0 truncate font-medium" title={commit.subject}>
+      <span
+        data-slot="patch-view-subject"
+        className="min-w-0 truncate font-medium"
+        title={commit.subject}
+      >
         {commit.subject === "" ? "Message" : commit.subject}
       </span>
-      <span className="ml-auto shrink-0 text-ui-sm text-muted-foreground">
+      <span
+        data-slot="patch-view-byline"
+        className="ml-auto shrink-0 text-ui-sm text-muted-foreground"
+      >
         {commit.author}
         {commit.author && date ? " · " : null}
         {date && <time>{date}</time>}
         {commit.hash !== undefined && (
-          <span className="ml-2 font-mono">{commit.hash.slice(0, 7)}</span>
+          <span data-slot="patch-view-hash" className="ml-2 font-mono">
+            {commit.hash.slice(0, 7)}
+          </span>
         )}
       </span>
     </div>
@@ -145,6 +175,7 @@ function FileHeader({
   return (
     // No marker of its own: the block's already says these are diffs.
     <div
+      data-slot="patch-view-header"
       className={cn(HEADER_ROW, onToggle !== undefined && "pl-1.5")}
       style={HEADER_HEIGHT}
     >
@@ -166,10 +197,17 @@ function FileHeader({
           </Button>
         </CommandTooltip>
       )}
-      <span className="min-w-0 truncate font-mono text-ui-sm" title={label}>
+      <span
+        data-slot="patch-view-file-name"
+        className="min-w-0 truncate font-mono text-ui-sm"
+        title={label}
+      >
         {label}
       </span>
-      <span className="ml-auto flex shrink-0 items-center gap-2">
+      <span
+        data-slot="patch-view-file-end"
+        className="ml-auto flex shrink-0 items-center gap-2"
+      >
         {onLoad !== undefined && (
           <Button type="button" size="xs" variant="outline" onClick={onLoad}>
             Load diff
@@ -219,11 +257,19 @@ function FilesMenu({ files, stats, onJump }: FilesMenuProps) {
             onSelect={() => onJump?.(index)}
             className="justify-between gap-3"
           >
-            <span className="flex min-w-0 font-mono text-ui-sm">
-              <span className="min-w-0 truncate text-muted-foreground">
+            <span
+              data-slot="patch-view-menu-path"
+              className="flex min-w-0 font-mono text-ui-sm"
+            >
+              <span
+                data-slot="patch-view-menu-directory"
+                className="min-w-0 truncate text-muted-foreground"
+              >
                 {file.name.slice(0, slash + 1)}
               </span>
-              <span className="shrink-0">{file.name.slice(slash + 1)}</span>
+              <span data-slot="patch-view-menu-name" className="shrink-0">
+                {file.name.slice(slash + 1)}
+              </span>
             </span>
             <Counts {...(stats[index] ?? { plus: 0, minus: 0 })} />
           </DropdownMenuItem>
@@ -750,7 +796,10 @@ export function PatchViewOf({
       outline === null &&
       text.length <= TEXT_PREVIEW_MAX_BYTES);
   const note = invalid && invalidNote && (
-    <p className="mb-2 text-ui-sm text-muted-foreground">
+    <p
+      data-slot="patch-view-note"
+      className="mb-2 text-ui-sm text-muted-foreground"
+    >
       Not a valid patch — showing the text.
     </p>
   );

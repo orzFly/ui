@@ -1,5 +1,6 @@
 import { CodeDiffBlock } from "@orz/ui-code";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
 
 const BEFORE = `export function retry<T>(
   run: () => Promise<T>,
@@ -75,4 +76,28 @@ export const TooManyChanges: Story = {
 export const Identical: Story = {
   tags: ["edge", "!autodocs"],
   args: { after: BEFORE },
+};
+
+/** The line above two versions too far apart to compare: as few lines as are, in plain text. */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  // axe asks every line for its contrast, which holds the page for half a minute.
+  parameters: { a11y: { test: "off" } },
+  args: {
+    filename: "codes.txt",
+    before: "a\n".repeat(1001),
+    after: "b\n".repeat(1001),
+  },
+  play: ({ canvasElement }) =>
+    waitFor(
+      () => {
+        expect(
+          canvasElement.querySelector('[data-slot="code-block-note"]'),
+        ).not.toBeNull();
+        expect(
+          canvasElement.querySelector('[data-slot="code-block-plain"]'),
+        ).toBeNull();
+      },
+      { timeout: 20_000 },
+    ),
 };

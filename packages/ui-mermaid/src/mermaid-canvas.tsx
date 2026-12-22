@@ -56,6 +56,7 @@ export function MermaidCanvas({
     // read off it all the same, being inherited.
     <div
       ref={probe}
+      data-slot="mermaid-canvas"
       data-content-flush={flush ? "" : undefined}
       className="contents"
     >
@@ -74,13 +75,17 @@ export function MermaidCanvas({
         // the source, which scrolls in what it leaves: the code view's own
         // cap lifted, so there is one scroller.
         <div
+          data-slot="mermaid-failed"
           className={cn(
             "flex max-h-(--attachment-pane-height) flex-col",
             className,
           )}
         >
           <ErrorLine error={result.error} className="shrink-0" />
-          <div className="min-h-0 overflow-auto [--attachment-pane-height:none]">
+          <div
+            data-slot="mermaid-failed-source"
+            className="min-h-0 overflow-auto [--attachment-pane-height:none]"
+          >
             {sourceView}
           </div>
         </div>

@@ -9,7 +9,9 @@ import {
 } from "@orz/ui-code";
 import { useAttachmentViewer } from "@orz/ui-content/attachment";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fireEvent, within } from "storybook/test";
 import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
+import { drawn } from "./drawn.ts";
 
 const LOCK_LINES = Array.from(
   { length: LARGE_DIFF_LINES + 1 },
@@ -140,5 +142,133 @@ export const Viewer: Story = {
         ))}
       </div>
     );
+  },
+};
+
+const NOTES_DIFF = `diff --git a/NOTES.md b/NOTES.md
+index 1111111..2222222 100644
+--- a/NOTES.md
++++ b/NOTES.md
+@@ -1 +1,2 @@
++# Notes
+ Kept by hand.
+\\ No newline at end of file
+`;
+
+const MATRIX_PATCH = `From 1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b Mon Sep 17 00:00:00 2001
+From: Alice <noreply@example.com>
+Date: Mon, 5 Jan 2026 09:30:00 +0000
+Subject: [PATCH 1/2] Wait longer before a retry
+
+Half a second gives the proxy time to come back.
+---
+diff --git a/src/retry.ts b/src/retry.ts
+index 1111111..2222222 100644
+--- a/src/retry.ts
++++ b/src/retry.ts
+@@ -11,3 +11,3 @@
+ export async function retry(run: () => Promise<void>) {
+-  await wait(250);
++  await wait(500);
+ }
+@@ -31,2 +31,2 @@
+ export const attempts = 3;
+-export const limit = 5;
+\\ No newline at end of file
++export const limit = 8;
+\\ No newline at end of file
+${NOTES_DIFF}From 2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c Mon Sep 17 00:00:00 2001
+From: Alice <noreply@example.com>
+Date: Tue, 6 Jan 2026 10:00:00 +0000
+Subject: [PATCH 2/2] Lock the packages
+
+---
+diff --git a/web/package-lock.json b/web/package-lock.json
+new file mode 100644
+index 0000000..3333333
+--- /dev/null
++++ b/web/package-lock.json
+@@ -0,0 +1,${LARGE_DIFF_LINES + 1} @@
+${"+{}\n".repeat(LARGE_DIFF_LINES + 1)}`;
+
+/**
+ * Two commits, one with a message, of three files, the last folded behind Load diff; a patch of
+ * one file and a text that is none, in each box; then the first as it stands before pierre draws
+ * it, for good: a box that clips keeps it away from the window.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { filename: "matrix.patch", text: MATRIX_PATCH, eager: true },
+  render: (args) => (
+    <div className="flex flex-col gap-4">
+      <PatchView {...args} />
+      {(["flow", "pane", "clipped"] as const).map((fit) => (
+        <div key={fit} className="flex flex-col gap-4">
+          <PatchView
+            {...args}
+            text={NOTES_DIFF}
+            fit={fit}
+            collapsible={false}
+          />
+          <PatchView
+            {...args}
+            text={`No patch, ${fit}.`}
+            invalidNote
+            fit={fit}
+            collapsible={false}
+          />
+        </div>
+      ))}
+      <div className="h-px overflow-clip">
+        <div className="pt-2">
+          <PatchView {...args} eager={false} collapsible={false} />
+        </div>
+      </div>
+    </div>
+  ),
+  play: ({ canvasElement }) => drawn(canvasElement, 7),
+};
+
+/** The files menu open, one of its rows lit. */
+export const MatrixMenu: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { filename: "matrix.patch", text: MATRIX_PATCH, eager: true },
+  parameters: { docs: { story: { inline: false } } },
+  play: async ({ canvas, canvasElement }) => {
+    fireEvent.pointerDown(
+      await canvas.findByRole("button", { name: /^3 files/ }),
+    );
+    const menu = within(canvasElement.ownerDocument.body);
+    const row = await menu.findByRole("menuitem", { name: /retry\.ts/ });
+    row.focus();
+  },
+};
+
+/** The same rows where no box can scroll to a file, so none can be chosen. */
+export const MatrixMenuInert: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { ...MatrixMenu.args, fit: "clipped", collapsible: false },
+  parameters: { docs: { story: { inline: false } } },
+  play: async ({ canvas, canvasElement }) => {
+    fireEvent.pointerDown(
+      await canvas.findByRole("button", { name: /^3 files/ }),
+    );
+    await within(canvasElement.ownerDocument.body).findByRole("menu");
+  },
+};
+
+/** The same rows as a submenu of the ⋯, on a header too narrow for the menu. */
+export const MatrixMenuOverflow: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { ...MatrixMenu.args },
+  decorators: [withWidth("w-32")],
+  parameters: { docs: { story: { inline: false } } },
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    fireEvent.pointerDown(await canvas.findByRole("button", { name: /^More/ }));
+    const files = await body.findByRole("menuitem", { name: /^3 files/ });
+    files.focus();
+    fireEvent.keyDown(files, { key: "ArrowRight" });
+    await body.findByRole("menuitem", { name: /retry\.ts/ });
   },
 };

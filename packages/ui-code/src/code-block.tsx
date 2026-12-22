@@ -386,9 +386,13 @@ export function PlainCodeFallback({
   const count = lineNumbers ? contents.split("\n").length : 0;
   return (
     <div className={className}>
-      <div className="my-2 flex bg-background pt-2 font-mono text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [tab-size:var(--diffs-tab-size,2)]">
+      <div
+        data-slot="code-block-plain"
+        className="my-2 flex bg-background pt-2 font-mono text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [tab-size:var(--diffs-tab-size,2)]"
+      >
         {lineNumbers && (
           <pre
+            data-slot="code-block-plain-numbers"
             aria-hidden
             className={cn(
               PLAIN_PRE,
@@ -399,6 +403,7 @@ export function PlainCodeFallback({
           </pre>
         )}
         <pre
+          data-slot="code-block-plain-text"
           className={cn(
             PLAIN_PRE,
             "min-w-0 flex-1",
@@ -414,7 +419,7 @@ export function PlainCodeFallback({
               : undefined
           }
         >
-          <code className={PLAIN_PRE}>
+          <code data-slot="code-block-plain-code" className={PLAIN_PRE}>
             {lineNumbers ? contents : wrappedLines(contents)}
           </code>
         </pre>
@@ -912,7 +917,7 @@ function NearCodeView({
     [onceFree],
   );
   return (
-    <div ref={nearRef} className="relative">
+    <div ref={nearRef} data-slot="code-block-view" className="relative">
       {!ready && (
         <LoadingCodeFallback
           contents={contents}
@@ -1058,7 +1063,9 @@ export function CodeBlock({
   // whatever frame the block is set in, which may clip.
   return (
     <div data-slot="code-block" className="flex">
-      <div className="min-w-0 flex-1">{block}</div>
+      <div data-slot="code-block-body" className="min-w-0 flex-1">
+        {block}
+      </div>
       <CopyButton
         text={contents}
         size="sm"
@@ -1315,7 +1322,7 @@ export function PatchFiles({
     return <PlainCodeFallback contents={text} className={className} />;
   return (
     <CodeViewBoundary contents={text} className={className}>
-      <div ref={nearRef} className="relative">
+      <div ref={nearRef} data-slot="code-block-view" className="relative">
         {!ready && standIn}
         {near && patches !== null && (
           <div style={ready ? undefined : MOUNTING}>

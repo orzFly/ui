@@ -115,7 +115,7 @@ export function MermaidCompare({
           size: null,
           failed: true,
           content: (
-            <div className="grid gap-1.5 p-3">
+            <div data-slot="mermaid-side-failed" className="grid gap-1.5 p-3">
               {result?.ok === false && (
                 <ErrorLine error={result.error} className="border-b-0 px-0" />
               )}

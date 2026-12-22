@@ -17,6 +17,7 @@ export function ColumnDiagram({
 }) {
   return (
     <div
+      data-slot="mermaid-diagram"
       className={cn("mermaid-diagram overflow-x-auto", className)}
       style={{ "--diagram-width": `${width}px` } as CSSProperties}
       // pele's own output: it escapes every label, filters links and styles,
@@ -42,6 +43,7 @@ export function DiagramDrawing({
 }) {
   return (
     <span
+      data-slot="mermaid-drawing"
       className={cn("mermaid-drawing block", className)}
       // pele's own output: it escapes every label, filters links and styles,
       // and writes no script, handler or HTML tag. The colours a comparison
@@ -65,6 +67,7 @@ export function ErrorLine({
 }) {
   return (
     <p
+      data-slot="mermaid-error"
       className={cn(
         "break-words border-b px-3 py-1 text-destructive text-ui-sm",
         className,

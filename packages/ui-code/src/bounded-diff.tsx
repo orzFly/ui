@@ -125,7 +125,10 @@ export function boundedDiff(
       return <react.MultiFileDiff {...props} options={drawn} />;
     return (
       <>
-        <p className="px-2 py-1 text-ui-sm text-muted-foreground">
+        <p
+          data-slot="code-block-note"
+          className="px-2 py-1 text-ui-sm text-muted-foreground"
+        >
           Too many changes to compare line by line — showing the old text, then
           the new.
         </p>

@@ -161,6 +161,12 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "the icon over a preview held back in the viewer is a picture, not a control",
   },
   {
+    file: "ui-code/src/patch-stand-in.tsx",
+    utility: "h-8",
+    reason:
+      "the row a patch leaves lines out by, as tall as pierre draws it: a line of text, not a control",
+  },
+  {
     file: "ui-content/src/attachment/media-player.tsx",
     utility: "shadow-md",
     reason:
