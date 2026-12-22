@@ -25,11 +25,11 @@ jobs:
       contents: read
       deployments: read
       id-token: write
-    # Per ref, so master's snapshots publish one at a time, each knowing what was published before
-    # it, and a master push never holds up a release. They come in the order their checks end, not
-    # in push order. Without `queue: max` a third one cancels the one waiting, newer or not.
+    # Master's snapshots publish one at a time, and so do releases, each knowing what was published
+    # before it; a master push never holds up a release. They come in the order their checks end,
+    # not in push order. Without `queue: max` a third one cancels the one waiting, newer or not.
     concurrency:
-      group: publish-${{ github.ref }}
+      group: publish-${{ github.ref_type == 'tag' && 'releases' || github.ref }}
       cancel-in-progress: false
       queue: max
     steps:
@@ -54,7 +54,9 @@ jobs:
       - run: pnpm -r --filter "./packages/**" build
       # @orz/ui ships this commit's guidelines and skill; its prepack fails the publish without them.
       - run: pnpm --filter @orz/docs build:package
-      # `latest` for a release. A snapshot takes `master`, or `superseded` when a newer one has it.
+      # `latest` for a release, `master` for a snapshot, unless a newer one is published already:
+      # then `superseded`, or `latest-<line>` for the newest release of an older line. The job
+      # fails when npm or GitHub cannot say.
       - name: Choose the dist-tag
         id: dist-tag
         env:
@@ -71,7 +73,8 @@ jobs:
         run: |
           # Without a tag npm publishes as `latest`, which is every user's next install.
           case "$GITHUB_REF_TYPE:$DIST_TAG" in
-            tag:latest | branch:master | branch:superseded) ;;
+            tag:latest | tag:latest-[0-9]* | tag:superseded) ;;
+            branch:master | branch:superseded) ;;
             *) echo "Not publishing a $GITHUB_REF_TYPE under '$DIST_TAG'"; exit 1 ;;
           esac
           marker="$RUNNER_TEMP/publish-attempt"

@@ -518,13 +518,23 @@ with no `gh-pages` branch.
   master already has, from GitHub's record of deployments. If so, neither the `master` dist-tag nor
   the site goes back: the older snapshot is published as `superseded`, a dist-tag nobody follows,
   as npm takes no version without one. A newer commit whose checks failed holds nothing back.
+- A release never takes `latest` from a newer one either: two tags pushed close together, or an
+  older line patched after the next has shipped. The script compares the version with every
+  release npm lists for any package. npm writes an upload minutes after it takes it, in no order,
+  so the script first waits, up to half an hour, for npm to show what GitHub's record says was
+  just released. The newest of an older line goes out as `latest-<line>` (`latest-0.1`,
+  `latest-1`), any other as `superseded`; when npm or GitHub does not answer, the job fails with
+  nothing published. A tag runs the workflow of its own commit, so a branch cut from
+  v0.1.2 or earlier takes this `publish.yml` and `scripts/superseded.ts` before it is tagged, or
+  it publishes as `latest`.
 - Nothing publishes without `--tag`: npm would call it `latest`, every user's next install. The
   publish step refuses `latest` for a snapshot, and an empty tag for anything;
   `apps/docs/test/superseded.test.ts` runs that step.
 - A release is a `chore: release <version>` commit that sets the version, merged and pushed like any
   other, then a `v<version>` tag on it pushed to `github`. The workflow refuses a tag that does not
-  match every package's version, and publishes under `latest`. The release commit also retakes
-  every demo picture (`pnpm --filter @orz/docs wall`), so the repository's show the release.
+  match every package's version, or that is a prerelease, and publishes under `latest`. The
+  release commit also retakes every demo picture (`pnpm --filter @orz/docs wall`), so the
+  repository's show the release.
 - npm binds each package to the workflow's file name and to the `npm` environment. Renaming either
   stops publishing until every package's trusted publisher is changed on npmjs.com.
 - A new package's first version cannot come from the workflow: npm only trusts a package that
