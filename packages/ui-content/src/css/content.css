@@ -1,0 +1,27 @@
+/* What stands in a file's place: the wait for it, and the failure of the renderer that would have
+   drawn it.
+
+   The wait is an attached part, on a DelayedSkeleton: it lays the lines out and sets nothing of
+   the fade, whose delay skeleton.tsx reads off the element to carry a wait over from one
+   placeholder to the next.
+
+   A failure in a document is a line with the file's download under it; in a viewer both stand in
+   the middle of the pane. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-content-failure--placement-document {
+    @apply grid gap-1.5;
+  }
+  .orz-content-failure--placement-viewer {
+    @apply grid content-center justify-items-center gap-3 p-4;
+  }
+}
+
+@layer orz.context {
+  .orz-content-loading {
+    @apply grid gap-2 py-0.5;
+  }
+}

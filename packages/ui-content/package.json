@@ -28,7 +28,64 @@
       "types": "./dist/compare/index.d.ts",
       "default": "./dist/compare/index.js"
     },
+    "./names": {
+      "@orz/source": "./src/names.ts",
+      "types": "./dist/names.d.ts",
+      "default": "./dist/names.js"
+    },
+    "./css/*": "./dist/css/*",
+    "./contract.json": "./dist/contract.json",
     "./styles.css": "./styles.css"
+  },
+  "imports": {
+    "#look/content.css": {
+      "orz-unstyled-content": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/content.css",
+      "default": "./dist/css/content.css"
+    },
+    "#base/content.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/content.base.css",
+      "default": "./dist/css/content.base.css"
+    },
+    "#look/image-place.css": {
+      "orz-unstyled-image-place": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/image-place.css",
+      "default": "./dist/css/image-place.css"
+    },
+    "#base/image-place.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/image-place.base.css",
+      "default": "./dist/css/image-place.base.css"
+    }
   },
   "files": [
     "dist",
@@ -38,9 +95,12 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node ../ui/scripts/build-css.ts .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1"
   },
   "peerDependencies": {
     "@orz/ui": "workspace:^",
@@ -49,9 +109,6 @@
     "react-dom": "^19"
   },
   "peerDependenciesMeta": {
-    "@orz/ui": {
-      "optional": true
-    },
     "lucide-react": {
       "optional": true
     },
@@ -70,6 +127,8 @@
     "radix-ui": "^1.6.7",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "tailwindcss": "^4.3.3",
+    "vite": "^8.3.4",
     "vitest": "^5.0.5"
   }
 }

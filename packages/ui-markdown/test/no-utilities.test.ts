@@ -19,13 +19,7 @@ describe("@orz/ui-markdown's source", () => {
     expect(cn).toEqual([]);
   });
 
-  // A picture's place is @orz/ui-content's, which has no contract yet to name it from: with one,
-  // the arrow's rule names its class and this list is empty.
-  it("finds no element by its slot but a picture's place", () => {
-    expect(
-      slotReadsIn(PACKAGE).map((line) => line.replace(/:\d+: /, ": ")),
-    ).toEqual([
-      'src/css/markdown.css: [target="_blank"]:not(:has(img, [data-slot="image-place"])):not(',
-    ]);
+  it("finds no element by its slot", () => {
+    expect(slotReadsIn(PACKAGE)).toEqual([]);
   });
 });
