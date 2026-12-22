@@ -459,6 +459,14 @@ with no `gh-pages` branch.
 - Every package shares one version, set with `node scripts/version.mjs set <version>`.
 - Each master push publishes a snapshot, `<next patch>-master.<commit time>.g<hash>`, under the
   `master` dist-tag, so `latest` and ordinary ranges never pick it up.
+- Two pushes close together can end their checks in either order. Just before it publishes, and
+  before it deploys the site, `publish.yml` asks `scripts/superseded.ts` whether a newer commit of
+  master already has, from GitHub's record of deployments. If so, neither the `master` dist-tag nor
+  the site goes back: the older snapshot is published as `superseded`, a dist-tag nobody follows,
+  as npm takes no version without one. A newer commit whose checks failed holds nothing back.
+- Nothing publishes without `--tag`: npm would call it `latest`, every user's next install. The
+  publish step refuses `latest` for a snapshot, and an empty tag for anything;
+  `apps/docs/test/superseded.test.ts` runs that step.
 - A release is a `chore: release <version>` commit that sets the version, merged and pushed like any
   other, then a `v<version>` tag on it pushed to `github`. The workflow refuses a tag that does not
   match every package's version, and publishes under `latest`. The release commit also retakes
