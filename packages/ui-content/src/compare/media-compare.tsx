@@ -495,9 +495,11 @@ function SideBySide({
             data-slot="compare-box"
             data-sized={sized ? "" : undefined}
             onClick={onOpen}
+            // No outline-none beside the ring: at rest the outline is a
+            // sized box's hairline, which it would take away.
             className={cn(
               box,
-              "w-full cursor-zoom-in text-start outline-none focus-visible:focus-ring",
+              "w-full cursor-zoom-in text-start focus-visible:focus-ring",
             )}
             style={style}
           >

@@ -555,6 +555,22 @@ describe("MediaCompare modes", () => {
       screen.queryByRole("button", { name: "Open in the viewer" }),
     ).toBeNull();
   });
+
+  it("draws the same hairline round a picture that opens as round one that does not", () => {
+    const edges = () => {
+      const box = slot("compare-box") as HTMLElement;
+      return ["style", "width", "color", "offset"].map((what) =>
+        partCascaded(box, `outline-${what}`),
+      );
+    };
+    const { unmount } = renderCompare();
+    const plain = edges();
+    expect(plain).not.toContain(undefined);
+    unmount();
+    renderCompare({ onOpen: vi.fn() });
+    expect(slot("compare-box")?.tagName).toBe("BUTTON");
+    expect(edges()).toEqual(plain);
+  });
 });
 
 const labelOf = (which: "before" | "after", scope: ParentNode = document) =>
