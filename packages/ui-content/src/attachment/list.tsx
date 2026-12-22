@@ -1,3 +1,5 @@
+import "#base/attachment-list.css";
+import "#look/attachment-list.css";
 import { Button } from "@orz/ui/components/button";
 import { Card, CardHeader, CardTitle } from "@orz/ui/components/card";
 import { Checkbox, SelectSlot } from "@orz/ui/components/checkbox";
@@ -11,7 +13,8 @@ import {
 import { type Selection, useSelection } from "@orz/ui/hooks/use-selection";
 import { useSweepSelect } from "@orz/ui/hooks/use-sweep-select";
 import { isPlainClick } from "@orz/ui/lib/link";
-import { cn } from "@orz/ui/lib/utils";
+import { cls } from "@orz/ui/names";
+import { clsx } from "clsx";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -30,6 +33,7 @@ import {
 } from "react";
 import { formatSize, isImageFile } from "../file-kind.ts";
 import { downloadUrlOf } from "../file-url.ts";
+import { partClass } from "../names.ts";
 import { fileIcon } from "./icon.ts";
 import {
   type FileSource,
@@ -112,6 +116,24 @@ export type AttachmentListProps = {
   className?: string;
 };
 
+// A list can hold hundreds of rows, so what each draws is worked out once.
+const ROW = partClass("attachment-list-row");
+const SELECT = partClass("attachment-list-select");
+const LINK = partClass("attachment-list-link");
+const ICON = partClass("attachment-list-icon");
+const NAME = partClass("attachment-list-name");
+const SIZE = partClass("attachment-list-size");
+const TIME = partClass("attachment-list-time");
+const DOWNLOAD = partClass("attachment-list-download");
+const THUMBNAIL = partClass("attachment-list-thumbnail");
+const THUMBNAIL_LINK = partClass("attachment-list-thumbnail-link");
+const PICTURE = partClass("attachment-list-picture");
+const IMAGE = partClass("attachment-list-image");
+const THUMBNAIL_NAME = partClass("attachment-list-thumbnail-name");
+const THUMBNAIL_DETAILS = partClass("attachment-list-thumbnail-details");
+const THUMBNAIL_SELECT = partClass("attachment-list-thumbnail-select");
+const THUMBNAIL_DOWNLOAD = partClass("attachment-list-thumbnail-download");
+
 /** Rows a folded list keeps on screen — its newest end. */
 const CAP = 5;
 /**
@@ -142,42 +164,21 @@ function AttachmentRow({
   const [hovered, setHovered] = useState(false);
   const boxId = useId();
   const Icon = fileIcon(item);
-  const icon = (
-    <Icon
-      data-slot="attachment-list-icon"
-      className="size-4 shrink-0 text-muted-foreground"
-    />
-  );
+  const icon = <Icon data-slot="attachment-list-icon" className={ICON} />;
   const selected = selection?.isSelected(item.key) ?? false;
-  const rowClass = cn(
-    "flex min-w-0 flex-1 items-center gap-2 py-2 text-ui",
-    !selection && "pl-3",
-  );
   const label = (
     <>
       {!selection && icon}
-      <span
-        data-slot="attachment-list-name"
-        className="truncate font-medium hover:underline"
-      >
+      <span data-slot="attachment-list-name" className={NAME}>
         {item.name}
       </span>
       {item.size !== undefined && (
-        <span
-          data-slot="attachment-list-size"
-          className="ml-auto shrink-0 text-ui-sm text-muted-foreground"
-        >
+        <span data-slot="attachment-list-size" className={SIZE}>
           {formatSize(item.size)}
         </span>
       )}
-      {/* Hidden below `sm`: the whole section is ~360px there, and a third
-          right-hand column would eat the filename, which is the one thing on
-          the row nothing else replaces. */}
       {item.createdAt !== undefined && (
-        <Timestamp
-          value={item.createdAt}
-          className="hidden shrink-0 text-ui-sm text-muted-foreground sm:inline"
-        />
+        <Timestamp value={item.createdAt} className={TIME} />
       )}
     </>
   );
@@ -185,13 +186,8 @@ function AttachmentRow({
     <li
       data-slot="attachment-list-row"
       data-sweep-key={selection ? String(item.key) : undefined}
-      // "true", as the theme's data-selected variant reads it.
       data-selected={selected || undefined}
-      // On touch the touch spacing tall, as a ListItem that holds a control
-      // is, so the actions of rows stacked share no tap. A ticked row takes a
-      // listbox's picked look, as ListItem draws it: the bar and no fill,
-      // which is the open row's.
-      className="flex items-center hover:bg-muted/40 data-selected:pick-cue touch:min-h-touch"
+      className={ROW}
       onPointerEnter={(e) => {
         if (selection && e.pointerType !== "touch") setHovered(true);
       }}
@@ -205,7 +201,7 @@ function AttachmentRow({
           data-slot="attachment-list-select"
           htmlFor={boxId}
           data-sweep-start=""
-          className="flex shrink-0 cursor-pointer items-center self-stretch pr-2 pl-3"
+          className={SELECT}
         >
           <SelectSlot
             id={boxId}
@@ -226,7 +222,7 @@ function AttachmentRow({
         <button
           type="button"
           data-slot="attachment-list-link"
-          className={cn(rowClass, "cursor-pointer text-left")}
+          className={LINK}
           onClick={() => viewer.open(items, index)}
         >
           {label}
@@ -235,7 +231,7 @@ function AttachmentRow({
         <a
           data-slot="attachment-list-link"
           href={href === "" ? undefined : href}
-          className={rowClass}
+          className={LINK}
           onClick={(e) => {
             if (viewer !== null && canPreview && isPlainClick(e)) {
               e.preventDefault();
@@ -247,12 +243,7 @@ function AttachmentRow({
         </a>
       )}
       {download !== undefined && (
-        <Button
-          asChild
-          variant="ghost"
-          size="icon-sm"
-          className="mr-2 ml-1 text-muted-foreground hover:text-foreground"
-        >
+        <Button asChild variant="ghost" size="icon-sm" className={DOWNLOAD}>
           <a
             href={download}
             download={item.name}
@@ -281,17 +272,12 @@ function AttachmentThumbnail({
   const canPreview = useCanPreview(item);
   const href = useViewHref(item);
   const download = downloadUrlOf(item);
-  // The picture and the name read the link's hover as `[:where(.group):hover_&]:`, never
-  // `group-hover:`, whose `.part:is(… *)` restyled everything in any group the pointer crossed.
   return (
-    <div
-      data-slot="attachment-list-thumbnail"
-      className="flex w-40 min-w-0 flex-col"
-    >
+    <div data-slot="attachment-list-thumbnail" className={THUMBNAIL}>
       <a
         data-slot="attachment-list-thumbnail-link"
         href={href === "" ? undefined : href}
-        className="group flex min-w-0 flex-col gap-1"
+        className={THUMBNAIL_LINK}
         onClick={(e) => {
           if (viewer !== null && canPreview && isPlainClick(e)) {
             e.preventDefault();
@@ -303,7 +289,7 @@ function AttachmentThumbnail({
             the viewer's canvas does; the image keeps its own proportions. */}
         <span
           data-slot="attachment-list-picture"
-          className="flex h-24 items-center justify-center overflow-hidden rounded-item ring-1 ring-border [@media(hover:hover)]:[:where(.group):hover_&]:ring-foreground/40"
+          className={PICTURE}
           style={CHECKER}
         >
           <img
@@ -312,23 +298,23 @@ function AttachmentThumbnail({
             alt=""
             loading="lazy"
             draggable={false}
-            className="max-h-full max-w-full object-contain"
+            className={IMAGE}
           />
         </span>
         <span
           data-slot="attachment-list-thumbnail-name"
-          className="truncate font-medium text-ui-sm [@media(hover:hover)]:[:where(.group):hover_&]:underline"
+          className={THUMBNAIL_NAME}
         >
           {item.name}
         </span>
       </a>
       <span
         data-slot="attachment-list-thumbnail-details"
-        className="flex items-center gap-1 text-muted-foreground text-ui-sm"
+        className={THUMBNAIL_DETAILS}
       >
         {selection && (
           <Checkbox
-            className="mr-1"
+            className={THUMBNAIL_SELECT}
             aria-label={`select ${item.name}`}
             checked={selection.isSelected(item.key)}
             onClick={(e) => selection.toggle(item.key, { extend: e.shiftKey })}
@@ -341,9 +327,9 @@ function AttachmentThumbnail({
             href={download}
             download={item.name}
             aria-label={`download ${item.name}`}
-            className="ml-auto p-0.5 hover:text-foreground"
+            className={THUMBNAIL_DOWNLOAD}
           >
-            <DownloadIcon className="size-3.5" />
+            <DownloadIcon />
           </a>
         )}
       </span>
@@ -422,13 +408,14 @@ function useOpenOnHash(id: string | undefined, onNamed: () => void) {
  */
 const SUMMARY_KEEP_CHARS = 10;
 
-// A card's header is a toolbar laid over its toggle: the toggle's hit area
-// covers the header, and the bar lets every press through to it but on its
-// commands. Its commands give up their words under a finger too
-// (`labelCollapse="always"`) before the file names give up theirs: a list's
-// actions, a Download all, are what an icon names well enough.
-const CARD_BAR =
-  "pointer-events-none relative z-1 min-w-0 flex-1 p-0 [&_:is(a,button,input,label,select,textarea,[tabindex])]:pointer-events-auto";
+// Its commands give up their words under a finger too (`labelCollapse="always"`) before the file
+// names give up theirs: a list's actions, a Download all, are what an icon names well enough.
+const CARD_BAR = partClass("attachment-list-card-bar");
+const CARD_HEADER = partClass("attachment-list-card-header");
+const CLIP = partClass("attachment-list-clip");
+const HEADING = partClass("attachment-list-heading");
+const TITLE = partClass("attachment-list-title");
+const COUNT = partClass("attachment-list-count");
 
 /**
  * A list of files. Every row with an address is a real link (so copy-link and
@@ -521,7 +508,7 @@ export function AttachmentList({
       {shown.length > 0 && (
         <ul
           data-slot="attachment-list-rows"
-          className="divide-y"
+          className={partClass("attachment-list-rows")}
           onPointerDownCapture={
             selection ? sweep.onPointerDownCapture : undefined
           }
@@ -543,10 +530,7 @@ export function AttachmentList({
       {pictures.length > 0 && (
         <div
           data-slot="attachment-list-pictures"
-          className={cn(
-            "flex flex-wrap gap-3 p-3",
-            shown.length > 0 && "border-t",
-          )}
+          className={partClass("attachment-list-pictures")}
         >
           {pictures.map(({ item, index }) => (
             <AttachmentThumbnail
@@ -561,13 +545,16 @@ export function AttachmentList({
     </>
   );
 
+  const clip = (
+    <PaperclipIcon data-slot="attachment-list-clip" className={CLIP} />
+  );
+  const count = (
+    <span data-slot="attachment-list-count" className={COUNT}>
+      {items.length}
+    </span>
+  );
+
   if (card) {
-    const clip = (
-      <PaperclipIcon
-        data-slot="attachment-list-clip"
-        className="size-3.5 text-muted-foreground"
-      />
-    );
     // Hidden from a screen reader: the toggle is named after the title and
     // the count whatever the bar shows, and described by the summary while
     // the card is closed.
@@ -576,23 +563,20 @@ export function AttachmentList({
         flex
         minWidth={80}
         keepChars={SUMMARY_KEEP_CHARS}
-        className="gap-2 self-stretch px-1"
+        className={HEADING}
         aria-hidden
       >
-        <CardTitle className="shrink-0">{title}</CardTitle>
-        <span
-          data-slot="attachment-list-count"
-          className="shrink-0 text-muted-foreground tabular-nums"
-        >
-          {items.length}
-        </span>
+        <CardTitle className={partClass("attachment-list-card-title")}>
+          {title}
+        </CardTitle>
+        {count}
         {!isOpen && (
           // Words only, in the list's order: the files are links once open.
           // Only the room the title and the count leave, down to the start of
           // the first name.
           <ToolbarItemText
             id={summaryId}
-            className="ml-1 flex-1 basis-0 text-muted-foreground"
+            className={partClass("attachment-list-names")}
           >
             {items.map((item) => item.name).join(", ")}
           </ToolbarItemText>
@@ -604,18 +588,9 @@ export function AttachmentList({
         id={id}
         data-state={isOpen ? "open" : "closed"}
         data-selecting={selecting}
-        // As tall as the header's toolbar.
-        className={cn("gap-0 py-0 [--card-header-h:--spacing(8)]", className)}
+        className={clsx(partClass("attachment-list", { variant }), className)}
       >
-        <CardHeader
-          className={cn(
-            // The toggle, the header's one button of its own, takes the
-            // header's hover, and its focus ring goes round the header above
-            // the bar, which would otherwise cover it.
-            "relative flex-nowrap gap-0 py-0 pr-1.5 after:pointer-events-none after:absolute after:inset-0 after:z-2 after:content-[''] has-[>button:hover]:bg-muted/40 has-[>button:focus-visible]:after:focus-ring-inset",
-            !isOpen && "border-b-0",
-          )}
-        >
+        <CardHeader className={CARD_HEADER}>
           <button
             type="button"
             data-slot="attachment-list-toggle"
@@ -623,17 +598,17 @@ export function AttachmentList({
             aria-controls={bodyId}
             aria-describedby={isOpen ? undefined : summaryId}
             onClick={() => setOpen(!isOpen)}
-            className="flex shrink-0 cursor-pointer items-center self-stretch text-muted-foreground outline-none before:absolute before:inset-0 before:content-[''] hover:text-foreground"
+            className={partClass("attachment-list-toggle")}
           >
             <ChevronRightIcon
               data-slot="attachment-list-chevron"
               aria-hidden
-              className={cn(
-                "size-4 transition-transform duration-150 motion-reduce:transition-none",
-                isOpen && "rotate-90",
-              )}
+              className={partClass("attachment-list-chevron")}
             />
-            <span data-slot="attachment-list-toggle-label" className="sr-only">
+            <span
+              data-slot="attachment-list-toggle-label"
+              className={partClass("attachment-list-toggle-label")}
+            >
               {title} {items.length}
             </span>
           </button>
@@ -669,7 +644,10 @@ export function AttachmentList({
               {/* The selection bar's box cell, so the paperclip and the
                   title after it stand in one place as the bar turns into a
                   selection bar and back. */}
-              <span className="flex size-8 shrink-0 items-center justify-center touch:w-touch">
+              <span
+                data-slot="selection-bar-box"
+                className={cls("orz-selection-bar-box")}
+              >
                 {clip}
               </span>
               {name}
@@ -687,7 +665,7 @@ export function AttachmentList({
   const wholeActions = whole != null && typeof whole !== "boolean" && (
     <span
       data-slot="attachment-list-actions"
-      className="ml-auto flex shrink-0 items-center gap-0.5"
+      className={partClass("attachment-list-actions")}
     >
       {whole}
     </span>
@@ -697,40 +675,26 @@ export function AttachmentList({
     <section
       data-slot="attachment-list"
       data-selecting={selecting}
-      className={cn("rounded-frame ring-1 ring-border", className)}
+      className={clsx(partClass("attachment-list", { variant }), className)}
       id={id}
     >
       {selection ? (
         <SelectionBar
           edge="bottom"
-          // The box's cell centres on the rows' icons.
-          className="bg-muted/40 px-1"
+          className={partClass("attachment-list-bar")}
           count={selection.selected.length}
           total={items.length}
           onSelectAll={selection.toggleAll}
           onClear={selection.clear}
-          icon={
-            <PaperclipIcon
-              data-slot="attachment-list-clip"
-              className="size-3.5 text-muted-foreground"
-            />
-          }
+          icon={clip}
           idle={
             <>
               {/* The room the actions leave, down to a title's worth. */}
-              <ToolbarItem flex minWidth={80} className="gap-2 px-1">
-                <span
-                  data-slot="attachment-list-title"
-                  className="truncate font-medium"
-                >
+              <ToolbarItem flex minWidth={80} className={HEADING}>
+                <span data-slot="attachment-list-title" className={TITLE}>
                   {title}
                 </span>
-                <span
-                  data-slot="attachment-list-count"
-                  className="text-muted-foreground"
-                >
-                  {items.length}
-                </span>
+                {count}
               </ToolbarItem>
               {whole}
             </>
@@ -743,24 +707,13 @@ export function AttachmentList({
       ) : (
         <div
           data-slot="attachment-list-lid"
-          className="flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-ui"
+          className={partClass("attachment-list-lid")}
         >
-          <PaperclipIcon
-            data-slot="attachment-list-clip"
-            className="size-3.5 shrink-0 text-muted-foreground"
-          />
-          <span
-            data-slot="attachment-list-title"
-            className="truncate font-medium"
-          >
+          {clip}
+          <span data-slot="attachment-list-title" className={TITLE}>
             {title}
           </span>
-          <span
-            data-slot="attachment-list-count"
-            className="text-muted-foreground"
-          >
-            {items.length}
-          </span>
+          {count}
           {wholeActions}
         </div>
       )}
@@ -770,17 +723,17 @@ export function AttachmentList({
           data-slot="attachment-list-fold"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="flex w-full items-center gap-1 border-b px-3 py-2 text-ui-sm text-muted-foreground touch:min-h-touch hover:bg-muted/40 hover:text-foreground"
+          className={partClass("attachment-list-fold")}
           data-testid="attachment-fold-toggle"
         >
           {folded ? (
             <>
-              <ChevronDownIcon className="size-3.5" />
+              <ChevronDownIcon />
               Show {rows.length - CAP} more
             </>
           ) : (
             <>
-              <ChevronUpIcon className="size-3.5" />
+              <ChevronUpIcon />
               Show less
             </>
           )}

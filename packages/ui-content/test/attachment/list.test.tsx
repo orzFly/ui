@@ -1,10 +1,12 @@
+import { Button } from "@orz/ui/components/button";
 import { formatTimestamp } from "@orz/ui/components/timestamp";
 import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
-import { readPart } from "@orz/ui/names";
+import { readPart, sel } from "@orz/ui/names";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { DownloadIcon } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonCascaded, buttonPx, px } from "../../../ui/test/button-css.ts";
+import { drawnIconSize } from "../../../ui/test/icon-size.ts";
 import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import { stubToolbarLayout } from "../../../ui/test/stub-toolbar-layout.ts";
 import {
@@ -16,6 +18,7 @@ import {
   imageContent,
 } from "../../src/attachment/index.ts";
 import { ContentRenderers } from "../../src/index.ts";
+import { readPart as readOwn } from "../../src/names.ts";
 import { stubText } from "./fixtures.tsx";
 
 // A Button draws from its CSS: what a coarse pointer gets is read from its cascade
@@ -322,7 +325,9 @@ describe("the attachment list's actions on every file", () => {
     });
     const header = container.querySelector("section > div");
     expect(header?.contains(button)).toBe(true);
-    expect(button.parentElement?.className).toContain("ml-auto");
+    const actions = button.parentElement as HTMLElement;
+    expect(actions.dataset.slot).toBe("attachment-list-actions");
+    expect(partCascaded(actions, "margin-left")).toBe("auto");
   });
 
   it("draws no room for them when there are none", () => {
@@ -543,6 +548,96 @@ describe("a selectable attachment list", () => {
   });
 });
 
+describe("an attachment list's look", () => {
+  const slot = (root: ParentNode, name: string) =>
+    root.querySelector(`[data-slot=${name}]`) as HTMLElement;
+
+  // A document it stands in gives a list its markers and margins, a link its underline.
+  it("says what a document would otherwise draw on its list and its links", () => {
+    const { container } = drawWith([shot(1), shot(2)], { thumbnails: false });
+    const list = slot(container, "attachment-list-rows");
+    expect(partCascaded(list, "list-style-type")).toBe("none");
+    expect(partCascaded(list, "padding-left")).toBe(
+      drawn("attachment-list-rows", "p-0", "padding-left"),
+    );
+    for (const name of ["rows", "row"])
+      expect(
+        partCascaded(slot(container, `attachment-list-${name}`), "margin-top"),
+        name,
+      ).toBe(drawn("attachment-list-rows", "m-0", "margin-top"));
+    expect(
+      partCascaded(
+        slot(container, "attachment-list-link"),
+        "text-decoration-line",
+      ),
+    ).toBe("none");
+  });
+
+  it("draws a frame in its hairline, and a card in Card's", () => {
+    const { container, unmount } = drawWith(shots(1), {});
+    const frame = slot(container, "attachment-list");
+    expect(readOwn(frame, "attachment-list")).toEqual({ variant: "frame" });
+    expect(partCascaded(frame, "border-radius")).toBe(
+      drawn("attachment-list", "rounded-frame", "border-radius"),
+    );
+    unmount();
+    const card = slot(
+      drawWith(shots(1), { variant: "card" }).container,
+      "card",
+    );
+    expect(partCascaded(card, "row-gap") ?? partCascaded(card, "gap")).toBe(
+      drawn("card", "gap-0", "gap"),
+    );
+    expect(partCascaded(card, "border-radius")).toBe(
+      drawn("card", "rounded-surface", "border-radius"),
+    );
+  });
+
+  it("makes a row the touch spacing tall under a finger, and leaves its time out below sm", () => {
+    const { container } = drawWith(shots(1), {});
+    const row = slot(container, "attachment-list-row");
+    expect(partCascaded(row, "min-height")).toBeUndefined();
+    expect(px(partCascaded(row, "min-height", TOUCH) as string)).toBe(36);
+    const time = slot(container, "timestamp");
+    expect(partCascaded(time, "display")).toBe("none");
+    expect(partCascaded(time, "display", { width: "sm" })).toBe("inline");
+  });
+
+  it("holds a thumbnail's picture in a box of its own, which its link's hover edges", () => {
+    const { container } = drawWith([shot(1)], { thumbnails: true });
+    const picture = slot(container, "attachment-list-picture");
+    expect(partCascaded(picture, "display")).toBe("flex");
+    expect(partCascaded(picture, "height")).toBe("6rem");
+    const ring = (hover: boolean) =>
+      partCascaded(picture, "--tw-ring-color", { hover });
+    expect(ring(false)).toBe(
+      drawn("attachment-list-picture", "ring-border", "--tw-ring-color"),
+    );
+    expect(ring(true)).not.toBe(ring(false));
+  });
+
+  it("draws its icons at their sizes, whatever holds the list", () => {
+    const { container } = render(
+      <Button asChild>
+        <div>
+          <AttachmentList items={shots(8)} />
+        </div>
+      </Button>,
+    );
+    const size = (name: string) => {
+      const at = slot(container, `attachment-list-${name}`);
+      return drawnIconSize(
+        at.matches("svg") ? at : (at.querySelector("svg") as Element),
+      );
+    };
+    expect(["clip", "icon", "fold"].map(size)).toEqual([
+      "size-3.5",
+      "size-4",
+      "size-3.5",
+    ]);
+  });
+});
+
 describe("an attachment list drawn as a card", () => {
   const nine = shots(9);
   const toggle = () => screen.getByRole("button", { name: "Attachments 9" });
@@ -717,6 +812,59 @@ describe("an attachment list drawn as a card", () => {
     expect(screen.getByRole("status").textContent).toBe("9 selected");
     // The toggle stays as the bar turns, still named for the list.
     expect(expanded()).toBe("true");
+  });
+
+  it("lets a press on its header through its commands' bar, but not through a command", () => {
+    const { container } = drawCard({
+      listActions: () => (
+        <>
+          <ToolbarButton>Archive</ToolbarButton>
+          <ToolbarButton disabled>Delete</ToolbarButton>
+        </>
+      ),
+    });
+    const bar = container.querySelector("[data-slot=toolbar]") as HTMLElement;
+    expect(partCascaded(bar, "pointer-events")).toBe("none");
+    expect(partCascaded(bar, "z-index")).toBe("1");
+    const over = { pseudo: "::before" } as const;
+    expect(partCascaded(toggle(), "position", over)).toBe("absolute");
+    expect(partCascaded(toggle(), "inset", over)).toBe("0");
+    for (const name of ["Archive", "Delete"]) {
+      const command = screen.getByRole("button", { name });
+      // A disabled one too: a press on it would fall through and open the card.
+      expect(partCascaded(command, "pointer-events"), name).toBe("auto");
+    }
+  });
+
+  it("lights and rings its whole header as its toggle does", () => {
+    const { container } = drawCard({});
+    const header = () => container.querySelector("[data-slot=card-header]");
+    const fill = (at: Element | null) =>
+      partCascaded(at as Element, "background-color");
+    expect(fill(header())).toBeUndefined();
+    toggle().setAttribute("data-hover", "");
+    toggle().setAttribute("data-focus-visible", "");
+    // A tree of its own: happy-dom keeps a selector's match after an attribute changes.
+    const lit = container.cloneNode(true) as HTMLElement;
+    document.body.append(lit);
+    const lid = lit.querySelector("[data-slot=card-header]");
+    expect(fill(lid)).toBe(
+      drawn("card-header", "bg-muted/40", "background-color"),
+    );
+    expect(
+      partCascaded(lid as Element, "outline-width", { pseudo: "::after" }),
+    ).toBe(drawn("card-header", "focus-ring-inset", "outline-width"));
+    lit.remove();
+  });
+
+  it("holds the paperclip in SelectionBar's own cell, so both headers share a place", () => {
+    const { container } = drawCard({});
+    const cell = container.querySelector("[data-slot=selection-bar-box]");
+    expect(cell?.matches(sel("orz-selection-bar-box"))).toBe(true);
+    expect(
+      cell?.querySelector("[data-slot=attachment-list-clip]"),
+    ).not.toBeNull();
+    expect(partCascaded(cell as Element, "width")).toBe("2rem");
   });
 
   // A fill is the open row's, and an attachment list opens none.
