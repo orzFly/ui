@@ -5,6 +5,7 @@
 // No storybook/* imports here: those are the manager's React 18 globals.
 import { builtinThemes } from "@orz/themes";
 import { ThemeMenu } from "@orz/ui/components/theme-menu";
+import { PortalContainerContext } from "@orz/ui/lib/portal-container";
 import {
   createThemeStore,
   type ThemePref,
@@ -37,6 +38,9 @@ export interface Toolbar {
   ): ToolHandle;
 }
 
+/** The attribute of the element the menus' overlays portal into, which island-css.ts names too. */
+export const LAYER = "data-orz-toolbar-layer";
+
 /** builtinThemes[0].id, which the globals codec needs for the "system" sentinel. */
 export const defaultThemeId = builtinThemes[0].id;
 
@@ -51,6 +55,7 @@ function Tool({
   onCustomize,
   pinned,
   closed,
+  layer,
 }: {
   slot: "ui" | "terminal";
   facade: ThemeStore;
@@ -58,27 +63,30 @@ function Tool({
   pinned: boolean;
   /** Bumped to close an open menu from outside; remounting closes it and clears its preview. */
   closed: number;
+  layer: HTMLElement;
 }) {
   return (
     <ThemeProvider store={facade}>
-      <ThemeMenu
-        // Pinning remounts too: a story can pin the slot while the menu is
-        // open (Back in the browser closes nothing).
-        key={`${pinned}-${closed}`}
-        slot={slot}
-        onCustomize={onCustomize}
-        trigger={({ Icon, label }) => (
-          <button
-            type="button"
-            className={TRIGGER}
-            aria-label={label}
-            title={pinned ? "Set by this story" : label}
-            disabled={pinned}
-          >
-            <Icon aria-hidden />
-          </button>
-        )}
-      />
+      <PortalContainerContext value={layer}>
+        <ThemeMenu
+          // Pinning remounts too: a story can pin the slot while the menu is
+          // open (Back in the browser closes nothing).
+          key={`${pinned}-${closed}`}
+          slot={slot}
+          onCustomize={onCustomize}
+          trigger={({ Icon, label }) => (
+            <button
+              type="button"
+              className={TRIGGER}
+              aria-label={label}
+              title={pinned ? "Set by this story" : label}
+              disabled={pinned}
+            >
+              <Icon aria-hidden />
+            </button>
+          )}
+        />
+      </PortalContainerContext>
     </ThemeProvider>
   );
 }
@@ -96,6 +104,11 @@ export function createToolbar(initial: ThemePref): Toolbar {
     terminalThemes: builtinThemes,
   });
   store.setPref(initial);
+  // Where every overlay the menus open portals, rather than <body>: in here
+  // they stack as on a page, each over the one it opened from, and the
+  // island's stylesheet lifts the layer as a whole over the manager.
+  const layer = document.createElement("div");
+  layer.setAttribute(LAYER, "");
   return {
     store,
     mount(host, slot, facade, onCustomize) {
@@ -119,7 +132,8 @@ export function createToolbar(initial: ThemePref): Toolbar {
         if (performance.now() < handoffUntil) focusPreview();
       };
       host.addEventListener("focusin", onFocusIn);
-      const render = () =>
+      const render = () => {
+        if (!layer.isConnected) document.body.append(layer);
         root.render(
           <Tool
             slot={slot}
@@ -127,8 +141,10 @@ export function createToolbar(initial: ThemePref): Toolbar {
             onCustomize={customize}
             pinned={pinned}
             closed={closed}
+            layer={layer}
           />,
         );
+      };
       // Radix closes the menu on a pointerdown or a focusin in this
       // document; a click into the preview iframe makes neither here, only
       // a window blur with the iframe as the active element.

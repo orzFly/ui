@@ -2,8 +2,11 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
-/** The elements the island's base rules reach: the menu (and its submenu), and each tool's host. */
-const SCOPE = ':where([data-slot="popover-content"], [data-orz-toolbar])';
+/**
+ * The elements the island's base rules reach: the layer every overlay the menus open portals into
+ * (`LAYER` in island.tsx), and each tool's host.
+ */
+export const SCOPE = ":where([data-orz-toolbar-layer], [data-orz-toolbar])";
 
 /** Splits on commas outside parentheses, as `input:where([a], [b])` needs. */
 function splitTopLevel(list: string): string[] {
@@ -98,12 +101,19 @@ export function islandCss(): string {
    when ThemeMenu starts rendering another component. */
 @source "${components}/{theme-menu,filter-menu,popover,button}.tsx";
 @source "${at("./island.tsx")}";
-/* The menu opens across the sidebar's edge, where Storybook's resize handle
-   sits at z-index 100 and would take its clicks; PopoverContent's 50
-   (popover.base.css) is a page's scale. This is Storybook's own popovers'
-   z-index. Radix copies the content's computed z-index onto its popper
-   wrapper. Unlayered, so it beats the popover's own, which is layered. */
-[data-slot="popover-content"] {
+/* The menus' overlays portal into this layer (island.tsx), where they stack
+   among themselves at a page's scale (popover.base.css,
+   dropdown-menu.base.css), each over the one it opened from, the ▾'s menu
+   over the theme menu. The layer as a whole goes over the manager: the menus
+   open across the sidebar's edge, where Storybook's resize handle sits at
+   z-index 100 and would take their clicks. This is Storybook's own popovers'
+   z-index. No overlay in it is lifted on its own, which would set it over
+   the overlays opened from it. Fixed, it takes no room, and it is no
+   containing block for the overlays' own fixed boxes. */
+[data-orz-toolbar-layer] {
+  position: fixed;
+  top: 0;
+  left: 0;
   z-index: 100000;
 }
 @layer base {
