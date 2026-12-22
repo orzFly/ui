@@ -149,6 +149,18 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "a folded column's strip, 40px at every width, its button's hit area stretched over it: a lane, not a control",
   },
   {
+    file: "ui-content/src/css/content-text-gate.base.css",
+    utility: "width: 2rem",
+    reason:
+      "the icon over a preview held back in the viewer is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/css/content-text-gate.base.css",
+    utility: "height: 2rem",
+    reason:
+      "the icon over a preview held back in the viewer is a picture, not a control",
+  },
+  {
     file: "ui-content/src/attachment/media-player.tsx",
     utility: "shadow-md",
     reason:
@@ -386,6 +398,8 @@ function classProblem(utility: string): string | null {
   if (shadow) {
     const value = shadow[1] ?? "";
     if (value === "none" || SHADOW_TOKENS.includes(value)) return null;
+    const token = /^\(--shadow-(.+)\)$/.exec(value)?.[1];
+    if (token !== undefined && SHADOW_TOKENS.includes(token)) return null;
     return "a shadow that is not a style token";
   }
   if (/^text-\[[\d.]+(?:px|rem)\]$/.test(utility)) return "a literal text size";
@@ -709,6 +723,8 @@ describe("style tokens", () => {
     expect(classProblem("rounded-[min(var(--radius-md),8px)]")).not.toBeNull();
     expect(classProblem("shadow-lg")).not.toBeNull();
     expect(classProblem("shadow-menu")).toBeNull();
+    expect(classProblem("shadow-(--shadow-pressed)")).toBeNull();
+    expect(classProblem("shadow-(--shadow-lg)")).not.toBeNull();
     expect(classProblem("text-[11px]")).not.toBeNull();
     expect(classProblem("text-[0.85em]")).toBeNull();
     expect(classProblem("text-sm")).not.toBeNull();

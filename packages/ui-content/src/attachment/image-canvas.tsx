@@ -1,10 +1,15 @@
-import { cn } from "@orz/ui/lib/utils";
+import "#base/zoom-canvas.css";
+import "#look/zoom-canvas.css";
+import { clsx } from "clsx";
 import { useState } from "react";
+import { partClass } from "../names.ts";
 import type { ContentTitleBarSlot } from "../title-bar.tsx";
 import type { ImageLook } from "./image-look.ts";
 import { releaseWidth } from "./use-zoom-pan.ts";
 import { useViewerImage } from "./viewer-image.ts";
 import { ZoomCanvas } from "./zoom-canvas.tsx";
+
+const STILL = partClass("zoom-canvas-still");
 
 /**
  * The attachment viewer's image: a ZoomCanvas over an `<img>`, sized when it
@@ -37,12 +42,10 @@ export function ImageCanvas({
   if (failed) {
     return (
       <img
+        data-slot="zoom-canvas-still"
         src={src}
         alt={alt}
-        className={cn(
-          "mx-auto max-h-(--attachment-pane-height) rounded-item object-contain",
-          className,
-        )}
+        className={clsx(STILL, className)}
       />
     );
   }

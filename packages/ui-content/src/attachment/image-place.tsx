@@ -1,4 +1,5 @@
-import { cn } from "@orz/ui/lib/utils";
+import "#base/image-place.css";
+import "#look/image-place.css";
 import {
   type ComponentProps,
   type ReactNode,
@@ -6,6 +7,7 @@ import {
   useState,
 } from "react";
 import { ImageSkeleton } from "../image-skeleton.tsx";
+import { partClass } from "../names.ts";
 import type { Dimensions } from "../types.ts";
 
 /** What the picture's `<img>` takes from its place; nothing where the size is not known. */
@@ -26,6 +28,9 @@ export type ImagePlaceProps = {
 };
 
 const UNPLACED: PlacedImageProps = {};
+
+const PLACE = partClass("image-place");
+const SPACER = partClass("image-place-spacer");
 
 /**
  * Holds the room a picture will take in a document, so that nothing below it moves when it
@@ -62,17 +67,12 @@ export function ImagePlace({
     <span
       data-slot="image-place"
       data-state={loaded ? "loaded" : failed ? "failed" : "waiting"}
-      className={cn(
-        // A block the picture's width, as preflight draws a bare <img>.
-        "relative isolate block w-fit max-w-full",
-        failed &&
-          "rounded-item outline-1 outline-border -outline-offset-1 [&>:not(svg)]:absolute [&>:not(svg)]:inset-0 [&>:not(svg)]:size-full",
-      )}
+      className={PLACE}
       {...(src === undefined && alt !== ""
         ? { role: "img", "aria-label": alt }
         : undefined)}
     >
-      {!arrived && <ImageSkeleton className="-z-1" />}
+      {!arrived && <ImageSkeleton />}
       {/* Keeps the shape where no <img> does: there is none yet, or it is
           broken, which WebKit draws as a square where it has an alt. An
           <svg>, since it is sized as an <img> is: a box of that width would
@@ -81,10 +81,11 @@ export function ImagePlace({
       {(src === undefined || failed) && (
         <svg
           aria-hidden
+          data-slot="image-place-spacer"
           width={width}
           height={height}
           viewBox={`0 0 ${width} ${height}`}
-          className="block h-auto max-w-full"
+          className={SPACER}
         />
       )}
       {src !== undefined &&

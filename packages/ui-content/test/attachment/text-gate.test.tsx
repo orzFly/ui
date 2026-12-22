@@ -1,6 +1,7 @@
 import { readPart } from "@orz/ui/names";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import {
   AttachmentViewerProvider,
   attachmentCard,
@@ -92,6 +93,31 @@ describe("ContentTextGate", () => {
     expect(screen.getByText("This file is too large to preview.")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
     expect(text()).toBeNull();
+  });
+
+  it("lays out a line in a card and a column in the viewer, and a refusal in a card as a paragraph", () => {
+    const layout = (
+      size: number,
+      placement: Placement,
+      property = "display",
+    ) => {
+      const { container, unmount } = gate(file("a.html", { size }), placement);
+      const value = partCascaded(
+        container.firstElementChild as Element,
+        property,
+      );
+      unmount();
+      return value;
+    };
+    const ask = TEXT_PREVIEW_MAX_BYTES + 1;
+    const refuse = TEXT_PREVIEW_HARD_MAX_BYTES + 1;
+    expect(layout(ask, "document")).toBe("flex");
+    expect(layout(ask, "document", "flex-wrap")).toBe("wrap");
+    expect(layout(refuse, "document")).toBeUndefined();
+    expect(layout(refuse, "viewer", "flex-direction")).toBe("column");
+    expect(layout(refuse, "document", "color")).toBe(
+      drawn("content-text-gate", "text-muted-foreground", "color"),
+    );
   });
 
   it("asks and refuses in the viewer as a pane", () => {

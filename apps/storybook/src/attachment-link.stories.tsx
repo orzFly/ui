@@ -1,13 +1,44 @@
-import { file, group } from "@orz/fixtures/files.ts";
+import { BROKEN_PICTURE, file, group } from "@orz/fixtures/files.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import {
   AttachmentLink,
   DeletedAttachmentMark as DeletedAttachmentMarkView,
+  type FileSource,
   MissingAttachmentMark as MissingAttachmentMarkView,
   PendingAttachmentMark as PendingAttachmentMarkView,
 } from "@orz/ui-content/attachment";
+import { attachmentLinks, Markdown, markdownEmbeds } from "@orz/ui-markdown";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
 import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
+
+/** A file with no address of its own: only the viewer opens it, so its link is a button. */
+const NO_ADDRESS: FileSource = { ...file("guide.md"), url: undefined };
+
+// What a document names: its card holds a line of text, as the file is past the size a card
+// draws, so no renderer loads.
+const IN_DOCUMENT: Record<string, FileSource> = {
+  "guide.md": file("guide.md"),
+  "server.log": {
+    kind: "file",
+    name: "server.log",
+    mime: "text/plain",
+    size: 12 * 1024 * 1024,
+    url: "#server.log",
+  },
+  "coverage.png": BROKEN_PICTURE,
+};
+const resolveInDocument = (href: string) => IN_DOCUMENT[href] ?? null;
+const DOCUMENT_PLUGINS = [
+  attachmentLinks({ resolve: resolveInDocument }),
+  markdownEmbeds({ resolve: resolveInDocument }),
+];
+const DOCUMENT = `A [link in a document](guide.md), then a card and a picture that does not load.
+
+![](server.log)
+
+![Coverage by week](coverage.png)
+`;
 
 /**
  * An inline link to a file: a LinkChip wearing the file's type icon. A plain click opens the
@@ -78,4 +109,53 @@ export const MissingAttachmentMark: Story = {
  */
 export const PendingAttachmentMark: Story = {
   render: () => <PendingAttachmentMarkView file={file("gradient.png")} />,
+};
+
+/**
+ * The link and the button a file with no address gets, plain and boxed, the three marks, the
+ * pending one as a link and as a span, and the same link, a card and a failed picture inside a
+ * document, whose own rules meet theirs: for the computed-style probe.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-3">
+      <p>
+        <AttachmentLink {...args}>Link</AttachmentLink>,{" "}
+        <AttachmentLink {...args} boxed>
+          Boxed link
+        </AttachmentLink>
+        ,{" "}
+        <AttachmentLink {...args} file={NO_ADDRESS}>
+          Button
+        </AttachmentLink>{" "}
+        and{" "}
+        <AttachmentLink {...args} file={NO_ADDRESS} boxed>
+          Boxed button
+        </AttachmentLink>
+        .
+      </p>
+      <p>
+        <DeletedAttachmentMarkView name="old-plan.md" />{" "}
+        <MissingAttachmentMarkView name="lost-plan.md" />{" "}
+        <PendingAttachmentMarkView
+          file={{ kind: "file", name: "next-plan.md", url: "#next-plan.md" }}
+        />{" "}
+        <PendingAttachmentMarkView
+          file={{ kind: "file", name: "next-cover.png" }}
+          link={false}
+        />
+      </p>
+      <Markdown plugins={DOCUMENT_PLUGINS}>{DOCUMENT}</Markdown>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector(
+          '[data-slot="image-place"][data-state="failed"]',
+        ),
+      ).not.toBeNull(),
+    );
+  },
 };

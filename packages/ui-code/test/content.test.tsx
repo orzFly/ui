@@ -15,6 +15,7 @@ import {
 import { attachmentCard } from "@orz/ui-content/attachment";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import { exceedsBytes } from "../src/capped-code-block.tsx";
 import { codeContent } from "../src/content.tsx";
 import { FENCE_COLLAPSE_LINES, FenceFrame } from "../src/fence-frame.tsx";
@@ -520,8 +521,8 @@ describe("a file in an embed card", () => {
     const block = await screen.findByTestId("code-block");
     const root = block.closest("[data-content-flush]");
     expect(root).not.toBeNull();
-    expect(root?.parentElement?.className).toContain(
-      "has-[>[data-content-flush]]:p-0",
+    expect(partCascaded(root?.parentElement as Element, "padding-top")).toBe(
+      drawn("document-card-body", "p-0", "padding-top"),
     );
   });
 

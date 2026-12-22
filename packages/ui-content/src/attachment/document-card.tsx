@@ -1,4 +1,7 @@
+import "#base/document-card.css";
+import "#look/document-card.css";
 import { type ComponentType, Fragment, type ReactNode } from "react";
+import { partClass } from "../names.ts";
 import {
   ContentTitleBar,
   ContentTitleBarOutlet,
@@ -15,6 +18,8 @@ import {
 } from "./content-commands.tsx";
 import { ContentFrame, ContentHeader } from "./content-frame.tsx";
 import { fileIcon } from "./icon.ts";
+
+const BODY = partClass("document-card-body");
 
 export type DocumentCardProps = {
   name: string;
@@ -132,7 +137,7 @@ export function DocumentCard({
           {lent && <ContentTitleBarOutlet slot={slot} part="copy" />}
         </ContentHeader>
         <ContentCollapseBody>
-          <div className="p-3 has-[>[data-content-flush]]:p-0">
+          <div data-slot="document-card-body" className={BODY}>
             {lent ? (
               <ContentTitleBar source={titleBarFor} slot={slot}>
                 {children}

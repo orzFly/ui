@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import {
   DeletedAttachmentMark,
   MissingAttachmentMark,
@@ -8,7 +9,26 @@ import {
 import { file } from "./fixtures.tsx";
 
 /** The classes that hold the chip back until the wait is long enough to notice. */
-const FADE_IN = ["animate-in", "fade-in", "fill-mode-backwards", "delay-500"];
+const FADE_IN = "animate-in fade-in fill-mode-backwards delay-500";
+
+/** Holds the chip to them, and to the muted colour. */
+function expectPending(chip: Element) {
+  for (const property of [
+    "animation",
+    "animation-delay",
+    "animation-fill-mode",
+  ])
+    expect(partCascaded(chip, property), property).toBe(
+      drawn("link-chip", FADE_IN, property),
+    );
+  expect(partCascaded(chip, "color")).toBe(
+    drawn("link-chip", "text-muted-foreground", "color"),
+  );
+}
+
+/** The line through a mark's name, if any. */
+const strike = (name: string) =>
+  partCascaded(screen.getByText(name), "text-decoration-line");
 
 describe("DeletedAttachmentMark", () => {
   it("is the name struck through, then 'deleted', under a crossed-out file", () => {
@@ -19,7 +39,7 @@ describe("DeletedAttachmentMark", () => {
     expect(mark.dataset.attachmentDeleted).toBe("");
     expect(mark.classList).toContain("marked");
     expect(mark.textContent).toBe("logo.svgdeleted");
-    expect(screen.getByText("logo.svg").className).toBe("line-through");
+    expect(strike("logo.svg")).toBe("line-through");
     expect(mark.querySelector("svg")?.classList).toContain("lucide-file-x");
     expect(screen.queryByRole("link")).toBeNull();
   });
@@ -35,7 +55,7 @@ describe("MissingAttachmentMark", () => {
     expect(mark.dataset.attachmentDeleted).toBeUndefined();
     expect(mark.classList).toContain("marked");
     expect(mark.textContent).toBe("logo.svgnot found");
-    expect(screen.getByText("logo.svg").className).toBe("");
+    expect(strike("logo.svg")).toBeUndefined();
     expect(mark.querySelector("svg")?.classList).toContain(
       "lucide-file-question-mark",
     );
@@ -55,9 +75,8 @@ describe("PendingAttachmentMark", () => {
     expect(link.getAttribute("title")).toBe("shot.png");
     expect(link.textContent).toBe("shot.png");
     expect(link.dataset.attachmentPending).toBe("");
-    expect(link.classList).toContain("text-muted-foreground");
     expect(link.classList).toContain("marked");
-    for (const name of FADE_IN) expect(link.classList).toContain(name);
+    expectPending(link);
     expect(link.querySelector("svg")?.classList).toContain("lucide-image");
   });
 
@@ -72,6 +91,6 @@ describe("PendingAttachmentMark", () => {
     expect(chip.dataset.slot).toBe("link-chip");
     expect(chip.getAttribute("title")).toBe("shot.png");
     expect(chip.textContent).toBe("shot.png");
-    for (const name of FADE_IN) expect(chip.classList).toContain(name);
+    expectPending(chip);
   });
 });

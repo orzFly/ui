@@ -1,0 +1,45 @@
+/* A block's header: what stands on its frame's lid. The frame and the lid are a Frame and a
+   FrameBar as they are, and draw nothing here; the item holding the marker and the name, the name
+   and the tag are attached parts, on the toolbar's own.
+
+   The name is the block's title in the text's own ink, in monospace where it is a file name
+   (`data-mono`) and not where it is an author's words. A tag stands in for a name the block does
+   not have, so it reads quieter than one. Both read the colour from the token, which a lid in an
+   intent sets to its ink.
+
+   The name is cut where it ends, and so would the focus ring of a link or a button in it be: its
+   padding is room for the ring inside the cut (`--ring-room`), and the margin gives that room back
+   to the row. The toolbar takes the padding off the name's width, so it has to stay a padding on
+   this very element.
+
+   A linked name is a link only by what it does under the pointer: it stands in a strip of
+   commands. It says it has no underline at rest, as a document it stands in draws one under every
+   link. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-content-frame-meta {
+    @apply text-muted-foreground tabular-nums;
+  }
+
+  .orz-content-frame-link {
+    @apply block text-ellipsis text-foreground no-underline outline-none hover:underline focus-visible:rounded-control focus-visible:focus-ring;
+  }
+}
+
+@layer orz.context {
+  .orz-content-frame-heading {
+    @apply gap-2 pe-1.5;
+  }
+  .orz-content-frame-name {
+    @apply -m-(--ring-room) p-(--ring-room) font-semibold text-foreground [--ring-room:calc(var(--focus-offset)+var(--focus-width))];
+  }
+  .orz-content-frame-name[data-mono] {
+    @apply font-mono;
+  }
+  .orz-content-frame-tag {
+    @apply font-mono font-normal text-muted-foreground;
+  }
+}

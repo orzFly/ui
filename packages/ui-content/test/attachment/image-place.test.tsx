@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import {
   AttachmentViewerProvider,
   type FileSource,
@@ -60,6 +61,44 @@ const spacer = (root: ParentNode) => {
 /** What the `<img>` asks of the browser: its place, and when to load. */
 const asked = (image: HTMLImageElement) =>
   ["width", "height", "loading"].map((name) => image.getAttribute(name));
+
+describe("a picture's place", () => {
+  it("lays the skeleton under the picture on its way", () => {
+    const { container } = draw(file("a.png", { dimensions: SIZE }));
+    const under = skeleton(container)?.parentElement as Element;
+    expect(partCascaded(under, "position")).toBe("absolute");
+    expect(partCascaded(under, "z-index")).toBe("-1");
+    expect(partCascaded(place(container) as Element, "isolation")).toBe(
+      "isolate",
+    );
+    expect(partCascaded(img(container), "position")).toBeUndefined();
+  });
+
+  it("lays a picture that failed over the place its spacer keeps, framed", () => {
+    const { container } = draw(file("a.png", { dimensions: SIZE }));
+    fireEvent.error(img(container));
+    for (const [property, value] of [
+      ["position", "absolute"],
+      ["width", "100%"],
+      ["height", "100%"],
+    ] as const)
+      expect(partCascaded(img(container), property), property).toBe(value);
+    const spacing = place(container)?.querySelector(":scope > svg") as Element;
+    expect(partCascaded(spacing, "position")).toBeUndefined();
+    expect(partCascaded(place(container) as Element, "outline-width")).toBe(
+      drawn("image-place", "outline-1", "outline-width"),
+    );
+  });
+
+  it("draws no frame round a picture that arrived, which takes its own size", () => {
+    const { container } = draw(file("a.png", { dimensions: SIZE }));
+    fireEvent.load(img(container));
+    expect(
+      partCascaded(place(container) as Element, "outline-width"),
+    ).toBeUndefined();
+    expect(partCascaded(img(container), "position")).toBeUndefined();
+  });
+});
 
 describe.each([
   ["under a viewer", true],
