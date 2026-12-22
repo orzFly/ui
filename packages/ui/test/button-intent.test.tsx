@@ -97,6 +97,9 @@ describe("a button's intent", () => {
     expect(buttonCascaded(button, "--primary")).toBeUndefined();
   });
 
+  // Every property the Button's CSS sets, in forty-nine states, read through every look: about
+  // four seconds alone, longer with each look that joins, and past the default five in a busy
+  // full run.
   it("draws destructive as the secondary button in the danger intent", () => {
     const properties = BUTTON_PROPERTIES;
     expect(properties).toEqual(
@@ -156,7 +159,7 @@ describe("a button's intent", () => {
     expect(drawn(buttonVariants({ variant: "destructive" }))).toEqual(
       drawn(buttonVariants({ variant: "secondary", intent: "danger" })),
     );
-  });
+  }, 15_000);
 });
 
 describe("a segment's intent", () => {
