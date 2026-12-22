@@ -9,22 +9,6 @@ import { isPlainClick } from "../lib/link.ts";
 import { mergeRefs } from "../lib/utils.ts";
 import { partClass } from "../names/index.ts";
 
-// A link chip's look is css/link-chip.css. These are that look as Tailwind classes, for a package
-// that draws a chip of its own out of them (ui-codemirror's staged tokens) until it joins the
-// contract; LinkChip itself carries none of them.
-
-/** The boxed chip's frame and fill, with its states. */
-export const RICH_CHIP_SKIN =
-  "rounded-[min(var(--radius-chip),6px)] border bg-muted/40 px-[0.3em] py-px no-underline hover:border-ring hover:bg-muted focus-visible:focus-ring focus-visible:outline-offset-1";
-
-/** A chip cut to one line, on the line of the text around it. */
-export const RICH_CHIP_STRUCTURE =
-  "inline-block max-w-full overflow-x-clip text-ellipsis align-baseline -my-[2px] leading-[1.2] whitespace-nowrap";
-
-/** An icon before a chip's label, at its font size, centred on its line. */
-export const RICH_CHIP_ICON =
-  "inline size-[1em] align-top mt-[0.1em] mr-[0.24em]";
-
 // The rows not in the contract yet size each svg in them whose class names no size (a menu's, a
 // select's, a toggle's), with a utility a look's rule loses to: the icon keeps its size class,
 // which leaves it out, until they join.
