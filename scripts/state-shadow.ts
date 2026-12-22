@@ -16,6 +16,10 @@
 // that sets the same property, and that the list carries whenever it carries the utility (a
 // write-back in the other branch of a ternary does not count).
 //
+// The parts are those of every package with a contract (scripts/contracts.ts), so a caller of
+// @orz/ui-hex's is found as one of @orz/ui's is, and so is a part one package attaches to
+// another's.
+//
 // What counts as a caller, in packages/*/src and apps/docs/src (tests and stories left out):
 //
 //   1. `<C className>`, where C renders a part: the element whose class list joins the part's
@@ -36,7 +40,7 @@
 //   node scripts/state-shadow.ts [--look <name>]… [--out <file> | --out -]
 //        [--accepted <file>] [--replace <repo path>=<scratch file>] [--sites]
 //
-//   --look       only the parts these looks draw; every look in the contract by default
+//   --look       only the parts these looks draw, of whichever package; every look by default
 //   --out        where to write the lines, .tmp/state-shadow/state-shadow.txt by default; `-`
 //                for nowhere (the default under --replace)
 //   --accepted   the accepted list
@@ -63,6 +67,8 @@ import {
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { type ContractParts, lookIn } from "../packages/ui/src/names/shape.ts";
+import { CONTRACTS } from "./contracts.ts";
 
 // ESTree from oxc and postcss's nodes, walked generically.
 // biome-ignore lint/suspicious/noExplicitAny: see above
@@ -78,13 +84,19 @@ const selectorParser = requireUi("postcss-selector-parser");
 const { compileCss } = await import(
   pathToFileURL(join(UI, "scripts/build-css.ts")).href
 );
-const contract = await import(pathToFileURL(join(UI, "src/contract.ts")).href);
-const CONTRACT: Record<
-  string,
-  Record<string, { values: string[]; default?: string }>
-> = contract.CONTRACT;
-const LOOKS: string[] = [...contract.LOOKS];
-const lookOf: (part: string) => string = contract.lookOf;
+/** Every package's parts together: no two packages name one alike (contracts.test.ts). */
+const CONTRACT: ContractParts = Object.assign(
+  {},
+  ...CONTRACTS.map((contract) => contract.CONTRACT),
+);
+/** Each look and the directory its two files are in, its own package's. */
+const LOOKS = new Map(
+  CONTRACTS.flatMap((contract) =>
+    contract.LOOKS.map(
+      (look) => [look, join(ROOT, contract.dir, "src/css")] as const,
+    ),
+  ),
+);
 
 // ---------------------------------------------------------------- arguments
 
@@ -122,8 +134,10 @@ function fail(message: string): never {
       acceptedFile = resolve(process.cwd(), to);
     } else if (arg === "--look") {
       const look = argv[++i];
-      if (!LOOKS.includes(look))
-        fail(`unknown look "${look}" (looks: ${[...LOOKS].sort().join(", ")})`);
+      if (!LOOKS.has(look))
+        fail(
+          `unknown look "${look}" (looks: ${[...LOOKS.keys()].sort().join(", ")})`,
+        );
       looks.add(look);
     } else if (arg === "--sites") {
       showSites = true;
@@ -132,14 +146,18 @@ function fail(message: string): never {
     }
   }
   if (replaced.size > 0 && !outGiven) out = null;
-  if (looks.size === 0) for (const look of LOOKS) looks.add(look);
+  if (looks.size === 0) for (const look of LOOKS.keys()) looks.add(look);
 }
 
 /** The parts the looks looked at draw. */
 const PARTS = new Set(
-  Object.keys(CONTRACT).filter((part) => looks.has(lookOf(part))),
+  CONTRACTS.flatMap((contract) =>
+    Object.keys(contract.CONTRACT).filter((part) =>
+      looks.has(lookIn(contract, part)),
+    ),
+  ),
 );
-/** Every part in the contract, for telling a part's class from another class. */
+/** Every part of every contract, for telling a part's class from another class. */
 const ALL_PARTS = new Set(Object.keys(CONTRACT));
 
 const readSource = (abs: string) =>
@@ -471,8 +489,9 @@ const COMPILED = new Map<string, string>();
 
 async function lookCss(look: string): Promise<string[]> {
   const css: string[] = [];
+  const dir = LOOKS.get(look) as string;
   for (const file of [`${look}.base.css`, `${look}.css`]) {
-    const path = join(UI, "src/css", file);
+    const path = join(dir, file);
     if (!existsSync(path)) fail(`no ${relative(ROOT, path)}`);
     let compiled = COMPILED.get(path);
     if (compiled === undefined) {
@@ -1015,14 +1034,20 @@ function lookup(mod: Mod, from: Node, name: string): Binding {
 
 const PART_CALLS = new Set(["partClass", "cls"]);
 
-/** The part a `partClass("p", …)` or `cls("orz-p…")` call names, or null. */
-function partOfCall(node: Node): string | null {
+/**
+ * The part a `partClass("p", …)` or `cls("orz-p…")` call names, or null. Either goes by the name
+ * its module exports it under: a file that takes a sibling package's own and @orz/ui's has to
+ * rename one.
+ */
+function partOfCall(mod: Mod, node: Node): string | null {
   if (node?.type !== "CallExpression") return null;
   const callee = unwrap(node.callee);
-  if (callee.type !== "Identifier" || !PART_CALLS.has(callee.name)) return null;
+  if (callee.type !== "Identifier") return null;
+  const name = mod.imports.get(callee.name)?.name ?? callee.name;
+  if (!PART_CALLS.has(name)) return null;
   const first = unwrap(node.arguments[0]);
   if (first?.type !== "Literal" || typeof first.value !== "string") return null;
-  return callee.name === "partClass"
+  return name === "partClass"
     ? ALL_PARTS.has(first.value)
       ? first.value
       : null
@@ -1031,12 +1056,12 @@ function partOfCall(node: Node): string | null {
 
 /** Whether a function's body calls `partClass` or `cls`: a helper that hands out a part's classes. */
 const helpers = new Map<Node, boolean>();
-function isPartHelper(fn: Node): boolean {
+function isPartHelper(mod: Mod, fn: Node): boolean {
   let found = helpers.get(fn);
   if (found === undefined) {
     found = false;
     walk(fn.body, null, (node) => {
-      if (partOfCall(node) !== null) found = true;
+      if (partOfCall(mod, node) !== null) found = true;
     });
     helpers.set(fn, found);
   }
@@ -1051,7 +1076,7 @@ function componentOf(mod: Mod, fn: Node): string | null {
       up?.type === "Program" ||
       up?.type === "ExportNamedDeclaration" ||
       up?.type === "ExportDefaultDeclaration";
-    return top && fn.id && (/^[A-Z]/.test(fn.id.name) || isPartHelper(fn))
+    return top && fn.id && (/^[A-Z]/.test(fn.id.name) || isPartHelper(mod, fn))
       ? fn.id.name
       : null;
   }
@@ -1061,7 +1086,7 @@ function componentOf(mod: Mod, fn: Node): string | null {
   if (
     up?.type !== "VariableDeclarator" ||
     up.id.type !== "Identifier" ||
-    !(/^[A-Z]/.test(up.id.name) || isPartHelper(fn))
+    !(/^[A-Z]/.test(up.id.name) || isPartHelper(mod, fn))
   )
     return null;
   const declaration = mod.parent.get(up);
@@ -1233,7 +1258,8 @@ function callsPartHelper(mod: Mod, call: Node): boolean {
           : null;
   if (!node) return false;
   const fn = node.type === "VariableDeclarator" ? unwrap(node.init) : node;
-  return Boolean(fn && FUNCTION_TYPES.has(fn.type) && isPartHelper(fn));
+  const owner = binding?.kind === "def" ? binding.def.mod : mod;
+  return Boolean(fn && FUNCTION_TYPES.has(fn.type) && isPartHelper(owner, fn));
 }
 
 function collect(
@@ -1386,7 +1412,7 @@ function collect(
     }
     case "CallExpression": {
       const callee = unwrap(expr.callee);
-      const part = partOfCall(expr);
+      const part = partOfCall(mod, expr);
       if (part !== null) {
         addWord(`cls:orz-${part}`, into, under);
         return;
@@ -1780,7 +1806,7 @@ for (const file of files) {
       const def = jsxDef(mod, node);
       if (def) candidates.push({ mod, node, target: defKey(def) });
     } else if (node.type === "CallExpression") {
-      const part = partOfCall(node);
+      const part = partOfCall(mod, node);
       if (part !== null) {
         if (!PARTS.has(part)) return;
         for (const sink of sinksOf(mod, node)) {
@@ -2378,7 +2404,8 @@ for (const site of sites) {
     );
   };
   for (const sheet of [...new Set(sheets)].sort()) {
-    if (sheet.startsWith(join(UI, "src/css"))) continue;
+    if ([...LOOKS.values()].some((dir) => sheet.startsWith(`${dir}/`)))
+      continue;
     const shown = display(sheet);
     let root: Node;
     try {

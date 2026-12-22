@@ -1,20 +1,22 @@
 // Opens every Storybook story once and records the parts it draws, by their `data-slot`, so a
 // change to some components is checked against the stories that render them, not all of them.
 //
-//   node scripts/story-census.ts <label> [--url <storybook>] [--jobs <n>]
+//   node scripts/story-census.ts <label> [--url <storybook>] [--allow-other-tree] [--jobs <n>]
 //   node scripts/story-census.ts --select <label> (--module <m> | --slot <s>)… [--out <file>]
 //
 // A census opens each story under a fine pointer, light, waits for it to render as
 // style-probe.ts does, and writes .tmp/story-census/<label>.json: each story id with the slots on
 // its page, sorted. It builds nothing: --url names a running Storybook (default
-// http://localhost:6006). What a story keeps closed (a menu, a dialog) is not on the page, and
+// http://localhost:6006), which has to run from this working tree (served-tree.ts) unless
+// --allow-other-tree is given. What a story keeps closed (a menu, a dialog) is not on the page, and
 // is not counted. --select prints, or writes to --out, the ids of the stories whose page holds
-// any of the slots given, sorted, one a line: --slot names one, --module every one the module
-// writes (story-lists.ts).
+// any of the slots given, sorted, one a line: --slot names one, --module every one a module
+// writes, @orz/ui's by name or `<package dir>/<path in src>` (story-lists.ts).
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Cdp, findChromium, launchChromium } from "./chromium.ts";
+import { assertServedFrom } from "./served-tree.ts";
 import { moduleSlots } from "./story-lists.ts";
 import { loadAtStorySize } from "./story-viewport.ts";
 
@@ -179,15 +181,20 @@ function runSelect(label: string, slots: Set<string>, out?: string) {
 }
 
 const USAGE =
-  "usage: story-census.ts <label> [--url u] [--jobs n] | --select <label> (--module m | --slot s)… [--out file]";
+  "usage: story-census.ts <label> [--url u] [--allow-other-tree] [--jobs n] | --select <label> (--module m | --slot s)… [--out file]";
 
 function main(argv: string[]) {
   const flags = new Map<string, string>();
   const slots = new Set<string>();
   const rest: string[] = [];
   let select: string | undefined;
+  let allowOtherTree = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
+    if (arg === "--allow-other-tree") {
+      allowOtherTree = true;
+      continue;
+    }
     const value = argv[i + 1];
     if (arg.startsWith("--") && value === undefined) throw new Error(USAGE);
     if (arg === "--select") select = argv[++i];
@@ -203,11 +210,9 @@ function main(argv: string[]) {
     return;
   }
   if (rest.length !== 1 || slots.size > 0) throw new Error(USAGE);
-  return runCensus(
-    rest[0],
-    (flags.get("url") ?? "http://localhost:6006").replace(/\/$/, ""),
-    Number(flags.get("jobs") ?? 3),
-  );
+  const url = (flags.get("url") ?? "http://localhost:6006").replace(/\/$/, "");
+  if (!allowOtherTree) assertServedFrom(url, ROOT);
+  return runCensus(rest[0], url, Number(flags.get("jobs") ?? 3));
 }
 
 await main(process.argv.slice(2));
