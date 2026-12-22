@@ -74,10 +74,19 @@ describe("in a document", () => {
 
   it("leaves the table of values a table, out of sight", async () => {
     const container = await chart();
-    const { inside } = drawnInDocument(container);
-    const key = Object.keys(inside).find((each) => each.includes(" table."));
-    expect(inside[key ?? ""]?.display).toBe("table");
-    const table = container.querySelector(".orz-chart-table") as Element;
-    expect(partCascaded(table, "clip-path")).toBe("inset(50%)");
+    const box = container.querySelector(".orz-chart-table") as Element;
+    expect(partCascaded(box, "clip-path")).toBe("inset(50%)");
+    // The box holds the rows to its own size, which a table never would.
+    expect([partPx(box, "height"), partCascaded(box, "overflow")]).toEqual([
+      1,
+      "hidden",
+    ]);
+    const document = globalThis.document.createElement("div");
+    document.className = "orz-markdown";
+    container.replaceWith(document);
+    document.append(container);
+    const table = box.firstElementChild as Element;
+    expect(table.localName).toBe("table");
+    expect(partCascaded(table, "display")).toBe("table");
   });
 });

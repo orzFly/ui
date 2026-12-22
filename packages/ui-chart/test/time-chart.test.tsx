@@ -733,7 +733,7 @@ describe("TimeChart", () => {
       expect(container.querySelector(".recharts-surface")).not.toBeNull(),
     );
     expect(surface(container).getAttribute("aria-labelledby")).toBe("title");
-    const table = container.querySelector("[data-slot=chart-table]");
+    const table = container.querySelector("[data-slot=chart-table] table");
     expect(table?.getAttribute("aria-labelledby")).toBe("title");
     expect(table?.querySelector("caption")).toBeNull();
   });

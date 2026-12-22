@@ -11,8 +11,9 @@
    the series would run together.
 
    The table of every value and the words said as the reading moves are for a screen reader alone,
-   whatever skin the chart wears. The table says it is one: a document lays its own out as a block,
-   which takes what a table is from it. */
+   whatever skin the chart wears. The table's box is what is hidden, as a table is never smaller than
+   its rows, and the page would scroll to its end. The table says it is one: a document lays its own
+   out as a block, which takes what a table is from it. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
@@ -71,8 +72,7 @@
     white-space: nowrap;
     border-width: 0;
   }
-  .orz-chart-table {
+  .orz-chart-table > table {
     display: table;
-    max-width: none;
   }
 }
