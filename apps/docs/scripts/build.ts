@@ -14,7 +14,7 @@ import { guardMemory } from "../../../scripts/memory-guard.ts";
 import { siteUrl } from "../../../scripts/site.ts";
 import { MOVED, movedPage } from "../src/redirect.ts";
 import { hrefOf } from "../src/routes.ts";
-import { chunksOf, fillTemplate, stylesOf } from "./html.ts";
+import { chunksOf, fillTemplate, selectorsIn, stylesOf } from "./html.ts";
 import { llmsFull, llmsIndex, navOrder, SKILLS } from "./llms.ts";
 import { pageMarkdown } from "./markdown.ts";
 import { closeSearch, type IndexedPage, writeSearchIndex } from "./search.ts";
@@ -126,14 +126,14 @@ async function build({ base, outDir, storybook, packageDir }: BuildOptions) {
   const manifestFile = join(out, ".vite/manifest.json");
   const manifest = JSON.parse(readFileSync(manifestFile, "utf8")) as Manifest;
   const shared = chunksOf(manifest, "index.html");
-  const sheets = new Map<string, string>();
+  const sheets = new Map<string, ReturnType<typeof selectorsIn>>();
   const css = (file: string) => {
-    let text = sheets.get(file);
-    if (text === undefined) {
-      text = readFileSync(join(out, file), "utf8");
-      sheets.set(file, text);
+    let read = sheets.get(file);
+    if (read === undefined) {
+      read = selectorsIn(readFileSync(join(out, file), "utf8"));
+      sheets.set(file, read);
     }
-    return text;
+    return read;
   };
   const template = readFileSync(join(out, "index.html"), "utf8");
   const indexed: IndexedPage[] = [];

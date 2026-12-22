@@ -1,3 +1,5 @@
+import postcss from "postcss";
+import selectorParser from "postcss-selector-parser";
 import type { Manifest } from "vite";
 
 /** What the server entry hands back for one URL. */
@@ -36,10 +38,47 @@ export function chunksOf(
   return into;
 }
 
-const CLASS = /\.(-?[A-Za-z_][\w-]*)/g;
+/**
+ * What a stylesheet can draw on a page, read once: each of its selectors that names a class. A
+ * look names its containers and hosts too (`.orz-masthead .orz-avatar`), so one class of a sheet
+ * on a page says nothing: a whole selector has to find its classes there.
+ */
+export function selectorsIn(css: string): selectorParser.Selector[] {
+  const found: selectorParser.Selector[] = [];
+  postcss.parse(css).walkRules((rule) => {
+    for (const each of selectorParser().astSync(rule.selector).nodes) {
+      let named = false;
+      each.walkClasses(() => {
+        named = true;
+      });
+      if (named) found.push(each);
+    }
+  });
+  return found;
+}
+
+/** Whether every class `selector` asks for is among `drawn`: of an `:is()` list one entry is enough, and a `:not()` asks for none. */
+function canMatch(
+  selector: selectorParser.Selector,
+  drawn: ReadonlySet<string>,
+): boolean {
+  return selector.nodes.every((node) =>
+    node.type === "class"
+      ? drawn.has(node.value)
+      : node.type === "pseudo" && /^:(is|where|has)$/.test(node.value)
+        ? node.nodes.some((each) => canMatch(each, drawn))
+        : true,
+  );
+}
+
+/** Whether a stylesheet draws something on a page that carries the classes `drawn`. */
+export const draws = (
+  selectors: readonly selectorParser.Selector[],
+  drawn: ReadonlySet<string>,
+) => selectors.some((each) => canMatch(each, drawn));
 
 /** Every class a page's elements carry. */
-const classesIn = (html: string) =>
+export const classesIn = (html: string) =>
   new Set(
     [...html.matchAll(/\sclass="([^"]*)"/g)].flatMap(([, list = ""]) =>
       list.split(/\s+/),
@@ -50,13 +89,13 @@ const classesIn = (html: string) =>
  * The stylesheets of a page's own chunks that index.html does not link, for the page to: a part's
  * look comes with the module that draws the part, so until the page's scripts had run, its HTML
  * would stand without it. A chunk the page only loads later (a renderer) counts when the server
- * drew one of its parts into the page.
+ * drew something of its into the page.
  */
 export function stylesOf(
   manifest: Manifest,
   page: { file: string; html: string },
   shared: ReadonlySet<string>,
-  read: (file: string) => string,
+  read: (file: string) => readonly selectorParser.Selector[],
 ): string[] {
   const own = chunksOf(manifest, page.file, shared);
   const linked = new Set(
@@ -74,12 +113,7 @@ export function stylesOf(
         own.add(each);
         later.push(each);
         for (const file of manifest[each]?.css ?? [])
-          if (
-            [...read(file).matchAll(CLASS)].some(([, name = ""]) =>
-              drawn.has(name),
-            )
-          )
-            styles.add(file);
+          if (draws(read(file), drawn)) styles.add(file);
       }
   return [...styles].filter((file) => !linked.has(file));
 }

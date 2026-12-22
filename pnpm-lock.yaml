@@ -155,6 +155,12 @@ importers:
       pagefind:
         specifier: ^1.5.2
         version: 1.5.2
+      postcss:
+        specifier: ^8.5.31
+        version: 8.5.31
+      postcss-selector-parser:
+        specifier: ^7.1.6
+        version: 7.1.6
       rehype-parse:
         specifier: ^9.0.1
         version: 9.0.1
