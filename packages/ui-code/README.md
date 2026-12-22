@@ -36,9 +36,13 @@ the components, in cascade layers under the app's own utilities.
   `color-scheme` and paints pierre's background and foreground from `--background` and
   `--foreground`, so a block matches the page under every theme, including themes with no syntax
   counterpart. An app's own pierre surface gets that with any import from this package.
+- `fence-frame` draws the strip of a block whose one command is Copy, on `@orz/ui`'s `Frame`: a chip
+  that hover or focus brings up, or a header where nothing hovers. With it off, the strip is a plain
+  row above the block.
 
-`orz({ unstyled: ["code-block"] })` from `@orz/ui/vite` turns a look off by name. What stays keeps
-the view's box and `color-scheme`, and the plain text as tall as what pierre draws in its place.
+`orz({ unstyled: ["code-block"] })` from `@orz/ui/vite` turns a look off by name. With
+`code-block` off a view keeps its box and `color-scheme`, and the plain text stays as tall as what
+pierre draws in its place.
 
 ## Theme
 
@@ -57,7 +61,7 @@ does.
 | `@orz/ui-code` | `CodeBlock`, `CodeDiffBlock`, `CodeWorkerProvider`, `useCodeWorkerFactory`, `fenceFilename`, `codeContent`, `patchContent`, `PatchView`, `FenceFrame`, `useInFenceFrame`, `FENCE_COLLAPSE_LINES`, `useSyntaxTheme`, `usePierreSyntaxTheme`, `redrawOnRemount`, `PIERRE_THEME`, `PIERRE_THEME_TYPE`, `PIERRE_HIGHLIGHTER`, `LazyMultiFileDiff`, `type SyntaxTheme` |
 | `@orz/ui-code/word-diff` | `wordDiff`, `coalescedWordDiff`, `wordBag`, `bagWith`, types |
 | `@orz/ui-code/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
-| `@orz/ui-code/css/<name>` | `all.css`, `code-block.base.css`, `code-block.css`, `properties.css` |
+| `@orz/ui-code/css/<name>` | `all.css`, `code-block.base.css`, `code-block.css`, `fence-frame.base.css`, `fence-frame.css`, `properties.css` |
 | `@orz/ui-code/contract.json` | its parts, their classes and short names, and the look that draws each |
 | `@orz/ui-code/styles.css` | has the app's Tailwind read the package's shipped JS; a patch's counts |
 

@@ -1,0 +1,24 @@
+/* What a code block's strip keeps with its look turned off: the height of its row, and on touch a
+   finger's, where nothing hovers. The chip over the block's corner is the look's, its place and
+   all: laid over the code with no ground under it, a tag and a button would cover what they stand
+   for, so with the look off the strip is a plain row above the block under any pointer. A coarse
+   pointer that can hover gets the chip, which has no least height, so the finger's row is asked for
+   inside the form it belongs to. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-fence-tools {
+    @variant no-hover {
+      min-height: var(--spacing-row, 1.75rem);
+      @variant touch {
+        min-height: var(--spacing-touch, 36px);
+      }
+    }
+  }
+
+  .orz-fence-lang {
+    min-width: 0;
+  }
+}

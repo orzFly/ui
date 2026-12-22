@@ -20,10 +20,15 @@ export const CONTRACT = {
   "code-block-plain-text": {},
   "code-block-plain-code": {},
   "code-block-note": {},
+
+  // On Frame's look.
+  "fence-frame": {},
+  "fence-tools": {},
+  "fence-lang": {},
 } as const satisfies ContractParts;
 
 /** Every look, one per exported component, or for the pieces several of them share. */
-export const LOOKS = ["code-block"] as const;
+export const LOOKS = ["code-block", "fence-frame"] as const;
 
 /** The look that draws a part, where it is not the part's own name. */
 export const LOOK_OF: {
@@ -38,4 +43,6 @@ export const LOOK_OF: {
   "code-block-plain-text": "code-block",
   "code-block-plain-code": "code-block",
   "code-block-note": "code-block",
+  "fence-tools": "fence-frame",
+  "fence-lang": "fence-frame",
 };
