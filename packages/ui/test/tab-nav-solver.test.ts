@@ -65,6 +65,17 @@ describe("solveTabNav", () => {
     expect(cut.least).toBe(100);
   });
 
+  it("lets links free to shrink narrow to their least before it folds one", () => {
+    const parts = sections("board").map((part) => ({ ...part, floor: 20 }));
+    const squeezed = solve(80, parts);
+    expect(squeezed.overflow).toEqual([]);
+    // The box is still sized from the widths they hold.
+    expect(squeezed.full).toBe(220);
+    expect(squeezed.least).toBe(80);
+    // Two at their least and the ⋯ need 70.
+    expect(solve(79, parts).overflow).toEqual(["insights", "settings"]);
+  });
+
   it("cuts a lone current link short without a ⋯", () => {
     const layout = solve(30, [{ ...link("list", 40, true), narrowest: 25 }]);
     expect(layout.views.list).toBe("cut");

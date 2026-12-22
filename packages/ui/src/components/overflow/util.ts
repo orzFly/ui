@@ -80,6 +80,34 @@ export function inColumn(el: HTMLElement): boolean {
   );
 }
 
+/**
+ * What `read` returns with `styles` written on their elements over everything
+ * else, laid out within the call and put back before it returns: nothing is
+ * painted so, and no observer hears of a size that is as it was again.
+ */
+export function measuredAs<T>(
+  styles: readonly (readonly [HTMLElement, Readonly<Record<string, string>>])[],
+  read: () => T,
+): T {
+  const undo: (() => void)[] = [];
+  try {
+    for (const [{ style }, declared] of styles)
+      for (const [name, value] of Object.entries(declared)) {
+        const was = style.getPropertyValue(name);
+        const priority = style.getPropertyPriority(name);
+        undo.push(() =>
+          was === ""
+            ? style.removeProperty(name)
+            : style.setProperty(name, was, priority),
+        );
+        style.setProperty(name, value, "important");
+      }
+    return read();
+  } finally {
+    for (const put of undo.reverse()) put();
+  }
+}
+
 const contexts = new WeakMap<Document, CanvasRenderingContext2D | null>();
 
 /**

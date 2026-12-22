@@ -6,6 +6,11 @@ export interface TabNavPart {
   /** `fixed`: a child the TabNav does not know, counted at its width and never folded. */
   kind: "link" | "fixed";
   width: number;
+  /**
+   * The width its own CSS lets it shrink to on the row (`flex-shrink`), its
+   * `width` when absent: what a row short of room counts it at.
+   */
+  floor?: number;
   /** The link to the section the reader is in. */
   current?: boolean;
   /** Its width with its words cut short to two letters and an ellipsis; the current link's only. */
@@ -53,7 +58,10 @@ export function solveTabNav(input: {
   const views: Record<string, TabNavView> = {};
   for (const link of links) views[link.id] = "bar";
 
-  const width = (current: Readonly<Record<string, TabNavView>>) => {
+  const width = (
+    current: Readonly<Record<string, TabNavView>>,
+    shrunk = false,
+  ) => {
     let sum = 0;
     let count = 0;
     let folded = false;
@@ -65,7 +73,9 @@ export function solveTabNav(input: {
       sum +=
         part.kind === "link" && current[part.id] === "cut"
           ? (part.narrowest ?? part.width)
-          : part.width;
+          : shrunk
+            ? (part.floor ?? part.width)
+            : part.width;
       count++;
     }
     if (folded) {
@@ -105,7 +115,7 @@ export function solveTabNav(input: {
       : foldSteps(
           views,
           sortSteps(steps),
-          (current) => width(current) <= input.available,
+          (current) => width(current, true) <= input.available,
         ).views;
 
   const overflow = links

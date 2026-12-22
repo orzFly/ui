@@ -296,11 +296,13 @@
     @apply text-ui-sm font-normal;
   }
 
-  /* The palettes' strip (TabsList's strip) runs across its lid, and the tabs (TabsTrigger) share
-     it evenly, free to shrink, a line over the next: on touch no narrower than the touch spacing
-     a tab keeps there, which min-w-0 would take from it. A panel (TabsContent) is a column. */
+  /* The palettes' strip (TabsList's strip) runs across its lid, past the width its tabs would
+     hold on their own, where a strip stops; the list in it runs across the strip (tabs.css), and
+     the tabs (TabsTrigger) share it evenly, free to shrink, a line over the next: on touch no
+     narrower than the touch spacing a tab keeps there, which min-w-0 would take from it. A panel
+     (TabsContent) is a column. */
   .orz-theme-editor-palettes {
-    @apply w-full;
+    @apply w-full max-w-none;
   }
   .orz-theme-editor-palette-tab {
     @apply h-auto min-w-0 flex-1 flex-col gap-0 touch:min-w-touch;
