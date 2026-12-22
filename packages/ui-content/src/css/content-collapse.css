@@ -22,7 +22,8 @@
   .orz-content-collapse-bar {
     @apply flex cursor-pointer items-center gap-1.5 px-2 text-left outline-none hover:bg-key-hover hover:text-foreground active:bg-key-held active:shadow-(--shadow-pressed) focus-visible:focus-ring-inset print:hidden;
   }
-  /* One class, so an icon with a part of its own still sets its own size. */
+  /* Any icon in the bar, at one class: an icon that is a part sets its own size in this layer too,
+     at more (`svg.orz-…`). */
   .orz-content-collapse-bar :where(svg:not([class*="size-"])) {
     @apply size-3 shrink-0;
   }

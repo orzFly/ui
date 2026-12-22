@@ -180,6 +180,9 @@ describe("DocumentCard", () => {
     );
     const name = screen.getByRole("link", { name: "spec.md" });
     expect(partCascaded(name, "position")).toBe("relative");
+    // A document it stands in underlines every link, 2px off.
+    expect(partCascaded(name, "text-decoration-line")).toBe("none");
+    expect(partCascaded(name, "text-underline-offset")).toBe("auto");
     expect(partCascaded(name, "overflow")).toBe("hidden");
     // Across, then down.
     expect(partCascaded(name, "overflow", TOUCH)).toBe("clip visible");

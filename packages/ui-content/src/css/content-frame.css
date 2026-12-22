@@ -13,8 +13,8 @@
    this very element.
 
    A linked name is a link only by what it does under the pointer: it stands in a strip of
-   commands. It says it has no underline at rest, as a document it stands in draws one under every
-   link. */
+   commands. It says it has no underline at rest, and where the one under the pointer is drawn, as a
+   document it stands in sets both for every link. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
@@ -25,7 +25,7 @@
   }
 
   .orz-content-frame-link {
-    @apply block text-ellipsis text-foreground no-underline outline-none hover:underline focus-visible:rounded-control focus-visible:focus-ring;
+    @apply block text-ellipsis text-foreground no-underline underline-offset-auto outline-none hover:underline focus-visible:rounded-control focus-visible:focus-ring;
   }
 }
 

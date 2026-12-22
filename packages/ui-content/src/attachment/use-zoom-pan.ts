@@ -151,8 +151,8 @@ export function useZoomPan({
   const [view, setView] = useState<View | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
   const [dragging, setDragging] = useState(false);
-  // Kept until this picture is measured, rather than collapsing to min-h-24
-  // while it loads and tweening up from there.
+  // Kept until this picture is measured, rather than collapsing to the canvas's
+  // least height while it loads and tweening up from there.
   const [startHeight] = useState(() => lastHeight.current);
 
   // Every handler reads and writes the geometry here, never the rendered

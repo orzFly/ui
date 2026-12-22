@@ -3,8 +3,11 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
 
-@layer orz.base {
-  .orz-content-text-gate-icon {
+/* The icon's own size, over the rule of a row or a button that sizes any icon in it, which weighs
+   one class in this layer: `svg.` makes it heavier. In the base file, so it stays with the look
+   turned off. */
+@layer orz.context {
+  svg.orz-content-text-gate-icon {
     width: 2rem;
     height: 2rem;
   }
