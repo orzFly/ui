@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DropdownMenu,
   DropdownMenuItem,
@@ -236,6 +236,27 @@ describe("OverflowStore", () => {
     });
     // The display is the row's to read and a takeover's to set.
     expect(held.style).not.toHaveProperty("display");
+  });
+
+  it("gives a caller's shorthand back whole when its part comes out of the ⋯", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const own = { transition: "opacity 200ms", inset: "4px", color: "red" };
+    const Part = ({ folded }: { folded: boolean }) => (
+      <button type="button" {...outOfFlow(folded, own)}>
+        Part
+      </button>
+    );
+    const { rerender } = render(<Part folded={false} />);
+    rerender(<Part folded />);
+    rerender(<Part folded={false} />);
+    // React takes a longhand away beside its shorthand with a warning, and the shorthand's
+    // share of the caller's value with it.
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+    const part = screen.getByRole("button", { name: "Part" });
+    expect(part.style.transition).toBe("opacity 200ms");
+    expect(part.style.inset).toBe("4px");
+    expect(part.style.position).toBe("");
   });
 
   it("counts a child it does not know at its width, and never folds it", async () => {

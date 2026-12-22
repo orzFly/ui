@@ -15,6 +15,18 @@ const HELD_OUT: React.CSSProperties = {
   // would make React warn each time the part folds or comes back.
   transitionProperty: "none",
 };
+// A caller's shorthand over one of those, or a longhand of `white-space`: left
+// beside them, React would warn as the part folds or comes back, and take the
+// shared longhand off the caller's value as it did. Folded, the part draws
+// none of them.
+const OVERLAPPING = [
+  "inset",
+  "insetInline",
+  "transition",
+  "textWrap",
+  "textWrapMode",
+  "whiteSpaceCollapse",
+] as const;
 
 /**
  * The props that hold a part out of the flow and out of sight, still
@@ -29,9 +41,10 @@ export function outOfFlow(
   on: boolean,
   style?: React.CSSProperties,
 ): { "data-out-of-flow"?: ""; style?: React.CSSProperties } {
-  return on
-    ? { "data-out-of-flow": "", style: { ...style, ...HELD_OUT } }
-    : { style };
+  if (!on) return { style };
+  const kept = { ...style };
+  for (const key of OVERLAPPING) delete kept[key];
+  return { "data-out-of-flow": "", style: { ...kept, ...HELD_OUT } };
 }
 
 /** The width a part takes in its row, margins included. */
