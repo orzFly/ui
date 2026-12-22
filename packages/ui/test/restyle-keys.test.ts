@@ -136,7 +136,9 @@ describe("restyle on a state's toggle (UI-508)", () => {
         if (!known.has(rule.selector))
           seen.set(`${pkg}/styles.css: ${rule.selector}`, rule);
     }
-    expect(seen.size).toBeGreaterThan(300);
+    // Each package that joins the contract takes its rules out of its styles.css: 234 are left
+    // after UI-535 batch 1.
+    expect(seen.size).toBeGreaterThan(200);
     const allowed = (selector: string) =>
       SHEET_ALLOWED.some((each) => each.selector === selector);
     const unkeyed = [...seen]

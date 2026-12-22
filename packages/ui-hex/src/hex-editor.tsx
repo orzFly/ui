@@ -1,3 +1,5 @@
+import "#base/hex.css";
+import "#look/hex.css";
 import { Button } from "@orz/ui/components/button";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -35,6 +37,7 @@ import {
   useLatest,
 } from "./hex-grid.tsx";
 import { clipboardBytes, HEX_BYTES_TYPE } from "./hex-paste.ts";
+import { cls } from "./names.ts";
 import type { HexSelection } from "./types.ts";
 
 export type { HexEditMode } from "./editing.ts";
@@ -380,7 +383,7 @@ export function HexEditor({
           variant="ghost"
           size="xs"
           tabIndex={-1}
-          className="orz-hex-mode"
+          className={cls("orz-hex-mode")}
           aria-label="Insert mode, INS"
           aria-pressed={mode === "insert"}
           disabled={!doc.resizable || readOnly}

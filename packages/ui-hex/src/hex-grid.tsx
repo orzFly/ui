@@ -1,3 +1,5 @@
+import "#base/hex.css";
+import "#look/hex.css";
 import { ModuleMarker } from "@orz/ui/components/card";
 import { offerCopy, writeClipboardQuietly } from "@orz/ui/lib/clipboard";
 import {
@@ -6,6 +8,7 @@ import {
   scrollGeometry,
   topRowFromScroll,
 } from "@orz/ui/lib/scroll-map";
+import { clsx } from "clsx";
 import { BinaryIcon } from "lucide-react";
 import {
   type CSSProperties,
@@ -42,6 +45,7 @@ import {
   MAX_COPY_BYTES,
 } from "./format.ts";
 import { HEX_BYTES_TYPE, type HexClipboard, hexDigits } from "./hex-paste.ts";
+import { partClass } from "./names.ts";
 import { navigate } from "./navigation.ts";
 import { createPageCache, type PageCache } from "./page-cache.ts";
 import type { ByteSource } from "./source.ts";
@@ -169,6 +173,17 @@ export interface GridEditing {
 const FALLBACK_ROW_HEIGHT = 22;
 const AUTO_SCROLL_STEP_PX = 20;
 const AUTO_SCROLL_MAX_ROWS = 4;
+
+// Worked out once: a row draws two or three elements a byte and pane, and is drawn as it scrolls in.
+const ROW = partClass("hex-row");
+const ADDR = partClass("hex-addr");
+const PANE_GAP = partClass("hex-pane-gap");
+const CELL = partClass("hex-cell");
+const TEXT_CELL = clsx(CELL, partClass("hex-text-cell"));
+const CONTENT = partClass("hex-cell-content");
+const CONTROL = clsx(CONTENT, partClass("hex-control"));
+const NIBBLE = partClass("hex-nibble");
+const GLYPH = partClass("hex-glyph");
 
 export function useLatest<T>(value: T) {
   const ref = useRef(value);
@@ -1016,7 +1031,7 @@ export function HexGrid({
     <div
       ref={rootRef}
       data-slot="hex"
-      className={className ? `orz-hex ${className}` : "orz-hex"}
+      className={clsx(partClass("hex", { resizable: resize }), className)}
       style={
         fit
           ? ({ "--hex-auto-width": `${fit.width}px` } as CSSProperties)
@@ -1025,7 +1040,6 @@ export function HexGrid({
       data-frame={frame ? undefined : "none"}
       data-active-pane={selection?.pane ?? "hex"}
       data-columns-auto={autoColumns ? "" : undefined}
-      data-resizable={resize}
       data-dragging={dragging ? "" : undefined}
       data-fill={rows === undefined ? "" : undefined}
       data-mode={editing?.mode}
@@ -1041,52 +1055,41 @@ export function HexGrid({
       <div
         ref={probeRef}
         data-slot="hex-probe"
-        className="orz-hex-probe"
+        className={partClass("hex-probe")}
         aria-hidden
       />
       <div
         ref={headerProbeRef}
         data-slot="hex-header-probe"
-        className="orz-hex-probe orz-hex-header-probe"
+        className={clsx(partClass("hex-probe"), partClass("hex-header-probe"))}
         aria-hidden
       />
       {autoColumns && (
         <div
           ref={measureRef}
           data-slot="hex-measure"
-          className="orz-hex-row orz-hex-measure"
+          className={clsx(ROW, partClass("hex-measure"))}
           aria-hidden
         >
           {showAddresses && (
-            <span
-              data-slot="hex-addr"
-              className="orz-hex-addr"
-              data-measure="addr"
-            >
+            <span data-slot="hex-addr" className={ADDR} data-measure="addr">
               {formatAddress(baseAddress, digits, uppercase)}
             </span>
           )}
-          <span className="orz-hex-cell" data-measure="hex">
-            <span className="orz-hex-cell-content">00</span>
+          <span className={CELL} data-measure="hex">
+            <span className={CONTENT}>00</span>
           </span>
-          <span
-            className="orz-hex-cell"
-            data-measure="group-end"
-            data-group-end=""
-          >
-            <span className="orz-hex-cell-content">00</span>
+          <span className={CELL} data-measure="group-end" data-group-end="">
+            <span className={CONTENT}>00</span>
           </span>
           {showText && (
             <>
               <span
                 data-slot="hex-pane-gap"
-                className="orz-hex-pane-gap"
+                className={PANE_GAP}
                 data-measure="gap"
               />
-              <span
-                className="orz-hex-cell orz-hex-text-cell"
-                data-measure="text"
-              />
+              <span className={TEXT_CELL} data-measure="text" />
             </>
           )}
         </div>
@@ -1094,7 +1097,7 @@ export function HexGrid({
       <div
         ref={scrollerRef}
         data-slot="hex-scroller"
-        className="orz-hex-scroller"
+        className={partClass("hex-scroller")}
         style={
           rowsHeight === undefined
             ? undefined
@@ -1116,11 +1119,11 @@ export function HexGrid({
           <div
             ref={headerRef}
             data-slot="hex-header"
-            className="orz-hex-row orz-hex-header"
+            className={clsx(ROW, partClass("hex-header"))}
           >
             <span
               data-slot="hex-header-labels"
-              className="orz-hex-header-labels"
+              className={partClass("hex-header-labels")}
               aria-hidden
             >
               {showAddresses && (
@@ -1128,7 +1131,7 @@ export function HexGrid({
                 // header row otherwise leaves empty.
                 <span
                   data-slot="hex-addr"
-                  className="orz-hex-addr"
+                  className={ADDR}
                   style={{ width: `${digits}ch` }}
                 >
                   <ModuleMarker icon={<BinaryIcon />} />
@@ -1138,24 +1141,22 @@ export function HexGrid({
                 <span
                   // biome-ignore lint/suspicious/noArrayIndexKey: columns are positional
                   key={i}
-                  className="orz-hex-cell"
+                  className={CELL}
                   data-group-end={
                     isGroupEnd(i, columns, groupSize) ? "" : undefined
                   }
                 >
-                  <span className="orz-hex-cell-content">
-                    {hexByte(i, uppercase)}
-                  </span>
+                  <span className={CONTENT}>{hexByte(i, uppercase)}</span>
                 </span>
               ))}
               {showText && (
-                <span data-slot="hex-pane-gap" className="orz-hex-pane-gap" />
+                <span data-slot="hex-pane-gap" className={PANE_GAP} />
               )}
             </span>
             {showText && (
               <span
                 data-slot="hex-text-label"
-                className="orz-hex-text-label"
+                className={partClass("hex-text-label")}
                 style={{ width: `calc(var(--hex-text-cell) * ${columns})` }}
               >
                 {showEncodingPicker ? (
@@ -1172,12 +1173,12 @@ export function HexGrid({
         )}
         <div
           data-slot="hex-spacer"
-          className="orz-hex-spacer"
+          className={partClass("hex-spacer")}
           style={{ height: `${geometry.spacerHeight}px` }}
         >
           <div
             data-slot="hex-layer"
-            className="orz-hex-layer"
+            className={partClass("hex-layer")}
             style={{ top: headerHeight }}
           >
             {rowElements}
@@ -1186,10 +1187,13 @@ export function HexGrid({
       </div>
       {statusBar?.(statusText === "" ? null : statusText)}
       {showStatusBar && statusBar === undefined && (
-        <div data-slot="hex-status" className="orz-hex-status">
+        <div data-slot="hex-status" className={partClass("hex-status")}>
           <span>{statusText}</span>
           {editing?.statusExtra ? (
-            <span data-slot="hex-status-end" className="orz-hex-status-end">
+            <span
+              data-slot="hex-status-end"
+              className={partClass("hex-status-end")}
+            >
               {editing.statusExtra}
               <span>{formatSize(size)}</span>
             </span>
@@ -1201,7 +1205,7 @@ export function HexGrid({
       <div
         ref={liveRef}
         data-slot="hex-live"
-        className="orz-hex-live"
+        className={partClass("hex-live")}
         aria-live="polite"
       />
     </div>
@@ -1476,7 +1480,7 @@ function HexRowImpl({
       hexCells.push(
         <span
           key={i}
-          className="orz-hex-cell"
+          className={CELL}
           data-offset={offset}
           data-pane="hex"
           data-append=""
@@ -1484,21 +1488,21 @@ function HexRowImpl({
           data-caret={car ? "0" : undefined}
           data-group-end={groupEnd}
         >
-          <span className="orz-hex-cell-content" />
+          <span className={CONTENT} />
         </span>,
       );
       if (showText) {
         textCells.push(
           <span
             key={i}
-            className="orz-hex-cell orz-hex-text-cell"
+            className={TEXT_CELL}
             data-offset={offset}
             data-pane="text"
             data-append=""
             data-hover={hov}
             data-caret={flag(car)}
           >
-            <span className="orz-hex-cell-content" />
+            <span className={CONTENT} />
           </span>,
         );
       }
@@ -1506,23 +1510,14 @@ function HexRowImpl({
     }
     if (i >= length) {
       hexCells.push(
-        <span
-          key={i}
-          className="orz-hex-cell"
-          data-empty=""
-          data-group-end={groupEnd}
-        >
-          <span className="orz-hex-cell-content" />
+        <span key={i} className={CELL} data-empty="" data-group-end={groupEnd}>
+          <span className={CONTENT} />
         </span>,
       );
       if (showText) {
         textCells.push(
-          <span
-            key={i}
-            className="orz-hex-cell orz-hex-text-cell"
-            data-empty=""
-          >
-            <span className="orz-hex-cell-content" />
+          <span key={i} className={TEXT_CELL} data-empty="">
+            <span className={CONTENT} />
           </span>,
         );
       }
@@ -1552,7 +1547,7 @@ function HexRowImpl({
     hexCells.push(
       <span
         key={i}
-        className="orz-hex-cell"
+        className={CELL}
         data-offset={offset}
         data-pane="hex"
         data-sel={sel}
@@ -1566,14 +1561,14 @@ function HexRowImpl({
         data-glyph={glyph?.[0]}
         data-glyph-length={glyph?.[1]}
       >
-        <span className="orz-hex-cell-content">
+        <span className={CONTENT}>
           {caretNibble === undefined ? (
             digits
           ) : (
             // Two spans, so the caret can sit under the digit typing writes.
             <>
-              <span className="orz-hex-nibble">{digits[0]}</span>
-              <span className="orz-hex-nibble">{digits[1]}</span>
+              <span className={NIBBLE}>{digits[0]}</span>
+              <span className={NIBBLE}>{digits[1]}</span>
             </>
           )}
         </span>
@@ -1595,7 +1590,7 @@ function HexRowImpl({
     textCells.push(
       <span
         key={i}
-        className="orz-hex-cell orz-hex-text-cell"
+        className={TEXT_CELL}
         data-offset={offset}
         data-pane="text"
         data-sel={sel}
@@ -1609,13 +1604,7 @@ function HexRowImpl({
         data-glyph={glyph?.[0]}
         data-glyph-length={glyph?.[1]}
       >
-        <span
-          className={
-            cell?.kind === "control"
-              ? "orz-hex-cell-content orz-hex-control"
-              : "orz-hex-cell-content"
-          }
-        >
+        <span className={cell?.kind === "control" ? CONTROL : CONTENT}>
           {box ? null : cell?.kind === "control" && cell.text ? (
             <>
               <b>{cell.text[0]}</b>
@@ -1629,7 +1618,7 @@ function HexRowImpl({
         </span>
         {box && (
           <span
-            className="orz-hex-glyph"
+            className={GLYPH}
             style={
               {
                 "--hex-glyph-span": box.span,
@@ -1644,16 +1633,16 @@ function HexRowImpl({
     );
   }
   return (
-    <div data-slot="hex-row" className="orz-hex-row">
+    <div data-slot="hex-row" className={ROW}>
       {address !== undefined && (
-        <span data-slot="hex-addr" className="orz-hex-addr">
+        <span data-slot="hex-addr" className={ADDR}>
           {address}
         </span>
       )}
       {hexCells}
       {showText && (
         <>
-          <span data-slot="hex-pane-gap" className="orz-hex-pane-gap" />
+          <span data-slot="hex-pane-gap" className={PANE_GAP} />
           {textCells}
         </>
       )}

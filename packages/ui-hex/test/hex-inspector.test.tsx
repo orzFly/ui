@@ -6,6 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { partCascaded } from "../../ui/test/part-css.ts";
 
 import { HexInspector } from "../src/hex-inspector.tsx";
 import { type ByteSource, bytesSource } from "../src/source.ts";
@@ -36,6 +37,15 @@ describe("HexInspector", () => {
     expect(row(container, "Int16").dd.hasAttribute("data-dimmed")).toBe(false);
     const int32 = row(container, "Int32").dd;
     expect(int32.hasAttribute("data-dimmed")).toBe(true);
+    for (const [label, opacity] of [
+      ["Int16", undefined],
+      ["Int32", ".45"],
+    ] as const) {
+      const { dt, dd } = row(container, label);
+      for (const el of [dt, dd])
+        expect(partCascaded(el, "opacity"), label).toBe(opacity);
+      expect(partCascaded(dd, "font-family")).toBe("var(--hex-font)");
+    }
     expect(int32.textContent).toBe("67305985");
     expect(row(container, "Binary").dd.textContent).toBe("00000001");
   });

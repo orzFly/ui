@@ -99,9 +99,9 @@ function LoadedHex({
   // The view fills its parent; the viewer sets the pane's height. A page that
   // draws the file in place sets none, and the grid, which takes its rows from
   // the height it is given, would shrink to its status line: a fixed height
-  // stands in there. Inline, so the package needs no Tailwind source scanning
-  // for one class. Lent a bar, the surface frames the view, which fills it to
-  // its edges; lent a status line, the view says there what its own status bar
+  // stands in there, inline, as this element is no part and its class is the
+  // caller's. Lent a bar, the surface frames the view, which fills it to its
+  // edges; lent a status line, the view says there what its own status bar
   // would.
   return (
     <div

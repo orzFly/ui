@@ -1,0 +1,44 @@
+/* HexInspector's default look: what the selected bytes read as, a row a type, its name muted and
+   its value in the dump's own face, over the switch for the byte order. A row wider than the
+   selection is dimmed (`data-dimmed`), its value still there.
+
+   `--hex-font`, the one token of the hex view's it reads, is declared on the inspector itself, as
+   the view's are: an inspector stands beside a view, not in it, so it inherits none. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-hex-inspector {
+    --hex-font: var(
+      --font-mono,
+      ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      Consolas,
+      monospace
+    );
+    @apply flex flex-col gap-2 text-foreground;
+    font-size: var(--text-data);
+  }
+  .orz-hex-inspector-heading {
+    @apply m-0 font-semibold;
+  }
+  .orz-hex-inspector-list {
+    @apply m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-0.5;
+  }
+  .orz-hex-inspector-label {
+    @apply text-muted-foreground;
+  }
+  .orz-hex-inspector-value {
+    @apply m-0 wrap-anywhere;
+    font-family: var(--hex-font);
+  }
+  .orz-hex-inspector-label[data-dimmed],
+  .orz-hex-inspector-value[data-dimmed] {
+    @apply opacity-45;
+  }
+  .orz-hex-inspector-endian {
+    @apply flex items-center gap-2;
+  }
+}

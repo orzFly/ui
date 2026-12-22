@@ -127,12 +127,12 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "revealBlock's flash is a ring around the block, not depth",
   },
   {
-    file: "ui-hex/styles.css",
+    file: "ui-hex/src/css/hex.css",
     utility: "box-shadow: var(--cell-caret, none)",
     reason: "the caret is an edge of the cell, drawn as an inset shadow",
   },
   {
-    file: "ui-hex/styles.css",
+    file: "ui-hex/src/css/hex.css",
     utility: "box-shadow: inset 0 -2px 0 var(--cell-edge)",
     reason: "the caret is an edge of the cell, drawn as an inset shadow",
   },
