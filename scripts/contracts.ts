@@ -2,8 +2,10 @@
 // the look imports, the apps' Vite plugin, the inventories, the tests) needs no build first. A
 // package that writes a `src/contract.ts` takes its line here; packages/ui/test/contracts.test.ts
 // fails on one that is missing.
+
 import * as ui from "../packages/ui/src/contract.ts";
 import type { ContractInput } from "../packages/ui/src/vite/contracts.ts";
+import * as uiCode from "../packages/ui-code/src/contract.ts";
 import * as uiCodemirror from "../packages/ui-codemirror/src/contract.ts";
 import * as uiContent from "../packages/ui-content/src/contract.ts";
 import * as uiHex from "../packages/ui-hex/src/contract.ts";
@@ -23,6 +25,7 @@ const contract = (
 /** Every package with a contract, `@orz/ui` first. */
 export const CONTRACTS: readonly WorkspaceContract[] = [
   contract("@orz/ui", "packages/ui", ui),
+  contract("@orz/ui-code", "packages/ui-code", uiCode),
   contract("@orz/ui-codemirror", "packages/ui-codemirror", uiCodemirror),
   contract("@orz/ui-content", "packages/ui-content", uiContent),
   contract("@orz/ui-hex", "packages/ui-hex", uiHex),

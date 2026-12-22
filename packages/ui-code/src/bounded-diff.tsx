@@ -1,3 +1,5 @@
+import "#base/code-block.css";
+import "#look/code-block.css";
 import type {
   FileContents,
   FileDiffMetadata,
@@ -6,6 +8,9 @@ import type {
 import type { MultiFileDiffProps } from "@pierre/diffs/react";
 import { type ComponentType, useMemo } from "react";
 import { isWithin, MAX_EDITS, replaced } from "./edit-path.ts";
+import { partClass } from "./names.ts";
+
+const NOTE = partClass("code-block-note");
 
 type Pierre = Pick<typeof import("@pierre/diffs"), "processFile">;
 type PierreReact = Pick<
@@ -125,10 +130,7 @@ export function boundedDiff(
       return <react.MultiFileDiff {...props} options={drawn} />;
     return (
       <>
-        <p
-          data-slot="code-block-note"
-          className="px-2 py-1 text-ui-sm text-muted-foreground"
-        >
+        <p data-slot="code-block-note" className={NOTE}>
           Too many changes to compare line by line — showing the old text, then
           the new.
         </p>

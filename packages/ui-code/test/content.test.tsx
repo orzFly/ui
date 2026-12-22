@@ -19,6 +19,7 @@ import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import { exceedsBytes } from "../src/capped-code-block.tsx";
 import { codeContent } from "../src/content.tsx";
 import { FENCE_COLLAPSE_LINES, FenceFrame } from "../src/fence-frame.tsx";
+import { readPart as readCodePart } from "../src/names.ts";
 
 // pierre is covered by code-block-degrade; here only what the renderer hands
 // CodeBlock matters, so the stand-in prints its props.
@@ -54,6 +55,9 @@ vi.mock("../src/code-block.tsx", async (importOriginal) => ({
     </pre>
   ),
 }));
+
+/** The box a view is handed, whose heights code-block-look.test.tsx reads. */
+const fitOf = (block: Element) => readCodePart(block, "code-block-box")?.fit;
 
 const inline = (text: string, lang?: string): ContentSource => ({
   kind: "inline",
@@ -332,7 +336,7 @@ describe("size cap", () => {
     expect(block.dataset.plain).toBe("true");
     expect(block.dataset.lineNumbers).toBe("true");
     // In a document with no card around, a scroller of its own.
-    expect(block.className).toBe("max-h-[70vh] overflow-auto");
+    expect(fitOf(block)).toBe("flow");
   });
 
   it("caps a plain file to the viewer's pane", async () => {
@@ -345,9 +349,7 @@ describe("size cap", () => {
       </ContentRenderers>,
     );
     const block = await screen.findByTestId("code-block");
-    expect(block.className).toBe(
-      "max-h-(--attachment-pane-height) overflow-auto",
-    );
+    expect(fitOf(block)).toBe("pane");
   });
 
   it("loads a file declared at the cap", async () => {
@@ -362,7 +364,7 @@ describe("size cap", () => {
     expect(block.dataset.plain).toBe("false");
     // Highlighted off the main thread, inside the same cap plain text gets.
     expect(block.dataset.offThread).toBe("true");
-    expect(block.className).toBe("max-h-[70vh] overflow-auto");
+    expect(fitOf(block)).toBe("flow");
   });
 
   it("draws a file of unknown size plain once it loads over the cap", async () => {
@@ -498,11 +500,9 @@ describe("a file in an embed card", () => {
     long();
     inCard(file("a.py", { size: 8, load: async () => "print(1)" }));
     const block = await screen.findByTestId("code-block");
-    expect(block.className).toBe(
-      "max-h-screen overflow-y-hidden overflow-x-auto",
-    );
+    expect(fitOf(block)).toBe("clipped");
     fireEvent.click(screen.getByRole("button", { name: /^Show all/ }));
-    expect(block.className).toBe("max-h-[70vh] overflow-auto");
+    expect(fitOf(block)).toBe("flow");
   });
 
   it("puts Copy in the card's header, at its size, none beside the code", async () => {
@@ -604,9 +604,7 @@ describe("an inline source lent a bar", () => {
     expect(document.querySelector("[data-slot=fence-frame]")).toBeNull();
     expect(document.querySelector("[data-slot=fence-tools]")).toBeNull();
     // Inside the pane's height, which it scrolls within.
-    expect(block.className).toBe(
-      "max-h-(--attachment-pane-height) overflow-auto",
-    );
+    expect(fitOf(block)).toBe("pane");
   });
 
   it("lends its Copy to the bar, and draws none of its own", () => {

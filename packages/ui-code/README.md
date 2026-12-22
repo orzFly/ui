@@ -29,11 +29,16 @@ and its own wasm, and two highlighters that disagree about the engine.
 @import "@orz/ui-code/styles.css";
 ```
 
-Import it after `@orz/ui/styles.css`. It pins every `diffs-container` to the app theme's
-`color-scheme` and paints pierre's background and foreground from `--background` and
-`--foreground`, so a block matches the page under every theme, including themes with no syntax
-counterpart. It also colours a patch's `+`/`−` counts from the theme's `--diff-addition` and
-`--diff-deletion`. Like `@orz/ui`'s stylesheet, it registers `@source "./dist"` on its own.
+The last line has the app's Tailwind read this package's shipped JS. The looks themselves come with
+the components, in cascade layers under the app's own utilities.
+
+- `code-block` draws every code view. It pins each `diffs-container` to the app theme's
+  `color-scheme` and paints pierre's background and foreground from `--background` and
+  `--foreground`, so a block matches the page under every theme, including themes with no syntax
+  counterpart. An app's own pierre surface gets that with any import from this package.
+
+`orz({ unstyled: ["code-block"] })` from `@orz/ui/vite` turns a look off by name. What stays keeps
+the view's box and `color-scheme`, and the plain text as tall as what pierre draws in its place.
 
 ## Theme
 
@@ -51,7 +56,10 @@ does.
 |---|---|
 | `@orz/ui-code` | `CodeBlock`, `CodeDiffBlock`, `CodeWorkerProvider`, `useCodeWorkerFactory`, `fenceFilename`, `codeContent`, `patchContent`, `PatchView`, `FenceFrame`, `useInFenceFrame`, `FENCE_COLLAPSE_LINES`, `useSyntaxTheme`, `usePierreSyntaxTheme`, `redrawOnRemount`, `PIERRE_THEME`, `PIERRE_THEME_TYPE`, `PIERRE_HIGHLIGHTER`, `LazyMultiFileDiff`, `type SyntaxTheme` |
 | `@orz/ui-code/word-diff` | `wordDiff`, `coalescedWordDiff`, `wordBag`, `bagWith`, types |
-| `@orz/ui-code/styles.css` | the `diffs-container` rules |
+| `@orz/ui-code/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
+| `@orz/ui-code/css/<name>` | `all.css`, `code-block.base.css`, `code-block.css`, `properties.css` |
+| `@orz/ui-code/contract.json` | its parts, their classes and short names, and the look that draws each |
+| `@orz/ui-code/styles.css` | has the app's Tailwind read the package's shipped JS; a patch's counts |
 
 pierre is only reached through dynamic imports, so a bundler splits it and shiki into their own
 chunks, fetched when the first block renders. Until the chunk lands a block draws its plain text

@@ -10,6 +10,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CodeBlock } from "../src/code-block.tsx";
+import { partClass, sel } from "../src/names.ts";
 import { NEAR_MARGIN } from "../src/near.ts";
 
 vi.mock("@pierre/diffs", () => ({ registerCustomTheme: () => {} }));
@@ -92,7 +93,7 @@ function report(root: ParentNode, near: boolean) {
 
 /** Sets the block in `root` `top` px below the window's top. */
 function place(root: ParentNode, top: number) {
-  const block = root.querySelector(".relative") as Element;
+  const block = root.querySelector(sel("orz-code-block-view")) as Element;
   vi.spyOn(block, "getBoundingClientRect").mockReturnValue(
     new DOMRect(0, top, 600, 100),
   );
@@ -224,6 +225,11 @@ describe("a code block away from the window", () => {
     expect(draw("my-4 rounded-md")).toBe(long);
     expect(draw("max-h-96 overflow-auto")).toBe(lines(500));
     expect(draw("md:h-full")).toBe(lines(500));
+    // The boxes this package hands its own views, whose class says nothing of a height. Missed,
+    // a file of 45,000 lines stands in whole and holds the tab.
+    for (const fit of ["flow", "pane", "clipped"] as const) {
+      expect(draw(partClass("code-block-box", { fit })), fit).toBe(lines(500));
+    }
   });
 
   it("is written whole by a server, and hydrates as it was written", async () => {

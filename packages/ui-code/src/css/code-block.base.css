@@ -1,0 +1,120 @@
+/* What a code view keeps with its look turned off (`orz({ unstyled })`): the box it scrolls in, and
+   the height of what stands in for it until pierre has drawn.
+
+   The box (`fit`) is capped wherever it stands, as pierre draws only the lines near its window, and
+   uncapped lays out every one of them. In a document it is most of a screen and scrolls. In the
+   viewer it is the height the pane hands down (`--attachment-pane-height`). Cut by the collapse
+   around, which shows the rest, it is a screen, never scrolled down, but a long line still scrolls
+   sideways. Its overflow says to the page as well whether the reader scrolls it, which is what
+   Ctrl+F asks.
+
+   The stand-in is laid out as pierre lays out the code, or the page would jump as the colours land,
+   and nothing turns pierre's own layout off: its 8px margin, then 8px above and below the lines,
+   which are pierre's 13px on 20px with tabs two wide, or what its `--diffs-*` properties make them.
+   A snippet wraps, 1ch either side of a line; a numbered file scrolls sideways beside its numbers,
+   2ch before them, 1ch and pierre's 2px rule after. The room under its last line is where a scroll
+   bar goes, as pierre's is. The `pre` and `code` take back whatever a page gives those tags: a
+   markdown document pads them, in smaller type.
+
+   pierre picks its light or dark colours by `color-scheme`, which its own sheet leaves to the
+   system: the page's theme says it here, from outside its shadow root, where it wins over the
+   `:host` inside. The variant rather than `.dark diffs-container`, which a light root of its own
+   inside a dark page would still match.
+
+   Copy keeps its room with the look off, being where the rest of its hit area is on touch: the
+   frame a block is set in may clip. It is on Button's look, so in that layer. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  diffs-container {
+    color-scheme: light;
+    @variant dark {
+      color-scheme: dark;
+    }
+  }
+
+  .orz-code-block-body {
+    min-width: 0;
+    flex: 1;
+  }
+
+  /* What pierre mounts in, unseen, is laid over the stand-in. */
+  .orz-code-block-view {
+    position: relative;
+  }
+
+  .orz-code-block-box--fit-flow {
+    max-height: 70vh;
+    overflow: auto;
+  }
+  .orz-code-block-box--fit-pane {
+    max-height: var(--attachment-pane-height, none);
+    overflow: auto;
+  }
+  .orz-code-block-box--fit-clipped {
+    max-height: 100vh;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .orz-code-block-plain {
+    display: flex;
+    margin-block: 0.5rem;
+    padding-top: 0.5rem;
+    font-size: var(--diffs-font-size, 13px);
+    line-height: var(--diffs-line-height, 20px);
+    tab-size: var(--diffs-tab-size, 2);
+  }
+  .orz-code-block-plain-numbers,
+  .orz-code-block-plain-text,
+  .orz-code-block-plain-code {
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent;
+    font: inherit;
+  }
+  .orz-code-block-plain-numbers {
+    box-sizing: content-box;
+    flex-shrink: 0;
+    padding-inline: 2ch 1ch;
+    border-right: 2px solid transparent;
+    text-align: right;
+    user-select: none;
+  }
+  .orz-code-block-plain-text {
+    min-width: 0;
+    flex: 1;
+  }
+  .orz-code-block-plain-text[data-numbered] {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-inline: 1ch;
+    scrollbar-width: thin;
+  }
+  .orz-code-block-plain-text:not([data-numbered]) {
+    padding-bottom: 0.5rem;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}
+
+@layer orz.context {
+  .orz-code-block-copy {
+    margin: 0.25rem;
+    @variant touch {
+      margin: var(
+        --spacing-hit-field,
+        calc(
+          (
+            var(--spacing-touch, 36px) -
+            max(var(--spacing-control, 1.75rem), 2rem)
+          ) /
+          2
+        )
+      );
+    }
+  }
+}

@@ -1,8 +1,13 @@
+import { defaultClientConditions, defaultServerConditions } from "vite";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   // Tests run on the workspace peers' source, so a fresh clone needs no build first.
-  resolve: { conditions: ["@orz/source"] },
+  resolve: { conditions: ["@orz/source", ...defaultClientConditions] },
+  // A test in the `node` environment resolves through Vite's `ssr` environment, which takes its
+  // conditions from here: without `@orz/source`, a `#look/…` import resolves to dist/, which a
+  // fresh clone has not built.
+  ssr: { resolve: { conditions: ["@orz/source", ...defaultServerConditions] } },
   test: {
     // Its own module cache: the default one is shared at the workspace root, and
     // when the lockfile changes every parallel `pnpm -r test` run clears it at

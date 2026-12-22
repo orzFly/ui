@@ -599,8 +599,8 @@ describe("package READMEs", () => {
 
   it("caps the code views and the viewer's pane at the heights the READMEs write", () => {
     const [card = ""] = captured(
-      read("packages/ui-code/src/content.tsx"),
-      /return "max-h-\[(\d+vh)\] overflow-auto";/,
+      read("packages/ui-code/src/css/code-block.base.css"),
+      /\.orz-code-block-box--fit-flow \{\s*max-height: (\d+vh);/,
     );
     const patch = read("packages/ui-code/src/patch-view.tsx");
     const [flow = ""] = captured(patch, /flow: "max-h-\[(\d+vh)\]/);

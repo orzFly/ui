@@ -23,7 +23,40 @@
       "types": "./dist/word-diff.d.ts",
       "default": "./dist/word-diff.js"
     },
+    "./names": {
+      "@orz/source": "./src/names.ts",
+      "types": "./dist/names.d.ts",
+      "default": "./dist/names.js"
+    },
+    "./css/*": "./dist/css/*",
+    "./contract.json": "./dist/contract.json",
     "./styles.css": "./styles.css"
+  },
+  "imports": {
+    "#look/code-block.css": {
+      "orz-unstyled-code-block": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/code-block.css",
+      "default": "./dist/css/code-block.css"
+    },
+    "#base/code-block.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/code-block.base.css",
+      "default": "./dist/css/code-block.base.css"
+    }
   },
   "files": [
     "dist",
@@ -33,9 +66,12 @@
     "access": "public"
   },
   "scripts": {
-    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node ../ui/scripts/build-css.ts .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1"
   },
   "peerDependencies": {
     "@orz/ui": "workspace:^",
@@ -59,6 +95,8 @@
     "lucide-react": "^1.31.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "tailwindcss": "^4.3.3",
+    "vite": "^8.3.4",
     "vitest": "^5.0.5"
   }
 }

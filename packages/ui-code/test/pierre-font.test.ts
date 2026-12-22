@@ -3,8 +3,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // pierre draws in its shadow root, which reads these from diffs-container, the element it
-// renders; the plain text shown before it lands draws in font-mono (code-block-degrade.test.tsx).
-const STYLES = readFileSync(join(import.meta.dirname, "../styles.css"), "utf8")
+// renders; the plain text shown before it lands draws in font-mono (code-block-look.test.tsx).
+const STYLES = readFileSync(
+  join(import.meta.dirname, "../src/css/code-block.css"),
+  "utf8",
+)
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/\s+/g, " ");
 
