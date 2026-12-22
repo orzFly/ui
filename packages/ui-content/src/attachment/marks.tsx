@@ -25,14 +25,24 @@ function UnopenableMark({
 } & { [attr: `data-${string}`]: string }) {
   return (
     <span
+      data-slot="attachment-mark"
       className={cn(
         "inline-flex items-center gap-1 rounded-[min(var(--radius-chip),4px)] border border-dashed px-1.5 text-ui text-muted-foreground",
         className,
       )}
       {...data}
     >
-      <Icon aria-hidden className="size-3.5 shrink-0" />
-      <span className={struck ? "line-through" : undefined}>{name}</span>
+      <Icon
+        aria-hidden
+        data-slot="attachment-mark-icon"
+        className="size-3.5 shrink-0"
+      />
+      <span
+        data-slot="attachment-mark-name"
+        className={struck ? "line-through" : undefined}
+      >
+        {name}
+      </span>
       <span>{word}</span>
     </span>
   );

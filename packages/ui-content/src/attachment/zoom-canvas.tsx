@@ -135,6 +135,7 @@ export function ZoomCanvas({
           // ends; black, by contrast, fills the canvas.
           <div
             aria-hidden
+            data-slot="zoom-canvas-checker"
             data-testid="image-checker"
             className="absolute"
             style={{

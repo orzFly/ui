@@ -101,8 +101,13 @@ const ZoomBar = memo(function ZoomBar({
         overflow={
           <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={!ready}>
-              <span className="flex-1">Zoom</span>
-              <span className="text-muted-foreground tabular-nums">
+              <span data-slot="zoom-canvas-menu-name" className="flex-1">
+                Zoom
+              </span>
+              <span
+                data-slot="zoom-canvas-menu-value"
+                className="text-muted-foreground tabular-nums"
+              >
                 {readout}
               </span>
             </DropdownMenuSubTrigger>

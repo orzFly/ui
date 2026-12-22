@@ -81,6 +81,7 @@ export function ImagePlace({
       {(src === undefined || failed) && (
         <svg
           aria-hidden
+          data-slot="image-place-spacer"
           width={width}
           height={height}
           viewBox={`0 0 ${width} ${height}`}

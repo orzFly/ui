@@ -51,11 +51,17 @@ export function TextGatePanel({
 }) {
   if (placement === "document") {
     return gate === "refuse" ? (
-      <p className="text-ui text-muted-foreground">
+      <p
+        data-slot="content-text-gate"
+        className="text-ui text-muted-foreground"
+      >
         This file is too large to preview.
       </p>
     ) : (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-ui text-muted-foreground">
+      <div
+        data-slot="content-text-gate"
+        className="flex flex-wrap items-center gap-x-3 gap-y-2 text-ui text-muted-foreground"
+      >
         <span>
           {gate === "unknown"
             ? "Files of unknown size aren't previewed automatically."
@@ -68,11 +74,17 @@ export function TextGatePanel({
     );
   }
   return (
-    <div className="flex flex-col items-center gap-3 py-16 text-ui text-muted-foreground">
-      <FileIcon className="size-8" />
+    <div
+      data-slot="content-text-gate"
+      className="flex flex-col items-center gap-3 py-16 text-ui text-muted-foreground"
+    >
+      <FileIcon data-slot="content-text-gate-icon" className="size-8" />
       {gate === "refuse" ? (
         <>
-          <span className="font-medium text-foreground">
+          <span
+            data-slot="content-text-gate-message"
+            className="font-medium text-foreground"
+          >
             This file is too large to preview.
           </span>
           {hardMax !== undefined && (
@@ -81,7 +93,10 @@ export function TextGatePanel({
         </>
       ) : (
         <>
-          <span className="font-medium text-foreground">
+          <span
+            data-slot="content-text-gate-message"
+            className="font-medium text-foreground"
+          >
             {gate === "unknown"
               ? "Files of unknown size aren't previewed automatically."
               : "Large files aren't previewed automatically."}

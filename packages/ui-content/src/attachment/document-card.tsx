@@ -132,7 +132,10 @@ export function DocumentCard({
           {lent && <ContentTitleBarOutlet slot={slot} part="copy" />}
         </ContentHeader>
         <ContentCollapseBody>
-          <div className="p-3 has-[>[data-content-flush]]:p-0">
+          <div
+            data-slot="document-card-body"
+            className="p-3 has-[>[data-content-flush]]:p-0"
+          >
             {lent ? (
               <ContentTitleBar source={titleBarFor} slot={slot}>
                 {children}
