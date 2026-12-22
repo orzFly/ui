@@ -114,7 +114,7 @@ export function EditorShortcutsHelp({
   // keeps it unclipped here all the same.
   const [host, setHost] = useState<HTMLElement | null>(null);
   const help = (
-    <div ref={setHost} className="contents">
+    <div ref={setHost} data-slot="editor-shortcuts-help" className="contents">
       <Popover>
         <PopoverTrigger asChild>
           {toolbar ? (
@@ -141,21 +141,27 @@ export function EditorShortcutsHelp({
           aria-label="Keyboard shortcuts"
           className="w-auto max-w-[calc(100vw-1rem)] p-2"
         >
-          <table className="text-ui-sm">
+          <table data-slot="editor-shortcuts-help-table" className="text-ui-sm">
             <tbody>
               {rows.map(({ key, text }) => (
                 <tr key={`${key} ${text}`}>
                   <th
                     scope="row"
+                    data-slot="editor-shortcuts-help-keys"
                     className="py-1 pr-4 text-left font-normal whitespace-nowrap"
                   >
-                    <span className="inline-flex gap-1">
+                    <span
+                      data-slot="editor-shortcuts-help-caps"
+                      className="inline-flex gap-1"
+                    >
                       {keyCaps(key, labels).map((cap) => (
                         <Kbd key={cap}>{cap}</Kbd>
                       ))}
                     </span>
                   </th>
-                  <td className="py-1">{text}</td>
+                  <td data-slot="editor-shortcuts-help-text" className="py-1">
+                    {text}
+                  </td>
                 </tr>
               ))}
             </tbody>

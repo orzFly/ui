@@ -76,6 +76,7 @@ export function createToolbarDom(
 ): HTMLDivElement {
   const dom = document.createElement("div");
   dom.className = `${TOOLBAR_CLASS} ${className} ${TOOLBAR_TOUCH}`;
+  dom.setAttribute("data-slot", "editor-toolbar");
   dom.setAttribute("role", "toolbar");
   dom.setAttribute("aria-label", label);
   return dom;
@@ -85,6 +86,7 @@ export function createToolbarDom(
 export function toolbarButton(label: string): HTMLButtonElement {
   const element = document.createElement("button");
   element.type = "button";
+  element.setAttribute("data-slot", "editor-toolbar-button");
   element.className = BUTTON_TOUCH;
   element.textContent = label;
   element.tabIndex = -1;

@@ -319,6 +319,7 @@ function spaceClass(selected: boolean): string {
 
 function space(selected: boolean): HTMLElement {
   const dom = document.createElement("span");
+  dom.setAttribute("data-slot", "staged-token-space");
   dom.dataset.part = "space";
   dom.className = spaceClass(selected);
   dom.textContent = " ";
@@ -397,6 +398,7 @@ class ChipWidget extends WidgetType {
     };
 
     const chip = document.createElement("span");
+    chip.setAttribute("data-slot", "staged-token");
     chip.className = chipClass(spec);
     chip.dataset.state = spec.status;
     // As `resolve` words the error it throws.
@@ -404,7 +406,9 @@ class ChipWidget extends WidgetType {
       spec.status === "failed" ? `${spec.name}: ${spec.error}` : spec.name;
 
     if (spec.status === "failed") {
-      chip.append(slot(CircleAlertIcon, alertClass(spec.selected), "alert"));
+      const alert = slot(CircleAlertIcon, alertClass(spec.selected), "alert");
+      alert.setAttribute("data-slot", "staged-token-alert");
+      chip.append(alert);
     }
 
     const named = !spec.nameless && spec.name !== "";
@@ -413,6 +417,7 @@ class ChipWidget extends WidgetType {
     let face: HTMLElement;
     if (spec.thumbnail && spec.file !== null) {
       const img = document.createElement("img");
+      img.setAttribute("data-slot", "staged-token-thumbnail");
       img.dataset.part = "thumbnail";
       img.decoding = "async";
       img.alt = "";
@@ -433,40 +438,45 @@ class ChipWidget extends WidgetType {
         cn(ICON_SLOT, "mr-0", !uploading && gap, uploading && "opacity-40"),
         "icon",
       );
+      face.setAttribute("data-slot", "staged-token-icon");
     }
     if (uploading) {
       // The face keeps its place, so the line does not move.
       const box = document.createElement("span");
+      box.setAttribute("data-slot", "staged-token-face");
       box.className = cn("relative inline-block align-top", gap);
-      box.append(
-        face,
-        slot(
-          LoaderCircleIcon,
-          cn(OVERLAY, "animate-spin motion-reduce:hidden"),
-          "status",
-        ),
-        slot(
-          HourglassIcon,
-          cn(OVERLAY, "hidden motion-reduce:block"),
-          "status",
-        ),
+      const spinner = slot(
+        LoaderCircleIcon,
+        cn(OVERLAY, "animate-spin motion-reduce:hidden"),
+        "status",
       );
+      spinner.setAttribute("data-slot", "staged-token-spinner");
+      const hourglass = slot(
+        HourglassIcon,
+        cn(OVERLAY, "hidden motion-reduce:block"),
+        "status",
+      );
+      hourglass.setAttribute("data-slot", "staged-token-hourglass");
+      box.append(face, spinner, hourglass);
       chip.append(box);
     } else {
       chip.append(face);
     }
 
     const said = document.createElement("span");
+    said.setAttribute("data-slot", "staged-token-said");
     said.className = "sr-only";
     said.textContent = spoken(spec);
     chip.append(said);
     if (named) {
       const shown = document.createElement("span");
+      shown.setAttribute("data-slot", "staged-token-name");
       shown.dataset.part = "name";
       shown.setAttribute("aria-hidden", "true");
       const chars = [...spec.name];
       if (chars.length > NAME_TAIL) {
         const head = document.createElement("span");
+        head.setAttribute("data-slot", "staged-token-name-head");
         head.className = NAME_HEAD;
         head.textContent = chars.slice(0, -NAME_TAIL).join("");
         shown.append(head, chars.slice(-NAME_TAIL).join(""));
@@ -481,6 +491,7 @@ class ChipWidget extends WidgetType {
       // The space after the chip, drawn with it, so a line never breaks
       // between the two and starts with that space.
       dom = document.createElement("span");
+      dom.setAttribute("data-slot", "staged-token-unit");
       dom.className = "whitespace-pre";
       dom.dataset.space = "after";
       dom.append(chip, space(spec.selected));

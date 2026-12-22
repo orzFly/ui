@@ -69,3 +69,36 @@ export const ToolbarSizes: Story = {
   ),
   tags: ["edge", "!autodocs"],
 };
+
+/** Opens the list, which stays open until a press or a key outside it. */
+const openList: Story["play"] = async ({ canvas, userEvent }) => {
+  await userEvent.click(
+    await canvas.findByRole("button", { name: "Keyboard shortcuts" }),
+  );
+  await canvas.findByRole("dialog", { name: "Keyboard shortcuts" });
+};
+
+/** The list open under a button of its own, with every kind of row it takes. */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: Playground.args,
+  play: openList,
+};
+
+/** The list open under a toolbar's button, with the rows every editor has. */
+export const MatrixInToolbar: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  decorators: [
+    (Story) => (
+      <Toolbar aria-label="Note">
+        <Story />
+        <ToolbarButton aria-label="Pin">
+          <PinIcon />
+        </ToolbarButton>
+      </Toolbar>
+    ),
+  ],
+  play: openList,
+};
