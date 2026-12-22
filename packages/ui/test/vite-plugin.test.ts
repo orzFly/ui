@@ -21,6 +21,7 @@ import {
   resolveConfig,
 } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { contractData } from "../scripts/contract-data.ts";
 import { LOOKS, NAMES } from "../src/contract.ts";
 import { shortName } from "../src/names/hash.ts";
@@ -35,6 +36,11 @@ import {
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
 const FIXTURES = join(ROOT, ".tmp/ui533-vite-test");
+
+/** @orz/ui-hex's contract, a sibling of @orz/ui's. */
+const HEX = CONTRACTS.find(
+  (contract) => contract.package === "@orz/ui-hex",
+) as ContractInput;
 
 // Builds take seconds on a loaded machine.
 const SLOW = 60_000;
@@ -322,11 +328,20 @@ describe("names a stylesheet may not use", () => {
     ).toThrow("(did you mean .orz-button--variant-ghost?)");
   });
 
-  it("leaves a sibling package's reserved names alone", () => {
-    const css =
-      '.orz-hex .orz-hex-cell, [class^="orz-hex-"], [class*=" orz-hex-"], .orz-button { color: red }';
-    expect(transformCss(css, "build")).toEqual({
-      code: `.orz-hex .orz-hex-cell, [class^="orz-hex-"], [class*=" orz-hex-"], .${shortName("orz-button")} { color: red }`,
+  it("knows a sibling package's names by its contract alone", () => {
+    const css = ".orz-hex .orz-hex-cell, .orz-button { color: red }";
+    expect(() => transformCss(css, "build")).toThrow(
+      "orz: .orz-hex-cell is in no contract this app has (@orz/ui)",
+    );
+    const plugins = orz({ contracts: [HEX] });
+    for (const read of ['[class^="orz-hex-"]', '[class*=" orz-hex-"]'])
+      expect(() =>
+        transformCss(`${read} { color: red }`, "build", plugins),
+      ).toThrow(
+        `orz: ${read} reads a class by its text, which is renamed in production; use the class selector`,
+      );
+    expect(transformCss(css, "build", plugins)).toEqual({
+      code: `.${shortName("orz-hex")} .${shortName("orz-hex-cell")}, .${shortName("orz-button")} { color: red }`,
       map: null,
     });
   });

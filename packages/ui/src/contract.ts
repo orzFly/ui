@@ -1263,9 +1263,6 @@ export const LOOK_OF: { readonly [P in PartName]?: LookName } = {
   "query-status": "query-box",
 };
 
-/** Names under these prefixes belong to a sibling package's plain CSS: never renamed, never rejected. */
-export const RESERVED_PREFIXES = ["orz-hex-"] as const;
-
 type Contract = typeof CONTRACT;
 export type PartName = PartNameIn<Contract>;
 

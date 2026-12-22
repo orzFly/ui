@@ -71,8 +71,7 @@ describe("orzui skin lint", () => {
         "    padding: var(--pad);",
         "  }",
         "  .orz-button--variant-ghost:hover { --ink: red; }",
-        "  .orz-hex .orz-hex-cell { color: var(--ink, red); }",
-        '  [class*=" orz-hex-"] { border-width: var(--edge); }',
+        "  .orz-badge { border-width: var(--edge); }",
         "}",
         "",
       ].join("\n"),
@@ -203,6 +202,34 @@ describe("orzui skin lint", () => {
         "",
       ].join("\n"),
     );
+  });
+
+  it("knows ui-hex's parts by its contract alone, and none of them by its text", () => {
+    const hex = CONTRACTS.find((each) => each.package === "@orz/ui-hex");
+    writeFileSync(
+      join(DIR, "hex.json"),
+      JSON.stringify(contractData(hex as ContractInput)),
+    );
+    writeFileSync(
+      join(DIR, "dump.css"),
+      '.orz-hex .orz-hex-cell { color: red }\n[class*=" orz-hex-"] { color: red }\n',
+    );
+    const byText =
+      'dump.css:2:1 orz: [class*=" orz-hex-"] reads a class by its text, which is renamed in production; use the class selector\n';
+    const both = orzui(
+      "skin",
+      "lint",
+      "--contract=contract.json",
+      "--contract=hex.json",
+      "dump.css",
+    );
+    expect(both).toEqual({ code: 1, out: byText, err: "" });
+    const alone = orzui("skin", "lint", "--contract=contract.json", "dump.css");
+    expect(alone.code).toBe(1);
+    expect(alone.out).toContain(
+      "dump.css:1:10 orz: .orz-hex-cell is in no contract this app has (@orz/ui)",
+    );
+    expect(alone.out).toContain(byText);
   });
 
   it("finds the contracts of the packages the current directory's package.json reaches", () => {
