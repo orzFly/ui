@@ -3,7 +3,7 @@
    (@orz/ui's link-chip.css says why each number is what it is), the same icon and the same gap,
    which a test compares (test/staged-token-atoms.test.tsx). It is no link, so nothing changes
    under the pointer, which stays an arrow. Its icon is a span with an svg in it where the
-   LinkChip's is the svg, so it is `inline-block`.
+   LinkChip's is the svg.
 
    An upload that failed (`data-state`) has the danger badge's fill and ink, with a full-strength
    edge, and a mark before its icon. A selection over the chip (`data-selected`) takes all of
@@ -35,12 +35,12 @@
 
   .orz-staged-token-icon,
   .orz-staged-token-alert {
-    @apply mt-[0.1em] inline-block align-top;
+    @apply mt-[0.1em] align-top;
   }
-  .orz-staged-token-icon > :where(svg),
-  .orz-staged-token-alert > :where(svg),
-  .orz-staged-token-spinner > :where(svg),
-  .orz-staged-token-hourglass > :where(svg) {
+  .orz-staged-token-icon > svg,
+  .orz-staged-token-alert > svg,
+  .orz-staged-token-spinner > svg,
+  .orz-staged-token-hourglass > svg {
     @apply block;
   }
   .orz-staged-token-alert {
@@ -50,7 +50,7 @@
     @apply text-destructive;
   }
   .orz-staged-token-thumbnail {
-    @apply mt-[0.1em] inline-block rounded-[min(var(--radius-chip),2px)] align-top outline-1 -outline-offset-1 outline-border;
+    @apply mt-[0.1em] rounded-[min(var(--radius-chip),2px)] align-top outline-1 -outline-offset-1 outline-border;
   }
   .orz-staged-token-face {
     @apply inline-block align-top;

@@ -1,10 +1,11 @@
 import { redo, undo } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
 import { LinkChip } from "@orz/ui/components/link-chip";
-import { act, render } from "@testing-library/react";
+import { partClass } from "@orz/ui/names";
+import { act, render, waitFor } from "@testing-library/react";
 import { FileIcon } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { partCascaded } from "../../ui/test/part-css.ts";
+import { partCascaded, partDeclaration } from "../../ui/test/part-css.ts";
 import {
   type EditorFileStaging,
   MarkdownEditor,
@@ -761,6 +762,67 @@ describe("a staged file's chip", () => {
       expect(drawn, property).toBeDefined();
       expect(draws(icon, property), property).toBe(drawn);
     }
+  });
+
+  // A span takes a size only as an inline-block. With the look off the base
+  // file draws alone, and an icon filling a slot of no size fills the line.
+  it("gives each picture's slot its box in the base file, not in the look", () => {
+    const failed = staged("1-k3f9", new File(["x"], "no.txt"), {
+      status: "failed",
+      error: "no",
+    });
+    const shot = staged("2-abcd", png("shot.png"));
+    const { cm } = mount(
+      "a [no.txt](staged:1-k3f9) ![shot.png](staged:2-abcd) b",
+      0,
+      { files: [failed, shot] },
+    );
+    for (const [name, width] of [
+      ["icon", "1em"],
+      ["alert", "1em"],
+      ["thumbnail", "1.75em"],
+    ] as const) {
+      const slot = cm.contentDOM.querySelector(
+        `[data-slot=staged-token-${name}]`,
+      ) as Element;
+      expect(partDeclaration(slot, "display"), name).toMatchObject({
+        value: "inline-block",
+        layer: "orz.base",
+      });
+      expect(partDeclaration(slot, "width"), name).toMatchObject({
+        value: width,
+        layer: "orz.base",
+      });
+    }
+  });
+
+  // A menu's row sizes any svg in it, from a later layer than the base's.
+  it("keeps its icons' size in a row that sizes the icons it holds", async () => {
+    const up = staged("1-k3f9", new File(["x"], "up.txt"), {
+      status: "uploading",
+    });
+    const no = staged("2-abcd", new File(["x"], "no.txt"), {
+      status: "failed",
+      error: "no",
+    });
+    const { root, cm } = mount(
+      "a [up.txt](staged:1-k3f9) [no.txt](staged:2-abcd) b",
+      0,
+      { files: [up, no] },
+    );
+    (root as Element).className = partClass("dropdown-menu-item");
+    const loose = root.appendChild(document.createElement("span"));
+    loose.innerHTML = "<svg></svg>";
+    expect(draws(loose.firstElementChild, "width")).toBe("1rem");
+    await waitFor(() =>
+      expect(cm.contentDOM.querySelectorAll("svg")).toHaveLength(5),
+    );
+    for (const svg of cm.contentDOM.querySelectorAll("svg"))
+      for (const side of ["width", "height"])
+        expect(
+          draws(svg, side),
+          `${svg.parentElement?.dataset.slot} ${side}`,
+        ).toBe("100%");
   });
 
   it("leaves the gap before the name to the face, or to the box round it", async () => {

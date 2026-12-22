@@ -51,10 +51,14 @@ What CodeMirror draws inside the editor is styled with `EditorView.theme` agains
 variables, in no cascade layer: it stays as it is with a look turned off, and no rule in a layer
 wins over it. Three custom properties reach through it: `--orz-cm-font`, `--orz-cm-size` and
 `--orz-cm-leading` are the face, the size and the line height of the text, which the `code-editor`
-look sets on `.cm-code`, the class `jsonSupport` marks an editor of code with. On touch the editor's
-shell gives the completion list a finger's rows, so a list sent out of the editor with CodeMirror's
-`tooltips({ parent })`, or opened in an `EditorView` of your own, keeps a mouse's unless you set
-`--completion-row` round it.
+look sets on `.cm-code`, the class `jsonSupport` marks an editor of code with. Every editor starts
+the three afresh, so that one inside another's text keeps its own type: set them on the editor, by
+its `className`, or on `.cm-code` in it, not on something round it.
+
+Two things come from `CodeEditor`'s shell, so an `EditorView` of your own goes without them.
+`jsonSupport` colours the text there and leaves its face and size to the view. The completion list
+keeps a mouse's rows on touch, as one sent out of the editor with CodeMirror's
+`tooltips({ parent })` does, unless you set `--completion-row` round it.
 
 ## Usage
 
