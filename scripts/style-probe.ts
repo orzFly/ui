@@ -5,7 +5,7 @@
 //
 //   node scripts/style-probe.ts <label> [--url <storybook>] [--allow-other-tree] [--jobs <n>]
 //        [--filter <text>]… [--stories <file>] [--variants <list>]
-//        [--module <m>]… [--slot <s>]… [--selector <css>]…
+//        [--module <m>]… [--slot <s>]… [--selector <css>]… [--deep <css>]…
 //   node scripts/style-probe.ts --compare <a> <b>
 //
 // A reading opens each story whose id contains any --filter, or that a --stories file lists (one
@@ -23,7 +23,9 @@
 // what is inside an svg. `--module button` picks by the classes the button recipe hands out
 // instead, and is what none of the three gives.
 // A state is forced on the picked element and its descendants are read in it, so a rule a parent's
-// state draws on a child (`group-hover:`, `[&_svg]:`) is read. Every property getComputedStyle
+// state draws on a child (`group-hover:`, `[&_svg]:`) is read; --deep picks as --selector does and
+// reads every descendant, parts of their own included, for a root whose state draws them (a hex
+// view's cells under its focus). Every property getComputedStyle
 // lists is read but those EXCLUDED names, and a ::before or ::after whose content draws something,
 // and an input's ::placeholder, under `::before <property>`. Rest keeps every value; each other
 // state only what differs from rest.
@@ -82,6 +84,8 @@ interface Picker {
   selector: string;
   /** `slot`: the element's data-slot, its tag without one; otherwise this text. */
   label: "slot" | string;
+  /** Reads past the parts inside it, to the last descendant. */
+  deep?: boolean;
 }
 
 const STATES = {
@@ -118,7 +122,7 @@ interface Options {
 }
 
 const USAGE =
-  "usage: style-probe.ts <label> [--url u] [--allow-other-tree] [--jobs n] (--filter t | --stories file)… [--variants fine-light,fine-dark,coarse-light,coarse-dark] [--module m]… [--slot s]… [--selector css]… | --compare <a> <b>";
+  "usage: style-probe.ts <label> [--url u] [--allow-other-tree] [--jobs n] (--filter t | --stories file)… [--variants fine-light,fine-dark,coarse-light,coarse-dark] [--module m]… [--slot s]… [--selector css]… [--deep css]… | --compare <a> <b>";
 
 /** The variants a comma-separated list names, in the order all four are read. */
 function parseVariants(list: string): Variant[] {
@@ -135,6 +139,7 @@ function parseArgs(argv: string[]): { compare: [string, string] } | Options {
   const modules: string[] = [];
   const slots = new Set<string>();
   const selectors: string[] = [];
+  const deep: string[] = [];
   const flags = new Map<string, string>();
   const rest: string[] = [];
   let variants: Variant[] = [...VARIANTS];
@@ -154,16 +159,22 @@ function parseArgs(argv: string[]): { compare: [string, string] } | Options {
     else if (arg === "--module") modules.push(argv[++i]);
     else if (arg === "--slot") slots.add(argv[++i]);
     else if (arg === "--selector") selectors.push(argv[++i]);
+    else if (arg === "--deep") deep.push(argv[++i]);
     else if (arg === "--variants") variants = parseVariants(argv[++i]);
     else if (arg.startsWith("--")) flags.set(arg.slice(2), argv[++i]);
     else rest.push(arg);
   }
   if (rest.length !== 1 || (filters.length === 0 && stories.size === 0))
     throw new Error(USAGE);
-  const pickers: Picker[] = [];
+  // First, so an element another picker takes as well is read to the bottom.
+  const pickers: Picker[] = deep.map((selector) => ({
+    selector,
+    label: selector,
+    deep: true,
+  }));
   if (
     modules.includes("button") ||
-    (modules.length === 0 && slots.size === 0 && selectors.length === 0)
+    modules.length + slots.size + selectors.length + deep.length === 0
   ) {
     pickers.push({ selector: BUTTON, label: "slot" });
   }
@@ -292,7 +303,7 @@ const mark = (pickers: Picker[]) => `(() => {
       for (const child of parent.children) {
         const k = (counts.get(child.localName) ?? 0) + 1;
         counts.set(child.localName, k);
-        if (child.hasAttribute("data-slot")) continue;
+        if (!picker.deep && child.hasAttribute("data-slot")) continue;
         const at = path + " > " + child.localName + ":nth-of-type(" + k + ")";
         elements.push([at, child]);
         if (child.namespaceURI !== "http://www.w3.org/2000/svg") walk(child, at);

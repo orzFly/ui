@@ -387,6 +387,8 @@ export interface PartLooks {
    * then leaves: `starting:` rules hold.
    */
   starting?: boolean;
+  /** Printed rather than on a screen: `print:` rules hold. */
+  print?: boolean;
 }
 
 type Breakpoint = keyof typeof BREAKPOINTS;
@@ -421,6 +423,7 @@ export interface PartQuery extends PartLooks {
  */
 function holds(condition: string, looks: PartLooks, el: Element): boolean {
   const c = condition.replace(/\s+/g, " ").replace(/:\s*/g, ": ");
+  if (c === "@media print") return looks.print === true;
   if (c === "@media (pointer: coarse)") return looks.touch === true;
   // A breakpoint, `sm:` to `xl:` or one of the looks' own, as the optimizer writes it and as
   // Tailwind does.
