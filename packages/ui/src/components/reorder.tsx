@@ -109,26 +109,6 @@ const dev = () => {
   }
 };
 
-// A row's look while lifted and while it slides stays classes on the row rather than rules of
-// the look's (reorder.css): a row may be a TableRow, whose classes (`transition-colors`, its
-// hover and current fills and ink) would win over a look in every state until the table's row
-// joins the contract, and the slide and the floating surface are what a lifted or sliding row
-// is. Written out whole, for Tailwind to find.
-//
-// The lifted row floats as a menu does, on the popover ground with its ring and hard shadow,
-// stacked over the rows round it. A table row's fill goes on its cells too: TableRow's hover
-// outranks a fill on the row. The cells are the caller's, with nothing a rule over the row's
-// state could name but their type, which reached every cell under any element that toggles
-// `data-lifted`: the state sets --reorder-lifted, and a rule under a container query on it fills
-// the cells.
-const HELD_LIFTED =
-  "data-lifted:relative data-lifted:z-10 data-lifted:bg-popover data-lifted:text-popover-foreground data-lifted:shadow-menu data-lifted:ring-1 data-lifted:ring-border data-lifted:[--reorder-lifted:1] [@container_style(--reorder-lifted:1)]:[&&>td]:bg-popover";
-
-// A row's own transform would be overridden while it moves, so the slide is a transition on the
-// translate the engine sets; motion reduced, the row jumps.
-const HELD_SHIFTING =
-  "data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none";
-
 type Dir = -1 | 1;
 
 interface Ability {
@@ -1108,12 +1088,7 @@ function ReorderItem({
       <Comp
         data-slot="reorder-item"
         ref={React.useMemo(() => mergeRefs(register, ref), [register, ref])}
-        className={clsx(
-          partClass("reorder-item"),
-          HELD_LIFTED,
-          HELD_SHIFTING,
-          className,
-        )}
+        className={clsx(partClass("reorder-item"), className)}
         onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
           onKeyDown?.(event);
           if (

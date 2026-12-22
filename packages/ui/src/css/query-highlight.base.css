@@ -1,0 +1,9 @@
+/* The query's colours keep nothing with their look turned off: the mirror behind a field then
+   paints the query as plain text in the field's colour, still lying exactly under the input's own.
+   A skin of an app's own colours the same spans (`orz-query-highlight-key`, `-punct`, and `-value`
+   with its `data-verdict`) and adds nothing that takes room, no padding, margin, border, text
+   size, weight, family or spacing: the spans must measure as the input's text does, or the caret
+   stands beside its character instead of on it. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";

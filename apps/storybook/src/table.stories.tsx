@@ -1,6 +1,7 @@
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
 import { Checkbox } from "@orz/ui/components/checkbox";
+import { Input } from "@orz/ui/components/input";
 import { RadioGroup, RadioGroupItem } from "@orz/ui/components/radio-group";
 import {
   Select,
@@ -22,9 +23,10 @@ import {
   TableRowLink,
   TableRowSelect,
 } from "@orz/ui/components/table";
+import { Textarea } from "@orz/ui/components/textarea";
 import { useSelection } from "@orz/ui/hooks/use-selection";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { EllipsisIcon } from "lucide-react";
+import { EllipsisIcon, PinIcon } from "lucide-react";
 import { withHeight, withWidth } from "./decorators.tsx";
 
 const ROWS = [
@@ -251,6 +253,13 @@ export const SelectionInScroller: Story = {
   },
 };
 
+// A struck and a cut-short name with the classes that keep their look, as a caller's classes come
+// after the link's: the underline keeps the strike under the pointer and the focus, and on touch
+// the cut clips only along the line, so the hit area stays whole.
+const STRUCK =
+  "text-muted-foreground line-through hover:[text-decoration-line:underline_line-through] focus-visible:[text-decoration-line:underline_line-through]";
+const CUT = "truncate touch:overflow-x-clip touch:overflow-y-visible";
+
 /**
  * Each row's name a `TableRowLink` to its item, in the row's colour, the current row's too; a
  * retired one's is muted and struck through, and keeps its strike under the underline.
@@ -274,11 +283,7 @@ export const RowLinks: Story = {
               <TableCell>
                 <TableRowLink
                   href={`#${row.name}`}
-                  className={
-                    row.status === "Retired"
-                      ? "text-muted-foreground line-through"
-                      : undefined
-                  }
+                  className={row.status === "Retired" ? STRUCK : undefined}
                 >
                   {row.name}
                 </TableRowLink>
@@ -326,13 +331,13 @@ export const RowLinksCutShort: Story = {
             <TableCell className="w-full max-w-0">
               {row.tag ? (
                 <span className="flex min-w-0 items-center gap-1.5">
-                  <TableRowLink href={`#${row.name}`} className="truncate">
+                  <TableRowLink href={`#${row.name}`} className={CUT}>
                     {row.name}
                   </TableRowLink>
                   <Badge variant="outline">{row.tag}</Badge>
                 </span>
               ) : (
-                <TableRowLink href={`#${row.name}`} className="block truncate">
+                <TableRowLink href={`#${row.name}`} className={`block ${CUT}`}>
                   {row.name}
                 </TableRowLink>
               )}
@@ -500,4 +505,424 @@ export const ControlsInRows: Story = {
       </TableBody>
     </Table>
   ),
+};
+
+/** The data table's rows: each state a row draws, alone and in the pairs it draws as one. */
+const MATRIX_ROWS = [
+  { name: "Package at rest", version: "1.0.0" },
+  { name: "Current package", version: "1.1.0", current: true },
+  { name: "Selected package", version: "1.2.0", selected: true },
+  {
+    name: "Current and selected package",
+    version: "1.3.0",
+    current: true,
+    selected: true,
+  },
+  { name: "Package with its menu open", version: "1.4.0", expanded: true },
+  {
+    name: "Current package with its menu open",
+    version: "1.5.0",
+    current: true,
+    expanded: true,
+  },
+  { name: "Package with a text action", version: "1.6.0", action: true },
+];
+
+const MATRIX_SITUATIONS = [
+  {
+    situation: "Loaded, nothing there",
+    show: "What would be here, why it is empty, and the action that fills it, in the words the reader used to ask for it",
+  },
+  {
+    situation: "Failed, nothing to show",
+    show: "The error in the server's own words, what the reader can do about it, and a way to try again that keeps what they wrote",
+    current: true,
+  },
+  {
+    situation: "Slow to arrive",
+    show: "A placeholder the shape of what is coming, so the page does not jump when it lands, and a way to stop waiting",
+    selected: true,
+  },
+];
+
+const MATRIX_LINKS = [
+  { name: "Plain release link", channel: "Stable" },
+  { name: "Current release link", channel: "Beta", current: true },
+  { name: "Selected release link", channel: "Nightly", selected: true },
+  { name: "Retired release link", channel: "Retired", className: STRUCK },
+  {
+    name: "A release link long enough to be cut short at the end of its cell",
+    channel: "Archive",
+    className: `block ${CUT}`,
+  },
+  {
+    name: "A release link cut short beside the badge that stays whole",
+    channel: "Long term",
+    className: CUT,
+    badge: "LTS",
+  },
+];
+
+const MATRIX_CONTROLS = [
+  "Text button",
+  "Icon button",
+  "Input",
+  "Select",
+  "Textarea",
+  "Link button",
+  "Row link",
+] as const;
+
+/** A control of `kind` for the controls table's cell `place`. */
+const matrixControl = (
+  kind: (typeof MATRIX_CONTROLS)[number],
+  place: "in the middle" | "at the end",
+) => {
+  const slug = place.replaceAll(" ", "-");
+  switch (kind) {
+    case "Text button":
+      return (
+        <Button variant="outline" size="sm">
+          {`Run ${place}`}
+        </Button>
+      );
+    case "Icon button":
+      return (
+        <Button variant="ghost" size="icon-sm" aria-label={`Pin ${place}`}>
+          <PinIcon />
+        </Button>
+      );
+    case "Input":
+      return (
+        <Input aria-label={`Input ${place}`} placeholder={`Note ${place}`} />
+      );
+    case "Select":
+      return (
+        <Select defaultValue={place === "at the end" ? "Planned" : "Ready"}>
+          <SelectTrigger size="sm" aria-label={`Select ${place}`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="Ready">Ready</SelectItem>
+            <SelectItem value="Planned">Planned</SelectItem>
+          </SelectContent>
+        </Select>
+      );
+    case "Textarea":
+      return (
+        <Textarea
+          aria-label={`Textarea ${place}`}
+          placeholder={`Notes ${place}`}
+        />
+      );
+    case "Link button":
+      return (
+        <Button variant="outline" size="sm" asChild>
+          <a href={`#link-button-${slug}`}>{`Open ${place}`}</a>
+        </Button>
+      );
+    case "Row link":
+      return (
+        <TableRowLink href={`#row-link-${slug}`}>
+          {`Row link ${place}`}
+        </TableRowLink>
+      );
+  }
+};
+
+const MATRIX_CANDIDATES = ["Core package", "Editor package", "Reader package"];
+const MATRIX_MIRRORS = ["Core mirror", "Editor mirror", "Reader mirror"];
+const MATRIX_FILL = Array.from(
+  { length: 12 },
+  (_, i) => `Fill package ${String(i + 1).padStart(2, "0")}`,
+);
+
+/**
+ * Every variant and every state a table draws, each element under a name of its own, so a
+ * computed-style probe (`scripts/style-probe.ts`) can pair it before a change with the same one
+ * after it. A data table, with a caption, a box in its head and its first column, rows at rest,
+ * current, selected, both, holding an open menu, current and holding one, and holding a text
+ * action, and two footer rows; beside it the prose one, a box in its head too, its rows wrapping.
+ * Row links, plain, in a current and a selected row, struck, and cut short alone and beside a
+ * badge in a narrow box; each control a cell holds, in the middle and at the end, under a head
+ * holding a button. Radios first with boxes last and boxes first with radios last, in their heads
+ * too; and a table filling a short box, scrolled so its current row runs under the sticky head.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid grid-cols-2 items-start gap-6">
+      <Table {...args} aria-label="Data table">
+        <TableCaption>Packages in the data table.</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-8">
+              <Checkbox
+                aria-label="Select every package"
+                checked="indeterminate"
+              />
+            </TableHead>
+            <TableHead>Package</TableHead>
+            <TableHead>Version</TableHead>
+            <TableHead>
+              <span className="sr-only">Package actions</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {MATRIX_ROWS.map((row) => (
+            <TableRow
+              key={row.name}
+              aria-current={row.current ? "true" : undefined}
+              data-state={row.selected ? "selected" : undefined}
+            >
+              <TableCell>
+                <Checkbox
+                  aria-label={`Select ${row.name}`}
+                  checked={row.selected ?? false}
+                />
+              </TableCell>
+              <TableCell>{row.name}</TableCell>
+              <TableCell>{row.version}</TableCell>
+              <TableCell>
+                {row.action ? (
+                  <Button variant="outline" size="sm">
+                    {`Open ${row.name}`}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Menu for ${row.name}`}
+                    aria-expanded={row.expanded ? "true" : undefined}
+                  >
+                    <EllipsisIcon />
+                  </Button>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+        <TableFooter>
+          <TableRow>
+            <TableCell colSpan={3}>Packages listed</TableCell>
+            <TableCell>7</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell colSpan={3}>Packages selected</TableCell>
+            <TableCell>2</TableCell>
+          </TableRow>
+        </TableFooter>
+      </Table>
+      <Table {...args} variant="prose" aria-label="Prose table">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-8">
+              <Checkbox
+                aria-label="Select every situation"
+                checked="indeterminate"
+              />
+            </TableHead>
+            <TableHead>Situation</TableHead>
+            <TableHead>What the page shows</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {MATRIX_SITUATIONS.map((row) => (
+            <TableRow
+              key={row.situation}
+              aria-current={row.current ? "true" : undefined}
+              data-state={row.selected ? "selected" : undefined}
+            >
+              <TableCell>
+                <Checkbox
+                  aria-label={`Select ${row.situation}`}
+                  checked={row.selected ?? false}
+                />
+              </TableCell>
+              <TableCell>{row.situation}</TableCell>
+              <TableCell>{row.show}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <div className="w-72">
+        <Table {...args} aria-label="Row links">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Linked release</TableHead>
+              <TableHead>Channel</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {MATRIX_LINKS.map((row) => (
+              <TableRow
+                key={row.name}
+                aria-current={row.current ? "true" : undefined}
+                data-state={row.selected ? "selected" : undefined}
+              >
+                <TableCell className="w-full max-w-0">
+                  {row.badge ? (
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <TableRowLink
+                        href={`#${row.channel}`}
+                        className={row.className}
+                      >
+                        {row.name}
+                      </TableRowLink>
+                      <Badge variant="outline">{row.badge}</Badge>
+                    </span>
+                  ) : (
+                    <TableRowLink
+                      href={`#${row.channel}`}
+                      className={row.className}
+                    >
+                      {row.name}
+                    </TableRowLink>
+                  )}
+                </TableCell>
+                <TableCell>{row.channel}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <Table {...args} aria-label="Controls in cells">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Control</TableHead>
+            <TableHead>In the middle</TableHead>
+            <TableHead>
+              <Button variant="ghost" size="sm">
+                At the end
+              </Button>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {MATRIX_CONTROLS.map((kind) => (
+            <TableRow key={kind}>
+              <TableCell>{kind}</TableCell>
+              <TableCell>{matrixControl(kind, "in the middle")}</TableCell>
+              <TableCell>{matrixControl(kind, "at the end")}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <RadioGroup aria-label="Default package" defaultValue="Core package">
+        <Table {...args} aria-label="Radios first, boxes last">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-8">
+                <RadioGroupItem value="none" aria-label="No default package" />
+              </TableHead>
+              <TableHead>Default candidate</TableHead>
+              <TableHead className="w-8">
+                <Checkbox
+                  aria-label="Watch every candidate"
+                  checked="indeterminate"
+                />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {MATRIX_CANDIDATES.map((name, i) => (
+              <TableRow key={name}>
+                <TableCell>
+                  <RadioGroupItem
+                    value={name}
+                    aria-label={`Default: ${name}`}
+                  />
+                </TableCell>
+                <TableCell>{name}</TableCell>
+                <TableCell>
+                  <Checkbox aria-label={`Watch ${name}`} checked={i === 0} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </RadioGroup>
+      <RadioGroup aria-label="Fallback package" defaultValue="Core mirror">
+        <Table {...args} aria-label="Boxes first, radios last">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-8">
+                <Checkbox
+                  aria-label="Watch every mirror"
+                  checked="indeterminate"
+                />
+              </TableHead>
+              <TableHead>Fallback candidate</TableHead>
+              <TableHead className="w-8">
+                <RadioGroupItem value="none" aria-label="No fallback package" />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {MATRIX_MIRRORS.map((name, i) => (
+              <TableRow key={name}>
+                <TableCell>
+                  <Checkbox aria-label={`Watch ${name}`} checked={i === 0} />
+                </TableCell>
+                <TableCell>{name}</TableCell>
+                <TableCell>
+                  <RadioGroupItem
+                    value={name}
+                    aria-label={`Fallback: ${name}`}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </RadioGroup>
+      <div className="h-48">
+        <Table {...args} fill aria-label="Fill table">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-8">
+                <Checkbox
+                  aria-label="Select every fill package"
+                  checked="indeterminate"
+                />
+              </TableHead>
+              <TableHead>Fill package</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {MATRIX_FILL.map((name, i) => (
+              <TableRow
+                key={name}
+                aria-current={i === 4 ? "true" : undefined}
+                data-state={i === 5 || i === 6 ? "selected" : undefined}
+              >
+                <TableCell>
+                  <Checkbox
+                    aria-label={`Select ${name}`}
+                    checked={i === 5 || i === 6}
+                  />
+                </TableCell>
+                <TableCell>{name}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  ),
+  // The filling table scrolled so its current row runs half a head's height under the head, which
+  // stays over the row's lift.
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole("table", { name: "Fill table" });
+    const scroller = table.parentElement;
+    const head = table.querySelector("thead");
+    const current = table.querySelector('tr[aria-current="true"]');
+    if (!scroller || !head || !current)
+      throw new Error("Fill table: no scroller, head or current row");
+    scroller.scrollTop +=
+      current.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top -
+      head.offsetHeight / 2;
+  },
 };

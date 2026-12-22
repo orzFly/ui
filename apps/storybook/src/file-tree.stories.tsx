@@ -3,13 +3,24 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
 } from "@orz/ui/components/dropdown-menu";
-import { FileTree, FileTreeItem } from "@orz/ui/components/file-tree";
+import {
+  FileStatusMark,
+  FileTree,
+  FileTreeItem,
+} from "@orz/ui/components/file-tree";
 import { Input } from "@orz/ui/components/input";
-import { type FileStatus, movePath } from "@orz/ui/lib/file-tree";
+import type { TreeHandle } from "@orz/ui/components/tree";
+import {
+  type FileNode,
+  type FileRowStatus,
+  type FileStatus,
+  movePath,
+} from "@orz/ui/lib/file-tree";
 import { isPlainClick } from "@orz/ui/lib/link";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useState } from "react";
-import { fn } from "storybook/test";
+import { KeyRoundIcon, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { expect, fn, waitFor } from "storybook/test";
 import { argsUpdater } from "./args.ts";
 import { withScroller, withWidth } from "./decorators.tsx";
 
@@ -499,4 +510,210 @@ export const DeepPath: Story = {
 export const SingleFile: Story = {
   tags: ["edge", "!autodocs"],
   args: { paths: ["README.md"], current: undefined },
+};
+
+/** The matrix's trees, no row's name in two of them. */
+const MATRIX = {
+  renaming: {
+    paths: [
+      ".github/workflows/ci.yml",
+      ".github/workflows/release.yml",
+      "CHANGELOG.md",
+    ],
+    status: {
+      ".github/workflows/ci.yml": "modified",
+      "CHANGELOG.md": "deleted",
+    },
+  },
+  cut: {
+    paths: ["config/app.yml", "config/base.yml", "config/local.yml"],
+    status: { "config/app.yml": "modified", "config/local.yml": "ignored" },
+  },
+  filtered: {
+    paths: [
+      "packages/server/routes/app.ts",
+      "packages/server/routes/db.ts",
+      "packages/server/package.json",
+    ],
+    status: {
+      "packages/server/routes/app.ts": "added",
+      "packages/server/package.json": "modified",
+    },
+  },
+  ignored: {
+    paths: ["keys/deploy.pem", "keys/notes.txt", "keys/token.json"],
+    status: { "keys/": "ignored" },
+  },
+  every: {
+    paths: [
+      "cache/index.bin",
+      "cache/pages.bin",
+      "logs/app.log",
+      "src/legacy.ts",
+      "src/notes.md",
+      "src/router.ts",
+      "src/secrets.env",
+      "src/store.ts",
+      "src/view.tsx",
+      "README.txt",
+    ],
+    status: {
+      "cache/": "ignored",
+      "logs/": "ignored",
+      "src/legacy.ts": "deleted",
+      "src/notes.md": "untracked",
+      "src/router.ts": "added",
+      "src/secrets.env": "ignored",
+      "src/store.ts": "modified",
+      "src/view.tsx": "renamed",
+    },
+  },
+  pinned: {
+    paths: [
+      ...Array.from(
+        { length: 10 },
+        (_, i) => `web/vendor/lib/chunk-${String(i + 1).padStart(2, "0")}.js`,
+      ),
+      "web/vendor/LICENSE",
+      "web/index.html",
+    ],
+    status: { "web/vendor/": "ignored", "web/index.html": "modified" },
+  },
+} satisfies Record<
+  string,
+  { paths: readonly string[]; status: Record<string, FileStatus> }
+>;
+
+const MATRIX_ICONS: Readonly<Record<string, LucideIcon | null>> = {
+  "keys/deploy.pem": KeyRoundIcon,
+  "keys/notes.txt": null,
+};
+
+const MARKS: readonly (readonly [FileRowStatus, string])[] = [
+  ["added", "Added"],
+  ["modified", "Modified"],
+  ["deleted", "Deleted"],
+  ["renamed", "Renamed"],
+  ["untracked", "Untracked"],
+  ["ignored", "Ignored"],
+  ["changes", "Contains changes"],
+];
+
+const matrixRow = (file: FileNode) => (
+  <FileTreeItem href={`#${file.path}`} icon={MATRIX_ICONS[file.path]} />
+);
+
+/**
+ * Every status a row draws, each tree under a name of its own: added, modified, deleted, renamed,
+ * untracked and ignored on files, ignored (open and closed) and holding changes on folders, a
+ * modified and an ignored file selected; the current row on a file of each colour, the ignored
+ * one beside a file with an icon of its own and one with none; a merged folder whose first
+ * segment the filter marks; three branches pinned over a scroll, the last the current ignored
+ * folder; and each mark on its own. The play cuts an ignored file, then opens the rename of a
+ * merged folder, its folders before the field still in sight.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: { onRename: fn(), onMove: fn() },
+  render: function Render(args) {
+    const pinned = useRef<TreeHandle>(null);
+    // Far enough down that every branch above the rows in sight pins.
+    useEffect(() => {
+      pinned.current?.scrollToItem("web/vendor/lib/chunk-04.js", "start");
+    }, []);
+    return (
+      <div className="grid gap-6">
+        <FileTree
+          aria-label="Current deleted, renaming"
+          paths={MATRIX.renaming.paths}
+          status={MATRIX.renaming.status}
+          current="CHANGELOG.md"
+          defaultExpanded={[".github/workflows/"]}
+          onRename={args.onRename}
+        >
+          {matrixRow}
+        </FileTree>
+        <FileTree
+          aria-label="Current modified, one cut"
+          paths={MATRIX.cut.paths}
+          status={MATRIX.cut.status}
+          current="config/app.yml"
+          onMove={args.onMove}
+        >
+          {matrixRow}
+        </FileTree>
+        <FileTree
+          aria-label="Current added, filtered"
+          paths={MATRIX.filtered.paths}
+          status={MATRIX.filtered.status}
+          current="packages/server/routes/app.ts"
+          query="pack"
+        >
+          {matrixRow}
+        </FileTree>
+        <FileTree
+          aria-label="Current ignored, own icons"
+          paths={MATRIX.ignored.paths}
+          status={MATRIX.ignored.status}
+          current="keys/token.json"
+        >
+          {matrixRow}
+        </FileTree>
+        <FileTree
+          aria-label="Every status"
+          paths={MATRIX.every.paths}
+          status={MATRIX.every.status}
+          defaultExpanded={["cache/", "src/"]}
+          selectable
+          defaultSelected={["src/store.ts", "src/secrets.env"]}
+        >
+          {matrixRow}
+        </FileTree>
+        {/* Half its height holds three rows of either pointer, up to 44px
+            each, so three branches pin. */}
+        <div className="overflow-y-auto" style={{ height: 264 }}>
+          <FileTree
+            aria-label="Pinned branches"
+            paths={MATRIX.pinned.paths}
+            status={MATRIX.pinned.status}
+            current="web/vendor/lib/"
+            defaultExpanded={["web/", "web/vendor/", "web/vendor/lib/"]}
+            stickyBranches
+            handle={pinned}
+          >
+            {matrixRow}
+          </FileTree>
+        </div>
+        <div className="flex gap-3">
+          {MARKS.map(([status, label]) => (
+            <FileStatusMark key={status} status={status} label={label} />
+          ))}
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelectorAll("[data-slot=tree-pin]"),
+      ).toHaveLength(3),
+    );
+    // The cut first: it outlasts the focus leaving its tree, and the rename's
+    // field takes the focus and finishes when it leaves.
+    const cut = await canvas.findByRole("treeitem", { name: /^local\.yml\b/ });
+    cut.focus();
+    await userEvent.keyboard("{Control>}x{/Control}");
+    await waitFor(() =>
+      expect(cut.closest("[data-slot=tree-row]")).toHaveAttribute("data-cut"),
+    );
+    (
+      await canvas.findByRole("treeitem", { name: /^\.github \/ workflows\b/ })
+    ).focus();
+    await userEvent.keyboard("{F2}");
+    const field = await canvas.findByRole("textbox", {
+      name: "Rename workflows",
+    });
+    await waitFor(() => expect(field).toHaveFocus());
+  },
 };

@@ -1,0 +1,181 @@
+/* What a board keeps with its look turned off: the two scrollers, the lanes' widths, how a card
+   is placed over its link's hit area, the copy a drag holds, and the status a screen reader
+   hears a move in. Plain declarations, not @apply, every token read with its theme.css value as
+   a fallback.
+
+   The board scrolls sideways and a column's cards down, each holding its scroll to itself, and
+   both shrink to what their pane leaves them. A lane is 85% of the board wide, from `md` an
+   equal share of it between 14rem and 28rem; folded, it is a strip 40px wide at every width
+   (its `[data-folded]` outweighs every `md` rule) and the containing block of its button's hit
+   area, which the button's own look stretches over it. A lane's header is a large control
+   tall, on touch the touch spacing; folded it is as short as it can be, but a coloured lane's
+   band takes its 3px out of the header's height on every pointer, folded or not, so the cards
+   stay where they were. A card's count is 16px tall.
+
+   Some of this is here rather than in the look because an app's own skin needs it to work at
+   all, and the look's later layer would beat the exception were the property set there:
+   - a card is the containing block of its link's hit area, a transparent ::after over the
+     whole card, and its box to tick and its actions stand above that area, or a press on them
+     would open the link;
+   - a card is a flex box, and one lifted by a drag (`data-dragging`) is none at all: it shows
+     only as its copy, and with the look off it would show twice;
+   - the copy's holder is fixed over the page and takes no pointer, and the `ul`'s own margin,
+     padding and bullets are reset, which would set the copy off the pointer;
+   - on touch a box to tick keeps the room its hit area reaches past its 16px, so a control on
+     the line under it, a card's ⋯, stands the touch spacing apart: below it alone, as the box
+     stays on the title's first line and the link it overlaps there covers the whole card; above
+     and below where, given an icon (`data-icon-cell`), it is a 16px cell leading a line of the
+     card's content, the line then the touch spacing tall with the box centred in it. A card's
+     actions are that tall.
+
+   A container's rule in another look comes in a later layer than this: a board standing as a
+   direct child of a PaneGroup from `md` takes `overflow: clip` (pane.css) and no longer scrolls
+   sideways, and one in a Dialog's or a Sheet's content no longer shrinks (`flex-shrink: 0`,
+   dialog.css, sheet.css). Wrap it, or give it its own classes there. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-board {
+    min-height: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .orz-board-column {
+    min-height: 0;
+    width: 85%;
+    flex-shrink: 0;
+    @variant md {
+      width: auto;
+      min-width: 14rem;
+      max-width: 28rem;
+      flex: 1;
+      flex-basis: 0;
+    }
+  }
+  .orz-board-column[data-folded] {
+    position: relative;
+    width: 2.5rem;
+    min-width: 0;
+    max-width: none;
+    flex: none;
+  }
+
+  .orz-board-column-header {
+    flex-shrink: 0;
+    min-height: var(--spacing-control-lg, 2rem);
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+  /* The band's rule comes after the folded one at the same weight, so a coloured strip's header
+     keeps the band's height, as it did when tailwind-merge kept the band's class beside the
+     strip's. */
+  .orz-board-column[data-folded] .orz-board-column-header {
+    min-height: 0;
+  }
+  .orz-board-column[data-color] .orz-board-column-header {
+    min-height: calc(var(--spacing-control-lg, 2rem) - 3px);
+    @variant touch {
+      min-height: calc(var(--spacing-touch, 36px) - 3px);
+    }
+  }
+
+  .orz-board-column-title {
+    min-width: 0;
+  }
+
+  .orz-board-column-count {
+    height: 1rem;
+  }
+
+  .orz-board-cards {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .orz-board-placeholder {
+    flex-shrink: 0;
+  }
+
+  .orz-board-card {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+  }
+  .orz-board-card[data-dragging] {
+    display: none;
+  }
+
+  .orz-board-card-link {
+    min-width: 0;
+    -webkit-touch-callout: none;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  .orz-board-card-select {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+  }
+  .orz-board-card-select:not([data-icon-cell]) {
+    @variant touch {
+      margin-bottom: calc((var(--spacing-touch, 36px) - 1rem) / 2);
+    }
+  }
+  .orz-board-card-select[data-icon-cell] {
+    width: 1rem;
+    height: 1rem;
+    @variant touch {
+      margin-block: calc((var(--spacing-touch, 36px) - 1rem) / 2);
+    }
+  }
+
+  .orz-board-card-actions {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-board-ghost {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 50;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+  }
+
+  .orz-board-ghost-count {
+    position: absolute;
+    top: -0.5rem;
+    right: -0.5rem;
+    height: 1.25rem;
+    min-width: 1.25rem;
+  }
+
+  .orz-board-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}

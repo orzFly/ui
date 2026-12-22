@@ -29,6 +29,7 @@ import {
   ownRealm,
   renderThere,
 } from "./other-window.tsx";
+import { partCascaded, partPx } from "./part-css.ts";
 import {
   H,
   type Layout,
@@ -1459,28 +1460,41 @@ describe("Tree, dragged", () => {
   // made the scroller of a tree that fits scroll by its half.
   it("draws a line only while a drop has one, and inside the row at the tree's top and bottom", () => {
     render(renderTree({ onMove: vi.fn(), expanded: OPEN }));
-    for (const index of [0, 10]) {
-      expect(rowAt(index).className.split(/\s+/)).toEqual(
-        expect.arrayContaining([
-          "before:content-none",
-          "data-drop-before:before:content-['']",
-          "data-drop-edge:before:top-0",
-          "after:content-none",
-          "data-drop-after:after:content-['']",
-          "data-drop-edge:after:bottom-0",
-        ]),
-      );
-    }
+    /** A row's line above it (`::before`) or below it (`::after`): its content and its edge. */
+    const line = (index: number, pseudo: "::before" | "::after") => {
+      const content = partCascaded(rowAt(index), "content", { pseudo });
+      return {
+        drawn:
+          content !== "none" &&
+          partCascaded(rowAt(index), "--tw-content", { pseudo }) !== "none",
+        edge: partCascaded(
+          rowAt(index),
+          pseudo === "::before" ? "top" : "bottom",
+          {
+            pseudo,
+          },
+        ),
+      };
+    };
+    for (const index of [0, 10])
+      for (const pseudo of ["::before", "::after"] as const)
+        expect(line(index, pseudo).drawn, `${index} ${pseudo}`).toBe(false);
     fireDrag("dragStart", item("utils"), data);
     fireDrag("dragOver", rowAt(10), data, { clientY: y(10, 0.9) });
     expect(marked("data-drop-after")).toEqual([10]);
     expect(marked("data-drop-edge")).toEqual([10]);
+    expect(line(10, "::after")).toEqual({ drawn: true, edge: "0" });
+    expect(line(10, "::before").drawn).toBe(false);
     fireDrag("dragOver", rowAt(0), data, { clientY: y(0, 0.1) });
     expect(marked("data-drop-before")).toEqual([0]);
     expect(marked("data-drop-edge")).toEqual([0]);
+    expect(line(0, "::before")).toEqual({ drawn: true, edge: "0" });
+    expect(line(10, "::after").drawn).toBe(false);
     fireDrag("dragOver", rowAt(2), data, { clientY: y(2, 0.6) });
     expect(marked("data-drop-after")).toEqual([2]);
     expect(marked("data-drop-edge")).toEqual([]);
+    // Between two rows the line straddles their edge.
+    expect(line(2, "::after")).toEqual({ drawn: true, edge: "-3px" });
   });
 
   it("falls back to into when canDrop takes nothing else", () => {
@@ -1865,9 +1879,8 @@ describe("Tree, selected", () => {
       tree({ icons: false });
       expect(clickAt("lib", 30)).toBe(false);
       expect(selected()).toEqual([2]);
-      expect(row("lib").className).toContain(
-        "has-[>[data-slot=tree-label]:first-child]:pl-",
-      );
+      // An icon's 16px and the item's 8px gap, which the clicks above are measured against.
+      expect(partPx(row("lib"), "padding-left")).toBe(24);
     });
 
     it("toggles on a tap only once a selection is under way", () => {

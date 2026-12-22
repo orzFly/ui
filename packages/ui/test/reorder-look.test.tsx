@@ -8,12 +8,19 @@ import {
   ReorderHandle,
   ReorderItem,
 } from "../src/components/reorder.tsx";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableRow,
+} from "../src/components/table.tsx";
 import { readPart } from "../src/names/index.ts";
 import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 
 // What the reorder look draws, read from its CSS (part-css.ts) and held to the classes it was
 // written in: the grip in each state, the pair of move buttons, a group holding a lifted row or
-// sliding, and the status a screen reader hears. The engine sets the drag's states only while a
+// sliding, a row lifted or sliding over a list's or a table's row, and the status a screen reader
+// hears. The engine sets the drag's states only while a
 // row is dragged or slides, so each case writes them as the row is drawn, in a tree of its own:
 // happy-dom keeps a selector's match after an ancestor changes.
 
@@ -156,10 +163,38 @@ describe("a group of rows", () => {
 });
 
 describe("a row", () => {
-  it("keeps its lifted and sliding looks as classes, over a list row's look", () => {
+  const surface = (row: Element) => {
+    for (const hover of [false, true])
+      expect(
+        partCascaded(row, "background-color", { hover }),
+        `background-color ${hover}`,
+      ).toBe(drawn("reorder-item", "bg-popover", "background-color"));
+    expect(partCascaded(row, "color")).toBe(
+      drawn("reorder-item", "text-popover-foreground", "color"),
+    );
+    expect(partCascaded(row, "--tw-shadow")).toBe(
+      drawn("reorder-item", "shadow-menu", "--tw-shadow"),
+    );
+    expect(partCascaded(row, "--tw-ring-shadow")).toBe(
+      drawn("reorder-item", "ring-1", "--tw-ring-shadow"),
+    );
+    expect(partDeclaration(row, "box-shadow")?.layer).toBe("orz.context");
+  };
+  const slides = (row: Element) => {
+    for (const [property, cls] of [
+      ["transition-property", "transition-transform"],
+      ["transition-duration", "duration-150"],
+      ["transition-timing-function", "ease-out"],
+    ] as const)
+      expect(partCascaded(row, property), property).toBe(
+        drawn("reorder-item", cls, property),
+      );
+  };
+
+  it("lifted and sliding, draws over a list row's look", () => {
     const { container } = render(
       <List variant="listbox">
-        <Reorder items={["a", "b"]} onMove={() => {}} asChild>
+        <Reorder items={["a", "b", "c"]} onMove={() => {}} asChild>
           <ul>
             <ListItem asChild current>
               <ReorderItem id="a" name="a" asChild>
@@ -171,37 +206,98 @@ describe("a row", () => {
                 <li data-shifting="">b</li>
               </ReorderItem>
             </ListItem>
+            <ListItem asChild current>
+              <ReorderItem id="c" name="c" asChild>
+                <li>c</li>
+              </ReorderItem>
+            </ListItem>
           </ul>
         </Reorder>
       </List>,
     );
-    const [lifted, shifting] = container.querySelectorAll(
+    const [lifted, shifting, current] = container.querySelectorAll(
       "li",
     ) as unknown as Element[];
-    for (const row of [lifted, shifting] as Element[]) {
+    for (const row of [lifted, shifting, current] as Element[]) {
       expect(readPart(row, "reorder-item")).toEqual({});
       expect(readPart(row, "list-item")?.variant).toBe("listbox");
     }
-    const at = lifted as Element;
     // The open row's fill, and the pointer's tint, give way to the lifted surface.
-    for (const hover of [false, true])
-      expect(partCascaded(at, "background-color", { hover }), `${hover}`).toBe(
-        drawn("reorder-item", "data-lifted:bg-popover", "background-color", {
-          attributes: { "data-lifted": "" },
-        }),
-      );
-    expect(partCascaded(at, "z-index")).toBe("10");
-    expect(partDeclaration(at, "box-shadow")?.layer).toBe("utilities");
-    expect(partCascaded(shifting as Element, "transition-property")).toBe(
-      drawn(
-        "reorder-item",
-        "data-shifting:transition-transform",
-        "transition-property",
-        {
-          attributes: { "data-shifting": "" },
-        },
-      ),
+    surface(lifted as Element);
+    slides(shifting as Element);
+    // Stacked over the open row's own stacking, which weighs a class less whichever file loads
+    // first (list.base.css).
+    const lift = partDeclaration(lifted as Element, "z-index");
+    const open = partDeclaration(current as Element, "z-index");
+    expect(lift?.value).toBe("10");
+    expect(open?.value).toBe("1");
+    expect(lift?.layer).toBe(open?.layer);
+    expect(lift?.weight).toEqual([0, 2, 0]);
+    expect(open?.weight).toEqual([0, 1, 0]);
+    expect(partCascaded(lifted as Element, "position")).toBe("relative");
+  });
+
+  it("lifted and sliding, draws over a table row's look, its hover and current fills and its transition", () => {
+    const { container } = render(
+      <Table>
+        <Reorder items={["a", "b", "c"]} onMove={() => {}} asChild>
+          <TableBody>
+            <ReorderItem id="a" name="a" asChild>
+              <TableRow aria-current="true" data-lifted="">
+                <TableCell>a</TableCell>
+              </TableRow>
+            </ReorderItem>
+            <ReorderItem id="b" name="b" asChild>
+              <TableRow data-shifting="">
+                <TableCell>b</TableCell>
+              </TableRow>
+            </ReorderItem>
+            <ReorderItem id="c" name="c" asChild>
+              <TableRow aria-current="true">
+                <TableCell>c</TableCell>
+              </TableRow>
+            </ReorderItem>
+          </TableBody>
+        </Reorder>
+      </Table>,
     );
+    const [lifted, shifting, current] = container.querySelectorAll(
+      "tr",
+    ) as unknown as Element[];
+    for (const row of [lifted, shifting, current] as Element[]) {
+      expect(readPart(row, "reorder-item")).toEqual({});
+      expect(readPart(row, "table-row")).toEqual({});
+    }
+    surface(lifted as Element);
+    // The cells take the row's ground at once, while the row's own fill eases in under them.
+    const cell = (lifted as Element).querySelector("td") as Element;
+    for (const hover of [false, true])
+      expect(
+        partCascaded(cell, "background-color", { hover }),
+        `${hover}`,
+      ).toBe(drawn("table-cell", "bg-popover", "background-color"));
+    // Over the row's own colour transition.
+    slides(shifting as Element);
+    // Stacked over a current row's own stacking (table.base.css), which weighs a class less.
+    const lift = partDeclaration(lifted as Element, "z-index");
+    const open = partDeclaration(current as Element, "z-index");
+    expect(lift?.value).toBe("10");
+    expect(open?.value).toBe("1");
+    expect(lift?.layer).toBe(open?.layer);
+    expect(lift?.weight).toEqual([0, 2, 0]);
+    expect(open?.weight).toEqual([0, 1, 0]);
+  });
+
+  it("draws nothing of its own at rest", () => {
+    const at = slot(rows(), "reorder-item");
+    for (const property of [
+      "position",
+      "z-index",
+      "background-color",
+      "box-shadow",
+      "transition-property",
+    ])
+      expect(partCascaded(at, property), property).toBeUndefined();
   });
 });
 

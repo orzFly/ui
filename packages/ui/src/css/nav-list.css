@@ -33,8 +33,7 @@
    the state of the one group, not of any two.
 
    A heading names the places under it in secondary type at a heading's weight, on the rows'
-   line. A count ends its row in quiet tabular figures, the type scale's count row, at the
-   regular weight inside a current place's medium one.
+   line. A count ends its row as a tree's count ends its own (shared/rows.css, `row-count`).
 
    Context, in orz.context: any icon in a link is sized as a row's (shared/rows.css,
    `row-icons`); a link in a heading, to its group's own page, takes its underline's offset and is
@@ -69,7 +68,7 @@
   }
 
   .orz-nav-list-count {
-    @apply ml-auto text-ui-sm font-normal tabular-nums text-muted-foreground;
+    @apply ml-auto row-count;
   }
 
   .orz-nav-list-heading {

@@ -1,0 +1,144 @@
+/* What a table keeps with its look turned off (`orz({ unstyled })`): its width, how it fills a
+   pane and scrolls inside it under its header, and how a finger reaches its rows. Plain
+   declarations, not @apply, every theme.css token read with its value as a fallback.
+
+   A table runs its box's width. Its scroller is positioned, so it clips what a cell lays out of
+   the flow, as the hidden input Radix adds beside a box in a form, and it scrolls across.
+   Filling (`data-fill`, on the container, the scroller and the table alike), the container is a
+   column taking the rest of a flex column's height, or all of its parent's, and the scroller
+   takes the rest of that and scrolls down too, under a header that stays at its top, over the
+   current row's lift; what scrolls under the header is kept clear of it by the head's height,
+   or on touch, where a box or a radio in the head makes it the touch spacing, by that. The
+   column and its share of the height are here rather than in the look, as an app's own skin
+   needs them as much to scroll a table in a pane. A look's rule for what a container holds (a
+   dialog's, a sheet's, a pane group's children, a selection action's) comes in a later layer and
+   wins over them: a filling table goes in an element of its own there, as the demos set it.
+
+   A head is the head's height and a cell a row's, each as its least, as a table's row grows with
+   what it holds; a prose table's take the height of their words. On touch a row that holds a
+   control (a box, a select, a button, a field, a link Button, a TableRowLink) is at least the
+   touch spacing tall, so the hit areas of rows one above the other never meet, and a head holding
+   a box or a radio is as tall; these come after the prose heights, which they win over at the
+   forced pointer's weight. The current row stacks over the rows round it, so its fill covers the
+   rule above it; it weighs a class less (`:where()`), so a lifted row's stacking
+   (reorder.base.css) wins over it whichever file loads first.
+
+   A TableRowLink is positioned, for its hit area: on touch a transparent ::after of the touch
+   spacing round its line. Cut short there, it clips only along its line, as a hidden overflow
+   would cut the hit area off at the words' height; a clip is no scroll container, so a link that
+   is a flex or grid item would keep its words' width as its least and never be cut, and it may
+   shrink to nothing, as hidden lets it. A caller's `truncate` comes in a later layer and hides
+   both overflows again: such a link writes `touch:overflow-x-clip touch:overflow-y-visible`
+   beside it. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+/* The table look's own token: how tall a table's header row is. Declared here rather than in
+   theme.css, as nothing but the table's look reads it; a theme root takes it afresh, as it takes
+   theme.css's tokens. */
+@layer orz.tokens {
+  :root,
+  [data-orz-theme-root]:where([data-theme]) {
+    --spacing-row-head: 1.75rem;
+  }
+}
+
+@layer orz.base {
+  .orz-table-container {
+    width: 100%;
+  }
+  .orz-table-container[data-fill] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .orz-table-scroller {
+    position: relative;
+    overflow-x: auto;
+  }
+  .orz-table-scroller[data-fill] {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scroll-padding-top: var(--spacing-row-head);
+  }
+  .orz-table-scroller[data-fill]:has(
+    thead > tr > th > :is([role="checkbox"], [role="radio"])
+  ) {
+    @variant touch {
+      scroll-padding-top: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-table {
+    width: 100%;
+  }
+
+  .orz-table[data-fill] > .orz-table-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  :where(.orz-table-row)[aria-current="true"] {
+    position: relative;
+    z-index: 1;
+  }
+
+  .orz-table-head {
+    height: var(--spacing-row-head);
+  }
+  .orz-table--variant-prose .orz-table-head {
+    height: auto;
+  }
+  .orz-table-head:has(> :is([role="checkbox"], [role="radio"])) {
+    @variant touch {
+      height: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-table-cell {
+    height: var(--spacing-row, 1.75rem);
+  }
+  .orz-table--variant-prose .orz-table-cell {
+    height: auto;
+  }
+  .orz-table-cell:has(
+    :is(
+        button,
+        input:not([type="hidden"]),
+        select,
+        textarea,
+        a.orz-button,
+        .orz-table-row-link
+      )
+  ) {
+    @variant touch {
+      height: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-table-row-link {
+    position: relative;
+    @variant touch {
+      min-width: 0;
+      overflow-x: clip;
+      overflow-y: visible;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+      }
+    }
+  }
+}

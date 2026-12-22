@@ -1,9 +1,10 @@
 /* What a list keeps with its look turned off: a listbox's open row stacks over the rows round
-   it, so its fill and bar cover the rule or ring a neighbour draws at its edge; and on touch a
-   row of a list down the page that is a control, or holds one, is the touch spacing tall, so the
-   targets of rows stacked stand that far apart and none shares a tap. That is how a finger
-   reaches a row rather than how it looks, and an app's own skin needs it as much. Plain
-   declarations, not @apply, every token read with its theme.css value as a fallback.
+   it, so its fill and bar cover the rule or ring a neighbour draws at its edge, weighing a class
+   less (`:where()`) so a lifted row's stacking (reorder.base.css) wins over it whichever file
+   loads first; and on touch a row of a list down the page that is a control, or holds one, is the
+   touch spacing tall, so the targets of rows stacked stand that far apart and none shares a tap.
+   That is how a finger reaches a row rather than how it looks, and an app's own skin needs it as
+   much. Plain declarations, not @apply, every token read with its theme.css value as a fallback.
 
    A row's own least height in an app's classes (`min-h-row`) comes in a later layer and replaces
    this on touch too: a row that is or holds a control writes `touch:min-h-touch` beside it. */
@@ -12,7 +13,7 @@
 @reference "../../theme.css";
 
 @layer orz.base {
-  .orz-list-item--variant-listbox[data-current] {
+  :where(.orz-list-item--variant-listbox)[data-current] {
     position: relative;
     z-index: 1;
   }

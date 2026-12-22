@@ -1,3 +1,5 @@
+import "#base/query-highlight.css";
+import "#look/query-highlight.css";
 import {
   type CommandRegistry,
   type CompiledQuerySchema,
@@ -13,31 +15,34 @@ import {
   worstVerdict,
 } from "@orz/query";
 import type { ReactNode } from "react";
+import { partClass } from "../names/index.ts";
 
-/**
- * Every span carries colour and nothing else — no `padding`, no `margin`, no
- * `border`. This markup is painted behind a transparent input and has to
- * measure identically to the input's own text; anything that adds width slides
- * the caret off the character it is standing on. It is also why a qualifier
- * cannot be a rounded chip here, and why GitHub's own measures at `padding: 0`.
- */
-const KEY_CLASS = "text-primary";
-const PUNCT_CLASS = "text-muted-foreground";
-/**
- * A special value (`@me`, `none`) is a valid one that stands for something
- * the app resolves, so it keeps the valid tint and adds an abbreviation's
- * dotted underline. A tint of its own cannot tell it apart: a theme has no
- * second accent, a primary-based tint reads as valid where primary is grey,
- * and a fixed hue reads as valid where primary is that hue.
- */
-const VALUE_CLASS: Record<ValueVerdict, string> = {
-  valid: "text-foreground bg-primary/12 rounded-[min(var(--radius-item),3px)]",
-  special:
-    "text-foreground bg-primary/12 rounded-[min(var(--radius-item),3px)] underline decoration-dotted decoration-[1.5px] underline-offset-3",
-  invalid: "text-warning underline decoration-wavy",
-  unknown:
-    "text-foreground bg-primary/12 rounded-[min(var(--radius-item),3px)]",
+// Each piece's slot travels with its class, spelled out here, where the probe's
+// tools read a module's slots (scripts/story-lists.ts). What each draws, and
+// why none may take room, is query-highlight.css's.
+type SpanProps = {
+  "data-slot": string;
+  className: string;
+  "data-verdict"?: ValueVerdict;
 };
+const KEY: SpanProps = {
+  "data-slot": "query-highlight-key",
+  className: partClass("query-highlight-key"),
+};
+const PUNCT: SpanProps = {
+  "data-slot": "query-highlight-punct",
+  className: partClass("query-highlight-punct"),
+};
+const VALUE: SpanProps = {
+  "data-slot": "query-highlight-value",
+  className: partClass("query-highlight-value"),
+};
+// A verdict is worked out as the query is read, not picked by a prop: an
+// attribute, as a part's states are.
+const valueProps = (verdict: ValueVerdict): SpanProps => ({
+  ...VALUE,
+  "data-verdict": verdict,
+});
 
 type Filter = Extract<QueryPart, { kind: "filter" }>;
 
@@ -107,7 +112,7 @@ function shellValueChildren(raw: string, value: QueryValue): ReactNode {
     let end = at + 1;
     while (end < value.end && punct.has(end) === muted) end += 1;
     out.push(
-      <span key={at} className={muted ? PUNCT_CLASS : undefined}>
+      <span key={at} {...(muted ? PUNCT : undefined)}>
         {raw.slice(at, end)}
       </span>,
     );
@@ -129,30 +134,30 @@ function valueSpans(
   let at = part.start;
   const push = (
     end: number,
-    className?: string,
+    props?: SpanProps,
     key?: string,
     children?: ReactNode,
   ) => {
     if (end <= at) return;
     out.push(
-      <span key={key ?? `t${at}`} className={className}>
+      <span key={key ?? `t${at}`} {...props}>
         {children ?? raw.slice(at, end)}
       </span>,
     );
     at = end;
   };
-  push(part.keyStart, PUNCT_CLASS, `neg${part.start}`);
-  push(part.keyEnd, KEY_CLASS, `key${part.start}`);
+  push(part.keyStart, PUNCT, `neg${part.start}`);
+  push(part.keyEnd, KEY, `key${part.start}`);
   for (const value of part.values) {
-    push(value.start, PUNCT_CLASS, `sep${value.start}`);
+    push(value.start, PUNCT, `sep${value.start}`);
     push(
       value.end,
-      VALUE_CLASS[verdictOf(schema, part.key, value, providers)],
+      valueProps(verdictOf(schema, part.key, value, providers)),
       `val${value.start}`,
       schema.escapes === "shell" ? shellValueChildren(raw, value) : undefined,
     );
   }
-  push(part.end, PUNCT_CLASS, `tail${part.start}`);
+  push(part.end, PUNCT, `tail${part.start}`);
   return out;
 }
 
@@ -205,20 +210,20 @@ export function highlightCommand<T>(
   if (head === null || !registry.byName.has(head[1] as string)) return null;
   const out: ReactNode[] = [];
   let at = 0;
-  const push = (end: number, className?: string) => {
+  const push = (end: number, props?: SpanProps) => {
     if (end <= at) return;
     out.push(
-      <span key={at} className={className}>
+      <span key={at} {...props}>
         {text.slice(at, end)}
       </span>,
     );
     at = end;
   };
-  push(head[0].length, KEY_CLASS);
+  push(head[0].length, KEY);
   const recognized = recognizeCommandLine(text, registry, providers);
   for (const [i, word] of (recognized?.words ?? []).entries()) {
     push(word.start);
-    push(word.end, VALUE_CLASS[recognized?.verdicts[i] ?? "valid"]);
+    push(word.end, valueProps(recognized?.verdicts[i] ?? "valid"));
   }
   push(text.length);
   return out;

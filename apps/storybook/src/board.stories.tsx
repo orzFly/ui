@@ -2,6 +2,7 @@ import { Badge } from "@orz/ui/components/badge";
 import {
   Board,
   BoardCard,
+  BoardCardActions,
   BoardCardLink,
   BoardCardSelect,
   BoardCards,
@@ -13,11 +14,18 @@ import {
   BoardColumnTitle,
   moveCards,
 } from "@orz/ui/components/board";
+import { Button } from "@orz/ui/components/button";
 import { LoadMoreFooter } from "@orz/ui/components/load-more";
 import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { CircleCheckIcon, CircleDashedIcon, CircleXIcon } from "lucide-react";
+import {
+  CircleCheckIcon,
+  CircleDashedIcon,
+  CircleXIcon,
+  EllipsisIcon,
+} from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { expect, waitFor } from "storybook/test";
 import { argsUpdater } from "./args.ts";
 
 type Checks = "passing" | "failing" | "running";
@@ -158,9 +166,19 @@ import { LoadMoreFooter } from "@orz/ui/components/load-more";
   </BoardColumn>
 </Board>`;
 
-/** The board fills a pane, as it does in an app; its lanes are sunk to the ground below. */
-const withPane: Decorator = (Story) => (
-  <PaneGroup className="flex h-[28rem] max-w-4xl overflow-hidden">
+/**
+ * The board fills a pane, as it does in an app; its lanes are sunk to the ground below. A story
+ * of two boards, one above the other (`parameters.stacked`), takes a pane the window's width and
+ * tall enough for both.
+ */
+const withPane: Decorator = (Story, { parameters }) => (
+  <PaneGroup
+    className={
+      parameters.stacked
+        ? "flex h-[46rem] overflow-hidden"
+        : "flex h-[28rem] max-w-4xl overflow-hidden"
+    }
+  >
     <Pane className="flex min-w-0 flex-1 flex-col">
       <Story />
     </Pane>
@@ -518,4 +536,350 @@ export const LateClearedTicks: Story = {
   tags: ["edge", "!autodocs"],
   args: { selected: ["pr-81", "pr-79"] },
   parameters: { late: true, clears: true },
+};
+
+/** The matrix's pull requests: those above and four more, each under a title of its own. */
+const MATRIX_PULLS: Record<string, Pull> = {
+  ...PULLS,
+  "pr-63": {
+    title: "Sort the inbox by sender",
+    label: "feature",
+    checks: "failing",
+  },
+  "pr-61": { title: "Wrap long table cells", label: "bug", checks: "passing" },
+  "pr-56": {
+    title: "Name the default theme",
+    label: "docs",
+    checks: "running",
+  },
+  "pr-54": {
+    title: "Show the offset column in hex",
+    label: "feature",
+    checks: "passing",
+  },
+};
+
+/** A card of the matrix, and what it shows beyond a plain card's. */
+interface MatrixCard {
+  id: string;
+  /** Its details are open. */
+  current?: boolean;
+  /** A ⋯ among its own controls. */
+  actions?: boolean;
+  /** Its box stands in for its checks' icon. */
+  icon?: boolean;
+}
+
+/** A lane of the matrix; `folded`, a strip that counts its cards and draws none. */
+interface MatrixLane {
+  id: string;
+  title: string;
+  color?: string;
+  folded?: boolean;
+  cards: MatrixCard[];
+  /** What it says while it holds no card. */
+  empty?: string;
+  /** A Load more at its foot. */
+  more?: boolean;
+}
+
+const matrixBoard = (
+  label: string,
+  tint: "column" | "header",
+  selected: string[],
+  lanes: MatrixLane[],
+) => ({
+  label,
+  tint,
+  selected,
+  lanes,
+  columns: lanes.map((lane) => ({
+    id: lane.id,
+    items: lane.cards.map((card) => card.id),
+  })),
+  folded: lanes.filter((lane) => lane.folded).map((lane) => lane.id),
+});
+
+/**
+ * Two boards, every lane and card under a title no other has: lanes tinted with nothing ticked,
+ * and headers tinted with two cards ticked. Each has a plain lane and a coloured one, a coloured
+ * strip and a plain one, and an empty lane; the first, a Load more at a lane's foot.
+ */
+const MATRIX = [
+  matrixBoard(
+    "Pull requests, lanes tinted",
+    "column",
+    [],
+    [
+      {
+        id: "draft",
+        title: "Draft",
+        cards: [{ id: "pr-81" }, { id: "pr-79", actions: true }],
+      },
+      {
+        id: "review",
+        title: "In review",
+        color: "blue",
+        cards: [
+          { id: "pr-77", current: true },
+          { id: "pr-74", icon: true },
+        ],
+        more: true,
+      },
+      {
+        id: "testing",
+        title: "Testing",
+        color: "orange",
+        folded: true,
+        cards: [{ id: "pr-60" }, { id: "pr-59" }],
+      },
+      {
+        id: "merging",
+        title: "Merging",
+        folded: true,
+        cards: [{ id: "pr-57" }],
+      },
+      { id: "shipped", title: "Shipped", cards: [], empty: "Nothing shipped" },
+    ],
+  ),
+  matrixBoard(
+    "Pull requests, headers tinted",
+    "header",
+    ["pr-70", "pr-66"],
+    [
+      {
+        id: "triage",
+        title: "Triage",
+        color: "red",
+        cards: [
+          { id: "pr-70" },
+          { id: "pr-66", current: true },
+          { id: "pr-63", actions: true },
+        ],
+      },
+      {
+        id: "planned",
+        title: "Planned",
+        cards: [
+          { id: "pr-61" },
+          { id: "pr-56", current: true },
+          { id: "pr-54", icon: true },
+        ],
+      },
+      {
+        id: "building",
+        title: "Building",
+        color: "green",
+        folded: true,
+        cards: [{ id: "pr-53" }, { id: "pr-52" }],
+      },
+      {
+        id: "blocked",
+        title: "Blocked",
+        folded: true,
+        cards: [{ id: "pr-51" }],
+      },
+      { id: "done", title: "Done", cards: [], empty: "Nothing done" },
+    ],
+  ),
+];
+
+/** A card of the matrix, drawn as the stories above draw theirs, with what `card` adds. */
+const matrixCard = ({ id, current, actions, icon }: MatrixCard) => {
+  const pull = MATRIX_PULLS[id];
+  const checks = CHECKS[pull?.checks ?? "passing"];
+  return (
+    <BoardCard key={id} id={id} current={current}>
+      <div className="flex items-start gap-2">
+        <BoardCardLink href={`#${id}`} className="flex-1">
+          {pull?.title}
+        </BoardCardLink>
+        {!icon && <BoardCardSelect id={id} className="mt-0.5" />}
+      </div>
+      <div className="flex items-center gap-2 text-muted-foreground text-ui-sm">
+        {icon && (
+          <>
+            <BoardCardSelect id={id} icon={checks.icon} />
+            <span className="sr-only">{checks.label}</span>
+          </>
+        )}
+        <span className="font-mono">#{id.slice(3)}</span>
+        <Badge variant="dot">{pull?.label}</Badge>
+        {actions && (
+          <BoardCardActions className="-my-1 ml-auto">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Actions for #${id.slice(3)}`}
+            >
+              <EllipsisIcon />
+            </Button>
+          </BoardCardActions>
+        )}
+      </div>
+    </BoardCard>
+  );
+};
+
+/**
+ * Presses `link` with a made-up mouse, pointer `pointerId`, and drags its card to rest at the
+ * middle of `over`, where it stays held until the story is left. The press is near the link's
+ * end, so the copy hangs to the left of the pointer, its count in view.
+ */
+function holdDrag(link: HTMLElement, over: Element | null, pointerId: number) {
+  if (!over) throw new Error("nothing to hold the card over");
+  const win = link.ownerDocument.defaultView;
+  if (!win) throw new Error("the card is in no window");
+  const fire = (type: string, target: EventTarget, x: number, y: number) =>
+    target.dispatchEvent(
+      new win.PointerEvent(type, {
+        pointerId,
+        isPrimary: true,
+        pointerType: "mouse",
+        button: type === "pointerdown" ? 0 : -1,
+        buttons: 1,
+        clientX: x,
+        clientY: y,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  const from = link.getBoundingClientRect();
+  const x = from.right - 8;
+  const y = from.top + 4;
+  fire("pointerdown", link, x, y);
+  // Past the 4px a press goes before it lifts the card.
+  fire("pointermove", win, x - 8, y + 8);
+  const to = over.getBoundingClientRect();
+  fire("pointermove", win, to.left + to.width / 2, to.top + to.height / 2);
+}
+
+/** Waits out the slide of the cards a lifted card leaves room for, over 200ms after the lift. */
+const slid = (root: HTMLElement) =>
+  waitFor(() => expect(root.querySelector("[data-shifting]")).toBeNull());
+
+/**
+ * Every part, each under a name of its own, on two boards one above the other: lanes tinted with
+ * nothing ticked, and headers tinted with two cards ticked. Each has a plain lane and a coloured
+ * one, a coloured strip and a plain one, an empty lane, and every lane's key to fold; the first a
+ * Load more at a lane's foot. Their cards are plain, open, with a ⋯ among their controls and with
+ * their box in place of an icon, and on the second ticked, and ticked and open.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { stacked: true },
+  render: function Render(args) {
+    const focusRequested = useRef(false);
+    return (
+      <div className="grid min-h-0 flex-1 grid-rows-2 gap-4">
+        {MATRIX.map((board) => (
+          <Board
+            key={board.label}
+            aria-label={board.label}
+            columns={board.columns}
+            onMove={args.onMove}
+            selected={board.selected}
+            disabled={args.disabled}
+            tint={board.tint}
+            folded={board.folded}
+            // Given so each header draws its key to fold; the matrix's folds stay as they are.
+            onFoldedChange={() => {}}
+          >
+            {board.lanes.map((lane) => (
+              <BoardColumn key={lane.id} id={lane.id} color={lane.color}>
+                <BoardColumnHeader>
+                  <BoardColumnTitle>{lane.title}</BoardColumnTitle>
+                  <BoardColumnCount>{lane.cards.length}</BoardColumnCount>
+                </BoardColumnHeader>
+                <BoardCards>
+                  {lane.empty && (
+                    <BoardColumnEmpty>{lane.empty}</BoardColumnEmpty>
+                  )}
+                  {lane.cards.map((card) => matrixCard(card))}
+                  {lane.more && (
+                    <BoardCardsFooter>
+                      <LoadMoreFooter
+                        pending={false}
+                        error={null}
+                        onLoadMore={() => {}}
+                        focusRequested={focusRequested}
+                      />
+                    </BoardCardsFooter>
+                  )}
+                </BoardCards>
+              </BoardColumn>
+            ))}
+          </Board>
+        ))}
+      </div>
+    );
+  },
+};
+
+/**
+ * The second board's two ticked cards held by a mouse over its empty lane: their copy stacked
+ * under the pointer with its count, the place they would land open there in place of the lane's
+ * words, and the keys to fold put away.
+ */
+export const MatrixDragging: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { stacked: true, docs: { story: { inline: false } } },
+  render: Matrix.render,
+  play: async ({ canvas, canvasElement }) => {
+    const empty = await canvas.findByText("Nothing done");
+    holdDrag(
+      await canvas.findByRole("link", { name: "Undo after closing a task" }),
+      empty.closest("ul"),
+      41,
+    );
+    await waitFor(() => expect(empty).not.toBeVisible());
+    await slid(canvasElement);
+  },
+};
+
+/**
+ * A card of each board held over a strip, a mouse on each: the coloured strip ringed in its
+ * colour and tinted a step deeper, the plain one ringed in the primary's.
+ */
+export const MatrixOverStrip: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { stacked: true, docs: { story: { inline: false } } },
+  render: Matrix.render,
+  play: async ({ canvas, canvasElement }) => {
+    const coloured = (
+      await canvas.findByRole("heading", { name: "Testing" })
+    ).closest("section");
+    const plain = (
+      await canvas.findByRole("heading", { name: "Blocked" })
+    ).closest("section");
+    holdDrag(
+      await canvas.findByRole("link", { name: "Retry a failed fetch once" }),
+      coloured,
+      41,
+    );
+    holdDrag(
+      await canvas.findByRole("link", { name: "Wrap long table cells" }),
+      plain,
+      42,
+    );
+    await waitFor(() => {
+      expect(coloured).toHaveAttribute("data-target");
+      expect(plain).toHaveAttribute("data-target");
+    });
+    await slid(canvasElement);
+  },
+};
+
+/**
+ * The matrix on a phone: each lane most of the screen wide and snapped to its edge, the headers,
+ * boxes and controls at touch size, and the plain boxes and the keys to fold always in view.
+ */
+export const MatrixOnAPhone: Story = {
+  tags: ["edge", "!autodocs"],
+  globals: {
+    pointer: "coarse",
+    viewport: { value: "mobile2", isRotated: false },
+  },
+  parameters: { stacked: true, docs: { story: { inline: false } } },
+  render: Matrix.render,
 };

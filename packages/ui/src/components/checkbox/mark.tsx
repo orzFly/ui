@@ -6,11 +6,11 @@ import type * as React from "react";
 
 import { partClass } from "../../names/index.ts";
 
-// A tree's rows, not in the contract yet, size every icon in them with a utility (ROW_ICONS),
-// and a menu's, a select's, a FilterMenu's, a nav list's, a toggle's and a tab's with a rule in
-// orz.context: either beats the icons' own size in checkbox.base.css by its layer. The indicator
-// sizes its icons as the utility it was, which outweighs ROW_ICONS's. It can go once the icons'
-// size beats every container's svg rule, not merely once the containers join.
+// A row (a menu's, a select's, a FilterMenu's, a nav list's, a tree's), a toggle and a tab size
+// every icon in them with a rule in orz.context, which beats the icons' own size in
+// checkbox.base.css by its layer. The indicator sizes its icons with a utility, which beats every
+// such rule by its layer. It can go once the icons' own size beats every container's svg rule
+// (UI-548).
 const HELD_ICON_SIZE = "[&>svg]:size-3.5";
 
 /** The classes of what is inside a box while it is checked or partly checked. */

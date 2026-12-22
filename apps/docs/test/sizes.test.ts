@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { styleTokens } from "../scripts/data.ts";
+import { partClasses, styleTokens } from "../scripts/data.ts";
 import {
   button,
   classes,
@@ -197,6 +197,16 @@ describe("sizes", () => {
     expect(px(classes.selectTriggerSm, coarse)).toBe(
       px(classes.selectTrigger, coarse),
     );
+  });
+
+  // `--spacing-row-head` is the table look's own token (table.base.css), not theme.css's.
+  it("reads a look's own token as theme.css's, and a base length that reads it without a fallback", () => {
+    const head = styleTokens().spacing["row-head"];
+    expect(head).toBeTypeOf("number");
+    expect(px("h-row-head")).toBe(head);
+    const classes = partClasses("table", ["orz-table-head"]).split(" ");
+    expect(classes).toContain("h-row-head");
+    expect(px(classes.join(" "))).toBe(head);
   });
 
   it("reads a tab's least height and its touch hit area", () => {

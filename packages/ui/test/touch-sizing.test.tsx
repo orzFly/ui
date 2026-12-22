@@ -110,8 +110,6 @@ import { buttonLengths, tokenPx } from "./touch-lengths.ts";
 // class, which node:fs refuses as a file URL.
 const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 
-const classesOf = (el: Element) => el.className.split(/\s+/);
-
 // A Button draws from its CSS, not its classes: what it draws is read from the cascade there,
 // the caller's classes on it included (button-css.ts); any other part in the contract the same
 // way (part-css.ts).
@@ -420,7 +418,12 @@ describe("touch sizes", () => {
     const rows = screen.getAllByRole("option");
     expect(rows.length).toBeGreaterThan(1);
     for (const row of rows) {
-      expect(classesOf(row)).toContain("touch:min-h-touch");
+      expect(partCascaded(row, "min-height", TOUCH)).toMatch(
+        /^var\(--spacing-touch\b/,
+      );
+      expect(partPx(row, "min-height", TOUCH)).toBe(
+        tokenPx("spacing-touch")[0],
+      );
     }
   });
 
@@ -443,14 +446,18 @@ describe("touch sizes", () => {
     act(() => screen.getByLabelText("Search").focus());
     const row = screen.getAllByRole("option")[0] as HTMLElement;
     expect(row.textContent).toBe("flaky test");
-    expect(classesOf(row)).toContain("touch:min-h-touch");
+    expect(partCascaded(row, "min-height", TOUCH)).toMatch(
+      /^var\(--spacing-touch\b/,
+    );
+    expect(partPx(row, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
     const remove = row.querySelector(
       "[data-slot=query-history-remove]",
     ) as HTMLElement;
     expectFieldHeight(remove);
-    // Hidden only where a pointer can hover to bring it up.
-    expect(classesOf(remove)).toContain("can-hover:invisible");
-    expect(classesOf(remove)).not.toContain("invisible");
+    // Hidden only where a pointer can hover onto the row to bring it up, which it is not.
+    expect(row.getAttribute("aria-selected")).toBe("false");
+    expect(partCascaded(remove, "visibility")).toBe("hidden");
+    expect(partCascaded(remove, "visibility", TOUCH)).toBeUndefined();
   });
 
   it("ThemeMenu's custom rows keep their ✎ to a hit area, always shown on touch", () => {
@@ -720,7 +727,10 @@ describe("touch sizes", () => {
         <TableBody>
           <TableRow>
             <TableCell>
-              <TableRowLink href="#a" className="truncate">
+              <TableRowLink
+                href="#a"
+                className="truncate touch:overflow-x-clip touch:overflow-y-visible"
+              >
                 A
               </TableRowLink>
             </TableCell>
@@ -729,26 +739,55 @@ describe("touch sizes", () => {
       </Table>,
     );
     const link = screen.getByRole("link");
-    const classes = classesOf(link);
-    expect(classes).toEqual(
-      expect.arrayContaining(["relative", "touch:hit-area-inline"]),
-    );
-    expect(classes.filter((c) => /^touch:(h|size|min-h)-/.test(c))).toEqual([]);
+    const after = { touch: true, pseudo: "::after" } as const;
+    for (const touch of [false, true])
+      expect(partCascaded(link, "position", { touch })).toBe("relative");
+    expect(partCascaded(link, "content", after)).toBe('""');
+    expect(partCascaded(link, "position", after)).toBe("absolute");
+    expect(partCascaded(link, "translate", after)).toBe("-50% -50%");
+    for (const side of ["min-width", "min-height"])
+      expect(partPx(link, side, after), side).toBe(tokenPx("spacing-touch")[0]);
+    expect(
+      partCascaded(link, "content", { pseudo: "::after" }),
+    ).toBeUndefined();
+    // On its line: no size of its own, and no containment, as it keeps its baseline.
+    for (const side of ["height", "min-height", "width"])
+      expect(partCascaded(link, side, TOUCH), side).toBeUndefined();
+    expect(partCascaded(link, "contain", TOUCH)).toBeUndefined();
     // Cut short to fit, it clips along the line only, or the hit area is
-    // cut off at the words' height.
-    expect(classes).toEqual(
-      expect.arrayContaining([
-        "truncate",
-        "touch:overflow-x-clip",
-        "touch:overflow-y-visible",
-      ]),
+    // cut off at the words' height: the caller's truncate hides both, so it
+    // writes the clip back beside it.
+    expect(partCascaded(link, "overflow")).toBe(
+      drawn("table-row-link", "truncate", "overflow"),
     );
+    expect(partCascaded(link, "overflow-x", TOUCH)).toBe("clip");
+    expect(partCascaded(link, "overflow-y", TOUCH)).toBe("visible");
+    expect(partCascaded(link, "text-overflow", TOUCH)).toBe("ellipsis");
     // A clip is no scroll container: a flex or grid item would keep its
     // words' width as its least and never be cut at all.
-    expect(classes).toContain("touch:min-w-0");
-    expect(classesOf(link.closest("td") as Element)).toContain(
-      "touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:h-touch",
+    expect(partCascaded(link, "min-width")).toBeUndefined();
+    expect(partCascaded(link, "min-width", TOUCH)).toBe("0");
+    const cell = link.closest("td") as Element;
+    expect(partPx(cell, "height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
+  });
+
+  it("a TableRowLink not cut short clips along its line on touch, its hit area whole", () => {
+    render(
+      <Table>
+        <TableBody>
+          <TableRow>
+            <TableCell>
+              <TableRowLink href="#b">B</TableRowLink>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
     );
+    const link = screen.getByRole("link");
+    expect(partCascaded(link, "overflow")).toBeUndefined();
+    // The two axes, which the compiled base writes as one overflow.
+    expect(partCascaded(link, "overflow", TOUCH)).toBe("clip visible");
+    expect(partCascaded(link, "min-width", TOUCH)).toBe("0");
   });
 
   it("Slider keeps its drawn size; its bar and its thumb have hit areas", () => {
@@ -895,12 +934,19 @@ describe("touch sizes", () => {
       expect(partCascaded(box, side), side).toBe(
         drawn("checkbox", "size-4", side),
       );
-    expect(classesOf(slot("board-card-select"))).toContain(
-      "touch:mb-[calc((var(--spacing-touch)-1rem)/2)]",
+    const select = slot("board-card-select");
+    const room = (tokenPx("spacing-touch")[0] - 16) / 2;
+    expect(partPx(select, "margin-bottom", TOUCH)).toBe(room);
+    // None above: the box stays on the title's first line, and the link it overlaps there
+    // covers the whole card. None under a pointer.
+    expect(partLength(select, "margin-top", TOUCH)).toBeUndefined();
+    expect(partLength(select, "margin-bottom")).toBeUndefined();
+    expect(partPx(slot("board-card-actions"), "min-height", TOUCH)).toBe(
+      tokenPx("spacing-touch")[0],
     );
-    expect(classesOf(slot("board-card-actions"))).toContain(
-      "touch:min-h-touch",
-    );
+    expect(
+      partLength(slot("board-card-actions"), "min-height"),
+    ).toBeUndefined();
   });
 
   it("a board card's box drawn over an icon is a 16px cell that keeps the room its hit area reaches above and below it (UI-495)", () => {
@@ -926,12 +972,14 @@ describe("touch sizes", () => {
     const cell = container.querySelector(
       "[data-slot=board-card-select]",
     ) as Element;
-    expect(classesOf(cell)).toEqual(
-      expect.arrayContaining([
-        "size-4",
-        "touch:my-[calc((var(--spacing-touch)-1rem)/2)]",
-      ]),
-    );
+    const room = (tokenPx("spacing-touch")[0] - 16) / 2;
+    for (const touch of [false, true])
+      for (const side of ["width", "height"])
+        expect(partPx(cell, side, { touch }), side).toBe(16);
+    for (const side of ["margin-top", "margin-bottom"]) {
+      expect(partPx(cell, side, TOUCH), side).toBe(room);
+      expect(partLength(cell, side), side).toBeUndefined();
+    }
   });
 
   it("a board column's button to fold keeps a hit area the touch spacing across, which a folded strip holds, and shows where nothing hovers (UI-486)", () => {
@@ -959,19 +1007,15 @@ describe("touch sizes", () => {
     // Folded, the strip places the hit area, which covers it, as the button's ::before does.
     expectButtonHitArea(shut);
     const strip = shut.closest("[data-slot=board-column]") as Element;
-    expect(classesOf(strip)).toContain("data-folded:w-10");
+    for (const looks of [{}, TOUCH, { wide: true }, { ...TOUCH, wide: true }])
+      expect(partPx(strip, "width", looks)).toBe(40);
     const touch = /--spacing-touch:\s*(\d+)px/.exec(THEME)?.[1];
     expect(Number(touch)).toBeLessThanOrEqual(40);
-    // Nothing hides either button where the pointer cannot hover: only can-hover: does, and a
-    // drag under way.
+    // Nothing hides either button where the pointer cannot hover, neither the board's look nor
+    // the Button's own: only where it can hover does the open one wait for it (board.test), and
+    // a drag under way hides it.
+    expect(buttonCascaded(open, "opacity")).toBe("0");
     for (const button of [open, shut]) {
-      for (const c of classesOf(button).filter((c) =>
-        /(^|:)(opacity-0|invisible|hidden)$/.test(c),
-      ))
-        expect(c).toMatch(
-          /^(can-hover|\[:where\(\[data-slot=board\]\)\[data-dragging\]_&\]):/,
-        );
-      // Nor does a rule of the Button's own CSS.
       expect(buttonCascaded(button, "opacity", TOUCH)).not.toBe("0");
       expect(buttonCascaded(button, "visibility", TOUCH)).not.toBe("hidden");
       expect(buttonCascaded(button, "display", TOUCH)).not.toBe("none");

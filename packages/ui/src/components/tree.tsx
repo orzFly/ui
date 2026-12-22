@@ -1,3 +1,6 @@
+import "#base/tree.css";
+import "#look/tree.css";
+import { clsx } from "clsx";
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
@@ -33,7 +36,7 @@ import {
   type TreeView,
   windowRange,
 } from "../lib/tree-window.ts";
-import { cn } from "../lib/utils.ts";
+import { cls, partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { SelectSlot } from "./checkbox.tsx";
 import {
@@ -43,7 +46,6 @@ import {
 } from "./dropdown-menu.tsx";
 import { Input } from "./input.tsx";
 import { Popover, PopoverAnchor, PopoverContent } from "./popover.tsx";
-import { ROW_ICONS } from "./row-icons.ts";
 import { Skeleton } from "./skeleton.tsx";
 
 /** What a row's render function knows about the row it draws. */
@@ -1503,23 +1505,23 @@ function Tree<T extends TreeNode<T>>({
     const doc = el.ownerDocument;
     const image = doc.createElement("div");
     image.setAttribute("aria-hidden", "true");
-    // The row its copied item and label read their row's states from, as they do in the tree.
     image.setAttribute("data-slot", "tree-drag-image");
-    image.className = DRAG_IMAGE;
+    image.className = partClass("tree-drag-image");
     image.style.width = `${rect.width}px`;
     if (group.length === 1) {
       image.style.height = `${rect.height}px`;
       image.append(el.cloneNode(true));
     } else {
       // Several rows: counted on the one dragged.
-      image.classList.add("flex-col");
+      image.setAttribute("data-several", "");
       const line = doc.createElement("div");
-      line.className = "flex items-center";
+      line.setAttribute("data-slot", "tree-drag-line");
+      line.className = partClass("tree-drag-line");
       line.style.height = `${rect.height}px`;
       line.append(el.cloneNode(true));
       const count = doc.createElement("span");
       count.setAttribute("data-slot", "tree-drag-count");
-      count.className = DRAG_COUNT;
+      count.className = partClass("tree-drag-count");
       count.textContent = String(group.length);
       line.append(count);
       image.append(line);
@@ -1658,7 +1660,6 @@ function Tree<T extends TreeNode<T>>({
         key={id}
         row={row}
         index={pinned ? undefined : indexOf.get(id)}
-        virtual={virtual}
         toggle={() => toggle(row, pin)}
         rowRef={(el) => {
           if (el) rowIds.set(el, id);
@@ -1716,7 +1717,6 @@ function Tree<T extends TreeNode<T>>({
             {menu && (
               <RowMenu
                 pinned={pinned}
-                shown={!isRenaming}
                 name={name}
                 labels={labels}
                 open={!pinned && menuFor === id}
@@ -1753,7 +1753,6 @@ function Tree<T extends TreeNode<T>>({
       key={`heading:${row.section}`}
       title={row.item.section ?? ""}
       index={index}
-      virtual={virtual}
       dropTarget={row.section === dropInto}
       rowRef={(el) => {
         if (el) rowIds.set(el, row.section);
@@ -1767,7 +1766,6 @@ function Tree<T extends TreeNode<T>>({
         key={`loading:${row.parentId}`}
         row={row}
         index={index}
-        virtual={virtual}
         label={loadingLabel}
         dropInside={inside.has(`loading:${row.parentId}`)}
       />
@@ -1825,7 +1823,7 @@ function Tree<T extends TreeNode<T>>({
               key={`gap:${i}`}
               aria-hidden
               data-slot="tree-gap"
-              className="shrink-0"
+              className={partClass("tree-gap")}
               style={{ height: `calc(var(--tree-row) * ${segment.rows})` }}
             />
           ) : (
@@ -1843,14 +1841,7 @@ function Tree<T extends TreeNode<T>>({
       data-virtual={virtual ? "" : undefined}
       data-selecting={shownSelection.size > 0 ? "" : undefined}
       aria-multiselectable={selectable || undefined}
-      // The indent, the toggle's column and the row's height in variables
-      // the rows, guides, lines and gaps all compute from. A coarse pointer
-      // makes the row and the toggle's column the touch spacing and widens
-      // the step with them.
-      className={cn(
-        "flex flex-col [--tree-inset:calc(var(--spacing)*2)] [--tree-line:calc(var(--tree-toggle)/2)] [--tree-row:var(--spacing-row)] [--tree-step:calc(var(--spacing)*4)] [--tree-toggle:calc(var(--spacing)*5)] touch:[--tree-row:var(--spacing-touch)] touch:[--tree-step:calc(var(--spacing)*6)] touch:[--tree-toggle:var(--spacing-touch)]",
-        className,
-      )}
+      className={clsx(partClass("tree"), className)}
       onFocus={handleFocus}
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
@@ -1868,11 +1859,10 @@ function Tree<T extends TreeNode<T>>({
       ref={setRoot}
     >
       {pins.length > 0 && (
-        // Stuck to the scroller's top and taking no room, over the rows.
         <div
           aria-hidden
           data-slot="tree-pins"
-          className="sticky top-0 z-20 h-0"
+          className={partClass("tree-pins")}
         >
           {pins.map((pin, k) => {
             const row = rows[pin.index] as TreeRow<T> | TreeHeadingRow<T>;
@@ -1881,13 +1871,7 @@ function Tree<T extends TreeNode<T>>({
                 key={row.item.id}
                 data-slot="tree-pin"
                 style={{ top: pin.top, zIndex: pins.length - k }}
-                className={cn(
-                  "absolute inset-x-0 h-(--tree-row) bg-[var(--tree-ground,var(--background))]",
-                  // The pins' lower edge, over the row so that its own fill
-                  // cannot hide it, and taking no height.
-                  k === pins.length - 1 &&
-                    "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border",
-                )}
+                className={partClass("tree-pin")}
               >
                 {row.kind === "heading"
                   ? renderHeading(row)
@@ -1909,7 +1893,7 @@ function Tree<T extends TreeNode<T>>({
             role="group"
             aria-label={items.find((item) => item.id === section)?.section}
             data-slot="tree-section"
-            className="flex flex-col"
+            className={partClass("tree-section")}
           >
             {renderRun(start, end)}
           </div>
@@ -1919,19 +1903,7 @@ function Tree<T extends TreeNode<T>>({
   );
 }
 
-// A row's parts read its states as `[:where([data-slot=tree-row])[data-…]_&]:`, never
-// `group-data-…/tree-row:`: Tailwind writes that `.part:is(… [data-…] *)`, from which Chromium
-// cannot tell which elements the state styles, so the same attribute toggled anywhere on the
-// page restyled everything under it, a Board's root and its cards say. The item and its label,
-// which a drag's image copies, read the image (`tree-drag-image`) as their row too. The
-// `group/tree-row` class stays for an app's own parts in a row.
-const ROW =
-  "group/tree-row relative flex min-h-(--tree-row) items-stretch pl-[calc(var(--tree-inset)+(var(--tree-level)-1)*var(--tree-step))] text-ui select-none";
-
-/**
- * An ancestor's guide down the row, one per level: a hairline faint enough to
- * stay chrome.
- */
+/** An ancestor's guide down the row, one per level. */
 function Guides({ continues }: { continues: readonly boolean[] }) {
   return continues.map((_, k) => (
     <span
@@ -1942,42 +1914,16 @@ function Guides({ continues }: { continues: readonly boolean[] }) {
       style={{
         left: `calc(var(--tree-inset) + ${k} * var(--tree-step) + var(--tree-line))`,
       }}
-      className="pointer-events-none absolute inset-y-0 border-l border-border/50"
+      className={partClass("tree-guide")}
     />
   ));
 }
-
-/** The toggle's column. */
-const TOGGLE =
-  "relative flex w-(--tree-toggle) shrink-0 items-center justify-center";
-
-/**
- * What a drop would do, on the row: the branch it goes into (a primary wash
- * and frame) and what that branch holds (a fainter wash), or a line on the
- * row's upper or lower edge, from where its item starts.
- *
- * The line straddles the edge between two rows, so it only exists while a
- * drop has one: a line at rest, even an empty one, would hang past the first
- * and the last rows and make the scroller of a tree that fits scroll. On the
- * tree's own first and last edges it stays inside its row.
- */
-const DROP =
-  "data-drop-inside:bg-primary/5 data-drop-target:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary before:content-none data-drop-before:before:content-[''] before:pointer-events-none before:absolute before:-top-[3px] data-drop-edge:before:top-0 before:right-0 before:left-[calc(var(--tree-inset)+(var(--tree-level)-1)*var(--tree-step)+var(--tree-toggle))] before:z-10 before:h-1.5 before:bg-no-repeat before:bg-position-[left_center,center] before:bg-size-[6px_6px,100%_2px] data-drop-before:before:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))] after:content-none data-drop-after:after:content-[''] after:pointer-events-none after:absolute after:-bottom-[3px] data-drop-edge:after:bottom-0 after:right-0 after:left-[calc(var(--tree-inset)+(var(--tree-level)-1)*var(--tree-step)+var(--tree-toggle))] after:z-10 after:h-1.5 after:bg-no-repeat after:bg-position-[left_center,center] after:bg-size-[6px_6px,100%_2px] data-drop-after:after:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))]";
-
-/** A dragged row's image, off screen. */
-const DRAG_IMAGE =
-  "group/tree-row pointer-events-none fixed -top-[1000px] left-0 flex rounded-control bg-background text-ui text-foreground";
-
-/** How many rows a drag of several carries, on the dragged row's image. */
-const DRAG_COUNT =
-  "mr-2 shrink-0 rounded-control bg-primary px-1.5 text-ui-xs font-semibold text-primary-foreground tabular-nums";
 
 type RowMarks = Record<`data-${string}`, boolean>;
 
 function ItemRow({
   row,
   index,
-  virtual,
   toggle,
   rowRef,
   marks,
@@ -1988,7 +1934,6 @@ function ItemRow({
   row: TreeRow<{ id: string; children?: readonly unknown[] }>;
   /** Its place among the visible rows; none for a pinned copy. */
   index: number | undefined;
-  virtual: boolean;
   toggle: () => void;
   rowRef: (el: HTMLDivElement | null) => void;
   marks: RowMarks;
@@ -2023,17 +1968,7 @@ function ItemRow({
       data-branch={row.branch ? "" : undefined}
       data-expanded={row.expanded ? "" : undefined}
       style={{ "--tree-level": row.level } as React.CSSProperties}
-      className={cn(
-        ROW,
-        virtual && "h-(--tree-row)",
-        // The rename field draws its own ring; a pinned copy draws its
-        // row's.
-        "text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground has-focus-visible:not-data-renaming:focus-ring-inset data-focus-visible:focus-ring-inset data-current:bg-accent data-current:font-medium data-current:text-accent-foreground data-current:state-cue",
-        // A selected row takes a primary wash, deeper under the pointer,
-        // that the current row's own look overrides.
-        "data-selected:not-data-current:bg-[color-mix(in_oklab,var(--primary)_14%,var(--background))] data-selected:not-data-current:text-foreground data-selected:not-data-current:hover:bg-[color-mix(in_oklab,var(--primary)_20%,var(--background))]",
-        DROP,
-      )}
+      className={partClass("tree-row")}
     >
       <Guides continues={row.continues} />
       {/* Pointer only, and kept off the focus: the treeitem's aria-expanded
@@ -2041,7 +1976,7 @@ function ItemRow({
       <span
         aria-hidden
         data-slot="tree-toggle"
-        className={TOGGLE}
+        className={partClass("tree-toggle")}
         onMouseDown={opens ? (event) => event.preventDefault() : undefined}
         onClick={
           opens
@@ -2053,7 +1988,10 @@ function ItemRow({
         }
       >
         {opens && (
-          <ChevronRightIcon className="size-3.5 text-muted-foreground transition-transform [:where([data-slot=tree-row])[data-expanded]_&]:rotate-90 motion-reduce:transition-none" />
+          <ChevronRightIcon
+            data-slot="tree-chevron"
+            className={partClass("tree-chevron")}
+          />
         )}
       </span>
       <TreeRowContext.Provider value={context}>
@@ -2067,13 +2005,11 @@ function ItemRow({
 function LoadingRow({
   row,
   index,
-  virtual,
   label,
   dropInside,
 }: {
   row: TreeLoadingRow;
   index: number;
-  virtual: boolean;
   label: string;
   dropInside: boolean;
 }) {
@@ -2087,19 +2023,29 @@ function LoadingRow({
       data-last=""
       data-drop-inside={dropInside ? "" : undefined}
       style={{ "--tree-level": row.level } as React.CSSProperties}
-      className={cn(ROW, virtual && "h-(--tree-row)", DROP)}
+      className={partClass("tree-row")}
     >
       <Guides continues={row.continues} />
-      <span aria-hidden className={TOGGLE} />
+      <span
+        aria-hidden
+        data-slot="tree-toggle"
+        className={partClass("tree-toggle")}
+      />
       <span
         role="treeitem"
         tabIndex={-1}
         aria-disabled="true"
         aria-level={row.level}
-        className="flex min-w-0 flex-1 items-center pr-3"
+        data-slot="tree-loading"
+        className={partClass("tree-loading")}
       >
-        <Skeleton className="h-2.5 w-1/2" />
-        <span className="sr-only">{label}</span>
+        <Skeleton className={cls("orz-tree-loading-bar")} />
+        <span
+          data-slot="tree-loading-label"
+          className={partClass("tree-loading-label")}
+        >
+          {label}
+        </span>
       </span>
     </div>
   );
@@ -2114,14 +2060,12 @@ function LoadingRow({
 function HeadingRow({
   title,
   index,
-  virtual,
   dropTarget,
   rowRef,
 }: {
   title: string;
   /** Its place among the visible rows; none for a pinned copy. */
   index: number | undefined;
-  virtual: boolean;
   dropTarget: boolean;
   rowRef: (el: HTMLDivElement | null) => void;
 }) {
@@ -2133,13 +2077,14 @@ function HeadingRow({
       data-index={index}
       data-pinned={index === undefined ? "" : undefined}
       data-drop-target={dropTarget ? "" : undefined}
-      className={cn(
-        "group/tree-heading flex min-h-(--tree-row) items-end pr-3 pb-1 pl-[calc(var(--tree-inset)+var(--tree-toggle))] text-ui-sm font-semibold text-foreground select-none",
-        virtual && "h-(--tree-row)",
-        "data-drop-target:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary",
-      )}
+      className={partClass("tree-heading")}
     >
-      <span className="truncate">{title}</span>
+      <span
+        data-slot="tree-heading-text"
+        className={partClass("tree-heading-text")}
+      >
+        {title}
+      </span>
     </div>
   );
 }
@@ -2252,7 +2197,8 @@ function RenameField({
   return (
     <span
       ref={box}
-      className="absolute inset-y-0 z-10 flex items-center"
+      data-slot="tree-rename-box"
+      className={partClass("tree-rename-box")}
       style={place}
     >
       <Popover open={message !== undefined}>
@@ -2278,10 +2224,7 @@ function RenameField({
             onBlur={(event) => {
               if (event.currentTarget.ownerDocument.hasFocus()) finish("blur");
             }}
-            // A field of the row's size, its ring drawn on its edge so it
-            // stays inside the row; on touch a field's height and its 16px
-            // text, which a size of its own wins over under any pointer.
-            className="h-control-xs bg-background px-1 text-ui select-text [--focus-offset:0px] aria-invalid:ring-0 md:text-ui dark:bg-background touch:h-field-touch touch:text-base"
+            className={cls("orz-tree-rename")}
           />
         </PopoverAnchor>
         <PopoverContent
@@ -2290,8 +2233,7 @@ function RenameField({
           role="status"
           onOpenAutoFocus={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => event.preventDefault()}
-          // The message is a quiet card ruled in the destructive colour.
-          className="w-auto max-w-72 border-destructive bg-background px-2 py-1.5 text-ui-sm text-destructive"
+          className={cls("orz-tree-rename-popover")}
         >
           <p id={messageId} data-slot="tree-rename-message">
             {message}
@@ -2346,7 +2288,7 @@ function SelectBox({
       aria-hidden
       data-slot="tree-select"
       data-placed={place ? "" : undefined}
-      className="pointer-events-none absolute inset-y-0 flex items-center justify-center"
+      className={partClass("tree-select")}
       style={place}
     >
       {place && (
@@ -2367,7 +2309,6 @@ const RENAME_GAP = 4;
  */
 function RowMenu({
   pinned,
-  shown,
   name,
   labels,
   open,
@@ -2376,7 +2317,6 @@ function RowMenu({
   onCloseAutoFocus,
 }: {
   pinned: boolean;
-  shown: boolean;
   /** The row's `textValue`; read from its label when the app gives none. */
   name: string | undefined;
   labels: TreeLabels;
@@ -2403,14 +2343,23 @@ function RowMenu({
 
   if (pinned) {
     return (
-      <span aria-hidden className={MENU_CELL}>
-        {/* The ⋯'s room as well as its size, so the column lines up on touch. */}
-        <span className="block size-control-xs touch:size-field-touch touch:mx-hit-field" />
+      <span
+        aria-hidden
+        data-slot="tree-row-menu-cell"
+        className={partClass("tree-row-menu-cell")}
+      >
+        <span
+          data-slot="tree-row-menu-room"
+          className={partClass("tree-row-menu-room")}
+        />
       </span>
     );
   }
   return (
-    <span className={MENU_CELL}>
+    <span
+      data-slot="tree-row-menu-cell"
+      className={partClass("tree-row-menu-cell")}
+    >
       <DropdownMenu open={open} onOpenChange={onOpenChange}>
         <DropdownMenuTrigger asChild>
           <Button
@@ -2422,14 +2371,7 @@ function RowMenu({
             data-slot="tree-row-menu"
             // As the toggle: a press leaves the focus on the row.
             onMouseDown={(event) => event.preventDefault()}
-            // Drawn on the current row, the row under the pointer, the
-            // focused row and on every row for touch; the rest keep the
-            // column empty.
-            className={cn(
-              "invisible",
-              shown &&
-                "[@media(hover:hover)]:[:where([data-slot=tree-row]):hover_&]:visible [:where([data-slot=tree-row])[data-current]_&]:visible [:where([data-slot=tree-row])[data-focused]_&]:visible [:where([data-slot=tree-row]):has(:focus-visible)_&]:visible aria-expanded:visible touch:visible",
-            )}
+            className={cls("orz-tree-row-menu")}
           >
             <MoreHorizontalIcon />
           </Button>
@@ -2441,18 +2383,6 @@ function RowMenu({
     </span>
   );
 }
-
-const MENU_CELL = "flex shrink-0 items-center pr-1";
-
-/**
- * A selectable row's item: a label that leads keeps an icon's room before it for the checkbox,
- * and the icon gives way wherever the checkbox, once placed, is drawn.
- */
-// The icon is the app's, with nothing on it a rule over the row's state could name, and such a
-// rule would restyle everything under any element that toggles the state. So the states set
-// `--tree-icon` on the item, and one rule hides its first child where the item says so.
-const SELECTABLE_ITEM =
-  "has-[>[data-slot=tree-label]:first-child]:pl-[calc(1rem+var(--spacing)*2)] [:where([data-slot=tree-row])[data-selected]:has(>[data-placed])_&]:[--tree-icon:hidden] [:where([data-slot=tree-row])[data-icon-hover]:has(>[data-placed])_&]:[--tree-icon:hidden] touch:[:where([data-selecting])_:where([data-slot=tree-row]):has(>[data-placed])_&]:[--tree-icon:hidden] [@container_style(--tree-icon:hidden)]:[&&&>:first-child:not([data-slot=tree-label])]:invisible";
 
 /**
  * A row's place, rendered by a `Tree`'s `children`: an `a` given `href`, a router's link or a
@@ -2514,20 +2444,13 @@ function TreeItem({
             draggable: context.draggable && !place ? true : undefined,
           })}
       data-slot="tree-item"
+      // On the item rather than read off the tree, as a drag's image copies the item alone.
+      data-selectable={context.selectable ? "" : undefined}
       onClick={(event) => {
         onClick?.(event);
         context.activate(event, place);
       }}
-      className={cn(
-        "flex min-w-0 flex-1 items-center gap-2 self-stretch pr-3 text-left text-inherit outline-none",
-        ROW_ICONS,
-        // A row cut or being dragged fades, as Explorer fades a cut file. Its state marks the item,
-        // and one rule fades the icons where the item says so: a rule over the state that named
-        // the icons would restyle every svg under whatever toggles it, a Board's cards' say.
-        "[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-cut]_&]:[--tree-faded:1] [:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-dragging]_&]:[--tree-faded:1] [@container_style(--tree-faded:1)]:[&&_svg]:opacity-50",
-        context.selectable && SELECTABLE_ITEM,
-        className,
-      )}
+      className={clsx(partClass("tree-item"), className)}
     />
   );
 }
@@ -2540,13 +2463,7 @@ function TreeLabel({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="tree-label"
-      className={cn(
-        "truncate",
-        // Hidden under the rename field so it cannot show through; faded
-        // while cut or dragged.
-        "[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-renaming]_&]:invisible [:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-cut]_&]:opacity-50 [:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-dragging]_&]:opacity-50",
-        className,
-      )}
+      className={clsx(partClass("tree-label"), className)}
       {...props}
     />
   );
@@ -2557,10 +2474,7 @@ function TreeCount({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="tree-count"
-      className={cn(
-        "ml-auto text-ui-sm font-normal tabular-nums text-muted-foreground",
-        className,
-      )}
+      className={clsx(partClass("tree-count"), className)}
       {...props}
     />
   );

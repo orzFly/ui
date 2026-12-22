@@ -5,7 +5,8 @@
 // when it cannot find one: a part's class string, or for `Button` the classes its stylesheets
 // write. The
 // readers here know the few utilities those classes use; a shape they do not know throws. A
-// class that names a style token (`h-control`) reads the token's value in theme.css.
+// class that names a style token (`h-control`) reads the token's value in theme.css, or a look's
+// own token's (`h-row-head`) in the look's base file.
 
 import source from "virtual:orz-ui-source";
 import type { ButtonSize } from "@orz/ui/components/button";

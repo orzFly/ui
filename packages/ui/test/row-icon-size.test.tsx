@@ -93,6 +93,20 @@ const inFilterMenu: Row = (content) => {
   return screen.getByRole("option");
 };
 
+const inTree: Row = (content) => {
+  render(
+    <Tree aria-label="Files" items={[{ id: "a" }]}>
+      {() => (
+        <TreeItem href="#a">
+          {content}
+          <TreeLabel>a</TreeLabel>
+        </TreeItem>
+      )}
+    </Tree>,
+  );
+  return screen.getByRole("treeitem");
+};
+
 const ROWS: [string, Row][] = [
   [
     "a NavList's link",
@@ -166,22 +180,7 @@ const ROWS: [string, Row][] = [
       return screen.getAllByRole("option")[0];
     },
   ],
-  [
-    "a Tree's item",
-    (content) => {
-      render(
-        <Tree aria-label="Files" items={[{ id: "a" }]}>
-          {() => (
-            <TreeItem href="#a">
-              {content}
-              <TreeLabel>a</TreeLabel>
-            </TreeItem>
-          )}
-        </Tree>,
-      );
-      return screen.getByRole("treeitem");
-    },
-  ],
+  ["a Tree's item", inTree],
   ["a FilterMenu's row", inFilterMenu],
 ];
 
@@ -221,13 +220,17 @@ describe.each(ROWS)("%s", (_, row) => {
   });
 });
 
-describe("a checkbox in a FilterMenu's row", () => {
+// A box's check in a row that sizes the icons it holds keeps the box's size (checkbox/mark.tsx).
+describe.each([
+  ["a FilterMenu's row", inFilterMenu],
+  ["a Tree's item", inTree],
+])("a checkbox in %s", (_, row) => {
   it.each([
     ["Checkbox", <Checkbox key="box" checked aria-label="Pick" />],
     ["CheckboxMark", <CheckboxMark key="mark" state="checked" />],
   ])("draws %s's check at the box's size", (_, box) => {
     const size = alone(box);
-    const drawn = inFilterMenu(<span data-testid="box">{box}</span>);
+    const drawn = row(<span data-testid="box">{box}</span>);
     expect(drawnIconSize(within(drawn).getByTestId("box"))).toBe(size);
   });
 });

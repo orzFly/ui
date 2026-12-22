@@ -1,0 +1,230 @@
+/* Tree's default look: rows nested by their level, each a toggle's chevron, an item, and at its
+   end a ⋯; the headings over its sections, the rows pinned at the top of its scroller, and the
+   image a drag carries. Its indent, its rows' heights and where its marks stand are
+   tree.base.css's.
+
+   A row is a line of the UI's text in the muted colour, its fill easing; under the pointer it
+   takes the accent's fill and words. The current row (`data-current`) takes the accent at a
+   medium weight and the state cue; a selected row (`data-selected`), one not current, a primary
+   wash, deeper under the pointer, its words the foreground's. Focused from the keyboard, a row
+   draws the ring inside its edge, the rename field drawing its own over it; a pinned copy over
+   its focused row draws the ring the row cannot (`data-focus-visible`). The ancestors' guides
+   are hairlines faint enough to stay chrome, and the chevron is muted and turns down while its
+   branch is open.
+
+   What a drop would do is drawn on the row: the branch it goes into takes a primary wash and an
+   inset frame (`data-drop-target`), what that branch holds a fainter wash (`data-drop-inside`),
+   and a line on a row's upper or lower edge (`data-drop-before`, `-after`) starts from where its
+   item does, with a dot at its start. The line straddles the edge between two rows, so it exists
+   only while a drop has one: a line at rest, even an empty one, would hang past the first and
+   the last rows and make the scroller of a tree that fits scroll; on the tree's own first and
+   last edges (`data-drop-edge`) it stays inside its row. Its start is worked out from the
+   root's variables, which tree.base.css declares: each is read here with its fine pointer's
+   value as a fallback, as build-css.ts asks of a variable this file does not declare. The
+   row's states, its colours and the drop's marks are one @apply, so their rules stand in
+   Tailwind's order: a current row that is a drop's target shows the drop's wash, and a selected
+   one its own. A loading row draws none of a row's states, only the wash of a drop into its
+   branch.
+
+   A section's heading is secondary type at a heading's weight, its text over the column its
+   roots' icons start in, on its row's foot; a drop into the section frames it as a branch's
+   target is framed. A pin is filled with the ground of what holds the tree, `--tree-ground`,
+   which a sidebar Pane sets (pane.css) and an app's own sidebar skin may set, else the page's
+   background, so the rows scrolling under it never show through; the last pin draws a hairline
+   along its foot, over the row so that its own fill cannot hide it, and taking no height.
+
+   An item lays out its icon, its label and its count on the row's line, 8px apart, with room
+   after them; its text is its row's colour. A label ends in an ellipsis when cut short. It is
+   hidden under the rename field (`data-renaming`), so it cannot show through, and fades while
+   cut or dragged (`data-cut`, `data-dragging`), as Explorer fades a cut file. A count ends its
+   item as a NavList's ends its link (shared/rows.css, `row-count`). The loading row's item
+   holds a bar, a skeleton's, where the words will be.
+
+   A row's parts read its states off the row's class, a plain ancestor, never a group marker:
+   Chromium cannot tell from `.part:is(… *)` which elements a state styles, so the same state
+   toggled anywhere on a page restyled everything under it, a Board's root and its cards say. A
+   dragged row's image copies the item alone, never the row, and copies it before the row is
+   marked dragged: no row state reaches the copy, and the rules name the row alone.
+
+   A dragged row's image is a row's text on the page's background, cornered as a control; with
+   several rows it is a column, its line led by their count in a primary chip.
+
+   Context, in orz.context: any icon in an item, and what this family draws on another's part (an
+   attached part), which wins over that part's look in every state, as a caller's class did:
+   - any icon in an item is sized as a row's (shared/rows.css, `row-icons`). A cut or dragged
+     row's icons fade, and in a selectable tree the item's leading icon gives way where its
+     checkbox, once placed, is drawn: on a selected row, on the row whose icon the pointer is on,
+     and on touch on every row once a selection is under way (`data-selecting` on the tree). The
+     icons are the app's, with nothing on them a rule over the row's state could name, and such
+     a rule would restyle every svg under whatever toggles the state; so the states set a flag on
+     the item (`--tree-faded`, `--tree-icon`) and one rule under a container query acts on the
+     icons where the item says so. The leading icon is the item's first child, written `> `
+     rather than Tailwind's `*:`, which test/cascade.ts cannot read;
+   - the rename field (`tree-rename`, on an Input) is a field of the row's xs control height,
+     filled with the page's background and set in a little, its text the UI's size on every width
+     and selectable, its ring drawn on its edge so it stays inside the row; invalid, it keeps its
+     red edge and drops the ring. On touch it is a field's height with 16px text, which a size of
+     its own wins over under any pointer, written again here as this rule beats Input's own;
+   - the message under a name it refuses (`tree-rename-popover`, on a PopoverContent) is a quiet
+     card as wide as its words, 18rem at most, ruled and worded in the destructive colour;
+   - the ⋯ (`tree-row-menu`, on a ghost icon-xs Button) keeps its column empty until it is drawn:
+     on the current row, the row under the pointer, the focused row, while its menu is open, and
+     on every row for touch, never while its row is renamed, which comes last and so beats every
+     reveal;
+   - the loading row's bar (`tree-loading-bar`, on a Skeleton) is 10px tall and half the item's
+     width. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+@reference "./shared/rows.css";
+
+@layer orz.default {
+  .orz-tree,
+  .orz-tree-section {
+    @apply flex flex-col;
+  }
+
+  .orz-tree-pin {
+    @apply bg-[var(--tree-ground,var(--background))];
+  }
+  .orz-tree-pin:last-child {
+    @apply after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border;
+  }
+
+  .orz-tree-row {
+    @apply flex items-stretch text-ui select-none;
+  }
+  .orz-tree-row:not([data-loading]) {
+    @apply text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground has-focus-visible:not-data-renaming:focus-ring-inset data-focus-visible:focus-ring-inset data-current:bg-accent data-current:font-medium data-current:text-accent-foreground data-current:state-cue data-selected:not-data-current:bg-[color-mix(in_oklab,var(--primary)_14%,var(--background))] data-selected:not-data-current:text-foreground data-selected:not-data-current:hover:bg-[color-mix(in_oklab,var(--primary)_20%,var(--background))] data-drop-inside:bg-primary/5 data-drop-target:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary before:content-none data-drop-before:before:content-[''] before:pointer-events-none before:absolute before:-top-[3px] data-drop-edge:before:top-0 before:right-0 before:left-[calc(var(--tree-inset,0.5rem)+(var(--tree-level,1)-1)*var(--tree-step,1rem)+var(--tree-toggle,1.25rem))] before:z-10 before:h-1.5 before:bg-no-repeat before:bg-position-[left_center,center] before:bg-size-[6px_6px,100%_2px] data-drop-before:before:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))] after:content-none data-drop-after:after:content-[''] after:pointer-events-none after:absolute after:-bottom-[3px] data-drop-edge:after:bottom-0 after:right-0 after:left-[calc(var(--tree-inset,0.5rem)+(var(--tree-level,1)-1)*var(--tree-step,1rem)+var(--tree-toggle,1.25rem))] after:z-10 after:h-1.5 after:bg-no-repeat after:bg-position-[left_center,center] after:bg-size-[6px_6px,100%_2px] data-drop-after:after:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))];
+  }
+  .orz-tree-row[data-loading] {
+    @apply data-drop-inside:bg-primary/5;
+  }
+
+  .orz-tree-guide {
+    @apply border-l border-border/50;
+  }
+
+  .orz-tree-toggle {
+    @apply flex items-center justify-center;
+  }
+  .orz-tree-chevron {
+    @apply text-muted-foreground transition-transform motion-reduce:transition-none;
+  }
+  .orz-tree-row[data-expanded] .orz-tree-chevron {
+    @apply rotate-90;
+  }
+
+  .orz-tree-item {
+    @apply flex items-center gap-2 self-stretch pr-3 text-left text-inherit outline-none;
+  }
+
+  .orz-tree-label {
+    @apply text-ellipsis;
+  }
+  .orz-tree-row[data-renaming] .orz-tree-label {
+    @apply invisible;
+  }
+  .orz-tree-row[data-cut] .orz-tree-label,
+  .orz-tree-row[data-dragging] .orz-tree-label {
+    @apply opacity-50;
+  }
+
+  .orz-tree-count {
+    @apply ml-auto row-count;
+  }
+
+  .orz-tree-loading {
+    @apply flex items-center pr-3;
+  }
+
+  .orz-tree-heading {
+    @apply flex items-end pr-3 pb-1 text-ui-sm font-semibold text-foreground select-none data-drop-target:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary;
+  }
+  .orz-tree-heading-text {
+    @apply text-ellipsis;
+  }
+
+  .orz-tree-rename-box,
+  .orz-tree-drag-line {
+    @apply flex items-center;
+  }
+
+  .orz-tree-select {
+    @apply flex items-center justify-center;
+  }
+
+  .orz-tree-row-menu-cell {
+    @apply flex items-center pr-1;
+  }
+
+  .orz-tree-drag-image {
+    @apply flex rounded-control bg-background text-ui text-foreground;
+  }
+  .orz-tree-drag-image[data-several] {
+    @apply flex-col;
+  }
+  .orz-tree-drag-count {
+    @apply mr-2 rounded-control bg-primary px-1.5 text-ui-xs font-semibold text-primary-foreground tabular-nums;
+  }
+}
+
+@layer orz.context {
+  /* Any icon in an item. */
+  .orz-tree-item {
+    @apply row-icons;
+  }
+  .orz-tree-row[data-cut] .orz-tree-item,
+  .orz-tree-row[data-dragging] .orz-tree-item {
+    --tree-faded: 1;
+  }
+  .orz-tree-row[data-selected]:has(> .orz-tree-select[data-placed])
+    .orz-tree-item,
+  .orz-tree-row[data-icon-hover]:has(> .orz-tree-select[data-placed])
+    .orz-tree-item {
+    --tree-icon: hidden;
+  }
+  .orz-tree[data-selecting]
+    .orz-tree-row:has(> .orz-tree-select[data-placed])
+    .orz-tree-item {
+    @apply touch:[--tree-icon:hidden];
+  }
+  @container style(--tree-faded: 1) {
+    .orz-tree-item svg {
+      @apply opacity-50;
+    }
+  }
+  @container style(--tree-icon: hidden) {
+    .orz-tree-item > :first-child:not(.orz-tree-label) {
+      @apply invisible;
+    }
+  }
+
+  .orz-tree-loading-bar {
+    @apply h-2.5 w-1/2;
+  }
+
+  .orz-tree-rename {
+    @apply h-control-xs bg-background px-1 text-ui select-text [--focus-offset:0px] aria-invalid:ring-0 md:text-ui touch:h-field-touch touch:text-base;
+  }
+  .orz-tree-rename-popover {
+    @apply w-auto max-w-72 border-destructive bg-background px-2 py-1.5 text-ui-sm text-destructive;
+  }
+
+  .orz-tree-row-menu {
+    @apply invisible aria-expanded:visible touch:visible;
+  }
+  @media (hover: hover) {
+    .orz-tree-row:hover .orz-tree-row-menu {
+      @apply visible;
+    }
+  }
+  .orz-tree-row[data-current] .orz-tree-row-menu,
+  .orz-tree-row[data-focused] .orz-tree-row-menu,
+  .orz-tree-row:has(:focus-visible) .orz-tree-row-menu {
+    @apply visible;
+  }
+  .orz-tree-row[data-renaming] .orz-tree-row-menu {
+    @apply invisible;
+  }
+}

@@ -204,9 +204,8 @@
   --spacing-control-sm: 1.5rem;
   --spacing-control: 1.75rem;
   --spacing-control-lg: 2rem;
-  /* A row of a menu or a list, and a table's header row. */
+  /* A row of a menu, a list or a table. */
   --spacing-row: 1.75rem;
-  --spacing-row-head: 1.75rem;
   /* A row of dense data: the hex grid's. */
   --spacing-row-dense: 1.375rem;
   --spacing-chip: 1.25rem;
@@ -352,7 +351,6 @@
     --spacing-control: --theme(--spacing-control inline);
     --spacing-control-lg: --theme(--spacing-control-lg inline);
     --spacing-row: --theme(--spacing-row inline);
-    --spacing-row-head: --theme(--spacing-row-head inline);
     --spacing-row-dense: --theme(--spacing-row-dense inline);
     --spacing-chip: --theme(--spacing-chip inline);
     --radius-control: --theme(--radius-control inline);
@@ -1139,19 +1137,6 @@
   /* The bar's words are its own, and words with no colour of their own
      would inherit them. */
   color: var(--foreground);
-}
-
-/* What stands on a masthead whose own look has not joined yet, found by
-   its slot: the bar draws what it holds on its colour (masthead.css,
-   `on-masthead`), and a query box's suggestions drop over the page, inline
-   rather than in a portal, so they are drawn on the page again. A field's
-   edge, a step over the bar, is each field's own look's
-   (input.css, textarea.css, highlighted-input.css, search-input.css), as a
-   key cap's and a fallback avatar's are (kbd.css, avatar.css). */
-@layer base {
-  [data-slot="masthead"] [data-slot="query-box-panel"] {
-    @apply off-masthead;
-  }
 }
 
 @theme inline {

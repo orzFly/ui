@@ -69,7 +69,6 @@ describe("Masthead (UI-522)", () => {
   });
 
   it("finds the fields, key caps, fallback avatars and suggestions on any masthead", () => {
-    const BAR = '[data-slot="masthead"]';
     // A field's edge is its own look's, inside the bar's part, and steps as far over the bar in
     // each.
     const edges = [
@@ -98,9 +97,16 @@ describe("Masthead (UI-522)", () => {
     expect(flat("../src/css/avatar.css")).toContain(
       ".orz-masthead :is(.orz-avatar-fallback, .orz-avatar-group-count) { --muted:",
     );
-    expect(theme).toContain(
-      `${BAR} [data-slot="query-box-panel"] { @apply off-masthead; }`,
+    // A query box's suggestions drop from the bar over the page: the bar gives the page's tokens
+    // back to the panel, as only it kept them, and the floating panel keeps its own ground.
+    expect(flat("../src/css/masthead.css")).toContain(
+      ".orz-masthead .orz-query-box-panel { @apply off-masthead; }",
     );
+    expect(flat("../src/css/query-box.css")).toContain(
+      ".orz-masthead .orz-query-box--panel-float > .orz-query-box-panel { @apply [--background:var(--popover)]; }",
+    );
+    // theme.css finds nothing on a masthead by its slot any more.
+    expect(theme).not.toMatch(/\[data-slot="(?:masthead|query-box-panel)"\]/);
     expect(theme).not.toMatch(/data-variant="?(?:viewport|masthead)/);
   });
 

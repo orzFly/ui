@@ -5,7 +5,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Board,
   BoardCard,
@@ -14,12 +14,12 @@ import {
   BoardCards,
   BoardColumn,
 } from "../src/components/board.tsx";
-import { cascaded, compiledRules, type Looks, type Rule } from "./cascade.ts";
+import { type PartLooks, partCascaded } from "./part-css.ts";
 
 // A card's box given an icon is a cell of the card's content that draws the icon until the box
 // shows, where and when a box without one shows, but on a touch screen, where the icon shows
 // until a card is ticked (UI-495). happy-dom computes no styles: what each part draws is read
-// from its classes, compiled as an app compiles them.
+// from the board's look as the build compiles it (part-css.ts).
 
 function Example({ icon = true }: { icon?: boolean }) {
   return (
@@ -92,23 +92,6 @@ function lift(init: typeof mouse) {
   };
 }
 
-let rules: Rule[] = [];
-beforeAll(async () => {
-  vi.useFakeTimers();
-  const { board, card, slot, icon, box } = parts();
-  const { ghost } = lift(mouse);
-  const classes = [board, card, slot, icon, box, ghost].map(
-    (el) => el.className,
-  );
-  act(() => {
-    vi.runOnlyPendingTimers();
-  });
-  cleanup();
-  document.body.replaceChildren();
-  vi.useRealTimers();
-  rules = await compiledRules(classes.join(" "));
-});
-
 afterEach(() => {
   if (vi.isFakeTimers())
     act(() => {
@@ -123,15 +106,15 @@ afterEach(() => {
 // set on an ancestor after a read does not change it.
 
 /** The opacity the cascade gives `el`: a part no rule fades is drawn whole. */
-const opacity = (el: Element, looks?: Looks) =>
-  cascaded(rules, el, "opacity", looks) ?? "100%";
+const opacity = (el: Element, looks?: PartLooks) =>
+  partCascaded(el, "opacity", looks) ?? "1";
 
 /** Which of the two the slot draws, the icon or the box, each whole and the other gone. */
-function drawn(at: { icon: Element; box: Element }, looks?: Looks) {
+function drawn(at: { icon: Element; box: Element }, looks?: PartLooks) {
   const icon = opacity(at.icon, looks);
   const box = opacity(at.box, looks);
-  if (icon === "100%" && box === "0%") return "icon";
-  if (icon === "0%" && box === "100%") return "box";
+  if (icon === "1" && box === "0") return "icon";
+  if (icon === "0" && box === "1") return "box";
   return `icon ${icon}, box ${box}`;
 }
 
@@ -139,16 +122,23 @@ describe("BoardCardSelect with an icon (UI-495)", () => {
   it("lays the icon and the box in one cell of the card's content, the icon hidden from a screen reader", () => {
     const { slot, icon, box, check } = parts();
     expect(slot.hasAttribute("data-sweep-start")).toBe(true);
+    expect(slot.hasAttribute("data-icon-cell")).toBe(true);
     expect([...slot.children]).toEqual([icon, box]);
     expect(icon.getAttribute("aria-hidden")).toBe("true");
     expect(icon.contains(screen.getByTestId("icon-a"))).toBe(true);
     expect(box.contains(check)).toBe(true);
     // A cell in the flow, as wide as an icon, over the link's hit area.
-    const classes = slot.className.split(/\s+/);
-    expect(classes).toEqual(
-      expect.arrayContaining(["relative", "z-1", "inline-grid", "size-4"]),
-    );
-    expect(classes.some((each) => /^(absolute|fixed)$/.test(each))).toBe(false);
+    expect(partCascaded(slot, "position")).toBe("relative");
+    expect(partCascaded(slot, "z-index")).toBe("1");
+    expect(partCascaded(slot, "display")).toBe("inline-grid");
+    for (const side of ["width", "height"])
+      expect(partCascaded(slot, side), side).toBe("1rem");
+    // The two share its one cell.
+    for (const part of [icon, box])
+      expect(partCascaded(part, "grid-area")).toBe("1 / 1");
+    // Whole, never faded, as a box without an icon is: its icon and its box fade instead.
+    for (const touch of [false, true])
+      expect(partCascaded(slot, "opacity", { touch })).toBeUndefined();
   });
 
   it("draws the icon at rest", () => {
@@ -203,17 +193,17 @@ describe("BoardCardSelect with an icon (UI-495)", () => {
   it("fades the two across each other as a box without an icon fades", () => {
     const at = parts();
     for (const part of [at.icon, at.box]) {
-      expect(cascaded(rules, part, "transition-property")).toBe("opacity");
-      expect(cascaded(rules, part, "transition-duration")).toBe(
-        cascaded(rules, at.icon, "transition-duration"),
+      expect(partCascaded(part, "transition-property")).toBe("opacity");
+      expect(partCascaded(part, "transition-duration")).toBe(
+        partCascaded(at.icon, "transition-duration"),
       );
     }
   });
 
   it("fades the box from a span of its own, never the box itself, which a disabled look sets", () => {
     const { box, check } = parts();
-    expect(box.className.split(/\s+/)).toContain("opacity-0");
-    expect(check.className.split(/\s+/)).not.toContain("opacity-0");
+    expect(partCascaded(box, "opacity")).toBe("0");
+    expect(partCascaded(check, "opacity")).toBeUndefined();
     expect(check.parentElement).toBe(box);
   });
 });
@@ -244,10 +234,10 @@ describe("BoardCardSelect with an icon, on a drag's copy (UI-495)", () => {
       "transition-duration",
       "transition-timing-function",
     ]) {
-      const glide = cascaded(rules, at.ghost, property);
+      const glide = partCascaded(at.ghost, property);
       expect(glide, property).toBeDefined();
       for (const part of [at.icon, at.box])
-        expect(cascaded(rules, part, property), property).toBe(glide);
+        expect(partCascaded(part, property), property).toBe(glide);
     }
   });
 
@@ -269,9 +259,10 @@ describe("BoardCardSelect without an icon (UI-495)", () => {
     const slot = card.querySelector("[data-slot=board-card-select]") as Element;
     const check = screen.getByRole("checkbox", { name: "Select Card a" });
     expect([...slot.children]).toEqual([check]);
-    expect(slot.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["inline-flex", "opacity-0", "touch:opacity-100"]),
-    );
+    expect(slot.hasAttribute("data-icon-cell")).toBe(false);
+    expect(partCascaded(slot, "display")).toBe("inline-flex");
+    expect(partCascaded(slot, "opacity")).toBe("0");
+    expect(partCascaded(slot, "opacity", { touch: true })).toBe("1");
     expect(card.querySelector("[data-slot=board-card-select-icon]")).toBeNull();
   });
 });

@@ -2,14 +2,18 @@ import { type ClassValue, clsx } from "clsx";
 import type * as React from "react";
 import { extendTailwindMerge } from "tailwind-merge";
 
-// The style tokens' utilities (theme.css), named to tailwind-merge so a
-// caller's `rounded-none` replaces `rounded-control`, a caller's `p-0` a
-// part's `p-hit`, a caller's `touch:min-h-0` a part's `touch:min-h-touch`,
-// and `text-ui-sm` or `text-prose-sm` is not taken for a colour. Unnamed, a
-// token goes wrong quietly: `p-hit` stays beside the caller's `p-0` and
-// wins by stylesheet order, and `text-prose-sm` is dropped as a colour beside
+// The style tokens' utilities (theme.css), named to tailwind-merge for the
+// class lists `cn` still merges: a sibling package's own, until its parts
+// join the contract (UI-535), and an app's. No @orz/ui part goes through it:
+// each draws from its look, and a caller's class wins over that by layer.
+// Named, a caller's `rounded-none` replaces `rounded-control`, a caller's
+// `p-0` a `p-hit`, a caller's `touch:min-h-0` a `touch:min-h-touch`, and
+// `text-ui-sm` or `text-prose-sm` is not taken for a colour. Unnamed, a token
+// goes wrong quietly: `p-hit` stays beside the caller's `p-0` and wins by
+// stylesheet order, and `text-prose-sm` is dropped as a colour beside
 // `text-muted-foreground`. test/utils.test.ts reads every token in theme.css
-// and fails on one this list leaves out.
+// and fails on one this list leaves out, or on a name here theme.css does not
+// declare.
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
@@ -19,7 +23,6 @@ const twMerge = extendTailwindMerge({
         "control",
         "control-lg",
         "row",
-        "row-head",
         "row-dense",
         "chip",
         "hit-xs",
@@ -30,15 +33,7 @@ const twMerge = extendTailwindMerge({
         "field-touch",
         "hit-field",
       ],
-      radius: [
-        "control",
-        "item",
-        "frame",
-        "surface",
-        "overlay",
-        "chip",
-        "viewport",
-      ],
+      radius: ["control", "item", "frame", "surface", "overlay", "chip"],
       text: [
         "ui",
         "ui-sm",
@@ -70,7 +65,6 @@ const twMerge = extendTailwindMerge({
         "seam",
         "menu",
         "overlay",
-        "viewport",
       ],
     },
   },

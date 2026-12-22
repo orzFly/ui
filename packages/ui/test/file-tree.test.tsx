@@ -9,6 +9,7 @@ import {
 } from "../src/components/file-tree.tsx";
 import type { TreeHandle } from "../src/components/tree.tsx";
 import { type FileStatus, movePath } from "../src/lib/file-tree.ts";
+import { readPart } from "../src/names/index.ts";
 import { FakeDataTransfer, fireDrag } from "./fake-data-transfer.ts";
 import { H, type Layout, stubLayout, VIEWPORT } from "./stub-tree-layout.ts";
 
@@ -99,16 +100,17 @@ describe("FileTree", () => {
   it("says each row's status, and draws it as a hidden mark", () => {
     render(renderFiles({ defaultExpanded: ["src", "docs", "dist"] }));
     const modified = item("fetch-task.ts, Modified");
-    expect(modified.getAttribute("data-status")).toBe("modified");
+    expect(modified.getAttribute("data-file-status")).toBe("modified");
     const mark = modified.querySelector("[data-slot=file-status-mark]");
     expect(mark?.getAttribute("aria-hidden")).toBe("true");
+    expect(mark && readPart(mark, "file-status-mark")?.status).toBe("modified");
     expect(mark?.textContent).toBe("M");
     expect(mark?.getAttribute("title")).toBe("Modified");
-    expect(item("src, Contains changes").getAttribute("data-status")).toBe(
+    expect(item("src, Contains changes").getAttribute("data-file-status")).toBe(
       "changes",
     );
     expect(item("bundle.zip, Ignored")).toBeTruthy();
-    expect(item("README.md").hasAttribute("data-status")).toBe(false);
+    expect(item("README.md").hasAttribute("data-file-status")).toBe(false);
   });
 
   it("takes its own words for the statuses", () => {
@@ -227,8 +229,14 @@ describe("FileStatusMark", () => {
     );
     const marks = container.querySelectorAll("[data-slot=file-status-mark]");
     expect(marks[0]?.textContent).toBe("R");
-    expect(marks[1]?.querySelector("span")).toBeTruthy();
+    expect(
+      marks[1]?.querySelector("[data-slot=file-tree-status-dot]"),
+    ).toBeTruthy();
     expect(marks[2]?.textContent).toBe("");
+    // Each status is the mark's class, as its prop picks it.
+    expect(
+      [...marks].map((mark) => readPart(mark, "file-status-mark")?.status),
+    ).toEqual(["renamed", "changes", "ignored"]);
   });
 });
 
@@ -298,11 +306,8 @@ describe("FileTree, scrolled", () => {
       "src",
     );
     expect(pin?.querySelector("svg")).toBeTruthy();
-    expect(
-      pin
-        ?.querySelector("[data-slot=file-status-mark]")
-        ?.getAttribute("data-status"),
-    ).toBe("changes");
+    const mark = pin?.querySelector("[data-slot=file-status-mark]");
+    expect(mark && readPart(mark, "file-status-mark")?.status).toBe("changes");
   });
 });
 
