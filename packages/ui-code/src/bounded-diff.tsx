@@ -12,7 +12,6 @@ type PierreReact = Pick<
   typeof import("@pierre/diffs/react"),
   "FileDiff" | "MultiFileDiff"
 >;
-type DiffProps = MultiFileDiffProps<undefined, undefined>;
 
 /**
  * The library pierre compares with: its own, whose result is jsdiff's to the character at a
@@ -94,8 +93,12 @@ export function wholeFileDiff(
 export function boundedDiff(
   pierre: Pierre,
   react: PierreReact,
-): ComponentType<DiffProps> {
-  return function BoundedMultiFileDiff(props: DiffProps) {
+  // Through an alias of this file's own, `LazyMultiFileDiff`'s declaration would spell the props
+  // out, down to a type pierre does not export, and the build would fail.
+): ComponentType<MultiFileDiffProps<undefined, undefined>> {
+  return function BoundedMultiFileDiff(
+    props: MultiFileDiffProps<undefined, undefined>,
+  ) {
     const { oldFile, newFile, options, ...rest } = props;
     const parsing = options?.parseDiffOptions;
     const whole = useMemo(() => {
