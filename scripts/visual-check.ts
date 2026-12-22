@@ -4,14 +4,15 @@
 //
 //   node scripts/visual-check.ts <label> [--url <storybook>] [--static <dir> [--port <n>]]
 //                                        [--theme <id>] [--filter <text>] [--stories <file>]
-//                                        [--jobs <n>]
+//                                        [--jobs <n>] [--allow-other-tree]
 //   node scripts/visual-check.ts <label> --site <dir> [--port <n>] [--theme <id>]
 //                                        [--filter <text>] [--jobs <n>]
 //   node scripts/visual-check.ts --compare <a> <b>
 //
 // A capture opens each story's iframe at 1280×800 under a fine and a coarse pointer, light and
 // dark, and writes .tmp/visual/<label>/<story>@<pointer>-<mode>.png. It builds nothing: --url
-// names a running Storybook (default http://localhost:6006), --static a built one it serves
+// names a running Storybook (default http://localhost:6006), which has to run from this working
+// tree (served-tree.ts) unless --allow-other-tree is given; --static a built one it serves
 // itself on --port (default 6199; two captures compared must use the same one). --site serves a
 // built docs site (apps/docs/dist) the same way and captures each prerendered route instead,
 // skipping the Storybook copied under storybook/, into .tmp/visual/<label>/site/; each pointer's
@@ -36,6 +37,7 @@ import { fileURLToPath } from "node:url";
 import pixelmatch from "pixelmatch";
 import pngjs from "pngjs";
 import { type Cdp, findChromium, launchChromium } from "./chromium.ts";
+import { assertServedFrom } from "./served-tree.ts";
 import { serve } from "./static-server.ts";
 import { readStoryList } from "./story-lists.ts";
 import { loadAtStorySize } from "./story-viewport.ts";
@@ -114,21 +116,24 @@ interface Options {
   filter: string | undefined;
   /** The stories a --stories file lists. */
   stories: Set<string> | undefined;
+  allowOtherTree: boolean;
   jobs: number;
 }
 
 function parseArgs(argv: string[]): { compare: [string, string] } | Options {
   const flags = new Map<string, string>();
   const rest: string[] = [];
+  let allowOtherTree = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--compare") return { compare: [argv[i + 1], argv[i + 2]] };
-    if (arg.startsWith("--")) flags.set(arg.slice(2), argv[++i]);
+    if (arg === "--allow-other-tree") allowOtherTree = true;
+    else if (arg.startsWith("--")) flags.set(arg.slice(2), argv[++i]);
     else rest.push(arg);
   }
   if (rest.length !== 1) {
     throw new Error(
-      "usage: visual-check.ts <label> [--url u | --static dir | --site dir] [--theme id] [--filter t] [--stories file] [--jobs n] | --compare <a> <b>",
+      "usage: visual-check.ts <label> [--url u | --static dir | --site dir] [--theme id] [--filter t] [--stories file] [--jobs n] [--allow-other-tree] | --compare <a> <b>",
     );
   }
   return {
@@ -142,6 +147,7 @@ function parseArgs(argv: string[]): { compare: [string, string] } | Options {
     stories: flags.has("stories")
       ? readStoryList(flags.get("stories") as string)
       : undefined,
+    allowOtherTree,
     jobs: Number(flags.get("jobs") ?? 4),
   };
 }
@@ -442,6 +448,8 @@ async function runCapture(options: Options) {
     }));
   }
   base = base.replace(/\/$/, "");
+  if (server === undefined && !options.allowOtherTree)
+    assertServedFrom(base, ROOT);
   let dir: string;
   let targets: { id: string; run: Job["run"] }[];
   if (options.siteDir !== undefined) {

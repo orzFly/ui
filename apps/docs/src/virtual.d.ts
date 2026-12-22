@@ -8,6 +8,11 @@ declare module "virtual:orz-packages" {
   export default packages;
 }
 
+declare module "virtual:orz-looks" {
+  const looks: import("../scripts/data.ts").PackageLooks[];
+  export default looks;
+}
+
 declare module "virtual:orz-site" {
   /** The public site's address, from the root package.json's `homepage`, ending in `/`. */
   const site: { url: string };

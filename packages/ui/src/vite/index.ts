@@ -1,5 +1,6 @@
-// @orz/ui's side of an app's Vite build. It runs in Node from the app's config, so it reads the
-// contract and the hash directly, never `#names`, whose conditions are the app's to set.
+// @orz/ui's side of an app's Vite build, for every `@orz/*` package the app has. It runs in Node
+// from the app's config, so it reads the contracts and the hash directly, never `#names`, whose
+// conditions are the app's to set.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import {
@@ -10,18 +11,26 @@ import {
   type ResolvedConfig,
   type Rolldown,
 } from "vite";
-import { LOOKS, type LookName, NAMES, RESERVED_PREFIXES } from "../contract.ts";
-import { shortName } from "../names/hash.ts";
-import { nameContract } from "./check.ts";
+import type { LookName } from "../contract.ts";
+import {
+  appContracts,
+  type ContractInput,
+  type MergedContract,
+  mergeContracts,
+} from "./contracts.ts";
 import { cssPass } from "./css-pass.ts";
 
+export type { ContractInput } from "./contracts.ts";
+
 export interface OrzOptions {
-  /** Looks whose default is off, by component module (`"dialog"`); `true` for all. Their base files stay. */
-  unstyled?: boolean | LookName[];
+  /** Looks whose default is off, by name (`"dialog"`, `"json-view"`), of any contract the app has; `true` for all. Their base files stay. */
+  unstyled?: boolean | readonly (LookName | (string & {}))[];
   /** Short names in `vite build`. The dev server and tests always keep readable names. */
   hash?: boolean; // default true
   /** The page's layer order, `orz` standing for orz's four layers; `false` injects nothing. */
   layers?: string | false; // default "properties, theme, base, orz, components, utilities"
+  /** Contracts given outright, besides those of the `@orz/*` packages the app's package.json reaches. One of an installed package stands in for the package's own. */
+  contracts?: readonly ContractInput[];
 }
 
 const DEFAULT_LAYERS = "properties, theme, base, orz, components, utilities";
@@ -115,17 +124,22 @@ function optimizerResolve(
 }
 
 export function orz(options: OrzOptions = {}): Plugin[] {
-  const { unstyled = false, hash = true, layers = DEFAULT_LAYERS } = options;
-  const contract = nameContract(
-    NAMES.map((name) => [name, shortName(name)]),
-    RESERVED_PREFIXES,
-  );
+  const {
+    unstyled = false,
+    hash = true,
+    layers = DEFAULT_LAYERS,
+    contracts = [],
+  } = options;
+  const looks = typeof unstyled === "boolean" ? [] : unstyled;
   const looksOff =
     unstyled === true
       ? ["orz-unstyled"]
-      : unstyled === false
-        ? []
-        : unstyled.map((look) => `orz-unstyled-${look}`);
+      : looks.map((look) => `orz-unstyled-${look}`);
+  let merged: MergedContract | undefined;
+  // The packages are looked for from the root, which `config` is the first to know; a hook called
+  // on its own, as a test calls one, has @orz/ui's contract and those given.
+  const contract = () =>
+    merged ?? mergeContracts(appContracts(undefined, contracts));
   const hashes = (command: "build" | "serve") =>
     hash !== false && command === "build";
   let resolved: ResolvedConfig | undefined;
@@ -141,13 +155,12 @@ export function orz(options: OrzOptions = {}): Plugin[] {
   return [
     {
       name: "orz",
-      config() {
-        if (!Array.isArray(unstyled)) return;
-        const looks: readonly string[] = LOOKS;
-        for (const look of unstyled) {
-          if (!looks.includes(look)) {
+      config({ root = process.cwd() }) {
+        merged = mergeContracts(appContracts(root, contracts));
+        for (const look of looks) {
+          if (!merged.looks.includes(look)) {
             this.error(
-              `orz: unknown look "${look}" in unstyled (looks: ${[...looks].sort().join(", ")})`,
+              `orz: unknown look "${look}" in unstyled (looks: ${[...merged.looks].sort().join(", ")})`,
             );
           }
         }
@@ -172,10 +185,13 @@ export function orz(options: OrzOptions = {}): Plugin[] {
               ? extra
               : [...defaults, ...extra],
           };
-          // Left external, @orz/* would load in Node under Node's own conditions, without
-          // `orz-hashed`.
+          // Left external, a package with parts would load in Node under Node's own conditions,
+          // without `orz-hashed`.
           if (consumer === "server" && hashed)
-            out.resolve.noExternal = [/^@orz\//];
+            out.resolve.noExternal = [
+              /^@orz\//,
+              ...contracts.map((each) => each.package),
+            ];
         }
         if (env.command === "serve") {
           out.optimizeDeps = {
@@ -203,7 +219,9 @@ export function orz(options: OrzOptions = {}): Plugin[] {
         const { command, consumer } = this.environment.config;
         if (!hashes(command) || consumer !== "client") return;
         const map = Object.fromEntries(
-          [...contract.names].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+          [...contract().names].sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
         );
         this.emitFile({
           type: "asset",
@@ -226,7 +244,7 @@ export function orz(options: OrzOptions = {}): Plugin[] {
         handler(code) {
           const pass = cssPass(
             code,
-            contract,
+            contract(),
             hashes(this.environment.config.command),
           );
           if (pass.problems.length > 0) this.error(pass.problems.join("\n"));

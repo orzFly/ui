@@ -5,8 +5,8 @@ import { SKIN_LINT_USAGE, skinLint } from "./skin-lint.ts";
 const USAGE = `Usage: orzui <command> [options]
 
 Commands:
-  skin lint [--contract <path>] <file.css>…
-      Check a skin's stylesheets against @orz/ui's contract.
+  skin lint [--contract <path>]… <file.css>…
+      Check a skin's stylesheets against the contracts of the app's @orz/* packages.
 
 Run orzui <command> --help for a command's own usage.
 `;

@@ -1,5 +1,5 @@
-// Keeps @orz/ui's package.json `imports` in step with its contract: for each look, a component
-// module's, `#look/<look>.css`, its default look, which the look's own condition
+// Keeps the package.json `imports` of every package with a contract (scripts/contracts.ts) in step
+// with it: for each look, `#look/<look>.css`, its default look, which the look's own condition
 // (`orz-unstyled-<look>`) or `orz-unstyled` turns off, and `#base/<look>.css`, what stays with the
 // look off. Under `node` both are an empty module, as an SSR server or a test runner that loads
 // the package itself cannot load CSS. Conditions cannot be wildcards, so each look is written
@@ -12,11 +12,8 @@
 //   node scripts/look-imports.ts --check  fail if anything is stale
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { LOOKS } from "../packages/ui/src/contract.ts";
+import { CONTRACTS } from "./contracts.ts";
 
-const PACKAGE = fileURLToPath(
-  new URL("../packages/ui/package.json", import.meta.url),
-);
 const GENERATED = /^#(look|base)\//;
 
 const OFF = {
@@ -43,23 +40,41 @@ export function lookImports(looks: readonly string[]) {
   return imports;
 }
 
-const text = readFileSync(PACKAGE, "utf8");
-const manifest = JSON.parse(text);
-const kept = Object.fromEntries(
-  Object.entries(manifest.imports ?? {}).filter(
-    ([key]) => !GENERATED.test(key),
-  ),
-);
-manifest.imports = { ...kept, ...lookImports(LOOKS) };
-const next = `${JSON.stringify(manifest, null, 2)}\n`;
-if (next !== text) {
+/** A manifest with its generated `imports` those of `looks`, right after `exports` where it had none. */
+function withLookImports(
+  manifest: Record<string, unknown>,
+  looks: readonly string[],
+): Record<string, unknown> {
+  const kept = Object.entries(
+    (manifest.imports as Record<string, unknown> | undefined) ?? {},
+  ).filter(([key]) => !GENERATED.test(key));
+  const imports = { ...Object.fromEntries(kept), ...lookImports(looks) };
+  if ("imports" in manifest) return { ...manifest, imports };
+  return Object.fromEntries(
+    Object.entries(manifest).flatMap(([key, value]) =>
+      key === "exports"
+        ? [
+            [key, value],
+            ["imports", imports],
+          ]
+        : [[key, value]],
+    ),
+  );
+}
+
+for (const { dir, LOOKS } of CONTRACTS) {
+  const name = `${dir}/package.json`;
+  const file = fileURLToPath(new URL(`../${name}`, import.meta.url));
+  const text = readFileSync(file, "utf8");
+  const next = `${JSON.stringify(withLookImports(JSON.parse(text), LOOKS), null, 2)}\n`;
+  if (next === text) continue;
   if (process.argv.includes("--check")) {
     console.error(
-      "packages/ui/package.json: its imports are stale against src/contract.ts; run pnpm fmt",
+      `${name}: its imports are stale against src/contract.ts; run pnpm fmt`,
     );
     process.exitCode = 1;
   } else {
-    writeFileSync(PACKAGE, next);
-    console.log("packages/ui/package.json: imports rewritten");
+    writeFileSync(file, next);
+    console.log(`${name}: imports rewritten`);
   }
 }

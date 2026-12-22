@@ -3,23 +3,29 @@
 // to how a part is styled that should draw nothing new can be shown to compute nothing new, down
 // to a state a screenshot never catches (a hover, a press, a focus ring).
 //
-//   node scripts/style-probe.ts <label> [--url <storybook>] [--jobs <n>]
-//        [--filter <text>]… [--stories <file>]
-//        [--module <m>]… [--slot <s>]… [--selector <css>]…
+//   node scripts/style-probe.ts <label> [--url <storybook>] [--allow-other-tree] [--jobs <n>]
+//        [--filter <text>]… [--stories <file>] [--variants <list>]
+//        [--module <m>]… [--slot <s>]… [--selector <css>]… [--deep <css>]…
 //   node scripts/style-probe.ts --compare <a> <b>
 //
 // A reading opens each story whose id contains any --filter, or that a --stories file lists (one
 // id a line, as story-census.ts --select writes), in a browser launched as a fine and as a coarse
 // pointer (visual-pointer.ts), light and dark, and writes
-// .tmp/style-probe/<label>/<story>@<pointer>-<mode>.json. It builds nothing: --url names a
-// running Storybook (default http://localhost:6006).
+// .tmp/style-probe/<label>/<story>@<pointer>-<mode>.json. --variants takes fewer of the four:
+// fine-light, fine-dark, coarse-light and coarse-dark, separated by commas; two readings compared
+// take the same ones. It builds nothing: --url names a running Storybook (default
+// http://localhost:6006), which has to run from this working tree (served-tree.ts) unless
+// --allow-other-tree is given.
 //
-// It reads the elements --module (every data-slot a component module writes, story-lists.ts),
-// --slot and --selector pick, and each one's descendants down to the next element with a
-// data-slot, which is a part of its own, leaving out what is inside an svg. `--module button`
-// picks by the classes the button recipe hands out instead, and is what none of the three gives.
+// It reads the elements --module (every data-slot a module writes, @orz/ui's by name or
+// `<package dir>/<path in src>`, story-lists.ts), --slot and --selector pick, and each one's
+// descendants down to the next element with a data-slot, which is a part of its own, leaving out
+// what is inside an svg. `--module button` picks by the classes the button recipe hands out
+// instead, and is what none of the three gives.
 // A state is forced on the picked element and its descendants are read in it, so a rule a parent's
-// state draws on a child (`group-hover:`, `[&_svg]:`) is read. Every property getComputedStyle
+// state draws on a child (`group-hover:`, `[&_svg]:`) is read; --deep picks as --selector does and
+// reads every descendant, parts of their own included, for a root whose state draws them (a hex
+// view's cells under its focus). Every property getComputedStyle
 // lists is read but those EXCLUDED names, and a ::before or ::after whose content draws something,
 // and an input's ::placeholder, under `::before <property>`. Rest keeps every value; each other
 // state only what differs from rest.
@@ -37,6 +43,7 @@ import {
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Cdp, findChromium, launchChromium } from "./chromium.ts";
+import { assertServedFrom } from "./served-tree.ts";
 import { moduleSlots, readStoryList } from "./story-lists.ts";
 import { loadAtStorySize } from "./story-viewport.ts";
 import type { Pointer } from "./visual-pointer.ts";
@@ -52,6 +59,7 @@ const VARIANTS = [
   { pointer: "coarse", mode: "dark" },
 ] as const;
 type Variant = (typeof VARIANTS)[number];
+const variantName = ({ pointer, mode }: Variant) => `${pointer}-${mode}`;
 
 // What a button is, on either side of a change to how one is styled: the classes the button's
 // recipe hands out mark it (`group/button` before UI-533, `orz-button` after), which reaches the
@@ -76,6 +84,8 @@ interface Picker {
   selector: string;
   /** `slot`: the element's data-slot, its tag without one; otherwise this text. */
   label: "slot" | string;
+  /** Reads past the parts inside it, to the last descendant. */
+  deep?: boolean;
 }
 
 const STATES = {
@@ -106,11 +116,22 @@ interface Options {
   filters: string[];
   stories: Set<string>;
   pickers: Picker[];
+  variants: Variant[];
+  allowOtherTree: boolean;
   jobs: number;
 }
 
 const USAGE =
-  "usage: style-probe.ts <label> [--url u] [--jobs n] (--filter t | --stories file)… [--module m]… [--slot s]… [--selector css]… | --compare <a> <b>";
+  "usage: style-probe.ts <label> [--url u] [--allow-other-tree] [--jobs n] (--filter t | --stories file)… [--variants fine-light,fine-dark,coarse-light,coarse-dark] [--module m]… [--slot s]… [--selector css]… [--deep css]… | --compare <a> <b>";
+
+/** The variants a comma-separated list names, in the order all four are read. */
+function parseVariants(list: string): Variant[] {
+  const names = list.split(",");
+  for (const name of names)
+    if (!VARIANTS.some((variant) => variantName(variant) === name))
+      throw new Error(`unknown variant "${name}"\n${USAGE}`);
+  return VARIANTS.filter((variant) => names.includes(variantName(variant)));
+}
 
 function parseArgs(argv: string[]): { compare: [string, string] } | Options {
   const filters: string[] = [];
@@ -118,11 +139,18 @@ function parseArgs(argv: string[]): { compare: [string, string] } | Options {
   const modules: string[] = [];
   const slots = new Set<string>();
   const selectors: string[] = [];
+  const deep: string[] = [];
   const flags = new Map<string, string>();
   const rest: string[] = [];
+  let variants: Variant[] = [...VARIANTS];
+  let allowOtherTree = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--compare") return { compare: [argv[i + 1], argv[i + 2]] };
+    if (arg === "--allow-other-tree") {
+      allowOtherTree = true;
+      continue;
+    }
     if (arg.startsWith("--") && argv[i + 1] === undefined)
       throw new Error(USAGE);
     if (arg === "--filter") filters.push(argv[++i]);
@@ -131,15 +159,22 @@ function parseArgs(argv: string[]): { compare: [string, string] } | Options {
     else if (arg === "--module") modules.push(argv[++i]);
     else if (arg === "--slot") slots.add(argv[++i]);
     else if (arg === "--selector") selectors.push(argv[++i]);
+    else if (arg === "--deep") deep.push(argv[++i]);
+    else if (arg === "--variants") variants = parseVariants(argv[++i]);
     else if (arg.startsWith("--")) flags.set(arg.slice(2), argv[++i]);
     else rest.push(arg);
   }
   if (rest.length !== 1 || (filters.length === 0 && stories.size === 0))
     throw new Error(USAGE);
-  const pickers: Picker[] = [];
+  // First, so an element another picker takes as well is read to the bottom.
+  const pickers: Picker[] = deep.map((selector) => ({
+    selector,
+    label: selector,
+    deep: true,
+  }));
   if (
     modules.includes("button") ||
-    (modules.length === 0 && slots.size === 0 && selectors.length === 0)
+    modules.length + slots.size + selectors.length + deep.length === 0
   ) {
     pickers.push({ selector: BUTTON, label: "slot" });
   }
@@ -158,6 +193,8 @@ function parseArgs(argv: string[]): { compare: [string, string] } | Options {
     filters,
     stories,
     pickers,
+    variants,
+    allowOtherTree,
     jobs: Number(flags.get("jobs") ?? 3),
   };
 }
@@ -266,7 +303,7 @@ const mark = (pickers: Picker[]) => `(() => {
       for (const child of parent.children) {
         const k = (counts.get(child.localName) ?? 0) + 1;
         counts.set(child.localName, k);
-        if (child.hasAttribute("data-slot")) continue;
+        if (!picker.deep && child.hasAttribute("data-slot")) continue;
         const at = path + " > " + child.localName + ":nth-of-type(" + k + ")";
         elements.push([at, child]);
         if (child.namespaceURI !== "http://www.w3.org/2000/svg") walk(child, at);
@@ -394,9 +431,10 @@ async function probeStory(
 }
 
 const fileOf = (story: string, variant: Variant) =>
-  `${story}@${variant.pointer}-${variant.mode}.json`;
+  `${story}@${variantName(variant)}.json`;
 
 async function runProbe(options: Options) {
+  if (!options.allowOtherTree) assertServedFrom(options.url, ROOT);
   const index = (await (await fetch(`${options.url}/index.json`)).json()) as {
     entries: Record<string, { id: string; type: string }>;
   };
@@ -414,7 +452,7 @@ async function runProbe(options: Options) {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   console.log(
-    `${stories.length} stories, ${stories.length * VARIANTS.length} readings → ${dir}`,
+    `${stories.length} stories, ${stories.length * options.variants.length} readings → ${dir}`,
   );
   const path = findChromium();
   if (path === null) {
@@ -427,13 +465,13 @@ async function runProbe(options: Options) {
   // `hover:` asks the media query whether the pointer can hover, which only a browser's launch
   // sets: each pointer's readings run in a browser launched as it.
   for (const pointer of ["fine", "coarse"] as const) {
+    const variants = options.variants.filter((v) => v.pointer === pointer);
+    if (variants.length === 0) continue;
     const profileDir = join(OUT, `.profile-${process.pid}-${pointer}`);
     const browser = await launchChromium({ path, pointer, profileDir });
     try {
       const queue = stories.flatMap((story) =>
-        VARIANTS.filter((variant) => variant.pointer === pointer).map(
-          (variant) => ({ story, variant }),
-        ),
+        variants.map((variant) => ({ story, variant })),
       );
       const worker = async () => {
         let tab = await openTab(browser.cdp);

@@ -5,6 +5,7 @@ import { dataPlugin } from "../scripts/plugins.ts";
 const IDS = [
   "virtual:orz-install",
   "virtual:orz-packages",
+  "virtual:orz-looks",
   "virtual:orz-themes",
   "virtual:orz-demo-api",
   "virtual:orz-ui-source",

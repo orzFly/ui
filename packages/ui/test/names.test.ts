@@ -8,6 +8,8 @@ import {
 import { collisions, shortName } from "../src/names/hash.ts";
 import * as hashed from "../src/names/hashed.ts";
 import * as readable from "../src/names/readable.ts";
+import { lookIn, namesIn, partsIn } from "../src/names/shape.ts";
+import * as sibling from "./fixtures/contract/contract.ts";
 
 describe("shortName", () => {
   it("gives the names their pinned short names", () => {
@@ -112,5 +114,87 @@ describe.each([
       ),
     );
     expect(() => names.readPart(el, "button")).toThrow(/carries no size/);
+  });
+});
+
+describe("another contract's names", () => {
+  it("are worked out from it alone", () => {
+    expect(namesIn(sibling.CONTRACT)).toEqual([
+      "orz-gauge",
+      "orz-gauge--tone-calm",
+      "orz-gauge--tone-loud",
+      "orz-gauge--side-start",
+      "orz-gauge--side-end",
+      "orz-gauge-mark",
+      "orz-dial",
+    ]);
+    expect(lookIn(sibling, "gauge-mark")).toBe("gauge");
+    expect(lookIn(sibling, "dial")).toBe("dial");
+    expect(partsIn(sibling, "gauge")).toEqual(["gauge", "gauge-mark"]);
+  });
+
+  describe.each([
+    ["readable", readable, (name: string) => name],
+    ["hashed", hashed, shortName],
+  ])("in a %s build", (kind, build, spelt) => {
+    const names = build.namesOf(sibling.CONTRACT);
+    const element = (classes: string) => {
+      const el = document.createElement("div");
+      el.className = classes;
+      return el;
+    };
+
+    it("are spelt as @orz/ui's own are", () => {
+      expect(names.cls("orz-gauge--side-end")).toBe(
+        spelt("orz-gauge--side-end"),
+      );
+      expect(names.sel("orz-dial")).toBe(`.${spelt("orz-dial")}`);
+      expect(names.partClass("gauge", { side: "start" })).toBe(
+        ["orz-gauge", "orz-gauge--tone-calm", "orz-gauge--side-start"]
+          .map(spelt)
+          .join(" "),
+      );
+      expect(names.partClass("gauge-mark")).toBe(spelt("orz-gauge-mark"));
+    });
+
+    it("read a part's dimensions back", () => {
+      const el = element(names.partClass("gauge", { tone: "loud" }));
+      expect(names.readPart(el, "gauge")).toEqual({ tone: "loud" });
+      expect(names.readPart(el, "dial")).toBeNull();
+      expect(() =>
+        names.readPart(element(names.cls("orz-gauge")), "gauge"),
+      ).toThrow("orz-gauge carries no tone");
+    });
+
+    it("refuse a part the contract does not hold", () => {
+      const part = "dail" as never;
+      const refusal = "orz-dail is not in this contract";
+      expect(() => names.partClass(part)).toThrow(refusal);
+      expect(() => names.readPart(element("orz-dial"), part)).toThrow(refusal);
+    });
+
+    it("refuse a name the contract does not hold, where the build shortens it", () => {
+      // @orz/ui's own, which this contract does not name.
+      const other = () => names.cls("orz-button" as never);
+      if (kind === "hashed")
+        expect(other).toThrow("orz-button is not in this contract");
+      else expect(other()).toBe("orz-button");
+    });
+  });
+
+  it("are typed by it", () => {
+    const names = readable.namesOf(sibling.CONTRACT);
+    names.partClass("gauge", { tone: "loud", side: null });
+    // @ts-expect-error: not a value of the dimension
+    names.partClass("gauge", { tone: "quiet" });
+    // @ts-expect-error: not a part of this contract
+    expect(() => names.partClass("button")).toThrow();
+    // @ts-expect-error: not a class of this contract
+    names.cls("orz-gauge--tone-quiet");
+    const state = names.readPart(document.createElement("i"), "gauge");
+    const tone: "calm" | "loud" | undefined = state?.tone;
+    // @ts-expect-error: a dimension without a default may be absent
+    const side: "start" | "end" = state?.side;
+    expect([tone, side]).toEqual([undefined, undefined]);
   });
 });

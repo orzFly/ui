@@ -1,22 +1,28 @@
 // The short names, `XXfZR`: what `#names` resolves to under the `orz-hashed` condition, which
 // the Vite plugin sets in a production build. The plugin gives the CSS the same names, from the
 // same function.
-import { NAMES, type OrzClass } from "../contract.ts";
+import { CONTRACT } from "../contract.ts";
 import { shortName } from "./hash.ts";
-import { namesOf } from "./parts.ts";
+import { namesSpelt } from "./parts.ts";
+import { type ContractParts, type NamesOf, namesIn } from "./shape.ts";
 
-const SHORT = new Map<string, string>(
-  NAMES.map((name) => [name, shortName(name)]),
-);
+/** The names of another contract's parts, readable or short as `@orz/ui`'s own are in this build. */
+export function namesOf<const C extends ContractParts>(parts: C): NamesOf<C> {
+  const shorts = new Map(
+    namesIn(parts).map((name) => [name, shortName(name)] as const),
+  );
+  return namesSpelt(parts, (name) => {
+    const short = shorts.get(name);
+    if (short === undefined) throw new Error(`${name} is not in this contract`);
+    return short;
+  });
+}
 
-const names = namesOf((name: OrzClass) => {
-  const short = SHORT.get(name);
-  if (short === undefined)
-    throw new Error(`${name} is not in the @orz/ui contract`);
-  return short;
-});
+// Annotated by name: destructured, each of the four would spell the whole contract out in the
+// declarations.
+const names: NamesOf<typeof CONTRACT> = namesOf(CONTRACT);
 
-export const cls = names.cls;
-export const sel = names.sel;
-export const partClass = names.partClass;
-export const readPart = names.readPart;
+export const cls: typeof names.cls = names.cls;
+export const sel: typeof names.sel = names.sel;
+export const partClass: typeof names.partClass = names.partClass;
+export const readPart: typeof names.readPart = names.readPart;

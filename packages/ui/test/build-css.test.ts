@@ -1,11 +1,23 @@
 // @vitest-environment node
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { compileLooks } from "../scripts/build-css.ts";
-import { contractData } from "../scripts/contract-data.ts";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
+import { buildLooks, compileLooks, LAYERS } from "../scripts/build-css.ts";
+import { contractData, themeTokens } from "../scripts/contract-data.ts";
+import type { ContractInput } from "../src/vite/contracts.ts";
+import * as gauge from "./fixtures/contract/contract.ts";
 
 const LOOKS = join(import.meta.dirname, "fixtures/looks");
-const TOKENS = new Set(contractData().tokens);
+const TOKENS = new Set(themeTokens());
+const UI = CONTRACTS[0] as ContractInput;
 
 describe("a look's own tokens", async () => {
   const built = await compileLooks(LOOKS, TOKENS, LOOKS);
@@ -27,7 +39,10 @@ describe("a look's own tokens", async () => {
 
 describe("contract.json's looks", () => {
   it("list each look's parts, files and own tokens", () => {
-    const looks = contractData(new Map([["button", { "--x": "3px" }]])).looks;
+    const looks = contractData(
+      UI,
+      new Map([["button", { "--x": "3px" }]]),
+    ).looks;
     expect(looks.button).toEqual({
       parts: ["button", "field-button"],
       files: { base: "css/button.base.css", look: "css/button.css" },
@@ -39,5 +54,168 @@ describe("contract.json's looks", () => {
       "split-button-action",
       "split-button-trigger",
     ]);
+  });
+});
+
+describe("a sibling package's looks", () => {
+  const FIXTURES = join(
+    import.meta.dirname,
+    "../../../.tmp/ui535-build-css-test",
+  );
+  afterAll(() => {
+    rmSync(FIXTURES, { recursive: true, force: true });
+  });
+
+  const contracts: ContractInput[] = [
+    UI,
+    { package: "@orz/fake-gauge", ...gauge },
+    {
+      package: "@orz/fake-panel",
+      CONTRACT: { panel: {} },
+      LOOKS: ["panel"],
+      LOOK_OF: {},
+    },
+  ];
+
+  /** The fake gauge package on disk, its looks' files as `css` gives them, depending on @orz/ui alone unless `manifest` says more. */
+  function gaugePackage(
+    name: string,
+    css: Record<string, string>,
+    manifest: Record<string, unknown> = {},
+  ): string {
+    const dir = join(FIXTURES, name);
+    rmSync(dir, { recursive: true, force: true });
+    const files = {
+      "package.json": JSON.stringify({
+        name: "@orz/fake-gauge",
+        peerDependencies: { "@orz/ui": "*", react: "*" },
+        devDependencies: { "@orz/fake-panel": "*" },
+        ...manifest,
+      }),
+      "src/css/dial.base.css": "",
+      "src/css/dial.css": "",
+      "src/css/gauge.base.css": "",
+      "src/css/gauge.css": "",
+      ...Object.fromEntries(
+        Object.entries(css).map(([file, text]) => [`src/css/${file}`, text]),
+      ),
+    };
+    for (const [file, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      writeFileSync(
+        join(dir, file),
+        file.endsWith(".css") ? `${LAYERS}\n${text}` : text,
+      );
+    }
+    return dir;
+  }
+
+  it("are written beside a contract.json of their own", async () => {
+    const dir = gaugePackage("good", {
+      "gauge.base.css": `@layer orz.tokens { :root, [data-orz-theme-root]:where([data-theme]) { --gauge-gap: 2px; } }
+        @layer orz.base { .orz-gauge { height: 1rem; } }`,
+      "gauge.css": `@layer orz.default { .orz-gauge--tone-loud { padding: var(--gauge-gap); color: var(--primary); } }
+        @layer orz.context { .orz-gauge :where(.orz-button) { margin: 0; } }`,
+    });
+    await buildLooks(dir, contracts, dir);
+
+    expect(readdirSync(join(dir, "dist/css")).sort()).toEqual([
+      "all.css",
+      "dial.base.css",
+      "dial.css",
+      "gauge.base.css",
+      "gauge.css",
+      "properties.css",
+    ]);
+    expect(readFileSync(join(dir, "dist/css/gauge.css"), "utf8")).toContain(
+      ".orz-gauge--tone-loud {",
+    );
+    expect(readFileSync(join(dir, "dist/css/all.css"), "utf8")).toBe(
+      [
+        LAYERS,
+        '@import "./dial.base.css";',
+        '@import "./dial.css";',
+        '@import "./gauge.base.css";',
+        '@import "./gauge.css";',
+        "",
+      ].join("\n"),
+    );
+    const contract = JSON.parse(
+      readFileSync(join(dir, "dist/contract.json"), "utf8"),
+    );
+    expect(contract).toMatchObject({
+      version: 1,
+      package: "@orz/fake-gauge",
+      tokens: [],
+      looks: {
+        gauge: {
+          parts: ["gauge", "gauge-mark"],
+          tokens: { "--gauge-gap": "2px" },
+        },
+        dial: { parts: ["dial"], tokens: {} },
+      },
+    });
+    expect(Object.keys(contract.names)).toHaveLength(7);
+  });
+
+  it("name no part of a package theirs does not depend on, nor one no contract holds", async () => {
+    const dir = gaugePackage("stranger", {
+      "gauge.css": `@layer orz.context { .orz-panel > :is(.orz-gauge, .orz-gage) { margin: 0; } }`,
+    });
+    await expect(buildLooks(dir, contracts, dir)).rejects.toThrow(
+      [
+        "src/css/gauge.css: .orz-panel is not a part of @orz/fake-gauge or of a package it depends on (@orz/ui)",
+        "src/css/gauge.css: .orz-gage is not a part of @orz/fake-gauge or of a package it depends on (@orz/ui)",
+      ].join("\n"),
+    );
+    expect(existsSync(join(dir, "dist"))).toBe(false);
+  });
+
+  it("name no part of an optional peer, which an app may lack, unless it is @orz/ui", async () => {
+    const withOptional = (name: string, ...peers: string[]) =>
+      gaugePackage(
+        name,
+        {
+          "gauge.css": `@layer orz.context { .orz-panel .orz-gauge :where(.orz-button) { margin: 0; } }`,
+        },
+        {
+          peerDependencies: { "@orz/ui": "*", "@orz/fake-panel": "*" },
+          peerDependenciesMeta: Object.fromEntries(
+            peers.map((peer) => [peer, { optional: true }]),
+          ),
+        },
+      );
+    const ui = withOptional("optional-ui", "@orz/ui");
+    await expect(buildLooks(ui, contracts, ui)).resolves.toContain("gauge.css");
+    const both = withOptional("optional-both", "@orz/ui", "@orz/fake-panel");
+    await expect(buildLooks(both, contracts, both)).rejects.toThrow(
+      /^src\/css\/gauge\.css: \.orz-panel is not a part of @orz\/fake-gauge or of a package it depends on \(@orz\/ui\)$/,
+    );
+  });
+
+  it("name no such part in an @scope prelude either", async () => {
+    const dir = gaugePackage("scope", {
+      "gauge.css": `@layer orz.context { @scope (.orz-panel) { .orz-gauge { margin: 0; } } }`,
+    });
+    await expect(buildLooks(dir, contracts, dir)).rejects.toThrow(
+      "src/css/gauge.css: .orz-panel is not a part of @orz/fake-gauge or of a package it depends on (@orz/ui)",
+    );
+  });
+
+  it("read no token another look declares as its own", async () => {
+    const dir = gaugePackage("borrowed", {
+      "gauge.base.css": `@layer orz.tokens { :root, [data-orz-theme-root]:where([data-theme]) { --gauge-gap: 2px; } }`,
+      "dial.css": `@layer orz.default { .orz-dial { gap: var(--gauge-gap); } }`,
+    });
+    await expect(buildLooks(dir, contracts, dir)).rejects.toThrow(
+      "src/css/dial.css: var(--gauge-gap) has no fallback and is neither a contract token, declared in the file, nor a registered --tw-* property",
+    );
+  });
+
+  it("need a contract in the workspace's table", async () => {
+    const dir = gaugePackage("unlisted", {});
+    await expect(buildLooks(dir, [UI], dir)).rejects.toThrow(
+      "@orz/fake-gauge has no contract in scripts/contracts.ts",
+    );
   });
 });

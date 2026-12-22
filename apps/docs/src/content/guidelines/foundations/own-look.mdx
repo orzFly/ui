@@ -31,6 +31,12 @@ component's look draws every part it renders and is named after the component's 
 `orz-button-group`, which the `split-button` look draws; how a button sits in it is the
 button's look, turned off with it.
 
+Another package in this table has a contract of its own at the same path, `contract.json`. Its
+looks are named after the components it exports, or the piece several of them share. No two
+packages share a look's name, so a look is turned off without naming its package.
+
+<Looks />
+
 A state is the element's own: its pseudo-classes, and the ARIA attributes the component sets,
 `aria-expanded` on a button whose menu is open or `aria-pressed` on one that stays on.
 
@@ -41,13 +47,14 @@ orz({ unstyled: ["button"] }); // one component's look
 orz({ unstyled: true }); // every component's
 ```
 
-A look is turned off by its component's module name, `button` or `dialog`, never by a part's,
-as one stylesheet draws all of a component's parts. The plugin resolves the component's import of
+A look is turned off by its own name, `button` or `dialog`, never by a part's, as one stylesheet
+draws all of a component's parts. The plugin knows the looks of every `@orz/*` package your
+`package.json` leads to, so any of them goes in the list. It resolves the component's import of
 its look to an empty module, in the dev server and the build alike, so the stylesheet never
 reaches your bundle. Another bundler does the same with the condition `orz-unstyled-<look>`, or
 `orz-unstyled` for every look. A page that loads the stylesheets itself, rather than through the
-components' imports, takes the files it keeps from `@orz/ui/css/`: `all.css` holds every look's
-base and look.
+components' imports, takes the files it keeps from `@orz/ui/css/`, and from the same path in
+each other package of the table: `all.css` holds every look's base and look.
 
 What stays is the part's base, which is how it is reached rather than how it looks: its height
 at each size, an icon size's square, and on a coarse pointer a field's height for any variant
@@ -160,6 +167,9 @@ them: a `Button` writes them in no attribute. `partClass("button", { variant: "g
 an element of your own the classes a `Button` with those props carries, as `buttonVariants`
 does.
 
+The parts of another package in [the table](#parts-and-their-classes) are read through its own
+`names` entry, which exports the same four functions.
+
 A class of your own that a short name would collide with fails a hashed build, rather than
 being drawn as a part.
 
@@ -169,9 +179,10 @@ being drawn as a part.
 npx orzui skin lint src/skin.css
 ```
 
-`orzui skin lint` holds a skin to the contract the installed `@orz/ui` ships, and writes each
-problem as `file:line:column` and what is wrong: a class under `orz-` the contract does not hold,
-with the nearest one it does when one is close; a class read by its text, which a production
+`orzui skin lint` holds a skin to the contracts of `@orz/ui` and of every `@orz/*` package the
+project it is run in has installed, and writes each
+problem as `file:line:column` and what is wrong: a class under `orz-` no contract holds,
+with the nearest name when one is close; a class read by its text, which a production
 build breaks; a class of your own a short name would collide with; and a `var()` without a
 fallback that is neither a contract token nor declared in the files it was given. It fails on
 any problem, so it can stand in CI. The plugin checks the names, though not the `var()`s, in

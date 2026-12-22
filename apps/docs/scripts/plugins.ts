@@ -2,6 +2,7 @@ import { createReadStream, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin, ViteDevServer } from "vite";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { installs, installText, workspaces } from "../../../scripts/install.ts";
 import { siteUrl } from "../../../scripts/site.ts";
 import { themeTable } from "../../../scripts/themes.ts";
@@ -13,6 +14,7 @@ import {
   DEMOS,
   demoApis,
   internalClasses,
+  packageLooks,
   packageSummaries,
   STORIES,
   styleTokens,
@@ -260,8 +262,9 @@ const filesUnder = (dir: string) =>
 /**
  * What the pages restate from the code, as virtual modules worked out from it (data.ts):
  * `virtual:orz-install` every package's install lines, as the READMEs have them;
- * `virtual:orz-packages` each package's description; `virtual:orz-themes` the built-in
- * themes' table; `virtual:orz-demo-api` the Storybook pages each demo uses; and
+ * `virtual:orz-packages` each package's description; `virtual:orz-looks` each package's looks;
+ * `virtual:orz-themes` the built-in themes' table; `virtual:orz-demo-api` the Storybook pages
+ * each demo uses; and
  * `virtual:orz-ui-source` the class strings of `@orz/ui`'s internal parts, the lengths
  * its stylesheets set, and its style tokens' values.
  */
@@ -278,6 +281,12 @@ export function dataPlugin(): Plugin {
       data: packageSummaries(),
       watch: [...workspaces().values()].map(({ dir }) =>
         join(dir, "package.json"),
+      ),
+    }),
+    "virtual:orz-looks": () => ({
+      data: packageLooks(),
+      watch: CONTRACTS.map(({ dir }) =>
+        join(APP, "../..", dir, "src/contract.ts"),
       ),
     }),
     "virtual:orz-site": () => ({
