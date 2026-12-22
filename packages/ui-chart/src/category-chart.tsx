@@ -1,6 +1,11 @@
+import "#base/chart.css";
+import "#look/chart.css";
+import "#base/category-chart.css";
+import "#look/category-chart.css";
 import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
 import { useTimestampOptions } from "@orz/ui/components/timestamp";
-import { cn, mergeRefs } from "@orz/ui/lib/utils";
+import { mergeRefs } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import * as React from "react";
 import {
   Bar,
@@ -30,6 +35,7 @@ import type {
   SeriesColor,
   StringKeys,
 } from "./lib/types.ts";
+import { partClass } from "./names.ts";
 
 export type { ChartColor, SeriesColor } from "./lib/types.ts";
 
@@ -59,7 +65,7 @@ export type CategoryChartProps<Row> = RootProps &
     labels?: Partial<{ missing: string }>;
   };
 
-/** A bar takes this share of its row; the rest parts it from the next. */
+/** The share of a row left between its bar and the next, which the placeholder's rows leave too. */
 const ROW_GAP = "28%";
 /** The widest the names' column grows, as a share of the chart. */
 const NAMES_SHARE = 0.4;
@@ -68,10 +74,6 @@ const NAME_GAP = 8;
 const VALUE_GAP = 6;
 /** The rows a placeholder or the empty words stand in. */
 const PLACEHOLDER_ROWS = 3;
-
-/** The far corners of a bar, the chip's radius held to 2px. */
-const ROUNDED =
-  "[clip-path:inset(0_round_0_min(var(--radius-chip),2px)_min(var(--radius-chip),2px)_0)]";
 
 /**
  * A value across categories, one row a category, its bar from the names' column and its value
@@ -191,8 +193,9 @@ export function CategoryChart<Row>({
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
       aria-busy={loading || undefined}
+      data-faded={loading && drawn ? "" : undefined}
       {...props}
-      className={cn("text-ui-xs", loading && drawn && "opacity-50", className)}
+      className={clsx(partClass("category-chart"), className)}
       // A row a line and 0.75rem, in the chart's own type.
       style={{ height: `calc(${rows} * (1lh + 0.75rem))`, ...style }}
     >
@@ -201,13 +204,13 @@ export function CategoryChart<Row>({
       <div
         ref={plotRef}
         data-slot="chart-plot"
-        className="relative size-full touch-pan-y select-none"
+        className={partClass("chart-plot")}
         {...input}
       >
         {loading && !drawn ? (
           <DelayedSkeleton
             aria-hidden
-            className="absolute inset-0 grid grid-rows-3 gap-[28%] py-[2%]"
+            className={partClass("category-chart-placeholder")}
           >
             {[62, 44, 30].map((width) => (
               <Skeleton key={width} style={{ width: `${width}%` }} />
@@ -259,10 +262,7 @@ export function CategoryChart<Row>({
           </BarChart>
         )}
         {!drawn && !loading && empty !== undefined && (
-          <div
-            data-slot="chart-empty"
-            className="pointer-events-none absolute inset-0 grid place-items-center text-center text-muted-foreground"
-          >
+          <div data-slot="chart-empty" className={partClass("chart-empty")}>
             {empty}
           </div>
         )}
@@ -311,7 +311,8 @@ function NameTick({
         y={Number(y)}
         dy="0.35em"
         textAnchor="end"
-        className={index === row ? "fill-foreground" : "fill-muted-foreground"}
+        data-read={index === row ? "" : undefined}
+        className={partClass("category-chart-name")}
       >
         {names[row] ?? ""}
       </text>
@@ -347,7 +348,7 @@ function CategoryBar({
       width={known === 0 ? 2 : Math.max(2, width)}
       height={height}
       style={{ "--series": color } as React.CSSProperties}
-      className={`fill-(--series) forced-color-adjust-none ${ROUNDED}`}
+      className={partClass("category-chart-bar")}
     />
   );
 }
@@ -365,7 +366,7 @@ function ValueLabels({
   if (!plot || !x) return null;
   const band = plot.height / Math.max(1, values.length);
   return (
-    <g data-slot="chart-layer" aria-hidden className="pointer-events-none">
+    <g data-slot="chart-layer" aria-hidden className={partClass("chart-layer")}>
       {texts.map((text, i) => {
         const known = values[i] ?? null;
         const end =
@@ -378,7 +379,7 @@ function ValueLabels({
             x={end + VALUE_GAP}
             y={plot.y + band * (i + 0.5)}
             dy="0.35em"
-            className="fill-foreground font-semibold tabular-nums"
+            className={partClass("category-chart-value")}
           >
             {text}
           </text>

@@ -1,5 +1,7 @@
-import { cn } from "@orz/ui/lib/utils";
+import "#base/chart.css";
+import "#look/chart.css";
 import type * as React from "react";
+import { partClass } from "../names.ts";
 
 /** The widest a bar is drawn, in px. */
 export const BAR_MAX = 40;
@@ -21,52 +23,6 @@ export const barWidth = (band: number) =>
     1,
     Math.min(BAR_MAX, band - BAR_GAP, Math.max(band * BAR_SHARE, BAR_MIN)),
   );
-
-/**
- * The corners at a bar's far end: the chip's radius held to 2px. The near end is straight. A
- * stack's segment above another leaves a 2px gap below it.
- */
-const UP =
-  "[clip-path:inset(0_round_min(var(--radius-chip),2px)_min(var(--radius-chip),2px)_0_0)]";
-const DOWN =
-  "[clip-path:inset(0_round_0_0_min(var(--radius-chip),2px)_min(var(--radius-chip),2px))]";
-const SQUARE = "[clip-path:none]";
-const ON_ANOTHER = "[clip-path:inset(0_0_2px_0)]";
-const ROUND_ON_ANOTHER =
-  "[clip-path:inset(0_0_2px_0_round_min(var(--radius-chip),2px)_min(var(--radius-chip),2px)_0_0)]";
-// A bucket still counting is an outline: its box is set in by half the stroke, which the clip
-// lets out again.
-const OUTLINE_UP =
-  "[clip-path:inset(-1px_round_min(var(--radius-chip),2px)_min(var(--radius-chip),2px)_0_0)]";
-const OUTLINE_DOWN =
-  "[clip-path:inset(-1px_round_0_0_min(var(--radius-chip),2px)_min(var(--radius-chip),2px))]";
-const OUTLINE_ON_ANOTHER = "[clip-path:inset(-1px_-1px_1.25px_-1px)]";
-const OUTLINE_ROUND_ON_ANOTHER =
-  "[clip-path:inset(-1px_-1px_1.25px_-1px_round_min(var(--radius-chip),2px)_min(var(--radius-chip),2px)_0_0)]";
-
-/** The look of a bar, by its part in a stack. */
-export function barClip({
-  top,
-  onAnother,
-  down,
-  outline,
-}: {
-  /** The topmost of its stack, or alone: its far corners round. */
-  top: boolean;
-  /** Stacked on another segment: a gap below. */
-  onAnother: boolean;
-  /** A negative value, its far end at the bottom. */
-  down: boolean;
-  /** Drawn as an outline. */
-  outline: boolean;
-}): string {
-  if (down) return top ? (outline ? OUTLINE_DOWN : DOWN) : SQUARE;
-  if (onAnother) {
-    if (outline) return top ? OUTLINE_ROUND_ON_ANOTHER : OUTLINE_ON_ANOTHER;
-    return top ? ROUND_ON_ANOTHER : ON_ANOTHER;
-  }
-  return top ? (outline ? OUTLINE_UP : UP) : SQUARE;
-}
 
 /** The bar shape's own props, past recharts'. */
 export interface BarLook {
@@ -127,37 +83,29 @@ export function BarShape({
     : { y: top, height: tall };
   const { top: last, onAnother } = place(index);
   const outline = partial(index);
-  const clip = barClip({
-    top: last || zero,
-    onAnother: onAnother && !zero,
-    down,
-    outline,
-  });
-  const style = { "--series": color } as React.CSSProperties;
+  // What the look cuts the bar's far corners and the gap below it by: a negative bar's far end is
+  // its foot, where no gap is left.
+  const look = {
+    "data-slot": "chart-bar",
+    "data-top": last || zero ? "" : undefined,
+    "data-on-another": onAnother && !zero && !down ? "" : undefined,
+    "data-down": down ? "" : undefined,
+    "data-partial": outline ? "" : undefined,
+    className: partClass("chart-bar"),
+    style: { "--series": color } as React.CSSProperties,
+  };
   if (outline) {
     // The outline inside the bar's box, as wide as a bar beside it.
     return (
       <rect
-        data-slot="chart-bar"
+        {...look}
         x={left + 0.75}
         y={box.y + 0.75}
         width={Math.max(0, w - 1.5)}
         height={Math.max(0, box.height - 0.75)}
         fill={`url(#${hatch})`}
-        style={style}
-        className={`stroke-(--series) [stroke-width:1.5px] forced-color-adjust-none ${clip}`}
       />
     );
   }
-  return (
-    <rect
-      data-slot="chart-bar"
-      x={left}
-      y={box.y}
-      width={w}
-      height={box.height}
-      style={style}
-      className={cn("fill-(--series) forced-color-adjust-none", clip)}
-    />
-  );
+  return <rect {...look} x={left} y={box.y} width={w} height={box.height} />;
 }

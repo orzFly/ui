@@ -1,0 +1,51 @@
+/* A sparkline's look: a line, or bars, in the series' colour, kept in forced colours. The last
+   stretch into a value still counting (`data-partial`) is dashed with plain ends, the solid line
+   rounded; a bar still counting is an outline open at its foot and hatched at 45°, as a time
+   chart's is. A value not known has no bar and says nothing of counting. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-sparkline {
+    @apply align-middle;
+  }
+
+  .orz-sparkline-bars {
+    @apply gap-px;
+  }
+  .orz-sparkline-bar {
+    @apply rounded-t-[min(var(--radius-chip),1px)] forced-color-adjust-none;
+  }
+  .orz-sparkline-bar:not([data-partial]) {
+    background-color: var(--series, var(--chart-1));
+  }
+  .orz-sparkline-bar[data-partial] {
+    border: 1px solid var(--series, var(--chart-1));
+    border-bottom-width: 0;
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--series, var(--chart-1)) 45%, transparent) 0 1px,
+      transparent 1px 3px
+    );
+  }
+
+  .orz-sparkline-line {
+    fill: none;
+    stroke: var(--series, var(--chart-1));
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+    forced-color-adjust: none;
+  }
+  .orz-sparkline-line:not([data-partial]) {
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .orz-sparkline-line[data-partial] {
+    stroke-dasharray: 2 2;
+  }
+  .orz-sparkline-dot {
+    @apply rounded-full forced-color-adjust-none;
+    background-color: var(--series, var(--chart-1));
+  }
+}

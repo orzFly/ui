@@ -1,0 +1,31 @@
+/* What a time chart keeps with its look turned off: its height, 10rem, and the column that gives the
+   plot what the legend leaves of it. recharts draws once it has measured the plot, so without the
+   column there is no chart.
+
+   The placeholder, on DelayedSkeleton's and Skeleton's looks, which set no size, stands where the
+   plot will: the insets are measured (time-chart.tsx), and its bars share the width and stand on
+   the axis, each as tall as its inline height. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-time-chart {
+    display: flex;
+    flex-direction: column;
+    height: 10rem;
+  }
+  .orz-time-chart > .orz-chart-plot {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .orz-time-chart-placeholder {
+    position: absolute;
+    display: flex;
+    align-items: flex-end;
+  }
+  .orz-time-chart-placeholder-bar {
+    flex: 1;
+  }
+}

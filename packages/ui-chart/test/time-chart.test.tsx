@@ -9,6 +9,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { Bar, ComposedChart, XAxis, YAxis } from "recharts";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { partCascaded } from "../../ui/test/part-css.ts";
 import {
   TimeChart,
   type TimeChartProps,
@@ -128,6 +129,10 @@ function tap(container: HTMLElement, i: number) {
   fireEvent.pointerUp(target, at);
 }
 
+const SERIES = "var(--series, var(--chart-1))";
+const SURFACE = "var(--chart-surface, var(--background))";
+const clip = (bar?: Element) => partCascaded(bar as Element, "clip-path");
+
 const bars = (container: HTMLElement) =>
   [
     ...container.querySelectorAll(".recharts-bar-rectangle rect"),
@@ -214,7 +219,12 @@ describe("TimeChart", () => {
     const { container } = await draw();
     const last = bars(container).at(-1);
     expect(last?.getAttribute("fill")).toMatch(/^url\(#.+-hatch-0\)$/);
-    expect(last?.getAttribute("class")).toContain("stroke-(--series)");
+    expect(partCascaded(last as Element, "stroke")).toBe(SERIES);
+    // Its hatch is an attribute, which any `fill` of the look's would beat.
+    expect(partCascaded(last as Element, "fill")).toBeUndefined();
+    const whole = bars(container)[0] as Element;
+    expect(partCascaded(whole, "fill")).toBe(SERIES);
+    expect(partCascaded(whole, "stroke")).toBeUndefined();
     const id = /url\(#(.+)\)/.exec(last?.getAttribute("fill") ?? "")?.[1];
     expect(container.querySelector(`pattern[id="${id}"]`)).not.toBeNull();
   });
@@ -244,10 +254,51 @@ describe("TimeChart", () => {
     expect(
       Number(upper?.getAttribute("y")) + Number(upper?.getAttribute("height")),
     ).toBeCloseTo(Number(lower?.getAttribute("y")));
-    expect(lower?.getAttribute("class")).toContain("[clip-path:none]");
-    expect(upper?.getAttribute("class")).toContain(
-      "[clip-path:inset(0_0_2px_0_round",
+    expect(clip(lower)).toBe("none");
+    expect(clip(upper)).toBe(
+      "inset(0 0 2px 0 round var(--bar-corner) var(--bar-corner) 0 0)",
     );
+  });
+
+  it("cuts a segment by its place, its sign and whether it still counts", async () => {
+    const start = TODAY - 3 * DAY;
+    const { container } = await draw({
+      data: [
+        [4, 3, 2],
+        [4, -3, null],
+        [4, 3, 2],
+        [-4, null, null],
+      ].map(([signIns = null, other = null, third = null], i) => ({
+        start: start + i * DAY,
+        end: start + (i + 1) * DAY,
+        signIns,
+        other,
+        third,
+        partial: i > 1,
+      })),
+      series: [
+        { key: "signIns", label: "Sign-ins" },
+        { key: "other", label: "Other" },
+        { key: "third", label: "Third" },
+      ],
+      stack: true,
+    });
+    const up = "round var(--bar-corner) var(--bar-corner) 0 0)";
+    const down = "round 0 0 var(--bar-corner) var(--bar-corner))";
+    expect(bars(container).map(clip)).toEqual([
+      // The bottom segments, a day each: only the last stands alone, below 0.
+      "none",
+      "none",
+      "none",
+      `inset(-1px ${down}`,
+      // The middle ones, the second below 0.
+      "inset(0 0 2px)",
+      `inset(0 ${down}`,
+      "inset(-1px -1px 1.25px)",
+      // The tops.
+      `inset(0 0 2px 0 ${up}`,
+      `inset(-1px -1px 1.25px -1px ${up}`,
+    ]);
   });
 
   it("joins a line's samples, broken where a value is not known", async () => {
@@ -262,9 +313,9 @@ describe("TimeChart", () => {
     ];
     // Before the gap, after it to the last full day, and the dashed stretch into today.
     expect(lines).toHaveLength(3);
-    expect(
-      lines.map((line) => line.getAttribute("class")?.includes("dasharray")),
-    ).toEqual([false, false, true]);
+    expect(lines.map((line) => partCascaded(line, "stroke-dasharray"))).toEqual(
+      [undefined, undefined, "3 3"],
+    );
     expect(lines[0]?.getAttribute("d")?.split("L")).toHaveLength(5);
   });
 
@@ -291,10 +342,11 @@ describe("TimeChart", () => {
     const single = await draw({
       series: [{ key: "signIns", label: "Sign-ins", mark: "area" }],
     });
-    const fill = single.container.querySelector(
-      ".recharts-zIndex-layer_100 path",
+    const faint = [...single.container.querySelectorAll(".orz-chart-area")].map(
+      (area) => Number(partCascaded(area, "fill-opacity")),
     );
-    expect(fill?.getAttribute("class")).toContain("[fill-opacity:0.14]");
+    // The stretch into today, still counting, at half.
+    expect(faint).toEqual([0.14, 0.07]);
     single.unmount();
     const { container } = await draw({
       series: [
@@ -307,10 +359,17 @@ describe("TimeChart", () => {
       ...container.querySelectorAll(".recharts-zIndex-layer_100 path"),
     ];
     expect(
-      areas.every((area) =>
-        area.getAttribute("class")?.includes("stroke-(--chart-surface)"),
-      ),
-    ).toBe(true);
+      areas.map((area) => [
+        partCascaded(area, "fill-opacity"),
+        partCascaded(area, "stroke"),
+        partCascaded(area, "opacity"),
+      ]),
+    ).toEqual([
+      ["1", SURFACE, undefined],
+      ["1", SURFACE, ".5"],
+      ["1", SURFACE, undefined],
+      ["1", SURFACE, ".5"],
+    ]);
     // Drawn top first, so the lower's edge parts the two.
     expect(
       areas[0]?.parentElement?.parentElement?.getAttribute("style"),
@@ -406,13 +465,15 @@ describe("TimeChart", () => {
       const { container } = await draw();
       point(container, 6);
       expect(readout(container)?.textContent).toBe("Nov 24Sign-ins13");
-      expect(container.querySelector(".fill-accent")).not.toBeNull();
-      expect(container.querySelector("rect.fill-foreground")).not.toBeNull();
+      expect(container.querySelector(".orz-chart-band-cue")).not.toBeNull();
+      expect(container.querySelector(".orz-chart-band-stub")).not.toBeNull();
       expect(surface(container).dataset.reading).toBe("pointer");
       expect(live(container)).toBe("Nov 24: Sign-ins 13");
       // The band is drawn under the bars, in the chart's own layer.
       expect(
-        container.querySelector(".recharts-zIndex-layer_300 .fill-accent"),
+        container.querySelector(
+          ".recharts-zIndex-layer_300 .orz-chart-band-cue",
+        ),
       ).toBeNull();
     });
 
@@ -634,7 +695,7 @@ describe("TimeChart", () => {
       const { container } = await draw({ loading: true });
       const root = container.querySelector("[data-slot=time-chart]");
       expect(root?.getAttribute("aria-busy")).toBe("true");
-      expect(root?.getAttribute("class")).toContain("opacity-50");
+      expect(partCascaded(root as Element, "opacity")).toBe(".5");
       const none = render(
         inUtc(
           <TimeChart<Day>

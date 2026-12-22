@@ -1,9 +1,14 @@
+import "#base/chart.css";
+import "#look/chart.css";
+import "#base/time-chart.css";
+import "#look/time-chart.css";
 import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
 import {
   type TimestampValue,
   useTimestampOptions,
 } from "@orz/ui/components/timestamp";
-import { cn, mergeRefs } from "@orz/ui/lib/utils";
+import { mergeRefs } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import * as React from "react";
 import { Bar, ComposedChart, XAxis, YAxis, ZIndexLayer } from "recharts";
 import { BarShape, type BarShapeProps } from "./lib/bar-shape.tsx";
@@ -52,6 +57,7 @@ import type {
   RootProps,
   SeriesColor,
 } from "./lib/types.ts";
+import { partClass } from "./names.ts";
 
 export type { ChartColor, SeriesColor } from "./lib/types.ts";
 
@@ -389,12 +395,9 @@ export function TimeChart<Row extends TimeChartRow>({
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
       aria-busy={loading || undefined}
+      data-faded={loading && drawn ? "" : undefined}
       {...props}
-      className={cn(
-        "flex h-40 flex-col gap-2 text-ui-xs [--chart-surface:var(--background)]",
-        loading && drawn && "opacity-50",
-        className,
-      )}
+      className={clsx(partClass("time-chart"), className)}
     >
       {(legend ?? series.length > 1) && (
         <Legend
@@ -411,14 +414,14 @@ export function TimeChart<Row extends TimeChartRow>({
       <div
         ref={plotRef}
         data-slot="chart-plot"
-        className="relative min-h-0 flex-1 touch-pan-y select-none"
+        className={partClass("chart-plot")}
         {...input}
       >
         {placeholder ? (
           // Where the plot will be, between the value labels' column and the time axis.
           <DelayedSkeleton
             aria-hidden
-            className="absolute flex items-end gap-0.5"
+            className={partClass("time-chart-placeholder")}
             style={{
               left: yAxisWidth,
               right: MARGIN.right,
@@ -429,7 +432,7 @@ export function TimeChart<Row extends TimeChartRow>({
             {PLACEHOLDER.map((height) => (
               <Skeleton
                 key={height}
-                className="flex-1"
+                className={partClass("time-chart-placeholder-bar")}
                 style={{ height: `${height}%` }}
               />
             ))}
@@ -563,10 +566,7 @@ export function TimeChart<Row extends TimeChartRow>({
         )}
         {readout}
         {rows.empty && !loading && empty !== undefined && (
-          <div
-            data-slot="chart-empty"
-            className="pointer-events-none absolute inset-0 grid place-items-center text-center text-muted-foreground"
-          >
+          <div data-slot="chart-empty" className={partClass("chart-empty")}>
             {empty}
           </div>
         )}

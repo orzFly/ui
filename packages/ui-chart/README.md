@@ -21,8 +21,17 @@ pnpm add @orz/ui-chart @orz/query @orz/themes @orz/ui lucide-react radix-ui reac
 @import "@orz/ui-chart/styles.css";
 ```
 
-Import it after `@orz/ui/styles.css`. Like `@orz/ui`'s stylesheet, it registers `@source "./dist"`
-on its own.
+The charts bring their own look, as `@orz/ui`'s components do; the stylesheet only has the app's
+Tailwind read the package's shipped JS. There is a look a chart, and `chart`, which holds what they
+share: the plot, the legend, the readout and the marks. All of them are drawn in cascade layers that
+come before the app's own classes, so a class passed through `className`, and any rule of the app's
+for a part (`.orz-chart-bar`), wins over them in every state. `orz({ unstyled: ["chart"] })` from
+`@orz/ui/vite` turns one off and leaves the boxes, so a chart is still laid out, read and scrolled.
+
+Each mark reads its series' colour as `--series`, set on it or above it, and is parted from the next
+by the ground the chart lies on, `--chart-surface`, which is `var(--background)` until an app sets
+another on the chart. A rule of the app's own that reads either gives it a fallback:
+`var(--series, var(--chart-1))`.
 
 ## Entry points
 
@@ -32,4 +41,7 @@ on its own.
 | `@orz/ui-chart/category-chart` | `CategoryChart` |
 | `@orz/ui-chart/calendar-heatmap` | `CalendarHeatmap` |
 | `@orz/ui-chart/sparkline` | `Sparkline` |
-| `@orz/ui-chart/styles.css` | `@source "./dist"`, and the focus ring of the SVG a chart draws in |
+| `@orz/ui-chart/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
+| `@orz/ui-chart/css/<name>` | `all.css`, `calendar-heatmap.base.css`, `calendar-heatmap.css`, `category-chart.base.css`, `category-chart.css`, `chart.base.css`, `chart.css`, `properties.css`, `sparkline.base.css`, `sparkline.css`, `time-chart.base.css`, `time-chart.css` |
+| `@orz/ui-chart/contract.json` | its parts, their classes and short names, and the look that draws each |
+| `@orz/ui-chart/styles.css` | has the app's Tailwind read the package's shipped JS |

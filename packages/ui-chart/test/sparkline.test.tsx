@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { partCascaded } from "../../ui/test/part-css.ts";
 import { Sparkline } from "../src/sparkline.tsx";
 
 type Day = { start: number; end: number; partial?: boolean; n: number | null };
@@ -49,9 +50,12 @@ describe("Sparkline", () => {
     );
     const [solid, dashed] = [...container.querySelectorAll("path")];
     expect(points(solid?.getAttribute("d"))).toHaveLength(4);
-    expect(dashed?.getAttribute("class")).toContain("dasharray");
+    expect(partCascaded(solid as Element, "stroke-dasharray")).toBeUndefined();
+    expect(partCascaded(solid as Element, "stroke-linecap")).toBe("round");
+    expect(partCascaded(dashed as Element, "stroke-dasharray")).toBe("2 2");
+    expect(partCascaded(dashed as Element, "stroke-linecap")).toBeUndefined();
     expect(points(dashed?.getAttribute("d"))).toHaveLength(2);
-    const dot = container.querySelector<HTMLElement>("span.rounded-full");
+    const dot = container.querySelector<HTMLElement>(".orz-sparkline-dot");
     expect(dot?.style.left).toBe("100%");
   });
 
@@ -93,9 +97,28 @@ describe("Sparkline", () => {
       "0px",
       "100%",
     ]);
-    expect(bars[2]?.getAttribute("class")).not.toContain("bg-(--series)");
-    expect(bars[3]?.dataset.partial).toBe("true");
-    expect(bars[3]?.getAttribute("class")).toContain("border-(--series)");
+    const edge = (bar?: Element) => partCascaded(bar as Element, "border");
+    expect(edge(bars[1])).toBeUndefined();
+    expect(partCascaded(bars[1] as Element, "background-color")).toBe(
+      "var(--series, var(--chart-1))",
+    );
+    expect(edge(bars[3])).toBe("1px solid var(--series, var(--chart-1))");
+    expect(
+      partCascaded(bars[3] as Element, "background-color"),
+    ).toBeUndefined();
+  });
+
+  it("draws nothing for a value not known in a row still counting, not its outline's edge", () => {
+    const { container } = render(
+      <Sparkline
+        aria-label="Sign-ins"
+        data={days([4, null])}
+        value="n"
+        mark="bar"
+      />,
+    );
+    const last = container.querySelector(".orz-sparkline-bar:last-child");
+    expect(partCascaded(last as Element, "border")).toBeUndefined();
   });
 
   it("draws in the series colour asked for", () => {

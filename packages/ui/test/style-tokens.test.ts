@@ -231,6 +231,12 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     utility: "touch:h-control-xs",
     reason: "a log's level chip, which keeps its size as a Toggle does",
   },
+  {
+    file: "ui-asciinema/src/asciinema-player.tsx",
+    utility: "size-6",
+    reason:
+      "the play mark over a recording that has not started is a picture, not a control",
+  },
 ];
 
 function walk(dir: string, out: string[] = []): string[] {

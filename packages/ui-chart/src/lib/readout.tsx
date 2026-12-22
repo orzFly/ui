@@ -1,5 +1,8 @@
-import { cn } from "@orz/ui/lib/utils";
+import "#base/chart.css";
+import "#look/chart.css";
+import { clsx } from "clsx";
 import * as React from "react";
+import { partClass } from "../names.ts";
 import { Swatch } from "./legend.tsx";
 import type { Mark } from "./types.ts";
 
@@ -23,10 +26,7 @@ export function ReadoutBox({
       ref={ref}
       data-slot="chart-readout"
       aria-hidden
-      className={cn(
-        "pointer-events-none absolute z-10 w-max max-w-[min(16rem,100%)] rounded-overlay border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-overlay",
-        className,
-      )}
+      className={clsx(partClass("chart-readout"), className)}
       style={style}
     >
       {children}
@@ -52,22 +52,28 @@ export function ReadoutRows({
 }) {
   return (
     <>
-      <div data-slot="chart-readout-when" className="text-muted-foreground">
+      <div
+        data-slot="chart-readout-when"
+        className={partClass("chart-readout-when")}
+      >
         {when}
       </div>
       <div
         data-slot="chart-readout-rows"
-        className="mt-0.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2"
+        className={partClass("chart-readout-rows")}
       >
         {rows.map((row) => (
           <React.Fragment key={row.key}>
             <Swatch color={row.color} mark={row.mark} />
-            <span data-slot="chart-readout-name" className="truncate">
+            <span
+              data-slot="chart-readout-name"
+              className={partClass("chart-readout-name")}
+            >
               {row.label}
             </span>
             <span
               data-slot="chart-readout-value"
-              className="text-right font-semibold tabular-nums"
+              className={partClass("chart-readout-value")}
             >
               {row.value}
             </span>

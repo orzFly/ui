@@ -1,3 +1,7 @@
+import "#base/chart.css";
+import "#look/chart.css";
+import { partClass } from "../names.ts";
+
 /**
  * Every value of a chart as a table a screen reader browses, hidden from sight: a row a bucket,
  * a category or a day, its first cell the row's header.
@@ -15,7 +19,7 @@ export function DataTable({
   return (
     <table
       data-slot="chart-table"
-      className="sr-only"
+      className={partClass("chart-table")}
       aria-labelledby={"labelledBy" in name ? name.labelledBy : undefined}
     >
       {"label" in name && <caption>{name.label}</caption>}
@@ -54,7 +58,12 @@ export function DataTable({
 /** What is being read, said politely as it changes; the chart's description. */
 export function LiveRegion({ id, text }: { id: string; text: string }) {
   return (
-    <div id={id} data-slot="chart-live" aria-live="polite" className="sr-only">
+    <div
+      id={id}
+      data-slot="chart-live"
+      aria-live="polite"
+      className={partClass("chart-live")}
+    >
       {text}
     </div>
   );

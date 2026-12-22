@@ -1,0 +1,20 @@
+/* What a category chart keeps with its look turned off: a plot as large as the chart, whose height is
+   its rows' (inline, in lines of its own type), and a placeholder of three rows over all of it, on
+   DelayedSkeleton's look, which sets no size. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-category-chart > .orz-chart-plot {
+    width: 100%;
+    height: 100%;
+  }
+
+  .orz-category-chart-placeholder {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+}

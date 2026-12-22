@@ -1,5 +1,8 @@
-import { cn } from "@orz/ui/lib/utils";
+import "#base/chart.css";
+import "#look/chart.css";
 import type * as React from "react";
+import { partClass } from "../names.ts";
+import { UNDRAWN_LINE } from "./color.ts";
 import type { RowGeometry } from "./geometry.tsx";
 
 /** A line or an area, as the chart has resolved it. */
@@ -92,7 +95,7 @@ export function SeriesPaths({
   const rights = bucketed ? geometry.rights : xs.map((x, k) => xs[k + 1] ?? x);
   const ordered = [...series].reverse();
   return (
-    <g data-slot="chart-layer" aria-hidden className="pointer-events-none">
+    <g data-slot="chart-layer" aria-hidden className={partClass("chart-layer")}>
       {ordered.map((each) => {
         const bound = (row: number, edge: 0 | 1): number =>
           y((each.spans[row] as [number, number])[edge]);
@@ -132,24 +135,18 @@ export function SeriesPaths({
                     <path
                       data-slot="chart-area"
                       d={area}
-                      className={cn(
-                        "fill-(--series) forced-color-adjust-none",
-                        each.stacked
-                          ? "stroke-(--chart-surface) [stroke-linejoin:round] [stroke-width:1.5px]"
-                          : "[fill-opacity:0.14]",
-                        part.partial &&
-                          (each.stacked ? "opacity-50" : "[fill-opacity:0.07]"),
-                      )}
+                      data-stacked={each.stacked ? "" : undefined}
+                      data-partial={part.partial ? "" : undefined}
+                      className={partClass("chart-area")}
                     />
                   )}
                   {!each.stacked && (
                     <path
                       data-slot="chart-line"
                       d={path([...top, ...riser])}
-                      className={cn(
-                        "fill-none stroke-(--series) [stroke-linejoin:round] [stroke-width:2px] forced-color-adjust-none",
-                        part.partial && "[stroke-dasharray:3_3]",
-                      )}
+                      {...UNDRAWN_LINE}
+                      data-partial={part.partial ? "" : undefined}
+                      className={partClass("chart-line")}
                     />
                   )}
                 </g>
