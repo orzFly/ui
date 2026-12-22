@@ -47,15 +47,17 @@ export function rulesOf(css: string): Rule[] {
 }
 
 /**
- * A selector's `:hover`, `:active` and `:focus-visible`, which happy-dom never matches, as
- * attributes a test sets where the pointer rests, presses or the keyboard's focus is:
- * `data-hover`, `data-active`, `data-focus-visible`. An escaped colon is a class name's.
+ * A selector's `:hover`, `:active`, `:focus-visible` and `:fullscreen`, which happy-dom never
+ * matches, as attributes a test sets where the pointer rests, presses, the keyboard's focus is or
+ * the screen is filled: `data-hover`, `data-active`, `data-focus-visible`, `data-fullscreen`. An
+ * escaped colon is a class name's.
  */
 function stated(selector: string): string {
   return selector
     .replace(/(?<!\\):hover\b/g, "[data-hover]")
     .replace(/(?<!\\):active\b/g, "[data-active]")
-    .replace(/(?<!\\):focus-visible\b/g, "[data-focus-visible]");
+    .replace(/(?<!\\):focus-visible\b/g, "[data-focus-visible]")
+    .replace(/(?<!\\):fullscreen\b/g, "[data-fullscreen]");
 }
 
 /** `text` split at its top-level commas, outside brackets, parentheses and quotes. */
@@ -109,6 +111,21 @@ function expanded(selector: string): string[] | null {
   return null;
 }
 
+const EMPTY = /(?<!\\):empty\b/;
+
+/** `matches` for a selector with `:empty`, which happy-dom gives an element that holds only text. */
+function matchesEmpty(el: Element, selector: string): boolean {
+  const empty = [...el.ownerDocument.querySelectorAll("*")].filter(
+    (each) => each.childNodes.length === 0,
+  );
+  for (const each of empty) each.setAttribute("data-empty", "");
+  try {
+    return matches(el, selector.replace(/(?<!\\):empty\b/g, "[data-empty]"));
+  } finally {
+    for (const each of empty) each.removeAttribute("data-empty");
+  }
+}
+
 /**
  * `el.matches(selector)`, reading each `:is(A *)` or `:not(A *)` in it (a `group-` variant's,
  * `touch:`'s `[data-pointer]`) against the ancestors here: happy-dom matches a descendant
@@ -116,6 +133,7 @@ function expanded(selector: string): string[] | null {
  * of several compound selectors, is matched one selector at a time (`expanded`).
  */
 export function matches(el: Element, selector: string): boolean {
+  if (EMPTY.test(selector)) return matchesEmpty(el, selector);
   const list = topLevel(selector);
   if (list.length > 1) return list.some((one) => matches(el, one));
   const each = expanded(selector);

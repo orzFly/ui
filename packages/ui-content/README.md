@@ -414,8 +414,13 @@ needs `@orz/ui-content`'s stylesheet after `@orz/ui`'s:
 @import "@orz/ui-content/styles.css"; /* after @orz/ui's; only when ./attachment is used */
 ```
 
-The stylesheet registers the package's shipped JS with Tailwind, so the classes the attachment
-components use are generated.
+The components bring their own look, as `@orz/ui`'s do; the stylesheet only has the app's Tailwind
+read the package's shipped JS. A look is named after the component it draws, `attachment-list`,
+`attachment-viewer`, `media-player` or `media-compare` among them, and `contract.json` lists each with
+its parts. They are drawn in cascade layers that come before the app's own classes, so a class passed
+through `className`, and any rule of the app's for a part (`.orz-attachment-list-row`), wins over them
+in every state. `orz({ unstyled: ["media-compare"] })` from `@orz/ui/vite` turns one off and leaves
+what makes it work: the two pictures at one scale, the cut and the blend.
 
 ### Registering the renderers
 
@@ -860,6 +865,6 @@ comparison below it together.
 | `@orz/ui-content/attachment` | the attachment renderers, viewer, `AttachmentViewerScope`, links, cards and icons, the parts a block in a document is built from, `ImagePlace` for a renderer that draws an image, and `ZoomCanvas` for one that zooms in the viewer |
 | `@orz/ui-content/compare` | `MediaCompare`, its labels, mode control and swipe handle, `CompareModeProvider`, `useCompareMode` |
 | `@orz/ui-content/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
-| `@orz/ui-content/css/<name>` | `all.css`, `attachment-link.base.css`, `attachment-link.css`, `attachment-mark.base.css`, `attachment-mark.css`, `content-collapse.base.css`, `content-collapse.css`, `content-frame.base.css`, `content-frame.css`, `content-text-gate.base.css`, `content-text-gate.css`, `content.base.css`, `content.css`, `document-card.base.css`, `document-card.css`, `image-place.base.css`, `image-place.css`, `properties.css`, `zoom-canvas.base.css`, `zoom-canvas.css` |
+| `@orz/ui-content/css/<name>` | `all.css`, `attachment-link.base.css`, `attachment-link.css`, `attachment-list.base.css`, `attachment-list.css`, `attachment-mark.base.css`, `attachment-mark.css`, `attachment-viewer.base.css`, `attachment-viewer.css`, `content-collapse.base.css`, `content-collapse.css`, `content-frame.base.css`, `content-frame.css`, `content-text-gate.base.css`, `content-text-gate.css`, `content.base.css`, `content.css`, `document-card.base.css`, `document-card.css`, `image-place.base.css`, `image-place.css`, `media-compare.base.css`, `media-compare.css`, `media-player.base.css`, `media-player.css`, `properties.css`, `zoom-canvas.base.css`, `zoom-canvas.css` |
 | `@orz/ui-content/contract.json` | its parts, their classes and short names, and the look that draws each |
 | `@orz/ui-content/styles.css` | `@source "./dist"` |

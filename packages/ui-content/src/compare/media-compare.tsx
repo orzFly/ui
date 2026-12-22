@@ -1,3 +1,5 @@
+import "#base/media-compare.css";
+import "#look/media-compare.css";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -8,7 +10,7 @@ import { Toggle } from "@orz/ui/components/toggle";
 import { useToolbar } from "@orz/ui/components/toolbar";
 import { tallScrollerOf } from "@orz/ui/lib/edge-scroll";
 import { documentOf } from "@orz/ui/lib/other-window";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import { ChevronsLeftRightIcon, ImageIcon } from "lucide-react";
 import {
   type ComponentType,
@@ -23,6 +25,7 @@ import {
 import { ContentOpen } from "../attachment/content-commands.tsx";
 import { ContentFrame, ContentHeader } from "../attachment/content-frame.tsx";
 import { ImageSkeleton } from "../image-skeleton.tsx";
+import { partClass, sel } from "../names.ts";
 import type { Dimensions } from "../types.ts";
 import {
   COMPARE_MODES,
@@ -63,30 +66,32 @@ const NAMES: Record<CompareMode, { long: string; short: string }> = {
   diff: { long: "Difference", short: "Diff" },
 };
 
-/** The viewer's checkerboard, so a transparent pixel reads the same here as there. */
-const CHECKER =
-  "bg-[repeating-conic-gradient(#d4d4d4_0_25%,#fff_0_50%)] bg-size-[16px_16px] dark:bg-[repeating-conic-gradient(#3a3a3a_0_25%,#2a2a2a_0_50%)]";
-
-/** The width is the comparison's; whatever is inside fills it. */
-const FILL =
-  "[&>:is(img,svg)]:block [&>:is(img,svg)]:h-auto [&>:is(img,svg)]:w-full [&>:is(img,svg)]:max-w-none";
-
-const TICK: Record<"before" | "after", string> = {
-  before: "bg-(--diff-deletion)",
-  after: "bg-(--diff-addition)",
+// What each side draws, worked out once.
+const CELL = {
+  before: partClass("compare-cell", { side: "before" }),
+  after: partClass("compare-cell", { side: "after" }),
 };
-
-/** The side's colour along the top of its picture. */
-export const STRIP: Record<"before" | "after", string> = {
-  before: "before:bg-(--diff-deletion)",
-  after: "before:bg-(--diff-addition)",
+const LAYER = {
+  before: partClass("compare-layer", { side: "before" }),
+  after: partClass("compare-layer", { side: "after" }),
 };
+const LABEL = {
+  before: partClass("compare-label", { side: "before" }),
+  after: partClass("compare-label", { side: "after" }),
+};
+const TICK = {
+  before: partClass("compare-tick", { side: "before" }),
+  after: partClass("compare-tick", { side: "after" }),
+};
+const BODY = partClass("compare-body");
+const BOX = partClass("compare-box");
+const PICTURE = partClass("compare-picture");
 
 /**
  * The width, in rem, below which a comparison's two sides sit one above the
  * other: on the page, `SideBySide`'s container query; in the viewer, a pair
- * with a drawn side. The query keeps its own literal, since Tailwind reads
- * only literal class names, and a test holds it to this.
+ * with a drawn side. The query is the look's (css/media-compare.css), and a
+ * test holds the two together.
  */
 export const STACKED_BELOW_REM = 30;
 
@@ -222,8 +227,8 @@ export function MediaCompare({
             top: pictureOf(root, which)?.getBoundingClientRect().top ?? null,
             focused:
               documentOf(root)
-                .activeElement?.closest("[data-slot=compare-label]")
-                ?.closest("[data-slot=media-compare]") === root,
+                .activeElement?.closest(sel("orz-compare-label"))
+                ?.closest(sel("orz-media-compare")) === root,
           };
     if (controlledSolo === undefined) setOwnSolo(next);
     onSoloChange?.(next);
@@ -244,9 +249,7 @@ export function MediaCompare({
     }
     if (was.focused) {
       root
-        .querySelector<HTMLElement>(
-          `[data-slot=compare-label][data-side=${was.which}]`,
-        )
+        .querySelector<HTMLElement>(sel(`orz-compare-label--side-${was.which}`))
         ?.focus({ preventScroll: true });
     }
   }, [shown]);
@@ -257,8 +260,7 @@ export function MediaCompare({
     <ContentFrame
       ref={frame}
       data-slot="media-compare"
-      data-backdrop={backdrop}
-      className={cn("@container select-none", className)}
+      className={clsx(partClass("media-compare", { backdrop }), className)}
     >
       {head && (
         <ContentHeader
@@ -295,14 +297,12 @@ export function MediaCompare({
               before={{ ...before, size: before.size }}
               after={{ ...after, size: after.size }}
               align={align}
-              backdrop={backdrop}
             />
           ) : mode === "2up" || before.size === null || after.size === null ? (
             <SideBySide
               before={before}
               after={after}
               align={align}
-              backdrop={backdrop}
               onSolo={onSolo}
               onOpen={onOpen === undefined ? undefined : () => onOpen(null)}
             />
@@ -314,7 +314,6 @@ export function MediaCompare({
               before={{ ...before, size: before.size }}
               after={{ ...after, size: after.size }}
               align={align}
-              backdrop={backdrop}
             />
           ))}
       </DelayedSkeletonProvider>
@@ -326,8 +325,8 @@ export function MediaCompare({
 function pictureOf(root: HTMLElement, which: Which): Element | null {
   return (
     root.querySelector(
-      `[data-slot=compare-sides] > [data-side=${which}] > [data-slot=compare-box]`,
-    ) ?? root.querySelector("[data-slot=compare-stage]")
+      `${sel("orz-compare-sides")} > ${sel(`orz-compare-cell--side-${which}`)} > ${sel("orz-compare-box")}`,
+    ) ?? root.querySelector(sel("orz-compare-stage"))
   );
 }
 
@@ -378,7 +377,7 @@ export function CompareModes({
       aria-label="Comparison"
       value={mode ?? ""}
       onValueChange={(value) => onModeChange(value as CompareMode)}
-      className={cn("shrink-0", className)}
+      className={clsx(partClass("compare-modes"), className)}
     >
       {COMPARE_MODES.filter((value) => modes.includes(value)).map((value) => (
         <SegmentedControlItem
@@ -387,14 +386,22 @@ export function CompareModes({
           aria-label={NAMES[value].long}
           title={inBar ? undefined : NAMES[value].long}
           disabled={value !== "2up" && !overlayable}
-          className="whitespace-nowrap"
         >
           {inBar ? (
             NAMES[value].long
           ) : (
             <>
-              <span className="@max-[26rem]:hidden">{NAMES[value].long}</span>
-              <span aria-hidden className="hidden @max-[26rem]:inline">
+              <span
+                data-slot="compare-mode-name"
+                className={partClass("compare-mode-name")}
+              >
+                {NAMES[value].long}
+              </span>
+              <span
+                data-slot="compare-mode-short"
+                aria-hidden
+                className={partClass("compare-mode-short")}
+              >
                 {NAMES[value].short}
               </span>
             </>
@@ -409,14 +416,12 @@ function SideBySide({
   before,
   after,
   align,
-  backdrop,
   onSolo,
   onOpen,
 }: {
   before: CompareSide;
   after: CompareSide;
   align: "start" | "center";
-  backdrop: "checker" | "page";
   /** Given, each label is a toggle showing its side alone. */
   onSolo?: (solo: Which | null) => void;
   onOpen?: () => void;
@@ -451,32 +456,21 @@ function SideBySide({
         ? { aspectRatio: `${side.size.width} / ${side.size.height}` }
         : {}),
     };
-    // A sized box is framed and filled with the backdrop, a strip of the
-    // side's colour along its top.
-    const box = cn(
-      "relative block max-w-full",
-      FILL,
-      sized &&
-        "overflow-clip rounded-item outline-1 outline-border -outline-offset-1 before:absolute before:inset-x-0 before:top-0 before:z-1 before:h-0.5 before:content-['']",
-      sized && STRIP[which],
-      // Nothing shows through a picture that is not there.
-      sized && !held && (backdrop === "checker" ? CHECKER : "bg-background"),
-      held && "isolate min-h-0",
-      side.failed && held && "[&>:is(img,svg)]:h-full",
-    );
+    const box = {
+      "data-slot": "compare-box",
+      "data-sized": sized ? "" : undefined,
+      "data-state": !held ? undefined : side.failed ? "failed" : "waiting",
+      className: BOX,
+      style,
+    };
     const content = (
       <>
-        {loading && <ImageSkeleton className="-z-1" />}
+        {loading && <ImageSkeleton />}
         {side.content}
       </>
     );
     return (
-      <div
-        data-slot="compare-cell"
-        data-side={which}
-        className="grid min-w-0 gap-1.5"
-      >
-        {/* A key at its own width: the grid would stretch it across. */}
+      <div data-slot="compare-cell" className={CELL[which]}>
         <CompareLabel
           which={which}
           side={side}
@@ -486,42 +480,25 @@ function SideBySide({
               ? undefined
               : (pressed) => onSolo(pressed ? which : null)
           }
-          className={onSolo === undefined ? undefined : "justify-self-start"}
         />
         {onOpen !== undefined && !side.failed ? (
           <button
             type="button"
             aria-label="Open in the viewer"
-            data-slot="compare-box"
-            data-sized={sized ? "" : undefined}
+            {...box}
             onClick={onOpen}
-            className={cn(
-              box,
-              "w-full cursor-zoom-in text-start outline-none focus-visible:focus-ring",
-            )}
-            style={style}
           >
             {content}
           </button>
         ) : (
-          <div
-            data-slot="compare-box"
-            data-sized={sized ? "" : undefined}
-            className={box}
-            style={style}
-          >
-            {content}
-          </div>
+          <div {...box}>{content}</div>
         )}
       </div>
     );
   };
   return (
-    <div className="p-3">
-      <div
-        data-slot="compare-sides"
-        className="grid grid-cols-2 items-start gap-3 @max-[30rem]:grid-cols-1"
-      >
+    <div data-slot="compare-body" className={BODY}>
+      <div data-slot="compare-sides" className={partClass("compare-sides")}>
         {pane(before, "before")}
         {pane(after, "after")}
       </div>
@@ -539,7 +516,6 @@ function Overlay({
   before,
   after,
   align,
-  backdrop,
 }: {
   /** The chosen mode; side by side only while a side is shown alone. */
   mode: CompareMode;
@@ -555,7 +531,6 @@ function Overlay({
   before: SizedSide;
   after: SizedSide;
   align: "start" | "center";
-  backdrop: "checker" | "page";
 }) {
   const [cut, setCut] = useState(50);
   const [fade, setFade] = useState(50);
@@ -600,19 +575,6 @@ function Overlay({
         : 0,
   });
   const stageWidth = `min(100%, ${width}px)`;
-  const diff = drawn === "diff";
-  // Same-coloured opaque grounds under both sides in difference, so a pixel
-  // transparent in both counts as unchanged.
-  const box = cn(
-    "absolute top-0",
-    FILL,
-    diff && (backdrop === "checker" ? "bg-white" : "bg-background"),
-  );
-  // Both layers are cut, on the full-stage layer rather than on the picture:
-  // cutting only the new one lets the old show through its transparent
-  // pixels, and two pictures of different sizes cut by their own boxes would
-  // be cut in two different places.
-  const layer = "pointer-events-none absolute inset-0";
   const label = (which: Which) => (
     <CompareLabel
       which={which}
@@ -628,25 +590,14 @@ function Overlay({
   );
 
   return (
-    <div className="p-3">
-      <div data-slot="compare-cell">
+    <div data-slot="compare-body" className={BODY}>
+      <div data-slot="compare-cell" className={partClass("compare-cell")}>
         <div
           data-slot="compare-stage"
           data-mode={mode}
-          className={cn(
-            "group/stage relative mx-auto touch-pan-y overflow-clip rounded-item outline-1 outline-border -outline-offset-1",
-            // The shown side's colour along the top, as a pane's.
-            alone &&
-              "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-2 before:h-0.5 before:content-['']",
-            solo !== null && STRIP[solo],
-            // `isolation` keeps the blend off the page.
-            !waiting &&
-              (diff
-                ? "isolate bg-black"
-                : backdrop === "checker"
-                  ? CHECKER
-                  : "bg-background"),
-          )}
+          data-solo={solo ?? undefined}
+          data-waiting={waiting ? "" : undefined}
+          className={partClass("compare-stage")}
           style={
             {
               width: stageWidth,
@@ -657,38 +608,34 @@ function Overlay({
         >
           <div
             data-slot="compare-layer"
-            data-side="before"
             aria-hidden={hidden("before") || undefined}
             inert={hidden("before")}
-            className={cn(
-              layer,
-              drawn === "swipe" &&
-                "[clip-path:inset(0_calc(100%-var(--cut))_0_0)]",
-              (waiting || hidden("before")) && "opacity-0",
-            )}
+            className={LAYER.before}
           >
-            <div className={box} style={place(before)}>
+            <div
+              data-slot="compare-picture"
+              className={PICTURE}
+              style={place(before)}
+            >
               {before.content}
             </div>
           </div>
           <div
             data-slot="compare-layer"
-            data-side="after"
             aria-hidden={hidden("after") || undefined}
             inert={hidden("after")}
-            className={cn(
-              layer,
-              drawn === "swipe" && "[clip-path:inset(0_0_0_var(--cut))]",
-              diff && "mix-blend-difference",
-              (waiting || hidden("after")) && "opacity-0",
-            )}
+            className={LAYER.after}
             style={
               drawn === "onion" && !waiting
                 ? { opacity: fade / 100 }
                 : undefined
             }
           >
-            <div className={box} style={place(after)}>
+            <div
+              data-slot="compare-picture"
+              className={PICTURE}
+              style={place(after)}
+            >
               {after.content}
             </div>
           </div>
@@ -699,7 +646,7 @@ function Overlay({
               aria-label="Open in the viewer"
               data-slot="compare-box"
               onClick={onOpen}
-              className="absolute inset-0 z-3 cursor-zoom-in outline-none focus-visible:focus-ring focus-visible:-outline-offset-2"
+              className={BOX}
             />
           )}
           {drawn === "swipe" && (
@@ -710,6 +657,7 @@ function Overlay({
                 thumb's half-width would put the two up to 8px apart near
                 either edge. */}
               <input
+                data-slot="compare-swipe"
                 type="range"
                 min={0}
                 max={100}
@@ -717,28 +665,22 @@ function Overlay({
                 value={cut}
                 aria-label={`Swipe between ${before.label} (left) and ${after.label} (right)`}
                 onChange={(e) => setCut(Number(e.currentTarget.value))}
-                className="absolute inset-0 z-3 m-0 size-full cursor-ew-resize appearance-none bg-transparent opacity-0 [&::-moz-range-thumb]:w-px [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:h-full [&::-webkit-slider-thumb]:w-px [&::-webkit-slider-thumb]:appearance-none"
+                className={partClass("compare-swipe")}
               />
             </>
           )}
         </div>
       </div>
-      {/* On touch as tall as the slider's hit area, which the frame
-          clips below, in every mode, so a change of mode moves nothing.
-          With a side shown alone it sticks to the scroller's bottom while
-          the stage is in view, on the comparison's ground, so its toggles
-          are at hand all down a tall picture; stuck, a rule in the border's
-          colour sets it over the picture. */}
+      {/* With a side shown alone it sticks to the scroller's bottom while
+          the stage is in view, so its toggles are at hand all down a tall
+          picture. */}
       <div
         ref={setRow}
+        data-slot="compare-foot"
         data-mode={mode}
         data-stuck={alone && stuck ? "" : undefined}
-        className={cn(
-          "mx-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2.5 text-muted-foreground text-ui-sm touch:min-h-touch",
-          drawn === "onion" ? "justify-center" : "justify-between",
-          alone &&
-            "sticky bottom-[-1px] z-4 bg-background pb-2.5 data-stuck:before:absolute data-stuck:before:inset-x-0 data-stuck:before:-top-px data-stuck:before:h-px data-stuck:before:bg-border data-stuck:before:content-['']",
-        )}
+        data-solo={solo ?? undefined}
+        className={partClass("compare-foot")}
         style={{ maxWidth: stageWidth }}
       >
         {label("before")}
@@ -749,11 +691,11 @@ function Overlay({
             value={[fade]}
             onValueChange={([value]) => setFade(value ?? fade)}
             aria-label={`Opacity of ${after.label}`}
-            className="w-[min(16rem,50%)]"
+            className={partClass("compare-fade")}
           />
         )}
-        {diff && (
-          <span className="@max-[26rem]:order-3 @max-[26rem]:basis-full @max-[26rem]:text-center">
+        {drawn === "diff" && (
+          <span data-slot="compare-hint" className={partClass("compare-hint")}>
             Unchanged pixels are black.
           </span>
         )}
@@ -783,28 +725,19 @@ export function SwipeHandle({
 }) {
   return (
     <div
+      data-slot="compare-swipe-handle"
       aria-hidden
-      className={cn(
-        "pointer-events-none absolute inset-y-0 left-(--cut) z-2 -ml-px w-0.5 bg-foreground shadow-[0_0_0_1px_color-mix(in_oklab,var(--background)_70%,transparent)]",
-        className,
-      )}
+      className={clsx(partClass("compare-swipe-handle"), className)}
     >
-      {/* Ringed while the stage's slider has the keyboard's focus, read by the stage's slot,
-          never `group-has-…/stage:`, whose `.part:is(… *)` restyled everything under any
-          element whose focus changed. */}
       <span
+        data-slot="compare-swipe-grip"
         data-cutting={grip?.cutting ? "" : undefined}
         onPointerDown={grip?.onPointerDown}
         onPointerMove={grip?.onPointerMove}
         onPointerUp={grip?.onPointerUp}
         onPointerCancel={grip?.onPointerCancel}
-        className={cn(
-          "absolute top-1/2 left-1/2 grid -translate-1/2 place-items-center rounded-full bg-foreground text-background shadow-menu [:where([data-slot=compare-stage]):has(input:focus-visible)_&]:focus-ring [&_svg]:size-4",
-          grip === undefined
-            ? "size-7"
-            : // A 52px target round a 32px grip.
-              "pointer-events-auto size-8 cursor-ew-resize touch-none after:absolute after:-inset-2.5 after:rounded-full after:content-['']",
-        )}
+        data-draggable={grip === undefined ? undefined : ""}
+        className={partClass("compare-swipe-grip")}
       >
         <ChevronsLeftRightIcon />
       </span>
@@ -845,13 +778,9 @@ export function CompareLabel({
       value !== Math.round(other.size[key]);
     return differs ? (
       <mark
+        data-slot="compare-label-changed"
         data-changed=""
-        className={cn(
-          "rounded-[min(var(--radius-chip),3px)] px-0.5 text-inherit",
-          which === "before"
-            ? "bg-[color-mix(in_oklab,var(--diff-deletion)_18%,transparent)]"
-            : "bg-[color-mix(in_oklab,var(--diff-addition)_22%,transparent)]",
-        )}
+        className={partClass("compare-label-changed")}
       >
         {value}
       </mark>
@@ -865,19 +794,15 @@ export function CompareLabel({
       {/* A version is always short; an author's own tag need not be. */}
       <span
         data-slot="compare-label-name"
-        className="min-w-0 max-w-[18ch] truncate font-semibold"
+        className={partClass("compare-label-name")}
         title={side.label}
       >
         {side.label}
       </span>
       {side.size !== null && (
         <span
-          className={cn(
-            "flex-none font-mono text-ui-xs leading-none tabular-nums",
-            // On a key the key's own ink: the quiet grey holds 4.5:1 on the
-            // page, not on a held key's darker face.
-            onSoloChange === undefined && "text-muted-foreground",
-          )}
+          data-slot="compare-label-size"
+          className={partClass("compare-label-size")}
         >
           {dimension("width")}×{dimension("height")}
         </span>
@@ -888,32 +813,22 @@ export function CompareLabel({
     return (
       <Toggle
         data-slot="compare-label"
-        data-side={which}
         pressed={soloed}
         onPressedChange={onSoloChange}
-        // In the foreground at rest too: a toggle sets its ink only while
-        // held, and the grey of the row it stands in reads as disabled. Free
-        // to shrink for a long name, but on touch no narrower than the touch
-        // spacing the toggle keeps there, which min-w-0 would take from it.
-        className={cn(
-          "min-w-0 max-w-full gap-1.5 whitespace-nowrap text-foreground leading-none touch:min-w-touch",
-          className,
-        )}
+        className={clsx(LABEL[which], className)}
       >
-        <span className="sr-only">Show only </span>
+        <span
+          data-slot="compare-label-action"
+          className={partClass("compare-label-action")}
+        >
+          Show only{" "}
+        </span>
         {parts}
       </Toggle>
     );
   }
   return (
-    <span
-      data-slot="compare-label"
-      data-side={which}
-      className={cn(
-        "inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap text-foreground text-ui-sm leading-none",
-        className,
-      )}
-    >
+    <span data-slot="compare-label" className={clsx(LABEL[which], className)}>
       {parts}
     </span>
   );
@@ -921,13 +836,5 @@ export function CompareLabel({
 
 /** A side's colour: the older red, the newer green, as a diff's are. */
 export function CompareTick({ which }: { which: "before" | "after" }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "size-2 flex-none rounded-[min(var(--radius-chip),2px)]",
-        TICK[which],
-      )}
-    />
-  );
+  return <span data-slot="compare-tick" aria-hidden className={TICK[which]} />;
 }

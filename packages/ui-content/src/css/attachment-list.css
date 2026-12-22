@@ -1,0 +1,175 @@
+/* A list of files: rows parted by hairlines, then thumbnails, under a header. As a frame it is a
+   block in a surface's flow, in a hairline of its own under a grey lid, or under a SelectionBar in
+   the lid's grey, whose room is taken in so its box centres on the rows' icons. As a card it is a
+   Card whose header is its toggle: the whole header lights under the pointer on the toggle, which
+   lies under all of it, and its focus ring goes round the header above the bar, which would cover
+   it (`::after`).
+
+   A row is tinted under the pointer. A selected one (`data-selected`) takes List's picked look, the
+   bar and no fill, which is the open row's. Its name underlines under the pointer, as the link it
+   is; a file only the viewer opens is a button drawn the same. Where a row leads with a box to
+   tick, the box's cell has the room before the name. Below `sm` a row leaves out its time: a third
+   column at the end would take the room of the name, the one thing on it nothing else says.
+
+   A document it stands in gives a list its markers, its indent and its margins, and a link its
+   underline, so the rows and the links say they have none.
+
+   The card, the header's bar, its title and names, a row's download and a thumbnail's box are
+   attached parts, on Card's, Toolbar's, SelectionBar's, Button's and Checkbox's looks. What a
+   SelectionBar sets of its own is in orz.context as this is, so a rule about the bar names its
+   class or the toolbar's as well. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-attachment-list--variant-frame {
+    @apply rounded-frame ring-1 ring-border;
+  }
+
+  .orz-attachment-list-lid {
+    @apply flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-ui;
+  }
+  .orz-attachment-list-clip {
+    @apply text-muted-foreground;
+  }
+  .orz-attachment-list-title {
+    @apply truncate font-medium;
+  }
+  .orz-attachment-list-count {
+    @apply text-muted-foreground;
+  }
+  .orz-attachment-list-card-bar .orz-attachment-list-count {
+    @apply tabular-nums;
+  }
+  .orz-attachment-list-actions {
+    @apply flex items-center gap-0.5;
+  }
+  .orz-attachment-list-fold {
+    @apply flex items-center gap-1 border-b px-3 py-2 text-ui-sm text-muted-foreground hover:bg-muted/40 hover:text-foreground;
+  }
+
+  .orz-attachment-list-rows {
+    @apply m-0 list-none divide-y p-0;
+  }
+  .orz-attachment-list-row {
+    @apply m-0 flex items-center hover:bg-muted/40;
+  }
+  .orz-attachment-list-row[data-selected] {
+    @apply pick-cue;
+  }
+  .orz-attachment-list-select {
+    @apply flex cursor-pointer items-center self-stretch pr-2 pl-3;
+  }
+  .orz-attachment-list-link {
+    @apply flex items-center gap-2 py-2 pl-3 text-ui no-underline underline-offset-auto;
+  }
+  .orz-attachment-list-select + .orz-attachment-list-link {
+    @apply pl-0;
+  }
+  button.orz-attachment-list-link {
+    @apply cursor-pointer text-left;
+  }
+  .orz-attachment-list-icon {
+    @apply text-muted-foreground;
+  }
+  .orz-attachment-list-name {
+    @apply truncate font-medium hover:underline;
+  }
+  .orz-attachment-list-size {
+    @apply text-ui-sm text-muted-foreground;
+  }
+  .orz-attachment-list-time {
+    @apply hidden text-ui-sm text-muted-foreground sm:inline;
+  }
+
+  .orz-attachment-list-pictures {
+    @apply flex flex-wrap gap-3 p-3;
+  }
+  .orz-attachment-list-rows + .orz-attachment-list-pictures {
+    @apply border-t;
+  }
+  .orz-attachment-list-thumbnail {
+    @apply flex flex-col;
+  }
+  .orz-attachment-list-thumbnail-link {
+    @apply flex flex-col gap-1 no-underline underline-offset-auto;
+  }
+  .orz-attachment-list-picture {
+    @apply overflow-hidden rounded-item ring-1 ring-border;
+  }
+  .orz-attachment-list-thumbnail-name {
+    @apply truncate font-medium text-ui-sm;
+  }
+  /* The picture and the name take the link's hover. */
+  @media (hover: hover) {
+    .orz-attachment-list-thumbnail-link:hover .orz-attachment-list-picture {
+      @apply ring-foreground/40;
+    }
+    .orz-attachment-list-thumbnail-link:hover
+      .orz-attachment-list-thumbnail-name {
+      @apply underline;
+    }
+  }
+  .orz-attachment-list-thumbnail-details {
+    @apply flex items-center gap-1 text-muted-foreground text-ui-sm;
+  }
+  .orz-attachment-list-thumbnail-download {
+    @apply p-0.5 no-underline underline-offset-auto hover:text-foreground;
+  }
+
+  .orz-attachment-list-toggle {
+    @apply flex cursor-pointer items-center self-stretch text-muted-foreground outline-none hover:text-foreground;
+  }
+  .orz-attachment-list-chevron {
+    @apply transition-transform duration-150 motion-reduce:transition-none;
+  }
+  .orz-attachment-list-toggle[aria-expanded="true"]
+    > .orz-attachment-list-chevron {
+    @apply rotate-90;
+  }
+}
+
+@layer orz.context {
+  /* As tall as the header's toolbar. */
+  .orz-attachment-list--variant-card {
+    @apply gap-0 py-0 [--card-header-h:--spacing(8)];
+  }
+  .orz-attachment-list-card-header {
+    @apply flex-nowrap gap-0 py-0 pr-1.5 after:pointer-events-none after:absolute after:inset-0 after:z-2 after:content-[''];
+  }
+  .orz-attachment-list[data-state="closed"] > .orz-attachment-list-card-header {
+    @apply border-b-0;
+  }
+  .orz-attachment-list-card-header:has(> .orz-attachment-list-toggle:hover) {
+    @apply bg-muted/40;
+  }
+  .orz-attachment-list-card-header:has(
+    > .orz-attachment-list-toggle:focus-visible
+  )::after {
+    @apply focus-ring-inset;
+  }
+  .orz-toolbar.orz-attachment-list-card-bar {
+    @apply p-0;
+  }
+
+  .orz-selection-bar.orz-attachment-list-bar {
+    @apply bg-muted/40 px-1;
+  }
+  .orz-attachment-list-heading {
+    @apply gap-2 px-1;
+  }
+  .orz-attachment-list-card-bar .orz-attachment-list-heading {
+    @apply self-stretch;
+  }
+  .orz-attachment-list-names {
+    @apply ml-1 text-muted-foreground;
+  }
+
+  .orz-attachment-list-download {
+    @apply mr-2 ml-1 text-muted-foreground hover:text-foreground;
+  }
+  .orz-attachment-list-thumbnail-select {
+    @apply mr-1;
+  }
+}

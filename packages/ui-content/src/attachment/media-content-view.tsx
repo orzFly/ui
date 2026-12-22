@@ -1,8 +1,11 @@
-import { cn } from "@orz/ui/lib/utils";
+import "#base/attachment-viewer.css";
+import "#look/attachment-viewer.css";
+import { clsx } from "clsx";
 import { useState } from "react";
 import { formatSize } from "../file-kind.ts";
 import { downloadUrlOf } from "../file-url.ts";
 import { ContentLoading } from "../loading.tsx";
+import { partClass } from "../names.ts";
 import {
   ContentTitleBarControls,
   type ContentTitleBarSlot,
@@ -37,18 +40,6 @@ import {
 } from "./viewer.tsx";
 
 /**
- * A frame lent the viewer's title bar fills the pane edge to edge, the pane being its edge;
- * elsewhere it draws its own.
- */
-function useFrameEdge(source: ContentProps["source"]) {
-  const flush = useContentTitleBar(source) !== undefined;
-  return {
-    "data-content-flush": flush ? "" : undefined,
-    edge: flush ? "block" : "rounded-item border",
-  };
-}
-
-/**
  * The page in its frame: filling the viewer's pane, or as tall as a card's cut and loaded once
  * scrolled near, since a reader scrolling past never asked for it.
  */
@@ -56,15 +47,14 @@ function HtmlFrame({
   file,
   options,
   placement,
-  edge,
   flush,
   className,
 }: {
   file: FileSource;
   options: HtmlContentOptions;
   placement: Placement;
-  edge: string;
-  flush: string | undefined;
+  /** Whether the surface lends it a bar: the page then fills the surface, which is its edge. */
+  flush: boolean;
   className?: string;
 }) {
   const viewHref = useViewHref(file);
@@ -77,16 +67,14 @@ function HtmlFrame({
     // @orz/ui-mail's HTML body is the reverse, allow-same-origin without
     // allow-scripts: mail never needs a script, and the page measures it.
     <iframe
+      data-slot="attachment-viewer-page"
       src={options.src?.(file) ?? viewHref}
       sandbox={options.sandbox?.(file) ?? "allow-scripts"}
       title={file.name}
       loading={placement === "document" ? "lazy" : undefined}
-      data-content-flush={flush}
-      className={cn(
-        placement === "document"
-          ? "h-[min(416px,50vh)] w-full bg-white"
-          : "h-(--attachment-pane-height) w-full bg-white",
-        edge,
+      data-content-flush={flush ? "" : undefined}
+      className={clsx(
+        partClass("attachment-viewer-page", { placement }),
         className,
       )}
     />
@@ -131,8 +119,7 @@ function HtmlViews({
           file={file}
           options={options}
           placement={placement}
-          edge="block"
-          flush=""
+          flush
           className={className}
         />
       )}
@@ -158,8 +145,7 @@ export function htmlFile(options: HtmlContentOptions) {
           file={file}
           options={options}
           placement={placement}
-          edge="rounded-item border"
-          flush={undefined}
+          flush={false}
           className={className}
         />
       );
@@ -182,14 +168,17 @@ export function pdfFile(options: FrameContentOptions) {
   return function PdfFile({ source, className }: ContentProps) {
     const file = fileOf(source);
     const viewHref = useViewHref(file);
-    const { edge, ...flush } = useFrameEdge(source);
+    // Lent the viewer's title bar, it fills the pane edge to edge, the pane
+    // being its edge.
+    const flush = useContentTitleBar(source) !== undefined;
     return (
       // No sandbox: Chromium's PDF viewer refuses to run in a sandboxed frame.
       <iframe
+        data-slot="attachment-viewer-pdf"
         src={options.src?.(file) ?? viewHref}
         title={file.name}
-        {...flush}
-        className={cn("h-(--attachment-pane-height) w-full", edge, className)}
+        data-content-flush={flush ? "" : undefined}
+        className={clsx(partClass("attachment-viewer-pdf"), className)}
       />
     );
   };
@@ -244,7 +233,10 @@ function PendingMedia({
   return (
     <ContentFrame className={className}>
       <MediaHeader file={file} />
-      <div className="p-3">
+      <div
+        data-slot="attachment-viewer-pending"
+        className={partClass("attachment-viewer-pending")}
+      >
         <ContentLoading />
       </div>
     </ContentFrame>
@@ -261,7 +253,12 @@ function Unplayable({
   return (
     <div className={className}>
       <Next source={source} placement={placement} />
-      <p className="text-muted-foreground text-ui-sm">{UNPLAYABLE}</p>
+      <p
+        data-slot="attachment-viewer-unplayable"
+        className={partClass("attachment-viewer-unplayable")}
+      >
+        {UNPLAYABLE}
+      </p>
     </div>
   );
 }
@@ -285,10 +282,8 @@ export function VideoFile(props: ContentRendererProps) {
         placement === "document" ? <MediaHeader file={file} /> : undefined
       }
       onError={() => setFailed(true)}
-      className={cn(
-        // The bar is 2.25rem tall; the picture takes the rest of the pane.
-        placement === "viewer" &&
-          "[&_video]:max-h-[calc(var(--attachment-pane-height)-2.25rem)]",
+      className={clsx(
+        placement === "viewer" && partClass("attachment-viewer-video"),
         className,
       )}
     />
@@ -314,7 +309,10 @@ export function AudioFile(props: ContentRendererProps) {
         placement === "document" ? <MediaHeader file={file} /> : undefined
       }
       onError={() => setFailed(true)}
-      className={cn(placement === "viewer" && "w-full", className)}
+      className={clsx(
+        placement === "viewer" && partClass("attachment-viewer-audio"),
+        className,
+      )}
     />
   );
 }

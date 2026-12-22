@@ -1,5 +1,9 @@
+import "#base/attachment-viewer.css";
+import "#look/attachment-viewer.css";
+import "#base/zoom-canvas.css";
+import "#look/zoom-canvas.css";
 import { isPlainClick } from "@orz/ui/lib/link";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import {
   type FileLike,
   isAudioFile,
@@ -8,6 +12,7 @@ import {
   isPdfFile,
   isVideoFile,
 } from "../file-kind.ts";
+import { partClass } from "../names.ts";
 import { useContentTitleBar } from "../title-bar.tsx";
 import type {
   ContentProps,
@@ -89,12 +94,10 @@ export function imageContent(): ContentRenderer {
     if (placement === "viewer") {
       return (
         <img
+          data-slot="zoom-canvas-still"
           src={file.url}
           alt={file.name}
-          className={cn(
-            "mx-auto max-h-(--attachment-pane-height) rounded-item object-contain",
-            className,
-          )}
+          className={clsx(partClass("zoom-canvas-still"), className)}
         />
       );
     }
@@ -111,10 +114,15 @@ export function imageContent(): ContentRenderer {
         {(placed) => (
           <img
             {...placed}
+            data-slot={
+              viewer === null ? undefined : "attachment-viewer-linked-image"
+            }
             src={file.url}
             alt={alt}
             className={
-              viewer === null ? className : cn("cursor-zoom-in", className)
+              viewer === null
+                ? className
+                : clsx(partClass("attachment-viewer-linked-image"), className)
             }
           />
         )}
@@ -126,11 +134,9 @@ export function imageContent(): ContentRenderer {
       // reaches it, a modified click opens the file where the reader asked,
       // and the viewer hands the focus back to it on close (UI-249).
       <a
+        data-slot="attachment-viewer-image-link"
         href={viewHref}
-        // A block the picture's width, as preflight draws a bare <img>: an
-        // inline box would sit on a text line and add its gap below the
-        // picture, and an inline link around a block draws no ring.
-        className="block w-fit max-w-full outline-none focus-visible:focus-ring"
+        className={partClass("attachment-viewer-image-link")}
         onClick={(e) => {
           if (!isPlainClick(e)) return;
           e.preventDefault();

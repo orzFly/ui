@@ -1,5 +1,6 @@
+import "#base/media-compare.css";
+import "#look/media-compare.css";
 import { Slider } from "@orz/ui/components/slider";
-import { cn } from "@orz/ui/lib/utils";
 import {
   type CSSProperties,
   type ReactNode,
@@ -15,10 +16,10 @@ import {
   CompareModes,
   type CompareSide,
   STACKED_BELOW_REM,
-  STRIP,
   SwipeHandle,
   UNTITLED_COMPARISON,
 } from "../compare/media-compare.tsx";
+import { partClass } from "../names.ts";
 import {
   ContentTitleBarControls,
   type ContentTitleBarSlot,
@@ -98,6 +99,22 @@ export function pairTitle(pair: ComparePair): string {
 }
 
 const GAP = 8;
+
+// The canvas draws again on every move of the pointer over it, so what each
+// piece in it draws is worked out once.
+const PANE = {
+  before: partClass("compare-pane", { side: "before" }),
+  after: partClass("compare-pane", { side: "after" }),
+};
+const LAYER = {
+  before: partClass("compare-layer", { side: "before" }),
+  after: partClass("compare-layer", { side: "after" }),
+};
+const OVERLAY = partClass("compare-overlay");
+const CHECKERBOARD = partClass("compare-checker");
+const DRAWING = partClass("compare-drawing");
+const IMAGE = partClass("compare-image");
+const CROSSHAIR = partClass("compare-crosshair");
 
 // Pressed with the keyboard's focus in one, these move it; the viewer pages
 // on the arrow keys only from elsewhere.
@@ -308,20 +325,18 @@ export function CompareCanvas({
       <>
         {controls}
         <div
+          data-slot="compare-canvas-failed"
           data-testid="compare-canvas"
-          className="flex flex-col items-center gap-2"
+          data-maximized={maximized ? "" : undefined}
+          className={partClass("compare-canvas-failed")}
         >
           {[before, after].map((side) => (
             <img
               key={side.label}
+              data-slot="compare-canvas-failed-image"
               src={side.file?.url}
               alt={`${side.label}: ${side.file?.name ?? ""}`}
-              className={cn(
-                "rounded-item object-contain",
-                maximized
-                  ? "max-h-[50%]"
-                  : "max-h-[calc(var(--attachment-pane-height)/2)]",
-              )}
+              className={partClass("compare-canvas-failed-image")}
             />
           ))}
         </div>
@@ -345,8 +360,9 @@ export function CompareCanvas({
     view !== null && (
       // In screen pixels like ImageCanvas's, under the picture only.
       <div
+        data-slot="compare-checker"
         aria-hidden
-        className="absolute"
+        className={CHECKERBOARD}
         style={{
           left: view.x,
           top: view.y,
@@ -360,13 +376,13 @@ export function CompareCanvas({
   const cutPanes = twoUp ? (zoom.panes ?? []) : [];
   const second =
     cutPanes.length > 1 ? cutPanes[cutPanes.length - 1] : undefined;
-  const layer = "absolute inset-0";
 
   return (
     <>
       {controls}
       <div
         ref={zoom.canvasRef}
+        data-slot="compare-canvas"
         data-testid="compare-canvas"
         data-mode={mode}
         data-zoom={view === null ? undefined : view.z.toFixed(4)}
@@ -374,21 +390,13 @@ export function CompareCanvas({
         data-direction={
           second === undefined ? undefined : second.y > 0 ? "column" : "row"
         }
-        className={cn(
-          "group/stage relative touch-none overflow-hidden select-none",
-          ((!isDrawn && look.background === "black") || shown === "diff") &&
-            "bg-black",
-          // The shown side's colour along the top, as a pane's.
-          solo !== null &&
-            "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-2 before:h-0.5 before:content-['']",
-          solo !== null && STRIP[solo],
-          maximized ? "h-full" : "max-h-(--attachment-pane-height) min-h-24",
-          fitted
-            ? "cursor-zoom-in"
-            : dragging
-              ? "cursor-grabbing"
-              : "cursor-grab",
-        )}
+        data-solo={solo ?? undefined}
+        data-maximized={maximized ? "" : undefined}
+        data-fitted={fitted ? "" : undefined}
+        data-dragging={dragging ? "" : undefined}
+        className={partClass("compare-canvas", {
+          background: isDrawn ? undefined : look.background,
+        })}
         style={{ height, "--cut": `${cut}%` } as CSSProperties}
         {...handlers}
         onPointerMove={onPointerMove}
@@ -401,11 +409,7 @@ export function CompareCanvas({
                 <div
                   key={which}
                   data-slot="compare-pane"
-                  data-side={which}
-                  className={cn(
-                    "absolute overflow-hidden before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-2 before:h-0.5 before:content-['']",
-                    STRIP[which],
-                  )}
+                  className={PANE[which]}
                   style={{
                     left: pane.x,
                     top: pane.y,
@@ -422,41 +426,22 @@ export function CompareCanvas({
               );
             })
           : natural !== null && (
-              <div
-                className={cn(
-                  "absolute inset-0 overflow-hidden",
-                  // `isolation` keeps the blend off the dialog.
-                  shown === "diff" && "isolate",
-                )}
-              >
+              <div data-slot="compare-overlay" className={OVERLAY}>
                 {shown !== "diff" &&
                   checker({ width: natural.w, height: natural.h }, false)}
                 <div
                   data-slot="compare-layer"
-                  data-side="before"
                   aria-hidden={hidden("before") || undefined}
                   inert={hidden("before")}
-                  className={cn(
-                    layer,
-                    shown === "swipe" &&
-                      "[clip-path:inset(0_calc(100%-var(--cut))_0_0)]",
-                    shown === "diff" && "[&_img]:bg-white",
-                    hidden("before") && "opacity-0",
-                  )}
+                  className={LAYER.before}
                 >
                   {picture(before, false)}
                 </div>
                 <div
                   data-slot="compare-layer"
-                  data-side="after"
                   aria-hidden={hidden("after") || undefined}
                   inert={hidden("after")}
-                  className={cn(
-                    layer,
-                    shown === "swipe" && "[clip-path:inset(0_0_0_var(--cut))]",
-                    shown === "diff" && "mix-blend-difference [&_img]:bg-white",
-                    hidden("after") && "opacity-0",
-                  )}
+                  className={LAYER.after}
                   style={
                     shown === "onion" ? { opacity: fade / 100 } : undefined
                   }
@@ -468,7 +453,6 @@ export function CompareCanvas({
         {shown === "swipe" && (
           <>
             <SwipeHandle
-              className="z-4"
               grip={{
                 cutting,
                 onPointerDown: (e) => {
@@ -488,6 +472,7 @@ export function CompareCanvas({
               }}
             />
             <input
+              data-slot="compare-canvas-swipe"
               type="range"
               min={0}
               max={100}
@@ -496,7 +481,7 @@ export function CompareCanvas({
               aria-label={`Swipe between ${before.label} (left) and ${after.label} (right)`}
               onChange={(e) => onCut(Number(e.currentTarget.value))}
               onKeyDown={keepSliderKeys}
-              className="sr-only"
+              className={partClass("compare-canvas-swipe")}
             />
           </>
         )}
@@ -531,17 +516,9 @@ function Placed({
           borderRadius: round ? `calc(${CORNER} / ${view.z})` : 0,
           imageRendering: pixelated && view.z > 1 ? "pixelated" : undefined,
         };
-  const className = cn(
-    "absolute top-0 left-0 max-w-none origin-top-left",
-    view === null && "invisible",
-  );
   if (side.content !== undefined) {
     return (
-      <div
-        data-slot="compare-drawing"
-        className={cn(className, "overflow-clip")}
-        style={style}
-      >
+      <div data-slot="compare-drawing" className={DRAWING} style={style}>
         {side.content}
       </div>
     );
@@ -549,6 +526,7 @@ function Placed({
   const url = side.file?.url;
   return (
     <img
+      data-slot="compare-image"
       src={url}
       alt={`${side.label}: ${side.file?.name ?? ""}`}
       draggable={false}
@@ -559,7 +537,7 @@ function Placed({
           onMeasure(url, { width, height });
       }}
       onError={onError}
-      className={className}
+      className={IMAGE}
       style={style}
     />
   );
@@ -570,8 +548,9 @@ function Crosshair({ x, y }: { x: number; y: number }) {
   return (
     <span
       aria-hidden
+      data-slot="compare-crosshair"
       data-testid="compare-crosshair"
-      className="pointer-events-none absolute z-3 -m-2.5 size-[21px] before:absolute before:top-0 before:left-2.5 before:h-[21px] before:w-px before:bg-white before:shadow-[0_0_0_1px_rgb(0_0_0/0.65)] before:content-[''] after:absolute after:top-2.5 after:left-0 after:h-px after:w-[21px] after:bg-white after:shadow-[0_0_0_1px_rgb(0_0_0/0.65)] after:content-['']"
+      className={CROSSHAIR}
       style={{ left: x, top: y }}
     />
   );
@@ -609,14 +588,12 @@ export function CompareBar({
   const before = sideOf(pair.before);
   const after = sideOf(pair.after);
   const shown = solo === null ? mode : null;
-  const extra =
-    "col-span-full flex justify-center text-muted-foreground text-ui-sm";
   return (
-    <div className="@container">
+    <div data-slot="compare-bar-box" className={partClass("compare-bar-box")}>
       <div
         data-slot="compare-bar"
         data-mode={mode}
-        className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-2 @max-[40rem]:grid-cols-2"
+        className={partClass("compare-bar")}
       >
         <CompareLabel
           which="before"
@@ -624,7 +601,6 @@ export function CompareBar({
           other={after}
           soloed={solo === "before"}
           onSoloChange={(pressed) => onSoloChange(pressed ? "before" : null)}
-          className="justify-self-start @max-[40rem]:row-start-2"
         />
         {modes.length > 1 ? (
           <CompareModes
@@ -635,7 +611,6 @@ export function CompareBar({
             }}
             overlayable
             modes={modes}
-            className="@max-[40rem]:col-span-full @max-[40rem]:row-start-1 @max-[40rem]:justify-self-center"
           />
         ) : (
           <span />
@@ -646,10 +621,12 @@ export function CompareBar({
           other={before}
           soloed={solo === "after"}
           onSoloChange={(pressed) => onSoloChange(pressed ? "after" : null)}
-          className="justify-self-end @max-[40rem]:row-start-2"
         />
         {shown === "onion" && (
-          <div className={extra}>
+          <div
+            data-slot="compare-bar-extra"
+            className={partClass("compare-bar-extra")}
+          >
             <Slider
               min={0}
               max={100}
@@ -657,12 +634,17 @@ export function CompareBar({
               onValueChange={([value]) => onFade(value ?? fade)}
               onKeyDown={keepSliderKeys}
               aria-label={`Opacity of ${after.label}`}
-              className="w-[min(16rem,50%)]"
+              className={partClass("compare-fade")}
             />
           </div>
         )}
         {shown === "diff" && (
-          <div className={extra}>Unchanged pixels are black.</div>
+          <div
+            data-slot="compare-bar-extra"
+            className={partClass("compare-bar-extra")}
+          >
+            Unchanged pixels are black.
+          </div>
         )}
       </div>
     </div>

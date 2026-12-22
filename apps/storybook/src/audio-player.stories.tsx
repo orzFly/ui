@@ -36,3 +36,18 @@ export const Unsupported: Story = {
   tags: ["edge", "!autodocs"],
   args: { src: "data:audio/x-ms-wma;base64,AAAA", title: "tone.wma" },
 };
+
+/** For the computed-style probe: a sound with and without a header, and one that cannot play. */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-4">
+      <AudioPlayer {...args} {...Header.args} title="under a header" />
+      <AudioPlayer {...args} title="alone" />
+      <AudioPlayer {...args} {...Unsupported.args} title="unplayable" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await canvas.findByText("This browser can't play this file.");
+  },
+};

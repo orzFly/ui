@@ -1,0 +1,236 @@
+/* A comparison of two pictures. On the page it is a frame: two boxes side by side, one under the other
+   below 30rem of its own width (STACKED_BELOW_REM in media-compare.tsx is the same number), or one
+   stage both share. In the viewer it is a canvas, over a bar of labels and modes.
+
+   A side is told by its colour, a diff's, in the tick by its tag and in a 2px strip along the top of
+   its picture: a sized box's from the cell it stands in, a pane's from the pane, and a stage's or a
+   canvas's from the side shown alone (`data-solo`). A box and a stage are framed in a hairline drawn
+   inside their edge, where it takes no room, and stand on what shows through transparency: the
+   viewer's checkerboard, or the page (`backdrop`). Nothing shows through a picture that is not
+   there. A box that opens the viewer is a button with the same hairline, its outline being the
+   focus ring only while it has the keyboard's focus.
+
+   In difference the pictures stand on black, a same-coloured opaque ground under both, so a pixel
+   transparent in both counts as unchanged. Swipe's split and the crosshair are light or dark on any
+   picture, each with a ring of the other. The grip is ringed while the slider that moves it has the
+   focus, which nothing else shows: it is unseen on the page and visually hidden in the viewer. The
+   canvas's cursor says what a press would do, as a zoom canvas's does.
+
+   Under a stage the labels stand apart, or in onion skin either side of the opacity slider; under a
+   side shown alone, stuck to the scroller's foot, they stand on the comparison's own ground, and a
+   rule in the border's colour sets them over the picture (`data-stuck`). A label is text, or a
+   Toggle that shows its side alone, an attached part: at the text's size, its ink full at rest too,
+   as the grey of the row reads as disabled. A size on a key takes the key's ink, since the quiet
+   grey holds 4.5:1 on the page and not on a held key's face; a dimension the two disagree on is
+   marked in its side's colour. In the bar the modes stand between the labels, and above them below
+   40rem of the bar's width. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-compare-body {
+    @apply p-3;
+  }
+  .orz-compare-sides {
+    @apply grid grid-cols-2 items-start gap-3 @max-[30rem]:grid-cols-1;
+  }
+  .orz-compare-cell:is(
+    .orz-compare-cell--side-before,
+    .orz-compare-cell--side-after
+  ) {
+    @apply grid gap-1.5;
+  }
+
+  .orz-compare-box[data-sized] {
+    @apply overflow-clip rounded-item outline-1 -outline-offset-1 outline-border;
+  }
+  .orz-compare-stage {
+    @apply mx-auto overflow-clip rounded-item outline-1 -outline-offset-1 outline-border;
+  }
+  .orz-compare-cell > button.orz-compare-box {
+    @apply cursor-zoom-in text-start;
+  }
+  .orz-compare-stage > .orz-compare-box {
+    @apply cursor-zoom-in outline-none;
+  }
+  .orz-compare-cell > button.orz-compare-box:focus-visible,
+  .orz-compare-stage > button.orz-compare-box:focus-visible {
+    @apply focus-ring;
+  }
+  .orz-compare-stage > button.orz-compare-box:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* The ground. */
+  .orz-media-compare--backdrop-checker
+  :is(
+    .orz-compare-box[data-sized]:not([data-state]),
+    .orz-compare-stage:not([data-waiting])
+  ) {
+    @apply bg-[repeating-conic-gradient(#d4d4d4_0_25%,#fff_0_50%)] bg-size-[16px_16px] dark:bg-[repeating-conic-gradient(#3a3a3a_0_25%,#2a2a2a_0_50%)];
+  }
+  .orz-media-compare--backdrop-page
+    :is(
+      .orz-compare-box[data-sized]:not([data-state]),
+      .orz-compare-stage:not([data-waiting])
+    ) {
+    @apply bg-background;
+  }
+  .orz-media-compare
+    .orz-compare-stage[data-mode="diff"]:not([data-solo]):not([data-waiting]) {
+    @apply bg-black bg-none bg-auto;
+  }
+  .orz-media-compare--backdrop-checker
+    .orz-compare-stage[data-mode="diff"]:not([data-solo])
+    .orz-compare-picture {
+    @apply bg-white;
+  }
+  .orz-media-compare--backdrop-page
+    .orz-compare-stage[data-mode="diff"]:not([data-solo])
+    .orz-compare-picture {
+    @apply bg-background;
+  }
+
+  /* The side's colour along the top. */
+  .orz-compare-box[data-sized]::before,
+  .orz-compare-pane::before,
+  :is(.orz-compare-stage, .orz-compare-canvas)[data-solo]::before {
+    @apply absolute inset-x-0 top-0 h-0.5 content-[''];
+  }
+  .orz-compare-box[data-sized]::before {
+    @apply z-1;
+  }
+  .orz-compare-pane::before,
+  :is(.orz-compare-stage, .orz-compare-canvas)[data-solo]::before {
+    @apply pointer-events-none z-2;
+  }
+  .orz-compare-cell--side-before > .orz-compare-box[data-sized]::before,
+  .orz-compare-pane--side-before::before,
+  :is(.orz-compare-stage, .orz-compare-canvas)[data-solo="before"]::before {
+    @apply bg-(--diff-deletion);
+  }
+  .orz-compare-cell--side-after > .orz-compare-box[data-sized]::before,
+  .orz-compare-pane--side-after::before,
+  :is(.orz-compare-stage, .orz-compare-canvas)[data-solo="after"]::before {
+    @apply bg-(--diff-addition);
+  }
+
+  .orz-compare-swipe {
+    @apply cursor-ew-resize;
+  }
+  .orz-compare-swipe-handle {
+    @apply bg-foreground shadow-[0_0_0_1px_color-mix(in_oklab,var(--background)_70%,transparent)];
+  }
+  .orz-compare-swipe-grip {
+    @apply grid place-items-center rounded-full bg-foreground text-background shadow-menu;
+  }
+  .orz-compare-swipe-grip[data-draggable] {
+    @apply cursor-ew-resize after:rounded-full;
+  }
+  :is(.orz-compare-stage, .orz-compare-canvas):has(
+      :is(.orz-compare-swipe, .orz-compare-canvas-swipe):focus-visible
+    )
+    .orz-compare-swipe-grip {
+    @apply focus-ring;
+  }
+
+  .orz-compare-foot {
+    @apply mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-2.5 text-muted-foreground text-ui-sm;
+  }
+  .orz-compare-foot[data-mode="onion"]:not([data-solo]) {
+    @apply justify-center;
+  }
+  .orz-compare-foot[data-solo] {
+    @apply bg-background pb-2.5;
+  }
+  .orz-compare-foot[data-stuck]::before {
+    @apply absolute inset-x-0 -top-px h-px bg-border content-[''];
+  }
+  .orz-compare-hint {
+    @apply @max-[26rem]:order-3 @max-[26rem]:basis-full @max-[26rem]:text-center;
+  }
+
+  .orz-compare-label-name {
+    @apply font-semibold text-ellipsis;
+  }
+  .orz-compare-label-size {
+    @apply font-mono text-ui-xs leading-none tabular-nums;
+  }
+  .orz-compare-label:not(.orz-toggle) > .orz-compare-label-size {
+    @apply text-muted-foreground;
+  }
+  .orz-compare-label-changed {
+    @apply rounded-[min(var(--radius-chip),3px)] px-0.5 text-inherit;
+  }
+  .orz-compare-label--side-before .orz-compare-label-changed {
+    @apply bg-[color-mix(in_oklab,var(--diff-deletion)_18%,transparent)];
+  }
+  .orz-compare-label--side-after .orz-compare-label-changed {
+    @apply bg-[color-mix(in_oklab,var(--diff-addition)_22%,transparent)];
+  }
+  .orz-compare-tick {
+    @apply rounded-[min(var(--radius-chip),2px)];
+  }
+  .orz-compare-tick--side-before {
+    @apply bg-(--diff-deletion);
+  }
+  .orz-compare-tick--side-after {
+    @apply bg-(--diff-addition);
+  }
+
+  .orz-compare-canvas {
+    @apply cursor-grab;
+  }
+  .orz-compare-canvas[data-dragging] {
+    @apply cursor-grabbing;
+  }
+  .orz-compare-canvas[data-fitted] {
+    @apply cursor-zoom-in;
+  }
+  .orz-compare-canvas--background-black,
+  .orz-compare-canvas[data-mode="diff"]:not([data-solo]) {
+    @apply bg-black;
+  }
+  .orz-compare-canvas[data-mode="diff"]:not([data-solo]) .orz-compare-image {
+    @apply bg-white;
+  }
+  .orz-compare-canvas-failed {
+    @apply flex flex-col items-center gap-2;
+  }
+  .orz-compare-canvas-failed-image {
+    @apply rounded-item object-contain;
+  }
+  .orz-compare-crosshair {
+    @apply before:absolute before:top-0 before:left-2.5 before:h-[21px] before:w-px before:bg-white before:shadow-[0_0_0_1px_rgb(0_0_0/0.65)] before:content-[''] after:absolute after:top-2.5 after:left-0 after:h-px after:w-[21px] after:bg-white after:shadow-[0_0_0_1px_rgb(0_0_0/0.65)] after:content-[''];
+  }
+
+  .orz-compare-bar {
+    @apply grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-2 @max-[40rem]:grid-cols-2;
+  }
+  .orz-compare-bar-extra {
+    @apply col-span-full flex justify-center text-muted-foreground text-ui-sm;
+  }
+}
+
+@layer orz.context {
+  .orz-compare-label {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap text-foreground text-ui-sm leading-none;
+  }
+  /* A key at its own width: the cell's grid would stretch it across. */
+  .orz-compare-cell > .orz-compare-label.orz-toggle {
+    @apply justify-self-start;
+  }
+  .orz-compare-bar > .orz-compare-label--side-before {
+    @apply justify-self-start @max-[40rem]:row-start-2;
+  }
+  .orz-compare-bar > .orz-compare-label--side-after {
+    @apply justify-self-end @max-[40rem]:row-start-2;
+  }
+  .orz-compare-bar > .orz-compare-modes {
+    @apply @max-[40rem]:col-span-full @max-[40rem]:row-start-1 @max-[40rem]:justify-self-center;
+  }
+  .orz-compare-fade {
+    @apply w-[min(16rem,50%)];
+  }
+}

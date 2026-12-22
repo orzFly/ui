@@ -1,13 +1,17 @@
-import { BROKEN_PICTURE, SETTINGS_PAIR } from "@orz/fixtures/files.ts";
+import { BROKEN_PICTURE, SETTINGS_PAIR, tile } from "@orz/fixtures/files.ts";
 import { ContentSourceToggle } from "@orz/ui-content/attachment";
 import {
   CompareModeProvider,
+  CompareModes,
   type CompareSide,
   MediaCompare,
+  type MediaCompareProps,
+  SwipeHandle,
 } from "@orz/ui-content/compare";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { WorkflowIcon } from "lucide-react";
-import { fn } from "storybook/test";
+import type { CSSProperties } from "react";
+import { expect, fn, waitFor } from "storybook/test";
 import { argsUpdater } from "./args.ts";
 import { withWidth } from "./decorators.tsx";
 
@@ -189,4 +193,128 @@ export const LongLabels: Story = {
 export const Narrow: Story = {
   tags: ["edge", "!autodocs"],
   decorators: [withWidth("max-w-xs")],
+};
+
+/** A side of the matrix below: a flat picture, named after it. */
+const flat = (label: string, height: number): CompareSide => ({
+  label,
+  content: <img src={tile(label, "#9db8dc", 320, height).url} alt={label} />,
+  size: { width: 320, height },
+});
+
+/** The sides differ in height, so each label marks its own. Each is named for its comparison. */
+const COMPARISONS: {
+  name: string;
+  /** The comparison's own width, in px. */
+  width?: number;
+  before?: Partial<CompareSide>;
+  after?: Partial<CompareSide>;
+  props: Partial<MediaCompareProps>;
+}[] = [
+  { name: "sides", props: {} },
+  { name: "on the page", props: { modes: ["2up"], backdrop: "page" } },
+  {
+    name: "opens",
+    props: { modes: ["2up"], title: "opens.svg", onOpen: fn() },
+  },
+  {
+    name: "loading",
+    after: { content: null, loading: true },
+    props: { modes: ["2up"] },
+  },
+  {
+    name: "failed",
+    before: {
+      content: <img src={BROKEN_PICTURE.url} alt="failed" />,
+      failed: true,
+    },
+    props: { modes: ["2up"] },
+  },
+  {
+    name: "failed, no size",
+    before: { content: null, size: null, failed: true },
+    props: { modes: ["2up"] },
+  },
+  { name: "stacked", width: 400, props: { modes: ["2up"] } },
+  ...(["swipe", "onion", "diff"] as const).flatMap((mode) =>
+    (["checker", "page"] as const).map((backdrop) => ({
+      name: `${mode} on ${backdrop}`,
+      props: { mode, modes: [mode], backdrop },
+    })),
+  ),
+  { name: "narrow", width: 300, props: { mode: "diff", modes: ["diff"] } },
+  {
+    name: "waiting",
+    after: { content: null, loading: true },
+    props: { mode: "swipe", modes: ["swipe"] },
+  },
+  {
+    name: "before alone",
+    props: { modes: ["2up"], solo: "before", backdrop: "page" },
+  },
+  {
+    name: "after alone",
+    props: { modes: ["2up"], title: "alone.svg", solo: "after", onOpen: fn() },
+  },
+];
+
+/**
+ * Each form of a comparison, for the computed-style probe: side by side on either ground, opening
+ * a viewer, a side on its way, a side failed with a size and without, and stacked; each overlay on
+ * either ground, one in a narrow column and one waiting; either side alone, and one whose labels
+ * are stuck to their scroller's foot. Then the modes off a toolbar, in full and shortened, and
+ * swipe's split with a grip to drag.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: ({ onModeChange: _, ...args }) => (
+    <div className="grid gap-4">
+      {COMPARISONS.map(({ name, width, before, after, props }) => (
+        <div key={name} style={{ width }}>
+          <MediaCompare
+            {...args}
+            {...props}
+            before={{ ...flat(`${name}, v1`, 40), ...before }}
+            after={{ ...flat(`${name}, v2`, 60), ...after }}
+          />
+        </div>
+      ))}
+      <div className="h-50 overflow-y-auto">
+        <MediaCompare
+          {...args}
+          before={flat("stuck, v1", 600)}
+          after={flat("stuck, v2", 640)}
+          modes={["2up"]}
+          solo="before"
+        />
+      </div>
+      {[500, 300].map((width) => (
+        <div key={width} className="@container" style={{ width }}>
+          <CompareModes mode="2up" onModeChange={fn()} overlayable />
+        </div>
+      ))}
+      <div
+        className="relative h-16"
+        style={{ "--cut": "50%" } as CSSProperties}
+      >
+        <SwipeHandle
+          grip={{
+            cutting: false,
+            onPointerDown: fn(),
+            onPointerMove: fn(),
+            onPointerUp: fn(),
+            onPointerCancel: fn(),
+          }}
+        />
+      </div>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelector("[data-stuck]")).not.toBeNull(),
+    );
+    // Swipe's grip is ringed while its slider, which is unseen, has the keyboard's focus.
+    const [swipe] = canvas.getAllByRole("slider", { name: /^Swipe between/ });
+    swipe?.focus({ preventScroll: true });
+  },
 };

@@ -231,6 +231,23 @@ export const BROKEN_PICTURE: FileSource = picture(
   { width: 640, height: 360 },
 );
 
+/** A flat picture made in code, its address a data: URL: there at once, and the same every time. */
+export const tile = (
+  name: string,
+  fill: string,
+  width: number,
+  height: number,
+): FileSource =>
+  picture(
+    name,
+    "image/svg+xml",
+    `data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="${fill}"/></svg>`,
+    )}`,
+    1024,
+    { width, height },
+  );
+
 /** Every kind the viewer knows, plus one it does not. */
 export const MIXED = [
   "gradient.png",

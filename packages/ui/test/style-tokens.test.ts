@@ -161,19 +161,67 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "the icon over a preview held back in the viewer is a picture, not a control",
   },
   {
-    file: "ui-content/src/attachment/media-player.tsx",
+    file: "ui-content/src/css/attachment-viewer.base.css",
+    utility: "width: 2rem",
+    reason:
+      "the icon over a file with no preview in the viewer is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/css/attachment-viewer.base.css",
+    utility: "height: 2rem",
+    reason:
+      "the icon over a file with no preview in the viewer is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/css/media-player.base.css",
+    utility: "width: 1.5rem",
+    reason:
+      "the play mark on the disc over a video is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/css/media-player.base.css",
+    utility: "height: 1.5rem",
+    reason:
+      "the play mark on the disc over a video is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/css/media-player.css",
     utility: "shadow-md",
     reason:
       "the play disc sits on a frame of the video, which the tokens do not draw and which may be as light as the disc",
   },
   {
-    file: "ui-content/src/attachment/compare-canvas.tsx",
+    file: "ui-content/src/css/media-compare.css",
     utility: "shadow-[0_0_0_1px_rgb(0_0_0/0.65)]",
     reason:
       "the crosshair's dark ring keeps it visible on any picture; it is its drawing, not depth",
   },
   {
-    file: "ui-content/src/compare/media-compare.tsx",
+    file: "ui-content/src/css/media-compare.base.css",
+    utility: "width: 1.75rem",
+    reason:
+      "swipe's grip on the page shows where the split is; the whole stage is the slider",
+  },
+  {
+    file: "ui-content/src/css/media-compare.base.css",
+    utility: "height: 1.75rem",
+    reason:
+      "swipe's grip on the page shows where the split is; the whole stage is the slider",
+  },
+  {
+    file: "ui-content/src/css/media-compare.base.css",
+    utility: "width: 2rem",
+    reason:
+      "swipe's grip in the viewer is a handle on the split, its target 52px round it under any pointer",
+  },
+  {
+    file: "ui-content/src/css/media-compare.base.css",
+    utility: "height: 2rem",
+    reason:
+      "swipe's grip in the viewer is a handle on the split, its target 52px round it under any pointer",
+  },
+  {
+    file: "ui-content/src/css/media-compare.css",
     utility:
       "shadow-[0_0_0_1px_color-mix(in_oklab,var(--background)_70%,transparent)]",
     reason:

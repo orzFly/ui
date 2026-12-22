@@ -9,6 +9,11 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  drawn,
+  partCascaded,
+  partDeclaration,
+} from "../../../ui/test/part-css.ts";
 import { CompareBar } from "../../src/attachment/compare-canvas.tsx";
 import {
   AttachmentViewer,
@@ -23,6 +28,7 @@ import {
   CompareModeProvider,
   useCompareMode,
 } from "../../src/compare/index.ts";
+import { sel } from "../../src/names.ts";
 import { file } from "./fixtures.tsx";
 
 // Its own toast on a failure is @orz/ui's to test; the footer only has to
@@ -223,7 +229,7 @@ describe("the viewer's comparison", () => {
     render(<Viewer pairs={[pair("shot.png")]} mode="onion" />);
     expect(screen.getByRole("slider", { name: "Opacity of v2" })).toBeTruthy();
     const layer = canvas().querySelector<HTMLElement>(
-      '[data-slot="compare-layer"][data-side="after"]',
+      sel("orz-compare-layer--side-after"),
     );
     expect(layer?.style.opacity).toBe("0.5");
   });
@@ -232,7 +238,7 @@ describe("the viewer's comparison", () => {
     render(<Viewer pairs={[pair("shot.png")]} mode="onion" />);
     drag(screen.getByRole("slider", { name: "Opacity of v2" }), 50, 20);
     const layer = canvas().querySelector<HTMLElement>(
-      '[data-slot="compare-layer"][data-side="after"]',
+      sel("orz-compare-layer--side-after"),
     );
     expect(layer?.style.opacity).toBe("0.2");
   });
@@ -375,12 +381,107 @@ describe("the viewer's comparison", () => {
     expect(title()).toBe("b.png");
     expect(screen.getByText("2 / 2")).toBeTruthy();
   });
+
+  it("cuts both sides at the split in swipe, and blends the new one in difference", () => {
+    const drawn = (mode: CompareMode) => {
+      const { unmount } = render(
+        <Viewer pairs={[pair("shot.png")]} mode={mode} />,
+      );
+      const at = (selector: string) =>
+        canvas().querySelector(selector) as Element;
+      const before = at(sel("orz-compare-layer--side-before"));
+      const after = at(sel("orz-compare-layer--side-after"));
+      const read = {
+        cut: [before, after].map((layer) => partCascaded(layer, "clip-path")),
+        blend: [before, after].map((layer) =>
+          partCascaded(layer, "mix-blend-mode"),
+        ),
+        isolation: partCascaded(at(sel("orz-compare-overlay")), "isolation"),
+        ground: partCascaded(canvas(), "background-color"),
+        picture: partCascaded(at("img"), "background-color"),
+      };
+      unmount();
+      return read;
+    };
+    expect(drawn("swipe")).toEqual({
+      cut: [
+        "inset(0 calc(100% - var(--cut, 50%)) 0 0)",
+        "inset(0 0 0 var(--cut, 50%))",
+      ],
+      blend: [undefined, undefined],
+      isolation: undefined,
+      ground: undefined,
+      picture: undefined,
+    });
+    expect(drawn("diff")).toEqual({
+      cut: [undefined, undefined],
+      blend: [undefined, "difference"],
+      isolation: "isolate",
+      ground: "#000",
+      picture: "#fff",
+    });
+  });
+
+  it("is no taller than its pane, and fills a maximized viewer", () => {
+    render(<Viewer pairs={[pair("shot.png")]} />);
+    expect(partCascaded(canvas(), "max-height")).toBe(
+      "var(--attachment-pane-height, none)",
+    );
+    expect(partCascaded(canvas(), "height")).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "Maximize" }));
+    expect(canvas().hasAttribute("data-maximized")).toBe(true);
+    const copy = canvas().cloneNode() as HTMLElement;
+    document.body.append(copy);
+    expect(partCascaded(copy, "height")).toBe("100%");
+    expect(partCascaded(copy, "max-height")).toBeUndefined();
+    copy.remove();
+  });
+
+  // Held in the base file: with the look off, a drag over a drawing's words would still select
+  // them, and the browser cancels the next pan that starts on a selection.
+  it("lets nothing in it be selected, and takes every touch, with its look on or off", () => {
+    render(<Viewer pairs={[DRAWINGS]} />);
+    for (const property of ["user-select", "touch-action"])
+      expect(partDeclaration(canvas(), property), property).toMatchObject({
+        value: "none",
+        layer: "orz.base",
+      });
+  });
+
+  it("holds each picture that failed to half the pane", () => {
+    render(<Viewer pairs={[pair("shot.png")]} />);
+    fireEvent.error(canvas().querySelector("img") as Element);
+    const failed = canvas().querySelector("img") as Element;
+    expect(partCascaded(failed, "max-height")).toBe(
+      "calc(var(--attachment-pane-height, calc(infinity * 1px)) / 2)",
+    );
+  });
+
+  // The slider is visually hidden, so the grip is all that shows the focus.
+  it("rings swipe's grip while its slider has the keyboard's focus", () => {
+    // A tree for each: happy-dom keeps a selector's match after an attribute changes.
+    const ring = (focused: boolean) => {
+      const { unmount } = render(
+        <Viewer pairs={[pair("shot.png")]} mode="swipe" />,
+      );
+      const slider = screen.getByRole("slider", { name: /^Swipe between/ });
+      // As the cascade's reader spells :focus-visible.
+      if (focused) slider.setAttribute("data-focus-visible", "");
+      const grip = canvas().querySelector(".lucide-chevrons-left-right")
+        ?.parentElement as HTMLElement;
+      const width = partCascaded(grip, "outline-width");
+      unmount();
+      return width;
+    };
+    expect(ring(false)).toBeUndefined();
+    expect(ring(true)).toBe(drawn("toggle", "focus-ring", "outline-width"));
+  });
 });
 
 describe("the viewer's comparison, one side alone", () => {
   const layer = (which: "before" | "after") =>
     canvas().querySelector<HTMLElement>(
-      `[data-slot="compare-layer"][data-side="${which}"]`,
+      sel(`orz-compare-layer--side-${which}`),
     );
 
   it("draws both in one pane, the other unseen, with nothing of the mode", () => {
@@ -388,13 +489,17 @@ describe("the viewer's comparison, one side alone", () => {
     expect(canvas().querySelector('[data-slot="compare-pane"]')).toBeNull();
     expect(layer("before")?.getAttribute("aria-hidden")).toBe("true");
     expect(layer("before")?.hasAttribute("inert")).toBe(true);
-    expect(layer("before")?.classList.contains("opacity-0")).toBe(true);
-    expect(layer("before")?.className).not.toContain("clip-path");
+    expect(partCascaded(layer("before") as Element, "opacity")).toBe("0");
+    expect(partCascaded(layer("after") as Element, "opacity")).toBeUndefined();
+    for (const which of ["before", "after"] as const)
+      expect(
+        partCascaded(layer(which) as Element, "clip-path"),
+      ).toBeUndefined();
     expect(layer("after")?.hasAttribute("inert")).toBe(false);
     expect(layer("after")?.hasAttribute("aria-hidden")).toBe(false);
-    expect(canvas().classList.contains("before:bg-(--diff-addition)")).toBe(
-      true,
-    );
+    expect(
+      partCascaded(canvas(), "background-color", { pseudo: "::before" }),
+    ).toBe("var(--diff-addition)");
     expect(canvas().querySelector(".lucide-chevrons-left-right")).toBeNull();
     expect(screen.queryByRole("slider")).toBeNull();
   });

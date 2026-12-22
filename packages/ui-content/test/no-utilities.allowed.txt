@@ -1,0 +1,16 @@
+# Each word of a string in src/ that Tailwind compiles to a utility and that never reaches a class
+# attribute (test/no-utilities.test.ts): `<class> <file>: word: <what it is>`.
+
+block src/attachment/card-content.tsx: word: a renderer's `display`
+block src/attachment/media-content.tsx: word: the renderers' `display`
+block src/registry.tsx: word: a renderer's `display`, by default
+hidden src/attachment/viewer.tsx: word: an input's `type`
+inline src/attachment/media-content.tsx: word: the image renderer's `display`
+inline src/attachment/viewer.tsx: word: a source's `kind`
+inline src/fallback.tsx: word: a source's `kind`
+inline src/lazy.tsx: word: a renderer's `display`
+inline src/source-text.ts: word: a source's `kind`
+outline src/attachment/text-gate.tsx: word: Button's `variant`
+resize src/attachment/compare-canvas.tsx: word: the window's event
+resize src/attachment/content-collapse.tsx: word: the window's event
+running src/attachment/use-zoom-pan.ts: word: an animation's `playState`
