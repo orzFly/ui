@@ -18,6 +18,15 @@ const UNGOVERNED = "link, iframe, frame, template";
 
 const NEW_TAB = { target: "_blank", rel: "noopener noreferrer" };
 
+/**
+ * The frame's own address, which a link to a place in the message is written with: the frame reads
+ * a relative one against the app's page, and would open that.
+ */
+export const FRAME_URL = "about:srcdoc";
+
+/** An href that names a place in the message, as written or as rewritten here. */
+const IN_MESSAGE = /^\s*(?:about:srcdoc)?#/i;
+
 const MATHML = "http://www.w3.org/1998/Math/MathML";
 
 /** How often a message may turn out to hold more to take out or rewrite on being read again. */
@@ -82,30 +91,44 @@ function removeUngoverned(doc: Document): boolean {
   return elements.length + srcsets.length > 0;
 }
 
+/** What a link's attributes are to be: one that leaves takes a tab, one within the message stays. */
+function linkAttributes(link: Element): Record<string, string | null> {
+  // An SVG link may have either, and `href` wins.
+  const href = link.getAttribute("href") ?? link.getAttribute("xlink:href");
+  if (href === null || !IN_MESSAGE.test(href)) return NEW_TAB;
+  return {
+    href: FRAME_URL + href.slice(href.indexOf("#")),
+    "xlink:href": null,
+    target: "_self",
+  };
+}
+
 /**
- * Makes every link open in a tab of its own, never in the frame, and says whether there was any to
- * change. The rest that could take the frame elsewhere, a form or a `meta` refresh, the sandbox
- * refuses.
+ * Keeps every link from taking the frame elsewhere, and says whether there was any to change: it
+ * opens in a tab of its own, or goes to a place in the message. The rest that could, a form or a
+ * `meta` refresh, the sandbox refuses.
  */
-function openInNewTab(doc: Document): boolean {
+function governLinks(doc: Document): boolean {
   let changed = false;
-  for (const link of doc.querySelectorAll("a, area")) {
-    for (const [name, value] of Object.entries(NEW_TAB)) {
-      if (link.getAttribute(name) === value) continue;
-      link.setAttribute(name, value);
-      changed = true;
-    }
-  }
-  // An SVG link's target can be animated, which needs no script and wins over the attribute.
-  for (const el of doc.querySelectorAll("set, animate")) {
-    if (!/target/i.test(el.getAttribute("attributeName") ?? "")) continue;
-    el.remove();
+  const set = (el: Element, name: string, value: string | null) => {
+    if (el.getAttribute(name) === value) return;
+    if (value === null) el.removeAttribute(name);
+    else el.setAttribute(name, value);
     changed = true;
-  }
+  };
   // Firefox and WebKit follow an href on any MathML element, in the frame whatever its target.
   for (const el of doc.querySelectorAll("math[href], math [href]")) {
-    if (el.namespaceURI !== MATHML) continue;
-    el.removeAttribute("href");
+    if (el.namespaceURI === MATHML) set(el, "href", null);
+  }
+  for (const link of doc.querySelectorAll("a, area")) {
+    for (const [name, value] of Object.entries(linkAttributes(link))) {
+      set(link, name, value);
+    }
+  }
+  // An SVG link's attributes can be animated, which needs no script and wins over what they say.
+  for (const el of doc.querySelectorAll("set, animate")) {
+    if (!/target|href/i.test(el.getAttribute("attributeName") ?? "")) continue;
+    el.remove();
     changed = true;
   }
   return changed;
@@ -114,7 +137,7 @@ function openInNewTab(doc: Document): boolean {
 /** Both of the above, neither skipped for what the other found. */
 function clean(doc: Document): boolean {
   const removed = removeUngoverned(doc);
-  return openInNewTab(doc) || removed;
+  return governLinks(doc) || removed;
 }
 
 function openHead(doc: Document) {
@@ -140,8 +163,9 @@ function openHead(doc: Document) {
 
 /**
  * Readies an HTML body for a sandboxed `srcdoc`: `cid:` references point at the parts' blob URLs,
- * links open in a new tab, and the head opens with the content policy, so the frame loads only
- * what the message carries. `DOMParser` runs no script and fetches nothing while it reads.
+ * links open in a new tab or go to their place in the message, and the head opens with the content
+ * policy, so the frame loads only what the message carries. `DOMParser` runs no script and fetches
+ * nothing while it reads.
  */
 export function prepareHtml(
   html: string,

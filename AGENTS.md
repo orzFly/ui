@@ -214,8 +214,6 @@ contracts of the `@orz/*` packages it installed. What holds for the others and n
   starts from the container's part class. Two packages' files load in no fixed order, so where
   such a rule meets the host's own in `orz.context`, it names the host's class as well
   (`.orz-button.orz-json-row-menu`) and wins by weight; `part-css.ts` throws on a tie.
-- A container that sizes whatever icon stands in it weighs one class
-  (`.orz-x :where(svg:not([class*="size-"]))`), so an icon's own part still wins.
 - DOM another library draws (CodeMirror's `.cm-*`, pierre's shadow root, recharts' svg,
   asciinema-player's `.ap-*`, a mail's document) is in no contract. A rule of ours for it goes
   into the look of the part that holds it, its selector starting from that part's class.
@@ -279,6 +277,14 @@ In `@orz/ui`, and in every package but for the above:
   every state as a caller's class does: a property it sets that the host changes in a state is
   written for that state too. While its host is not in the contract, its classes still go to the
   host through `className` as Tailwind, and the part class with them, until the host joins.
+- A container that sizes whatever icon stands in it weighs one class
+  (`.orz-x :where(svg:not([class*="size-"]))`), and an icon's own size more, both in
+  `orz.context`: the svg set straight in a part (`.orz-badge > svg`), or one that is a part
+  (`svg.orz-search-input-icon`). So a part sizes its icon whatever holds it, and neither needs a
+  class on the element. An own size that stays with the look off is in the base file, still in
+  `orz.context`, since in `orz.base` every container's rule beats it. `icon-size-rules.test.ts`
+  holds the weights, `row-icon-size.test.tsx` the sizes each part draws in each container: a new
+  container, or a part with an icon of its own, takes its line there.
 - A class list several looks share (the menu sheet, a row's icons, a group label) is an `@utility`
   in `src/css/shared/`, which each part's file `@reference`s and `@apply`s; it has no part class
   or file of its own, and `build-css.ts` compiles only `src/css/` itself. While a module not in

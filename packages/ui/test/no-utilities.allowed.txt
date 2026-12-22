@@ -9,13 +9,9 @@
 #
 # held: an app's Tailwind generates these only while @orz/ui's styles.css scans dist/. UI-538
 # drops that scan once no held line is left: each first gets a home in its look, or is
-# rewritten. The icon sizes wait for UI-548, which sizes each icon above every container's svg
-# rule; the RICH_CHIP_* classes are ui-codemirror's staged tokens' too (UI-535).
+# rewritten. The RICH_CHIP_* classes are ui-codemirror's staged tokens' too (UI-535).
 
-[&>svg]:size-2! src/components/avatar.tsx: held: HELD_ICON, the badge's icon over a container's svg rule (UI-548)
-[&>svg]:size-3! src/components/badge.tsx: held: HELD_ICON, the badge's icon over a container's svg rule (UI-548)
 text-(color:--tag-ink)! src/components/badge.tsx: held: HELD_INK, a marker's ink over a lit menu row's ink on everything in it
-[&>svg]:size-3.5 src/components/checkbox/mark.tsx: held: HELD_ICON_SIZE, the box's icons over a container's svg rule (UI-548)
 [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:not-[.orz-checkbox-mark]:not-in-[.orz-checkbox-mark]:text-accent-foreground src/components/dropdown-menu.tsx: held: HELD_LIT_BESIDE_MARK, HELD_LIT sparing the check mark
 [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground src/components/dropdown-menu.tsx: held: HELD_LIT, a lit row's ink over a caller's colours inside it
 [&_span]:text-transparent src/components/highlighted-input.tsx: held: HELD_COMPOSING, a caller's coloured spans go clear while text is composed
@@ -39,18 +35,11 @@ overflow-x-clip src/components/link-chip.tsx: held: RICH_CHIP_STRUCTURE, the chi
 px-[0.3em] src/components/link-chip.tsx: held: RICH_CHIP_SKIN, the chip's face, which ui-codemirror's staged tokens draw too (UI-535)
 py-px src/components/link-chip.tsx: held: RICH_CHIP_SKIN, the chip's face, which ui-codemirror's staged tokens draw too (UI-535)
 rounded-[min(var(--radius-chip),6px)] src/components/link-chip.tsx: held: RICH_CHIP_SKIN, the chip's face, which ui-codemirror's staged tokens draw too (UI-535)
-size-[1em] src/components/link-chip.tsx: held: HELD_ICON_SIZE and RICH_CHIP_ICON, the chip's icon over a row's svg rule (UI-548, UI-535)
+size-[1em] src/components/link-chip.tsx: held: RICH_CHIP_ICON, the chip's icon, which ui-codemirror's staged tokens draw too (UI-535)
 text-ellipsis src/components/link-chip.tsx: held: RICH_CHIP_STRUCTURE, the chip's box, which ui-codemirror's staged tokens draw too (UI-535)
 whitespace-nowrap src/components/link-chip.tsx: held: RICH_CHIP_STRUCTURE, the chip's box, which ui-codemirror's staged tokens draw too (UI-535)
-size-3 src/components/number-input.tsx: held: HELD_CHEVRON_SIZE, the steppers' chevrons (UI-548)
-size-4 src/components/number-input.tsx: held: HELD_SIGN_SIZE, the steppers' signs (UI-548)
-size-4 src/components/search-input.tsx: held: HELD_ICON_SIZE, the magnifier (UI-548)
 [@container_style(--segment-rest:1)]:[&&_svg]:text-primary src/components/segmented-control.tsx: held: HELD_REST_ICON, an intent segment's icon at rest
 [@container_style(--select-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground src/components/select.tsx: held: HELD_LIT, a lit item's ink over a caller's colours inside it
-size-3.5 src/components/theme-editor/theme-list.tsx: held: HELD_ICON_SIZE, the missing-base warning (UI-548)
-size-3 src/components/toolbar/search.tsx: held: HELD_GLASS_SIZE, an xs bar's glass (UI-548)
-size-4 src/components/toolbar/search.tsx: held: HELD_GLASS_SIZE, the glass (UI-548)
-touch:size-4 src/components/toolbar/search.tsx: held: HELD_GLASS_SIZE, an xs bar's glass under a finger (UI-548)
 
 # word: a string that never reaches a class attribute, and only happens to be a utility's name.
 

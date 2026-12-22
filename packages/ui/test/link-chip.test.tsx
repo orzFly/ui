@@ -8,6 +8,7 @@ import {
   RICH_CHIP_SKIN,
   RICH_CHIP_STRUCTURE,
 } from "../src/components/link-chip.tsx";
+import { drawnIconSize } from "./icon-size.ts";
 import { drawn, partCascaded } from "./part-css.ts";
 
 /** Whether each class sets on `el`'s part what the cascade gives it, property by property. */
@@ -113,8 +114,7 @@ describe("LinkChip", () => {
     const icon = screen.getByRole("link").firstElementChild as Element;
     expect(icon.tagName.toLowerCase()).toBe("svg");
     expect(partCascaded(icon, "vertical-align")).toBe("top");
-    // A size class, which the rows not in the contract yet read to leave it at its own size.
-    expect(icon.getAttribute("class")).toMatch(/(^| )size-\[1em\]( |$)/);
+    expect(drawnIconSize(icon)).toBe("size-[1em]");
   });
 
   it("with asChild, renders the child element as the chip", () => {

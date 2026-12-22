@@ -384,14 +384,14 @@ describe("buckets", () => {
       ok: true,
     }));
     const expanded = new Set(["$#b0-999"]);
-    // Warms the walk up on other data, so its first compile is not what is timed.
-    flatten(
-      Array.from({ length: 5000 }, (_, i) => ({ id: i })),
-      { expanded },
+    // The least of a few walks. What else falls to this thread meanwhile only adds to one: the
+    // first is compiled as it runs, one may collect the million items just made, and on a busy
+    // machine each shares its core's caches. A walk through every item is slow each time.
+    const walks = Array.from({ length: 5 }, () =>
+      cpuMs(() => flatten(value, { expanded })),
     );
-    const [result, elapsed] = cpuMs(() => flatten(value, { expanded }));
-    expect(result.rows).toHaveLength(2000);
-    expect(elapsed).toBeLessThan(50);
+    expect(walks[0]?.[0].rows).toHaveLength(2000);
+    expect(Math.min(...walks.map(([, elapsed]) => elapsed))).toBeLessThan(50);
   });
 });
 

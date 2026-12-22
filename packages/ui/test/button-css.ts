@@ -3,6 +3,7 @@ import {
   type PartLooks,
   partCascaded,
   partDeclaration,
+  partDeclarations,
   partLength,
   type Won,
 } from "./part-css.ts";
@@ -44,6 +45,15 @@ export function buttonDeclaration(
   query: ButtonQuery = {},
 ): Won | undefined {
   return partDeclaration(el, property, checked(el, query));
+}
+
+/** `buttonDeclaration` of each of `properties`, read together; see `partDeclarations`. */
+export function buttonDeclarations(
+  el: Element,
+  properties: readonly string[],
+  query: ButtonQuery = {},
+): Map<string, Won> {
+  return partDeclarations(el, properties, checked(el, query));
 }
 
 /** The value the cascade gives a longhand `property` of `el`; see `buttonDeclaration`. */

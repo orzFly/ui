@@ -57,11 +57,6 @@ const NEW_LABEL: Record<Kind, string> = {
 const kindOf = (custom: AnyCustomTheme): Kind =>
   isCustomTerminalTheme(custom) ? "terminal" : "ui";
 
-// The warning keeps its size class, which leaves it out of the 16px select.css gives each svg in
-// a trigger (Radix copies an item's words into the trigger's value) and in an item (row-icons):
-// the trigger's rule weighs (0,2,1), which a size in this look would have to outweigh.
-const HELD_ICON_SIZE = "size-3.5";
-
 /** The header: which custom theme the form edits, and the list-wide actions. */
 export function ThemeList({
   customs,
@@ -117,7 +112,7 @@ export function ThemeList({
             title="Its base themes are missing, so the theme menu does not show it."
             className={partClass("theme-editor-unavailable")}
           >
-            <TriangleAlertIcon aria-hidden className={HELD_ICON_SIZE} />
+            <TriangleAlertIcon aria-hidden />
             <span
               data-slot="theme-editor-spoken"
               className={partClass("theme-editor-spoken")}

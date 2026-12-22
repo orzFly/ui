@@ -7,11 +7,6 @@ import * as React from "react";
 import { cls, partClass } from "../names/index.ts";
 import { BUTTON_IN_FIELD, Button } from "./button.tsx";
 
-// The rows not in the contract yet size each svg in them whose class names no size (a list's, a
-// menu's), with a utility a look's rule loses to: the magnifier keeps its size class, which
-// leaves it out, until they join.
-const HELD_ICON_SIZE = "size-4";
-
 export interface SearchInputProps
   extends Omit<
     React.ComponentProps<"input">,
@@ -55,7 +50,7 @@ function SearchInput({
       <SearchIcon
         aria-hidden
         data-slot="search-input-icon"
-        className={clsx(partClass("search-input-icon"), HELD_ICON_SIZE)}
+        className={partClass("search-input-icon")}
       />
       <input
         ref={field}

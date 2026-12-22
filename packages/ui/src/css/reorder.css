@@ -44,9 +44,9 @@
   }
 }
 
-/* The grip's icon, whatever svg it is: a container's rule for what it holds. */
+/* The grip's icon is the handle's own, so its size wins over that of any row it stands in. */
 @layer orz.context {
-  .orz-reorder-handle svg {
+  .orz-reorder-handle > svg {
     @apply size-3.5;
   }
 }

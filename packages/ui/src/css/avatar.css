@@ -57,12 +57,12 @@
     @apply ring-2 ring-background not-last:[--avatar-covered:calc(var(--avatar-group-overlap)+2px)];
   }
 
+  /* An icon in a badge is the badge's own size, over what holds the avatar. */
+  .orz-avatar-badge {
+    @apply [&>svg]:size-2;
+  }
   .orz-avatar--size-sm .orz-avatar-badge {
     @apply [&>svg]:hidden;
-  }
-  .orz-avatar--size-default .orz-avatar-badge,
-  .orz-avatar--size-lg .orz-avatar-badge {
-    @apply [&>svg]:size-2;
   }
 
   .orz-avatar-group-count {
@@ -80,7 +80,7 @@
     @apply -my-px;
   }
   .orz-query-value-leading .orz-avatar-badge {
-    @apply [&>svg]:block [&>svg]:size-2;
+    @apply [&>svg]:block;
   }
 
   /* On a masthead a fallback avatar is a picture, not a line of quiet words, so its fill stands
