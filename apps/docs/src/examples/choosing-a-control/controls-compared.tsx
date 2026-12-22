@@ -85,7 +85,7 @@ export function ControlsCompared() {
       <div className="grid grid-cols-1 content-start gap-3">
         <Pane
           variant="toolbar"
-          className="flex min-h-control-sm items-center gap-2 px-2"
+          className="flex min-h-control-sm items-center gap-2 px-2 touch:min-h-touch"
         >
           <Checkbox
             aria-label={selected.length > 0 ? "Select none" : "Select all"}
@@ -111,7 +111,7 @@ export function ControlsCompared() {
             <ul>
               {threads.map(({ id, subject }) => (
                 <ListItem key={id} selected={selected.includes(id)} asChild>
-                  <li className="flex min-h-row items-center gap-2 px-2">
+                  <li className="flex min-h-row items-center gap-2 px-2 touch:min-h-touch">
                     <Checkbox
                       id={`cc-${id}`}
                       checked={selected.includes(id)}

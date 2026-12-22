@@ -1,0 +1,25 @@
+/* What a save bar keeps with its look turned off: where it stands, which places it rather than
+   draws it. Sticky (`data-sticky`), it is held to the foot of the box that scrolls, over the
+   fields scrolled under it, with a fine pointer; under a finger it stays under the last field,
+   where the on-screen keyboard does not cover it. Its auto margin sets it at the foot of a column
+   that fills the box while the form is shorter. The status's auto margin keeps the buttons at
+   the row's end. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-save-bar[data-sticky] {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    margin-top: auto;
+    @variant touch {
+      position: static;
+    }
+  }
+
+  .orz-save-bar-status {
+    margin-inline-end: auto;
+  }
+}

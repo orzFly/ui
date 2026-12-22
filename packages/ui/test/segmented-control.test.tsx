@@ -15,6 +15,8 @@ import {
 } from "../src/components/toolbar.tsx";
 import { readPart } from "../src/names/index.ts";
 import { box, needs, token } from "./control-box.ts";
+import { drawnBy } from "./drawn-by.ts";
+import { drawn, partCascaded, partPx } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -99,11 +101,13 @@ describe("SegmentedControl's size", () => {
           <SegmentedControlItem value="open">Open</SegmentedControlItem>
         </SegmentedControl>,
       );
-      const height = track()
-        .className.split(/\s+/)
-        .find((name) => /^h-control/.test(name));
-      expect(height).toBeDefined();
-      expect(track().className.split(/\s+/)).toContain(`min-${height}`);
+      const height = partPx(track(), "height");
+      expect(height).toBe(
+        token(
+          size === "default" ? "spacing-control" : `spacing-control-${size}`,
+        ),
+      );
+      expect(partPx(track(), "min-height")).toBe(height);
     },
   );
 
@@ -147,6 +151,52 @@ describe("SegmentedControl's size", () => {
       );
       if (!held) throw new Error("no segments held");
       expect(box(held).height).toBe(box(command).height);
+    },
+  );
+
+  it.each([
+    ["comment", undefined],
+    ["approve", "success"],
+  ] as const)(
+    "collapsed with %s chosen, draws its chevron muted, or in the colour of the segment's intent",
+    async (value, intent) => {
+      render(
+        <Toolbar aria-label="Review" size="sm">
+          <SegmentedControl aria-label="Verdict" defaultValue={value}>
+            <SegmentedControlItem value="approve" intent="success">
+              Approve
+            </SegmentedControlItem>
+            <SegmentedControlItem value="comment">Comment</SegmentedControlItem>
+            <SegmentedControlItem value="changes" intent="warning">
+              Request changes
+            </SegmentedControlItem>
+          </SegmentedControl>
+        </Toolbar>,
+      );
+      await settle();
+      // Segments 49 + 49 + 105 are 203; the dropdown, 20 + 49 + 6 + 16, is 91.
+      await layout.resize(150);
+      expect(track().hasAttribute("data-collapsed")).toBe(true);
+      const chevron = document.querySelector(
+        "[data-slot=segmented-control-chevron]",
+      );
+      if (!chevron) throw new Error("no chevron");
+      expect(readPart(chevron, "segmented-control-chevron")).toEqual({});
+      expect(readPart(chevron.parentElement as Element, "button")?.intent).toBe(
+        intent,
+      );
+      expect(partCascaded(chevron, "color")).toBe(
+        intent
+          ? drawnBy("[&_svg]:text-primary", "color", { inside: "svg" })
+          : drawn(
+              "segmented-control-chevron",
+              "text-muted-foreground",
+              "color",
+              {
+                tag: "span",
+              },
+            ),
+      );
     },
   );
 });
@@ -211,8 +261,16 @@ describe("SegmentedControlMenu", () => {
     expect(key().getAttribute("aria-haspopup")).toBe("menu");
     expect(key().hasAttribute("aria-pressed")).toBe(false);
     // Joined edge over edge, the run's end rounded on it.
-    expect(key().className).toContain("not-first:-ms-px");
-    expect(key().className).toContain("last:rounded-e-control");
+    expect(partPx(key(), "margin-left")).toBe(-1);
+    for (const corner of ["top-right", "bottom-right"])
+      expect(partCascaded(key(), `border-${corner}-radius`), corner).toBe(
+        drawn(
+          "segmented-control-menu",
+          "last:rounded-e-control",
+          `border-${corner}-radius`,
+          { tag: "button" },
+        ),
+      );
   });
 
   it("stays as narrow as its chevron where the run stretches", () => {
@@ -220,11 +278,17 @@ describe("SegmentedControlMenu", () => {
     const track = document.querySelector<HTMLElement>(
       "[data-slot=segmented-control]",
     );
+    if (!track) throw new Error("no track");
     // The segments, as auto tracks, share the room; a min-content one does not.
-    expect(track?.className).toContain(
-      "grid-cols-[repeat(var(--segments),auto)_min-content]",
+    expect(partCascaded(track, "grid-template-columns")).toBe(
+      drawn(
+        "segmented-control",
+        "grid-cols-[repeat(var(--segments,1),auto)_min-content]",
+        "grid-template-columns",
+        { tag: "fieldset" },
+      ),
     );
-    expect(track?.style.getPropertyValue("--segments")).toBe("3");
+    expect(track.style.getPropertyValue("--segments")).toBe("3");
   });
 
   it("opens its menu, held while it is open, and its items act", async () => {
@@ -234,7 +298,14 @@ describe("SegmentedControlMenu", () => {
     const trigger = key();
     expect(await open(trigger)).toEqual(["Use AMOLED"]);
     expect(trigger.getAttribute("data-state")).toBe("open");
-    expect(trigger.className).toContain("data-[state=open]:bg-key-held");
+    expect(partCascaded(trigger, "background-color")).toBe(
+      drawn(
+        "segmented-control-menu",
+        "data-[state=open]:bg-key-held",
+        "background-color",
+        { tag: "button", attributes: { "data-state": "open" } },
+      ),
+    );
     fireEvent.click(
       screen.getByRole("menuitemcheckbox", { name: "Use AMOLED" }),
     );

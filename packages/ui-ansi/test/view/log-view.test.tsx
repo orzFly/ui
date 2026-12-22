@@ -17,6 +17,7 @@ import {
 } from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import { touchTextPx } from "../../../ui/test/touch-text.ts";
 
 import { stripAnsi } from "../../src/parse/parser.ts";
@@ -356,8 +357,10 @@ describe("in a bar of the caller's", () => {
   it("draws no edge of its own with frame={false}", () => {
     const { container } = render(<Lent />);
     const root = container.querySelector<HTMLElement>(".ansi-view");
-    expect(root?.classList).not.toContain("ring-1");
-    expect(root?.classList).not.toContain("rounded-frame");
+    if (root === null) throw new Error("no view");
+    expect(readPart(root, "frame")).toBeNull();
+    expect(root.classList).not.toContain("ring-1");
+    expect(root.classList).not.toContain("rounded-frame");
   });
 
   it("keeps its row, edge and Download without either prop", () => {
@@ -371,8 +374,12 @@ describe("in a bar of the caller's", () => {
       />,
     );
     const root = container.querySelector<HTMLElement>(".ansi-view");
-    expect(root?.classList).toContain("ring-1");
-    expect(root?.textContent).toContain("server.log");
+    if (root === null) throw new Error("no view");
+    expect(readPart(root, "frame")).toEqual({});
+    expect(partCascaded(root, "--tw-ring-shadow")).toBe(
+      drawn("frame", "ring-1", "--tw-ring-shadow"),
+    );
+    expect(root.textContent).toContain("server.log");
     expect(screen.getByRole("link", { name: "Download" })).toBeTruthy();
   });
 });
@@ -402,7 +409,9 @@ describe("its own header", () => {
     expect(container.querySelector("[data-slot=ansi-lid]")).toBeNull();
     const header = screen.getByRole("toolbar", { name: "server.log" });
     expect(within(header).getByText("26 lines")).toBeTruthy();
-    expect(header.className).toContain("bg-key");
+    expect(partCascaded(header, "background-color")).toBe(
+      drawn("frame-bar", "bg-key", "background-color"),
+    );
   });
 
   it("holds the search and its commands, with no row below them", () => {

@@ -705,8 +705,6 @@ function variantStates(variant: string): string[] | null {
   if (m) return [`in:${m[1]}`];
   m = variant.match(/^in-\[\.orz-([\w-]+?)(?:--[\w-]+)?\]$/);
   if (m) return [`in:${m[1]}`];
-  // SplitButton's root is `group/split`.
-  if (/^group-.*\/split$/.test(variant)) return ["in:button-group"];
   m = variant.match(/^has-data-\[([^=\]]+)(?:=([^\]]*))?\]$/);
   if (m)
     return [
@@ -1399,8 +1397,8 @@ function collect(
           collect(mod, arg, component, into, depth + 1, under);
         return;
       }
-      // A helper that builds the list (`overflowClass(count, className)`): its returns, and the
-      // component's className if it is handed in.
+      // A helper that builds the list from what it is handed: its returns, and the component's
+      // className if it is handed in.
       for (const arg of expr.arguments) {
         const probe = newClasses();
         collect(mod, arg, component, probe, depth + 1);

@@ -71,26 +71,9 @@ function words(value: string): string[] {
 
 type Side = "top" | "right" | "bottom" | "left";
 
-/**
- * `padding` and `margin`, and their inline and block forms, as the left-to-right longhands they
- * set: Tailwind writes `px-2.5` as `padding-inline` and `pr-2` as `padding-right`, which a browser
- * cascades as one property.
- */
-function longhands(property: string, value: string): [string, string][] {
-  const found = /^(padding|margin)(?:-(inline|block))?(?:-(start|end))?$/.exec(
-    property,
-  );
-  if (!found) return [[property, value]];
-  const [, box, axis, end] = found;
-  const sides: Side[] =
-    axis === "inline"
-      ? ["left", "right"]
-      : axis === "block"
-        ? ["top", "bottom"]
-        : ["top", "right", "bottom", "left"];
-  if (end) return [[`${box}-${sides[end === "start" ? 0 : 1]}`, value]];
+/** One to four values over the sides or corners, as CSS spreads them; one or two over an axis. */
+function spread<T extends string>(sides: T[], value: string): [T, string][] {
   const given = words(value);
-  // One to four values over the sides, as CSS spreads them.
   const pick =
     sides.length === 2
       ? [0, given.length > 1 ? 1 : 0]
@@ -100,7 +83,112 @@ function longhands(property: string, value: string): [string, string][] {
           [0, 1, 2, 1],
           [0, 1, 2, 3],
         ][given.length - 1];
-  return sides.map((side, k) => [`${box}-${side}`, given[pick[k]]]);
+  return sides.map((side, k) => [side, given[pick[k]]]);
+}
+
+const CORNERS = ["top-left", "top-right", "bottom-right", "bottom-left"];
+/** A logical corner as the left-to-right one it is: `border-start-end-radius` is top right. */
+const LOGICAL_CORNER: Record<string, string> = {
+  "start-start": "top-left",
+  "start-end": "top-right",
+  "end-end": "bottom-right",
+  "end-start": "bottom-left",
+};
+
+/**
+ * `padding` and `margin`, and their inline and block forms, as the left-to-right longhands they
+ * set: Tailwind writes `px-2.5` as `padding-inline` and `pr-2` as `padding-right`, which a browser
+ * cascades as one property. A border's width, style and colour and its corners are read the
+ * same way (`border-e` is `border-inline-end-width`, `border-0` is `border-width`, and
+ * lightningcss writes a rule's four corners as one `border-radius`), and `flex` as its grow,
+ * shrink and basis; the property as written is kept beside its longhands for these, as a test
+ * may read `border-width`, `border-radius` or `flex` whole.
+ */
+function longhands(property: string, value: string): [string, string][] {
+  const found = /^(padding|margin)(?:-(inline|block))?(?:-(start|end))?$/.exec(
+    property,
+  );
+  if (found) {
+    const [, box, axis, end] = found;
+    const sides: Side[] =
+      axis === "inline"
+        ? ["left", "right"]
+        : axis === "block"
+          ? ["top", "bottom"]
+          : ["top", "right", "bottom", "left"];
+    if (end) return [[`${box}-${sides[end === "start" ? 0 : 1]}`, value]];
+    return spread(sides, value).map(([side, each]) => [`${box}-${side}`, each]);
+  }
+  const border =
+    /^border(?:-(top|right|bottom|left|inline|block))?(?:-(start|end))?-(width|style|color)$/.exec(
+      property,
+    );
+  if (border) {
+    const [, axis, end, what] = border;
+    const sides: Side[] =
+      axis === "inline"
+        ? ["left", "right"]
+        : axis === "block"
+          ? ["top", "bottom"]
+          : axis === undefined
+            ? ["top", "right", "bottom", "left"]
+            : [axis as Side];
+    if (sides.length === 1) return [[property, value]];
+    const own: [string, string][] = end
+      ? [[`border-${sides[end === "start" ? 0 : 1]}-${what}`, value]]
+      : spread(sides, value).map(([side, each]) => [
+          `border-${side}-${what}`,
+          each,
+        ]);
+    return [[property, value], ...own];
+  }
+  const corner = /^border-(start|end)-(start|end)-radius$/.exec(property);
+  if (corner)
+    return [
+      [property, value],
+      [`border-${LOGICAL_CORNER[`${corner[1]}-${corner[2]}`]}-radius`, value],
+    ];
+  // Tailwind writes `flex-1` as `flex: 1`, which a browser cascades as its three longhands
+  // against a `shrink-0`; kept whole beside them too.
+  if (property === "flex") return [[property, value], ...flexLonghands(value)];
+  if (property === "border-radius") {
+    const [across, down] = value.split("/").map((part) => part.trim());
+    const vertical = down === undefined ? undefined : spread(CORNERS, down);
+    return [
+      [property, value],
+      ...spread(CORNERS, across).map(([at, each], k): [string, string] => [
+        `border-${at}-radius`,
+        vertical ? `${each} ${vertical[k][1]}` : each,
+      ]),
+    ];
+  }
+  return [[property, value]];
+}
+
+/** `flex` as the three longhands it sets: one number grows from nothing, `none` and `auto` as CSS reads them. */
+function flexLonghands(value: string): [string, string][] {
+  const named: Record<string, string[]> = {
+    none: ["0", "0", "auto"],
+    auto: ["1", "1", "auto"],
+    initial: ["0", "1", "auto"],
+  };
+  const given = words(value);
+  const number = (each: string | undefined) =>
+    each !== undefined && /^-?(\d+\.?\d*|\.\d+)$/.test(each);
+  const [grow, shrink, basis] =
+    named[value] ??
+    (number(given[0])
+      ? [
+          given[0],
+          number(given[1]) ? given[1] : "1",
+          given.find((each, i) => i > 0 && !number(each)) ?? "0%",
+        ]
+      : ["1", "1", given[0]]);
+  return [
+    ["flex-grow", grow as string],
+    ["flex-shrink", shrink as string],
+    ["flex-basis", basis as string],
+  ];
 }
 
 const PSEUDO_RE =
@@ -167,6 +255,24 @@ const COMPILED = JSON.parse(
 ) as string[];
 
 const ORZ = COMPILED.flatMap((css, i) => parse(css, -1, i * 10_000));
+
+/**
+ * Rules by each property they set, so a read goes through only the rules that set it: a scan of
+ * every look's rules, for every property a test reads in every state, grew with each look that
+ * joined until a test ran into its timeout.
+ */
+function byProperty(rules: Rule[]): Map<string, Rule[]> {
+  const index = new Map<string, Rule[]>();
+  for (const rule of rules)
+    for (const property of rule.declarations.keys()) {
+      const set = index.get(property);
+      if (set) set.push(rule);
+      else index.set(property, [rule]);
+    }
+  return index;
+}
+
+const ORZ_BY_PROPERTY = byProperty(ORZ);
 const UTILITY_ORDER = COMPILED.length * 10_000;
 
 // The caller's classes are compiled in the vocabulary the looks are written in.
@@ -180,14 +286,14 @@ const utilities = await compile(`${VOCABULARY}\n@tailwind utilities;`, {
 });
 // Tailwind's compiler keeps every class it has been given and builds them all each time, so one
 // parse serves until a new class comes.
-let built = { css: "", rules: [] as Rule[] };
-function utilityRules(classes: string[]): Rule[] {
+let built = { css: "", rules: new Map<string, Rule[]>() };
+function utilityRules(classes: string[], property: string): Rule[] {
   const css = utilities.build(classes);
   if (css !== built.css) {
     const flat = optimize(css, { minify: false }).code;
-    built = { css, rules: parse(flat, UTILITIES, UTILITY_ORDER) };
+    built = { css, rules: byProperty(parse(flat, UTILITIES, UTILITY_ORDER)) };
   }
-  return built.rules;
+  return built.rules.get(property) ?? [];
 }
 
 const PART_CLASSES = new Set<string>(
@@ -210,9 +316,35 @@ export interface PartLooks {
   active?: boolean;
   /** The part focused from the keyboard. */
   focusVisible?: boolean;
-  /** A viewport at least `md` wide, where `md:` and `sm:` rules hold. */
+  /**
+   * The breakpoint the viewport is as wide as: its rules and every narrower one's hold, a wider
+   * one's do not (`"md"`: `sm:` and `md:`, not `lg:`). Narrower than `sm` unless given.
+   */
+  width?: Breakpoint;
+  /** A viewport `md` wide, `width: "md"`. */
   wide?: boolean;
+  /**
+   * How wide, in rem, the content box of each named size container round the part is
+   * (`{ "media-controls": 20 }`): a `@container <name> (width < W)` rule holds where it is
+   * narrower than W. A container not named here is wider than any rule asks.
+   */
+  container?: Readonly<Record<string, number>>;
 }
+
+type Breakpoint = keyof typeof BREAKPOINTS;
+
+/** Tailwind's breakpoints, in rem, as a look's `@media (width >= …)` names them. */
+const BREAKPOINTS = { sm: 40, md: 48, lg: 64, xl: 80 } as const;
+
+/** How wide the viewport is, in rem. */
+function viewportRem(looks: PartLooks): number {
+  const at = looks.width ?? (looks.wide ? "md" : undefined);
+  return at === undefined ? 0 : BREAKPOINTS[at];
+}
+
+/** `supports-backdrop-filter:` and `supports-[backdrop-filter]:`, each feature `backdrop-filter`. */
+const BACKDROP_FILTER =
+  /^@supports\s*(?:(?:or\s*)?\(*\s*(?:-webkit-)?backdrop-filter: var\(--tw\)\s*\)+\s*)+$/;
 
 export interface PartQuery extends PartLooks {
   /** A pseudo-element of `el` rather than `el`. */
@@ -223,20 +355,20 @@ export interface PartQuery extends PartLooks {
 
 /**
  * Whether an at-rule around a rule holds; no `data-pointer` stands anywhere here, the scheme is
- * light, no motion is reduced, and the viewport is narrower than `md` unless `wide`. A style
- * query on another custom property, one a part sets for what is inside it (a lit menu row's
+ * light, no motion is reduced, the viewport is narrower than `sm` unless `width` or `wide` says
+ * how wide it is, and a named size container is as wide as `container` says. A style query on
+ * another custom property, one a part sets for what is inside it (a lit menu row's
  * `--menu-item-lit`), holds where `el`'s parent has that value: it reads the parent, and the
  * property inherits.
  */
 function holds(condition: string, looks: PartLooks, el: Element): boolean {
   const c = condition.replace(/\s+/g, " ").replace(/:\s*/g, ": ");
   if (c === "@media (pointer: coarse)") return looks.touch === true;
-  // `md:`, as the optimizer writes it and as Tailwind does.
-  if (c === "@media (min-width: 48rem)" || c === "@media (width >= 48rem)")
-    return looks.wide === true;
-  // `sm:`, narrower than `md`: it holds wherever `md:` does.
-  if (c === "@media (min-width: 40rem)" || c === "@media (width >= 40rem)")
-    return looks.wide === true;
+  // A breakpoint, `sm:` to `xl:` or one of the looks' own, as the optimizer writes it and as
+  // Tailwind does.
+  const [, from] =
+    /^@media \((?:min-width: |width >= )(\d+(?:\.\d+)?)rem\)$/.exec(c) ?? [];
+  if (from !== undefined) return viewportRem(looks) >= Number(from);
   if (c === "@media (hover: hover)") return looks.touch !== true;
   if (c === "@media (hover: none)") return looks.touch === true;
   if (/^@container not style\(--orz-pointer: (fine|coarse)\)$/.test(c))
@@ -244,6 +376,24 @@ function holds(condition: string, looks: PartLooks, el: Element): boolean {
   if (/^@container style\(--orz-pointer: (fine|coarse)\)$/.test(c))
     return false;
   if (c === "@container style(--orz-scheme: dark)") return false;
+  // A size query on a named container (`@max-[24rem]/name:`), as the optimizer writes it,
+  // `not (min-width: 24rem)`, or as Tailwind does, `(width < 24rem)`.
+  const size =
+    /^@container ([\w-]+) (not )?\((?:(min|max)-width: |width (<|>=) )([\d.]+)rem\)$/.exec(
+      c,
+    );
+  if (size) {
+    const [, box = "", not, bound, sign, rem = ""] = size;
+    const at = looks.container?.[box] ?? Number.POSITIVE_INFINITY;
+    const w = Number(rem);
+    const held =
+      bound === "min" || sign === ">="
+        ? at >= w
+        : bound === "max"
+          ? at <= w
+          : at < w;
+    return not ? !held : held;
+  }
   const [, name = "", value = ""] =
     /^@container style\((--[\w-]+): (.+)\)$/.exec(c) ?? [];
   if (name !== "" && !name.startsWith("--orz-"))
@@ -252,12 +402,8 @@ function holds(condition: string, looks: PartLooks, el: Element): boolean {
   if (c === "@media (prefers-reduced-motion: no-preference)") return true;
   if (c === "@starting-style") return false;
   if (c === "@supports (color: color-mix(in lab, red, red))") return true;
-  // `supports-backdrop-filter:`, which every browser here has.
-  if (
-    c ===
-    "@supports ((-webkit-backdrop-filter: var(--tw)) or (backdrop-filter: var(--tw)))"
-  )
-    return true;
+  // A blur behind, which every browser here has.
+  if (BACKDROP_FILTER.test(c)) return true;
   // Tailwind's fallback for a browser without @property, which every browser here has.
   if (c.startsWith("@supports ((-webkit-hyphens: none)")) return false;
   throw new Error(`unread condition: ${condition}`);
@@ -345,10 +491,11 @@ export function partDeclaration(
       if (!name.startsWith("orz-")) classes.push(name);
     if (at === part) break;
   }
+  const orz = ORZ_BY_PROPERTY.get(property) ?? [];
   const rules =
     query.utilities === false || classes.length === 0
-      ? ORZ
-      : [...ORZ, ...utilityRules(classes)];
+      ? orz
+      : [...orz, ...utilityRules(classes, property)];
   const pseudo = query.pseudo ?? null;
   return inState(part, query, () => {
     let best: { rule: Rule; important: boolean; value: string } | undefined;

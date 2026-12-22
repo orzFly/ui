@@ -30,7 +30,7 @@ export function LabelColours() {
       <ul>
         {TASK_LABELS.map((label) => (
           <ListItem key={label} asChild>
-            <li className="flex min-h-row items-center gap-2 px-3 py-1.5">
+            <li className="flex min-h-row items-center gap-2 px-3 py-1.5 touch:min-h-touch">
               <span className="flex-1 text-ui">{label}</span>
               <ColorPickerPopover
                 value={colours[label] ?? "#6b7280"}

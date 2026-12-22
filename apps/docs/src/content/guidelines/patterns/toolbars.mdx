@@ -154,8 +154,9 @@ menu) is wrapped in `ToolbarFocusable`, so it shares the bar's one Tab stop and 
 reach it; left bare, it is a Tab stop of its own beside the bar's.
 
 A strip that draws itself, such as a block's header or a dialog's title bar, is a `Toolbar` with
-`pane={false}`, which leaves its look to the strip's own classes; `size="xs"` gives its commands
-the smallest size.
+`pane={false}`, which draws no pane under it (no ruled edge, no touch height of its own), so the
+strip's own classes draw its edge, its ground and its room; `size="xs"` gives its commands the
+smallest size.
 
 A block's header keeps one order, out from its name: the view's own commands, **Source**, the
 app's own, **Download**, **Open in the viewer** and **Copy**, then the `⋯`. The parts it shares

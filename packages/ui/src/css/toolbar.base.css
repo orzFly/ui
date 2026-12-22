@@ -1,0 +1,158 @@
+/* What a toolbar keeps with its look turned off (`orz({ unstyled })`): what its layout reads to
+   decide what fits, so a bar in an app's own skin still gives way as the room goes. Plain
+   declarations, not @apply, every token read with its theme.css value as a fallback.
+
+   The bar measures its row and each part in it (ToolbarStore and its solver), so how they lie in
+   the row is here, though it lays out rather than sizes: with the look off, a row that wrapped
+   or parts that shrank would be measured at widths they never end at. The row is a flex line, and
+   the containing block of the parts held out of sight in it for the ⋯ menu. Before the bar is
+   measured (a prerendered page, `data-measured` not yet set), what does not fit wraps onto a
+   second line, cut off at a control's height, rather than show half a button; a bar whose `xs`
+   controls are shorter caps it there, on touch at a field's height, and one that holds something
+   taller sets `--toolbar-row-cap` itself. A group, an item, a label and the ⋯'s marks keep their
+   width; a `flex` item (`data-flex`) and a spacer take the room left from nothing, the flex
+   item's rule weighing one attribute more so its shrink wins; an item's text cuts itself short
+   on one line, as the bar measures what it holds back. The bar itself clips what reaches past
+   it across, or scrolls when even what is pinned to it does not fit (`data-scrollable`); a bar
+   as wide as its parts (`data-fit`) stands in a shell the full width, which the bar measures
+   instead. The ⋯'s own place in the row (ToolbarOverflow) lays out as its trigger alone.
+
+   A search keeps its place in the row the same way, its field taking what the search leaves; its
+   magnifier is placed on the field's leading edge at the well's lit middle, which sits below the
+   box's (`--sunken-centre`), and takes no pointer. On an `xs` bar it is set in less, which it
+   reads from the root's modifier; its size is a class it holds (toolbar/search.tsx), as a
+   container that sizes the icons in it skips one whose class names a size.
+
+   A bar's parts in the ⋯ menu, a hidden label and the probes are held out of the flow by a class
+   of the overflow machinery's (`OUT_OF_FLOW`, overflow/util.ts), which wins over any of this.
+
+   The display, alignment, gap and padding of the bar and its other parts are the look's, and so
+   is everything this family draws on another's part (a command on its Button, the ⋯'s count on
+   its Badge, the search's field on its Input), in toolbar.css's orz.context. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-toolbar {
+    min-width: 0;
+    overflow-x: clip;
+  }
+  .orz-toolbar[data-scrollable] {
+    overflow-x: auto;
+  }
+  .orz-toolbar[data-fit] {
+    width: fit-content;
+    max-width: 100%;
+  }
+  /* Before the bar is measured, a second line starts one gap past an `xs` control; on touch,
+     where every control is a field's height, one gap past that, the touch cap after the other
+     and as heavy. */
+  .orz-toolbar--size-xs {
+    --toolbar-row-cap: var(--spacing-control-xs, 1.375rem);
+  }
+  .orz-toolbar--size-xs {
+    @variant touch {
+      --toolbar-row-cap: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+    }
+  }
+
+  .orz-toolbar-shell {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .orz-toolbar-row {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-wrap: nowrap;
+  }
+  .orz-toolbar-row:not([data-measured]) {
+    max-height: var(--toolbar-row-cap, var(--spacing-control, 1.75rem));
+    flex-wrap: wrap;
+    overflow: hidden;
+    @variant touch {
+      max-height: var(
+        --toolbar-row-cap,
+        var(--spacing-field-touch, max(var(--spacing-control, 1.75rem), 2rem))
+      );
+    }
+  }
+
+  .orz-toolbar-rulers {
+    display: flex;
+  }
+
+  .orz-toolbar-group {
+    flex-shrink: 0;
+  }
+
+  .orz-toolbar-item {
+    flex-shrink: 0;
+  }
+  .orz-toolbar-item[data-flex] {
+    min-width: 0;
+    flex: 1;
+  }
+  .orz-toolbar-item-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .orz-toolbar-spacer {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .orz-toolbar-label {
+    white-space: nowrap;
+  }
+
+  .orz-toolbar-menu-value {
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .orz-toolbar-overflow {
+    display: contents;
+  }
+  .orz-toolbar-overflow-name {
+    flex: 1;
+  }
+  .orz-toolbar-active-mark {
+    width: 0.375rem;
+    height: 0.375rem;
+    flex-shrink: 0;
+  }
+
+  .orz-toolbar-search {
+    position: relative;
+    min-width: 0;
+  }
+  .orz-toolbar-search-field {
+    position: relative;
+    min-width: 0;
+    flex: 1;
+  }
+  .orz-toolbar-search-glass {
+    position: absolute;
+    inset-inline-start: 0.625rem;
+    top: calc(50% + var(--sunken-centre, 1px));
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+  /* As small as an `xs` command's icon, set in as far; on touch, in a field's own height, a
+     field's own. */
+  .orz-toolbar--size-xs .orz-toolbar-search-glass {
+    inset-inline-start: 0.5rem;
+    @variant touch {
+      inset-inline-start: 0.625rem;
+    }
+  }
+}

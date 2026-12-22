@@ -1,11 +1,17 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
-import { readPart } from "../src/names/index.ts";
+import { readPart, sel } from "../src/names/index.ts";
 import { FakeResizeObserver } from "./fake-resize-observer.ts";
 
-/** An element's size: a Button's from its classes, anything else's from its `data-size`. */
+/** An element's size: a Button's or a Toolbar's, from its classes. */
 const sizeOf = (el: Element) =>
-  readPart(el, "button")?.size ?? (el as HTMLElement).dataset?.size;
+  readPart(el, "button")?.size ?? readPart(el, "toolbar")?.size;
+
+/** Parts whose look, not a class of theirs, sets them out of the flow. */
+const PLACED = [
+  sel("orz-toolbar-search-glass"),
+  sel("orz-toolbar-search-clear"),
+].join(", ");
 
 /** The size of the nearest element around `el`, itself included, that has one. */
 function closestSize(el: Element) {
@@ -28,8 +34,9 @@ function closestSize(el: Element) {
  * input 200px, and the row the width the test sets. Everything is 28px
  * tall, an input 32px, and a box as tall as its tallest child; a
  * `data-test-width` or `data-test-height` sets either. Out-of-flow elements
- * (`absolute`) keep their own size but add none to their parent's. `row` is
- * the `data-slot` of the element whose `clientWidth` is the width set.
+ * (`absolute`, or a part its look places so, `PLACED`) keep their own size
+ * but add none to their parent's. `row` is the `data-slot` of the element
+ * whose `clientWidth` is the width set.
  */
 export function stubToolbarLayout(initial: number, row = "toolbar-row") {
   let rowWidth = initial;
@@ -37,6 +44,7 @@ export function stubToolbarLayout(initial: number, row = "toolbar-row") {
     (el.getAttribute("class") ?? "").split(/\s+/);
   const inFlow = (el: Element) =>
     !classes(el).includes("absolute") &&
+    !el.matches(PLACED) &&
     (el as HTMLElement).style?.display !== "none";
   /** A text button's size: one that sets `column-gap`, not an icon button or the bar. */
   const textButton = (el: Element) => {

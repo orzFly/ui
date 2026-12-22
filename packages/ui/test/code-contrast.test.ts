@@ -7,6 +7,8 @@ import {
   variantsOf,
 } from "@orz/themes";
 import { describe, expect, it } from "vitest";
+import { partClass } from "../src/names/index.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 import {
   contrast,
   type Lab,
@@ -21,7 +23,6 @@ import {
 } from "./theme-colour.ts";
 
 const INLINE_CODE = read("../src/css/inline-code.css");
-const FRAME = read("../src/components/frame.tsx");
 
 /** WCAG AA for normal-size text, which a code span in a sentence is. */
 const AA = 4.5;
@@ -189,11 +190,24 @@ describe("code span", () => {
     for (const cls of ["bg-code", "text-code-ink"]) {
       expect(INLINE_CODE).toContain(cls);
     }
-    // On a frame's lid the item's words hand their colour down as
-    // --foreground: the chip there is the lid's ink, and its words are kept.
-    expect(FRAME).toContain(
-      "[&_[data-slot=toolbar-item-text]]:[--foreground:currentColor]",
-    );
+    // On a frame's lid in an intent the item's words hand their colour down
+    // as --foreground: the chip there is the lid's ink, and its words are
+    // kept. A lid in no intent hands nothing down.
+    for (const intent of ["warning", undefined] as const) {
+      const lid = document.body.appendChild(document.createElement("div"));
+      lid.className = partClass("frame-bar", { intent });
+      const words = lid.appendChild(document.createElement("span"));
+      words.className = partClass("toolbar-item-text");
+      expect(partCascaded(words, "--foreground"), intent).toBe(
+        intent &&
+          drawn(
+            "toolbar-item-text",
+            "[--foreground:currentColor]",
+            "--foreground",
+          ),
+      );
+      lid.remove();
+    }
   });
 
   it("keeps the words it sits among at 4.5:1 on its chip, or at what they have on the ground", () => {

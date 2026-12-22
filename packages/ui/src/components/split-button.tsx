@@ -1,12 +1,12 @@
 "use client";
 
-import "#base/button.css";
-import "#look/button.css";
+import "#base/split-button.css";
+import "#look/split-button.css";
+import { clsx } from "clsx";
 import { ChevronDownIcon } from "lucide-react";
 import * as React from "react";
 
-import { cn } from "../lib/utils.ts";
-import { cls } from "../names/index.ts";
+import { cls, partClass } from "../names/index.ts";
 import { Button, type ButtonVariant } from "./button.tsx";
 import {
   DropdownMenu,
@@ -161,11 +161,9 @@ function SplitButton({
           {...slotProps(overflowed)}
           ref={composed}
           data-slot="button-group"
-          data-split-button=""
-          data-variant={resolvedVariant}
-          className={cn(
-            cls("orz-button-group"),
-            "group/split relative inline-flex shrink-0 items-stretch",
+          className={clsx(
+            partClass("button-group", { variant: resolvedVariant }),
+            // Held: the overflow machinery's, shared with parts not in the contract yet.
             overflowed && OUT_OF_FLOW,
             className,
           )}
@@ -278,7 +276,7 @@ function SplitButtonAction({
             onClick={onClick}
             data-slot="split-button-action"
             aria-label={props["aria-label"] ?? (hidden ? text : undefined)}
-            className={cn("rounded-e-none focus-visible:z-10", className)}
+            className={clsx(cls("orz-split-button-action"), className)}
           >
             {children}
           </Button>
@@ -325,7 +323,6 @@ function SplitButtonMenu({
       </DropdownMenuSub>
     );
   }
-  const outline = split.variant === "outline";
   return (
     <DropdownMenu>
       <Roving disabled={off}>
@@ -337,14 +334,7 @@ function SplitButtonMenu({
               disabled={off}
               aria-label={triggerLabel}
               data-slot="split-button-trigger"
-              className={cn(
-                "rounded-s-none focus-visible:z-10",
-                // An outline's borders overlap into one; any other
-                // variant is parted by a line in its own text colour.
-                outline
-                  ? "-ms-px"
-                  : "before:pointer-events-none before:absolute before:inset-y-1.5 before:start-0 before:w-px before:bg-current before:opacity-20",
-              )}
+              className={cls("orz-split-button-trigger")}
             >
               <ChevronDownIcon />
             </Button>

@@ -204,7 +204,8 @@ time; one not in it yet still draws with Tailwind classes through `cn`.
   with no `cn` and no tailwind-merge between them, and writes no attribute for a value of its
   contract: a dimension is any value a prop picks and the CSS draws (`variant`, `size`,
   `intent`, and `tone`, `side`, …), named after the prop. Whatever reads its values reads the
-  modifier class: a selector elsewhere (`frame.tsx`'s `INTENT_BAR`), a descendant's rule
+  modifier class: a selector elsewhere (`button.css`'s command on an
+  `.orz-frame-bar--intent-*` lid), a descendant's rule
   (`.orz-card--size-sm .orz-card-title`), and a test through `readPart` (`src/names/`). A state
   worked out as it runs (open, overflowing, dragged), a boolean prop's attribute (`data-inset`)
   and one the CSS never reads stay attributes. A part drops the `group/<name>` and

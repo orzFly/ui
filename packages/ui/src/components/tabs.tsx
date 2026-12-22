@@ -265,9 +265,9 @@ function TabsList({
               // above and below, so its tabs run from the bar's top to its
               // rule, and the current one over the rule into the panel.
               variant === "default"
-                ? "in-data-frame-bar:-my-0.5 in-data-frame-bar:self-stretch in-data-frame-bar:rounded-none in-data-frame-bar:border-0 in-data-frame-bar:bg-transparent in-data-frame-bar:shadow-none"
+                ? "in-[.orz-frame-bar]:-my-0.5 in-[.orz-frame-bar]:self-stretch in-[.orz-frame-bar]:rounded-none in-[.orz-frame-bar]:border-0 in-[.orz-frame-bar]:bg-transparent in-[.orz-frame-bar]:shadow-none"
                 : cn(
-                    "self-stretch border-b in-data-frame-bar:border-b-0",
+                    "self-stretch border-b in-[.orz-frame-bar]:border-b-0",
                     // A line lays its rule on the rule of the bar it stands
                     // in; a pane's is the only rule there, its panel under it.
                     pane ? "shrink-0" : "-mb-px",
@@ -383,7 +383,7 @@ const LINE_TAB =
 // tall as the bar, the touch spacing on touch, which the pixel each reaches
 // over its rule fits them into.
 const BAND_TAB =
-  "border-x border-transparent data-current:z-1 data-current:border-border data-current:font-semibold in-data-frame-bar:data-current:bg-background in-data-frame-bar:min-h-row in-data-frame-bar:touch:min-h-touch";
+  "border-x border-transparent data-current:z-1 data-current:border-border data-current:font-semibold in-[.orz-frame-bar]:data-current:bg-background in-[.orz-frame-bar]:min-h-row in-[.orz-frame-bar]:touch:min-h-touch";
 
 /**
  * One tab. In a strip that runs short of room it goes into the strip's ⋯ as a choice of the

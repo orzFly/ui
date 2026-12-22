@@ -1,0 +1,14 @@
+/* What a window keeps with its look turned off: on touch its title bar is at least the touch
+   spacing tall, so a window that clips at its edge leaves its buttons whole; the room at its ends
+   is the caller's padding. Where a window floats and how large it is are the caller's. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-window-title-bar {
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+}

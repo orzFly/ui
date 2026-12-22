@@ -1067,10 +1067,11 @@
   color: var(--foreground);
 }
 
-/* What stands on a masthead that a class cannot find: `*:on-masthead`
-   leaves no class on what it reaches. A query box's suggestions drop over
-   the page, inline rather than in a portal, so they are drawn on the page
-   again. A field's edge, a step over the bar, is each field's own look's
+/* What stands on a masthead whose own look has not joined yet, found by
+   its slot: the bar draws what it holds on its colour (masthead.css,
+   `on-masthead`), and a query box's suggestions drop over the page, inline
+   rather than in a portal, so they are drawn on the page again. A field's
+   edge, a step over the bar, is each field's own look's
    (input.css, textarea.css, highlighted-input.css, search-input.css), as a
    key cap's and a fallback avatar's are (kbd.css, avatar.css). */
 @layer base {

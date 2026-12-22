@@ -723,28 +723,55 @@ describe("touch sizes", () => {
 
   it("Reorder rows are the touch spacing tall, the handle as wide, the move buttons as far apart", () => {
     const { container } = render(
-      <Reorder items={["a", "b"]} onMove={() => {}}>
-        {["a", "b"].map((id) => (
-          <ReorderItem key={id} id={id} name={id}>
-            <ReorderHandle />
-            <ReorderButtons />
-          </ReorderItem>
-        ))}
-      </Reorder>,
+      <>
+        <Reorder items={["a", "b"]} onMove={() => {}}>
+          {["a", "b"].map((id) => (
+            <ReorderItem key={id} id={id} name={id}>
+              <ReorderHandle />
+              <ReorderButtons />
+            </ReorderItem>
+          ))}
+        </Reorder>
+        <table>
+          <Reorder items={["c"]} onMove={() => {}} asChild>
+            <tbody>
+              <ReorderItem id="c" name="c" asChild>
+                <tr>
+                  <td>c</td>
+                </tr>
+              </ReorderItem>
+            </tbody>
+          </Reorder>
+        </table>
+      </>,
     );
     const slot = (name: string) =>
       container.querySelector(`[data-slot="${name}"]`) as Element;
+    const touch = tokenPx("spacing-touch")[0];
+    const row = slot("reorder-item");
+    expect(partCascaded(row, "min-height")).toBeUndefined();
+    expect(partPx(row, "min-height", TOUCH)).toBe(touch);
     // A table row takes a height, which it holds as its least.
-    expect(classesOf(slot("reorder-item"))).toEqual(
-      expect.arrayContaining(["touch:min-h-touch", "touch:[&:is(tr)]:h-touch"]),
+    const tr = container.querySelector("tr") as Element;
+    expect(partCascaded(tr, "height")).toBeUndefined();
+    expect(partPx(tr, "height", TOUCH)).toBe(touch);
+    expect(partCascaded(row, "height", TOUCH)).toBeUndefined();
+    const handle = slot("reorder-handle");
+    expect(partCascaded(handle, "width")).toBe(
+      drawn("reorder-handle", "w-6", "width"),
     );
-    expect(classesOf(slot("reorder-handle"))).toContain("touch:w-touch");
+    expect(partPx(handle, "width", TOUCH)).toBe(touch);
     // Centres at least the touch spacing apart, whatever the buttons' size:
     // each button keeps the rest of it beside it, so the pair needs no touch
     // gap of its own.
-    expect(
-      classesOf(slot("reorder-buttons")).filter((c) => c.includes("touch:")),
-    ).toEqual([]);
+    const buttons = slot("reorder-buttons");
+    expect(partCascaded(buttons, "gap")).toBe(
+      drawn("reorder-buttons", "gap-0.5", "gap"),
+    );
+    for (const property of ["gap", "column-gap", "margin-left", "margin-right"])
+      expect(partCascaded(buttons, property, TOUCH), property).toBe(
+        partCascaded(buttons, property),
+      );
     for (const name of ["Move a up", "Move a down"]) {
       const button = screen.getByRole("button", { name });
       expectIconRoom(button, "control-xs");
@@ -875,9 +902,11 @@ describe("touch sizes", () => {
         </ToolbarOverflow>
       </Toolbar>,
     );
-    expect(classesOf(screen.getByRole("toolbar"))).toContain(
-      "touch:min-h-touch",
-    );
+    // A Toolbar is a toolbar Pane, whose look makes it the touch spacing tall.
+    const bar = screen.getByRole("toolbar");
+    expect(readPart(bar, "pane")?.variant).toBe("toolbar");
+    expect(partCascaded(bar, "min-height")).toBeUndefined();
+    expect(partPx(bar, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
     // A coarse pointer draws each command a field's height and moves the
     // commands apart: the room beside each is the margin an icon button
     // keeps, what that height leaves of the touch spacing.

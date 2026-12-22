@@ -16,7 +16,6 @@ import {
 } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
-import { cn } from "../lib/utils.ts";
 import { partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
@@ -489,15 +488,7 @@ function DialogTitleBar({
         pane={false}
         size={size}
         data-slot="dialog-title-bar"
-        // Its commands rest in quiet ink beside a title in ink, as a card
-        // header's do, and step their keys from the dialog they stand on
-        // rather than from the card colour. Held as Tailwind classes through
-        // the Toolbar's own until the toolbar look joins (UI-534 batch 5): a
-        // rule in dialog.css would lose to the Toolbar's utilities.
-        className={cn(
-          "-mx-4 -mt-4 flex items-center gap-1 border-b border-border/60 px-4 py-1.5 text-muted-foreground [--card:var(--background)]",
-          className,
-        )}
+        className={clsx(partClass("dialog-title-bar"), className)}
         {...props}
       />
     </InTitleBar.Provider>
@@ -524,10 +515,9 @@ function DialogTitle({
     >
       <ModuleMarker icon={icon} />
       {inBar ? (
-        // Cut short on a line one font size tall, which would clip its
-        // descenders: the padding widens the clip, the margin gives the
-        // height back. Held as Tailwind classes until the toolbar look joins.
-        <ToolbarItemText className="-my-1 py-1">{children}</ToolbarItemText>
+        <ToolbarItemText className={partClass("dialog-title-text")}>
+          {children}
+        </ToolbarItemText>
       ) : (
         children
       )}

@@ -15,6 +15,7 @@ import {
 import { readPart } from "../src/names/index.ts";
 import { buttonOf } from "./button-css.ts";
 import { box } from "./control-box.ts";
+import { drawn, partCascaded, partOf, px } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -109,11 +110,72 @@ describe("SelectionBar", () => {
   });
 
   it("is a toolbar of the caller's name, its row as tall as the box before it is measured", () => {
+    // Control sizes unlike 2rem and each other, so a toolbar's own cap, which
+    // they set, never matches the bar's by chance.
+    const APART: Record<string, string> = {
+      "--spacing-control": "22px",
+      "--spacing-control-xs": "18px",
+      "--spacing-field-touch": "20px",
+    };
+    const apart = (name: string) => APART[name];
+    const cap = (el: Element, touch: boolean) => {
+      const value = partCascaded(el, "--toolbar-row-cap", { touch });
+      if (value === undefined) throw new Error("no --toolbar-row-cap");
+      return px(value, apart);
+    };
+    const rest = px(
+      drawn("selection-bar", "[--toolbar-row-cap:2rem]", "--toolbar-row-cap"),
+      apart,
+    );
+    const touched = px(
+      drawn(
+        "selection-bar",
+        "touch:[--toolbar-row-cap:max(2rem,var(--spacing-field-touch))]",
+        "--toolbar-row-cap",
+        { touch: true },
+      ),
+      apart,
+    );
     render(<Harness initial={0} />);
     expect(bar().getAttribute("data-slot")).toBe("selection-bar");
-    expect(bar().className).toContain("[--toolbar-row-cap:2rem]");
-    expect(bar().className).toContain(
-      "touch:[--toolbar-row-cap:max(2rem,var(--spacing-field-touch))]",
+    expect(readPart(bar(), "selection-bar")).toEqual({});
+    expect(cap(bar(), false)).toBe(rest);
+    expect(cap(bar(), true)).toBe(touched);
+    // At every size, an `xs` bar's included, whose toolbar sets a cap of its own.
+    render(
+      <SelectionBar
+        aria-label="Files"
+        size="xs"
+        count={0}
+        total={3}
+        onSelectAll={() => {}}
+        onClear={() => {}}
+      />,
+    );
+    const xs = screen.getByRole("toolbar", { name: "Files" });
+    expect(readPart(xs, "toolbar")?.size).toBe("xs");
+    expect(cap(xs, false)).toBe(rest);
+    expect(cap(xs, true)).toBe(touched);
+  });
+
+  // Each state in a tree of its own: happy-dom keeps a selector's match when
+  // only an ancestor's attribute (the bar's `data-selecting`) changes.
+  it("keeps its count out of the row while nothing is selected, a live region read once it comes", () => {
+    const idle = render(<Harness initial={0} />);
+    let status = screen.getByRole("status");
+    expect(readPart(status, "selection-bar-count")).toEqual({});
+    expect(status.textContent).toBe("");
+    expect(partCascaded(status, "position")).toBe("absolute");
+    expect(partCascaded(status, "clip-path")).toBe("inset(50%)");
+    expect(partCascaded(status, "font-weight")).toBeUndefined();
+    idle.unmount();
+    render(<Harness initial={2} />);
+    status = screen.getByRole("status");
+    expect(status.textContent).toBe("2 selected");
+    expect(partCascaded(status, "position")).toBeUndefined();
+    expect(partCascaded(status, "flex-shrink")).toBe("0");
+    expect(partCascaded(status, "font-weight")).toBe(
+      drawn("selection-bar-count", "font-medium", "font-weight"),
     );
   });
 
@@ -183,12 +245,17 @@ describe("SelectionBar", () => {
         </SelectionBar>,
       );
       await settle();
-      // happy-dom applies no stylesheet: the type is the nearest `text-ui*`
-      // size class, which the element inherits from where it does not set one,
-      // and a Button's is the one its CSS sets, read from the cascade.
+      // happy-dom applies no stylesheet: the type is the nearest size an
+      // element sets, which it inherits from where it does not set one: a
+      // part's, the bar's among them, from its CSS, and a Button's is the one
+      // its CSS sets, read from the cascade.
       const type = (el: Element) => {
         for (let at: Element | null = el; at; at = at.parentElement) {
           if (buttonOf(at) === at) return box(at).type;
+          const size =
+            partOf(at) === at ? partCascaded(at, "font-size") : undefined;
+          if (size !== undefined)
+            return /var\(--(text-[\w-]+?)[,)]/.exec(size)?.[1];
           const set = [...at.classList].find((name) =>
             /^text-ui(-[0-9a-z]+)?$/.test(name),
           );

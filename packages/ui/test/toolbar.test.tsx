@@ -62,6 +62,8 @@ import {
 import { TOOLTIP_DELAY_MS } from "../src/components/tooltip.tsx";
 import { readPart } from "../src/names/index.ts";
 import { buttonCascaded } from "./button-css.ts";
+import { FIELD_TOUCH, token } from "./control-box.ts";
+import { drawn, partCascaded, partLength } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -85,6 +87,15 @@ const trigger = () =>
 
 const row = () =>
   document.querySelector<HTMLElement>("[data-slot=toolbar-row]");
+
+/** What the server drew, in the page as the client finds it before it hydrates. */
+function prerendered(html: string) {
+  const host = document.createElement("div");
+  host.innerHTML = html;
+  document.body.append(host);
+  onTestFinished(() => host.remove());
+  return host;
+}
 
 /** A Button's size, as its classes name it. */
 const sizeOf = (el: Element | null) =>
@@ -771,18 +782,24 @@ describe("Toolbar", () => {
         </ToolbarOverflow>
       </Toolbar>,
     );
-    expect(html).toContain("flex-wrap");
-    expect(html).toContain("overflow-hidden");
-    // Cut off at a control's height, or at what the bar sets instead.
-    expect(html).toContain(
-      "max-h-[var(--toolbar-row-cap,var(--spacing-control))]",
-    );
-    expect(html).toContain(
-      "touch:max-h-[var(--toolbar-row-cap,var(--spacing-field-touch))]",
-    );
+    const served = prerendered(html).querySelector(
+      "[data-slot=toolbar-row]",
+    ) as Element;
+    expect(served.hasAttribute("data-measured")).toBe(false);
+    expect(partCascaded(served, "flex-wrap")).toBe("wrap");
+    expect(partCascaded(served, "overflow")).toBe("hidden");
+    // Cut off at a control's height, a field's on touch, or at what the bar
+    // sets instead.
+    for (const touch of [false, true])
+      expect(partCascaded(served, "max-height", { touch })).toMatch(
+        /^var\(--toolbar-row-cap, /,
+      );
+    expect(partLength(served, "max-height")).toBe(token("spacing-control"));
+    expect(partLength(served, "max-height", { touch: true })).toBe(FIELD_TOUCH);
     expect(html).not.toContain("data-overflowed");
-    // A permanent ⋯ is drawn from the start; one that only holds overflow is not.
-    expect(html).toContain("toolbar-overflow-trigger");
+    // A permanent ⋯ is drawn from the start; one that only holds overflow is
+    // not. By its slot: the rulers' counted ⋯ carry its part's class.
+    expect(html).toContain('data-slot="toolbar-overflow-trigger"');
     const bare = renderToString(
       <Toolbar aria-label="Thread">
         <ToolbarButton aria-label="Archive">
@@ -790,7 +807,24 @@ describe("Toolbar", () => {
         </ToolbarButton>
       </Toolbar>,
     );
-    expect(bare).not.toContain("toolbar-overflow-trigger");
+    expect(bare).not.toContain('data-slot="toolbar-overflow-trigger"');
+  });
+
+  it("lays its row on one line, uncapped, once it is measured", async () => {
+    render(
+      <Toolbar aria-label="Thread">
+        <ToolbarButton aria-label="Archive">
+          <Icon />
+        </ToolbarButton>
+      </Toolbar>,
+    );
+    await settle();
+    const measured = row() as Element;
+    expect(measured.hasAttribute("data-measured")).toBe(true);
+    expect(partCascaded(measured, "flex-wrap")).toBe("nowrap");
+    for (const touch of [false, true])
+      expect(partCascaded(measured, "max-height", { touch })).toBeUndefined();
+    expect(partCascaded(measured, "overflow")).toBeUndefined();
   });
 });
 
@@ -820,14 +854,16 @@ describe("ToolbarSearch", () => {
     render(<Search initial="bug" />);
     await settle();
     const input = screen.getByRole("searchbox", { name: "Search issues" });
-    const glass = input.parentElement?.querySelector(":scope > svg");
-    const glassClasses = glass?.getAttribute("class")?.split(/\s+/) ?? [];
-    expect(glassClasses).toContain("top-sunken-centre");
-    expect(glassClasses).not.toContain("top-1/2");
+    const glass = input.parentElement?.querySelector(":scope > svg") as Element;
+    expect(readPart(glass, "toolbar-search-glass")).not.toBeNull();
+    // `top-sunken-centre`, read in the base with the token's fallback; not `top-1/2`.
+    const top = partCascaded(glass, "top");
+    expect(top).toMatch(/^calc\(50% \+ var\(--sunken-centre[,)]/);
+    expect(top).not.toBe(drawn("toolbar-search-glass", "top-1/2", "top"));
     const clear = screen.getByRole("button", { name: "Clear" });
-    expect(clear.className.split(/\s+/)).toContain(
-      "[&_svg]:translate-y-(--sunken-centre)",
-    );
+    expect(readPart(clear, "toolbar-search-clear")).not.toBeNull();
+    const icon = clear.querySelector("svg") as Element;
+    expect(partCascaded(icon, "--tw-translate-y")).toBe("var(--sunken-centre)");
   });
 
   it("gives way to its icon while empty, and opens again on the same field", async () => {
@@ -853,6 +889,28 @@ describe("ToolbarSearch", () => {
         .querySelector("[data-slot=toolbar]")
         ?.hasAttribute("data-search-takeover"),
     ).toBe(true);
+  });
+
+  // The tab strip, not in the contract yet, draws its display with a utility,
+  // which toolbar.css's hide alone would lose to.
+  it("hides a part of the row that draws its display with a utility while it holds the bar", async () => {
+    render(<Search />);
+    await settle();
+    const strip = document.createElement("div");
+    strip.className = "flex";
+    row()?.prepend(strip);
+    expect(partCascaded(strip, "display")).toBe("flex");
+    await layout.resize(120);
+    fireEvent.click(screen.getByRole("button", { name: "Search issues" }));
+    await settle();
+    await settle();
+    expect(
+      document
+        .querySelector("[data-slot=toolbar]")
+        ?.hasAttribute("data-search-takeover"),
+    ).toBe(true);
+    expect(partCascaded(strip, "display")).toBe("none");
+    strip.remove();
   });
 
   it("is a Tab stop where it stands, before the commands' one", async () => {
@@ -1903,10 +1961,19 @@ describe("Toolbar parts set away from their defaults", () => {
     expect(mark("Owner Anyone")).toBeNull();
     expect(mark("Labels")).not.toBeNull();
     expect(mark("Author Alice")).not.toBeNull();
-    const quiet = (name: string) =>
-      screen
+    const muted = drawn(
+      "toolbar-overflow-value",
+      "text-muted-foreground",
+      "color",
+    );
+    const quiet = (name: string) => {
+      const value = screen
         .getByRole("menuitem", { name })
-        .querySelector(".text-muted-foreground")?.textContent;
+        .querySelector("[data-slot=toolbar-overflow-value]");
+      return value && partCascaded(value, "color") === muted
+        ? value.textContent
+        : undefined;
+    };
     expect(quiet("Status Closed")).toBeUndefined();
     expect(quiet("Owner Anyone")).toBe("Anyone");
   });
@@ -2172,27 +2239,44 @@ describe("Toolbar size xs, pane and ToolbarFocusable", () => {
   });
 
   it("caps a prerendered xs bar's row at an xs control, unless the caller sets the cap", () => {
-    const html = renderToString(
-      <Toolbar aria-label="Header" size="xs">
-        <ToolbarButton aria-label="Archive">
-          <Icon />
-        </ToolbarButton>
-      </Toolbar>,
+    const bar = (className?: string) =>
+      prerendered(
+        renderToString(
+          <Toolbar aria-label="Header" size="xs" className={className}>
+            <ToolbarButton aria-label="Archive">
+              <Icon />
+            </ToolbarButton>
+          </Toolbar>,
+        ),
+      ).querySelector("[data-slot=toolbar]") as Element;
+    const xs = bar();
+    expect(readPart(xs, "toolbar")?.size).toBe("xs");
+    expect(partCascaded(xs, "--toolbar-row-cap")).toMatch(
+      /^var\(--spacing-control-xs\b/,
     );
-    expect(html).toContain("[--toolbar-row-cap:var(--spacing-control-xs)]");
-    const own = renderToString(
-      <Toolbar
-        aria-label="Header"
-        size="xs"
-        className="[--toolbar-row-cap:2rem]"
-      >
-        <ToolbarButton aria-label="Archive">
-          <Icon />
-        </ToolbarButton>
-      </Toolbar>,
+    // On touch, where every control is a field's height, one gap past that.
+    expect(partCascaded(xs, "--toolbar-row-cap", { touch: true })).toMatch(
+      /^var\(--spacing-field-touch\b/,
     );
-    expect(own).toContain("[--toolbar-row-cap:2rem]");
-    expect(own).not.toContain("--spacing-control-xs)]");
+    // A bar of another size leaves the row at a control's height.
+    expect(
+      partCascaded(
+        prerendered(
+          renderToString(
+            <Toolbar aria-label="Header" size="sm">
+              <ToolbarButton aria-label="Archive">
+                <Icon />
+              </ToolbarButton>
+            </Toolbar>,
+          ),
+        ).querySelector("[data-slot=toolbar]") as Element,
+        "--toolbar-row-cap",
+      ),
+    ).toBeUndefined();
+    // The caller's own cap, a class, wins over the bar's on any pointer.
+    const own = bar("[--toolbar-row-cap:2rem]");
+    for (const touch of [false, true])
+      expect(partCascaded(own, "--toolbar-row-cap", { touch })).toBe("2rem");
   });
 
   it("draws no toolbar pane of its own with pane={false}, its arrows working as ever", async () => {
@@ -2215,10 +2299,11 @@ describe("Toolbar size xs, pane and ToolbarFocusable", () => {
     );
     await settle();
     expect(
-      screen.getByRole("toolbar", { name: "Framed" }).dataset.variant,
+      readPart(screen.getByRole("toolbar", { name: "Framed" }), "pane")
+        ?.variant,
     ).toBe("toolbar");
     const strip = screen.getByRole("toolbar", { name: "Strip" });
-    expect(strip.hasAttribute("data-variant")).toBe(false);
+    expect(readPart(strip, "pane")).toBeNull();
     act(() => screen.getByRole("button", { name: "Archive" }).focus());
     expect((await arrowRight())?.getAttribute("aria-label")).toBe("Delete");
   });
@@ -2470,13 +2555,12 @@ describe("ToolbarItem keepChars", () => {
     await layout.resize(84 + 160 + 28 - 10);
     expect(overflowed("Raw")).toBe(true);
     expect(minWidth()).toBe(74);
-    expect(row()?.closest("[data-slot=toolbar]")?.className).not.toContain(
-      "overflow-x-auto",
-    );
+    const bar = row()?.closest("[data-slot=toolbar]") as Element;
+    expect(bar.hasAttribute("data-scrollable")).toBe(false);
+    expect(partCascaded(bar, "overflow-x")).toBe("clip");
     await layout.resize(160 + 28 - 1);
     expect(minWidth()).toBe(0);
-    expect(row()?.closest("[data-slot=toolbar]")?.className).toContain(
-      "overflow-x-auto",
-    );
+    expect(bar.hasAttribute("data-scrollable")).toBe(true);
+    expect(partCascaded(bar, "overflow-x")).toBe("auto");
   });
 });

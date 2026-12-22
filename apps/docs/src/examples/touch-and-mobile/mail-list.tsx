@@ -49,7 +49,7 @@ export function MailList() {
         <ul>
           {threads.map((thread) => (
             <ListItem key={thread.id} asChild>
-              <li className="flex min-h-row items-center gap-3 px-3 py-2">
+              <li className="flex min-h-row items-center gap-3 px-3 py-2 touch:min-h-touch">
                 <Checkbox aria-label={`Select “${thread.subject}”`} />
                 <div className="grid min-w-0 flex-1 text-ui">
                   <span className="truncate font-medium">{thread.from}</span>

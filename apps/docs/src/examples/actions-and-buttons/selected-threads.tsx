@@ -141,7 +141,7 @@ export function SelectedThreads() {
         <ul>
           {threads.map((thread) => (
             <ListItem asChild key={thread.id} value={thread.id}>
-              <li className="flex min-h-row items-center gap-3 px-3 py-1.5">
+              <li className="flex min-h-row items-center gap-3 px-3 py-1.5 touch:min-h-touch">
                 <ListItemSelect aria-label={`Select “${thread.subject}”`} />
                 <span
                   className={cn(

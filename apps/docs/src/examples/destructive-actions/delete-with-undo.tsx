@@ -73,7 +73,7 @@ export function DeleteWithUndo() {
             <ul>
               {inbox.map(({ id, subject }) => (
                 <ListItem key={id} asChild>
-                  <li className="flex min-h-row items-center gap-1">
+                  <li className="flex min-h-row items-center gap-1 touch:min-h-touch">
                     <span className="min-w-0 flex-1 truncate text-ui">
                       {subject}
                     </span>

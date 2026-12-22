@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Masthead } from "../src/components/masthead.tsx";
+import { partClass } from "../src/names/index.ts";
+import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 
 /** A stylesheet with its comments out and its wrapping undone, a rule on one line. */
 const flat = (path: string) =>
@@ -15,22 +17,43 @@ const theme = flat("../theme.css");
 
 describe("Masthead (UI-522)", () => {
   it("draws the bar opaque in its own colour, what it holds on that colour, fading as a theme changes", () => {
-    const { container } = render(<Masthead />);
+    const { container } = render(
+      <Masthead>
+        <span>
+          <em>Mail</em>
+        </span>
+      </Masthead>,
+    );
     const bar = container.firstElementChild as HTMLElement;
     expect(bar.dataset.slot).toBe("masthead");
     expect(bar.hasAttribute("data-variant")).toBe(false);
-    const got = bar.className.split(/\s+/);
-    expect(got).toEqual([
-      "orz-masthead",
-      "bg-masthead",
-      "text-masthead-foreground",
-      "transition-colors",
-      "duration-200",
-      "ease-out",
-      "motion-reduce:transition-none",
-      "masthead-band",
-      "*:on-masthead",
-    ]);
+    expect(bar.className).toBe(partClass("masthead"));
+    for (const [property, classes] of [
+      ["background-color", "bg-masthead"],
+      ["color", "text-masthead-foreground"],
+      ["transition-property", "transition-colors"],
+      ["transition-duration", "duration-200"],
+      ["transition-timing-function", "ease-out"],
+      ["--masthead-band", "masthead-band"],
+      ["--masthead-page-card", "masthead-band"],
+    ])
+      expect(partCascaded(bar, property), property).toBe(
+        drawn("masthead", classes, property),
+      );
+    // The bar keeps the page's tokens; what it holds directly is drawn on the bar's colour, and
+    // what that holds inherits it.
+    const [child, grandchild] = [
+      bar.firstElementChild as Element,
+      bar.querySelector("em") as Element,
+    ];
+    expect(partCascaded(bar, "--card")).toBeUndefined();
+    const on = partDeclaration(child, "--card");
+    expect(on).toMatchObject({
+      layer: "orz.context",
+      value: "var(--masthead-band)",
+    });
+    expect(partCascaded(child, "--border")).toBe("transparent");
+    expect(partCascaded(grandchild, "--card")).toBeUndefined();
   });
 
   it("is the caller's element with asChild, its classes after the bar's", () => {
@@ -42,7 +65,7 @@ describe("Masthead (UI-522)", () => {
     const bar = container.firstElementChild as HTMLElement;
     expect(bar.tagName).toBe("HEADER");
     expect(bar.dataset.slot).toBe("masthead");
-    expect(bar.className).toMatch(/\*:on-masthead sticky top-0 h-14$/);
+    expect(bar.className).toBe(`${partClass("masthead")} sticky top-0 h-14`);
   });
 
   it("finds the fields, key caps, fallback avatars and suggestions on any masthead", () => {

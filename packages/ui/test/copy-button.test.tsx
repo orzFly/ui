@@ -9,6 +9,7 @@ import {
 } from "../src/components/toolbar.tsx";
 import { readPart } from "../src/names/index.ts";
 import { fakeCopyCommand } from "./fake-copy-command.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -166,6 +167,29 @@ describe("CopyButton", () => {
     expect(vi.getTimerCount()).toBe(1);
     unmount();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("says the copy in a status drawn nowhere, outside any utility", () => {
+    const { container } = render(<CopyButton text="a" />);
+    const status = container.querySelector("[data-slot=copy-button-status]");
+    if (status === null) throw new Error("no status");
+    expect(status.getAttribute("aria-live")).toBe("polite");
+    expect(readPart(status, "copy-button-status")).toEqual({});
+    expect(status.classList.contains("sr-only")).toBe(false);
+    for (const property of [
+      "position",
+      "width",
+      "height",
+      "margin-top",
+      "padding-left",
+      "overflow",
+      "clip-path",
+      "white-space",
+      "border-top-width",
+    ])
+      expect(partCascaded(status, property), property).toBe(
+        drawn("copy-button-status", "sr-only", property, { tag: "span" }),
+      );
   });
 
   it("starts no timer when unmounted before the copy is done", async () => {

@@ -1,0 +1,55 @@
+/* What a sticky title keeps with its look turned off: a box of no height that sticks at the top
+   of the box it is placed first in, over what scrolls under it, and the bar hanging below it
+   across its width, so neither its coming nor its going moves the page. The caller's `top` sets
+   the line it sticks at, below anything stuck above it. Hidden (`data-state="hidden"`, until the
+   page's own heading has scrolled past), the bar is out of sight: with the look off it would
+   otherwise stand over the top of the page with no ground, its words over the page's own title.
+   The look's fade and slide ease it in and out.
+
+   Which part gives room first is here too, so an app's own skin of the bar as a row cuts it short
+   as this one does: the title may shrink below its words' width, the section gives room before
+   it, and neither the commands nor the section's › ever do. The commands' auto margin places
+   them at the bar's end. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-sticky-title {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 0;
+  }
+
+  .orz-sticky-title-bar {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+  }
+  /* The title's class in `:where()`: the rule weighs what the arbitrary variant it replaced
+     did, and the look's offset and fade beside it. */
+  :where(.orz-sticky-title)[data-state="hidden"] > .orz-sticky-title-bar {
+    visibility: hidden;
+  }
+
+  .orz-sticky-title-text {
+    min-width: 0;
+  }
+
+  .orz-sticky-title-section {
+    min-width: 0;
+    flex-shrink: 100;
+  }
+
+  .orz-sticky-title-section-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex-shrink: 0;
+  }
+
+  .orz-sticky-title-actions {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+}

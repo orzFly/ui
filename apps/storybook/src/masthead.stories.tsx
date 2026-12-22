@@ -8,9 +8,12 @@ import {
   CardTitle,
   ModuleGrid,
 } from "@orz/ui/components/card";
+import { Input } from "@orz/ui/components/input";
+import { Kbd } from "@orz/ui/components/kbd";
 import { Masthead } from "@orz/ui/components/masthead";
 import { SearchInput } from "@orz/ui/components/search-input";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
+import { Textarea } from "@orz/ui/components/textarea";
 import { Markdown } from "@orz/ui-markdown";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { SquarePenIcon, SunIcon } from "lucide-react";
@@ -98,3 +101,82 @@ type Story = StoryObj<typeof meta>;
  * inside its edge, the primary key's outside it.
  */
 export const Playground: Story = {};
+
+/**
+ * Each control a bar holds drawn on its colour, once as the bar's own child and once inside a
+ * box of the bar's.
+ */
+export const WhatItHolds: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { className: "flex flex-wrap items-center gap-3 p-3" },
+  render: (args) => (
+    <Masthead {...args}>
+      <section aria-label="Controls on a masthead">
+        <Input
+          aria-label="Input, the bar's child"
+          defaultValue="The bar's child"
+          className="w-48"
+        />
+        <SearchInput
+          aria-label="Search, the bar's child"
+          placeholder="Search"
+          className="w-48"
+        />
+        <Kbd>⌘K</Kbd>
+        <Textarea
+          aria-label="Textarea, the bar's child"
+          defaultValue="The bar's child"
+          className="w-48"
+        />
+        <Avatar aria-label="Avatar, the bar's child">
+          <AvatarFallback>AL</AvatarFallback>
+        </Avatar>
+        <Button>The bar's child</Button>
+        <TabNav aria-label="Folders, the bar's child">
+          {FOLDERS.map((folder) => (
+            <TabNavLink
+              key={folder}
+              href={`#${folder.toLowerCase()}`}
+              current={folder === "Inbox"}
+            >
+              {folder}
+            </TabNavLink>
+          ))}
+        </TabNav>
+        <div className="flex flex-wrap items-center gap-3">
+          <Input
+            aria-label="Input, in a box"
+            defaultValue="In a box"
+            className="w-48"
+          />
+          <SearchInput
+            aria-label="Search, in a box"
+            placeholder="Search"
+            className="w-48"
+          />
+          <Kbd>⌘J</Kbd>
+          <Textarea
+            aria-label="Textarea, in a box"
+            defaultValue="In a box"
+            className="w-48"
+          />
+          <Avatar aria-label="Avatar, in a box">
+            <AvatarFallback>BO</AvatarFallback>
+          </Avatar>
+          <Button>In a box</Button>
+          <TabNav aria-label="Folders, in a box">
+            {FOLDERS.map((folder) => (
+              <TabNavLink
+                key={folder}
+                href={`#${folder.toLowerCase()}`}
+                current={folder === "Inbox"}
+              >
+                {folder}
+              </TabNavLink>
+            ))}
+          </TabNav>
+        </div>
+      </section>
+    </Masthead>
+  ),
+};

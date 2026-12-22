@@ -1,0 +1,12 @@
+/* Banner's default look: the bar across the top of a site or app that its pages scroll under,
+   in the card's colour, ruled off along its foot. It is a little translucent and blurs what
+   scrolls under it; where the browser can blur, it lets more through. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-banner {
+    @apply bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 border-b;
+  }
+}

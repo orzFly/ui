@@ -271,8 +271,10 @@ describe("parts that space themselves on touch", () => {
         </Tabs>
       </>,
     );
-    expect(classesOf(screen.getByRole("button", { name: "A" }))).toContain(
-      "touch:min-w-touch",
+    const segment = screen.getByRole("button", { name: "A" });
+    expect(partCascaded(segment, "min-width")).toBeUndefined();
+    expect(partPx(segment, "min-width", TOUCH)).toBe(
+      tokenPx("spacing-touch")[0],
     );
     expect(classesOf(screen.getByRole("tab", { name: "B" }))).toContain(
       "touch:min-w-touch",
@@ -285,29 +287,72 @@ describe("parts that space themselves on touch", () => {
         <ListItem asChild>
           <button type="button">Inbox</button>
         </ListItem>
+        <ListItem asChild>
+          <a href="#sent">Sent</a>
+        </ListItem>
       </List>,
     );
-    expect(classesOf(screen.getByRole("button"))).toContain(
-      "touch:[&:is(button,a[href])]:min-h-touch",
-    );
+    for (const row of [screen.getByRole("button"), screen.getByRole("link")]) {
+      expect(partCascaded(row, "min-height"), row.tagName).toBeUndefined();
+      expect(partPx(row, "min-height", TOUCH), row.tagName).toBe(
+        tokenPx("spacing-touch")[0],
+      );
+    }
   });
 
-  it("a vertical ListItem that holds a control is a hit area tall; a horizontal one is not", () => {
+  it("a vertical ListItem that holds a control is a hit area tall; one that holds none, or runs across, is not", () => {
     render(
       <>
         <List variant="collection">
           <ListItem data-testid="row">
             <Button size="icon-xs" aria-label="More" />
           </ListItem>
+          <ListItem data-testid="words">Words</ListItem>
         </List>
         <List variant="collection" orientation="horizontal">
-          <ListItem data-testid="column" />
+          <ListItem data-testid="column">
+            <Button size="icon-xs" aria-label="Less" />
+          </ListItem>
         </List>
       </>,
     );
-    const tall = "touch:has-[button,a[href],input,[role=checkbox]]:min-h-touch";
-    expect(classesOf(screen.getByTestId("row"))).toContain(tall);
-    expect(classesOf(screen.getByTestId("column"))).not.toContain(tall);
+    const row = screen.getByTestId("row");
+    expect(partCascaded(row, "min-height")).toBeUndefined();
+    expect(partPx(row, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
+    for (const id of ["words", "column"])
+      expect(
+        partCascaded(screen.getByTestId(id), "min-height", TOUCH),
+        id,
+      ).toBeUndefined();
+  });
+
+  // A row's own least height is the caller's, which wins over the list's on touch as well: a
+  // row that is or holds a control writes the touch spacing back beside it.
+  it("a ListItem's own least height replaces the touch spacing unless the row writes it back", () => {
+    render(
+      <List variant="listbox">
+        <ListItem asChild>
+          <button type="button" className="min-h-row">
+            Inbox
+          </button>
+        </ListItem>
+        <ListItem asChild>
+          <button type="button" className="min-h-row touch:min-h-touch">
+            Sent
+          </button>
+        </ListItem>
+      </List>,
+    );
+    expect(
+      partPx(
+        screen.getByRole("button", { name: "Inbox" }),
+        "min-height",
+        TOUCH,
+      ),
+    ).toBe(tokenPx("spacing-row")[0]);
+    expect(
+      partPx(screen.getByRole("button", { name: "Sent" }), "min-height", TOUCH),
+    ).toBe(tokenPx("spacing-touch")[0]);
   });
 });
 
@@ -334,28 +379,54 @@ describe("room on touch", () => {
 
   it("makes a Card's header that holds a target and its footer the touch spacing tall, an icon button's own room at its end", () => {
     const { container } = render(
-      <Card>
-        <CardHeader>
-          <CardTitle>Title</CardTitle>
-          <CardAction>
-            <button type="button">Edit</button>
-          </CardAction>
-        </CardHeader>
-        <CardFooter>
-          <button type="button">Done</button>
-        </CardFooter>
-      </Card>,
+      <>
+        <Card>
+          <CardHeader>
+            <CardTitle>Title</CardTitle>
+            <CardAction>
+              <button type="button">Edit</button>
+            </CardAction>
+          </CardHeader>
+          <CardFooter>
+            <button type="button">Done</button>
+          </CardFooter>
+        </Card>
+        <Card>
+          <CardHeader data-testid="quiet">
+            <CardTitle>Title</CardTitle>
+          </CardHeader>
+        </Card>
+      </>,
     );
-    const header = classesOf(
-      container.querySelector("[data-slot=card-header]") as Element,
-    );
+    const header = container.querySelector(
+      "[data-slot=card-header]",
+    ) as Element;
     // At least the touch spacing: a header the card made taller stays so.
-    expect(header).toContain(
-      "touch:has-[a[href],button]:min-h-[max(var(--card-header-h,var(--spacing-row)),var(--spacing-touch))]",
+    expect(partCascaded(header, "min-height", TOUCH)).toMatch(
+      /^max\(var\(--card-header-h\b/,
     );
-    expect(header.filter((c) => /pr-hit/.test(c))).toEqual([]);
-    const footer = container.querySelector("[data-slot=card-footer]");
-    expect(classesOf(footer as Element)).toContain("touch:min-h-touch");
+    expect(partCascaded(header, "min-height", TOUCH)).toContain(
+      "var(--spacing-touch",
+    );
+    expect(partPx(header, "min-height", TOUCH)).toBe(
+      Math.max(tokenPx("spacing-row")[0], tokenPx("spacing-touch")[0]),
+    );
+    // A header with no target in it keeps a row's height on touch too.
+    const quiet = screen.getByTestId("quiet");
+    expect(partCascaded(quiet, "min-height", TOUCH)).toBe(
+      partCascaded(quiet, "min-height"),
+    );
+    // No room at its end for a hit area: an icon button keeps its own.
+    expect(partCascaded(header, "padding-right", TOUCH)).toBe(
+      partCascaded(header, "padding-right"),
+    );
+    const footer = container.querySelector(
+      "[data-slot=card-footer]",
+    ) as Element;
+    expect(partCascaded(footer, "min-height")).toBeUndefined();
+    expect(partPx(footer, "min-height", TOUCH)).toBe(
+      tokenPx("spacing-touch")[0],
+    );
   });
 
   it("makes a Table row with a checkbox a hit area tall, the box in from the table's edge", () => {
@@ -452,16 +523,18 @@ describe("room on touch", () => {
       </Tabs>,
     );
     const bar = screen.getByRole("toolbar", { name: "Views" });
-    expect(classesOf(bar)).toContain("touch:min-h-touch");
+    expect(partPx(bar, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
     // Only on a bar, which the nested set's strip does not stand on.
     expect(classesOf(screen.getByRole("tab", { name: "Framed" }))).toEqual(
       expect.arrayContaining([
-        "in-data-frame-bar:min-h-row",
-        "in-data-frame-bar:touch:min-h-touch",
+        "in-[.orz-frame-bar]:min-h-row",
+        "in-[.orz-frame-bar]:touch:min-h-touch",
       ]),
     );
     expect(
-      screen.getByRole("tab", { name: "Nested" }).closest("[data-frame-bar]"),
+      screen
+        .getByRole("tab", { name: "Nested" })
+        .closest(`.${cls("orz-frame-bar")}`),
     ).toBeNull();
     expect(
       classesOf(screen.getByRole("tab", { name: "Nested" })),
@@ -479,8 +552,14 @@ describe("room on touch", () => {
     const titleBar = container.querySelector(
       "[data-testid=title-bar]",
     ) as Element;
-    expect(classesOf(toolbar)).toContain("touch:min-h-touch");
-    expect(classesOf(titleBar)).toContain("touch:min-h-touch");
+    for (const el of [toolbar, titleBar]) {
+      expect(partCascaded(el, "min-height")).toBeUndefined();
+      expect(partPx(el, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
+    }
+    // A pane that is no bar sizes from what it holds.
+    const plain = render(<Pane data-testid="plain" />).container
+      .firstElementChild as Element;
+    expect(partCascaded(plain, "min-height", TOUCH)).toBeUndefined();
   });
 
   it("makes the media bar the touch spacing tall, its end buttons' own room at its sides", () => {
@@ -495,11 +574,17 @@ describe("room on touch", () => {
         onSpeed={() => {}}
       />,
     );
-    const bar = classesOf(
-      container.querySelector("[data-slot=media-controls]") as Element,
-    );
-    expect(bar).toContain("touch:min-h-touch");
-    expect(bar).not.toContain("touch:px-hit-sm");
+    const bar = container.querySelector(
+      "[data-slot=media-controls]",
+    ) as Element;
+    expect(partCascaded(bar, "min-height")).toBeUndefined();
+    expect(partPx(bar, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
+    // Its sides keep their padding on touch: the end buttons' own margins
+    // leave the room there.
+    for (const side of ["padding-left", "padding-right"])
+      expect(partCascaded(bar, side, TOUCH), side).toBe(
+        partCascaded(bar, side),
+      );
   });
 
   it("makes SelectionBar's box slot as wide as the box's hit area, and pads no room before Clear", () => {
@@ -511,12 +596,15 @@ describe("room on touch", () => {
         onClear={() => {}}
       />,
     );
-    const bar = container.querySelector("[data-slot=selection-bar]");
-    expect(classesOf(bar as Element)).not.toContain("touch:pr-hit");
-    const slot = screen.getByRole("checkbox").parentElement as Element;
-    expect(classesOf(slot)).toEqual(
-      expect.arrayContaining(["size-8", "touch:w-touch"]),
+    const bar = container.querySelector("[data-slot=selection-bar]") as Element;
+    expect(partCascaded(bar, "padding-right", TOUCH)).toBe(
+      partCascaded(bar, "padding-right"),
     );
+    const slot = screen.getByRole("checkbox").parentElement as Element;
+    expect(slot.getAttribute("data-slot")).toBe("selection-bar-box");
+    expect(partPx(slot, "width")).toBe(32);
+    expect(partPx(slot, "height")).toBe(32);
+    expect(partPx(slot, "width", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
     // At the bar's end, past a ToolbarSpacer, rather than pushed there itself.
     const clear = screen.getByRole("button", { name: "Clear selection" });
     for (const side of SIDES)

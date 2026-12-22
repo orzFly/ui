@@ -20,6 +20,10 @@ const DRAWN: readonly PartName[] = [
   "textarea",
   "select-trigger",
   "select-button",
+  "segmented-control",
+  "segmented-control-items",
+  "segmented-control-item",
+  "segmented-control-menu",
 ];
 
 const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");

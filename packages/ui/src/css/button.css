@@ -1,8 +1,9 @@
-/* Button's default look, and how a button sits in a group: everything but its box, hit area and
-   room, which are button.base.css's and stay with the look off. Written in orz's Tailwind
-   vocabulary and compiled to plain CSS when @orz/ui is built (scripts/build-css.ts); a workspace
-   app compiles it as it stands. Tailwind's own theme is read inline, its values written in, so
-   the CSS reads nothing an app's Tailwind may leave off the page.
+/* Button's default look, how a button sits in a group, and how a command rests on a frame's lid
+   in an intent: everything but its box, hit area and room, which are button.base.css's and stay
+   with the look off. Written in orz's Tailwind vocabulary and compiled to plain CSS when @orz/ui
+   is built (scripts/build-css.ts); a workspace app compiles it as it stands. Tailwind's own theme
+   is read inline, its values written in, so the CSS reads nothing an app's Tailwind may leave
+   off the page.
 
    The rules come in the order a class list's did when tailwind-merge kept the last of two that
    clashed: the base, a look, a size, an intent, then what a look and a size or an intent draw
@@ -128,8 +129,9 @@
 
 @layer orz.context {
   /* In a button group the faces join at the control radius, which a small button otherwise
-     caps. */
-  .orz-button-group
+     caps. It weighs one class, `:where()` round the group: a split button's halves square the
+     side where they meet (split-button.css), and win at every size. */
+  :where(.orz-button-group)
   .orz-button:where(
     .orz-button--size-xs,
     .orz-button--size-sm,
@@ -137,5 +139,26 @@
     .orz-button--size-icon-sm
   ) {
     @apply rounded-control;
+  }
+
+  /* On the lid or the foot of a frame in an intent (FrameBar), whose words take the intent's
+     ink, a flat or an outline command rests in the foreground, so the frame lends it no intent;
+     a primary or a secondary key, or one with an intent of its own, keeps its look. It weighs
+     nothing, `:where()` round all of it: any other look's rule that colours a command there wins
+     over it, a toolbar's command toggled on (toolbar.css, `pressed-cue`) and InfoPopover's
+     trigger in its muted colour (info-popover.css). */
+  :where(
+    .orz-frame-bar--intent-success,
+    .orz-frame-bar--intent-warning,
+    .orz-frame-bar--intent-danger
+  )
+  :where(.orz-button--variant-ghost, .orz-button--variant-outline):where(
+    :not(
+      .orz-button--intent-success,
+      .orz-button--intent-warning,
+      .orz-button--intent-danger
+    )
+  ) {
+    @apply text-foreground;
   }
 }

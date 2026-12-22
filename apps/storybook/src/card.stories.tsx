@@ -1,3 +1,4 @@
+import coverUrl from "@orz/fixtures/attachment/gradient.png?url&no-inline";
 import { Button } from "@orz/ui/components/button";
 import {
   Card,
@@ -12,6 +13,12 @@ import {
   DescriptionItem,
   DescriptionList,
 } from "@orz/ui/components/description-list";
+import { Frame } from "@orz/ui/components/frame";
+import {
+  LinkCard,
+  LinkCardDescription,
+  LinkCardTitle,
+} from "@orz/ui/components/link-card";
 import { Meter } from "@orz/ui/components/meter";
 import {
   Table,
@@ -21,6 +28,12 @@ import {
   TableHeader,
   TableRow,
 } from "@orz/ui/components/table";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@orz/ui/components/tabs";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   CircleXIcon,
@@ -304,4 +317,140 @@ export const TallHeader: Story = {
   args: { className: "[--card-header-h:--spacing(9)]" },
   decorators: narrow,
   tags: ["edge", "!autodocs"],
+};
+
+const INTENTS = [
+  { intent: undefined, name: "no intent", Icon: ListChecksIcon },
+  { intent: "success", name: "success", Icon: RocketIcon },
+  { intent: "warning", name: "warning", Icon: TriangleAlertIcon },
+  { intent: "danger", name: "danger", Icon: CircleXIcon },
+] as const;
+
+/**
+ * Each size in each intent, a header action and a footer in each; content alone; a picture
+ * first and one last; a pane tab set as the whole card; a plain card inside a danger one; and a
+ * module grid holding each kind of module it seams, and a tile it does not.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-6">
+      {(["default", "sm"] as const).map((size) => (
+        <div key={size} className="grid gap-4 md:grid-cols-4">
+          {INTENTS.map(({ intent, name, Icon }) => {
+            const cell = `${size === "sm" ? "Small" : "Default"}, ${name}`;
+            return (
+              <Card {...args} key={name} size={size} intent={intent}>
+                <CardHeader icon={<Icon />}>
+                  <CardTitle>{cell}</CardTitle>
+                  <CardAction>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={`More on ${cell.toLowerCase()}`}
+                    >
+                      <EllipsisIcon />
+                    </Button>
+                  </CardAction>
+                </CardHeader>
+                <CardContent>
+                  The {cell.toLowerCase()} card's content.
+                </CardContent>
+                <CardFooter className="justify-end">
+                  <Button variant="outline" size="sm">
+                    Open {cell.toLowerCase()}
+                  </Button>
+                </CardFooter>
+              </Card>
+            );
+          })}
+        </div>
+      ))}
+      <div className="grid items-start gap-4 md:grid-cols-4">
+        <Card {...args}>
+          <CardContent>Content only, no header or footer.</CardContent>
+        </Card>
+        <Card {...args}>
+          <img src={coverUrl} alt="" width={320} height={200} />
+          <CardContent>A picture first, then content.</CardContent>
+        </Card>
+        <Card {...args}>
+          <CardContent>Content first, then a picture.</CardContent>
+          <img src={coverUrl} alt="" width={320} height={200} />
+        </Card>
+        <Card {...args}>
+          <Tabs variant="pane" defaultValue="people">
+            <TabsList aria-label="Members">
+              <TabsTrigger value="people">People</TabsTrigger>
+              <TabsTrigger value="invitations">Invitations</TabsTrigger>
+            </TabsList>
+            <TabsContent value="people" className="p-3 text-ui">
+              Alice, Bob and Carol.
+            </TabsContent>
+            <TabsContent value="invitations" className="p-3 text-ui">
+              Two invitations waiting.
+            </TabsContent>
+          </Tabs>
+        </Card>
+      </div>
+      <div className="grid items-start gap-4 md:grid-cols-[20rem_1fr]">
+        <Card {...args} intent="danger">
+          <CardHeader icon={<CircleXIcon />}>
+            <CardTitle>Danger, holding a plain card</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Card {...args}>
+              <CardHeader>
+                <CardTitle>Plain, inside the danger card</CardTitle>
+              </CardHeader>
+              <CardContent>The inner card's content.</CardContent>
+              <CardFooter className="justify-end">
+                <Button variant="outline" size="sm">
+                  Open the inner card
+                </Button>
+              </CardFooter>
+            </Card>
+          </CardContent>
+        </Card>
+        <ModuleGridView asChild className="md:grid-cols-4">
+          <section aria-label="Module grid">
+            <Card {...args}>
+              <CardHeader>
+                <CardTitle>Plain card in the grid</CardTitle>
+              </CardHeader>
+              <CardContent>The plain card's content.</CardContent>
+            </Card>
+            <Card {...args} intent="danger">
+              <CardHeader icon={<CircleXIcon />}>
+                <CardTitle>Danger card in the grid</CardTitle>
+              </CardHeader>
+              <CardContent>The danger card's content.</CardContent>
+            </Card>
+            <LinkCard href="#grid-link-card">
+              <LinkCardTitle>Link card in the grid</LinkCardTitle>
+              <LinkCardDescription>
+                Where the link card goes.
+              </LinkCardDescription>
+            </LinkCard>
+            <LinkCard href="#grid-link-tile" variant="tile">
+              <LinkCardTitle>Link tile in the grid</LinkCardTitle>
+              <LinkCardDescription>
+                Where the link tile goes.
+              </LinkCardDescription>
+            </LinkCard>
+            <Frame className="p-3 text-ui">Raised frame in the grid.</Frame>
+            <Frame inset className="p-3 text-ui">
+              Inset frame in the grid.
+            </Frame>
+            <Frame intent="warning" className="p-3 text-ui">
+              Raised warning frame in the grid.
+            </Frame>
+            <Frame inset intent="warning" className="p-3 text-ui">
+              Inset warning frame in the grid.
+            </Frame>
+          </section>
+        </ModuleGridView>
+      </div>
+    </div>
+  ),
 };

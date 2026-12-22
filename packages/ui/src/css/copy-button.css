@@ -1,0 +1,6 @@
+/* CopyButton's default look draws nothing of its own: the button is a Button, a ToolbarButton or
+   the caller's own, each drawn by its look, and its status is a screen reader's alone, kept so
+   with the look off (copy-button.base.css). */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";

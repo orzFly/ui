@@ -1,0 +1,27 @@
+/* What a link card keeps with its look turned off: its least height, which makes it a target
+   wherever a skin draws it. A card or a tile at the default size is at least 44px tall; at
+   `sm`, set among an app's own views, it is as tall as what it holds. A row is a row tall, and
+   on touch the touch spacing. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-link-card--variant-card,
+  .orz-link-card--variant-tile {
+    min-height: 2.75rem;
+  }
+  .orz-link-card--size-sm:where(
+    .orz-link-card--variant-card,
+    .orz-link-card--variant-tile
+  ) {
+    min-height: 0;
+  }
+
+  .orz-link-card--variant-row {
+    min-height: var(--spacing-row, 1.75rem);
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+}

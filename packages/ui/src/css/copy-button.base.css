@@ -1,0 +1,21 @@
+/* What a copy button keeps with its look turned off: its status, which a screen reader hears say
+   the copy was made, is drawn nowhere, as that is what it is for, beside the button rather than
+   in it, where its words would join the button's name. Plain declarations, not @apply. The
+   button itself is a Button's, or the caller's own, and draws with that look. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-copy-button-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}

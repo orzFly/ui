@@ -10,8 +10,7 @@ import { type ButtonQuery, buttonCascaded } from "./button-css.ts";
 import { rulesOf } from "./cascade.ts";
 import { compiledParts } from "./compiled-selectors.ts";
 import { drawnBy } from "./drawn-by.ts";
-
-const classesOf = (el: Element) => el.className.split(/\s+/);
+import { type DrawnQuery, drawn, partCascaded } from "./part-css.ts";
 
 // Every property the Button's CSS sets, padding and margin as the sides the cascade reads them
 // by. Read as the file loads: `compiledParts` compiles every look in src/css/, which takes longer
@@ -161,33 +160,99 @@ describe("a button's intent", () => {
 });
 
 describe("a segment's intent", () => {
-  it("holds the chosen segment in its colour's tint, and colours the others' icons", () => {
-    render(
-      <SegmentedControl aria-label="Verdict" defaultValue="approve">
+  function Verdict({ value }: { value: string }) {
+    return (
+      <SegmentedControl aria-label="Verdict" defaultValue={value}>
         <SegmentedControlItem value="approve" intent="success">
+          <svg aria-hidden />
           Approve
         </SegmentedControlItem>
         <SegmentedControlItem value="reject" intent="danger">
+          <svg aria-hidden />
           Reject
         </SegmentedControlItem>
-        <SegmentedControlItem value="comment">Comment</SegmentedControlItem>
-      </SegmentedControl>,
+        <SegmentedControlItem value="comment">
+          <svg aria-hidden />
+          Comment
+        </SegmentedControlItem>
+      </SegmentedControl>
     );
-    const approve = screen.getByRole("button", { name: "Approve" });
-    expect(approve.dataset.intent).toBe("success");
-    expect(classesOf(approve)).toEqual(
-      expect.arrayContaining([
-        "[--primary:var(--success)]",
-        "aria-pressed:bg-tint-chosen",
-        "aria-pressed:border-tint-held-edge",
-        "aria-pressed:text-tint-ink",
+  }
+  const segment = (name: string) => screen.getByRole("button", { name });
+  // biome-ignore lint/style/noNonNullAssertion: each segment holds an svg
+  const icon = (name: string) => segment(name).querySelector("svg")!;
+  /** What `classes` draw on a bare segment, chosen. */
+  const chosen = (classes: string, property: string, query: DrawnQuery = {}) =>
+    drawn("segmented-control-item", classes, property, {
+      tag: "button",
+      attributes: { "aria-pressed": "true" },
+      ...query,
+    });
+
+  it("holds the chosen segment in its colour's tint, and colours the others' icons", () => {
+    render(<Verdict value="approve" />);
+    const approve = segment("Approve");
+    expect(readPart(approve, "segmented-control-item")?.intent).toBe("success");
+    expect(partCascaded(approve, "--primary")).toBe("var(--success)");
+    expect(partCascaded(segment("Reject"), "--primary")).toBe(
+      "var(--destructive)",
+    );
+    // Chosen, in the colour's tint, edged further into it, its words the colour's ink: not the
+    // grey held key, whose fill and edge tailwind-merge dropped for these.
+    expect(partCascaded(approve, "background-color")).toBe(
+      chosen("aria-pressed:bg-tint-chosen", "background-color"),
+    );
+    expect(partCascaded(approve, "background-color")).not.toBe(
+      chosen("aria-pressed:bg-key-held", "background-color"),
+    );
+    expect(partCascaded(approve, "border-color")).toBe(
+      chosen("aria-pressed:border-tint-held-edge", "border-color"),
+    );
+    expect(partCascaded(approve, "color")).toBe(
+      chosen("aria-pressed:text-tint-ink", "color"),
+    );
+    // At rest a segment with an intent stays a grey key, its icon in the colour; chosen, its
+    // icon takes the words' ink.
+    expect(partCascaded(segment("Reject"), "--segment-rest")).toBe(
+      drawn(
+        "segmented-control-item",
         "not-aria-pressed:[--segment-rest:1]",
-        "[@container_style(--segment-rest:1)]:[&&_svg]:text-primary",
-      ]),
+        "--segment-rest",
+        { tag: "button" },
+      ),
     );
-    expect(classesOf(approve)).not.toContain("aria-pressed:bg-key-held");
-    const comment = screen.getByRole("button", { name: "Comment" });
-    expect(classesOf(comment)).toContain("aria-pressed:bg-key-held");
-    expect(comment.className).not.toContain("tint");
+    expect(partCascaded(icon("Reject"), "color")).toBe(
+      drawn("segmented-control-item", "[&_svg]:text-primary", "color", {
+        tag: "button",
+        inside: "svg",
+      }),
+    );
+    expect(partCascaded(approve, "--segment-rest")).toBeUndefined();
+    expect(partCascaded(icon("Approve"), "color")).toBeUndefined();
+    // Without an intent, at rest, it lends its icon nothing.
+    const comment = segment("Comment");
+    expect(readPart(comment, "segmented-control-item")?.intent).toBeUndefined();
+    expect(partCascaded(comment, "--primary")).toBeUndefined();
+    expect(partCascaded(comment, "--segment-rest")).toBeUndefined();
+    expect(partCascaded(icon("Comment"), "color")).toBeUndefined();
+  });
+
+  it("holds a chosen segment without one as a grey key", () => {
+    render(<Verdict value="comment" />);
+    const comment = segment("Comment");
+    expect(comment.getAttribute("aria-pressed")).toBe("true");
+    for (const [property, classes] of [
+      ["background-color", "aria-pressed:bg-key-held"],
+      ["border-color", "aria-pressed:border-key-held-edge"],
+    ])
+      expect(partCascaded(comment, property), property).toBe(
+        chosen(classes, property),
+      );
+    // Nothing of the tint.
+    expect(partCascaded(comment, "color")).toBe(
+      drawn("segmented-control-item", "text-foreground", "color", {
+        tag: "button",
+      }),
+    );
   });
 });

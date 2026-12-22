@@ -708,7 +708,7 @@ function ListBody() {
               <button
                 type="button"
                 onClick={() => setPicked(title)}
-                className="flex min-h-row w-full items-center gap-2 px-2.5 text-left"
+                className="flex min-h-row w-full items-center gap-2 px-2.5 text-left touch:min-h-touch"
               >
                 <Icon className="size-4" />
                 {title}

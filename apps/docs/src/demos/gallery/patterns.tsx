@@ -357,7 +357,7 @@ function ReorderBody() {
             return (
               <ListItem key={id} asChild>
                 <ReorderItem id={id} name={name} asChild>
-                  <li className="flex min-h-row items-center gap-2 pr-1">
+                  <li className="flex min-h-row items-center gap-2 pr-1 touch:min-h-touch">
                     <ReorderHandle />
                     <span className="flex min-w-0 flex-1 items-baseline gap-2">
                       <span className="truncate">{name}</span>

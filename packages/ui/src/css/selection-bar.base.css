@@ -1,0 +1,44 @@
+/* What a selection bar keeps with its look turned off: the select-all box's cell, a 32px square
+   with the box in its middle, as wide as the box's hit area on touch, so it ends where the first
+   command's room begins, and the box and a title after it stand in one place (a list's own
+   title beside a row's box). The cell's flex and centring are here rather than in the look: a
+   span's width and height hold only on a box that is not inline, the bar promises one height in
+   both of its states, and the toolbar measures the cell to lay its row out; an app's skin needs
+   all of it to stay usable.
+
+   The count keeps its width while anything is selected, as the row gives way round it. While
+   nothing is, it is empty and drawn nowhere, a live region a screen reader hears once the count
+   comes: out of the row, so it takes no gap in it, which an app's skin needs as much. It is
+   `sr-only` but for its padding, which is the look's, and which the look gives the count only
+   while it shows. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-selection-bar-box {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    @variant touch {
+      width: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-selection-bar[data-selecting] .orz-selection-bar-count {
+    flex-shrink: 0;
+  }
+  .orz-selection-bar:not([data-selecting]) .orz-selection-bar-count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}

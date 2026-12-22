@@ -1,5 +1,25 @@
-/* The masthead look joins the contract in UI-534 batch 4. Until then its parts draw with Tailwind
-   classes, and carry their part class only so the looks of parts set in them can name it. */
+/* Masthead's default look: the deep bar across the top of a window, opaque, in its own colour,
+   fading as a theme changes. Opaque: a page scrolling under a translucent bar would tint it, and
+   what stands on it is worked out from the bar's colour alone (theme.css, `masthead-band`,
+   `on-masthead`).
+
+   What it holds takes that colour rather than the bar itself, which keeps the page's tokens for
+   `off-masthead` to restore: each child the bar holds is drawn on the bar's colour, a rule for
+   whatever the caller puts there, in orz.context. A field's edge, a key cap and a fallback avatar
+   on the bar are their own looks' (`.orz-masthead .orz-input` and the like), which weigh a class
+   more and so win on a child the bar holds directly too. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+
+@layer orz.default {
+  .orz-masthead {
+    @apply bg-masthead text-masthead-foreground transition-colors duration-200 ease-out motion-reduce:transition-none masthead-band;
+  }
+}
+
+@layer orz.context {
+  .orz-masthead > * {
+    @apply on-masthead;
+  }
+}

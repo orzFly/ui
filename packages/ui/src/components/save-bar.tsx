@@ -1,6 +1,9 @@
+import "#base/save-bar.css";
+import "#look/save-bar.css";
+import { clsx } from "clsx";
 import type * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 
 /**
@@ -41,19 +44,14 @@ function SaveBar({
     <div
       data-slot="save-bar"
       data-sticky={sticky || undefined}
-      className={cn(
-        "flex flex-wrap items-center justify-end gap-2",
-        sticky &&
-          "sticky bottom-0 z-10 mt-auto border-t bg-background px-3 py-2 touch:static",
-        className,
-      )}
+      className={clsx(partClass("save-bar"), className)}
       {...props}
     >
       {/* Mounted while empty, so it is a live region before the words arrive. */}
       <span
         role="status"
         data-slot="save-bar-status"
-        className="me-auto text-muted-foreground text-ui-sm"
+        className={partClass("save-bar-status")}
       >
         {dirty ? dirtyLabel : null}
       </span>

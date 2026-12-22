@@ -203,3 +203,40 @@ export const WithActions: Story = {
     );
   },
 };
+
+/**
+ * A bar in each state, for the computed-style probe: one shown, its heading fixed wholly above
+ * the window, with a section and the way back to the top; one hidden, its heading in sight
+ * below it. Each box is of no height and its bar hangs below it, so the gap keeps the two apart.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: function Render(args) {
+    const above = useRef<HTMLHeadingElement>(null);
+    const below = useRef<HTMLHeadingElement>(null);
+    return (
+      <div className="grid gap-16">
+        <StickyTitle {...args} watch={above}>
+          <StickyTitleText>Shown title</StickyTitleText>
+          <StickyTitleSection>Shown section</StickyTitleSection>
+          <StickyTitleActions>
+            <StickyTitleTop label="Back to the top (shown)" />
+          </StickyTitleActions>
+        </StickyTitle>
+        <h2 ref={above} className="fixed -top-40">
+          Shown heading
+        </h2>
+        <StickyTitle {...args} watch={below}>
+          <StickyTitleText>Hidden title</StickyTitleText>
+          <StickyTitleSection>Hidden section</StickyTitleSection>
+          <StickyTitleActions>
+            <StickyTitleTop label="Back to the top (hidden)" />
+          </StickyTitleActions>
+        </StickyTitle>
+        <h2 ref={below} className="px-6">
+          Hidden heading
+        </h2>
+      </div>
+    );
+  },
+};

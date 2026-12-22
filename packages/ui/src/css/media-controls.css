@@ -1,0 +1,127 @@
+/* MediaControls' default look: a player's bar is a raised grey band along its foot, as a block's
+   header is along its top: a key's colour stepped from the card under it, in the page's hue as
+   every key is (theme.css, --color-key), ruled off along its top in the hairline. What stands on
+   it steps its keys from the band rather than that card, so a command under the pointer still
+   rises out of it. Play is the one primary action; the time played is in ink in tabular figures,
+   the length after it quieter; the seek track takes the room left, its loaded ranges a quarter of
+   the primary behind the played one, and its markers 2px ticks in the foreground at 55% that
+   the pointer brings up to the foreground. The speed is a small select key in the bar's type,
+   tabular too.
+
+   Narrow, the bar folds rather than run past its end: first the volume to one key, then the
+   speed and picture in picture into a ⋯, then the length after the time. Each pair is drawn in
+   both forms and a container query on the bar's own width shows one, so the bar never measures
+   itself and the first paint is already right; the hidden one is display: none, out of the tab
+   order and the accessibility tree. The widths are what the bar needs with an hour-long duration,
+   wider on touch, where every key keeps its touch room, and grow with the keys beside the speed
+   (`keys`): one, as an audio player or a recording has, or three, a video's volume, picture in
+   picture and full screen. The bar is the container its folds read, which is the look's: with
+   this look off nothing folds, and both forms of each pair show.
+
+   The folds, and what this family draws on the controls it holds (the speed key and its list,
+   the volume's slider, key and popover, picture in picture and the ⋯, and the ⋯'s menu), are in
+   orz.context: they win over those parts' looks in every state, as the classes they were drawn
+   in did. The speed key's height is the small select's (select.base.css); its type is the bar's,
+   and on touch a field's 16px again, as every trigger's, which this rule would otherwise hold
+   over. The ⋯ menu is the shared overflow menu (shared/overflow.css). The popover's slider runs
+   upright, 96px tall. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+@reference "./shared/overflow.css";
+
+@layer orz.default {
+  .orz-media-controls {
+    @apply @container/media-controls flex items-center gap-2 border-t border-border bg-key px-2 py-1 text-ui-sm text-foreground shadow-lid [--media-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))];
+  }
+
+  .orz-media-controls-time {
+    @apply tabular-nums;
+  }
+  .orz-media-controls-length {
+    @apply text-muted-foreground;
+  }
+
+  .orz-media-controls-seek {
+    @apply mx-1 flex items-center;
+  }
+  .orz-media-buffered {
+    @apply bg-primary/25;
+  }
+  .orz-media-marker {
+    @apply rounded-full bg-foreground/55 outline-none hover:bg-foreground focus-visible:focus-ring;
+  }
+  .orz-media-controls-marker-time {
+    @apply tabular-nums opacity-70;
+  }
+
+  .orz-media-volume {
+    @apply flex items-center gap-1;
+  }
+}
+
+@layer orz.context {
+  /* `*:[--card:…]`, written as the child it is about. */
+  .orz-media-controls > * {
+    --card: var(--media-band);
+  }
+
+  .orz-media-controls-speed {
+    @apply px-2 text-ui-sm tabular-nums touch:text-base;
+  }
+  .orz-media-controls-speed-item {
+    @apply text-ui-sm;
+  }
+  .orz-media-controls-volume-slider {
+    @apply w-16;
+  }
+  .orz-media-controls-volume-popover {
+    @apply flex w-auto flex-col items-center gap-2 p-2;
+  }
+  /* The popover's slider, always upright. */
+  .orz-media-controls-volume-fader {
+    @apply h-24 min-h-0;
+  }
+  .orz-media-controls-more-menu {
+    @apply overflow-menu;
+  }
+
+  /* The folded forms, hidden while the bar is wide; each fold below weighs a class more. */
+  :is(.orz-media-volume-trigger, .orz-media-more) {
+    @apply hidden;
+  }
+
+  .orz-media-controls--keys-one .orz-media-volume {
+    @apply @max-[24rem]/media-controls:hidden touch:@max-[24.75rem]/media-controls:hidden;
+  }
+  .orz-media-controls--keys-one .orz-media-volume-trigger {
+    @apply @max-[24rem]/media-controls:inline-flex touch:@max-[24.75rem]/media-controls:inline-flex;
+  }
+  .orz-media-controls--keys-one
+    :is(.orz-media-controls-speed, .orz-media-controls-pip) {
+    @apply @max-[19rem]/media-controls:hidden touch:@max-[20.5rem]/media-controls:hidden;
+  }
+  .orz-media-controls--keys-one .orz-media-more {
+    @apply @max-[19rem]/media-controls:inline-flex touch:@max-[20.5rem]/media-controls:inline-flex;
+  }
+  .orz-media-controls--keys-one .orz-media-controls-length {
+    @apply @max-[17rem]/media-controls:hidden touch:@max-[19.5rem]/media-controls:hidden;
+  }
+
+  .orz-media-controls--keys-three .orz-media-volume {
+    @apply @max-[27rem]/media-controls:hidden touch:@max-[30.5rem]/media-controls:hidden;
+  }
+  .orz-media-controls--keys-three .orz-media-volume-trigger {
+    @apply @max-[27rem]/media-controls:inline-flex touch:@max-[30.5rem]/media-controls:inline-flex;
+  }
+  .orz-media-controls--keys-three
+    :is(.orz-media-controls-speed, .orz-media-controls-pip) {
+    @apply @max-[23rem]/media-controls:hidden touch:@max-[26.5rem]/media-controls:hidden;
+  }
+  .orz-media-controls--keys-three .orz-media-more {
+    @apply @max-[23rem]/media-controls:inline-flex touch:@max-[26.5rem]/media-controls:inline-flex;
+  }
+  .orz-media-controls--keys-three .orz-media-controls-length {
+    @apply @max-[19rem]/media-controls:hidden touch:@max-[22rem]/media-controls:hidden;
+  }
+}

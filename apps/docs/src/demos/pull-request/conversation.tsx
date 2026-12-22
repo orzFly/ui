@@ -216,7 +216,7 @@ function MergeBox({ onJob }: { onJob(id: string): void }) {
         <ul>
           {CI_RUN.jobs.map((job) => (
             <ListItem key={job.id} asChild>
-              <li className="flex min-h-10 items-center gap-2 px-3 text-ui">
+              <li className="flex min-h-10 items-center gap-2 px-3 text-ui touch:min-h-touch">
                 <StatusIcon status={job.status} />
                 <span className="flex-1">
                   {CI_RUN.workflow} / {job.name}

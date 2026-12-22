@@ -1,0 +1,59 @@
+/* What a card keeps with its look turned off: it and a ModuleGrid narrow to their column, as
+   whatever the grid holds does (card.css); the marker is an icon's square; the header is at least
+   `--card-header-h` tall (a row where nothing sets it), and on touch, when it holds a target, an
+   action or a link, at least the touch spacing, so a card that clips leaves the hit area whole
+   and the content under it stands clear; the footer is the touch spacing tall on touch, as such
+   a header is. The header is a container named `card-header`, which what it holds may query by
+   its width; the containment sizes it, so it stays with the look off.
+
+   The auto margins place a part in the look's flex row and column: the action at the header's
+   end, and an intent card's footer at the card's foot. With the look off they hold wherever a
+   skin lays the card out as a flex column and the header as a row.
+
+   The clip is the look's: with it off, a card neither clips nor is a scroller. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-card,
+  .orz-module-grid {
+    min-width: 0;
+  }
+
+  .orz-module-marker {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .orz-card-header {
+    container: card-header / inline-size;
+    min-height: var(--card-header-h, var(--spacing-row, 1.75rem));
+    @variant touch {
+      &:has(a[href], button) {
+        min-height: max(
+          var(--card-header-h, var(--spacing-row, 1.75rem)),
+          var(--spacing-touch, 36px)
+        );
+      }
+    }
+  }
+
+  .orz-card-action {
+    margin-left: auto;
+  }
+
+  .orz-card-footer {
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+  :is(
+      .orz-card--intent-success,
+      .orz-card--intent-warning,
+      .orz-card--intent-danger
+    )
+    > .orz-card-footer {
+    margin-top: auto;
+  }
+}

@@ -1,0 +1,39 @@
+/* Reorder's default look: a row's grip and its pair of move buttons, and a group of rows that
+   slides as one.
+
+   The grip is muted, and the pointer over it brings it up to the foreground's colour; it shows a
+   hand ready to grab, one grabbing while its row is lifted (`data-lifted` on any row around it),
+   and an arrow once it moves nothing (`data-disabled`, which `canMove` or `disabled` turns on),
+   faded to half. Its icon is 14px. The pair stand side by side, 2px apart, and never shrink.
+
+   A group draws no fill, edge or padding of its own, as the frame round the groups is the
+   List's or the Table's; it slides over its neighbours in 150ms while a row crosses it
+   (`data-shifting`), and jumps where motion is reduced.
+
+   A row's own look, lifted and sliding, is held as classes on it (reorder.tsx): a row may be a
+   table's, whose classes would win over the look in every state until the table's row joins the
+   contract. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-reorder-group {
+    @apply data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none;
+  }
+
+  .orz-reorder-handle {
+    @apply flex shrink-0 cursor-grab items-center justify-center self-stretch text-muted-foreground select-none not-data-disabled:hover:text-foreground in-data-lifted:cursor-grabbing in-data-lifted:text-foreground data-disabled:cursor-default data-disabled:opacity-50;
+  }
+
+  .orz-reorder-buttons {
+    @apply flex shrink-0 gap-0.5;
+  }
+}
+
+/* The grip's icon, whatever svg it is: a container's rule for what it holds. */
+@layer orz.context {
+  .orz-reorder-handle svg {
+    @apply size-3.5;
+  }
+}

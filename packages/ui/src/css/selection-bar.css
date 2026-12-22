@@ -1,0 +1,39 @@
+/* SelectionBar's default look: the toolbar over a list whose rows can be selected, 6px of room
+   round a row as tall as the select-all box, and the count and any words of the caller's that set
+   no size of their own in the type of the commands beside them, which the bar's size sets: the
+   smaller one at `xs` and `sm`. The count, while anything is selected, is medium weight in
+   tabular figures, with a little room either side.
+
+   The bar is this family's part attached to a Toolbar's root (and, as a toolbar Pane, to the
+   Pane's), so its rules are in orz.context and win over the toolbar's look in every state, as a
+   caller's class does. Its row is the box's height before the bar is measured too (a prerendered
+   page), as it is once the bar holds it: the toolbar's row reads `--toolbar-row-cap`, which this
+   sets, on touch to a field's height where that is taller, at every size, an `xs` bar's included.
+   With this look off the cap goes with it, and a prerendered bar cuts the box at a control's
+   height until it is measured. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-selection-bar[data-selecting] .orz-selection-bar-count {
+    @apply px-1 font-medium tabular-nums;
+  }
+}
+
+@layer orz.context {
+  .orz-selection-bar {
+    @apply shrink-0 px-1.5 py-1.5 text-ui [--toolbar-row-cap:2rem];
+    /* `touch:[--toolbar-row-cap:max(2rem,var(--spacing-field-touch))]`, written out: the field's
+       touch height is no variable an app's page is sure to have. */
+    @variant touch {
+      --toolbar-row-cap: max(
+        2rem,
+        var(--spacing-field-touch, max(var(--spacing-control, 1.75rem), 2rem))
+      );
+    }
+  }
+  .orz-selection-bar:is(.orz-toolbar--size-xs, .orz-toolbar--size-sm) {
+    @apply text-ui-sm;
+  }
+}

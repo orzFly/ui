@@ -1,7 +1,9 @@
 import { ToolbarButton } from "@orz/ui/components/toolbar";
+import { readPart } from "@orz/ui/names";
 import { render, screen } from "@testing-library/react";
 import { FileIcon } from "lucide-react";
 import { describe, expect, it } from "vitest";
+import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import { ContentFrame, ContentHeader } from "../../src/attachment/index.ts";
 
 const classes = (el: Element | null) => el?.className.split(/\s+/) ?? [];
@@ -19,16 +21,18 @@ describe("ContentFrame", () => {
     const frame = screen.getByTestId("frame");
     expect(frame).toBe(container.firstElementChild);
     expect(frame.dataset.slot).toBe("content-frame");
-    expect(classes(frame)).toEqual(
-      expect.arrayContaining([
-        "ring-1",
-        "ring-border",
-        "bg-card",
-        "[--background:var(--card)]",
-        "overflow-clip",
-        "marked",
-      ]),
-    );
+    expect(readPart(frame, "frame")).toEqual({});
+    expect(frame.classList).toContain("marked");
+    for (const [property, from] of [
+      ["--tw-ring-shadow", "ring-1"],
+      ["--tw-ring-color", "ring-border"],
+      ["background-color", "bg-card"],
+      ["--background", "[--background:var(--card)]"],
+      ["overflow", "overflow-clip"],
+    ] as const)
+      expect(partCascaded(frame, property), property).toBe(
+        drawn("frame", from, property),
+      );
   });
 
   it("is a Frame, its header the frame's lid", () => {
@@ -37,8 +41,11 @@ describe("ContentFrame", () => {
         <ContentHeader icon={<FileIcon />} name="a.md" />
       </ContentFrame>,
     );
-    expect(header(container).dataset.frameBar).toBe("top");
-    expect(classes(container.firstElementChild)).toContain("shadow-lift");
+    expect(readPart(header(container), "frame-bar")).toEqual({ side: "top" });
+    const frame = container.firstElementChild as Element;
+    expect(partCascaded(frame, "--tw-shadow")).toBe(
+      drawn("frame", "shadow-lift", "--tw-shadow"),
+    );
   });
 
   it("takes a caller's data-slot", () => {
@@ -64,14 +71,16 @@ describe("ContentHeader", () => {
     );
     const name = screen.getByText("compose.yaml");
     expect(classes(name)).toEqual(
-      expect.arrayContaining([
-        "font-mono",
-        "font-semibold",
-        "text-foreground",
-        "truncate",
-        "min-w-0",
-      ]),
+      expect.arrayContaining(["font-mono", "font-semibold", "text-foreground"]),
     );
+    // Cut short on one line, as the toolbar draws an item's text.
+    for (const [property, value] of [
+      ["min-width", "0"],
+      ["overflow", "hidden"],
+      ["white-space", "nowrap"],
+      ["text-overflow", "ellipsis"],
+    ] as const)
+      expect(partCascaded(name, property), property).toBe(value);
     expect(name.getAttribute("title")).toBe("compose.yaml");
     // The name says what the language would.
     expect(screen.queryByText("yaml")).toBeNull();
@@ -108,11 +117,15 @@ describe("ContentHeader", () => {
     expect(name?.dataset.slot).toBe("toolbar-item-text");
     expect(classes(name ?? null)).toEqual(
       expect.arrayContaining([
-        "truncate",
         "touch:overflow-x-clip",
         "touch:overflow-y-visible",
       ]),
     );
+    const text = name as HTMLElement;
+    expect(partCascaded(text, "text-overflow")).toBe("ellipsis");
+    expect(partCascaded(text, "overflow")).toBe("hidden");
+    expect(partCascaded(text, "overflow-x", { touch: true })).toBe("clip");
+    expect(partCascaded(text, "overflow-y", { touch: true })).toBe("visible");
   });
 
   it("draws the language in place of a name, muted and at the regular weight", () => {
@@ -172,8 +185,9 @@ describe("ContentHeader", () => {
     const item = header(container)
       .querySelector("[data-slot=module-marker]")
       ?.closest("[data-slot=toolbar-item]") as HTMLElement;
-    expect(classes(item)).toContain("shrink-0");
-    expect(classes(item)).not.toContain("flex-1");
+    expect(item.hasAttribute("data-flex")).toBe(false);
+    expect(partCascaded(item, "flex-shrink")).toBe("0");
+    expect(partCascaded(item, "flex-grow")).toBeUndefined();
     const spacer = header(container).querySelector(
       "[data-slot=toolbar-spacer]",
     );
@@ -201,32 +215,47 @@ describe("ContentHeader", () => {
     const end = screen.getByRole("button", { name: "Copy" }).parentElement;
     expect(end?.dataset.slot).toBe("toolbar-row");
     // Muted on the strip, which the buttons take until hovered.
-    expect(classes(header(container))).toContain("text-muted-foreground");
+    expect(partCascaded(header(container), "color")).toBe(
+      drawn("frame-bar", "text-muted-foreground", "color"),
+    );
   });
 
   it("is a row tall, a hit area tall on touch", () => {
     const { container } = render(<ContentHeader icon={<FileIcon />} />);
-    expect(classes(header(container))).toEqual(
-      expect.arrayContaining([
-        "min-h-row",
-        "touch:min-h-touch",
-        "border-b",
-        "select-none",
-      ]),
+    const bar = header(container);
+    for (const [property, from] of [
+      ["min-height", "min-h-row"],
+      ["border-bottom-width", "border-b"],
+      ["user-select", "select-none"],
+    ] as const)
+      expect(partCascaded(bar, property), property).toBe(
+        drawn("frame-bar", from, property),
+      );
+    expect(partCascaded(bar, "min-height", { touch: true })).toBe(
+      drawn("frame-bar", "touch:min-h-touch", "min-height", { touch: true }),
     );
   });
 
   it("is a lit band whose commands step their keys from it", () => {
     const { container } = render(<ContentHeader icon={<FileIcon />} />);
-    expect(classes(header(container))).toEqual(
-      expect.arrayContaining([
-        "bg-key",
-        "border-border",
-        "shadow-lid",
+    const bar = header(container);
+    for (const [property, from] of [
+      ["background-color", "bg-key"],
+      ["border-bottom-color", "border-border"],
+      ["--tw-shadow", "shadow-lid"],
+      [
+        "--frame-band",
         "[--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))]",
-        "*:[--card:var(--frame-band)]",
-      ]),
+      ],
+    ] as const)
+      expect(partCascaded(bar, property), property).toBe(
+        drawn("frame-bar", from, property),
+      );
+    const row = bar.querySelector(":scope > [data-slot=toolbar-row]");
+    if (row === null) throw new Error("no row");
+    expect(partCascaded(row, "--card")).toBe("var(--frame-band)");
+    expect(partCascaded(bar, "background-color")).not.toBe(
+      drawn("frame-bar", "bg-muted", "background-color"),
     );
-    expect(classes(header(container))).not.toContain("bg-muted");
   });
 });

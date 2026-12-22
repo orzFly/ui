@@ -68,7 +68,7 @@ describe("Separator", () => {
       expect(partCascaded(line, "height")).toBe("1px");
       // It grows and shrinks with the row, which the rule's own `shrink-0` would undo.
       expect(partCascaded(line, "flex")).toBe("1");
-      expect(partCascaded(line, "flex-shrink")).toBeUndefined();
+      expect(partCascaded(line, "flex-shrink")).toBe("1");
       expect(partCascaded(line, "background-color")).toBe(
         drawn("separator", "bg-border", "background-color"),
       );

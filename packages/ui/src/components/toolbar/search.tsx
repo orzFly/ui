@@ -1,7 +1,10 @@
+import "#base/toolbar.css";
+import "#look/toolbar.css";
+import { clsx } from "clsx";
 import { ArrowLeftIcon, SearchIcon, XIcon } from "lucide-react";
 import * as React from "react";
 import { documentOf, isElement, isNode } from "../../lib/other-window.ts";
-import { cn } from "../../lib/utils.ts";
+import { cls, partClass } from "../../names/index.ts";
 import { BUTTON_IN_FIELD, Button } from "../button.tsx";
 import { Input } from "../input.tsx";
 import { CommandTooltip, Roving } from "./command.tsx";
@@ -20,14 +23,16 @@ const noSubscribe = () => () => {};
 const FIELD = 'input, textarea, [contenteditable="true"]';
 
 /**
- * The clear button in an `xs` field: as tall as the field's inside, which an
- * `icon-xs` button, as tall as the field, would overflow. On touch the field
- * is a field's own height, and the button an `xs` one inside it, as in any
- * field (`BUTTON_IN_FIELD`): written again under touch here, where this
- * size, in the button's classes, would win over it.
+ * The magnifier's size, held as a class rather than written in its look: a
+ * container that sizes the icons in it with a utility skips an icon whose
+ * class names a size, as it skips SearchInput's magnifier. As small as an
+ * `xs` command's icon on an `xs` bar; on touch, in a field's own height, a
+ * field's own.
  */
-const IN_XS_FIELD =
-  "size-[calc(var(--spacing-control-xs)-2px)] touch:size-control-xs";
+const HELD_GLASS_SIZE = {
+  xs: "size-3 touch:size-4",
+  other: "size-4",
+} as const;
 
 /**
  * What the field's own buttons take beside them under a finger: Button's
@@ -267,14 +272,12 @@ export function ToolbarSearch({
 
   const input = children ?? (
     <>
-      {/* On the field's well, whose lit middle sits below the box's. */}
       <SearchIcon
         aria-hidden
-        className={cn(
-          "pointer-events-none absolute start-2.5 top-sunken-centre size-4 -translate-y-1/2 text-muted-foreground",
-          // As small as an `xs` command's icon; on touch, in a field's own
-          // height, a field's own.
-          size === "xs" && "start-2 size-3 touch:start-2.5 touch:size-4",
+        data-slot="toolbar-search-glass"
+        className={clsx(
+          partClass("toolbar-search-glass"),
+          HELD_GLASS_SIZE[size === "xs" ? "xs" : "other"],
         )}
       />
       <Input
@@ -291,35 +294,18 @@ export function ToolbarSearch({
             if (empty || holding) close();
           }
         }}
-        // What is typed is in ink on a bar that rests its commands in quiet
-        // ink (a dialog's title bar, a block's header). The browser's own
-        // clear button, which would sit beside this one, Input hides.
-        className={cn(
-          "ps-8 text-foreground",
-          // The bar's size, as its commands are; touch keeps a field's own,
-          // written here as a size of the caller's wins over Input's under
-          // any pointer.
-          size === "sm" && "h-control-sm touch:h-field-touch",
-          // A field's 16px below `md` would overfill an `xs` box, and only a
-          // finger needs it: with a mouse, the field's text at every width.
-          size === "xs" &&
-            "h-control-xs ps-6 text-ui touch:h-field-touch touch:ps-8 touch:text-base",
-          clearable && !empty && (size === "xs" ? "pe-6 touch:pe-8" : "pe-8"),
-        )}
+        // The browser's own clear button, which would sit beside this one,
+        // Input hides.
+        className={cls("orz-toolbar-search-input")}
       />
       {clearable && !empty && (
         <Button
           type="button"
           variant="ghost"
           size="icon-xs"
+          data-slot="toolbar-search-clear"
           aria-label="Clear"
-          // The button fills the well's inside, so only its icon moves down
-          // to the well's lit middle; moved whole, it would sit on the foot.
-          className={cn(
-            "absolute end-1 top-1/2 -translate-y-1/2 [&_svg]:translate-y-(--sunken-centre)",
-            BUTTON_IN_FIELD,
-            size === "xs" && IN_XS_FIELD,
-          )}
+          className={clsx(cls("orz-toolbar-search-clear"), BUTTON_IN_FIELD)}
           onFocus={() => {
             clearFocused.current = true;
           }}
@@ -346,7 +332,9 @@ export function ToolbarSearch({
         ref={unit.ref}
         data-slot="toolbar-search"
         data-collapsed={iconView ? "" : undefined}
-        className={cn("relative flex min-w-0 items-center gap-1", className)}
+        // Its field leaves room for the clear button (css/toolbar.css).
+        data-filled={clearable && !empty ? "" : undefined}
+        className={clsx(partClass("toolbar-search"), className)}
         style={
           iconView || !unit.registered
             ? undefined
@@ -407,8 +395,8 @@ export function ToolbarSearch({
           ref={field}
           data-slot="toolbar-search-field"
           inert={iconView || undefined}
-          className={cn(
-            "relative flex min-w-0 flex-1 items-center",
+          className={clsx(
+            partClass("toolbar-search-field"),
             iconView && OUT_OF_FLOW,
           )}
           // The caret's keys, not the toolbar's.
@@ -426,7 +414,12 @@ export function ToolbarSearch({
           {input}
         </div>
         {unit.registered && collapse === "icon" && (
-          <span aria-hidden inert className={OUT_OF_FLOW}>
+          <span
+            aria-hidden
+            inert
+            data-slot="toolbar-search-probe"
+            className={clsx(partClass("toolbar-search-probe"), OUT_OF_FLOW)}
+          >
             <Button
               ref={probeRef}
               variant="ghost"

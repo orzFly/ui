@@ -1,6 +1,9 @@
+import "#base/toolbar.css";
+import "#look/toolbar.css";
+import { clsx } from "clsx";
 import { EllipsisIcon } from "lucide-react";
 import * as React from "react";
-import { cn } from "../../lib/utils.ts";
+import { cls, partClass } from "../../names/index.ts";
 import { Badge } from "../badge.tsx";
 import { Button } from "../button.tsx";
 import { DropdownMenuLabel, DropdownMenuTrigger } from "../dropdown-menu.tsx";
@@ -26,28 +29,17 @@ export const OverflowLabelsContext = React.createContext<OverflowLabels>({
 
 const noSubscribe = () => () => {};
 
-/**
- * The ⋯ button's class. Beside a count it is as wide as it holds, and, wider
- * than the touch spacing already, keeps no touch room beside it, as an icon
- * button in a `ButtonGroup` keeps none.
- */
-export function overflowClass(count: number, className?: string) {
-  return cn(count > 0 && "mx-0 w-auto gap-[3px] px-1 touch:w-auto", className);
-}
-
 /** What the ⋯ button holds: its ellipsis, then how many parts in it are set away from their defaults. */
 export function OverflowFace({ count }: { count: number }) {
   return (
     <>
       <EllipsisIcon />
       {count > 0 && (
-        // Inside the Badge's own border 14px are left of the 16, less than its
-        // line: `leading-none` keeps the digits in the middle.
         <Badge
           variant="marker"
           aria-hidden
           data-slot="toolbar-overflow-count"
-          className="h-4 min-w-4 px-1 py-0 leading-none tabular-nums"
+          className={cls("orz-toolbar-overflow-count")}
         >
           {count >= 10 ? "9+" : count}
         </Badge>
@@ -62,7 +54,7 @@ function ActiveMark() {
     <span
       aria-hidden
       data-slot="toolbar-active-mark"
-      className="size-1.5 shrink-0 rounded-full bg-current"
+      className={partClass("toolbar-active-mark")}
     />
   );
 }
@@ -78,10 +70,13 @@ export function OverflowValue({
   active: boolean | undefined;
   children: React.ReactNode;
 }) {
-  if (!active) return <span className="text-muted-foreground">{children}</span>;
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <ActiveMark />
+    <span
+      data-slot="toolbar-overflow-value"
+      data-active={active ? "" : undefined}
+      className={partClass("toolbar-overflow-value")}
+    >
+      {active && <ActiveMark />}
       {children}
     </span>
   );
@@ -95,11 +90,14 @@ export function OverflowName({
   marked: boolean;
   children: React.ReactNode;
 }) {
-  if (!marked) return <span className="flex-1">{children}</span>;
   return (
-    <span className="flex flex-1 items-center gap-1.5">
+    <span
+      data-slot="toolbar-overflow-name"
+      data-marked={marked ? "" : undefined}
+      className={partClass("toolbar-overflow-name")}
+    >
       {children}
-      <ActiveMark />
+      {marked && <ActiveMark />}
     </span>
   );
 }
@@ -112,11 +110,13 @@ export function OverflowLabel({
   active: boolean;
   children: React.ReactNode;
 }) {
-  if (!active) return <DropdownMenuLabel>{children}</DropdownMenuLabel>;
   return (
-    <DropdownMenuLabel className="flex items-center gap-1.5">
+    <DropdownMenuLabel
+      data-active={active ? "" : undefined}
+      className={cls("orz-toolbar-overflow-label")}
+    >
       {children}
-      <ActiveMark />
+      {active && <ActiveMark />}
     </DropdownMenuLabel>
   );
 }
@@ -143,8 +143,10 @@ export function OverflowTrigger({ className }: { className?: string }) {
             variant="ghost"
             size={iconSize(internal.size)}
             data-slot="toolbar-overflow-trigger"
+            // Beside a count it is as wide as it holds (css/toolbar.css).
+            data-counted={count > 0 ? "" : undefined}
             aria-label={label}
-            className={overflowClass(count, className)}
+            className={clsx(cls("orz-toolbar-overflow-trigger"), className)}
           >
             <OverflowFace count={count} />
           </Button>
@@ -190,7 +192,11 @@ export function ToolbarOverflow({
   if (!unit.internal) return null;
   const shown = permanent || placed === "explicit";
   return (
-    <span ref={unit.ref} data-slot="toolbar-overflow" className="contents">
+    <span
+      ref={unit.ref}
+      data-slot="toolbar-overflow"
+      className={partClass("toolbar-overflow")}
+    >
       {shown && <OverflowTrigger className={className} />}
     </span>
   );
@@ -227,7 +233,10 @@ export function OverflowMenu({ align }: { align: "start" | "end" }) {
       store={store}
       align={align}
       data-slot="toolbar-overflow-content"
-      className={cn("w-auto min-w-44", own?.meta.contentClassName)}
+      className={clsx(
+        cls("orz-toolbar-overflow-content"),
+        own?.meta.contentClassName,
+      )}
       // The bar's own handlers do not hear the menu, which is not inside it.
       onFocus={store.focusIn}
       onBlur={store.focusOut}

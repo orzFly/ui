@@ -100,7 +100,7 @@ export function LabelsForSelected() {
         <ul>
           {tasks.map((task) => (
             <ListItem key={task.id} value={task.id} asChild>
-              <li className="flex min-h-row flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-ui">
+              <li className="flex min-h-row flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-ui touch:min-h-touch">
                 <ListItemSelect aria-label={`T-${task.id}`} />
                 <span className="text-muted-foreground">T-{task.id}</span>
                 <span className="min-w-0 flex-1 truncate">{task.title}</span>

@@ -1,3 +1,6 @@
+import "#base/selection-action.css";
+import "#look/selection-action.css";
+import { clsx } from "clsx";
 import * as React from "react";
 import { createPortal } from "react-dom";
 
@@ -10,7 +13,7 @@ import {
   isShadowRoot,
 } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
-import { cn } from "../lib/utils.ts";
+import { cls, partClass } from "../names/index.ts";
 import { Pane } from "./pane.tsx";
 
 /** Marks the action's own box, so a press on it is not a new selection. */
@@ -861,24 +864,21 @@ function SelectionAction<T>({
         {...keep}
         ref={floating}
         data-slot="selection-action"
-        // Moved left by its own width, so `left` is its right edge.
-        className={cn(
-          "fixed z-50 flex -translate-x-full gap-1 *:shadow-overlay",
-          className,
-        )}
+        // Moved left by its own width (selection-action.base.css), so `left`
+        // is its right edge.
+        className={clsx(partClass("selection-action"), className)}
       >
         {content}
       </div>
     ) : (
+      // The bar is this family's part on the Pane: its look over the Pane's is in
+      // selection-action.css, which tells the two forms apart by the Pane's own class.
       <Pane
         {...keep}
         variant="toolbar"
         edge="top"
         data-slot="selection-action"
-        className={cn(
-          "fixed inset-x-0 bottom-0 z-50 flex gap-2 bg-background/95 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur *:flex-1",
-          className,
-        )}
+        className={clsx(cls("orz-selection-action"), className)}
       >
         {content}
       </Pane>

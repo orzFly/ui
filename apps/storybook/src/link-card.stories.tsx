@@ -118,3 +118,83 @@ export const Row: Story = {
     </ul>
   ),
 };
+
+const SIZES = ["default", "sm"] as const;
+
+/** A link's name in the matrix, and the place it goes. */
+const cellOf = (variant: string, size: string, current: boolean) => {
+  const name = `${variant}, ${size}${current ? ", current" : ""}`;
+  return {
+    name: `${name.charAt(0).toUpperCase()}${name.slice(1)}`,
+    href: `#${variant}-${size}${current ? "-current" : ""}`,
+  };
+};
+
+/**
+ * Each variant at each size, plain and `aria-current="true"`: a card and a tile with a label
+ * and its arrow above the title, and rows in lists, whose first row draws the rule above it.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-6">
+      {(["card", "tile"] as const).map((variant) => (
+        <div key={variant} className="grid gap-3">
+          {SIZES.flatMap((size) =>
+            [false, true].map((current) => {
+              const { name, href } = cellOf(variant, size, current);
+              return (
+                <LinkCard
+                  {...args}
+                  key={href}
+                  href={href}
+                  variant={variant}
+                  size={size}
+                  aria-current={current ? "true" : undefined}
+                >
+                  <LinkCardLabel>
+                    Next, {name.toLowerCase()} <ArrowRightIcon />
+                  </LinkCardLabel>
+                  <LinkCardTitle>{name}</LinkCardTitle>
+                  <LinkCardDescription>
+                    Where the {name.toLowerCase()} link goes.
+                  </LinkCardDescription>
+                </LinkCard>
+              );
+            }),
+          )}
+        </div>
+      ))}
+      {SIZES.map((size) => (
+        <ul key={size}>
+          {[false, true].map((current) => {
+            const { name, href } = cellOf("row", size, current);
+            return (
+              <li key={href}>
+                <LinkCard
+                  {...args}
+                  href={href}
+                  variant="row"
+                  size={size}
+                  aria-current={current ? "true" : undefined}
+                >
+                  <LinkCardTitle>{name}</LinkCardTitle>
+                  <LinkCardDescription>
+                    Where the {name.toLowerCase()} link goes.
+                  </LinkCardDescription>
+                </LinkCard>
+              </li>
+            );
+          })}
+        </ul>
+      ))}
+    </div>
+  ),
+};
+
+/** The matrix below the `sm` breakpoint, where a row stacks its description under the title. */
+export const MatrixOnAPhone: Story = {
+  tags: ["edge", "!autodocs"],
+  globals: { viewport: { value: "mobile2", isRotated: false } },
+  render: Matrix.render,
+};

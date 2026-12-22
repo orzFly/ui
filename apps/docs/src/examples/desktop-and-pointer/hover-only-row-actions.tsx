@@ -10,7 +10,7 @@ export function HoverOnlyRowActions() {
     <List variant="collection">
       <ul>
         <ListItem asChild>
-          <li className="group flex min-h-row items-center gap-2 px-3 text-ui">
+          <li className="group flex min-h-row items-center gap-2 px-3 text-ui touch:min-h-touch">
             <span className="min-w-0 flex-1 truncate">{thread?.subject}</span>
             <Button
               variant="ghost"

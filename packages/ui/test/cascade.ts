@@ -136,7 +136,9 @@ function topLevel(text: string): string[] {
  * A selector with its first `:is(A, B)` or `:where(A, B)` of compound arguments written out as
  * one selector per argument, or null where it has none. happy-dom matches `:is(A, B)` with
  * more after it (`:is(.a, .b):active:not([x])`) whenever A matches, whatever follows: a
- * secondary button, `:is(.orz-button--variant-secondary, …)`, would read as held at rest.
+ * secondary button, `:is(.orz-button--variant-secondary, …)`, would read as held at rest. An
+ * argument that names a type (`:is(button, a[href])`, a list row that is a control) stays in an
+ * `:is()` of its own, as a type written after a class would be read as part of the class's name.
  */
 function expanded(selector: string): string[] | null {
   const pseudo = /:(is|where)\(/g;
@@ -150,7 +152,10 @@ function expanded(selector: string): string[] | null {
     // An argument with a combinator (`[data-pointer] *`) is left to `matches` below.
     if (args.length < 2 || args.some((arg) => /[\s>+~]/.test(arg))) continue;
     return args.map(
-      (arg) => selector.slice(0, m.index) + arg + selector.slice(end),
+      (arg) =>
+        selector.slice(0, m.index) +
+        (/^[a-zA-Z*]/.test(arg) ? `:is(${arg})` : arg) +
+        selector.slice(end),
     );
   }
   return null;

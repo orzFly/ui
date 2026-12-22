@@ -6,14 +6,22 @@ import {
   type Tokens,
   variantsOf,
 } from "@orz/themes";
+import { render } from "@testing-library/react";
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import {
   type ButtonIntent,
   type ButtonVariant,
   buttonVariants,
 } from "../src/components/button.tsx";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "../src/components/segmented-control.tsx";
+import { type PartName, partClass } from "../src/names/index.ts";
 import { buttonCascaded } from "./button-css.ts";
 import { type DrawnQuery, drawnBy } from "./drawn-by.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 import {
   contrast,
   type Lab,
@@ -21,16 +29,10 @@ import {
   lch,
   mix,
   oklab,
-  read,
   scalar,
   THEME,
   token,
 } from "./theme-colour.ts";
-
-const SEGMENT = read("../src/components/segmented-control.tsx");
-const INTENT = read("../src/components/intent.ts");
-const FRAME = read("../src/components/frame.tsx");
-const CARD = read("../src/components/card.tsx");
 
 /** WCAG AA for normal-size text, which every button and segment label is. */
 const AA = 4.5;
@@ -176,6 +178,23 @@ function failures(
   return [...below, ...stale];
 }
 
+/** The quiet ink of a lid, a header and a foot in an intent: the intent's ink. */
+const QUIET_INK =
+  "[--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)]";
+
+/** An element of `part` in `intent`, on the page: a frame `inset` or raised. */
+function surfaceOf(
+  part: Extract<PartName, "card" | "frame">,
+  intent: (typeof INTENT_OF)[(typeof STATUSES)[number]],
+  inset = false,
+): HTMLElement {
+  const el = document.createElement("div");
+  el.className = partClass(part, { intent });
+  if (inset) el.setAttribute("data-inset", "");
+  document.body.append(el);
+  return el;
+}
+
 /** A Button of `variant` and `intent`, an icon inside it, on the page. */
 function buttonOf(variant: ButtonVariant, intent?: ButtonIntent): HTMLElement {
   const button = document.createElement("button");
@@ -231,9 +250,6 @@ const BUTTON_LOOKS: [ButtonVariant, ButtonIntent | undefined, Look[]][] = [
 describe("intent and tint looks", () => {
   it("draw what this test measures", () => {
     expect(REVERSED).not.toBeNull();
-    for (const status of STATUSES) {
-      expect(SEGMENT).toContain(`[--primary:var(--${status})]`);
-    }
     // A Button's look is its own CSS: what it draws is read from there, held
     // to the classes this measures.
     for (const [variant, intent, checks] of BUTTON_LOOKS) {
@@ -252,9 +268,60 @@ describe("intent and tint looks", () => {
       }
       button.remove();
     }
-    expect(SEGMENT).toContain(
-      "not-aria-pressed:[--segment-rest:1] [@container_style(--segment-rest:1)]:[&&_svg]:text-primary aria-pressed:border-tint-held-edge aria-pressed:bg-tint-chosen aria-pressed:text-tint-ink",
+    // A segment's intent stands the status colour in for the primary; chosen, it is held in
+    // the colour's tint, edged and inked as these rows measure, and at rest its icon is in the
+    // colour.
+    const { container, unmount } = render(
+      createElement(
+        SegmentedControl,
+        { "aria-label": "Verdict" },
+        STATUSES.map((status) =>
+          createElement(
+            SegmentedControlItem,
+            { key: status, value: status, intent: INTENT_OF[status] },
+            createElement("svg", { "aria-hidden": true }),
+            status,
+          ),
+        ),
+      ),
     );
+    const segments = container.querySelectorAll(
+      "[data-slot=segmented-control-item]",
+    );
+    expect(segments).toHaveLength(STATUSES.length);
+    for (const [i, status] of STATUSES.entries()) {
+      const segment = segments[i];
+      const icon = segment?.querySelector("svg");
+      if (!segment || !icon) throw new Error(`no ${status} segment`);
+      expect(partCascaded(segment, "--primary"), status).toBe(
+        `var(--${status})`,
+      );
+      expect(partCascaded(icon, "color"), status).toBe(
+        drawn("segmented-control-item", "[&_svg]:text-primary", "color", {
+          tag: "button",
+          inside: "svg",
+        }),
+      );
+      const chosen = document.createElement("button");
+      chosen.className = partClass("segmented-control-item", {
+        intent: INTENT_OF[status],
+      });
+      chosen.setAttribute("aria-pressed", "true");
+      document.body.append(chosen);
+      for (const [property, classes] of [
+        ["border-color", "aria-pressed:border-tint-held-edge"],
+        ["background-color", "aria-pressed:bg-tint-chosen"],
+        ["color", "aria-pressed:text-tint-ink"],
+      ])
+        expect(partCascaded(chosen, property), `${status} ${classes}`).toBe(
+          drawn("segmented-control-item", classes, property, {
+            tag: "button",
+            attributes: { "aria-pressed": "true" },
+          }),
+        );
+      chosen.remove();
+    }
+    unmount();
   });
 
   // A frame's and a card's intent draw from `--intent`, which they set
@@ -271,16 +338,42 @@ describe("intent and tint looks", () => {
       own("tint").replace("--share-tint", "--share-wash"),
     );
     for (const status of STATUSES) {
-      expect(INTENT).toContain(`[--intent:var(--${status})]`);
-    }
-    for (const source of [FRAME, CARD]) {
-      expect(source).toContain("bg-intent-wash");
-      expect(source).toContain("bg-intent-tint");
+      const intent = INTENT_OF[status];
+      const card = surfaceOf("card", intent);
+      const header = card.appendChild(document.createElement("div"));
+      header.className = partClass("card-header");
+      const frame = surfaceOf("frame", intent);
+      const sample = surfaceOf("frame", intent, true);
+      for (const [part, el] of [
+        ["card", card],
+        ["frame", frame],
+        ["frame", sample],
+      ] as const) {
+        expect(partCascaded(el, "--intent"), `${part} ${status}`).toBe(
+          `var(--${status})`,
+        );
+        expect(partCascaded(el, "background-color"), `${part} ${status}`).toBe(
+          drawn(part, "bg-intent-wash", "background-color"),
+        );
+      }
+      expect(partCascaded(header, "background-color"), status).toBe(
+        drawn("card-header", "bg-intent-tint", "background-color"),
+      );
       // Words a caller writes in quiet ink on a lid or a header read in the
       // ink instead, which these rows measure on the tint.
-      expect(source).toContain(
-        "[--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)]",
+      expect(partCascaded(header, "--muted-foreground"), status).toBe(
+        drawn("card-header", QUIET_INK, "--muted-foreground"),
       );
+      // A frame's lid and foot (FrameBar) take the intent their frame gives them.
+      const lid = frame.appendChild(document.createElement("div"));
+      lid.className = partClass("frame-bar", { intent });
+      expect(partCascaded(lid, "background-color"), status).toBe(
+        drawn("frame-bar", "bg-intent-tint", "background-color"),
+      );
+      expect(partCascaded(lid, "--muted-foreground"), status).toBe(
+        drawn("frame-bar", QUIET_INK, "--muted-foreground"),
+      );
+      for (const el of [card, frame, sample]) el.remove();
     }
   });
 

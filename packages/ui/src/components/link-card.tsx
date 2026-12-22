@@ -1,7 +1,12 @@
+import "#base/link-card.css";
+import "#look/link-card.css";
+import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
+import type { PartState } from "../contract.ts";
+import { partClass } from "../names/index.ts";
 
-import { cn } from "../lib/utils.ts";
+type LinkCardPart = PartState<"link-card">;
 
 /**
  * Where a `LinkCard` stands, which decides how it is drawn: `card` on the page's ground, a module
@@ -10,39 +15,13 @@ import { cn } from "../lib/utils.ts";
  * shadow (the runbooks in a card, the demos a guideline points to); `row` one ruled line of a list
  * of pages, its description beside the title from `sm` up.
  */
-type LinkCardVariant = "card" | "tile" | "row";
+type LinkCardVariant = LinkCardPart["variant"];
 
 /**
  * The text it is set in: `default` the prose of a page that is read, `sm` the UI text of an app's
  * own views, with the padding to match.
  */
-type LinkCardSize = "default" | "sm";
-
-// A card stands flat in its hairline, as every card does; under the pointer
-// its edge steps toward the words and it takes the state fill. A tile has no
-// edge: its fill steps as a key's does under the pointer, from the quiet fill
-// rather than the card, since the state fill sits a shade off the quiet fill
-// and barely showed; its title takes the underline a link takes. The spaces
-// round calc()'s signs are written as underscores, which Tailwind turns back
-// into the spaces calc() needs.
-const VARIANT: Record<LinkCardVariant, string> = {
-  card: "flex min-h-11 flex-col gap-1 rounded-surface border bg-card px-4 py-3 transition-[color,background-color,border-color] duration-100 hover:border-input hover:bg-accent",
-  tile: "flex min-h-11 flex-col gap-1 rounded-surface bg-muted px-4 py-3 hover:bg-[oklch(from_var(--muted)_calc(l_+_var(--step-key-hover)_-_var(--step-key))_c_h)] hover:[&_[data-slot=link-card-title]]:underline",
-  row: "grid min-h-row gap-x-6 gap-y-0.5 border-b px-2 py-2 hover:bg-accent sm:grid-cols-[11rem_1fr] touch:min-h-touch [li:first-child>&]:border-t",
-};
-
-const SIZE: Record<LinkCardSize, Record<LinkCardVariant, string>> = {
-  default: {
-    card: "text-prose [&_[data-slot=link-card-description]]:leading-prose-sm",
-    tile: "text-prose [&_[data-slot=link-card-description]]:leading-prose-sm",
-    row: "text-prose-sm",
-  },
-  sm: {
-    card: "min-h-0 gap-1 px-3 py-2 text-ui [&_[data-slot=link-card-description]]:text-ui-sm [&_[data-slot=link-card-label]]:text-ui-xs",
-    tile: "min-h-0 gap-1 px-3 py-2 text-ui [&_[data-slot=link-card-description]]:text-ui-sm [&_[data-slot=link-card-label]]:text-ui-xs",
-    row: "text-ui [&_[data-slot=link-card-description]]:text-ui-sm",
-  },
-};
+type LinkCardSize = LinkCardPart["size"];
 
 /**
  * A link to another place that says what is there: its `LinkCardTitle`, then a
@@ -65,17 +44,7 @@ function LinkCard({
   return (
     <Comp
       data-slot="link-card"
-      data-variant={variant}
-      data-size={size}
-      className={cn(
-        "group/link-card transition-colors outline-none focus-visible:focus-ring",
-        VARIANT[variant],
-        SIZE[size][variant],
-        // After the variant's own fill and hover, so the mark holds under the
-        // pointer too.
-        "aria-[current=true]:bg-tint aria-[current=true]:text-tint-ink aria-[current=true]:state-cue aria-[current=true]:hover:bg-tint",
-        className,
-      )}
+      className={clsx(partClass("link-card", { variant, size }), className)}
       {...props}
     />
   );
@@ -86,7 +55,7 @@ function LinkCardTitle({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="link-card-title"
-      className={cn("font-medium", className)}
+      className={clsx(partClass("link-card-title"), className)}
       {...props}
     />
   );
@@ -100,7 +69,7 @@ function LinkCardDescription({
   return (
     <span
       data-slot="link-card-description"
-      className={cn("text-prose-sm text-muted-foreground", className)}
+      className={clsx(partClass("link-card-description"), className)}
       {...props}
     />
   );
@@ -111,10 +80,7 @@ function LinkCardLabel({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="link-card-label"
-      className={cn(
-        "flex items-center gap-1 text-prose-xs text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0",
-        className,
-      )}
+      className={clsx(partClass("link-card-label"), className)}
       {...props}
     />
   );

@@ -13,6 +13,7 @@ import {
   useSelectionRegion,
 } from "../src/components/selection-action.tsx";
 import { POINTER_FINE } from "../src/hooks/use-media-query.ts";
+import { readPart } from "../src/names/index.ts";
 import {
   closeWindows,
   opener,
@@ -20,6 +21,7 @@ import {
   ownRealm,
   renderThere,
 } from "./other-window.tsx";
+import { drawn, partCascaded } from "./part-css.ts";
 
 /** One timeline entry: a header outside the region, and the body inside it. */
 function Entry({ id, body }: { id: string; body: string }) {
@@ -89,6 +91,32 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/**
+ * The touch form, read from the selection-action look's CSS (part-css.ts): a toolbar Pane fixed
+ * along the window's foot, edge to edge, its padding clear of the home indicator, the actions it
+ * holds sharing its width, none floating.
+ */
+function expectBar(bar: Element, action: Element) {
+  expect(readPart(bar, "selection-action")).toEqual({});
+  expect(readPart(bar, "pane")?.variant).toBe("toolbar");
+  expect(bar.hasAttribute("data-variant")).toBe(false);
+  expect(partCascaded(bar, "position")).toBe("fixed");
+  expect(partCascaded(bar, "z-index")).toBe("50");
+  for (const [property, cls] of [
+    ["bottom", "bottom-0"],
+    ["inset-inline", "inset-x-0"],
+    ["padding-bottom", "pb-[max(0.5rem,env(safe-area-inset-bottom))]"],
+  ] as const)
+    expect(partCascaded(bar, property), property).toBe(
+      drawn("selection-action", cls, property),
+    );
+  expect(partCascaded(bar, "translate")).toBeUndefined();
+  expect(partCascaded(action, "flex")).toBe(
+    drawn("selection-action", "flex-1", "flex"),
+  );
+  expect(partCascaded(action, "box-shadow")).toBeUndefined();
+}
+
 describe("SelectionAction", () => {
   it("acts on text selected inside one region, with that region's value", async () => {
     const { onQuote } = mount();
@@ -153,8 +181,22 @@ describe("SelectionAction", () => {
     const alpha = textOf("first", "p");
     select(alpha, 0, alpha, 5);
     const button = await screen.findByRole("button", { name: "Quote reply" });
-    expect(button.parentElement?.className).toContain("fixed");
-    expect(button.parentElement?.className).toContain("-translate-x-full");
+    const box = button.parentElement as Element;
+    expect(readPart(box, "selection-action")).toEqual({});
+    expect(readPart(box, "pane")).toBeNull();
+    expect(partCascaded(box, "position")).toBe("fixed");
+    expect(partCascaded(box, "z-index")).toBe("50");
+    // Moved left by its own width, so the `left` written inline is its right edge.
+    for (const property of ["--tw-translate-x", "translate"])
+      expect(partCascaded(box, property), property).toBe(
+        drawn("selection-action", "-translate-x-full", property),
+      );
+    expect(partCascaded(box, "bottom")).toBeUndefined();
+    // Each action floats as an overlay does, and keeps its own width.
+    expect(partCascaded(button, "box-shadow")).toBe(
+      drawn("selection-action", "shadow-overlay", "box-shadow"),
+    );
+    expect(partCascaded(button, "flex")).toBeUndefined();
   });
 
   describe("in an 800 × 600 window", () => {
@@ -637,9 +679,7 @@ describe("SelectionAction", () => {
     const alpha = textOf("first", "p");
     select(alpha, 0, alpha, 5);
     const button = await screen.findByRole("button", { name: "Quote reply" });
-    const bar = button.parentElement;
-    expect(bar?.getAttribute("data-variant")).toBe("toolbar");
-    expect(bar?.className).toContain("bottom-0");
+    expectBar(button.parentElement as Element, button);
   });
 
   it.each([
@@ -1124,9 +1164,8 @@ describe.each([
       mountThere(other);
       const alpha = textThere(other, "first");
       selectThere(other, alpha, 0, alpha, 5);
-      const bar = (await shownThere(other)).parentElement;
-      expect(bar?.getAttribute("data-variant")).toBe("toolbar");
-      expect(bar?.className).toContain("bottom-0");
+      const action = await shownThere(other);
+      expectBar(action.parentElement as Element, action);
     });
   });
 });
