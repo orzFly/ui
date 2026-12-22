@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FilterMenu,
   type FilterMenuSection,
-  matchText,
 } from "../src/components/filter-menu.tsx";
+import { matchText } from "../src/components/matched-text.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { drawn, partCascaded } from "./part-css.ts";
 

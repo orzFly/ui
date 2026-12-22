@@ -1,12 +1,9 @@
 import { TIME_ZONES } from "@orz/fixtures/account.ts";
 import { TASK_PEOPLE } from "@orz/fixtures/tasks.ts";
 import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
-import {
-  FilterMenu,
-  MatchedText,
-  matchText,
-} from "@orz/ui/components/filter-menu";
+import { FilterMenu } from "@orz/ui/components/filter-menu";
 import { Label } from "@orz/ui/components/label";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import {
   Select,
   SelectButton as SelectButtonView,

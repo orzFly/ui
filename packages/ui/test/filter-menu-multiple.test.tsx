@@ -17,8 +17,8 @@ import {
   FilterMenu,
   type FilterMenuHandle,
   type FilterMenuSelectEvent,
-  matchText,
 } from "../src/components/filter-menu.tsx";
+import { matchText } from "../src/components/matched-text.tsx";
 
 interface Label {
   id: string;

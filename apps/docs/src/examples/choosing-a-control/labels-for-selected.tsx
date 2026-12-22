@@ -1,12 +1,9 @@
 import { TASK_LABELS, TASKS, type Task } from "@orz/fixtures/tasks.ts";
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
-import {
-  FilterMenu,
-  MatchedText,
-  matchText,
-} from "@orz/ui/components/filter-menu";
+import { FilterMenu } from "@orz/ui/components/filter-menu";
 import { List, ListItem, ListItemSelect } from "@orz/ui/components/list";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import { useSelection } from "@orz/ui/hooks/use-selection";
 import { ChevronDownIcon, TagIcon } from "lucide-react";
 import { useState } from "react";

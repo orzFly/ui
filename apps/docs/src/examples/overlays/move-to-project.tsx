@@ -12,8 +12,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
-import { MatchedText, matchText } from "@orz/ui/components/filter-menu";
 import { List, ListItem } from "@orz/ui/components/list";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import { EllipsisIcon } from "lucide-react";
 import { useState } from "react";
 

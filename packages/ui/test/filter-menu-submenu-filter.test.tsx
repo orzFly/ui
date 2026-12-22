@@ -10,9 +10,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FilterMenu,
   type FilterMenuSection,
-  MatchedText,
-  matchText,
 } from "../src/components/filter-menu.tsx";
+import { MatchedText, matchText } from "../src/components/matched-text.tsx";
 
 /** What a pick under single selection carries. */
 const PICKED = expect.objectContaining({ selected: true });

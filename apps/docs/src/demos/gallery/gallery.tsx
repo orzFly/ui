@@ -1,12 +1,9 @@
 import { Button } from "@orz/ui/components/button";
 import { ModuleGrid } from "@orz/ui/components/card";
 import { EmptyState } from "@orz/ui/components/empty-state";
-import {
-  FilterMenu,
-  MatchedText,
-  matchText,
-} from "@orz/ui/components/filter-menu";
+import { FilterMenu } from "@orz/ui/components/filter-menu";
 import { GroupHeading } from "@orz/ui/components/group-heading";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import {
   Toolbar,
   ToolbarMenuButton,

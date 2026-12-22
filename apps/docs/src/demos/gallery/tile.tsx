@@ -1,5 +1,5 @@
-import { MatchedText } from "@orz/ui/components/filter-menu";
 import { Frame, FrameBar } from "@orz/ui/components/frame";
+import { MatchedText } from "@orz/ui/components/matched-text";
 import { Skeleton } from "@orz/ui/components/skeleton";
 import {
   TITLE_KEEP_CHARS,

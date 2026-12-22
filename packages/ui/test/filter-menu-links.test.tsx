@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FilterMenu,
   type FilterMenuSection,
-  matchText,
 } from "../src/components/filter-menu.tsx";
+import { matchText } from "../src/components/matched-text.tsx";
 import { isPlainClick } from "../src/lib/link.ts";
 
 /** What a pick under single selection carries. */

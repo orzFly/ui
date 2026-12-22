@@ -17,7 +17,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
-import { MatchedText, matchText } from "@orz/ui/components/filter-menu";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   CheckIcon,

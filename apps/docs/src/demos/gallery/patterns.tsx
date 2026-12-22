@@ -23,14 +23,11 @@ import { ColorPicker } from "@orz/ui/components/color-picker";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
 import { EmptyState } from "@orz/ui/components/empty-state";
 import { FileTree, FileTreeItem } from "@orz/ui/components/file-tree";
-import {
-  FilterMenu,
-  MatchedText,
-  matchText,
-} from "@orz/ui/components/filter-menu";
+import { FilterMenu } from "@orz/ui/components/filter-menu";
 import { List, ListItem } from "@orz/ui/components/list";
 import { LoadFailure } from "@orz/ui/components/load-failure";
 import { LoadMoreFooter } from "@orz/ui/components/load-more";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import { MediaControls } from "@orz/ui/components/media-controls";
 import { Pane } from "@orz/ui/components/pane";
 import { QueryBox, type ValueRowContent } from "@orz/ui/components/query-box";

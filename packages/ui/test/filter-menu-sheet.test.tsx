@@ -5,8 +5,8 @@ import { DropdownMenuItem } from "../src/components/dropdown-menu.tsx";
 import {
   FilterMenu,
   type FilterMenuSection,
-  matchText,
 } from "../src/components/filter-menu.tsx";
+import { matchText } from "../src/components/matched-text.tsx";
 import {
   Popover,
   PopoverContent,

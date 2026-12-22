@@ -53,9 +53,8 @@ import {
   FilterMenu,
   type FilterMenuHandle,
   type FilterMenuSection,
-  MatchedText,
-  matchText,
 } from "./filter-menu.tsx";
+import { MatchedText, matchText } from "./matched-text.tsx";
 import {
   SegmentedControl,
   SegmentedControlItem,
