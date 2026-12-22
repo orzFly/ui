@@ -1,3 +1,5 @@
+import "#base/zoom-canvas.css";
+import "#look/zoom-canvas.css";
 import { Button } from "@orz/ui/components/button";
 import {
   DropdownMenu,
@@ -21,6 +23,7 @@ import {
 } from "@orz/ui/components/toolbar";
 import { ChevronDownIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { memo } from "react";
+import { partClass } from "../names.ts";
 import type { ImageLook } from "./image-look.ts";
 import {
   actualAt,
@@ -31,6 +34,12 @@ import {
   type View,
 } from "./image-zoom.ts";
 import type { AtCentre } from "./use-zoom-pan.ts";
+
+const READOUT = partClass("zoom-canvas-readout");
+const MENU = partClass("zoom-canvas-menu");
+const MENU_NAME = partClass("zoom-canvas-menu-name");
+const MENU_VALUE = partClass("zoom-canvas-menu-value");
+const MENU_KEY = partClass("zoom-canvas-menu-key");
 
 export type ZoomControlsProps = {
   /** Null while there is nothing to zoom, which disables every control. */
@@ -101,17 +110,14 @@ const ZoomBar = memo(function ZoomBar({
         overflow={
           <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={!ready}>
-              <span data-slot="zoom-canvas-menu-name" className="flex-1">
+              <span data-slot="zoom-canvas-menu-name" className={MENU_NAME}>
                 Zoom
               </span>
-              <span
-                data-slot="zoom-canvas-menu-value"
-                className="text-muted-foreground tabular-nums"
-              >
+              <span data-slot="zoom-canvas-menu-value" className={MENU_VALUE}>
                 {readout}
               </span>
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-44">
+            <DropdownMenuSubContent className={MENU}>
               {items}
             </DropdownMenuSubContent>
           </DropdownMenuSub>
@@ -126,14 +132,14 @@ const ZoomBar = memo(function ZoomBar({
                 variant="ghost"
                 disabled={!ready}
                 aria-label="Zoom and display options"
-                className="min-w-12 tabular-nums"
+                className={READOUT}
               >
                 {readout}
                 <ChevronDownIcon />
               </Button>
             </DropdownMenuTrigger>
           </ToolbarFocusable>
-          <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuContent align="end" className={MENU}>
             {items}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -175,18 +181,16 @@ function ZoomMenuItems({
     <>
       <DropdownMenuItem onSelect={() => atCentre((f) => fitView(f))}>
         Fit
-        <DropdownMenuShortcut className="touch:hidden">0</DropdownMenuShortcut>
+        <DropdownMenuShortcut className={MENU_KEY}>0</DropdownMenuShortcut>
       </DropdownMenuItem>
       <DropdownMenuItem onSelect={() => atCentre(actualAt)}>
         100%
-        <DropdownMenuShortcut className="touch:hidden">1</DropdownMenuShortcut>
+        <DropdownMenuShortcut className={MENU_KEY}>1</DropdownMenuShortcut>
       </DropdownMenuItem>
       {look !== undefined && (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-ui-sm text-muted-foreground">
-            Background
-          </DropdownMenuLabel>
+          <DropdownMenuLabel>Background</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={look.background}
             onValueChange={(v) =>
@@ -202,9 +206,7 @@ function ZoomMenuItems({
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-ui-sm text-muted-foreground">
-            Scaling
-          </DropdownMenuLabel>
+          <DropdownMenuLabel>Scaling</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={look.smoothing}
             onValueChange={(v) =>

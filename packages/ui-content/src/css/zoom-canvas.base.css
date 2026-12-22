@@ -1,0 +1,62 @@
+/* What a zoom canvas keeps with its look turned off: all that makes it zoom and pan.
+
+   The canvas is the box its picture moves in, and takes every touch itself, or a pan would scroll
+   the page. It is no taller than its pane (`--attachment-pane-height`, which the attachment viewer
+   sets) unless it fills a maximized viewer (`data-maximized`). Outside a viewer there is no pane,
+   and the fallback has to be `none`: useZoomPan reads the computed value, and takes it for a canvas
+   with no height to stop at.
+
+   The picture is laid out at its natural size from the canvas's top left, and moved and scaled from
+   there by an inline transform; until that is worked out (no `data-zoom` on the canvas) it would
+   show at the wrong size, so it is not shown. An `<img>` in it fills it, whatever the page's own
+   rule for pictures; a drawn node keeps its size. The checkerboard under it is placed by inline
+   styles. A picture that does not load has no canvas: it is held to the pane as it is.
+
+   In the ⋯ the readout is pushed to the end of its row by the name before it. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-zoom-canvas {
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+  }
+  .orz-zoom-canvas:not([data-maximized]) {
+    max-height: var(--attachment-pane-height, none);
+    min-height: 6rem;
+  }
+  .orz-zoom-canvas[data-maximized] {
+    height: 100%;
+  }
+
+  .orz-zoom-canvas-checker {
+    position: absolute;
+  }
+
+  .orz-zoom-canvas-picture {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    overflow: clip;
+  }
+  .orz-zoom-canvas:not([data-zoom]) > .orz-zoom-canvas-picture {
+    visibility: hidden;
+  }
+  .orz-zoom-canvas-picture > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+
+  .orz-zoom-canvas-still {
+    max-height: var(--attachment-pane-height, none);
+  }
+
+  .orz-zoom-canvas-menu-name {
+    flex: 1;
+  }
+}

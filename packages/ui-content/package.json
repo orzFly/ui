@@ -229,6 +229,30 @@
       },
       "@orz/source": "./src/css/content-text-gate.base.css",
       "default": "./dist/css/content-text-gate.base.css"
+    },
+    "#look/zoom-canvas.css": {
+      "orz-unstyled-zoom-canvas": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/zoom-canvas.css",
+      "default": "./dist/css/zoom-canvas.css"
+    },
+    "#base/zoom-canvas.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/zoom-canvas.base.css",
+      "default": "./dist/css/zoom-canvas.base.css"
     }
   },
   "files": [

@@ -41,6 +41,21 @@ export const CONTRACT = {
   },
   "content-text-gate-icon": {},
   "content-text-gate-message": {},
+
+  "zoom-canvas": {
+    // None for a picture with its own ground. The checkerboard is a part of its own.
+    background: { values: ["black", "checker"] },
+  },
+  "zoom-canvas-checker": {},
+  "zoom-canvas-picture": {},
+  "zoom-canvas-still": {},
+  // On Button's, DropdownMenuContent's and DropdownMenuSubContent's, and DropdownMenuShortcut's
+  // looks.
+  "zoom-canvas-readout": {},
+  "zoom-canvas-menu": {},
+  "zoom-canvas-menu-name": {},
+  "zoom-canvas-menu-value": {},
+  "zoom-canvas-menu-key": {},
 } as const satisfies ContractParts;
 
 /** Every look, one per exported component, or for the pieces several of them share. */
@@ -53,6 +68,7 @@ export const LOOKS = [
   "attachment-link",
   "attachment-mark",
   "content-text-gate",
+  "zoom-canvas",
 ] as const;
 
 /** The look that draws a part, where it is not the part's own name. */
@@ -79,4 +95,12 @@ export const LOOK_OF: {
   "attachment-mark-pending": "attachment-mark",
   "content-text-gate-icon": "content-text-gate",
   "content-text-gate-message": "content-text-gate",
+  "zoom-canvas-checker": "zoom-canvas",
+  "zoom-canvas-picture": "zoom-canvas",
+  "zoom-canvas-still": "zoom-canvas",
+  "zoom-canvas-readout": "zoom-canvas",
+  "zoom-canvas-menu": "zoom-canvas",
+  "zoom-canvas-menu-name": "zoom-canvas",
+  "zoom-canvas-menu-value": "zoom-canvas",
+  "zoom-canvas-menu-key": "zoom-canvas",
 };
