@@ -32,12 +32,10 @@ export function namesSpelt<C extends ContractParts>(
       return classes.join(" ");
     },
     readPart<P extends PartNameIn<C>>(el: Element, part: P) {
+      const dimensions = dimensionsIn(parts, part);
       if (!el.classList.contains(spell(partClassName(part)))) return null;
       const state: Record<string, string> = {};
-      for (const [dimension, { values, default: fallback }] of dimensionsIn(
-        parts,
-        part,
-      )) {
+      for (const [dimension, { values, default: fallback }] of dimensions) {
         const value = values.find((v) =>
           el.classList.contains(spell(modifierClassName(part, dimension, v))),
         );

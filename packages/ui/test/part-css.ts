@@ -15,7 +15,7 @@ import {
 } from "./specificity.ts";
 
 // happy-dom computes no styles: what a part draws is read here from orz's CSS, every look's and
-// base's in the src/css/ of each package whose parts stand on or round the element, compiled as
+// base's in the src/css/ of @orz/ui and of the packages the test's own draws with, compiled as
 // `pnpm build` compiles them, and from the caller's classes on the part and between it and the
 // element read, compiled as an app's Tailwind compiles them. The
 // page orders the layers properties, theme, base, orz.tokens, orz.base, orz.default, orz.context,
@@ -261,7 +261,6 @@ function byProperty(rules: Rule[]): Map<string, Rule[]> {
   return index;
 }
 
-const NO_RULES: Map<string, Rule[]> = new Map();
 const looksRead = new Map<string, Map<string, Rule[]>>();
 
 /** Reads the looks of `packages` not read yet, together, by the properties their rules set. */
@@ -287,33 +286,37 @@ const PART_PACKAGE = new Map(
   ),
 );
 
-// Read as the file loads: @orz/ui's looks, which every package draws on, and those of the package
-// whose test this is. They take seconds on a busy machine, which inside a test would run into its
-// timeout. Another package's are read when an element first stands in one of its parts.
-readLooks([
-  "@orz/ui",
-  ...CONTRACTS.filter((contract) =>
+/** The packages whose looks the package this test is of draws with: its own and those its package.json depends on. */
+function drawnWith(): string[] {
+  const own = CONTRACTS.find((contract) =>
     expect.getState().testPath?.startsWith(join(ROOT, contract.dir, "/")),
-  ).map((contract) => contract.package),
-]);
+  );
+  if (own === undefined) return [];
+  const { dependencies, peerDependencies } = JSON.parse(
+    readFileSync(join(ROOT, own.dir, "package.json"), "utf8"),
+  );
+  const listed = { ...dependencies, ...peerDependencies };
+  return CONTRACTS.map((contract) => contract.package).filter(
+    (name) => name === own.package || name in listed,
+  );
+}
 
-/** The packages whose parts `el` is one of or stands in: only their rules can reach it. */
-function packagesRound(el: Element): string[] {
-  const found = new Set<string>();
+// Read as the file loads, as they take seconds on a busy machine, which inside a test would run
+// into its timeout. All of these are matched against every element, as a look reaches one through
+// a part inside it (`:has()`) or beside it as well as through one round it.
+readLooks([...new Set(["@orz/ui", ...drawnWith()])]);
+
+/** The rules that set `property` in every look read, those of `el`'s own parts' packages among them. */
+function orzRules(el: Element, property: string): Rule[] {
+  const round = new Set<string>();
   for (let at: Element | null = el; at; at = at.parentElement)
     for (const name of at.classList) {
       const of = PART_PACKAGE.get(name);
-      if (of !== undefined) found.add(of);
+      if (of !== undefined) round.add(of);
     }
-  return [...found];
-}
-
-/** The rules of `el`'s packages that set `property`. */
-function orzRules(el: Element, property: string): Rule[] {
-  const packages = packagesRound(el);
-  readLooks(packages);
-  const sets = packages.map(
-    (name) => (looksRead.get(name) ?? NO_RULES).get(property) ?? [],
+  readLooks([...round]);
+  const sets = [...looksRead.values()].map(
+    (rules) => rules.get(property) ?? [],
   );
   return sets.length === 1 ? (sets[0] as Rule[]) : sets.flat();
 }
@@ -505,11 +508,17 @@ function beats(a: Candidate, b: Candidate): boolean {
 }
 
 /**
- * Throws when only the order they load in puts `won` over another package's declaration of
- * another value: two packages' stylesheets load in no order a look may count on.
+ * Throws when only the order they load in puts `won` over the declaration another package's own
+ * cascade ends on: two packages' stylesheets load in no order a look may count on.
  */
 function settled(won: Candidate, all: readonly Candidate[]) {
-  for (const other of all)
+  const winners = new Map<string | null, Candidate>();
+  for (const each of all) {
+    const best = winners.get(each.rule.package);
+    if (best === undefined || beats(each, best))
+      winners.set(each.rule.package, each);
+  }
+  for (const other of winners.values())
     if (
       other.rule.package !== won.rule.package &&
       other.value !== won.value &&

@@ -185,10 +185,13 @@ export function orz(options: OrzOptions = {}): Plugin[] {
               ? extra
               : [...defaults, ...extra],
           };
-          // Left external, @orz/* would load in Node under Node's own conditions, without
-          // `orz-hashed`.
+          // Left external, a package with parts would load in Node under Node's own conditions,
+          // without `orz-hashed`.
           if (consumer === "server" && hashed)
-            out.resolve.noExternal = [/^@orz\//];
+            out.resolve.noExternal = [
+              /^@orz\//,
+              ...contracts.map((each) => each.package),
+            ];
         }
         if (env.command === "serve") {
           out.optimizeDeps = {

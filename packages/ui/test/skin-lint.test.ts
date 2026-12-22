@@ -247,7 +247,7 @@ describe("orzui skin lint", () => {
     expect(run()).toEqual({
       code: 2,
       out: "",
-      err: "orz: @orz/ui-alpha is installed without its contract (dist/contract.json); build it, or give its contract in orz({ contracts })\n",
+      err: "orz: @orz/ui-alpha is installed without its contract (dist/contract.json); build it, or pass --contract <path> for each contract\n",
     });
     writeFileSync(join(alpha, "dist/contract.json"), alphaJson());
     expect(run()).toEqual({

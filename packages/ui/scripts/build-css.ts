@@ -9,8 +9,9 @@
 // name in the directory's package.json.
 //
 // A stylesheet names only the parts of its own package and of the @orz packages its
-// package.json depends on: an app may not have installed any other, and the Vite plugin would
-// then reject the name. So a rule across packages is written downstream.
+// package.json depends on, an optional peer not among them: an app may not have installed any
+// other, and the Vite plugin would then reject the name. So a rule across packages is written
+// downstream.
 //
 // An app's Tailwind writes a theme variable onto the page only when a utility in the app's own
 // sources reads it, and the parts' classes no longer pass through it: so every var() a compiled
@@ -26,9 +27,14 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compile, optimize } from "@tailwindcss/node";
 import postcss, { type AtRule, type Root } from "postcss";
-import selectorParser from "postcss-selector-parser";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
+import { shortName } from "../src/names/hash.ts";
 import { namesIn } from "../src/names/shape.ts";
+import {
+  type NameContract,
+  nameContract,
+  orzSelectors,
+} from "../src/vite/check.ts";
 import type { ContractInput } from "../src/vite/contracts.ts";
 import { contractData, themeTokens } from "./contract-data.ts";
 import { BUILT_CSS } from "./css-outputs.ts";
@@ -254,30 +260,37 @@ export async function compileLooks(
   return { compiled, tokens: own, problems, properties, fallbacks };
 }
 
-/** Each `orz-` class a compiled file's selectors name that `names` does not hold, once each. */
+/** Each `orz-` class a compiled file's selectors name that `contract` does not hold, once each. */
 export function strangeNames(
   compiled: Compiled,
-  names: ReadonlySet<string>,
+  contract: NameContract,
 ): string[] {
   const strange = new Set<string>();
-  postcss.parse(compiled.css).walkRules((rule) => {
-    if (!rule.selector.includes("orz-")) return;
-    selectorParser((selector) => {
-      selector.walkClasses(({ value }) => {
-        if (value.startsWith("orz-") && !names.has(value)) strange.add(value);
-      });
-    }).processSync(rule.selector);
-  });
+  // The plugin's own walk, so what an app's build would reject is found in this one.
+  const root = postcss.parse(compiled.css);
+  for (const { ast } of orzSelectors(root, contract, false)) {
+    ast.walkClasses(({ value }) => {
+      if (value.startsWith("orz-") && !contract.names.has(value))
+        strange.add(value);
+    });
+  }
   return [...strange];
 }
 
-/** The @orz packages a package's own CSS may name parts of beside its own, as package.json lists them. */
+/**
+ * The @orz packages a package's own CSS may name parts of beside its own, as package.json lists
+ * them: an optional peer only when it is @orz/ui, whose contract the plugin has in every app.
+ */
 function orzDependencies(manifest: {
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
+  peerDependenciesMeta?: Record<string, { optional?: boolean }>;
 }): string[] {
-  const listed = { ...manifest.dependencies, ...manifest.peerDependencies };
-  return Object.keys(listed)
+  const { dependencies, peerDependencies, peerDependenciesMeta } = manifest;
+  const peers = Object.keys(peerDependencies ?? {}).filter(
+    (name) => name === "@orz/ui" || !peerDependenciesMeta?.[name]?.optional,
+  );
+  return [...new Set([...Object.keys(dependencies ?? {}), ...peers])]
     .filter((name) => name.startsWith("@orz/"))
     .sort();
 }
@@ -301,12 +314,16 @@ export async function buildLooks(
     await compileLooks(source, new Set(themeTokens()), from);
 
   const dependencies = orzDependencies(manifest);
-  const names = new Set(
-    contracts
-      .filter(
-        (each) => each === contract || dependencies.includes(each.package),
-      )
-      .flatMap((each) => namesIn(each.CONTRACT)),
+  const allowed = contracts.filter(
+    (each) => each === contract || dependencies.includes(each.package),
+  );
+  const names = nameContract(
+    new Map(
+      allowed
+        .flatMap((each) => namesIn(each.CONTRACT))
+        .map((name) => [name, shortName(name)]),
+    ),
+    allowed.map((each) => each.package),
   );
   for (const [file, result] of compiled) {
     for (const name of strangeNames(result, names)) {

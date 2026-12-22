@@ -89,12 +89,18 @@ export const modifierClassName = (
   value: string,
 ) => `orz-${part}--${dimension}-${value}`;
 
-/** A part's dimensions, in contract order. */
+/**
+ * A part's dimensions, in contract order. Throws on a part the contract does not hold, or a readable
+ * build would write a class nothing draws, and the mistake first show in production.
+ */
 export function dimensionsIn(
   parts: ContractParts,
   part: string,
 ): [name: string, dimension: PartDimension][] {
-  return Object.entries(parts[part] ?? {});
+  const dimensions = parts[part];
+  if (dimensions === undefined)
+    throw new Error(`${partClassName(part)} is not in this contract`);
+  return Object.entries(dimensions);
 }
 
 /** Every class a contract names, readable, in contract order. */

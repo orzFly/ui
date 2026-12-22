@@ -8,8 +8,9 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
+import Module from "node:module";
 import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { compile } from "@tailwindcss/node";
 import {
   build,
@@ -23,6 +24,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { contractData } from "../scripts/contract-data.ts";
 import { LOOKS, NAMES } from "../src/contract.ts";
 import { shortName } from "../src/names/hash.ts";
+import { findContracts } from "../src/vite/contracts.ts";
 import {
   type ContractInput,
   layerStatement,
@@ -596,12 +598,16 @@ describe("the @orz/* packages an app has", () => {
       },
       'import "@orz/ui-alpha";',
     );
-    mkdirSync(join(dir, "node_modules/@orz"));
-    symlinkSync(
-      join(dir, STORE, "ui-alpha"),
-      join(dir, "node_modules/@orz/ui-alpha"),
-    );
+    link(dir, { "node_modules/@orz/ui-alpha": `${STORE}/ui-alpha` });
     return dir;
+  }
+
+  /** Links each path in `dir` to another there, as a package manager links a package in. */
+  function link(dir: string, links: Record<string, string>): void {
+    for (const [path, target] of Object.entries(links)) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      symlinkSync(join(dir, target), join(dir, path));
+    }
   }
 
   const both = () => ({
@@ -757,6 +763,158 @@ describe("the @orz/* packages an app has", () => {
       ),
     ).toBe("@orz/ui, @orz/ui-alpha");
   });
+
+  it("are found from every package.json at or above the root, a monorepo's too", async () => {
+    const dir = fixture("siblings-monorepo", {
+      ...both(),
+      "package.json": JSON.stringify({
+        devDependencies: { "@orz/ui-alpha": "^1.0.0" },
+      }),
+      "apps/web/package.json": '{ "type": "module" }',
+      "apps/web/client/index.html": "",
+    });
+    link(dir, { "node_modules/@orz/ui-alpha": `${STORE}/ui-alpha` });
+    expect(packagesOf(await configured(join(dir, "apps/web/client")))).toBe(
+      "@orz/ui, @orz/ui-alpha, @orz/ui-beta",
+    );
+  });
+
+  it("are found through a kit that lists one, and through the workspace's own kits", async () => {
+    const lists = (...names: string[]) =>
+      JSON.stringify({
+        dependencies: Object.fromEntries(names.map((name) => [name, "*"])),
+      });
+    const files = {
+      ...shipped(ALPHA),
+      ...shipped(BETA),
+      "packages/kit/package.json": lists("@acme/base"),
+      "packages/base/package.json": lists("@orz/ui-alpha"),
+      "node_modules/acme-charts/package.json": lists("@orz/ui-beta"),
+      "node_modules/acme-suite/package.json": lists("acme-charts"),
+    };
+    const links = {
+      "node_modules/@acme/kit": "packages/kit",
+      "packages/kit/node_modules/@acme/base": "packages/base",
+      "packages/base/node_modules/@orz/ui-alpha": `${STORE}/ui-alpha`,
+      "node_modules/acme-charts/node_modules/@orz/ui-beta": `${STORE}/ui-beta`,
+    };
+    const packages = async (name: string, ...dependencies: string[]) => {
+      const dir = fixture(name, {
+        ...files,
+        "package.json": lists(...dependencies),
+      });
+      link(dir, links);
+      return packagesOf(await configured(dir));
+    };
+    expect(await packages("siblings-kit", "@acme/kit")).toBe(
+      "@orz/ui, @orz/ui-alpha",
+    );
+    expect(await packages("siblings-charts", "acme-charts")).toBe(
+      "@orz/ui, @orz/ui-beta",
+    );
+    // The registry's tree is not read through.
+    expect(await packages("siblings-suite", "acme-suite")).toBe("@orz/ui");
+  });
+
+  it("are found through one that has no contract", async () => {
+    const dir = appWith("siblings-plain", {
+      ...shipped(ALPHA, { ...BETA_PEER, exports: { ".": "./index.js" } }),
+      ...shipped(BETA),
+    });
+    expect(packagesOf(await configured(dir))).toBe("@orz/ui, @orz/ui-beta");
+  });
+
+  it("are found where Yarn Plug'n'Play installed them, with no node_modules to look in", () => {
+    const dir = fixture("siblings-pnp", {
+      ...both(),
+      "package.json": JSON.stringify({
+        dependencies: { "@orz/ui-alpha": "^1.0.0", "@orz/ui-gone": "^1.0.0" },
+      }),
+    });
+    const store = join(dir, STORE);
+    // What each package may import, by its directory, as .pnp.cjs has it.
+    const table: Record<string, Record<string, string>> = {
+      [`${dir}/`]: { "@orz/ui-alpha": join(store, "ui-alpha") },
+      [`${join(store, "ui-alpha")}/`]: {
+        "@orz/ui-beta": join(store, "ui-beta"),
+      },
+    };
+    const api = {
+      resolveToUnqualified(name: string, issuer: string) {
+        const found = table[issuer]?.[name];
+        if (found === undefined) throw new Error(`${name} isn't declared`);
+        return found;
+      },
+    };
+    const module = Module as { findPnpApi?: (issuer: string) => unknown };
+    module.findPnpApi = (issuer) => (issuer in table ? api : null);
+    process.versions.pnp = "3";
+    try {
+      // Not through Vite, which runs `yarn` where it finds Plug'n'Play.
+      expect(findContracts(dir, "").map((found) => found.package)).toEqual([
+        "@orz/ui-alpha",
+        "@orz/ui-beta",
+      ]);
+    } finally {
+      delete process.versions.pnp;
+      delete module.findPnpApi;
+    }
+  });
+
+  it("have the short names their components work out, whatever their contract.json says", async () => {
+    const contract = contractData(ALPHA);
+    contract.names["orz-alpha-row"] = "Zzzzz";
+    const plugins = await configured(
+      appWith("siblings-stale", {
+        ...both(),
+        [ALPHA_CONTRACT]: JSON.stringify(contract),
+      }),
+    );
+    expect(
+      transformCss(".orz-alpha-row { color: red }", "build", plugins),
+    ).toEqual({
+      code: `.${shortName("orz-alpha-row")} { color: red }`,
+      map: null,
+    });
+  });
+
+  it(
+    "are bundled into a server build with the packages whose contracts are given, so both sides spell one name",
+    async () => {
+      const dir = fixture("siblings-ssr", {
+        "main.js": 'export { card } from "acme-kit";\n',
+        "node_modules/acme-kit/package.json": JSON.stringify({
+          name: "acme-kit",
+          version: "1.0.0",
+          type: "module",
+          exports: "./index.js",
+        }),
+        "node_modules/acme-kit/index.js": [
+          'import { namesOf } from "@orz/ui/names";',
+          'export const card = namesOf({ "acme-card": {} }).cls("orz-acme-card");',
+          "",
+        ].join("\n"),
+      });
+      mkdirSync(join(dir, "node_modules/@orz"));
+      symlinkSync(join(SRC, ".."), join(dir, "node_modules/@orz/ui"));
+      await build({
+        root: dir,
+        configFile: false,
+        logLevel: "silent",
+        cacheDir: join(dir, ".vite-cache"),
+        ssr: {
+          resolve: { conditions: ["@orz/source", ...defaultServerConditions] },
+        },
+        plugins: [orz({ contracts: [own("acme-kit", "acme-card")] })],
+        build: { ssr: "main.js", outDir: join(dir, "dist"), emptyOutDir: true },
+      });
+      const { card } = await import(
+        /* @vite-ignore */ pathToFileURL(join(dir, "dist/main.js")).href
+      );
+      expect(card).toBe(shortName("orz-acme-card"));
+    },
+    SLOW,
+  );
 
   it("are not read for a contract that is given, though what they depend on is", async () => {
     const plugins = await configured(

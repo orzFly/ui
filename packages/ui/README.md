@@ -101,19 +101,20 @@ export default defineConfig({ plugins: [orz(), tailwindcss()] });
 ```
 
 `orz()` writes the page's layer order first in `<head>` (`layers` sets another, `false` none),
-turns a component's look off by its module name (`unstyled: ["button"]`, or `true` for every
-look) by resolving the component's import of it to an empty module, and in `vite build` gives every class a short name,
+turns a look off by its name (`unstyled: ["button"]`, or `true` for every look) by resolving the
+component's import of it to an empty module, and in `vite build` gives every class a short name,
 the same in the components and in the app's CSS, writing the map to `.vite/orz-class-map.json`
 in the build (`hash: false` keeps the readable names). It renames nothing in JavaScript, so a
-script takes a name from `@orz/ui/names`. It fails on a stylesheet that names an `orz-` class the
-contract does not hold, reads one by its text (`[class*="orz-…"]`), or, in a hashed build, uses
+script takes a name from `@orz/ui/names`. It goes by the contracts of every `@orz/*` package the
+app's package.json leads to, each package's own `contract.json`; `contracts` gives one outright.
+It fails on a stylesheet that names an `orz-` class no contract holds, reads one by its text (`[class*="orz-…"]`), or, in a hashed build, uses
 a short name for a class of its own. Where Vite does not write the page's HTML, or without Vite,
 `layerStatement()` gives the statement to put first: `@orz/ui/css/layers.css` holds the
 library's own layers in their order.
 
-`orzui skin lint [--contract <path>] <file.css>…`, the package's command, checks a skin the same
-way and also each `var()` it reads without a fallback, against `contract.json`; it exits non-zero
-on a problem. `@orz/ui/css/<name>` are the compiled files: each component's look, `<look>.css`, and
+`orzui skin lint [--contract <path>]… <file.css>…`, the package's command, checks a skin the same
+way and also each `var()` it reads without a fallback, against the contracts it finds as the
+plugin does, or those `--contract` gives; it exits non-zero on a problem. `@orz/ui/css/<name>` are the compiled files: each component's look, `<look>.css`, and
 `<look>.base.css`, `properties.css` with the `@property` rules they read, and `all.css` with
 every look and its base for a page that loads them itself.
 

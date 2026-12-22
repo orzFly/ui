@@ -2,6 +2,8 @@
 // from each other `@orz/*` package its package.json reaches, read from the `dist/contract.json`
 // that package ships, so an app names a sibling's part or look with nothing to configure.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
+// Whole: Yarn adds `findPnpApi` to it, and importing that by name fails in a plain Node.
+import Module from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { CONTRACT, LOOK_OF, LOOKS } from "../contract.ts";
 import { shortName } from "../names/hash.ts";
@@ -31,12 +33,15 @@ export interface MergedContract extends NameContract {
 
 const UI = "@orz/ui";
 
+// Worked out here for a contract.json too, not read from its `names`: the components work theirs
+// out as they run, and a file written by another version of the hash would part from them in silence.
+const shortNames = (names: readonly string[]) =>
+  new Map(names.map((name) => [name, shortName(name)]));
+
 function fromModule(contract: ContractInput): PackageContract {
   return {
     package: contract.package,
-    names: new Map(
-      namesIn(contract.CONTRACT).map((name) => [name, shortName(name)]),
-    ),
+    names: shortNames(namesIn(contract.CONTRACT)),
     looks: contract.LOOKS,
     tokens: [],
   };
@@ -74,7 +79,7 @@ function fromJson(data: unknown): PackageContract | null {
   if (own === null) return null;
   return {
     package: name,
-    names: new Map(Object.entries(names as Record<string, string>)),
+    names: shortNames(Object.keys(names)),
     looks: Object.keys(looks),
     tokens: [...tokens, ...own],
   };
@@ -115,61 +120,108 @@ function packageAt(dir: string): Package | null {
   }
 }
 
-/** The package at `at(dir)`, for the nearest `dir` at or above `from` that has one there. */
-function nearest(from: string, at: (dir: string) => string): Package | null {
-  for (let dir = from; ; dir = dirname(dir)) {
-    const found = packageAt(at(dir));
-    if (found !== null || dirname(dir) === dir) return found;
-  }
+/** `from` and each directory above it, the nearest first. */
+function upward(from: string): string[] {
+  const parent = dirname(from);
+  return parent === from ? [from] : [from, ...upward(parent)];
+}
+
+interface PnpApi {
+  resolveToUnqualified(name: string, issuer: string): string | null;
+}
+
+/** Yarn Plug'n'Play's own resolver, where it installed the package `issuer` is in. */
+function pnpApi(issuer: string): PnpApi | null {
+  if (process.versions.pnp === undefined) return null;
+  const { findPnpApi } = Module as {
+    findPnpApi?: (issuer: string) => PnpApi | null;
+  };
+  return findPnpApi?.(issuer) ?? null;
 }
 
 /**
  * The package `name` as the package in `from` would import it. By hand, as Node's own resolver
  * gives out only what a package's `exports` lists, which package.json seldom is.
  */
-const installed = (name: string, from: string) =>
-  nearest(from, (dir) => join(dir, "node_modules", name));
+function installed(name: string, from: string): Package | null {
+  // The slash tells Plug'n'Play the package's directory from a file beside it.
+  const issuer = `${from}/`;
+  const pnp = pnpApi(issuer);
+  if (pnp !== null) {
+    try {
+      const dir = pnp.resolveToUnqualified(name, issuer);
+      return dir === null ? null : packageAt(dir);
+    } catch {
+      return null; // It throws on a package that is not installed.
+    }
+  }
+  for (const dir of upward(from)) {
+    const found = packageAt(join(dir, "node_modules", name));
+    if (found !== null) return found;
+  }
+  return null;
+}
 
 const SHIPPED = ["dependencies", "optionalDependencies", "peerDependencies"];
 // An app may keep all it bundles in devDependencies; a package's are only its author's.
 const APP = [...SHIPPED, "devDependencies"];
 
-const orzNames = (manifest: Package["manifest"], fields: readonly string[]) =>
-  fields
-    .flatMap((field) => Object.keys(manifest[field] ?? {}))
-    .filter((name) => name.startsWith("@orz/"));
+const listed = (manifest: Package["manifest"], fields: readonly string[]) =>
+  fields.flatMap((field) => Object.keys(manifest[field] ?? {}));
+
+const isOrz = (name: string) => name.startsWith("@orz/");
 
 /**
- * The contracts of the `@orz/*` packages, @orz/ui aside, that the package.json at or above `from`
- * reaches, itself or through one of those packages, in the order found. A package in `given` is
- * passed through and not read. One that is not installed is an optional peer the app does without.
+ * Whether a package may lead to an `@orz/*` one: it is one, it lists one, or it is of the app's own
+ * workspace, where a kit may stand on another kit. Of the registry's packages the rest are left,
+ * or the search would read all that is installed.
+ */
+const leadsOn = (name: string, { dir, manifest }: Package) =>
+  isOrz(name) ||
+  listed(manifest, SHIPPED).some(isOrz) ||
+  !dir.split(/[\\/]/).includes("node_modules");
+
+/**
+ * The contracts of the `@orz/*` packages, @orz/ui aside, that an app in `from` reaches, in the
+ * order found: from every package.json at or above it, as a monorepo may list what its apps share
+ * at its root, through the packages that lead on. A package in `given` is passed through and not
+ * read. One that is not installed is an optional peer the app does without. Throws on one that
+ * lacks the contract it ships, `advice` ending the message with what the caller's user can do.
  */
 export function findContracts(
   from: string,
+  advice: string,
   given: ReadonlySet<string> = new Set(),
 ): PackageContract[] {
-  const app = nearest(resolve(from), (dir) => dir);
-  if (app === null) return [];
   const found: PackageContract[] = [];
   const seen = new Set([UI]);
-  const queue = [{ ...app, fields: APP }];
+  const queue = upward(resolve(from))
+    .map(packageAt)
+    .filter((each) => each !== null)
+    .map((each) => ({ ...each, fields: APP }));
   for (const { dir, manifest, fields } of queue) {
-    for (const name of orzNames(manifest, fields)) {
+    for (const name of listed(manifest, fields)) {
       if (seen.has(name)) continue;
       const dependency = installed(name, dir);
       if (dependency === null) continue;
       seen.add(name);
-      if (!given.has(name)) {
-        const { exports } = dependency.manifest;
-        if (!isRecord(exports) || !("./contract.json" in exports)) continue;
-        const file = join(dependency.dir, "dist/contract.json");
-        if (!existsSync(file))
-          throw new Error(
-            `orz: ${name} is installed without its contract (dist/contract.json); build it, or give its contract in orz({ contracts })`,
-          );
-        found.push(readContract(file));
-      }
+      if (!leadsOn(name, dependency)) continue;
       queue.push({ ...dependency, fields: SHIPPED });
+      const { exports } = dependency.manifest;
+      if (
+        !isOrz(name) ||
+        given.has(name) ||
+        !isRecord(exports) ||
+        !("./contract.json" in exports)
+      ) {
+        continue;
+      }
+      const file = join(dependency.dir, "dist/contract.json");
+      if (!existsSync(file))
+        throw new Error(
+          `orz: ${name} is installed without its contract (dist/contract.json); ${advice}`,
+        );
+      found.push(readContract(file));
     }
   }
   return found;
@@ -188,7 +240,11 @@ export function appContracts(
   ]);
   const names = new Set(given.map((contract) => contract.package));
   if (root !== undefined)
-    for (const contract of findContracts(root, names))
+    for (const contract of findContracts(
+      root,
+      "build it, or give its contract in orz({ contracts })",
+      names,
+    ))
       contracts.set(contract.package, contract);
   for (const contract of given)
     contracts.set(contract.package, fromModule(contract));

@@ -19,7 +19,7 @@ names, each class it reads by its text, each var() it reads without a fallback. 
 problem, 2 when the arguments are wrong or a file does not parse.
 
   --contract <path>  A contract.json to check against, in place of the default ones: the one this
-                     @orz/ui ships, and those of the other @orz/* packages that the package.json
+                     @orz/ui ships, and those of the other @orz/* packages that a package.json
                      at or above the current directory reaches. May be given more than once.
 `;
 
@@ -134,7 +134,13 @@ export function skinLint(
     contract = mergeContracts(
       given
         ? contractPaths.map(readContract)
-        : [readContract(defaults.contract), ...findContracts(defaults.cwd)],
+        : [
+            readContract(defaults.contract),
+            ...findContracts(
+              defaults.cwd,
+              "build it, or pass --contract <path> for each contract",
+            ),
+          ],
     );
   } catch (error) {
     io.err(`${(error as Error).message}\n`);

@@ -77,8 +77,12 @@ describe("a sibling package's looks", () => {
     },
   ];
 
-  /** The fake gauge package on disk, its looks' files as `css` gives them, depending on @orz/ui alone. */
-  function gaugePackage(name: string, css: Record<string, string>): string {
+  /** The fake gauge package on disk, its looks' files as `css` gives them, depending on @orz/ui alone unless `manifest` says more. */
+  function gaugePackage(
+    name: string,
+    css: Record<string, string>,
+    manifest: Record<string, unknown> = {},
+  ): string {
     const dir = join(FIXTURES, name);
     rmSync(dir, { recursive: true, force: true });
     const files = {
@@ -86,6 +90,7 @@ describe("a sibling package's looks", () => {
         name: "@orz/fake-gauge",
         peerDependencies: { "@orz/ui": "*", react: "*" },
         devDependencies: { "@orz/fake-panel": "*" },
+        ...manifest,
       }),
       "src/css/dial.base.css": "",
       "src/css/dial.css": "",
@@ -164,6 +169,37 @@ describe("a sibling package's looks", () => {
       ].join("\n"),
     );
     expect(existsSync(join(dir, "dist"))).toBe(false);
+  });
+
+  it("name no part of an optional peer, which an app may lack, unless it is @orz/ui", async () => {
+    const withOptional = (name: string, ...peers: string[]) =>
+      gaugePackage(
+        name,
+        {
+          "gauge.css": `@layer orz.context { .orz-panel .orz-gauge :where(.orz-button) { margin: 0; } }`,
+        },
+        {
+          peerDependencies: { "@orz/ui": "*", "@orz/fake-panel": "*" },
+          peerDependenciesMeta: Object.fromEntries(
+            peers.map((peer) => [peer, { optional: true }]),
+          ),
+        },
+      );
+    const ui = withOptional("optional-ui", "@orz/ui");
+    await expect(buildLooks(ui, contracts, ui)).resolves.toContain("gauge.css");
+    const both = withOptional("optional-both", "@orz/ui", "@orz/fake-panel");
+    await expect(buildLooks(both, contracts, both)).rejects.toThrow(
+      /^src\/css\/gauge\.css: \.orz-panel is not a part of @orz\/fake-gauge or of a package it depends on \(@orz\/ui\)$/,
+    );
+  });
+
+  it("name no such part in an @scope prelude either", async () => {
+    const dir = gaugePackage("scope", {
+      "gauge.css": `@layer orz.context { @scope (.orz-panel) { .orz-gauge { margin: 0; } } }`,
+    });
+    await expect(buildLooks(dir, contracts, dir)).rejects.toThrow(
+      "src/css/gauge.css: .orz-panel is not a part of @orz/fake-gauge or of a package it depends on (@orz/ui)",
+    );
   });
 
   it("read no token another look declares as its own", async () => {

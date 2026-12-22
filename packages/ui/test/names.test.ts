@@ -166,6 +166,13 @@ describe("another contract's names", () => {
       ).toThrow("orz-gauge carries no tone");
     });
 
+    it("refuse a part the contract does not hold", () => {
+      const part = "dail" as never;
+      const refusal = "orz-dail is not in this contract";
+      expect(() => names.partClass(part)).toThrow(refusal);
+      expect(() => names.readPart(element("orz-dial"), part)).toThrow(refusal);
+    });
+
     it("refuse a name the contract does not hold, where the build shortens it", () => {
       // @orz/ui's own, which this contract does not name.
       const other = () => names.cls("orz-button" as never);
@@ -181,7 +188,7 @@ describe("another contract's names", () => {
     // @ts-expect-error: not a value of the dimension
     names.partClass("gauge", { tone: "quiet" });
     // @ts-expect-error: not a part of this contract
-    names.partClass("button");
+    expect(() => names.partClass("button")).toThrow();
     // @ts-expect-error: not a class of this contract
     names.cls("orz-gauge--tone-quiet");
     const state = names.readPart(document.createElement("i"), "gauge");
