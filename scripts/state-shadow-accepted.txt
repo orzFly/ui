@@ -98,9 +98,9 @@ packages/ui/src/components/toolbar/overflow.tsx	cls("orz-toolbar-overflow-count"
 packages/ui/src/components/toolbar/overflow.tsx	cls("orz-toolbar-overflow-count")	.orz-badge:has([data-icon="inline-start"])	padding-left	# no [data-icon] child: it holds a count or a label, never an icon marked inline-start or inline-end
 packages/ui/src/components/link-chip.tsx	size-[1em]	.orz-link-chip:not([data-wrap]) .orz-link-chip-icon	width, height	# same value: 1em, the look's own, held as a class until the rows that size unsized icons join
 packages/ui/src/components/link-chip.tsx	size-[1em]	.orz-link-chip[data-wrap] .orz-link-chip-icon	width, height	# same value: 1em, the look's own, held as a class until the rows that size unsized icons join
-packages/ui-codemirror/src/components/plain-markdown-editor.tsx	bg-transparent	.orz-textarea:disabled	background-color	# never enters: the editor passes no disabled, a read-only one fades by its own opacity-50
-packages/ui-codemirror/src/components/plain-markdown-editor.tsx	opacity-50	.orz-textarea:disabled	opacity	# never enters: the editor passes no disabled, a read-only one fades by its own opacity-50
-packages/ui-codemirror/src/components/plain-markdown-editor.tsx	border-transparent	.orz-textarea[aria-invalid="true"]	border-color	# never enters: the editor sets no aria-invalid
+packages/ui-codemirror/src/components/plain-markdown-editor.tsx	cls("orz-markdown-editor")	.orz-textarea:disabled	background-color	# never enters: the editor passes no disabled, a read-only one fades by a rule of its own
+packages/ui-codemirror/src/components/plain-markdown-editor.tsx	cls("orz-markdown-editor")	dark .orz-textarea:disabled	background-color	# never enters: the editor passes no disabled, a read-only one fades by a rule of its own
+packages/ui-codemirror/src/components/plain-markdown-editor.tsx	cls("orz-markdown-editor")	.orz-textarea[aria-invalid="true"]	border-color	# never enters: the editor sets no aria-invalid
 packages/ui-content/src/compare/media-compare.tsx	text-foreground	.orz-toggle[aria-pressed="true"]	color	# same value: a pressed toggle's own ink is text-foreground
 packages/ui-content/src/compare/media-compare.tsx	shrink-0	.orz-toolbar-row > .orz-segmented-control	flex-shrink	# same value: 0, as a run on a toolbar's row keeps its width (UI-547)
 packages/ui/src/components/color-picker.tsx	cls("orz-color-picker-value")	.orz-input:where([data-flush])	padding-inline	# never enters: the hex field is not flush

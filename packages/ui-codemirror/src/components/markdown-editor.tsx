@@ -1,3 +1,5 @@
+import "#base/markdown-editor.css";
+import "#look/markdown-editor.css";
 import {
   copyLineDown,
   deleteLine,
@@ -17,6 +19,7 @@ import type { Extension } from "@codemirror/state";
 import { dropCursor, EditorView } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { parser as commonmarkParser, GFM } from "@lezer/markdown";
+import { clsx } from "clsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type ImagePairOffers, imagePairs } from "../extensions/image-pairs.ts";
@@ -33,6 +36,7 @@ import {
 import { STAGED_FILE_TYPE } from "../extensions/staged-tokens.ts";
 import { trimTrailingSpaceOnEnter } from "../extensions/trim-trailing-space.ts";
 import type { StagedFile } from "../hooks/use-staged-files.ts";
+import { partClass } from "../names.ts";
 import {
   CodeEditor,
   type CodeEditorHandle,
@@ -472,7 +476,7 @@ function CodeMirrorMarkdownEditor({
         ...(extensions ? [extensions] : []),
       ]}
       variant={variant}
-      className={className}
+      className={clsx(partClass("markdown-editor", { variant }), className)}
     />
   );
 }

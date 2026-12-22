@@ -1,0 +1,19 @@
+/* A markdown editor's default look where it is a native textarea (`plain`), over the Textarea it
+   is drawn with: as a `field`, the Textarea's own; as a `document`, no frame, no fill and no focus
+   ring, the caret alone, as CodeEditor's is. Read-only, it fades as a CodeEditor does. In
+   `orz.context`, so in every state the Textarea draws: the editor is never disabled nor invalid,
+   the two that would set these properties. Each rule names the Textarea, so that the CodeMirror
+   editor, which carries the class as well, keeps CodeEditor's look. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.context {
+  .orz-textarea.orz-markdown-editor--variant-document {
+    @apply rounded-none border-transparent bg-transparent;
+    --focus-width: 0px;
+  }
+  .orz-textarea.orz-markdown-editor[data-read-only] {
+    @apply opacity-50;
+  }
+}

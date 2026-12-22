@@ -407,6 +407,9 @@ The handle's `setValue` and `append` are not marked, so they count as the reader
 | `@orz/ui-codemirror/components/markdown-editor` | `MarkdownEditor`, `MarkdownEditorHandle`, `MarkdownEditorProps`, `FileClipboardEvent`, `FileDragEvent`, `markdownLanguage`, `markdownHighlightStyle` |
 | `@orz/ui-codemirror/extensions/<name>` | `code-context`, `completion`, `completion-space`, `composition-safe-measure`, `editor-toolbar`, `escape-markdown`, `image-pairs`, `json`, `parked-tooltip`, `paste-as`, `quote-toggle`, `slash-commands`, `staged-token-atoms`, `staged-tokens`, `tag-completion`, `tooltip-space`, `trim-trailing-space` |
 | `@orz/ui-codemirror/hooks/<name>` | `use-staged-files` |
+| `@orz/ui-codemirror/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
+| `@orz/ui-codemirror/css/<name>` | `all.css`, `code-editor.base.css`, `code-editor.css`, `markdown-editor.base.css`, `markdown-editor.css`, `properties.css` |
+| `@orz/ui-codemirror/contract.json` | its parts, their classes and short names, and the look that draws each |
 | `@orz/ui-codemirror/styles.css` | `@source "./dist"` |
 
 There is no root entry, so a markdown-only app never reaches `@lezer/json` through an index file.

@@ -1,0 +1,15 @@
+/* What a markdown editor on a native textarea (`plain`) keeps with its look turned off. Its height
+   is the caller's, as the CodeMirror editor's is, so it gives up the least height a Textarea has,
+   and scrolls past the most it is given. Both classes, to outweigh the Textarea's own rule in this
+   layer. The CodeMirror editor carries the class too, which draws nothing on it: its shell is
+   CodeEditor's. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-textarea.orz-markdown-editor {
+    min-height: 0;
+    overflow: auto;
+  }
+}

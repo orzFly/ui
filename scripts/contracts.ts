@@ -2,8 +2,10 @@
 // the look imports, the apps' Vite plugin, the inventories, the tests) needs no build first. A
 // package that writes a `src/contract.ts` takes its line here; packages/ui/test/contracts.test.ts
 // fails on one that is missing.
+
 import * as ui from "../packages/ui/src/contract.ts";
 import type { ContractInput } from "../packages/ui/src/vite/contracts.ts";
+import * as uiCodemirror from "../packages/ui-codemirror/src/contract.ts";
 import * as uiMarkdown from "../packages/ui-markdown/src/contract.ts";
 
 /** A package's contract and its directory, from the repository's root. */
@@ -20,5 +22,6 @@ const contract = (
 /** Every package with a contract, `@orz/ui` first. */
 export const CONTRACTS: readonly WorkspaceContract[] = [
   contract("@orz/ui", "packages/ui", ui),
+  contract("@orz/ui-codemirror", "packages/ui-codemirror", uiCodemirror),
   contract("@orz/ui-markdown", "packages/ui-markdown", uiMarkdown),
 ];

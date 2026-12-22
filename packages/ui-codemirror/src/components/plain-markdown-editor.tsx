@@ -1,6 +1,8 @@
+import "#base/markdown-editor.css";
+import "#look/markdown-editor.css";
 import { Textarea } from "@orz/ui/components/textarea";
 import { useDirtySource } from "@orz/ui/lib/unsaved-guard";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import {
   type ClipboardEvent,
   type KeyboardEvent,
@@ -12,6 +14,7 @@ import {
 
 import { STAGED_FILE_TYPE } from "../extensions/staged-tokens.ts";
 import { isApplePlatform } from "../lib/platform.ts";
+import { partClass } from "../names.ts";
 import type {
   MarkdownEditorProps,
   StagingSurface,
@@ -214,20 +217,12 @@ export function PlainMarkdownEditor({
       data-slot="markdown-editor"
       data-plain=""
       data-read-only={readOnly ? "true" : undefined}
-      data-variant={variant}
       defaultValue={baseline}
       placeholder={placeholder}
       aria-label={ariaLabel}
       readOnly={readOnly}
       autoCapitalize="sentences"
-      className={cn(
-        "min-h-0 overflow-auto",
-        // As CodeEditor's document: no frame of its own, the caret alone.
-        variant === "document" &&
-          "rounded-none border-transparent bg-transparent [--focus-width:0px] dark:bg-transparent",
-        readOnly && "opacity-50",
-        className,
-      )}
+      className={clsx(partClass("markdown-editor", { variant }), className)}
       onInput={(event) => {
         if (applying.current) return;
         userChanged.current = true;

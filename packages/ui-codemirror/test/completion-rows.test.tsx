@@ -5,6 +5,9 @@ import {
   completionStatus,
 } from "@codemirror/autocomplete";
 import { createCommandRegistry, type ValueProviders } from "@orz/query";
+import { Avatar, AvatarBadge } from "@orz/ui/components/avatar";
+import { Badge } from "@orz/ui/components/badge";
+import { partClass } from "@orz/ui/names";
 import { act, render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MarkdownEditor } from "../src/components/markdown-editor.tsx";
@@ -60,8 +63,7 @@ async function open(root: HTMLElement) {
 
 /**
  * Avatars drawn in each of the ways an app may: bare, wrapped in a span of its
- * own, wearing an `AvatarBadge` (as an agent's does), and both. The markup is
- * @orz/ui's `Avatar` and `AvatarBadge`, by their slots.
+ * own, wearing an `AvatarBadge` (as an agent's does), and both.
  */
 const DRAWN: Record<string, { wrapped: boolean; badge: boolean }> = {
   alice: { wrapped: false, badge: false },
@@ -88,14 +90,14 @@ const anyAvatar = reactOption(20, "cm-completionAvatar", (completion) => {
   const how = login === undefined ? undefined : DRAWN[login];
   if (login === undefined || how === undefined) return null;
   const avatar = (
-    <span data-slot="avatar" data-size="sm" data-login={login}>
+    <Avatar size="sm" data-login={login}>
       {login.slice(0, 1).toUpperCase()}
       {how.badge && (
-        <span data-slot="avatar-badge">
+        <AvatarBadge>
           <svg />
-        </span>
+        </AvatarBadge>
       )}
-    </span>
+    </Avatar>
   );
   return how.wrapped ? <span className="relative">{avatar}</span> : avatar;
 });
@@ -139,7 +141,7 @@ describe("completion rows drawn by React", () => {
     await open(container);
     const drawn = container.querySelector<HTMLElement>("[data-avatar]");
     if (drawn === null) throw new Error("no avatar drawn");
-    drawn.dataset.slot = "avatar";
+    drawn.className = partClass("avatar");
     expect(getComputedStyle(drawn).width).toBe("18px");
     expect(getComputedStyle(drawn).height).toBe("18px");
   });
@@ -644,10 +646,9 @@ describe("a value too long for its row", () => {
     label: { options: [{ value: "waiting-on-upstream", hint: "Blocked" }] },
   };
   const chips = new WeakMap<Completion, string>();
-  // A Badge, by its slot.
   const chip = reactOption(20, "cm-completionFace", (completion) => {
     const value = chips.get(completion);
-    return value === undefined ? null : <span data-slot="badge">{value}</span>;
+    return value === undefined ? null : <Badge>{value}</Badge>;
   });
 
   function mountChips() {
