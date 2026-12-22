@@ -18,7 +18,7 @@ const meta = {
   component: AttachmentLink,
   args: { file: file("guide.md"), boxed: false },
   decorators: [
-    withWidth("markdown-body max-w-xl"),
+    withWidth("max-w-xl text-prose-sm leading-prose-sm"),
     withViewer({ group }),
     withRenderers(...ATTACHMENT_RENDERERS),
   ],

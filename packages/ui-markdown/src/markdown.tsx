@@ -232,7 +232,7 @@ function preOf(Fence: ComponentType<FenceProps>) {
             className,
           };
     return (
-      <div {...wrapperProps}>
+      <div data-slot="markdown-fence" {...wrapperProps}>
         <Fence code={fence.text} lang={fence.tag} meta={fence.meta} loc={loc} />
       </div>
     );
@@ -390,6 +390,7 @@ export const Markdown = memo(function Markdown({
 
   return (
     <div
+      data-slot="markdown"
       ref={ref}
       className={className ? `markdown-body ${className}` : "markdown-body"}
     >

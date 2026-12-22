@@ -1,15 +1,39 @@
 import guideText from "@orz/fixtures/attachment/guide.md?raw";
-import { group, resolve } from "@orz/fixtures/files.ts";
+import { file, group, resolve } from "@orz/fixtures/files.ts";
 import { SIZED_LOOKUP, SLOW_LOOKUP } from "@orz/fixtures/lookup.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
+import { Avatar, AvatarFallback, AvatarImage } from "@orz/ui/components/avatar";
+import { Badge } from "@orz/ui/components/badge";
+import { Button } from "@orz/ui/components/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@orz/ui/components/card";
-import { codeContent } from "@orz/ui-code";
+import { InlineCode } from "@orz/ui/components/inline-code";
+import { Kbd } from "@orz/ui/components/kbd";
+import { LinkChip } from "@orz/ui/components/link-chip";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@orz/ui/components/table";
+import { TextLink } from "@orz/ui/components/text-link";
+import { codeContent, FenceFrame } from "@orz/ui-code";
 import type { ContentRenderer, ContentSource } from "@orz/ui-content";
+import {
+  ContentDownload,
+  ContentFrame,
+  ContentHeader,
+  ContentName,
+  DeletedAttachmentMark,
+  MissingAttachmentMark,
+  PendingAttachmentMark,
+} from "@orz/ui-content/attachment";
 import {
   attachmentLinks,
   externalLinks,
@@ -25,7 +49,9 @@ import {
   SOURCE_LINE_ATTR,
 } from "@orz/ui-markdown/lib/rehype-source-lines";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useContext } from "react";
+import { CircleDotIcon, FileTextIcon } from "lucide-react";
+import { type ReactElement, type ReactNode, useContext } from "react";
+import { fn } from "storybook/test";
 import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
 
 const GFM = `# Release notes
@@ -428,6 +454,317 @@ An address that does not resolve stays an image:
 ![missing](https://example.com/missing.png)
 `;
 
+const MATRIX_DOC = `+++
+[release]
+name = "Weekly notes"
+summary =
++++
+
+# Level one
+
+## Level two
+
+### Level three
+
+#### Level four
+
+##### Level five
+
+###### Level six
+
+A paragraph with **bold**, *italic*, ~~struck~~ and \`inline code\`, a [link in the page](#top)
+and a [link to another site](https://example.com/spec).
+
+- Disc
+  - Circle
+    - Square
+  - Circle, second
+- Disc, second
+  1. Numbered in a disc
+
+1. One
+   - Circle in a number
+     - Square in a number
+2. Two
+   1. Numbered in a number
+
+- [x] Done
+- [ ] Not done
+
+> A quote.
+
+---
+
+| Setting | Default |
+| --- | --: |
+| retries | 3 |
+| timeout | 30 |
+| verbose | off |
+| colour | on |
+
+\`\`\`ts
+const drawnByNoRenderer = true;
+\`\`\`
+
+    an indented block
+
+<details>
+<summary>Closed fold</summary>
+
+Inside the closed fold.
+
+</details>
+
+<details open>
+<summary>Open fold</summary>
+
+Inside the open fold.
+
+<details>
+<summary>
+
+Nested fold
+
+</summary>
+
+Inside the nested fold.
+
+</details>
+
+</details>
+
+![A picture wider than the column](<${file("settings-before.svg").url}>)
+
+[![A picture in a link](<${file("logo.svg").url}>)](https://example.com/logo)
+
+An embed in the middle: ![](files/chapter.md)
+
+An embed at the end: ![](files/appendix.md)
+`;
+
+const MATRIX_PLUGINS = [markdownEmbeds({ resolve }), externalLinks()];
+
+/** Draws an embedded file as a block that holds its name and loads nothing. */
+const nameOnly: ContentRenderer = {
+  name: "name-only",
+  accepts: (source) => source.kind === "file",
+  Component: ({ source }) => (
+    <div>{source.kind === "file" ? source.name : null}</div>
+  ),
+};
+
+/** What stands in for a link in a line of text, by the link's address; each takes its words. */
+const INLINE_PIECES: Record<string, (words: ReactNode) => ReactElement> = {
+  "#chip-heading": (words) => (
+    <LinkChip href="#chip-heading" icon={CircleDotIcon}>
+      {words}
+    </LinkChip>
+  ),
+  "#chip": (words) => (
+    <LinkChip href="#chip" icon={FileTextIcon}>
+      {words}
+    </LinkChip>
+  ),
+  "#chip-framed": (words) => (
+    <LinkChip href="#chip-framed" icon={FileTextIcon} boxed>
+      {words}
+    </LinkChip>
+  ),
+  "#chip-button": (words) => (
+    <LinkChip asChild icon={FileTextIcon}>
+      <button type="button">{words}</button>
+    </LinkChip>
+  ),
+  "#chip-button-framed": (words) => (
+    <LinkChip asChild icon={FileTextIcon} boxed>
+      <button type="button">{words}</button>
+    </LinkChip>
+  ),
+  "#chip-wrap": (words) => (
+    <LinkChip href="#chip-wrap" icon={CircleDotIcon} wrap>
+      {words}
+    </LinkChip>
+  ),
+  "#chip-wrap-framed": (words) => (
+    <LinkChip href="#chip-wrap-framed" icon={CircleDotIcon} wrap boxed>
+      {words}
+    </LinkChip>
+  ),
+  "#chip-in-link": (words) => (
+    <a href="#chip-in-link">
+      <LinkChip asChild icon={FileTextIcon}>
+        <span>{words}</span>
+      </LinkChip>
+    </a>
+  ),
+  "#chip-in-summary": (words) => (
+    <LinkChip href="#chip-in-summary" icon={CircleDotIcon}>
+      {words}
+    </LinkChip>
+  ),
+  "#mark-deleted": () => <DeletedAttachmentMark name="old-plan.md" />,
+  "#mark-missing": () => <MissingAttachmentMark name="lost-plan.md" />,
+  "#mark-pending": () => (
+    <PendingAttachmentMark
+      file={{ kind: "file", name: "next-plan.md", url: "#next-plan" }}
+    />
+  ),
+  "#inline-code": (words) => <InlineCode>{words}</InlineCode>,
+  "#text-link": (words) => <TextLink href="#text-link">{words}</TextLink>,
+  "#kbd": (words) => <Kbd>{words}</Kbd>,
+  "#avatar": (words) => (
+    <Avatar size="sm" aria-label="alice">
+      <AvatarImage src={file("gradient.png").url} alt="" />
+      <AvatarFallback>{words}</AvatarFallback>
+    </Avatar>
+  ),
+  "#button": (words) => <Button size="sm">{words}</Button>,
+  "#button-link": (words) => (
+    <Button size="sm" variant="outline" asChild>
+      <a href="#button-link">{words}</a>
+    </Button>
+  ),
+  "#button-new-tab": (words) => (
+    <Button size="sm" variant="outline" asChild>
+      <a href="#button-new-tab" target="_blank" rel="noopener">
+        {words}
+      </a>
+    </Button>
+  ),
+  "#badge": (words) => <Badge>{words}</Badge>,
+  "#badge-link": (words) => (
+    <Badge variant="outline" asChild>
+      <a href="#badge-link">{words}</a>
+    </Badge>
+  ),
+  "#badge-new-tab": (words) => (
+    <Badge variant="outline" asChild>
+      <a href="#badge-new-tab" target="_blank" rel="noopener">
+        {words}
+      </a>
+    </Badge>
+  ),
+};
+
+/** What stands in for a paragraph that is one link, by the link's address. */
+const BLOCK_PIECES: Record<string, ReactElement> = {
+  "#table-data": (
+    <Table aria-label="Runs">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Run</TableHead>
+          <TableHead>State</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow aria-current="true">
+          <TableCell>Run 1</TableCell>
+          <TableCell>Open</TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell>Run 2</TableCell>
+          <TableCell>Neither</TableCell>
+        </TableRow>
+        <TableRow data-state="selected">
+          <TableCell>Run 3</TableCell>
+          <TableCell>Selected</TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  ),
+  "#table-prose": (
+    <Table variant="prose" aria-label="Plans">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Plan</TableHead>
+          <TableHead>For</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableCell>Small</TableCell>
+          <TableCell>One reader at a time.</TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell>Large</TableCell>
+          <TableCell>A whole team.</TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  ),
+  // A plain <pre>, so no highlighter loads and the document's own rules for one are read.
+  "#fence-frame": (
+    <FenceFrame text="pnpm test" lang="sh">
+      <pre>
+        <code>pnpm test</code>
+      </pre>
+    </FenceFrame>
+  ),
+  "#content-frame": (
+    <ContentFrame>
+      <ContentHeader
+        icon={<FileTextIcon />}
+        name={
+          <ContentName href="#plan" onOpen={fn()}>
+            plan.md
+          </ContentName>
+        }
+        meta="1 KB"
+      >
+        <ContentDownload name="plan.md" href="#plan-download" />
+      </ContentHeader>
+      <p>Inside the frame.</p>
+    </ContentFrame>
+  ),
+};
+
+/** Puts a component where the document has a link to one of the pieces above. */
+const pieces: MarkdownPlugin = {
+  name: "pieces",
+  components: {
+    a: ({ Next, ...props }) =>
+      INLINE_PIECES[props.href ?? ""]?.(props.children) ?? <Next {...props} />,
+    p: ({ Next, ...props }) => {
+      const [only, ...others] = props.node?.children ?? [];
+      const block =
+        only?.type === "element" && others.length === 0
+          ? BLOCK_PIECES[String(only.properties.href)]
+          : undefined;
+      return block ?? <Next {...props} />;
+    },
+  },
+};
+const PIECES_PLUGINS = [pieces];
+
+const MATRIX_COMPONENTS_DOC = `## A heading with [Chip in a heading](#chip-heading)
+
+Chips: [Chip](#chip), [Framed chip](#chip-framed), [Button chip](#chip-button),
+[Framed button chip](#chip-button-framed) and [Chip in a link](#chip-in-link).
+
+The wrapped ones break with the line they are in: [Wrapped chip whose label is longer than what is left of its line](#chip-wrap) and
+[Wrapped framed chip whose label is longer than what is left of its line](#chip-wrap-framed).
+
+- In a list: <details open><summary>Fold with [Chip in a summary](#chip-in-summary)</summary>Inside the fold.</details>
+
+Marks: [deleted](#mark-deleted), [missing](#mark-missing) and [pending](#mark-pending).
+
+Words: [--dry-run](#inline-code), [Text link](#text-link), [Esc](#kbd) and [AL](#avatar).
+
+Buttons: [Button](#button), [Button link](#button-link) and [Button link, new tab](#button-new-tab).
+
+Badges: [Badge](#badge), [Badge link](#badge-link) and [Badge link, new tab](#badge-new-tab).
+
+[Data table](#table-data)
+
+[Prose table](#table-prose)
+
+[Fence frame](#fence-frame)
+
+[Content frame](#content-frame)
+
+The last paragraph.
+`;
+
 const CODE = withRenderers(codeContent);
 
 const LONG_FENCE = Array.from(
@@ -815,5 +1152,27 @@ export const LinkedImage: Story = {
   },
   render: (args) => <Markdown {...args} plugins={EMBED_PLUGINS} />,
   decorators: ATTACHMENTS,
+  tags: ["edge", "!autodocs"],
+};
+
+/**
+ * Each thing markdown can write, once, with no renderer for its code: what the computed-style
+ * probe reads before and after the typography moves.
+ */
+export const Matrix: Story = {
+  args: { children: MATRIX_DOC },
+  render: (args) => <Markdown {...args} plugins={MATRIX_PLUGINS} />,
+  decorators: [withRenderers(nameOnly), withWidth("max-w-xl")],
+  parameters: TASK_LIST_A11Y,
+  tags: ["edge", "!autodocs"],
+};
+
+/**
+ * Each component that can stand in a document, put there by a plugin, for the same probe.
+ */
+export const MatrixComponents: Story = {
+  args: { children: MATRIX_COMPONENTS_DOC },
+  render: (args) => <Markdown {...args} plugins={PIECES_PLUGINS} />,
+  decorators: [withWidth("max-w-xl")],
   tags: ["edge", "!autodocs"],
 };

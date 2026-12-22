@@ -285,7 +285,10 @@ function tableOf(
     type: "frontmatter",
     data: {
       hName: "table",
-      hProperties: { className: ["markdown-frontmatter"] },
+      hProperties: {
+        className: ["markdown-frontmatter"],
+        "data-slot": "markdown-frontmatter",
+      },
     } satisfies HastData,
     children: [body],
     // The whole block, both fences included: that is the range a wholly-new

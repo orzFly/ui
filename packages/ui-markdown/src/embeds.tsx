@@ -229,7 +229,9 @@ export function markdownEmbeds({
     // document's: the same block is drawn in a viewer too, where a margin
     // of its own would be out of place.
     return display === "block" ? (
-      <div className="markdown-embed">{drawn}</div>
+      <div data-slot="markdown-embed" className="markdown-embed">
+        {drawn}
+      </div>
     ) : (
       drawn
     );
@@ -278,6 +280,7 @@ export function markdownEmbeds({
         const { children, className, ...rest } = props;
         return (
           <div
+            data-slot="markdown-paragraph"
             {...rest}
             className={
               className

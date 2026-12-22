@@ -225,7 +225,7 @@ export function imagePairs({
     };
 
     return (
-      <div ref={anchor} className="contents">
+      <div ref={anchor} data-slot="markdown-image-pair" className="contents">
         <MediaCompare
           before={side(
             labels.before,
@@ -284,6 +284,7 @@ export function imagePairs({
         const { children, className, ...rest } = props;
         return (
           <div
+            data-slot="markdown-paragraph"
             {...rest}
             className={
               className

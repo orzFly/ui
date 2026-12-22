@@ -154,12 +154,14 @@ function DocumentView({
         // note keeps an inset, the title bar's where the surface hands one
         // down.
         <div
+          data-slot="markdown-source"
           data-content-flush=""
           className={className}
           style={fill ? SHARED_PANE : undefined}
         >
           {large && (
             <p
+              data-slot="markdown-source-note"
               className="shrink-0 py-2 text-ui-sm text-muted-foreground"
               style={{ paddingInline: "var(--content-inset, 0.75rem)" }}
             >
@@ -167,7 +169,7 @@ function DocumentView({
             </p>
           )}
           {fill ? (
-            <div style={REST_OF_PANE}>
+            <div data-slot="markdown-source-code" style={REST_OF_PANE}>
               <Next source={source} placement={placement} />
             </div>
           ) : (
