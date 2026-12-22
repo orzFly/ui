@@ -1,12 +1,14 @@
+import "#base/tab-nav.css";
+import "#look/tab-nav.css";
+import { clsx } from "clsx";
 import { EllipsisIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
-import { cn } from "../../lib/utils.ts";
+import { partClass } from "../../names/index.ts";
 import { ChoiceMark, MARK_ROOM, MarkPlace } from "../dropdown-menu/mark.tsx";
 import { DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu.tsx";
 import { OUT_OF_FLOW } from "../overflow/util.ts";
 import { CommandTooltip } from "../toolbar/command.tsx";
-import { TAB } from "./look.ts";
 import type { TabNavStore } from "./store.ts";
 
 /**
@@ -53,9 +55,8 @@ export function TabNavOverflowTrigger({
           data-current={currentFolded ? "" : undefined}
           aria-label={name}
           {...(more ? {} : { inert: true, "aria-hidden": true })}
-          className={cn(
-            TAB,
-            "touch:min-w-touch aria-expanded:text-foreground",
+          className={clsx(
+            partClass("tab-nav-overflow-trigger"),
             !more && OUT_OF_FLOW,
           )}
         >

@@ -483,6 +483,18 @@ describe("Frame in an intent", () => {
   });
 });
 
+/** What a strip or a tab draws, as the classes it was written in draw it. */
+function tabLooks(
+  el: Element,
+  part: "tabs-strip" | "tabs-trigger",
+  rows: readonly (readonly [string, string])[],
+) {
+  for (const [property, from] of rows)
+    expect(partCascaded(el, property), property).toBe(
+      drawn(part, from, property),
+    );
+}
+
 describe("Tabs on a Frame", () => {
   it("draws a framed set as a Frame, its strip on the frame's lid", () => {
     render(
@@ -498,23 +510,45 @@ describe("Tabs on a Frame", () => {
     );
     const set = screen.getByTestId("tabs");
     expect(set.dataset.slot).toBe("tabs");
-    expect(set.dataset.variant).toBe("framed");
+    expect(readPart(set, "tabs")?.variant).toBe("framed");
     expect(readPart(set, "frame")).toEqual({});
     looks(set, [
       ["--tw-ring-color", "ring-border"],
       ["background-color", "bg-card"],
       ["gap", "gap-0"],
     ]);
+    // A column of its strip and panels, though a frame is a flow root: the set's display wins
+    // over the frame's, which weighs nothing.
+    expect(partCascaded(set, "display")).toBe("flex");
+    expect(partCascaded(set, "flex-direction")).toBe("column");
     const list = screen.getByRole("tablist");
     expect(list.closest(sel("orz-frame-bar"))).not.toBeNull();
     // On the bar the band is the bar's: the strip stands in it at its full
-    // height.
-    expect(classes(strip(list))).toEqual(
-      expect.arrayContaining([
-        "in-[.orz-frame-bar]:-my-0.5",
-        "in-[.orz-frame-bar]:border-0",
-        "in-[.orz-frame-bar]:bg-transparent",
-      ]),
+    // height, and draws no band, edge or fill of its own.
+    expect(readPart(list, "tabs-list")?.variant).toBe("default");
+    const band = strip(list) as Element;
+    tabLooks(band, "tabs-strip", [
+      ["margin-top", "-my-0.5"],
+      ["margin-bottom", "-my-0.5"],
+      ["align-self", "self-stretch"],
+    ]);
+    for (const property of [
+      "border-bottom-width",
+      "border-top-width",
+      "background-color",
+      "box-shadow",
+      "border-radius",
+    ])
+      expect(partCascaded(band, property), property).toBeUndefined();
+    // The panel runs square to the frame's edges, its ring drawn round it.
+    const panel = screen.getByRole("tabpanel");
+    expect(partCascaded(panel, "border-radius")).toBe(
+      drawn("tabs-content", "rounded-none", "border-radius"),
+    );
+    expect(partCascaded(panel, "outline-offset", { focusVisible: true })).toBe(
+      drawn("tabs-content", "focus-visible:focus-ring", "outline-offset", {
+        focusVisible: true,
+      }),
     );
   });
 
@@ -529,19 +563,29 @@ describe("Tabs on a Frame", () => {
         </FrameBar>
       </Tabs>,
     );
-    expect(screen.getByRole("tablist").dataset.variant).toBe("default");
-    const tab = screen.getByRole("tab", { name: "Current" });
-    expect(classes(tab)).toEqual(
-      expect.arrayContaining([
-        "border-x",
-        "border-transparent",
-        "-mb-px",
-        "data-current:border-border",
-        "in-[.orz-frame-bar]:data-current:bg-background",
-        "data-current:font-semibold",
-      ]),
+    expect(readPart(screen.getByRole("tablist"), "tabs-list")?.variant).toBe(
+      "default",
     );
-    expect(classes(tab)).not.toContain("data-current:tab-line-cue");
+    const tab = screen.getByRole("tab", { name: "Current" });
+    expect(tab.hasAttribute("data-current")).toBe(true);
+    tabLooks(tab, "tabs-trigger", [
+      ["border-left-width", "border-x"],
+      ["border-right-width", "border-x"],
+      ["margin-bottom", "-mb-px"],
+      ["border-left-color", "border-border"],
+      ["border-right-color", "border-border"],
+      ["background-color", "bg-background"],
+      ["font-weight", "font-semibold"],
+    ]);
+    expect(partCascaded(tab, "box-shadow")).toBeUndefined();
+    // Each other tab keeps the edges' width, in no colour, so none moves.
+    const other = screen.getByRole("tab", { name: "Other" });
+    tabLooks(other, "tabs-trigger", [
+      ["border-left-width", "border-x"],
+      ["border-left-color", "border-transparent"],
+      ["font-weight", "font-medium"],
+    ]);
+    expect(partCascaded(other, "background-color")).toBeUndefined();
   });
 
   // A band whose current tab is cut out into the page, with no panel under it, reads as a tab
@@ -556,12 +600,13 @@ describe("Tabs on a Frame", () => {
       </Tabs>,
     );
     const list = screen.getByRole("tablist");
-    expect(list.dataset.variant).toBe("line");
-    expect(classes(strip(list))).toContain("border-b");
-    expect(classes(strip(list))).not.toContain("bg-key");
+    expect(readPart(list, "tabs-list")?.variant).toBe("line");
+    const line = strip(list) as Element;
+    tabLooks(line, "tabs-strip", [["border-bottom-width", "border-b"]]);
+    expect(partCascaded(line, "background-color")).toBeUndefined();
     const tab = screen.getByRole("tab");
-    expect(classes(tab)).toContain("data-current:tab-line-cue");
-    expect(classes(tab)).not.toContain("data-current:border-border");
+    tabLooks(tab, "tabs-trigger", [["box-shadow", "tab-line-cue"]]);
+    expect(partCascaded(tab, "border-left-color")).toBeUndefined();
   });
 
   it("leaves a line's tabs underlined, with no band", () => {
@@ -572,10 +617,11 @@ describe("Tabs on a Frame", () => {
         </TabsList>
       </Tabs>,
     );
-    expect(classes(strip(screen.getByRole("tablist")))).not.toContain("bg-key");
+    const line = strip(screen.getByRole("tablist")) as Element;
+    expect(partCascaded(line, "background-color")).toBeUndefined();
     const tab = screen.getByRole("tab");
-    expect(classes(tab)).toContain("data-current:tab-line-cue");
-    expect(classes(tab)).not.toContain("data-current:border-border");
+    tabLooks(tab, "tabs-trigger", [["box-shadow", "tab-line-cue"]]);
+    expect(partCascaded(tab, "border-left-color")).toBeUndefined();
   });
 
   it("draws a line on a frame's bar when asked", () => {
@@ -588,9 +634,16 @@ describe("Tabs on a Frame", () => {
         </FrameBar>
       </Tabs>,
     );
-    expect(screen.getByRole("tablist").dataset.variant).toBe("line");
-    expect(classes(screen.getByRole("tab"))).toContain(
-      "data-current:tab-line-cue",
-    );
+    const list = screen.getByRole("tablist");
+    expect(readPart(list, "tabs-list")?.variant).toBe("line");
+    const line = strip(list) as Element;
+    tabLooks(screen.getByRole("tab"), "tabs-trigger", [
+      ["box-shadow", "tab-line-cue"],
+    ]);
+    // It lays its rule on the bar's, and draws none of its own there.
+    tabLooks(line, "tabs-strip", [
+      ["border-bottom-width", "border-b-0"],
+      ["margin-bottom", "-mb-px"],
+    ]);
   });
 });

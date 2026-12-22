@@ -1,21 +1,14 @@
 "use client";
 
+import "#base/breadcrumb.css";
+import "#look/breadcrumb.css";
+import { clsx } from "clsx";
 import { ChevronRightIcon, EllipsisIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
 
 import { isElement } from "../lib/other-window.ts";
-import { cn } from "../lib/utils.ts";
-import {
-  type BreadcrumbSize,
-  LINK,
-  MENU_TRIGGER,
-  NAME,
-  PAGE,
-  SEPARATOR,
-  TEXT,
-  TURN_ICON,
-} from "./breadcrumb/look.ts";
+import { cls, type PartState, partClass } from "../names/index.ts";
 import type { BreadcrumbView } from "./breadcrumb/solve.ts";
 import { BreadcrumbStore, WORDS } from "./breadcrumb/store.ts";
 import { Button } from "./button.tsx";
@@ -39,6 +32,9 @@ import { ownWords } from "./tab-nav/words.tsx";
 import { CommandTooltip, Roving } from "./toolbar/command.tsx";
 import { iconSize } from "./toolbar/look.ts";
 import { ToolbarInternalContext } from "./toolbar/store.ts";
+
+/** A breadcrumb's `size`, which its names and separators are drawn at. */
+type BreadcrumbSize = PartState<"breadcrumb">["size"];
 
 interface BreadcrumbState {
   store: BreadcrumbStore;
@@ -162,19 +158,13 @@ function Breadcrumb({
           ref={composed}
           aria-label={label}
           data-slot="breadcrumb"
-          className={cn(
-            measured
-              ? // As wide as its levels, down to its least; a parent sized
-                // by its content reads the full width.
-                "w-(--breadcrumb-full) max-w-[min(var(--breadcrumb-full),100%)] min-w-[min(var(--breadcrumb-least),100%)]"
-              : // Not measured yet (a prerendered page): one line, each
-                // level's name cut short as the room runs out.
-                "min-w-0",
-            // Its room in a flex row: none to start from, so a shortfall
-            // falls on the parts beside it first, down to its least, and
-            // first claim on what is spare. In a column the same would be
-            // its height.
-            measured && !column && "grow-1000 basis-0",
+          // Sized from the two widths its store writes on it once measured,
+          // and in a parent's flex column, where a flex size would be its
+          // height, by its width alone (css/breadcrumb.base.css).
+          data-measured={measured ? "" : undefined}
+          data-column={column ? "" : undefined}
+          className={clsx(
+            partClass("breadcrumb", { size: resolved }),
             className,
           )}
           {...props}
@@ -182,12 +172,8 @@ function Breadcrumb({
           <ol
             ref={rowRef}
             data-slot="breadcrumb-list"
-            className={cn(
-              // Nothing transitions in the frame a new layout is drawn in
-              // (`OverflowStore`'s `markRelayout`).
-              "relative flex min-w-0 items-center data-relayout:**:transition-none",
-              flush && "-ms-1.5",
-            )}
+            data-flush={flush ? "" : undefined}
+            className={partClass("breadcrumb-list")}
           >
             {children}
             {/* Held out of sight while nothing is folded, so its width is
@@ -199,7 +185,7 @@ function Breadcrumb({
           store={store}
           align="start"
           data-slot="breadcrumb-overflow-content"
-          className="w-auto min-w-44"
+          className={cls("orz-breadcrumb-overflow-content")}
         />
       </DropdownMenu>
     </BreadcrumbContext.Provider>
@@ -216,7 +202,7 @@ function BreadcrumbOverflow({ shown }: { shown: boolean }) {
       data-slot="breadcrumb-overflow"
       data-overflow-internal=""
       {...(shown ? {} : { inert: true, "aria-hidden": true })}
-      className={cn("flex shrink-0 items-center", !shown && OUT_OF_FLOW)}
+      className={clsx(partClass("breadcrumb-overflow"), !shown && OUT_OF_FLOW)}
     >
       <Roving>
         <DropdownMenuTrigger asChild>
@@ -295,9 +281,9 @@ function BreadcrumbItem({
         data-slot="breadcrumb-item"
         {...slotProps(folded)}
         aria-hidden={folded || undefined}
-        className={cn(
-          "group/crumb flex items-center",
-          squeeze ? "min-w-0" : "shrink-0",
+        data-squeeze={squeeze ? "" : undefined}
+        className={clsx(
+          partClass("breadcrumb-item"),
           folded && OUT_OF_FLOW,
           className,
         )}
@@ -315,6 +301,8 @@ function words(
   asChild: boolean,
   squeeze: boolean,
 ): React.ReactNode {
+  const own = (node: React.ReactNode) =>
+    ownWords(node, squeeze, WORDS, partClass("breadcrumb-words"));
   if (
     asChild &&
     React.isValidElement<{ children?: React.ReactNode }>(children)
@@ -322,21 +310,26 @@ function words(
     return React.cloneElement(
       children,
       undefined,
-      ownWords(children.props.children, squeeze, WORDS),
+      own(children.props.children),
     );
   }
-  return ownWords(children, squeeze, WORDS);
+  return own(children);
 }
 
-/** What a name drawn on the bar takes in each view of its level. */
+/**
+ * What a name drawn on the bar takes in each view of its level: squeezed,
+ * it gives its width up (css/breadcrumb.base.css, and on a link
+ * css/breadcrumb.css); hidden, it is held out of the flow.
+ */
 function nameState(level: LevelState) {
   const hidden = level.view === "separator";
   return {
-    attrs: { ...slotProps(hidden), "aria-hidden": hidden || undefined },
-    className: cn(
-      level.squeeze && "min-w-0 shrink touch:min-w-touch",
-      hidden && OUT_OF_FLOW,
-    ),
+    attrs: {
+      ...slotProps(hidden),
+      "aria-hidden": hidden || undefined,
+      "data-squeeze": level.squeeze ? "" : undefined,
+    },
+    held: hidden ? OUT_OF_FLOW : undefined,
   };
 }
 
@@ -376,7 +369,7 @@ function BreadcrumbLink({
         size={level.size}
         data-slot="breadcrumb-link"
         {...name.attrs}
-        className={cn(LINK, name.className, className)}
+        className={clsx(cls("orz-breadcrumb-link"), name.held, className)}
       >
         {asChild ? (
           <Slot.Root ref={ref} id={id} style={style} {...props}>
@@ -407,7 +400,7 @@ function BreadcrumbText({
     <span
       data-slot="breadcrumb-text"
       {...name.attrs}
-      className={cn(NAME(level.size), TEXT, name.className, className)}
+      className={clsx(partClass("breadcrumb-text"), name.held, className)}
       {...props}
     >
       {words(children, false, level.squeeze)}
@@ -440,7 +433,7 @@ function BreadcrumbPage({
       data-slot="breadcrumb-page"
       aria-current="page"
       {...name.attrs}
-      className={cn(NAME(level.size), PAGE, name.className, className)}
+      className={clsx(partClass("breadcrumb-page"), name.held, className)}
       {...props}
     >
       {words(children, asChild, level.squeeze)}
@@ -496,11 +489,11 @@ function BreadcrumbMenu({
               size={iconSize(level.size)}
               aria-label={label}
               data-slot="breadcrumb-menu-trigger"
-              className={MENU_TRIGGER(level.size)}
+              className={cls("orz-breadcrumb-menu-trigger")}
             >
               <ChevronRightIcon
                 data-slot="breadcrumb-menu-icon"
-                className={TURN_ICON}
+                className={partClass("breadcrumb-menu-icon")}
               />
             </Button>
           </CommandTooltip>
@@ -509,7 +502,7 @@ function BreadcrumbMenu({
       <DropdownMenuContent
         align={align}
         data-slot="breadcrumb-menu-content"
-        className={cn("w-auto min-w-44", contentClassName)}
+        className={clsx(cls("orz-breadcrumb-menu-content"), contentClassName)}
         {...FOCUS_CURRENT}
       >
         {children}
@@ -554,7 +547,7 @@ function BreadcrumbMenuLink({
       </a>
     );
   return (
-    <DropdownMenuItem asChild className={cn(MARK_ROOM, className)}>
+    <DropdownMenuItem asChild className={clsx(MARK_ROOM, className)}>
       {row}
     </DropdownMenuItem>
   );
@@ -579,12 +572,17 @@ function BreadcrumbMenuSub({
     <DropdownMenuSub>
       <DropdownMenuSubTrigger
         aria-current={current ? "true" : undefined}
-        className={cn("relative", MARK_ROOM)}
+        className={MARK_ROOM}
       >
         {current && <CurrentMark />}
         {label}
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className={cn("min-w-44", contentClassName)}>
+      <DropdownMenuSubContent
+        className={clsx(
+          cls("orz-breadcrumb-menu-sub-content"),
+          contentClassName,
+        )}
+      >
         {children}
       </DropdownMenuSubContent>
     </DropdownMenuSub>
@@ -603,7 +601,7 @@ function BreadcrumbSeparator({
     <span
       aria-hidden
       data-slot="breadcrumb-separator"
-      className={cn(SEPARATOR(level.size), className)}
+      className={clsx(partClass("breadcrumb-separator"), className)}
       {...props}
     >
       {children ?? <ChevronRightIcon />}

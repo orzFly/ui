@@ -1,10 +1,14 @@
 "use client";
 
+import "#base/tabs.css";
+import "#look/tabs.css";
+import { clsx } from "clsx";
 import { EllipsisIcon } from "lucide-react";
 import { Tabs as TabsPrimitive } from "radix-ui";
 import * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import type { PartState } from "../contract.ts";
+import { cls, partClass } from "../names/index.ts";
 import {
   DropdownMenu,
   DropdownMenuRadioGroup,
@@ -22,17 +26,11 @@ import { ownText, ownWords } from "./tab-nav/words.tsx";
 import { CommandTooltip } from "./toolbar/command.tsx";
 import { useToolbarUnit } from "./toolbar/store.ts";
 
-type TabsVariant = "default" | "framed" | "pane";
+type TabsVariant = PartState<"tabs">["variant"];
 
-// A strip and a panel read their own set's variant: a set nested in a framed
-// or a pane's panel is neither.
+// A strip reads its own set's variant: a set nested in a framed or a pane's
+// panel is neither.
 const TabsVariantContext = React.createContext<TabsVariant>("default");
-
-// A tab reads its own strip's variant: a default strip's tabs nested in a
-// panel under a line are still a default strip's.
-const TabsListVariantContext = React.createContext<"default" | "line">(
-  "default",
-);
 
 /**
  * The set's value and its setter, which the ⋯ menu picks a folded tab with,
@@ -120,23 +118,14 @@ function Tabs({
         {variant === "framed" ? (
           <Frame
             asChild
-            className={cn("group/tabs flex flex-col gap-0", className)}
+            className={clsx(partClass("tabs", { variant }), className)}
           >
-            <TabsPrimitive.Root
-              data-slot="tabs"
-              data-variant={variant}
-              {...root}
-            />
+            <TabsPrimitive.Root data-slot="tabs" {...root} />
           </Frame>
         ) : (
           <TabsPrimitive.Root
             data-slot="tabs"
-            data-variant={variant}
-            className={cn(
-              "group/tabs flex flex-col",
-              variant === "pane" ? "min-h-0 flex-1 gap-0" : "gap-2",
-              className,
-            )}
+            className={clsx(partClass("tabs", { variant }), className)}
             {...root}
           />
         )}
@@ -171,7 +160,7 @@ function TabsList({
   ref,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> & {
-  variant?: "default" | "line";
+  variant?: PartState<"tabs-list">["variant"];
   /** The ⋯ button's name. */
   overflowLabel?: string;
   /** Its name while the current tab is folded into it. */
@@ -248,109 +237,63 @@ function TabsList({
   const strip = useComposedRef(stripRef, unit.ref);
   const row = useComposedRef(ref, rowRef);
   return (
-    <TabsListVariantContext.Provider value={variant}>
-      <TabsStripContext.Provider value={folds ? store : null}>
-        <DropdownMenu
-          open={open}
-          onOpenChange={(next) => store.setOverflowOpen(next)}
+    <TabsStripContext.Provider value={folds ? store : null}>
+      <DropdownMenu
+        open={open}
+        onOpenChange={(next) => store.setOverflowOpen(next)}
+      >
+        <div
+          ref={strip}
+          data-slot="tabs-strip"
+          // What the strip's width follows (css/tabs.base.css): whether its
+          // store has measured it, which a set whose tabs run down never
+          // does; whether it is one of a toolbar's parts; whether its parent
+          // lays it out in a flex column; and whether it is a pane's row.
+          data-measured={folds && measured ? "" : undefined}
+          data-in-toolbar={onBar ? "" : undefined}
+          data-column={column ? "" : undefined}
+          data-pane={pane ? "" : undefined}
+          className={clsx(partClass("tabs-strip"), className)}
+          style={
+            onBar && floor !== undefined ? { minWidth: floor, ...style } : style
+          }
         >
-          <div
-            ref={strip}
-            data-slot="tabs-strip"
-            data-variant={variant}
-            data-pane={pane ? "" : undefined}
-            className={cn(
-              "group/tabs-list relative flex items-stretch text-muted-foreground",
-              // The bar is the band. The strip gives back the bar's padding
-              // above and below, so its tabs run from the bar's top to its
-              // rule, and the current one over the rule into the panel.
-              variant === "default"
-                ? "in-[.orz-frame-bar]:-my-0.5 in-[.orz-frame-bar]:self-stretch in-[.orz-frame-bar]:rounded-none in-[.orz-frame-bar]:border-0 in-[.orz-frame-bar]:bg-transparent in-[.orz-frame-bar]:shadow-none"
-                : cn(
-                    "self-stretch border-b in-[.orz-frame-bar]:border-b-0",
-                    // A line lays its rule on the rule of the bar it stands
-                    // in; a pane's is the only rule there, its panel under it.
-                    pane ? "shrink-0" : "-mb-px",
-                    // A masthead has no rule to lay it on, and the pixel it
-                    // reached past the bar's foot, drawn in no colour, would
-                    // take the clicks meant for the page under the bar.
-                    "in-data-[slot=masthead]:mb-0 in-data-[slot=masthead]:border-b-0",
-                  ),
-              pane
-                ? // The pane's row, which its tabs fold against; before it is
-                  // measured, cut off at the pane's edge. A quiet band, out
-                  // of which the current tab is cut in the panel's ground.
-                  cn(
-                    "w-full min-w-0 bg-muted px-3",
-                    (!folds || !measured) && "overflow-x-clip",
-                  )
-                : !folds || !measured
-                  ? // Not measured yet (a prerendered page): one line, as
-                    // wide as its tabs, cut off at its edge. The clip is
-                    // sideways only: the current tab reaches over the rule.
-                    "w-fit max-w-full min-w-0 overflow-x-clip"
-                  : onBar
-                    ? // Its least is the bar's floor for it.
-                      "min-w-0 grow-1000 basis-0 max-w-(--tabs-full)"
-                    : // As wide as its tabs, down to its least; a parent
-                      // sized by its content reads the full width.
-                      "w-(--tabs-full) max-w-[min(var(--tabs-full),100%)] min-w-[min(var(--tabs-least),100%)]",
-              // Its room in a flex row: none to start from, so a shortfall
-              // falls on the parts beside it first, down to its least, and
-              // first claim on what is spare.
-              folds &&
-                measured &&
-                !onBar &&
-                !column &&
-                !pane &&
-                "grow-1000 basis-0",
-              className,
-            )}
-            style={
-              onBar && floor !== undefined
-                ? { minWidth: floor, ...style }
-                : style
-            }
+          {/* The variant drawn, not the one asked for: the strip, its tabs
+              and the ⋯ beside it read it here (css/tabs.css). */}
+          <TabsPrimitive.List
+            ref={row}
+            data-slot="tabs-list"
+            className={partClass("tabs-list", { variant })}
+            {...props}
           >
-            <TabsPrimitive.List
-              ref={row}
-              data-slot="tabs-list"
-              data-variant={variant}
-              // Nothing transitions in the frame a new layout is drawn in
-              // (`OverflowStore`'s `markRelayout`).
-              className="relative flex min-w-0 items-stretch data-relayout:**:transition-none"
-              {...props}
-            >
-              {children}
-            </TabsPrimitive.List>
-            {folds && (
-              <TabsOverflowTrigger
-                store={store}
-                line={variant === "line"}
-                label={overflowLabel}
-                currentLabel={overflowCurrentLabel}
-              />
-            )}
-          </div>
+            {children}
+          </TabsPrimitive.List>
           {folds && (
-            <OverflowMenu
+            <TabsOverflowTrigger
               store={store}
-              align="start"
-              data-slot="tabs-overflow-content"
-              className="w-auto min-w-44"
-              surface={(items) => (
-                <DropdownMenuRadioGroup
-                  value={tabs.value ?? ""}
-                  onValueChange={tabs.change}
-                >
-                  {items}
-                </DropdownMenuRadioGroup>
-              )}
+              label={overflowLabel}
+              currentLabel={overflowCurrentLabel}
             />
           )}
-        </DropdownMenu>
-      </TabsStripContext.Provider>
-    </TabsListVariantContext.Provider>
+        </div>
+        {folds && (
+          <OverflowMenu
+            store={store}
+            align="start"
+            data-slot="tabs-overflow-content"
+            className={cls("orz-tabs-overflow-content")}
+            surface={(items) => (
+              <DropdownMenuRadioGroup
+                value={tabs.value ?? ""}
+                onValueChange={tabs.change}
+              >
+                {items}
+              </DropdownMenuRadioGroup>
+            )}
+          />
+        )}
+      </DropdownMenu>
+    </TabsStripContext.Provider>
   );
 }
 
@@ -359,31 +302,6 @@ function defaultCurrentLabel(current: string) {
 }
 
 const noSubscribe = () => () => {};
-
-// On touch drawn as with a pointer, with a hit area the touch spacing tall,
-// and at least that wide, so a tab holding only an icon shares no tap with
-// the next. The current one is `data-current`, which the ⋯ wears too while
-// the current tab is folded into it.
-const TAB =
-  "relative -mb-px inline-flex min-h-control shrink-0 items-center justify-center gap-1.5 rounded-item px-3 text-ui font-medium whitespace-nowrap transition-colors outline-none hover:text-foreground focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 data-current:text-foreground touch:hit-area touch:min-w-touch";
-
-// A line's current tab is underlined on its bar's rule, or under its words on
-// a masthead. On a pane's band it is also cut out of the band: the panel's
-// ground, edged in the hairline at its sides, over the rule into the panel,
-// its line along its foot. Each tab keeps the edges' width when it is not
-// current, so none moves. Read from the strip, so a line of tabs inside a
-// pane tab's panel stays a line.
-const LINE_TAB =
-  "data-current:tab-line-cue data-current:tab-word-cue in-data-[slot=masthead]:mb-0 [[data-slot=tabs-strip][data-pane]_&]:border-x [[data-slot=tabs-strip][data-pane]_&]:border-transparent [[data-slot=tabs-strip][data-pane]_&]:data-current:z-1 [[data-slot=tabs-strip][data-pane]_&]:data-current:border-border [[data-slot=tabs-strip][data-pane]_&]:data-current:bg-background [[data-slot=tabs-strip][data-pane]_&]:data-current:font-semibold";
-
-// The tabs are words on the band, the frame's bar. The current one is cut out
-// of it: the frame's ground, which is its card, edged in the frame's
-// hairline, and reaching over the bar's rule so it joins the panel. Each tab
-// keeps the edges' width when it is not current, so none moves. They are as
-// tall as the bar, the touch spacing on touch, which the pixel each reaches
-// over its rule fits them into.
-const BAND_TAB =
-  "border-x border-transparent data-current:z-1 data-current:border-border data-current:font-semibold in-[.orz-frame-bar]:data-current:bg-background in-[.orz-frame-bar]:min-h-row in-[.orz-frame-bar]:touch:min-h-touch";
 
 /**
  * One tab. In a strip that runs short of room it goes into the strip's ⋯ as a choice of the
@@ -398,7 +316,6 @@ function TabsTrigger({
   ref,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
-  const line = React.useContext(TabsListVariantContext) === "line";
   const store = React.useContext(TabsStripContext);
   const current = React.useContext(TabsValueContext).value === value;
   const part = useOverflowPart<TabNavMeta>({
@@ -426,21 +343,26 @@ function TabsTrigger({
       disabled={disabled}
       asChild={asChild}
       data-slot="tabs-trigger"
+      // The current one, which the ⋯ wears too while the current tab is
+      // folded into it; and the current one cut short, which gives up its
+      // width down to its words' (css/tabs.base.css).
       data-current={current ? "" : undefined}
+      data-cut={cut ? "" : undefined}
       {...slotProps(overflowed)}
       aria-hidden={overflowed || undefined}
-      className={cn(
-        TAB,
-        line ? LINE_TAB : BAND_TAB,
-        cut && "min-w-0 shrink",
+      className={clsx(
+        partClass("tabs-trigger"),
         overflowed && OUT_OF_FLOW,
         className,
       )}
       {...props}
     >
       {/* Its own words a box of their own, which the current tab cuts short
-          rather than fold while it still fits. */}
-      {part.registered && !asChild ? ownWords(children, cut, WORDS) : children}
+          rather than fold while it still fits. The box is this look's part,
+          drawn by its class: ownWords imports no look. */}
+      {part.registered && !asChild
+        ? ownWords(children, cut, WORDS, partClass("tabs-trigger-text"))
+        : children}
     </TabsPrimitive.Trigger>
   );
 }
@@ -452,12 +374,10 @@ function TabsTrigger({
  */
 function TabsOverflowTrigger({
   store,
-  line,
   label,
   currentLabel,
 }: {
   store: TabsStore;
-  line: boolean;
   label: string;
   currentLabel: (current: string) => string;
 }) {
@@ -491,10 +411,8 @@ function TabsOverflowTrigger({
           data-current={currentFolded ? "" : undefined}
           aria-label={name}
           {...(more ? {} : { inert: true, "aria-hidden": true })}
-          className={cn(
-            TAB,
-            line ? LINE_TAB : BAND_TAB,
-            "aria-expanded:text-foreground [&_svg]:size-4",
+          className={clsx(
+            partClass("tabs-overflow-trigger"),
             !more && OUT_OF_FLOW,
           )}
         >
@@ -509,20 +427,10 @@ function TabsContent({
   className,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Content>) {
-  const variant = React.useContext(TabsVariantContext);
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
-      className={cn(
-        "flex-1 outline-none",
-        variant === "pane"
-          ? // The rest of the pane, which it scrolls on its own. Flush with
-            // the pane's sides, which clip, so its ring is drawn inside.
-            "min-h-0 overflow-y-auto focus-visible:focus-ring-inset"
-          : "rounded-item focus-visible:focus-ring",
-        variant === "framed" && "rounded-none",
-        className,
-      )}
+      className={clsx(partClass("tabs-content"), className)}
       {...props}
     />
   );

@@ -1,0 +1,133 @@
+/* Breadcrumb's default look: the levels in a line, across its middle. A name is the UI's words,
+   6px of room either side of them, in the smaller UI size at `xs` and `sm`, which it reads from
+   the root's modifier: the page on screen semibold in the foreground, a level with no page of its
+   own medium and quiet. A name cut short ends in an ellipsis. A separator is a quiet ›, as large
+   as a button of the breadcrumb's size draws its icon. A list drawn flush (`data-flush`) reaches
+   past the start edge by a name's room, so the first level's words line up with the text above
+   and below it. Its box, and what its layout measures, are breadcrumb.base.css's.
+
+   A separator that opens its level's menu turns from › to ⌄ in 100ms (at once with reduced
+   motion) under the pointer anywhere on its level, on the keyboard's focus and while its menu is
+   open. A pointer that cannot hover never turns it: the hover is held to `(hover: hover)`, as
+   Tailwind holds its own. The turn is the icon's own rule, the icon its subject: written on the
+   button about the svg in it, a rule restyled every svg under any element whose focus or
+   `aria-expanded` changed (test/restyle-keys.test.ts). It is in orz.default, so the relayout
+   freezes below and a toolbar's win over its transition by layer.
+
+   Context, in orz.context: what the list does to the parts in it, and what this family draws on
+   another family's part (an attached part), which wins over that part's look in every state, as
+   a caller's class did:
+   - nothing in the list transitions in the frame a new layout is drawn in (`data-relayout`,
+     OverflowStore's `markRelayout`), so a level is measured at the width it ends at;
+   - a separator's icon, its › or the caller's, is sized as a button of the breadcrumb's size
+     sizes its own; an icon's own size class wins by layer, and the rule weighs one class, so
+     another part's icon rule here (`.orz-badge > svg`) outweighs it;
+   - a level's link, a ghost Button at the breadcrumb's size, is tightened to its words, 6px of
+     room either side over the Button size's; squeezed (`data-squeeze`, as a name is in the base),
+     it gives its width up down to nothing, on touch down to the touch spacing, over the width a
+     Button keeps;
+   - a separator button, a ghost icon Button, is narrow, 20px (16px on an `icon-xs` Button, its
+     own size, so it holds outside a Breadcrumb too), and quiet until the pointer comes to it or
+     its menu is open, where the ghost's own colours are written again; on touch, a field's
+     height, it keeps the rest of the touch spacing beside it, so its hit area, the touch spacing
+     across, stays off its neighbours';
+   - a level's menu and the … menu are the shared overflow menu (shared/overflow.css), rows of any
+     kind under a trigger too narrow to give a width; a folder's submenu is no narrower than
+     11rem. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+@reference "./shared/overflow.css";
+
+@layer orz.default {
+  .orz-breadcrumb-list {
+    @apply items-center;
+  }
+  .orz-breadcrumb-list[data-flush] {
+    @apply -ms-1.5;
+  }
+
+  .orz-breadcrumb-overflow,
+  .orz-breadcrumb-item {
+    @apply flex items-center;
+  }
+
+  .orz-breadcrumb-text,
+  .orz-breadcrumb-page {
+    @apply inline-flex items-center px-1.5 text-ui;
+  }
+  .orz-breadcrumb-text {
+    @apply font-medium text-muted-foreground;
+  }
+  .orz-breadcrumb-page {
+    @apply font-semibold text-foreground;
+  }
+  .orz-breadcrumb--size-xs .orz-breadcrumb-text,
+  .orz-breadcrumb--size-xs .orz-breadcrumb-page,
+  .orz-breadcrumb--size-sm .orz-breadcrumb-text,
+  .orz-breadcrumb--size-sm .orz-breadcrumb-page {
+    @apply text-ui-sm;
+  }
+
+  .orz-breadcrumb-words[data-cut] {
+    @apply text-ellipsis;
+  }
+
+  .orz-breadcrumb-separator {
+    @apply inline-flex items-center justify-center text-muted-foreground;
+  }
+
+  .orz-breadcrumb-menu-icon {
+    @apply transition-transform duration-100 motion-reduce:transition-none;
+  }
+  @media (hover: hover) {
+    .orz-breadcrumb-item:hover .orz-breadcrumb-menu-icon {
+      @apply rotate-90;
+    }
+  }
+  .orz-breadcrumb-menu-trigger:focus-visible > .orz-breadcrumb-menu-icon,
+  .orz-breadcrumb-menu-trigger[aria-expanded="true"]
+    > .orz-breadcrumb-menu-icon {
+    @apply rotate-90;
+  }
+}
+
+@layer orz.context {
+  .orz-breadcrumb-list[data-relayout] * {
+    @apply transition-none;
+  }
+
+  /* `:where()` round the root's modifier too, after the default, which each size replaces. */
+  .orz-breadcrumb-separator > :where(svg) {
+    @apply size-4;
+  }
+  :where(.orz-breadcrumb--size-sm) .orz-breadcrumb-separator > :where(svg) {
+    @apply size-3.5;
+  }
+  :where(.orz-breadcrumb--size-xs) .orz-breadcrumb-separator > :where(svg) {
+    @apply size-3;
+  }
+
+  .orz-breadcrumb-link {
+    @apply px-1.5;
+  }
+  .orz-breadcrumb-link[data-squeeze] {
+    @apply min-w-0 shrink touch:min-w-touch;
+  }
+
+  /* The xs rule weighs a class more, so it replaces the width and the room. */
+  .orz-breadcrumb-menu-trigger {
+    @apply w-5 text-muted-foreground hover:text-foreground aria-expanded:text-foreground touch:[--hit-room:calc((var(--spacing-touch)-1.25rem)/2)];
+  }
+  .orz-breadcrumb-menu-trigger.orz-button--size-icon-xs {
+    @apply w-4 touch:[--hit-room:calc((var(--spacing-touch)-1rem)/2)];
+  }
+
+  .orz-breadcrumb-overflow-content,
+  .orz-breadcrumb-menu-content {
+    @apply overflow-menu;
+  }
+  .orz-breadcrumb-menu-sub-content {
+    @apply min-w-44;
+  }
+}

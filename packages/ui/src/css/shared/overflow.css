@@ -1,14 +1,15 @@
 /* A look several families share, an @utility a part's file @references and @applies: the ⋯
-   menu a bar's parts go into (a toolbar's, a media bar's, and from batch 6 a breadcrumb's, a
-   tab nav's and a tab set's). It has no part class and no file of its own: build-css.ts compiles
-   only src/css/ itself, and each look that applies it carries it expanded.
+   menu a bar's parts go into (a toolbar's, a media bar's, a breadcrumb's, a tab nav's and a tab
+   set's), and a breadcrumb level's menu of the pages under it. It has no part class and no file
+   of its own: build-css.ts compiles only src/css/ itself, and each look that applies it carries
+   it expanded.
 
    The menu is as wide as its rows, and no narrower than 11rem, rather than its trigger's width,
-   which a ⋯ is far too narrow to give. Written as the width itself, not through the menu's
-   `--dropdown-menu-width` and `--dropdown-menu-min-width`: a menu that holds radio or check items
-   sets those to a picker's width, and a ⋯ holding a group's toggles would take it. Each look
-   applies it in orz.context, so it wins over the menu's own width in its base, and a caller's
-   width (`contentClassName`, a utility) still wins over it. */
+   which a ⋯ or a breadcrumb's separator is far too narrow to give. Written as the width itself,
+   not through the menu's `--dropdown-menu-width` and `--dropdown-menu-min-width`: a menu that
+   holds radio or check items sets those to a picker's width, and a ⋯ holding a group's toggles
+   would take it. Each look applies it in orz.context, so it wins over the menu's own width in its
+   base, and a caller's width (`contentClassName`, a utility) still wins over it. */
 @utility overflow-menu {
   @apply w-auto min-w-44;
 }

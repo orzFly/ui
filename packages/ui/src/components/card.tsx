@@ -7,11 +7,6 @@ import type { PartState } from "../contract.ts";
 import { partClass } from "../names/index.ts";
 import type { SurfaceIntent } from "./intent.ts";
 
-// A pane tab set as the card's content is its head and body: the strip its top row, the panel
-// running to its foot. Read by the tab set's slot and variant until Tabs joins the contract, so
-// it stays the utility it was, over the card's own padding.
-const HELD_PANE_TABS = "has-[>[data-slot=tabs][data-variant=pane]]:py-0";
-
 function Card({
   className,
   size = "default",
@@ -30,11 +25,7 @@ function Card({
   return (
     <div
       data-slot="card"
-      className={clsx(
-        partClass("card", { size, intent }),
-        HELD_PANE_TABS,
-        className,
-      )}
+      className={clsx(partClass("card", { size, intent }), className)}
       {...props}
     />
   );

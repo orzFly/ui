@@ -21,6 +21,11 @@ import {
 import { readPart } from "../src/names/index.ts";
 import { buttonPx } from "./button-css.ts";
 import { token } from "./control-box.ts";
+import {
+  drawn as drawnFrom,
+  partCascaded,
+  partDeclaration,
+} from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -317,47 +322,105 @@ describe("Breadcrumb", () => {
       screen
         .getByText("Navigation")
         .closest("[data-slot=breadcrumb-words]") as HTMLElement;
-    expect(words().classList.contains("truncate")).toBe(true);
+    const page = () =>
+      words().closest("[data-slot=breadcrumb-page]") as Element;
+    expect(words().hasAttribute("data-cut")).toBe(true);
+    expect(page().hasAttribute("data-squeeze")).toBe(true);
+    // Cut, its words clip on one line and end in an ellipsis; the page gives
+    // its width up down to nothing.
+    for (const [property, value] of [
+      ["text-overflow", "ellipsis"],
+      ["overflow", "hidden"],
+      ["white-space", "nowrap"],
+      ["min-width", "0"],
+    ])
+      expect(partCascaded(words(), property), property).toBe(value);
+    expect(partCascaded(page(), "min-width")).toBe("0");
+    expect(partCascaded(page(), "flex-shrink")).toBe("1");
     await layout.resize(1000);
-    expect(words().classList.contains("truncate")).toBe(false);
+    expect(words().hasAttribute("data-cut")).toBe(false);
+    expect(page().hasAttribute("data-squeeze")).toBe(false);
+    expect(partCascaded(words(), "text-overflow")).toBeUndefined();
+    expect(partCascaded(words(), "overflow")).toBeUndefined();
+    expect(partCascaded(page(), "flex-shrink")).toBe("0");
   });
 
   it("sizes its nav from its levels once measured", async () => {
     render(<Path />);
     await settle();
-    const classes = nav().className.split(/\s+/);
-    expect(classes).toContain("w-(--breadcrumb-full)");
-    expect(classes).toContain("grow-1000");
+    expect(nav().hasAttribute("data-measured")).toBe(true);
+    expect(nav().hasAttribute("data-column")).toBe(false);
     expect(nav().style.getPropertyValue("--breadcrumb-full")).toBe("272px");
     // The …, Patterns's separator and Navigation.
     expect(nav().style.getPropertyValue("--breadcrumb-least")).toBe("126px");
+    // As wide as its levels, down to its least; in a row, from no room, with
+    // first claim on what is spare.
+    for (const [property, value] of [
+      ["width", "var(--breadcrumb-full, auto)"],
+      ["max-width", "min(var(--breadcrumb-full, 100%), 100%)"],
+      ["min-width", "min(var(--breadcrumb-least, 0px), 100%)"],
+      ["flex-grow", "1000"],
+      ["flex-basis", "0"],
+    ]) {
+      const won = partDeclaration(nav(), property);
+      expect(won?.value, property).toBe(value);
+      expect(won?.layer, property).toBe("orz.base");
+    }
+  });
+
+  it("sizes its nav by its width alone in a parent's flex column", async () => {
+    render(
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        <Path />
+      </div>,
+    );
+    await settle();
+    expect(nav().hasAttribute("data-measured")).toBe(true);
+    expect(nav().hasAttribute("data-column")).toBe(true);
+    expect(partCascaded(nav(), "width")).toBe("var(--breadcrumb-full, auto)");
+    expect(partCascaded(nav(), "flex-grow")).toBeUndefined();
+    expect(partCascaded(nav(), "flex-basis")).toBeUndefined();
   });
 
   it("folds nothing before it is measured, every name free to cut short", () => {
     const html = renderToString(<Path />);
     const host = document.createElement("div");
     host.innerHTML = html;
-    const levels = [
-      ...host.querySelectorAll<HTMLElement>("[data-slot=breadcrumb-item]"),
-    ];
-    expect(levels.map((level) => level.textContent)).toEqual([
-      "Guidelines",
-      "Patterns",
-      "Navigation",
-    ]);
-    for (const level of levels) {
-      expect(level.hasAttribute("inert")).toBe(false);
-      expect(level.className).toContain("min-w-0");
-      expect(
-        level.querySelector("[data-slot=breadcrumb-words]")?.className,
-      ).toContain("truncate");
+    document.body.append(host);
+    try {
+      const levels = [
+        ...host.querySelectorAll<HTMLElement>("[data-slot=breadcrumb-item]"),
+      ];
+      expect(levels.map((level) => level.textContent)).toEqual([
+        "Guidelines",
+        "Patterns",
+        "Navigation",
+      ]);
+      for (const level of levels) {
+        expect(level.hasAttribute("inert")).toBe(false);
+        expect(level.hasAttribute("data-squeeze")).toBe(true);
+        expect(partCascaded(level, "min-width")).toBe("0");
+        expect(partCascaded(level, "flex-shrink")).toBe("1");
+        const words = level.querySelector(
+          "[data-slot=breadcrumb-words]",
+        ) as Element;
+        expect(words.hasAttribute("data-cut")).toBe(true);
+        expect(partCascaded(words, "text-overflow")).toBe("ellipsis");
+      }
+      const overflow = host.querySelector(
+        "[data-slot=breadcrumb-overflow]",
+      ) as HTMLElement;
+      expect(overflow.hasAttribute("inert")).toBe(true);
+      expect(overflow.className).toContain("invisible");
+      // One line, shrinking to nothing, with no width of its own yet.
+      const nav = host.querySelector("nav") as Element;
+      expect(nav.hasAttribute("data-measured")).toBe(false);
+      expect(partCascaded(nav, "width")).toBeUndefined();
+      expect(partCascaded(nav, "flex-grow")).toBeUndefined();
+      expect(partCascaded(nav, "min-width")).toBe("0");
+    } finally {
+      host.remove();
     }
-    const overflow = host.querySelector(
-      "[data-slot=breadcrumb-overflow]",
-    ) as HTMLElement;
-    expect(overflow.hasAttribute("inert")).toBe(true);
-    expect(overflow.className).toContain("invisible");
-    expect(host.querySelector("nav")?.className).not.toContain("w-(");
   });
 
   it("is a Tab stop at each link and separator on its own, not at the page or a level without one", async () => {
@@ -422,6 +485,17 @@ describe("Breadcrumb", () => {
     await settle();
     const inBar = screen.getByRole("navigation", { name: "In bar" });
     const alone = screen.getByRole("navigation", { name: "Alone" });
+    expect(readPart(inBar, "breadcrumb")?.size).toBe("sm");
+    expect(readPart(alone, "breadcrumb")?.size).toBe("default");
+    // A name that is no link draws its words at the root's size.
+    const text = (root: HTMLElement) =>
+      root.querySelector("[data-slot=breadcrumb-text]") as Element;
+    expect(partCascaded(text(inBar), "font-size")).toBe(
+      drawnFrom("breadcrumb-text", "text-ui-sm", "font-size"),
+    );
+    expect(partCascaded(text(alone), "font-size")).toBe(
+      drawnFrom("breadcrumb-text", "text-ui", "font-size"),
+    );
     // A Button draws its size from its CSS: its size, and the height the
     // cascade gives it there.
     const drawn = (root: HTMLElement, slot: string) => {

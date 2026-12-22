@@ -1,0 +1,97 @@
+/* What a NavList keeps with its look turned off (`orz({ unstyled })`): how a finger reaches its
+   places and its groups' toggles, and when an untouched group shows its places. Plain
+   declarations, not @apply, every token read with its theme.css value as a fallback.
+
+   A link is at least a row tall, in a rail too, as a rail's lines are a list's rows, and on touch
+   the touch spacing, so the places stacked down a list stand that far apart and none shares a
+   tap; the touch height comes after, as forced by a page's `data-pointer` it weighs only the
+   link's class. A link in a list of rows (read off the list's class as the look reads it,
+   nav-list.css) fills its row across and is the containing block of what is placed on it, a
+   count marked on its icon. A heading is a row tall too.
+
+   An icon-only toggle is the square of its row, on touch the touch spacing across, the row being
+   as tall; the square a heading's toggle ends in, holding its marker, is as wide, so the markers
+   of both kinds of head line up. A heading's toggle keeps its drawn line and on touch takes the
+   touch spacing round it as a hit area, a transparent ::after that its contained layout keeps
+   out of a scroller's overflow; it is positioned under every pointer, as under touch alone that
+   would beat a caller's `absolute`. Its words narrow to the room left and cut themselves short on
+   one line, and a group's place beside its toggle narrows too, so a long name never pushes the
+   toggle out of the row. The marker is 14px.
+
+   An untouched group (`data-state="auto"`) shows its places exactly while it holds the current
+   place, read from the markup, so a group drawn on the server is right in its first frame. That
+   is a `display`, here rather than in the look, as with the look off the group's toggle would
+   still say closed (`aria-expanded`) over places in view. A group chosen closed is hidden by its
+   content's `hidden` attribute. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-nav-list-link {
+    min-height: var(--spacing-row, 1.75rem);
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+  :where(.orz-nav-list--variant-rows)
+    .orz-nav-list-link:not(
+      :where(.orz-nav-list--variant-rows) :where(.orz-nav-list--variant-rail) *
+    ) {
+    position: relative;
+    width: 100%;
+  }
+  .orz-nav-list-group-row .orz-nav-list-link {
+    min-width: 0;
+  }
+
+  .orz-nav-list-heading {
+    min-height: var(--spacing-row, 1.75rem);
+  }
+
+  .orz-nav-list-group-toggle[data-icon-only] {
+    width: var(--spacing-row, 1.75rem);
+    @variant touch {
+      width: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-nav-list-group-toggle:not([data-icon-only]) {
+    position: relative;
+    min-width: 0;
+    @variant touch {
+      contain: layout;
+      vertical-align: middle;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+      }
+    }
+  }
+  .orz-nav-list-group-toggle-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .orz-nav-list-group-toggle-box {
+    width: var(--spacing-row, 1.75rem);
+    @variant touch {
+      width: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-nav-list-group-chevron {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  :where(.orz-nav-list-group)[data-state="auto"]
+    .orz-nav-list-group-content:not(:has([aria-current])) {
+    display: none;
+  }
+}

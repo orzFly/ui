@@ -19,12 +19,13 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ThemeEditor } from "../src/components/theme-editor.tsx";
 import { hasUnsavedWork } from "../src/lib/unsaved-guard.ts";
-import { sel } from "../src/names/index.ts";
+import { readPart, sel } from "../src/names/index.ts";
 import {
   type ThemePref,
   ThemeProvider,
   type ThemeStore,
 } from "../src/theme/index.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 import {
   dusk,
   ink,
@@ -223,14 +224,28 @@ describe("ThemeEditor: opening", () => {
           ? { customs: [sunrise] }
           : { customs: [sunrise], options: BOTH_SLOTS, kind },
       );
-      const strip = screen.getByRole("tablist");
-      expect(
-        strip.closest("[data-slot=tabs]")?.getAttribute("data-variant"),
-      ).toBe("framed");
-      expect(strip.closest(sel("orz-frame-bar"))).not.toBeNull();
-      expect(strip.dataset.variant).toBe("default");
+      const list = screen.getByRole("tablist");
+      const set = list.closest(sel("orz-tabs"));
+      expect(set && readPart(set, "tabs")?.variant).toBe("framed");
+      expect(list.closest(sel("orz-frame-bar"))).not.toBeNull();
+      expect(readPart(list, "tabs-list")?.variant).toBe("default");
     },
   );
+
+  // Even shares of the strip, which may narrow below a tab's least width, but on touch keep the
+  // touch spacing a tab keeps there: their faces join.
+  it("shares the strip evenly between its sides' tabs, each the touch spacing wide at least on touch", () => {
+    setup({ customs: [sunrise] });
+    for (const each of screen.getAllByRole("tab")) {
+      expect(partCascaded(each, "flex-grow")).toBe("1");
+      expect(partCascaded(each, "min-width")).toBe("0");
+      expect(partCascaded(each, "min-width", { touch: true })).toBe(
+        drawn("tabs-trigger", "touch:min-w-touch", "min-width", {
+          touch: true,
+        }),
+      );
+    }
+  });
 
   it("selects another theme when the id changes while open", () => {
     const { rerender } = setup({

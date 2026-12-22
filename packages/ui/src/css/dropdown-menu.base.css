@@ -25,9 +25,11 @@
 
    A row is at least a row's height, on touch the touch spacing; disabled, it takes no press. A
    row's mark stands at its end, in the room `MARK_ROOM` keeps for it, and takes no press, as the
-   row does. A filter box's field is a large control's height, a field's on touch, and takes the
-   rest of the box's line; its list takes the rest of the submenu's height and scrolls. Its
-   status is spoken, never shown: a screen reader's only, which is what it is for. */
+   row does; the row that keeps the room places it, a submenu's trigger too (a breadcrumb's folder
+   the path goes through), which nothing else positions. A filter box's field is a large
+   control's height, a field's on touch, and takes the rest of the box's line; its list takes the
+   rest of the submenu's height and scrolls. Its status is spoken, never shown: a screen reader's
+   only, which is what it is for. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -125,6 +127,9 @@
     }
   }
 
+  .orz-dropdown-menu-mark-room {
+    position: relative;
+  }
   .orz-dropdown-menu-mark-place {
     position: absolute;
     right: 0.5rem;

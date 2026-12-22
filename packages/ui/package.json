@@ -139,6 +139,30 @@
       "@orz/source": "./src/css/banner.base.css",
       "default": "./dist/css/banner.base.css"
     },
+    "#look/breadcrumb.css": {
+      "orz-unstyled-breadcrumb": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/breadcrumb.css",
+      "default": "./dist/css/breadcrumb.css"
+    },
+    "#base/breadcrumb.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/breadcrumb.base.css",
+      "default": "./dist/css/breadcrumb.base.css"
+    },
     "#look/button.css": {
       "orz-unstyled-button": {
         "@orz/source": "./src/look/off.ts",
@@ -859,6 +883,30 @@
       "@orz/source": "./src/css/modal-page.base.css",
       "default": "./dist/css/modal-page.base.css"
     },
+    "#look/nav-list.css": {
+      "orz-unstyled-nav-list": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/nav-list.css",
+      "default": "./dist/css/nav-list.css"
+    },
+    "#base/nav-list.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/nav-list.base.css",
+      "default": "./dist/css/nav-list.base.css"
+    },
     "#look/number-input.css": {
       "orz-unstyled-number-input": {
         "@orz/source": "./src/look/off.ts",
@@ -1386,6 +1434,54 @@
       },
       "@orz/source": "./src/css/switch.base.css",
       "default": "./dist/css/switch.base.css"
+    },
+    "#look/tab-nav.css": {
+      "orz-unstyled-tab-nav": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/tab-nav.css",
+      "default": "./dist/css/tab-nav.css"
+    },
+    "#base/tab-nav.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/tab-nav.base.css",
+      "default": "./dist/css/tab-nav.base.css"
+    },
+    "#look/tabs.css": {
+      "orz-unstyled-tabs": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/tabs.css",
+      "default": "./dist/css/tabs.css"
+    },
+    "#base/tabs.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/tabs.base.css",
+      "default": "./dist/css/tabs.base.css"
     },
     "#look/text-link.css": {
       "orz-unstyled-text-link": {
