@@ -1,3 +1,5 @@
+import type { Manifest } from "vite";
+
 /** What the server entry hands back for one URL. */
 export interface RenderedPage {
   status: 200 | 404;
@@ -14,4 +16,70 @@ export function fillTemplate(template: string, page: RenderedPage): string {
   return template
     .replace("<!--head-->", () => page.head)
     .replace("<!--app-->", () => page.html);
+}
+
+/**
+ * The chunk `key` and the chunks it imports, by their keys in the manifest: those a page needs
+ * before it can hydrate. `without` are left out, and what they import with them.
+ */
+export function chunksOf(
+  manifest: Manifest,
+  key: string,
+  without: ReadonlySet<string> = new Set(),
+  into = new Set<string>(),
+): Set<string> {
+  const chunk = manifest[key];
+  if (!chunk || into.has(key) || without.has(key)) return into;
+  into.add(key);
+  for (const imported of chunk.imports ?? [])
+    chunksOf(manifest, imported, without, into);
+  return into;
+}
+
+const CLASS = /\.(-?[A-Za-z_][\w-]*)/g;
+
+/** Every class a page's elements carry. */
+const classesIn = (html: string) =>
+  new Set(
+    [...html.matchAll(/\sclass="([^"]*)"/g)].flatMap(([, list = ""]) =>
+      list.split(/\s+/),
+    ),
+  );
+
+/**
+ * The stylesheets of a page's own chunks that index.html does not link, for the page to: a part's
+ * look comes with the module that draws the part, so until the page's scripts had run, its HTML
+ * would stand without it. A chunk the page only loads later (a renderer) counts when the server
+ * drew one of its parts into the page.
+ */
+export function stylesOf(
+  manifest: Manifest,
+  page: { file: string; html: string },
+  shared: ReadonlySet<string>,
+  read: (file: string) => string,
+): string[] {
+  const own = chunksOf(manifest, page.file, shared);
+  const linked = new Set(
+    [...shared].flatMap((key) => manifest[key]?.css ?? []),
+  );
+  const styles = new Set<string>();
+  for (const key of own)
+    for (const file of manifest[key]?.css ?? []) styles.add(file);
+  const drawn = classesIn(page.html);
+  const later = [...own];
+  for (const key of later)
+    for (const lazy of manifest[key]?.dynamicImports ?? [])
+      for (const each of chunksOf(manifest, lazy, shared)) {
+        if (own.has(each)) continue;
+        own.add(each);
+        later.push(each);
+        for (const file of manifest[each]?.css ?? [])
+          if (
+            [...read(file).matchAll(CLASS)].some(([, name = ""]) =>
+              drawn.has(name),
+            )
+          )
+            styles.add(file);
+      }
+  return [...styles].filter((file) => !linked.has(file));
 }

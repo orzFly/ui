@@ -14,7 +14,7 @@ import { guardMemory } from "../../../scripts/memory-guard.ts";
 import { siteUrl } from "../../../scripts/site.ts";
 import { MOVED, movedPage } from "../src/redirect.ts";
 import { hrefOf } from "../src/routes.ts";
-import { fillTemplate } from "./html.ts";
+import { chunksOf, fillTemplate, stylesOf } from "./html.ts";
 import { llmsFull, llmsIndex, navOrder, SKILLS } from "./llms.ts";
 import { pageMarkdown } from "./markdown.ts";
 import { closeSearch, type IndexedPage, writeSearchIndex } from "./search.ts";
@@ -60,17 +60,6 @@ export interface BuildOptions {
    * Only `build:package` and the tests ask for it, so the deployed site carries none.
    */
   packageDir?: string;
-}
-
-/** A chunk and the chunks it imports statically: what the page needs before it can hydrate. */
-function chunksOf(manifest: Manifest, key: string, into = new Set<string>()) {
-  const chunk = manifest[key];
-  if (!chunk || into.has(chunk.file)) return into;
-  into.add(chunk.file);
-  for (const imported of chunk.imports ?? []) {
-    chunksOf(manifest, imported, into);
-  }
-  return into;
 }
 
 /**
@@ -137,6 +126,15 @@ async function build({ base, outDir, storybook, packageDir }: BuildOptions) {
   const manifestFile = join(out, ".vite/manifest.json");
   const manifest = JSON.parse(readFileSync(manifestFile, "utf8")) as Manifest;
   const shared = chunksOf(manifest, "index.html");
+  const sheets = new Map<string, string>();
+  const css = (file: string) => {
+    let text = sheets.get(file);
+    if (text === undefined) {
+      text = readFileSync(join(out, file), "utf8");
+      sheets.set(file, text);
+    }
+    return text;
+  };
   const template = readFileSync(join(out, "index.html"), "utf8");
   const indexed: IndexedPage[] = [];
   const markdown = new Map<string, string>();
@@ -144,15 +142,21 @@ async function build({ base, outDir, storybook, packageDir }: BuildOptions) {
     const page = await entry.render(base + route.slice(1));
     // The page's chunk is fetched with the entry rather than after it, since
     // hydration waits for both.
-    const preload = [...chunksOf(manifest, file)]
-      .filter((chunk) => !shared.has(chunk))
-      .map(
-        (chunk) =>
-          `<link rel="modulepreload" crossorigin href="${base}${chunk}">`,
-      );
+    const preload = [...chunksOf(manifest, file, shared)].map(
+      (key) =>
+        `<link rel="modulepreload" crossorigin href="${base}${manifest[key]?.file}">`,
+    );
+    const styles = stylesOf(
+      manifest,
+      { file, html: page.html },
+      shared,
+      css,
+    ).map(
+      (sheet) => `<link rel="stylesheet" crossorigin href="${base}${sheet}">`,
+    );
     const html = fillTemplate(template, {
       ...page,
-      head: [page.head, ...preload].join("\n    "),
+      head: [page.head, ...styles, ...preload].join("\n    "),
     });
     const dir = join(out, route);
     mkdirSync(dir, { recursive: true });
