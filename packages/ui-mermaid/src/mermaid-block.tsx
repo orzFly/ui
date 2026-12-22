@@ -6,10 +6,10 @@ import {
   useViewerImage,
 } from "@orz/ui-content/attachment";
 import { WorkflowIcon } from "lucide-react";
-import { type ReactNode, useMemo, useRef } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { ColumnDiagram, ErrorLine } from "./diagram-parts.tsx";
 import { diagramType } from "./lib/diagram-type.ts";
-import { useColumnWidth, useDiagram } from "./use-diagram.ts";
+import { ColumnWidth, useDiagram } from "./use-diagram.ts";
 
 /**
  * Mermaid source drawn as its diagram (T-523), in a code block's frame (`FenceFrame`) headed by
@@ -45,8 +45,7 @@ export function MermaidBlock({
   className?: string;
 }) {
   const probe = useRef<HTMLDivElement>(null);
-  // Less the diagram's own p-4.
-  const column = useColumnWidth(probe, 32);
+  const [column, setColumn] = useState<number | undefined>(undefined);
   const result = useDiagram(probe, source, { column });
   const viewer = useAttachmentViewer();
   // Already in the viewer, the block is what it would open.
@@ -119,6 +118,8 @@ export function MermaidBlock({
           sourceShown
         )}
       </div>
+      {/* Less the diagram's own p-4. */}
+      <ColumnWidth of={probe} inset={32} onWidth={setColumn} />
     </FenceFrame>
   );
 }

@@ -1,3 +1,4 @@
+import { useAskLayoutRead } from "@orz/ui/lib/read-layout";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 export interface CellMetrics {
@@ -32,10 +33,13 @@ function same(a: CellMetrics, b: CellMetrics) {
 }
 
 /**
- * Measures `el` until the returned function is called: the probe's row and cell size, and the
- * element's content size, again as it resizes or a font loads.
+ * Measures `el` until `stop` is called, as it resizes or a font loads: the probe's row and cell
+ * size, and the element's content size. `read` is a measure taken now, for the first of them.
  */
-function watch(el: HTMLElement, set: (next: CellMetrics) => void): () => void {
+function watch(
+  el: HTMLElement,
+  set: (next: CellMetrics) => void,
+): { read: () => CellMetrics; stop: () => void } {
   // A block, so its height is the line height rather than the glyph box.
   const probe = document.createElement("div");
   probe.setAttribute("aria-hidden", "true");
@@ -44,20 +48,20 @@ function watch(el: HTMLElement, set: (next: CellMetrics) => void): () => void {
   probe.textContent = PROBE_TEXT;
   el.appendChild(probe);
 
-  const measure = () => {
+  const read = (): CellMetrics => {
     const box = probe.getBoundingClientRect();
     const style = getComputedStyle(el);
     const padding =
       (Number.parseFloat(style.paddingLeft) || 0) +
       (Number.parseFloat(style.paddingRight) || 0);
-    set({
+    return {
       rowHeight: box.height || DEFAULTS.rowHeight,
       cellWidth: box.width / PROBE_TEXT.length || DEFAULTS.cellWidth,
       width: Math.max(0, el.clientWidth - padding),
       viewportHeight: el.clientHeight,
-    });
+    };
   };
-  measure();
+  const measure = () => set(read());
 
   let live = true;
   const fonts = typeof document !== "undefined" ? document.fonts : undefined;
@@ -71,12 +75,13 @@ function watch(el: HTMLElement, set: (next: CellMetrics) => void): () => void {
       ? undefined
       : new ResizeObserver(measure);
   observer?.observe(el);
-  return () => {
+  const stop = () => {
     live = false;
     fonts?.removeEventListener?.("loadingdone", onFonts);
     observer?.disconnect();
     probe.remove();
   };
+  return { read, stop };
 }
 
 /**
@@ -92,20 +97,23 @@ export function useCellMetrics(
   // under the same ref, and the probe and the observer have to move to it,
   // or every metric stays stale. So the element is checked after every commit.
   const watched = useRef<{ el: HTMLElement; stop: () => void } | null>(null);
+  const ask = useAskLayoutRead();
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (watched.current?.el === el) return;
     watched.current?.stop();
-    watched.current =
-      el === null
-        ? null
-        : {
-            el,
-            stop: watch(el, (next) =>
-              setMetrics((prev) => (same(prev, next) ? prev : next)),
-            ),
-          };
+    watched.current = null;
+    if (el === null) return;
+    const set = (next: CellMetrics) =>
+      setMetrics((prev) => (same(prev, next) ? prev : next));
+    const { read, stop } = watch(el, set);
+    watched.current = { el, stop };
+    // Each view of a page writes its probe before any is read.
+    ask(() => {
+      const next = read();
+      return () => set(next);
+    });
   });
 
   useLayoutEffect(

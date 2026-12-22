@@ -151,7 +151,22 @@
 
 .orz-hex-spacer {
   position: relative;
+  /* A cell's outline stands a pixel outside it, and rows left out while they
+     are out of sight are cut at the spacer's edge while they are in it: the
+     pixel is the spacer's, taken back from the room around it. */
+  padding-inline: 1px;
+  margin-inline: -1px;
   width: max-content;
+  min-width: calc(100% + 2px);
+}
+/* Every byte is an element or two, so a view out of sight leaves its rows
+   without a style or a layout: 60 views of eight rows took a page a second
+   and a half to lay out. The spacer's height is set, and its width is not the
+   view's where the column labels, as wide as the rows, or the fitted width
+   hold that. */
+.orz-hex-header ~ .orz-hex-spacer,
+.orz-hex[data-columns-auto] .orz-hex-spacer {
+  content-visibility: auto;
 }
 /* Pinned under the header while the spacer scrolls: the scroll position only
    picks the top row, so the view moves by whole rows like the reference. */

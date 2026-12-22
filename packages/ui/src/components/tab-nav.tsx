@@ -52,7 +52,7 @@ function TabNav({
   overflowCurrentLabel?: (current: string) => string;
 }) {
   const [store] = React.useState(() => new TabNavStore());
-  useOverflowRoot(store);
+  const { solver } = useOverflowRoot(store);
   const measured = React.useSyncExternalStore(
     store.subscribe,
     () => store.measured,
@@ -106,6 +106,7 @@ function TabNav({
           data-slot="tab-nav-overflow-content"
           className={cls("orz-tab-nav-overflow-content")}
         />
+        {solver}
       </DropdownMenu>
     </TabNavContext.Provider>
   );
