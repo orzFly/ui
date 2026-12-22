@@ -28,6 +28,19 @@ export const CONTRACT = {
 
   "image-place": {},
   "image-place-spacer": {},
+
+  // On LinkChip's look, as the pending mark is.
+  "attachment-link": {},
+  "attachment-mark": {},
+  "attachment-mark-icon": {},
+  "attachment-mark-name": {},
+  "attachment-mark-pending": {},
+
+  "content-text-gate": {
+    placement: { values: ["document", "viewer"] },
+  },
+  "content-text-gate-icon": {},
+  "content-text-gate-message": {},
 } as const satisfies ContractParts;
 
 /** Every look, one per exported component, or for the pieces several of them share. */
@@ -37,6 +50,9 @@ export const LOOKS = [
   "content-collapse",
   "document-card",
   "image-place",
+  "attachment-link",
+  "attachment-mark",
+  "content-text-gate",
 ] as const;
 
 /** The look that draws a part, where it is not the part's own name. */
@@ -58,4 +74,9 @@ export const LOOK_OF: {
   "content-collapse-bar": "content-collapse",
   "document-card-body": "document-card",
   "image-place-spacer": "image-place",
+  "attachment-mark-icon": "attachment-mark",
+  "attachment-mark-name": "attachment-mark",
+  "attachment-mark-pending": "attachment-mark",
+  "content-text-gate-icon": "content-text-gate",
+  "content-text-gate-message": "content-text-gate",
 };

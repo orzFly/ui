@@ -157,6 +157,78 @@
       },
       "@orz/source": "./src/css/image-place.base.css",
       "default": "./dist/css/image-place.base.css"
+    },
+    "#look/attachment-link.css": {
+      "orz-unstyled-attachment-link": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/attachment-link.css",
+      "default": "./dist/css/attachment-link.css"
+    },
+    "#base/attachment-link.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/attachment-link.base.css",
+      "default": "./dist/css/attachment-link.base.css"
+    },
+    "#look/attachment-mark.css": {
+      "orz-unstyled-attachment-mark": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/attachment-mark.css",
+      "default": "./dist/css/attachment-mark.css"
+    },
+    "#base/attachment-mark.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/attachment-mark.base.css",
+      "default": "./dist/css/attachment-mark.base.css"
+    },
+    "#look/content-text-gate.css": {
+      "orz-unstyled-content-text-gate": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/content-text-gate.css",
+      "default": "./dist/css/content-text-gate.css"
+    },
+    "#base/content-text-gate.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/content-text-gate.base.css",
+      "default": "./dist/css/content-text-gate.base.css"
     }
   },
   "files": [

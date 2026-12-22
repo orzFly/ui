@@ -1,0 +1,12 @@
+/* A link to a file: a LinkChip, whose look it takes whole. A file with no address, which only the
+   viewer opens, is a button drawn as the same chip, so it takes a link's cursor and sets its words
+   from the start as the line it stands in does. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.context {
+  button.orz-attachment-link {
+    @apply cursor-pointer text-left;
+  }
+}

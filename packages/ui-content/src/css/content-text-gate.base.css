@@ -1,0 +1,11 @@
+/* What text held back keeps with its look turned off: the size of the icon over it in a viewer. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-content-text-gate-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+}

@@ -149,8 +149,14 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "a folded column's strip, 40px at every width, its button's hit area stretched over it: a lane, not a control",
   },
   {
-    file: "ui-content/src/attachment/text-gate.tsx",
-    utility: "size-8",
+    file: "ui-content/src/css/content-text-gate.base.css",
+    utility: "width: 2rem",
+    reason:
+      "the icon over a preview held back in the viewer is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/css/content-text-gate.base.css",
+    utility: "height: 2rem",
     reason:
       "the icon over a preview held back in the viewer is a picture, not a control",
   },
