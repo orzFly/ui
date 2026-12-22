@@ -37,6 +37,7 @@ export function ImageCanvas({
   if (failed) {
     return (
       <img
+        data-slot="zoom-canvas-still"
         src={src}
         alt={alt}
         className={cn(

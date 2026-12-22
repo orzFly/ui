@@ -117,6 +117,7 @@ function Failed({
   if (placement === "viewer") {
     return (
       <div
+        data-slot="content-failure"
         className={cn(
           "grid h-full content-center justify-items-center gap-3 p-4",
           className,
@@ -147,7 +148,7 @@ function Failed({
     );
   }
   return (
-    <div className={cn("grid gap-1.5", className)}>
+    <div data-slot="content-failure" className={cn("grid gap-1.5", className)}>
       <LoadFailure
         size="xs"
         message={MESSAGE}

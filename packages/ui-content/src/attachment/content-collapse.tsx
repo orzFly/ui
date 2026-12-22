@@ -210,6 +210,7 @@ export function ContentCollapseBody({
         <div
           ref={box}
           id={id}
+          data-slot="content-collapse-box"
           data-cut={cut ? "" : undefined}
           className={cn(
             "print:max-h-none print:overflow-visible",
@@ -238,6 +239,7 @@ export function ContentCollapseBody({
         {cut && (
           <div
             aria-hidden="true"
+            data-slot="content-collapse-fade"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-b from-transparent to-background print:hidden"
           />
         )}

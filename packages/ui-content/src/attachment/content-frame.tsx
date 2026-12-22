@@ -113,7 +113,10 @@ export function ContentHeader({
           )
         )}
         {meta !== undefined && (
-          <span className="shrink-0 text-muted-foreground tabular-nums">
+          <span
+            data-slot="content-frame-meta"
+            className="shrink-0 text-muted-foreground tabular-nums"
+          >
             {meta}
           </span>
         )}

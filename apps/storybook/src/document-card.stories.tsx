@@ -121,3 +121,28 @@ export const TitleBarFor: Story = {
 
 /** By default the icon follows the file name; `icon` overrides it. */
 export const Icon: Story = { args: { icon: NotebookTextIcon } };
+
+/**
+ * A body that keeps the card's padding, and one that says it fills the frame edge to edge, for the
+ * computed-style probe.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-4">
+      <DocumentCard {...args} name="padded.md">
+        <p className="text-ui">Inside the card's padding.</p>
+      </DocumentCard>
+      <DocumentCard
+        name="flush.md"
+        meta="96 B"
+        href="#view/flush.md"
+        onOpenName={fn()}
+      >
+        <div data-content-flush="" className="h-16 bg-muted text-ui">
+          Edge to edge.
+        </div>
+      </DocumentCard>
+    </div>
+  ),
+};

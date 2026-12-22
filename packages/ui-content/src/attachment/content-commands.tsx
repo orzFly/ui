@@ -225,6 +225,7 @@ export function ContentName({ href, onOpen, children }: ContentNameProps) {
   return (
     <ToolbarFocusable link>
       <a
+        data-slot="content-frame-link"
         href={href}
         title={title}
         onClick={open}

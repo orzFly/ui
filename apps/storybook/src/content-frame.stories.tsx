@@ -1,7 +1,9 @@
+import { Frame } from "@orz/ui/components/frame";
 import { CodeBlock } from "@orz/ui-code";
 import {
   ContentCollapse,
   ContentCollapseBody,
+  type ContentCollapseProps,
   ContentCopy as ContentCopyView,
   ContentDownload as ContentDownloadView,
   ContentFrame,
@@ -13,7 +15,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileCode2Icon, FileDiffIcon, FileTextIcon } from "lucide-react";
 import { useState } from "react";
-import { fn } from "storybook/test";
+import { fireEvent, fn } from "storybook/test";
 import { withResizable, withWidth } from "./decorators.tsx";
 
 const steps = (count: number) =>
@@ -302,5 +304,127 @@ export const MeasureShort: Story = {
         <ContentCollapseBody>{code(SHORT)}</ContentCollapseBody>
       </ContentCollapse>
     ),
+  },
+};
+
+/**
+ * Every form of a header, each in a frame of its own, for the computed-style probe: a name in
+ * monospace and not, a linked one and one with nowhere to go, a tag, neither, and a name longer
+ * than its frame; then a name and a tag on a frame in an intent, whose ink they take.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-3">
+      <ContentFrame {...args}>
+        <ContentHeader icon={<FileCode2Icon />} name="named.ts" meta="312 B">
+          <ContentCopyView text={SHORT} label="Copy named.ts" />
+        </ContentHeader>
+      </ContentFrame>
+      <ContentFrame {...args}>
+        <ContentHeader
+          icon={<FileTextIcon />}
+          name="In the author's words"
+          mono={false}
+          meta="4 min"
+        />
+      </ContentFrame>
+      <ContentFrame {...args}>
+        <ContentHeader
+          icon={<FileCode2Icon />}
+          name={
+            <ContentNameView href="#view/linked.ts" onOpen={fn()}>
+              linked.ts
+            </ContentNameView>
+          }
+          meta="1.1 KB"
+        />
+      </ContentFrame>
+      <ContentFrame {...args}>
+        <ContentHeader
+          icon={<FileCode2Icon />}
+          name={<ContentNameView>unlinked.ts</ContentNameView>}
+        />
+      </ContentFrame>
+      <ContentFrame {...args}>
+        <ContentHeader icon={<FileCode2Icon />} lang="ts" />
+      </ContentFrame>
+      <ContentFrame {...args}>
+        <ContentHeader icon={<FileDiffIcon />} aria-label="Two untitled files">
+          <ContentCopyView text={SHORT} label="Copy the untitled files" />
+        </ContentHeader>
+      </ContentFrame>
+      <ContentFrame {...args} style={{ width: 280 }}>
+        <ContentHeader
+          icon={<FileDiffIcon />}
+          name={
+            <ContentNameView href={`#view/${LONG_NAME}`} onOpen={fn()}>
+              {LONG_NAME}
+            </ContentNameView>
+          }
+          meta="2.3 KB"
+        >
+          <ContentCopyView text={SHORT} label="Copy the long one" />
+        </ContentHeader>
+      </ContentFrame>
+      <Frame intent="danger">
+        <ContentHeader
+          icon={<FileCode2Icon />}
+          name={
+            <ContentNameView href="#view/failed.ts" onOpen={fn()}>
+              failed.ts
+            </ContentNameView>
+          }
+          meta="Failed"
+        />
+      </Frame>
+      <Frame intent="danger">
+        <ContentHeader icon={<FileCode2Icon />} lang="sh" meta="Exit 1" />
+      </Frame>
+    </div>
+  ),
+};
+
+/** Each way a body is cut or left whole, by the words in it, and its height. */
+const BODIES: [
+  words: string,
+  height: number,
+  collapse: Omit<ContentCollapseProps, "children">,
+][] = [
+  ["Counted", 700, { collapse: true, lines: 40 }],
+  ["Uncounted", 700, { collapse: true }],
+  ["Opening the viewer", 700, { collapse: true, onOpen: fn() }],
+  ["Measured, tall", 700, { collapse: "measure", lines: 60 }],
+  ["Measured, short", 100, { collapse: "measure" }],
+  ["Expanded", 700, { collapse: true, lines: 50 }],
+];
+
+/**
+ * Every form of the cut and its bar, for the computed-style probe: known up front with a line
+ * count and without, opening the viewer, measured tall and measured short, which has no bar, and
+ * one expanded in place.
+ */
+export const MatrixCollapse: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-6">
+      {BODIES.map(([words, height, collapse]) => (
+        <ContentFrame {...args} key={words}>
+          <ContentCollapse {...collapse}>
+            <ContentCollapseBody>
+              <div className="bg-muted p-3 text-ui" style={{ height }}>
+                {words}
+              </div>
+            </ContentCollapseBody>
+          </ContentCollapse>
+        </ContentFrame>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    fireEvent.click(
+      await canvas.findByRole("button", { name: "Show all 50 lines" }),
+    );
+    await canvas.findByRole("button", { name: "Show less" });
   },
 };
