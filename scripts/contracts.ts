@@ -8,6 +8,7 @@ import * as uiCodemirror from "../packages/ui-codemirror/src/contract.ts";
 import * as uiContent from "../packages/ui-content/src/contract.ts";
 import * as uiHex from "../packages/ui-hex/src/contract.ts";
 import * as uiJson from "../packages/ui-json/src/contract.ts";
+import * as uiMail from "../packages/ui-mail/src/contract.ts";
 import * as uiMarkdown from "../packages/ui-markdown/src/contract.ts";
 
 /** A package's contract and its directory, from the repository's root. */
@@ -28,5 +29,6 @@ export const CONTRACTS: readonly WorkspaceContract[] = [
   contract("@orz/ui-content", "packages/ui-content", uiContent),
   contract("@orz/ui-hex", "packages/ui-hex", uiHex),
   contract("@orz/ui-json", "packages/ui-json", uiJson),
+  contract("@orz/ui-mail", "packages/ui-mail", uiMail),
   contract("@orz/ui-markdown", "packages/ui-markdown", uiMarkdown),
 ];

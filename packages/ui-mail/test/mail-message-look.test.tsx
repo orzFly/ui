@@ -1,0 +1,137 @@
+// What MailMessage's look draws, read from its CSS (part-css.ts), on its own and as a card in a
+// markdown document stands it in one, whose rules reach every tag that leaves something to them.
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  partCascaded,
+  partDeclaration,
+  partDeclarations,
+} from "../../ui/test/part-css.ts";
+import { MailMessage } from "../src/index.ts";
+import { type cls, sel } from "../src/names.ts";
+
+type Part = Parameters<typeof cls>[0];
+
+afterEach(() => document.body.replaceChildren());
+
+const mail = (...lines: string[]) => lines.join("\r\n");
+const FULL = mail(
+  "From: alice <noreply@example.com>",
+  "To: newcomer@example.com",
+  "Subject: Retry once",
+  "Date: Tue, 20 Oct 2026 16:04:00 +0000",
+  "Message-ID: <cover.1@example.com>",
+  "Content-Type: text/plain; charset=utf-8",
+  "",
+  "See https://example.com/series.",
+  "> quoted",
+);
+const HTML = mail(
+  "From: noreply@example.com",
+  "Content-Type: text/html; charset=utf-8",
+  "",
+  '<p>x<img src="https://example.com/pixel.gif"></p>',
+);
+const EMPTY = mail("From: noreply@example.com", "", "");
+const NONE = "not a message at all";
+
+/** The part a message draws, once it has, where `document` stands it in a markdown document. */
+async function drawn(raw: string, part: Part, document = false) {
+  const { container } = render(
+    <div className={document ? "orz-markdown" : undefined}>
+      <MailMessage raw={raw} />
+    </div>,
+  );
+  await expect.poll(() => container.querySelector(sel(part))).not.toBeNull();
+  return container.querySelector(sel(part)) as Element;
+}
+
+/** What a document's rules set for a paragraph, a heading and a link. */
+const REACHED = [
+  ...["top", "right", "bottom", "left"].flatMap((side) => [
+    `margin-${side}`,
+    `padding-${side}`,
+  ]),
+  "border-bottom-width",
+  "font-size",
+  "font-weight",
+  "line-height",
+  "color",
+  "text-decoration-line",
+  "text-underline-offset",
+];
+
+describe("in a markdown document", () => {
+  it.each([
+    [FULL, "orz-mail-message-subject"],
+    [FULL, "orz-mail-message-link"],
+    [HTML, "orz-mail-message-remote-note"],
+    [EMPTY, "orz-mail-message-no-text"],
+    [NONE, "orz-mail-message-error-title"],
+    [NONE, "orz-mail-message-error-detail"],
+  ] as const)("draws as it does out of one: %#, %s", async (raw, part) => {
+    const values = (el: Element) =>
+      Object.fromEntries(
+        [...partDeclarations(el, REACHED)].map(([property, { value }]) => [
+          property,
+          value,
+        ]),
+      );
+    const out = values(await drawn(raw, part));
+    expect(Object.keys(out).length).toBeGreaterThan(2);
+    expect(values(await drawn(raw, part, true))).toEqual(out);
+  });
+
+  it("draws no arrow after a link in a body, which would part its columns", async () => {
+    const link = await drawn(FULL, "orz-mail-message-link", true);
+    link.setAttribute("target", "_blank");
+    expect(partCascaded(link, "content", { pseudo: "::after" })).toBe("none");
+  });
+});
+
+describe("a message", () => {
+  it("puts its date under the sender on a phone, and at their line's end beside them", async () => {
+    const date = await drawn(FULL, "orz-mail-message-date");
+    expect(partCascaded(date, "flex-basis")).toBe("100%");
+    expect(partCascaded(date, "flex-basis", { width: "sm" })).toBe("auto");
+    expect(partCascaded(date, "margin-left", { width: "sm" })).toBe("auto");
+  });
+
+  it("breaks an id anywhere and an address between its words", async () => {
+    await drawn(FULL, "orz-mail-message-header");
+    fireEvent.click(screen.getByRole("button", { name: "Details" }));
+    const id = screen.getByText("<cover.1@example.com>");
+    expect(partCascaded(id, "word-break")).toBe("break-all");
+    expect(partCascaded(id, "font-family")).toContain("--font-mono");
+    const to = screen.getByText("newcomer@example.com", { selector: "dd" });
+    expect(partCascaded(to, "overflow-wrap")).toBe("break-word");
+    expect(partCascaded(to, "word-break")).toBeUndefined();
+  });
+
+  it("lights Details under the pointer and while they are open", async () => {
+    await drawn(FULL, "orz-mail-message-header");
+    const details = screen.getByRole("button", { name: "Details" });
+    expect(partCascaded(details, "color")).toBe("var(--muted-foreground)");
+    expect(partCascaded(details, "color", { hover: true })).toBe(
+      "var(--foreground)",
+    );
+    fireEvent.click(details);
+    expect(partCascaded(details, "color")).toBe("var(--foreground)");
+  });
+
+  it("keeps a body's lines, its scroll and the icon's size with its look off", async () => {
+    const text = await drawn(FULL, "orz-mail-message-plain-text");
+    expect(partDeclaration(text, "white-space")).toMatchObject({
+      value: "pre",
+      layer: "orz.base",
+    });
+    // Its columns too: a diffstat in any other face comes apart.
+    for (const property of ["overflow-x", "font-family"])
+      expect(partDeclaration(text, property)?.layer, property).toBe("orz.base");
+    const icon = await drawn(HTML, "orz-mail-message-remote-icon");
+    expect(partDeclaration(icon, "width")).toMatchObject({
+      value: ".875rem",
+      layer: "orz.context",
+    });
+  });
+});

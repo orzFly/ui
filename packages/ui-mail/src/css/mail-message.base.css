@@ -1,0 +1,71 @@
+/* What a mail message keeps with its look turned off (`orz({ unstyled })`): what scrolls, what
+   wraps, and the size of the HTML body's frame. Plain declarations, not @apply.
+
+   In a viewer the message fills the pane and scrolls inside it, the pane's height being written on
+   it. A body as sent keeps its lines and its columns, so a diffstat stays aligned, and scrolls
+   sideways where they run past the width: its monospaced face is here for that. A flowed one
+   wraps, and its face is the look's. A sender and the recipients keep to one line, cut where it
+   ends. Under Details an address breaks between words where it can, a message's id (`data-mono`),
+   which has none, anywhere.
+
+   The HTML body's frame is as tall as its document, a height written on it as the document is
+   measured (mail-body.tsx), so nothing here gives it one: only the least it has until then. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-mail-message {
+    min-width: 0;
+  }
+  .orz-mail-message-pane {
+    overflow-y: auto;
+  }
+  .orz-mail-message-unavailable {
+    height: 100%;
+  }
+
+  .orz-mail-message-byline-text {
+    min-width: 0;
+    flex: 1;
+  }
+  .orz-mail-message-sender,
+  .orz-mail-message-recipients {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .orz-mail-message-details-value:not([data-mono]) {
+    overflow-wrap: break-word;
+  }
+  .orz-mail-message-details-value[data-mono] {
+    word-break: break-all;
+  }
+
+  .orz-mail-message-flowed {
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+  }
+  .orz-mail-message-plain-text {
+    overflow-x: auto;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    white-space: pre;
+  }
+  .orz-mail-message-remote-icon {
+    flex-shrink: 0;
+  }
+  .orz-mail-message-html-frame {
+    width: 100%;
+    min-height: 6rem;
+  }
+}
+
+/* The icon's own size, over the rule of a container that sizes any icon in it, which weighs one
+   class in this layer: `svg.` makes it heavier. In the base file, so it stays with the look turned
+   off. */
+@layer orz.context {
+  svg.orz-mail-message-remote-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}

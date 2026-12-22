@@ -1,0 +1,128 @@
+/* A mail message's default look: its header, its body, and its attachments below, which are an
+   AttachmentList as it is.
+
+   The subject heads the message; one that has none says so in the muted colour. Under it the
+   sender's name leads its address, the date at the end of their line, or, narrower than `sm`,
+   where both on one line would cut the address, on a line of its own; then the recipients and
+   Details, which opens every header as it was written in a plate of two columns.
+
+   The plain body is in monospace, a body as sent in a frame of its own, a flowed one on the page:
+   its lines are the reader's. A quoted line is muted, an address in it a link. The HTML body
+   stands on white under any theme, as mail is written for a white page, and what it left out is
+   said above it in a line of the muted colour.
+
+   A message may stand in a markdown document, as an embedded file's card, whose rules for its tags
+   (@orz/ui-markdown's markdown.css, in `orz.base`) draw whatever leaves something to the browser's
+   reset. So the subject says it has no margin and no rule under it, each paragraph that it has no
+   margin, and a body's link that no arrow follows it, which would move the columns of a body kept
+   as sent.
+
+   Context, in orz.context: Details (`mail-message-details-toggle`, on a ghost xs Button) is muted
+   until the pointer is on it or it is open, and gives back half its padding on the left, so its
+   word stands near the recipients'. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-mail-message {
+    @apply flex flex-col gap-4;
+  }
+  .orz-mail-message-reading,
+  .orz-mail-message-no-text {
+    @apply m-0 text-ui text-muted-foreground;
+  }
+  .orz-mail-message-unavailable {
+    @apply grid content-center justify-items-center gap-3 p-4;
+  }
+  .orz-mail-message-error {
+    @apply flex flex-col gap-1 text-ui;
+  }
+  .orz-mail-message-error-title {
+    @apply m-0 font-medium;
+  }
+  .orz-mail-message-error-detail {
+    @apply m-0 text-muted-foreground;
+  }
+
+  .orz-mail-message-header {
+    @apply flex flex-col gap-2;
+  }
+  .orz-mail-message-subject {
+    @apply m-0 border-b-0 pb-0 text-heading-3 font-semibold text-balance;
+  }
+  .orz-mail-message-no-subject {
+    @apply text-muted-foreground;
+  }
+  .orz-mail-message-byline {
+    @apply flex items-start gap-2.5;
+  }
+  .orz-mail-message-byline-text {
+    @apply flex flex-col;
+  }
+  .orz-mail-message-sender-line {
+    @apply flex flex-wrap items-baseline gap-x-2 text-ui;
+  }
+  .orz-mail-message-sender,
+  .orz-mail-message-recipients {
+    @apply text-ellipsis;
+  }
+  .orz-mail-message-sender-name {
+    @apply font-medium;
+  }
+  .orz-mail-message-sender-address {
+    @apply text-ui-sm text-muted-foreground;
+  }
+  .orz-mail-message-date {
+    @apply shrink-0 basis-full text-ui-sm text-muted-foreground tabular-nums sm:ml-auto sm:basis-auto;
+  }
+  .orz-mail-message-recipients-line {
+    @apply flex items-center gap-2 text-ui-sm text-muted-foreground;
+  }
+  .orz-mail-message-details {
+    @apply grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-0.5 rounded-frame bg-muted/40 p-3 text-ui-sm ring-1 ring-border;
+  }
+  .orz-mail-message-details-term {
+    @apply text-muted-foreground;
+  }
+  .orz-mail-message-details-value[data-mono] {
+    @apply font-mono;
+  }
+
+  .orz-mail-message-format {
+    @apply -mb-2 flex justify-end;
+  }
+  .orz-mail-message-flowed {
+    @apply font-mono text-ui-sm;
+  }
+  .orz-mail-message-plain {
+    @apply rounded-frame ring-1 ring-border;
+  }
+  .orz-mail-message-plain-text {
+    @apply p-3 text-ui-sm outline-none focus-visible:focus-ring-inset;
+  }
+  .orz-mail-message-quoted {
+    @apply text-muted-foreground;
+  }
+  .orz-mail-message-link {
+    @apply text-primary underline underline-offset-2 after:content-none;
+  }
+  .orz-mail-message-html {
+    @apply flex flex-col gap-2;
+  }
+  .orz-mail-message-remote-note {
+    @apply m-0 flex items-center gap-1.5 text-ui-sm text-muted-foreground;
+  }
+  .orz-mail-message-html-well {
+    @apply overflow-hidden rounded-frame bg-white ring-1 ring-border;
+  }
+  .orz-mail-message-html-frame {
+    @apply block bg-white;
+  }
+}
+
+@layer orz.context {
+  .orz-mail-message-details-toggle {
+    @apply -ml-1 shrink-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground;
+  }
+}

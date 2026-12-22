@@ -1,5 +1,6 @@
+import "#base/mail-message.css";
+import "#look/mail-message.css";
 import { Button } from "@orz/ui/components/button";
-import { cn } from "@orz/ui/lib/utils";
 import {
   ContentFallback,
   ContentLoading,
@@ -20,6 +21,7 @@ import {
   ContentSourceToggle,
   ContentTextGate,
 } from "@orz/ui-content/attachment";
+import { clsx } from "clsx";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { loadPostalMime } from "./load-postal-mime.ts";
 import {
@@ -30,6 +32,7 @@ import {
   useParsedMail,
 } from "./mail-message.tsx";
 import { MailView } from "./mail-view.tsx";
+import { partClass } from "./names.ts";
 import { MAIL_PREVIEW_MAX_BYTES } from "./preview-limit.ts";
 
 type FileSource = Extract<ContentSource, { kind: "file" }>;
@@ -145,7 +148,7 @@ function ParsedMail({
     return (
       <div
         data-slot="mail-message-unavailable"
-        className="grid h-full content-center justify-items-center gap-3 p-4"
+        className={partClass("mail-message-unavailable")}
       >
         <MailUnavailable parsed={parsed} />
         {downloadUrlOf(source) !== undefined && (
@@ -220,7 +223,7 @@ function MailBody({
   return (
     <div
       data-slot="mail-message-pane"
-      className={cn("overflow-y-auto", className)}
+      className={clsx(partClass("mail-message-pane"), className)}
       style={{ height: "var(--attachment-pane-height)" }}
     >
       {parsed}
