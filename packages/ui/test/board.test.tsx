@@ -42,6 +42,7 @@ import { Checkbox } from "../src/components/checkbox.tsx";
 import { tagInk } from "../src/lib/tag-color.ts";
 import { readPart } from "../src/names/index.ts";
 import { buttonCascaded } from "./button-css.ts";
+import { compiledParts, utilityRules } from "./compiled-selectors.ts";
 import {
   closeWindows,
   openWindow,
@@ -3184,6 +3185,31 @@ describe.each([
 const foldButton = (name: string) => screen.getByRole("button", { name });
 
 describe("Board folded columns (UI-486)", () => {
+  // The strip sets its header on its side (`writing-mode: vertical-rl`), where a logical side
+  // turns with it: `padding-inline` is the header's top and bottom there. So what takes the open
+  // header's room at its left and right away names those sides; part-css reads `padding-inline`
+  // as left and right whatever the writing mode, which a cascade read could not tell apart.
+  it("takes the open header's left and right room away in a strip, by their names", () => {
+    const rules = ["board.css", "board.base.css"].flatMap((file) =>
+      utilityRules(compiledParts().get(file) ?? "", { layers: true }),
+    );
+    const strip = rules.filter((rule) =>
+      /\[data-folded\][^ ]* \.orz-board-column-header$/.test(rule.selector),
+    );
+    const declared = strip.flatMap((rule) => rule.declarations);
+    expect(declared).toContain("writing-mode: vertical-rl");
+    for (const side of ["padding-left", "padding-right"])
+      expect(
+        declared.some((each) => each.startsWith(`${side}:`)),
+        side,
+      ).toBe(true);
+    expect(
+      declared.filter((each) =>
+        /^(padding|margin)-(inline|block)\b/.test(each),
+      ),
+    ).toEqual([]);
+  });
+
   it("draws a button to fold each column with onFoldedChange, and none without", () => {
     const { unmount } = render(<Example foldable initialFolded={["done"]} />);
     expect(foldButton("Fold To do")).toBeTruthy();

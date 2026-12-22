@@ -396,7 +396,7 @@ function FileTreeItem({
   return (
     <TreeItem
       asChild={asChild}
-      data-status={status}
+      data-file-status={status}
       // Said on the item as well as its row: a pinned copy of the row and
       // the drag image's copy of the item alone must draw the current row's
       // name as the row does.

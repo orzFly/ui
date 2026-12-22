@@ -8,7 +8,8 @@ import { utilityRules } from "./compiled-selectors.ts";
 
 // A part draws from its look. A utility written in src/ reaches an app only while the app's
 // Tailwind scans @orz/ui's dist/ (styles.css's `@source "./dist"`), which UI-538 drops. So each
-// word of src/'s strings that Tailwind compiles is listed in no-utilities.allowed.txt: a class an
+// word of src/'s strings, and each key of an object a class list joins (`clsx({ hidden })`), that
+// Tailwind compiles is listed in no-utilities.allowed.txt: a class an
 // element still takes from the app's build (`held`, each given a home before the scan goes), or
 // a word that only happens to be a utility's name (`word`: an event's "resize", a computed
 // "absolute"). Comments, types and import paths are not read: none reaches an element.
@@ -76,6 +77,26 @@ function read(file: string, source: string, words: Words, cn: string[]) {
   };
   const nameOf = (node: Node) =>
     node?.type === "Identifier" ? node.name : node?.value;
+  /**
+   * The keys of the objects a class list is joined from, which name a class without a string:
+   * `clsx({ hidden: !open })`. Only there: any other object's keys are no class.
+   */
+  const keysOf = (node: Node) => {
+    if (node?.type === "ObjectExpression") {
+      for (const each of node.properties)
+        if (
+          each.type === "Property" &&
+          !each.computed &&
+          each.key.type === "Identifier"
+        )
+          add(each.key.name, each.key);
+    } else if (node?.type === "ArrayExpression")
+      for (const each of node.elements) keysOf(each);
+    else if (node?.type === "ConditionalExpression") {
+      keysOf(node.consequent);
+      keysOf(node.alternate);
+    } else if (node?.type === "LogicalExpression") keysOf(node.right);
+  };
   const visit = (node: Node) => {
     if (node.type.startsWith("TS") && !VALUES.has(node.type)) return;
     if (node.type === "ImportDeclaration") {
@@ -97,6 +118,11 @@ function read(file: string, source: string, words: Words, cn: string[]) {
           nameOf(node.callee.property) === "cn"))
     )
       cn.push(`${file}:${lineOf(node)}`);
+    if (
+      node.type === "CallExpression" &&
+      ["clsx", "cn"].includes(nameOf(node.callee))
+    )
+      for (const each of node.arguments) keysOf(each);
     if (node.type === "Literal" && typeof node.value === "string")
       add(node.value, node);
     else if (node.type === "TemplateElement")
@@ -214,7 +240,7 @@ const listed = new Set(lines.map((line) => line.key));
 const held = lines.filter((line) => line.why.startsWith("held: ")).length;
 
 describe("Tailwind utilities in @orz/ui's source", () => {
-  it("are read from values, never from a comment, a type or an import path", () => {
+  it("are read from values and from the keys a class list is joined from, never from a comment, a type or an import path", () => {
     const found: Words = new Map();
     const cn: string[] = [];
     read(
@@ -234,15 +260,20 @@ describe("Tailwind utilities in @orz/ui's source", () => {
         // biome-ignore lint/suspicious/noTemplateCurlyInString: the fixture's own template literal
         '  return <div className={cn("px-2", `gap-${kind} flex`)} title="hello">text-xs</div>;',
         "}",
+        'export const on = (open: boolean) => clsx({ hidden: !open, "px-3": open }, [open && { block: open }]);',
+        "export const keys = { inline: 1 };",
       ].join("\n"),
       found,
       cn,
     );
     expect([...found.keys()].sort()).toEqual([
+      "block",
       "flex",
       "gap-",
       "hello",
+      "hidden",
       "px-2",
+      "px-3",
       "size-3",
       "text-red-500",
       "touch:size-4",

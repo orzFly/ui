@@ -19,9 +19,10 @@
    What it draws on the tree's parts sits in orz.context, as an attached part's does, and so wins
    over the tree's look in every state:
    - A row's name (`file-tree-label`, on a TreeLabel) takes its status's colour, keyed on the
-     status its item carries (`orz-file-tree-item`, on a TreeItem, with `data-status`: worked out
-     from the paths, an ignored folder passing it down and a folder holding a change taking
-     `changes`, so an attribute rather than a class): the mark's colour, and an ignored name muted
+     status its item carries (`orz-file-tree-item`, on a TreeItem, with `data-file-status`: worked
+     out from the paths, an ignored folder passing it down and a folder holding a change taking
+     `changes`, so an attribute rather than a class; not `data-status`, which a router's link
+     drawn as the item may write over, as TanStack Router's does on an active one): the mark's colour, and an ignored name muted
      and faded to 60%. The current row's name goes back to the tree's own colour, the place
      outranking the status; its mark keeps the status's. The item says it is current
      (`data-current`), as its row does, since a pinned copy of the row and the drag image's copy
@@ -60,34 +61,34 @@
     @apply text-muted-foreground/70;
   }
 
-  .orz-file-tree-item[data-status="ignored"]:not([data-current])
+  .orz-file-tree-item[data-file-status="ignored"]:not([data-current])
     > .orz-file-tree-icon {
     @apply text-muted-foreground opacity-60;
   }
 }
 
 @layer orz.context {
-  .orz-file-tree-item[data-status="added"]:where(:not([data-current]))
+  .orz-file-tree-item[data-file-status="added"]:where(:not([data-current]))
     > .orz-file-tree-label,
-  .orz-file-tree-item[data-status="renamed"]:where(:not([data-current]))
+  .orz-file-tree-item[data-file-status="renamed"]:where(:not([data-current]))
     > .orz-file-tree-label,
-  .orz-file-tree-item[data-status="untracked"]:where(:not([data-current]))
+  .orz-file-tree-item[data-file-status="untracked"]:where(:not([data-current]))
     > .orz-file-tree-label {
     @apply text-success;
   }
-  .orz-file-tree-item[data-status="modified"]:where(:not([data-current]))
+  .orz-file-tree-item[data-file-status="modified"]:where(:not([data-current]))
     > .orz-file-tree-label {
     @apply text-warning;
   }
-  .orz-file-tree-item[data-status="deleted"]:where(:not([data-current]))
+  .orz-file-tree-item[data-file-status="deleted"]:where(:not([data-current]))
     > .orz-file-tree-label {
     @apply text-destructive;
   }
-  .orz-file-tree-item[data-status="ignored"]:where(:not([data-current]))
+  .orz-file-tree-item[data-file-status="ignored"]:where(:not([data-current]))
     > .orz-file-tree-label {
     @apply text-muted-foreground opacity-60;
   }
-  .orz-file-tree-item[data-status="deleted"] > .orz-file-tree-label {
+  .orz-file-tree-item[data-file-status="deleted"] > .orz-file-tree-label {
     @apply line-through;
   }
   .orz-tree-row[data-cut] .orz-file-tree-label,

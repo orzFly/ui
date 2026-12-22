@@ -149,6 +149,44 @@ describe("FileTree's look", () => {
     );
   });
 
+  // A router's link drawn as the item writes attributes of its own after the item's: TanStack
+  // Router's sets `data-status="active"` on an active link, a file's and each folder's above it.
+  it("keeps each row's status look under a link that writes a data-status of its own", () => {
+    function ActiveLink(props: React.ComponentProps<"a">) {
+      return <a {...props} data-status="active" />;
+    }
+    render(
+      <FileTree
+        aria-label="Files"
+        paths={PATHS}
+        status={STATUS}
+        defaultExpanded={["dist/", "src/"]}
+        current="src/deleted.ts"
+      >
+        {(file) => (
+          <FileTreeItem asChild>
+            <ActiveLink href={`#${file.path}`} />
+          </FileTreeItem>
+        )}
+      </FileTree>,
+    );
+    const deleted = item("deleted.ts, Deleted");
+    expect(deleted.getAttribute("data-status")).toBe("active");
+    expect(partCascaded(labelOf(deleted), "text-decoration-line")).toBe(
+      drawn("file-tree-label", "line-through", "text-decoration-line"),
+    );
+    expect(partCascaded(labelOf(item("modified.ts, Modified")), "color")).toBe(
+      colour("file-tree-label", "text-warning"),
+    );
+    const ignored = item("dist, Ignored");
+    expect(partCascaded(labelOf(ignored), "opacity")).toBe(
+      drawn("file-tree-label", "opacity-60", "opacity"),
+    );
+    expect(partCascaded(iconOf(ignored), "opacity")).toBe(
+      drawn("file-tree-icon", "opacity-60", "opacity"),
+    );
+  });
+
   it("fades an ignored row's icon and name further than the muted rows", () => {
     files();
     for (const name of ["dist, Ignored", "bundle.zip, Ignored"]) {

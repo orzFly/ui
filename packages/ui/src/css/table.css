@@ -169,6 +169,15 @@
   }
 }
 
+/* A lifted row's cells (reorder.css's `data-lifted`) take the popover's ground themselves: the
+   row's own fill comes in with its colour transition, and through bare cells the row would show
+   its hover tint for 150ms as it lifts. */
+@layer orz.context {
+  .orz-reorder-item[data-lifted] > .orz-table-cell {
+    @apply bg-popover;
+  }
+}
+
 /* The cue on a row's first cell, whatever element the caller put there: a container's rule for
    what it holds. `> :first-child`, not `*:first:`, which Tailwind writes as an `:is()` that
    cascade.ts cannot read. */

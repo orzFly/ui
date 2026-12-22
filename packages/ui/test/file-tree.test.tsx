@@ -100,17 +100,17 @@ describe("FileTree", () => {
   it("says each row's status, and draws it as a hidden mark", () => {
     render(renderFiles({ defaultExpanded: ["src", "docs", "dist"] }));
     const modified = item("fetch-task.ts, Modified");
-    expect(modified.getAttribute("data-status")).toBe("modified");
+    expect(modified.getAttribute("data-file-status")).toBe("modified");
     const mark = modified.querySelector("[data-slot=file-status-mark]");
     expect(mark?.getAttribute("aria-hidden")).toBe("true");
     expect(mark && readPart(mark, "file-status-mark")?.status).toBe("modified");
     expect(mark?.textContent).toBe("M");
     expect(mark?.getAttribute("title")).toBe("Modified");
-    expect(item("src, Contains changes").getAttribute("data-status")).toBe(
+    expect(item("src, Contains changes").getAttribute("data-file-status")).toBe(
       "changes",
     );
     expect(item("bundle.zip, Ignored")).toBeTruthy();
-    expect(item("README.md").hasAttribute("data-status")).toBe(false);
+    expect(item("README.md").hasAttribute("data-file-status")).toBe(false);
   });
 
   it("takes its own words for the statuses", () => {

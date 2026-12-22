@@ -269,13 +269,13 @@ describe("a row", () => {
       expect(readPart(row, "table-row")).toEqual({});
     }
     surface(lifted as Element);
-    // The cells draw no fill of their own: the row's shows through them.
+    // The cells take the row's ground at once, while the row's own fill eases in under them.
     const cell = (lifted as Element).querySelector("td") as Element;
     for (const hover of [false, true])
       expect(
         partCascaded(cell, "background-color", { hover }),
         `${hover}`,
-      ).toBeUndefined();
+      ).toBe(drawn("table-cell", "bg-popover", "background-color"));
     // Over the row's own colour transition.
     slides(shifting as Element);
     // Stacked over a current row's own stacking (table.base.css), which weighs a class less.
