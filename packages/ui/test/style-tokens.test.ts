@@ -167,13 +167,19 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "the icon over a file with no preview in the viewer is a picture, not a control",
   },
   {
-    file: "ui-content/src/attachment/media-player.tsx",
-    utility: "size-6",
+    file: "ui-content/src/css/media-player.base.css",
+    utility: "width: 1.5rem",
     reason:
       "the play mark on the disc over a video is a picture, not a control",
   },
   {
-    file: "ui-content/src/attachment/media-player.tsx",
+    file: "ui-content/src/css/media-player.base.css",
+    utility: "height: 1.5rem",
+    reason:
+      "the play mark on the disc over a video is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/css/media-player.css",
     utility: "shadow-md",
     reason:
       "the play disc sits on a frame of the video, which the tokens do not draw and which may be as light as the disc",

@@ -99,6 +99,16 @@ export const CONTRACT = {
   "attachment-list-toggle": {},
   "attachment-list-chevron": {},
   "attachment-list-toggle-label": {},
+
+  // Each player is on Frame's look.
+  "video-player": {},
+  "audio-player": {},
+  "media-screen": {},
+  "media-error": {},
+  "media-player-video": {},
+  "media-player-start": {},
+  "media-player-start-disc": {},
+  "media-player-start-icon": {},
 } as const satisfies ContractParts;
 
 /** Every look, one per exported component, or for the pieces several of them share. */
@@ -113,6 +123,7 @@ export const LOOKS = [
   "content-text-gate",
   "zoom-canvas",
   "attachment-list",
+  "media-player",
 ] as const;
 
 /** The look that draws a part, where it is not the part's own name. */
@@ -180,4 +191,12 @@ export const LOOK_OF: {
   "attachment-list-toggle": "attachment-list",
   "attachment-list-chevron": "attachment-list",
   "attachment-list-toggle-label": "attachment-list",
+  "video-player": "media-player",
+  "audio-player": "media-player",
+  "media-screen": "media-player",
+  "media-error": "media-player",
+  "media-player-video": "media-player",
+  "media-player-start": "media-player",
+  "media-player-start-disc": "media-player",
+  "media-player-start-icon": "media-player",
 };

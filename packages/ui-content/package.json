@@ -277,6 +277,30 @@
       },
       "@orz/source": "./src/css/attachment-list.base.css",
       "default": "./dist/css/attachment-list.base.css"
+    },
+    "#look/media-player.css": {
+      "orz-unstyled-media-player": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/media-player.css",
+      "default": "./dist/css/media-player.css"
+    },
+    "#base/media-player.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/media-player.base.css",
+      "default": "./dist/css/media-player.base.css"
     }
   },
   "files": [

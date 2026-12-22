@@ -47,15 +47,17 @@ export function rulesOf(css: string): Rule[] {
 }
 
 /**
- * A selector's `:hover`, `:active` and `:focus-visible`, which happy-dom never matches, as
- * attributes a test sets where the pointer rests, presses or the keyboard's focus is:
- * `data-hover`, `data-active`, `data-focus-visible`. An escaped colon is a class name's.
+ * A selector's `:hover`, `:active`, `:focus-visible` and `:fullscreen`, which happy-dom never
+ * matches, as attributes a test sets where the pointer rests, presses, the keyboard's focus is or
+ * the screen is filled: `data-hover`, `data-active`, `data-focus-visible`, `data-fullscreen`. An
+ * escaped colon is a class name's.
  */
 function stated(selector: string): string {
   return selector
     .replace(/(?<!\\):hover\b/g, "[data-hover]")
     .replace(/(?<!\\):active\b/g, "[data-active]")
-    .replace(/(?<!\\):focus-visible\b/g, "[data-focus-visible]");
+    .replace(/(?<!\\):focus-visible\b/g, "[data-focus-visible]")
+    .replace(/(?<!\\):fullscreen\b/g, "[data-fullscreen]");
 }
 
 /** `text` split at its top-level commas, outside brackets, parentheses and quotes. */
