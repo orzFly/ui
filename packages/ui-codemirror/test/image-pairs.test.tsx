@@ -2,6 +2,7 @@ import { undo } from "@codemirror/commands";
 import { showTooltip } from "@codemirror/view";
 import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { partPx } from "../../ui/test/part-css.ts";
 import {
   MarkdownEditor,
   type MarkdownEditorProps,
@@ -205,16 +206,15 @@ describe("the offer to compare", () => {
   it("is a strip a finger can tap, its button with its hit area", () => {
     const { root, cm } = editor(`${A}\n\n`);
     insert(root, cm().state.doc.length, B);
-    expect(root.querySelector(".cm-image-pair-offer")?.classList).toContain(
-      "touch:min-h-touch",
-    );
-    expect([...(offer(root)?.classList ?? [])]).toEqual(
-      expect.arrayContaining([
-        "relative",
-        "touch:hit-area",
-        "touch:min-w-touch",
-      ]),
-    );
+    const strip = root.querySelector(".cm-image-pair-offer") as Element;
+    expect(partPx(strip, "min-height", { touch: true })).toBe(36);
+    const button = offer(root) as Element;
+    expect(partPx(button, "min-width", { touch: true })).toBe(36);
+    for (const side of ["min-width", "min-height"])
+      expect(
+        partPx(button, side, { touch: true, pseudo: "::after" }),
+        side,
+      ).toBe(36);
   });
 });
 
@@ -273,7 +273,7 @@ describe("which images just put in count", () => {
     act(() => offer(mounted.root)?.click());
     expect(mounted.text()).toMatch(/\) {2}→ {2}!\[after/);
     expect(
-      mounted.cm().contentDOM.querySelectorAll(".cm-staged-token"),
+      mounted.cm().contentDOM.querySelectorAll("[data-slot=staged-token]"),
     ).toHaveLength(2);
     expect(arrows(mounted.root)).toEqual(["→"]);
   });

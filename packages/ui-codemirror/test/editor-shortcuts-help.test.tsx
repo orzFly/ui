@@ -12,7 +12,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
-
+import { partCascaded, partPx } from "../../ui/test/part-css.ts";
 import {
   EditorShortcutsHelp,
   type EditorShortcutsHelpProps,
@@ -82,6 +82,17 @@ describe("EditorShortcutsHelp", () => {
     expect(
       screen.getAllByRole("rowheader").map((cell) => cell.textContent),
     ).toEqual(SIX.map(([keys]) => keys?.replaceAll(" ", "")));
+  });
+
+  it("lies in a popover as wide as the list, within the window", () => {
+    const table = open("Linux x86_64");
+    const popover = table.closest("[data-slot=popover-content]") as Element;
+    expect(partCascaded(popover, "width")).toBe("auto");
+    expect(partCascaded(popover, "max-width")).toBe("calc(100vw - 1rem)");
+    expect(partPx(popover, "padding-top")).toBe(8);
+    const keys = table.querySelector("th") as Element;
+    expect(partCascaded(keys, "white-space")).toBe("nowrap");
+    expect(partPx(keys, "padding-right")).toBe(16);
   });
 
   it("lists the editor's submit and cancel keys in the app's words, first", () => {

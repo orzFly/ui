@@ -1,4 +1,7 @@
+import "#base/editor-toolbar.css";
+import "#look/editor-toolbar.css";
 import { EditorView, type Tooltip, type TooltipView } from "@codemirror/view";
+import { partClass } from "../names.ts";
 
 /**
  * The look, the place and the keys every after-the-fact toolbar at the caret
@@ -37,7 +40,7 @@ export const toolbarTheme = EditorView.theme({
     alignItems: "center",
     gap: "0.25rem",
     padding: "0.125rem",
-    fontSize: "var(--text-xs)",
+    fontSize: "var(--text-ui-sm)",
   },
   [`.${TOOLBAR_CLASS} button`]: {
     padding: "0.125rem 0.5rem",
@@ -62,20 +65,17 @@ export const toolbarTheme = EditorView.theme({
 });
 
 /**
- * What a finger needs, in classes, as the theme reaches no variant: the
- * strip the touch spacing tall, as a toolbar pane is, and each button, at
- * the size it is drawn, the touch spacing's hit area, as a `Button` has.
+ * A toolbar element, `role="toolbar"`, wearing the shared class and its own.
+ * Its part's class is what a finger needs of it (editor-toolbar.base.css), as
+ * the theme reaches no `touch` variant.
  */
-const TOOLBAR_TOUCH = "touch:min-h-touch";
-const BUTTON_TOUCH = "relative touch:hit-area touch:min-w-touch";
-
-/** A toolbar element, `role="toolbar"`, wearing the shared class and its own. */
 export function createToolbarDom(
   className: string,
   label: string,
 ): HTMLDivElement {
   const dom = document.createElement("div");
-  dom.className = `${TOOLBAR_CLASS} ${className} ${TOOLBAR_TOUCH}`;
+  dom.className = `${TOOLBAR_CLASS} ${className} ${partClass("editor-toolbar")}`;
+  dom.setAttribute("data-slot", "editor-toolbar");
   dom.setAttribute("role", "toolbar");
   dom.setAttribute("aria-label", label);
   return dom;
@@ -85,7 +85,8 @@ export function createToolbarDom(
 export function toolbarButton(label: string): HTMLButtonElement {
   const element = document.createElement("button");
   element.type = "button";
-  element.className = BUTTON_TOUCH;
+  element.setAttribute("data-slot", "editor-toolbar-button");
+  element.className = partClass("editor-toolbar-button");
   element.textContent = label;
   element.tabIndex = -1;
   return element;

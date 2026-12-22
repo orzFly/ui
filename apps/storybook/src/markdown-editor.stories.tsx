@@ -1,6 +1,7 @@
-import type {
-  Completion as CompletionOption,
-  CompletionSource,
+import {
+  type Completion as CompletionOption,
+  type CompletionSource,
+  startCompletion,
 } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
@@ -31,7 +32,10 @@ import {
   DialogTitle,
 } from "@orz/ui/components/dialog";
 import { FieldError } from "@orz/ui/components/field";
-import { MarkdownEditor } from "@orz/ui-codemirror/components/markdown-editor";
+import {
+  type EditorFileStaging,
+  MarkdownEditor,
+} from "@orz/ui-codemirror/components/markdown-editor";
 import {
   inCodeContext,
   inLiteralContext,
@@ -48,6 +52,7 @@ import {
   commandDecoration,
 } from "@orz/ui-codemirror/extensions/slash-commands";
 import {
+  type StagedFile,
   stagedFileDrag,
   useStagedFiles,
 } from "@orz/ui-codemirror/hooks/use-staged-files";
@@ -60,7 +65,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { fn } from "storybook/test";
+import { fireEvent, fn } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
 
 const COMPLETION = `import { completionRowClass, completionWith, reactOption } from "@orz/ui-codemirror/extensions/completion";
@@ -971,5 +976,224 @@ export const CodeContext: Story = {
         </p>
       </div>
     );
+  },
+};
+
+const MATRIX_COMMANDS = [
+  "/close",
+  "/label bug",
+  "/label nope",
+  "/move 'In Progress' @me",
+  "/swap",
+  "/swap Done @me",
+  "",
+].join("\n");
+
+// `/swap` takes known words and still names nothing, so its line is broken with no one argument
+// to blame.
+const matrixRegistry = createCommandRegistry<DemoCommand>([
+  ...registry.commands,
+  {
+    name: "swap",
+    detail: "names nothing here",
+    args: [
+      {
+        name: "status",
+        value: { kind: "named", source: "status" },
+        optional: true,
+      },
+      { name: "login", value: member, optional: true },
+    ],
+    summarize: () => "swap",
+    compile: () => null,
+  },
+]);
+const matrixCommands = commandDecoration(() => matrixRegistry, getProviders);
+
+/**
+ * Each frame, plain and read-only, as CodeMirror and as a textarea, and each way a command line
+ * is marked, for the computed-style probe.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { className: undefined },
+  render: (args) => (
+    <div className="grid gap-4">
+      {[false, true].flatMap((plain) =>
+        (["field", "document"] as const).flatMap((variant) =>
+          [false, true].map((readOnly) => {
+            const name = [
+              plain ? "A textarea" : "An editor",
+              `as a ${readOnly ? "read-only " : ""}${variant}`,
+            ].join(" ");
+            return (
+              <MarkdownEditor
+                {...args}
+                key={name}
+                plain={plain}
+                variant={variant}
+                readOnly={readOnly}
+                ariaLabel={name}
+                initialValue={name}
+              />
+            );
+          }),
+        ),
+      )}
+      <MarkdownEditor
+        {...args}
+        ariaLabel="Command lines"
+        initialValue={MATRIX_COMMANDS}
+        extensions={matrixCommands}
+      />
+    </div>
+  ),
+};
+
+const PICTURE =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><path fill="#4a8" d="M0 0h16v9H0z"/></svg>';
+
+/** A staged file as the hook hands it to the editor, in one state for good. */
+function stagedFile(
+  key: string,
+  name: string,
+  state: Partial<Pick<StagedFile, "status" | "error" | "renamed">> = {},
+): StagedFile {
+  const image = name.endsWith(".svg");
+  const file = image
+    ? new File([PICTURE], name, { type: "image/svg+xml" })
+    : new File(["%PDF-1.7"], name, { type: "application/pdf" });
+  const token = `${image ? "!" : ""}[${name}](staged:${key})`;
+  return { key, file, token, renamed: false, ...state };
+}
+
+const REFUSED = { status: "failed", error: "Upload refused" } as const;
+
+const MATRIX_FILES = {
+  icon: stagedFile("1-m", "plan.pdf"),
+  thumbnail: stagedFile("2-m", "bars.svg"),
+  nameless: stagedFile("3-m", "shot.svg", { renamed: true }),
+  long: stagedFile("4-m", "settings-panel-after.pdf"),
+  uploadingIcon: stagedFile("5-m", "up.pdf", { status: "uploading" }),
+  uploadingThumbnail: stagedFile("6-m", "up.svg", { status: "uploading" }),
+  uploadingNameless: stagedFile("7-m", "paste.svg", {
+    status: "uploading",
+    renamed: true,
+  }),
+  failedIcon: stagedFile("8-m", "no.pdf", REFUSED),
+  failedThumbnail: stagedFile("9-m", "no.svg", REFUSED),
+  selected: stagedFile("10-m", "held.pdf"),
+  selectedFailed: stagedFile("11-m", "lost.pdf", REFUSED),
+  pressed: stagedFile("12-m", "pressed.pdf"),
+};
+
+const MATRIX_STAGING: EditorFileStaging = {
+  bind: () => {},
+  sync: () => {},
+  knows: (key) => Object.values(MATRIX_FILES).some((file) => file.key === key),
+  entry: (key) => Object.values(MATRIX_FILES).find((file) => file.key === key),
+  paste: () => {},
+  drop: () => false,
+  dragOver: () => {},
+  copyText: (text) => text,
+  pasteText: (text) => text,
+};
+
+/**
+ * A staged file's chip in each state: with an icon, a thumbnail, a thumbnail alone and a name cut
+ * short; each of the first three uploading; failed; under a selection, its spaces too; and
+ * pressed, its toolbar open.
+ */
+export const MatrixStagedFiles: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: { className: undefined, staging: MATRIX_STAGING },
+  render: ({ staging, ...args }) => {
+    const { selected, selectedFailed, pressed, ...rest } = MATRIX_FILES;
+    return (
+      <div className="grid gap-4">
+        <MarkdownEditor
+          {...args}
+          staging={staging}
+          ariaLabel="Chips"
+          initialValue={Object.values(rest)
+            .map((file) => `- ${file.token} text`)
+            .join("\n")}
+        />
+        <MarkdownEditor
+          {...args}
+          staging={staging}
+          ariaLabel="Selected chips"
+          initialValue={`Selected ${selected.token} and ${selectedFailed.token} text`}
+          onView={(view) =>
+            view?.dispatch({
+              selection: { anchor: 0, head: view.state.doc.length },
+            })
+          }
+        />
+        <MarkdownEditor
+          {...args}
+          staging={staging}
+          ariaLabel="A pressed chip"
+          initialValue={`The toolbar opens over this line.\n${pressed.token} text`}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvas }) => {
+    const chip = await canvas.findByTitle(MATRIX_FILES.pressed.file.name);
+    await fireEvent.pointerDown(chip);
+    await fireEvent.click(chip);
+    await canvas.findByRole("toolbar", { name: "File: pressed.pdf" });
+  },
+};
+
+// Two people, one of them a program, whose avatar wears a badge.
+const MATRIX_PEOPLE = TASK_PEOPLE.slice(0, 2);
+
+const MATRIX_ROWS: readonly CompletionOption[] = [
+  ...MATRIX_PEOPLE.map((person) => {
+    const option = { label: `@${person.login}`, detail: person.name };
+    people.set(option, person);
+    return option;
+  }),
+  ...STATUSES.map(({ value, badge }) => {
+    const option = { label: value };
+    faces.set(option, <Badge {...badge}>{value}</Badge>);
+    return option;
+  }),
+  { label: "plain", detail: "Neither drawn nor given an icon" },
+];
+
+const matrixRows = completionWith(
+  [(context) => ({ from: context.pos, options: MATRIX_ROWS, filter: false })],
+  {
+    optionClass: (option) =>
+      people.has(option)
+        ? completionRowClass.drawn
+        : faces.has(option)
+          ? completionRowClass.face
+          : "",
+    addToOptions: [avatar, face],
+  },
+);
+
+/**
+ * The completion panel open on load: a person's row, an agent's, whose avatar wears a badge, a
+ * row for each look of a status's badge, and a plain one.
+ */
+export const MatrixCompletion: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: {
+    ariaLabel: "Completion",
+    initialValue: "Every kind of row",
+    extensions: matrixRows,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const view = EditorView.findFromDOM(canvasElement);
+    if (view === null) throw new Error("no editor");
+    startCompletion(view);
+    await canvas.findByRole("listbox");
   },
 };

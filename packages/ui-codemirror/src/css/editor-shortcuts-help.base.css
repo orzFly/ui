@@ -1,0 +1,20 @@
+/* What the list of an editor's keys keeps with its look turned off: the popover is as wide as the
+   list wants, within the window, rather than a popover's own width. Its rule names the popover as
+   popover.base.css does, to outweigh it in this layer. The element round the button and its
+   popover is only where the popover is put, and lays out nothing. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-editor-shortcuts-help {
+    display: contents;
+  }
+
+  .orz-popover-content.orz-editor-shortcuts-help-content:not(
+    [data-form="sheet"]
+  ) {
+    width: auto;
+    max-width: calc(100vw - 1rem);
+  }
+}

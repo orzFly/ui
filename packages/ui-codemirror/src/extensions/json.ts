@@ -200,7 +200,7 @@ function declarations({ key, ...roles }: JsonColours): string {
 }
 
 // The colours of the syntax theme on screen, which CodeEditor provides, and
-// the class styles.css sets code's own type by.
+// the class code-editor.css sets code's own type by.
 const editorColours = EditorView.editorAttributes.compute(
   [syntaxTheme],
   (state) => {
