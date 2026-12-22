@@ -152,6 +152,7 @@ function mountToaster() {
   // 200 ms timer later; waited for, so no timer outlives the file's window and throws in React
   // once it is gone (UI-342).
   afterEach(async () => {
+    vi.useRealTimers();
     await until(
       () =>
         host.querySelector("[data-sonner-toast][data-removed=true]") === null,
@@ -170,6 +171,18 @@ function mountToaster() {
  */
 const toastsDrawn = () =>
   act(() => new Promise((resolve) => setTimeout(resolve)));
+
+/**
+ * Stops the clock a demo's replies and its long press wait on, for the rest of the test
+ * (`mountToaster` starts it again), so the test says when each is due. On the real one a machine
+ * can take longer over a click than the reply's 600 ms, and the reply is there before the test
+ * has looked for "Loading…" (UI-554).
+ */
+const stopClock = () =>
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+/** Moves the stopped clock on, and draws what was due by then. */
+const elapse = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 /** Opens a Radix menu from its trigger, as Enter does: a click alone does not. */
 const openMenu = (trigger: Element | null | undefined) =>
@@ -698,9 +711,13 @@ describe("mail", () => {
     const more = [...container.querySelectorAll("button")].find(
       (button) => button.textContent === "Load more",
     );
+    stopClock();
     await act(async () => more?.click());
+    await elapse(LATENCY_MS - 1);
     expect(container.textContent).toContain("Loading…");
-    await wait(LATENCY_MS + 50);
+    expect(rows(container)).toHaveLength(PAGE_SIZE);
+    await elapse(1);
+    expect(container.textContent).not.toContain("Loading…");
     expect(rows(container)).toHaveLength(PAGE_SIZE * 2);
   });
 
@@ -820,8 +837,9 @@ describe("mail", () => {
         new PointerEvent(type, { bubbles: true, pointerType: "touch" }),
       );
     const [first, second] = rows(container);
+    stopClock();
     await act(async () => touch(first, "pointerdown"));
-    await wait(500);
+    await elapse(500);
     await act(async () => touch(first, "pointerup"));
     await click(first);
     expect(container.textContent).toContain("1 selected");
@@ -948,8 +966,9 @@ describe("mail", () => {
   it("says a failed refresh above the list it keeps, and Retry checks again", async () => {
     const container = await draw(Mail, WIDTHS.desktop);
     const before = subjects(container);
+    stopClock();
     await click(labelled(container, "Refresh"));
-    await wait(LATENCY_MS + 50);
+    await elapse(LATENCY_MS);
     expect(container.textContent).toContain(
       "Couldn't refresh the mail — showing saved data.",
     );
@@ -959,7 +978,7 @@ describe("mail", () => {
         (button) => button.textContent === "Retry",
       ),
     );
-    await wait(LATENCY_MS + 50);
+    await elapse(LATENCY_MS);
     expect(container.textContent).not.toContain("Couldn't refresh");
   });
 
@@ -1377,9 +1396,13 @@ describe("tasks", () => {
     expect(first).toHaveLength(20);
     expect(first[0]).toBe("T-60");
     expect(container.textContent).toContain("20 of");
+    stopClock();
     await click(button(container, "Load more"));
+    await elapse(TASKS_LATENCY_MS - 1);
     expect(container.textContent).toContain("Loading…");
-    await wait(TASKS_LATENCY_MS + 50);
+    expect(keys(container)).toEqual(first);
+    await elapse(1);
+    expect(container.textContent).not.toContain("Loading…");
     expect(keys(container).length).toBeGreaterThan(20);
     expect(keys(container).slice(0, 20)).toEqual(first);
   });
@@ -1990,8 +2013,6 @@ describe("releases", () => {
       )?.set?.call(input, value);
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
-  const wait = (ms = 50) =>
-    act(() => new Promise((resolve) => setTimeout(resolve, ms)));
 
   afterEach(() => {
     history.replaceState(null, "", "/demos/releases/");
@@ -2023,12 +2044,13 @@ describe("releases", () => {
       const container = await draw(() => <Releases embedded />, WIDTHS.desktop);
       await click(titleLink(container, "worker@v1.9.3"));
       expect(detailTitle(container)).toBe(at("worker@v1.9.3").title);
+      stopClock();
       await click(byStart(container, "a", "Failing"));
       await click(byText(container, "nav[aria-label=Sections] a", "Services"));
       expect(container.textContent).toContain("web.app.example");
       expect(location.href).toBe(before);
       await click(byText(container, "nav[aria-label=Sections] a", "Releases"));
-      await wait(500);
+      await elapse(500);
       expect(titleLink(container, "api@v2.48.1")?.getAttribute("href")).toMatch(
         /\/demos\/releases\/\?release=api@v2\.48\.1&view=failing$/,
       );
@@ -3051,12 +3073,13 @@ describe("admin", () => {
 
     it("fails the first load of the invoices, and Retry brings them", async () => {
       history.replaceState(null, "", "/demos/admin/?section=usage");
+      stopClock();
       const container = await draw(Admin, WIDTHS.desktop);
       expect(container.querySelector("[aria-busy=true]")).not.toBeNull();
-      await wait(ADMIN_LATENCY_MS + 100);
+      await elapse(ADMIN_LATENCY_MS);
       expect(container.textContent).toContain("Couldn't load the invoices.");
       await click(byText(container, "button", "Retry"));
-      await wait(ADMIN_LATENCY_MS + 100);
+      await elapse(ADMIN_LATENCY_MS);
       expect(container.textContent).toContain("INV-2026-12");
     });
 
@@ -3158,11 +3181,12 @@ describe("admin", () => {
       history.replaceState(null, "", "/demos/admin/?section=audit-log");
       const container = await draw(Admin, WIDTHS.desktop);
       expect(container.querySelectorAll("tbody tr").length).toBe(20);
+      stopClock();
       await click(byText(container, "button", "Load more"));
-      await wait(ADMIN_LATENCY_MS + 100);
+      await elapse(ADMIN_LATENCY_MS);
       expect(container.querySelectorAll("tbody tr").length).toBe(40);
       await click(byText(container, "button", "Load more"));
-      await wait(ADMIN_LATENCY_MS + 100);
+      await elapse(ADMIN_LATENCY_MS);
       expect(container.querySelectorAll("tbody tr").length).toBe(46);
       expect(byText(container, "button", "Load more")).toBeUndefined();
 

@@ -12,13 +12,16 @@ import { createRef, type ReactElement } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { partCascaded, partOf, partPx } from "../../ui/test/part-css.ts";
 import { TYPED, touchTextPx } from "../../ui/test/touch-text.ts";
 import {
   CodeEditor,
   type CodeEditorHandle,
+  type CodeEditorProps,
   PROGRAMMATIC_USER_EVENT,
 } from "../src/components/code-editor.tsx";
 import { jsonSupport } from "../src/extensions/json.ts";
+import { readPart } from "../src/names.ts";
 import { cmPlaceholder, cmSetValue, cmView } from "./cm.ts";
 
 function mount(initialValue = "start") {
@@ -214,6 +217,71 @@ describe("CodeEditor's text on touch", () => {
   });
 });
 
+describe("CodeEditor's shell", () => {
+  /** The host of a `CodeEditor` drawn with `props`. */
+  function hostOf(props: CodeEditorProps) {
+    const { container } = render(<CodeEditor {...props} />);
+    return container.querySelector("[data-slot=code-editor]") as Element;
+  }
+
+  it("is framed as a field, and has no frame of its own as a document", () => {
+    const field = hostOf({});
+    expect(readPart(field, "code-editor")).toEqual({ variant: "field" });
+    expect(partPx(field, "border-width")).toBe(1);
+    expect(partCascaded(field, "background-color")).toContain("--color-field");
+    const document = hostOf({ variant: "document" });
+    expect(readPart(document, "code-editor")).toEqual({ variant: "document" });
+    expect(partCascaded(document, "border-width")).toBeUndefined();
+    expect(partCascaded(document, "background-color")).toBe("#0000");
+  });
+
+  it("fades read-only", () => {
+    expect(partCascaded(hostOf({}), "opacity")).toBeUndefined();
+    expect(partCascaded(hostOf({ readOnly: true }), "opacity")).toBe(".5");
+  });
+
+  // The list opens inside the shell and its theme reads the row's height,
+  // which no touch variant reaches there (completion.ts).
+  it("gives the completion list a finger's row on touch", () => {
+    const host = hostOf({});
+    expect(partCascaded(host, "--completion-row")).toBeUndefined();
+    expect(partPx(host, "--completion-row", { touch: true })).toBe(36);
+  });
+});
+
+// A comment box in a block widget under a line of code: the type is handed
+// down in custom properties, which inherit from the editor round it.
+describe("an editor inside another's text", () => {
+  const TYPE = ["--orz-cm-font", "--orz-cm-size", "--orz-cm-leading"];
+
+  /** What `property` comes to on `el`: its own value, else what it inherits. */
+  function inherited(el: Element, property: string) {
+    for (let at: Element | null = el; at; at = at.parentElement) {
+      if (partOf(at) === null) break;
+      const own = partCascaded(at, property, { wide: true });
+      if (own !== undefined) return own;
+    }
+    return undefined;
+  }
+
+  /** The three on the root of a view inside the text of an editor of code. */
+  function typeInCode(inner: ReactElement) {
+    const outer = render(<CodeEditor language={jsonSupport} />);
+    const { container } = render(inner);
+    cmView(outer.container).contentDOM.append(container);
+    return TYPE.map((each) => inherited(cmView(container).dom, each));
+  }
+
+  it("keeps the type it has anywhere else", () => {
+    expect(typeInCode(<CodeEditor />)).toEqual(TYPE.map(() => "initial"));
+    expect(typeInCode(<CodeEditor language={jsonSupport} />)).toEqual([
+      "var(--font-mono)",
+      "var(--diffs-font-size, 13px)",
+      "var(--diffs-line-height, 20px)",
+    ]);
+  });
+});
+
 describe("CodeEditor's line numbers", () => {
   it("come and go without rebuilding the view", () => {
     const onView = vi.fn<(view: EditorView | null) => void>();
@@ -342,7 +410,21 @@ describe("CodeEditor before its view mounts", () => {
     const view = render(element);
     expect(cmView(view.container).dom.classList.contains("cm-code")).toBe(true);
     expect(standIn.classList.contains("cm-code")).toBe(true);
-    expect(standIn.classList.contains("font-ui")).toBe(true);
+    // The look sets the face and the size on that class, in two properties the
+    // view's theme reads; the stand-in reads the same two.
+    const { dom } = cmView(view.container);
+    const read = {
+      "--orz-cm-font": partCascaded(standIn, "font-family"),
+      "--orz-cm-size": partCascaded(standIn, "font-size"),
+    };
+    expect(read).toEqual({
+      "--orz-cm-font": "var(--orz-cm-font, var(--font-ui))",
+      "--orz-cm-size": "var(--orz-cm-size, inherit)",
+    });
+    dom.style.setProperty("--orz-cm-font", "Mono");
+    dom.style.setProperty("--orz-cm-size", "11px");
+    expect(getComputedStyle(dom).fontFamily).toBe("Mono");
+    expect(getComputedStyle(dom).fontSize).toBe("11px");
     container.remove();
   });
 

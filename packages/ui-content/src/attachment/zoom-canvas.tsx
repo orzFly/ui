@@ -1,4 +1,6 @@
-import { cn } from "@orz/ui/lib/utils";
+import "#base/zoom-canvas.css";
+import "#look/zoom-canvas.css";
+import { clsx } from "clsx";
 import {
   type CSSProperties,
   type ReactNode,
@@ -6,6 +8,7 @@ import {
   useMemo,
   useRef,
 } from "react";
+import { partClass } from "../names.ts";
 import {
   ContentTitleBarControls,
   type ContentTitleBarSlot,
@@ -15,6 +18,9 @@ import { fitScale } from "./image-zoom.ts";
 import { useZoomPan } from "./use-zoom-pan.ts";
 import { useViewerImage } from "./viewer-image.ts";
 import { ZoomControls } from "./zoom-controls.tsx";
+
+const PICTURE = partClass("zoom-canvas-picture");
+const CHECKERBOARD = partClass("zoom-canvas-checker");
 
 // In screen pixels, never scaled with the image: at 800% a scaled checker
 // would be squares bigger than the pixels it is meant to show through.
@@ -116,15 +122,11 @@ export function ZoomCanvas({
         data-testid={testId}
         data-zoom={view === null ? undefined : view.z.toFixed(4)}
         data-fit={frame === null ? undefined : fitScale(frame).toFixed(4)}
-        className={cn(
-          "relative touch-none overflow-hidden select-none",
-          look?.background === "black" && "bg-black",
-          maximized ? "h-full" : "max-h-(--attachment-pane-height) min-h-24",
-          fitted
-            ? "cursor-zoom-in"
-            : dragging
-              ? "cursor-grabbing"
-              : "cursor-grab",
+        data-maximized={maximized ? "" : undefined}
+        data-fitted={fitted ? "" : undefined}
+        data-dragging={dragging ? "" : undefined}
+        className={clsx(
+          partClass("zoom-canvas", { background: look?.background }),
           className,
         )}
         style={zoom.height === undefined ? undefined : { height: zoom.height }}
@@ -137,7 +139,7 @@ export function ZoomCanvas({
             aria-hidden
             data-slot="zoom-canvas-checker"
             data-testid="image-checker"
-            className="absolute"
+            className={CHECKERBOARD}
             style={{
               left: view.x,
               top: view.y,
@@ -150,10 +152,7 @@ export function ZoomCanvas({
         )}
         <div
           data-slot="zoom-canvas-picture"
-          className={cn(
-            "absolute top-0 left-0 origin-top-left overflow-clip [&>img]:block [&>img]:size-full [&>img]:max-w-none",
-            view === null && "invisible",
-          )}
+          className={PICTURE}
           style={
             size === null || view === null
               ? undefined

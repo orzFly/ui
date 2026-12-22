@@ -324,7 +324,7 @@ describe("a NavList's heading", () => {
         { inside: "a" },
       ),
     );
-    expect(partCascaded(link, "text-decoration-line")).toBeUndefined();
+    expect(partCascaded(link, "text-decoration-line")).toBe("none");
     link.setAttribute("data-hover", "");
     expect(partCascaded(link, "text-decoration-line")).toBe("underline");
   });

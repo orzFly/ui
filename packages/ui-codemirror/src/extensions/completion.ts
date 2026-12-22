@@ -6,6 +6,7 @@ import {
 } from "@codemirror/autocomplete";
 import { type Extension, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
+import { sel } from "@orz/ui/names";
 import type { ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { commandLineRows } from "../lib/command-lines.ts";
@@ -82,6 +83,11 @@ function commandPart(option: Completion): Node | null {
 
 /** Every `reactOption` host, which `completionTheme` sizes to its part. */
 const PART = "cm-completionPart";
+
+// `@orz/ui`'s parts a row draws, as the app's build spells their classes.
+const AVATAR = sel("orz-avatar");
+const AVATAR_BADGE = sel("orz-avatar-badge");
+const BADGE = sel("orz-badge");
 
 /**
  * An `addToOptions` entry drawn by React, for a part of a row that a
@@ -174,8 +180,8 @@ export const completionRowClass = {
  * `QueryBox`'s suggestions): the list inset from its frame, rows at the row
  * token's height and the item radius, and the picked row in the accent fill
  * with the state cue, a fill alone being barely off the popover in a light
- * palette. What only a coarse pointer changes is in the package's
- * `styles.css`, where its variant reaches.
+ * palette. What only a coarse pointer changes comes from the editor's shell
+ * (`code-editor.base.css`), as no `touch` variant reaches a theme.
  *
  * The package's own rows, a command and a tag, draw no type icon: a label
  * is what gets typed, from the character that opened the panel (`/assign`,
@@ -208,11 +214,13 @@ export const completionTheme = EditorView.theme({
   // Code and words share a baseline, which centring them would not keep
   // across two faces, so the padding is what centres the line: half of what
   // the row's height leaves of it. A coarse pointer's row height comes in
-  // through --completion-row, from styles.css. The gap is a QueryBox
-  // suggestion's, which leaves an avatar wider than the icon column room
-  // before the name.
+  // through --completion-row, which the editor the list opens in sets. The
+  // gap is a QueryBox suggestion's, which leaves an avatar wider than the
+  // icon column room before the name. No margin: the list opens inside the
+  // editor, and in a markdown document an item stands off the one before it.
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li": {
     display: "flex",
+    margin: "0",
     alignItems: "baseline",
     gap: "0.5rem",
     minHeight: "var(--completion-row, var(--spacing-row))",
@@ -304,7 +312,7 @@ export const completionTheme = EditorView.theme({
   // whatever size the app drew and however deep it wrapped it, as a QueryBox
   // value row's is: a person's row stands as tall as the rows around it, and
   // a person is as big here as in a search box.
-  [`.cm-completion-drawn .${PART} [data-slot=avatar]`]: {
+  [`.cm-completion-drawn .${PART} ${AVATAR}`]: {
     width: "1.125rem",
     height: "1.125rem",
   },
@@ -312,12 +320,19 @@ export const completionTheme = EditorView.theme({
   // badge at the size that holds an icon rather than the dot the avatar's
   // own `size` may make it. The badge stays in the avatar's corner, short of
   // the label.
-  [`.cm-completion-drawn .${PART} [data-slot=avatar]:has(> [data-slot=avatar-badge])`]:
-    { width: "1.25rem", height: "1.25rem" },
-  [`.cm-completion-drawn .${PART} [data-slot=avatar] > [data-slot=avatar-badge]`]:
-    { width: "0.625rem", height: "0.625rem" },
-  [`.cm-completion-drawn .${PART} [data-slot=avatar] > [data-slot=avatar-badge] > svg`]:
-    { display: "block", width: "0.5rem", height: "0.5rem" },
+  [`.cm-completion-drawn .${PART} ${AVATAR}:has(> ${AVATAR_BADGE})`]: {
+    width: "1.25rem",
+    height: "1.25rem",
+  },
+  [`.cm-completion-drawn .${PART} ${AVATAR} > ${AVATAR_BADGE}`]: {
+    width: "0.625rem",
+    height: "0.625rem",
+  },
+  [`.cm-completion-drawn .${PART} ${AVATAR} > ${AVATAR_BADGE} > svg`]: {
+    display: "block",
+    width: "0.5rem",
+    height: "0.5rem",
+  },
   ".cm-completion-drawn .cm-completionIcon, .cm-completion-icon .cm-completionIcon, .cm-completion-face .cm-completionLabel":
     { display: "none" },
   // A face's part stands where the label would, and the icon ahead of it, as
@@ -330,7 +345,7 @@ export const completionTheme = EditorView.theme({
   // the chip inside its edge, so its words stand where the flex box
   // centred them.
   [`.cm-completion-face > .${PART}`]: { minWidth: "0" },
-  [`.cm-completion-face > .${PART} [data-slot=badge]`]: {
+  [`.cm-completion-face > .${PART} ${BADGE}`]: {
     display: "block",
     minWidth: "0",
     flexShrink: "1",

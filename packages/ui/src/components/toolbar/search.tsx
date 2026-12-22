@@ -23,18 +23,6 @@ const noSubscribe = () => () => {};
 const FIELD = 'input, textarea, [contenteditable="true"]';
 
 /**
- * The magnifier's size, held as a class rather than written in its look: a
- * container that sizes the icons in it with a utility skips an icon whose
- * class names a size, as it skips SearchInput's magnifier. As small as an
- * `xs` command's icon on an `xs` bar; on touch, in a field's own height, a
- * field's own.
- */
-const HELD_GLASS_SIZE = {
-  xs: "size-3 touch:size-4",
-  other: "size-4",
-} as const;
-
-/**
  * What the field's own buttons take beside them under a finger: Button's
  * hit room, its margins there, which a `minWidth` and a `maxWidth` written
  * for a mouse leave out. A button laid over the field, as the clear button
@@ -276,10 +264,7 @@ export function ToolbarSearch({
       <SearchIcon
         aria-hidden
         data-slot="toolbar-search-glass"
-        className={clsx(
-          partClass("toolbar-search-glass"),
-          HELD_GLASS_SIZE[size === "xs" ? "xs" : "other"],
-        )}
+        className={partClass("toolbar-search-glass")}
       />
       <Input
         type="search"

@@ -53,6 +53,8 @@ interface Rule {
   order: number;
   conditions: string[];
   selector: string;
+  /** The classes it matches nothing without; see `classesNeeded`. */
+  needs: string[];
   pseudo: Pseudo | null;
   weight: Weight;
   declarations: Map<string, Declaration>;
@@ -154,6 +156,17 @@ function longhands(property: string, value: string): [string, string][] {
       [property, value],
       [`border-${LOGICAL_CORNER[`${corner[1]}-${corner[2]}`]}-radius`, value],
     ];
+  // A stylesheet's own `text-decoration: underline` meets a look's `no-underline`, which Tailwind
+  // writes as the line alone.
+  if (property === "text-decoration") {
+    const line = words(value).filter((each) =>
+      /^(none|underline|overline|line-through|inherit)$/.test(each),
+    );
+    return [
+      [property, value],
+      ["text-decoration-line", line.join(" ") || "none"],
+    ];
+  }
   // Tailwind writes `flex-1` as `flex: 1`, which a browser cascades as its three longhands
   // against a `shrink-0`; kept whole beside them too.
   if (property === "flex") return [[property, value], ...flexLonghands(value)];
@@ -197,6 +210,35 @@ function flexLonghands(value: string): [string, string][] {
   ];
 }
 
+/** The classes a selector names outside any parentheses: with one of them nowhere on the page, it matches nothing. */
+function classesNeeded(selector: string): string[] {
+  const names: string[] = [];
+  let depth = 0;
+  for (const [token, name] of selector.matchAll(
+    /\.((?:\\.|[\w-])+)|\\.|"[^"]*"|[()[\]]/g,
+  )) {
+    if (token === "(" || token === "[") depth++;
+    else if (token === ")" || token === "]") depth--;
+    else if (name !== undefined && depth === 0)
+      names.push(name.replace(/\\(.)/g, "$1"));
+  }
+  return names;
+}
+
+/** Every class in the tree `el` stands in. */
+function classesRound(el: Element): Set<string> {
+  let root = el;
+  while (root.parentElement) root = root.parentElement;
+  const names = new Set<string>();
+  const walk = (at: Element) => {
+    for (const name of at.getAttribute("class")?.split(/\s+/) ?? [])
+      names.add(name);
+    for (const child of at.children) walk(child);
+  };
+  walk(root);
+  return names;
+}
+
 const PSEUDO_RE =
   /::?(before|after)$|::(placeholder|-webkit-search-cancel-button)$/;
 
@@ -236,6 +278,7 @@ function parse(
         order: from + rules.length,
         conditions,
         selector,
+        needs: classesNeeded(selector),
         pseudo,
         weight: weigh(selector),
         declarations,
@@ -531,6 +574,30 @@ function settled(won: Candidate, all: readonly Candidate[]) {
       );
 }
 
+/** The look file a rule is in, `LOOK_FILES`' order being the first part of the rule's. */
+const fileOf = (rule: Rule) =>
+  LOOK_FILES[Math.floor(rule.order / 10_000)]?.file;
+
+/**
+ * The selector of a rule in another look's file that weighs what `won` weighs in its layer and
+ * sets another value: only the order the files load in puts one over the other. In one file the
+ * later rule is meant to win.
+ */
+function tiedWith(
+  won: Candidate,
+  all: readonly Candidate[],
+): string | undefined {
+  return all.find(
+    (each) =>
+      each.rule.package !== null &&
+      fileOf(each.rule) !== fileOf(won.rule) &&
+      each.value !== won.value &&
+      each.important === won.important &&
+      each.rule.layer === won.rule.layer &&
+      compareWeights(each.rule.weight, won.rule.weight) === 0,
+  )?.rule.selector;
+}
+
 /**
  * Sets the attributes `matches` reads for the looks' states on the part and, for the pointer,
  * around it, for as long as `read` runs; a state a test has set itself stays.
@@ -559,6 +626,8 @@ export interface Won extends Declaration {
   layer: string;
   selector: string;
   weight: Weight;
+  /** A rule of another look's file that only the files' order puts this one over. */
+  tied?: string;
 }
 
 /**
@@ -572,6 +641,20 @@ export function partDeclaration(
   property: string,
   query: PartQuery = {},
 ): Won | undefined {
+  return partDeclarations(el, [property], query).get(property);
+}
+
+/**
+ * `partDeclaration` of each of `properties`, those nothing sets left out. A rule that sets
+ * several of them is matched once, and one that names a class nothing here has, as nearly every
+ * other part's does, not at all: matching is nearly all a read costs, so a test that reads many
+ * properties in one state reads them together.
+ */
+export function partDeclarations(
+  el: Element,
+  properties: readonly string[],
+  query: PartQuery = {},
+): Map<string, Won> {
   const part = partOf(el);
   if (part === null) throw new Error("not a part, nor inside one");
   const classes: string[] = [];
@@ -580,35 +663,50 @@ export function partDeclaration(
       if (!name.startsWith("orz-")) classes.push(name);
     if (at === part) break;
   }
-  const orz = orzRules(el, property);
-  const rules =
-    query.utilities === false || classes.length === 0
-      ? orz
-      : [...orz, ...utilityRules(classes, property)];
   const pseudo = query.pseudo ?? null;
-  return inState(part, query, () => {
-    let best: Candidate | undefined;
-    const all: Candidate[] = [];
-    for (const rule of rules) {
-      const declared = rule.declarations.get(property);
-      if (declared === undefined) continue;
-      if (rule.pseudo !== pseudo) continue;
-      if (!matches(el, rule.selector)) continue;
-      if (!rule.conditions.every((c) => holds(c, query, el))) continue;
-      const next = { rule, ...declared };
-      all.push(next);
-      if (best === undefined || beats(next, best)) best = next;
+  const here = classesRound(el);
+  const applied = new Map<Rule, boolean>();
+  const applies = (rule: Rule) => {
+    let applying = applied.get(rule);
+    if (applying === undefined) {
+      applying =
+        rule.pseudo === pseudo &&
+        rule.needs.every((name) => here.has(name)) &&
+        matches(el, rule.selector) &&
+        rule.conditions.every((c) => holds(c, query, el));
+      applied.set(rule, applying);
     }
-    if (best) settled(best, all);
-    return (
-      best && {
+    return applying;
+  };
+  return inState(part, query, () => {
+    const won = new Map<string, Won>();
+    for (const property of properties) {
+      const orz = orzRules(el, property);
+      const rules =
+        query.utilities === false || classes.length === 0
+          ? orz
+          : [...orz, ...utilityRules(classes, property)];
+      let best: Candidate | undefined;
+      const all: Candidate[] = [];
+      for (const rule of rules) {
+        const declared = rule.declarations.get(property);
+        if (declared === undefined || !applies(rule)) continue;
+        const next = { rule, ...declared };
+        all.push(next);
+        if (best === undefined || beats(next, best)) best = next;
+      }
+      if (best === undefined) continue;
+      settled(best, all);
+      won.set(property, {
         value: best.value,
         important: best.important,
         layer: LAYERS[best.rule.layer],
         selector: best.rule.selector,
         weight: best.rule.weight,
-      }
-    );
+        tied: best.rule.package === null ? undefined : tiedWith(best, all),
+      });
+    }
+    return won;
   });
 }
 

@@ -3,10 +3,19 @@ import { readPart } from "@orz/ui/names";
 import { render, screen } from "@testing-library/react";
 import { FileIcon } from "lucide-react";
 import { describe, expect, it } from "vitest";
-import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
+import { drawn, partCascaded, partPx } from "../../../ui/test/part-css.ts";
 import { ContentFrame, ContentHeader } from "../../src/attachment/index.ts";
 
-const classes = (el: Element | null) => el?.className.split(/\s+/) ?? [];
+/** Holds each property of a header's text to the class it was written in. */
+function expectDrawn(
+  el: Element,
+  looks: readonly (readonly [property: string, from: string])[],
+) {
+  for (const [property, from] of looks)
+    expect(partCascaded(el, property), property).toBe(
+      drawn("toolbar-item-text", from, property),
+    );
+}
 
 const header = (container: HTMLElement) =>
   container.querySelector("[data-slot=content-header]") as HTMLElement;
@@ -70,9 +79,11 @@ describe("ContentHeader", () => {
       <ContentHeader icon={<FileIcon />} name="compose.yaml" lang="yaml" />,
     );
     const name = screen.getByText("compose.yaml");
-    expect(classes(name)).toEqual(
-      expect.arrayContaining(["font-mono", "font-semibold", "text-foreground"]),
-    );
+    expectDrawn(name, [
+      ["font-family", "font-mono"],
+      ["font-weight", "font-semibold"],
+      ["color", "text-foreground"],
+    ]);
     // Cut short on one line, as the toolbar draws an item's text.
     for (const [property, value] of [
       ["min-width", "0"],
@@ -91,8 +102,8 @@ describe("ContentHeader", () => {
       <ContentHeader icon={<FileIcon />} name="Deploy run" mono={false} />,
     );
     const name = screen.getByText("Deploy run");
-    expect(classes(name)).toContain("font-semibold");
-    expect(classes(name)).not.toContain("font-mono");
+    expectDrawn(name, [["font-weight", "font-semibold"]]);
+    expect(partCascaded(name, "font-family")).toBeUndefined();
   });
 
   it("leaves the title to a name that is not text", () => {
@@ -115,39 +126,30 @@ describe("ContentHeader", () => {
     );
     const name = screen.getByRole("link").parentElement;
     expect(name?.dataset.slot).toBe("toolbar-item-text");
-    expect(classes(name ?? null)).toEqual(
-      expect.arrayContaining([
-        "touch:overflow-x-clip",
-        "touch:overflow-y-visible",
-      ]),
-    );
     const text = name as HTMLElement;
     expect(partCascaded(text, "text-overflow")).toBe("ellipsis");
     expect(partCascaded(text, "overflow")).toBe("hidden");
-    expect(partCascaded(text, "overflow-x", { touch: true })).toBe("clip");
-    expect(partCascaded(text, "overflow-y", { touch: true })).toBe("visible");
+    // Across, then down.
+    expect(partCascaded(text, "overflow", { touch: true })).toBe(
+      "clip visible",
+    );
   });
 
   it("draws the language in place of a name, muted and at the regular weight", () => {
     render(<ContentHeader icon={<FileIcon />} lang="patch" />);
     const lang = screen.getByText("patch");
-    expect(classes(lang)).toEqual(
-      expect.arrayContaining([
-        "font-mono",
-        "font-normal",
-        "text-muted-foreground",
-      ]),
-    );
-    expect(classes(lang)).not.toContain("text-foreground");
-    expect(classes(lang)).not.toContain("font-semibold");
+    expectDrawn(lang, [
+      ["font-family", "font-mono"],
+      ["font-weight", "font-normal"],
+      ["color", "text-muted-foreground"],
+    ]);
   });
 
   it("draws meta after the name, untruncated", () => {
     render(<ContentHeader icon={<FileIcon />} name="a.md" meta="1.5 KB" />);
     const meta = screen.getByText("1.5 KB");
-    expect(classes(meta)).toEqual(
-      expect.arrayContaining(["shrink-0", "tabular-nums"]),
-    );
+    expect(partCascaded(meta, "flex-shrink")).toBe("0");
+    expectDrawn(meta, [["--tw-numeric-spacing", "tabular-nums"]]);
     expect(screen.getByText("a.md").nextElementSibling).toBe(meta);
   });
 
@@ -164,6 +166,16 @@ describe("ContentHeader", () => {
     const item = screen.getByText("a.md").closest("[data-slot=toolbar-item]");
     expect(item?.querySelector("[data-slot=module-marker]")).not.toBeNull();
     expect(item?.contains(screen.getByText("1.5 KB"))).toBe(true);
+  });
+
+  it("leaves a focused link's ring room inside the name's cut, and gives it back to the row", () => {
+    render(<ContentHeader icon={<FileIcon />} name="a.md" />);
+    const name = screen.getByText("a.md");
+    // The ring's width and its offset, 2px each.
+    for (const side of ["top", "right", "bottom", "left"]) {
+      expect(partPx(name, `padding-${side}`), side).toBe(4);
+      expect(partPx(name, `margin-${side}`), side).toBe(-4);
+    }
   });
 
   it("is named by the language without a name, and by nothing without either", () => {

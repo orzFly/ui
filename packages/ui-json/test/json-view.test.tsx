@@ -672,8 +672,13 @@ describe("JsonView header", () => {
     if (!parsed.ok) throw new Error(parsed.error.message);
     render(<JsonView document={parsed.document} />);
     const tag = within(header()).getByText("yaml");
-    expect(tag.classList).toContain("text-muted-foreground");
-    expect(tag.classList).toContain("font-normal");
+    for (const [property, from] of [
+      ["color", "text-muted-foreground"],
+      ["font-weight", "font-normal"],
+    ] as const)
+      expect(partCascaded(tag, property), property).toBe(
+        drawn("toolbar-item-text", from, property),
+      );
     expect(screen.getByRole("toolbar", { name: "yaml" })).toBeTruthy();
   });
 

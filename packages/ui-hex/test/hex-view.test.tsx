@@ -757,10 +757,57 @@ describe("HexView", () => {
   });
 
   it("gives way to a class of the caller's in every state", () => {
-    const { root } = setup({ className: "max-w-64 border-0" });
+    const own = setup();
+    own.root.focus();
+    expect(partCascaded(own.root, "border-color")).toBe("var(--ring)");
+    own.unmount();
+    const { root } = setup({ className: "max-w-64 border-destructive" });
     expect(partDeclaration(root, "max-width")?.layer).toBe("utilities");
     root.focus();
-    expect(partDeclaration(root, "border-width")?.layer).toBe("utilities");
+    expect(partDeclaration(root, "border-color")).toMatchObject({
+      value: "var(--destructive)",
+      layer: "utilities",
+    });
+  });
+
+  // happy-dom lays nothing out: what a view needs with its look off is held to the base layer.
+  it("fits a control code's two letters in a row by its base alone", () => {
+    const { cell } = setup();
+    const letters = cell(3, "text").querySelector(
+      ".orz-hex-control",
+    ) as Element;
+    expect(letters.textContent).toBe("NU");
+    for (const [property, value] of [
+      ["display", "grid"],
+      ["font-size", ".55em"],
+      ["line-height", "1"],
+    ] as const)
+      expect(partDeclaration(letters, property), property).toMatchObject({
+        value,
+        layer: "orz.base",
+      });
+  });
+
+  it("leaves the room a selection's outline takes to the look, whose padding it is taken from", () => {
+    const { root } = setup();
+    const spacer = root.querySelector(".orz-hex-spacer") as Element;
+    expect(partDeclaration(spacer, "min-width")).toMatchObject({
+      value: "100%",
+      layer: "orz.base",
+    });
+    expect(partCascaded(spacer, "box-sizing")).toBe("content-box");
+    const scroller = root.querySelector(".orz-hex-scroller") as Element;
+    for (const [el, property] of [
+      [spacer, "padding-left"],
+      [spacer, "padding-right"],
+      [spacer, "margin-left"],
+      [spacer, "margin-right"],
+      [scroller, "padding-left"],
+      [scroller, "padding-right"],
+    ] as const)
+      expect(partDeclaration(el, property)?.layer, property).toBe(
+        "orz.default",
+      );
   });
 
   it("adds small wheel steps up to whole rows when scaled", () => {

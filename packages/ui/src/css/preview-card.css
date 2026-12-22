@@ -25,11 +25,11 @@
   }
 
   .orz-preview-card-title {
-    @apply font-medium text-foreground text-ui;
+    @apply m-0 border-b-0 pb-0 font-medium text-foreground text-ui;
   }
 
   .orz-preview-card-link {
-    @apply outline-none;
+    @apply no-underline underline-offset-auto outline-none;
   }
 
   .orz-preview-card-label {
@@ -37,7 +37,7 @@
   }
 
   .orz-preview-card-description {
-    @apply basis-full text-pretty text-muted-foreground text-ui-sm;
+    @apply m-0 basis-full text-pretty text-muted-foreground text-ui-sm;
   }
 
   @media (hover: hover) {

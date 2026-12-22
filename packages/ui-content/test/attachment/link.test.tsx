@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { partCascaded } from "../../../ui/test/part-css.ts";
 import {
   AttachmentLink,
   AttachmentViewerProvider,
@@ -58,6 +59,24 @@ describe("AttachmentLink", () => {
     );
     expect(link.getAttribute("title")).toBe("notes.txt");
     expect(link.textContent).toBe("notes.txt");
+  });
+
+  it("draws the button of a file with no address with a link's cursor, and an anchor as it is", () => {
+    const { url: _, ...unaddressed } = NOTES;
+    render(
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider>
+          <AttachmentLink file={unaddressed} />
+          <AttachmentLink file={file("log.txt", { size: 10 })} />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    const button = screen.getByRole("button", { name: "notes.txt" });
+    expect(partCascaded(button, "cursor")).toBe("pointer");
+    expect(partCascaded(button, "text-align")).toBe("left");
+    expect(
+      partCascaded(screen.getByRole("link", { name: "log.txt" }), "cursor"),
+    ).toBeUndefined();
   });
 
   it("points at url outside a provider", () => {

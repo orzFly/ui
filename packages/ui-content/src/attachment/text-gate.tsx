@@ -1,3 +1,5 @@
+import "#base/content-text-gate.css";
+import "#look/content-text-gate.css";
 import { Button } from "@orz/ui/components/button";
 import { FileIcon } from "lucide-react";
 import {
@@ -12,6 +14,7 @@ import {
   TEXT_PREVIEW_HARD_MAX_BYTES,
   textPreviewGate,
 } from "../file-kind.ts";
+import { partClass } from "../names.ts";
 import type { Placement } from "../types.ts";
 import type { FileSource } from "./viewer.tsx";
 
@@ -31,6 +34,9 @@ const TextGateContext = createContext<TextGateScope>({});
 
 export const TextGateScopeProvider = TextGateContext.Provider;
 
+const ICON = partClass("content-text-gate-icon");
+const MESSAGE = partClass("content-text-gate-message");
+
 export type Gate = "ask" | "unknown" | "refuse";
 
 /**
@@ -49,19 +55,16 @@ export function TextGatePanel({
   hardMax?: number;
   onPreview(): void;
 }) {
+  const root = {
+    "data-slot": "content-text-gate",
+    "data-gate": gate,
+    className: partClass("content-text-gate", { placement }),
+  };
   if (placement === "document") {
     return gate === "refuse" ? (
-      <p
-        data-slot="content-text-gate"
-        className="text-ui text-muted-foreground"
-      >
-        This file is too large to preview.
-      </p>
+      <p {...root}>This file is too large to preview.</p>
     ) : (
-      <div
-        data-slot="content-text-gate"
-        className="flex flex-wrap items-center gap-x-3 gap-y-2 text-ui text-muted-foreground"
-      >
+      <div {...root}>
         <span>
           {gate === "unknown"
             ? "Files of unknown size aren't previewed automatically."
@@ -74,17 +77,11 @@ export function TextGatePanel({
     );
   }
   return (
-    <div
-      data-slot="content-text-gate"
-      className="flex flex-col items-center gap-3 py-16 text-ui text-muted-foreground"
-    >
-      <FileIcon data-slot="content-text-gate-icon" className="size-8" />
+    <div {...root}>
+      <FileIcon data-slot="content-text-gate-icon" className={ICON} />
       {gate === "refuse" ? (
         <>
-          <span
-            data-slot="content-text-gate-message"
-            className="font-medium text-foreground"
-          >
+          <span data-slot="content-text-gate-message" className={MESSAGE}>
             This file is too large to preview.
           </span>
           {hardMax !== undefined && (
@@ -93,10 +90,7 @@ export function TextGatePanel({
         </>
       ) : (
         <>
-          <span
-            data-slot="content-text-gate-message"
-            className="font-medium text-foreground"
-          >
+          <span data-slot="content-text-gate-message" className={MESSAGE}>
             {gate === "unknown"
               ? "Files of unknown size aren't previewed automatically."
               : "Large files aren't previewed automatically."}

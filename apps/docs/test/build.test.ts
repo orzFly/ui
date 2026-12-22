@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { skillText } from "../../../scripts/readme.ts";
 import { siteUrl } from "../../../scripts/site.ts";
 import { buildSite } from "../scripts/build.ts";
+import { classesIn, draws, selectorsIn } from "../scripts/html.ts";
 import { navOrder, SKILL_PATH } from "../scripts/llms.ts";
 import { closeSearch, searchFiles } from "../scripts/search.ts";
 import { demoPages, PUBLIC_DEMOS, wallShots } from "../scripts/wall.ts";
@@ -82,40 +83,23 @@ describe("a build under /ui/", () => {
 
   // A part's look comes with the module that draws the part: unlinked, the page would stand
   // without it until its scripts had run.
-  it("links on every page the stylesheets of the parts it draws", () => {
-    const classes = (css: string) =>
-      new Set(
-        [...css.matchAll(/\.([A-Z][0-9a-zA-Z]{4})(?![\w-])/g)].map((m) => m[1]),
-      );
+  it("links on every page the stylesheets that draw on it", () => {
     const sheets = filesUnder(join(dist, "assets"))
       .filter((file) => file.endsWith(".css"))
       .map((file) => ({
         href: `/ui/assets/${relative(join(dist, "assets"), file)}`,
-        names: classes(readFileSync(file, "utf8")),
+        selectors: selectorsIn(readFileSync(file, "utf8")),
       }));
     expect(sheets.length).toBeGreaterThan(20);
-    for (const route of routes) {
+    const missing = routes.flatMap((route) => {
       const html = readFileSync(join(dist, route, "index.html"), "utf8");
-      const drawn = new Set(
-        [...html.matchAll(/\sclass="([^"]*)"/g)].flatMap(([, list = ""]) =>
-          list.split(/\s+/),
-        ),
-      );
-      // A class several files name (a button's, in a toolbar's look) is each one's to link only
-      // where the part itself is theirs, so a file is missed when it alone names a class drawn.
-      const linked = sheets.filter(({ href }) =>
-        html.includes(`href="${href}"`),
-      );
-      const named = new Set(linked.flatMap(({ names }) => [...names]));
-      const missing = sheets
-        .filter((sheet) => !linked.includes(sheet))
-        .flatMap(({ href, names }) =>
-          [...names]
-            .filter((name) => name && drawn.has(name) && !named.has(name))
-            .map((name) => `${href}: .${name}`),
-        );
-      expect(missing, route).toEqual([]);
-    }
+      const drawn = classesIn(html);
+      return sheets
+        .filter(({ href }) => !html.includes(`href="${href}"`))
+        .filter(({ selectors }) => draws(selectors, drawn))
+        .map(({ href }) => `${route}: ${href}`);
+    });
+    expect(missing).toEqual([]);
   });
 
   it("names the site's icon on every page, a file under /ui/", () => {

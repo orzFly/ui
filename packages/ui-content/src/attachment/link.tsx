@@ -1,7 +1,10 @@
+import "#base/attachment-link.css";
+import "#look/attachment-link.css";
 import { LinkChip } from "@orz/ui/components/link-chip";
 import { isPlainClick } from "@orz/ui/lib/link";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import type { ReactNode } from "react";
+import { partClass } from "../names.ts";
 import { fileIcon } from "./icon.ts";
 import { DeletedAttachmentMark } from "./marks.tsx";
 import {
@@ -10,6 +13,8 @@ import {
   useCanPreview,
   useViewHref,
 } from "./viewer.tsx";
+
+const LINK = partClass("attachment-link");
 
 export type AttachmentLinkProps = {
   file: FileSource;
@@ -49,7 +54,7 @@ export function AttachmentLink({
         title={file.name}
         icon={fileIcon(file)}
         boxed={boxed}
-        className={cn("cursor-pointer text-left", className)}
+        className={clsx(LINK, className)}
       >
         <button type="button" onClick={() => viewer.show(file)}>
           {children ?? file.name}
@@ -65,7 +70,7 @@ export function AttachmentLink({
       title={file.name}
       icon={fileIcon(file)}
       boxed={boxed}
-      className={className}
+      className={clsx(LINK, className)}
       onClick={(e) => {
         if (viewer !== null && canPreview && isPlainClick(e)) {
           e.preventDefault();

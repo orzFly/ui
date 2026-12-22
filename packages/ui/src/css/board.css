@@ -123,7 +123,9 @@
   }
 
   .orz-board-column-title {
-    @apply flex items-center gap-2 font-semibold text-foreground;
+    @apply m-0 border-b-0 pb-0 flex items-center gap-2 font-semibold text-foreground;
+    font-size: inherit;
+    line-height: inherit;
   }
 
   .orz-board-column-count {
@@ -131,7 +133,11 @@
   }
 
   .orz-board-cards {
-    @apply flex flex-col gap-2 p-2 pt-[max(--spacing(2),calc(var(--focus-width)+var(--focus-offset)))];
+    @apply m-0 flex list-none flex-col gap-2 p-2 pt-[max(--spacing(2),calc(var(--focus-width)+var(--focus-offset)))];
+  }
+
+  :where(.orz-board-cards) > li {
+    @apply m-0;
   }
 
   .orz-board-placeholder {
@@ -153,7 +159,7 @@
   }
 
   .orz-board-card-link {
-    @apply font-medium text-foreground outline-none hover:underline;
+    @apply font-medium text-foreground no-underline underline-offset-auto outline-none hover:underline;
   }
   .orz-board-card-link::after {
     @apply rounded-[inherit];

@@ -1071,6 +1071,18 @@ describe("an app that loads HexView when it first draws one", () => {
       expect(css).toContain("--cell-pad:");
       expect(css).not.toContain("orz.default{");
       expect(css).not.toContain("--cell-fill:");
+      // A control code's two letters still fit one row, and the rows still fit their scroller:
+      // the pixel a selection's outline takes at each side comes and goes with the look.
+      const rule = (part: string) =>
+        css
+          .match(new RegExp(`\\.${shortName(part)}\\{[^}]*\\}`, "g"))
+          ?.join("");
+      const control = rule("orz-hex-control");
+      expect(control).toContain("font-size:.55em");
+      expect(control).toContain("line-height:1");
+      const spacer = rule("orz-hex-spacer");
+      expect(spacer).toContain("min-width:100%");
+      expect(spacer).not.toMatch(/padding|margin/);
       expect(skin).toContain(`.${cell}[data-sel]{`);
     },
     SLOW,

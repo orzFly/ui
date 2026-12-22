@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import {
   Content,
   type ContentDisplay,
@@ -22,6 +23,7 @@ import {
   useContentMaxDepth,
   useSourceText,
 } from "../src/index.ts";
+import { readPart } from "../src/names.ts";
 
 const inline = (text: string, lang?: string): ContentSource => ({
   kind: "inline",
@@ -685,7 +687,12 @@ describe("loadComponent", () => {
     await act(async () => latest().reject(new Error(OFFLINE)));
     const root = container.firstElementChild as HTMLElement;
     expect(root.classList).toContain("m");
-    expect(root.classList).toContain("h-full");
+    expect(readPart(root, "content-failure")).toEqual({ placement: "viewer" });
+    // In the middle of the pane it fills.
+    expect(partCascaded(root, "height")).toBe("100%");
+    expect(partCascaded(root, "align-content")).toBe(
+      drawn("content-failure", "content-center", "align-content"),
+    );
     const status = screen.getByRole("status");
     expect(status.textContent).toContain("Couldn't load the preview.");
     expect(status.textContent).toContain(OFFLINE);

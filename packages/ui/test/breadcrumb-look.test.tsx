@@ -185,7 +185,7 @@ describe("Breadcrumb's look", () => {
     expect(partCascaded(flush, "margin-left")).toBe(
       drawn("breadcrumb-list", "-ms-1.5", "margin-left"),
     );
-    expect(partCascaded(plain, "margin-left")).toBeUndefined();
+    expect(partCascaded(plain, "margin-left")).toBe("0");
   });
 
   it("draws a separator as wide as a separator button and its › as a button of its size draws an icon, which an icon's own size replaces", async () => {
@@ -230,8 +230,8 @@ describe("Breadcrumb's look", () => {
           drawn("breadcrumb-separator", icon[size], property),
         );
         expect(won?.layer).toBe("orz.context");
-        // One class: a badge's own icon rule, `.orz-badge > svg`, outweighs it.
-        expect(won?.weight).toEqual([0, 1, 0]);
+        // Over the one class of a row that sizes any icon in it.
+        expect(won?.weight).toEqual([0, 1, 1]);
       }
     }
     const own = within(nav("own"), "breadcrumb-separator").querySelector(

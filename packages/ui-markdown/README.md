@@ -31,8 +31,9 @@ column stays. The parts it draws are in `contract.json`, and `@orz/ui-markdown/n
 classes to a selector written in JS.
 
 The rules for a tag (`h2`, `table`, `code`) weigh less than one class and sit in `orz.base`, the
-first layer a component draws in, so an `@orz/ui` component a plugin puts in a document looks as it
-does anywhere else, and so does one with a class of the app's own.
+first layer a component draws in, so any class beats them. An `@orz/ui` component a plugin puts in
+a document looks as it does anywhere else; one of the app's own keeps every value its classes set,
+and takes the document's for what they leave out, a margin or a link's underline.
 
 ## `<Markdown>`
 

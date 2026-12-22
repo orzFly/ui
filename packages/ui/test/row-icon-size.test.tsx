@@ -1,8 +1,23 @@
 import { render, screen, within } from "@testing-library/react";
+import { StarIcon } from "lucide-react";
 import type * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  Avatar,
+  AvatarBadge,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarGroupCount,
+} from "../src/components/avatar.tsx";
 import { Badge } from "../src/components/badge.tsx";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbSeparator,
+  BreadcrumbText,
+} from "../src/components/breadcrumb.tsx";
 import { Button } from "../src/components/button.tsx";
+import { ModuleMarker } from "../src/components/card.tsx";
 import { CheckboxMark } from "../src/components/checkbox/mark.tsx";
 import { Checkbox } from "../src/components/checkbox.tsx";
 import {
@@ -18,20 +33,33 @@ import {
   DropdownMenuTrigger,
 } from "../src/components/dropdown-menu.tsx";
 import { FilterMenu } from "../src/components/filter-menu.tsx";
+import { LinkCardLabel } from "../src/components/link-card.tsx";
+import { LinkChip } from "../src/components/link-chip.tsx";
 import {
   NavList,
   NavListItem,
   NavListLink,
 } from "../src/components/nav-list.tsx";
+import { NumberInput } from "../src/components/number-input.tsx";
+import { SearchInput } from "../src/components/search-input.tsx";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "../src/components/segmented-control.tsx";
 import {
   Select,
+  SelectButton,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "../src/components/select.tsx";
+import { TabNav, TabNavLink } from "../src/components/tab-nav.tsx";
+import { Toggle } from "../src/components/toggle.tsx";
+import { Toolbar, ToolbarSearch } from "../src/components/toolbar.tsx";
 import { Tree, TreeItem, TreeLabel } from "../src/components/tree.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
+import { partClass, sel } from "../src/names/index.ts";
 import { drawnIconSize } from "./icon-size.ts";
 
 // A row sizes the icons it holds that set no size of their own. Its rule must
@@ -118,7 +146,7 @@ const ROWS: [string, Row][] = [
           </NavListItem>
         </NavList>,
       );
-      return screen.getByRole("link");
+      return screen.getAllByRole("link")[0] as HTMLElement;
     },
   ],
   [
@@ -131,7 +159,7 @@ const ROWS: [string, Row][] = [
           </NavListItem>
         </NavList>,
       );
-      return screen.getByRole("link");
+      return screen.getAllByRole("link")[0] as HTMLElement;
     },
   ],
   [
@@ -220,17 +248,180 @@ describe.each(ROWS)("%s", (_, row) => {
   });
 });
 
-// A box's check in a row that sizes the icons it holds keeps the box's size (checkbox/mark.tsx).
-describe.each([
-  ["a FilterMenu's row", inFilterMenu],
-  ["a Tree's item", inTree],
-])("a checkbox in %s", (_, row) => {
-  it.each([
-    ["Checkbox", <Checkbox key="box" checked aria-label="Pick" />],
-    ["CheckboxMark", <CheckboxMark key="mark" state="checked" />],
-  ])("draws %s's check at the box's size", (_, box) => {
-    const size = alone(box);
-    const drawn = row(<span data-testid="box">{box}</span>);
-    expect(drawnIconSize(within(drawn).getByTestId("box"))).toBe(size);
+// What sizes its own icons, wherever an app sets it: an icon's own size weighs more than the rule
+// of whatever holds it (icon-size-rules.test.ts), so no container and no stylesheet order
+// changes it.
+const PARTS: Record<string, React.ReactElement> = {
+  Badge: badge,
+  AvatarBadge: (
+    <Avatar>
+      <AvatarFallback>A</AvatarFallback>
+      <AvatarBadge>
+        <StarIcon />
+      </AvatarBadge>
+    </Avatar>
+  ),
+  AvatarGroupCount: (
+    <AvatarGroup>
+      <AvatarGroupCount>
+        <StarIcon />
+      </AvatarGroupCount>
+    </AvatarGroup>
+  ),
+  Checkbox: <Checkbox checked aria-label="Pick" />,
+  CheckboxMark: <CheckboxMark state="indeterminate" />,
+  SearchInput: <SearchInput aria-label="Find" />,
+  NumberInput: <NumberInput aria-label="Count" value={1} />,
+  "an xs ToolbarSearch": (
+    <Toolbar aria-label="Small" size="xs">
+      <ToolbarSearch label="Find" collapse="never" />
+    </Toolbar>
+  ),
+  ToolbarSearch: (
+    <Toolbar aria-label="Bar">
+      <ToolbarSearch label="Find" collapse="never" />
+    </Toolbar>
+  ),
+  LinkChip: (
+    <LinkChip href="#a" icon={StarIcon}>
+      chip
+    </LinkChip>
+  ),
+  "a wrapped LinkChip": (
+    <LinkChip href="#a" icon={StarIcon} wrap>
+      chip
+    </LinkChip>
+  ),
+  ModuleMarker: <ModuleMarker icon={<StarIcon />} />,
+  LinkCardLabel: (
+    <LinkCardLabel>
+      Next <StarIcon />
+    </LinkCardLabel>
+  ),
+  "a Reorder's handle": (
+    <span className={partClass("reorder-handle")}>
+      <StarIcon />
+    </span>
+  ),
+  BreadcrumbSeparator: (
+    <Breadcrumb size="sm">
+      <BreadcrumbItem>
+        <BreadcrumbText>a</BreadcrumbText>
+        <BreadcrumbSeparator />
+      </BreadcrumbItem>
+    </Breadcrumb>
+  ),
+};
+
+const parts = (
+  <span data-testid="parts">
+    {Object.entries(PARTS).map(([name, part]) => (
+      <span key={name} data-part={name}>
+        {part}
+      </span>
+    ))}
+  </span>
+);
+
+/** What each part's icons draw at, with a mouse and under a finger; a Button in one sizes its own. */
+function partSizes(root: Element) {
+  return Object.fromEntries(
+    [...root.querySelectorAll("[data-part]")].map((part) => [
+      part.getAttribute("data-part"),
+      [...part.querySelectorAll("svg")]
+        .filter((icon) => !icon.closest(sel("orz-button")))
+        .map((icon) =>
+          [false, true].map((touch) => drawnIconSize(icon, { touch })).join(),
+        ),
+    ]),
+  );
+}
+
+const CONTAINERS: [string, Row][] = [
+  ...ROWS,
+  [
+    "a Select's trigger",
+    (content) => {
+      render(
+        <Select>
+          <SelectTrigger aria-label="Pick">
+            <span>{content}</span>
+          </SelectTrigger>
+        </Select>,
+      );
+      return screen.getByRole("combobox", { name: "Pick" });
+    },
+  ],
+  [
+    "a SelectButton",
+    (content) => {
+      render(
+        <SelectButton data-testid="button">
+          <span>{content}</span>
+        </SelectButton>,
+      );
+      return screen.getByTestId("button");
+    },
+  ],
+  [
+    "a TabNav's link",
+    (content) => {
+      render(
+        <TabNav aria-label="Pages">
+          <TabNavLink href="#a" data-testid="tab">
+            {content}
+          </TabNavLink>
+        </TabNav>,
+      );
+      return screen.getByTestId("tab");
+    },
+  ],
+  [
+    "a Toggle",
+    (content) => {
+      render(<Toggle data-testid="toggle">{content}</Toggle>);
+      return screen.getByTestId("toggle");
+    },
+  ],
+  [
+    "a SegmentedControl's segment",
+    (content) => {
+      render(
+        <SegmentedControl aria-label="Mode">
+          <SegmentedControlItem value="a" data-testid="segment">
+            {content}
+          </SegmentedControlItem>
+        </SegmentedControl>,
+      );
+      return screen.getByTestId("segment");
+    },
+  ],
+  [
+    "a ModuleMarker",
+    (content) => {
+      render(<ModuleMarker icon={content} data-testid="marker" />);
+      return screen.getByTestId("marker");
+    },
+  ],
+  [
+    "a LinkCardLabel",
+    (content) => {
+      render(<LinkCardLabel data-testid="label">{content}</LinkCardLabel>);
+      return screen.getByTestId("label");
+    },
+  ],
+];
+
+describe.each(CONTAINERS)("a part in %s", (_, container) => {
+  it("draws its icons at its own size", () => {
+    const view = render(parts);
+    const alone = partSizes(view.container);
+    view.unmount();
+    expect(Object.keys(alone)).toEqual(Object.keys(PARTS));
+    for (const [name, sizes] of Object.entries(alone))
+      expect(sizes, name).not.toEqual([]);
+    expect(alone["an xs ToolbarSearch"]).toEqual(["size-3,size-4"]);
+    const drawn = container(parts);
+    expect(partSizes(within(drawn).getByTestId("parts"))).toEqual(alone);
   });
 });

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { partCascaded, partDeclaration } from "../../../ui/test/part-css.ts";
 import {
   AttachmentViewer,
   type AttachmentViewerState,
@@ -123,6 +124,53 @@ describe("ZoomCanvas", () => {
     fireEvent.click(screen.getByLabelText("Next attachment"));
     expect(screen.getByTestId("stub")).toBeTruthy();
     expect(dialog.style.minWidth).toBe("");
+  });
+
+  it("shows what a press would do: zoom a fitted picture, drag one zoomed in, hold it while it drags", () => {
+    render(<Viewer items={[FLOW]} />);
+    const cursor = () => partCascaded(canvas(), "cursor");
+    expect(cursor()).toBe("zoom-in");
+    fireEvent.click(screen.getByLabelText("Zoom in"));
+    expect(cursor()).toBe("grab");
+    fireEvent.pointerDown(canvas(), {
+      button: 0,
+      pointerId: 1,
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.pointerMove(canvas(), {
+      pointerId: 1,
+      clientX: 140,
+      clientY: 100,
+    });
+    expect(cursor()).toBe("grabbing");
+    fireEvent.pointerUp(canvas(), {
+      pointerId: 1,
+      clientX: 140,
+      clientY: 100,
+    });
+    expect(cursor()).toBe("grab");
+  });
+
+  // Held in the base file: with the look off, a drag over a drawing's words would still select
+  // them, and the browser cancels the next pan that starts on a selection.
+  it("lets nothing in it be selected, with its look on or off", () => {
+    render(<Viewer items={[FLOW]} />);
+    expect(partDeclaration(canvas(), "user-select")).toMatchObject({
+      value: "none",
+      layer: "orz.base",
+    });
+  });
+
+  it("is no taller than its pane, and fills a maximized viewer", () => {
+    render(<Viewer items={[FLOW]} />);
+    expect(partCascaded(canvas(), "max-height")).toBe(
+      "var(--attachment-pane-height, none)",
+    );
+    expect(partCascaded(canvas(), "height")).toBeUndefined();
+    fireEvent.click(screen.getByLabelText("Maximize"));
+    expect(partCascaded(canvas(), "max-height")).toBeUndefined();
+    expect(partCascaded(canvas(), "height")).toBe("100%");
   });
 
   it("zooms in a box of its own outside a viewer", () => {

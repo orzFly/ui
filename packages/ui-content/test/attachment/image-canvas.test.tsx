@@ -2,6 +2,7 @@ import { POINTER_HOLD_DISTANCE } from "@orz/ui/hooks/use-pointer-hold";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { partCascaded } from "../../../ui/test/part-css.ts";
 import {
   AttachmentViewer,
   type AttachmentViewerState,
@@ -17,6 +18,7 @@ import {
   type Placement,
   useContentTitleBar,
 } from "../../src/index.ts";
+import { readPart } from "../../src/names.ts";
 import { file, stubText } from "./fixtures.tsx";
 
 const RENDERERS = [imageContent(), stubText];
@@ -58,6 +60,7 @@ function load(img: HTMLImageElement, w = 1600, h = 1200) {
 }
 
 const canvas = () => screen.getByTestId("image-canvas");
+const background = () => readPart(canvas(), "zoom-canvas")?.background;
 const titleBar = () =>
   screen
     .getByRole("heading")
@@ -292,12 +295,24 @@ describe("the viewer's image", () => {
   });
 });
 
+describe("the canvas's look", () => {
+  it("shows its picture only once it is placed, filling the box it is given", () => {
+    render(<Viewer items={[SHOT]} />);
+    const image = canvas().querySelector("img") as HTMLImageElement;
+    const picture = image.parentElement as HTMLElement;
+    expect(partCascaded(picture, "visibility")).toBe("hidden");
+    expect(partCascaded(image, "width")).toBe("100%");
+    expect(partCascaded(image, "max-width")).toBe("none");
+  });
+});
+
 describe("image look", () => {
   it("paints the checkerboard under the image by default", () => {
     render(<Viewer items={[SHOT]} />);
     load(canvas().querySelector("img") as HTMLImageElement);
     expect(screen.getByTestId("image-checker")).toBeTruthy();
-    expect(canvas().classList).not.toContain("bg-black");
+    expect(background()).toBe("checker");
+    expect(partCascaded(canvas(), "background-color")).toBeUndefined();
   });
 
   it("fills the canvas black when the controlled look says so", () => {
@@ -309,7 +324,8 @@ describe("image look", () => {
     );
     load(canvas().querySelector("img") as HTMLImageElement);
     expect(screen.queryByTestId("image-checker")).toBeNull();
-    expect(canvas().classList).toContain("bg-black");
+    expect(partCascaded(canvas(), "background-color")).toBe("#000");
+    expect(background()).toBe("black");
   });
 
   it("reports a choice from the menu, and keeps it across paging when uncontrolled", () => {
@@ -328,9 +344,9 @@ describe("image look", () => {
       background: "black",
       smoothing: "smooth",
     });
-    expect(canvas().classList).toContain("bg-black");
+    expect(background()).toBe("black");
     fireEvent.click(screen.getByLabelText("Next attachment"));
-    expect(canvas().classList).toContain("bg-black");
+    expect(background()).toBe("black");
   });
 
   it("pages on no arrow key pressed in a menu the title bar opened", () => {

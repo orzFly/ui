@@ -1,46 +1,41 @@
+import "#base/attachment-mark.css";
+import "#look/attachment-mark.css";
 import { LinkChip } from "@orz/ui/components/link-chip";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import { FileQuestionMarkIcon, FileXIcon, type LucideIcon } from "lucide-react";
+import { partClass } from "../names.ts";
 import { fileIcon } from "./icon.ts";
 import type { FileSource } from "./viewer.tsx";
 
+const MARK = partClass("attachment-mark");
+const ICON = partClass("attachment-mark-icon");
+const NAME = partClass("attachment-mark-name");
+const PENDING = partClass("attachment-mark-pending");
+
 /**
  * A file a document names but cannot open, in a dashed box: its icon, its name, and the word that
- * says why. The icon, the strike and the word each tell a deleted file from a missing one, so
- * neither rests on one cue alone.
+ * says why.
  */
 function UnopenableMark({
   icon: Icon,
   name,
-  struck,
   word,
   className,
   ...data
 }: {
   icon: LucideIcon;
   name: string;
-  struck: boolean;
   word: string;
   className?: string;
 } & { [attr: `data-${string}`]: string }) {
   return (
     <span
       data-slot="attachment-mark"
-      className={cn(
-        "inline-flex items-center gap-1 rounded-[min(var(--radius-chip),4px)] border border-dashed px-1.5 text-ui text-muted-foreground",
-        className,
-      )}
+      className={clsx(MARK, className)}
       {...data}
     >
-      <Icon
-        aria-hidden
-        data-slot="attachment-mark-icon"
-        className="size-3.5 shrink-0"
-      />
-      <span
-        data-slot="attachment-mark-name"
-        className={struck ? "line-through" : undefined}
-      >
+      <Icon aria-hidden data-slot="attachment-mark-icon" className={ICON} />
+      <span data-slot="attachment-mark-name" className={NAME}>
         {name}
       </span>
       <span>{word}</span>
@@ -63,7 +58,6 @@ export function DeletedAttachmentMark({
     <UnopenableMark
       icon={FileXIcon}
       name={name}
-      struck
       word="deleted"
       className={className}
       data-attachment-deleted=""
@@ -83,7 +77,6 @@ export function MissingAttachmentMark({
     <UnopenableMark
       icon={FileQuestionMarkIcon}
       name={name}
-      struck={false}
       word="not found"
       className={className}
       data-attachment-missing=""
@@ -109,12 +102,7 @@ export function PendingAttachmentMark({
     icon: fileIcon(file),
     // The chip truncates its label, as AttachmentLink's does.
     title: file.name,
-    // An animation delay rather than a timer: a lookup that answers within it
-    // replaces the chip before it was ever seen.
-    className: cn(
-      "animate-in text-muted-foreground fill-mode-backwards delay-500 fade-in",
-      className,
-    ),
+    className: clsx(PENDING, className),
     "data-attachment-pending": "",
   };
   if (!link) {

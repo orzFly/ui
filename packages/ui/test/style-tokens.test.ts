@@ -149,8 +149,14 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "a folded column's strip, 40px at every width, its button's hit area stretched over it: a lane, not a control",
   },
   {
-    file: "ui-content/src/attachment/text-gate.tsx",
-    utility: "size-8",
+    file: "ui-content/src/css/content-text-gate.base.css",
+    utility: "width: 2rem",
+    reason:
+      "the icon over a preview held back in the viewer is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/css/content-text-gate.base.css",
+    utility: "height: 2rem",
     reason:
       "the icon over a preview held back in the viewer is a picture, not a control",
   },
@@ -201,8 +207,13 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   // on touch the field is a field's own height, and these go back to the sizes
   // they take in any other field there, not larger.
   {
-    file: "ui/src/components/toolbar/search.tsx",
-    utility: "touch:size-4",
+    file: "ui/src/css/toolbar.base.css",
+    utility: "width: 1rem",
+    reason: "an xs search field's glass, back to a field's own on touch",
+  },
+  {
+    file: "ui/src/css/toolbar.base.css",
+    utility: "height: 1rem",
     reason: "an xs search field's glass, back to a field's own on touch",
   },
   // On touch every button is a field's height; these keep their own size.
@@ -416,6 +427,8 @@ function classProblem(utility: string): string | null {
   if (shadow) {
     const value = shadow[1] ?? "";
     if (value === "none" || SHADOW_TOKENS.includes(value)) return null;
+    const token = /^\(--shadow-(.+)\)$/.exec(value)?.[1];
+    if (token !== undefined && SHADOW_TOKENS.includes(token)) return null;
     return "a shadow that is not a style token";
   }
   if (/^text-\[[\d.]+(?:px|rem)\]$/.test(utility)) return "a literal text size";
@@ -739,6 +752,8 @@ describe("style tokens", () => {
     expect(classProblem("rounded-[min(var(--radius-md),8px)]")).not.toBeNull();
     expect(classProblem("shadow-lg")).not.toBeNull();
     expect(classProblem("shadow-menu")).toBeNull();
+    expect(classProblem("shadow-(--shadow-pressed)")).toBeNull();
+    expect(classProblem("shadow-(--shadow-lg)")).not.toBeNull();
     expect(classProblem("text-[11px]")).not.toBeNull();
     expect(classProblem("text-[0.85em]")).toBeNull();
     expect(classProblem("text-sm")).not.toBeNull();

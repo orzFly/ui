@@ -6,7 +6,11 @@ import {
   SegmentedControlItem,
 } from "../src/components/segmented-control.tsx";
 import { readPart } from "../src/names/index.ts";
-import { type ButtonQuery, buttonCascaded } from "./button-css.ts";
+import {
+  type ButtonQuery,
+  buttonCascaded,
+  buttonDeclarations,
+} from "./button-css.ts";
 import { rulesOf } from "./cascade.ts";
 import { compiledParts } from "./compiled-selectors.ts";
 import { drawnBy } from "./drawn-by.ts";
@@ -97,9 +101,9 @@ describe("a button's intent", () => {
     expect(buttonCascaded(button, "--primary")).toBeUndefined();
   });
 
-  // Every property the Button's CSS sets, in forty-nine states, read through every look: about
-  // four seconds alone, longer with each look that joins, and past the default five in a busy
-  // full run.
+  // Every property the Button's CSS sets, in forty-nine states, read together in each: one at a
+  // time, every rule was matched again for each property it sets, which on a busy machine ran past
+  // the limit below. It takes a second or two, and up to five there.
   it("draws destructive as the secondary button in the danger intent", () => {
     const properties = BUTTON_PROPERTIES;
     expect(properties).toEqual(
@@ -131,24 +135,20 @@ describe("a button's intent", () => {
         document.createElementNS("http://www.w3.org/2000/svg", "svg"),
       );
       document.body.append(button);
-      const out: Record<string, string | undefined> = {};
+      const out: Record<string, string> = {};
       for (const set of attributes) {
         for (const [name, value] of Object.entries(set))
           button.setAttribute(name, value);
         for (const state of states) {
           const at = `${JSON.stringify(set)} ${JSON.stringify(state)}`;
-          for (const property of properties) {
-            out[`${at} ${property}`] = buttonCascaded(button, property, state);
-            out[`${at} svg ${property}`] = buttonCascaded(
-              icon,
-              property,
-              state,
-            );
-            out[`${at} ::after ${property}`] = buttonCascaded(
-              button,
-              property,
-              { ...state, after: true },
-            );
+          for (const [what, el, after] of [
+            ["", button, false],
+            [" svg", icon, false],
+            [" ::after", button, true],
+          ] as const) {
+            const won = buttonDeclarations(el, properties, { ...state, after });
+            for (const [property, { value }] of won)
+              out[`${at}${what} ${property}`] = value;
           }
         }
         for (const name of Object.keys(set)) button.removeAttribute(name);

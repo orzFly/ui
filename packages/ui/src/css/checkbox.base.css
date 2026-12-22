@@ -35,14 +35,19 @@
     pointer-events: none;
   }
 
-  .orz-checkbox-check-icon,
-  .orz-checkbox-indeterminate-icon {
-    width: 0.875rem;
-    height: 0.875rem;
-  }
-
   .orz-select-slot {
     width: 1rem;
     height: 1rem;
+  }
+}
+
+/* An icon's own size, over the rule of a row or a trigger that sizes any icon in it, which weighs
+   one class in this layer: `svg.` makes it heavier. In the base file, so it stays with the look
+   turned off. */
+@layer orz.context {
+  svg.orz-checkbox-check-icon,
+  svg.orz-checkbox-indeterminate-icon {
+    width: 0.875rem;
+    height: 0.875rem;
   }
 }

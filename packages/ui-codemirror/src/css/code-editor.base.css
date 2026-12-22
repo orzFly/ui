@@ -1,0 +1,35 @@
+/* What an editor's shell keeps with its look turned off (`orz({ unstyled })`): the box round the
+   view CodeMirror mounts, whose own themes are in JS and stay as they are. It is a column as wide
+   as what holds it, so a max height the caller gives reaches the scroller inside, which shrinks to
+   it (code-editor.tsx, `editorTheme`); without the column the page would scroll instead. On touch
+   it hands the completion list, which opens inside it, a finger's row (`--completion-row`,
+   completion.ts), as a menu's rows are.
+
+   Until the view mounts, the stand-in holds its height with the same text in the same box, unseen
+   (UI-511). It is as tall only while it sets that text as the view does, so its type is here: the
+   face and the size it reads are the ones `editorTheme` reads, set by the look, or by none, for
+   both at once. It has no `display`: the mount hides it with `hidden`, in the task the view goes
+   in, which a `display` here would undo. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-code-editor {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    @variant touch {
+      --completion-row: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-code-editor-stand-in {
+    visibility: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    font-family: var(--orz-cm-font, var(--font-ui));
+    font-size: var(--orz-cm-size, inherit);
+  }
+}

@@ -11,12 +11,6 @@ import * as React from "react";
 
 import { partClass } from "../names/index.ts";
 
-// The rows not in the contract yet size each svg in them whose class names no size (a list's, a
-// menu's), with a utility a look's rule loses to: the step icons keep their size classes, which
-// leave them out, until they join.
-const HELD_CHEVRON_SIZE = "size-3";
-const HELD_SIGN_SIZE = "size-4";
-
 /** Before a held step button starts repeating, and then between repeats. */
 const REPEAT_DELAY = 400;
 const REPEAT_INTERVAL = 50;
@@ -194,29 +188,23 @@ function NumberInput({
         {direction > 0 ? (
           <ChevronUpIcon
             data-slot="number-input-chevron"
-            className={clsx(
-              partClass("number-input-chevron"),
-              HELD_CHEVRON_SIZE,
-            )}
+            className={partClass("number-input-chevron")}
           />
         ) : (
           <ChevronDownIcon
             data-slot="number-input-chevron"
-            className={clsx(
-              partClass("number-input-chevron"),
-              HELD_CHEVRON_SIZE,
-            )}
+            className={partClass("number-input-chevron")}
           />
         )}
         {direction > 0 ? (
           <PlusIcon
             data-slot="number-input-sign"
-            className={clsx(partClass("number-input-sign"), HELD_SIGN_SIZE)}
+            className={partClass("number-input-sign")}
           />
         ) : (
           <MinusIcon
             data-slot="number-input-sign"
-            className={clsx(partClass("number-input-sign"), HELD_SIGN_SIZE)}
+            className={partClass("number-input-sign")}
           />
         )}
       </button>

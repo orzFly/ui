@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { Manifest } from "vite";
 import { describe, expect, it } from "vitest";
-import { chunksOf, stylesOf } from "../scripts/html.ts";
+import { chunksOf, selectorsIn, stylesOf } from "../scripts/html.ts";
 
 const chunk = (
   file: string,
@@ -29,12 +29,14 @@ const manifest: Manifest = {
 };
 const SHEETS: Record<string, string> = {
   "assets/code.css": "@layer orz.base{.Cq3xT{overflow:auto}}",
-  "assets/editor.css": ".Ed1tR:hover{color:red}",
+  // Its own part in a header, which every page has; and what it draws on a list that is none of its.
+  "assets/editor.css":
+    ".Hd3rS :is(.Ed1tR,.Ed1tQ){color:red}.Li5tA:not(.Ed1tR) .Ed1tR{gap:0}",
 };
 const read = (file: string) => {
   const css = SHEETS[file];
   if (css === undefined) throw new Error(`${file} is read for no reason`);
-  return css;
+  return selectorsIn(css);
 };
 const shared = chunksOf(manifest, "index.html");
 
@@ -50,6 +52,13 @@ describe("a prerendered page's styles", () => {
     expect(
       stylesOf(manifest, { file: "page.mdx", html }, shared, read),
     ).toEqual(["assets/list.css", "assets/code.css"]);
+  });
+
+  it("are not a later chunk's for the class of something else its rules stand on", () => {
+    const html = '<header class="Hd3rS"><ul class="Li5tA"></ul></header>';
+    expect(
+      stylesOf(manifest, { file: "page.mdx", html }, shared, read),
+    ).toEqual(["assets/list.css"]);
   });
 
   it("leave the entry's own chunks and the other pages alone", () => {

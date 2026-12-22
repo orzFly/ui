@@ -1,3 +1,5 @@
+import "#base/content-frame.css";
+import "#look/content-frame.css";
 import { CopyButton } from "@orz/ui/components/copy-button";
 import {
   ToolbarButton,
@@ -8,6 +10,9 @@ import {
 import { isPlainClick } from "@orz/ui/lib/link";
 import { CodeIcon, DownloadIcon, Maximize2Icon } from "lucide-react";
 import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
+import { partClass } from "../names.ts";
+
+const NAME_LINK = partClass("content-frame-link");
 
 // The commands every block draws from: each fixes its own icon, words, place
 // in the bar's order (`priority`) and look, and takes its size from the bar
@@ -229,10 +234,7 @@ export function ContentName({ href, onOpen, children }: ContentNameProps) {
         href={href}
         title={title}
         onClick={open}
-        // It cuts its own words short, so its box and the focus ring around
-        // it end where the words shown do; on touch only along the line,
-        // which would cut its hit area off at their height.
-        className="relative block truncate text-foreground no-underline outline-none hover:underline focus-visible:rounded-control focus-visible:focus-ring touch:overflow-x-clip touch:overflow-y-visible touch:hit-area-inline"
+        className={NAME_LINK}
       >
         {children}
       </a>

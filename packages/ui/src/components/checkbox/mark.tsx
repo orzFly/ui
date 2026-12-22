@@ -6,18 +6,8 @@ import type * as React from "react";
 
 import { partClass } from "../../names/index.ts";
 
-// A row (a menu's, a select's, a FilterMenu's, a nav list's, a tree's), a toggle and a tab size
-// every icon in them with a rule in orz.context, which beats the icons' own size in
-// checkbox.base.css by its layer. The indicator sizes its icons with a utility, which beats every
-// such rule by its layer. It can go once the icons' own size beats every container's svg rule
-// (UI-548).
-const HELD_ICON_SIZE = "[&>svg]:size-3.5";
-
 /** The classes of what is inside a box while it is checked or partly checked. */
-export const CHECKBOX_INDICATOR = clsx(
-  partClass("checkbox-indicator"),
-  HELD_ICON_SIZE,
-);
+export const CHECKBOX_INDICATOR = partClass("checkbox-indicator");
 
 /** The check and the dash a box's indicator holds; its `data-state` shows one. */
 export function CheckboxIcons(): React.ReactElement {

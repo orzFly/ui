@@ -3,7 +3,8 @@
    is painted on that grid is the look's (hex.css). So more is here than a size and a place:
    - the face, its tabular figures and the row's line height: a hex cell is as wide as its digits,
      so another face pulls the columns apart, and `columns="auto"` measures one cell and takes the
-     rest to be as wide. The font's size is the look's.
+     rest to be as wide. The font's size is the look's, but for a control code's two letters,
+     which are stacked in one row and at the text's own size run over the rows round it;
    - `display` on the view, a row, a cell and a glyph, and the header's labels' `contents`, without
      which they are one box and every column is off;
    - a cell's inline padding, which the width of a cell without digits is worked out from, and a
@@ -123,13 +124,10 @@
 
   .orz-hex-spacer {
     position: relative;
-    /* A cell's outline stands a pixel outside it, and rows left out while they are out of sight
-       are cut at the spacer's edge while they are in it: the pixel is the spacer's, taken back
-       from the room around it. */
-    padding-inline: 1px;
-    margin-inline: -1px;
+    /* As wide as the scroller's room at least, whatever the look pads it with (hex.css). */
+    box-sizing: content-box;
     width: max-content;
-    min-width: calc(100% + 2px);
+    min-width: 100%;
   }
   /* Every byte is an element or two, so a view out of sight leaves its rows without a style or a
      layout: 60 views of eight rows took a page a second and a half to lay out. The spacer's height
@@ -229,6 +227,8 @@
     display: grid;
     grid-template-rows: 1fr 1fr;
     align-content: center;
+    font-size: 0.55em;
+    line-height: 1;
   }
 
   /* Above every cell's fill, so a neighbour's selection or hover cannot cover the part of the

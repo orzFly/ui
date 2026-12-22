@@ -4,7 +4,7 @@ import { EditorView, showTooltip } from "@codemirror/view";
 import { createCommandRegistry } from "@orz/query";
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-
+import { partPx } from "../../ui/test/part-css.ts";
 import {
   type FileClipboardEvent,
   MarkdownEditor,
@@ -341,12 +341,12 @@ describe("paste toolbar", () => {
     expect(shown.map((tip) => tip?.above)).toEqual([true]);
   });
 
-  // The theme reaches no variant, so the classes carry what a finger needs.
+  // The theme reaches no variant, so the part's CSS carries what a finger needs.
   it("is a strip a finger can tap: the touch spacing tall, each button its hit area", () => {
     const view = render(<MarkdownEditor />);
     paste(view.container, PAGE);
     const strip = toolbar(view.container);
-    expect(strip?.classList).toContain("touch:min-h-touch");
+    expect(partPx(strip as Element, "min-height", { touch: true })).toBe(36);
     const buttons = [...(strip?.querySelectorAll("button") ?? [])];
     expect(buttons.map((b) => b.textContent)).toEqual([
       "Plain text",
@@ -355,13 +355,11 @@ describe("paste toolbar", () => {
       "Quote",
     ]);
     for (const b of buttons) {
-      expect([...b.classList]).toEqual(
-        expect.arrayContaining([
-          "relative",
-          "touch:hit-area",
-          "touch:min-w-touch",
-        ]),
-      );
+      expect(partPx(b, "min-width", { touch: true })).toBe(36);
+      for (const side of ["min-width", "min-height"])
+        expect(partPx(b, side, { touch: true, pseudo: "::after" }), side).toBe(
+          36,
+        );
     }
   });
 });

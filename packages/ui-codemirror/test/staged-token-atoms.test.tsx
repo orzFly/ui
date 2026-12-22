@@ -1,8 +1,11 @@
 import { redo, undo } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
-import { act, render } from "@testing-library/react";
+import { LinkChip } from "@orz/ui/components/link-chip";
+import { partClass } from "@orz/ui/names";
+import { act, render, waitFor } from "@testing-library/react";
+import { FileIcon } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
+import { partCascaded, partDeclaration } from "../../ui/test/part-css.ts";
 import {
   type EditorFileStaging,
   MarkdownEditor,
@@ -10,6 +13,7 @@ import {
 import { refreshStagedTokens } from "../src/extensions/staged-token-atoms.ts";
 import { stagedTokenRanges } from "../src/extensions/staged-tokens.ts";
 import type { StagedFile } from "../src/hooks/use-staged-files.ts";
+import { readPart } from "../src/names.ts";
 import {
   cleanupInAct,
   cmFocus,
@@ -85,7 +89,7 @@ function staged(
 }
 
 const chipsIn = (cm: EditorView) => [
-  ...cm.contentDOM.querySelectorAll<HTMLElement>(".cm-staged-token"),
+  ...cm.contentDOM.querySelectorAll<HTMLElement>("[data-slot=staged-token]"),
 ];
 
 /** The one chip `cm` draws, or the first. */
@@ -96,19 +100,29 @@ function chipIn(cm: EditorView): HTMLElement {
 }
 
 const part = (chip: Element, name: string) =>
-  chip.querySelector<HTMLElement>(`[data-part="${name}"]`);
+  chip.querySelector<HTMLElement>(`[data-slot="staged-token-${name}"]`);
+
+/** What the cascade gives `property` of an element the chip draws. */
+const draws = (el: Element | null | undefined, property: string) => {
+  if (el == null) throw new Error("nothing drawn there");
+  return partCascaded(el, property);
+};
+
+/** Whether a selection's fill is what `el` is filled with. */
+const wearsSelection = (el: Element) =>
+  draws(el, "background-color") === "var(--selection)";
 
 /** What the chip's name reads, or null where it draws none. */
 const shown = (chip: Element) => part(chip, "name")?.textContent ?? null;
 
-const said = (chip: Element) => chip.querySelector(".sr-only")?.textContent;
+const said = (chip: Element) => part(chip, "said")?.textContent;
 
 /** Line `index` as it reads on screen, each chip a ▣. */
 function lineText(cm: EditorView, index = 0): string {
   const line = cm.contentDOM.querySelectorAll(".cm-line")[index];
   const copy = line?.cloneNode(true) as HTMLElement | undefined;
   if (copy === undefined) return "";
-  for (const chip of copy.querySelectorAll(".cm-staged-token")) {
+  for (const chip of copy.querySelectorAll("[data-slot=staged-token]")) {
     chip.replaceWith("▣");
   }
   return copy.textContent ?? "";
@@ -558,12 +572,16 @@ describe("a staged file's chip", () => {
       { files: [panel, escaped] },
     );
     const [long, short] = chipsIn(cm);
-    const head = long?.querySelector("[data-part='name'] > span");
+    const head = part(long as Element, "name-head");
     expect(head?.textContent).toBe("settings-p");
-    expect(head?.className).toContain("truncate");
+    expect(head?.parentElement).toBe(part(long as Element, "name"));
+    expect(draws(head, "text-overflow")).toBe("ellipsis");
+    expect(draws(head, "overflow")).toBe("hidden");
+    expect(draws(head, "white-space")).toBe("nowrap");
+    expect(draws(head, "max-width")).toBe("7.5em");
     expect(shown(long as Element)).toBe("settings-panel.png");
     expect(shown(short as Element)).toBe("a[1].png");
-    expect(short?.querySelector("[data-part='name'] > span")).toBeNull();
+    expect(part(short as Element, "name-head")).toBeNull();
   });
 
   it("draws a unit's spaces only where the sent text keeps them", () => {
@@ -585,15 +603,15 @@ describe("a staged file's chip", () => {
     // after it.
     const { cm } = mount(`a ${TOKEN} b`, 0);
     const wrapper = chipIn(cm).parentElement;
-    expect(wrapper?.className).toBe("whitespace-pre");
+    expect(draws(wrapper, "white-space")).toBe("pre");
     expect(wrapper?.textContent?.endsWith(" ")).toBe(true);
     const widget = wrapper?.parentElement;
-    expect(widget?.classList).not.toContain("whitespace-pre");
+    expect(readPart(widget as Element, "staged-token-unit")).toBeNull();
     expect(widget?.firstChild?.textContent).toBe(" ");
     expect(widget?.parentElement?.classList).toContain("cm-line");
     const atEnd = mount(`a ${TOKEN} \nb`, 0);
     const alone = chipIn(atEnd.cm).parentElement;
-    expect(alone?.classList).not.toContain("whitespace-pre");
+    expect(readPart(alone as Element, "staged-token-unit")).toBeNull();
     expect(alone?.textContent).toBe(` ${chipIn(atEnd.cm).textContent}`);
     expect(alone?.parentElement?.classList).toContain("cm-line");
   });
@@ -608,8 +626,9 @@ describe("a staged file's chip", () => {
     let chip = chipIn(cm);
     expect(chip.dataset.state).toBe("uploading");
     expect(said(chip)).toBe("Pasted image, uploading");
-    expect(chip.querySelectorAll("[data-part='status']")).toHaveLength(2);
-    expect(part(chip, "thumbnail")?.className).toContain("opacity-40");
+    expect(part(chip, "spinner")).not.toBeNull();
+    expect(part(chip, "hourglass")).not.toBeNull();
+    expect(draws(part(chip, "thumbnail"), "opacity")).toBe(".4");
 
     shot.status = "failed";
     shot.error = "Upload refused";
@@ -643,44 +662,43 @@ describe("a staged file's chip", () => {
     });
     const doc = "a ![before.png](staged:1-k3f9) b";
     const { cm } = mount(doc, 0, { files: [failed] });
-    expect(chipIn(cm).classList).not.toContain("bg-selection");
-    expect(part(chipIn(cm), "alert")?.classList).toContain("text-destructive");
+    expect(wearsSelection(chipIn(cm))).toBe(false);
+    expect(draws(chipIn(cm), "border-color")).toBe("var(--destructive)");
+    expect(draws(part(chipIn(cm), "alert"), "color")).toBe(
+      "var(--destructive)",
+    );
     act(() => {
       cm.dispatch({ selection: { anchor: 0, head: doc.length } });
     });
-    expect(chipIn(cm).classList).toContain("bg-selection");
-    expect(chipIn(cm).classList).not.toContain("border-destructive");
+    expect(wearsSelection(chipIn(cm))).toBe(true);
+    expect(draws(chipIn(cm), "border-color")).toBe("#0000");
     const alert = part(chipIn(cm), "alert");
     expect(alert).not.toBeNull();
-    expect(alert?.classList).not.toContain("text-destructive");
+    expect(draws(alert, "color")).toBeUndefined();
   });
 
   it("wears the selection on the spaces it draws, which the selection layer leaves out", () => {
     const doc = `a ${TOKEN} b`;
     const { cm } = mount(doc, 0);
     const spaces = () => [
-      ...cm.contentDOM.querySelectorAll<HTMLElement>("[data-part='space']"),
+      ...cm.contentDOM.querySelectorAll<HTMLElement>(
+        "[data-slot=staged-token-space]",
+      ),
     ];
     expect(
       spaces().map((s) =>
         s.closest("[data-space]")?.getAttribute("data-space"),
       ),
     ).toEqual(["before", "after"]);
-    expect(spaces().every((s) => !s.classList.contains("bg-selection"))).toBe(
-      true,
-    );
+    expect(spaces().map(wearsSelection)).toEqual([false, false]);
     act(() => {
       cm.dispatch({ selection: { anchor: 0, head: doc.length } });
     });
-    expect(spaces().every((s) => s.classList.contains("bg-selection"))).toBe(
-      true,
-    );
+    expect(spaces().map(wearsSelection)).toEqual([true, true]);
     act(() => {
       cm.dispatch({ selection: { anchor: 0, head: 1 } });
     });
-    expect(spaces().every((s) => !s.classList.contains("bg-selection"))).toBe(
-      true,
-    );
+    expect(spaces().map(wearsSelection)).toEqual([false, false]);
   });
 
   it("draws an icon and the name for a thumbnail the browser cannot draw", async () => {
@@ -695,6 +713,132 @@ describe("a staged file's chip", () => {
     expect(part(chip, "thumbnail")).toBeNull();
     expect(part(chip, "icon")).not.toBeNull();
     expect(shown(chip)).toBe(SHOT);
+  });
+
+  // The sent text shows a framed LinkChip where the chip stood. The look is
+  // written out in staged-token.css, as a package's CSS draws its own parts.
+  it("draws the box and the icon a framed LinkChip does", () => {
+    const notes = staged("1-k3f9", new File(["x"], "notes.txt"));
+    const { cm } = mount("a [notes.txt](staged:1-k3f9) b", 0, {
+      files: [notes],
+    });
+    const { container } = render(
+      <LinkChip href="#" boxed icon={FileIcon}>
+        notes.txt
+      </LinkChip>,
+    );
+    const link = container.querySelector("a");
+    for (const property of [
+      "display",
+      "max-width",
+      "overflow-x",
+      "text-overflow",
+      "white-space",
+      "line-height",
+      "margin-top",
+      "margin-bottom",
+      "vertical-align",
+      "border-radius",
+      "border-width",
+      "background-color",
+      "padding-left",
+      "padding-right",
+      "padding-top",
+      "padding-bottom",
+    ]) {
+      const drawn = draws(link, property);
+      expect(drawn, property).toBeDefined();
+      expect(draws(chipIn(cm), property), property).toBe(drawn);
+    }
+    const icon = part(chipIn(cm), "icon");
+    for (const property of [
+      "width",
+      "height",
+      "vertical-align",
+      "margin-top",
+      "margin-right",
+    ]) {
+      const drawn = draws(link?.querySelector("svg"), property);
+      expect(drawn, property).toBeDefined();
+      expect(draws(icon, property), property).toBe(drawn);
+    }
+  });
+
+  // A span takes a size only as an inline-block. With the look off the base
+  // file draws alone, and an icon filling a slot of no size fills the line.
+  it("gives each picture's slot its box in the base file, not in the look", () => {
+    const failed = staged("1-k3f9", new File(["x"], "no.txt"), {
+      status: "failed",
+      error: "no",
+    });
+    const shot = staged("2-abcd", png("shot.png"));
+    const { cm } = mount(
+      "a [no.txt](staged:1-k3f9) ![shot.png](staged:2-abcd) b",
+      0,
+      { files: [failed, shot] },
+    );
+    for (const [name, width] of [
+      ["icon", "1em"],
+      ["alert", "1em"],
+      ["thumbnail", "1.75em"],
+    ] as const) {
+      const slot = cm.contentDOM.querySelector(
+        `[data-slot=staged-token-${name}]`,
+      ) as Element;
+      expect(partDeclaration(slot, "display"), name).toMatchObject({
+        value: "inline-block",
+        layer: "orz.base",
+      });
+      expect(partDeclaration(slot, "width"), name).toMatchObject({
+        value: width,
+        layer: "orz.base",
+      });
+    }
+  });
+
+  // A menu's row sizes any svg in it, from a later layer than the base's.
+  it("keeps its icons' size in a row that sizes the icons it holds", async () => {
+    const up = staged("1-k3f9", new File(["x"], "up.txt"), {
+      status: "uploading",
+    });
+    const no = staged("2-abcd", new File(["x"], "no.txt"), {
+      status: "failed",
+      error: "no",
+    });
+    const { root, cm } = mount(
+      "a [up.txt](staged:1-k3f9) [no.txt](staged:2-abcd) b",
+      0,
+      { files: [up, no] },
+    );
+    (root as Element).className = partClass("dropdown-menu-item");
+    const loose = root.appendChild(document.createElement("span"));
+    loose.innerHTML = "<svg></svg>";
+    expect(draws(loose.firstElementChild, "width")).toBe("1rem");
+    await waitFor(() =>
+      expect(cm.contentDOM.querySelectorAll("svg")).toHaveLength(5),
+    );
+    for (const svg of cm.contentDOM.querySelectorAll("svg"))
+      for (const side of ["width", "height"])
+        expect(
+          draws(svg, side),
+          `${svg.parentElement?.dataset.slot} ${side}`,
+        ).toBe("100%");
+  });
+
+  it("leaves the gap before the name to the face, or to the box round it", async () => {
+    const shot = staged("1-k3f9", png("shot.png"));
+    const { cm } = mount(`a ${TOKEN} b`, 0, { files: [shot] });
+    expect(draws(part(chipIn(cm), "thumbnail"), "margin-right")).toBe(".3em");
+    shot.status = "uploading";
+    await refreshed(cm);
+    expect(draws(part(chipIn(cm), "face"), "margin-right")).toBe(".3em");
+    expect(
+      draws(part(chipIn(cm), "thumbnail"), "margin-right"),
+    ).toBeUndefined();
+    const nameless = mount("a ![](staged:1-k3f9) b", 0, { files: [shot] });
+    expect(
+      draws(part(chipIn(nameless.cm), "face"), "margin-right"),
+    ).toBeUndefined();
   });
 
   it("draws link text that runs onto a second line as one chip", () => {
@@ -741,13 +885,13 @@ describe("pressing a chip", () => {
     cmPress(chipIn(cm));
     expect(cm.state.selection.main).toMatchObject({ from: end, to: end });
     expect(toolbarIn(root)?.getAttribute("aria-label")).toBe("Image: shot.png");
-    expect(chipIn(cm).classList).toContain("focus-ring");
+    expect(draws(chipIn(cm), "outline-width")).toBe("var(--focus-width)");
     act(() => {
       cmInput(root, "z");
     });
     expect(toolbarIn(root)).toBeNull();
     expect(cmGetValue(root)).toBe(`a ${TOKEN} zb`);
-    expect(chipIn(cm).classList).not.toContain("focus-ring");
+    expect(draws(chipIn(cm), "outline-width")).toBeUndefined();
   });
 
   /** The space the chip draws on `side` of it. */

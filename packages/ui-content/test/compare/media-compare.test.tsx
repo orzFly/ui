@@ -246,17 +246,19 @@ describe("MediaCompare", () => {
     renderCompare({});
     const header = screen.getByRole("toolbar", { name: "Comparison" });
     const name = within(header).getByText("Comparison");
-    expect(name.className.split(/\s+/)).not.toContain("font-mono");
+    expect(partCascaded(name, "font-family")).toBeUndefined();
   });
 
   it("sets a title in monospace, and an author's own words in the body face", () => {
     const { unmount } = renderCompare({ title: "settings.svg" });
-    expect(screen.getByText("settings.svg").className).toContain("font-mono");
+    expect(partCascaded(screen.getByText("settings.svg"), "font-family")).toBe(
+      drawn("toolbar-item-text", "font-mono", "font-family"),
+    );
     unmount();
     renderCompare({ title: "The new settings", mono: false });
     expect(
-      screen.getByText("The new settings").className.split(/\s+/),
-    ).not.toContain("font-mono");
+      partCascaded(screen.getByText("The new settings"), "font-family"),
+    ).toBeUndefined();
   });
 
   it("draws no header with nothing to put in it", () => {

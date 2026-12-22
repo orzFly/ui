@@ -2,12 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { FileTextIcon } from "lucide-react";
 import { type ComponentProps, createRef } from "react";
 import { describe, expect, it } from "vitest";
-import {
-  LinkChip,
-  RICH_CHIP_ICON,
-  RICH_CHIP_SKIN,
-  RICH_CHIP_STRUCTURE,
-} from "../src/components/link-chip.tsx";
+import { LinkChip } from "../src/components/link-chip.tsx";
+import { drawnIconSize } from "./icon-size.ts";
 import { drawn, partCascaded } from "./part-css.ts";
 
 /** Whether each class sets on `el`'s part what the cascade gives it, property by property. */
@@ -40,47 +36,48 @@ describe("LinkChip", () => {
     expect(partCascaded(screen.getByRole("link"), "display")).toBe(
       "inline-block",
     );
-    const display = RICH_CHIP_STRUCTURE.split(" ").filter((c) =>
-      /^(inline-)?(block|flex|grid)$/.test(c),
-    );
-    expect(display).toEqual(["inline-block"]);
   });
 
-  // ui-codemirror draws its staged tokens out of these classes, as the chip looks.
-  it("hands out its look as Tailwind classes that draw as it does", () => {
+  // ui-codemirror's staged token draws the same box and icon, in its own CSS:
+  // its tests compare the two (staged-token-atoms.test.tsx).
+  it("draws one line cut at its end, a frame when boxed, and an icon on its line", () => {
     render(
       <LinkChip href="#" boxed icon={FileTextIcon}>
         notes
       </LinkChip>,
     );
     const link = screen.getByRole("link");
-    drawsAs(link, RICH_CHIP_STRUCTURE, [
-      "display",
-      "max-width",
-      "text-overflow",
-      "white-space",
-      "line-height",
-      "margin-top",
-      "vertical-align",
-    ]);
-    drawsAs(link, RICH_CHIP_SKIN, [
-      "border-radius",
-      "background-color",
-      "padding-left",
-      "padding-top",
-      "text-decoration-line",
-    ]);
-    drawsAs(link, RICH_CHIP_SKIN, ["background-color"], { hover: true });
+    drawsAs(
+      link,
+      "inline-block max-w-full text-ellipsis align-baseline -my-[2px] leading-[1.2] whitespace-nowrap",
+      [
+        "display",
+        "max-width",
+        "text-overflow",
+        "white-space",
+        "line-height",
+        "margin-top",
+        "vertical-align",
+      ],
+    );
+    drawsAs(
+      link,
+      "rounded-[min(var(--radius-chip),6px)] bg-muted/40 px-[0.3em] py-px no-underline",
+      [
+        "border-radius",
+        "background-color",
+        "padding-left",
+        "padding-top",
+        "text-decoration-line",
+      ],
+    );
+    drawsAs(link, "hover:bg-muted", ["background-color"], { hover: true });
     const icon = link.querySelector("svg");
     if (!icon) throw new Error("no icon");
-    for (const property of [
-      "display",
-      "width",
-      "vertical-align",
-      "margin-right",
-    ])
+    expect(drawnIconSize(icon)).toBe("size-[1em]");
+    for (const property of ["display", "vertical-align", "margin-right"])
       expect(partCascaded(icon, property), property).toBe(
-        drawn("link-chip-icon", RICH_CHIP_ICON, property),
+        drawn("link-chip-icon", "inline align-top mr-[0.24em]", property),
       );
   });
 
@@ -113,8 +110,7 @@ describe("LinkChip", () => {
     const icon = screen.getByRole("link").firstElementChild as Element;
     expect(icon.tagName.toLowerCase()).toBe("svg");
     expect(partCascaded(icon, "vertical-align")).toBe("top");
-    // A size class, which the rows not in the contract yet read to leave it at its own size.
-    expect(icon.getAttribute("class")).toMatch(/(^| )size-\[1em\]( |$)/);
+    expect(drawnIconSize(icon)).toBe("size-[1em]");
   });
 
   it("with asChild, renders the child element as the chip", () => {

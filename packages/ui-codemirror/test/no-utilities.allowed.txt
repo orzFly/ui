@@ -1,0 +1,23 @@
+# Each word of a string in src/ that only happens to be a Tailwind utility's name, one line for the
+# word and each file that writes it (test/no-utilities.test.ts), as packages/ui's list is written:
+#
+#   <word> <file>: word: <what>
+#
+# None reaches a class attribute.
+
+flex src/components/code-editor.tsx: word: a `display` in the editor's theme
+hidden src/components/code-editor.tsx: word: the attribute that hides the stand-in
+italic src/components/markdown-editor.tsx: word: a `fontStyle` in the markdown highlight style
+line-through src/components/markdown-editor.tsx: word: a `textDecoration` in the markdown highlight style
+block src/extensions/completion.ts: word: a `display` in the completion theme
+flex src/extensions/completion.ts: word: a `display` in the completion theme
+hidden src/extensions/completion.ts: word: an `overflow` in the completion theme
+flex src/extensions/editor-toolbar.ts: word: a `display` in the toolbars' theme
+flex src/extensions/paste-as.ts: word: a `display` in the paste options' theme
+block src/extensions/staged-tokens.ts: word: a caret's `kind` of place
+inline src/extensions/staged-tokens.ts: word: a caret's `kind` of place
+block src/extensions/tag-completion.ts: word: in a completion's `detail`
+fixed src/extensions/tooltip-space.ts: word: a computed `position` compared
+visible src/extensions/tooltip-space.ts: word: a computed `overflow` compared
+relative src/lib/code-hang.ts: word: a `position` in the hanging indent's theme
+italic src/lib/html-to-markdown.ts: word: a pasted element's `font-style` compared
