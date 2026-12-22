@@ -1,3 +1,5 @@
+import "#base/mermaid.css";
+import "#look/mermaid.css";
 import { CodeBlock, CodeDiffBlock } from "@orz/ui-code";
 import {
   type ComparePair,
@@ -23,8 +25,11 @@ import { diagramType } from "./lib/diagram-type.ts";
 import { type DiagramPair, fitPair } from "./lib/fit-pair.ts";
 import { colourChanges } from "./lib/mermaid-change.ts";
 import { useMermaidImages } from "./mermaid-images.tsx";
+import { partClass } from "./names.ts";
 import type { DiagramResult } from "./render.ts";
 import { fitWidth, readFonts, useDiagram } from "./use-diagram.ts";
+
+const SIDE_FAILED = partClass("mermaid-side-failed");
 
 /**
  * Two versions of a mermaid diagram drawn side by side, what changed
@@ -115,10 +120,8 @@ export function MermaidCompare({
           size: null,
           failed: true,
           content: (
-            <div data-slot="mermaid-side-failed" className="grid gap-1.5 p-3">
-              {result?.ok === false && (
-                <ErrorLine error={result.error} className="border-b-0 px-0" />
-              )}
+            <div data-slot="mermaid-side-failed" className={SIDE_FAILED}>
+              {result?.ok === false && <ErrorLine error={result.error} />}
               <CodeBlock filename={filename} contents={source} copy={false} />
             </div>
           ),
@@ -132,23 +135,13 @@ export function MermaidCompare({
           before: {
             label: labels.before,
             size: { width: old.width, height: old.height },
-            content: (
-              <DiagramDrawing
-                svg={markedAsWritten.before}
-                className="size-full"
-              />
-            ),
+            content: <DiagramDrawing svg={markedAsWritten.before} fill />,
             source: inline(before),
           },
           after: {
             label: labels.after,
             size: { width: next.width, height: next.height },
-            content: (
-              <DiagramDrawing
-                svg={markedAsWritten.after}
-                className="size-full"
-              />
-            ),
+            content: <DiagramDrawing svg={markedAsWritten.after} fill />,
             source: inline(after),
           },
         };

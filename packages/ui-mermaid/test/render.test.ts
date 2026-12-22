@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { sel } from "../src/names.ts";
 import { errorSummary, scratchHost } from "../src/render.ts";
 
 const pele = vi.hoisted(() => ({ failImports: 0, imports: 0 }));
@@ -70,6 +71,19 @@ describe("renderDiagram", () => {
       expect(result.height).toBeGreaterThan(0);
       expect(svg.getAttribute("width")).toBe(String(result.width));
       expect(svg.getAttribute("height")).toBe(String(result.height));
+    }
+  });
+
+  it("leaves the svg's size to css/mermaid.base.css, which no inline style may beat", async () => {
+    const { renderDiagram } = await fresh();
+    for (const source of [FLOW, SEQUENCE]) {
+      const result = await renderDiagram(source, FONTS);
+      if (!result.ok) throw new Error(result.error);
+      const svg = svgOf(result.svg);
+      expect(svg.getAttribute("width")).toBe(String(result.width));
+      expect(svg.getAttribute("style") ?? "").not.toMatch(
+        /(^|;)\s*(max-)?(width|height)\s*:/,
+      );
     }
   });
 
@@ -184,7 +198,9 @@ describe("a diagram's images", () => {
     const all = await draw(source);
     const some = await draw(source, (href) => (href === LOGO ? null : href));
     expect(hrefs(some.root)).toEqual([OTHER]);
-    const held = [...some.root.querySelectorAll(".mermaid-image-place")];
+    const held = [
+      ...some.root.querySelectorAll(sel("orz-mermaid-image-place")),
+    ];
     expect(held.map(box)).toEqual(
       [...all.root.querySelectorAll("image")]
         .filter((el) => el.getAttribute("href") === LOGO)
@@ -216,7 +232,9 @@ describe("a diagram's images", () => {
     );
     expect(image.mock.calls).toEqual([["orz-image:1"], [OTHER]]);
     expect(hrefs(root)).toEqual([]);
-    expect(root.querySelectorAll(".mermaid-image-place")).toHaveLength(2);
+    expect(root.querySelectorAll(sel("orz-mermaid-image-place"))).toHaveLength(
+      2,
+    );
   });
 
   it("are asked about in a pair laid out alike", async () => {

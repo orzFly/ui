@@ -10,6 +10,7 @@ import * as uiCodemirror from "../packages/ui-codemirror/src/contract.ts";
 import * as uiContent from "../packages/ui-content/src/contract.ts";
 import * as uiHex from "../packages/ui-hex/src/contract.ts";
 import * as uiMarkdown from "../packages/ui-markdown/src/contract.ts";
+import * as uiMermaid from "../packages/ui-mermaid/src/contract.ts";
 
 /** A package's contract and its directory, from the repository's root. */
 export interface WorkspaceContract extends ContractInput {
@@ -30,4 +31,5 @@ export const CONTRACTS: readonly WorkspaceContract[] = [
   contract("@orz/ui-content", "packages/ui-content", uiContent),
   contract("@orz/ui-hex", "packages/ui-hex", uiHex),
   contract("@orz/ui-markdown", "packages/ui-markdown", uiMarkdown),
+  contract("@orz/ui-mermaid", "packages/ui-mermaid", uiMermaid),
 ];

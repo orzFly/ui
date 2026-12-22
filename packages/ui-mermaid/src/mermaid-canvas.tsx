@@ -1,4 +1,5 @@
-import { cn } from "@orz/ui/lib/utils";
+import "#base/mermaid.css";
+import "#look/mermaid.css";
 import {
   type ContentSource,
   ContentTitleBarControls,
@@ -9,9 +10,15 @@ import {
   useContentView,
 } from "@orz/ui-content";
 import { ContentSourceToggle, ZoomCanvas } from "@orz/ui-content/attachment";
+import { clsx } from "clsx";
 import { type ReactNode, useRef } from "react";
 import { DiagramDrawing, ErrorLine } from "./diagram-parts.tsx";
+import { partClass } from "./names.ts";
 import { useDiagram } from "./use-diagram.ts";
+
+const CANVAS = partClass("mermaid-canvas");
+const FAILED = partClass("mermaid-failed");
+const FAILED_SOURCE = partClass("mermaid-failed-source");
 
 /**
  * One diagram in the attachment viewer, zoomed and panned as an image is and redrawn as vectors
@@ -58,7 +65,7 @@ export function MermaidCanvas({
       ref={probe}
       data-slot="mermaid-canvas"
       data-content-flush={flush ? "" : undefined}
-      className="contents"
+      className={CANVAS}
     >
       <ContentTitleBarControls slot={toolbar}>
         <ContentTitleBarOutlet slot={zoom} />
@@ -74,18 +81,9 @@ export function MermaidCanvas({
         // As tall as the pane at most, the complaint always in sight above
         // the source, which scrolls in what it leaves: the code view's own
         // cap lifted, so there is one scroller.
-        <div
-          data-slot="mermaid-failed"
-          className={cn(
-            "flex max-h-(--attachment-pane-height) flex-col",
-            className,
-          )}
-        >
-          <ErrorLine error={result.error} className="shrink-0" />
-          <div
-            data-slot="mermaid-failed-source"
-            className="min-h-0 overflow-auto [--attachment-pane-height:none]"
-          >
+        <div data-slot="mermaid-failed" className={clsx(FAILED, className)}>
+          <ErrorLine error={result.error} />
+          <div data-slot="mermaid-failed-source" className={FAILED_SOURCE}>
             {sourceView}
           </div>
         </div>
@@ -102,9 +100,7 @@ export function MermaidCanvas({
           className={className}
           data-testid="diagram-canvas"
         >
-          {result !== null && (
-            <DiagramDrawing svg={result.svg} className="size-full" />
-          )}
+          {result !== null && <DiagramDrawing svg={result.svg} fill />}
         </ZoomCanvas>
       )}
     </div>

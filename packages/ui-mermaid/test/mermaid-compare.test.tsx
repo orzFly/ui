@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MermaidCompare } from "../src/mermaid-compare.tsx";
+import { sel } from "../src/names.ts";
 import type { DiagramOptions, DiagramResult } from "../src/render.ts";
 
 // The code views stand in for themselves: what is asserted is which one is
@@ -66,7 +67,7 @@ function mount(node: ReactNode = <MermaidCompare before={OLD} after={NEW} />) {
 }
 
 const drawn = (container: HTMLElement) =>
-  container.querySelectorAll(".mermaid-drawing svg");
+  container.querySelectorAll(`${sel("orz-mermaid-drawing")} svg`);
 
 describe("MermaidCompare", () => {
   it("draws both versions side by side, with no mode control", async () => {
@@ -163,7 +164,9 @@ describe("MermaidCompare", () => {
     ).toBeTruthy();
     expect(within(old).getByTestId("code").textContent).toBe(OLD);
     expect(
-      container.querySelector('[data-side="after"] .mermaid-drawing svg'),
+      container.querySelector(
+        `[data-side="after"] ${sel("orz-mermaid-drawing")} svg`,
+      ),
     ).not.toBeNull();
   });
 
@@ -235,10 +238,12 @@ describe("MermaidCompare", () => {
   review -- request changes --> open`;
     /** Each side's drawing as `[width, height]` off its SVG. */
     const shapes = (root: Element) =>
-      [...root.querySelectorAll(".mermaid-drawing svg")].map((svg) => [
-        Number(svg.getAttribute("width")),
-        Number(svg.getAttribute("height")),
-      ]);
+      [...root.querySelectorAll(`${sel("orz-mermaid-drawing")} svg`)].map(
+        (svg) => [
+          Number(svg.getAttribute("width")),
+          Number(svg.getAttribute("height")),
+        ],
+      );
 
     beforeEach(async () => {
       const actual =
@@ -430,7 +435,7 @@ describe("MermaidCompare", () => {
     expect(within(dialog).getByRole("heading").textContent).toBe("flow.mmd");
     expect(
       dialog.querySelectorAll(
-        '[data-slot="compare-drawing"] .mermaid-drawing svg',
+        `[data-slot="compare-drawing"] ${sel("orz-mermaid-drawing")} svg`,
       ),
     ).toHaveLength(2);
     // Side by side is a drawing's only mode.
