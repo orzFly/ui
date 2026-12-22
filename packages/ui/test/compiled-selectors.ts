@@ -1,7 +1,8 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { compile } from "tailwindcss";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
+import { compiledLooks } from "./compile-looks.ts";
 
 // Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's class.
 const PACKAGE = join(import.meta.dirname, "..");
@@ -9,35 +10,15 @@ const PACKAGE = join(import.meta.dirname, "..");
 let parts: ReadonlyMap<string, string> | undefined;
 
 /**
- * Each part's own CSS in src/css/, by file name, compiled to the plain CSS `pnpm build` ships:
- * its classes are in no source for `compiledCss` to compile.
+ * Each part's own CSS in the src/css/ of every package with a contract, by file name, compiled to
+ * the plain CSS `pnpm build` ships: its classes are in no source for `compiledCss` to compile.
  */
 export function compiledParts(): ReadonlyMap<string, string> {
-  if (parts) return parts;
-  const dir = join(PACKAGE, "src/css");
-  const files = readdirSync(dir)
-    .filter((file) => file.endsWith(".css"))
-    .sort();
-  // build-css.ts finds its files with `new URL(…, import.meta.url)`, which Vite rewrites for the
-  // browser-like environment these tests run in, and fileURLToPath then throws: so Node runs its
-  // compileCss, as `pnpm build` does. It is passed no arguments: given its own path first, it
-  // would build dist/.
-  const css = JSON.parse(
-    execFileSync(
-      process.execPath,
-      [
-        "--input-type=module",
-        "--eval",
-        `const { compileCss } = await import(${JSON.stringify(join(PACKAGE, "scripts/build-css.ts"))});
-        const css = [];
-        for (const file of ${JSON.stringify(files.map((file) => join(dir, file)))})
-          css.push((await compileCss(file)).css);
-        process.stdout.write(JSON.stringify(css));`,
-      ],
-      { encoding: "utf8" },
+  parts ??= new Map(
+    [...compiledLooks(CONTRACTS.map((contract) => contract.package))].map(
+      ([{ file }, css]) => [file, css],
     ),
-  ) as string[];
-  parts = new Map(files.map((file, i) => [file, css[i] ?? ""]));
+  );
   return parts;
 }
 

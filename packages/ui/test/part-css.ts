@@ -1,9 +1,12 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile, optimize } from "@tailwindcss/node";
-import { CONTRACT, LOOKS, type PartName, partName } from "../src/contract.ts";
+import { expect } from "vitest";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
+import type { PartName } from "../src/contract.ts";
+import { partClassName } from "../src/names/shape.ts";
 import { matches, rulesOf } from "./cascade.ts";
+import { compiledLooks, LOOK_FILES, ROOT } from "./compile-looks.ts";
 import {
   argumentsOf,
   compareWeights,
@@ -12,8 +15,9 @@ import {
 } from "./specificity.ts";
 
 // happy-dom computes no styles: what a part draws is read here from orz's CSS, every look's and
-// base's in src/css/, compiled as `pnpm build` compiles them, and from the caller's classes on
-// the part and between it and the element read, compiled as an app's Tailwind compiles them. The
+// base's in the src/css/ of each package whose parts stand on or round the element, compiled as
+// `pnpm build` compiles them, and from the caller's classes on the part and between it and the
+// element read, compiled as an app's Tailwind compiles them. The
 // page orders the layers properties, theme, base, orz.tokens, orz.base, orz.default, orz.context,
 // components, utilities, so a caller's utility wins over every orz rule whatever either weighs:
 // the layer decides first, as a browser's cascade does.
@@ -43,6 +47,8 @@ interface Declaration {
 }
 
 interface Rule {
+  /** The package whose look writes it; none for a caller's class. */
+  package: string | null;
   layer: number;
   order: number;
   conditions: string[];
@@ -194,7 +200,12 @@ function flexLonghands(value: string): [string, string][] {
 const PSEUDO_RE =
   /::?(before|after)$|::(placeholder|-webkit-search-cancel-button)$/;
 
-function parse(css: string, layer: number, from: number): Rule[] {
+function parse(
+  css: string,
+  layer: number,
+  from: number,
+  of: string | null = null,
+): Rule[] {
   const rules: Rule[] = [];
   // A layer order statement is no block; left in, it would join the next rule's prelude.
   for (const rule of rulesOf(css.replace(/@layer[^{};]*;/g, ""))) {
@@ -220,6 +231,7 @@ function parse(css: string, layer: number, from: number): Rule[] {
       const pseudo = found ? (`::${found[1] ?? found[2]}` as Pseudo) : null;
       const selector = trimmed.replace(PSEUDO_RE, "");
       rules.push({
+        package: of,
         layer: at,
         order: from + rules.length,
         conditions,
@@ -231,39 +243,6 @@ function parse(css: string, layer: number, from: number): Rule[] {
     }
   }
   return rules;
-}
-
-// build-css.ts finds its files with `new URL(…, import.meta.url)`, which Vite rewrites for the
-// browser-like environment these tests run in, so Node runs its compileCss here, as `pnpm build`
-// does. The script is passed no arguments: given its own path first, it would build dist/. The
-// files come in all.css's order, each look's base, then the look.
-const FILES = LOOKS.flatMap((look) => [`${look}.base.css`, `${look}.css`]);
-const COMPILED = JSON.parse(
-  execFileSync(
-    process.execPath,
-    [
-      "--input-type=module",
-      "--eval",
-      `const { compileCss } = await import(${JSON.stringify(join(import.meta.dirname, "../scripts/build-css.ts"))});
-      const css = [];
-      for (const file of ${JSON.stringify(FILES.map((file) => join(CSS, file)))})
-        css.push((await compileCss(file)).css);
-      process.stdout.write(JSON.stringify(css));`,
-    ],
-    { encoding: "utf8" },
-  ),
-) as string[];
-
-const ORZ = COMPILED.flatMap((css, i) => parse(css, -1, i * 10_000));
-
-/**
- * A look's file (`board.css`) as the build compiles it, for a test that reads a rule as written:
- * the index below keeps each declaration under the longhands it sets.
- */
-export function compiledFile(file: string): string {
-  const at = FILES.indexOf(file);
-  if (at < 0) throw new Error(`${file}: no look's file`);
-  return COMPILED[at] as string;
 }
 
 /**
@@ -282,8 +261,74 @@ function byProperty(rules: Rule[]): Map<string, Rule[]> {
   return index;
 }
 
-const ORZ_BY_PROPERTY = byProperty(ORZ);
-const UTILITY_ORDER = COMPILED.length * 10_000;
+const NO_RULES: Map<string, Rule[]> = new Map();
+const looksRead = new Map<string, Map<string, Rule[]>>();
+
+/** Reads the looks of `packages` not read yet, together, by the properties their rules set. */
+function readLooks(packages: readonly string[]) {
+  const missing = packages.filter((name) => !looksRead.has(name));
+  if (missing.length === 0) return;
+  const rules = new Map<string, Rule[]>(missing.map((name) => [name, []]));
+  for (const [each, css] of compiledLooks(missing))
+    rules
+      .get(each.package)
+      ?.push(
+        ...parse(css, -1, LOOK_FILES.indexOf(each) * 10_000, each.package),
+      );
+  for (const [name, all] of rules) looksRead.set(name, byProperty(all));
+}
+
+/** The package of each part, by the part's class. */
+const PART_PACKAGE = new Map(
+  CONTRACTS.flatMap((contract) =>
+    Object.keys(contract.CONTRACT).map(
+      (part) => [partClassName(part), contract.package] as const,
+    ),
+  ),
+);
+
+// Read as the file loads: @orz/ui's looks, which every package draws on, and those of the package
+// whose test this is. They take seconds on a busy machine, which inside a test would run into its
+// timeout. Another package's are read when an element first stands in one of its parts.
+readLooks([
+  "@orz/ui",
+  ...CONTRACTS.filter((contract) =>
+    expect.getState().testPath?.startsWith(join(ROOT, contract.dir, "/")),
+  ).map((contract) => contract.package),
+]);
+
+/** The packages whose parts `el` is one of or stands in: only their rules can reach it. */
+function packagesRound(el: Element): string[] {
+  const found = new Set<string>();
+  for (let at: Element | null = el; at; at = at.parentElement)
+    for (const name of at.classList) {
+      const of = PART_PACKAGE.get(name);
+      if (of !== undefined) found.add(of);
+    }
+  return [...found];
+}
+
+/** The rules of `el`'s packages that set `property`. */
+function orzRules(el: Element, property: string): Rule[] {
+  const packages = packagesRound(el);
+  readLooks(packages);
+  const sets = packages.map(
+    (name) => (looksRead.get(name) ?? NO_RULES).get(property) ?? [],
+  );
+  return sets.length === 1 ? (sets[0] as Rule[]) : sets.flat();
+}
+
+/**
+ * A look's file (`board.css`) as the build compiles it, for a test that reads a rule as written:
+ * the index above keeps each declaration under the longhands it sets.
+ */
+export function compiledFile(file: string): string {
+  const look = LOOK_FILES.find((each) => each.file === file);
+  if (look === undefined) throw new Error(`${file}: no look's file`);
+  return compiledLooks([look.package]).get(look) as string;
+}
+
+const UTILITY_ORDER = LOOK_FILES.length * 10_000;
 
 // The caller's classes are compiled in the vocabulary the looks are written in.
 const VOCABULARY = readFileSync(join(CSS, "button.css"), "utf8")
@@ -306,14 +351,10 @@ function utilityRules(classes: string[], property: string): Rule[] {
   return built.rules.get(property) ?? [];
 }
 
-const PART_CLASSES = new Set<string>(
-  (Object.keys(CONTRACT) as PartName[]).map(partName),
-);
-
 /** The nearest element at or above `el` that carries any part's class. */
 export function partOf(el: Element): Element | null {
   for (let at: Element | null = el; at; at = at.parentElement)
-    for (const name of at.classList) if (PART_CLASSES.has(name)) return at;
+    for (const name of at.classList) if (PART_PACKAGE.has(name)) return at;
   return null;
 }
 
@@ -444,11 +485,10 @@ function inherited(
   return undefined;
 }
 
+type Candidate = { rule: Rule; important: boolean; value: string };
+
 /** Which of two declarations the cascade keeps: important, then layer, then weight, then order. */
-function beats(
-  a: { rule: Rule; important: boolean },
-  b: { rule: Rule; important: boolean },
-): boolean {
+function beats(a: Candidate, b: Candidate): boolean {
   if (a.important !== b.important) return a.important;
   // An important declaration in an earlier layer wins, as CSS reverses the layers for them.
   if (a.rule.layer !== b.rule.layer)
@@ -459,6 +499,24 @@ function beats(
     (compareWeights(a.rule.weight, b.rule.weight) ||
       a.rule.order - b.rule.order) > 0
   );
+}
+
+/**
+ * Throws when only the order they load in puts `won` over another package's declaration of
+ * another value: two packages' stylesheets load in no order a look may count on.
+ */
+function settled(won: Candidate, all: readonly Candidate[]) {
+  for (const other of all)
+    if (
+      other.rule.package !== won.rule.package &&
+      other.value !== won.value &&
+      other.important === won.important &&
+      other.rule.layer === won.rule.layer &&
+      compareWeights(other.rule.weight, won.rule.weight) === 0
+    )
+      throw new Error(
+        `${won.rule.selector} (${won.rule.package}, ${won.value}) and ${other.rule.selector} (${other.rule.package}, ${other.value}) tie in ${LAYERS[won.rule.layer]}: one has to weigh more`,
+      );
 }
 
 /**
@@ -510,14 +568,15 @@ export function partDeclaration(
       if (!name.startsWith("orz-")) classes.push(name);
     if (at === part) break;
   }
-  const orz = ORZ_BY_PROPERTY.get(property) ?? [];
+  const orz = orzRules(el, property);
   const rules =
     query.utilities === false || classes.length === 0
       ? orz
       : [...orz, ...utilityRules(classes, property)];
   const pseudo = query.pseudo ?? null;
   return inState(part, query, () => {
-    let best: { rule: Rule; important: boolean; value: string } | undefined;
+    let best: Candidate | undefined;
+    const all: Candidate[] = [];
     for (const rule of rules) {
       const declared = rule.declarations.get(property);
       if (declared === undefined) continue;
@@ -525,8 +584,10 @@ export function partDeclaration(
       if (!matches(el, rule.selector)) continue;
       if (!rule.conditions.every((c) => holds(c, query, el))) continue;
       const next = { rule, ...declared };
+      all.push(next);
       if (best === undefined || beats(next, best)) best = next;
     }
+    if (best) settled(best, all);
     return (
       best && {
         value: best.value,
@@ -697,13 +758,13 @@ export interface DrawnQuery extends PartLooks {
  * `property`.
  */
 export function drawn(
-  part: PartName,
+  part: PartName | (string & {}),
   classes: string,
   property: string,
   { attributes = {}, inside, tag = "div", ...query }: DrawnQuery = {},
 ): string {
   const el = document.createElement(tag);
-  el.className = `${partName(part)} ${classes}`;
+  el.className = `${partClassName(part)} ${classes}`;
   for (const [name, value] of Object.entries(attributes))
     el.setAttribute(name, value);
   const target = inside
