@@ -1,6 +1,223 @@
-/* The filter-menu look joins the contract in UI-534 batch 7. Until then its parts draw with
-   Tailwind classes, and carry their part class only so the looks of parts set in them can name
-   it. */
+/* FilterMenu's default look: a box to filter by over a list of rows people pick from, on the
+   popover it opens, or on a phone a sheet on the bottom edge; a row's submenu beside the menu, or
+   its group opened in place. Its sizes, where its marks stand and what scrolls are
+   filter-menu.base.css's. The filter box, its status and the ⋯ row are DropdownMenu's parts, and
+   the box before a row's words under multiple selection a Checkbox's: each draws in its own look.
+
+   A row is a line of the UI's text with its icons, a 16px square each where an icon sets no size
+   of its own (shared/rows.css, `row-icons`), and room after its words for its mark: the check
+   under single selection, little under multiple, whose box stands before the words instead. In
+   a menu with submenus (`data-gutter`) every row leaves room for the chevron too, so what the
+   rows hold at their end lines up, on touch for the wider key where only a click opens a submenu
+   or a group. What the list's own props pick is read off the list's class
+   (`orz-filter-menu-list--selection-*`, `--submenus-*`, `--open-submenu-on-*`), as the surface is
+   the popover's and the list the outermost part of the menu's own; a submenu's list carries only
+   its selection. Each combination's rule weighs a class more than the one it replaces, or is the
+   other branch of one, as each row once took one room of the several. A placeholder row is drawn
+   as a row of words, with no room for a chevron. A group's rows, opened in place, stand one icon
+   and its gap further in, so their icons stand under the words of the row they belong to.
+   Highlighted (`data-highlighted`), a row takes the accent's fill and words and the state cue;
+   disabled, it fades.
+
+   A row with a submenu or a group (`data-split`) is two halves, a split button's: its action,
+   which picks the row and alone lights up, as the chevron's half opens the submenu, which the
+   highlight already did; and the key, a muted chevron after a faint rule at 20%, which turns to
+   the words' colour while its submenu or group is open. Where only a click opens one, the
+   chevron is a key of its own, a ghost icon button as tall as its row with its own hover apart
+   from the row's highlight; the key of a submenu beside the menu is held down while it is open,
+   and the pointer's look stays over the held one while the pointer is on it. A group's ▾ is
+   never held, as no popup hangs from it: it turns to ▴ while the group is open. A row reads its
+   states off the row's class, a plain ancestor, never a group marker: Chromium cannot tell from
+   `.part:is(… *)` which elements a state styles, so the same state toggled anywhere on a page
+   restyled everything under it.
+
+   The list takes the focus where there is no fine pointer, and draws no ring for it: the
+   highlight shows where the keys act, as it does from the box. The heading over a section is a
+   menu's group heading (shared/rows.css, `menu-group-label`).
+   The empty state is the filtering surfaces' (shared/filter.css, `filter-empty`). The matched
+   part of a row's words is set in bold and underlined in the primary, its colour the words';
+   with this look off a browser draws its own `mark`.
+
+   Context, in orz.context: any icon in a row; and what this family draws on another's part (an
+   attached part), which wins over that part's look in every state, as a caller's class did:
+   - the menu's surface (`orz-filter-menu-content`, on a PopoverContent) is an unpadded flex
+     column, its box and header over its list, clipped; as wide as a DropdownMenu people pick
+     from, never narrower than its trigger, and not its rows' width, which a filter would change
+     with every key: the width sits in `:where()`, so a caller's class, or another family's
+     attached width (a ThemeMenu's), replaces it. It is 24rem tall at most, capped to the room
+     Radix measures. Floating, it takes a menu's frame over the popover's, as DropdownMenuContent
+     draws its own: a field beside one opening a DropdownMenu or a Select opens the same depth of
+     surface; the sheet keeps the shared sheet's, and its sizes are inline. It slides after an
+     anchor that moved as fast as `--filter-menu-slide` says, none under reduced motion: no CSS
+     reads that variable, filter-menu.tsx reads it off the surface, so an app's own skin turns
+     the slide on by setting it, which contract.json does not list;
+   - a submenu's surface (`orz-filter-menu-submenu-content`) is the same column, 15rem wide,
+     edged with a ring over the popover's own shadow, a step less deep than the menu, as
+     DropdownMenu's submenu is. Beside the menu its width is never capped to
+     the room beside it, which placing it measures (`data-below` absent): capped, it would always
+     fit, and stay there ever narrower rather than drop below its row. A ring is drawn outside the
+     box: against the menu's side the submenu's would run a pixel inside the menu's, stepping
+     where the submenu's top meets it; a pixel out, by the side Radix placed it on, the two are
+     one line;
+   - a placeholder's bar (`orz-filter-menu-placeholder-bar`, on a Skeleton) is 12px tall, the
+     three rows' bars three widths, so the wait reads as words rather than a grid. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/rows.css";
+@reference "./shared/filter.css";
+
+@layer orz.default {
+  .orz-filter-menu-header {
+    @apply flex flex-col;
+  }
+
+  .orz-filter-menu-list {
+    @apply p-1 outline-none;
+  }
+
+  .orz-filter-menu-empty {
+    @apply filter-empty;
+  }
+
+  .orz-filter-menu-label {
+    @apply menu-group-label;
+  }
+
+  .orz-filter-menu-row,
+  .orz-filter-menu-placeholder {
+    @apply flex cursor-default items-center rounded-item py-1 text-ui select-none;
+  }
+  .orz-filter-menu-row:not([data-split]),
+  .orz-filter-menu-placeholder {
+    @apply gap-1.5 pr-8 pl-1.5;
+  }
+  .orz-filter-menu-list--selection-multiple
+    .orz-filter-menu-row:not([data-split]),
+  .orz-filter-menu-list--selection-multiple .orz-filter-menu-placeholder {
+    @apply pr-1.5;
+  }
+  .orz-filter-menu-list--selection-single[data-gutter]
+    .orz-filter-menu-row:not([data-split]) {
+    @apply pr-13;
+  }
+  .orz-filter-menu-list--selection-multiple[data-gutter]
+    .orz-filter-menu-row:not([data-split]) {
+    @apply pr-8;
+  }
+  .orz-filter-menu-list--selection-single:is(
+      .orz-filter-menu-list--open-submenu-on-click,
+      .orz-filter-menu-list--submenus-inline
+    )[data-gutter]
+    .orz-filter-menu-row:not([data-split]) {
+    @apply touch:pr-15.5;
+  }
+  .orz-filter-menu-list--selection-multiple:is(
+      .orz-filter-menu-list--open-submenu-on-click,
+      .orz-filter-menu-list--submenus-inline
+    )[data-gutter]
+    .orz-filter-menu-row:not([data-split]) {
+    @apply touch:pr-10.5;
+  }
+  .orz-filter-menu-row:not([data-split])[aria-level="2"] {
+    @apply pl-7;
+  }
+  .orz-filter-menu-row[data-split] {
+    @apply py-0;
+  }
+  .orz-filter-menu-row:not([data-split])[data-highlighted] {
+    @apply bg-accent text-accent-foreground state-cue;
+  }
+  .orz-filter-menu-row[data-disabled] {
+    @apply opacity-50;
+  }
+
+  .orz-filter-menu-check {
+    @apply flex items-center justify-center;
+  }
+
+  .orz-filter-menu-submenu-action {
+    @apply flex items-center gap-1.5 self-stretch rounded-item py-1 pr-6.5 pl-1.5;
+  }
+  .orz-filter-menu-list--selection-multiple .orz-filter-menu-submenu-action {
+    @apply pr-1.5;
+  }
+  .orz-filter-menu-row[data-highlighted] .orz-filter-menu-submenu-action {
+    @apply bg-accent text-accent-foreground state-cue;
+  }
+
+  .orz-filter-menu-submenu-trigger {
+    @apply flex items-center justify-end self-stretch pr-2 text-muted-foreground;
+  }
+  :is(
+      .orz-filter-menu-list--open-submenu-on-click,
+      .orz-filter-menu-list--submenus-inline
+    )
+    .orz-filter-menu-submenu-trigger {
+    @apply justify-center rounded-item pr-0 hover:bg-key-hover hover:text-foreground;
+  }
+  .orz-filter-menu-row[aria-expanded="true"] .orz-filter-menu-submenu-trigger {
+    @apply text-foreground;
+  }
+  .orz-filter-menu-list--submenus-beside.orz-filter-menu-list--open-submenu-on-click
+    .orz-filter-menu-row[aria-expanded="true"]
+    .orz-filter-menu-submenu-trigger {
+    @apply bg-key-held shadow-pressed hover:bg-key-hover;
+  }
+
+  .orz-filter-menu-submenu-divider {
+    @apply bg-current opacity-20;
+  }
+
+  .orz-filter-menu-group-chevron {
+    @apply transition-transform motion-reduce:transition-none;
+  }
+  .orz-filter-menu-row[aria-expanded="true"] .orz-filter-menu-group-chevron {
+    @apply rotate-180;
+  }
+
+  .orz-filter-menu-placeholder-line {
+    @apply flex items-center;
+  }
+
+  .orz-filter-menu-match {
+    @apply bg-transparent font-semibold text-inherit underline decoration-primary/60 underline-offset-2;
+  }
+}
+
+@layer orz.context {
+  /* Any icon in a row. */
+  .orz-filter-menu-row {
+    @apply row-icons;
+  }
+
+  .orz-filter-menu-content {
+    @apply flex max-h-[min(24rem,var(--radix-popover-content-available-height,100dvh))] flex-col overflow-hidden p-0 [--filter-menu-slide:150ms] motion-reduce:[--filter-menu-slide:0s];
+  }
+  :where(.orz-filter-menu-content) {
+    @apply w-[max(var(--radix-popover-trigger-width,0px),18rem)];
+  }
+  .orz-filter-menu-content:not([data-form="sheet"]) {
+    @apply border-0 shadow-menu ring-1 ring-border;
+  }
+
+  .orz-filter-menu-submenu-content {
+    @apply flex max-h-[min(24rem,var(--radix-popover-content-available-height,100dvh))] w-60 flex-col overflow-hidden border-0 p-0 ring-1 ring-border data-[side=left]:-ml-px data-[side=right]:ml-px;
+  }
+  .orz-filter-menu-submenu-content:not([data-below]) {
+    @apply max-w-none;
+  }
+
+  .orz-filter-menu-placeholder-bar {
+    @apply h-3;
+  }
+  .orz-filter-menu-placeholder:nth-child(1) .orz-filter-menu-placeholder-bar {
+    @apply w-3/5;
+  }
+  .orz-filter-menu-placeholder:nth-child(2) .orz-filter-menu-placeholder-bar {
+    @apply w-2/5;
+  }
+  .orz-filter-menu-placeholder:nth-child(3) .orz-filter-menu-placeholder-bar {
+    @apply w-1/2;
+  }
+}

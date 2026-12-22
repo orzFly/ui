@@ -15,6 +15,8 @@ import {
 } from "../src/components/theme-editor/draft.ts";
 import { TokenList } from "../src/components/theme-editor/token-list.tsx";
 import { readPart } from "../src/names/index.ts";
+import { drawn, partCascaded, partPx } from "./part-css.ts";
+import { tokenPx } from "./touch-lengths.ts";
 
 const PRIMARY = "oklch(0.6 0.18 40)";
 
@@ -280,12 +282,91 @@ describe("TokenList rows", () => {
         }}
       />,
     );
-    const ratios = document.querySelectorAll("[data-contrast]");
-    expect(ratios[0]?.textContent).toBe("21.00:1");
-    expect(ratios[0]?.hasAttribute("data-low")).toBe(false);
-    expect(ratios[1]?.textContent).toBe("2.84:1");
-    expect(ratios[1]?.hasAttribute("data-low")).toBe(true);
-    expect(ratios[1]?.className).toContain("text-warning");
+    const [high, low] = document.querySelectorAll("[data-contrast]");
+    if (!high || !low) throw new Error("no ratios");
+    expect(high.textContent).toBe("21.00:1");
+    expect(high.hasAttribute("data-low")).toBe(false);
+    expect(partCascaded(high, "color")).toBe(
+      drawn("theme-editor-pair-ratio", "text-muted-foreground", "color"),
+    );
+    expect(low.textContent).toBe("2.84:1");
+    expect(low.hasAttribute("data-low")).toBe(true);
+    expect(partCascaded(low, "color")).toBe(
+      drawn("theme-editor-pair-ratio", "text-warning", "color"),
+    );
+  });
+});
+
+describe("TokenList look", () => {
+  const TOUCH = { touch: true } as const;
+  const tagged: CustomTheme = {
+    ...based,
+    light: {
+      base: { theme: "solarized" },
+      tokens: { primary: PRIMARY, "tag-red": "#c03030" },
+    },
+  };
+
+  // In a row as tall as the ↺ beside it, a field's height on touch; across a strip's cell, a
+  // small control tall under any pointer.
+  it("draws a swatch a small control's square, a field's on touch in a row, and across a strip's cell", () => {
+    render(<Harness initial={tagged} />);
+    const small = tokenPx("spacing-control-sm")[0];
+    const row = swatch("primary");
+    for (const side of ["width", "height"]) {
+      expect(partPx(row, side), side).toBe(small);
+      expect(partPx(row, side, TOUCH), side).toBe(
+        tokenPx("spacing-field-touch")[0],
+      );
+    }
+    // Open already: it holds an override.
+    const cell = swatch("tag-red");
+    for (const touch of [false, true]) {
+      expect(partCascaded(cell, "width", { touch })).toBe("100%");
+      expect(partPx(cell, "height", { touch })).toBe(small);
+    }
+  });
+
+  it("leaves the finder room for its clear button while it holds a query, the button laid over its end", () => {
+    render(<Harness initial={based} />);
+    const field = screen.getByRole("searchbox", { name: "Find a colour" });
+    expect(field.hasAttribute("data-keeps-escape")).toBe(false);
+    // Input's own inline padding.
+    expect(partPx(field, "padding-right")).toBe(10);
+    filter("prim");
+    expect(field.hasAttribute("data-keeps-escape")).toBe(true);
+    expect(partPx(field, "padding-right")).toBe(32);
+    const clear = screen.getByRole("button", { name: "Clear" });
+    for (const touch of [false, true]) {
+      expect(partCascaded(clear, "position", { touch })).toBe("absolute");
+      expect(partPx(clear, "inset-inline-end", { touch })).toBe(4);
+    }
+  });
+
+  it("turns a group's chevron down while the group is open", () => {
+    render(<Harness initial={based} />);
+    const chevron = (label: string) =>
+      group(label).querySelector(
+        '[data-slot="theme-editor-group-chevron"]',
+      ) as Element;
+    expect(group("Surfaces").getAttribute("aria-expanded")).toBe("true");
+    expect(partCascaded(chevron("Surfaces"), "rotate")).toBe("90deg");
+    expect(group("Charts").getAttribute("aria-expanded")).toBe("false");
+    expect(partCascaded(chevron("Charts"), "rotate")).toBeUndefined();
+  });
+
+  it("mutes a strip's label where its token is inherited", () => {
+    render(<Harness initial={tagged} />);
+    const label = (name: string) =>
+      swatch(name).parentElement?.querySelector(
+        '[data-slot="theme-editor-strip-label"]',
+      ) as Element;
+    expect(label("tag-red").hasAttribute("data-inherited")).toBe(false);
+    expect(partCascaded(label("tag-red"), "color")).toBeUndefined();
+    expect(label("tag-blue").hasAttribute("data-inherited")).toBe(true);
+    expect(partCascaded(label("tag-blue"), "color")).toBe(
+      drawn("theme-editor-strip-label", "text-muted-foreground", "color"),
+    );
   });
 });
 

@@ -893,15 +893,15 @@ describe("ToolbarSearch", () => {
     ).toBe(true);
   });
 
-  // A FilterMenu held open on the bar, not in the contract yet, draws its item's
-  // display with a utility, which toolbar.css's hide alone would lose to.
-  it("hides a part of the row that draws its display with a utility while it holds the bar", async () => {
+  // FilterMenu's own item on the bar is the bar's part, whose display is toolbar.css's own: the
+  // bar's hide, in orz.context, wins over it by its layer, as over any part's look.
+  it("hides an item in the row while it holds the bar, by the bar's own rule", async () => {
     render(<Search />);
     await settle();
-    const strip = document.createElement("div");
-    strip.className = "flex";
-    row()?.prepend(strip);
-    expect(partCascaded(strip, "display")).toBe("flex");
+    const item = document.createElement("span");
+    item.className = partClass("toolbar-item");
+    row()?.prepend(item);
+    expect(partCascaded(item, "display")).toBe("flex");
     await layout.resize(120);
     fireEvent.click(screen.getByRole("button", { name: "Search issues" }));
     await settle();
@@ -911,12 +911,14 @@ describe("ToolbarSearch", () => {
         .querySelector("[data-slot=toolbar]")
         ?.hasAttribute("data-search-takeover"),
     ).toBe(true);
-    expect(partCascaded(strip, "display")).toBe("none");
-    strip.remove();
+    const won = partDeclaration(item, "display");
+    expect(won?.value).toBe("none");
+    expect(won?.layer).toBe("orz.context");
+    item.remove();
   });
 
   // A tab strip draws its display in its own look's layers, which toolbar.css's hide wins over
-  // alone: the strip is its own part, so the row's held class is not read for it here.
+  // by its layer, as over the bar's own item.
   it("hides a tab strip in the row while it holds the bar, by the bar's own rule", async () => {
     render(<Search />);
     await settle();
@@ -1242,6 +1244,20 @@ describe("FilterMenu in a Toolbar", () => {
       </Toolbar>
     );
   }
+
+  // Drawn as any item of the bar's: its look's flex line, which an item standing in a row or
+  // a group, or held out of the flow, takes whether it is written inline or not.
+  it("stands on the bar as one of its items", async () => {
+    render(<Filters />);
+    await settle();
+    const item = screen
+      .getByRole("button", { name: "Status" })
+      .closest("[data-slot=toolbar-item]") as HTMLElement;
+    expect(readPart(item, "toolbar-item")).toEqual({});
+    expect(partCascaded(item, "display")).toBe("flex");
+    expect(partCascaded(item, "align-items")).toBe("center");
+    expect(partCascaded(item, "flex-shrink")).toBe("0");
+  });
 
   it("opens from its row in the ⋯ menu, and hands the focus back to the ⋯", async () => {
     render(<Filters />);

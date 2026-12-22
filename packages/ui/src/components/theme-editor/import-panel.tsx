@@ -1,3 +1,5 @@
+import "#base/theme-editor.css";
+import "#look/theme-editor.css";
 import type { TerminalTheme } from "@orz/themes";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -7,7 +9,7 @@ import {
   parseThemeFile,
   THEME_FILE_MAX_LENGTH,
 } from "../../lib/theme-file.ts";
-import { cn } from "../../lib/utils.ts";
+import { partClass } from "../../names/index.ts";
 import { Button } from "../button.tsx";
 import { Checkbox } from "../checkbox.tsx";
 import { FileDrop, FileDropTrigger } from "../file-drop.tsx";
@@ -31,26 +33,12 @@ export interface ImportPanelProps {
 const PARSE_DELAY = 200;
 const TOO_LARGE = "This file is too large to be a theme file.";
 
-const STATUS: Record<ImportStatus, { label: string; className: string }> = {
-  ok: {
-    label: "OK",
-    className:
-      "bg-success/10 text-[color-mix(in_oklab,var(--success),var(--foreground)_65%)]",
-  },
-  renamed: {
-    label: "Renamed",
-    className: "bg-sky-500/15 text-sky-800 dark:text-sky-200",
-  },
-  adjusted: {
-    label: "Adjusted",
-    className:
-      "bg-warning/10 text-[color-mix(in_oklab,var(--warning),var(--foreground)_65%)]",
-  },
-  rejected: {
-    label: "Rejected",
-    className:
-      "bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)]",
-  },
+// The chip's colours are the look's, keyed on the row's `data-status` (theme-editor.css).
+const STATUS_LABEL: Record<ImportStatus, string> = {
+  ok: "OK",
+  renamed: "Renamed",
+  adjusted: "Adjusted",
+  rejected: "Rejected",
 };
 
 /** Takes a theme file (pasted, chosen or dropped) and lists what it would add before writing anything. */
@@ -134,20 +122,20 @@ export function ImportPanel({
         reading.current++;
         setFileError(`"${file.name}" is not a JSON file.`);
       }}
-      className="flex flex-col gap-3"
+      className={partClass("theme-editor-import")}
     >
       <div
         data-slot="theme-editor-panel-head"
-        className="flex items-center gap-2"
+        className={partClass("theme-editor-panel-head")}
       >
         <div
           data-slot="theme-editor-import-heading"
-          className="flex flex-1 items-center gap-1"
+          className={partClass("theme-editor-import-heading")}
         >
           <h3
             id={headingId}
             data-slot="theme-editor-import-title"
-            className="text-ui font-medium"
+            className={partClass("theme-editor-import-title")}
           >
             Import themes
           </h3>
@@ -166,15 +154,13 @@ export function ImportPanel({
         aria-invalid={problem ? true : undefined}
         spellCheck={false}
         placeholder='{ "format": "orz-themes", … }'
-        // 16px text on touch, which a size of its own wins over under any
-        // pointer.
-        className="field-sizing-fixed h-40 resize-y font-mono text-ui-sm md:text-ui-sm touch:text-base"
+        className={partClass("theme-editor-file")}
         value={text}
         onChange={(event) => edit(event.target.value)}
       />
       <div
         data-slot="theme-editor-import-choose"
-        className="flex items-center gap-2"
+        className={partClass("theme-editor-import-choose")}
       >
         <FileDropTrigger>Choose file…</FileDropTrigger>
       </div>
@@ -183,7 +169,7 @@ export function ImportPanel({
           id={statusId}
           role="alert"
           data-slot="theme-editor-error"
-          className="text-ui-sm text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)]"
+          className={partClass("theme-editor-error")}
         >
           {problem}
         </p>
@@ -192,7 +178,7 @@ export function ImportPanel({
         <ul
           aria-label="Themes in the file"
           data-slot="theme-editor-import-list"
-          className="flex flex-col gap-1.5"
+          className={partClass("theme-editor-import-list")}
         >
           {entries.map((entry, i) => (
             <ImportRow
@@ -209,13 +195,16 @@ export function ImportPanel({
         <p
           role="alert"
           data-slot="theme-editor-error"
-          className="text-ui-sm text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)]"
+          className={partClass("theme-editor-error")}
         >
           {error}
         </p>
       )}
       {entries.length > 0 && (
-        <div data-slot="theme-editor-end-actions" className="flex justify-end">
+        <div
+          data-slot="theme-editor-end-actions"
+          className={partClass("theme-editor-end-actions")}
+        >
           <Button
             type="button"
             disabled={picked.length === 0}
@@ -239,59 +228,55 @@ function ImportRow({
   onCheckedChange: (checked: boolean) => void;
 }) {
   const id = useId();
-  const status = STATUS[entry.status];
   const label = entry.theme?.label ?? (entry.sourceLabel || "Untitled theme");
   return (
     <li
       data-slot="theme-editor-import-row"
       data-status={entry.status}
-      className="flex items-start gap-2.5 rounded-frame border p-2.5"
+      className={partClass("theme-editor-import-row")}
     >
       <Checkbox
         id={id}
-        className="mt-0.5"
+        className={partClass("theme-editor-import-check")}
         checked={checked}
         disabled={entry.theme === undefined}
         onCheckedChange={(next) => onCheckedChange(next === true)}
       />
       <div
         data-slot="theme-editor-import-body"
-        className="flex min-w-0 flex-1 flex-col gap-1"
+        className={partClass("theme-editor-import-body")}
       >
         <div
           data-slot="theme-editor-import-head"
-          className="flex items-center gap-2"
+          className={partClass("theme-editor-import-head")}
         >
           <label
             htmlFor={id}
             data-slot="theme-editor-import-name"
-            className="min-w-0 flex-1 truncate text-ui"
+            className={partClass("theme-editor-import-name")}
           >
             {label}
           </label>
           {entry.kind === "terminal" && (
             <span
               data-slot="theme-editor-import-kind"
-              className="shrink-0 rounded-chip bg-muted px-2 py-0.5 text-ui-sm font-medium text-muted-foreground"
+              className={partClass("theme-editor-import-kind")}
             >
               Terminal
             </span>
           )}
           <span
             data-slot="theme-editor-import-status"
-            className={cn(
-              "shrink-0 rounded-chip px-2 py-0.5 text-ui-sm font-medium",
-              status.className,
-            )}
+            className={partClass("theme-editor-import-status")}
           >
-            {status.label}
+            {STATUS_LABEL[entry.status]}
           </span>
         </div>
         {entry.messages.map((message) => (
           <p
             key={message}
             data-slot="theme-editor-note"
-            className="text-ui-sm text-muted-foreground"
+            className={partClass("theme-editor-note")}
           >
             {message}
           </p>

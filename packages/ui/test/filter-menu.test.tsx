@@ -16,6 +16,7 @@ import {
   matchText,
 } from "../src/components/filter-menu.tsx";
 import { POINTER_FINE } from "../src/hooks/use-media-query.ts";
+import { partCascaded } from "./part-css.ts";
 
 /** What a pick under single selection carries. */
 const PICKED = expect.objectContaining({ selected: true });
@@ -346,8 +347,10 @@ describe("FilterMenu", () => {
       .getByRole("button", { name: "Mode" })
       .closest('[data-slot="filter-menu-header"]');
     expect(header).not.toBeNull();
-    expect(header?.className).toMatch(/\bshrink-0\b/);
-    expect(screen.getByRole("listbox").className).toMatch(/\bmin-h-0\b/);
+    expect(partCascaded(header as Element, "flex-shrink")).toBe("0");
+    const list = screen.getByRole("listbox");
+    expect(partCascaded(list, "min-height")).toBe("0");
+    expect(partCascaded(list, "overflow-y")).toBe("auto");
   });
 
   it("closes on Escape, focusing the trigger", async () => {

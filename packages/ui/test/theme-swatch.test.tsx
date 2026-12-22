@@ -2,6 +2,7 @@ import { builtinThemes, schemesOf, type Theme } from "@orz/themes";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ThemeSwatch } from "../src/components/theme-menu.tsx";
+import { drawn, partCascaded } from "./part-css.ts";
 
 const withSchemes = (count: number): Theme => {
   const theme = builtinThemes.find((t) => schemesOf(t).length === count);
@@ -33,5 +34,46 @@ describe("ThemeSwatch", () => {
     expect(slices(withSchemes(2)).root.getAttribute("aria-hidden")).toBe(
       "true",
     );
+  });
+
+  // Its look, read from its CSS (part-css.ts) and held to the classes it was written in; the
+  // colours stay inline, above.
+  it("draws a 16px disc, edged, turned 45° so its slices part on the diagonal", () => {
+    const { root } = slices(withSchemes(2));
+    for (const [property, from] of [
+      ["width", "size-4"],
+      ["height", "size-4"],
+      ["rotate", "-rotate-45"],
+      ["border-top-left-radius", "rounded-full"],
+      ["border-top-width", "border"],
+      ["overflow", "overflow-hidden"],
+      ["display", "flex"],
+    ] as const)
+      expect(partCascaded(root, property), property).toBe(
+        drawn("theme-menu-swatch", from, property),
+      );
+    // Its size held in a row that narrows.
+    expect(partCascaded(root, "flex-shrink")).toBe("0");
+    const [slice] = [...root.children] as HTMLElement[];
+    if (slice === undefined) throw new Error("no slice");
+    for (const [property, from] of [
+      ["flex-grow", "flex-1"],
+      ["align-items", "items-end"],
+      ["justify-content", "justify-center"],
+    ] as const)
+      expect(partCascaded(slice, property), property).toBe(
+        drawn("theme-menu-swatch-scheme", from, property),
+      );
+    const dot = slice.firstElementChild;
+    if (dot === null) throw new Error("no dot");
+    for (const [property, from] of [
+      ["width", "size-1"],
+      ["height", "size-1"],
+      ["margin-bottom", "mb-0.5"],
+      ["border-top-left-radius", "rounded-full"],
+    ] as const)
+      expect(partCascaded(dot, property), property).toBe(
+        drawn("theme-menu-swatch-dot", from, property),
+      );
   });
 });

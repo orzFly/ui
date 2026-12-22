@@ -86,6 +86,7 @@ import {
 } from "../src/components/table.tsx";
 import { Tabs, TabsList, TabsTrigger } from "../src/components/tabs.tsx";
 import { Textarea } from "../src/components/textarea.tsx";
+import { ThemeEditor } from "../src/components/theme-editor.tsx";
 import { ThemeMenu } from "../src/components/theme-menu.tsx";
 import {
   Toolbar,
@@ -465,19 +466,20 @@ describe("touch sizes", () => {
       const row = screen
         .getAllByRole("treeitem")
         .find((el) => el.textContent === "Sunrise") as HTMLElement;
-      expect(classesOf(row)).toContain("touch:min-h-touch");
+      expect(partCascaded(row, "min-height", TOUCH)).toMatch(
+        /^var\(--spacing-touch\b/,
+      );
+      expect(partPx(row, "min-height", TOUCH)).toBe(
+        tokenPx("spacing-touch")[0],
+      );
       const edit = row.querySelector(
         "[data-slot=theme-menu-edit]",
       ) as HTMLElement;
       expectFieldHeight(edit);
-      // Hidden only where a pointer can hover onto the row to bring it up.
-      expect(classesOf(edit)).toEqual(
-        expect.arrayContaining([
-          "can-hover:invisible",
-          "can-hover:[:where([data-slot=filter-menu-row])[data-highlighted]_&]:visible",
-        ]),
-      );
-      expect(classesOf(edit)).not.toContain("invisible");
+      // Hidden only where a pointer can hover onto the row to bring it up, which it is not.
+      expect(row.hasAttribute("data-highlighted")).toBe(false);
+      expect(partCascaded(edit, "visibility")).toBe("hidden");
+      expect(partCascaded(edit, "visibility", TOUCH)).toBeUndefined();
     } finally {
       themes.dispose();
     }
@@ -507,7 +509,12 @@ describe("touch sizes", () => {
     const rows = screen.getAllByRole("option");
     expect(rows).toHaveLength(2);
     for (const row of rows) {
-      expect(classesOf(row)).toContain("touch:min-h-touch");
+      expect(partCascaded(row, "min-height", TOUCH)).toMatch(
+        /^var\(--spacing-touch\b/,
+      );
+      expect(partPx(row, "min-height", TOUCH)).toBe(
+        tokenPx("spacing-touch")[0],
+      );
     }
   });
 
@@ -586,6 +593,30 @@ describe("touch sizes", () => {
     expectPartHitAreaOnly(tab, { minWidth: true });
     expect(partCascaded(tab, "min-width")).toBeUndefined();
     expect(partPx(tab, "min-width", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
+  });
+
+  // Keys joined as a SegmentedControl's are, a radio group a form's choice; unlike the
+  // segmented control's, the group stays a control tall on touch.
+  it("ThemeEditor's mode keys keep their drawn size, with a hit area", () => {
+    const themes = store();
+    themes.setCustomThemes([sunrise]);
+    try {
+      render(
+        <ThemeProvider store={themes}>
+          <ThemeEditor open themeId={sunrise.id} onOpenChange={() => {}} />
+        </ThemeProvider>,
+      );
+      const group = screen.getByRole("radiogroup", { name: "Light side" });
+      const keys = [...group.querySelectorAll("[role=radio]")];
+      expect(keys).toHaveLength(3);
+      for (const key of keys) expectPartHitAreaOnly(key);
+      expect(partCascaded(group, "height", TOUCH)).toBe(
+        partCascaded(group, "height"),
+      );
+      expect(partPx(group, "height")).toBe(tokenPx("spacing-control")[0]);
+    } finally {
+      themes.dispose();
+    }
   });
 
   it("TabNav links fill a row the touch spacing tall, with a hit area", () => {
@@ -753,16 +784,28 @@ describe("touch sizes", () => {
       />,
     );
     const swatch = screen.getByRole("button", { name: "#ef4444" });
-    expect(classesOf(swatch)).toEqual(
-      expect.arrayContaining(["relative", "touch:hit-area"]),
-    );
-    expect(classesOf(swatch.parentElement as Element)).toEqual(
-      expect.arrayContaining(["touch:grid-cols-6", "touch:gap-2"]),
-    );
+    expectPartHitAreaOnly(swatch);
+    // Hidden while the colour is in sRGB, it holds its place and its hit area.
+    expectPartHitAreaOnly(screen.getByText("map to sRGB"));
+    const grid = swatch.parentElement as Element;
+    for (const [property, rest, touch] of [
+      ["grid-template-columns", "grid-cols-10", "grid-cols-6"],
+      ["gap", "gap-1", "gap-2"],
+    ]) {
+      expect(partCascaded(grid, property), property).toBe(
+        drawn("color-picker-swatches", rest, property),
+      );
+      expect(partCascaded(grid, property, TOUCH), property).toBe(
+        drawn("color-picker-swatches", touch, property),
+      );
+    }
     // The bar, not the drawn track: the thumb's slider role is on its child.
     const hue = screen.getByRole("slider", { name: "Hue" });
-    const bar = hue.closest(".touch-none:not([role])");
-    expect(classesOf(bar as Element)).toContain("touch:h-touch");
+    const bar = hue.closest('[data-slot="color-picker-slider"]') as Element;
+    expect(partPx(bar, "height")).toBe(
+      partPx(bar.firstElementChild as Element, "height"),
+    );
+    expect(partPx(bar, "height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
   });
 
   it("Reorder rows are the touch spacing tall, the handle as wide, the move buttons as far apart", () => {

@@ -18,8 +18,8 @@ import { drawn, partCascaded, partDeclaration, px } from "./part-css.ts";
 // least, beside a trigger narrower than it.
 /** What the look's base reads the picks with. */
 const PICKING = ":has(:is([role=menuitemradio],[role=menuitemcheckbox]))";
-const FILTER_WIDTH =
-  "w-[max(var(--radix-popover-trigger-width),--spacing(72))]";
+/** The one width both pickers open at, beside a trigger narrower than it: 72 steps. */
+const PICKER_WIDTH = 288;
 
 const classesOf = (el: Element | null) => el?.className.split(/\s+/) ?? [];
 
@@ -65,8 +65,10 @@ describe("a menu's width", () => {
         /^max\(var\(--radix-dropdown-menu-trigger-width, 0px\),\s*18rem\)$/,
       ),
     });
-    // 72 steps, FilterMenu's width, beside a trigger narrower than it.
-    expect(px(widths(menu).least ?? "", (name) => TRIGGER[name])).toBe(288);
+    // FilterMenu's width, beside a trigger narrower than it.
+    expect(px(widths(menu).least ?? "", (name) => TRIGGER[name])).toBe(
+      PICKER_WIDTH,
+    );
     // The base's selector finds the items in the surface itself.
     expect(menu.matches(PICKING)).toBe(true);
   });
@@ -99,32 +101,60 @@ describe("a menu's width", () => {
   });
 });
 
+/** A FilterMenu of one row, open; `className` is its surface's. */
+async function filterMenu(className?: string) {
+  render(
+    <FilterMenu
+      open
+      query=""
+      onQueryChange={() => {}}
+      sections={[{ id: "all", rows: [{ id: "kyoto" }] }]}
+      renderRow={(row) => row.id}
+      inputLabel="Filter cities"
+      className={className}
+    >
+      <button type="button">City</button>
+    </FilterMenu>,
+  );
+  await act(async () => {});
+  return document.querySelector("[data-slot=popover-content]") as HTMLElement;
+}
+
+/** A trigger's width in px, as Radix hands it to the popover. */
+const POPOVER_TRIGGER = { "--radix-popover-trigger-width": "40px" } as Record<
+  string,
+  string
+>;
+
 describe("a FilterMenu's width", () => {
   it("is 72 steps, or its trigger's when wider, and not its rows'", async () => {
-    render(
-      <FilterMenu
-        open
-        query=""
-        onQueryChange={() => {}}
-        sections={[{ id: "all", rows: [{ id: "kyoto" }] }]}
-        renderRow={(row) => row.id}
-        inputLabel="Filter cities"
-      >
-        <button type="button">City</button>
-      </FilterMenu>,
+    const surface = await filterMenu();
+    // FilterMenu's width, attached to the popover it is drawn on, wins over the popover's own.
+    const won = partDeclaration(surface, "width");
+    expect(won?.layer).toBe("orz.context");
+    // It weighs nothing, so another family's attached width (a ThemeMenu's) replaces it whatever
+    // order an app's imports load the two looks in.
+    expect(won?.weight).toEqual([0, 0, 0]);
+    expect(won?.value).toMatch(
+      /^max\(var\(--radix-popover-trigger-width, 0px\),\s*18rem\)$/,
     );
-    await act(async () => {});
-    const surface = document.querySelector(
-      "[data-slot=popover-content]",
-    ) as HTMLElement;
-    expect(classesOf(surface)).toContain(FILTER_WIDTH);
-    // FilterMenu's width, a caller's class, wins over the popover's own.
-    expect(partCascaded(surface, "width", { utilities: false })).toBe(
-      drawn("popover-content", "w-72", "width"),
+    expect(won?.value).not.toBe(drawn("popover-content", "w-72", "width"));
+    // The width a menu people pick from opens at, as its least: one width for both.
+    expect(px(won?.value ?? "", (name) => POPOVER_TRIGGER[name])).toBe(
+      PICKER_WIDTH,
     );
-    expect(partDeclaration(surface, "width")?.layer).toBe("utilities");
-    expect(partCascaded(surface, "width")).toBe(
-      drawn("popover-content", FILTER_WIDTH, "width"),
-    );
+    // Its trigger's, where that is wider.
+    expect(
+      px(won?.value ?? "", () => "400px"),
+      "a trigger 400px wide",
+    ).toBe(400);
+  });
+
+  it("gives way to a width the caller sets", async () => {
+    const surface = await filterMenu("w-56");
+    const won = partDeclaration(surface, "width");
+    expect(won?.layer).toBe("utilities");
+    expect(won?.value).toBe(drawn("popover-content", "w-56", "width"));
+    expect(classesOf(surface)).toContain("w-56");
   });
 });

@@ -174,10 +174,25 @@ describe("sizes", () => {
       expect(classes.sheetContent).toMatch(
         new RegExp(`(?:^|[\\s:])slide-in-from-${side}-sheet(?:\\s|$)`),
       );
-    for (const part of ["dropdownMenuItem", "selectItem"] as const) {
+    for (const part of [
+      "dropdownMenuItem",
+      "selectItem",
+      "filterOption",
+    ] as const) {
       expect(px(classes[part], coarse), part).toBe(touchSpacing);
       expect(touch(classes[part]), part).toBe(touchSpacing);
     }
+    // A FilterMenu row's line and room, read from its look's one-class rules, not only its
+    // least height: touch-and-mobile.mdx sets its row beside a menu's and a select's.
+    expect(classes.filterOption.split(" ")).toEqual(
+      expect.arrayContaining([
+        "text-ui",
+        "py-1",
+        "min-h-row",
+        "touch:min-h-touch",
+      ]),
+    );
+    expect(px(classes.filterOption)).toBe(px(classes.dropdownMenuItem));
     expect(px(classes.selectTriggerSm)).toBeLessThan(px(classes.selectTrigger));
     expect(px(classes.selectTriggerSm, coarse)).toBe(
       px(classes.selectTrigger, coarse),

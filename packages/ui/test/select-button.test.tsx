@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "../src/components/select.tsx";
 import { readPart } from "../src/names/index.ts";
+import { drawnIconSize } from "./icon-size.ts";
 import { partCascaded } from "./part-css.ts";
 
 /** What a field's trigger draws, at rest, and on touch, and invalid. */
@@ -84,6 +85,34 @@ describe("SelectButton", () => {
       expect(look(screen.getByRole("button"))).toEqual(expected);
     });
   }
+
+  // From its look and its base alone: no container round a trigger sizes svgs with a utility
+  // any more, so the ▾ holds no size class of its own.
+  it("draws its ▾ at 16px, as a SelectTrigger does", () => {
+    /** The size its ▾ draws at, which holds no size class of its own. */
+    const chevron = (trigger: Element | null) => {
+      const icon = trigger?.querySelector("[data-slot=select-icon]");
+      if (!icon) throw new Error("no ▾");
+      expect(icon.getAttribute("class")).not.toMatch(/(^|\s)size-/);
+      return drawnIconSize(icon);
+    };
+    const { unmount } = render(
+      <Select defaultValue="a">
+        <SelectTrigger>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="a">Alice</SelectItem>
+        </SelectContent>
+      </Select>,
+    );
+    expect(chevron(document.querySelector("[data-slot=select-trigger]"))).toBe(
+      "size-4",
+    );
+    unmount();
+    render(<SelectButton>Alice</SelectButton>);
+    expect(chevron(screen.getByRole("button"))).toBe("size-4");
+  });
 
   it("shows its placeholder, muted, while it holds no value", () => {
     const { rerender } = render(

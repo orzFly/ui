@@ -1,3 +1,5 @@
+import "#base/theme-menu.css";
+import "#look/theme-menu.css";
 import {
   AMOLED_VARIANT,
   type ColorScheme,
@@ -30,7 +32,7 @@ import {
   useState,
 } from "react";
 import { useMediaQuery } from "../hooks/use-media-query.ts";
-import { cn } from "../lib/utils.ts";
+import { cls, partClass } from "../names/index.ts";
 import {
   type ThemeMode,
   type ThemePick,
@@ -112,16 +114,15 @@ const FOLLOW_LABEL = "Same as UI";
 const CUSTOMIZE_LABEL = "Custom themes…";
 const AMOLED_LABEL = "Use AMOLED";
 
-/** The moon filled, as a mode drawn in AMOLED shows it. */
+/**
+ * The moon filled, as a mode drawn in AMOLED shows it. An attribute, not a
+ * look's rule: the fill is all that tells AMOLED from Dark on a trigger whose
+ * only words are its label, so it holds with the look turned off and on a
+ * caller's own trigger. A caller's own `fill` still wins, as its class did.
+ */
 const FilledMoonIcon = forwardRef<SVGSVGElement, LucideProps>(
-  function FilledMoonIcon({ className, ...props }, ref) {
-    return (
-      <MoonIcon
-        ref={ref}
-        className={cn("fill-current", className)}
-        {...props}
-      />
-    );
+  function FilledMoonIcon(props, ref) {
+    return <MoonIcon ref={ref} fill="currentColor" {...props} />;
   },
 );
 
@@ -169,7 +170,7 @@ export function ThemeSwatch({
     <span
       aria-hidden
       data-slot="theme-menu-swatch"
-      className="flex size-4 shrink-0 -rotate-45 overflow-hidden rounded-full border"
+      className={partClass("theme-menu-swatch")}
     >
       {schemesOf(theme).map((scheme) => {
         const palette = resolvePalette(theme, scheme, variant);
@@ -177,12 +178,12 @@ export function ThemeSwatch({
           <span
             key={scheme}
             data-slot="theme-menu-swatch-scheme"
-            className="flex flex-1 items-end justify-center"
+            className={partClass("theme-menu-swatch-scheme")}
             style={{ backgroundColor: palette?.tokens.background }}
           >
             <span
               data-slot="theme-menu-swatch-dot"
-              className="mb-0.5 size-1 rounded-full"
+              className={partClass("theme-menu-swatch-dot")}
               style={{ backgroundColor: palette?.tokens.primary }}
             />
           </span>
@@ -210,14 +211,14 @@ function TerminalSwatch({
     <span
       aria-hidden
       data-slot="theme-menu-terminal-swatch"
-      className="flex h-4 shrink-0 items-center gap-px rounded-[min(var(--radius-item),6px)] border px-0.5"
+      className={partClass("theme-menu-terminal-swatch")}
       style={{ backgroundColor: terminal?.["terminal-background"] }}
     >
       {ANSI.map((name) => (
         <span
           key={name}
           data-slot="theme-menu-terminal-swatch-chip"
-          className="h-2.5 w-1 rounded-[min(var(--radius-item),1px)]"
+          className={partClass("theme-menu-terminal-swatch-chip")}
           style={{ backgroundColor: terminal?.[`ansi-${name}`] }}
         />
       ))}
@@ -229,23 +230,14 @@ function TerminalSwatch({
  * A custom row's ✎: a ghost icon button's look but no button, as QueryBox's
  * history × is, and for its reasons. An option's children are presentational,
  * so a button there would be read as nothing and nest one control in another;
- * the keys reach the theme through Custom themes…. `-my-1` keeps the row its
- * pointer height, as tall as the rows without one. A pointer that can hover
- * brings it up on the highlighted row, which moving onto a row makes it; with
- * nothing to hover (touch, some styluses) it stays on every custom row, or it
- * could never be reached. Not `transition-all`, which would keep it on a row
- * the highlight has left for the length of a fade. It reads its row by the
- * row's slot, never `group-…/option:`, whose `.part:is(… *)` restyled
- * everything under any element whose `data-highlighted` changed.
+ * the keys reach the theme through Custom themes…. How it sits in its row and
+ * when it shows are its attached part's (css/theme-menu.css).
  */
-const EDIT = cn(
-  buttonVariants({
-    variant: "ghost",
-    size: "icon-xs",
-    className:
-      "-my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible can-hover:[:where([data-slot=filter-menu-row])[data-highlighted]_&]:visible",
-  }),
-);
+const EDIT = buttonVariants({
+  variant: "ghost",
+  size: "icon-xs",
+  className: cls("orz-theme-menu-edit"),
+});
 
 /**
  * ☀ and ☾ for the sides a row has, a missing one faded, the moon filled under
@@ -272,8 +264,9 @@ function SchemeMarks({
         aria-hidden
         data-slot="theme-menu-scheme-mark"
         data-side={side}
+        data-missing={has ? undefined : ""}
         title={has ? name : `No ${side} palette`}
-        className={cn("flex", !has && "opacity-25")}
+        className={partClass("theme-menu-scheme-mark")}
         onPointerEnter={
           has ? (event) => onSide(side, event.pointerType) : undefined
         }
@@ -281,14 +274,14 @@ function SchemeMarks({
           has ? (event) => onSide(undefined, event.pointerType) : undefined
         }
       >
-        <Icon aria-hidden className="size-3" />
+        <Icon aria-hidden />
       </span>
     );
   };
   return (
     <span
       data-slot="theme-menu-marks"
-      className="flex shrink-0 gap-0.5 text-muted-foreground"
+      className={partClass("theme-menu-marks")}
     >
       {mark("light")}
       {mark("dark")}
@@ -654,9 +647,12 @@ export function ThemeMenu({
           <PaletteIcon
             aria-hidden
             data-slot="theme-menu-customize-icon"
-            className="text-muted-foreground"
+            className={partClass("theme-menu-customize-icon")}
           />
-          <span data-slot="theme-menu-row-label" className="flex-1 truncate">
+          <span
+            data-slot="theme-menu-row-label"
+            className={partClass("theme-menu-row-label")}
+          >
             {CUSTOMIZE_LABEL}
           </span>
         </>
@@ -666,11 +662,14 @@ export function ThemeMenu({
       return (
         <>
           <Swatch theme={ui.theme} variant={ui.variant} />
-          <span data-slot="theme-menu-row-label" className="flex-1 truncate">
+          <span
+            data-slot="theme-menu-row-label"
+            className={partClass("theme-menu-row-label")}
+          >
             <MatchedText text={FOLLOW_LABEL} query={query.trim()} />{" "}
             <span
               data-slot="theme-menu-row-detail"
-              className="text-muted-foreground"
+              className={partClass("theme-menu-row-detail")}
             >
               ({ui.theme.label})
             </span>
@@ -684,11 +683,14 @@ export function ThemeMenu({
       return (
         <>
           <Swatch theme={theme as Theme} variant={variant.id} />
-          <span data-slot="theme-menu-row-label" className="flex-1 truncate">
+          <span
+            data-slot="theme-menu-row-label"
+            className={partClass("theme-menu-row-label")}
+          >
             {row.flat && (
               <span
                 data-slot="theme-menu-row-detail"
-                className="text-muted-foreground"
+                className={partClass("theme-menu-row-detail")}
               >
                 {theme.label}
                 {" › "}
@@ -704,12 +706,15 @@ export function ThemeMenu({
     return (
       <>
         <Swatch theme={theme as Theme} />
-        <span data-slot="theme-menu-row-label" className="flex-1 truncate">
+        <span
+          data-slot="theme-menu-row-label"
+          className={partClass("theme-menu-row-label")}
+        >
           <MatchedText text={theme.label} query={query.trim()} />
           {palette && (
             <span
               data-slot="theme-menu-row-detail"
-              className="text-muted-foreground"
+              className={partClass("theme-menu-row-detail")}
             >
               {" · "}
               <MatchedText text={palette} query={query.trim()} />
@@ -747,8 +752,7 @@ export function ThemeMenu({
       aria-label="Mode"
       value={following ? undefined : committed?.mode}
       onValueChange={(mode) => setMode(mode as ThemeMode)}
-      // Three equal choices, then the ▾ as narrow as its chevron.
-      className="mx-2 mt-2 mb-1 grid-cols-[1fr_1fr_1fr_auto]"
+      className={cls("orz-theme-menu-modes")}
     >
       {modesOf(amoled).map(({ mode, label, Icon }) => {
         const usable =
@@ -828,7 +832,7 @@ export function ThemeMenu({
       listLabel={slot === "ui" ? "Themes" : "Terminal themes"}
       empty={(q) => `No themes match "${q}"`}
       align="end"
-      className="w-80"
+      className={cls("orz-theme-menu-content")}
     >
       {trigger ? (
         trigger({ Icon, label })

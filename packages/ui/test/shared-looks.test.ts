@@ -2,10 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile, optimize } from "@tailwindcss/node";
 import { describe, expect, it } from "vitest";
-import {
-  GROUP_LABEL,
-  MENU_GROUP_LABEL,
-} from "../src/components/group-label.ts";
+import { GROUP_LABEL } from "../src/components/group-label.ts";
 import { sheetStyle } from "../src/components/menu-sheet/sheet-style.ts";
 import { ROW_ICONS } from "../src/components/row-icons.ts";
 import { rulesOf } from "./cascade.ts";
@@ -73,7 +70,6 @@ async function base(look: string, selector: string) {
 describe.each([
   ["row-icons", ROW_ICONS],
   ["group-label", GROUP_LABEL],
-  ["menu-group-label", MENU_GROUP_LABEL],
 ])("@utility %s", (name, constant) => {
   it("draws what the constant the modules not in the contract read draws", async () => {
     const css = await applied(name);

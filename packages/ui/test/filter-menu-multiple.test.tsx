@@ -187,7 +187,9 @@ describe("FilterMenu with multiple selection", () => {
       ),
     ).toEqual(["selected", "mixed", "none", "none", "none"]);
     // No check at the row's end, which single selection draws.
-    expect(option("bug").querySelector(".absolute svg")).toBeNull();
+    expect(
+      option("bug").querySelector("[data-slot=filter-menu-check]"),
+    ).toBeNull();
 
     fireEvent.change(box, { target: { value: "new" } });
     const create = option("Create “new”");

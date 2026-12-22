@@ -1,6 +1,145 @@
-/* The filter-menu look joins the contract in UI-534 batch 7. Until then its parts draw with
-   Tailwind classes, and carry their part class only so the looks of parts set in them can name
-   it. */
+/* What a FilterMenu keeps with its look turned off (`orz({ unstyled })`): its sizes, where its
+   marks stand, what scrolls and what takes no press, which is how a skin of an app's own stays
+   usable rather than how it looks. Plain declarations, not @apply, every token read with its
+   theme.css value as a fallback.
+
+   How a part shares its line is here too, as toolbar.base.css's is: its share of the room
+   (`flex`), its least width and whether it shrinks. The surface's sizes are no rule of this
+   file's: they sit on the popover the menu is drawn on, an attached part, which a rule here would
+   lose to by weight (popover.base.css scopes its floating sizes by an attribute), so they are
+   filter-menu.css's, in orz.context. With the look off the surface is the popover's own: 18rem
+   wide, capped to the room, and scrolling.
+
+   The header keeps its height: short of room, the list scrolls and the controls above it do not
+   give way. The list takes the rest of the surface's height and scrolls; it is what the sheet
+   locks its height from, and what a submenu's placing measures beside. The loading words are
+   spoken, never shown: a screen reader's only, which is what they are for, so the whole of the
+   visually hidden box is here, its margin, padding and border with it, as DropdownMenu's filter
+   status's is.
+
+   A row is the whole width of its list and at least a row's height, on touch the touch
+   spacing; a placeholder row the same, so the rows still to come wait at their own height.
+   Disabled, a row takes no press. It holds its check, which stands at its end, takes no press,
+   and is placed in the room the row's look leaves for it: in a menu with submenus
+   (`data-gutter` on its list) past the chevron's room, on touch past the wider key's where only
+   a click opens a submenu or a group (`open-submenu-on-click`, `submenus-inline`), each rule a
+   class heavier than the one it replaces; in a split row's action half, at that half's end. The
+   two never meet: a row's check is its child, an action half's is the half's.
+
+   A split row's action half takes the room its key leaves; the key keeps its width, on touch as
+   wide as the row is tall where it is a key, and its divider is a hairline down its leading
+   edge, short of the row's top and foot. A placeholder's line is one line of the row's text
+   tall, so its bar stands where the words will.
+
+   In a phone's sheet the menu's own parts sit in a box that lays itself out as what it holds
+   (`display: contents`), so the list stays a flex item of the sheet and scrolls, and is hidden
+   (`hidden`) while a submenu's rows stand in for it. Display is otherwise the look's; here it is
+   what keeps the sheet usable, and an author's `contents` would beat the hidden attribute's own
+   rule, which is written back after it. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+
+@layer orz.base {
+  .orz-filter-menu-header {
+    flex-shrink: 0;
+  }
+
+  .orz-filter-menu-list {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .orz-filter-menu-loading-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  .orz-filter-menu-row,
+  .orz-filter-menu-placeholder {
+    position: relative;
+    width: 100%;
+    min-height: var(--spacing-row, 1.75rem);
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-filter-menu-row:where([data-disabled]) {
+    pointer-events: none;
+  }
+
+  .orz-filter-menu-check {
+    position: absolute;
+    right: 0.5rem;
+    width: 1rem;
+    height: 1rem;
+    pointer-events: none;
+  }
+  .orz-filter-menu-submenu-action > .orz-filter-menu-check {
+    right: 0.125rem;
+  }
+  .orz-filter-menu-list[data-gutter]
+    .orz-filter-menu-row
+    > .orz-filter-menu-check {
+    right: 1.75rem;
+  }
+  .orz-filter-menu-list:is(
+      .orz-filter-menu-list--open-submenu-on-click,
+      .orz-filter-menu-list--submenus-inline
+    )[data-gutter]
+    .orz-filter-menu-row
+    > .orz-filter-menu-check {
+    @variant touch {
+      right: 2.375rem;
+    }
+  }
+
+  .orz-filter-menu-submenu-action {
+    position: relative;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .orz-filter-menu-submenu-trigger {
+    position: relative;
+    width: 1.625rem;
+    flex-shrink: 0;
+  }
+  :is(
+      .orz-filter-menu-list--open-submenu-on-click,
+      .orz-filter-menu-list--submenus-inline
+    )
+    .orz-filter-menu-submenu-trigger {
+    @variant touch {
+      width: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-filter-menu-submenu-divider {
+    position: absolute;
+    inset-block: 0.375rem;
+    left: 0;
+    width: 1px;
+  }
+
+  .orz-filter-menu-placeholder-line {
+    height: 1lh;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .orz-filter-menu-sheet-menu {
+    display: contents;
+  }
+  .orz-filter-menu-sheet-menu[hidden] {
+    display: none;
+  }
+}

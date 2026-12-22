@@ -9,7 +9,10 @@ import {
   type ColorPickerProps,
 } from "../src/components/color-picker.tsx";
 import { maxChroma, parseColor } from "../src/lib/color.ts";
+import { readPart } from "../src/names/index.ts";
 import { buttonCascaded } from "./button-css.ts";
+import { drawn, partCascaded, partPx } from "./part-css.ts";
+import { tokenPx } from "./touch-lengths.ts";
 
 function renderPicker(props: Partial<ColorPickerProps> & { value: string }) {
   const onValueChange = vi.fn();
@@ -910,6 +913,81 @@ describe("ColorPicker disabled", () => {
   });
 });
 
+// What the panel draws, read from its look (part-css.ts): a chip's colours and the area's
+// disabled state come from attributes the component writes, and the fields' sizes from the rules
+// the picker attaches to its Inputs.
+describe("ColorPicker look", () => {
+  const TOUCH = { touch: true } as const;
+  const TONES = {
+    success: "border-success/60 text-success",
+    warning: "border-warning/70 text-warning",
+    destructive: "border-destructive/70 text-destructive",
+  } as const;
+
+  function expectTone(chip: Element, tone: keyof typeof TONES) {
+    for (const property of ["color", "border-top-color"])
+      expect(partCascaded(chip, property), property).toBe(
+        drawn("color-picker-chip", TONES[tone], property),
+      );
+  }
+
+  it.each([
+    ["#3b82f6", "srgb", "success"],
+    ["oklch(0.577 0.245 27.325)", "p3", "warning"],
+    ["oklch(0.7 0.37 145)", "out", "destructive"],
+  ] as const)("colours the gamut chip of %s as %s", (value, gamut, tone) => {
+    const { container } = renderPicker({ value });
+    const chip = container.querySelector("[data-gamut]") as Element;
+    expect(chip.getAttribute("data-gamut")).toBe(gamut);
+    expectTone(chip, tone);
+  });
+
+  it.each([
+    ["oklch(0 0 0)", "aaa", "success"],
+    ["#666666", "aa", "success"],
+    ["#777777", "aa-large", "warning"],
+    ["#aaaaaa", "fails", "destructive"],
+  ] as const)(
+    "colours the contrast chip of %s against white by its grade, %s",
+    (value, grade, tone) => {
+      const { container } = renderPicker({ value, contrastWith: "#ffffff" });
+      const chip = container.querySelector("[data-contrast]") as Element;
+      expect(chip.getAttribute("data-contrast")).toBe(grade);
+      expectTone(chip, tone);
+    },
+  );
+
+  it("fades the area and takes no pointer on it while disabled", () => {
+    const { unmount } = renderPicker({ value: "#3b82f6" });
+    expect(partCascaded(area(), "pointer-events")).toBeUndefined();
+    expect(partCascaded(area(), "opacity")).toBeUndefined();
+    unmount();
+    renderPicker({ value: "#3b82f6", disabled: true });
+    expect(partCascaded(area(), "pointer-events")).toBe("none");
+    expect(partCascaded(area(), "opacity")).toBe(
+      drawn("color-picker-area", "opacity-50", "opacity"),
+    );
+  });
+
+  it("draws the value's field a small control tall and the channels' an xs one, a field's height on touch, beside a preview as tall", () => {
+    renderPicker({ value: "#3366cc" });
+    const value = textField();
+    const compare = screen.getByRole("img", { name: "Before and after" });
+    const red = channel("Red");
+    const [small] = tokenPx("spacing-control-sm");
+    const [xs] = tokenPx("spacing-control-xs");
+    const [field] = tokenPx("spacing-field-touch");
+    expect(partPx(value, "height")).toBe(small);
+    expect(partPx(red, "height")).toBe(xs);
+    for (const el of [value, red])
+      expect(partPx(el, "height", TOUCH)).toBe(field);
+    for (const touch of [false, true])
+      expect(partPx(compare, "height", { touch })).toBe(
+        partPx(value, "height", { touch }),
+      );
+  });
+});
+
 describe("ColorPicker extra", () => {
   it("renders at the bottom of the panel", () => {
     renderPicker({ value: "#3b82f6", extra: <p>blur radius</p> });
@@ -938,8 +1016,9 @@ describe("ColorPickerPopover", () => {
     const trigger = screen.getByRole("button", {
       name: "Pick colour: #3b82f6",
     });
-    expect(trigger.className).toContain("justify-start");
-    // The Button's own CSS centres its contents; the caller's class wins.
+    expect(readPart(trigger, "color-picker-trigger")).toEqual({});
+    // The Button's own look centres its contents; the picker's trigger rule, in orz.context,
+    // wins over it.
     expect(buttonCascaded(trigger, "justify-content")).toBe("flex-start");
   });
 

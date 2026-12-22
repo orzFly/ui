@@ -1,0 +1,41 @@
+/* What the theme menu keeps with its look turned off: the swatches' sizes, a 16px disc, a bar
+   16px tall of chips 4px by 10px, a dot 4px across; that the swatches and the ☀ ☾ marks keep
+   their size in a row that narrows, rather than shrink; and that a row's name gives way instead,
+   narrowing to the room left, on one line, clipped. A row of an app's own skin needs these to
+   keep the marks and the ✎ in it and its name on its line, so they are here, though a shrink
+   lays out rather than sizes; growing to fill the row, which only places the marks at its end,
+   and the ellipsis are the look's. Plain declarations, not @apply; none reads a token. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-theme-menu-swatch {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+  .orz-theme-menu-swatch-dot {
+    width: 0.25rem;
+    height: 0.25rem;
+  }
+
+  .orz-theme-menu-terminal-swatch {
+    height: 1rem;
+    flex-shrink: 0;
+  }
+  .orz-theme-menu-terminal-swatch-chip {
+    width: 0.25rem;
+    height: 0.625rem;
+  }
+
+  .orz-theme-menu-row-label {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .orz-theme-menu-marks {
+    flex-shrink: 0;
+  }
+}

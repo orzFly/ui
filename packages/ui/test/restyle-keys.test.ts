@@ -103,7 +103,7 @@ beforeAll(async () => {
 
 describe("restyle on a state's toggle (UI-508)", () => {
   it("compiles every package's classes", () => {
-    expect(rules.length).toBeGreaterThan(900);
+    expect(rules.length).toBeGreaterThan(800);
     // A package outside @orz/ui, read too.
     expect(rules.some((rule) => rule.selector.includes("json-row"))).toBe(true);
   });

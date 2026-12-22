@@ -1,0 +1,166 @@
+/* ColorPicker's default look: a panel of the smaller UI words, its parts stacked 8px apart. The
+   area is the colour itself in a block's corner, under a crosshair, ringed by the focus ring when
+   the keyboard is on it and faded while disabled. Its thumb and the bars' thumbs are white rings
+   edged dark inside and out, which keep them seen on any colour; a thumb pinned at the edge of
+   the gamut, for a colour beyond it, is circled again by a dashed destructive line 2px out. Its
+   axis labels are the smallest UI words, white on a dark veil, capped at a 6px corner. A bar is a
+   pill the colour runs along; disabled, it fades. The controls in a row lie across its middle,
+   6px apart.
+
+   The before/after preview is two halves in a field's corner, capped at 8px, edged in the border
+   colour. A channel's label is the smallest words, muted, over its field. The chip lines are the
+   UI's 2xs words: a chip is a chip's corner and edge round words on one line, cut short with an
+   ellipsis, coloured as what it reports, success for a colour inside sRGB and a contrast that
+   passes AA, warning for one outside sRGB inside P3 and a contrast that passes only for large
+   text, destructive for one outside P3 and a contrast that fails. The map button is an
+   underlined link at the end of its line, faded while disabled. A swatch group's label is the
+   smallest words, muted, spaced and in capitals, over its swatches, round and edged faintly dark,
+   ten to a row, on touch six and 8px apart, so each is a finger's width; the swatch picked is
+   ringed in the foreground 2px out, over the popover's colour. The trigger's swatch sits in a
+   block's corner capped at 6px, edged faintly dark.
+
+   Context, in orz.context: what this family draws on another family's part (an attached part),
+   which wins over that part's look in every state, as a caller's class did:
+   - the surfaces' SegmentedControl shares the panel's width between its keys;
+   - the value's Input takes the row's room at a small control's height, in the mono face, 6px
+     in, and the channels' Inputs are an xs control tall, 4px in, their words centred; each is
+     16px text below `md` and on touch, which iOS Safari needs not to zoom the page into a focused
+     field, the smaller UI sizes on a wide screen, and a field's height on touch, all written
+     again here over Input's own;
+   - the default trigger, an outline small Button, starts its swatch and value at its leading
+     edge, 4px in, as a select does when a form stretches it, the value in the mono face at the
+     smaller UI size;
+   - the popover round the panel is as wide as the panel, with 8px of room.
+
+   The checkerboard, the rainbow, the gradients and each swatch's colour are worked out on the
+   element, inline, from the colour (color-picker.tsx). */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-color-picker {
+    @apply grid gap-2 text-ui-sm;
+  }
+
+  .orz-color-picker-area {
+    @apply cursor-crosshair overflow-hidden rounded-item outline-none focus-visible:focus-ring aria-disabled:opacity-50;
+  }
+  .orz-color-picker-area-canvas {
+    @apply block;
+  }
+  .orz-color-picker-area-thumb,
+  .orz-color-picker-slider-thumb {
+    @apply rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.3)];
+  }
+  .orz-color-picker-area-thumb {
+    @apply data-pinned:outline-[1.5px] data-pinned:outline-offset-2 data-pinned:outline-destructive/70 data-pinned:outline-dashed;
+  }
+  .orz-color-picker-y-axis,
+  .orz-color-picker-x-axis {
+    @apply rounded-[min(var(--radius-item),6px)] bg-black/45 px-1 text-ui-3xs text-white;
+  }
+
+  .orz-color-picker-row {
+    @apply flex items-center gap-1.5;
+  }
+
+  .orz-color-picker-slider {
+    @apply flex items-center select-none data-disabled:opacity-50;
+  }
+  .orz-color-picker-slider-track {
+    @apply overflow-hidden rounded-full;
+  }
+  .orz-color-picker-slider-thumb {
+    @apply block outline-none focus-visible:focus-ring;
+  }
+  .orz-color-picker-hue-canvas {
+    @apply block;
+  }
+
+  .orz-color-picker-compare {
+    @apply grid grid-cols-2 overflow-hidden rounded-[min(var(--radius-control),8px)] border;
+  }
+
+  .orz-color-picker-channels {
+    @apply grid gap-1;
+  }
+  .orz-color-picker-channel {
+    @apply grid gap-px text-center;
+  }
+  .orz-color-picker-channel-label {
+    @apply text-ui-3xs text-muted-foreground;
+  }
+
+  .orz-color-picker-chips {
+    @apply grid gap-1 text-ui-2xs;
+  }
+  .orz-color-picker-gamut-row {
+    @apply flex items-center gap-1.5;
+  }
+  .orz-color-picker-contrast-row {
+    @apply flex items-center;
+  }
+  .orz-color-picker-chip {
+    @apply rounded-chip border px-1.5 py-px text-ellipsis;
+  }
+  /* What a chip reports, read off its own attributes: the gamut the colour is in
+     (`data-gamut`), or the WCAG 2 grade its contrast earns (`data-contrast`). */
+  .orz-color-picker-chip[data-gamut="srgb"],
+  .orz-color-picker-chip[data-contrast="aaa"],
+  .orz-color-picker-chip[data-contrast="aa"] {
+    @apply border-success/60 text-success;
+  }
+  .orz-color-picker-chip[data-gamut="p3"],
+  .orz-color-picker-chip[data-contrast="aa-large"] {
+    @apply border-warning/70 text-warning;
+  }
+  .orz-color-picker-chip[data-gamut="out"],
+  .orz-color-picker-chip[data-contrast="fails"] {
+    @apply border-destructive/70 text-destructive;
+  }
+  .orz-color-picker-map {
+    @apply ml-auto underline underline-offset-2 disabled:opacity-50;
+  }
+
+  .orz-color-picker-swatch-group {
+    @apply grid gap-1;
+  }
+  .orz-color-picker-swatch-label {
+    @apply text-ui-3xs tracking-wide text-muted-foreground uppercase;
+  }
+  .orz-color-picker-swatches {
+    @apply grid grid-cols-10 gap-1 touch:grid-cols-6 touch:gap-2;
+  }
+  .orz-color-picker-swatch {
+    @apply rounded-full border border-black/15 outline-none focus-visible:focus-ring focus-visible:outline-offset-0 disabled:opacity-50 aria-pressed:ring-2 aria-pressed:ring-foreground aria-pressed:ring-offset-2 aria-pressed:ring-offset-popover;
+  }
+
+  .orz-color-picker-trigger-swatch {
+    @apply overflow-hidden rounded-[min(var(--radius-item),6px)] border border-black/15;
+  }
+  .orz-color-picker-trigger-fill {
+    @apply block;
+  }
+}
+
+@layer orz.context {
+  .orz-color-picker-surfaces {
+    @apply auto-cols-fr;
+  }
+
+  .orz-color-picker-value {
+    @apply h-control-sm flex-1 px-1.5 font-mono text-base md:text-ui-sm touch:h-field-touch touch:text-base;
+  }
+  .orz-color-picker-channel-input {
+    @apply h-control-xs px-1 text-center font-mono text-base md:text-ui-2xs touch:h-field-touch touch:text-base;
+  }
+
+  .orz-color-picker-trigger {
+    @apply justify-start pl-1 font-mono text-ui-sm;
+  }
+
+  .orz-color-picker-content {
+    @apply w-auto p-2;
+  }
+}

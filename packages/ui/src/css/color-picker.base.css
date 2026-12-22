@@ -1,0 +1,178 @@
+/* What a ColorPicker keeps with its look turned off: the boxes it measures and maps the pointer
+   by, where its marks are placed in them, and how a finger reaches its controls. Plain
+   declarations, not @apply, every token read with its theme.css value as a fallback.
+
+   The panel is 16rem wide and its area 10.5rem tall: the area measures its own box to size the
+   canvas it paints and the gamut edges it draws over it, and reads a press as a share of that
+   box, so an app's own skin still paints and picks. The area and the bars take a touch as a drag
+   rather than a scroll. The area is the containing block of what is marked on it: the thumb,
+   centred on the point it marks by its negative margins, the edges over the whole of it, and the
+   axis labels in two corners; none of them takes a pointer, so a drag stays the area's.
+   Disabled, the area takes none either.
+
+   A bar is as wide as its row and 12px tall, its track as tall and as long as the bar, its
+   canvas or its alpha fill over the whole track, and its thumb 14px square; on touch the bar is
+   the touch spacing tall, so the whole of it takes a tap and the bars stacked, and the controls
+   beside and under them, stand that far apart. The before/after preview is as tall as the
+   value's field at a small control's height, a field's on touch. A part's share of its row is
+   a size, so it is here: the preview, the map button and the trigger's swatch keep their width,
+   and a track grows to the bar's length.
+
+   Each line of chips holds one line at a fixed height, the chips cut short on it, and the map
+   button keeps its place while it is hidden: a chip that wrapped, or a button that came and
+   went, changed the panel's height mid-drag, and in a popover opened upwards that moved the
+   area from under the pointer. On touch the gamut line is the touch spacing tall, so its button
+   stands that far from the fields above. The map button and each swatch take the touch spacing
+   round them on touch as a hit area, a transparent ::after (theme.css, `hit-area`) that their
+   contained layout keeps out of the popover's scroll overflow; each is positioned under every
+   pointer, as under touch alone that would beat a caller's `absolute`. A swatch is square.
+
+   How the parts lie in their rows and grids (display, alignment, gap), and the display of the
+   canvases, the slider thumb and the trigger's fill, which as inline elements draw nothing at a
+   size, are the look's, as Slider's thumb's is: a skin gives them a display. A chip's ellipsis
+   is the look's too; its one clipped line is here.
+
+   What this family draws on another's part, the value and channel fields' heights among it, is
+   in color-picker.css's orz.context: a host's own base sets those properties, and a rule here
+   would meet it in the same layer, settled by file order. So with the look off the fields take
+   Input's own height, a control's, beside the preview's small one, and an app that turns the look
+   off lays that row out itself. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-color-picker {
+    width: 16rem;
+  }
+
+  .orz-color-picker-area {
+    position: relative;
+    height: 10.5rem;
+    touch-action: none;
+  }
+  .orz-color-picker-area[aria-disabled="true"] {
+    pointer-events: none;
+  }
+  .orz-color-picker-area-canvas {
+    width: 100%;
+    height: 100%;
+  }
+  .orz-color-picker-gamut-edges {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .orz-color-picker-area-thumb {
+    position: absolute;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin-top: -7px;
+    margin-left: -7px;
+    pointer-events: none;
+  }
+  .orz-color-picker-y-axis {
+    position: absolute;
+    top: 0.25rem;
+    left: 0.25rem;
+    pointer-events: none;
+  }
+  .orz-color-picker-x-axis {
+    position: absolute;
+    right: 0.25rem;
+    bottom: 0.25rem;
+    pointer-events: none;
+  }
+
+  .orz-color-picker-slider {
+    position: relative;
+    width: 100%;
+    height: 0.75rem;
+    touch-action: none;
+    @variant touch {
+      height: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-color-picker-slider-track {
+    position: relative;
+    flex-grow: 1;
+    height: 0.75rem;
+  }
+  .orz-color-picker-slider-thumb {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  .orz-color-picker-hue-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .orz-color-picker-alpha-fill {
+    position: absolute;
+    inset: 0;
+  }
+
+  .orz-color-picker-compare {
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: var(--spacing-control-sm, 1.5rem);
+    @variant touch {
+      height: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+    }
+  }
+
+  .orz-color-picker-gamut-row {
+    height: 1.25rem;
+    @variant touch {
+      height: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-color-picker-contrast-row {
+    height: 1.25rem;
+  }
+  .orz-color-picker-chip {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .orz-color-picker-map,
+  .orz-color-picker-swatch {
+    position: relative;
+    @variant touch {
+      contain: layout;
+      vertical-align: middle;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+      }
+    }
+  }
+  .orz-color-picker-map {
+    flex-shrink: 0;
+  }
+  .orz-color-picker-swatch {
+    aspect-ratio: 1;
+  }
+
+  .orz-color-picker-trigger-swatch {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .orz-color-picker-trigger-fill {
+    width: 100%;
+    height: 100%;
+  }
+}

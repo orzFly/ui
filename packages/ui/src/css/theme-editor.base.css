@@ -1,0 +1,221 @@
+/* What a theme editor keeps with its look turned off (`orz({ unstyled })`): what a finger and a
+   screen reader need of it, and what keeps its rows from spilling. Plain declarations, not
+   @apply, every token read with its theme.css value as a fallback.
+
+   What is said to a screen reader alone is drawn nowhere: the panel's description, and the words
+   after the unsaved dot and the warning in the theme list. The description is an attached part
+   on SheetDescription, the one attached part whose rule sits in a base rather than in the look's
+   orz.context: sheet's files set none of these properties on a description in any layer, so
+   nothing ties with it, and with the look off it stays hidden, as the words it holds are not for
+   the eye.
+
+   The sizes: a mode group is a control tall, on touch too; a swatch is a small control's square,
+   in a token row on touch a field's height, as tall as the ↺ beside it, and across a strip's cell
+   a small control tall; the pair's sample is a column 56px wide over its "Aa", a large control
+   tall; the unsaved dot is 6px and a group's chevron 14px. A token row is at least a control
+   tall. On touch a field's head in a row of fields with an (i) (`InfoPopover`) is the touch
+   spacing tall, as the (i) keeps the rest of its hit area above and below it, so the fields
+   beside it still line up.
+
+   A mode option keeps its hit area on touch, the touch spacing round it as a transparent ::after
+   that its contained layout keeps out of a scroller's overflow (theme.css, `hit-area`), and its
+   words on one line; the keys join, so a focused one stands over its neighbours and the chosen
+   one over the rest, in the order Tailwind wrote them, so a chosen key focused stands as the
+   chosen one does.
+
+   Words cut short clip on one line here (`min-width`, `overflow`, `white-space`), as a row that
+   clipped nothing would push its neighbours out; the ellipsis that ends them is the look's. What
+   keeps its width beside them keeps it (`flex-shrink: 0`), and what takes the rest of its row
+   takes it (`flex: 1`), so an app's own skin lays a row out round the same widths. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-theme-editor-description,
+  .orz-theme-editor-spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  .orz-theme-editor-spacer {
+    flex: 1;
+  }
+
+  .orz-theme-editor-theme-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .orz-theme-editor-unsaved {
+    width: 0.375rem;
+    height: 0.375rem;
+    flex-shrink: 0;
+  }
+
+  .orz-theme-editor-mode {
+    height: var(--spacing-control, 1.75rem);
+  }
+  /* The hit area is the touch spacing P around the key, a transparent ::after, so the drawn size
+     stays as it is (theme.css, `hit-area`). */
+  .orz-theme-editor-mode-option {
+    position: relative;
+    min-width: 0;
+    white-space: nowrap;
+    @variant touch {
+      contain: layout;
+      vertical-align: middle;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+      }
+    }
+  }
+  /* Focused, then chosen, in the order Tailwind wrote them. */
+  .orz-theme-editor-mode-option:focus-visible {
+    z-index: 2;
+  }
+  .orz-theme-editor-mode-option[aria-checked="true"] {
+    z-index: 1;
+  }
+
+  /* A Field only ever stands in a row of fields, which it shares evenly. */
+  .orz-theme-editor-fields > .orz-theme-editor-field {
+    min-width: 0;
+    flex: 1;
+  }
+  /* One selector, not a list: compiled under touch, a list becomes one `:is()` with a
+     combinator inside, which test/cascade.ts cannot read. */
+  .orz-theme-editor-fields:has(.orz-info-popover-trigger)
+  .orz-theme-editor-field-head {
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-theme-editor-palette-summary {
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .orz-theme-editor-find-box {
+    position: relative;
+    min-width: 0;
+    flex: 1;
+  }
+  .orz-theme-editor-only {
+    flex-shrink: 0;
+  }
+
+  .orz-theme-editor-group-toggle {
+    width: 100%;
+  }
+  .orz-theme-editor-group-chevron {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .orz-theme-editor-token {
+    min-height: var(--spacing-control, 1.75rem);
+  }
+  .orz-theme-editor-token-names {
+    min-width: 0;
+    flex: 1;
+  }
+  .orz-theme-editor-token-label,
+  .orz-theme-editor-token-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .orz-theme-editor-overridden,
+  .orz-theme-editor-inherited {
+    flex-shrink: 0;
+  }
+
+  .orz-theme-editor-swatch {
+    width: var(--spacing-control-sm, 1.5rem);
+    height: var(--spacing-control-sm, 1.5rem);
+    flex-shrink: 0;
+  }
+  /* In a token row as tall as the ↺ beside it, on touch too: a field's height there. Heavier than
+     the swatch's own size, which it replaces. */
+  .orz-theme-editor-token > .orz-theme-editor-swatch {
+    @variant touch {
+      width: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+      height: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+    }
+  }
+  /* Across a strip's cell, a small control tall under any pointer. */
+  .orz-theme-editor-strip-cell > .orz-theme-editor-swatch {
+    width: 100%;
+    height: var(--spacing-control-sm, 1.5rem);
+  }
+  .orz-theme-editor-swatch-colour {
+    width: 100%;
+    height: 100%;
+  }
+
+  .orz-theme-editor-pair-tokens {
+    min-width: 0;
+    flex: 1;
+  }
+  .orz-theme-editor-strip-cell {
+    min-width: 0;
+  }
+  .orz-theme-editor-strip-label {
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .orz-theme-editor-pair-sample {
+    width: 3.5rem;
+    flex-shrink: 0;
+  }
+  .orz-theme-editor-pair-preview {
+    width: 100%;
+    height: var(--spacing-control-lg, 2rem);
+  }
+
+  .orz-theme-editor-import-heading {
+    flex: 1;
+  }
+  .orz-theme-editor-import-body {
+    min-width: 0;
+    flex: 1;
+  }
+  .orz-theme-editor-import-name,
+  .orz-theme-editor-export-title {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .orz-theme-editor-import-kind,
+  .orz-theme-editor-import-status {
+    flex-shrink: 0;
+  }
+}

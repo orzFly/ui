@@ -1,9 +1,12 @@
+import "#base/theme-editor.css";
+import "#look/theme-editor.css";
 import {
   type AnyCustomTheme,
   isCustomTerminalTheme,
   type TerminalTheme,
 } from "@orz/themes";
 import { ChevronDownIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
+import { partClass } from "../../names/index.ts";
 import { Button } from "../button.tsx";
 import {
   DropdownMenu,
@@ -54,6 +57,11 @@ const NEW_LABEL: Record<Kind, string> = {
 const kindOf = (custom: AnyCustomTheme): Kind =>
   isCustomTerminalTheme(custom) ? "terminal" : "ui";
 
+// The warning keeps its size class, which leaves it out of the 16px select.css gives each svg in
+// a trigger (Radix copies an item's words into the trigger's value) and in an item (row-icons):
+// the trigger's rule weighs (0,2,1), which a size in this look would have to outweigh.
+const HELD_ICON_SIZE = "size-3.5";
+
 /** The header: which custom theme the form edits, and the list-wide actions. */
 export function ThemeList({
   customs,
@@ -81,7 +89,10 @@ export function ThemeList({
     const unavailable = composeDraft(custom, themes) === null;
     return (
       <SelectItem key={custom.id} value={custom.id}>
-        <span data-slot="theme-editor-theme-name" className="truncate">
+        <span
+          data-slot="theme-editor-theme-name"
+          className={partClass("theme-editor-theme-name")}
+        >
           {displayLabel(current ? draft.label : custom.label)}
         </span>
         {current && dirty && (
@@ -89,9 +100,12 @@ export function ThemeList({
             data-unsaved
             data-slot="theme-editor-unsaved"
             title="Unsaved changes"
-            className="size-1.5 shrink-0 rounded-full bg-primary"
+            className={partClass("theme-editor-unsaved")}
           >
-            <span data-slot="theme-editor-spoken" className="sr-only">
+            <span
+              data-slot="theme-editor-spoken"
+              className={partClass("theme-editor-spoken")}
+            >
               (unsaved)
             </span>
           </span>
@@ -101,10 +115,13 @@ export function ThemeList({
             data-unavailable
             data-slot="theme-editor-unavailable"
             title="Its base themes are missing, so the theme menu does not show it."
-            className="text-warning"
+            className={partClass("theme-editor-unavailable")}
           >
-            <TriangleAlertIcon aria-hidden className="size-3.5" />
-            <span data-slot="theme-editor-spoken" className="sr-only">
+            <TriangleAlertIcon aria-hidden className={HELD_ICON_SIZE} />
+            <span
+              data-slot="theme-editor-spoken"
+              className={partClass("theme-editor-spoken")}
+            >
               (base missing)
             </span>
           </span>
@@ -114,14 +131,20 @@ export function ThemeList({
   };
 
   return (
-    <div data-slot="theme-editor-themes" className="flex items-center gap-1.5">
+    <div
+      data-slot="theme-editor-themes"
+      className={partClass("theme-editor-themes")}
+    >
       <Select
         value={draft.id}
         onValueChange={(id) => {
           if (id !== draft.id) onSelect(id);
         }}
       >
-        <SelectTrigger aria-label="Custom theme" className="min-w-0 flex-1">
+        <SelectTrigger
+          aria-label="Custom theme"
+          className={partClass("theme-editor-pick")}
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent position="popper">

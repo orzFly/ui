@@ -34,6 +34,7 @@ import {
 } from "../src/names/index.ts";
 import { matches } from "./cascade.ts";
 import { compiledCss, utilityRules } from "./compiled-selectors.ts";
+import { drawnIconSize } from "./icon-size.ts";
 import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 
 // What the dropdown-menu and select looks draw, read from their CSS (part-css.ts) and held to the
@@ -391,9 +392,10 @@ describe("A filtering submenu", () => {
     expect(partCascaded(box, "height", { touch: true })).toMatch(
       /^var\(--spacing-field-touch\b/,
     );
-    // Its magnifier keeps its size class, which containers' rules for any svg leave out.
-    expect(slot("dropdown-menu-filter-icon").getAttribute("class")).toMatch(
-      /(^|\s)size-4(\s|$)/,
+    // Its magnifier is 16px, from its own base: no container round it sizes svgs any more.
+    expect(drawnIconSize(slot("dropdown-menu-filter-icon"))).toBe("size-4");
+    expect(slot("dropdown-menu-filter-icon").getAttribute("class")).not.toMatch(
+      /(^|\s)size-/,
     );
   });
 

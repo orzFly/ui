@@ -1,5 +1,8 @@
+import "#base/theme-editor.css";
+import "#look/theme-editor.css";
 import { useRef } from "react";
 import { copyToClipboard } from "../../lib/clipboard.ts";
+import { partClass } from "../../names/index.ts";
 import { Button } from "../button.tsx";
 import { Textarea } from "../textarea.tsx";
 
@@ -55,14 +58,17 @@ export function ExportPanel({
   };
 
   return (
-    <div data-slot="theme-editor-export" className="flex flex-col gap-3">
+    <div
+      data-slot="theme-editor-export"
+      className={partClass("theme-editor-export")}
+    >
       <div
         data-slot="theme-editor-panel-head"
-        className="flex items-center gap-2"
+        className={partClass("theme-editor-panel-head")}
       >
         <h3
           data-slot="theme-editor-export-title"
-          className="min-w-0 flex-1 truncate text-ui font-medium"
+          className={partClass("theme-editor-export-title")}
         >
           {title}
         </h3>
@@ -75,14 +81,12 @@ export function ExportPanel({
         aria-label="Theme file"
         readOnly
         spellCheck={false}
-        // 16px text on touch, which a size of its own wins over under any
-        // pointer.
-        className="field-sizing-fixed h-80 resize-y font-mono text-ui-sm md:text-ui-sm touch:text-base"
+        className={partClass("theme-editor-file")}
         value={text}
       />
       <div
         data-slot="theme-editor-export-actions"
-        className="flex justify-end gap-2"
+        className={partClass("theme-editor-export-actions")}
       >
         <Button type="button" variant="outline" onClick={copy}>
           Copy

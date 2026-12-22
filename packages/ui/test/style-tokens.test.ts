@@ -67,6 +67,12 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "a switch's track is as long as two knobs, not a control's height; its height is under any control's",
   },
   {
+    file: "ui/src/css/color-picker.base.css",
+    utility: "width: 2.25rem",
+    reason:
+      "the before/after preview, two halves side by side, not a control's height; its height is the value field's",
+  },
+  {
     file: "ui/src/css/number-input.base.css",
     utility:
       "min-width: calc(var(--value-room, 0px) + 2 * var(--value-pad, 0.625rem))",
@@ -86,6 +92,12 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "a row's grip, a column beside its words under a mouse, not a control's height; on touch it is the touch spacing wide",
   },
   {
+    file: "ui/src/css/filter-menu.base.css",
+    utility: "width: 1.625rem",
+    reason:
+      "a split row's chevron key, as wide as its icon and the room beside it, not a control's height; its height is the row's, and on touch it is the touch spacing wide",
+  },
+  {
     file: "ui/src/css/selection-bar.base.css",
     utility: "width: 2rem",
     reason:
@@ -98,7 +110,7 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "the select-all box's cell, as tall as the bar's row, so the box and a title after it stand in one place; the box inside is the control",
   },
   {
-    file: "ui/src/components/color-picker.tsx",
+    file: "ui/src/css/color-picker.css",
     utility: "shadow-[0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.3)]",
     reason:
       "the thumb's dark rings keep it visible on any colour; they are its drawing, not depth",

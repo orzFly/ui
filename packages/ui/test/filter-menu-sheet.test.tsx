@@ -162,7 +162,7 @@ describe("FilterMenu on a phone", () => {
     expect(
       screen
         .getByRole("listbox", { hidden: true, name: "Fruit" })
-        .closest(".hidden"),
+        .closest("[hidden]"),
     ).not.toBeNull();
   });
 

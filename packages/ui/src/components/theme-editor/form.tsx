@@ -1,3 +1,5 @@
+import "#base/theme-editor.css";
+import "#look/theme-editor.css";
 import {
   type AnyCustomTheme,
   type ColorScheme,
@@ -15,6 +17,7 @@ import {
   type TokenName,
 } from "@orz/themes";
 import { type Dispatch, type ReactNode, useId, useRef, useState } from "react";
+import { partClass } from "../../names/index.ts";
 import { Button } from "../button.tsx";
 import { FrameBar } from "../frame.tsx";
 import { InfoPopover } from "../info-popover.tsx";
@@ -92,7 +95,6 @@ const SCHEME_LABEL: Record<ColorScheme, string> = {
   dark: "Dark",
 };
 const AUTO_SCHEME = "auto";
-const MUTED_NOTE = "text-ui-sm text-muted-foreground";
 
 const isBased = (side: CustomTheme[ColorScheme]): side is BasedSide =>
   side !== undefined && "base" in side;
@@ -214,7 +216,7 @@ function ModeControl<M extends string>({
       aria-label={info ? undefined : label}
       aria-labelledby={info ? labelId : undefined}
       data-slot="theme-editor-mode"
-      className="grid h-control auto-cols-fr grid-flow-col"
+      className={partClass("theme-editor-mode")}
       onKeyDown={(event) => {
         const step = NEXT_KEYS[event.key];
         if (step === undefined || enabled.length === 0) return;
@@ -245,7 +247,7 @@ function ModeControl<M extends string>({
           onClick={() => {
             if (option.value !== value) onChange(option.value);
           }}
-          className="relative inline-flex min-w-0 items-center justify-center rounded-none border border-key-edge bg-key px-2.5 text-ui-sm whitespace-nowrap text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control enabled:not-aria-checked:hover:bg-key-hover focus-visible:z-2 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-checked:z-1 aria-checked:border-key-held-edge aria-checked:bg-key-held aria-checked:shadow-pressed touch:hit-area"
+          className={partClass("theme-editor-mode-option")}
         >
           {option.label}
         </button>
@@ -254,12 +256,15 @@ function ModeControl<M extends string>({
   );
   if (!info) return group;
   return (
-    <div data-slot="theme-editor-field" className="flex flex-col gap-1.5">
+    <div
+      data-slot="theme-editor-field"
+      className={partClass("theme-editor-field")}
+    >
       <div
         data-slot="theme-editor-field-head"
-        className="flex items-center gap-1"
+        className={partClass("theme-editor-field-head")}
       >
-        <Label id={labelId} className="text-ui-sm">
+        <Label id={labelId} className={partClass("theme-editor-field-label")}>
           {label}
         </Label>
         <InfoPopover label={`About ${label.toLowerCase()}`}>{info}</InfoPopover>
@@ -283,17 +288,17 @@ function Field({
   return (
     <div
       data-slot="theme-editor-field"
-      className="flex min-w-0 flex-1 flex-col gap-1.5"
+      className={partClass("theme-editor-field")}
     >
       {/* On touch an (i) keeps the rest of its hit area above and below
           it, so its label's line is the touch spacing tall; the labels of
           the fields beside it take that height too, so their fields still
-          line up. */}
+          line up (theme-editor.base.css). */}
       <div
         data-slot="theme-editor-field-head"
-        className="flex items-center gap-1 touch:group-has-[[data-slot=info-popover-trigger]]/fields:min-h-touch"
+        className={partClass("theme-editor-field-head")}
       >
-        <Label htmlFor={id} className="text-ui-sm">
+        <Label htmlFor={id} className={partClass("theme-editor-field-label")}>
           {label}
         </Label>
         {info && (
@@ -312,7 +317,7 @@ function Notice({ children }: { children: ReactNode }) {
     <div
       role="status"
       data-slot="theme-editor-notice"
-      className="flex flex-col gap-2 rounded-frame border border-warning/40 bg-warning/10 p-2.5 text-ui-sm"
+      className={partClass("theme-editor-notice")}
     >
       {children}
     </div>
@@ -330,7 +335,10 @@ function NameField({
 }) {
   const nameId = useId();
   return (
-    <div data-slot="theme-editor-field" className="flex flex-col gap-1.5">
+    <div
+      data-slot="theme-editor-field"
+      className={partClass("theme-editor-field")}
+    >
       <Label htmlFor={nameId}>Name</Label>
       <Input
         id={nameId}
@@ -346,7 +354,7 @@ function NameField({
         <p
           id={`${nameId}-error`}
           data-slot="theme-editor-error"
-          className="text-ui-sm text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)]"
+          className={partClass("theme-editor-error")}
         >
           {nameError}
         </p>
@@ -394,7 +402,10 @@ export function ThemeForm(props: ThemeFormProps) {
   ];
 
   return (
-    <div data-slot="theme-editor-form" className="flex flex-col gap-4">
+    <div
+      data-slot="theme-editor-form"
+      className={partClass("theme-editor-form")}
+    >
       <NameField draft={draft} dispatch={dispatch} nameError={nameError} />
       {/* Each side's palette is a panel of its own, the set framed with its
           strip, as any tabs and their panels are. */}
@@ -404,20 +415,20 @@ export function ThemeForm(props: ThemeFormProps) {
         onValueChange={(v) => onTabChange(v as EditorTab)}
       >
         <FrameBar aria-label="Palettes">
-          <TabsList className="w-full">
+          <TabsList className={partClass("theme-editor-palettes")}>
             {tabs.map((t) => (
               <TabsTrigger
                 key={t.value}
                 value={t.value}
                 // An even share of the strip, free to shrink, but on touch
-                // no narrower than the touch spacing a tab keeps there,
-                // which min-w-0 would take from it.
-                className="h-auto min-w-0 flex-1 flex-col gap-0 touch:min-w-touch"
+                // no narrower than the touch spacing a tab keeps there
+                // (theme-editor.css).
+                className={partClass("theme-editor-palette-tab")}
               >
                 {t.label}
                 <span
                   data-slot="theme-editor-palette-summary"
-                  className="max-w-full truncate text-ui-2xs font-normal text-muted-foreground"
+                  className={partClass("theme-editor-palette-summary")}
                 >
                   {t.subtitle}
                 </span>
@@ -429,12 +440,15 @@ export function ThemeForm(props: ThemeFormProps) {
           <TabsContent
             key={scheme}
             value={scheme}
-            className="flex flex-col gap-3 p-3"
+            className={partClass("theme-editor-palette")}
           >
             <SideTab {...props} scheme={scheme} groups={groupProps(scheme)} />
           </TabsContent>
         ))}
-        <TabsContent value="terminal" className="flex flex-col gap-3 p-3">
+        <TabsContent
+          value="terminal"
+          className={partClass("theme-editor-palette")}
+        >
           <TerminalTab {...props} groupProps={groupProps} />
         </TabsContent>
       </Tabs>
@@ -500,7 +514,10 @@ function SideTab({
         ]}
       />
       {mode === "none" && (
-        <p data-slot="theme-editor-note" className={MUTED_NOTE}>
+        <p
+          data-slot="theme-editor-note"
+          className={partClass("theme-editor-note")}
+        >
           This theme has no {scheme} palette. Choose a mode above to add one.
         </p>
       )}
@@ -508,7 +525,7 @@ function SideTab({
         <>
           <div
             data-slot="theme-editor-fields"
-            className="group/fields flex gap-2"
+            className={partClass("theme-editor-fields")}
           >
             <Field
               label="Base theme"
@@ -537,7 +554,11 @@ function SideTab({
                     });
                   }}
                 >
-                  <SelectTrigger id={id} ref={baseSelect} className="w-full">
+                  <SelectTrigger
+                    id={id}
+                    ref={baseSelect}
+                    className={partClass("theme-editor-field-select")}
+                  >
                     <SelectValue placeholder="Choose a theme" />
                   </SelectTrigger>
                   <SelectContent position="popper">
@@ -564,7 +585,10 @@ function SideTab({
                     })
                   }
                 >
-                  <SelectTrigger id={id} className="w-full">
+                  <SelectTrigger
+                    id={id}
+                    className={partClass("theme-editor-field-select")}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent position="popper">
@@ -584,7 +608,7 @@ function SideTab({
           {base ? (
             <div
               data-slot="theme-editor-end-actions"
-              className="flex justify-end"
+              className={partClass("theme-editor-end-actions")}
             >
               <Button
                 type="button"
@@ -602,7 +626,7 @@ function SideTab({
               </p>
               <div
                 data-slot="theme-editor-notice-actions"
-                className="flex gap-2"
+                className={partClass("theme-editor-notice-actions")}
               >
                 <Button
                   type="button"
@@ -669,7 +693,10 @@ function TerminalTab({
   const [first] = sides;
   if (first === undefined) {
     return (
-      <p data-slot="theme-editor-note" className={MUTED_NOTE}>
+      <p
+        data-slot="theme-editor-note"
+        className={partClass("theme-editor-note")}
+      >
         Add a light or a dark side first; each side carries its terminal
         colours.
       </p>
@@ -699,7 +726,10 @@ function TerminalTab({
   return (
     <>
       {both && (
-        <div data-slot="theme-editor-share" className="flex items-center gap-2">
+        <div
+          data-slot="theme-editor-share"
+          className={partClass("theme-editor-share")}
+        >
           <Switch
             id={switchId}
             checked={shared}
@@ -714,7 +744,10 @@ function TerminalTab({
               }
             }}
           />
-          <Label htmlFor={switchId} className="font-normal">
+          <Label
+            htmlFor={switchId}
+            className={partClass("theme-editor-share-label")}
+          >
             Same terminal for both sides
           </Label>
         </div>
@@ -851,7 +884,10 @@ function TerminalBaseControls({
 
   return (
     <>
-      <div data-slot="theme-editor-fields" className="group/fields flex gap-2">
+      <div
+        data-slot="theme-editor-fields"
+        className={partClass("theme-editor-fields")}
+      >
         <Field
           label="Palette"
           info={
@@ -868,7 +904,11 @@ function TerminalBaseControls({
               value={palette ? palette.id : ""}
               onValueChange={choosePalette}
             >
-              <SelectTrigger id={id} ref={paletteSelect} className="w-full">
+              <SelectTrigger
+                id={id}
+                ref={paletteSelect}
+                className={partClass("theme-editor-field-select")}
+              >
                 <SelectValue placeholder="Choose a palette" />
               </SelectTrigger>
               <SelectContent position="popper">
@@ -895,7 +935,10 @@ function TerminalBaseControls({
                 }
                 onValueChange={chooseScheme}
               >
-                <SelectTrigger id={id} className="w-full">
+                <SelectTrigger
+                  id={id}
+                  className={partClass("theme-editor-field-select")}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">
@@ -925,7 +968,10 @@ function TerminalBaseControls({
                 })
               }
             >
-              <SelectTrigger id={id} className="w-full">
+              <SelectTrigger
+                id={id}
+                className={partClass("theme-editor-field-select")}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent position="popper">
@@ -943,7 +989,10 @@ function TerminalBaseControls({
         </Field>
       </div>
       {palette ? (
-        <div data-slot="theme-editor-end-actions" className="flex justify-end">
+        <div
+          data-slot="theme-editor-end-actions"
+          className={partClass("theme-editor-end-actions")}
+        >
           <Button
             type="button"
             variant="outline"
@@ -967,7 +1016,7 @@ function TerminalBaseControls({
               </p>
               <div
                 data-slot="theme-editor-notice-actions"
-                className="flex gap-2"
+                className={partClass("theme-editor-notice-actions")}
               >
                 <Button
                   type="button"
@@ -1041,7 +1090,10 @@ export function TerminalThemeForm(props: TerminalThemeFormProps) {
   const { draft, dispatch, composeList, nameError, tab, onTabChange } = props;
   const groupProps = useGroupProps();
   return (
-    <div data-slot="theme-editor-form" className="flex flex-col gap-4">
+    <div
+      data-slot="theme-editor-form"
+      className={partClass("theme-editor-form")}
+    >
       <NameField draft={draft} dispatch={dispatch} nameError={nameError} />
       <Tabs
         variant="framed"
@@ -1049,20 +1101,20 @@ export function TerminalThemeForm(props: TerminalThemeFormProps) {
         onValueChange={(v) => onTabChange(v as ColorScheme)}
       >
         <FrameBar aria-label="Palettes">
-          <TabsList className="w-full">
+          <TabsList className={partClass("theme-editor-palettes")}>
             {SCHEMES.map((scheme) => (
               <TabsTrigger
                 key={scheme}
                 value={scheme}
                 // An even share of the strip, free to shrink, but on touch
-                // no narrower than the touch spacing a tab keeps there,
-                // which min-w-0 would take from it.
-                className="h-auto min-w-0 flex-1 flex-col gap-0 touch:min-w-touch"
+                // no narrower than the touch spacing a tab keeps there
+                // (theme-editor.css).
+                className={partClass("theme-editor-palette-tab")}
               >
                 {SCHEME_LABEL[scheme]}
                 <span
                   data-slot="theme-editor-palette-summary"
-                  className="max-w-full truncate text-ui-2xs font-normal text-muted-foreground"
+                  className={partClass("theme-editor-palette-summary")}
                 >
                   {terminalSideSubtitle(draft, scheme, composeList)}
                 </span>
@@ -1074,7 +1126,7 @@ export function TerminalThemeForm(props: TerminalThemeFormProps) {
           <TabsContent
             key={scheme}
             value={scheme}
-            className="flex flex-col gap-3 p-3"
+            className={partClass("theme-editor-palette")}
           >
             <TerminalSideTab
               {...props}
@@ -1140,7 +1192,10 @@ function TerminalSideTab({
         ]}
       />
       {mode === "none" && (
-        <p data-slot="theme-editor-note" className={MUTED_NOTE}>
+        <p
+          data-slot="theme-editor-note"
+          className={partClass("theme-editor-note")}
+        >
           This theme has no {scheme} palette.{" "}
           {draft[other]
             ? `The ${other} side serves both modes; choose a mode above to add a ${scheme} one.`
