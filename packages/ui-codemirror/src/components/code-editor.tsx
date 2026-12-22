@@ -1,3 +1,5 @@
+import "#base/code-editor.css";
+import "#look/code-editor.css";
 import { closeCompletion, completionStatus } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { type HighlightStyle, syntaxHighlighting } from "@codemirror/language";
@@ -20,9 +22,9 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
-import { cn } from "@orz/ui";
 import { useDirtySource } from "@orz/ui/lib/unsaved-guard";
 import { syntaxSlots, useTheme } from "@orz/ui/theme";
+import { clsx } from "clsx";
 import {
   type CSSProperties,
   useEffect,
@@ -34,6 +36,7 @@ import { compositionSafeMeasure } from "../extensions/composition-safe-measure.t
 import { parkedTooltip } from "../extensions/parked-tooltip.ts";
 import { tooltipSpace } from "../extensions/tooltip-space.ts";
 import { syntaxTheme } from "../lib/syntax-theme.ts";
+import { partClass } from "../names.ts";
 
 /**
  * The user event that marks a write as the program's rather than the
@@ -157,11 +160,12 @@ const editorTheme = EditorView.theme({
   "&": {
     color: "var(--foreground)",
     backgroundColor: "transparent",
-    fontFamily: "var(--font-ui)",
-    // style-mod cannot express a media query against the generated theme
-    // class, so the breakpoint lives in the wrapper's Tailwind classes and
-    // the editor simply inherits it.
-    fontSize: "inherit",
+    // The page's type: the host's size, which its look sets by the breakpoint
+    // and the pointer, as style-mod cannot against the generated theme class.
+    // A code language's own type comes in through the two properties
+    // (code-editor.css), as no rule in a layer reaches past this one.
+    fontFamily: "var(--orz-cm-font, var(--font-ui))",
+    fontSize: "var(--orz-cm-size, inherit)",
     // Lets the wrapper's max-height clamp the editor so .cm-scroller,
     // not the page, does the scrolling.
     flex: "1 1 auto",
@@ -186,7 +190,7 @@ const editorTheme = EditorView.theme({
    */
   ".cm-content": {
     padding: CONTENT_PADDING,
-    // A code language's type sets its own (styles.css), which the gutter
+    // A code language's type sets its own (code-editor.css), which the gutter
     // reads too.
     lineHeight: CONTENT_LEADING,
     caretColor: "var(--foreground)",
@@ -259,7 +263,7 @@ const LINE_BREAK = /\r\n?|\n/;
 /**
  * What the caller's extensions give the view's root and content, read off a
  * state of their own, as there is no view yet: the root's classes, which a
- * code language sets its type by (styles.css), and the tab size.
+ * code language sets its type by (code-editor.css), and the tab size.
  */
 function rootOf(extensions: Extension): { className: string; tabSize: number } {
   const state = EditorState.create({ extensions });
@@ -576,18 +580,7 @@ export function CodeEditor({
       ref={host}
       data-slot={slot ?? "code-editor"}
       data-read-only={readOnly ? "true" : undefined}
-      data-variant={variant}
-      className={cn(
-        // text-base below md and under a finger is not cosmetic: iOS
-        // auto-zooms a focused field under 16px, a tablet's at md and up
-        // too, and a read-only editor still takes the focus and the
-        // keyboard. Same rule `@orz/ui`'s Textarea follows.
-        "flex w-full flex-col bg-transparent text-base transition-colors md:text-ui touch:text-base",
-        variant === "field" &&
-          "rounded-frame border border-input bg-field shadow-sunken focus-within:focus-ring",
-        readOnly && "opacity-50",
-        className,
-      )}
+      className={clsx(partClass("code-editor", { variant }), className)}
     >
       {/* The view mounts in an effect, after the page around it is laid out
           and, served from a server, drawn. Until then this holds the host as
@@ -598,10 +591,7 @@ export function CodeEditor({
           ref={standIn}
           aria-hidden
           data-slot="code-editor-stand-in"
-          className={cn(
-            "invisible min-h-0 flex-auto overflow-hidden font-ui",
-            root.className,
-          )}
+          className={clsx(partClass("code-editor-stand-in"), root.className)}
           style={standInStyle(initialValue, lineNumbers, root.tabSize)}
         >
           {initialValue === ""

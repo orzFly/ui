@@ -1,0 +1,52 @@
+/* An editor's default look: Textarea's well as a `field`, and nothing round it as a `document`,
+   which fills a pane that draws the edges. Its text is 16px below `md` and on touch, and that is
+   not cosmetic: iOS zooms the page into a focused field set any smaller, a tablet's at `md` and up
+   too, and a read-only editor still takes the focus and the keyboard. Read-only, it fades. The
+   well names its shadow by the token: the `shadow-sunken` utility reads variables it does not
+   register, which this package's build has no other rule to do for it.
+
+   What is typed is drawn by CodeMirror's themes, in no layer, which no rule here beats, so the look
+   reaches the text through custom properties the themes read. Code's own type is set so, in an
+   editor a code language marks `cm-code` (jsonSupport): the monospace, and from `md` up
+   CodeBlock's size and line height, 13px on 20px lines unless an app sets `--diffs-font-size` and
+   `--diffs-line-height`, which then size both alike. On touch it goes back to the shell's 16px, on
+   lines 1.5 tall. That rule stands after `md`'s: the branch a `data-pointer` forces weighs no more
+   than `md`'s query, so the later rule wins. `initial` there, not `inherit`, which would take the
+   size of an editor round this one: with no value the theme falls back to the shell's. The stand-in
+   wears `cm-code` too, and takes the same type.
+
+   Every editor starts the three with no value, as they inherit, and an editor can stand in
+   another's text, a comment box under a line of code: it would take the code's type. The rules for
+   `cm-code` weigh more, so an editor of code sets its own again. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-code-editor {
+    @apply bg-transparent text-base transition-colors md:text-ui touch:text-base;
+    --orz-cm-font: initial;
+    --orz-cm-size: initial;
+    --orz-cm-leading: initial;
+  }
+  .orz-code-editor--variant-field {
+    @apply rounded-frame border border-input bg-field shadow-(--shadow-sunken) focus-within:focus-ring;
+  }
+  .orz-code-editor[data-read-only] {
+    @apply opacity-50;
+  }
+
+  .orz-code-editor .cm-code {
+    --orz-cm-font: var(--font-mono);
+    @variant md {
+      --orz-cm-size: var(--diffs-font-size, 13px);
+      --orz-cm-leading: var(--diffs-line-height, 20px);
+    }
+  }
+  .orz-code-editor .cm-code {
+    @variant touch {
+      --orz-cm-size: initial;
+      --orz-cm-leading: 1.5;
+    }
+  }
+}

@@ -37,6 +37,7 @@ import {
   type ValueVerdict,
   type WordCommand,
 } from "@orz/query";
+import { highlightMark } from "@orz/ui/components/query-highlight";
 import { commandLineRows } from "../lib/command-lines.ts";
 import { inCodeContext } from "./code-context.ts";
 import { commandLineTest } from "./escape-markdown.ts";
@@ -405,18 +406,30 @@ const brokenCommandLine = Decoration.line({
   class: "cm-command-line cm-command-line-broken",
   attributes: notProse,
 });
-const commandName = Decoration.mark({ class: "cm-command-name" });
+
+/**
+ * `className` in the colours a search box draws a query's key or value in
+ * (`@orz/ui`'s query-highlight).
+ */
+const mark = (className: string, verdict?: ValueVerdict) => {
+  const { className: part, ...attributes } =
+    verdict === undefined
+      ? highlightMark("key")
+      : highlightMark("value", verdict);
+  return Decoration.mark({ class: `${className} ${part}`, attributes });
+};
+const commandName = mark("cm-command-name");
 /**
  * Where a broken line goes wrong when no argument names nothing: `compile`
  * turned the arguments down together, or a command that takes none has
  * nothing to act on here.
  */
-const brokenPart = Decoration.mark({ class: "cm-command-broken" });
+const brokenPart = mark("cm-command-broken", "invalid");
 const argumentMark: Record<ValueVerdict, Decoration> = {
-  valid: Decoration.mark({ class: "cm-command-arg" }),
-  unknown: Decoration.mark({ class: "cm-command-arg" }),
-  special: Decoration.mark({ class: "cm-command-arg cm-command-arg-special" }),
-  invalid: Decoration.mark({ class: "cm-command-arg cm-command-arg-invalid" }),
+  valid: mark("cm-command-arg", "valid"),
+  unknown: mark("cm-command-arg", "unknown"),
+  special: mark("cm-command-arg cm-command-arg-special", "special"),
+  invalid: mark("cm-command-arg cm-command-arg-invalid", "invalid"),
 };
 
 type Span = { from: number; to: number };
@@ -586,33 +599,24 @@ function commandHighlight<T>(
   );
 }
 
-// The line itself carries no fill: a band across it reads as the selection,
-// and the name's weight is what says the line is a command, as primary is
-// the ink under the default palette and its colour alone would not. An
-// argument draws as a value does in @orz/ui's highlightQuery, written out
-// again here because a CodeMirror theme cannot use its classes, and the part
-// of a broken line to blame as it draws a value that names nothing.
+// The marks take their colours from @orz/ui's query-highlight, a value that
+// names nothing for the part of a broken line to blame; this is what a draft
+// adds. The line itself carries no fill: a band across it reads as the
+// selection, and the name's weight is what says the line is a command, as
+// primary is the ink under the default palette and its colour alone would
+// not. The wave runs on under a descender.
 const commandTheme = EditorView.theme({
-  ".cm-command-name": { color: "var(--primary)", fontWeight: "600" },
-  ".cm-command-arg": {
-    backgroundColor: "color-mix(in oklab, var(--primary) 12%, transparent)",
-    borderRadius: "min(var(--radius-item), 3px)",
-  },
-  ".cm-command-arg-special": {
-    textDecoration: "underline dotted",
-    textDecorationThickness: "1.5px",
-    textUnderlineOffset: "3px",
-  },
+  ".cm-command-name": { fontWeight: "600" },
   ".cm-command-arg-invalid, .cm-command-broken": {
-    color: "var(--warning)",
-    textDecoration: "underline wavy var(--warning)",
     textDecorationSkipInk: "none",
   },
-  ".cm-command-arg-invalid, .cm-command-broken .cm-command-arg": {
+  // An argument under the wave takes its colour, and the wave is the line's
+  // one underline.
+  ".cm-command-broken .cm-command-arg": {
+    color: "inherit",
     backgroundColor: "transparent",
+    textDecoration: "none",
   },
-  // The wave is the line's one underline.
-  ".cm-command-broken .cm-command-arg-special": { textDecoration: "none" },
 });
 
 export type CommandDecorationOptions = {

@@ -200,7 +200,7 @@ function declarations({ key, ...roles }: JsonColours): string {
 }
 
 // The colours of the syntax theme on screen, which CodeEditor provides, and
-// the class styles.css sets code's own type by.
+// the class code-editor.css sets code's own type by.
 const editorColours = EditorView.editorAttributes.compute(
   [syntaxTheme],
   (state) => {
@@ -230,9 +230,10 @@ const codeInput = Prec.high(
  *
  * Inside `CodeEditor` it colours JSON in the syntax theme of the palette on
  * screen, as `CodeBlock` does, quotes, colons and a key's depth included;
- * elsewhere, in the page's own foreground, muted foreground and primary. It
- * sets the code's own type, and hangs a long line's continuation rows as
- * `CodeBlock` does.
+ * elsewhere, in the page's own foreground, muted foreground and primary.
+ * Inside `CodeEditor` it also sets the code's own type, `CodeBlock`'s, which
+ * comes from that component's look: a bare `EditorView` keeps its own. It
+ * hangs a long line's continuation rows as `CodeBlock` does.
  *
  * It also turns off `CodeEditor`'s spell check, autocapitalize and
  * autocorrect: JSON is not prose, and they would underline every key and

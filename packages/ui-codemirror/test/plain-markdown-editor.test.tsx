@@ -2,10 +2,12 @@ import { hasUnsavedWork } from "@orz/ui/lib/unsaved-guard";
 import { fireEvent, render } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { partCascaded } from "../../ui/test/part-css.ts";
 import {
   MarkdownEditor,
   type MarkdownEditorHandle,
 } from "../src/components/markdown-editor.tsx";
+import { readPart } from "../src/names.ts";
 
 function box(root: ParentNode, index = 0): HTMLTextAreaElement {
   const found = root.querySelectorAll<HTMLTextAreaElement>(
@@ -27,6 +29,48 @@ describe("MarkdownEditor plain", () => {
     const view = render(<MarkdownEditor plain initialValue="# hi" />);
     expect(box(view.container).value).toBe("# hi");
     expect(view.container.querySelector(".cm-editor")).toBeNull();
+  });
+
+  it("carries its part and variant in both editors", () => {
+    for (const plain of [false, true]) {
+      for (const variant of ["field", "document"] as const) {
+        const view = render(<MarkdownEditor plain={plain} variant={variant} />);
+        const host = view.container.querySelector(
+          "[data-slot=markdown-editor]",
+        ) as Element;
+        expect(readPart(host, "markdown-editor"), String(plain)).toEqual({
+          variant,
+        });
+        view.unmount();
+      }
+    }
+  });
+
+  it("is a Textarea as short as its text, which as a document draws no frame", () => {
+    const field = box(render(<MarkdownEditor plain />).container);
+    expect(partCascaded(field, "min-height")).toBe("0");
+    expect(partCascaded(field, "overflow")).toBe("auto");
+    expect(partCascaded(field, "border-color")).toBe("var(--input)");
+    const document = box(
+      render(<MarkdownEditor plain variant="document" />).container,
+    );
+    expect(partCascaded(document, "min-height")).toBe("0");
+    expect(partCascaded(document, "border-color")).toBe("#0000");
+    expect(partCascaded(document, "background-color")).toBe("#0000");
+    expect(partCascaded(document, "border-top-left-radius")).toBe("0");
+    // The caret alone: the ring the Textarea draws in focus has no width.
+    expect(
+      partCascaded(document, "outline-width", { focusVisible: true }),
+    ).toBe("var(--focus-width)");
+    expect(partCascaded(document, "--focus-width")).toBe("0px");
+  });
+
+  it("fades read-only, as the CodeMirror editor does", () => {
+    const plain = box(render(<MarkdownEditor plain readOnly />).container);
+    expect(partCascaded(plain, "opacity")).toBe(".5");
+    const { container } = render(<MarkdownEditor readOnly />);
+    const host = container.querySelector("[data-slot=markdown-editor]");
+    expect(partCascaded(host as Element, "opacity")).toBe(".5");
   });
 
   it("reads plain once, at mount", () => {

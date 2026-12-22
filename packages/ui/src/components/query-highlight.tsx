@@ -44,6 +44,31 @@ const valueProps = (verdict: ValueVerdict): SpanProps => ({
   "data-verdict": verdict,
 });
 
+/** What `highlightMark` puts on an element. */
+export type HighlightMark = {
+  className: string;
+  "data-verdict"?: ValueVerdict;
+};
+
+/**
+ * What makes a stretch of text look as `highlightQuery` draws a filter's key,
+ * or a value of `verdict`, for a surface that draws its own elements, as an
+ * editor's decorations are.
+ */
+export function highlightMark(kind: "key"): HighlightMark;
+export function highlightMark(
+  kind: "value",
+  verdict: ValueVerdict,
+): HighlightMark;
+export function highlightMark(
+  kind: "key" | "value",
+  verdict?: ValueVerdict,
+): HighlightMark {
+  return kind === "key"
+    ? { className: KEY.className }
+    : { className: VALUE.className, "data-verdict": verdict };
+}
+
 type Filter = Extract<QueryPart, { kind: "filter" }>;
 
 /**
