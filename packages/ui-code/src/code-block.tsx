@@ -370,16 +370,19 @@ function wrappedLines(contents: string): ReactNode {
  * what pierre's `--diffs-*` properties make them;
  * 1ch either side of a line. A snippet wraps, hanging each line's continuation
  * rows as pierre does; a file scrolls sideways beside its line numbers, which
- * take pierre's gutter: 2ch before, at least 3ch wide, 1ch and its 2px rule
- * after, in the muted foreground styles.css hands pierre.
+ * take pierre's gutter: 2ch before, as wide as the file's last number, 1ch and
+ * its 2px rule after, in the muted foreground styles.css hands pierre.
  */
 export function PlainCodeFallback({
   contents,
   lineNumbers = false,
+  total,
   className,
 }: {
   contents: string;
   lineNumbers?: boolean;
+  /** How many lines the file has, where `contents` is only its start. */
+  total?: number;
   /** The view's own: it caps the height, around the margin as pierre's root does. */
   className?: string;
 }) {
@@ -396,8 +399,13 @@ export function PlainCodeFallback({
             aria-hidden
             className={cn(
               PLAIN_PRE,
-              "box-content min-w-[var(--diffs-min-number-column-width,3ch)] shrink-0 border-r-2 border-transparent pr-[1ch] pl-[2ch] text-right text-muted-foreground select-none",
+              "box-content shrink-0 border-r-2 border-transparent pr-[1ch] pl-[2ch] text-right text-muted-foreground select-none",
             )}
+            // pierre's stylesheet reads 3ch, which it then sets to the digits
+            // of the file's last number, drawn or not.
+            style={{
+              minWidth: `var(--diffs-min-number-column-width, ${String(total ?? count).length}ch)`,
+            }}
           >
             {Array.from({ length: count }, (_, index) => index + 1).join("\n")}
           </pre>
@@ -466,10 +474,15 @@ export function LoadingCodeFallback({
     }
     return end === -1 ? contents : contents.slice(0, end);
   }, [contents, cut]);
+  const total = useMemo(
+    () => (lineNumbers ? contents.split("\n").length : undefined),
+    [contents, lineNumbers],
+  );
   return (
     <PlainCodeFallback
       contents={drawn}
       lineNumbers={lineNumbers}
+      total={total}
       className={className}
     />
   );
