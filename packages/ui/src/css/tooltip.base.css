@@ -1,5 +1,20 @@
-/* The tooltip look joins the contract in UI-534 batch 3. Until then its parts draw with Tailwind
-   classes, and carry their part class only so the looks of parts set in them can name it. */
+/* What a tooltip keeps with its look turned off: it stacks over the page, as Radix copies its
+   computed z-index onto the wrapper it places it in, as wide as its words up to 20rem; and its
+   arrow sits 2px into the content box, an overlap that keeps a subpixel hairline from showing
+   between the two at fractional DPRs (1.25x, 1.5x, 1.75x) on all four sides, which a skin's
+   arrow needs as much. Its pointer is not here: TooltipContent takes it inline (tooltip.tsx). */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+
+@layer orz.base {
+  .orz-tooltip-content {
+    z-index: 50;
+    width: fit-content;
+    max-width: 20rem;
+  }
+
+  .orz-tooltip-arrow {
+    translate: 0 -0.125rem;
+  }
+}

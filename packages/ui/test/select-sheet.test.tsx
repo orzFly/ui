@@ -10,6 +10,8 @@ import {
   SelectValue,
 } from "../src/components/select.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
+import { readPart } from "../src/names/index.ts";
+import { partCascaded } from "./part-css.ts";
 
 const device = { fine: false, wide: false };
 
@@ -88,10 +90,20 @@ describe("Select on a phone", () => {
   it("is placed as a popper, which the sheet's layout takes over", () => {
     render(<TimeZone />);
     const sheet = open();
-    expect(sheet.getAttribute("data-align-trigger")).toBe("false");
+    expect(readPart(sheet, "select-content")?.position).toBe("popper");
     expect(
       sheet.parentElement?.hasAttribute("data-radix-popper-content-wrapper"),
     ).toBe(true);
+    // None of the floating list's placing: the sheet stands on the bottom edge, its list as
+    // tall as the sheet lets it be, and scrolls.
+    sheet.setAttribute("data-side", "bottom");
+    expect(partCascaded(sheet, "translate")).toBeUndefined();
+    const viewport = sheet.querySelector("[data-slot=select-viewport]");
+    if (!viewport) throw new Error("no viewport");
+    expect(readPart(viewport, "select-viewport")?.position).toBe("popper");
+    expect(partCascaded(viewport, "height")).toBeUndefined();
+    expect(partCascaded(viewport, "overflow-y")).toBe("auto");
+    expect(partCascaded(viewport, "overscroll-behavior")).toBe("contain");
   });
 
   it("picks, closes, and hands the focus back to the field", async () => {
@@ -146,6 +158,8 @@ describe("Select on a phone", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     const list = screen.getByRole("listbox");
     expect(list.getAttribute("data-slot")).toBe("select-content");
-    expect(list.getAttribute("data-align-trigger")).toBe("true");
+    expect(readPart(list, "select-content")?.position).toBe("item-aligned");
+    // Over the field, with no motion out of a side.
+    expect(partCascaded(list, "animation")).toBe("none");
   });
 });

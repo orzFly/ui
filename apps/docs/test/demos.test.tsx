@@ -985,7 +985,7 @@ describe("mail", () => {
     await click(document.querySelector("#mail-character-keys"));
     await click(
       [...document.querySelectorAll("[role=dialog] button")].find(
-        (button) => button.textContent === "Close",
+        (button) => button.getAttribute("aria-label") === "Close",
       ),
     );
     const before = subjects(container);

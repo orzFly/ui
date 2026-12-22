@@ -157,8 +157,12 @@ function box(text: string, options: Options = {}): Box {
     else if (utility === "hit-area" || utility === "hit-area-inline")
       hitArea = true;
     else if (name === "text") type = textStep(value) ?? type;
-    else if (length === null) continue;
-    else if (name === "h") height = length;
+    else if (length === null) {
+      // A height from a variable or a sum (`min-h-[var(--modal-page-min-height,100dvh)]`) has
+      // no number here; left out, the line and its padding would stand in for it unnoticed.
+      if (/^(?:h|min-h|size)$/.test(name) && /^[[(]/.test(value))
+        throw new Error(`no length in "${utility}"`);
+    } else if (name === "h") height = length;
     else if (name === "w") width = length;
     else if (name === "size") height = width = length;
     else if (name === "min-h") min = length;

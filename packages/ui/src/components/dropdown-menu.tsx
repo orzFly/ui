@@ -1,5 +1,6 @@
 import "#base/dropdown-menu.css";
 import "#look/dropdown-menu.css";
+import { clsx } from "clsx";
 import { ChevronRightIcon } from "lucide-react";
 import { DropdownMenu as DropdownMenuPrimitive, Slot } from "radix-ui";
 import type * as React from "react";
@@ -26,8 +27,7 @@ import {
 } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
-import { cn } from "../lib/utils.ts";
-import { cls } from "../names/index.ts";
+import { type PartState, partClass } from "../names/index.ts";
 import { CheckboxMark } from "./checkbox/mark.tsx";
 import { focusFirstItem, keysElsewhere } from "./dropdown-menu/elsewhere.ts";
 import {
@@ -38,14 +38,12 @@ import {
 import { FilterStatus, resultCount } from "./dropdown-menu/filter-status.tsx";
 import { ChoiceMark, MARK_ROOM, MarkPlace } from "./dropdown-menu/mark.tsx";
 import { ItemsOffContext } from "./dropdown-menu/off.ts";
-import { MENU_GROUP_LABEL } from "./group-label.ts";
-import { MENU_SHEET, MENU_SHEET_LIST } from "./menu-sheet/classes.ts";
 import { nameOf, type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
+import { sheetStyle } from "./menu-sheet/sheet-style.ts";
 import { useTapOutside } from "./menu-sheet/tap-outside.ts";
 import { MenuSheetTitleBar } from "./menu-sheet/title-bar.tsx";
 import { useComposedRef } from "./overflow/util.ts";
-import { ROW_ICONS } from "./row-icons.ts";
 
 const OpenContext = createContext<
   | ({
@@ -68,19 +66,26 @@ const OpenContext = createContext<
 >(null);
 
 /**
- * A menu's sheet, or a submenu's, hidden while a submenu's sheet stands in
- * for it: out of sight and out of a screen reader's reach alike.
+ * Marks a menu in another window that holds the page there (`DropdownMenu`),
+ * whose body then takes no pointer: the look's base gives the menu the pointer
+ * back, as Radix gives its own modal menu in this window.
  */
-const SHEET_PARENT =
-  "has-[[data-slot=dropdown-menu-sub-content][data-state=open]]:invisible";
+const holdsWindow = (menu: React.ContextType<typeof OpenContext>) =>
+  menu?.elsewhere && menu.modal ? "" : undefined;
 
-/**
- * A menu, floating or a sheet, a submenu too, hands its own colour down as the ground, as a
- * popover does: portalled to the page's root, it would otherwise hand down the page's, and what
- * mixes its fill with the ground, a tag, came out a step darker than on a card or in a
- * `FilterMenu`.
- */
-const MENU_GROUND = "[--background:var(--popover)]";
+// The highlight's text colour reaches everything in a row, the caller's icons
+// and words included. A rule over the state that named everything in it
+// (`data-highlighted:**:`) would restyle everything under any element that
+// toggles the state, so the look sets --menu-item-lit on a lit row, and this
+// rule under a container query on it colours what is inside, at the weight
+// the old rule had (`&&&`). It stays a class rather than a rule of the look's,
+// which would lose to the caller's own colours inside the row (a muted count,
+// a word in a tag's ink) that the highlight's colour is there to replace.
+const HELD_LIT =
+  "[@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground";
+// A check item's box keeps a Checkbox's own colours on the fill.
+const HELD_LIT_BESIDE_MARK =
+  "[@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:not-[.orz-checkbox-mark]:not-in-[.orz-checkbox-mark]:text-accent-foreground";
 
 /** From `DropdownMenuSub` to its trigger and content. */
 interface SubContextValue {
@@ -354,8 +359,8 @@ function entryElsewhere(
  * menu opens as a sheet from the bottom edge, the whole width, under a title
  * bar naming it (the content's `aria-label`, or the trigger's name) with a
  * close button, and a submenu takes the sheet's place in turn, ‹ leading
- * back. The rows are the same either way; what the caller placed or sized
- * the floating menu with does not apply to the sheet.
+ * back. The rows are the same either way; the width and height the caller
+ * gave the floating menu do not apply to the sheet.
  */
 function DropdownMenu({
   open: openProp,
@@ -501,23 +506,6 @@ function DropdownMenuTrigger({
   );
 }
 
-// Two separate caps, and the smaller has to win: the Radix variable keeps the
-// menu off its own anchor, while the viewport term is what survives an anchor
-// sitting outside the viewport, where that variable resolves to the whole
-// viewport height. min() is the only spelling that keeps both — two max-h
-// utilities collapse to one in cn(), and two max-height declarations would
-// settle by cascade order rather than by value. dvh, because the term that
-// matters is the one the mobile address bar moves.
-//
-// A menu of actions is as wide as its trigger. One people pick from, holding
-// radio or check items, is as wide as a FilterMenu beside it, and its rows
-// widen it rather than wrap, up to the room there is: two pickers side by side
-// open alike, and one under a short button is not squeezed to the button. The
-// width goes through variables so that a className's own width or min-width
-// (the ⋯ menu's, an app's) still replaces it, whatever the menu holds.
-const FLOATING_MENU =
-  "z-50 max-h-[min(calc(100dvh-1rem),var(--radix-dropdown-menu-content-available-height,100dvh))] w-(--dropdown-menu-width) min-w-(--dropdown-menu-min-width) max-w-[min(calc(100dvw-1rem),var(--radix-dropdown-menu-content-available-width,100dvw))] [--dropdown-menu-width:var(--radix-dropdown-menu-trigger-width)] [--dropdown-menu-min-width:--spacing(32)] has-[[role=menuitemradio],[role=menuitemcheckbox]]:[--dropdown-menu-width:max-content] has-[[role=menuitemradio],[role=menuitemcheckbox]]:[--dropdown-menu-min-width:max(var(--radix-dropdown-menu-trigger-width),--spacing(72))] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover p-1 text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-[state=closed]:overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)";
-
 /**
  * What a menu's or a submenu's content lays over its props as a sheet: a
  * dialog named by its title bar, around a menu its rows stay in, so the
@@ -558,6 +546,7 @@ function sheetProps({
 function DropdownMenuContent({
   ref,
   className,
+  style,
   align = "start",
   sideOffset = 4,
   // Radix defaults to sticky="partial", whose limiter keeps the menu glued to
@@ -642,9 +631,10 @@ function DropdownMenuContent({
         ),
         children: (
           <div
+            data-slot="dropdown-menu-sheet-list"
             role="menu"
             aria-labelledby={title === "" ? undefined : titleId}
-            className={MENU_SHEET_LIST}
+            className={partClass("dropdown-menu-sheet-list")}
           >
             {props.children}
           </div>
@@ -668,12 +658,9 @@ function DropdownMenuContent({
           if (menu?.elsewhere) keysElsewhere(event);
         }}
         {...entryElsewhere(menu, false)}
-        className={cn(
-          sheet
-            ? cn(className, MENU_SHEET, MENU_GROUND, SHEET_PARENT)
-            : cn(FLOATING_MENU, MENU_GROUND, className),
-          menu?.elsewhere && menu.modal && "pointer-events-auto",
-        )}
+        data-holds-window={holdsWindow(menu)}
+        className={clsx(partClass("dropdown-menu-content"), className)}
+        style={sheet ? sheetStyle(style) : style}
         {...props}
         {...sheetForm}
       >
@@ -692,21 +679,8 @@ function DropdownMenuGroup({
   );
 }
 
-type MenuIntent = "success" | "warning" | "danger";
-
-// An item with an intent is written and drawn in its status colour. The words
-// mix in --foreground, as Button's tint words do: the bare destructive on its
-// highlight tint measured 3.44-4.47:1 in 19 of the 38 palettes. The icon keeps
-// the bare colour, which clears the 3:1 an icon needs.
-// test/destructive-contrast.test.ts pins both, for each colour.
-// A highlighted item's text colour reaches everything in it, the caller's
-// icons and words included. A rule over its state that named everything in it
-// (`data-highlighted:**:`) would restyle everything under any element that
-// toggles the state, so the state sets --menu-item-lit on the item, and one
-// rule under a container query on it colours what is inside, at the weight the
-// old rule had (`&&&`).
-const INTENT_LOOK =
-  "data-[intent=success]:[--item-intent:var(--success)] data-[intent=warning]:[--item-intent:var(--warning)] data-[intent=danger]:[--item-intent:var(--destructive)] data-intent:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] data-intent:data-highlighted:bg-(--item-intent)/10 data-intent:data-highlighted:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] dark:data-intent:data-highlighted:bg-(--item-intent)/20 data-intent:*:[svg]:text-(--item-intent)";
+/** A row's status colour: its look is in `css/dropdown-menu.css`. */
+type MenuIntent = NonNullable<PartState<"dropdown-menu-item">["intent"]>;
 
 /**
  * An item that is a link (`asChild` around an `a[href]`) goes as a link
@@ -726,7 +700,7 @@ function DropdownMenuItem({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
   inset?: boolean;
   /** `destructive` is the item in the `danger` intent. */
-  variant?: "default" | "destructive";
+  variant?: PartState<"dropdown-menu-item">["variant"];
   /**
    * A status colour for a command that carries a verdict, as a `Button`'s
    * `intent`: `success`, `warning`, or `danger` (the palette's destructive).
@@ -745,12 +719,9 @@ function DropdownMenuItem({
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"
       data-inset={inset}
-      data-variant={variant}
-      data-intent={tone}
-      className={cn(
-        "group/dropdown-menu-item relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50",
-        INTENT_LOOK,
-        ROW_ICONS,
+      className={clsx(
+        partClass("dropdown-menu-item", { variant, intent: tone }),
+        HELD_LIT,
         className,
       )}
       onClick={(event) => {
@@ -802,14 +773,9 @@ function DropdownMenuCheckboxItem({
   return (
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
-      data-intent={intent}
-      className={cn(
-        cls("orz-dropdown-menu-checkbox-item"),
-        // The highlight's text colour reaches all but the box, which keeps a
-        // Checkbox's own colours on the fill.
-        "group/option relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
-        INTENT_LOOK,
-        ROW_ICONS,
+      className={clsx(
+        partClass("dropdown-menu-checkbox-item", { intent }),
+        HELD_LIT_BESIDE_MARK,
         className,
       )}
       checked={checked}
@@ -856,12 +822,10 @@ function DropdownMenuRadioItem({
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       data-inset={inset}
-      data-intent={intent}
-      className={cn(
-        "relative flex cursor-default items-center gap-1.5 rounded-item py-1 pl-1.5 text-ui min-h-row touch:min-h-touch outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50",
-        INTENT_LOOK,
-        ROW_ICONS,
+      className={clsx(
+        partClass("dropdown-menu-radio-item", { intent }),
         MARK_ROOM,
+        HELD_LIT,
         className,
       )}
       {...props}
@@ -889,7 +853,7 @@ function DropdownMenuLabel({
     <DropdownMenuPrimitive.Label
       data-slot="dropdown-menu-label"
       data-inset={inset}
-      className={cn(MENU_GROUP_LABEL, "data-inset:pl-7", className)}
+      className={clsx(partClass("dropdown-menu-label"), className)}
       {...props}
     />
   );
@@ -902,7 +866,7 @@ function DropdownMenuSeparator({
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("-mx-1 my-1 h-px bg-border", className)}
+      className={clsx(partClass("dropdown-menu-separator"), className)}
       {...props}
     />
   );
@@ -915,10 +879,7 @@ function DropdownMenuShortcut({
   return (
     <span
       data-slot="dropdown-menu-shortcut"
-      className={cn(
-        "ml-auto text-ui-sm tracking-widest text-muted-foreground [:where([data-slot=dropdown-menu-item])[data-highlighted]_&]:text-accent-foreground",
-        className,
-      )}
+      className={clsx(partClass("dropdown-menu-shortcut"), className)}
       {...props}
     />
   );
@@ -1030,9 +991,9 @@ function DropdownMenuSubTrigger({
       ref={triggerRef}
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
-      className={cn(
-        "flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:state-cue not-data-[variant=destructive]:focus:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-inset:pl-7 data-open:bg-accent data-open:text-accent-foreground data-open:state-cue data-disabled:pointer-events-none data-disabled:opacity-50",
-        ROW_ICONS,
+      className={clsx(
+        partClass("dropdown-menu-sub-trigger"),
+        HELD_LIT,
         className,
       )}
       {...props}
@@ -1126,7 +1087,10 @@ function DropdownMenuSubTrigger({
           child, and the arrow beside `children` would be a second one. Wrapped,
           the arrow renders inside whatever element the caller passes in. */}
       <Slot.Slottable>{children}</Slot.Slottable>
-      <ChevronRightIcon className="ml-auto" />
+      <ChevronRightIcon
+        data-slot="dropdown-menu-sub-trigger-icon"
+        className={partClass("dropdown-menu-sub-trigger-icon")}
+      />
     </DropdownMenuPrimitive.SubTrigger>
   );
 }
@@ -1504,10 +1468,11 @@ function useSubFilter(
         />
         <div
           ref={setList}
+          data-slot="dropdown-menu-filter-list"
           id={listId}
           role="listbox"
           aria-labelledby={labelledBy}
-          className="min-h-0 flex-1 overflow-y-auto p-1"
+          className={partClass("dropdown-menu-filter-list")}
         >
           <FilterContext.Provider
             value={{
@@ -1520,8 +1485,9 @@ function useSubFilter(
           {count === 0 && (
             <div
               ref={emptyRow}
+              data-slot="dropdown-menu-filter-empty"
               role="presentation"
-              className="px-2 py-4 text-center text-muted-foreground text-ui"
+              className={partClass("dropdown-menu-filter-empty")}
             >
               {empty(query)}
             </div>
@@ -1612,6 +1578,7 @@ function DropdownMenuSubContent({
     surface?.closest("[dir]")?.getAttribute("dir") === "rtl"
       ? "ArrowRight"
       : "ArrowLeft";
+  const style = filter?.style ?? props.style;
   return (
     <DropdownMenuPrimitive.SubContent
       data-slot="dropdown-menu-sub-content"
@@ -1619,39 +1586,12 @@ function DropdownMenuSubContent({
       sticky={sticky}
       collisionPadding={roundedEdgePadding(collisionPadding)}
       avoidCollisions={sheet ? false : avoidCollisions}
-      className={
-        sheet
-          ? // In place of the menu it came from, with no motion: what
-            // changes is what the sheet holds.
-            cn(
-              className,
-              MENU_SHEET,
-              MENU_GROUND,
-              SHEET_PARENT,
-              "animate-none!",
-            )
-          : cn(
-              // A submenu is the one surface the collision middleware cannot rescue:
-              // MenuSubContent hardwires side="right", and Radix configures shift
-              // with crossAxis: false, so horizontal overflow is never shifted away.
-              // flip moves it to the left of the parent menu and it overflows there
-              // instead. Capping the width to what the chosen side actually offers
-              // is the only lever a prop or a class has on that axis.
-              //
-              // overflow-y-auto rather than the plain overflow-hidden this used to
-              // carry: a height cap with the overflow clipped only hides the items
-              // it cuts off, which is the symptom being fixed rather than a fix.
-              "z-50 max-h-[calc(100dvh-1rem)] max-w-[min(calc(100dvw-1rem),var(--radix-dropdown-menu-content-available-width,100dvw))] min-w-[96px] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover p-1 text-popover-foreground shadow-overlay ring-1 ring-border duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)",
-              MENU_GROUND,
-              // Filtering, the box stays put over the list, which scrolls.
-              filter &&
-                "flex max-h-[min(24rem,calc(100dvh-1rem))] flex-col overflow-hidden p-0",
-              className,
-              menu?.elsewhere && menu.modal && "pointer-events-auto",
-            )
-      }
+      data-filtering={filter ? "" : undefined}
+      data-holds-window={holdsWindow(menu)}
+      className={clsx(partClass("dropdown-menu-sub-content"), className)}
       {...(filter ? unnamed : props)}
       {...filter}
+      style={sheet ? sheetStyle(style) : style}
       onKeyDownCapture={(event: React.KeyboardEvent<HTMLDivElement>) => {
         props.onKeyDownCapture?.(event);
         if (menu?.elsewhere) keysElsewhere(event);
@@ -1693,9 +1633,10 @@ function DropdownMenuSubContent({
             filter.children
           ) : (
             <div
+              data-slot="dropdown-menu-sheet-list"
               role="menu"
               aria-labelledby={title === "" ? undefined : titleId}
-              className={MENU_SHEET_LIST}
+              className={partClass("dropdown-menu-sheet-list")}
             >
               {props.children}
             </div>

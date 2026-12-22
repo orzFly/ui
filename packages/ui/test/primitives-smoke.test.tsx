@@ -121,6 +121,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "../src/components/tooltip.tsx";
+import { readPart } from "../src/names/index.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 
 /** One tree per file in src/components/, each carrying a `data-slot` to find. */
 const CASES: [file: string, slot: string, tree: ReactElement][] = [
@@ -391,7 +393,11 @@ describe("every primitive renders", () => {
     );
     expect(screen.getByRole("dialog", { name: "Edit theme" })).toBeTruthy();
     const overlay = document.querySelector('[data-slot="sheet-overlay"]');
-    expect(overlay?.className).toMatch(/\bbg-/);
+    if (overlay === null) throw new Error("no overlay");
+    expect(readPart(overlay, "sheet-overlay")).toEqual({ overlay: "dim" });
+    expect(partCascaded(overlay, "background-color")).toBe(
+      drawn("sheet-overlay", "bg-scrim", "background-color"),
+    );
   });
 
   it("sheet with a clear overlay paints no background", () => {
@@ -404,9 +410,10 @@ describe("every primitive renders", () => {
       </Sheet>,
     );
     const overlay = document.querySelector('[data-slot="sheet-overlay"]');
-    expect(overlay).not.toBeNull();
-    expect(overlay?.className).not.toMatch(/\bbg-/);
-    expect(overlay?.className).not.toMatch(/backdrop-blur/);
+    if (overlay === null) throw new Error("no overlay");
+    expect(readPart(overlay, "sheet-overlay")).toEqual({ overlay: "clear" });
+    expect(partCascaded(overlay, "background-color")).toBeUndefined();
+    expect(partCascaded(overlay, "backdrop-filter")).toBeUndefined();
   });
 
   it("slider is a slider carrying its value", () => {

@@ -703,7 +703,7 @@ export function Releases({
                   </Pane>
                 </PaneGroup>
                 <Sheet open={menu} onOpenChange={setMenu}>
-                  <SheetContent side="left" className="w-72 gap-0">
+                  <SheetContent side="left" className="gap-0">
                     <SheetHeader>
                       <SheetTitle>Places</SheetTitle>
                       <SheetDescription className="sr-only">

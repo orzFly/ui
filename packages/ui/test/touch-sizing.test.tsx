@@ -492,9 +492,9 @@ describe("touch sizes", () => {
       </FilterMenu>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Pick" }));
-    expect(classesOf(screen.getByRole("combobox", { name: "Filter" }))).toEqual(
-      expect.arrayContaining(["touch:h-field-touch", "touch:text-base"]),
-    );
+    const box = screen.getByRole("combobox", { name: "Filter" });
+    expectFieldTouchHeight(box);
+    expectFieldText(box);
     const rows = screen.getAllByRole("option");
     expect(rows).toHaveLength(2);
     for (const row of rows) {
@@ -513,16 +513,24 @@ describe("touch sizes", () => {
         </SelectContent>
       </Select>,
     );
-    const trigger = document.querySelector('[data-slot="select-trigger"]');
-    expect(classesOf(trigger as Element)).toEqual(
-      expect.arrayContaining([
-        "relative",
-        "touch:hit-area",
-        "touch:h-field-touch",
-      ]),
+    const trigger = document.querySelector(
+      '[data-slot="select-trigger"]',
+    ) as Element;
+    const after = { touch: true, pseudo: "::after" } as const;
+    for (const touch of [false, true])
+      expect(partCascaded(trigger, "position", { touch })).toBe("relative");
+    expect(partCascaded(trigger, "contain", TOUCH)).toBe("layout");
+    expect(partCascaded(trigger, "content", after)).toBe('""');
+    for (const side of ["min-width", "min-height"])
+      expect(partPx(trigger, side, after), side).toBe(
+        tokenPx("spacing-touch")[0],
+      );
+    expectFieldTouchHeight(trigger);
+    const item = document.querySelector('[data-slot="select-item"]') as Element;
+    expect(partCascaded(item, "min-height", TOUCH)).toMatch(
+      /^var\(--spacing-touch\b/,
     );
-    const item = document.querySelector('[data-slot="select-item"]');
-    expect(classesOf(item as Element)).toContain("touch:min-h-touch");
+    expect(partPx(item, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
   });
 
   it("DropdownMenu items of every kind are the touch spacing tall", () => {
@@ -547,8 +555,13 @@ describe("touch sizes", () => {
       "dropdown-menu-radio-item",
       "dropdown-menu-sub-trigger",
     ]) {
-      const row = document.querySelector(`[data-slot="${slot}"]`);
-      expect(classesOf(row as Element), slot).toContain("touch:min-h-touch");
+      const row = document.querySelector(`[data-slot="${slot}"]`) as Element;
+      expect(partCascaded(row, "min-height", TOUCH), slot).toMatch(
+        /^var\(--spacing-touch\b/,
+      );
+      expect(partPx(row, "min-height", TOUCH), slot).toBe(
+        tokenPx("spacing-touch")[0],
+      );
     }
   });
 

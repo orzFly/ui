@@ -49,3 +49,15 @@ export const WithLink: Story = {
     ),
   },
 };
+
+/** The button closed and with its explanation open. */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <div className="flex items-center gap-8 pt-32">
+      <InfoPopover {...args} label="Closed explanation" />
+      <InfoPopover {...args} label="Open explanation" open />
+    </div>
+  ),
+};

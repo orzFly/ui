@@ -1,0 +1,60 @@
+/* What a dialog keeps with its look turned off: an overlay over the whole window and above the
+   page, and the content fixed in the window's middle, as wide as it may be up to a margin short
+   of the window (and 24rem from `sm` up), and as tall up to the same margin. The centring
+   translate is Tailwind's pair of variables, so a caller's `translate-x-0` (a viewer maximized)
+   moves one axis and keeps the other.
+
+   The content is a flex column, not a grid, and the column is here rather than in the look: an
+   auto grid row never shrinks below its content, so a capped grid has no room to give back,
+   and an app's own skin needs that room as much as this one does. A DialogBody shrinks and
+   scrolls while the title, the title bar and the footer keep their height (dialog.css says so
+   for every other child); a dialog without one, or too short even for those, scrolls whole, so
+   its footer is still reached. It is clipped across, as the corner X's touch hit area reaches
+   past the frame and the content would otherwise scroll sideways by that much. A body stops
+   shrinking a few lines short of nothing, since a sliver of body scrolls nothing usefully:
+   calc-size() keeps a shorter body at its own height, and a browser without it lets the body
+   shrink as far as it must.
+
+   A title in a DialogTitleBar (`data-in-bar`) may shrink below its words' width, which the bar
+   cuts short to fit. The corner X's place is the look's: it sits in the title row's padding. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    isolation: isolate;
+  }
+
+  .orz-dialog-content {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 50;
+    --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
+    --tw-translate-y: calc(calc(1 / 2 * 100%) * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: calc(100% - 2rem);
+    max-height: calc(100dvh - 2rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+    @variant sm {
+      max-width: 24rem;
+    }
+  }
+
+  .orz-dialog-body {
+    min-height: calc-size(max-content, min(size, 4rem));
+    overflow-y: auto;
+  }
+
+  .orz-dialog-title[data-in-bar] {
+    min-width: 0;
+  }
+}

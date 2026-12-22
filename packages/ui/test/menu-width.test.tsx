@@ -11,23 +11,33 @@ import {
   DropdownMenuTrigger,
 } from "../src/components/dropdown-menu.tsx";
 import { FilterMenu } from "../src/components/filter-menu.tsx";
+import { drawn, partCascaded, partDeclaration, px } from "./part-css.ts";
 
-// happy-dom applies no stylesheet, so these hold the classes that size a menu: a menu people
-// pick from takes FilterMenu's width as its least, beside a trigger narrower than it.
-const PICKS = "has-[[role=menuitemradio],[role=menuitemcheckbox]]";
-const CHOICE_WIDTH = [
-  "w-(--dropdown-menu-width)",
-  "min-w-(--dropdown-menu-min-width)",
-  "[--dropdown-menu-width:var(--radix-dropdown-menu-trigger-width)]",
-  `${PICKS}:[--dropdown-menu-width:max-content]`,
-  `${PICKS}:[--dropdown-menu-min-width:max(var(--radix-dropdown-menu-trigger-width),--spacing(72))]`,
-];
-/** What Tailwind writes for the variant. */
+// happy-dom applies no stylesheet, so these read the menu's look (part-css.ts), its base's sizes
+// and the caller's classes over them: a menu people pick from takes FilterMenu's width as its
+// least, beside a trigger narrower than it.
+/** What the look's base reads the picks with. */
 const PICKING = ":has(:is([role=menuitemradio],[role=menuitemcheckbox]))";
 const FILTER_WIDTH =
   "w-[max(var(--radix-popover-trigger-width),--spacing(72))]";
 
 const classesOf = (el: Element | null) => el?.className.split(/\s+/) ?? [];
+
+/** A menu's width and least width, and the variables they go through, as the cascade gives them. */
+function widths(menu: Element) {
+  return {
+    width: partCascaded(menu, "width"),
+    minWidth: partCascaded(menu, "min-width"),
+    variable: partCascaded(menu, "--dropdown-menu-width"),
+    least: partCascaded(menu, "--dropdown-menu-min-width"),
+  };
+}
+
+/** A trigger's width in px, as Radix hands it to the menu. */
+const TRIGGER = { "--radix-dropdown-menu-trigger-width": "40px" } as Record<
+  string,
+  string
+>;
 
 async function open(content: ReactNode, className?: string) {
   render(
@@ -47,8 +57,17 @@ describe("a menu's width", () => {
         <DropdownMenuRadioItem value="newest">Newest</DropdownMenuRadioItem>
       </DropdownMenuRadioGroup>,
     );
-    expect(classesOf(menu)).toEqual(expect.arrayContaining(CHOICE_WIDTH));
-    // The variant's selector finds the items in the surface itself.
+    expect(widths(menu)).toEqual({
+      width: "var(--dropdown-menu-width)",
+      minWidth: "var(--dropdown-menu-min-width)",
+      variable: "max-content",
+      least: expect.stringMatching(
+        /^max\(var\(--radix-dropdown-menu-trigger-width, 0px\),\s*18rem\)$/,
+      ),
+    });
+    // 72 steps, FilterMenu's width, beside a trigger narrower than it.
+    expect(px(widths(menu).least ?? "", (name) => TRIGGER[name])).toBe(288);
+    // The base's selector finds the items in the surface itself.
     expect(menu.matches(PICKING)).toBe(true);
   });
 
@@ -57,15 +76,25 @@ describe("a menu's width", () => {
       <DropdownMenuCheckboxItem checked>Wrap lines</DropdownMenuCheckboxItem>,
       "w-auto min-w-44",
     );
-    const classes = classesOf(menu);
-    expect(classes).toEqual(expect.arrayContaining(["w-auto", "min-w-44"]));
-    expect(classes).not.toContain("w-(--dropdown-menu-width)");
-    expect(classes).not.toContain("min-w-(--dropdown-menu-min-width)");
+    for (const property of ["width", "min-width"]) {
+      expect(partDeclaration(menu, property)?.layer, property).toBe(
+        "utilities",
+      );
+    }
+    expect(partCascaded(menu, "width")).toBe("auto");
+    expect(classesOf(menu)).toEqual(
+      expect.arrayContaining(["w-auto", "min-w-44"]),
+    );
   });
 
   it("leaves a menu of actions to the same classes, which hold no pick to widen it", async () => {
     const menu = await open(<DropdownMenuItem>Rename</DropdownMenuItem>);
-    expect(classesOf(menu)).toEqual(expect.arrayContaining(CHOICE_WIDTH));
+    expect(widths(menu)).toEqual({
+      width: "var(--dropdown-menu-width)",
+      minWidth: "var(--dropdown-menu-min-width)",
+      variable: "var(--radix-dropdown-menu-trigger-width, auto)",
+      least: "8rem",
+    });
     expect(menu.matches(PICKING)).toBe(false);
   });
 });
@@ -85,9 +114,17 @@ describe("a FilterMenu's width", () => {
       </FilterMenu>,
     );
     await act(async () => {});
-    const surface = document.querySelector("[data-slot=popover-content]");
-    const classes = classesOf(surface);
-    expect(classes).toContain(FILTER_WIDTH);
-    expect(classes).not.toContain("w-72");
+    const surface = document.querySelector(
+      "[data-slot=popover-content]",
+    ) as HTMLElement;
+    expect(classesOf(surface)).toContain(FILTER_WIDTH);
+    // FilterMenu's width, a caller's class, wins over the popover's own.
+    expect(partCascaded(surface, "width", { utilities: false })).toBe(
+      drawn("popover-content", "w-72", "width"),
+    );
+    expect(partDeclaration(surface, "width")?.layer).toBe("utilities");
+    expect(partCascaded(surface, "width")).toBe(
+      drawn("popover-content", FILTER_WIDTH, "width"),
+    );
   });
 });

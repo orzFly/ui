@@ -9,22 +9,53 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../src/components/select.tsx";
+import { readPart } from "../src/names/index.ts";
+import { partCascaded } from "./part-css.ts";
+
+/** What a field's trigger draws, at rest, and on touch, and invalid. */
+const DRAWN = [
+  "position",
+  "width",
+  "height",
+  "padding-top",
+  "padding-right",
+  "padding-left",
+  "border-radius",
+  "border-color",
+  "background-color",
+  "box-shadow",
+  "color",
+  "font-size",
+  "contain",
+] as const;
 
 /**
- * What a field's trigger is drawn from: its classes, its size and its ▾'s classes. The part's
- * own class names which it is, a trigger or a button, and is left out.
+ * What a field's trigger is drawn from: its size, what its look and its caller's classes draw
+ * it with under either pointer, and its ▾'s and value's. Which part it is, a trigger or a
+ * button, is left out.
  */
 function look(trigger: Element | null) {
+  if (trigger === null) throw new Error("no trigger");
+  const state =
+    readPart(trigger, "select-trigger") ?? readPart(trigger, "select-button");
+  const icon = trigger.querySelector("[data-slot=select-icon]");
+  const value = trigger.querySelector("[data-slot=select-value]");
   return {
-    className: trigger?.className
-      .split(/\s+/)
-      .filter((name) => !/^orz-select-(trigger|button)$/.test(name))
-      .join(" "),
-    size: trigger?.getAttribute("data-size"),
-    icon: trigger
-      ?.querySelector("[data-slot=select-icon]")
-      ?.getAttribute("class"),
-    value: trigger?.querySelector("[data-slot=select-value]") !== null,
+    size: state?.size,
+    drawn: DRAWN.map((property) => [
+      property,
+      partCascaded(trigger, property),
+      partCascaded(trigger, property, { touch: true }),
+    ]),
+    icon: icon && [
+      icon.getAttribute("class"),
+      partCascaded(icon, "color"),
+      partCascaded(icon, "width"),
+    ],
+    value: value && [
+      partCascaded(value, "display"),
+      partCascaded(value, "overflow"),
+    ],
   };
 }
 
@@ -41,10 +72,13 @@ describe("SelectButton", () => {
           </SelectContent>
         </Select>,
       );
-      const expected = look(
-        document.querySelector("[data-slot=select-trigger]"),
-      );
-      expect(expected.className).toContain("touch:h-field-touch");
+      const trigger = document.querySelector("[data-slot=select-trigger]");
+      const expected = look(trigger);
+      expect(expected.size).toBe(size);
+      // A field's height on touch.
+      expect(
+        partCascaded(trigger as Element, "height", { touch: true }),
+      ).toMatch(/^var\(--spacing-field-touch\b/);
       unmount();
       render(<SelectButton size={size}>Alice</SelectButton>);
       expect(look(screen.getByRole("button"))).toEqual(expected);

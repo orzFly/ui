@@ -1,5 +1,7 @@
 "use client";
 
+import "#base/sonner.css";
+import "#look/sonner.css";
 import {
   CircleCheckIcon,
   InfoIcon,
@@ -12,6 +14,7 @@ import { useEffect, useState } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { isElement, isNode } from "../lib/other-window.ts";
 import { addToastRegion } from "../lib/toast-region.ts";
+import { partClass } from "../names/index.ts";
 import { useTheme } from "../theme/index.ts";
 
 /** sonner's own gaps from the edge, 24px and 16px under 600px wide, plus the safe area. */
@@ -26,6 +29,21 @@ function safeOffset(gap: string) {
 
 const offset = safeOffset("24px");
 const mobileOffset = safeOffset("16px");
+
+/**
+ * What a toast draws over sonner's own stylesheet, which sonner inserts
+ * outside any layer, so it beats every layer of a look and an app's
+ * utilities alike: only an inline style draws over it. The overlay's shadow,
+ * after the four empty layers Tailwind's shadow utilities stack before every
+ * shadow, so it computes as each other overlay's; and the rule's colour for
+ * the edge, which a rich-coloured or inverted toast would otherwise take from
+ * sonner.
+ */
+const TOAST_STYLE: React.CSSProperties = {
+  boxShadow:
+    "0 0 #0000, 0 0 #0000, 0 0 #0000, 0 0 #0000, var(--shadow-overlay)",
+  borderColor: "var(--border)",
+};
 
 /**
  * Hands the focus back to where it came from when the toasts let go of it
@@ -101,15 +119,39 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <DismissableLayer.Branch asChild ref={setRegion}>
       <Sonner
         theme={colorScheme}
-        className="toaster group"
         offset={offset}
         mobileOffset={mobileOffset}
         icons={{
-          success: <CircleCheckIcon className="size-4" />,
-          info: <InfoIcon className="size-4" />,
-          warning: <TriangleAlertIcon className="size-4" />,
-          error: <OctagonXIcon className="size-4" />,
-          loading: <Loader2Icon className="size-4 animate-spin" />,
+          success: (
+            <CircleCheckIcon
+              data-slot="sonner-icon"
+              className={partClass("sonner-icon")}
+            />
+          ),
+          info: (
+            <InfoIcon
+              data-slot="sonner-icon"
+              className={partClass("sonner-icon")}
+            />
+          ),
+          warning: (
+            <TriangleAlertIcon
+              data-slot="sonner-icon"
+              className={partClass("sonner-icon")}
+            />
+          ),
+          error: (
+            <OctagonXIcon
+              data-slot="sonner-icon"
+              className={partClass("sonner-icon")}
+            />
+          ),
+          loading: (
+            <Loader2Icon
+              data-slot="sonner-loading-icon"
+              className={partClass("sonner-loading-icon")}
+            />
+          ),
         }}
         style={
           {
@@ -124,13 +166,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
           } as React.CSSProperties
         }
         toastOptions={{
-          // On touch the action keeps sonner's 24px and takes the touch
-          // spacing as its hit area, as a Button does. A toast's colour is
-          // the ground it hands down, as a popover's is.
+          style: TOAST_STYLE,
           classNames: {
-            toast:
-              "cn-toast rounded-overlay! border! border-border! shadow-overlay! [--background:var(--popover)]",
-            actionButton: "touch:relative touch:hit-area",
+            toast: partClass("sonner-toast"),
+            actionButton: partClass("sonner-toast-action"),
           },
         }}
         {...props}

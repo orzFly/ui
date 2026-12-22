@@ -1,8 +1,11 @@
+import "#base/hover-card.css";
+import "#look/hover-card.css";
+import { clsx } from "clsx";
 import { HoverCard as HoverCardPrimitive } from "radix-ui";
 import type * as React from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 
 function HoverCard({
   ...props
@@ -35,14 +38,7 @@ function HoverCardContent({
         align={align}
         sideOffset={sideOffset}
         collisionPadding={roundedEdgePadding(collisionPadding)}
-        // `collisionPadding` moves a card, it cannot shrink one, so the fixed
-        // `w-[28rem]` needs the cap beside it to survive a 390px viewport;
-        // Radix has already deducted the padding from that variable. A part
-        // inside that paints the ground it sits on paints the hover card's.
-        className={cn(
-          "z-50 w-[28rem] max-w-(--radix-hover-card-content-available-width) origin-(--radix-hover-card-content-transform-origin) rounded-overlay border bg-popover [--background:var(--popover)] p-3 text-popover-foreground shadow-overlay duration-(--duration-overlay) transition-none outline-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)",
-          className,
-        )}
+        className={clsx(partClass("hover-card-content"), className)}
         {...props}
       />
     </HoverCardPrimitive.Portal>

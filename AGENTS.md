@@ -230,7 +230,7 @@ time; one not in it yet still draws with Tailwind classes through `cn`.
   every state as a caller's class does: a property it sets that the host changes in a state is
   written for that state too. While its host is not in the contract, its classes still go to the
   host through `className` as Tailwind, and the part class with them, until the host joins.
-- A class list several looks share (`MENU_SHEET`, a row's icons, a group label) is an `@utility`
+- A class list several looks share (the menu sheet, a row's icons, a group label) is an `@utility`
   in `src/css/shared/`, which each part's file `@reference`s and `@apply`s; it has no part class
   or file of its own, and `build-css.ts` compiles only `src/css/` itself. While a module not in
   the contract still reads the constant, the two stay equal (`test/shared-looks.test.ts`).

@@ -1,5 +1,134 @@
-/* The select look joins the contract in UI-534 batch 3. Until then its parts draw with Tailwind
-   classes, and carry their part class only so the looks of parts set in them can name it. */
+/* What a select keeps with its look turned off (`orz({ unstyled })`): how its trigger and its
+   list are sized and placed, and what takes a press, which is how a skin of an app's own stays
+   usable rather than how it looks. Plain declarations, not @apply, every token read with its
+   theme.css value as a fallback; Radix's variables are read with one too, the value the property
+   takes where Radix sets none (aligned to the item, it sizes the list inline itself).
+
+   A trigger is as wide as its value, a control's height at its size, and on touch a field's
+   (theme.css, `field-touch`), so it lines up with a field beside it; there the hit area is the
+   touch spacing around it, a transparent ::after (theme.css, `hit-area`, in its plain form).
+   Positioning is the trigger's own: set under touch it would beat a caller's `absolute`. The
+   touch height comes after the sizes and weighs as they do, so it replaces either.
+
+   Floating, the list stacks over the page (Radix copies its computed z-index onto the wrapper it
+   places it in), is at least 9rem wide, as tall as the room Radix measures, and scrolls; placed
+   by the popper, it stands 4px off the field on the side it opened on, and its viewport is the
+   field's width at least. These are scoped as the floating look is (select.css). As a sheet the
+   sizes are written inline (`sheetStyle`); here it stacks and clips, as DropdownMenu's and
+   Popover's sheets do, and its viewport is the list that scrolls, held equal by
+   test/shared-looks.test.ts. The scroll buttons sit over the list.
+
+   An item is at least a row's height, on touch the touch spacing; disabled, it takes no press.
+   Its check stands at its end and takes no press, as the item does. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+
+@layer orz.base {
+  :is(.orz-select-trigger, .orz-select-button) {
+    position: relative;
+    width: fit-content;
+    @variant touch {
+      contain: layout;
+      vertical-align: middle;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+      }
+    }
+  }
+  :is(.orz-select-trigger--size-default, .orz-select-button--size-default) {
+    height: var(--spacing-control, 1.75rem);
+  }
+  :is(.orz-select-trigger--size-sm, .orz-select-button--size-sm) {
+    height: var(--spacing-control-sm, 1.5rem);
+  }
+  :is(.orz-select-trigger, .orz-select-button) {
+    @variant touch {
+      height: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+    }
+  }
+  .orz-select-icon {
+    width: 1rem;
+    height: 1rem;
+    pointer-events: none;
+  }
+
+  .orz-select-content:not([data-form="sheet"]) {
+    position: relative;
+    z-index: 50;
+    min-width: 9rem;
+    max-height: var(--radix-select-content-available-height, none);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .orz-select-content--position-popper:not([data-form="sheet"]) {
+    &[data-side="bottom"] {
+      translate: 0 0.25rem;
+    }
+    &[data-side="left"] {
+      translate: -0.25rem 0;
+    }
+    &[data-side="right"] {
+      translate: 0.25rem 0;
+    }
+    &[data-side="top"] {
+      translate: 0 -0.25rem;
+    }
+  }
+  .orz-select-content:not([data-form="sheet"])
+    > .orz-select-viewport--position-popper {
+    width: 100%;
+    height: var(--radix-select-trigger-height, auto);
+    min-width: var(--radix-select-trigger-width, auto);
+  }
+
+  .orz-select-content[data-form="sheet"] {
+    z-index: 50;
+    overflow: hidden;
+  }
+  .orz-select-content[data-form="sheet"] > .orz-select-viewport {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .orz-select-item {
+    position: relative;
+    width: 100%;
+    min-height: var(--spacing-row, 1.75rem);
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+    &:where([data-disabled]:not([data-disabled="false"])) {
+      pointer-events: none;
+    }
+  }
+  .orz-select-item-indicator {
+    position: absolute;
+    right: 0.5rem;
+    width: 1rem;
+    height: 1rem;
+    pointer-events: none;
+  }
+
+  .orz-select-separator {
+    height: 1px;
+    pointer-events: none;
+  }
+
+  :is(.orz-select-scroll-up-button, .orz-select-scroll-down-button) {
+    z-index: 10;
+  }
+}

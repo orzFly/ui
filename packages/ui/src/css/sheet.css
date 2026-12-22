@@ -1,0 +1,77 @@
+/* Sheet's default look: a surface in the popover's colours and shadowed, with an edge where it
+   meets the page, which slides in from its side as it fades in, and slides back out. The
+   overlay fades with it; a dim one (`overlay="dim"`) also shades the page and blurs it where the
+   browser can, while a clear one draws nothing and still catches the outside click, so the page
+   behind stays visible without becoming interactive. A part inside that paints the ground it
+   sits on paints the sheet's, as it does a card's: the content hands its fill down as
+   `--background`.
+
+   The body has room above and below for a focus ring round a field at its first or last line,
+   which the scroller would clip. Padding only, not Dialog's negative margin: a sheet has no
+   padding of its own, and a caller that lays its parts edge to edge (`gap-0`) with the body last
+   would have the margin overlap the part above and scroll the whole sheet by it. A caller's own
+   padding replaces it.
+
+   Every child of the content but the body keeps its height, as in a dialog, a rule for whatever
+   the caller puts there, in orz.context. The X (`sheet-close`, on a Button) sits in the
+   content's top corner; on touch its own margin sets it in from the edge, as Dialog's does. An
+   attached part, it is placed in orz.context, which wins over the Button's own position in every
+   state; with this look off, it stands in the column after the content. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-sheet-overlay {
+    @apply duration-(--duration-overlay) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0;
+  }
+  .orz-sheet-overlay--overlay-dim {
+    @apply bg-scrim supports-backdrop-filter:backdrop-blur-xs;
+  }
+
+  .orz-sheet-content {
+    @apply gap-4 bg-popover [--background:var(--popover)] text-ui text-popover-foreground shadow-overlay outline-none transition duration-(--duration-sheet) ease-in-out data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0;
+  }
+  .orz-sheet-content--side-top {
+    @apply border-b data-open:slide-in-from-top-sheet data-closed:slide-out-to-top-sheet;
+  }
+  .orz-sheet-content--side-right {
+    @apply border-l data-open:slide-in-from-right-sheet data-closed:slide-out-to-right-sheet;
+  }
+  .orz-sheet-content--side-bottom {
+    @apply border-t data-open:slide-in-from-bottom-sheet data-closed:slide-out-to-bottom-sheet;
+  }
+  .orz-sheet-content--side-left {
+    @apply border-r data-open:slide-in-from-left-sheet data-closed:slide-out-to-left-sheet;
+  }
+
+  .orz-sheet-header {
+    @apply flex flex-col gap-0.5 p-4;
+  }
+
+  .orz-sheet-body {
+    @apply px-4 py-1;
+  }
+
+  .orz-sheet-footer {
+    @apply flex flex-col gap-2 p-4;
+  }
+
+  .orz-sheet-title {
+    @apply flex items-center gap-2 font-heading text-title font-medium text-foreground;
+  }
+
+  .orz-sheet-description {
+    @apply text-ui text-muted-foreground;
+  }
+}
+
+@layer orz.context {
+  .orz-sheet-content > :not(.orz-sheet-body) {
+    @apply shrink-0;
+  }
+
+  .orz-sheet-close {
+    @apply absolute top-3 right-3 touch:right-0;
+  }
+}

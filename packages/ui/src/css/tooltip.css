@@ -1,5 +1,25 @@
-/* The tooltip look joins the contract in UI-534 batch 3. Until then its parts draw with Tailwind
-   classes, and carry their part class only so the looks of parts set in them can name it. */
+/* Tooltip's default look: a short label in a chip of the page's words reversed, its corner the
+   overlay's capped to a chip's, with an arrow at the trigger in the same colour. A key cap at its
+   end stands nearer the edge, the cap's own box being room enough (kbd.css draws the cap in it).
+
+   Radix gives a tooltip `data-state` `delayed-open`, `instant-open` or `closed`, never `open`: it
+   enters only when it opened after the delay, and opens at once while another is open. The
+   `data-open:` entrance never matches; it is kept beside the `delayed-open` one so the two read
+   as one (the docs' `zoom()` takes them so). It takes no pointer unless its content is hoverable;
+   that is TooltipContent's inline style, not this look (tooltip.tsx). */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+
+@layer orz.default {
+  .orz-tooltip-content {
+    @apply inline-flex origin-[var(--radix-tooltip-content-transform-origin,center)] items-center gap-1.5 rounded-[min(var(--radius-overlay),8px)] bg-foreground px-3 py-1.5 text-ui-sm text-background duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-(--overlay-zoom) data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom);
+  }
+  .orz-tooltip-content:has(.orz-kbd) {
+    @apply pr-1.5;
+  }
+
+  .orz-tooltip-arrow {
+    @apply block fill-foreground;
+  }
+}

@@ -110,7 +110,7 @@ export function OverlayKinds() {
                 </TooltipTrigger>
                 <TooltipContent>Folders</TooltipContent>
               </Tooltip>
-              <SheetContent side="left" className="w-72">
+              <SheetContent side="left">
                 <SheetHeader>
                   <SheetTitle>Folders</SheetTitle>
                 </SheetHeader>

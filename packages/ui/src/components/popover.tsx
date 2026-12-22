@@ -1,3 +1,6 @@
+import "#base/popover.css";
+import "#look/popover.css";
+import { clsx } from "clsx";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import type * as React from "react";
 import { useContext, useRef, useState } from "react";
@@ -5,24 +8,11 @@ import { roundedEdgePadding } from "../lib/collision-padding.ts";
 import { isElement } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
-import { cn } from "../lib/utils.ts";
-import { MENU_SHEET } from "./menu-sheet/classes.ts";
+import { partClass } from "../names/index.ts";
 import { SheetFormContext } from "./menu-sheet/form.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
+import { sheetStyle } from "./menu-sheet/sheet-style.ts";
 import { useComposedRef } from "./overflow/util.ts";
-
-// The viewport term alone let a surface taller than the room on its chosen
-// side run off the screen past that side's edge. The Radix variable bounds it
-// to that room; min() keeps both terms for the reason DropdownMenuContent
-// gives. The width is capped the same way: shift pins a surface wider than
-// the viewport to the left padding, and the rest ran off the right
-// (ThemeMenu's w-80 at 320px, UI-54).
-const FLOATING_POPOVER =
-  "z-50 max-h-[min(calc(100dvh-1rem),var(--radix-popover-content-available-height,100dvh))] max-w-[min(calc(100dvw-1rem),var(--radix-popover-content-available-width,100dvw))] w-72 origin-(--radix-popover-content-transform-origin) overflow-y-auto rounded-overlay border bg-popover p-1 text-popover-foreground shadow-overlay duration-(--duration-overlay) transition-none outline-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)";
-
-// A part inside that paints the ground it sits on (bg-background, a code
-// block) paints the popover's, as it does a card's, floating or a sheet.
-const POPOVER_GROUND = "[--background:var(--popover)]";
 
 function Popover({
   ...props
@@ -50,11 +40,14 @@ function PopoverAnchor({
 
 /**
  * Under a `FilterMenu` opening on a phone it is that menu's sheet, laid out
- * as `DropdownMenuContent`'s is; a popover inside it is a popover again.
+ * as `DropdownMenuContent`'s is, at the sheet's own size whatever width
+ * `className` gives the floating surface; a popover inside it is a popover
+ * again.
  */
 function PopoverContent({
   ref,
   className,
+  style,
   align = "start",
   sideOffset = 4,
   // Radix's sticky="partial" default keeps the surface glued to an anchor that
@@ -140,11 +133,8 @@ function PopoverContent({
           // Escape (T-388).
           element.focus({ preventScroll: true });
         }}
-        className={
-          sheet
-            ? cn(className, MENU_SHEET, POPOVER_GROUND)
-            : cn(FLOATING_POPOVER, POPOVER_GROUND, className)
-        }
+        className={clsx(partClass("popover-content"), className)}
+        style={sheet ? sheetStyle(style) : style}
         {...props}
         {...(sheet && { "data-form": "sheet", "aria-modal": true })}
       >

@@ -162,7 +162,7 @@ function Notifications({ releases }: { releases: readonly Release[] }) {
           <DropdownMenuItem key={each.id} asChild>
             <PlaceLink
               to={{ ...place, section: "releases", release: each.id }}
-              className="grid gap-0.5"
+              className="grid"
             >
               <span className="truncate">
                 {each.service} {each.version} · {STATUS_LABEL[each.status]}

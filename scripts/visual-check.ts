@@ -38,6 +38,7 @@ import pngjs from "pngjs";
 import { type Cdp, findChromium, launchChromium } from "./chromium.ts";
 import { serve } from "./static-server.ts";
 import { readStoryList } from "./story-lists.ts";
+import { loadAtStorySize } from "./story-viewport.ts";
 import { type Pointer, pointerCheck } from "./visual-pointer.ts";
 
 const { PNG } = pngjs;
@@ -267,14 +268,17 @@ async function screenshot(tab: Tab): Promise<Buffer> {
   await tab.evaluate(
     "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
   );
-  const height = await tab.evaluate<number>(
-    "Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)",
+  // The page is a story's own size when it names a viewport (story-viewport.ts).
+  const [width, viewport, height] = await tab.evaluate<
+    [number, number, number]
+  >(
+    "[innerWidth, innerHeight, Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)]",
   );
   const clip = {
     x: 0,
     y: 0,
-    width: WIDTH,
-    height: Math.min(Math.max(height, HEIGHT), MAX_HEIGHT),
+    width,
+    height: Math.min(Math.max(height, viewport), MAX_HEIGHT),
     scale: 1,
   };
   // Now and then, captureBeyondViewport lays the page out at 1×1 for a frame before it captures
@@ -282,7 +286,7 @@ async function screenshot(tab: Tab): Promise<Buffer> {
   const { data } = await tab.send<{ data: string }>("Page.captureScreenshot", {
     format: "png",
     clip,
-    captureBeyondViewport: clip.height > HEIGHT,
+    captureBeyondViewport: clip.height > viewport,
   });
   return Buffer.from(data, "base64");
 }
@@ -301,8 +305,10 @@ async function captureStory(
     `pointer:${variant.pointer}`,
   ];
   const url = `${base}/iframe.html?id=${encodeURIComponent(story.id)}&viewMode=story&globals=${globals.join(";")}`;
-  await tab.send("Page.navigate", { url });
-  await waitFor(tab, READY, `${story.id}: not rendered after 30s`);
+  await loadAtStorySize(tab, { width: WIDTH, height: HEIGHT }, async () => {
+    await tab.send("Page.navigate", { url });
+    await waitFor(tab, READY, `${story.id}: not rendered after 30s`);
+  });
   return settle(tab);
 }
 

@@ -1,6 +1,7 @@
 import { expect } from "vitest";
-import { buttonDeclaration, buttonOf, buttonPx, px } from "./button-css.ts";
+import { buttonPx, px } from "./button-css.ts";
 import { matches as cascadeMatches } from "./cascade.ts";
+import { partDeclaration, partOf } from "./part-css.ts";
 import { compareWeights, type Weight, weigh } from "./specificity.ts";
 
 /** A length as the `size-*` class that draws it, on Tailwind's 4px spacing. */
@@ -29,7 +30,7 @@ const OWN = /^(size-[\d.]+)(!?)$/;
 /** A class that sizes the icons an element holds: one arbitrary variant, then a size. */
 const HOLDER = /^\[(&.*)\]:(size-[\d.]+)(!?)$/;
 
-/** The rule's layer: a Button's CSS (0) sits in orz's layers, below every utility class (1). */
+/** The rule's layer: a part's CSS (0) sits in orz's layers, below every utility class (1). */
 interface Rule {
   important: boolean;
   layer: number;
@@ -48,10 +49,11 @@ const rank = (a: Rule, b: Rule) =>
 /**
  * The size an icon draws at, as the cascade picks it: from the icon's own
  * `size-*`, every `[&…]:size-*` of the elements around it that matches it,
- * and the CSS of a Button it is in, an important one first, then a utility
- * class over a Button's rule, then the heaviest. Two of one rank and
- * different sizes are left to the stylesheet's order, which nothing here
- * should rely on: that throws. Takes the icon, or an element holding it.
+ * and the CSS of the parts it is in (a Button's, a menu row's), an important
+ * one first, then a utility class over a part's rule, then the heaviest. Two
+ * of one rank and different sizes are left to the stylesheet's order, which
+ * nothing here should rely on: that throws. Takes the icon, or an element
+ * holding it.
  */
 export function drawnIconSize(element: Element): string {
   const icon =
@@ -96,10 +98,10 @@ export function drawnIconSize(element: Element): string {
         });
     }
   }
-  if (buttonOf(icon)) {
+  if (partOf(icon)) {
     // The caller's classes are read above, with the rows' and the icon's own.
-    const width = buttonDeclaration(icon, "width", { utilities: false });
-    const height = buttonDeclaration(icon, "height", { utilities: false });
+    const width = partDeclaration(icon, "width", { utilities: false });
+    const height = partDeclaration(icon, "height", { utilities: false });
     if (width) {
       expect(height?.value, width.selector).toBe(width.value);
       rules.push({

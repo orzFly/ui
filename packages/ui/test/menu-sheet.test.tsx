@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MENU_SHEET } from "../src/components/menu-sheet/classes.ts";
 import { nameOf, sheetFormAt } from "../src/components/menu-sheet/form.ts";
 import {
   inHandoff,
@@ -10,6 +11,7 @@ import { useMenuSheetRoom } from "../src/components/menu-sheet/room.ts";
 import { MenuSheetTitleBar } from "../src/components/menu-sheet/title-bar.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { closeWindows, openWindow } from "./other-window.tsx";
+import { drawn, partCascaded } from "./part-css.ts";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -249,16 +251,55 @@ describe("MenuSheetTitleBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(onBack).toHaveBeenCalledOnce();
   });
+
+  it("is the touch spacing tall, its title set in unless Back leads, its words on one line", () => {
+    const { unmount } = render(
+      <MenuSheetTitleBar id="t" title="Actions" onClose={() => {}} />,
+    );
+    const bar = () =>
+      document.querySelector("[data-slot=menu-sheet-title-bar]") as Element;
+    expect(partCascaded(bar(), "min-height")).toMatch(
+      /^var\(--spacing-touch\b/,
+    );
+    expect(partCascaded(bar(), "padding-left")).toBe(
+      drawn("menu-sheet-title-bar", "pl-2.5", "padding-left"),
+    );
+    const title = document.getElementById("t") as Element;
+    expect(partCascaded(title, "white-space")).toBe("nowrap");
+    expect(partCascaded(title, "text-overflow")).toBe("ellipsis");
+    expect(partCascaded(title, "min-width")).toBe("0");
+    unmount();
+    render(
+      <MenuSheetTitleBar
+        id="t"
+        title="Assign to"
+        onBack={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    // The ‹ keeps its touch room before it.
+    expect(partCascaded(bar(), "padding-left")).toBe(
+      drawn("menu-sheet-title-bar", "pl-0", "padding-left"),
+    );
+  });
 });
 
-describe("MENU_SHEET", () => {
-  it("is one plain string the docs can read the duration from", () => {
+// The sheet itself is the shared look DropdownMenu's, Select's and Popover's looks apply.
+const MENU_SHEET = /@utility menu-sheet\s*\{\s*@apply ([^;]+);/.exec(
+  readFileSync(
+    join(import.meta.dirname, "../src/css/shared/menu-sheet.css"),
+    "utf8",
+  ),
+)?.[1];
+
+describe("the menu-sheet look", () => {
+  it("is one @apply list the docs can read the duration from", () => {
     expect(MENU_SHEET).toMatch(/(^|\s)duration-\(--duration-sheet\)(\s|$)/);
   });
 
   it("transitions nothing, so a menu a submenu hid shows again at once", () => {
     // Its duration alone would transition every property, visibility with
     // it, and the trigger the focus goes back to would still be hidden.
-    expect(MENU_SHEET.split(" ")).toContain("transition-none");
+    expect(MENU_SHEET?.split(" ")).toContain("transition-none");
   });
 });

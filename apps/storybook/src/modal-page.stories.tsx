@@ -512,6 +512,16 @@ export const OpenOnLoad: Story = {
   args: { open: true },
 };
 
+/** The same on a phone, below `md`: the page runs from edge to edge, with no frame round it. */
+export const OnAPhone: Story = {
+  tags: ["edge", "!autodocs"],
+  globals: {
+    pointer: "coarse",
+    viewport: { value: "mobile2", isRotated: false },
+  },
+  args: { open: true },
+};
+
 /**
  * Escape belongs to what has the focus first. In the title field or the editor the first one
  * takes the focus out to the page, the draft kept, and the second closes it; with the ⋯ menu

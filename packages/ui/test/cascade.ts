@@ -188,7 +188,8 @@ export function matches(el: Element, selector: string): boolean {
           ancestor: inside.slice(0, -2),
         };
     }
-    if (!found) return el.matches(stated(rest));
+    // A compound that was only an `:is(A *)` holds, all of it read above.
+    if (!found) return el.matches(stated(rest) || "*");
     let inside = false;
     for (let at = el.parentElement; at; at = at.parentElement)
       if (at.matches(found.ancestor)) inside = true;

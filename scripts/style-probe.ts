@@ -38,6 +38,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Cdp, findChromium, launchChromium } from "./chromium.ts";
 import { moduleSlots, readStoryList } from "./story-lists.ts";
+import { loadAtStorySize } from "./story-viewport.ts";
 import type { Pointer } from "./visual-pointer.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -321,10 +322,12 @@ async function probeStory(
     `theme:default_${variant.mode}`,
     `pointer:${variant.pointer}`,
   ];
-  await tab.send("Page.navigate", {
-    url: `${options.url}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story&globals=${globals.join(";")}`,
+  await loadAtStorySize(tab, { width: WIDTH, height: HEIGHT }, async () => {
+    await tab.send("Page.navigate", {
+      url: `${options.url}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story&globals=${globals.join(";")}`,
+    });
+    await waitFor(tab, READY, `${story}: not rendered after 30s`);
   });
-  await waitFor(tab, READY, `${story}: not rendered after 30s`);
   await tab.evaluate("document.fonts.ready.then(() => true)");
   // A story that measures itself and draws again a frame or two later.
   await delay(300);

@@ -1,0 +1,31 @@
+/* Popover's default look: a surface floating beside its trigger, or, under a FilterMenu opening on
+   a phone, that menu's sheet on the bottom edge (`data-form="sheet"`).
+
+   One element, two forms. Everything the floating surface draws, its edge, corner, padding and
+   shadow, the motion out of its trigger and the origin it grows from, is scoped
+   `:not([data-form="sheet"])`, so the sheet inherits none of it, not even a zoom or a side's
+   slide a theme sets its tokens for. The sheet is the shared `menu-sheet` look
+   (shared/menu-sheet.css), which DropdownMenu and Select draw theirs with; its sizes are no
+   rule's, PopoverContent writes them inline (`sheetStyle`), so the width a caller gives the
+   floating surface never narrows a sheet.
+
+   In either form a part inside that paints the ground it sits on (bg-background, a code block)
+   paints the popover's, as it does a card's. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+@reference "./shared/menu-sheet.css";
+
+@layer orz.default {
+  .orz-popover-content {
+    --background: var(--popover);
+  }
+
+  .orz-popover-content:not([data-form="sheet"]) {
+    @apply origin-[var(--radix-popover-content-transform-origin,center)] rounded-overlay border bg-popover p-1 text-popover-foreground shadow-overlay duration-(--duration-overlay) transition-none outline-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom);
+  }
+
+  .orz-popover-content[data-form="sheet"] {
+    @apply menu-sheet;
+  }
+}

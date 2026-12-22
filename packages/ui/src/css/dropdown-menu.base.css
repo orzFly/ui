@@ -1,6 +1,169 @@
-/* The dropdown-menu look joins the contract in UI-534 batch 3. Until then its parts draw with
-   Tailwind classes, and carry their part class only so the looks of parts set in them can name
-   it. */
+/* What a menu keeps with its look turned off (`orz({ unstyled })`): how it stacks, sizes and
+   scrolls, and what of it takes a press, which is how a skin of an app's own stays usable rather
+   than how it looks. Plain declarations, not @apply, every token read with its theme.css value
+   as a fallback; Radix's variables are read with one too, for the moment before Radix sets them.
+
+   A menu stacks over the page: Radix copies its computed z-index onto the wrapper it places it
+   in. Floating, a menu of actions is as wide as its trigger. One people pick from, holding radio
+   or check items, is as wide as a FilterMenu beside it, and its rows widen it rather than wrap,
+   up to the room there is: two pickers side by side open alike, and one under a short button is
+   not squeezed to the button. The width goes through variables, so a caller's own width or least
+   width (the ⋯ menu's, an app's) still replaces it, whatever the menu holds. Its height has two
+   caps, and the smaller wins: the Radix variable keeps it off its own anchor, and the viewport's
+   term is what survives an anchor outside the viewport, where that variable is the whole height;
+   dvh, as the term that matters is the one the mobile address bar moves. A submenu caps its width
+   to what the side it opened on offers, the one lever on that axis: Radix hardwires its side and
+   never shifts it across, and a flip only moves the overflow to the other side. It scrolls what
+   does not fit rather than clip it.
+
+   The floating sizes are scoped as the floating look is (dropdown-menu.css). As a sheet the sizes
+   are written inline (`sheetStyle`); here it stacks and clips, as Select's and Popover's sheets
+   do, and its rows are the list that scrolls, held equal by test/shared-looks.test.ts. A menu or
+   a submenu whose submenu's sheet stands in for it is hidden, from sight and from a screen
+   reader alike: what the sheet shows is the submenu (styles.css keeps the submenu's wrapper
+   visible inside it).
+
+   A row is at least a row's height, on touch the touch spacing; disabled, it takes no press. A
+   row's mark stands at its end, in the room `MARK_ROOM` keeps for it, and takes no press, as the
+   row does. A filter box's field is a large control's height, a field's on touch, and takes the
+   rest of the box's line; its list takes the rest of the submenu's height and scrolls. Its
+   status is spoken, never shown: a screen reader's only, which is what it is for. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+
+@layer orz.base {
+  .orz-dropdown-menu-content:not([data-form="sheet"]) {
+    --dropdown-menu-width: var(--radix-dropdown-menu-trigger-width, auto);
+    --dropdown-menu-min-width: 8rem;
+    z-index: 50;
+    width: var(--dropdown-menu-width);
+    min-width: var(--dropdown-menu-min-width);
+    max-width: min(
+      calc(100dvw - 1rem),
+      var(--radix-dropdown-menu-content-available-width, 100dvw)
+    );
+    max-height: min(
+      calc(100dvh - 1rem),
+      var(--radix-dropdown-menu-content-available-height, 100dvh)
+    );
+    overflow-x: hidden;
+    overflow-y: auto;
+    &:has(:is([role="menuitemradio"], [role="menuitemcheckbox"])) {
+      --dropdown-menu-width: max-content;
+      --dropdown-menu-min-width: max(
+        var(--radix-dropdown-menu-trigger-width, 0px),
+        18rem
+      );
+    }
+    &[data-state="closed"] {
+      overflow: hidden;
+    }
+  }
+
+  .orz-dropdown-menu-sub-content:not([data-form="sheet"]) {
+    z-index: 50;
+    min-width: 96px;
+    max-width: min(
+      calc(100dvw - 1rem),
+      var(--radix-dropdown-menu-content-available-width, 100dvw)
+    );
+    max-height: calc(100dvh - 1rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+    &[data-filtering] {
+      max-height: min(24rem, calc(100dvh - 1rem));
+      overflow: hidden;
+    }
+  }
+
+  .orz-dropdown-menu-content[data-form="sheet"],
+  .orz-dropdown-menu-sub-content[data-form="sheet"] {
+    z-index: 50;
+    overflow: hidden;
+  }
+  :is(
+    .orz-dropdown-menu-content,
+    .orz-dropdown-menu-sub-content
+  )[data-form="sheet"]:has(.orz-dropdown-menu-sub-content[data-state="open"]) {
+    visibility: hidden;
+  }
+
+  .orz-dropdown-menu-sheet-list {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* In another window a menu that holds the page there, whose body then takes no pointer
+     (`data-holds-window`), takes the pointer back, as Radix's own modal menu does in this one. */
+  .orz-dropdown-menu-content[data-holds-window],
+  .orz-dropdown-menu-sub-content[data-holds-window] {
+    pointer-events: auto;
+  }
+
+  :is(
+    .orz-dropdown-menu-item,
+    .orz-dropdown-menu-checkbox-item,
+    .orz-dropdown-menu-radio-item
+  ) {
+    position: relative;
+  }
+  :is(
+    .orz-dropdown-menu-item,
+    .orz-dropdown-menu-checkbox-item,
+    .orz-dropdown-menu-radio-item,
+    .orz-dropdown-menu-sub-trigger
+  ) {
+    min-height: var(--spacing-row, 1.75rem);
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+    &:where([data-disabled]:not([data-disabled="false"])) {
+      pointer-events: none;
+    }
+  }
+
+  .orz-dropdown-menu-mark-place {
+    position: absolute;
+    right: 0.5rem;
+    pointer-events: none;
+  }
+
+  .orz-dropdown-menu-separator {
+    height: 1px;
+  }
+
+  .orz-dropdown-menu-filter-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+  .orz-dropdown-menu-filter-input {
+    min-width: 0;
+    flex: 1;
+    height: var(--spacing-control-lg, 2rem);
+    @variant touch {
+      height: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+    }
+  }
+  .orz-dropdown-menu-filter-list {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .orz-dropdown-menu-filter-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}

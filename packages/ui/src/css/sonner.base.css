@@ -1,0 +1,38 @@
+/* What a toast keeps with its look turned off: its status icons at the side of the box sonner
+   sets them in, as lucide draws one at 24px otherwise; and on touch the action's hit area, the
+   touch spacing around sonner's 24px button, as a Button's is. sonner sets none of these
+   properties, so its own stylesheet, which no layer beats, leaves them to this one. Plain
+   declarations, every token read with its theme.css value as a fallback, so a page without
+   theme.css still gives the action a finger's room. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-sonner-icon,
+  .orz-sonner-loading-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* The hit area is a transparent ::after (theme.css, `hit-area`), so the drawn button stays
+     sonner's. Positioned on touch only, where the ::after needs it. */
+  .orz-sonner-toast-action {
+    @variant touch {
+      position: relative;
+      contain: layout;
+      vertical-align: middle;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+      }
+    }
+  }
+}

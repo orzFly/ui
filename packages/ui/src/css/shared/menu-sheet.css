@@ -1,0 +1,29 @@
+/* A menu, a select's list or a FilterMenu's popover opened on a phone: a sheet on the bottom edge
+   (styles.css places Radix's wrapper there, above an on-screen keyboard), drawn as a bottom
+   `Sheet` is. DropdownMenu's, Select's and Popover's looks apply it to their surface while it is
+   a sheet (`[data-form="sheet"]`), so turning one of those looks off turns its sheet off with it;
+   the `menu-sheet` look is the title bar's alone.
+
+   These hold the look's half. The sizes, the whole width and as tall as what it holds up to the
+   room above a keyboard, are written inline by the component (`sheetStyle`,
+   menu-sheet/sheet-style.ts), as a caller's class sizing the floating surface beats every rule of
+   a look; the stacking and the clip, and the list's scrolling, are each base file's, under its
+   sheet's selector, held equal by test/shared-looks.test.ts.
+
+   The safe-area insets are transparent borders, as the sheet's are. It slides in as the sheet
+   does and leaves faster; handed over from another sheet (`data-handoff`) it neither enters nor
+   leaves, so the swap reads as one surface changing what it holds. That rule weighs one
+   attribute more than the motion's, which Tailwind writes in `:where()`. It transitions nothing:
+   its duration alone would transition every property, visibility with it, and a menu a submenu
+   hid would show again late. */
+@utility menu-sheet {
+  @apply flex flex-col rounded-none border-t border-x-transparent border-b-transparent border-r-[length:env(safe-area-inset-right)] border-b-[length:env(safe-area-inset-bottom)] border-l-[length:env(safe-area-inset-left)] bg-popover p-0 text-popover-foreground shadow-overlay ring-0 outline-none duration-(--duration-sheet) transition-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-sheet data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-sheet data-closed:duration-[calc(var(--duration-sheet)*0.75)];
+  &[data-handoff] {
+    @apply animate-none;
+  }
+}
+
+/* The part of a sheet that scrolls: its rows. */
+@utility menu-sheet-list {
+  @apply p-1 outline-none;
+}

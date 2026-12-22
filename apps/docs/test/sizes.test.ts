@@ -29,6 +29,16 @@ describe("sizes", () => {
     expect(px("h-[18px]")).toBe(18);
   });
 
+  it("refuses a height it cannot read in pixels, rather than the line's in its place", () => {
+    expect(() => px("min-h-[var(--modal-page-min-height,100dvh)]")).toThrow();
+    expect(() => px("h-[75%] py-1 text-sm")).toThrow();
+    expect(() => font("text-sm h-(--menu-height)")).toThrow();
+    // A width it cannot read stays out of a height.
+    expect(px("w-[var(--dropdown-menu-width)] py-1.5 text-sm")).toBe(32);
+    // Nor does one under a variant that does not apply.
+    expect(px("md:touch:min-h-[var(--x)] h-8")).toBe(32);
+  });
+
   it("applies touch: and data-[size=…]: only where they match", () => {
     const trigger =
       "data-[size=default]:h-7 touch:data-[size=default]:h-field-touch data-[size=sm]:h-6";
@@ -139,5 +149,38 @@ describe("sizes", () => {
     for (const [part, text] of Object.entries(classes)) {
       expect(text, part).toMatch(/\S+ \S+/);
     }
+  });
+
+  it("reads an overlay as it floats, not as a phone's sheet", () => {
+    const tokens = styleTokens();
+    for (const part of [
+      "dropdownMenuContent",
+      "popoverContent",
+      "selectContent",
+      "hoverCardContent",
+      "tooltipContent",
+    ] as const) {
+      const text = classes[part];
+      expect(ms(text), part).toBe(tokens.duration.overlay);
+      expect(zoom(text), part).toBe(tokens.zoom.overlay);
+      expect(text, part).toMatch(/(?:^|[\s:])fade-in-0(?:\s|$)/);
+      // The sheet's look (`menu-sheet`, `slide-in-from-bottom-sheet`) is its other form's.
+      expect(text, part).not.toMatch(/-sheet(?:\s|$)/);
+    }
+  });
+
+  it("reads a sheet's every side, a row's least height and a trigger's each size", () => {
+    for (const side of ["top", "right", "bottom", "left"])
+      expect(classes.sheetContent).toMatch(
+        new RegExp(`(?:^|[\\s:])slide-in-from-${side}-sheet(?:\\s|$)`),
+      );
+    for (const part of ["dropdownMenuItem", "selectItem"] as const) {
+      expect(px(classes[part], coarse), part).toBe(touchSpacing);
+      expect(touch(classes[part]), part).toBe(touchSpacing);
+    }
+    expect(px(classes.selectTriggerSm)).toBeLessThan(px(classes.selectTrigger));
+    expect(px(classes.selectTriggerSm, coarse)).toBe(
+      px(classes.selectTrigger, coarse),
+    );
   });
 });

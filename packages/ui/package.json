@@ -187,6 +187,30 @@
       "@orz/source": "./src/css/description-list.base.css",
       "default": "./dist/css/description-list.base.css"
     },
+    "#look/dialog.css": {
+      "orz-unstyled-dialog": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/dialog.css",
+      "default": "./dist/css/dialog.css"
+    },
+    "#base/dialog.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/dialog.base.css",
+      "default": "./dist/css/dialog.base.css"
+    },
     "#look/dropdown-menu.css": {
       "orz-unstyled-dropdown-menu": {
         "@orz/source": "./src/look/off.ts",
@@ -354,6 +378,54 @@
       },
       "@orz/source": "./src/css/highlighted-input.base.css",
       "default": "./dist/css/highlighted-input.base.css"
+    },
+    "#look/hover-card.css": {
+      "orz-unstyled-hover-card": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/hover-card.css",
+      "default": "./dist/css/hover-card.css"
+    },
+    "#base/hover-card.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/hover-card.base.css",
+      "default": "./dist/css/hover-card.base.css"
+    },
+    "#look/info-popover.css": {
+      "orz-unstyled-info-popover": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/info-popover.css",
+      "default": "./dist/css/info-popover.css"
+    },
+    "#base/info-popover.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/info-popover.base.css",
+      "default": "./dist/css/info-popover.base.css"
     },
     "#look/inline-code.css": {
       "orz-unstyled-inline-code": {
@@ -547,6 +619,30 @@
       "@orz/source": "./src/css/masthead.base.css",
       "default": "./dist/css/masthead.base.css"
     },
+    "#look/menu-sheet.css": {
+      "orz-unstyled-menu-sheet": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/menu-sheet.css",
+      "default": "./dist/css/menu-sheet.css"
+    },
+    "#base/menu-sheet.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/menu-sheet.base.css",
+      "default": "./dist/css/menu-sheet.base.css"
+    },
     "#look/meter.css": {
       "orz-unstyled-meter": {
         "@orz/source": "./src/look/off.ts",
@@ -570,6 +666,30 @@
       },
       "@orz/source": "./src/css/meter.base.css",
       "default": "./dist/css/meter.base.css"
+    },
+    "#look/modal-page.css": {
+      "orz-unstyled-modal-page": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/modal-page.css",
+      "default": "./dist/css/modal-page.css"
+    },
+    "#base/modal-page.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/modal-page.base.css",
+      "default": "./dist/css/modal-page.base.css"
     },
     "#look/number-input.css": {
       "orz-unstyled-number-input": {
@@ -618,6 +738,30 @@
       },
       "@orz/source": "./src/css/password-input.base.css",
       "default": "./dist/css/password-input.base.css"
+    },
+    "#look/popover.css": {
+      "orz-unstyled-popover": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/popover.css",
+      "default": "./dist/css/popover.css"
+    },
+    "#base/popover.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/popover.base.css",
+      "default": "./dist/css/popover.base.css"
     },
     "#look/query-box.css": {
       "orz-unstyled-query-box": {
@@ -739,6 +883,30 @@
       "@orz/source": "./src/css/separator.base.css",
       "default": "./dist/css/separator.base.css"
     },
+    "#look/sheet.css": {
+      "orz-unstyled-sheet": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/sheet.css",
+      "default": "./dist/css/sheet.css"
+    },
+    "#base/sheet.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/sheet.base.css",
+      "default": "./dist/css/sheet.base.css"
+    },
     "#look/skeleton.css": {
       "orz-unstyled-skeleton": {
         "@orz/source": "./src/look/off.ts",
@@ -786,6 +954,30 @@
       },
       "@orz/source": "./src/css/slider.base.css",
       "default": "./dist/css/slider.base.css"
+    },
+    "#look/sonner.css": {
+      "orz-unstyled-sonner": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/sonner.css",
+      "default": "./dist/css/sonner.css"
+    },
+    "#base/sonner.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/sonner.base.css",
+      "default": "./dist/css/sonner.base.css"
     },
     "#look/switch.css": {
       "orz-unstyled-switch": {

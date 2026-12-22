@@ -120,3 +120,43 @@ export const InDialog: Story = {
   ],
   render: LongList.render,
 };
+
+/**
+ * Open on each side at once, each held open so the focus leaving one closes
+ * none; the bottom one holds a part painting the ground it sits on.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <div className="grid gap-48 p-8">
+      {(
+        [
+          ["flex justify-between", ["right", "left"]],
+          ["flex justify-center gap-24", ["bottom", "top"]],
+        ] as const
+      ).map(([row, sides]) => (
+        <div key={row} className={row}>
+          {sides.map((side) => (
+            <Popover {...args} key={side} open>
+              <PopoverTrigger asChild>
+                <Button variant="outline">{side}</Button>
+              </PopoverTrigger>
+              <PopoverContent
+                side={side}
+                avoidCollisions={false}
+                aria-label={`Popover on the ${side}`}
+                onOpenAutoFocus={(event) => event.preventDefault()}
+              >
+                Popover on the {side}
+                {side === "bottom" && (
+                  <p className="bg-background p-2">On the popover's ground</p>
+                )}
+              </PopoverContent>
+            </Popover>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};

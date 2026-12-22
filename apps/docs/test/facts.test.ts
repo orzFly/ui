@@ -89,11 +89,11 @@ describe.each([
 
 describe("typography", () => {
   it("draws DialogTitle and SheetTitle as the scale's title, CardTitle as a module's name", () => {
-    for (const [file, slot] of [
-      ["dialog.tsx", "dialog-title"],
-      ["sheet.tsx", "sheet-title"],
+    for (const [look, part] of [
+      ["dialog", "dialog-title"],
+      ["sheet", "sheet-title"],
     ]) {
-      expect(classOf(file, `slot:${slot}`).split(" "), slot).toEqual(
+      expect(partClasses(look, [`orz-${part}`]).split(" "), part).toEqual(
         expect.arrayContaining(["font-heading", "text-title", "font-medium"]),
       );
     }

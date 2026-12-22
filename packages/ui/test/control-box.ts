@@ -14,7 +14,13 @@ import { partCascaded, partLength } from "./part-css.ts";
 // classes on it included.
 
 /** The parts besides Button whose box their look draws: each joins as its look does. */
-const DRAWN: readonly PartName[] = ["input", "highlighted-input", "textarea"];
+const DRAWN: readonly PartName[] = [
+  "input",
+  "highlighted-input",
+  "textarea",
+  "select-trigger",
+  "select-button",
+];
 
 const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 

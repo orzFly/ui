@@ -1,4 +1,7 @@
+import "#base/dropdown-menu.css";
+import "#look/dropdown-menu.css";
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { partClass } from "../../names/index.ts";
 
 /**
  * How long the typing rests before what it left is spoken: longer than the
@@ -67,10 +70,18 @@ export function FilterStatus({
   }, [edits, count, empty, loading, note]);
   return (
     <>
-      <span role="status" className="sr-only">
+      <span
+        data-slot="dropdown-menu-filter-status"
+        role="status"
+        className={partClass("dropdown-menu-filter-status")}
+      >
         {said.turn === 0 ? said.text : ""}
       </span>
-      <span role="status" className="sr-only">
+      <span
+        data-slot="dropdown-menu-filter-status"
+        role="status"
+        className={partClass("dropdown-menu-filter-status")}
+      >
         {said.turn === 1 ? said.text : ""}
       </span>
     </>

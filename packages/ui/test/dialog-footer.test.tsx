@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../src/components/dialog.tsx";
+import { drawn, partCascaded } from "./part-css.ts";
 
 const footer = () => {
   const el = document.querySelector<HTMLElement>("[data-slot=dialog-footer]");
@@ -18,27 +19,26 @@ const footer = () => {
 };
 
 /**
- * The selector under which the footer's classes give it `utility`, as Tailwind writes an
- * arbitrary variant `[…&]:utility`: happy-dom compiles no Tailwind, so the variant's own
- * selector is matched against the dialog as drawn.
+ * Whether the footer closes the gap above it and drops its rule, the title's standing for it:
+ * its margin and its rule as the cascade gives them in the dialog as drawn, read from the
+ * dialog's look (`partCascaded`), whose rule for it names the header before it.
  */
-function variantFor(el: HTMLElement, utility: string): string | undefined {
-  const name = [...el.classList].find(
-    (each) => each.startsWith("[") && each.endsWith(`]:${utility}`),
-  );
-  return name
-    ?.slice(1, -(utility.length + 2))
-    .replaceAll("_", " ")
-    .replaceAll("&", "[data-slot=dialog-footer]");
-}
-
-/** Whether the footer closes the gap above it and drops its rule, the title's standing for it. */
 function closesUp(el: HTMLElement): boolean {
-  const up = variantFor(el, "-mt-4");
-  const rule = variantFor(el, "border-t-0");
-  expect(up, "the footer's class for closing the gap").toBeDefined();
-  expect(rule).toBe(up);
-  return el.matches(up as string);
+  const up = partCascaded(el, "margin-top");
+  const rule = partCascaded(el, "border-top-width");
+  if (up === undefined) {
+    expect(rule, "the footer's own rule").toBe(
+      drawn("dialog-footer", "border-t", "border-top-width"),
+    );
+    return false;
+  }
+  expect(up, "the gap closed").toBe(
+    drawn("dialog-footer", "-mt-4", "margin-top"),
+  );
+  expect(rule, "the rule dropped").toBe(
+    drawn("dialog-footer", "border-t-0", "border-top-width"),
+  );
+  return true;
 }
 
 const confirm = (props: Partial<Parameters<typeof ConfirmDialog>[0]>) => (

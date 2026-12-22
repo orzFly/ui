@@ -1,5 +1,7 @@
+import "#base/menu-sheet.css";
+import "#look/menu-sheet.css";
 import { ChevronLeftIcon, XIcon } from "lucide-react";
-import { cn } from "../../lib/utils.ts";
+import { partClass } from "../../names/index.ts";
 import { Button } from "../button.tsx";
 
 /**
@@ -22,11 +24,9 @@ export function MenuSheetTitleBar({
   return (
     <div
       data-slot="menu-sheet-title-bar"
-      className={cn(
-        "flex min-h-touch shrink-0 items-center gap-2 border-b border-border/60 text-foreground",
-        // The ‹ keeps its touch room before it.
-        onBack ? "pl-0" : "pl-2.5",
-      )}
+      // The ‹ keeps its touch room before it.
+      data-back={onBack ? "" : undefined}
+      className={partClass("menu-sheet-title-bar")}
     >
       {onBack && (
         <Button
@@ -35,12 +35,16 @@ export function MenuSheetTitleBar({
           aria-label="Back"
           onClick={onBack}
         >
-          <ChevronLeftIcon className="rtl:rotate-180" />
+          <ChevronLeftIcon
+            data-slot="menu-sheet-back-icon"
+            className={partClass("menu-sheet-back-icon")}
+          />
         </Button>
       )}
       <span
+        data-slot="menu-sheet-title"
         id={id}
-        className="min-w-0 flex-1 truncate font-heading text-title font-medium"
+        className={partClass("menu-sheet-title")}
       >
         {title}
       </span>

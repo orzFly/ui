@@ -21,6 +21,7 @@ import {
 } from "../src/components/dropdown-menu.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { isPlainClick } from "../src/lib/link.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 
 /** A phone: no fine pointer, narrower than md. Either can be changed while a menu is open. */
 const device = { fine: false, wide: false };
@@ -231,12 +232,25 @@ describe("DropdownMenu on a phone", () => {
 
   it("lets its own layout win over the caller's sizes, and keeps the rest", () => {
     render(<RowMenu className="w-48 min-w-56 max-h-40 font-mono" />);
-    const classes = openMenu().className.split(" ");
-    expect(classes).not.toContain("w-48");
-    expect(classes).not.toContain("min-w-56");
-    expect(classes).not.toContain("max-h-40");
-    expect(classes).toContain("font-mono");
-    expect(classes).toContain("w-full");
+    const sheet = openMenu();
+    // Inline, which beats the caller's classes: those size the menu floating.
+    expect({
+      width: sheet.style.width,
+      maxWidth: sheet.style.maxWidth,
+      minWidth: sheet.style.minWidth,
+      height: sheet.style.height,
+      maxHeight: sheet.style.maxHeight,
+    }).toEqual({
+      width: "100%",
+      maxWidth: "none",
+      minWidth: "0",
+      height: "auto",
+      maxHeight: "min(85dvh, calc(var(--menu-sheet-room, 100dvh) - 3rem))",
+    });
+    // The rest of the caller's classes draw the sheet too.
+    expect(partCascaded(sheet, "font-family")).toBe(
+      drawn("dropdown-menu-content", "font-mono", "font-family"),
+    );
   });
 
   it("closes from its close button, the focus back on the trigger", async () => {
@@ -259,10 +273,10 @@ describe("A submenu in a phone's sheet", () => {
     expect(sub.getAttribute("data-slot")).toBe("dropdown-menu-sub-content");
     expect(screen.getByRole("menu", { name: "Assign to" })).toBeTruthy();
     expect(screen.getByRole("menuitemradio", { name: "bot-one" })).toBeTruthy();
-    expect(menu.className).toContain(
-      "has-[[data-slot=dropdown-menu-sub-content][data-state=open]]:invisible",
-    );
     expect(sub.getAttribute("data-state")).toBe("open");
+    // Out of sight and out of a screen reader's reach alike, the submenu shown.
+    expect(partCascaded(menu, "visibility")).toBe("hidden");
+    expect(partCascaded(sub, "visibility")).toBeUndefined();
     expect(menu.contains(sub)).toBe(true);
     // A tap opened it: the focus is in it, not on the row now hidden.
     expect(sub.contains(document.activeElement)).toBe(true);

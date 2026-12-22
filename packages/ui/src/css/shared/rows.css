@@ -1,0 +1,29 @@
+/* Looks several families' rows share, each an @utility a part's file @references and @applies,
+   so a heading or a row's icons read the same in a menu, a select, a FilterMenu, a list, a nav
+   list and a tree. They have no part class and no file of their own: build-css.ts compiles only
+   src/css/ itself, and each look that applies one carries it expanded.
+
+   While a module not in the contract still draws with the constant each replaces (`ROW_ICONS`,
+   `GROUP_LABEL`, `MENU_GROUP_LABEL`), the two stay equal: test/shared-looks.test.ts compiles both
+   and compares them. */
+
+/* How a row (a menu's item, a select's, a FilterMenu's, a NavList's link, a tree's item) sizes
+   the icons it holds: one that sets no size of its own is drawn at 16px, and none takes the
+   pointer, which is the row's. The size sits in `:where()`, so the rule weighs only the row's
+   class: a part placed in the row that sizes its own icons, a Badge, outranks it. A Button's
+   icons are left out by name, as Button sizes them by its own size. A row applies it in
+   `orz.context`: it is about any svg in the row, not about a part. */
+@utility row-icons {
+  @apply [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_:where(svg:not([class*='size-']):not(.orz-button_*))]:size-4;
+}
+
+/* The heading over a group of a menu's, a select's or a list's rows: secondary type at the
+   weight a label takes. */
+@utility group-label {
+  @apply text-ui-sm font-medium text-muted-foreground;
+}
+
+/* The same inside a floating menu, set in as far as its rows' text. */
+@utility menu-group-label {
+  @apply px-1.5 py-1 group-label;
+}

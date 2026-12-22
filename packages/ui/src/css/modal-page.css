@@ -1,0 +1,54 @@
+/* ModalPage's default look: the scrim dims the page behind and blurs it where the browser can,
+   and the page in its column is the app's own background and words. From `md` up the column
+   leaves the scrim showing either side of the page and above it, and the page is a sheet risen
+   from the window's foot, its top corners rounded, ringed and shadowed; on a phone it is the
+   window. Focused from the keyboard, the page draws its ring inside its edge, which the column
+   would otherwise clip at the window's sides.
+
+   The scrim and the column fade in together, and fade out held where they stood
+   (`fill-mode-forwards`), as the window goes back to what is behind; with no animation, the
+   page closes at once. The column's duration is for those keyframes, but it is also a
+   transition-duration over the initial `transition-property: all`, so the column eases nothing.
+
+   The corner X (`modal-page-close`, on a Button) sits at the end of the page's first row, the
+   title's, and scrolls away with it, over the page's own content. On touch it sits far enough
+   in for its hit area to end at the page's edge, as a dialog's X does. An attached part, it is
+   placed in orz.context, which wins over the Button's own position in every state; with this
+   look off, it stands in the page's flow before its content. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-modal-page-scrim {
+    @apply bg-scrim duration-(--duration-overlay) supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards;
+  }
+
+  .orz-modal-page {
+    @apply transition-none duration-(--duration-overlay) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards md:px-8 md:pt-6 md:touch:px-touch;
+  }
+
+  .orz-modal-page-content {
+    @apply bg-background text-foreground outline-none focus-visible:focus-ring-inset md:rounded-t-surface md:shadow-overlay md:ring-1 md:ring-border;
+  }
+}
+
+@layer orz.context {
+  .orz-modal-page-close {
+    @apply absolute top-1.5 right-2 z-31 touch:right-0;
+    /* `touch:top-hit-field`, written out: the field's touch height it is worked out from is no
+       variable an app's page is sure to have. */
+    @variant touch {
+      top: var(
+        --spacing-hit-field,
+        calc(
+          (
+            var(--spacing-touch, 36px) -
+            max(var(--spacing-control, 1.75rem), 2rem)
+          ) /
+          2
+        )
+      );
+    }
+  }
+}

@@ -1093,7 +1093,7 @@ export function Mail() {
           )}
         </PaneGroup>
         <Sheet open={menu} onOpenChange={setMenu}>
-          <SheetContent side="left" className="w-72 gap-0 p-0">
+          <SheetContent side="left" className="gap-0 p-0">
             <SheetTitle className="sr-only">Folders</SheetTitle>
             <SheetDescription className="sr-only">
               Mail's folders and labels
