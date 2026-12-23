@@ -1,6 +1,12 @@
 // happy-dom computes no styles: a test that must know what a part draws reads the cascade from
 // compiled CSS (part-css.ts). Here are the pieces it reads with: a stylesheet's rules, and
-// whether an element matches a selector, read as a browser would where happy-dom does not.
+// whether an element matches a selector.
+//
+// The matching is done here, never by happy-dom's `matches()`. That one keeps its answers, and goes
+// on giving an old one after a change to an ancestor above the parent, a sibling, or what a `:has()`
+// looks at; it drops `[data-state]` from `:where(.a)[data-state]:has(.b)`, reads no combinator inside
+// `:is()` and `:not()`, and answers a pseudo-class it does not know with no. Here an answer is worked
+// out from the elements as they stand, each time, and a pseudo-class not listed throws.
 
 export interface Rule {
   conditions: string[];
@@ -46,22 +52,18 @@ export function rulesOf(css: string): Rule[] {
   return rules;
 }
 
-/**
- * A selector's `:hover`, `:active`, `:focus-visible`, `:focus-within` and `:fullscreen`, which
- * happy-dom never matches, as attributes a test sets where the pointer rests, presses, the
- * keyboard's focus is or is inside, or the screen is filled: `data-hover`, `data-active`,
- * `data-focus-visible`, `data-focus-within`, `data-fullscreen`. An escaped colon is a class name's.
- */
-function stated(selector: string): string {
-  return selector
-    .replace(/(?<!\\):hover\b/g, "[data-hover]")
-    .replace(/(?<!\\):active\b/g, "[data-active]")
-    .replace(/(?<!\\):focus-visible\b/g, "[data-focus-visible]")
-    .replace(/(?<!\\):focus-within\b/g, "[data-focus-within]")
-    .replace(/(?<!\\):fullscreen\b/g, "[data-fullscreen]");
+type Combinator = " " | ">" | "+" | "~";
+
+interface Compound {
+  /** How it stands to the compound before it, or for the first of a `:has()` argument to the element that has it. */
+  after: Combinator | null;
+  tests: ((el: Element) => boolean)[];
 }
 
-/** `text` split at its top-level commas, outside brackets, parentheses and quotes. */
+/** The compounds of one selector, first to last. */
+type Complex = readonly Compound[];
+
+/** `text` split at its top-level commas, outside brackets, parentheses, quotes and escapes. */
 function topLevel(text: string): string[] {
   const parts: string[] = [];
   let depth = 0;
@@ -69,127 +71,258 @@ function topLevel(text: string): string[] {
   let start = 0;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
-    if (quote) {
+    if (c === "\\") i++;
+    else if (quote) {
       if (c === quote) quote = "";
     } else if (c === '"' || c === "'") quote = c;
     else if (c === "(" || c === "[") depth++;
     else if (c === ")" || c === "]") depth--;
     else if (c === "," && depth === 0) {
-      parts.push(text.slice(start, i).trim());
+      parts.push(text.slice(start, i));
       start = i + 1;
     }
   }
-  parts.push(text.slice(start).trim());
-  return parts;
+  parts.push(text.slice(start));
+  return parts.map((part) => part.trim());
 }
 
-/**
- * A selector with its first `:is(A, B)` or `:where(A, B)` of compound arguments written out as
- * one selector per argument, or null where it has none. happy-dom matches `:is(A, B)` with
- * more after it (`:is(.a, .b):active:not([x])`) whenever A matches, whatever follows: a
- * secondary button, `:is(.orz-button--variant-secondary, …)`, would read as held at rest. An
- * argument that names a type (`:is(button, a[href])`, a list row that is a control) stays in an
- * `:is()` of its own, as a type written after a class would be read as part of the class's name.
- */
-function expanded(selector: string): string[] | null {
-  const pseudo = /:(is|where)\(/g;
-  for (let m = pseudo.exec(selector); m; m = pseudo.exec(selector)) {
-    let end = m.index + m[0].length;
-    for (let depth = 1; depth > 0; end++) {
-      if (selector[end] === "(") depth++;
-      if (selector[end] === ")") depth--;
-    }
-    const args = topLevel(selector.slice(m.index + m[0].length, end - 1));
-    // An argument with a combinator (`[data-pointer] *`) is left to `matches` below.
-    if (args.length < 2 || args.some((arg) => /[\s>+~]/.test(arg))) continue;
-    return args.map(
-      (arg) =>
-        selector.slice(0, m.index) +
-        (/^[a-zA-Z*]/.test(arg) ? `:is(${arg})` : arg) +
-        selector.slice(end),
-    );
+/** Past the bracket that closes the one at `from`. */
+function closing(text: string, from: number): number {
+  let depth = 0;
+  let quote = "";
+  for (let i = from; i < text.length; i++) {
+    const c = text[i];
+    if (c === "\\") i++;
+    else if (quote) {
+      if (c === quote) quote = "";
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === "(" || c === "[") depth++;
+    else if ((c === ")" || c === "]") && --depth === 0) return i + 1;
   }
-  return null;
+  throw new Error(`unclosed ${text[from]} in ${text}`);
 }
 
-/**
- * A selector with each `:not(:where(A, B *))` and `:not(:is(A, B *))` written as
- * `:not(A):not(B *)`, which says the same: happy-dom reads no list inside `:not()`, and `matches`
- * reads a `:not(B *)` only when that is all it holds.
- */
-function flatNot(selector: string): string {
-  const pseudo = /:not\(:(?:is|where)\(/g;
-  for (let m = pseudo.exec(selector); m; m = pseudo.exec(selector)) {
-    const start = m.index + m[0].length;
-    let end = start;
-    for (let depth = 1; depth > 0; end++) {
-      if (selector[end] === "(") depth++;
-      if (selector[end] === ")") depth--;
-    }
-    // More after the list, `:not(:is(A, B)[x])`, is not a list of its own.
-    if (selector[end] !== ")") continue;
-    const flat = topLevel(selector.slice(start, end - 1))
-      .map((arg) => `:not(${arg})`)
-      .join("");
-    return flatNot(selector.slice(0, m.index) + flat + selector.slice(end + 1));
-  }
-  return selector;
-}
-
-const EMPTY = /(?<!\\):empty\b/;
-
-/** `matches` for a selector with `:empty`, which happy-dom gives an element that holds only text. */
-function matchesEmpty(el: Element, selector: string): boolean {
-  const empty = [...el.ownerDocument.querySelectorAll("*")].filter(
-    (each) => each.childNodes.length === 0,
+const unescaped = (name: string) =>
+  name.replace(/\\(?:([0-9a-fA-F]{1,6})\s?|(.))/g, (_, hex, c) =>
+    hex ? String.fromCodePoint(Number.parseInt(hex, 16)) : c,
   );
-  for (const each of empty) each.setAttribute("data-empty", "");
-  try {
-    return matches(el, selector.replace(/(?<!\\):empty\b/g, "[data-empty]"));
-  } finally {
-    for (const each of empty) each.removeAttribute("data-empty");
-  }
+
+const NAME = /(?:[\w-]|[^\0-\x7f]|\\(?:[0-9a-fA-F]{1,6}\s?|.))+/y;
+
+function attributeTest(text: string): Compound["tests"][number] {
+  const [, name, sign, quoted, single, bare, flag] =
+    /^\s*((?:[\w-]|\\.)+)\s*(?:([~|^$*]?)=\s*(?:"([^"]*)"|'([^']*)'|([^\s"']+))\s*([is])?\s*)?$/.exec(
+      text,
+    ) ?? [];
+  if (name === undefined) throw new Error(`unread attribute: [${text}]`);
+  const attribute = unescaped(name);
+  if (sign === undefined) return (el) => el.hasAttribute(attribute);
+  const cased = (value: string) => (flag === "i" ? value.toLowerCase() : value);
+  const want = cased(unescaped(quoted ?? single ?? bare ?? ""));
+  return (el) => {
+    const given = el.getAttribute(attribute);
+    if (given === null) return false;
+    const has = cased(given);
+    if (sign === "") return has === want;
+    if (sign === "|") return has === want || has.startsWith(`${want}-`);
+    if (sign === "~") return want !== "" && has.split(/\s+/).includes(want);
+    if (want === "") return false;
+    if (sign === "^") return has.startsWith(want);
+    if (sign === "$") return has.endsWith(want);
+    return has.includes(want);
+  };
 }
 
 /**
- * `el.matches(selector)`, reading each `:is(A *)` or `:not(A *)` in it (a `group-` variant's,
- * `touch:`'s `[data-pointer]`) against the ancestors here: happy-dom matches a descendant
- * combinator inside them as if it were not there. A selector list, and an `:is()` or `:where()`
- * of several compound selectors, is matched one selector at a time (`expanded`).
+ * The states the pointer, the keyboard and the browser put an element in, which nothing here can, as
+ * the attributes a test sets for them: where the pointer rests or presses, where the keyboard's
+ * focus is or is inside, or what fills the screen.
  */
-export function matches(el: Element, selector: string): boolean {
-  if (EMPTY.test(selector)) return matchesEmpty(el, selector);
-  const list = topLevel(selector);
-  if (list.length > 1) return list.some((one) => matches(el, one));
-  let rest = flatNot(selector);
-  const each = expanded(rest);
-  if (each) return each.some((one) => matches(el, one));
-  for (;;) {
-    const pseudo = /:(is|not)\(/g;
-    let found:
-      | { from: number; to: number; not: boolean; ancestor: string }
-      | undefined;
-    for (let m = pseudo.exec(rest); m && !found; m = pseudo.exec(rest)) {
-      let end = m.index + m[0].length;
-      for (let depth = 1; depth > 0; end++) {
-        if (rest[end] === "(") depth++;
-        if (rest[end] === ")") depth--;
-      }
-      const inside = rest.slice(m.index + m[0].length, end - 1);
-      if (inside.endsWith(" *"))
-        found = {
-          from: m.index,
-          to: end,
-          not: m[1] === "not",
-          ancestor: inside.slice(0, -2),
-        };
-    }
-    // A compound that was only an `:is(A *)` holds, all of it read above, alone or as a child.
-    if (!found) return el.matches(stated(rest).replace(/(^|[>+~]\s*)$/, "$1*"));
-    let inside = false;
-    for (let at = el.parentElement; at; at = at.parentElement)
-      if (at.matches(found.ancestor)) inside = true;
-    if (inside === found.not) return false;
-    rest = rest.slice(0, found.from) + rest.slice(found.to);
+const STATES: Record<string, string> = {
+  hover: "data-hover",
+  active: "data-active",
+  "focus-visible": "data-focus-visible",
+  "focus-within": "data-focus-within",
+  fullscreen: "data-fullscreen",
+};
+
+const PLAIN: Record<string, (el: Element) => boolean> = {
+  root: (el) => el === el.ownerDocument.documentElement,
+  empty: (el) =>
+    [...el.childNodes].every(
+      (node) =>
+        node.nodeType === 8 || (node.nodeType === 3 && !node.textContent),
+    ),
+  "first-child": (el) => el.previousElementSibling === null,
+  "last-child": (el) => el.nextElementSibling === null,
+  "only-child": (el) =>
+    el.previousElementSibling === null && el.nextElementSibling === null,
+  disabled: (el) => "disabled" in el && el.hasAttribute("disabled"),
+  enabled: (el) => "disabled" in el && !el.hasAttribute("disabled"),
+  checked: (el) => (el as HTMLInputElement).checked === true,
+  focus: (el) => el === el.ownerDocument.activeElement,
+};
+
+function nthTest(text: string): Compound["tests"][number] {
+  const given = { odd: "2n+1", even: "2n" }[text] ?? text.replace(/\s+/g, "");
+  const [, step, from] = /^([+-]?\d*)n([+-]\d+)?$/.exec(given) ?? [];
+  const only = /^[+-]?\d+$/.test(given) ? Number(given) : undefined;
+  if (step === undefined && only === undefined)
+    throw new Error(`unread :nth-child(${text})`);
+  const a =
+    step === undefined ? 0 : Number(/\d/.test(step) ? step : `${step}1`);
+  const b = only ?? Number(from ?? 0);
+  return (el) => {
+    let place = 1;
+    for (let at = el.previousElementSibling; at; at = at.previousElementSibling)
+      place++;
+    return a === 0
+      ? place === b
+      : (place - b) % a === 0 && (place - b) / a >= 0;
+  };
+}
+
+function* within(el: Element): Generator<Element> {
+  for (const child of el.children) {
+    yield child;
+    yield* within(child);
   }
+}
+
+/** The elements a `:has()` argument that starts with `after` may be about. */
+function* roundabout(el: Element, after: Combinator | null) {
+  if (after !== "+" && after !== "~") {
+    yield* within(el);
+    return;
+  }
+  for (let at = el.nextElementSibling; at; at = at.nextElementSibling) {
+    yield at;
+    yield* within(at);
+  }
+}
+
+function functionalTest(
+  name: string,
+  inside: string,
+): Compound["tests"][number] {
+  if (name === "nth-child") return nthTest(inside.trim());
+  if (name === "dir")
+    return (el) =>
+      (el.closest("[dir]")?.getAttribute("dir") ?? "ltr") === inside.trim();
+  if (name === "has") {
+    const list = topLevel(inside).map((one) => complexOf(one, true));
+    return (el) =>
+      list.some((each) => {
+        for (const at of roundabout(el, each[0].after))
+          if (answers(at, each, each.length - 1, el)) return true;
+        return false;
+      });
+  }
+  if (!["is", "where", "not"].includes(name))
+    throw new Error(`unread pseudo-class: :${name}()`);
+  const list = topLevel(inside).map((one) => complexOf(one));
+  const some = (el: Element) =>
+    list.some((each) => answers(el, each, each.length - 1));
+  return name === "not" ? (el) => !some(el) : some;
+}
+
+/** One selector as its compounds; `relative`, a `:has()` argument, may start with a combinator. */
+function complexOf(selector: string, relative = false): Complex {
+  const compounds: Compound[] = [];
+  let i = 0;
+  const name = () => {
+    NAME.lastIndex = i;
+    const found = NAME.exec(selector)?.[0];
+    if (found === undefined) throw new Error(`unread selector: ${selector}`);
+    i += found.length;
+    return unescaped(found);
+  };
+  const compound = () => {
+    const tests: Compound["tests"] = [];
+    while (i < selector.length && !/[\s>+~]/.test(selector[i])) {
+      const c = selector[i];
+      if (c === "*") i++;
+      else if (c === ".") {
+        i++;
+        const className = name();
+        tests.push((el) => el.classList.contains(className));
+      } else if (c === "#") {
+        i++;
+        const id = name();
+        tests.push((el) => el.id === id);
+      } else if (c === "[") {
+        const end = closing(selector, i);
+        tests.push(attributeTest(selector.slice(i + 1, end - 1)));
+        i = end;
+      } else if (c === ":") {
+        // No element is a pseudo-element.
+        const element = selector[i + 1] === ":";
+        i += element ? 2 : 1;
+        const pseudo = name();
+        const end = selector[i] === "(" ? closing(selector, i) : i;
+        const state = STATES[pseudo];
+        if (element) tests.push(() => false);
+        else if (end > i)
+          tests.push(functionalTest(pseudo, selector.slice(i + 1, end - 1)));
+        else if (state) tests.push((el) => el.hasAttribute(state));
+        else if (PLAIN[pseudo]) tests.push(PLAIN[pseudo]);
+        else throw new Error(`unread pseudo-class: :${pseudo}`);
+        i = end;
+      } else {
+        const tag = name().toLowerCase();
+        tests.push((el) => el.localName.toLowerCase() === tag);
+      }
+    }
+    return tests;
+  };
+  while (i < selector.length) {
+    const [between = "", sign] =
+      /^\s*([>+~])?\s*/.exec(selector.slice(i)) ?? [];
+    i += between.length;
+    const first = compounds.length === 0;
+    if (first && sign && !relative)
+      throw new Error(`unread selector: ${selector}`);
+    compounds.push({
+      after:
+        first && !relative ? null : ((sign as Combinator | undefined) ?? " "),
+      tests: compound(),
+    });
+  }
+  if (compounds.length === 0) throw new Error("an empty selector");
+  return compounds;
+}
+
+/** Whether `el` answers the compounds up to `last`, the first standing to `anchor` as it says. */
+function answers(
+  el: Element,
+  compounds: Complex,
+  last: number,
+  anchor?: Element,
+): boolean {
+  const { after, tests } = compounds[last];
+  if (!tests.every((test) => test(el))) return false;
+  if (after === null) return true;
+  const before = (at: Element) =>
+    last === 0 ? at === anchor : answers(at, compounds, last - 1, anchor);
+  if (after === ">" || after === "+") {
+    const at = after === ">" ? el.parentElement : el.previousElementSibling;
+    return at !== null && before(at);
+  }
+  const next = (at: Element) =>
+    after === " " ? at.parentElement : at.previousElementSibling;
+  for (let at = next(el); at; at = next(at)) if (before(at)) return true;
+  return false;
+}
+
+/** Each selector list as read once; what an element answers is never kept. */
+const READ = new Map<string, readonly Complex[]>();
+
+/** Whether `el`, as it and everything round it stand now, matches a selector or a list of them. */
+export function matches(el: Element, selector: string): boolean {
+  let list = READ.get(selector);
+  if (list === undefined) {
+    list = topLevel(selector).map((one) => complexOf(one));
+    READ.set(selector, list);
+  }
+  return list.some((each) => answers(el, each, each.length - 1));
 }
