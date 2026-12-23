@@ -82,7 +82,7 @@ function drawn(item: HTMLElement) {
       coloured:
         intent !== undefined &&
         partCascaded(item, "--orz-item-intent") ===
-          `var(--${COLOUR[intent]})` &&
+          `var(--orz-${COLOUR[intent]})` &&
         partCascaded(icon, "color") === "var(--orz-item-intent)",
     };
   } finally {

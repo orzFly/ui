@@ -212,9 +212,9 @@ describe("a sibling package's looks", () => {
 
   it("are written beside a contract.json of their own", async () => {
     const dir = gaugePackage("good", {
-      "gauge.base.css": `@layer orz.tokens { :root, [data-orz-theme-root]:where([data-theme]) { --gauge-gap: 2px; } }
+      "gauge.base.css": `@layer orz.tokens { :root, [data-orz-theme-root]:where([data-theme]) { --orz-gauge-gap: 2px; } }
         @layer orz.base { .orz-gauge { height: 1rem; } }`,
-      "gauge.css": `@layer orz.default { .orz-gauge--tone-loud { padding: var(--gauge-gap); color: var(--orz-primary); } }
+      "gauge.css": `@layer orz.default { .orz-gauge--tone-loud { padding: var(--orz-gauge-gap); color: var(--orz-primary); } }
         @layer orz.context { .orz-gauge :where(.orz-button) { margin: 0; } }`,
       "dial.css":
         "@layer orz.default { .orz-dial { --orz-background: var(--orz-card); background: var(--orz-card); } }",
@@ -252,7 +252,7 @@ describe("a sibling package's looks", () => {
       looks: {
         gauge: {
           parts: ["gauge", "gauge-mark"],
-          tokens: { "--gauge-gap": "2px" },
+          tokens: { "--orz-gauge-gap": "2px" },
         },
         dial: {
           parts: ["dial"],
@@ -310,11 +310,11 @@ describe("a sibling package's looks", () => {
 
   it("read no token another look declares as its own", async () => {
     const dir = gaugePackage("borrowed", {
-      "gauge.base.css": `@layer orz.tokens { :root, [data-orz-theme-root]:where([data-theme]) { --gauge-gap: 2px; } }`,
-      "dial.css": `@layer orz.default { .orz-dial { gap: var(--gauge-gap); } }`,
+      "gauge.base.css": `@layer orz.tokens { :root, [data-orz-theme-root]:where([data-theme]) { --orz-gauge-gap: 2px; } }`,
+      "dial.css": `@layer orz.default { .orz-dial { gap: var(--orz-gauge-gap); } }`,
     });
     await expect(buildLooks(dir, contracts, dir)).rejects.toThrow(
-      "src/css/dial.css: var(--gauge-gap) has no fallback and is neither a contract token, declared in the file, nor a registered --tw-* property",
+      "src/css/dial.css: var(--orz-gauge-gap) has no fallback and is neither a contract token, declared in the file, nor a registered --tw-* property",
     );
   });
 

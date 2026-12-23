@@ -745,7 +745,10 @@ describe("HexView", () => {
       selection: { anchor: 5, focus: 6, pane: "hex" },
     });
     const ground = (offset: number) =>
-      partCascaded(cell(offset), "--orz-cell-bg");
+      // A long value wraps inside its parentheses.
+      partCascaded(cell(offset), "--orz-cell-bg")
+        ?.replace(/\s+/g, " ")
+        .replace(/\( | \)/g, (found) => found.trim());
     expect(ground(6)).toBe("var(--orz-cell-fill)");
     fireEvent.pointerMove(cell(5));
     expect(ground(5)).toBe(

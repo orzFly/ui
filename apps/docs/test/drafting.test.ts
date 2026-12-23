@@ -118,7 +118,7 @@ describe("the Drafting skin", () => {
       declarations(
         ({ prop, value }) =>
           (prop === "font-size" &&
-            !/^(?:var\(--(?:text-[\w-]+|ds-field-text)\)|inherit|revert-layer)$/.test(
+            !/^(?:var\(--(?:orz-text-[\w-]+|ds-field-text)\)|inherit|revert-layer)$/.test(
               value,
             )) ||
           (prop === "font" && value !== "inherit"),

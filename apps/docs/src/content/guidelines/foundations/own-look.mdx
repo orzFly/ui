@@ -105,7 +105,8 @@ over a part's base wherever both set a property, and before your utilities, so a
 still places and tweaks a part as it does over the default look. Draw each value your app uses,
 and each state on the part itself, `.orz-button:hover`, as the default look does. Read the
 theme's tokens, so the skin follows the user's theme; a token not in `contract.json` may be
-missing from the page.
+missing from the page. Each starts with `--orz-`, which Tailwind's classes leave out: `bg-card` draws
+`--orz-card`, and `text-ui` the size `--orz-text-ui`. Name your skin's own variables anything else.
 
 A few of the default looks also colour what you put inside a part, over a colour you gave it there:
 everything in a menu's highlighted row takes the highlight's words, a segment's icon its intent, and
@@ -123,8 +124,8 @@ writes them there too:
 
 ### The ground it hands down
 
-**Where your skin fills a surface, hand its colour down as `--orz-background`.** That is the ground a part
-stands on: a hex viewer and a code diff fill with it, and a tag mixes its tint with it. A
+**Where your skin fills a surface, hand its colour down as `--orz-background`.** That is the ground a
+part stands on: a hex viewer and a code diff fill with it, and a tag mixes its tint with it. A
 default look sets it beside its own fill. With that look off nothing does, and a viewer you left in
 its default look draws the page's colour in the middle of your pane:
 
@@ -143,9 +144,9 @@ part, from your own colours. [The lint](#the-ground-it-keeps) names the parts yo
 
 <HandedDown />
 
-`--orz-card` is the ground a key steps its own colour from, and `--orz-accent` the fill of a highlighted row. A
-masthead hands down every colour, worked out for a deep bar; one you fill with the card's colour needs
-only `--orz-background`.
+`--orz-card` is the ground a key steps its own colour from, and `--orz-accent` the fill of a
+highlighted row. A masthead hands down every colour, worked out for a deep bar; one you fill with the
+card's colour needs only `--orz-background`.
 
 <DoDont>
   <Do>

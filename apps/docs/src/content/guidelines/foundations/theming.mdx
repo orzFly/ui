@@ -115,15 +115,26 @@ the tokens without the rules for a page of your own. It creates its store with `
 own element: the store then paints that element alone, two stores on one page never repaint each
 other, and the host's own `.dark` stops at the widget's edge.
 
-Outside that element both files set variables and nothing else, so the host keeps its colour
-scheme, its selection colours and its fonts. Inside it, and in the menus and dialogs opened from
-it, all three are the library's: form controls and scroll bars follow the store's light or dark
-side, selected text takes the theme's colours, and words with a `lang` take that language's font.
-A surface without a store of its own has none of them.
+Outside that element both files set variables and nothing else, and every variable of the library's
+starts with `--orz-`. So the host keeps its colours, its corners, its colour scheme, its selection
+colours and its fonts, whatever it calls its own variables: shadcn's `--background` and the
+library's `--orz-background` are two. Inside the element, and in the menus and dialogs opened from it,
+form controls and scroll bars follow the store's light or dark side, an edge and selected text take
+the theme's colours, and words with a `lang` take that language's font. A surface without a store of
+its own has none of those four. `tokens.css` brings no reset, so a surface on it resets its own
+element.
 
-A host that gives its own variables the names these have (`--orz-background`, `--orz-border`, `--orz-radius`,
-as shadcn does) shares them, and its colours can turn into the library's: its stylesheet comes
-after, in no `@layer`. `tokens.css` brings no reset, so a surface on it resets its own element.
+**Give your own Tailwind classes a prefix there.** The components carry none, but a class you write is
+shared: your `bg-card` reads the library's variable and the host's `bg-card` its own, and the
+stylesheet that loads last draws both. Tailwind's `prefix()` sets yours apart, and you write
+`w:bg-card`:
+
+```css
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(w);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(w);
+@import "@orz/ui/theme.css";
+```
 
 ## On each platform
 

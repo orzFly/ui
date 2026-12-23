@@ -82,6 +82,8 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   titled sheet by themselves: never build a phone version of a menu, or switch to one at a
   breakpoint. Give the content an `aria-label` when its trigger shows only a value (a sort button
   reading `Newest`); the sheet's title and a screen reader use it.
+- Every variable of the library's is named `--orz-*` (`var(--orz-card)`), and the class that draws it
+  is not: `bg-card`, `text-ui`, `rounded-control`. An app's own variables take any other name.
 - Never pass sizes for touch, and never write a colour: use the theme's tokens. A tag's colour is
   the exception that is data: a name from `TAG_COLORS`, `autoTagColor(id)` for a tag with none, or
   the value the user stored, passed to `Badge variant="marker"` (or `"dot"`, the colour in a dot

@@ -84,7 +84,7 @@ const STATUS = ["warning", "destructive", "success"].map(
       name,
       read(
         ON,
-        `--${name}: color-mix\\(in oklab, var\\(--orz-masthead-page-${name}\\) ${NUMBER}%, ${INK}\\);`,
+        `--orz-${name}: color-mix\\(in oklab, var\\(--orz-masthead-page-${name}\\) ${NUMBER}%, ${INK}\\);`,
       ),
     ] as const,
 );

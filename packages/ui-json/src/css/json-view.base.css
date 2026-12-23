@@ -89,7 +89,7 @@
     position: relative;
     width: 100%;
     --orz-json-hit: 0px;
-    --orz-json-end: calc(var(--spacing, 0.25rem) / 2);
+    --orz-json-end: 0.125rem;
     --orz-json-lead: calc(
       (
         var(--orz-spacing-row-dense, 1.375rem) -
@@ -97,10 +97,7 @@
       ) /
       2
     );
-    --orz-json-slot: calc(
-      var(--orz-spacing-control-xs, 1.375rem) +
-      var(--spacing, 0.25rem)
-    );
+    --orz-json-slot: calc(var(--orz-spacing-control-xs, 1.375rem) + 0.25rem);
     --orz-json-band: 0px;
   }
   /* A rule of its own: nested under touch in the rule above, biome reads the same variables
@@ -124,7 +121,7 @@
           --orz-spacing-field-touch,
           max(var(--orz-spacing-control, 1.75rem), 2rem)
         ) +
-        var(--spacing, 0.25rem) /
+        0.25rem /
         2 +
         var(--orz-json-hit)
       );
@@ -273,7 +270,7 @@
     width: var(--orz-spacing-control-xs, 1.375rem);
     flex: none;
     margin-right: var(--orz-json-end);
-    margin-left: calc(var(--spacing, 0.25rem) / 2);
+    margin-left: 0.125rem;
     @variant touch {
       width: var(
         --orz-spacing-field-touch,
@@ -289,7 +286,7 @@
     flex: none;
     align-self: center;
     margin-right: var(--orz-json-end);
-    margin-left: calc(var(--spacing, 0.25rem) / 2);
+    margin-left: 0.125rem;
   }
   .orz-json-selection-menu > .orz-json-row-menu,
   .orz-json-view-tree[data-wrap] .orz-json-row-menu {

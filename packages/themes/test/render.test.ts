@@ -20,7 +20,7 @@ describe("renderDeclarations", () => {
       true,
     );
     expect(names).toEqual(
-      [...TOKEN_NAMES, ...GROUND_NAMES].map((n) => `--${n}`),
+      [...TOKEN_NAMES, ...GROUND_NAMES].map((n) => `--orz-${n}`),
     );
     expect(text).toContain("--orz-background: oklch(0.1 0.02 80);");
     expect(text).toContain("--orz-ground-c: 0.02; --orz-ground-h: 80;");
@@ -66,7 +66,7 @@ describe("renderTerminalDeclarations", () => {
       terminal("#123456", { "ansi-bright-white": "#ffffff" }),
     );
     const names = [...text.matchAll(/(--[\w-]+):/g)].map((m) => m[1]);
-    expect(names).toEqual(TERMINAL_TOKEN_NAMES.map((n) => `--${n}`));
+    expect(names).toEqual(TERMINAL_TOKEN_NAMES.map((n) => `--orz-${n}`));
     expect(text.startsWith("--orz-terminal-background: #123456;")).toBe(true);
     expect(text.endsWith("--orz-ansi-bright-white: #ffffff;")).toBe(true);
   });

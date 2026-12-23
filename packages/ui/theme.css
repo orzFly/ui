@@ -1,6 +1,14 @@
 @import "tw-animate-css";
 @import "./vendor/shadcn-tailwind.css";
 
+/* Every variable here is the library's own and is named --orz-*, as this file
+   may be on someone else's page, whose --background and --radius are theirs
+   (scripts/own-names.ts). Each is declared on the page and again on each root
+   of its own. What an @theme block below names is no variable but Tailwind's
+   key for a class: `--text-ui` makes `text-ui`, which reads --orz-text-ui.
+   Every block is inline, so a class reads the variable itself, and Tailwind
+   writes the key on the page only where an app's own CSS reads one. */
+
 /* Dark as the nearest root says it, not as any ancestor's .dark: a light root
    of its own (`createThemeStore({ root })`) inside a dark page stops the
    page's dark at its edge, and a dark one inside it starts it again, to any
@@ -157,7 +165,7 @@
    inline margin, which keeps a neighbour's hit area off its own and is the
    room a box that clips the button needs between its edge and the button. A
    box leaves that room itself only above and below a control, and beside a
-   control that reserves none (a checkbox, a chip). Inline, so each reads the
+   control that reserves none (a checkbox, a chip). Worked out from the
    control sizes of the root it is drawn in.
    `field-touch` is a field's height on touch: 16px text, which iOS Safari
    needs not to zoom the page on focus, takes 32px, or the control height
@@ -201,14 +209,13 @@
 }
 
 /* Style tokens: how the components are drawn, their shape, type, depth,
-   density, focus and motion, where a palette is their colours. A plain @theme,
-   not inline, so each utility reads the variable, which a root of its own
-   sets afresh (below); static, so all of them sit on :root for a viewer's
-   stylesheet or an app's own CSS to read. A smaller part caps a token rather
-   than taking one of its own (`rounded-[min(var(--orz-radius-control),8px)]`), so
-   it follows the token down. Under `touch:` nothing is drawn larger: a part
-   keeps its look, and only the rows, strips and fields a finger needs are
-   sized, by the touch tokens. */
+   density, focus and motion, where a palette is their colours. A viewer's
+   stylesheet and an app's own CSS read them as the classes do. A smaller part
+   caps a token rather than taking one of its own
+   (`rounded-[min(var(--orz-radius-control),8px)]`), so it follows the token
+   down. Under `touch:` nothing is drawn larger: a part keeps its look, and
+   only the rows, strips and fields a finger needs are sized, by the touch
+   tokens. */
 @layer theme {
   :root,
   [data-orz-theme-root]:where([data-theme]) {
@@ -418,13 +425,13 @@
   }
 }
 
-/* A root of its own takes every variable of this file's @theme blocks afresh,
-   and Tailwind's two default families made from them, rather than inheriting
-   them from <html>: a variable made from others (--color-key, --radius-md)
-   is worked out from the page's tokens and handed down as it is, and an app
-   may have set a token on <html>. The values are the @theme blocks' own
-   (`--theme(… inline)`), and test/theme-root.test.ts holds the lists to each
-   other. */
+/* A root of its own takes every key of this file's @theme blocks afresh, and
+   Tailwind's two default families made from them. An app's own CSS may read
+   one (`var(--color-key)`), which Tailwind then writes on <html>, worked out
+   from the page's tokens, and the root would inherit it as it is. The values
+   are the @theme blocks' own (`--theme(… inline)`), and
+   test/theme-root.test.ts holds the lists to each other. They keep
+   Tailwind's names, being on no element of a host's. */
 @layer theme {
   [data-orz-theme-root]:where([data-theme]) {
     /* biome-ignore-start lint/correctness/noMissingVarFunction: --theme() takes a token's name, which Tailwind replaces with its value */
@@ -635,6 +642,22 @@
   }
 }
 
+/* An edge or an outline no look colours is the theme's, in a root of its own
+   here and on the whole of a page of the app's own in tailwind.css: a card's
+   edge would otherwise be drawn in its words' colour. A host may say it of
+   every element of its page, as shadcn's template does
+   (`* { border-color: … }`), so this weighs one tag more than `*`: the :not()
+   of a tag no page has. */
+@layer base {
+  :where(
+    [data-orz-theme-root][data-theme],
+    [data-orz-theme-root][data-theme] *
+  ):not(orz-none) {
+    border-color: var(--orz-border);
+    outline-color: var(--orz-ring);
+  }
+}
+
 /* CJK text takes its own language's face: one face for every language would
    draw Chinese with Japanese glyph shapes. None is shipped; the system's, or
    the app's own, fills in ("Noto Sans CJK" is the name Linux distributions
@@ -707,10 +730,9 @@
   }
 }
 
-/* Depth. Not in @theme: Tailwind writes a --orz-shadow-* theme value into the
-   utility itself, where a root of its own could not set it again. A root of
-   its own sets them again, and .dark after it, so they follow the nearest
-   root's scheme rather than the page's. */
+/* Depth. The classes that draw these are utilities of their own, below, not
+   keys of an @theme. A root of its own sets them again, and .dark after it,
+   so they follow the nearest root's scheme rather than the page's. */
 @layer theme {
   :root,
   [data-orz-theme-root]:where([data-theme]) {
@@ -1420,9 +1442,7 @@
   --color-ansi-bright-white: var(--orz-ansi-bright-white);
 }
 
-/* Tailwind's radius scale, as multiples of --orz-radius. Not inline, so an
-   app's own rounded-lg reads --radius-lg, which a root of its own sets
-   afresh (above). */
+/* Tailwind's radius scale, as multiples of --orz-radius. */
 @theme inline {
   --radius-sm: calc(var(--orz-radius) * 0.6);
   --radius-md: calc(var(--orz-radius) * 0.8);

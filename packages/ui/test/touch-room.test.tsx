@@ -75,11 +75,11 @@ const SIDES = ["margin-left", "margin-right"];
 
 const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 
-/** The `@theme inline` block of the touch tokens, on one line as the formatter would not keep it. */
+/** The rule that works out the touch tokens, on one line as the formatter would not keep it. */
 function touchTokens(): string {
-  const start = THEME.indexOf("@theme inline {\n  --orz-spacing-hit-xs");
+  const start = THEME.indexOf("--orz-spacing-hit-xs: calc(");
   expect(start).toBeGreaterThan(-1);
-  return THEME.slice(start, THEME.indexOf("\n}", start))
+  return THEME.slice(start, THEME.indexOf("}", start))
     .replace(/\s+/g, " ")
     .replace(/\( /g, "(")
     .replace(/ \)/g, ")");
@@ -87,9 +87,7 @@ function touchTokens(): string {
 
 describe("touch tokens", () => {
   it("make P, the touch spacing, 36px, in px", () => {
-    const start = THEME.indexOf("@theme static {");
-    const block = THEME.slice(start, THEME.indexOf("\n}", start));
-    expect(block).toContain("--orz-spacing-touch: 36px;");
+    expect(THEME).toContain("\n    --orz-spacing-touch: 36px;");
   });
 
   it("are what the hit area reaches past a control of each size", () => {

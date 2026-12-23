@@ -53,35 +53,45 @@ function section(heading: string): string {
   return DESIGN.slice(start, end < 0 ? undefined : end);
 }
 
-/** The custom properties a block of `css` declares, comments left out and values on one line. */
-function declared(css: string, head: string): Record<string, string> {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const start = text.indexOf(head);
-  expect(start, head).toBeGreaterThanOrEqual(0);
-  const body = text.slice(start + head.length, text.indexOf("\n}", start));
+/**
+ * The custom properties each block of `css` that opens with `head` declares, by their names less
+ * `prefix`, comments left out and values on one line.
+ */
+function declared(
+  css: string,
+  head: string,
+  prefix = "--orz-",
+): Record<string, string> {
+  const blocks = css.replace(/\/\*[\s\S]*?\*\//g, "").split(head);
+  expect(blocks.length, head).toBeGreaterThan(1);
   return Object.fromEntries(
-    [...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [
-      name,
-      value.replace(/\s+/g, " ").trim(),
-    ]),
+    blocks
+      .slice(1)
+      .flatMap((block) => [
+        ...block
+          .slice(0, block.indexOf("}"))
+          .matchAll(new RegExp(`${prefix}([\\w-]+):\\s*([^;]+);`, "g")),
+      ])
+      .map(([, name, value]) => [name, value.replace(/\s+/g, " ").trim()]),
   );
 }
 
 const THEME = read(join(PACKAGE, "theme.css"));
+// The rule each token is declared on, a page's `:root` and each root of its own.
+const TOKENS = "[data-orz-theme-root]:where([data-theme]) {";
 // The style tokens.
-const STYLE = declared(THEME, "@theme static {");
+const STYLE = declared(THEME, TOKENS);
 // The looks' own tokens, each declared in its look's base file rather than theme.css, as nothing
 // but that look reads it (`--orz-spacing-row-head`, the table's), on the rule build-css.ts names
 // `OWN_TOKENS`.
-const OWN_TOKENS = "[data-orz-theme-root]:where([data-theme]) {";
 const CSS = join(PACKAGE, "src/css");
 const LOOK_TOKENS: Record<string, string> = Object.assign(
   {},
   ...readdirSync(CSS)
     .filter((file) => file.endsWith(".base.css"))
     .map((file) => read(join(CSS, file)))
-    .filter((css) => css.includes(OWN_TOKENS))
-    .map((css) => declared(css, OWN_TOKENS)),
+    .filter((css) => css.includes(TOKENS))
+    .map((css) => declared(css, TOKENS)),
 );
 const RADIUS = declared(THEME, "\n:root {").radius;
 const TRACKING_TIGHT = declared(
@@ -91,6 +101,7 @@ const TRACKING_TIGHT = declared(
     ),
   ),
   "@theme default {",
+  "--",
 )["tracking-tight"];
 
 const px = (rem: string) => `${Number.parseFloat(rem) * 16}px`;

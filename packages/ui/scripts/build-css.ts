@@ -21,7 +21,8 @@
 // sources reads it, and the parts' classes no longer pass through it: so every var() a compiled
 // rule reads without a fallback has to be one the page is sure to have (a contract token), one
 // the same file declares, one the look's base file declares as the look's own token, or a --tw-*
-// this build registers. Anything else fails the build.
+// this build registers. Anything else fails the build, as does a variable that is not named
+// `--orz-*` or after the library whose it is (own-names.ts).
 //
 // A look's own token, one no other look and nothing outside the look reads, is declared in its
 // base file rather than theme.css, in `@layer orz.tokens` on `:root` and each theme root (the
@@ -51,6 +52,7 @@ import { partsDrawn } from "../src/vite/selectors.ts";
 import { contractData, themeTokens } from "./contract-data.ts";
 import { BUILT_CSS, PAGE_CSS } from "./css-outputs.ts";
 import { handedDown } from "./handed-down.ts";
+import { mayName, OTHERS, strayNames } from "./own-names.ts";
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = join(PACKAGE, "../..");
@@ -137,8 +139,9 @@ async function plain(source: string): Promise<Root> {
  * tokens.css: theme.css's variables and the rules that carry them, all in `orz.tokens`. In a
  * Tailwind app they stand in `theme`, in `base` and in no layer, each over the one before; here in
  * that order in one layer, which comes to the same, as no rule outweighs a later one's that sets the
- * same property. What only a Tailwind class reads is left out: the registrations, whose readers
- * are the looks (properties.css, which each one's base imports), and the vendored `shimmer`.
+ * same property. What only a Tailwind class reads is left out: the keys a root takes afresh, the
+ * registrations, whose readers are the looks (properties.css, which each one's base imports), and
+ * the vendored `shimmer`.
  */
 export async function tokensCss(): Promise<string> {
   const root = await plain(
@@ -148,6 +151,12 @@ export async function tokensCss(): Promise<string> {
       '@import "./theme.css";',
     ].join("\n"),
   );
+  root.walkDecls(/^--/, (decl) => {
+    if (!mayName(decl.prop)) decl.remove();
+  });
+  root.walkRules((rule) => {
+    if (rule.nodes.length === 0) rule.remove();
+  });
   const rules: string[] = [];
   for (const node of root.nodes) {
     if (node.type === "comment") continue;
@@ -544,7 +553,21 @@ export async function buildLooks(
   const pages = own
     ? { page: await pageCss(), tokens: await tokensCss() }
     : null;
-  if (pages) problems.push(...missingTokens(pages.tokens));
+  const written: [name: string, css: string][] = [...compiled].map(
+    ([file, { css }]) => [relative(from, join(source, file)), css],
+  );
+  if (pages) {
+    problems.push(...missingTokens(pages.tokens));
+    written.push(
+      ["dist/css/tokens.css", pages.tokens],
+      ["dist/css/page.css", pages.page],
+    );
+  }
+  for (const [file, css] of written)
+    for (const name of strayNames(css))
+      problems.push(
+        `${file}: ${name} is neither the library's own, --orz-*, nor of ${Object.values(OTHERS).join(", ")}`,
+      );
   if (problems.length > 0) throw new Error(problems.join("\n"));
 
   const dist = join(dir, "dist/css");

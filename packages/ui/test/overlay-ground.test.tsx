@@ -112,7 +112,7 @@ const POPOVER = (
  */
 function grounds(el: Element): { fill: string | null; ground: string | null } {
   const token = (value: string | undefined) =>
-    /^var\(--([\w-]+)\)$/.exec(value ?? "")?.[1] ?? null;
+    /^var\(--orz-([\w-]+)\)$/.exec(value ?? "")?.[1] ?? null;
   return {
     fill: token(partCascaded(el, "background-color")),
     ground: token(partCascaded(el, "--orz-background")),

@@ -79,7 +79,7 @@ const indent = (
 ) =>
   depth > 0
     ? {
-        paddingLeft: `calc(var(--spacing, 0.25rem) * ${3 + depth * step})`,
+        paddingLeft: `calc(0.25rem * ${3 + depth * step})`,
         ...style,
       }
     : style;

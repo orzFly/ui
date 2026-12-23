@@ -1569,7 +1569,7 @@ function JsonViewBody({
                 "--orz-json-sel-right":
                   selectionRight === null
                     ? undefined
-                    : `calc(${selectionRight}px + var(--spacing, 0.25rem) * 1.5)`,
+                    : `calc(${selectionRight}px + 0.25rem * 1.5)`,
               } as CSSProperties
             }
           >

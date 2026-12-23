@@ -426,7 +426,9 @@ function lengthUtility(look: string, value: string): string | null {
   if (CONTENT_LENGTH.test(value)) return null;
   // The token read, its fallback (theme.css's value or its definition) aside; a look's own token
   // (`--orz-spacing-row-head`, table.base.css) is read with none.
-  const token = /^var\(\s*--spacing-([\w-]+)\s*(?:,.*)?\)$/s.exec(value)?.[1];
+  const token = /^var\(\s*--orz-spacing-([\w-]+)\s*(?:,.*)?\)$/s.exec(
+    value,
+  )?.[1];
   if (token) return token;
   // No length of its own: what holds the part decides (`w-full`, `min-w-0`).
   if (value === "100%") return "full";
@@ -616,14 +618,14 @@ export function cssLengths(): CssLengths {
 }
 
 /**
- * The style tokens a class can name, from theme.css's `@theme static` block, by namespace and
- * name: `spacing.control` is `h-control`'s 32 (px), `text.ui-sm` `text-ui-sm`'s size, and
- * `duration.overlay` `duration-(--orz-duration-overlay)`'s 100 (ms), the values every number a page
- * quotes is. `spacing.touch` is P, the touch
- * spacing; the touch tokens theme.css works out from it in `@theme inline` (`hit-xs`,
- * `field-touch`) are worked out here the same way. A look's own token, declared in its base file
- * rather than theme.css as nothing but that look reads it (`spacing.row-head`, a table's header
- * row), is read with them, as a part's classes name it as they name theme.css's (`h-row-head`).
+ * The style tokens a class can name, as theme.css declares them (`--orz-spacing-control`), by
+ * namespace and name: `spacing.control` is `h-control`'s 32 (px), `text.ui-sm` `text-ui-sm`'s size,
+ * and `duration.overlay` `duration-(--orz-duration-overlay)`'s 100 (ms), the values every number a
+ * page quotes is. `spacing.touch` is P, the touch spacing; the touch tokens theme.css works out
+ * from it (`hit-xs`, `field-touch`) are worked out here the same way. A look's own token, declared
+ * in its base file rather than theme.css as nothing but that look reads it (`spacing.row-head`, a
+ * table's header row), is read with them, as a part's classes name it as they name theme.css's
+ * (`h-row-head`).
  */
 export interface StyleTokens {
   spacing: Record<string, number>;
@@ -659,39 +661,38 @@ function measure(value: string, size?: number): number | null {
   }
 }
 
+/** A token's declaration: the file, the name less its `--orz-`, and the value. */
+type Declared = [file: string, name: string, value: string];
+
 /**
- * The looks' own tokens, each with the file it is declared in: the custom properties of the rule
- * on `:root` and each theme root (packages/ui/scripts/build-css.ts, `OWN_TOKENS`) in a base
- * file's `@layer orz.tokens`.
+ * The tokens the rules on `:root` and each theme root declare (packages/ui/scripts/build-css.ts,
+ * `OWN_TOKENS`) in the `layer` blocks of a stylesheet of `@orz/ui`'s.
  */
-function lookTokens(): [file: string, name: string, value: string][] {
-  const found: [string, string, string][] = [];
-  const files = readdirSync(LOOK_CSS)
+const tokensIn = (file: string, layer: string): Declared[] =>
+  blocksOf(readFileSync(join(UI, "../..", file), "utf8"))
+    .filter((block) => block.prelude === `@layer ${layer}`)
+    .flatMap((block) => block.children)
+    .filter(
+      (rule) =>
+        rule.prelude === ":root, [data-orz-theme-root]:where([data-theme])",
+    )
+    .flatMap((rule) => rule.declarations)
+    .filter(([property]) => property.startsWith("--orz-"))
+    .map(([property, value]) => [
+      `packages/ui/${file}`,
+      property.slice("--orz-".length),
+      value,
+    ]);
+
+/** The looks' own tokens, from their base files. */
+function lookTokens(): Declared[] {
+  return readdirSync(LOOK_CSS)
     .filter((file) => file.endsWith(".base.css"))
-    .sort();
-  for (const file of files)
-    for (const layer of blocksOf(readFileSync(join(LOOK_CSS, file), "utf8")))
-      if (layer.prelude === "@layer orz.tokens")
-        for (const rule of layer.children)
-          if (
-            rule.prelude === ":root, [data-orz-theme-root]:where([data-theme])"
-          )
-            for (const [property, value] of rule.declarations)
-              if (property.startsWith("--"))
-                found.push([
-                  `packages/ui/src/css/${file}`,
-                  property.slice(2),
-                  value,
-                ]);
-  return found;
+    .sort()
+    .flatMap((file) => tokensIn(`src/css/${file}`, "orz.tokens"));
 }
 
 export function styleTokens(): StyleTokens {
-  const theme = readFileSync(join(UI, "../../theme.css"), "utf8");
-  const start = theme.indexOf("@theme static {");
-  if (start < 0)
-    throw new Error("packages/ui/theme.css: no @theme static block");
-  const block = theme.slice(start, theme.indexOf("\n}", start));
   const out: StyleTokens = {
     spacing: {},
     text: {},
@@ -700,22 +701,15 @@ export function styleTokens(): StyleTokens {
     translate: {},
     zoom: {},
   };
-  const declarations: [file: string, name: string, value: string][] = [
-    ...[...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(
-      ([, name = "", value = ""]): [string, string, string] => [
-        "packages/ui/theme.css",
-        name,
-        value,
-      ],
-    ),
-    ...lookTokens(),
-  ];
+  const declarations = [...tokensIn("theme.css", "theme"), ...lookTokens()];
+  // Those worked out from others, once every plain one is read.
+  const later: Declared[] = [];
   for (const [file, name, value] of declarations) {
     const zoom = /^([\w-]+)-zoom$/.exec(name)?.[1];
     if (zoom !== undefined) {
       const scale = Number(value.trim());
       if (Number.isNaN(scale)) {
-        throw new Error(`${file}: --${name} is not a number`);
+        throw new Error(`${file}: --orz-${name} is not a number`);
       }
       out.zoom[zoom] = scale;
       continue;
@@ -725,7 +719,11 @@ export function styleTokens(): StyleTokens {
     if (!namespace || key.endsWith("--line-height")) continue;
     const length = measure(value);
     if (length === null) {
-      throw new Error(`${file}: --${name} is not a length`);
+      if (namespace === "spacing") {
+        later.push([file, key, value]);
+        continue;
+      }
+      throw new Error(`${file}: --orz-${name} is not a length`);
     }
     out[namespace as "spacing" | "text" | "duration" | "translate"][key] =
       length;
@@ -735,27 +733,18 @@ export function styleTokens(): StyleTokens {
     if (key === undefined) continue;
     const line = measure(value, out.text[key]);
     if (line === null) {
-      throw new Error(`${file}: --${name} is not a length`);
+      throw new Error(`${file}: --orz-${name} is not a length`);
     }
     out.leading[key] = line;
   }
-  for (const inline of theme.matchAll(/@theme inline \{([^}]*)\}/g)) {
-    const body = (inline[1] ?? "")
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/\s+/g, " ")
-      .replace(/\( /g, "(")
-      .replace(/ \)/g, ")");
-    for (const [, key = "", value = ""] of body.matchAll(
-      /--spacing-([\w-]+): ([^;]+);/g,
-    )) {
-      out.spacing[key] = derived(key, value.trim(), out.spacing);
-    }
-  }
+  for (const [file, key, value] of later)
+    out.spacing[key] = derived(file, key, value, out.spacing);
   return out;
 }
 
 /** A spacing token theme.css derives from others, in one of the two shapes it writes them. */
 function derived(
+  file: string,
   key: string,
   value: string,
   spacing: Record<string, number>,
@@ -764,21 +753,21 @@ function derived(
     const found = spacing[name];
     if (found === undefined) {
       throw new Error(
-        `packages/ui/theme.css: --orz-spacing-${key} reads no --orz-spacing-${name}`,
+        `${file}: --orz-spacing-${key} reads no --orz-spacing-${name}`,
       );
     }
     return found;
   };
   const half =
-    /^calc\(\(var\(--spacing-([\w-]+)\) - var\(--spacing-([\w-]+)\)\) \/ 2\)$/.exec(
+    /^calc\( ?\(var\(--orz-spacing-([\w-]+)\) - var\(--orz-spacing-([\w-]+)\)\) \/ 2 ?\)$/.exec(
       value,
     );
   if (half) return (token(half[1]) - token(half[2])) / 2;
-  const floor = /^max\(var\(--spacing-([\w-]+)\), (\d*\.?\d+)rem\)$/.exec(
+  const floor = /^max\(var\(--orz-spacing-([\w-]+)\), (\d*\.?\d+)rem\)$/.exec(
     value,
   );
   if (floor) return Math.max(token(floor[1]), Number(floor[2]) * 16);
   throw new Error(
-    `packages/ui/theme.css: --orz-spacing-${key}: ${value} is no shape read here`,
+    `${file}: --orz-spacing-${key}: ${value} is no shape read here`,
   );
 }

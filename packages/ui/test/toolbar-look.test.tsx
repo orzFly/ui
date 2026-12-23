@@ -754,17 +754,18 @@ describe("ToolbarSearch's look", () => {
         "var(--orz-sunken-centre)",
       );
       // In an xs field as tall as its inside, which an `icon-xs` button would overflow; on touch
-      // an xs button in any field, the xs bar's written back over its own size.
+      // an xs button in any field, the xs bar's written back over its own size. The button's own
+      // is its base's, which has the token's value for a page without theme.css.
+      const own = "var(--orz-spacing-control-xs, 1.375rem)";
       expect(buttonCascaded(button, "height")).toBe(
-        drawnBy(
-          size === "xs"
-            ? "size-[calc(var(--orz-spacing-control-xs)-2px)]"
-            : "size-control-xs",
-          "height",
-        ),
+        size === "xs"
+          ? drawnBy("size-[calc(var(--orz-spacing-control-xs)-2px)]", "height")
+          : own,
       );
       const touch = partDeclaration(button, "height", TOUCH);
-      expect(touch?.value).toBe(drawnBy("size-control-xs", "height"));
+      expect(touch?.value).toBe(
+        size === "xs" ? drawnBy("size-control-xs", "height") : own,
+      );
       expect(touch?.layer).toBe(size === "xs" ? "orz.context" : "orz.base");
     },
   );

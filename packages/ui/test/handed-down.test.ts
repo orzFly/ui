@@ -39,7 +39,7 @@ it("holds what the lint asks of a skin to what the looks do themselves", () => {
   expect(keptGrounds(roots, handedDown())).toEqual([]);
 
   for (const root of roots)
-    root.walkDecls(/^--(?:background|card)$/, (decl) => {
+    root.walkDecls(/^--orz-(?:background|card)$/, (decl) => {
       decl.remove();
     });
   const asked = keptGrounds(roots, handedDown()).map(({ on }) => on);

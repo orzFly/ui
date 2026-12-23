@@ -186,7 +186,7 @@ describe("Toolbar gives a width the same layout however it was reached", () => {
     // The token a value reads, and its fallback in px, which a page without theme.css draws.
     const read = (value: unknown) => {
       const [, name, rem] =
-        /^var\(--([\w-]+), ([\d.]+)rem\)$/.exec(String(value)) ?? [];
+        /^var\(--orz-([\w-]+), ([\d.]+)rem\)$/.exec(String(value)) ?? [];
       return { name, px: Number(rem) * 16 };
     };
     for (const size of ["xs", "sm", "default", "lg"] as const) {

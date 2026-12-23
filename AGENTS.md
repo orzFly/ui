@@ -338,8 +338,8 @@ In `@orz/ui`, and in every package but for the above:
   host it is attached to, undoes: `put-away.test.ts` lists the exceptions, and a test asks
   `putAway(el)` (`part-css.ts`).
 - A look that fills a surface hands its colour down as `--orz-background`, the ground what stands on it
-  is drawn on (a band hands `--orz-card`, which a key steps from), beside the fill and in the look, never
-  the base: only what paints the surface knows its colour, so a skin sets it itself. What each look
+  is drawn on (a band hands `--orz-card`, which a key steps from), beside the fill and in the look,
+  never the base: only what paints the surface knows its colour, so a skin sets it itself. What each look
   hands down is worked out from `src/css/` (`packages/ui/scripts/handed-down.ts`), for the table in
   "Your own look" and for `contract.json`, by which `orzui skin lint` reminds a skin that fills the same
   part without (`src/vite/grounds.ts`); `handed-down.test.ts` holds the lint to the looks themselves,
@@ -347,8 +347,17 @@ In `@orz/ui`, and in every package but for the above:
 - A token one look reads and nothing else does (no other look, no app or sibling package, not
   `theme.css`) is the look's own: its default is declared in the base file, in
   `@layer orz.tokens` on `:root, [data-orz-theme-root]:where([data-theme])`, and leaves
-  `theme.css`'s `@theme` and theme-root lists; `contract.json` lists it under the look, and
-  `orzui skin lint` takes it as a contract token. Every other token stays in `theme.css`.
+  `theme.css`'s rules on the same roots, its `@theme inline` and its list of the keys a root takes
+  afresh; `contract.json` lists it under the look, and `orzui skin lint` takes it as a contract token.
+  Every other token stays in `theme.css`.
+- Every custom property a package declares or reads is named `--orz-*`, a part's own that no app
+  reads included: a surface on someone else's page shares `:root` with a host whose `--background`
+  and `--card-spacing` are its own. The only others are Tailwind's `--tw-*` and those of the libraries
+  a package draws with (`--radix-*`, `--diffs-*`), listed in `packages/ui/scripts/own-names.ts`:
+  `build-css.ts` fails on any other in a stylesheet, Tailwind's `--spacing` among them, and
+  `own-names.test.ts` on one in a source. A Tailwind class leaves the `orz-` out: `theme.css`
+  declares `--orz-text-ui`, then `--text-ui: var(--orz-text-ui)` in an `@theme inline`, the one place
+  that names the bare key. An app's own variables take any other name (the Drafting skin's `--ds-*`).
 - No `!important`, which inside layers ranks backwards, but over what another library writes inline
   (the wrapper Radix places a menu's sheet in). A colour worked out from a token (a
   key's step, a tint, a held face) is worked out on the element itself, as `theme.css`'s inline

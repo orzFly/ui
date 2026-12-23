@@ -271,7 +271,7 @@ describe("a run's colours", () => {
   const drawnIn = (run: HTMLElement) =>
     ["color", "background-color"].map((property) =>
       partCascaded(run, property)?.replace(
-        /var\((--ansi-run-[fb]g), (.*)\)$/,
+        /var\((--orz-ansi-run-[fb]g), (.*)\)$/,
         (_, name, otherwise) => run.style.getPropertyValue(name) || otherwise,
       ),
     );

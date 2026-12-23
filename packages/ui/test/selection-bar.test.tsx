@@ -255,7 +255,7 @@ describe("SelectionBar", () => {
           const size =
             partOf(at) === at ? partCascaded(at, "font-size") : undefined;
           if (size !== undefined)
-            return /var\(--(text-[\w-]+?)[,)]/.exec(size)?.[1];
+            return /var\(--orz-(text-[\w-]+?)[,)]/.exec(size)?.[1];
           const set = [...at.classList].find((name) =>
             /^text-ui(-[0-9a-z]+)?$/.test(name),
           );

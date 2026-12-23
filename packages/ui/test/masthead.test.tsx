@@ -139,8 +139,8 @@ describe("Masthead (UI-522)", () => {
     const replaced = names(tokens("@utility on-masthead"), /(--[\w-]+):/g);
     const kept = names(
       tokens("@utility masthead-band"),
-      /--masthead-page-([\w-]+):/g,
-    ).map((name) => `--${name}`);
+      /--orz-masthead-page-([\w-]+):/g,
+    ).map((name) => `--orz-${name}`);
     const restored = names(tokens("@utility off-masthead"), /(--[\w-]+):/g);
     expect(replaced.length).toBeGreaterThan(0);
     expect(kept).toEqual(replaced);

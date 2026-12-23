@@ -22,10 +22,10 @@ export function scalar(selector: ":root" | ".dark", name: string): number {
     if (!selectors.includes(selector)) continue;
     const start = head.index + head[0].length;
     const body = THEME.slice(start, THEME.indexOf("\n  }", start));
-    const m = new RegExp(`--${name}:\\s*(-?[\\d.]+)(%?);`).exec(body);
+    const m = new RegExp(`--orz-${name}:\\s*(-?[\\d.]+)(%?);`).exec(body);
     if (m) return Number(m[1]) / (m[2] ? 100 : 1);
   }
-  throw new Error(`theme.css sets no --${name} under ${selector}`);
+  throw new Error(`theme.css sets no --orz-${name} under ${selector}`);
 }
 
 /** A `--color-*` token's value as theme.css's `@theme inline` block writes it, its wrapping undone. */

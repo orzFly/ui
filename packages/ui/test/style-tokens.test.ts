@@ -271,7 +271,7 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   {
     file: "ui/src/css/toolbar.base.css",
     utility:
-      "max-height: var( --orz-toolbar-row-cap, var(--orz-spacing-field-touch, max(var(--orz-spacing-control, 1.75rem), 2rem)) )",
+      "max-height: var(--orz-toolbar-row-cap, var(--orz-spacing-field-touch, max(var(--orz-spacing-control, 1.75rem), 2rem)))",
     reason:
       "a toolbar's row before it is measured, cut off at a field's height on touch unless the bar sets its own cap",
   },
@@ -449,7 +449,7 @@ const SHADOW_TOKENS = [
   "viewport",
 ];
 const RADIUS_VAR = new RegExp(
-  `var\\(--radius-(?:${RADIUS_TOKENS.join("|")})\\)`,
+  `var\\(--orz-radius-(?:${RADIUS_TOKENS.join("|")})\\)`,
 );
 const SIDE = "(?:-(?:t|r|b|l|s|e|x|y|tl|tr|br|bl|ss|se|es|ee))?";
 
@@ -463,14 +463,14 @@ function classProblem(utility: string): string | null {
       return null;
     }
     if (value.startsWith("[") && RADIUS_VAR.test(value)) return null;
-    if (value.startsWith("(--radius-")) return null;
+    if (value.startsWith("(--orz-radius-")) return null;
     return "a literal radius";
   }
   const shadow = /^shadow(?:-(.+))?$/.exec(utility);
   if (shadow) {
     const value = shadow[1] ?? "";
     if (value === "none" || SHADOW_TOKENS.includes(value)) return null;
-    const token = /^\(--shadow-(.+)\)$/.exec(value)?.[1];
+    const token = /^\(--orz-shadow-(.+)\)$/.exec(value)?.[1];
     if (token !== undefined && SHADOW_TOKENS.includes(token)) return null;
     return "a shadow that is not a style token";
   }
@@ -494,7 +494,7 @@ const CONTROL_HEIGHT = /^(?:min-h|h|size)-(?:6|7|8|9|10)$/;
 const TOUCH_SIZE = /^(?:min-|max-)?(?:h|w|size)-(.+)$/;
 const TOUCH_KEYWORDS = ["0", "auto", "full", "fit", "min", "max", "none"];
 const TOUCH_TOKENS = /^(?:touch|field-touch|hit(?:-xs|-sm|-lg|-field)?)$/;
-const TOUCH_VAR = /^[[(].*var\(--spacing-(?:touch|field-touch|hit)/;
+const TOUCH_VAR = /^[[(].*var\(--orz-spacing-(?:touch|field-touch|hit)/;
 
 /** Why a size under `touch:` is not one of the touch tokens, or null when it is. */
 function touchSizeProblem(utility: string): string | null {
@@ -597,7 +597,8 @@ function declarationProblem(property: string, value: string): string | null {
     case "font-size":
       return /^[\d.]+(?:px|rem)$/.test(value) ? "a literal text size" : null;
     case "box-shadow":
-      return value === "none" || /var\(--(?:shadow-|pressed-cue\))/.test(value)
+      return value === "none" ||
+        /var\(--orz-(?:shadow-|pressed-cue\))/.test(value)
         ? null
         : "a shadow that is not a style token";
     default:
@@ -660,7 +661,7 @@ function sizeDeclarationProblem(
   if (SIZE_KEYWORD.test(read)) return null;
   if (touch) {
     if (!/^(?:min-|max-)?(?:height|width)$/.test(property)) return null;
-    return /var\(--spacing-(?:touch|field-touch|hit)/.test(read)
+    return /var\(--orz-spacing-(?:touch|field-touch|hit)/.test(read)
       ? null
       : "a touch size that is not a touch token";
   }
@@ -711,6 +712,8 @@ function scanPartSheet(
     const value = line
       .slice(colon + 1)
       .replace(/\s+/g, " ")
+      // A long value wraps inside its parentheses.
+      .replace(/\( | \)/g, (space) => space.trim())
       .trim();
     const problem =
       declarationProblem(property, value) ??

@@ -40,9 +40,9 @@
 
 @layer orz.base {
   .orz-tree {
-    --orz-tree-inset: calc(var(--spacing, 0.25rem) * 2);
-    --orz-tree-step: calc(var(--spacing, 0.25rem) * 4);
-    --orz-tree-toggle: calc(var(--spacing, 0.25rem) * 5);
+    --orz-tree-inset: 0.5rem;
+    --orz-tree-step: 1rem;
+    --orz-tree-toggle: 1.25rem;
     --orz-tree-line: calc(var(--orz-tree-toggle) / 2);
     --orz-tree-row: var(--orz-spacing-row, 1.75rem);
   }
@@ -51,7 +51,7 @@
   .orz-tree {
     @variant touch {
       --orz-tree-row: var(--orz-spacing-touch, 36px);
-      --orz-tree-step: calc(var(--spacing, 0.25rem) * 6);
+      --orz-tree-step: 1.5rem;
       --orz-tree-toggle: var(--orz-spacing-touch, 36px);
     }
   }
@@ -116,7 +116,7 @@
     display: flex;
   }
   .orz-tree-item[data-selectable]:has(> .orz-tree-label:first-child) {
-    padding-left: calc(1rem + var(--spacing, 0.25rem) * 2);
+    padding-left: 1.5rem;
   }
 
   .orz-tree-label,

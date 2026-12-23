@@ -1138,8 +1138,9 @@ describe("an app that loads HexView when it first draws one", () => {
       const vertical = shortName("orz-hex--resizable-vertical");
       expect(markup).toContain(`class="${shortName("orz-hex")} ${vertical}"`);
       expect(css).toContain(`.${vertical}{resize:vertical}`);
+      // Its variables (`--orz-hex-fill`) keep their names: only a class is given a short one.
       for (const text of [skin, css, markup])
-        expect(text).not.toMatch(/orz-hex/);
+        expect(text).not.toMatch(/(?<!--)orz-hex/);
     },
     SLOW,
   );

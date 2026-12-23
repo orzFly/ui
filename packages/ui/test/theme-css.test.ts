@@ -19,7 +19,7 @@ function tokensOf(selector: string): Record<string, string> {
   if (start < 0) return {};
   const body = STYLES.slice(start + head.length, STYLES.indexOf("\n}", start));
   const out: Record<string, string> = {};
-  for (const m of body.matchAll(/--([\w-]+):\s*([^;]+);/g))
+  for (const m of body.matchAll(/--orz-([\w-]+):\s*([^;]+);/g))
     out[m[1]] = m[2].trim();
   return out;
 }
@@ -57,7 +57,7 @@ describe("theme.css baseline", () => {
 
   it("maps every terminal token to a Tailwind colour", () => {
     for (const name of TERMINAL_TOKEN_NAMES) {
-      expect(STYLES).toContain(`--color-${name}: var(--${name});`);
+      expect(STYLES).toContain(`--color-${name}: var(--orz-${name});`);
     }
   });
 });

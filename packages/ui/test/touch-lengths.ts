@@ -20,7 +20,8 @@ const APART: Record<string, string> = {
 
 /** A theme.css token in px: under its own control sizes, then under APART's. */
 export function tokenPx(name: string): [number, number] {
-  return [px(`var(--${name})`), px(`var(--${name})`, (n) => APART[n])];
+  const read = `var(--orz-${name})`;
+  return [px(read), px(read, (n) => APART[n])];
 }
 
 /**

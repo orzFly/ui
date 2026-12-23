@@ -222,7 +222,7 @@ describe.each([
 
   it("draws in its colour, the label mixed with --orz-foreground at rest and on focus", () => {
     expect(partCascaded(row(intent, false), "--orz-item-intent")).toBe(
-      `var(--${colour})`,
+      `var(--orz-${colour})`,
     );
     expect(partCascaded(row(intent, true), "background-color")).toBe(
       "color-mix(in oklab, var(--orz-item-intent) 10%, transparent)",
@@ -271,7 +271,7 @@ describe.each(["success", "warning"] as const)(
   "badge %s variant contrast",
   (status) => {
     const mixed = new RegExp(
-      `text-\\[color-mix\\(in_oklab,var\\(--${status}\\),var\\(--orz-foreground\\)_(\\d+)%\\)\\]`,
+      `text-\\[color-mix\\(in_oklab,var\\(--orz-${status}\\),var\\(--orz-foreground\\)_(\\d+)%\\)\\]`,
     ).exec(BADGE);
 
     it("mixes --orz-foreground into the label", () => {

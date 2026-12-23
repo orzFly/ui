@@ -29,25 +29,39 @@ function block(head: string, from = 0): Map<string, string> {
   );
 }
 
+/** The declarations of every block whose head `heads` finds, in order. */
+const all = (heads: RegExp) =>
+  [...THEME.matchAll(heads)].flatMap((head) => [
+    ...block(head[0].slice(0, -2), head.index),
+  ]);
+/** Tailwind's keys, each with what a class of its name draws. */
+const keys = () => all(/@theme[^{]*\{/g);
+/** The library's variables, declared on a page and on each root of its own, or, the palette's, on a page. */
+const declared = () =>
+  new Map(
+    all(
+      /(?<=[{};] ):root(?:, \[data-orz-theme-root\]:where\(\[data-theme\]\))? \{/g,
+    ),
+  );
+
 describe("theme.css, a root of its own", () => {
   it("asks dark: of the nearest root's --orz-scheme", () => {
     expect(THEME).toContain(
       "@custom-variant dark { @container style(--orz-scheme: dark) { &:is(:root *) { @slot; } } }",
     );
-    const start = block(`@layer theme { :root, ${ROOT}`);
-    expect(Object.fromEntries(start)).toEqual({ "--orz-scheme": "light" });
-    const dark = THEME.indexOf(".dark { --orz-scheme: dark; }");
-    expect(dark).toBeGreaterThan(THEME.indexOf(`:root, ${ROOT} {`));
+    const light = THEME.indexOf(`:root, ${ROOT} { --orz-scheme: light; }`);
+    expect(light).toBeGreaterThan(0);
+    expect(THEME.indexOf(".dark { --orz-scheme: dark; }")).toBeGreaterThan(
+      light,
+    );
   });
 
   it("takes every @theme variable afresh, from the block's own value", () => {
     // Every @theme block's, in order: a token made from others is worked out on <html> from the
     // page's tokens.
-    const tokens = [...THEME.matchAll(/@theme[^{]*\{/g)].flatMap((head) => [
-      ...block(head[0].slice(0, -2), head.index).keys(),
-    ]);
+    const tokens = keys().map(([key]) => key);
     expect(tokens.length).toBeGreaterThan(150);
-    expect(tokens).toContain("--orz-spacing-control");
+    expect(tokens).toContain("--spacing-control");
     expect(tokens).toContain("--color-key");
     expect(tokens).toContain("--radius-md");
     const own = block(`@layer theme { ${ROOT}`);
@@ -62,6 +76,29 @@ describe("theme.css, a root of its own", () => {
       const value = own.get(name)?.replace(/\( | \)/g, (m) => m.trim());
       expect(value, name).toBe(`--theme(${name} inline)`);
     }
+  });
+
+  // Tailwind names a class after a key, and writes the key on the page only where an app's own CSS
+  // reads it. So the key is no variable of the library's: it reads one, by the key's own name.
+  it("declares every variable a key reads, and names it after the key", () => {
+    const tokens = declared();
+    const read = keys()
+      .map(([key, value]) => [key, /^var\((--[\w-]+)\)$/.exec(value)?.[1]])
+      .filter((pair): pair is [string, string] => pair[1] !== undefined);
+    expect(read.length).toBeGreaterThan(130);
+    expect(
+      read.filter(([, name]) => !tokens.has(name)),
+      "read and not declared",
+    ).toEqual([]);
+    const named = (key: string) => [
+      `--orz-${key.slice(2)}`,
+      `--orz-${key.replace(/^--color-/, "")}`,
+    ];
+    expect(read.filter(([key, name]) => !named(key).includes(name))).toEqual([
+      ["--font-sans", "--orz-font-ui"],
+      ["--color-link", "--orz-foreground"],
+      ["--radius-lg", "--orz-radius"],
+    ]);
   });
 
   it("works out the depth tokens again on the root, before .dark does", () => {
@@ -81,7 +118,7 @@ describe("theme.css, a root of its own", () => {
 
 describe("theme.css, the faces", () => {
   it("starts every stack from the UI face", () => {
-    const tokens = block("@theme static");
+    const tokens = declared();
     expect(tokens.get("--orz-font-ui-face")).toMatch(
       /^"Atkinson Hyperlegible Next UI", "Atkinson Hyperlegible Next UI Fallback", "Noto Sans Variable"$/,
     );

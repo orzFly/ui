@@ -229,7 +229,9 @@ describe("Card in an intent", () => {
       ["danger", "destructive"],
     ] as const) {
       const { el } = card(intent);
-      expect(partCascaded(el, "--orz-intent"), intent).toBe(`var(--${colour})`);
+      expect(partCascaded(el, "--orz-intent"), intent).toBe(
+        `var(--orz-${colour})`,
+      );
     }
   });
 

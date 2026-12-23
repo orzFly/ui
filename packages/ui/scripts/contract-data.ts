@@ -56,20 +56,13 @@ export interface ContractJson {
 }
 
 /**
- * The variables every page that loads theme.css has: those of its `@theme static` blocks, which
- * Tailwind writes out whatever the app uses, and the palette's, declared on `:root` and `.dark`.
- * An `@theme inline` variable never reaches the page, and a plain `@theme` one only when the app
- * uses it.
+ * The variables every page that loads theme.css has: those it declares on `:root` and `.dark`. An
+ * `@theme` block's names are Tailwind's keys for its classes, and reach a page only where an app's
+ * own CSS reads one.
  */
 export function themeTokens(css = readFileSync(THEME, "utf8")): string[] {
   const tokens = new Set<string>();
   const root = postcss.parse(css);
-  root.walkAtRules("theme", (rule) => {
-    if (!rule.params.split(/\s+/).includes("static")) return;
-    rule.walkDecls(/^--/, (decl) => {
-      tokens.add(decl.prop);
-    });
-  });
   root.walkRules((rule) => {
     if (
       !rule.selectors.some((s) => s.trim() === ":root" || s.trim() === ".dark")

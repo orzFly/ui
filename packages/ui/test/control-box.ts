@@ -30,9 +30,9 @@ const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 
 /** A token in px, as theme.css sets it. */
 export function token(name: string): number {
-  const found = new RegExp(`--${name}:\\s*([\\d.]+)rem;`).exec(THEME);
+  const found = new RegExp(`--orz-${name}:\\s*([\\d.]+)rem;`).exec(THEME);
   if (found) return Number(found[1]) * 16;
-  throw new Error(`no --${name}`);
+  throw new Error(`no --orz-${name}`);
 }
 
 /** A field's height on touch: its control height, or 32px if that is less. */
@@ -85,7 +85,7 @@ const SPACING: Record<string, number> = { "0": 0, "0.5": 2, "1": 4 };
 function cssBox(el: Element, touch: boolean) {
   const looks = { touch };
   const size = partCascaded(el, "font-size", looks) ?? "";
-  const type = /var\(--(text-[\w-]+?)[,)]/.exec(size)?.[1];
+  const type = /var\(--orz-(text-[\w-]+?)[,)]/.exec(size)?.[1];
   return {
     height: partLength(el, "height", looks),
     padding: partLength(el, "padding-top", looks) ?? 0,
@@ -107,9 +107,8 @@ export function box(
   for (const utility of utilities(el, pointer === "coarse")) {
     const [, kind, value = ""] =
       /^(h|size|p|py|text)-(.+)$/.exec(utility) ?? [];
-    const less = /^\[calc\(var\(--spacing-(control[\w-]*)\)-(\d+)px\)\]$/.exec(
-      value,
-    );
+    const less =
+      /^\[calc\(var\(--orz-spacing-(control[\w-]*)\)-(\d+)px\)\]$/.exec(value);
     if ((kind === "h" || kind === "size") && value.startsWith("control"))
       height = token(`spacing-${value}`);
     else if ((kind === "h" || kind === "size") && value === "field-touch")

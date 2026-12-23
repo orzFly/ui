@@ -208,7 +208,7 @@ describe("QueryBox · its panel", () => {
       "--orz-border",
     ])
       expect(partCascaded(panel, token), token).toBe(
-        `var(--orz-masthead-page-${token.slice(2)})`,
+        `var(--orz-masthead-page-${token.slice("--orz-".length)})`,
       );
     expect(partCascaded(panel, "color")).toBe("var(--orz-foreground)");
     // The page's background among them, which the panel's own colour, a class heavier, beats as

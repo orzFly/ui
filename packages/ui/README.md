@@ -53,18 +53,25 @@ reset in `page.css` is Tailwind's, which every look is drawn on. A surface on `t
 reset and resets its own root, or its buttons show the browser's own fill.
 
 `theme.css` and `tokens.css` leave the page around a surface as they found it: outside it they set
-variables and nothing else, on `:root`, where they meet a host's of the same names (`--orz-background`,
-`--orz-border`): its stylesheet comes after, in no `@layer`, or takes the library's. The surface takes
-its own colour scheme, selection colours and `lang` fonts from being a root of its own, the element
-its store is given as `root` (see below), and has none of the three without one.
+variables and nothing else, on `:root`, each named `--orz-*`, so none is a host's own
+(`--background`, `--radius`). The surface takes its own colour scheme, edges, selection colours and
+`lang` fonts from being a root of its own, the element its store is given as `root` (see below), and
+has none of the four without one. Tailwind classes of its own take Tailwind's `prefix()`, as a host may have a
+`bg-card` too.
+
+Tailwind's classes keep its names: `bg-card` draws `--orz-card`, `rounded-control`
+`--orz-radius-control` and `text-ui` `--orz-text-ui`. CSS of your own reads the variable, and sets it,
+on `:root` or a part, to change what every class and component draws from it; in an `@theme` block of
+your own, the name without `orz-` changes the class alone.
 
 On `page.css`, an app writes its own CSS in `@layer components` or in no layer. Both come after the
 library's layers; `@layer base` comes before them. Without the Vite plugin, `page.css` is imported
 before any component, as the order of the layers has to load first.
 
 `theme.css` also declares the style tokens every component draws its shape from: control and row
-heights (`--orz-spacing-control`), corners (`--orz-radius-control`, `--orz-radius-surface`), shadows, text
-sizes, fonts, the focus ring and overlay motion. Its shadows are mixed from the page's `--orz-background`, so they take the theme's hue.
+heights (`--orz-spacing-control`), corners (`--orz-radius-control`, `--orz-radius-surface`), shadows,
+text sizes, fonts, the focus ring and overlay motion. Its shadows are mixed from the page's
+`--orz-background`, so they take the theme's hue.
 
 `--orz-font-ui` and `--orz-font-mono` name Atkinson Hyperlegible Next and OpenMono first, then the
 system's faces. No other stylesheet loads them; to draw them, import `fonts.css` as well,

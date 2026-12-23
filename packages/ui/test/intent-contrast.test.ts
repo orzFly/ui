@@ -237,7 +237,10 @@ const BUTTON_LOOKS: [ButtonVariant, ButtonIntent | undefined, Look[]][] = [
   ],
   ...STATUSES.flatMap((status): [ButtonVariant, ButtonIntent, Look[]][] => {
     const intent = INTENT_OF[status];
-    const primary: Look = ["--orz-primary", `[--orz-primary:var(--${status})]`];
+    const primary: Look = [
+      "--orz-primary",
+      `[--orz-primary:var(--orz-${status})]`,
+    ];
     return [
       ["secondary", intent, [primary, ...TINT]],
       ["default", intent, [primary, ["color", "text-reversed"]]],
@@ -294,7 +297,7 @@ describe("intent and tint looks", () => {
       const icon = segment?.querySelector("svg");
       if (!segment || !icon) throw new Error(`no ${status} segment`);
       expect(partCascaded(segment, "--orz-primary"), status).toBe(
-        `var(--${status})`,
+        `var(--orz-${status})`,
       );
       expect(partCascaded(icon, "color"), status).toBe(
         drawn("segmented-control-item", "[&_svg]:text-primary", "color", {
@@ -350,7 +353,7 @@ describe("intent and tint looks", () => {
         ["frame", sample],
       ] as const) {
         expect(partCascaded(el, "--orz-intent"), `${part} ${status}`).toBe(
-          `var(--${status})`,
+          `var(--orz-${status})`,
         );
         expect(partCascaded(el, "background-color"), `${part} ${status}`).toBe(
           drawn(part, "bg-intent-wash", "background-color"),

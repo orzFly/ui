@@ -306,9 +306,7 @@ describe("JsonView menu", () => {
       "var(--orz-json-hit)",
     );
     expect(partCascaded(box, "--orz-json-hit")).toBe("0px");
-    expect(partCascaded(box, "--orz-json-end")).toBe(
-      "calc(var(--spacing, .25rem) / 2)",
-    );
+    expect(partCascaded(box, "--orz-json-end")).toBe(".125rem");
     for (const touch of [false, true])
       for (const [property, held] of [
         ["right", "var(--orz-json-hit)"],

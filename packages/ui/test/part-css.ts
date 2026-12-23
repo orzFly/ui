@@ -508,7 +508,7 @@ function holds(condition: string, looks: PartLooks, el: Element): boolean {
   }
   const [, name = "", value = ""] =
     /^@container style\((--[\w-]+): (.+)\)$/.exec(c) ?? [];
-  if (name !== "" && !name.startsWith("--orz-"))
+  if (name !== "" && !/^--orz-(?:scheme|pointer)$/.test(name))
     return inherited(el.parentElement, name, looks) === value;
   if (c === "@media (prefers-reduced-motion: reduce)")
     return looks.reduce === true;

@@ -104,7 +104,7 @@ function Highlight({ text, needle }: { text: string; needle: string }) {
 
 /** The left edge of a row's content at `depth`: 6px, then 12px a level. */
 export const indentOf = (depth: number) =>
-  `calc(var(--spacing, 0.25rem) * ${1.5 + Math.max(0, depth) * 3})`;
+  `calc(0.25rem * ${1.5 + Math.max(0, depth) * 3})`;
 
 /** The selection's right edge, which the selected rows' content reaches. */
 const REACH_SELECTION = { minWidth: "var(--orz-json-sel-right)" };

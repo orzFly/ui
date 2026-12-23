@@ -1,14 +1,16 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { compile } from "@tailwindcss/node";
 import postcss, { type AtRule, type Rule } from "postcss";
 import { describe, expect, it } from "vitest";
 import { pageCss, tokensCss } from "../scripts/build-css.ts";
+import { mayName } from "../scripts/own-names.ts";
 
 // A widget or an extension draws inside someone else's page and imports theme.css, or tokens.css
 // compiled from it. What the page holds besides stays as its author drew it: they declare variables,
-// which draw nothing until something reads one, and draw only in a root of the library's own, the
-// element a theme store paints. What a page of the app's own takes as a whole is tailwind.css's,
+// which draw nothing until something reads one, each under a name no host has (UI-578), and draw only
+// in a root of the library's own, the element a theme store paints. What a page of the app's own takes as a whole is tailwind.css's,
 // and page.css's with it. It turned a dark host's page white, once (UI-566).
 
 const ROOT = "[data-orz-theme-root]";
@@ -53,6 +55,57 @@ describe("On someone else's page", () => {
     expect(outside).toEqual([]);
   });
 
+  it("tokens.css sets no variable but the library's own, on a root of its own either", () => {
+    const names = new Set<string>();
+    tokens.walkDecls(/^--/, (decl) => {
+      names.add(decl.prop);
+    });
+    expect(names.size).toBeGreaterThan(150);
+    expect([...names].filter((name) => !name.startsWith("--orz-"))).toEqual([]);
+  });
+
+  // A surface's own Tailwind writes the theme variables its classes read on `:root`, where a host
+  // on Tailwind has the same ones. theme.css may add its own there, and changes none of Tailwind's:
+  // it made the host's code its own monospace, once.
+  it("theme.css leaves every variable of Tailwind's as Tailwind sets it, whatever classes a surface writes", async () => {
+    const classes =
+      "font-sans font-mono text-ui text-sm rounded-lg rounded-control bg-card p-2 h-control shadow-menu animate-in".split(
+        " ",
+      );
+    const onPage = async (...imports: string[]) => {
+      const css = [
+        "@layer theme, base, components, utilities;",
+        '@import "tailwindcss/theme.css" layer(theme);',
+        '@import "tailwindcss/utilities.css" layer(utilities) source(none);',
+        ...imports,
+      ].join("\n");
+      const built = await compile(css, { base: PACKAGE, onDependency() {} });
+      const sheet = postcss.parse(built.build(classes));
+      // The registrations' first values, for a browser without @property.
+      sheet.walkAtRules("layer", (layer) => {
+        if (layer.params === "properties") layer.remove();
+      });
+      const set = new Map<string, string>();
+      for (const rule of rules(sheet))
+        if (rule.selectors.some((one) => /^(:root|:host|\.dark)$/.test(one)))
+          rule.walkDecls(/^--/, (decl) => {
+            set.set(decl.prop, decl.value);
+          });
+      return set;
+    };
+    const plain = await onPage();
+    expect(plain.has("--font-mono")).toBe(true);
+    const themed = [...(await onPage('@import "./theme.css";'))];
+    expect(themed.filter(([name]) => mayName(name)).length).toBeGreaterThan(
+      150,
+    );
+    expect(
+      themed.filter(
+        ([name, value]) => !mayName(name) && plain.get(name) !== value,
+      ),
+    ).toEqual([]);
+  });
+
   it("a root takes its own side for what the browser draws, before its store has painted", () => {
     const sides = rules(tokens)
       .filter((rule) => "color-scheme" in drawing(rule))
@@ -94,6 +147,27 @@ describe("On a page of the app's own", () => {
     const selected = (selector: string) => selector.endsWith("::selection");
     expect(drawing(one(tokens, selected))).toEqual(
       drawing(one(page, selected)),
+    );
+  });
+
+  // Both leave a card's edge its colour, which its look names nowhere.
+  it("an edge and an outline take the theme's colours as they do in a root, over a host's own `*`", () => {
+    const edged = (root: postcss.Root) =>
+      rules(root).filter(
+        (rule) =>
+          "border-color" in drawing(rule) && "outline-color" in drawing(rule),
+      );
+    const [inRoot, ...others] = edged(tokens);
+    const onPage = edged(page).find((rule) => rule.selector === "*");
+    expect(others).toEqual([]);
+    expect(drawing(inRoot as Rule)).toEqual({
+      "border-color": "var(--orz-border)",
+      "outline-color": "var(--orz-ring)",
+    });
+    expect(drawing(onPage as Rule)).toEqual(drawing(inRoot as Rule));
+    // One tag over `*`, and no more: an app's rule for a tag of its own still wins, coming later.
+    expect(bare((inRoot as Rule).selector)).toBe(
+      `:where(${ROOT}[data-theme],${ROOT}[data-theme]*):not(orz-none)`,
     );
   });
 });

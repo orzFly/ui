@@ -74,7 +74,7 @@ function spacing(value: string): number | null {
   const px = /^\[(\d+)px\]$/.exec(value);
   if (px) return Number(px[1]);
   const offset =
-    /^\[calc\(var\(--spacing-([\w-]+)\)([+-])(\d*\.?\d+)(px|rem)\)\]$/.exec(
+    /^\[calc\(var\(--orz-spacing-([\w-]+)\)([+-])(\d*\.?\d+)(px|rem)\)\]$/.exec(
       value,
     );
   if (!offset) return null;
@@ -256,7 +256,9 @@ export function ms(text: string): number {
   if (/(?:^|\s)duration-\d/.test(text)) {
     return match(/(?:^|\s)duration-(\d+)(?:\s|$)/, text);
   }
-  const token = /(?:^|\s)duration-\(--duration-([\w-]+)\)(?:\s|$)/.exec(text);
+  const token = /(?:^|\s)duration-\(--orz-duration-([\w-]+)\)(?:\s|$)/.exec(
+    text,
+  );
   if (token) {
     const found = source.tokens.duration[token[1] ?? ""];
     if (found === undefined)
@@ -290,7 +292,7 @@ export function zoom(text: string): number {
   const scales = utilities(text, /^zoom-in(?:-(.+))?$/).map(([, value]) => {
     if (value === undefined) return 0;
     if (/^\d+$/.test(value)) return Number(value) / 100;
-    const token = /^\(--([\w-]+)-zoom\)$/.exec(value)?.[1];
+    const token = /^\(--orz-([\w-]+)-zoom\)$/.exec(value)?.[1];
     const found = token === undefined ? undefined : source.tokens.zoom[token];
     if (found === undefined) throw new Error(`no scale in "zoom-in-${value}"`);
     return found;
