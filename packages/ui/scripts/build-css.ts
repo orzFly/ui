@@ -90,7 +90,18 @@ export async function compileCss(file: string): Promise<Compiled> {
       rule.remove();
     }
   });
-  const css = `${LAYERS}\n${root.toString().trim()}\n`;
+  // A look with rules in `utilities` states the page's whole order: loaded first on a page that
+  // states none, it would otherwise put that layer under `base`, and the reset over every class of
+  // the app's.
+  const order = root.nodes.some(
+    (node) =>
+      node.type === "atrule" &&
+      node.name === "layer" &&
+      node.params === "utilities",
+  )
+    ? layerStatement()
+    : LAYERS;
+  const css = `${order}\n${root.toString().trim()}\n`;
   assertPlain(css, file);
   return { css, properties, fallbacks };
 }
@@ -119,7 +130,7 @@ async function plain(source: string): Promise<Root> {
  * Tailwind app they stand in `theme`, in `base` and in no layer, each over the one before; here in
  * that order in one layer, which comes to the same, as no rule outweighs a later one's that sets the
  * same property. What only a Tailwind class reads is left out: the registrations, whose readers
- * are the looks, each with its own, and the vendored `shimmer`.
+ * are the looks (properties.css, which each one's base imports), and the vendored `shimmer`.
  */
 export async function tokensCss(): Promise<string> {
   const root = await plain(
@@ -319,6 +330,32 @@ ${fallback}
 `;
 }
 
+let animations: Promise<Pick<Compiled, "properties" | "fallbacks">> | undefined;
+
+/**
+ * The registrations of tw-animate-css's variables, which theme.css imports and a look only
+ * references, so compiling one leaves them out. Unregistered they inherit, and what is animated
+ * inside an overlay would move as the overlay does.
+ */
+function animationProperties() {
+  animations ??= (async () => {
+    const properties = new Map<string, string>();
+    const fallbacks = new Map<string, string>();
+    const root = await plain('@import "tw-animate-css";');
+    root.walkAtRules("property", (rule) => {
+      properties.set(rule.params.trim(), rule.toString());
+    });
+    root.walkAtRules("layer", (rule) => {
+      if (rule.params === "properties")
+        rule.walkDecls(/^--tw-/, (decl) => {
+          fallbacks.set(decl.prop, decl.value);
+        });
+    });
+    return { properties, fallbacks };
+  })();
+  return animations;
+}
+
 /** The look a file in src/css/ belongs to, `button` for `button.css` and `button.base.css`. */
 const lookOfFile = (file: string) => file.replace(/(\.base)?\.css$/, "");
 
@@ -357,6 +394,13 @@ export async function compileLooks(
     for (const [name, rule] of result.properties) properties.set(name, rule);
     for (const [name, value] of result.fallbacks) fallbacks.set(name, value);
   }
+  const animated = await animationProperties();
+  for (const [name, rule] of animated.properties)
+    if ([...compiled.values()].some(({ css }) => css.includes(name))) {
+      properties.set(name, rule);
+      const value = animated.fallbacks.get(name);
+      if (value !== undefined) fallbacks.set(name, value);
+    }
   const own = new Map<string, Record<string, string>>();
   for (const [file, result] of compiled) {
     if (file.endsWith(".base.css"))

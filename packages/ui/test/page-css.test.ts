@@ -5,6 +5,7 @@ import { join } from "node:path";
 import postcss, { type AtRule, type Rule } from "postcss";
 import { describe, expect, it } from "vitest";
 import {
+  compileLooks,
   LAYERS,
   missingTokens,
   pageCss,
@@ -36,6 +37,10 @@ function layerOf(rule: Rule): string | null | undefined {
 
 const tokens = await tokensCss();
 const page = await pageCss();
+const { compiled, properties } = await compileLooks(
+  join(PACKAGE, "src/css"),
+  new Set(themeTokens()),
+);
 
 describe("tokens.css", () => {
   const root = postcss.parse(tokens);
@@ -103,6 +108,69 @@ describe("tokens.css", () => {
     });
     expect(left?.sort()).toEqual([...tags].sort());
   });
+});
+
+describe("without Tailwind", () => {
+  // Tailwind writes a plain `@theme` variable on the page only when a class of the app's uses it,
+  // and without Tailwind nothing does.
+  it("no component reads a variable of Tailwind's without a fallback", () => {
+    const require = createRequire(import.meta.url);
+    const plain = new Set<string>();
+    for (const css of [
+      readFileSync(require.resolve("tailwindcss/theme.css"), "utf8"),
+      source("theme.css"),
+    ])
+      postcss.parse(css).walkAtRules("theme", (theme) => {
+        theme.walkDecls(/^--/, (decl) => {
+          plain.add(decl.prop);
+        });
+      });
+    const missing = new Set(
+      missingTokens(tokens, plain).map((line) => line.split(" ")[1]),
+    );
+    expect(missing).toContain("--spacing");
+    const bare: string[] = [];
+    for (const dir of readdirSync(PACKAGES)) {
+      const src = join(PACKAGES, dir, "src");
+      if (!existsSync(src)) continue;
+      for (const file of readdirSync(src, {
+        recursive: true,
+        encoding: "utf8",
+      }))
+        if (/\.tsx?$/.test(file))
+          for (const [read, name = ""] of readFileSync(
+            join(src, file),
+            "utf8",
+          ).matchAll(/var\((--[\w-]+)\)/g))
+            if (missing.has(name)) bare.push(`${dir}/src/${file}: ${read}`);
+    }
+    expect(bare).toEqual([]);
+  });
+
+  it("the looks register every variable of an animation they read, or an overlay's slide would reach what is animated in it", () => {
+    const read = new Set(
+      [...compiled.values()].flatMap(({ css }) =>
+        [...css.matchAll(/var\((--tw-(?:enter|exit|animation)-[\w-]+)/g)].map(
+          ([, name = ""]) => name,
+        ),
+      ),
+    );
+    expect(read).toContain("--tw-enter-translate-x");
+    expect([...read].filter((name) => !properties.has(name))).toEqual([]);
+    for (const name of read)
+      expect(properties.get(name), name).toContain("inherits: false");
+  });
+});
+
+// Loaded first on a page that states no order, a look that opens `utilities` on its own would set
+// that layer under `base`, and Tailwind's reset would beat every class of the app's.
+it("a look with rules in `utilities` states the page's whole layer order", () => {
+  const open = [...compiled.values()].filter(({ css }) =>
+    css.includes("@layer utilities {"),
+  );
+  expect(open.length).toBe(4);
+  for (const { css } of open)
+    expect(css.startsWith(layerStatement())).toBe(true);
 });
 
 describe("page.css", () => {

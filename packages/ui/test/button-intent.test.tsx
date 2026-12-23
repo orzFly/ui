@@ -230,7 +230,7 @@ describe("a segment's intent", () => {
       ),
     );
     // Over a colour the caller wrote on the icon.
-    icon("Reject").setAttribute("class", "text-muted-foreground");
+    icon("Reject").setAttribute("class", "[&&]:text-muted-foreground");
     expect(partDeclaration(icon("Reject"), "color")).toMatchObject({
       value: drawn("segmented-control-item", "[&_svg]:text-primary", "color", {
         tag: "button",

@@ -68,14 +68,20 @@ function NavListItem({ className, ...props }: React.ComponentProps<"li">) {
   );
 }
 
-/** One step of indent per level of nesting, past the row's own padding. */
+/**
+ * One step of indent per level of nesting, past the row's own padding. The fallback is for an app
+ * whose Tailwind has not written the step on the page, or that has no Tailwind.
+ */
 const indent = (
   depth: number,
   style: React.CSSProperties | undefined,
   step = 4,
 ) =>
   depth > 0
-    ? { paddingLeft: `calc(var(--spacing) * ${3 + depth * step})`, ...style }
+    ? {
+        paddingLeft: `calc(var(--spacing, 0.25rem) * ${3 + depth * step})`,
+        ...style,
+      }
     : style;
 
 /**

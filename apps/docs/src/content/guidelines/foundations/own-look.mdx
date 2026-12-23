@@ -141,7 +141,7 @@ The parts are drawn in layers of their own, set in your page's order between Tai
 ```
 
 The plugin writes this first in your page's `<head>`; its `layers` option sets another order, in
-which `orz` stands for the library's layers. Where Vite does not write your page's HTML, put
+which `orz` stands for the library's layers and comes after `base`, where the reset is. Where Vite does not write your page's HTML, put
 `layerStatement()` from `@orz/ui/vite` in a `<style>` first in `<head>`, and without Vite write
 the statement first in your first stylesheet. Tailwind's reset comes before the parts, so it
 undoes nothing of their look, and your utilities after them, so a `className` wins over it.

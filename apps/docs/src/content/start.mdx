@@ -71,7 +71,7 @@ and Korean come from the system, or from a font your app loads. Without it, the 
 everything.
 
 A surface that shares its document with someone else's UI imports `@orz/ui/theme.css` instead: the
-tokens and variants, with nothing that styles the page around it.
+tokens and variants, without the page's own rules.
 
 ### Without Tailwind
 
@@ -83,7 +83,9 @@ plugin:
 ```
 
 `page.css` holds what `tailwind.css` does and what Tailwind itself would bring, the order of the
-layers and a reset, so a component is drawn the same on either.
+layers and a reset, so a component is drawn the same on either. Without the plugin, import it before
+any component: the order of the layers has to load first. Write your own CSS in `@layer components`
+or in no layer, as both come after the library's; a rule in `@layer base` comes before it.
 
 A page that links its stylesheets itself, where no bundler takes each component's own, imports
 `@orz/ui/styles.css`, which is `page.css` and every look, and the `styles.css` of each other

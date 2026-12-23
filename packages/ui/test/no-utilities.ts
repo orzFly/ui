@@ -325,8 +325,8 @@ export function slotWritesIn(packageDir: string): string[] {
 }
 
 // `dataSlot` is the attribute's name in a hast tree, which a script reads a page's HTML into.
-const SLOT_READ =
-  /\[data-slot|getAttribute\(\s*["']data-slot|\bdataset\.slot\b|\bdataSlot\b/;
+export const SLOT_READ =
+  /\[data-slot|data-\[slot|(get|has)Attribute\(\s*["']data-slot|\["data-slot"|\bdataset(\.slot\b|\[["']slot)|\bdataSlot\b/;
 
 /**
  * Each line of a package's or an app's `dirs`, CSS included, and of the stylesheets at its root

@@ -225,6 +225,23 @@ describe("DropdownMenu's rows", () => {
       expect(partCascaded(el, "color")).not.toBe(ACCENT());
   });
 
+  // A caller's utility stands in the same layer, and in a stylesheet that may load after the look's:
+  // one under two variants weighs three classes (`dark:hover:`).
+  it("light a caller's colour under any two variants, and not one it insists on", () => {
+    render(
+      <Menu>
+        <DropdownMenuItem data-highlighted="">
+          <i data-testid="three" className="[&&&]:text-destructive" />
+          <i data-testid="four" className="[&&&&]:text-destructive" />
+        </DropdownMenuItem>
+      </Menu>,
+    );
+    expect(partCascaded(screen.getByTestId("three"), "color")).toBe(ACCENT());
+    expect(partCascaded(screen.getByTestId("four"), "color")).toBe(
+      drawn("dropdown-menu-item", "text-destructive", "color"),
+    );
+  });
+
   it("light a submenu's trigger while it is open, and what is in it while it is focused", () => {
     render(
       <Menu>

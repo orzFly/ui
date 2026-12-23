@@ -132,6 +132,8 @@ function FileDrop({
         {...props}
         ref={composedRef}
         data-slot={slotOf("file-drop")}
+        // How each copy of the package on the page tells a zone (file-drop/store.ts).
+        data-file-drop=""
         data-drag={drag}
         data-disabled={disabled ? "" : undefined}
         className={clsx(partClass("file-drop", { variant }), className)}

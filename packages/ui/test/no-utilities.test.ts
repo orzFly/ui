@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { join } from "node:path";
 import postcss from "postcss";
+import parser from "postcss-selector-parser";
 import { describe, expect, it } from "vitest";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { compiledLooks } from "./compile-looks.ts";
 import {
   allowedIn,
   readWords,
+  SLOT_READ,
   slotReadsIn,
   slotWritesIn,
   utilitiesIn,
@@ -122,17 +124,45 @@ describe("A look's rule among the app's utilities", () => {
   it("sets a colour, and never on a part itself", () => {
     for (const { file, selector, sets } of rules) {
       expect(sets, `${file}: ${selector}`).toEqual(["color"]);
-      // The last compound, what stands in its `:not()` left out.
-      const subject = selector
-        .replace(/:not\(.*\)$/, "")
-        .split(/\s+/)
-        .at(-1);
-      expect(subject, `${file}: ${selector}`).not.toMatch(/\.orz-/);
+      // Any class the last compound names, but in a `:not()`.
+      let part = "";
+      parser((root) => {
+        const nodes = root.first.nodes;
+        const last = nodes.findLastIndex((node) => node.type === "combinator");
+        const read = (node: parser.Node) => {
+          if (node.type === "class" && node.value.startsWith("orz-"))
+            part = node.value;
+          if (node.type === "pseudo" && node.value === ":not") return;
+          if ("nodes" in node) for (const each of node.nodes) read(each);
+        };
+        for (const node of nodes.slice(last + 1)) read(node);
+      }).processSync(selector);
+      expect(part, `${file}: ${selector}`).toBe("");
     }
   });
 });
 
 describe("data-slot", () => {
+  it.each([
+    'el.querySelector("[data-slot=button]")',
+    'el.getAttribute("data-slot") === "button"',
+    'el.hasAttribute("data-slot")',
+    "el.dataset.slot",
+    'el.dataset["slot"]',
+    'props["data-slot"]',
+    'attributeFilter: ["data-slot"]',
+    "child.properties.dataSlot",
+    '"has-data-[slot=button]:p-0"',
+    '"*:data-[slot=button]:p-0"',
+  ])("is known as read in %s", (line) => {
+    expect(line).toMatch(SLOT_READ);
+  });
+
+  it("is not known as read where it is written", () => {
+    expect('<p data-slot={slotOf("button")} />').not.toMatch(SLOT_READ);
+    expect('{ "data-slot": slotOf("button") }').not.toMatch(SLOT_READ);
+  });
+
   it("finds no element, in src or in a stylesheet at the package's root", () => {
     expect(slotReadsIn(PACKAGE)).toEqual([]);
   });

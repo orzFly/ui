@@ -39,7 +39,7 @@ An app imports one stylesheet, whichever fits how it is built:
 | uses Tailwind | `@orz/ui/tailwind.css` | the tokens, `tw-animate-css`, shadcn's Tailwind variants and the page's own rules |
 | does without Tailwind, its bundler taking each component's stylesheet | `@orz/ui/page.css` | the layer order, a reset, the tokens and the page's own rules, as plain CSS |
 | loads its stylesheets itself, and not through the components' imports | `@orz/ui/styles.css`, and that of each other `@orz/ui-*` package it uses | `page.css` and every look |
-| draws inside someone else's page | `@orz/ui/theme.css` with Tailwind, `@orz/ui/tokens.css` without | the tokens, and nothing that styles the page around it |
+| draws inside someone else's page | `@orz/ui/theme.css` with Tailwind, `@orz/ui/tokens.css` without | the tokens, without the page's own rules |
 
 A component imports the stylesheet of its own look, so an app on `tailwind.css` or `page.css` has
 the look of every component it uses, and Tailwind has nothing of the package's to scan. Such an app
@@ -50,6 +50,12 @@ The page's own rules belong to no component: the border and outline colours of `
 `body`, the font of `html`, the scroll bars, the overlayscrollbars theme and `revealBlock`'s
 `.anchor-flash`. The reset in `page.css` is Tailwind's, which every look is drawn on. A surface on
 `tokens.css` has no reset and resets its own root, or its buttons show the browser's own fill.
+`theme.css` and `tokens.css` still set a few things on the page they are on: its colour scheme, the
+colours of selected text, and the font of an element with a `lang`.
+
+On `page.css`, an app writes its own CSS in `@layer components` or in no layer. Both come after the
+library's layers; `@layer base` comes before them. Without the Vite plugin, `page.css` is imported
+before any component, as the order of the layers has to load first.
 
 `theme.css` also declares the style tokens every component draws its shape from: control and row
 heights (`--spacing-control`), corners (`--radius-control`, `--radius-surface`), shadows, text

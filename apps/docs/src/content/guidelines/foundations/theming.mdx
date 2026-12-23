@@ -111,8 +111,9 @@ for choosing one on the user's behalf.
 
 A widget or an extension that draws inside another site's page imports `@orz/ui/theme.css` rather
 than `tailwind.css`, or without Tailwind `@orz/ui/tokens.css` rather than `page.css`, so it brings
-the tokens without restyling the host. `tokens.css` brings no reset either, so such a surface resets
-its own element. It creates its store with
+the tokens without the rules for a page of your own. Both still set the host's colour scheme, the
+colours of its selected text and the font of its elements with a `lang`. `tokens.css` brings no
+reset, so a surface on it resets its own element. It creates its store with
 `root` set to its own element: the store then paints that element alone, two stores on one page
 never repaint each other, and the host's own `.dark` stops at the widget's edge.
 
