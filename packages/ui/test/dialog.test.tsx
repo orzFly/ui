@@ -1075,14 +1075,14 @@ describe("overlay contents hand their fill down as the ground", () => {
     ],
   ];
   for (const [slot, element] of overlays) {
-    it(`${slot} sets --background to the popover colour`, async () => {
+    it(`${slot} sets --orz-background to the popover colour`, async () => {
       render(element);
       const el = await shownPart(slot);
-      expect(partCascaded(el, "--background")).toBe(
+      expect(partCascaded(el, "--orz-background")).toBe(
         drawn(
           "dialog-content",
-          "[--background:var(--popover)]",
-          "--background",
+          "[--orz-background:var(--orz-popover)]",
+          "--orz-background",
         ),
       );
     });
@@ -1183,7 +1183,7 @@ describe("a DialogTitleBar short of room", () => {
     const bar = screen.getByRole("toolbar", { name: "report.pdf" });
     for (const [property, from] of [
       ["color", "text-muted-foreground"],
-      ["--card", "[--card:var(--background)]"],
+      ["--orz-card", "[--orz-card:var(--orz-background)]"],
       ["border-bottom-width", "border-b"],
       ["margin-top", "-mt-4"],
       ["padding-left", "px-4"],

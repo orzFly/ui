@@ -128,11 +128,11 @@ describe("DocumentCard", () => {
       expect(buttonCascaded(control, "content", AFTER)).toBe('""');
       for (const side of ["min-width", "min-height"])
         expect(buttonPx(control, side, AFTER), side).toBe(
-          px("var(--spacing-touch)"),
+          px("var(--orz-spacing-touch)"),
         );
       for (const side of ["margin-left", "margin-right"])
         expect(buttonCascaded(control, side, TOUCH), side).toBe(
-          "var(--hit-room)",
+          "var(--orz-hit-room)",
         );
     }
   });
@@ -187,8 +187,12 @@ describe("DocumentCard", () => {
     // Across, then down.
     expect(partCascaded(name, "overflow", TOUCH)).toBe("clip visible");
     const area = { pseudo: "::after", touch: true } as const;
-    expect(partPx(name, "min-width", area)).toBe(px("var(--spacing-touch)"));
-    expect(partPx(name, "min-height", area)).toBe(px("var(--spacing-touch)"));
+    expect(partPx(name, "min-width", area)).toBe(
+      px("var(--orz-spacing-touch)"),
+    );
+    expect(partPx(name, "min-height", area)).toBe(
+      px("var(--orz-spacing-touch)"),
+    );
     expect(
       partCascaded(name, "min-height", { pseudo: "::after" }),
     ).toBeUndefined();

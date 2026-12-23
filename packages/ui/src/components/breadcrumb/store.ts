@@ -192,7 +192,7 @@ export class BreadcrumbStore extends OverflowStore<PartMeta, BreadcrumbResult> {
         box.style.setProperty(name, value);
       }
     };
-    write("--breadcrumb-full", layout.full + chrome);
-    write("--breadcrumb-least", layout.least + chrome);
+    write("--orz-breadcrumb-full", layout.full + chrome);
+    write("--orz-breadcrumb-least", layout.least + chrome);
   }
 }

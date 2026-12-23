@@ -2,7 +2,7 @@
    its value in the dump's own face, over the switch for the byte order. A row wider than the
    selection is dimmed (`data-dimmed`), its value still there.
 
-   `--hex-font`, the one token of the hex view's it reads, is declared on the inspector itself, as
+   `--orz-hex-font`, the one token of the hex view's it reads, is declared on the inspector itself, as
    the view's are: an inspector stands beside a view, not in it, so it inherits none. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
@@ -10,8 +10,8 @@
 
 @layer orz.default {
   .orz-hex-inspector {
-    --hex-font: var(
-      --font-mono,
+    --orz-hex-font: var(
+      --orz-font-mono,
       ui-monospace,
       SFMono-Regular,
       Menlo,
@@ -19,7 +19,7 @@
       monospace
     );
     @apply flex flex-col gap-2 text-foreground;
-    font-size: var(--text-data);
+    font-size: var(--orz-text-data);
   }
   .orz-hex-inspector-heading {
     @apply m-0 font-semibold;
@@ -32,7 +32,7 @@
   }
   .orz-hex-inspector-value {
     @apply m-0 wrap-anywhere;
-    font-family: var(--hex-font);
+    font-family: var(--orz-hex-font);
   }
   .orz-hex-inspector-label[data-dimmed],
   .orz-hex-inspector-value[data-dimmed] {

@@ -41,7 +41,7 @@ export function TreeDocument({
     <div
       data-content-flush={lent ? "" : undefined}
       className={className}
-      style={card ? undefined : { height: "var(--attachment-pane-height)" }}
+      style={card ? undefined : { height: "var(--orz-attachment-pane-height)" }}
     >
       {lent && <ContentTitleBarCopy slot={slot} text={text} />}
       <JsonView

@@ -49,7 +49,7 @@
   }
   .orz-mail-message-plain-text {
     overflow-x: auto;
-    font-family: var(--font-mono, ui-monospace, monospace);
+    font-family: var(--orz-font-mono, ui-monospace, monospace);
     white-space: pre;
   }
   .orz-mail-message-remote-icon {

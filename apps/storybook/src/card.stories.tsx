@@ -312,9 +312,9 @@ export const Intent: Story = {
   ),
 };
 
-/** A header made taller through `--card-header-h` on the card. */
+/** A header made taller through `--orz-card-header-h` on the card. */
 export const TallHeader: Story = {
-  args: { className: "[--card-header-h:--spacing(9)]" },
+  args: { className: "[--orz-card-header-h:--spacing(9)]" },
   decorators: narrow,
   tags: ["edge", "!autodocs"],
 };

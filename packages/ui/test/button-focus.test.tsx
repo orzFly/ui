@@ -54,7 +54,7 @@ describe("a focused button's ring", () => {
     const outline = focused("outline");
     expect(buttonCascaded(primary, "outline-offset", own)).toBe("2px");
     expect(buttonCascaded(outline, "outline-offset", own)).toBe(
-      "var(--focus-offset)",
+      "var(--orz-focus-offset)",
     );
     // The rest of the ring is the ring's own on both.
     for (const property of [

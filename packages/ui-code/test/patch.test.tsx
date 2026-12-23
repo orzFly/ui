@@ -465,14 +465,14 @@ describe("the patch header", () => {
     // item under it. On touch the row is a hit area tall.
     const row = header.firstElementChild as Element;
     expect(partCascaded(row, "height")).toBe(
-      "var(--patch-header-height, 36px)",
+      "var(--orz-patch-header-height, 36px)",
     );
     const box = screen.getByTestId("codeview");
     const root = rootOf(box);
-    expect(partCascaded(root, "--patch-header-height")).toBe("36px");
-    expect(partCascaded(root, "--patch-header-height", { touch: true })).toBe(
-      "var(--spacing-touch, 36px)",
-    );
+    expect(partCascaded(root, "--orz-patch-header-height")).toBe("36px");
+    expect(
+      partCascaded(root, "--orz-patch-header-height", { touch: true }),
+    ).toBe("var(--orz-spacing-touch, 36px)");
     // What pierre is told, read off the box: the pointer's 36px, which happy-dom
     // leaves the variable's fallback.
     expect(box.dataset.headerHeight).toBe("36");

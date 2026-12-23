@@ -246,7 +246,7 @@ describe("DropdownMenu on a phone", () => {
       maxWidth: "none",
       minWidth: "0",
       height: "auto",
-      maxHeight: "min(85dvh, calc(var(--menu-sheet-room, 100dvh) - 3rem))",
+      maxHeight: "min(85dvh, calc(var(--orz-menu-sheet-room, 100dvh) - 3rem))",
     });
     // The rest of the caller's classes draw the sheet too.
     expect(partCascaded(sheet, "font-family")).toBe(

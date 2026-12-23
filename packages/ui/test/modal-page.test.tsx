@@ -49,7 +49,7 @@ function stubLayout(behind = BEHIND) {
     return el !== null && el.parentElement?.style.position !== "fixed";
   };
   const layerHeight = (el: HTMLElement) =>
-    el.style.getPropertyValue("--modal-page-min-height") === "200dvh"
+    el.style.getPropertyValue("--orz-modal-page-min-height") === "200dvh"
       ? 1600
       : 900;
   const root = document.documentElement;
@@ -220,7 +220,7 @@ describe("ModalPage opening", () => {
     });
     // The page reaches the window's foot: all of it but the header above it
     // and the app's foot after it.
-    expect(layer()?.style.getPropertyValue("--modal-page-min-height")).toBe(
+    expect(layer()?.style.getPropertyValue("--orz-modal-page-min-height")).toBe(
       `calc(100dvh - ${HEADER + FOOT}px)`,
     );
   });

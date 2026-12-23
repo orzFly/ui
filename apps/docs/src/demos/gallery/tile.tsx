@@ -134,7 +134,7 @@ export function TileFrame({ tile, query }: { tile: Tile; query: string }) {
                 cut the link's hit area off there too. */}
             <ToolbarItemText
               id={nameId}
-              className="-m-(--ring-room) p-(--ring-room) font-mono font-semibold text-foreground [--ring-room:calc(var(--focus-offset)+var(--focus-width))] touch:overflow-x-clip touch:overflow-y-visible"
+              className="-m-(--orz-ring-room) p-(--orz-ring-room) font-mono font-semibold text-foreground [--orz-ring-room:calc(var(--orz-focus-offset)+var(--orz-focus-width))] touch:overflow-x-clip touch:overflow-y-visible"
             >
               <ToolbarFocusable link>
                 <a

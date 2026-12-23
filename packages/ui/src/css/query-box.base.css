@@ -5,7 +5,7 @@
 
    The box and its field are each the containing block of what stands on them: the panel under
    the box, the mark before the field (`leading`). The mark stands on the field's leading edge
-   at the well's lit middle, which sits below the box's (`--sunken-centre`), over the field, and
+   at the well's lit middle, which sits below the box's (`--orz-sunken-centre`), over the field, and
    takes no pointer, which is the field's.
 
    Floating (`orz-query-box--panel-float`), the panel drops over the page from the box's foot,
@@ -47,7 +47,7 @@
 
   .orz-query-box-leading {
     position: absolute;
-    top: calc(50% + var(--sunken-centre, 1px));
+    top: calc(50% + var(--orz-sunken-centre, 1px));
     left: 0.5rem;
     z-index: 10;
     translate: 0 -50%;
@@ -83,9 +83,9 @@
   .orz-query-box-option {
     display: flex;
     width: 100%;
-    min-height: var(--spacing-row, 1.75rem);
+    min-height: var(--orz-spacing-row, 1.75rem);
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
 

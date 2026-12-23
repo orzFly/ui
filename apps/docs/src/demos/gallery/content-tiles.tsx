@@ -98,7 +98,7 @@ const PAGE = file("demo.html");
  */
 export function ContentTitleBarBody({ slot }: { slot: ContentTitleBarSlot }) {
   return (
-    <div className="h-full [--attachment-pane-height:100%]">
+    <div className="h-full [--orz-attachment-pane-height:100%]">
       <ContentTitleBar source={PAGE} slot={slot}>
         <Content source={PAGE} placement="viewer" />
       </ContentTitleBar>

@@ -185,10 +185,10 @@ it.each(["ui", "terminal"] as const)(
       const own = declaredOn(wrapper);
       expect(own).toMatch(/transform:\s*none\s*!important/);
       expect(own).toMatch(
-        /inset:\s*auto 0 var\(--menu-sheet-bottom,\s*0px\) 0\s*!important/,
+        /inset:\s*auto 0 var\(--orz-menu-sheet-bottom,\s*0px\) 0\s*!important/,
       );
       expect(declaredOn(wrapper, true)).toMatch(
-        /background-color:\s*var\(--color-scrim\)/,
+        /background-color:\s*var\(--orz-color-scrim\)/,
       );
     });
     expect(opened).toContain("popover-content");

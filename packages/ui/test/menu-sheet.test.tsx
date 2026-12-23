@@ -109,12 +109,18 @@ describe("a sheet in another window (UI-466)", () => {
     wrapper.append(surface);
     other.body.append(wrapper);
     renderHook(() => useMenuSheetRoom(surface, true));
-    expect(wrapper.style.getPropertyValue("--menu-sheet-room")).toBe("400px");
+    expect(wrapper.style.getPropertyValue("--orz-menu-sheet-room")).toBe(
+      "400px",
+    );
 
     vv.height = 250;
     target.dispatchEvent(new Event("resize"));
-    expect(wrapper.style.getPropertyValue("--menu-sheet-bottom")).toBe("150px");
-    expect(wrapper.style.getPropertyValue("--menu-sheet-room")).toBe("250px");
+    expect(wrapper.style.getPropertyValue("--orz-menu-sheet-bottom")).toBe(
+      "150px",
+    );
+    expect(wrapper.style.getPropertyValue("--orz-menu-sheet-room")).toBe(
+      "250px",
+    );
   });
 });
 
@@ -198,18 +204,26 @@ describe("useMenuSheetRoom", () => {
       ({ active }) => useMenuSheetRoom(surface, active),
       { initialProps: { active: true } },
     );
-    expect(wrapper.style.getPropertyValue("--menu-sheet-bottom")).toBe("0px");
-    expect(wrapper.style.getPropertyValue("--menu-sheet-room")).toBe("800px");
+    expect(wrapper.style.getPropertyValue("--orz-menu-sheet-bottom")).toBe(
+      "0px",
+    );
+    expect(wrapper.style.getPropertyValue("--orz-menu-sheet-room")).toBe(
+      "800px",
+    );
 
     viewport.keyboard(300);
-    expect(wrapper.style.getPropertyValue("--menu-sheet-bottom")).toBe("300px");
-    expect(wrapper.style.getPropertyValue("--menu-sheet-room")).toBe("500px");
+    expect(wrapper.style.getPropertyValue("--orz-menu-sheet-bottom")).toBe(
+      "300px",
+    );
+    expect(wrapper.style.getPropertyValue("--orz-menu-sheet-room")).toBe(
+      "500px",
+    );
 
     rerender({ active: false });
-    expect(wrapper.style.getPropertyValue("--menu-sheet-bottom")).toBe("");
-    expect(wrapper.style.getPropertyValue("--menu-sheet-room")).toBe("");
+    expect(wrapper.style.getPropertyValue("--orz-menu-sheet-bottom")).toBe("");
+    expect(wrapper.style.getPropertyValue("--orz-menu-sheet-room")).toBe("");
     viewport.keyboard(200);
-    expect(wrapper.style.getPropertyValue("--menu-sheet-bottom")).toBe("");
+    expect(wrapper.style.getPropertyValue("--orz-menu-sheet-bottom")).toBe("");
   });
 });
 
@@ -259,7 +273,7 @@ describe("MenuSheetTitleBar", () => {
     const bar = () =>
       document.querySelector("[data-slot=menu-sheet-title-bar]") as Element;
     expect(partCascaded(bar(), "min-height")).toMatch(
-      /^var\(--spacing-touch\b/,
+      /^var\(--orz-spacing-touch\b/,
     );
     expect(partCascaded(bar(), "padding-left")).toBe(
       drawn("menu-sheet-title-bar", "pl-2.5", "padding-left"),
@@ -294,7 +308,7 @@ const MENU_SHEET = /@utility menu-sheet\s*\{\s*@apply ([^;]+);/.exec(
 
 describe("the menu-sheet look", () => {
   it("is one @apply list the docs can read the duration from", () => {
-    expect(MENU_SHEET).toMatch(/(^|\s)duration-\(--duration-sheet\)(\s|$)/);
+    expect(MENU_SHEET).toMatch(/(^|\s)duration-\(--orz-duration-sheet\)(\s|$)/);
   });
 
   it("transitions nothing, so a menu a submenu hid shows again at once", () => {

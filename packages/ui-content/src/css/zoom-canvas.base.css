@@ -3,7 +3,7 @@
    The canvas is the box its picture moves in, and takes every touch itself, or a pan would scroll
    the page. Nothing in it can be selected: a drag over a drawing's words would select them, and
    the browser would take the next pan that starts on them for a drag of the text, and cancel it.
-   It is no taller than its pane (`--attachment-pane-height`, which the attachment viewer
+   It is no taller than its pane (`--orz-attachment-pane-height`, which the attachment viewer
    sets) unless it fills a maximized viewer (`data-maximized`). Outside a viewer there is no pane,
    and the fallback has to be `none`: useZoomPan reads the computed value, and takes it for a canvas
    with no height to stop at.
@@ -31,7 +31,7 @@
     user-select: none;
   }
   .orz-zoom-canvas:not([data-maximized]) {
-    max-height: var(--attachment-pane-height, none);
+    max-height: var(--orz-attachment-pane-height, none);
     min-height: 6rem;
   }
   .orz-zoom-canvas[data-maximized] {
@@ -60,7 +60,7 @@
   }
 
   .orz-zoom-canvas-still {
-    max-height: var(--attachment-pane-height, none);
+    max-height: var(--orz-attachment-pane-height, none);
   }
 
   .orz-zoom-canvas-menu-name {

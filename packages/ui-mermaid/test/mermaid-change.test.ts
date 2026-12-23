@@ -79,7 +79,7 @@ const ids = (svg: Element, selector: string) =>
   [...svg.querySelectorAll(selector)].map((el) => el.getAttribute("data-id"));
 
 const ADDED_INK =
-  "color-mix(in oklab, var(--diff-addition) 35%, var(--foreground))";
+  "color-mix(in oklab, var(--orz-diff-addition) 35%, var(--orz-foreground))";
 
 const SEQ_OLD = `sequenceDiagram
   participant U as 作者
@@ -198,18 +198,22 @@ describe("colourChanges: sequence diagrams", () => {
     const path = message?.querySelector<SVGElement>(
       ":scope > path:not(.pele-marker)",
     );
-    expect(path?.style.getPropertyValue("stroke")).toBe("var(--diff-addition)");
+    expect(path?.style.getPropertyValue("stroke")).toBe(
+      "var(--orz-diff-addition)",
+    );
     expect(path?.style.getPropertyValue("stroke-width")).toBe("2.5px");
     expect(
       message
         ?.querySelector<SVGElement>(".pele-marker")
         ?.style.getPropertyValue("fill"),
-    ).toBe("var(--diff-addition)");
+    ).toBe("var(--orz-diff-addition)");
     const box = after.querySelector<SVGElement>(
       "g.pele-actor[data-change] > rect",
     );
     expect(box?.style.getPropertyValue("stroke-width")).toBe("2px");
-    expect(box?.style.getPropertyValue("stroke")).toBe("var(--diff-addition)");
+    expect(box?.style.getPropertyValue("stroke")).toBe(
+      "var(--orz-diff-addition)",
+    );
   });
 
   it("colours a message whose text stayed but whose receiver changed", async () => {
@@ -384,7 +388,7 @@ describe("colourChanges: flowcharts", () => {
       "g.pele-node[data-change] > rect",
     );
     expect(shape?.style.getPropertyValue("stroke")).toBe(
-      "var(--diff-addition)",
+      "var(--orz-diff-addition)",
     );
     expect(shape?.style.getPropertyValue("stroke-width")).toBe("2px");
     const label = after.querySelector<SVGElement>(
@@ -465,7 +469,7 @@ describe("colourChanges: boxes", () => {
     );
     expect(edge?.previousElementSibling?.textContent).toContain("went");
     expect(edge?.getAttribute("x")).toBe("7");
-    expect(edge?.getAttribute("style")).toContain("var(--diff-addition)");
+    expect(edge?.getAttribute("style")).toContain("var(--orz-diff-addition)");
 
     expect(before.querySelectorAll("[data-change]")).toHaveLength(2);
     expect(after.querySelectorAll("[data-change]")).toHaveLength(2);

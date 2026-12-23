@@ -37,7 +37,7 @@
   /* The spaces round calc()'s signs are written as underscores, which Tailwind turns back into
      the spaces calc() needs. */
   .orz-link-card--variant-tile {
-    @apply gap-1 rounded-surface bg-muted px-4 py-3 hover:bg-[oklch(from_var(--muted)_calc(l_+_var(--step-key-hover)_-_var(--step-key))_c_h)];
+    @apply gap-1 rounded-surface bg-muted px-4 py-3 hover:bg-[oklch(from_var(--orz-muted)_calc(l_+_var(--orz-step-key-hover)_-_var(--orz-step-key))_c_h)];
   }
   @media (hover: hover) {
     .orz-link-card--variant-tile:hover .orz-link-card-title {
@@ -89,7 +89,7 @@
     .orz-link-card--variant-card,
     .orz-link-card--variant-tile
   ) .orz-link-card-description {
-    line-height: var(--leading-prose-sm);
+    line-height: var(--orz-leading-prose-sm);
   }
   .orz-link-card--size-sm .orz-link-card-description {
     @apply text-ui-sm;

@@ -240,7 +240,7 @@ describe("FilterMenu on a phone", () => {
       target: { value: "pl" },
     });
     expect(sheet.style.minHeight).toBe(
-      "min(300px, var(--menu-sheet-room, 100dvh) - 3rem)",
+      "min(300px, var(--orz-menu-sheet-room, 100dvh) - 3rem)",
     );
   });
 

@@ -67,26 +67,26 @@ describe("theme.css sunken centre", () => {
   // shadow under its top edge puts below the box's.
   it("sets the well's centre a pixel below the box's, and a utility that places by it", () => {
     // The light depth block, from its first token to its end.
-    const depth = STYLES.slice(STYLES.indexOf("--shadow-tint:"));
+    const depth = STYLES.slice(STYLES.indexOf("--orz-shadow-tint:"));
     expect(depth.slice(0, depth.indexOf("\n  }"))).toMatch(
-      /--sunken-centre:\s*1px;/,
+      /--orz-sunken-centre:\s*1px;/,
     );
     const utility = /@utility top-sunken-centre \{([^}]*)\}/.exec(STYLES);
     expect(utility?.[1]).toMatch(
-      /top:\s*calc\(50% \+ var\(--sunken-centre\)\);/,
+      /top:\s*calc\(50% \+ var\(--orz-sunken-centre\)\);/,
     );
   });
 });
 
 describe("theme.css focus ring", () => {
-  // --color-ring resolves where the theme sets it, so a row that sets --ring
+  // --color-ring resolves where the theme sets it, so a row that sets --orz-ring
   // to its own colour would never reach the ring of what is focused in it.
-  it("reads --ring itself, so a row's own ring colour reaches it", () => {
+  it("reads --orz-ring itself, so a row's own ring colour reaches it", () => {
     for (const name of ["focus-ring", "focus-ring-inset"]) {
       const body = new RegExp(`@utility ${name} \\{([^}]*)\\}`).exec(
         STYLES,
       )?.[1];
-      expect(body, name).toMatch(/outline-color:\s*var\(--ring\);/);
+      expect(body, name).toMatch(/outline-color:\s*var\(--orz-ring\);/);
     }
   });
 });

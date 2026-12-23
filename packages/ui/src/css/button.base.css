@@ -20,7 +20,7 @@
 @layer orz.tokens {
   :root,
   [data-orz-theme-root]:where([data-theme]) {
-    --translate-press: 0px;
+    --orz-translate-press: 0px;
   }
 }
 
@@ -43,8 +43,8 @@
         left: 50%;
         width: 100%;
         height: 100%;
-        min-width: var(--spacing-touch, 36px);
-        min-height: var(--spacing-touch, 36px);
+        min-width: var(--orz-spacing-touch, 36px);
+        min-height: var(--orz-spacing-touch, 36px);
         translate: -50% -50%;
       }
     }
@@ -54,16 +54,16 @@
      CSS cannot read its words' width to leave the rest of P beside it, so a short label shares
      no tap with its neighbour. */
   .orz-button--size-default {
-    height: var(--spacing-control, 1.75rem);
+    height: var(--orz-spacing-control, 1.75rem);
   }
   .orz-button--size-xs {
-    height: var(--spacing-control-xs, 1.375rem);
+    height: var(--orz-spacing-control-xs, 1.375rem);
   }
   .orz-button--size-sm {
-    height: var(--spacing-control-sm, 1.5rem);
+    height: var(--orz-spacing-control-sm, 1.5rem);
   }
   .orz-button--size-lg {
-    height: var(--spacing-control-lg, 2rem);
+    height: var(--orz-spacing-control-lg, 2rem);
   }
   .orz-button:where(
     .orz-button--size-default,
@@ -72,59 +72,77 @@
     .orz-button--size-lg
   ) {
     @variant touch {
-      min-width: var(--spacing-touch, 36px);
+      min-width: var(--orz-spacing-touch, 36px);
     }
   }
 
   /* An icon button is the square of its control size. On touch it reserves the rest of P as
      margin, half on each side, so a row or a toolbar of them needs no touch spacing of its own
-     and is as wide as at its own size. Only the room's value (`--hit-room`) is set on touch, and
+     and is as wide as at its own size. Only the room's value (`--orz-hit-room`) is set on touch, and
      the margin reads it on any pointer, so a caller's margin, which places the button (`ml-auto`
      pushing it to a bar's end), replaces the room on that side rather than losing to a touch
      rule. */
   .orz-button--size-icon {
-    width: var(--spacing-control, 1.75rem);
-    height: var(--spacing-control, 1.75rem);
+    width: var(--orz-spacing-control, 1.75rem);
+    height: var(--orz-spacing-control, 1.75rem);
     @variant touch {
-      --hit-room: var(
-        --spacing-hit,
-        calc((var(--spacing-touch, 36px) - var(--spacing-control, 1.75rem)) / 2)
+      --orz-hit-room: var(
+        --orz-spacing-hit,
+        calc(
+          (
+            var(--orz-spacing-touch, 36px) -
+            var(--orz-spacing-control, 1.75rem)
+          ) /
+          2
+        )
       );
     }
   }
   .orz-button--size-icon-xs {
-    width: var(--spacing-control-xs, 1.375rem);
-    height: var(--spacing-control-xs, 1.375rem);
+    width: var(--orz-spacing-control-xs, 1.375rem);
+    height: var(--orz-spacing-control-xs, 1.375rem);
     @variant touch {
-      --hit-room: var(
-        --spacing-hit-xs,
+      --orz-hit-room: var(
+        --orz-spacing-hit-xs,
         calc(
-          (var(--spacing-touch, 36px) - var(--spacing-control-xs, 1.375rem)) /
+          (
+            var(--orz-spacing-touch, 36px) -
+            var(--orz-spacing-control-xs, 1.375rem)
+          ) /
           2
         )
       );
     }
   }
   .orz-button--size-icon-sm {
-    width: var(--spacing-control-sm, 1.5rem);
-    height: var(--spacing-control-sm, 1.5rem);
+    width: var(--orz-spacing-control-sm, 1.5rem);
+    height: var(--orz-spacing-control-sm, 1.5rem);
     @variant touch {
-      --hit-room: var(
-        --spacing-hit-sm,
+      --orz-hit-room: var(
+        --orz-spacing-hit-sm,
         calc(
-          (var(--spacing-touch, 36px) - var(--spacing-control-sm, 1.5rem)) /
+          (
+            var(--orz-spacing-touch, 36px) -
+            var(--orz-spacing-control-sm, 1.5rem)
+          ) /
           2
         )
       );
     }
   }
   .orz-button--size-icon-lg {
-    width: var(--spacing-control-lg, 2rem);
-    height: var(--spacing-control-lg, 2rem);
+    width: var(--orz-spacing-control-lg, 2rem);
+    height: var(--orz-spacing-control-lg, 2rem);
     @variant touch {
-      --hit-room: var(
-        --spacing-hit-lg,
-        calc((var(--spacing-touch, 36px) - var(--spacing-control-lg, 2rem)) / 2)
+      --orz-hit-room: var(
+        --orz-spacing-hit-lg,
+        calc(
+          (
+            var(--orz-spacing-touch, 36px) -
+            var(--orz-spacing-control-lg, 2rem)
+          ) /
+          2
+        )
       );
     }
   }
@@ -134,7 +152,7 @@
     .orz-button--size-icon-sm,
     .orz-button--size-icon-lg
   ) {
-    margin-inline: var(--hit-room);
+    margin-inline: var(--orz-hit-room);
   }
 
   /* On touch every size of a key is drawn a field's height, which a field takes there for its
@@ -155,8 +173,8 @@
   ) {
     @variant touch {
       height: var(
-        --spacing-field-touch,
-        max(var(--spacing-control, 1.75rem), 2rem)
+        --orz-spacing-field-touch,
+        max(var(--orz-spacing-control, 1.75rem), 2rem)
       );
     }
   }
@@ -174,19 +192,19 @@
   ) {
     @variant touch {
       width: var(
-        --spacing-field-touch,
-        max(var(--spacing-control, 1.75rem), 2rem)
+        --orz-spacing-field-touch,
+        max(var(--orz-spacing-control, 1.75rem), 2rem)
       );
       height: var(
-        --spacing-field-touch,
-        max(var(--spacing-control, 1.75rem), 2rem)
+        --orz-spacing-field-touch,
+        max(var(--orz-spacing-control, 1.75rem), 2rem)
       );
-      --hit-room: var(
-        --spacing-hit-field,
+      --orz-hit-room: var(
+        --orz-spacing-hit-field,
         calc(
           (
-            var(--spacing-touch, 36px) -
-            max(var(--spacing-control, 1.75rem), 2rem)
+            var(--orz-spacing-touch, 36px) -
+            max(var(--orz-spacing-control, 1.75rem), 2rem)
           ) /
           2
         )
@@ -200,12 +218,15 @@
      every key takes on touch; a size in a caller's classes still replaces it. */
   .orz-field-button {
     @variant touch {
-      width: var(--spacing-control-xs, 1.375rem);
-      height: var(--spacing-control-xs, 1.375rem);
-      --hit-room: var(
-        --spacing-hit-xs,
+      width: var(--orz-spacing-control-xs, 1.375rem);
+      height: var(--orz-spacing-control-xs, 1.375rem);
+      --orz-hit-room: var(
+        --orz-spacing-hit-xs,
         calc(
-          (var(--spacing-touch, 36px) - var(--spacing-control-xs, 1.375rem)) /
+          (
+            var(--orz-spacing-touch, 36px) -
+            var(--orz-spacing-control-xs, 1.375rem)
+          ) /
           2
         )
       );
@@ -223,7 +244,7 @@
   ) {
     margin-inline: 0;
     @variant touch {
-      min-width: var(--spacing-touch, 36px);
+      min-width: var(--orz-spacing-touch, 36px);
     }
   }
 }

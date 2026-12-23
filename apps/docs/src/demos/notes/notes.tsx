@@ -244,7 +244,7 @@ export function Notes() {
                     <Toolbar
                       edge="bottom"
                       aria-labelledby="note-title"
-                      className="gap-2 px-2 py-2 [--toolbar-row-cap:none] md:px-4"
+                      className="gap-2 px-2 py-2 [--orz-toolbar-row-cap:none] md:px-4"
                     >
                       <ToolbarButton
                         asChild

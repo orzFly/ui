@@ -6,7 +6,7 @@
 
    The menu is as wide as its rows, and no narrower than 11rem, rather than its trigger's width,
    which a ⋯ or a breadcrumb's separator is far too narrow to give. Written as the width itself,
-   not through the menu's `--dropdown-menu-width` and `--dropdown-menu-min-width`: a menu that
+   not through the menu's `--orz-dropdown-menu-width` and `--orz-dropdown-menu-min-width`: a menu that
    holds radio or check items sets those to a picker's width, and a ⋯ holding a group's toggles
    would take it. Each look applies it in orz.context, so it wins over the menu's own width in its
    base, and a caller's width (`contentClassName`, a utility) still wins over it. */

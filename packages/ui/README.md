@@ -53,8 +53,8 @@ reset in `page.css` is Tailwind's, which every look is drawn on. A surface on `t
 reset and resets its own root, or its buttons show the browser's own fill.
 
 `theme.css` and `tokens.css` leave the page around a surface as they found it: outside it they set
-variables and nothing else, on `:root`, where they meet a host's of the same names (`--background`,
-`--border`): its stylesheet comes after, in no `@layer`, or takes the library's. The surface takes
+variables and nothing else, on `:root`, where they meet a host's of the same names (`--orz-background`,
+`--orz-border`): its stylesheet comes after, in no `@layer`, or takes the library's. The surface takes
 its own colour scheme, selection colours and `lang` fonts from being a root of its own, the element
 its store is given as `root` (see below), and has none of the three without one.
 
@@ -63,10 +63,10 @@ library's layers; `@layer base` comes before them. Without the Vite plugin, `pag
 before any component, as the order of the layers has to load first.
 
 `theme.css` also declares the style tokens every component draws its shape from: control and row
-heights (`--spacing-control`), corners (`--radius-control`, `--radius-surface`), shadows, text
-sizes, fonts, the focus ring and overlay motion. Its shadows are mixed from the page's `--background`, so they take the theme's hue.
+heights (`--orz-spacing-control`), corners (`--orz-radius-control`, `--orz-radius-surface`), shadows, text
+sizes, fonts, the focus ring and overlay motion. Its shadows are mixed from the page's `--orz-background`, so they take the theme's hue.
 
-`--font-ui` and `--font-mono` name Atkinson Hyperlegible Next and OpenMono first, then the
+`--orz-font-ui` and `--orz-font-mono` name Atkinson Hyperlegible Next and OpenMono first, then the
 system's faces. No other stylesheet loads them; to draw them, import `fonts.css` as well,
 and install the optional fontsource package from the install block above for the scripts
 Atkinson does not draw:
@@ -86,7 +86,7 @@ Android) and, on Windows, Consolas stand in for them, set to run as wide, so few
 elsewhere once they do. Firefox draws in a stand-in only when it is loaded already, so a page
 rendered on a server calls `load()`, before its text, on each face in `document.fonts` whose
 family ends in `Fallback`. Chinese, Japanese and Korean text takes the face its `lang` names from the system, or from a font your app loads. An app with fonts of its own
-sets `--font-ui` and `--font-mono` and skips `fonts.css`, and then bundles none of these files.
+sets `--orz-font-ui` and `--orz-font-mono` and skips `fonts.css`, and then bundles none of these files.
 The font files are under the SIL Open Font License 1.1, whose texts sit beside them in `fonts/`.
 
 `useOverlayScrollbars` needs the library's own stylesheet, which you import yourself, before or
@@ -134,7 +134,7 @@ library's own layers in their order.
 package's command, checks a skin the same way, and also each `var()` it reads without a fallback and
 each hit area it paints, a `::before` or `::after` the part's base draws clear, against the contracts it finds as the
 plugin does, or those `--contract` gives; it exits non-zero on a problem. It also names each part the
-skin fills without setting the token its look hands the fill's colour down as (`--background`), so a
+skin fills without setting the token its look hands the fill's colour down as (`--orz-background`), so a
 viewer inside would draw on the page's; and, told which looks are off, by the app's Vite config or a
 list, their parts that no file has a rule for. Neither fails it. `@orz/ui/css/<name>` are the
 compiled files: each component's look, `<look>.css`, and `<look>.base.css`, `properties.css` with the
@@ -381,8 +381,8 @@ store.preview({ ui: { theme: composeTheme(draft, themes), mode } }); // an unsav
 
 ### Terminals
 
-The terminal tokens are CSS variables (`--terminal-background`, `--terminal-foreground`,
-`--terminal-cursor`, `--terminal-selection`, and `--ansi-black` through `--ansi-bright-white`), and
+The terminal tokens are CSS variables (`--orz-terminal-background`, `--orz-terminal-foreground`,
+`--orz-terminal-cursor`, `--orz-terminal-selection`, and `--orz-ansi-black` through `--orz-ansi-bright-white`), and
 Tailwind classes such as `bg-terminal-background` and `text-ansi-red`. An ANSI-escape renderer can
 use the classes directly. xterm.js takes the resolved tokens:
 
@@ -446,7 +446,7 @@ export default defineConfig({
 On the first load after an upgrade there is no cache yet. The guard then sets `.dark` from the
 `` `${storageKey}-kind` `` value earlier versions stored, and the store writes the cache.
 
-Under a UI pick, the guard's rule also sets `background-color: var(--background)` on `<html>`, so
+Under a UI pick, the guard's rule also sets `background-color: var(--orz-background)` on `<html>`, so
 frames painted before the stylesheet loads already show the theme's background. The store's rule
 leaves it out, so once the store starts, `body`'s background reaches the canvas as usual.
 
@@ -806,7 +806,7 @@ import { MediaControls } from "@orz/ui/components/media-controls";
 | `@orz/ui/page.css` | for an app without Tailwind: the layer order, a reset, the tokens and the page's own rules, as plain CSS |
 | `@orz/ui/styles.css` | for a page that loads its stylesheets itself: `page.css` and every look |
 | `@orz/ui/tokens.css` | the tokens alone (the `default` theme), as plain CSS |
-| `@orz/ui/fonts.css` | Atkinson Hyperlegible Next, Noto Sans and OpenMono, the faces `--font-ui` and `--font-mono` name first |
+| `@orz/ui/fonts.css` | Atkinson Hyperlegible Next, Noto Sans and OpenMono, the faces `--orz-font-ui` and `--orz-font-mono` name first |
 | `@orz/ui/theme.css` | the tokens (the `default` theme) and custom variants, for Tailwind, without the page's own rules |
 | `@orz/ui/css/<name>` | `all.css`, `avatar.base.css`, `avatar.css`, `badge.base.css`, `badge.css`, `banner.base.css`, `banner.css`, `board.base.css`, `board.css`, `breadcrumb.base.css`, `breadcrumb.css`, `button.base.css`, `button.css`, `card.base.css`, `card.css`, `checkbox.base.css`, `checkbox.css`, `color-picker.base.css`, `color-picker.css`, `copy-button.base.css`, `copy-button.css`, `description-list.base.css`, `description-list.css`, `dialog.base.css`, `dialog.css`, `dropdown-menu.base.css`, `dropdown-menu.css`, `empty-state.base.css`, `empty-state.css`, `field.base.css`, `field.css`, `file-drop.base.css`, `file-drop.css`, `file-tree.base.css`, `file-tree.css`, `filter-menu.base.css`, `filter-menu.css`, `frame.base.css`, `frame.css`, `group-heading.base.css`, `group-heading.css`, `highlighted-input.base.css`, `highlighted-input.css`, `hover-card.base.css`, `hover-card.css`, `info-popover.base.css`, `info-popover.css`, `inline-code.base.css`, `inline-code.css`, `input.base.css`, `input.css`, `kbd.base.css`, `kbd.css`, `label.base.css`, `label.css`, `layers.css`, `link-card.base.css`, `link-card.css`, `link-chip.base.css`, `link-chip.css`, `list.base.css`, `list.css`, `load-failure.base.css`, `load-failure.css`, `load-more.base.css`, `load-more.css`, `masthead.base.css`, `masthead.css`, `matched-text.base.css`, `matched-text.css`, `media-controls.base.css`, `media-controls.css`, `menu-sheet.base.css`, `menu-sheet.css`, `meter.base.css`, `meter.css`, `modal-page.base.css`, `modal-page.css`, `nav-list.base.css`, `nav-list.css`, `number-input.base.css`, `number-input.css`, `page.css`, `pane.base.css`, `pane.css`, `password-input.base.css`, `password-input.css`, `popover.base.css`, `popover.css`, `preview-card.base.css`, `preview-card.css`, `properties.css`, `query-box.base.css`, `query-box.css`, `query-highlight.base.css`, `query-highlight.css`, `radio-group.base.css`, `radio-group.css`, `reorder.base.css`, `reorder.css`, `save-bar.base.css`, `save-bar.css`, `search-input.base.css`, `search-input.css`, `segmented-control.base.css`, `segmented-control.css`, `select.base.css`, `select.css`, `selection-action.base.css`, `selection-action.css`, `selection-bar.base.css`, `selection-bar.css`, `separator.base.css`, `separator.css`, `sheet.base.css`, `sheet.css`, `skeleton.base.css`, `skeleton.css`, `slider.base.css`, `slider.css`, `sonner.base.css`, `sonner.css`, `split-button.base.css`, `split-button.css`, `sticky-title.base.css`, `sticky-title.css`, `switch.base.css`, `switch.css`, `tab-nav.base.css`, `tab-nav.css`, `table.base.css`, `table.css`, `tabs.base.css`, `tabs.css`, `text-link.base.css`, `text-link.css`, `textarea.base.css`, `textarea.css`, `theme-editor.base.css`, `theme-editor.css`, `theme-menu.base.css`, `theme-menu.css`, `timestamp.base.css`, `timestamp.css`, `toggle.base.css`, `toggle.css`, `tokens.css`, `toolbar.base.css`, `toolbar.css`, `tooltip.base.css`, `tooltip.css`, `tree.base.css`, `tree.css`, `window.base.css`, `window.css` |
 | `@orz/ui/contract.json` | the parts, their classes and short names, the pseudo-elements their bases draw, the parts their looks draw nothing on, the tokens their looks hand down, and the tokens a skin may read |

@@ -44,7 +44,7 @@ describe("HexInspector", () => {
       const { dt, dd } = row(container, label);
       for (const el of [dt, dd])
         expect(partCascaded(el, "opacity"), label).toBe(opacity);
-      expect(partCascaded(dd, "font-family")).toBe("var(--hex-font)");
+      expect(partCascaded(dd, "font-family")).toBe("var(--orz-hex-font)");
     }
     expect(int32.textContent).toBe("67305985");
     expect(row(container, "Binary").dd.textContent).toBe("00000001");

@@ -463,7 +463,7 @@ export interface PartQuery extends PartLooks {
  * light, motion is reduced and the part is first drawn only where `reduce` and `starting` say
  * so, the viewport is narrower than `sm` unless `width` or `wide` says how wide it is, and a
  * named size container is as wide as `container` says. A style query on another custom
- * property, one a part sets for what is inside it (a lit menu row's `--menu-item-lit`), holds
+ * property, one a part sets for what is inside it (a lit menu row's `--orz-menu-item-lit`), holds
  * where `el`'s parent has that value: it reads the parent, and the property inherits.
  */
 function holds(condition: string, looks: PartLooks, el: Element): boolean {

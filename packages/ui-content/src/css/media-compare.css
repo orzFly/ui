@@ -108,19 +108,19 @@
   .orz-compare-cell--side-before > .orz-compare-box[data-sized]::before,
   .orz-compare-pane--side-before::before,
   :is(.orz-compare-stage, .orz-compare-canvas)[data-solo="before"]::before {
-    @apply bg-(--diff-deletion);
+    @apply bg-(--orz-diff-deletion);
   }
   .orz-compare-cell--side-after > .orz-compare-box[data-sized]::before,
   .orz-compare-pane--side-after::before,
   :is(.orz-compare-stage, .orz-compare-canvas)[data-solo="after"]::before {
-    @apply bg-(--diff-addition);
+    @apply bg-(--orz-diff-addition);
   }
 
   .orz-compare-swipe {
     @apply cursor-ew-resize;
   }
   .orz-compare-swipe-handle {
-    @apply bg-foreground shadow-[0_0_0_1px_color-mix(in_oklab,var(--background)_70%,transparent)];
+    @apply bg-foreground shadow-[0_0_0_1px_color-mix(in_oklab,var(--orz-background)_70%,transparent)];
   }
   .orz-compare-swipe-grip {
     @apply grid place-items-center rounded-full bg-foreground text-background shadow-menu;
@@ -161,22 +161,22 @@
     @apply text-muted-foreground;
   }
   .orz-compare-label-changed {
-    @apply rounded-[min(var(--radius-chip),3px)] px-0.5 text-inherit;
+    @apply rounded-[min(var(--orz-radius-chip),3px)] px-0.5 text-inherit;
   }
   .orz-compare-label--side-before .orz-compare-label-changed {
-    @apply bg-[color-mix(in_oklab,var(--diff-deletion)_18%,transparent)];
+    @apply bg-[color-mix(in_oklab,var(--orz-diff-deletion)_18%,transparent)];
   }
   .orz-compare-label--side-after .orz-compare-label-changed {
-    @apply bg-[color-mix(in_oklab,var(--diff-addition)_22%,transparent)];
+    @apply bg-[color-mix(in_oklab,var(--orz-diff-addition)_22%,transparent)];
   }
   .orz-compare-tick {
-    @apply rounded-[min(var(--radius-chip),2px)];
+    @apply rounded-[min(var(--orz-radius-chip),2px)];
   }
   .orz-compare-tick--side-before {
-    @apply bg-(--diff-deletion);
+    @apply bg-(--orz-diff-deletion);
   }
   .orz-compare-tick--side-after {
-    @apply bg-(--diff-addition);
+    @apply bg-(--orz-diff-addition);
   }
 
   .orz-compare-canvas {

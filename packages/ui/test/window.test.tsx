@@ -93,11 +93,11 @@ describe("Window", () => {
 
   it("hands a window's fill down as the ground", () => {
     const window = windowOf({});
-    expect(partCascaded(window, "--background")).toBe("var(--popover)");
+    expect(partCascaded(window, "--orz-background")).toBe("var(--orz-popover)");
     expect(partCascaded(window, "background-color")).toBe(
       drawn("window", "bg-popover", "background-color"),
     );
-    expect(partCascaded(first(<Pane />), "--background")).toBeUndefined();
+    expect(partCascaded(first(<Pane />), "--orz-background")).toBeUndefined();
   });
 
   it("is a window by its slot", () => {

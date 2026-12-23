@@ -41,11 +41,11 @@
 
 @layer orz.base {
   .orz-dropdown-menu-content:not([data-form="sheet"]) {
-    --dropdown-menu-width: var(--radix-dropdown-menu-trigger-width, auto);
-    --dropdown-menu-min-width: 8rem;
+    --orz-dropdown-menu-width: var(--radix-dropdown-menu-trigger-width, auto);
+    --orz-dropdown-menu-min-width: 8rem;
     z-index: 50;
-    width: var(--dropdown-menu-width);
-    min-width: var(--dropdown-menu-min-width);
+    width: var(--orz-dropdown-menu-width);
+    min-width: var(--orz-dropdown-menu-min-width);
     max-width: min(
       calc(100dvw - 1rem),
       var(--radix-dropdown-menu-content-available-width, 100dvw)
@@ -57,8 +57,8 @@
     overflow-x: hidden;
     overflow-y: auto;
     &:has(:is([role="menuitemradio"], [role="menuitemcheckbox"])) {
-      --dropdown-menu-width: max-content;
-      --dropdown-menu-min-width: max(
+      --orz-dropdown-menu-width: max-content;
+      --orz-dropdown-menu-min-width: max(
         var(--radix-dropdown-menu-trigger-width, 0px),
         18rem
       );
@@ -128,9 +128,9 @@
     .orz-dropdown-menu-sub-trigger
   ) {
     display: flex;
-    min-height: var(--spacing-row, 1.75rem);
+    min-height: var(--orz-spacing-row, 1.75rem);
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
     &:where([data-disabled]:not([data-disabled="false"])) {
       pointer-events: none;
@@ -157,11 +157,11 @@
   .orz-dropdown-menu-filter-input {
     min-width: 0;
     flex: 1;
-    height: var(--spacing-control-lg, 2rem);
+    height: var(--orz-spacing-control-lg, 2rem);
     @variant touch {
       height: var(
-        --spacing-field-touch,
-        max(var(--spacing-control, 1.75rem), 2rem)
+        --orz-spacing-field-touch,
+        max(var(--orz-spacing-control, 1.75rem), 2rem)
       );
     }
   }

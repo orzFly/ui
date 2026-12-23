@@ -27,10 +27,10 @@
   }
 
   .orz-content-collapse-box[data-measuring] {
-    max-height: calc(min(416px, 50vh) + var(--spacing-row, 1.75rem));
+    max-height: calc(min(416px, 50vh) + var(--orz-spacing-row, 1.75rem));
     overflow: hidden;
     @variant touch {
-      max-height: calc(min(416px, 50vh) + var(--spacing-touch, 36px));
+      max-height: calc(min(416px, 50vh) + var(--orz-spacing-touch, 36px));
     }
   }
   .orz-content-collapse-box[data-cut] {
@@ -55,9 +55,9 @@
 
   .orz-content-collapse-bar {
     width: 100%;
-    min-height: var(--spacing-row, 1.75rem);
+    min-height: var(--orz-spacing-row, 1.75rem);
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
 

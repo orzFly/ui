@@ -32,21 +32,21 @@ export function tagInk(
   color: TagColor | (string & {}) | undefined,
 ): string | undefined {
   if (color === undefined) return undefined;
-  if (isTagColor(color)) return `var(--tag-${color})`;
+  if (isTagColor(color)) return `var(--orz-tag-${color})`;
   const parsed = parseColor(color);
   if (parsed === null) return undefined;
   const blend = tagBlend(parsed.color.h, parsed.color.c);
-  if (blend === "gray") return "var(--tag-gray)";
+  if (blend === "gray") return "var(--orz-tag-gray)";
   const { from, to, toShare, grayShare } = blend;
   const hue =
     toShare === 0
-      ? `var(--tag-${from})`
+      ? `var(--orz-tag-${from})`
       : toShare === 100
-        ? `var(--tag-${to})`
-        : `color-mix(in oklch, var(--tag-${from}), var(--tag-${to}) ${toShare}%)`;
+        ? `var(--orz-tag-${to})`
+        : `color-mix(in oklch, var(--orz-tag-${from}), var(--orz-tag-${to}) ${toShare}%)`;
   return grayShare === 0
     ? hue
-    : `color-mix(in oklab, ${hue}, var(--tag-gray) ${grayShare}%)`;
+    : `color-mix(in oklab, ${hue}, var(--orz-tag-gray) ${grayShare}%)`;
 }
 
 /**

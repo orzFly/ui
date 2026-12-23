@@ -141,7 +141,7 @@ const CONTENT_PADDING = 8;
 function ruleAt(cells: number): CSSProperties | undefined {
   if (cells === 0) return undefined;
   return {
-    "--ansi-view-rule": `${cells - GUTTER_TEXT_GAP}ch`,
+    "--orz-ansi-view-rule": `${cells - GUTTER_TEXT_GAP}ch`,
   } as CSSProperties;
 }
 
@@ -957,7 +957,7 @@ export function AnsiView({
   );
 
   const rootStyle = {
-    "--ansi-row-height": `${rowHeight}px`,
+    "--orz-ansi-row-height": `${rowHeight}px`,
   } as CSSProperties;
 
   const count = text === "" ? 0 : lines.length;

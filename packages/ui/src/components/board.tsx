@@ -680,7 +680,7 @@ class Engine {
     // the overlay's shadow after them. Let go, they slide in under it as the shadow eases.
     if (count > 1)
       copy.style.boxShadow =
-        "5px 5px 0 -1px var(--card), 5px 5px 0 0 var(--border), 10px 10px 0 -1px var(--card), 10px 10px 0 0 var(--border), var(--shadow-overlay)";
+        "5px 5px 0 -1px var(--orz-card), 5px 5px 0 0 var(--orz-border), 10px 10px 0 -1px var(--orz-card), 10px 10px 0 0 var(--orz-border), var(--orz-shadow-overlay)";
     copy.style.removeProperty("order");
     // Wherever the app places the card, its copy stands in the overlay under the pointer.
     // `relative` is the card's own, which its link's hit area stretches over.
@@ -1863,7 +1863,7 @@ function BoardSlide({ engine, store }: { engine: Engine; store: BoardStore }) {
  * A column of the board: a lane tiled across its pane on the sidebar's fill, parted from the next
  * by one hairline, which its cards stand in. `name` is what a move is said to land in, and what
  * its button to fold names; by default its `BoardColumnTitle`'s text. A `color` runs a band of it along the lane's top and tints the
- * lane, or its header (the board's `tint`); `--board-column-color` holds it for a mark of the
+ * lane, or its header (the board's `tint`); `--orz-board-column-color` holds it for a mark of the
  * app's own in the header.
  */
 function BoardColumn({
@@ -1918,8 +1918,8 @@ function BoardColumn({
             ink === undefined
               ? style
               : ({
-                  "--board-column-color": ink,
-                  "--board-column-ring": ring,
+                  "--orz-board-column-color": ink,
+                  "--orz-board-column-ring": ring,
                   ...style,
                 } as React.CSSProperties)
           }

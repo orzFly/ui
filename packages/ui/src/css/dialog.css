@@ -9,7 +9,7 @@
    anything that resized the dialog while open (a viewer growing with its zoom) eased, reduced
    motion or not. Popover, menu, select and hover card carry it for the same reason. A part
    inside that paints the ground it sits on (bg-background, a code block) paints the dialog's,
-   as it does a card's: the content hands its fill down as `--background`.
+   as it does a card's: the content hands its fill down as `--orz-background`.
 
    The body reaches into the dialog's gaps above and below as well, so a focus ring drawn round
    a field at its first or last line is not clipped on any side, and its padding puts the
@@ -51,11 +51,11 @@
 
 @layer orz.default {
   .orz-dialog-overlay {
-    @apply bg-scrim duration-(--duration-overlay) supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0;
+    @apply bg-scrim duration-(--orz-duration-overlay) supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0;
   }
 
   .orz-dialog-content {
-    @apply gap-4 rounded-surface bg-popover p-4 text-ui [--background:var(--popover)] text-popover-foreground shadow-overlay ring-1 ring-border duration-(--duration-overlay) transition-none outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom);
+    @apply gap-4 rounded-surface bg-popover p-4 text-ui [--orz-background:var(--orz-popover)] text-popover-foreground shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
   }
 
   .orz-dialog-header {
@@ -107,11 +107,11 @@
        variable an app's page is sure to have. */
     @variant touch {
       top: var(
-        --spacing-hit-field,
+        --orz-spacing-hit-field,
         calc(
           (
-            var(--spacing-touch, 36px) -
-            max(var(--spacing-control, 1.75rem), 2rem)
+            var(--orz-spacing-touch, 36px) -
+            max(var(--orz-spacing-control, 1.75rem), 2rem)
           ) /
           2
         )
@@ -120,7 +120,7 @@
   }
 
   .orz-dialog-title-bar {
-    @apply -mx-4 -mt-4 flex items-center gap-1 border-b border-border/60 px-4 py-1.5 text-muted-foreground [--card:var(--background)];
+    @apply -mx-4 -mt-4 flex items-center gap-1 border-b border-border/60 px-4 py-1.5 text-muted-foreground [--orz-card:var(--orz-background)];
   }
   .orz-dialog-title-text {
     @apply -my-1 py-1;

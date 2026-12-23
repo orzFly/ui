@@ -278,17 +278,17 @@ export const markdownHighlightStyle = HighlightStyle.define([
   { tag: tags.strong, fontWeight: "600" },
   { tag: tags.emphasis, fontStyle: "italic" },
   { tag: tags.strikethrough, textDecoration: "line-through" },
-  { tag: [tags.link, tags.url], color: "var(--primary)" },
+  { tag: [tags.link, tags.url], color: "var(--orz-primary)" },
   {
     tag: [tags.monospace, tags.labelName],
-    fontFamily: "var(--font-mono)",
-    color: "var(--foreground)",
+    fontFamily: "var(--orz-font-mono)",
+    color: "var(--orz-foreground)",
   },
-  { tag: tags.quote, color: "var(--muted-foreground)" },
+  { tag: tags.quote, color: "var(--orz-muted-foreground)" },
   // The literal `#`, `*`, backticks — present but receding.
   {
     tag: [tags.processingInstruction, tags.contentSeparator],
-    color: "var(--muted-foreground)",
+    color: "var(--orz-muted-foreground)",
   },
 ]);
 

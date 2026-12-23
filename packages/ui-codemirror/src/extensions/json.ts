@@ -44,18 +44,18 @@ const language = LRLanguage.define({
 // custom property, or today's where no theme does.
 const colour = (role: JsonRole, fallback: string) =>
   `var(${roleVar(role)}, var(${fallback}))`;
-const KEY = colour("key", "--primary");
-const STRING = colour("string", "--foreground");
+const KEY = colour("key", "--orz-primary");
+const STRING = colour("string", "--orz-foreground");
 
 const jsonHighlighting = HighlightStyle.define([
   { tag: tags.propertyName, color: KEY },
   { tag: tags.string, color: STRING },
-  { tag: tags.number, color: colour("number", "--foreground") },
-  { tag: tags.bool, color: colour("bool", "--muted-foreground") },
-  { tag: tags.null, color: colour("null", "--muted-foreground") },
-  { tag: colon, color: colour("colon", "--muted-foreground") },
-  { tag: tags.separator, color: colour("comma", "--muted-foreground") },
-  { tag: tags.bracket, color: colour("bracket", "--muted-foreground") },
+  { tag: tags.number, color: colour("number", "--orz-foreground") },
+  { tag: tags.bool, color: colour("bool", "--orz-muted-foreground") },
+  { tag: tags.null, color: colour("null", "--orz-muted-foreground") },
+  { tag: colon, color: colour("colon", "--orz-muted-foreground") },
+  { tag: tags.separator, color: colour("comma", "--orz-muted-foreground") },
+  { tag: tags.bracket, color: colour("bracket", "--orz-muted-foreground") },
 ]);
 
 // A key's text by how many objects hold it, and the quotes of a key and of a

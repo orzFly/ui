@@ -143,10 +143,12 @@ describe("attachmentCard", () => {
           ? undefined
           : wait === "view"
             ? cut
-            : `calc(${cut} + var(--spacing-row, 1.75rem))`,
+            : `calc(${cut} + var(--orz-spacing-row, 1.75rem))`,
       );
       if (wait === "cut")
-        expect(least(true)).toBe(`calc(${cut} + var(--spacing-touch, 36px))`);
+        expect(least(true)).toBe(
+          `calc(${cut} + var(--orz-spacing-touch, 36px))`,
+        );
       // Drawn, it is as tall as it is.
       rerender(
         <ContentRenderers
@@ -746,7 +748,7 @@ describe("the frame renderers", () => {
       expect(frame?.hasAttribute("data-content-flush")).toBe(true);
       expect(edge(frame)).toEqual([undefined, undefined]);
       expect(partCascaded(frame as Element, "height")).toBe(
-        "var(--attachment-pane-height, auto)",
+        "var(--orz-attachment-pane-height, auto)",
       );
     },
   );

@@ -12,9 +12,9 @@
     min-height: min(416px, 50vh);
   }
   .orz-document-card-body[data-wait="cut"]:has(.orz-content-loading) {
-    min-height: calc(min(416px, 50vh) + var(--spacing-row, 1.75rem));
+    min-height: calc(min(416px, 50vh) + var(--orz-spacing-row, 1.75rem));
     @variant touch {
-      min-height: calc(min(416px, 50vh) + var(--spacing-touch, 36px));
+      min-height: calc(min(416px, 50vh) + var(--orz-spacing-touch, 36px));
     }
   }
 }

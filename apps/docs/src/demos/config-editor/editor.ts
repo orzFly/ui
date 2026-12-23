@@ -51,11 +51,11 @@ const problemField = StateField.define<JsonProblem | null>({
 const configTheme = Prec.highest(
   EditorView.theme({
     ".cm-json-problem": {
-      textDecoration: "underline wavy var(--destructive)",
+      textDecoration: "underline wavy var(--orz-destructive)",
       textUnderlineOffset: "3px",
     },
     ".cm-json-problem-line": {
-      color: "var(--destructive)",
+      color: "var(--orz-destructive)",
       fontWeight: "600",
     },
   }),

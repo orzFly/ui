@@ -11,7 +11,7 @@
 @layer orz.context {
   .orz-textarea.orz-markdown-editor--variant-document {
     @apply rounded-none border-transparent bg-transparent;
-    --focus-width: 0px;
+    --orz-focus-width: 0px;
   }
   .orz-textarea.orz-markdown-editor[data-read-only] {
     @apply opacity-50;

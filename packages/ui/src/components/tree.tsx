@@ -1965,7 +1965,7 @@ function Tree<T extends TreeNode<T>>({
               aria-hidden
               data-slot={slotOf("tree-gap")}
               className={partClass("tree-gap")}
-              style={{ height: `calc(var(--tree-row) * ${segment.rows})` }}
+              style={{ height: `calc(var(--orz-tree-row) * ${segment.rows})` }}
             />
           ) : (
             rows
@@ -2054,7 +2054,7 @@ function Guides({ continues }: { continues: readonly boolean[] }) {
       aria-hidden
       data-slot={slotOf("tree-guide")}
       style={{
-        left: `calc(var(--tree-inset) + ${k} * var(--tree-step) + var(--tree-line))`,
+        left: `calc(var(--orz-tree-inset) + ${k} * var(--orz-tree-step) + var(--orz-tree-line))`,
       }}
       className={partClass("tree-guide")}
     />
@@ -2109,7 +2109,7 @@ function ItemRow({
       data-last={row.last ? "" : undefined}
       data-branch={row.branch ? "" : undefined}
       data-expanded={row.expanded ? "" : undefined}
-      style={{ "--tree-level": row.level } as React.CSSProperties}
+      style={{ "--orz-tree-level": row.level } as React.CSSProperties}
       className={partClass("tree-row")}
     >
       <Guides continues={row.continues} />
@@ -2164,7 +2164,7 @@ function LoadingRow({
       data-level={row.level}
       data-last=""
       data-drop-inside={dropInside ? "" : undefined}
-      style={{ "--tree-level": row.level } as React.CSSProperties}
+      style={{ "--orz-tree-level": row.level } as React.CSSProperties}
       className={partClass("tree-row")}
     >
       <Guides continues={row.continues} />

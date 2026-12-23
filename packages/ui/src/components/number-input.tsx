@@ -218,7 +218,7 @@ function NumberInput({
       // round it to hold the buttons and the border (number-input.base.css).
       style={
         {
-          "--value-room": `${widestValue(min, max, step).length}ch`,
+          "--orz-value-room": `${widestValue(min, max, step).length}ch`,
         } as React.CSSProperties
       }
       className={clsx(partClass("number-input"), className)}

@@ -47,7 +47,7 @@ describe.each(CONTRAST_CHECKS.map(({ id, floor }) => [id, floor] as const))(
 );
 
 // Code is drawn on the page, a card or a popover, each of which sets
-// --background for what it holds. A syntax named from pierre's collection is
+// --orz-background for what it holds. A syntax named from pierre's collection is
 // used as published and not measured.
 describe("syntax contrast", () => {
   it("clears 4.5:1 for every colour of a syntax theme drawn for a palette", () => {

@@ -9,7 +9,7 @@
 @layer orz.base {
   .orz-pane--variant-toolbar {
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
 }

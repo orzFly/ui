@@ -30,7 +30,7 @@
 
    The cue goes on the row's first cell, which may be the caller's: a rule over the row's state
    that named it would restyle everything under any element that toggles the state (UI-508). The
-   states set --table-cue on the row instead, and rules under container queries on it draw the
+   states set --orz-table-cue on the row instead, and rules under container queries on it draw the
    cell; every row sets its own, so a table in a cell draws none from the row around it.
 
    A header's row is not one to point at, and takes no hover. A body's last row draws no rule but
@@ -64,7 +64,7 @@
 
   .orz-table-row {
     @apply border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50;
-    --table-cue: initial;
+    --orz-table-cue: initial;
   }
   /* Before the current row's, which keeps its fill under the pointer in prose too. */
   .orz-table--variant-prose .orz-table-row {
@@ -72,10 +72,10 @@
   }
   .orz-table-row[aria-current="true"] {
     @apply bg-accent text-accent-foreground hover:bg-accent;
-    --table-cue: current;
+    --orz-table-cue: current;
   }
   .orz-table-row[data-state="selected"]:not([aria-current="true"]) {
-    --table-cue: picked;
+    --orz-table-cue: picked;
   }
 
   .orz-table-head {
@@ -92,7 +92,7 @@
     line-height: 1;
   }
   .orz-table-head:first-child:has(> :is([role="checkbox"], [role="radio"])) {
-    @apply touch:pl-[calc((var(--spacing-touch)-1rem)/2)];
+    @apply touch:pl-[calc((var(--orz-spacing-touch)-1rem)/2)];
   }
   .orz-table-head:last-child:has(
     button:not(
@@ -131,7 +131,7 @@
     @apply touch:py-0;
   }
   .orz-table-cell:first-child:has(> :is([role="checkbox"], [role="radio"])) {
-    @apply touch:pl-[calc((var(--spacing-touch)-1rem)/2)];
+    @apply touch:pl-[calc((var(--orz-spacing-touch)-1rem)/2)];
   }
   .orz-table-cell:last-child:has(
     button:not(
@@ -181,12 +181,12 @@
 /* The cue on a row's first cell, whatever element the caller put there: a container's rule for
    what it holds. */
 @layer orz.context {
-  @container style(--table-cue: current) {
+  @container style(--orz-table-cue: current) {
     .orz-table-row > :first-child {
       @apply state-cue;
     }
   }
-  @container style(--table-cue: picked) {
+  @container style(--orz-table-cue: picked) {
     .orz-table-row > :first-child {
       @apply relative before:pointer-events-none before:absolute before:inset-[-1px_0_0] before:pick-cue;
     }

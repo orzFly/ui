@@ -264,7 +264,9 @@ describe("a NavList's places", () => {
     "are at least a row tall in %s, as a heading is",
     (variant) => {
       const link = place({}, variant);
-      expect(partCascaded(link, "min-height")).toMatch(/^var\(--spacing-row\b/);
+      expect(partCascaded(link, "min-height")).toMatch(
+        /^var\(--orz-spacing-row\b/,
+      );
       expect(partPx(link, "min-height")).toBe(tokenPx("spacing-row")[0]);
       render(<NavListHeading>Folders</NavListHeading>);
       expect(partPx(one("[data-slot=nav-list-heading]"), "min-height")).toBe(

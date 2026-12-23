@@ -398,7 +398,7 @@ export function CompareCanvas({
         className={partClass("compare-canvas", {
           background: isDrawn ? undefined : look.background,
         })}
-        style={{ height, "--cut": `${cut}%` } as CSSProperties}
+        style={{ height, "--orz-cut": `${cut}%` } as CSSProperties}
         {...handlers}
         onPointerMove={onPointerMove}
         onPointerLeave={() => setHover(null)}

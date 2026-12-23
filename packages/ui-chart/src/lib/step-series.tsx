@@ -118,7 +118,7 @@ export function SeriesPaths({
         return (
           <g
             key={each.key}
-            style={{ "--series": each.color } as React.CSSProperties}
+            style={{ "--orz-series": each.color } as React.CSSProperties}
           >
             {parts.map((part, n) => {
               const top = points(part.from, part.to, 1);

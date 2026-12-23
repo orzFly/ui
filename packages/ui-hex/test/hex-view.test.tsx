@@ -650,18 +650,18 @@ describe("HexView", () => {
   it("sizes `rows` with the header's own height, which touch makes a hit area tall", () => {
     const { root } = setup();
     const scroller = root.querySelector(".orz-hex-scroller") as HTMLElement;
-    expect(scroller.style.height).toContain("var(--hex-header-height)");
+    expect(scroller.style.height).toContain("var(--orz-hex-header-height)");
     for (const part of [".orz-hex-header", ".orz-hex-header-probe"])
       expect(
         partCascaded(root.querySelector(part) as Element, "height"),
         part,
-      ).toBe("var(--hex-header-height)");
+      ).toBe("var(--orz-hex-header-height)");
     const height = (touch: boolean) =>
-      px("var(--hex-header-height)", (name) =>
+      px("var(--orz-hex-header-height)", (name) =>
         partCascaded(root, name, { touch }),
       );
-    expect(height(true)).toBe(px("var(--spacing-touch)"));
-    expect(height(false)).toBe(px("var(--spacing-row-dense)"));
+    expect(height(true)).toBe(px("var(--orz-spacing-touch)"));
+    expect(height(false)).toBe(px("var(--orz-spacing-row-dense)"));
   });
 
   it("draws a selected cell's edge as an outline round the cell's own box", () => {
@@ -674,7 +674,7 @@ describe("HexView", () => {
     const edge = (offset: number, property: string) =>
       partCascaded(cell(offset), property, { pseudo: "::before" });
     expect(edge(1, "inset")).toBe("0");
-    expect(edge(1, "outline")).toBe("1px solid var(--cell-edge)");
+    expect(edge(1, "outline")).toBe("1px solid var(--orz-cell-edge)");
     for (const property of ["background", "background-color"])
       expect(edge(1, property), property).toBeUndefined();
     expect(edge(3, "outline")).toBeUndefined();
@@ -734,7 +734,7 @@ describe("HexView", () => {
     const side = (offset: number, property: string) =>
       partCascaded(cell(offset), property, { pseudo: "::after" });
     expect(side(0, "inset")).toBe("0");
-    expect(side(0, "border")).toBe("0 solid var(--cell-edge)");
+    expect(side(0, "border")).toBe("0 solid var(--orz-cell-edge)");
     expect(side(0, "border-top-width")).toBe("1px");
     expect(side(0, "border-bottom-width")).toBeUndefined();
     expect(side(0x10, "border")).toBeUndefined();
@@ -744,28 +744,29 @@ describe("HexView", () => {
     const { cell } = setup({
       selection: { anchor: 5, focus: 6, pane: "hex" },
     });
-    const ground = (offset: number) => partCascaded(cell(offset), "--cell-bg");
-    expect(ground(6)).toBe("var(--cell-fill)");
+    const ground = (offset: number) =>
+      partCascaded(cell(offset), "--orz-cell-bg");
+    expect(ground(6)).toBe("var(--orz-cell-fill)");
     fireEvent.pointerMove(cell(5));
     expect(ground(5)).toBe(
-      "color-mix(in oklch, var(--cell-fill) 60%, var(--hex-hover))",
+      "color-mix(in oklch, var(--orz-cell-fill) 60%, var(--orz-hex-hover))",
     );
     // A faded 00 is in ink again under the pointer.
     fireEvent.pointerMove(cell(3));
-    expect(ground(3)).toBe("var(--hex-hover)");
+    expect(ground(3)).toBe("var(--orz-hex-hover)");
     expect(partCascaded(cell(3), "color")).toBeUndefined();
   });
 
   it("gives way to a class of the caller's in every state", () => {
     const own = setup();
     own.root.focus();
-    expect(partCascaded(own.root, "border-color")).toBe("var(--ring)");
+    expect(partCascaded(own.root, "border-color")).toBe("var(--orz-ring)");
     own.unmount();
     const { root } = setup({ className: "max-w-64 border-destructive" });
     expect(partDeclaration(root, "max-width")?.layer).toBe("utilities");
     root.focus();
     expect(partDeclaration(root, "border-color")).toMatchObject({
-      value: "var(--destructive)",
+      value: "var(--orz-destructive)",
       layer: "utilities",
     });
   });
@@ -915,8 +916,8 @@ describe("HexView encodings", () => {
       expect(first.getAttribute("data-kind")).toBe("char");
       const box = first.querySelector(".orz-hex-glyph") as HTMLElement;
       expect(box.textContent).toBe(glyph);
-      expect(box.style.getPropertyValue("--hex-glyph-span")).toBe("3");
-      expect(box.style.getPropertyValue("--hex-glyph-squeeze")).toBe("1");
+      expect(box.style.getPropertyValue("--orz-hex-glyph-span")).toBe("3");
+      expect(box.style.getPropertyValue("--orz-hex-glyph-squeeze")).toBe("1");
       for (const offset of [lead + 1, lead + 2]) {
         expect(cell(offset, "text").getAttribute("data-kind")).toBe(
           "continuation",
@@ -943,9 +944,9 @@ describe("HexView encodings", () => {
     });
     const box = cell(15, "text").querySelector(".orz-hex-glyph") as HTMLElement;
     expect(box.textContent).toBe("世");
-    expect(box.style.getPropertyValue("--hex-glyph-span")).toBe("1");
+    expect(box.style.getPropertyValue("--orz-hex-glyph-span")).toBe("1");
     expect(
-      Number(box.style.getPropertyValue("--hex-glyph-squeeze")),
+      Number(box.style.getPropertyValue("--orz-hex-glyph-squeeze")),
     ).toBeLessThan(1);
     for (const offset of [16, 17]) {
       expect(cell(offset, "text").getAttribute("data-kind")).toBe(
@@ -1156,7 +1157,7 @@ describe("HexView encodings", () => {
     ).toBe('""');
     for (const side of ["min-width", "min-height"])
       expect(buttonPx(trigger, side, { touch: true, after: true }), side).toBe(
-        px("var(--spacing-touch)"),
+        px("var(--orz-spacing-touch)"),
       );
     const setData = vi.fn();
     fireEvent.copy(trigger, { clipboardData: { setData } });
@@ -1194,7 +1195,7 @@ describe("HexView encodings", () => {
     expect(partCascaded(trigger, "margin-left")).toBe("-.5rem");
     expect(partCascaded(trigger, "max-width")).toBe("100%");
     const icon = trigger.querySelector("svg") as Element;
-    expect(partCascaded(icon, "color")).toBe("var(--muted-foreground)");
+    expect(partCascaded(icon, "color")).toBe("var(--orz-muted-foreground)");
     fireEvent.click(trigger);
     // FilterMenu's own width, in the same layer, weighs less, whichever file loads first.
     const menu = document.querySelector(".orz-hex-encoding-menu") as Element;

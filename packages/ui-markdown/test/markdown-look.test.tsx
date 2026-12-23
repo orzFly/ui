@@ -226,12 +226,12 @@ describe("a fold", () => {
       {},
       "<details open>\n<summary>a</summary>\n\n<details>\n<summary>b</summary>\n\nc\n\n</details>\n\n</details>",
     );
-    const fold = (el: Element) => partCascaded(el, "--markdown-fold");
+    const fold = (el: Element) => partCascaded(el, "--orz-markdown-fold");
     expect(fold(at("details"))).toBe("90deg");
     expect(fold(at("details details"))).toBe("0deg");
     expect(
       partCascaded(at("details > summary"), "rotate", { pseudo: "::before" }),
-    ).toBe("var(--markdown-fold)");
+    ).toBe("var(--orz-markdown-fold)");
   });
 });
 
@@ -377,7 +377,9 @@ describe("a component in a document", () => {
     const text = (selector: string) =>
       at(`[data-slot=markdown] > table ${selector}`);
     const stripe = "tbody tr:nth-child(2)";
-    expect(partCascaded(text("td"), "border")).toBe("1px solid var(--border)");
+    expect(partCascaded(text("td"), "border")).toBe(
+      "1px solid var(--orz-border)",
+    );
     expect(partCascaded(text(stripe), "background-color")).toBeDefined();
     expect(partCascaded(own("td"), "border")).toBeUndefined();
     expect(partCascaded(own("th"), "border")).toBeUndefined();
@@ -775,7 +777,7 @@ describe("a component on a tag the document styles", () => {
       expect(partCascaded(img, "width"), box).toBe("100%");
       expect(partCascaded(img, "max-width"), box).toBe("none");
       expect(partCascaded(img, "height"), box).toBe(
-        "var(--compare-picture-height)",
+        "var(--orz-compare-picture-height)",
       );
     }
   });

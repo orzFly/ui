@@ -17,9 +17,9 @@
      only, as the current tab reaches over the rule;
    - measured on a toolbar's bar (`data-in-toolbar`: a frame's lid, a Toolbar), one of the bar's
      parts: from nothing it grows into the room the others leave, a thousand times what grows
-     beside it, never wider than all its tabs (`--tabs-full`); its least is the bar's floor for
+     beside it, never wider than all its tabs (`--orz-tabs-full`); its least is the bar's floor for
      it, which TabsList sets inline;
-   - measured anywhere else, as wide as all its tabs, down to its least (`--tabs-least`), never
+   - measured anywhere else, as wide as all its tabs, down to its least (`--orz-tabs-least`), never
      past its parent; in a flex row it starts from nothing and has the first claim on what is
      spare, so a shortfall falls on the parts beside it first, down to its least, and in a flex
      column (`data-column`), where a flex size would be its height, it takes the width alone;
@@ -84,14 +84,14 @@
   }
   .orz-tabs-strip[data-measured][data-in-toolbar] {
     min-width: 0;
-    max-width: var(--tabs-full, 100%);
+    max-width: var(--orz-tabs-full, 100%);
     flex-grow: 1000;
     flex-basis: 0;
   }
   .orz-tabs-strip[data-measured]:not([data-in-toolbar]):not([data-pane]) {
-    width: var(--tabs-full, fit-content);
-    max-width: min(var(--tabs-full, 100%), 100%);
-    min-width: min(var(--tabs-least, 0px), 100%);
+    width: var(--orz-tabs-full, fit-content);
+    max-width: min(var(--orz-tabs-full, 100%), 100%);
+    min-width: min(var(--orz-tabs-least, 0px), 100%);
   }
   .orz-tabs-strip[data-measured]:not([data-in-toolbar]):not([data-pane]):not(
     [data-column]
@@ -111,13 +111,13 @@
   .orz-tabs-trigger,
   .orz-tabs-overflow-trigger {
     position: relative;
-    min-height: var(--spacing-control, 1.75rem);
+    min-height: var(--orz-spacing-control, 1.75rem);
     flex-shrink: 0;
     white-space: nowrap;
     @variant touch {
       contain: layout;
       vertical-align: middle;
-      min-width: var(--spacing-touch, 36px);
+      min-width: var(--orz-spacing-touch, 36px);
       &::after {
         content: "";
         position: absolute;
@@ -125,8 +125,8 @@
         left: 50%;
         width: 100%;
         height: 100%;
-        min-width: var(--spacing-touch, 36px);
-        min-height: var(--spacing-touch, 36px);
+        min-width: var(--orz-spacing-touch, 36px);
+        min-height: var(--orz-spacing-touch, 36px);
         translate: -50% -50%;
       }
     }
@@ -139,7 +139,7 @@
     min-width: 0;
     flex-shrink: 1;
     @variant touch {
-      min-width: var(--spacing-touch, 36px);
+      min-width: var(--orz-spacing-touch, 36px);
     }
   }
   .orz-tabs-trigger-text[data-cut] {
@@ -158,9 +158,9 @@
   /* A band's tabs on a frame's lid, the bar's height. */
   .orz-frame-bar .orz-tabs-list--variant-default .orz-tabs-trigger,
   .orz-frame-bar .orz-tabs-list--variant-default ~ .orz-tabs-overflow-trigger {
-    min-height: var(--spacing-row, 1.75rem);
+    min-height: var(--orz-spacing-row, 1.75rem);
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
 

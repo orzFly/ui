@@ -10,7 +10,7 @@ afterEach(() => {
 describe("seriesColor", () => {
   it("draws 1 to 5 in the theme's series colours", () => {
     for (const n of [1, 2, 3, 4, 5] as const) {
-      expect(seriesColor(n, 0)).toBe(`var(--chart-${n})`);
+      expect(seriesColor(n, 0)).toBe(`var(--orz-chart-${n})`);
     }
   });
 
@@ -23,14 +23,14 @@ describe("seriesColor", () => {
   });
 
   it("draws a series with no colour, or one that does not parse, by its place", () => {
-    expect(seriesColor(undefined, 0)).toBe("var(--chart-1)");
-    expect(seriesColor(undefined, 4)).toBe("var(--chart-5)");
-    expect(seriesColor("not a colour", 2)).toBe("var(--chart-3)");
+    expect(seriesColor(undefined, 0)).toBe("var(--orz-chart-1)");
+    expect(seriesColor(undefined, 4)).toBe("var(--orz-chart-5)");
+    expect(seriesColor("not a colour", 2)).toBe("var(--orz-chart-3)");
   });
 
   it("repeats the five past the fifth", () => {
-    expect(seriesColor(undefined, 5)).toBe("var(--chart-1)");
-    expect(seriesColor(undefined, 7)).toBe("var(--chart-3)");
+    expect(seriesColor(undefined, 5)).toBe("var(--orz-chart-1)");
+    expect(seriesColor(undefined, 7)).toBe("var(--orz-chart-3)");
   });
 });
 
@@ -41,12 +41,12 @@ describe("seriesColors", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const series = named(["A", "B", "C", "D", "E", "Sixth"]);
     expect(seriesColors(series)).toEqual([
-      "var(--chart-1)",
-      "var(--chart-2)",
-      "var(--chart-3)",
-      "var(--chart-4)",
-      "var(--chart-5)",
-      "var(--chart-1)",
+      "var(--orz-chart-1)",
+      "var(--orz-chart-2)",
+      "var(--orz-chart-3)",
+      "var(--orz-chart-4)",
+      "var(--orz-chart-5)",
+      "var(--orz-chart-1)",
     ]);
     seriesColors(series);
     expect(error).toHaveBeenCalledTimes(1);

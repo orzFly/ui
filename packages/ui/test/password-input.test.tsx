@@ -83,7 +83,9 @@ describe("PasswordInput", () => {
     render(<PasswordInput aria-label="Password" />);
     expect(readPart(toggle(), "field-button")).not.toBeNull();
     const icon = toggle().querySelector("svg") as Element;
-    expect(partCascaded(icon, "--tw-translate-y")).toBe("var(--sunken-centre)");
+    expect(partCascaded(icon, "--tw-translate-y")).toBe(
+      "var(--orz-sunken-centre)",
+    );
   });
 
   it("places its box by className and gives the field everything else", () => {

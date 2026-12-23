@@ -25,12 +25,12 @@
     [role="checkbox"]
   ) {
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
   .orz-list-item--orientation-vertical:is(button, a[href]) {
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
 }

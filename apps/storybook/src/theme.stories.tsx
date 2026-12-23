@@ -101,7 +101,7 @@ export const Usage: Story = {
                 <span
                   aria-hidden
                   className="size-8 shrink-0 rounded-sm border"
-                  style={{ backgroundColor: `var(--${token})` }}
+                  style={{ backgroundColor: `var(--orz-${token})` }}
                 />
                 <code className="text-ui-sm">--{token}</code>
               </Frame>

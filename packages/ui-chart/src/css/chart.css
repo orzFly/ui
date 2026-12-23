@@ -1,7 +1,7 @@
 /* What the charts share: the plot, the legend, the readout and the marks, in a series' colour.
 
-   A series' colour reaches a mark as `--series`, and the ground the chart lies on as
-   `--chart-surface`, both set on an element above it, so a theme repaints a chart with no render;
+   A series' colour reaches a mark as `--orz-series`, and the ground the chart lies on as
+   `--orz-chart-surface`, both set on an element above it, so a theme repaints a chart with no render;
    a mark outside any chart falls back to the first series on the page's ground. A mark that shows
    a series' colour keeps it in forced colours, where the system's own would make every series one.
 
@@ -44,15 +44,15 @@
     @apply m-0 flex items-center gap-1.5;
   }
   .orz-chart-legend-mark {
-    background-color: var(--series, var(--chart-1));
+    background-color: var(--orz-series, var(--orz-chart-1));
     forced-color-adjust: none;
   }
   .orz-chart-legend-mark--mark-square {
-    @apply rounded-[min(var(--radius-chip),1px)];
+    @apply rounded-[min(var(--orz-radius-chip),1px)];
   }
 
   .orz-chart-readout {
-    @apply rounded-overlay border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-(--shadow-overlay);
+    @apply rounded-overlay border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-(--orz-shadow-overlay);
   }
   .orz-chart-readout-when {
     @apply text-muted-foreground;
@@ -91,35 +91,37 @@
     @apply stroke-foreground/45;
   }
   .orz-chart-dot {
-    fill: var(--series, var(--chart-1));
-    stroke: var(--chart-surface, var(--background));
+    fill: var(--orz-series, var(--orz-chart-1));
+    stroke: var(--orz-chart-surface, var(--orz-background));
     stroke-width: 2px;
     forced-color-adjust: none;
   }
 
   .orz-chart-hatch {
     @apply opacity-45;
-    fill: var(--series, var(--chart-1));
+    fill: var(--orz-series, var(--orz-chart-1));
     forced-color-adjust: none;
   }
 
   .orz-chart-bar {
-    --bar-corner: min(var(--radius-chip), 2px);
+    --orz-bar-corner: min(var(--orz-radius-chip), 2px);
     clip-path: none;
     forced-color-adjust: none;
   }
   .orz-chart-bar:not([data-partial]) {
-    fill: var(--series, var(--chart-1));
+    fill: var(--orz-series, var(--orz-chart-1));
   }
   .orz-chart-bar[data-partial] {
-    stroke: var(--series, var(--chart-1));
+    stroke: var(--orz-series, var(--orz-chart-1));
     stroke-width: 1.5px;
   }
   .orz-chart-bar[data-top] {
-    clip-path: inset(0 round var(--bar-corner) var(--bar-corner) 0 0);
+    clip-path: inset(0 round var(--orz-bar-corner) var(--orz-bar-corner) 0 0);
   }
   .orz-chart-bar[data-top][data-partial] {
-    clip-path: inset(-1px round var(--bar-corner) var(--bar-corner) 0 0);
+    clip-path: inset(
+      -1px round var(--orz-bar-corner) var(--orz-bar-corner) 0 0
+    );
   }
   .orz-chart-bar[data-on-another] {
     clip-path: inset(0 0 2px 0);
@@ -128,22 +130,27 @@
     clip-path: inset(-1px -1px 1.25px -1px);
   }
   .orz-chart-bar[data-on-another][data-top] {
-    clip-path: inset(0 0 2px 0 round var(--bar-corner) var(--bar-corner) 0 0);
+    clip-path: inset(
+      0 0 2px 0 round var(--orz-bar-corner) var(--orz-bar-corner) 0 0
+    );
   }
   .orz-chart-bar[data-on-another][data-top][data-partial] {
     clip-path: inset(
-      -1px -1px 1.25px -1px round var(--bar-corner) var(--bar-corner) 0 0
+      -1px -1px 1.25px -1px round var(--orz-bar-corner) var(--orz-bar-corner) 0
+        0
     );
   }
   .orz-chart-bar[data-down][data-top] {
-    clip-path: inset(0 round 0 0 var(--bar-corner) var(--bar-corner));
+    clip-path: inset(0 round 0 0 var(--orz-bar-corner) var(--orz-bar-corner));
   }
   .orz-chart-bar[data-down][data-top][data-partial] {
-    clip-path: inset(-1px round 0 0 var(--bar-corner) var(--bar-corner));
+    clip-path: inset(
+      -1px round 0 0 var(--orz-bar-corner) var(--orz-bar-corner)
+    );
   }
 
   .orz-chart-area {
-    fill: var(--series, var(--chart-1));
+    fill: var(--orz-series, var(--orz-chart-1));
     fill-opacity: 0.14;
     forced-color-adjust: none;
   }
@@ -152,7 +159,7 @@
   }
   .orz-chart-area[data-stacked] {
     fill-opacity: 1;
-    stroke: var(--chart-surface, var(--background));
+    stroke: var(--orz-chart-surface, var(--orz-background));
     stroke-width: 1.5px;
     stroke-linejoin: round;
   }
@@ -161,7 +168,7 @@
   }
   .orz-chart-line {
     fill: none;
-    stroke: var(--series, var(--chart-1));
+    stroke: var(--orz-series, var(--orz-chart-1));
     stroke-width: 2px;
     stroke-linejoin: round;
     forced-color-adjust: none;

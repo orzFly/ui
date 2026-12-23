@@ -123,7 +123,9 @@ describe("MediaCompare", () => {
       name: "Swipe between v2 (left) and v5 (right)",
     });
     fireEvent.change(range, { target: { value: "30" } });
-    expect(slot("compare-stage")?.style.getPropertyValue("--cut")).toBe("30%");
+    expect(slot("compare-stage")?.style.getPropertyValue("--orz-cut")).toBe(
+      "30%",
+    );
   });
 
   it("fades the newer side in onion skin", () => {
@@ -611,8 +613,8 @@ describe("MediaCompare modes", () => {
     };
     expect(drawnIn("swipe")).toEqual({
       cut: [
-        "inset(0 calc(100% - var(--cut, 50%)) 0 0)",
-        "inset(0 0 0 var(--cut, 50%))",
+        "inset(0 calc(100% - var(--orz-cut, 50%)) 0 0)",
+        "inset(0 0 0 var(--orz-cut, 50%))",
       ],
       blend: undefined,
       isolation: undefined,
@@ -638,9 +640,11 @@ describe("MediaCompare modes", () => {
       expect(partCascaded(img, "max-width")).toBe("none");
       const read = partCascaded(
         img.parentElement as Element,
-        "--compare-picture-height",
+        "--orz-compare-picture-height",
       );
-      expect(partCascaded(img, "height")).toBe("var(--compare-picture-height)");
+      expect(partCascaded(img, "height")).toBe(
+        "var(--orz-compare-picture-height)",
+      );
       unmount();
       return read;
     };
@@ -717,7 +721,7 @@ describe("MediaCompare solo", () => {
     expect(layerDraws("before", "opacity")).toBe("0");
     expect(layerOf("after")?.hasAttribute("aria-hidden")).toBe(false);
     expect(layerOf("after")?.hasAttribute("inert")).toBe(false);
-    expect(strip(stage)).toBe("var(--diff-addition)");
+    expect(strip(stage)).toBe("var(--orz-diff-addition)");
     expect(labelOf("after").getAttribute("aria-pressed")).toBe("true");
     expect(labelOf("before").getAttribute("aria-pressed")).toBe("false");
     expect(mode("Side by side").getAttribute("aria-pressed")).toBe("true");
@@ -741,7 +745,7 @@ describe("MediaCompare solo", () => {
     expect(layerOf("after")?.hasAttribute("inert")).toBe(true);
     expect(labelOf("before").getAttribute("aria-pressed")).toBe("true");
     expect(labelOf("after").getAttribute("aria-pressed")).toBe("false");
-    expect(strip(stage)).toBe("var(--diff-deletion)");
+    expect(strip(stage)).toBe("var(--orz-diff-deletion)");
   });
 
   it("draws nothing of swipe while alone, and keeps its split for after", () => {
@@ -759,7 +763,9 @@ describe("MediaCompare solo", () => {
     expect(screen.getByRole<HTMLInputElement>("slider", swipe).value).toBe(
       "30",
     );
-    expect(slot("compare-stage")?.style.getPropertyValue("--cut")).toBe("30%");
+    expect(slot("compare-stage")?.style.getPropertyValue("--orz-cut")).toBe(
+      "30%",
+    );
   });
 
   it("draws nothing of onion skin or difference while alone", () => {

@@ -23,11 +23,12 @@ export const css = source.css;
  */
 export const touchSpacing = (() => {
   const found = source.tokens.spacing.touch;
-  if (found === undefined) throw new Error("no --spacing-touch in theme.css");
+  if (found === undefined)
+    throw new Error("no --orz-spacing-touch in theme.css");
   return found;
 })();
 
-/** `--radius`, the theme's corner and `rounded-lg`, in px. */
+/** `--orz-radius`, the theme's corner and `rounded-lg`, in px. */
 export const radius = css.radius * 16;
 
 export type Pointer = "fine" | "coarse";
@@ -63,7 +64,7 @@ function textStep(value: string): [size: number, line: number] | undefined {
 
 /**
  * A spacing step in px: `8` is 32px, `[18px]` is 18px, `control` the style token's value,
- * `[calc(var(--spacing-touch)-1rem)]` a token less or more a length; null for `full`, `fit` and
+ * `[calc(var(--orz-spacing-touch)-1rem)]` a token less or more a length; null for `full`, `fit` and
  * the like.
  */
 function spacing(value: string): number | null {
@@ -78,7 +79,8 @@ function spacing(value: string): number | null {
     );
   if (!offset) return null;
   const base = source.tokens.spacing[offset[1] ?? ""];
-  if (base === undefined) throw new Error(`no token --spacing-${offset[1]}`);
+  if (base === undefined)
+    throw new Error(`no token --orz-spacing-${offset[1]}`);
   const length = Number(offset[3]) * (offset[4] === "rem" ? 16 : 1);
   return offset[2] === "-" ? base - length : base + length;
 }
@@ -156,7 +158,7 @@ function box(text: string, options: Options = {}): Box {
       hitArea = true;
     else if (name === "text") type = textStep(value) ?? type;
     else if (length === null) {
-      // A height from a variable or a sum (`min-h-[var(--modal-page-min-height,100dvh)]`) has
+      // A height from a variable or a sum (`min-h-[var(--orz-modal-page-min-height,100dvh)]`) has
       // no number here; left out, the line and its padding would stand in for it unnoticed.
       if (/^(?:h|min-h|size)$/.test(name) && /^[[(]/.test(value))
         throw new Error(`no length in "${utility}"`);
@@ -247,7 +249,7 @@ function match(pattern: RegExp, text: string): number {
 }
 
 /**
- * The `duration-*` in ms, a style token's (`duration-(--duration-overlay)`) included, or
+ * The `duration-*` in ms, a style token's (`duration-(--orz-duration-overlay)`) included, or
  * tw-animate-css's own for an `animate-in` that sets none.
  */
 export function ms(text: string): number {
@@ -257,7 +259,8 @@ export function ms(text: string): number {
   const token = /(?:^|\s)duration-\(--duration-([\w-]+)\)(?:\s|$)/.exec(text);
   if (token) {
     const found = source.tokens.duration[token[1] ?? ""];
-    if (found === undefined) throw new Error(`no token --duration-${token[1]}`);
+    if (found === undefined)
+      throw new Error(`no token --orz-duration-${token[1]}`);
     return found;
   }
   if (/(?:^|:)animate-(?:in|out)(?:\s|$)/.test(text)) {
@@ -281,7 +284,7 @@ function utilities(text: string, pattern: RegExp): RegExpExecArray[] {
 
 /**
  * The scale a part zooms in from, from its `zoom-in-*`, a style token's
- * (`zoom-in-(--overlay-zoom)`) included: 1 where it has none.
+ * (`zoom-in-(--orz-overlay-zoom)`) included: 1 where it has none.
  */
 export function zoom(text: string): number {
   const scales = utilities(text, /^zoom-in(?:-(.+))?$/).map(([, value]) => {

@@ -31,7 +31,7 @@
   }
   .orz-attachment-viewer-video .orz-media-player-video {
     max-height: calc(
-      var(--attachment-pane-height, calc(infinity * 1px)) -
+      var(--orz-attachment-pane-height, calc(infinity * 1px)) -
       2.25rem
     );
   }

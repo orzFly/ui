@@ -113,25 +113,29 @@ describe("SelectionBar", () => {
     // Control sizes unlike 2rem and each other, so a toolbar's own cap, which
     // they set, never matches the bar's by chance.
     const APART: Record<string, string> = {
-      "--spacing-control": "22px",
-      "--spacing-control-xs": "18px",
-      "--spacing-field-touch": "20px",
+      "--orz-spacing-control": "22px",
+      "--orz-spacing-control-xs": "18px",
+      "--orz-spacing-field-touch": "20px",
     };
     const apart = (name: string) => APART[name];
     const cap = (el: Element, touch: boolean) => {
-      const value = partCascaded(el, "--toolbar-row-cap", { touch });
-      if (value === undefined) throw new Error("no --toolbar-row-cap");
+      const value = partCascaded(el, "--orz-toolbar-row-cap", { touch });
+      if (value === undefined) throw new Error("no --orz-toolbar-row-cap");
       return px(value, apart);
     };
     const rest = px(
-      drawn("selection-bar", "[--toolbar-row-cap:2rem]", "--toolbar-row-cap"),
+      drawn(
+        "selection-bar",
+        "[--orz-toolbar-row-cap:2rem]",
+        "--orz-toolbar-row-cap",
+      ),
       apart,
     );
     const touched = px(
       drawn(
         "selection-bar",
-        "touch:[--toolbar-row-cap:max(2rem,var(--spacing-field-touch))]",
-        "--toolbar-row-cap",
+        "touch:[--orz-toolbar-row-cap:max(2rem,var(--orz-spacing-field-touch))]",
+        "--orz-toolbar-row-cap",
         { touch: true },
       ),
       apart,

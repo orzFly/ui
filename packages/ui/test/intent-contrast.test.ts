@@ -92,7 +92,7 @@ function scalars(scheme: string) {
 // token rather than transcribed, so retuning it without re-measuring fails
 // here instead of passing on a stale number.
 const REVERSED =
-  /--color-reversed: oklch\(\s*from var\(--primary\) clamp\(([\d.]+), \(([\d.]+) - l\) \* 1000, 1\) 0 0\s*\);/.exec(
+  /--color-reversed: oklch\(\s*from var\(--orz-primary\) clamp\(([\d.]+), \(([\d.]+) - l\) \* 1000, 1\) 0 0\s*\);/.exec(
     THEME,
   );
 
@@ -180,7 +180,7 @@ function failures(
 
 /** The quiet ink of a lid, a header and a foot in an intent: the intent's ink. */
 const QUIET_INK =
-  "[--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)]";
+  "[--orz-muted-foreground:oklch(from_color-mix(in_oklab,var(--orz-intent),var(--orz-foreground)_35%)_clamp(var(--orz-tint-ink-least),l,var(--orz-tint-ink-most))_c_h)]";
 
 /** An element of `part` in `intent`, on the page: a frame `inset` or raised. */
 function surfaceOf(
@@ -233,11 +233,11 @@ const BUTTON_LOOKS: [ButtonVariant, ButtonIntent | undefined, Look[]][] = [
   [
     "destructive",
     undefined,
-    [["--primary", "[--primary:var(--destructive)]"], ...TINT],
+    [["--orz-primary", "[--orz-primary:var(--orz-destructive)]"], ...TINT],
   ],
   ...STATUSES.flatMap((status): [ButtonVariant, ButtonIntent, Look[]][] => {
     const intent = INTENT_OF[status];
-    const primary: Look = ["--primary", `[--primary:var(--${status})]`];
+    const primary: Look = ["--orz-primary", `[--orz-primary:var(--${status})]`];
     return [
       ["secondary", intent, [primary, ...TINT]],
       ["default", intent, [primary, ["color", "text-reversed"]]],
@@ -293,7 +293,7 @@ describe("intent and tint looks", () => {
       const segment = segments[i];
       const icon = segment?.querySelector("svg");
       if (!segment || !icon) throw new Error(`no ${status} segment`);
-      expect(partCascaded(segment, "--primary"), status).toBe(
+      expect(partCascaded(segment, "--orz-primary"), status).toBe(
         `var(--${status})`,
       );
       expect(partCascaded(icon, "color"), status).toBe(
@@ -324,18 +324,18 @@ describe("intent and tint looks", () => {
     unmount();
   });
 
-  // A frame's and a card's intent draw from `--intent`, which they set
+  // A frame's and a card's intent draw from `--orz-intent`, which they set
   // themselves, by the primary's own mixes: what the tint rows measure
   // measures them too, and the wash is the tint at its own share.
   it("draw a frame's and a card's intent by the tint's mixes, in the status colour", () => {
     const own = (name: string) =>
-      token(name).replaceAll("--primary", "--intent");
+      token(name).replaceAll("--orz-primary", "--orz-intent");
     expect(token("intent-tint")).toBe(own("tint"));
     expect(token("intent-edge")).toBe(own("tint-edge"));
     expect(token("intent-ink")).toBe(own("tint-ink"));
     expect(token("intent-reversed")).toBe(own("reversed"));
     expect(token("intent-wash")).toBe(
-      own("tint").replace("--share-tint", "--share-wash"),
+      own("tint").replace("--orz-share-tint", "--orz-share-wash"),
     );
     for (const status of STATUSES) {
       const intent = INTENT_OF[status];
@@ -349,7 +349,7 @@ describe("intent and tint looks", () => {
         ["frame", frame],
         ["frame", sample],
       ] as const) {
-        expect(partCascaded(el, "--intent"), `${part} ${status}`).toBe(
+        expect(partCascaded(el, "--orz-intent"), `${part} ${status}`).toBe(
           `var(--${status})`,
         );
         expect(partCascaded(el, "background-color"), `${part} ${status}`).toBe(
@@ -361,8 +361,8 @@ describe("intent and tint looks", () => {
       );
       // Words a caller writes in quiet ink on a lid or a header read in the
       // ink instead, which these rows measure on the tint.
-      expect(partCascaded(header, "--muted-foreground"), status).toBe(
-        drawn("card-header", QUIET_INK, "--muted-foreground"),
+      expect(partCascaded(header, "--orz-muted-foreground"), status).toBe(
+        drawn("card-header", QUIET_INK, "--orz-muted-foreground"),
       );
       // A frame's lid and foot (FrameBar) take the intent their frame gives them.
       const lid = frame.appendChild(document.createElement("div"));
@@ -370,8 +370,8 @@ describe("intent and tint looks", () => {
       expect(partCascaded(lid, "background-color"), status).toBe(
         drawn("frame-bar", "bg-intent-tint", "background-color"),
       );
-      expect(partCascaded(lid, "--muted-foreground"), status).toBe(
-        drawn("frame-bar", QUIET_INK, "--muted-foreground"),
+      expect(partCascaded(lid, "--orz-muted-foreground"), status).toBe(
+        drawn("frame-bar", QUIET_INK, "--orz-muted-foreground"),
       );
       for (const el of [card, frame, sample]) el.remove();
     }

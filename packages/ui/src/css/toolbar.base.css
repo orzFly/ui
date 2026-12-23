@@ -10,7 +10,7 @@
    second line, cut off at a control's height, rather than show half a button; a bar whose `sm` or
    `xs` controls are shorter caps it there, on touch at a field's height, an `xs` one that holds
    an `sm` button (a form's foot) at that, and one that holds something taller sets
-   `--toolbar-row-cap` itself. A group, an item, a label and the ⋯'s marks keep their
+   `--orz-toolbar-row-cap` itself. A group, an item, a label and the ⋯'s marks keep their
    width; a `flex` item (`data-flex`) and a spacer take the room left from nothing, the flex
    item's rule weighing one attribute more so its shrink wins; an item's text cuts itself short
    on one line, as the bar measures what it holds back. That holds for the text as a flex item
@@ -28,7 +28,7 @@
 
    A search keeps its place in the row the same way, its field taking what the search leaves; its
    magnifier is placed on the field's leading edge at the well's lit middle, which sits below the
-   box's (`--sunken-centre`), and takes no pointer. On an `xs` bar it is set in less, which it
+   box's (`--orz-sunken-centre`), and takes no pointer. On an `xs` bar it is set in less, which it
    reads from the root's modifier; its size is
    in orz.context, over the one a container gives any icon in it.
 
@@ -60,19 +60,19 @@
      every control is a field's height, one gap past that, the touch cap after the others and as
      heavy. */
   .orz-toolbar--size-xs {
-    --toolbar-row-cap: var(--spacing-control-xs, 1.375rem);
+    --orz-toolbar-row-cap: var(--orz-spacing-control-xs, 1.375rem);
   }
   :is(
     .orz-toolbar--size-sm,
     .orz-toolbar--size-xs:where(:has(.orz-button--size-sm))
   ) {
-    --toolbar-row-cap: var(--spacing-control-sm, 1.5rem);
+    --orz-toolbar-row-cap: var(--orz-spacing-control-sm, 1.5rem);
   }
   :is(.orz-toolbar--size-sm, .orz-toolbar--size-xs) {
     @variant touch {
-      --toolbar-row-cap: var(
-        --spacing-field-touch,
-        max(var(--spacing-control, 1.75rem), 2rem)
+      --orz-toolbar-row-cap: var(
+        --orz-spacing-field-touch,
+        max(var(--orz-spacing-control, 1.75rem), 2rem)
       );
     }
   }
@@ -90,13 +90,16 @@
     flex-wrap: nowrap;
   }
   .orz-toolbar-row:not([data-measured]) {
-    max-height: var(--toolbar-row-cap, var(--spacing-control, 1.75rem));
+    max-height: var(--orz-toolbar-row-cap, var(--orz-spacing-control, 1.75rem));
     flex-wrap: wrap;
     overflow: hidden;
     @variant touch {
       max-height: var(
-        --toolbar-row-cap,
-        var(--spacing-field-touch, max(var(--spacing-control, 1.75rem), 2rem))
+        --orz-toolbar-row-cap,
+        var(
+          --orz-spacing-field-touch,
+          max(var(--orz-spacing-control, 1.75rem), 2rem)
+        )
       );
     }
   }
@@ -161,7 +164,7 @@
   .orz-toolbar-search-glass {
     position: absolute;
     inset-inline-start: 0.625rem;
-    top: calc(50% + var(--sunken-centre, 1px));
+    top: calc(50% + var(--orz-sunken-centre, 1px));
     translate: 0 -50%;
     pointer-events: none;
   }

@@ -2,8 +2,8 @@ import type { CSSProperties } from "react";
 import { PALETTE_NAMES, xterm256 } from "../parse/palette.ts";
 import type { AnsiColor, AnsiStyle, UnderlineStyle } from "../parse/types.ts";
 
-const FOREGROUND = "var(--terminal-foreground)";
-const BACKGROUND = "var(--terminal-background)";
+const FOREGROUND = "var(--orz-terminal-foreground)";
+const BACKGROUND = "var(--orz-terminal-background)";
 
 const DECORATION_STYLE: Record<
   UnderlineStyle,
@@ -19,7 +19,7 @@ const DECORATION_STYLE: Record<
 function colorCss(color: AnsiColor): string {
   if (color.kind === "rgb") return `rgb(${color.r} ${color.g} ${color.b})`;
   // 0–15 stay theme variables, so switching the palette needs no re-render.
-  if (color.index < 16) return `var(--ansi-${PALETTE_NAMES[color.index]})`;
+  if (color.index < 16) return `var(--orz-ansi-${PALETTE_NAMES[color.index]})`;
   const { r, g, b } = xterm256(color.index);
   return `rgb(${r} ${g} ${b})`;
 }
@@ -29,8 +29,8 @@ function colorCss(color: AnsiColor): string {
  * a level's word and a search's match can be drawn over them with no `!important`.
  */
 export type RunStyle = CSSProperties & {
-  "--ansi-run-fg"?: string;
-  "--ansi-run-bg"?: string;
+  "--orz-ansi-run-fg"?: string;
+  "--orz-ansi-run-bg"?: string;
 };
 
 /** The inline style for a run. Without a colour of its own it takes the row's. */
@@ -51,8 +51,8 @@ export function styleToCss(style: AnsiStyle, boldIsBright: boolean): RunStyle {
     // Mixing the colour, unlike opacity, leaves the run's background undimmed.
     color = `color-mix(in oklab, ${color ?? FOREGROUND} 60%, ${BACKGROUND})`;
   }
-  if (color) css["--ansi-run-fg"] = color;
-  if (background) css["--ansi-run-bg"] = background;
+  if (color) css["--orz-ansi-run-fg"] = color;
+  if (background) css["--orz-ansi-run-bg"] = background;
   if (style.bold) css.fontWeight = 700;
   if (style.italic) css.fontStyle = "italic";
 

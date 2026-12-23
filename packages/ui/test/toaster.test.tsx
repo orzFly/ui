@@ -80,10 +80,10 @@ describe("a toast's look", () => {
       const item = await toastTitled(title);
       // sonner's stylesheet is outside any layer: only an inline style draws over it.
       expect(item.style.getPropertyValue("box-shadow"), title).toMatch(
-        /, var\(--shadow-overlay\)$/,
+        /, var\(--orz-shadow-overlay\)$/,
       );
       expect(item.style.getPropertyValue("border-color"), title).toBe(
-        "var(--border)",
+        "var(--orz-border)",
       );
     }
   });
@@ -148,7 +148,9 @@ describe("a toast's look", () => {
     expect(partCascaded(undo, "position", after)).toBe("absolute");
     expect(partCascaded(undo, "translate", after)).toBe("-50% -50%");
     for (const side of ["min-width", "min-height"])
-      expect(partPx(undo, side, after), side).toBe(px("var(--spacing-touch)"));
+      expect(partPx(undo, side, after), side).toBe(
+        px("var(--orz-spacing-touch)"),
+      );
     // On a fine pointer the button is sonner's alone.
     expect(partCascaded(undo, "position")).toBeUndefined();
     expect(partCascaded(undo, "contain")).toBeUndefined();

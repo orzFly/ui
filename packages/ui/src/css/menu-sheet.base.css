@@ -14,7 +14,7 @@
 
 @layer orz.base {
   .orz-menu-sheet-title-bar {
-    min-height: var(--spacing-touch, 36px);
+    min-height: var(--orz-spacing-touch, 36px);
   }
   .orz-menu-sheet-title {
     min-width: 0;
@@ -24,7 +24,7 @@
     /* biome-ignore-start lint/complexity/noImportantStyles: Radix's popper wrapper sets these inline, so only !important overrides them */
     transform: none !important;
     will-change: auto !important;
-    inset: auto 0 var(--menu-sheet-bottom, 0px) 0 !important;
+    inset: auto 0 var(--orz-menu-sheet-bottom, 0px) 0 !important;
     min-width: 0 !important;
     visibility: visible !important;
     /* biome-ignore-end lint/complexity/noImportantStyles: Radix's popper wrapper sets these inline, so only !important overrides them */

@@ -49,19 +49,27 @@ describe("Card", () => {
   // the card, and the header reads it there.
   it("holds the header's least height, which the header reads", () => {
     const { container } = render(
-      <Card className="[--card-header-h:--spacing(9)]">
+      <Card className="[--orz-card-header-h:--spacing(9)]">
         <CardHeader>
           <CardTitle>Title</CardTitle>
         </CardHeader>
       </Card>,
     );
     const card = slot(container, "card");
-    expect(partDeclaration(card, "--card-header-h")?.layer).toBe("utilities");
-    expect(partCascaded(card, "--card-header-h")).toBe(
-      drawn("card", "[--card-header-h:--spacing(9)]", "--card-header-h"),
+    expect(partDeclaration(card, "--orz-card-header-h")?.layer).toBe(
+      "utilities",
+    );
+    expect(partCascaded(card, "--orz-card-header-h")).toBe(
+      drawn(
+        "card",
+        "[--orz-card-header-h:--spacing(9)]",
+        "--orz-card-header-h",
+      ),
     );
     const header = slot(container, "card-header");
-    expect(partCascaded(header, "min-height")).toContain("var(--card-header-h");
+    expect(partCascaded(header, "min-height")).toContain(
+      "var(--orz-card-header-h",
+    );
     expect(headerPx(card, header)).toBe(36);
   });
 
@@ -74,11 +82,15 @@ describe("Card", () => {
       </Card>,
     );
     const card = slot(container, "card");
-    expect(partCascaded(card, "--card-header-h")).toBe(
-      drawn("card", "[--card-header-h:var(--spacing-row)]", "--card-header-h"),
+    expect(partCascaded(card, "--orz-card-header-h")).toBe(
+      drawn(
+        "card",
+        "[--orz-card-header-h:var(--orz-spacing-row)]",
+        "--orz-card-header-h",
+      ),
     );
     expect(headerPx(card, slot(container, "card-header"))).toBe(
-      px("var(--spacing-row)"),
+      px("var(--orz-spacing-row)"),
     );
   });
 
@@ -99,15 +111,15 @@ describe("Card", () => {
     expect(readPart(small, "card")).toEqual({ size: "sm" });
     for (const side of ["padding-top", "padding-bottom"]) {
       expect(partCascaded(bare, side), side).toBe(
-        drawn("card", "py-(--card-spacing)", side),
+        drawn("card", "py-(--orz-card-spacing)", side),
       );
       expect(partCascaded(small, side), side).toBe(drawn("card", "py-0", side));
     }
-    expect(partCascaded(bare, "--card-spacing")).toBe(
-      drawn("card", "[--card-spacing:--spacing(3)]", "--card-spacing"),
+    expect(partCascaded(bare, "--orz-card-spacing")).toBe(
+      drawn("card", "[--orz-card-spacing:--spacing(3)]", "--orz-card-spacing"),
     );
-    expect(partCascaded(small, "--card-spacing")).toBe(
-      drawn("card", "[--card-spacing:--spacing(2)]", "--card-spacing"),
+    expect(partCascaded(small, "--orz-card-spacing")).toBe(
+      drawn("card", "[--orz-card-spacing:--spacing(2)]", "--orz-card-spacing"),
     );
   });
 
@@ -139,14 +151,14 @@ describe("Card", () => {
     for (const side of ["padding-top", "padding-bottom"]) {
       expect(partCascaded(pane, side), side).toBe(drawn("card", "py-0", side));
       expect(partCascaded(plain, side), side).toBe(
-        drawn("card", "py-(--card-spacing)", side),
+        drawn("card", "py-(--orz-card-spacing)", side),
       );
     }
   });
 });
 
 const INK =
-  "oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)";
+  "oklch(from_color-mix(in_oklab,var(--orz-intent),var(--orz-foreground)_35%)_clamp(var(--orz-tint-ink-least),l,var(--orz-tint-ink-most))_c_h)";
 
 describe("Card in an intent", () => {
   const card = (intent?: "success" | "warning" | "danger") => {
@@ -170,13 +182,13 @@ describe("Card in an intent", () => {
     const { el, header, footer, title } = card("danger");
     expect(readPart(el, "card")).toEqual({ size: "default", intent: "danger" });
     for (const [property, classes] of [
-      ["--intent", "[--intent:var(--destructive)]"],
+      ["--orz-intent", "[--orz-intent:var(--orz-destructive)]"],
       ["border-width", "border"],
       ["border-color", "border-intent-edge"],
       ["background-color", "bg-intent-wash"],
       [
-        "--background",
-        "[--background:color-mix(in_oklab,var(--intent)_var(--share-wash),var(--card))]",
+        "--orz-background",
+        "[--orz-background:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-wash),var(--orz-card))]",
       ],
     ] as const)
       expect(partCascaded(el, property), property).toBe(
@@ -189,7 +201,7 @@ describe("Card in an intent", () => {
       for (const [property, classes] of [
         ["background-color", "bg-intent-tint"],
         ["border-color", "border-intent-edge"],
-        ["--muted-foreground", `[--muted-foreground:${INK}]`],
+        ["--orz-muted-foreground", `[--orz-muted-foreground:${INK}]`],
       ] as const)
         expect(partCascaded(el, property), `${part} ${property}`).toBe(
           drawn(part, classes, property),
@@ -205,8 +217,8 @@ describe("Card in an intent", () => {
     expect(partCascaded(el, "background-color")).not.toBe(
       drawn("card", "bg-card", "background-color"),
     );
-    expect(partCascaded(el, "--background")).not.toBe(
-      drawn("card", "[--background:var(--card)]", "--background"),
+    expect(partCascaded(el, "--orz-background")).not.toBe(
+      drawn("card", "[--orz-background:var(--orz-card)]", "--orz-background"),
     );
   });
 
@@ -217,7 +229,7 @@ describe("Card in an intent", () => {
       ["danger", "destructive"],
     ] as const) {
       const { el } = card(intent);
-      expect(partCascaded(el, "--intent"), intent).toBe(`var(--${colour})`);
+      expect(partCascaded(el, "--orz-intent"), intent).toBe(`var(--${colour})`);
     }
   });
 
@@ -225,12 +237,12 @@ describe("Card in an intent", () => {
     const { el, header, footer, title } = card();
     expect(readPart(el, "card")).toEqual({ size: "default" });
     expect(el.className).not.toContain("intent");
-    expect(partCascaded(el, "--intent")).toBeUndefined();
+    expect(partCascaded(el, "--orz-intent")).toBeUndefined();
     expect(partCascaded(el, "background-color")).toBe(
       drawn("card", "bg-card", "background-color"),
     );
-    expect(partCascaded(el, "--background")).toBe(
-      drawn("card", "[--background:var(--card)]", "--background"),
+    expect(partCascaded(el, "--orz-background")).toBe(
+      drawn("card", "[--orz-background:var(--orz-card)]", "--orz-background"),
     );
     expect(partCascaded(header, "background-color")).toBeUndefined();
     expect(partCascaded(footer, "background-color")).toBeUndefined();
@@ -241,7 +253,7 @@ describe("Card in an intent", () => {
   });
 
   // `**:data-[slot=card-title]` read every title inside, and the descendant
-  // rule keeps that reach, as the inherited `--intent` and quiet ink have it.
+  // rule keeps that reach, as the inherited `--orz-intent` and quiet ink have it.
   it("gives a card set in it the ink on its title, and no tint of its own", () => {
     const { container } = render(
       <Card intent="danger">

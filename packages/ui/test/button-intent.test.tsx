@@ -44,7 +44,7 @@ describe("a button's intent", () => {
     render(<Button intent="success">Approve</Button>);
     const button = screen.getByRole("button", { name: "Approve" });
     expect(readPart(button, "button")?.intent).toBe("success");
-    expect(buttonCascaded(button, "--primary")).toBe("var(--success)");
+    expect(buttonCascaded(button, "--orz-primary")).toBe("var(--orz-success)");
   });
 
   it("names the destructive colour danger", () => {
@@ -56,9 +56,9 @@ describe("a button's intent", () => {
     expect(
       buttonCascaded(
         screen.getByRole("button", { name: "Reject" }),
-        "--primary",
+        "--orz-primary",
       ),
-    ).toBe("var(--destructive)");
+    ).toBe("var(--orz-destructive)");
   });
 
   it("reverses a filled button's words out of the colour, not the primary's foreground", () => {
@@ -103,7 +103,7 @@ describe("a button's intent", () => {
     render(<Button variant="secondary">Save draft</Button>);
     const button = screen.getByRole("button", { name: "Save draft" });
     expect(readPart(button, "button")?.intent).toBeUndefined();
-    expect(buttonCascaded(button, "--primary")).toBeUndefined();
+    expect(buttonCascaded(button, "--orz-primary")).toBeUndefined();
   });
 
   // Every property the Button's CSS sets, in forty-nine states, read together in each: one at a
@@ -112,7 +112,11 @@ describe("a button's intent", () => {
   it("draws destructive as the secondary button in the danger intent", () => {
     const properties = BUTTON_PROPERTIES;
     expect(properties).toEqual(
-      expect.arrayContaining(["--primary", "background-color", "padding-left"]),
+      expect.arrayContaining([
+        "--orz-primary",
+        "background-color",
+        "padding-left",
+      ]),
     );
     const states: ButtonQuery[] = [
       {},
@@ -201,9 +205,9 @@ describe("a segment's intent", () => {
     render(<Verdict value="approve" />);
     const approve = segment("Approve");
     expect(readPart(approve, "segmented-control-item")?.intent).toBe("success");
-    expect(partCascaded(approve, "--primary")).toBe("var(--success)");
-    expect(partCascaded(segment("Reject"), "--primary")).toBe(
-      "var(--destructive)",
+    expect(partCascaded(approve, "--orz-primary")).toBe("var(--orz-success)");
+    expect(partCascaded(segment("Reject"), "--orz-primary")).toBe(
+      "var(--orz-destructive)",
     );
     // Chosen, in the colour's tint, edged further into it, its words the colour's ink: not the
     // grey held key.
@@ -221,11 +225,11 @@ describe("a segment's intent", () => {
     );
     // At rest a segment with an intent stays a grey key, its icon in the colour; chosen, its
     // icon takes the words' ink.
-    expect(partCascaded(segment("Reject"), "--segment-rest")).toBe(
+    expect(partCascaded(segment("Reject"), "--orz-segment-rest")).toBe(
       drawn(
         "segmented-control-item",
-        "not-aria-pressed:[--segment-rest:1]",
-        "--segment-rest",
+        "not-aria-pressed:[--orz-segment-rest:1]",
+        "--orz-segment-rest",
         { tag: "button" },
       ),
     );
@@ -238,13 +242,13 @@ describe("a segment's intent", () => {
       }),
       layer: "utilities",
     });
-    expect(partCascaded(approve, "--segment-rest")).toBeUndefined();
+    expect(partCascaded(approve, "--orz-segment-rest")).toBeUndefined();
     expect(partCascaded(icon("Approve"), "color")).toBeUndefined();
     // Without an intent, at rest, it lends its icon nothing.
     const comment = segment("Comment");
     expect(readPart(comment, "segmented-control-item")?.intent).toBeUndefined();
-    expect(partCascaded(comment, "--primary")).toBeUndefined();
-    expect(partCascaded(comment, "--segment-rest")).toBeUndefined();
+    expect(partCascaded(comment, "--orz-primary")).toBeUndefined();
+    expect(partCascaded(comment, "--orz-segment-rest")).toBeUndefined();
     expect(partCascaded(icon("Comment"), "color")).toBeUndefined();
   });
 

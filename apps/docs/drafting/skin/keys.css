@@ -10,8 +10,8 @@
     gap: 6px;
     padding-inline: 10px;
     border: 1px solid transparent;
-    border-radius: var(--radius-control);
-    font-size: var(--text-ui);
+    border-radius: var(--orz-radius-control);
+    font-size: var(--orz-text-ui);
     font-weight: 600;
     white-space: nowrap;
     user-select: none;
@@ -27,7 +27,7 @@
   }
   :is(.orz-button--size-sm, .orz-button--size-xs) {
     gap: 5px;
-    font-size: var(--text-ui-sm);
+    font-size: var(--orz-text-ui-sm);
   }
   .orz-button--size-xs {
     padding-inline: 7px;
@@ -48,11 +48,11 @@
 
   .orz-button--variant-default {
     border-color: var(--ds-ink);
-    color: var(--primary-foreground);
-    background: var(--primary);
+    color: var(--orz-primary-foreground);
+    background: var(--orz-primary);
   }
   .orz-button--variant-default:hover {
-    background: color-mix(in oklab, var(--primary) 84%, var(--ds-paper));
+    background: color-mix(in oklab, var(--orz-primary) 84%, var(--ds-paper));
   }
   .orz-button--variant-outline {
     border-color: var(--ds-edge-ink);
@@ -66,7 +66,7 @@
   :is(.orz-button--variant-outline, .orz-button--variant-ghost):hover {
     border-color: var(--ds-edge-ink);
     color: var(--ds-ink);
-    background: var(--accent);
+    background: var(--orz-accent);
   }
 
   /* A status colour is inked round and washed in, never filled: no palette promises words that
@@ -145,8 +145,8 @@
     gap: 5px;
     padding: 1px 8px;
     border: var(--ds-edge);
-    border-radius: var(--radius-chip);
-    font-size: var(--text-ui-sm);
+    border-radius: var(--orz-radius-chip);
+    font-size: var(--orz-text-ui-sm);
     font-weight: 600;
     white-space: nowrap;
     color: var(--ds-ink);
@@ -155,7 +155,7 @@
     outline: none;
   }
   .orz-toggle:hover {
-    background: var(--accent);
+    background: var(--orz-accent);
   }
   .orz-toggle[data-state="on"] {
     border-color: var(--ds-ink);
@@ -182,7 +182,7 @@
     gap: 6px;
     padding-inline: 10px;
     border: var(--ds-edge);
-    font-size: var(--text-ui-sm);
+    font-size: var(--orz-text-ui-sm);
     font-weight: 600;
     color: var(--ds-ink);
     background: var(--ds-paper);
@@ -192,15 +192,15 @@
     margin-inline-start: -1px;
   }
   .orz-segmented-control-item:first-child {
-    border-start-start-radius: var(--radius-control);
-    border-end-start-radius: var(--radius-control);
+    border-start-start-radius: var(--orz-radius-control);
+    border-end-start-radius: var(--orz-radius-control);
   }
   .orz-segmented-control-item:last-child {
-    border-start-end-radius: var(--radius-control);
-    border-end-end-radius: var(--radius-control);
+    border-start-end-radius: var(--orz-radius-control);
+    border-end-end-radius: var(--orz-radius-control);
   }
   .orz-segmented-control-item:hover {
-    background: var(--accent);
+    background: var(--orz-accent);
   }
   .orz-segmented-control-item[aria-pressed="true"] {
     border-color: var(--ds-ink);
@@ -257,7 +257,7 @@
     margin-inline: 2px;
   }
   .orz-toolbar-overflow-count {
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -287,7 +287,7 @@
   /* A search on a bar: a field whose glass and clear button lie over its two ends. The middle of
      the default look's well is a pixel down, for the light on it; this field is flat. */
   .orz-toolbar-search {
-    --sunken-centre: 0px;
+    --orz-sunken-centre: 0px;
   }
   .orz-toolbar-search-glass {
     color: var(--ds-quiet);

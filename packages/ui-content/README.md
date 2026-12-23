@@ -276,7 +276,7 @@ surface lends a bar holds its view in the renderer alone.
 A renderer lent a bar draws no frame and no bar of its own, and leaves out what the surface already
 shows (the file's name, its download): the surface frames it, and its root carries
 `data-content-flush` so the surface draws it to its edges. A strip of its own that stays on the view
-(a log's level chips) is inset by `var(--content-inset, 0.5rem)`, which a surface sets to where its
+(a log's level chips) is inset by `var(--orz-content-inset, 0.5rem)`, which a surface sets to where its
 bar's words start; the viewer sets it, a card leaves the default, which matches its header.
 
 A surface with a status line (the viewer's footer) lends a slot there the same way, for what the
@@ -691,9 +691,9 @@ a comparison's title), then the item's own commands: what its renderer lends, Do
 with a `downloadUrl` or a `url`, Open in new tab where `viewHref` gives one, and Copy last. A rule
 sets those off from the viewer's own, ‹ n / m › for a set (← and → page, wrapping), a maximize toggle that fills
 the window and stays a modal, and the close button, all in one row. Its body is
-`<Content placement="viewer">`, or a pane that says a file nothing can draw has no preview. The body sets `--attachment-pane-height` (`75vh`, or the remaining
+`<Content placement="viewer">`, or a pane that says a file nothing can draw has no preview. The body sets `--orz-attachment-pane-height` (`75vh`, or the remaining
 height when maximized); a renderer in `"viewer"` placement sizes to it, as in
-`max-h-(--attachment-pane-height)`. The title bar lends the renderer drawing the file a slot
+`max-h-(--orz-attachment-pane-height)`. The title bar lends the renderer drawing the file a slot
 after the name, through `ContentTitleBar`, for controls of its own and the text to copy; the
 footer lends one after the file's type and size,
 through `ContentStatusBar`, for what the renderer reports, kept whole while the type is cut. A body

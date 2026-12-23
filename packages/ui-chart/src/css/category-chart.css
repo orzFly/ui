@@ -24,9 +24,9 @@
     @apply fill-foreground;
   }
   .orz-category-chart-bar {
-    --bar-corner: min(var(--radius-chip), 2px);
-    clip-path: inset(0 round 0 var(--bar-corner) var(--bar-corner) 0);
-    fill: var(--series, var(--chart-1));
+    --orz-bar-corner: min(var(--orz-radius-chip), 2px);
+    clip-path: inset(0 round 0 var(--orz-bar-corner) var(--orz-bar-corner) 0);
+    fill: var(--orz-series, var(--orz-chart-1));
     forced-color-adjust: none;
   }
   .orz-category-chart-value {

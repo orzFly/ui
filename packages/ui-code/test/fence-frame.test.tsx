@@ -74,8 +74,10 @@ describe("FenceFrame", () => {
     it("is a chip over the corner where the pointer hovers, up only while the block is hovered or holds the focus", () => {
       const { frame, tools } = draw();
       expect(partCascaded(tools, "position")).toBe("absolute");
-      expect(partCascaded(tools, "background-color")).toBe("var(--popover)");
-      expect(partCascaded(tools, "--card")).toBe("var(--popover)");
+      expect(partCascaded(tools, "background-color")).toBe(
+        "var(--orz-popover)",
+      );
+      expect(partCascaded(tools, "--orz-card")).toBe("var(--orz-popover)");
       expect(partCascaded(tools, "min-height")).toBeUndefined();
       const marker = slot(tools, "module-marker") as Element;
       expect(putAway(marker)).toBe(true);
@@ -99,7 +101,7 @@ describe("FenceFrame", () => {
         "box-shadow",
         "font-size",
         "color",
-        "--frame-band",
+        "--orz-frame-band",
       ])
         expect(partCascaded(tools, property, touch), property).toBe(
           partCascaded(band, property, touch),
@@ -107,20 +109,22 @@ describe("FenceFrame", () => {
       expect(partCascaded(tools, "position", touch)).toBeUndefined();
       expect(partCascaded(tools, "opacity", touch)).toBeUndefined();
       expect(partCascaded(tools, "min-height", touch)).toBe(
-        "var(--spacing-touch, 36px)",
+        "var(--orz-spacing-touch, 36px)",
       );
       const marker = slot(tools, "module-marker") as Element;
       expect(putAway(marker, touch)).toBe(false);
       // Copy steps its key from the band it stands on, as a header's commands do.
       const copy = tools.querySelector("button") as Element;
-      expect(partCascaded(copy, "--card", touch)).toBe("var(--frame-band)");
+      expect(partCascaded(copy, "--orz-card", touch)).toBe(
+        "var(--orz-frame-band)",
+      );
     });
 
     it("sets its tag in the code's face, and is not printed", () => {
       const { tools } = draw();
       expect(
         partCascaded(slot(tools, "fence-lang") as Element, "font-family"),
-      ).toMatch(/^var\(--font-mono\b/);
+      ).toMatch(/^var\(--orz-font-mono\b/);
       expect(putAway(tools)).toBe(false);
       expect(putAway(tools, { print: true })).toBe(true);
     });
@@ -448,7 +452,7 @@ describe("FenceFrame", () => {
       partCascaded(slot(container, "fence-tools") as Element, "min-height", {
         touch: true,
       }),
-    ).toBe("var(--spacing-touch, 36px)");
+    ).toBe("var(--orz-spacing-touch, 36px)");
     const head = slot(container, "content-header");
     if (head === null) throw new Error("no header");
     expect(partCascaded(head, "min-height", { touch: true })).toBe(
@@ -463,7 +467,7 @@ describe("FenceFrame", () => {
       // Its margin is the room on either side, as a Button's CSS draws it.
       for (const side of ["margin-left", "margin-right"])
         expect(buttonCascaded(button, side, { touch: true }), side).toBe(
-          "var(--hit-room)",
+          "var(--orz-hit-room)",
         );
     }
   });

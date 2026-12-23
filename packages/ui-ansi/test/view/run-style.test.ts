@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { AnsiStyle } from "../../src/parse/types.ts";
 import { createStyleCache, styleToCss } from "../../src/view/run-style.ts";
 
-const FG = "var(--terminal-foreground)";
-const BG = "var(--terminal-background)";
+const FG = "var(--orz-terminal-foreground)";
+const BG = "var(--orz-terminal-background)";
 
 describe("styleToCss", () => {
   it("leaves the empty style to inherit the block's defaults", () => {
@@ -13,42 +13,42 @@ describe("styleToCss", () => {
 
   it("maps palette 0–15 to the theme's ANSI variables", () => {
     expect(styleToCss({ fg: { kind: "palette", index: 1 } }, false)).toEqual({
-      "--ansi-run-fg": "var(--ansi-red)",
+      "--orz-ansi-run-fg": "var(--orz-ansi-red)",
     });
     expect(styleToCss({ bg: { kind: "palette", index: 8 } }, false)).toEqual({
-      "--ansi-run-bg": "var(--ansi-bright-black)",
+      "--orz-ansi-run-bg": "var(--orz-ansi-bright-black)",
     });
     expect(
       styleToCss({ fg: { kind: "palette", index: 15 } }, false)[
-        "--ansi-run-fg"
+        "--orz-ansi-run-fg"
       ],
-    ).toBe("var(--ansi-bright-white)");
+    ).toBe("var(--orz-ansi-bright-white)");
   });
 
   it("maps palette 16–255 to xterm's cube and greys", () => {
     expect(
       styleToCss({ fg: { kind: "palette", index: 16 } }, false)[
-        "--ansi-run-fg"
+        "--orz-ansi-run-fg"
       ],
     ).toBe("rgb(0 0 0)");
     expect(
       styleToCss({ fg: { kind: "palette", index: 196 } }, false)[
-        "--ansi-run-fg"
+        "--orz-ansi-run-fg"
       ],
     ).toBe("rgb(255 0 0)");
     expect(
       styleToCss({ fg: { kind: "palette", index: 67 } }, false)[
-        "--ansi-run-fg"
+        "--orz-ansi-run-fg"
       ],
     ).toBe("rgb(95 135 175)");
     expect(
       styleToCss({ fg: { kind: "palette", index: 232 } }, false)[
-        "--ansi-run-fg"
+        "--orz-ansi-run-fg"
       ],
     ).toBe("rgb(8 8 8)");
     expect(
       styleToCss({ fg: { kind: "palette", index: 255 } }, false)[
-        "--ansi-run-fg"
+        "--orz-ansi-run-fg"
       ],
     ).toBe("rgb(238 238 238)");
   });
@@ -57,7 +57,7 @@ describe("styleToCss", () => {
     expect(
       styleToCss({ bg: { kind: "rgb", r: 1, g: 2, b: 3 } }, false),
     ).toEqual({
-      "--ansi-run-bg": "rgb(1 2 3)",
+      "--orz-ansi-run-bg": "rgb(1 2 3)",
     });
   });
 
@@ -70,23 +70,23 @@ describe("styleToCss", () => {
 
   describe("boldIsBright", () => {
     const bold = (fg: AnsiStyle["fg"]) =>
-      styleToCss({ bold: true, fg }, true)["--ansi-run-fg"];
+      styleToCss({ bold: true, fg }, true)["--orz-ansi-run-fg"];
 
     it("brightens palette 0–7", () => {
       expect(bold({ kind: "palette", index: 1 })).toBe(
-        "var(--ansi-bright-red)",
+        "var(--orz-ansi-bright-red)",
       );
       expect(bold({ kind: "palette", index: 0 })).toBe(
-        "var(--ansi-bright-black)",
+        "var(--orz-ansi-bright-black)",
       );
       expect(bold({ kind: "palette", index: 7 })).toBe(
-        "var(--ansi-bright-white)",
+        "var(--orz-ansi-bright-white)",
       );
     });
 
     it("leaves bright, 256-colour and RGB foregrounds alone", () => {
       expect(bold({ kind: "palette", index: 9 })).toBe(
-        "var(--ansi-bright-red)",
+        "var(--orz-ansi-bright-red)",
       );
       expect(bold({ kind: "palette", index: 16 })).toBe("rgb(0 0 0)");
       expect(bold({ kind: "rgb", r: 10, g: 20, b: 30 })).toBe("rgb(10 20 30)");
@@ -95,22 +95,22 @@ describe("styleToCss", () => {
     it("needs bold, and is off unless asked for", () => {
       expect(
         styleToCss({ fg: { kind: "palette", index: 1 } }, true)[
-          "--ansi-run-fg"
+          "--orz-ansi-run-fg"
         ],
-      ).toBe("var(--ansi-red)");
+      ).toBe("var(--orz-ansi-red)");
       expect(
         styleToCss({ bold: true, fg: { kind: "palette", index: 1 } }, false)[
-          "--ansi-run-fg"
+          "--orz-ansi-run-fg"
         ],
-      ).toBe("var(--ansi-red)");
+      ).toBe("var(--orz-ansi-red)");
     });
 
     it("leaves the background alone", () => {
       expect(
         styleToCss({ bold: true, bg: { kind: "palette", index: 1 } }, true)[
-          "--ansi-run-bg"
+          "--orz-ansi-run-bg"
         ],
-      ).toBe("var(--ansi-red)");
+      ).toBe("var(--orz-ansi-red)");
     });
 
     it("brightens the foreground before inverse swaps it", () => {
@@ -120,8 +120,8 @@ describe("styleToCss", () => {
           true,
         ),
       ).toMatchObject({
-        "--ansi-run-fg": BG,
-        "--ansi-run-bg": "var(--ansi-bright-green)",
+        "--orz-ansi-run-fg": BG,
+        "--orz-ansi-run-bg": "var(--orz-ansi-bright-green)",
       });
     });
   });
@@ -132,29 +132,29 @@ describe("styleToCss", () => {
 
     it("swaps both colours", () => {
       expect(styleToCss({ inverse: true, fg: red, bg: blue }, false)).toEqual({
-        "--ansi-run-fg": "var(--ansi-blue)",
-        "--ansi-run-bg": "var(--ansi-red)",
+        "--orz-ansi-run-fg": "var(--orz-ansi-blue)",
+        "--orz-ansi-run-bg": "var(--orz-ansi-red)",
       });
     });
 
     it("fills in the default background for an unset background", () => {
       expect(styleToCss({ inverse: true, fg: red }, false)).toEqual({
-        "--ansi-run-fg": BG,
-        "--ansi-run-bg": "var(--ansi-red)",
+        "--orz-ansi-run-fg": BG,
+        "--orz-ansi-run-bg": "var(--orz-ansi-red)",
       });
     });
 
     it("fills in the default foreground for an unset foreground", () => {
       expect(styleToCss({ inverse: true, bg: blue }, false)).toEqual({
-        "--ansi-run-fg": "var(--ansi-blue)",
-        "--ansi-run-bg": FG,
+        "--orz-ansi-run-fg": "var(--orz-ansi-blue)",
+        "--orz-ansi-run-bg": FG,
       });
     });
 
     it("swaps the two defaults when both are unset", () => {
       expect(styleToCss({ inverse: true }, false)).toEqual({
-        "--ansi-run-fg": BG,
-        "--ansi-run-bg": FG,
+        "--orz-ansi-run-fg": BG,
+        "--orz-ansi-run-bg": FG,
       });
     });
   });
@@ -162,7 +162,7 @@ describe("styleToCss", () => {
   describe("dim", () => {
     it("mixes the default foreground toward the background", () => {
       expect(styleToCss({ dim: true }, false)).toEqual({
-        "--ansi-run-fg": `color-mix(in oklab, ${FG} 60%, ${BG})`,
+        "--orz-ansi-run-fg": `color-mix(in oklab, ${FG} 60%, ${BG})`,
       });
     });
 
@@ -177,8 +177,8 @@ describe("styleToCss", () => {
           false,
         ),
       ).toEqual({
-        "--ansi-run-fg": `color-mix(in oklab, var(--ansi-red) 60%, ${BG})`,
-        "--ansi-run-bg": "var(--ansi-blue)",
+        "--orz-ansi-run-fg": `color-mix(in oklab, var(--orz-ansi-red) 60%, ${BG})`,
+        "--orz-ansi-run-bg": "var(--orz-ansi-blue)",
       });
     });
 
@@ -187,8 +187,8 @@ describe("styleToCss", () => {
         styleToCss(
           { dim: true, inverse: true, bg: { kind: "palette", index: 4 } },
           false,
-        )["--ansi-run-fg"],
-      ).toBe(`color-mix(in oklab, var(--ansi-blue) 60%, ${BG})`);
+        )["--orz-ansi-run-fg"],
+      ).toBe(`color-mix(in oklab, var(--orz-ansi-blue) 60%, ${BG})`);
     });
   });
 
@@ -197,7 +197,7 @@ describe("styleToCss", () => {
       expect(
         styleToCss({ hidden: true, fg: { kind: "palette", index: 1 } }, false),
       ).toEqual({
-        "--ansi-run-fg": "transparent",
+        "--orz-ansi-run-fg": "transparent",
       });
     });
 
@@ -205,8 +205,8 @@ describe("styleToCss", () => {
       expect(
         styleToCss({ hidden: true, dim: true, inverse: true }, false),
       ).toEqual({
-        "--ansi-run-fg": "transparent",
-        "--ansi-run-bg": FG,
+        "--orz-ansi-run-fg": "transparent",
+        "--orz-ansi-run-bg": FG,
       });
     });
   });
@@ -305,8 +305,10 @@ describe("createStyleCache", () => {
     const css = createStyleCache(styles);
     expect(css(1, false)).toBe(css(1, false));
     expect(css(1, true)).toBe(css(1, true));
-    expect(css(1, false)["--ansi-run-fg"]).toBe("var(--ansi-red)");
-    expect(css(1, true)["--ansi-run-fg"]).toBe("var(--ansi-bright-red)");
+    expect(css(1, false)["--orz-ansi-run-fg"]).toBe("var(--orz-ansi-red)");
+    expect(css(1, true)["--orz-ansi-run-fg"]).toBe(
+      "var(--orz-ansi-bright-red)",
+    );
     expect(css(0, false)).toEqual({});
   });
 

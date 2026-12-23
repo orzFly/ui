@@ -147,8 +147,8 @@ describe("MediaControls", () => {
     ).toBeNull();
     // What stands on the band steps its keys from it.
     expect(
-      partCascaded(screen.getByRole("button", { name: "Play" }), "--card"),
-    ).toBe("var(--media-band)");
+      partCascaded(screen.getByRole("button", { name: "Play" }), "--orz-card"),
+    ).toBe("var(--orz-media-band)");
   });
 
   it("toggles play through its button, labelled for the state", () => {

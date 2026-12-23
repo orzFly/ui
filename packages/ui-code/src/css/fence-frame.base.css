@@ -13,9 +13,9 @@
 @layer orz.base {
   .orz-fence-tools {
     @variant no-hover {
-      min-height: var(--spacing-row, 1.75rem);
+      min-height: var(--orz-spacing-row, 1.75rem);
       @variant touch {
-        min-height: var(--spacing-touch, 36px);
+        min-height: var(--orz-spacing-touch, 36px);
       }
     }
     @media print {

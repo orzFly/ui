@@ -90,7 +90,7 @@ describe("a table that fills its pane", () => {
     // The head's own height, the table look's token.
     const scroller = slot("table-scroller");
     expect(partCascaded(scroller, "scroll-padding-top")).toBe(
-      "var(--spacing-row-head)",
+      "var(--orz-spacing-row-head)",
     );
     expect(partCascaded(slot("table-head"), "height")).toBe(
       partCascaded(scroller, "scroll-padding-top"),
@@ -104,12 +104,12 @@ describe("a table that fills its pane", () => {
       ["table-head", "height"],
     ] as const)
       expect(partCascaded(text.slot(name), property, TOUCH), name).toBe(
-        "var(--spacing-row-head)",
+        "var(--orz-spacing-row-head)",
       );
     const { slot } = parts(true, { box: true });
     const scroller = slot("table-scroller");
     expect(partCascaded(scroller, "scroll-padding-top")).toBe(
-      "var(--spacing-row-head)",
+      "var(--orz-spacing-row-head)",
     );
     const touch = tokenPx("spacing-touch")[0];
     expect(partPx(scroller, "scroll-padding-top", TOUCH)).toBe(touch);

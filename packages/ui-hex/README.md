@@ -38,34 +38,34 @@ Every colour is derived from the theme tokens through these variables:
 
 | Variable | Default |
 |---|---|
-| `--hex-font` | `var(--font-mono)`, then the system monospace fonts |
-| `--hex-row-height` | `var(--spacing-row-dense)`, the dense row |
-| `--hex-fill` | `color-mix(in oklch, var(--primary) 32%, var(--background))` |
-| `--hex-edge` | `var(--primary)` |
-| `--hex-twin-fill` | `color-mix(in oklch, var(--foreground) 6%, var(--background))` |
-| `--hex-twin-edge` | `var(--muted-foreground)` |
-| `--hex-hover` | `var(--accent)` |
-| `--hex-label` | `var(--muted-foreground)` |
-| `--hex-faded` | `color-mix(in oklch, var(--muted-foreground) 70%, transparent)` |
-| `--hex-modified` | `var(--destructive)` |
+| `--orz-hex-font` | `var(--orz-font-mono)`, then the system monospace fonts |
+| `--orz-hex-row-height` | `var(--orz-spacing-row-dense)`, the dense row |
+| `--orz-hex-fill` | `color-mix(in oklch, var(--orz-primary) 32%, var(--orz-background))` |
+| `--orz-hex-edge` | `var(--orz-primary)` |
+| `--orz-hex-twin-fill` | `color-mix(in oklch, var(--orz-foreground) 6%, var(--orz-background))` |
+| `--orz-hex-twin-edge` | `var(--orz-muted-foreground)` |
+| `--orz-hex-hover` | `var(--orz-accent)` |
+| `--orz-hex-label` | `var(--orz-muted-foreground)` |
+| `--orz-hex-faded` | `color-mix(in oklch, var(--orz-muted-foreground) 70%, transparent)` |
+| `--orz-hex-modified` | `var(--orz-destructive)` |
 
 The defaults are declared on `.orz-hex` itself, so they resolve against whichever theme is active
-above it, and `--hex-font`, the only one the inspector reads, on `.orz-hex-inspector` as well. To
+above it, and `--orz-hex-font`, the only one the inspector reads, on `.orz-hex-inspector` as well. To
 override one, target those elements, not one around them:
 
 ```css
 .my-dump .orz-hex {
-  --hex-row-height: 1.5rem;
-  --hex-hover: var(--secondary);
+  --orz-hex-row-height: 1.5rem;
+  --orz-hex-hover: var(--orz-secondary);
 }
 ```
 
-A skin of your own that reads one gives it a fallback, `var(--hex-edge, var(--primary))`: the colours
+A skin of your own that reads one gives it a fallback, `var(--orz-hex-edge, var(--orz-primary))`: the colours
 go with the look when it is turned off.
 
-The strong pair (`--hex-fill`, `--hex-edge`) marks the selection in the pane it was made in while
+The strong pair (`--orz-hex-fill`, `--orz-hex-edge`) marks the selection in the pane it was made in while
 the view has focus; the twin pair marks it in the other pane, and in both once focus leaves.
-`--hex-modified` colours the glyphs of bytes that came from editing, in `HexEditor` only; selection
+`--orz-hex-modified` colours the glyphs of bytes that came from editing, in `HexEditor` only; selection
 and hover draw over it as usual.
 
 ### Font
@@ -81,7 +81,7 @@ import "@fontsource-variable/jetbrains-mono";
 ```css
 .orz-hex,
 .orz-hex-inspector {
-  --hex-font: "JetBrains Mono Variable", monospace;
+  --orz-hex-font: "JetBrains Mono Variable", monospace;
 }
 ```
 
@@ -264,7 +264,7 @@ It accepts a file with a `rawUrl` or a `url` that is not text (by `isTextFile`) 
 `deleted`, in the `viewer` placement only: an attachment viewer then shows a `.bin` or a `.zip` as a `HexView`
 instead of a download pane, while a document keeps its link. The file is fetched once into a
 `Blob`, from its `rawUrl`, else its `url`, and the view pages through it. The view fills the pane, whose height is the viewer's
-`--attachment-pane-height` (a page that draws the file in place with `placement="viewer"` and sets
+`--orz-attachment-pane-height` (a page that draws the file in place with `placement="viewer"` and sets
 none gets a fixed height instead), with `columns="auto"`, so a phone gets fewer bytes per row rather
 than a sideways scroll. In the viewer it is drawn with `frame={false}`, out to the dialog's edges, and its
 status goes to the viewer's footer, after the file's type and size (`@orz/ui-content`'s "Title
@@ -356,7 +356,7 @@ show as faded dots, as in ASCII.
 - **Copy** from the text pane writes what is shown: a character whose first byte is selected is
   copied whole, one whose first byte lies before the selection is left out, and every dot is `.`.
 
-Wide characters fall back to the platform's CJK fonts when `--hex-font` lacks them; how well they
+Wide characters fall back to the platform's CJK fonts when `--orz-hex-font` lacks them; how well they
 look depends on the fonts the reader has installed.
 
 ## Editing

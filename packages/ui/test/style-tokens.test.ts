@@ -75,7 +75,7 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   {
     file: "ui/src/css/number-input.base.css",
     utility:
-      "min-width: calc(var(--value-room, 0px) + 2 * var(--value-pad, 0.625rem))",
+      "min-width: calc(var(--orz-value-room, 0px) + 2 * var(--orz-value-pad, 0.625rem))",
     reason:
       "room to read the value in, measured in its own text; it stands under touch only because the step buttons take a touch target each there",
   },
@@ -118,7 +118,7 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   {
     file: "ui/tailwind.css",
     utility:
-      "box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 40%, transparent)",
+      "box-shadow: 0 0 0 2px color-mix(in oklab, var(--orz-primary) 40%, transparent)",
     reason: "revealBlock's flash is a ring around the block, not depth",
   },
   {
@@ -128,17 +128,18 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   },
   {
     file: "ui-hex/src/css/hex.css",
-    utility: "box-shadow: var(--cell-caret, none)",
+    utility: "box-shadow: var(--orz-cell-caret, none)",
     reason: "the caret is an edge of the cell, drawn as an inset shadow",
   },
   {
     file: "ui-hex/src/css/hex.css",
-    utility: "box-shadow: inset 0 -2px 0 var(--cell-edge)",
+    utility: "box-shadow: inset 0 -2px 0 var(--orz-cell-edge)",
     reason: "the caret is an edge of the cell, drawn as an inset shadow",
   },
   {
     file: "ui/src/css/board.css",
-    utility: "shadow-[inset_0_0_0_2px_var(--board-column-ring,var(--primary))]",
+    utility:
+      "shadow-[inset_0_0_0_2px_var(--orz-board-column-ring,var(--orz-primary))]",
     reason:
       "a folded column's ring under a drag is an edge of the strip, drawn as an inset shadow so the strip keeps its size",
   },
@@ -229,7 +230,7 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   {
     file: "ui-content/src/css/media-compare.css",
     utility:
-      "shadow-[0_0_0_1px_color-mix(in_oklab,var(--background)_70%,transparent)]",
+      "shadow-[0_0_0_1px_color-mix(in_oklab,var(--orz-background)_70%,transparent)]",
     reason:
       "the swipe line's ring keeps it visible on any picture; it is its drawing, not depth",
   },
@@ -249,13 +250,13 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   // On touch every button is a field's height; these keep their own size.
   {
     file: "ui/src/css/button.base.css",
-    utility: "width: var(--spacing-control-xs, 1.375rem)",
+    utility: "width: var(--orz-spacing-control-xs, 1.375rem)",
     reason:
       "a button inside a field's well (BUTTON_IN_FIELD), which a field's height holds only at an xs one's",
   },
   {
     file: "ui/src/css/button.base.css",
-    utility: "height: var(--spacing-control-xs, 1.375rem)",
+    utility: "height: var(--orz-spacing-control-xs, 1.375rem)",
     reason:
       "a button inside a field's well (BUTTON_IN_FIELD), which a field's height holds only at an xs one's",
   },
@@ -270,19 +271,19 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   {
     file: "ui/src/css/toolbar.base.css",
     utility:
-      "max-height: var( --toolbar-row-cap, var(--spacing-field-touch, max(var(--spacing-control, 1.75rem), 2rem)) )",
+      "max-height: var( --orz-toolbar-row-cap, var(--orz-spacing-field-touch, max(var(--orz-spacing-control, 1.75rem), 2rem)) )",
     reason:
       "a toolbar's row before it is measured, cut off at a field's height on touch unless the bar sets its own cap",
   },
   {
     file: "ui-ansi/src/css/ansi-view.base.css",
-    utility: "height: var(--spacing-control-xs, 1.375rem)",
+    utility: "height: var(--orz-spacing-control-xs, 1.375rem)",
     reason:
       "a log's level chip, which keeps its size as a Toggle does, and an xs log search's buttons, a field's own on touch again over their own smaller size",
   },
   {
     file: "ui-ansi/src/css/ansi-view.base.css",
-    utility: "width: var(--spacing-control-xs, 1.375rem)",
+    utility: "width: var(--orz-spacing-control-xs, 1.375rem)",
     reason: "the same search's buttons, square",
   },
   {
@@ -483,7 +484,7 @@ function classProblem(utility: string): string | null {
     (utility.startsWith("font-[") &&
       !/^font-\[(?:weight|number):/.test(utility))
   ) {
-    return "a font family that is not --font-ui";
+    return "a font family that is not --orz-font-ui";
   }
   return null;
 }
@@ -790,11 +791,13 @@ describe("style tokens", () => {
     expect(classProblem("rounded-[3px]")).not.toBeNull();
     expect(classProblem("rounded-control")).toBeNull();
     expect(classProblem("rounded-b-surface")).toBeNull();
-    expect(classProblem("rounded-[min(var(--radius-control),8px)]")).toBeNull();
+    expect(
+      classProblem("rounded-[min(var(--orz-radius-control),8px)]"),
+    ).toBeNull();
     expect(classProblem("rounded-[min(var(--radius-md),8px)]")).not.toBeNull();
     expect(classProblem("shadow-lg")).not.toBeNull();
     expect(classProblem("shadow-menu")).toBeNull();
-    expect(classProblem("shadow-(--shadow-pressed)")).toBeNull();
+    expect(classProblem("shadow-(--orz-shadow-pressed)")).toBeNull();
     expect(classProblem("shadow-(--shadow-lg)")).not.toBeNull();
     expect(classProblem("text-[11px]")).not.toBeNull();
     expect(classProblem("text-[0.85em]")).toBeNull();
@@ -812,22 +815,26 @@ describe("style tokens", () => {
     expect(touchSizeProblem("w-hit-xs")).toBeNull();
     expect(touchSizeProblem("h-auto")).toBeNull();
     expect(touchSizeProblem("min-h-0")).toBeNull();
-    expect(touchSizeProblem("w-[calc(var(--spacing-touch)/2)]")).toBeNull();
+    expect(touchSizeProblem("w-[calc(var(--orz-spacing-touch)/2)]")).toBeNull();
     expect(touchSizeProblem("my-hit-xs")).toBeNull();
     expect(sizeDeclarationProblem("height", "1.75rem", false)).not.toBeNull();
     expect(
       sizeDeclarationProblem(
         "height",
-        "var(--spacing-control, 1.75rem)",
+        "var(--orz-spacing-control, 1.75rem)",
         false,
       ),
     ).toBeNull();
     expect(sizeDeclarationProblem("height", "2.5rem", true)).not.toBeNull();
     expect(
-      sizeDeclarationProblem("min-width", "var(--spacing-touch, 36px)", true),
+      sizeDeclarationProblem(
+        "min-width",
+        "var(--orz-spacing-touch, 36px)",
+        true,
+      ),
     ).toBeNull();
     expect(sizeDeclarationProblem("width", "100%", true)).toBeNull();
-    expect(sizeDeclarationProblem("--hit-room", "2rem", true)).toBeNull();
+    expect(sizeDeclarationProblem("--orz-hit-room", "2rem", true)).toBeNull();
     expect(
       scanPartSheet(
         join(PACKAGES, "ui/src/css/x.css"),

@@ -90,7 +90,7 @@ describe("AnsiView runs", () => {
       />,
     );
     expect(styleOf(spanWithText(container, "red"))).toContain(
-      "var(--ansi-red)",
+      "var(--orz-ansi-red)",
     );
     const wavy = styleOf(spanWithText(container, "wavy"));
     expect(wavy).toContain("font-weight: 700");
@@ -108,10 +108,10 @@ describe("AnsiView runs", () => {
       />,
     );
     const inv = styleOf(spanWithText(container, "inv"));
-    expect(inv).toContain("var(--terminal-background)");
-    expect(inv).toContain("var(--terminal-foreground)");
+    expect(inv).toContain("var(--orz-terminal-background)");
+    expect(inv).toContain("var(--orz-terminal-foreground)");
     const dim = styleOf(spanWithText(container, "dim"));
-    expect(dim).toContain("color-mix(in oklab, var(--terminal-foreground)");
+    expect(dim).toContain("color-mix(in oklab, var(--orz-terminal-foreground)");
     expect(dim).not.toContain("opacity");
     expect(styleOf(spanWithText(container, "hid"))).toContain("transparent");
   });
@@ -122,11 +122,11 @@ describe("AnsiView runs", () => {
       <AnsiView chrome="pane" text={text} />,
     );
     expect(styleOf(spanWithText(container, "ok"))).toContain(
-      "var(--ansi-green)",
+      "var(--orz-ansi-green)",
     );
     rerender(<AnsiView chrome="pane" text={text} boldIsBright />);
     expect(styleOf(spanWithText(container, "ok"))).toContain(
-      "var(--ansi-bright-green)",
+      "var(--orz-ansi-bright-green)",
     );
   });
 
@@ -597,7 +597,9 @@ describe("AnsiView gutter never reaches copied text", () => {
       }
       const gutter = container.querySelector("[data-gutter]") as Element;
       expect(partCascaded(gutter, "user-select")).toBe("none");
-      expect(partCascaded(gutter, "color")).toBe("var(--ansi-bright-black)");
+      expect(partCascaded(gutter, "color")).toBe(
+        "var(--orz-ansi-bright-black)",
+      );
       // A whole-view selection's DOM text equals the model's lines.
       const drawn = rows(container as HTMLElement)
         .map((r) => textOf(r).textContent)
@@ -751,7 +753,7 @@ describe("AnsiView chrome details", () => {
     expect(readPart(root, "ansi-view")).not.toBeNull();
     // Over the frame's own ground.
     expect(partCascaded(root, "background-color")).toBe(
-      "var(--terminal-background)",
+      "var(--orz-terminal-background)",
     );
     expect(partCascaded(root, "display")).toBe("flex");
     const header = screen.getByRole("toolbar", { name: "build.log" });
@@ -889,7 +891,7 @@ describe("AnsiView chrome details", () => {
     };
     expect(boxWithFocusOn("searchbox", "Search log")).toEqual([
       drawn("ansi-search", "focus-ring", "outline-width"),
-      "var(--input)",
+      "var(--orz-input)",
     ]);
     // Not focus-within: a toggle inside rings itself.
     expect(boxWithFocusOn("button", "Match case")[0]).toBeUndefined();

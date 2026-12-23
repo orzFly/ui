@@ -175,11 +175,15 @@ describe("QueryBox · its panel", () => {
     expect(partCascaded(panel, "background-color")).toBe(
       drawn("query-box-panel", "bg-popover", "background-color"),
     );
-    expect(partCascaded(panel, "--background")).toBe(
-      drawn("query-box-panel", "[--background:var(--popover)]", "--background"),
+    expect(partCascaded(panel, "--orz-background")).toBe(
+      drawn(
+        "query-box-panel",
+        "[--orz-background:var(--orz-popover)]",
+        "--orz-background",
+      ),
     );
     // Off a masthead the page's tokens are its own already.
-    expect(partCascaded(panel, "--card")).toBeUndefined();
+    expect(partCascaded(panel, "--orz-card")).toBeUndefined();
   });
 
   it("drops from a masthead over the page in the page's colours, its own colour still the ground", () => {
@@ -197,16 +201,25 @@ describe("QueryBox · its panel", () => {
     if (!(panel instanceof HTMLElement)) throw new Error("no panel");
     // The bar draws what it holds on its colour, and gives the panel back the page's tokens it
     // kept, its words' colour with them.
-    for (const token of ["--card", "--foreground", "--accent", "--border"])
+    for (const token of [
+      "--orz-card",
+      "--orz-foreground",
+      "--orz-accent",
+      "--orz-border",
+    ])
       expect(partCascaded(panel, token), token).toBe(
-        `var(--masthead-page-${token.slice(2)})`,
+        `var(--orz-masthead-page-${token.slice(2)})`,
       );
-    expect(partCascaded(panel, "color")).toBe("var(--foreground)");
+    expect(partCascaded(panel, "color")).toBe("var(--orz-foreground)");
     // The page's background among them, which the panel's own colour, a class heavier, beats as
     // the ground it hands down to a chip in a row.
-    const ground = partDeclaration(panel, "--background");
+    const ground = partDeclaration(panel, "--orz-background");
     expect(ground?.value).toBe(
-      drawn("query-box-panel", "[--background:var(--popover)]", "--background"),
+      drawn(
+        "query-box-panel",
+        "[--orz-background:var(--orz-popover)]",
+        "--orz-background",
+      ),
     );
     expect(ground?.layer).toBe("orz.context");
     expect(partCascaded(panel, "background-color")).toBe(
@@ -242,7 +255,9 @@ describe("QueryBox · its rows", () => {
     const row = box.options()[0] as HTMLElement;
     expect(row.dataset.slot).toBe("query-box-option");
     expect(partCascaded(row, "width")).toBe("100%");
-    expect(partCascaded(row, "min-height")).toMatch(/^var\(--spacing-row\b/);
+    expect(partCascaded(row, "min-height")).toMatch(
+      /^var\(--orz-spacing-row\b/,
+    );
     const icon = row.querySelector(
       "[data-slot=query-box-option-icon]",
     ) as Element;
@@ -1600,7 +1615,7 @@ describe("QueryBox · leading", () => {
     expect(place.dataset.slot).toBe("query-box-leading");
     expect(partCascaded(place, "position")).toBe("absolute");
     expect(partCascaded(place, "top")).toMatch(
-      /^calc\(50% \+ var\(--sunken-centre\b/,
+      /^calc\(50% \+ var\(--orz-sunken-centre\b/,
     );
     expect(partCascaded(place, "translate")).toBe("0 -50%");
     expect(partCascaded(place, "pointer-events")).toBe("none");

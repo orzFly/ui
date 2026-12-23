@@ -11,7 +11,7 @@
    would drop into it (`data-target`), and then a ring inside its edge in the column's ring
    colour, the theme's at its hue, or the primary's. The shares are LANE_TINT's and
    LANE_TARGET's (@orz/themes), declared on the lane per scheme; a test holds them alike. A
-   lane's colour stays inline on it (`--board-column-color`, `--board-column-ring`), so an
+   lane's colour stays inline on it (`--orz-board-column-color`, `--orz-board-column-ring`), so an
    app's skin with this look off still has it, and each read of it here falls back to what is
    drawn without one, which no rule here draws, all of them being behind `data-color`.
 
@@ -91,17 +91,17 @@
   }
 
   .orz-board-column {
-    @apply flex snap-start flex-col bg-sidebar shadow-seam [--board-tint:8%] [--board-target:11%] dark:[--board-tint:11%] dark:[--board-target:14%] data-color:border-t-3 data-color:border-t-[color:var(--board-column-color,transparent)] data-folded:data-target:shadow-[inset_0_0_0_2px_var(--board-column-ring,var(--primary))];
+    @apply flex snap-start flex-col bg-sidebar shadow-seam [--orz-board-tint:8%] [--orz-board-target:11%] dark:[--orz-board-tint:11%] dark:[--orz-board-target:14%] data-color:border-t-3 data-color:border-t-[color:var(--orz-board-column-color,transparent)] data-folded:data-target:shadow-[inset_0_0_0_2px_var(--orz-board-column-ring,var(--orz-primary))];
   }
   .orz-board--tint-column .orz-board-column[data-color],
   .orz-board-column[data-folded][data-color] {
-    @apply bg-[color-mix(in_oklab,var(--board-column-color,var(--sidebar))_var(--board-tint),var(--sidebar))];
+    @apply bg-[color-mix(in_oklab,var(--orz-board-column-color,var(--orz-sidebar))_var(--orz-board-tint),var(--orz-sidebar))];
   }
   .orz-board[data-dragging] .orz-board-column {
     @apply cursor-auto;
   }
   .orz-board-column[data-folded][data-target][data-color] {
-    @apply bg-[color-mix(in_oklab,var(--board-column-color,var(--sidebar))_var(--board-target),var(--sidebar))];
+    @apply bg-[color-mix(in_oklab,var(--orz-board-column-color,var(--orz-sidebar))_var(--orz-board-target),var(--orz-sidebar))];
   }
 
   .orz-board-column-header {
@@ -118,7 +118,7 @@
   .orz-board--tint-header
     .orz-board-column[data-color]:not([data-folded])
     .orz-board-column-header {
-    @apply bg-[color-mix(in_oklab,var(--board-column-color,var(--sidebar))_var(--board-tint),var(--sidebar))];
+    @apply bg-[color-mix(in_oklab,var(--orz-board-column-color,var(--orz-sidebar))_var(--orz-board-tint),var(--orz-sidebar))];
   }
 
   .orz-board-column-title {
@@ -132,7 +132,7 @@
   }
 
   .orz-board-cards {
-    @apply m-0 flex list-none flex-col gap-2 p-2 pt-[max(--spacing(2),calc(var(--focus-width)+var(--focus-offset)))];
+    @apply m-0 flex list-none flex-col gap-2 p-2 pt-[max(--spacing(2),calc(var(--orz-focus-width)+var(--orz-focus-offset)))];
   }
 
   :where(.orz-board-cards) > li {

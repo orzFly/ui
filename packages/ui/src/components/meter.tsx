@@ -51,13 +51,13 @@ function Meter({
       aria-valuemin={min}
       aria-valuemax={max}
       className={clsx(partClass("meter", { intent }), className)}
-      style={{ "--meter-cells": cells, ...style } as React.CSSProperties}
+      style={{ "--orz-meter-cells": cells, ...style } as React.CSSProperties}
       {...props}
     >
       <div
         data-slot={slotOf("meter-fill")}
         className={partClass("meter-fill")}
-        style={{ "--meter-fill": `${share}%` } as React.CSSProperties}
+        style={{ "--orz-meter-fill": `${share}%` } as React.CSSProperties}
       />
       <span
         data-slot={slotOf("meter-cells")}

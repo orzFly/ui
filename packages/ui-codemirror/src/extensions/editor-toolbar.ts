@@ -31,12 +31,12 @@ export const toolbarTheme = EditorView.theme({
   // Dressed like the completion panel (completionTheme): the two are the
   // editor's only popups.
   [`.cm-tooltip.${TOOLBAR_CLASS}`]: {
-    border: "1px solid var(--border)",
-    borderRadius: "min(var(--radius-overlay), 0.5rem)",
-    backgroundColor: "var(--popover)",
-    color: "var(--popover-foreground)",
-    boxShadow: "var(--shadow-overlay)",
-    fontFamily: "var(--font-ui)",
+    border: "1px solid var(--orz-border)",
+    borderRadius: "min(var(--orz-radius-overlay), 0.5rem)",
+    backgroundColor: "var(--orz-popover)",
+    color: "var(--orz-popover-foreground)",
+    boxShadow: "var(--orz-shadow-overlay)",
+    fontFamily: "var(--orz-font-ui)",
     display: "flex",
     // A row too long for a phone breaks between buttons, never inside one.
     // Its width is its own, not what its place leaves: CodeMirror places it
@@ -49,26 +49,26 @@ export const toolbarTheme = EditorView.theme({
     // Between rows it is the base file's: a finger needs more.
     columnGap: "0.25rem",
     padding: "0.125rem",
-    fontSize: "var(--text-ui-sm)",
+    fontSize: "var(--orz-text-ui-sm)",
   },
   [`.${TOOLBAR_CLASS} button`]: {
     padding: "0.125rem 0.5rem",
-    borderRadius: "min(var(--radius-control), 0.375rem)",
-    color: "var(--muted-foreground)",
+    borderRadius: "min(var(--orz-radius-control), 0.375rem)",
+    color: "var(--orz-muted-foreground)",
     cursor: "pointer",
   },
   [`.${TOOLBAR_CLASS} button:hover`]: {
-    backgroundColor: "var(--accent)",
-    color: "var(--accent-foreground)",
+    backgroundColor: "var(--orz-accent)",
+    color: "var(--orz-accent-foreground)",
   },
   [`.${TOOLBAR_CLASS} button[aria-pressed='true']`]: {
-    backgroundColor: "var(--accent)",
-    color: "var(--accent-foreground)",
+    backgroundColor: "var(--orz-accent)",
+    color: "var(--orz-accent-foreground)",
     fontWeight: "500",
-    boxShadow: "var(--pressed-cue)",
+    boxShadow: "var(--orz-pressed-cue)",
   },
   [`.${TOOLBAR_CLASS} button:focus-visible`]: {
-    outline: "2px solid var(--ring)",
+    outline: "2px solid var(--orz-ring)",
     outlineOffset: "-2px",
   },
 });

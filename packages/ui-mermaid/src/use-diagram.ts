@@ -62,7 +62,8 @@ export function readFonts(el: Element): Fonts {
   const style = getComputedStyle(el);
   return {
     fontFamily: style.fontFamily,
-    fontFamilyMono: style.getPropertyValue("--font-mono").trim() || "monospace",
+    fontFamilyMono:
+      style.getPropertyValue("--orz-font-mono").trim() || "monospace",
   };
 }
 

@@ -141,14 +141,14 @@ describe("markdownContent's source toggle", () => {
     const root = note.parentElement;
     expect(root?.hasAttribute("data-content-flush")).toBe(true);
     expect(partCascaded(root as Element, "height")).toBe(
-      "var(--attachment-pane-height, 100%)",
+      "var(--orz-attachment-pane-height, 100%)",
     );
     expect(partCascaded(note, "flex-shrink")).toBe("0");
     // The code is handed what the note leaves, as the pane's height.
     const code = screen.getByTestId("source").parentElement;
     expect(code?.parentElement).toBe(root);
     expect(partCascaded(code as Element, "flex-grow")).toBe("1");
-    expect(partCascaded(code as Element, "--attachment-pane-height")).toBe(
+    expect(partCascaded(code as Element, "--orz-attachment-pane-height")).toBe(
       "100cqh",
     );
   });

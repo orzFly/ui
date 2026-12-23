@@ -1,5 +1,5 @@
 /* What a meter keeps with its look turned off: the track across what holds it, the filled part
-   as long as its share (`--meter-fill`, which the component sets), and the cells laid over both,
+   as long as its share (`--orz-meter-fill`, which the component sets), and the cells laid over both,
    taking no pointer, so a skin draws a meter that reads the same quantity. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
@@ -12,7 +12,7 @@
     height: 0.375rem;
   }
   .orz-meter-fill {
-    width: var(--meter-fill, 0%);
+    width: var(--orz-meter-fill, 0%);
     height: 100%;
   }
   .orz-meter-cells {

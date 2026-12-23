@@ -52,7 +52,7 @@
     @apply inline whitespace-nowrap box-decoration-clone;
   }
   .orz-link-chip[data-boxed] {
-    @apply rounded-[min(var(--radius-chip),6px)] border bg-muted/40 px-[0.3em] py-px no-underline hover:border-ring hover:bg-muted focus-visible:focus-ring focus-visible:outline-offset-1;
+    @apply rounded-[min(var(--orz-radius-chip),6px)] border bg-muted/40 px-[0.3em] py-px no-underline hover:border-ring hover:bg-muted focus-visible:focus-ring focus-visible:outline-offset-1;
   }
   .orz-link-chip:not([data-boxed]) {
     @apply hover:underline;

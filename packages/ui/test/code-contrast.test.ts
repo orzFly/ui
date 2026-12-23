@@ -80,7 +80,7 @@ interface Ground {
   name: string;
   under: Lab;
   words: [string, Lab][];
-  /** --foreground where it is not the page's: on a frame's lid, the lid's ink. */
+  /** --orz-foreground where it is not the page's: on a frame's lid, the lid's ink. */
   ink?: Lab;
 }
 
@@ -182,28 +182,28 @@ function failures(
 describe("code span", () => {
   it("draws what this test measures", () => {
     expect(token("code")).toBe(
-      "color-mix(in oklab, var(--foreground) var(--share-code), transparent)",
+      "color-mix(in oklab, var(--orz-foreground) var(--orz-share-code), transparent)",
     );
     expect(token("code-ink")).toBe(
-      "color-mix(in oklab, currentColor, var(--foreground) var(--share-code-ink))",
+      "color-mix(in oklab, currentColor, var(--orz-foreground) var(--orz-share-code-ink))",
     );
     for (const cls of ["bg-code", "text-code-ink"]) {
       expect(INLINE_CODE).toContain(cls);
     }
     // On a frame's lid in an intent the item's words hand their colour down
-    // as --foreground: the chip there is the lid's ink, and its words are
+    // as --orz-foreground: the chip there is the lid's ink, and its words are
     // kept. A lid in no intent hands nothing down.
     for (const intent of ["warning", undefined] as const) {
       const lid = document.body.appendChild(document.createElement("div"));
       lid.className = partClass("frame-bar", { intent });
       const words = lid.appendChild(document.createElement("span"));
       words.className = partClass("toolbar-item-text");
-      expect(partCascaded(words, "--foreground"), intent).toBe(
+      expect(partCascaded(words, "--orz-foreground"), intent).toBe(
         intent &&
           drawn(
             "toolbar-item-text",
-            "[--foreground:currentColor]",
-            "--foreground",
+            "[--orz-foreground:currentColor]",
+            "--orz-foreground",
           ),
       );
       lid.remove();

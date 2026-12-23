@@ -36,7 +36,7 @@
   }
 
   .orz-query-highlight-value:not([data-verdict="invalid"]) {
-    @apply rounded-[min(var(--radius-item),3px)] bg-primary/12 text-foreground;
+    @apply rounded-[min(var(--orz-radius-item),3px)] bg-primary/12 text-foreground;
   }
   .orz-query-highlight-value[data-verdict="special"] {
     @apply underline decoration-dotted decoration-[1.5px] underline-offset-3;

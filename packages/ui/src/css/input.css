@@ -27,8 +27,8 @@
 
 @layer orz.context {
   .orz-masthead .orz-input {
-    --input: oklch(
-      from var(--masthead-band, var(--background)) calc(l + 0.1) c h
+    --orz-input: oklch(
+      from var(--orz-masthead-band, var(--orz-background)) calc(l + 0.1) c h
     );
   }
 }

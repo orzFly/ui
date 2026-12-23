@@ -272,7 +272,7 @@ describe("Toolbar's look", () => {
             root.hasAttribute("data-fit") ? ["width", "max-width"] : [],
             readPart(root, "toolbar")?.size === "default"
               ? []
-              : ["--toolbar-row-cap"],
+              : ["--orz-toolbar-row-cap"],
           ),
         ),
       );
@@ -512,7 +512,7 @@ describe("Toolbar's ⋯", () => {
     await layout.resize(100);
     expect(more().hasAttribute("data-counted")).toBe(false);
     expect(buttonCascaded(more(), "margin-left", TOUCH)).toBe(
-      "var(--hit-room)",
+      "var(--orz-hit-room)",
     );
     await layout.resize(50);
     // The rulers measure the counted ⋯ drawn as the ⋯ is.
@@ -710,7 +710,7 @@ describe("ToolbarSearch's look", () => {
         );
       // At the well's lit middle, below the box's (the base reads the token with its fallback).
       expect(partCascaded(glass, "top")).toMatch(
-        /^calc\(50% \+ var\(--sunken-centre[,)]/,
+        /^calc\(50% \+ var\(--orz-sunken-centre[,)]/,
       );
       expect(partCascaded(glass, "translate")).toBe("0 -50%");
       expect(partCascaded(glass, "inset-inline-start")).toBe(
@@ -751,14 +751,14 @@ describe("ToolbarSearch's look", () => {
       }
       const icon = button.querySelector("svg") as Element;
       expect(partCascaded(icon, "--tw-translate-y")).toBe(
-        "var(--sunken-centre)",
+        "var(--orz-sunken-centre)",
       );
       // In an xs field as tall as its inside, which an `icon-xs` button would overflow; on touch
       // an xs button in any field, the xs bar's written back over its own size.
       expect(buttonCascaded(button, "height")).toBe(
         drawnBy(
           size === "xs"
-            ? "size-[calc(var(--spacing-control-xs)-2px)]"
+            ? "size-[calc(var(--orz-spacing-control-xs)-2px)]"
             : "size-control-xs",
           "height",
         ),
@@ -782,9 +782,9 @@ describe("Toolbar on a frame's lid in an intent", () => {
         bare("toolbar-item", {}, {}, bare("frame-bar", { intent })),
       );
     for (const intent of ["success", "warning", "danger"] as const)
-      expect(partCascaded(text(intent), "--foreground"), intent).toBe(
+      expect(partCascaded(text(intent), "--orz-foreground"), intent).toBe(
         "currentColor",
       );
-    expect(partCascaded(text(), "--foreground")).toBeUndefined();
+    expect(partCascaded(text(), "--orz-foreground")).toBeUndefined();
   });
 });

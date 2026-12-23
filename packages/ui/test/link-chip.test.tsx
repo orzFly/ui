@@ -62,7 +62,7 @@ describe("LinkChip", () => {
     );
     drawsAs(
       link,
-      "rounded-[min(var(--radius-chip),6px)] bg-muted/40 px-[0.3em] py-px no-underline",
+      "rounded-[min(var(--orz-radius-chip),6px)] bg-muted/40 px-[0.3em] py-px no-underline",
       [
         "border-radius",
         "background-color",

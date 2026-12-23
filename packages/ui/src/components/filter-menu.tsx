@@ -614,7 +614,7 @@ export function FilterMenu<R extends FilterMenuRow>({
     // The slide's duration comes from the surface's look, none under reduced
     // motion, and none with the look off (css/filter-menu.css).
     const duration = getComputedStyle(surface)
-      .getPropertyValue("--filter-menu-slide")
+      .getPropertyValue("--orz-filter-menu-slide")
       .trim();
     if (duration === "" || Number.parseFloat(duration) === 0) return;
     // On the wrapper floating-ui places by its transform, which it sets anew
@@ -2011,7 +2011,7 @@ export function FilterMenu<R extends FilterMenuRow>({
               sheetLock === null
                 ? undefined
                 : {
-                    minHeight: `min(${sheetLock}px, var(--menu-sheet-room, 100dvh) - 3rem)`,
+                    minHeight: `min(${sheetLock}px, var(--orz-menu-sheet-room, 100dvh) - 3rem)`,
                   },
           })}
           onPointerDown={onSurfacePointerDown}

@@ -140,10 +140,10 @@ describe("what stands in for a patch until pierre draws it", () => {
       partCascaded(el as Element, "background-color");
     expect(ground(context)).toBeUndefined();
     expect(ground(deletion)).toBe(
-      "color-mix(in lab, var(--background) 88%, var(--diff-deletion))",
+      "color-mix(in lab, var(--orz-background) 88%, var(--orz-diff-deletion))",
     );
     expect(ground(addition)).toBe(
-      "color-mix(in lab, var(--background) 88%, var(--diff-addition))",
+      "color-mix(in lab, var(--orz-background) 88%, var(--orz-diff-addition))",
     );
     const [ofContext, ofDeletion] = all("patch-view-stand-in-end");
     expect(ground(ofContext)).toBeUndefined();
@@ -158,10 +158,10 @@ describe("what stands in for a patch until pierre draws it", () => {
       ]),
     ).toEqual({
       "background-color":
-        "color-mix(in lab, var(--background) 91%, var(--diff-deletion))",
-      color: "var(--diff-deletion)",
-      "border-left-color": "var(--diff-deletion)",
-      "border-right-color": "var(--background)",
+        "color-mix(in lab, var(--orz-background) 91%, var(--orz-diff-deletion))",
+      color: "var(--orz-diff-deletion)",
+      "border-left-color": "var(--orz-diff-deletion)",
+      "border-right-color": "var(--orz-background)",
     });
   });
 
@@ -192,10 +192,10 @@ describe("a patch's counts", () => {
     render(<PatchCounts plus={2} minus={1} />);
     expect(one("patch-view-counts").textContent).toBe("+2 −1");
     expect(partCascaded(one("patch-view-added"), "color")).toBe(
-      "color-mix(in oklab, var(--foreground) 75%, var(--diff-addition))",
+      "color-mix(in oklab, var(--orz-foreground) 75%, var(--orz-diff-addition))",
     );
     expect(partCascaded(one("patch-view-deleted"), "color")).toBe(
-      "color-mix(in oklab, var(--foreground) 75%, var(--diff-deletion))",
+      "color-mix(in oklab, var(--orz-foreground) 75%, var(--orz-diff-deletion))",
     );
   });
 
@@ -238,8 +238,8 @@ describe("with the look off", () => {
   it("a row above a diff keeps to the one line pierre reserves, opaque over what scrolls under it", () => {
     const row = base("patch-view.base.css", ".orz-patch-view-header");
     expect(row).toContain("display: flex");
-    expect(row).toContain("height: var(--patch-header-height, 36px)");
-    expect(row).toContain("background-color: var(--background)");
+    expect(row).toContain("height: var(--orz-patch-header-height, 36px)");
+    expect(row).toContain("background-color: var(--orz-background)");
     expect(
       base(
         "patch-view.base.css",
@@ -249,7 +249,7 @@ describe("with the look off", () => {
   });
 
   it("what stands in wraps in the face pierre draws in, so it is as tall", () => {
-    const face = "font-family: var(--font-mono, monospace)";
+    const face = "font-family: var(--orz-font-mono, monospace)";
     expect(
       base("patch-view.base.css", ".orz-patch-view-stand-in-list"),
     ).toContain(face);

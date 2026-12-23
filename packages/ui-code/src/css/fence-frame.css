@@ -25,7 +25,7 @@
   .orz-fence-tools {
     @apply flex items-center text-muted-foreground select-none;
     @variant can-hover {
-      @apply absolute top-1 right-1 z-10 w-fit gap-0.5 rounded-control border border-border bg-popover p-px opacity-0 shadow-(--shadow-menu) transition-opacity duration-150 ease-out [--card:var(--popover)] motion-reduce:transition-none;
+      @apply absolute top-1 right-1 z-10 w-fit gap-0.5 rounded-control border border-border bg-popover p-px opacity-0 shadow-(--orz-shadow-menu) transition-opacity duration-150 ease-out [--orz-card:var(--orz-popover)] motion-reduce:transition-none;
       :where(.orz-fence-frame):focus-within & {
         @apply opacity-100;
       }
@@ -48,7 +48,7 @@
 @layer orz.context {
   .orz-fence-tools > * {
     @variant no-hover {
-      --card: var(--frame-band);
+      --orz-card: var(--orz-frame-band);
     }
   }
   .orz-fence-tools > .orz-module-marker {

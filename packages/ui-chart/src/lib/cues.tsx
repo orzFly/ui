@@ -103,7 +103,7 @@ export function ActiveDot({
       data-slot={slotOf("chart-layer")}
       aria-hidden
       className={partClass("chart-layer")}
-      style={{ "--series": color } as React.CSSProperties}
+      style={{ "--orz-series": color } as React.CSSProperties}
     >
       <circle
         data-slot={slotOf("chart-dot")}

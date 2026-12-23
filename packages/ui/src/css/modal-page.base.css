@@ -12,7 +12,7 @@
 
    The scrim covers the window under the page, over everything but the header and what stays
    usable, and takes no click while it fades out. The page stands in a column that reaches the
-   window's foot (modal-page.tsx works the height out and sets `--modal-page-min-height`), a flex
+   window's foot (modal-page.tsx works the height out and sets `--orz-modal-page-min-height`), a flex
    column so that the page fills it and a short page ends there rather than halfway down; the
    column passes the pointer through to the scrim beside and above the page, and the page takes
    it back. The page is as wide as the column, up to 64rem, centred in it. */
@@ -50,7 +50,7 @@
     z-index: 38;
     display: flex;
     flex-direction: column;
-    min-height: var(--modal-page-min-height, 100dvh);
+    min-height: var(--orz-modal-page-min-height, 100dvh);
     pointer-events: none;
   }
 

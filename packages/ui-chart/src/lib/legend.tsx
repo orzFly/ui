@@ -7,7 +7,7 @@ import type { Mark } from "./types.ts";
 
 /**
  * A series' colour beside its name: a square for bars and areas, a short line for a line. Its
- * colour is `--series`, set on it, so a theme repaints it with no render.
+ * colour is `--orz-series`, set on it, so a theme repaints it with no render.
  */
 export function Swatch({ color, mark }: { color: string; mark: Mark }) {
   return (
@@ -17,7 +17,7 @@ export function Swatch({ color, mark }: { color: string; mark: Mark }) {
       className={partClass("chart-legend-mark", {
         mark: mark === "line" ? "line" : "square",
       })}
-      style={{ "--series": color } as React.CSSProperties}
+      style={{ "--orz-series": color } as React.CSSProperties}
     />
   );
 }

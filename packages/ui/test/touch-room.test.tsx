@@ -77,7 +77,7 @@ const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 
 /** The `@theme inline` block of the touch tokens, on one line as the formatter would not keep it. */
 function touchTokens(): string {
-  const start = THEME.indexOf("@theme inline {\n  --spacing-hit-xs");
+  const start = THEME.indexOf("@theme inline {\n  --orz-spacing-hit-xs");
   expect(start).toBeGreaterThan(-1);
   return THEME.slice(start, THEME.indexOf("\n}", start))
     .replace(/\s+/g, " ")
@@ -89,7 +89,7 @@ describe("touch tokens", () => {
   it("make P, the touch spacing, 36px, in px", () => {
     const start = THEME.indexOf("@theme static {");
     const block = THEME.slice(start, THEME.indexOf("\n}", start));
-    expect(block).toContain("--spacing-touch: 36px;");
+    expect(block).toContain("--orz-spacing-touch: 36px;");
   });
 
   it("are what the hit area reaches past a control of each size", () => {
@@ -101,14 +101,14 @@ describe("touch tokens", () => {
       ["hit-lg", "control-lg"],
     ]) {
       expect(block).toContain(
-        `--spacing-${token}: calc((var(--spacing-touch) - var(--spacing-${size})) / 2);`,
+        `--orz-spacing-${token}: calc((var(--orz-spacing-touch) - var(--orz-spacing-${size})) / 2);`,
       );
     }
   });
 
   it("make a field on touch tall enough for 16px text, and no shorter than a control", () => {
     expect(touchTokens()).toContain(
-      "--spacing-field-touch: max(var(--spacing-control), 2rem);",
+      "--orz-spacing-field-touch: max(var(--orz-spacing-control), 2rem);",
     );
   });
 });
@@ -136,19 +136,19 @@ describe("an icon button's room on touch", () => {
         for (const side of SIDES)
           for (const touch of [false, true])
             expect(buttonCascaded(button, side, { touch }), side).toBe(
-              "var(--hit-room)",
+              "var(--orz-hit-room)",
             );
       for (const side of ["width", "height"])
         expect(buttonLengths(key, side, TOUCH), side).toEqual(
           tokenPx("spacing-field-touch"),
         );
-      expect(buttonLengths(key, "--hit-room", TOUCH)).toEqual(
+      expect(buttonLengths(key, "--orz-hit-room", TOUCH)).toEqual(
         tokenPx("spacing-hit-field"),
       );
-      expect(buttonLengths(key, "--hit-room", TOUCH)).not.toEqual(
+      expect(buttonLengths(key, "--orz-hit-room", TOUCH)).not.toEqual(
         tokenPx(`spacing-${token}`),
       );
-      expect(buttonLengths(link, "--hit-room", TOUCH)).toEqual(
+      expect(buttonLengths(link, "--orz-hit-room", TOUCH)).toEqual(
         tokenPx(`spacing-${token}`),
       );
     },
@@ -167,10 +167,10 @@ describe("an icon button's room on touch", () => {
         tokenPx("spacing-field-touch"),
       );
     }
-    expect(buttonLengths(button, "--hit-room", TOUCH)).toEqual(
+    expect(buttonLengths(button, "--orz-hit-room", TOUCH)).toEqual(
       tokenPx("spacing-hit-xs"),
     );
-    expect(buttonLengths(button, "--hit-room", TOUCH)).not.toEqual(
+    expect(buttonLengths(button, "--orz-hit-room", TOUCH)).not.toEqual(
       tokenPx("spacing-hit-field"),
     );
   });
@@ -195,11 +195,11 @@ describe("an icon button's room on touch", () => {
     for (const touch of [false, true]) {
       expect(buttonCascaded(pushed, "margin-left", { touch })).toBe("auto");
       expect(buttonCascaded(pushed, "margin-right", { touch })).toBe(
-        "var(--hit-room)",
+        "var(--orz-hit-room)",
       );
       for (const side of SIDES) {
         expect(buttonCascaded(own, side, { touch }), side).not.toBe(
-          "var(--hit-room)",
+          "var(--orz-hit-room)",
         );
         // mx-0.5
         expect(buttonPx(own, side, { touch }), side).toBe(2);
@@ -255,10 +255,10 @@ describe("an icon button's room on touch", () => {
       for (const side of SIDES)
         for (const touch of [false, true])
           expect(buttonCascaded(button, side, { touch }), side).toBe(
-            "var(--hit-room)",
+            "var(--orz-hit-room)",
           );
-      expect(buttonCascaded(button, "--hit-room")).toBeUndefined();
-      const room = buttonLengths(button, "--hit-room", TOUCH);
+      expect(buttonCascaded(button, "--orz-hit-room")).toBeUndefined();
+      const room = buttonLengths(button, "--orz-hit-room", TOUCH);
       expect(room).toEqual(
         tokenPx("spacing-touch").map((touch) => (touch - narrow) / 2),
       );
@@ -273,7 +273,7 @@ describe("an icon button's room on touch", () => {
     for (const side of SIDES)
       for (const touch of [false, true]) {
         expect(buttonCascaded(trigger, side, { touch }), side).not.toBe(
-          "var(--hit-room)",
+          "var(--orz-hit-room)",
         );
         expect(buttonPx(trigger, side, { touch }), side).toBe(0);
       }
@@ -296,7 +296,7 @@ describe("parts that space themselves on touch", () => {
     for (const side of ["margin-top", "margin-bottom"]) {
       expect(partCascaded(toggle, side), side).toBeUndefined();
       expect(partCascaded(toggle, side, TOUCH), side).toContain(
-        "--spacing-control-xs",
+        "--orz-spacing-control-xs",
       );
       expect(partPx(toggle, side, TOUCH), side).toBe(
         tokenPx("spacing-hit-xs")[0],
@@ -421,7 +421,7 @@ describe("room on touch", () => {
     for (const side of SIDES)
       for (const touch of [false, true])
         expect(buttonCascaded(close, side, { touch }), side).toBe(
-          "var(--hit-room)",
+          "var(--orz-hit-room)",
         );
     expect(buttonLengths(close, "top", TOUCH)).toEqual(
       tokenPx("spacing-hit-field"),
@@ -455,10 +455,10 @@ describe("room on touch", () => {
     ) as Element;
     // At least the touch spacing: a header the card made taller stays so.
     expect(partCascaded(header, "min-height", TOUCH)).toMatch(
-      /^max\(var\(--card-header-h\b/,
+      /^max\(var\(--orz-card-header-h\b/,
     );
     expect(partCascaded(header, "min-height", TOUCH)).toContain(
-      "var(--spacing-touch",
+      "var(--orz-spacing-touch",
     );
     expect(partPx(header, "min-height", TOUCH)).toBe(
       Math.max(tokenPx("spacing-row")[0], tokenPx("spacing-touch")[0]),
@@ -668,7 +668,7 @@ describe("room on touch", () => {
     for (const side of SIDES)
       for (const touch of [false, true]) {
         expect(buttonCascaded(clear, side, { touch }), side).toBe(
-          "var(--hit-room)",
+          "var(--orz-hit-room)",
         );
         expect(buttonCascaded(clear, side, { touch }), side).not.toBe("auto");
       }

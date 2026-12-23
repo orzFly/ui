@@ -71,7 +71,7 @@ describe("LoadFailure", () => {
     const retry = screen.getByRole("button", { name: "Retry" });
     for (const side of ["min-width", "min-height"])
       expect(buttonPx(retry, side, { touch: true, after: true }), side).toBe(
-        px("var(--spacing-touch)"),
+        px("var(--orz-spacing-touch)"),
       );
     expect(buttonCascaded(retry, "contain", { touch: true })).toBe("layout");
   });

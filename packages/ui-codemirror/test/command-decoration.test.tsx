@@ -203,14 +203,14 @@ describe("commandDecoration", () => {
       ],
     );
     expect(drawn).toEqual([
-      ["/label", true, null, "var(--primary)"],
-      ["bug", false, "valid", "var(--foreground)"],
-      ["/assign", true, null, "var(--primary)"],
-      ["@me", false, "special", "var(--foreground)"],
-      ["/assign", true, null, "var(--primary)"],
-      ["nobody", false, "invalid", "var(--warning)"],
-      ["/reopen", false, "invalid", "var(--warning)"],
-      ["/reopen", true, null, "var(--primary)"],
+      ["/label", true, null, "var(--orz-primary)"],
+      ["bug", false, "valid", "var(--orz-foreground)"],
+      ["/assign", true, null, "var(--orz-primary)"],
+      ["@me", false, "special", "var(--orz-foreground)"],
+      ["/assign", true, null, "var(--orz-primary)"],
+      ["nobody", false, "invalid", "var(--orz-warning)"],
+      ["/reopen", false, "invalid", "var(--orz-warning)"],
+      ["/reopen", true, null, "var(--orz-primary)"],
     ]);
   });
 

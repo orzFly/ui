@@ -88,8 +88,8 @@ describe("selected text", () => {
         css.lastIndexOf("@layer", at),
       );
       const body = css.slice(at, css.indexOf("}", at));
-      expect(body).toContain("background-color: var(--selection);");
-      expect(body).toContain("color: var(--selection-foreground);");
+      expect(body).toContain("background-color: var(--orz-selection);");
+      expect(body).toContain("color: var(--orz-selection-foreground);");
       // :where() keeps it as light as a bare ::selection, so a terminal's own
       // rule, or a component's, wins whichever layer it is in.
       expect(selectionSelectors(css)).toEqual(selectors);

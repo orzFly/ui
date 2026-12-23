@@ -431,7 +431,7 @@ export const UseAttachmentViewer: Story = {
           Open any file, then page with ‹ › or the arrow keys. The archive has
           no inline preview.
         </p>
-        <div className="flex flex-wrap gap-2 touch:gap-y-[calc(2*var(--spacing-hit-sm))]">
+        <div className="flex flex-wrap gap-2 touch:gap-y-[calc(2*var(--orz-spacing-hit-sm))]">
           {MIXED.map((f, index) => (
             <Button
               key={f.name}
@@ -460,7 +460,7 @@ export const OpenOptions: Story = {
     const viewer = useAttachmentViewer();
     const guide = file("guide.md");
     return (
-      <div className="flex flex-wrap gap-2 font-mono touch:gap-y-[calc(2*var(--spacing-hit-sm))]">
+      <div className="flex flex-wrap gap-2 font-mono touch:gap-y-[calc(2*var(--orz-spacing-hit-sm))]">
         <Button variant="outline" size="sm" onClick={() => viewer?.show(guide)}>
           show(guide)
         </Button>
@@ -592,7 +592,7 @@ export const AttachmentViewer: StoryObj<typeof AttachmentViewerView> = {
   render: function Render(args, context) {
     const updateArgs = argsUpdater(context);
     return (
-      <div className="flex flex-wrap gap-2 touch:gap-y-[calc(2*var(--spacing-hit-sm))]">
+      <div className="flex flex-wrap gap-2 touch:gap-y-[calc(2*var(--orz-spacing-hit-sm))]">
         {MIXED.map((f, index) => (
           <Button
             key={f.name}
@@ -625,7 +625,7 @@ export const InlineText: StoryObj<typeof AttachmentViewerView> = {
   render: function Render(args, context) {
     const updateArgs = argsUpdater(context);
     return (
-      <div className="flex flex-wrap gap-2 touch:gap-y-[calc(2*var(--spacing-hit-sm))]">
+      <div className="flex flex-wrap gap-2 touch:gap-y-[calc(2*var(--orz-spacing-hit-sm))]">
         {INLINE.map((item, index) => (
           <Button
             key={item.title ?? item.lang}
@@ -719,7 +719,7 @@ export const FlushViews: StoryObj<typeof AttachmentViewerView> = {
   render: function Render(args, context) {
     const updateArgs = argsUpdater(context);
     return (
-      <div className="flex flex-wrap gap-2 touch:gap-y-[calc(2*var(--spacing-hit-sm))]">
+      <div className="flex flex-wrap gap-2 touch:gap-y-[calc(2*var(--orz-spacing-hit-sm))]">
         {FLUSH.map((f, index) => (
           <Button
             key={f.name}
@@ -816,7 +816,7 @@ export const MatrixZoomCanvas: Story = {
             <div
               key={name}
               className="w-48"
-              style={{ "--attachment-pane-height": pane } as CSSProperties}
+              style={{ "--orz-attachment-pane-height": pane } as CSSProperties}
             >
               <Toolbar aria-label={name}>
                 <ContentTitleBarOutlet slot={toolbar} />

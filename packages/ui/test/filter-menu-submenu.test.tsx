@@ -756,7 +756,7 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
     expect(partCascaded(chevron("Apple"), "align-self")).toBe("stretch");
     expect(partCascaded(chevron("Apple"), "margin-top")).toBeUndefined();
     expect(partCascaded(chevron("Apple"), "width", { touch: true })).toMatch(
-      /^var\(--spacing-touch\b/,
+      /^var\(--orz-spacing-touch\b/,
     );
     // Held while its submenu is open, the pointer's look over it while the pointer is on it.
     fireEvent.click(chevron("Apple"));
@@ -767,7 +767,7 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
     ).toBe("true");
     expect(fill(chevron("Apple"))).toBe(keyFill("bg-key-held"));
     expect(partCascaded(chevron("Apple"), "--tw-shadow")).toBe(
-      "var(--shadow-pressed)",
+      "var(--orz-shadow-pressed)",
     );
     expect(fill(chevron("Apple"), true)).toBe(keyFill("bg-key-hover"));
     byClick.unmount();
@@ -819,8 +819,8 @@ describe("FilterMenu's frame", () => {
         document.querySelector('[data-slot="dropdown-menu-sub-content"]'),
       ),
     };
-    expect(expected.menu.shadow).toBe("var(--shadow-menu)");
-    expect(expected.sub.shadow).toBe("var(--shadow-overlay)");
+    expect(expected.menu.shadow).toBe("var(--orz-shadow-menu)");
+    expect(expected.sub.shadow).toBe("var(--orz-shadow-overlay)");
     menus.unmount();
     render(<Harness />);
     const box = open();

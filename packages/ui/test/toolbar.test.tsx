@@ -790,7 +790,7 @@ describe("Toolbar", () => {
     // sets instead.
     for (const touch of [false, true])
       expect(partCascaded(served, "max-height", { touch })).toMatch(
-        /^var\(--toolbar-row-cap, /,
+        /^var\(--orz-toolbar-row-cap, /,
       );
     expect(partLength(served, "max-height")).toBe(token("spacing-control"));
     expect(partLength(served, "max-height", { touch: true })).toBe(FIELD_TOUCH);
@@ -856,12 +856,14 @@ describe("ToolbarSearch", () => {
     expect(readPart(glass, "toolbar-search-glass")).not.toBeNull();
     // `top-sunken-centre`, read in the base with the token's fallback; not `top-1/2`.
     const top = partCascaded(glass, "top");
-    expect(top).toMatch(/^calc\(50% \+ var\(--sunken-centre[,)]/);
+    expect(top).toMatch(/^calc\(50% \+ var\(--orz-sunken-centre[,)]/);
     expect(top).not.toBe(drawn("toolbar-search-glass", "top-1/2", "top"));
     const clear = screen.getByRole("button", { name: "Clear" });
     expect(readPart(clear, "toolbar-search-clear")).not.toBeNull();
     const icon = clear.querySelector("svg") as Element;
-    expect(partCascaded(icon, "--tw-translate-y")).toBe("var(--sunken-centre)");
+    expect(partCascaded(icon, "--tw-translate-y")).toBe(
+      "var(--orz-sunken-centre)",
+    );
   });
 
   it("gives way to its icon while empty, and opens again on the same field", async () => {
@@ -2333,12 +2335,12 @@ describe("Toolbar size xs, pane and ToolbarFocusable", () => {
       ).querySelector("[data-slot=toolbar]") as Element;
     const xs = bar();
     expect(readPart(xs, "toolbar")?.size).toBe("xs");
-    expect(partCascaded(xs, "--toolbar-row-cap")).toMatch(
-      /^var\(--spacing-control-xs\b/,
+    expect(partCascaded(xs, "--orz-toolbar-row-cap")).toMatch(
+      /^var\(--orz-spacing-control-xs\b/,
     );
     // On touch, where every control is a field's height, one gap past that.
-    expect(partCascaded(xs, "--toolbar-row-cap", { touch: true })).toMatch(
-      /^var\(--spacing-field-touch\b/,
+    expect(partCascaded(xs, "--orz-toolbar-row-cap", { touch: true })).toMatch(
+      /^var\(--orz-spacing-field-touch\b/,
     );
     // An `sm` bar, and an `xs` one with an `sm` button in it, as a form's foot has.
     const foot = bar(
@@ -2349,21 +2351,23 @@ describe("Toolbar size xs, pane and ToolbarFocusable", () => {
       </ToolbarItem>,
     );
     for (const sm of [bar(undefined, "sm"), foot]) {
-      expect(partCascaded(sm, "--toolbar-row-cap")).toMatch(
-        /^var\(--spacing-control-sm\b/,
+      expect(partCascaded(sm, "--orz-toolbar-row-cap")).toMatch(
+        /^var\(--orz-spacing-control-sm\b/,
       );
-      expect(partCascaded(sm, "--toolbar-row-cap", { touch: true })).toMatch(
-        /^var\(--spacing-field-touch\b/,
-      );
+      expect(
+        partCascaded(sm, "--orz-toolbar-row-cap", { touch: true }),
+      ).toMatch(/^var\(--orz-spacing-field-touch\b/);
     }
     // The default size leaves the row at a control's height.
     expect(
-      partCascaded(bar(undefined, "default"), "--toolbar-row-cap"),
+      partCascaded(bar(undefined, "default"), "--orz-toolbar-row-cap"),
     ).toBeUndefined();
     // The caller's own cap, a class, wins over the bar's on any pointer.
-    const own = bar("[--toolbar-row-cap:2rem]");
+    const own = bar("[--orz-toolbar-row-cap:2rem]");
     for (const touch of [false, true])
-      expect(partCascaded(own, "--toolbar-row-cap", { touch })).toBe("2rem");
+      expect(partCascaded(own, "--orz-toolbar-row-cap", { touch })).toBe(
+        "2rem",
+      );
   });
 
   it("draws no toolbar pane of its own with pane={false}, its arrows working as ever", async () => {

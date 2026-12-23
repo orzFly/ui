@@ -40,9 +40,9 @@
     align-items: center;
     gap: 7px;
     margin: 0;
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
-    line-height: var(--text-ui-xs--line-height);
+    line-height: var(--orz-text-ui-xs--line-height);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -53,14 +53,14 @@
     flex: none;
     width: 8px;
     height: 8px;
-    background: var(--board-column-color, transparent);
+    background: var(--orz-board-column-color, transparent);
   }
   .orz-board-column-count {
     display: flex;
     flex: 1;
     align-items: center;
     gap: 6px;
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--ds-blue);
@@ -117,7 +117,7 @@
     list-style: none;
   }
   .orz-board-column-empty {
-    font-size: var(--text-ui-sm);
+    font-size: var(--orz-text-ui-sm);
     color: var(--ds-quiet);
   }
 
@@ -126,9 +126,9 @@
     gap: 6px;
     padding: 8px 10px 6px;
     border: 1.5px solid color-mix(in oklab, var(--ds-ink) 82%, transparent);
-    border-radius: var(--radius-control);
-    font-size: var(--text-ui);
-    line-height: var(--text-ui--line-height);
+    border-radius: var(--orz-radius-control);
+    font-size: var(--orz-text-ui);
+    line-height: var(--orz-text-ui--line-height);
     background: var(--ds-paper);
     cursor: default;
   }
@@ -143,8 +143,8 @@
   /* Picked: grips at its corners and edges, as a drawing program holds an object. */
   .orz-board-card[data-selected="true"] {
     /* The app's own quiet words are drawn for the paper, and fade on this. */
-    --muted-foreground: var(--ds-ink);
-    background: var(--selection);
+    --orz-muted-foreground: var(--ds-ink);
+    background: var(--orz-selection);
   }
   .orz-board-card[data-selected="true"]::before {
     --ds-grip: linear-gradient(var(--ds-blue), var(--ds-blue));
@@ -209,7 +209,7 @@
     place-items: center;
     padding-inline: 6px;
     border-radius: 50%;
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--ds-paper);

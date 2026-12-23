@@ -59,7 +59,7 @@ export function withScroller(height: number): Decorator {
  */
 export function withPaneHeight(height: string): Decorator {
   return (Story) => (
-    <div style={{ "--attachment-pane-height": height } as CSSProperties}>
+    <div style={{ "--orz-attachment-pane-height": height } as CSSProperties}>
       <Story />
     </div>
   );

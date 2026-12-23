@@ -46,7 +46,8 @@ function renderLine(
 }
 
 /** A run's own ink, as it is handed to the look. */
-const inkOf = (run: HTMLElement) => run.style.getPropertyValue("--ansi-run-fg");
+const inkOf = (run: HTMLElement) =>
+  run.style.getPropertyValue("--orz-ansi-run-fg");
 
 const parts = (fragments: HTMLElement[]) => fragments.map((f) => f.textContent);
 
@@ -112,7 +113,7 @@ describe("AnsiRow levels", () => {
     expect(row.hasAttribute("data-coloured")).toBe(true);
     expect(row.querySelector("[data-level-word]")).toBeNull();
     expect(parts(fragments)).toEqual(["ERROR", " connect to host-one"]);
-    expect(inkOf(fragments[0])).toBe("var(--ansi-red)");
+    expect(inkOf(fragments[0])).toBe("var(--orz-ansi-red)");
   });
 
   it("counts inverse as coloured, and bold as not", () => {
@@ -172,7 +173,7 @@ describe("AnsiRow marks", () => {
       undefined,
       undefined,
     ]);
-    expect(inkOf(fragments[2])).toBe("var(--ansi-green)");
+    expect(inkOf(fragments[2])).toBe("var(--orz-ansi-green)");
     expect(inkOf(fragments[1])).toBe("");
     expect(text.textContent).toBe(line.text);
   });
@@ -279,36 +280,39 @@ describe("a run's colours", () => {
     const { fragments } = renderLine("plain \x1b[31;44mboth");
     expect(fragments.map(drawnIn)).toEqual([
       ["inherit", "transparent"],
-      ["var(--ansi-red)", "var(--ansi-blue)"],
+      ["var(--orz-ansi-red)", "var(--orz-ansi-blue)"],
     ]);
   });
 
   it("are the level's on its word, inverted on a fatal line, under a colour the word brings", () => {
     const word = (source: string) =>
       drawnIn(renderLine(source, { detect: true }).fragments[0] as HTMLElement);
-    expect(word("ERROR down")).toEqual(["var(--log-level)", "transparent"]);
+    expect(word("ERROR down")).toEqual(["var(--orz-log-level)", "transparent"]);
     expect(word("FATAL down")).toEqual([
-      "var(--terminal-background)",
-      "var(--log-level)",
+      "var(--orz-terminal-background)",
+      "var(--orz-log-level)",
     ]);
     // Dim is no colour of the line's (`data-coloured`), yet the word is drawn in it.
     expect(word("\x1b[2mERROR\x1b[0m down")[0]).toMatch(/^color-mix\(in oklab/);
     expect(word("\x1b[2mFATAL\x1b[0m down")).toEqual([
       expect.stringMatching(/^color-mix\(in oklab/),
-      "var(--log-level)",
+      "var(--orz-log-level)",
     ]);
   });
 
   it("give way to a match's: its wash under the run's ink, the current one over both", () => {
-    const wash = "color-mix(in srgb, var(--ansi-yellow) 40%, transparent)";
-    const current = ["var(--terminal-background)", "var(--ansi-yellow)"];
+    const wash = "color-mix(in srgb, var(--orz-ansi-yellow) 40%, transparent)";
+    const current = [
+      "var(--orz-terminal-background)",
+      "var(--orz-ansi-yellow)",
+    ];
     const at = (source: string, now: boolean) =>
       drawnIn(
         renderLine(source, { detect: true, marks: [[0, 3, now]] })
           .fragments[0] as HTMLElement,
       );
     expect(at("\x1b[31;44mred on blue", false)).toEqual([
-      "var(--ansi-red)",
+      "var(--orz-ansi-red)",
       wash,
     ]);
     expect(at("\x1b[31;44mred on blue", true)).toEqual(current);

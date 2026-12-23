@@ -40,11 +40,11 @@ const PICK_CUE = { pseudo: "::before" } as const;
 describe("a table row's states", () => {
   // A current row draws as that even when it is selected too: two looks on
   // one row would fight over its fill and its cue.
-  // The cue goes on the row's first cell, which reads the row's mark (--table-cue) rather than
+  // The cue goes on the row's first cell, which reads the row's mark (--orz-table-cue) rather than
   // its state (UI-508).
   it("draws a selected row only when it is not the current one", () => {
     const picked = row(SELECTED);
-    expect(partCascaded(picked.tr, "--table-cue")).toBe("picked");
+    expect(partCascaded(picked.tr, "--orz-table-cue")).toBe("picked");
     // Only the pick cue's bar, a layer over the first cell, no fill and no tick.
     expect(partCascaded(picked.first, "background-image", PICK_CUE)).toBe(
       drawn("table-cell", "before:pick-cue", "background-image", {
@@ -68,7 +68,7 @@ describe("a table row's states", () => {
     ).toBeUndefined();
 
     const both = row({ ...SELECTED, ...CURRENT });
-    expect(partCascaded(both.tr, "--table-cue")).toBe("current");
+    expect(partCascaded(both.tr, "--orz-table-cue")).toBe("current");
     expect(
       partCascaded(both.first, "background-image", PICK_CUE),
     ).toBeUndefined();
@@ -83,7 +83,7 @@ describe("a table row's states", () => {
   it("gives the current row the fill and tick flush in the grid", () => {
     const current = row(CURRENT);
     expect(readPart(current.tr, "table-row")).toEqual({});
-    expect(partCascaded(current.tr, "--table-cue")).toBe("current");
+    expect(partCascaded(current.tr, "--orz-table-cue")).toBe("current");
     // The fill under the pointer too.
     for (const hover of [false, true])
       expect(
@@ -104,7 +104,7 @@ describe("a table row's states", () => {
 
   it("draws no cue on a row at rest, tinting it under the pointer and while it holds an open menu", () => {
     const rest = row();
-    expect(partCascaded(rest.tr, "--table-cue")).toBe("initial");
+    expect(partCascaded(rest.tr, "--orz-table-cue")).toBe("initial");
     expect(partCascaded(rest.first, "background-image")).toBeUndefined();
     expect(
       partCascaded(rest.first, "background-image", PICK_CUE),

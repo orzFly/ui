@@ -73,7 +73,7 @@ function underThePointer<T>(row: Element, read: () => T): T {
 
 const WASH = drawn(
   "button",
-  "bg-[color-mix(in_oklab,var(--muted)_70%,var(--background))]",
+  "bg-[color-mix(in_oklab,var(--orz-muted)_70%,var(--orz-background))]",
   "background-color",
 );
 
@@ -82,16 +82,16 @@ describe("a row's ⋯", () => {
     const { row, menu } = view();
     const more = menu("$.count");
     expect(read(more, "visibility")).toBe("hidden");
-    expect(read(more, "background-color")).toBe("var(--background)");
+    expect(read(more, "background-color")).toBe("var(--orz-background)");
     underThePointer(row("$.count"), () => {
       expect(read(more, "visibility")).toBe("visible");
       expect(read(more, "background-color")).toBe(WASH);
-      expect(read(more, "color")).toBe("var(--muted-foreground)");
+      expect(read(more, "color")).toBe("var(--orz-muted-foreground)");
     });
     // `hover` holds for the ⋯ and everything round it, and `active` the same.
     for (const query of [{ hover: true }, { hover: true, active: true }]) {
       expect(read(more, "background-color", query)).toBe(WASH);
-      expect(read(more, "color", query)).toBe("var(--foreground)");
+      expect(read(more, "color", query)).toBe("var(--orz-foreground)");
     }
   });
 
@@ -103,7 +103,7 @@ describe("a row's ⋯", () => {
     expect(read(more, "background-color")).toBe(
       drawn("button", "bg-key-held", "background-color"),
     );
-    expect(read(more, "color")).toBe("var(--foreground)");
+    expect(read(more, "color")).toBe("var(--orz-foreground)");
   });
 
   it("shows on the row whose key is selected, and on every row for touch", () => {
@@ -121,12 +121,12 @@ describe("a row's ⋯", () => {
       `${sel("orz-json-selection-menu")} > ${sel("orz-json-row-menu")}`,
     );
     expect(read(more, "visibility")).toBeUndefined();
-    expect(read(more, "background-color")).toBe("var(--accent)");
+    expect(read(more, "background-color")).toBe("var(--orz-accent)");
     expect(read(more, "background-color", { hover: true })).toBe(
       drawn("button", "bg-key", "background-color"),
     );
     expect(read(more, "position")).toBe("sticky");
-    expect(read(more, "bottom")).toBe("var(--json-hit)");
+    expect(read(more, "bottom")).toBe("var(--orz-json-hit)");
     expect(read(more, "pointer-events")).toBe("auto");
   });
 });
@@ -141,14 +141,14 @@ describe("a selection", () => {
     });
     expect(row("$.text").getAttribute("data-selected")).toBe("block");
     const piece = at("$.text", "orz-json-view-content");
-    expect(read(piece, "border-left-color", before)).toBe("var(--primary)");
-    expect(read(piece, "background-color", after)).toBe("var(--accent)");
+    expect(read(piece, "border-left-color", before)).toBe("var(--orz-primary)");
+    expect(read(piece, "background-color", after)).toBe("var(--orz-accent)");
     for (const side of [before, after]) {
       expect(read(piece, "left", side)).toBe(
-        "calc(var(--json-sel-left, 0px) - 1px)",
+        "calc(var(--orz-json-sel-left, 0px) - 1px)",
       );
       expect(read(piece, "right", side)).toBe(
-        "calc(-1 * var(--json-slot, 1.625rem))",
+        "calc(-1 * var(--orz-json-slot, 1.625rem))",
       );
     }
     // The fill of a row the selection goes on below reaches over the next one's edge.
@@ -172,7 +172,7 @@ describe("a selection", () => {
     expect(row("$.count").getAttribute("data-selected")).toBe("value");
     const box = at("$.count", "orz-json-view-value-box");
     expect(read(box, "left", before)).toBe("-1px");
-    expect(read(box, "background-color", after)).toBe("var(--accent)");
+    expect(read(box, "background-color", after)).toBe("var(--orz-accent)");
     expect(read(row("$.count"), "background-color", { hover: true })).toBe(
       drawn("card", "bg-muted/70", "background-color"),
     );
@@ -192,7 +192,7 @@ describe("a selection", () => {
     const ring = (path: string) => read(row(path), "outline-style", after);
     expect(ring("$.count")).toBeUndefined();
     tree.setAttribute("data-focus-visible", "");
-    expect(ring("$.count")).toBe("var(--focus-style)");
+    expect(ring("$.count")).toBe("var(--orz-focus-style)");
     expect(read(row("$.count"), "z-index", after)).toBe("4");
     expect(ring("$.text")).toBeUndefined();
   });
@@ -202,12 +202,12 @@ describe("a row", () => {
   it("colours each kind of value", () => {
     const { in: at } = view();
     for (const [path, kind, token] of [
-      ["$.text", "string", "--warning"],
-      ["$.count", "number", "--success"],
-      ["$.on", "boolean", "--primary"],
-      ["$.none", "null", "--muted-foreground"],
-      ["$.closed", "object", "--muted-foreground"],
-      ["$.list", "array", "--muted-foreground"],
+      ["$.text", "string", "--orz-warning"],
+      ["$.count", "number", "--orz-success"],
+      ["$.on", "boolean", "--orz-primary"],
+      ["$.none", "null", "--orz-muted-foreground"],
+      ["$.closed", "object", "--orz-muted-foreground"],
+      ["$.list", "array", "--orz-muted-foreground"],
     ] as const) {
       const el = at(path, "orz-json-view-value");
       expect(el && readPart(el, "json-view-value")).toEqual({ kind });
@@ -240,13 +240,13 @@ describe("a row", () => {
   it("is a line tall, a touch row on touch, and as tall as its lines wrapped", () => {
     const { row } = view();
     const height = (query?: PartQuery) => read(row("$.count"), "height", query);
-    expect(height()).toBe("var(--spacing-row-dense, 1.375rem)");
-    expect(height({ touch: true })).toBe("var(--spacing-touch, 36px)");
+    expect(height()).toBe("var(--orz-spacing-row-dense, 1.375rem)");
+    expect(height({ touch: true })).toBe("var(--orz-spacing-touch, 36px)");
     fireEvent.click(screen.getByRole("button", { name: "Wrap lines" }));
     for (const touch of [false, true]) {
       expect(height({ touch })).toBe("auto");
       expect(read(row("$.count"), "min-height", { touch })).toBe(
-        "var(--spacing-row-dense, 1.375rem)",
+        "var(--orz-spacing-row-dense, 1.375rem)",
       );
     }
   });
@@ -265,9 +265,9 @@ describe("a row", () => {
     const named = at("$.closed", "orz-json-view-value");
     expect(read(named, "white-space")).toBe("nowrap");
     expect(read(named, "text-overflow")).toBe("ellipsis");
-    expect(read(named, "color")).toBe("var(--foreground)");
+    expect(read(named, "color")).toBe("var(--orz-foreground)");
     expect(read(at("$.list", "orz-json-view-value"), "color")).toBe(
-      "var(--muted-foreground)",
+      "var(--orz-muted-foreground)",
     );
   });
 });
@@ -306,9 +306,11 @@ describe("the warning strip", () => {
     expect(read(strip(), "padding-top")).toBe(".125rem");
     const dismiss = screen.getByRole("button", { name: "Dismiss" });
     expect(read(dismiss, "color")).toBe("inherit");
-    expect(read(dismiss, "color", { hover: true })).toBe("var(--foreground)");
+    expect(read(dismiss, "color", { hover: true })).toBe(
+      "var(--orz-foreground)",
+    );
     expect(read(dismiss, "margin-top", { touch: true })).toContain(
-      "--spacing-hit-field",
+      "--orz-spacing-hit-field",
     );
   });
 

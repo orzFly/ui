@@ -48,7 +48,7 @@
      Radix measures. Floating, it takes a menu's frame over the popover's, as DropdownMenuContent
      draws its own: a field beside one opening a DropdownMenu or a Select opens the same depth of
      surface; the sheet keeps the shared sheet's, and its sizes are inline. It slides after an
-     anchor that moved as fast as `--filter-menu-slide` says, none under reduced motion: no CSS
+     anchor that moved as fast as `--orz-filter-menu-slide` says, none under reduced motion: no CSS
      reads that variable, filter-menu.tsx reads it off the surface, so an app's own skin turns
      the slide on by setting it, which contract.json does not list;
    - a submenu's surface (`orz-filter-menu-submenu-content`) is the same column, 15rem wide,
@@ -188,7 +188,7 @@
   }
 
   .orz-filter-menu-content {
-    @apply flex max-h-[min(24rem,var(--radix-popover-content-available-height,100dvh))] flex-col overflow-hidden p-0 [--filter-menu-slide:150ms] motion-reduce:[--filter-menu-slide:0s];
+    @apply flex max-h-[min(24rem,var(--radix-popover-content-available-height,100dvh))] flex-col overflow-hidden p-0 [--orz-filter-menu-slide:150ms] motion-reduce:[--orz-filter-menu-slide:0s];
   }
   :where(.orz-filter-menu-content) {
     @apply w-[max(var(--radix-popover-trigger-width,0px),18rem)];

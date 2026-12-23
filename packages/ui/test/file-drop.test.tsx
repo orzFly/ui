@@ -210,7 +210,7 @@ describe("FileDrop: dragging", () => {
     expect(partCascaded(highlight, "background-color")).toBe(
       drawn(
         "file-drop-highlight",
-        "bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))]",
+        "bg-[color-mix(in_oklab,var(--orz-primary)_12%,var(--orz-background))]",
         "background-color",
       ),
     );

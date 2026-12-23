@@ -58,8 +58,8 @@ class TabsStore extends TabNavStore {
   constructor() {
     super({
       words: cls("orz-tabs-trigger-text"),
-      full: "--tabs-full",
-      least: "--tabs-least",
+      full: "--orz-tabs-full",
+      least: "--orz-tabs-least",
     });
   }
 

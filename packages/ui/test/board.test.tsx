@@ -3659,7 +3659,7 @@ describe("Board folded columns under a drag (UI-486)", () => {
 describe("Board column colours (UI-485)", () => {
   /** A background the column's colour is mixed into at the lane's share. */
   const MIXED =
-    /^color-mix\(in oklab,\s*var\(--board-column-color,\s*var\(--sidebar\)\)\s+var\(--board-tint\),\s*var\(--sidebar\)\)$/;
+    /^color-mix\(in oklab,\s*var\(--orz-board-column-color,\s*var\(--orz-sidebar\)\)\s+var\(--orz-board-tint\),\s*var\(--orz-sidebar\)\)$/;
 
   const column = (
     props: { color?: string; exact?: boolean },
@@ -3691,8 +3691,8 @@ describe("Board column colours (UI-485)", () => {
       color: el.getAttribute("data-color"),
       // Which of the two the colour is mixed into.
       tint: lane ? (head ? "both" : "column") : head ? "header" : null,
-      ink: el.style.getPropertyValue("--board-column-color"),
-      ring: el.style.getPropertyValue("--board-column-ring"),
+      ink: el.style.getPropertyValue("--orz-board-column-color"),
+      ring: el.style.getPropertyValue("--orz-board-column-ring"),
     };
     cleanup();
     return look;
@@ -3702,8 +3702,8 @@ describe("Board column colours (UI-485)", () => {
     const named = {
       color: "",
       tint: "column",
-      ink: "var(--tag-green)",
-      ring: "var(--tag-green)",
+      ink: "var(--orz-tag-green)",
+      ring: "var(--orz-tag-green)",
     };
     expect(column({ color: "green" })).toEqual(named);
     expect(column({ color: "green", exact: true })).toEqual(named);
@@ -3760,7 +3760,10 @@ describe("Board column colours (UI-485)", () => {
       cleanup();
       return read;
     };
-    const lane = [px("var(--spacing-control-lg)"), px("var(--spacing-touch)")];
+    const lane = [
+      px("var(--orz-spacing-control-lg)"),
+      px("var(--orz-spacing-touch)"),
+    ];
     const banded = lane.map((each) => each - 3);
     expect(heights()).toEqual(lane);
     expect(heights("green")).toEqual(banded);
@@ -3775,7 +3778,7 @@ describe("Board column colours (UI-485)", () => {
     );
     const share = (name: string, dark: boolean) => {
       const match = new RegExp(
-        String.raw`(?:^|\s|")${dark ? "dark:" : ""}\[--board-${name}:(\d+)%\]`,
+        String.raw`(?:^|\s|")${dark ? "dark:" : ""}\[--orz-board-${name}:(\d+)%\]`,
       ).exec(source);
       return match ? Number(match[1]) / 100 : undefined;
     };
@@ -3789,12 +3792,12 @@ describe("Board column colours (UI-485)", () => {
     // Every mix of a column's colour takes one of the two shares, never a number of its own.
     const mixes = [
       ...source.matchAll(
-        /color-mix\(in_oklab,var\(--board-column-color(?:,var\(--sidebar\))?\)_([^,]+),/g,
+        /color-mix\(in_oklab,var\(--orz-board-column-color(?:,var\(--orz-sidebar\))?\)_([^,]+),/g,
       ),
     ].map((match) => match[1]);
     expect(mixes.length).toBeGreaterThan(0);
     expect(new Set(mixes)).toEqual(
-      new Set(["var(--board-tint)", "var(--board-target)"]),
+      new Set(["var(--orz-board-tint)", "var(--orz-board-target)"]),
     );
   });
 });

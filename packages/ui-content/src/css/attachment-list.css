@@ -132,7 +132,7 @@
 @layer orz.context {
   /* As tall as the header's toolbar. */
   .orz-attachment-list--variant-card {
-    @apply gap-0 py-0 [--card-header-h:--spacing(8)];
+    @apply gap-0 py-0 [--orz-card-header-h:--spacing(8)];
   }
   .orz-attachment-list-card-header {
     @apply flex-nowrap gap-0 py-0 pr-1.5 after:pointer-events-none after:absolute after:inset-0 after:z-2 after:content-[''];

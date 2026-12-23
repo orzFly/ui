@@ -320,7 +320,7 @@ function SegmentedControl({
             menu === null
               ? props.style
               : ({
-                  "--segments": segments.current.size,
+                  "--orz-segments": segments.current.size,
                   ...props.style,
                 } as React.CSSProperties),
           )}

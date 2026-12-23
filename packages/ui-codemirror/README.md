@@ -59,7 +59,7 @@ its `className`, or on `.cm-code` in it, not on something round it.
 Two things come from `CodeEditor`'s shell, so an `EditorView` of your own goes without them.
 `jsonSupport` colours the text there and leaves its face and size to the view. The completion list
 keeps a mouse's rows on touch, as one sent out of the editor with CodeMirror's
-`tooltips({ parent })` does, unless you set `--completion-row` round it.
+`tooltips({ parent })` does, unless you set `--orz-completion-row` round it.
 
 ## Usage
 

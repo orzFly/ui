@@ -574,8 +574,10 @@ describe("AsciinemaPlayer", () => {
     expect(failure.textContent).toContain("Couldn't load the player.");
     expect(screen.getByText("chunk failed")).toBeTruthy();
     const place = failure.parentElement as Element;
-    expect(partCascaded(place, "background-color")).toBe("var(--background)");
-    expect(partCascaded(place, "color")).toBe("var(--foreground)");
+    expect(partCascaded(place, "background-color")).toBe(
+      "var(--orz-background)",
+    );
+    expect(partCascaded(place, "color")).toBe("var(--orz-foreground)");
     expect(partPx(failure, "padding-top")).toBe(16);
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     await built();

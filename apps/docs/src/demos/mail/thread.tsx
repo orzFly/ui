@@ -81,7 +81,7 @@ export interface ComposerHandle {
 
 /**
  * The reply box, pinned to the bottom of the thread while it scrolls. On a phone the on-screen
- * keyboard shrinks only the visual viewport, so `bottom` follows `--vv-bottom`, which
+ * keyboard shrinks only the visual viewport, so `bottom` follows `--orz-vv-bottom`, which
  * `useVisualViewportInsets` writes on the box because it is marked `data-vv-follow`, or the box
  * would sit behind the keyboard it raised.
  */
@@ -114,7 +114,7 @@ function Composer({
       }}
       data-vv-follow=""
       className="sticky z-10 flex items-end gap-2 border-t bg-background p-3"
-      style={{ bottom: "var(--vv-bottom, 0px)" }}
+      style={{ bottom: "var(--orz-vv-bottom, 0px)" }}
     >
       <MarkdownEditor
         ref={editor}

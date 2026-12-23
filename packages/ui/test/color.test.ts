@@ -111,7 +111,7 @@ describe("parseColor", () => {
     expect(parsed("#808080").h).toBe(0);
   });
 
-  it.each(["", "   ", "nope", "rgb(", "var(--primary)"])(
+  it.each(["", "   ", "nope", "rgb(", "var(--orz-primary)"])(
     "rejects %j",
     (text) => {
       expect(parseColor(text)).toBeNull();

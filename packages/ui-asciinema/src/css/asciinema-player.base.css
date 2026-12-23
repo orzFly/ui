@@ -32,12 +32,12 @@
   }
 
   .orz-asciinema-player-pane {
-    max-height: var(--attachment-pane-height, none);
+    max-height: var(--orz-attachment-pane-height, none);
   }
 
   .orz-asciinema-player-font {
     display: none;
-    font-family: var(--font-mono, ui-monospace, monospace);
+    font-family: var(--orz-font-mono, ui-monospace, monospace);
   }
 
   .orz-cast-screen {

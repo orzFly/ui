@@ -775,7 +775,7 @@ describe("ThemeMenu: Use AMOLED", () => {
     open();
     fireEvent.click(openOptions());
     expect(themes.getResolved()?.amoled).toBe(true);
-    expect(styleText()).toContain("--background: oklch(0 0 0);");
+    expect(styleText()).toContain("--orz-background: oklch(0 0 0);");
   });
 
   it("sets the terminal's own AMOLED", () => {

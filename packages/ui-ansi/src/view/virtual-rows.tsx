@@ -48,7 +48,7 @@ export interface VirtualRowsProps<L> {
   carryRow: (row: number, from: L, to: L) => number;
   /** Empty space above the first row and below the last, in px. */
   padding?: number;
-  /** Rules the gutter off from the text, where `style` says (`--ansi-view-rule`). */
+  /** Rules the gutter off from the text, where `style` says (`--orz-ansi-view-rule`). */
   ruled?: boolean;
   /** Merged into the spacer's style. */
   style?: CSSProperties;

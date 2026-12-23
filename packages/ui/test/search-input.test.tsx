@@ -73,7 +73,9 @@ describe("SearchInput", () => {
     const button = clear() as HTMLElement;
     expect(readPart(button, "field-button")).not.toBeNull();
     const icon = button.querySelector("svg") as Element;
-    expect(partCascaded(icon, "--tw-translate-y")).toBe("var(--sunken-centre)");
+    expect(partCascaded(icon, "--tw-translate-y")).toBe(
+      "var(--orz-sunken-centre)",
+    );
   });
 
   // On a masthead the well's edge is a step over the bar; off one it keeps the
@@ -86,18 +88,18 @@ describe("SearchInput", () => {
       </div>,
     );
     const box = container.querySelector("[data-slot=search-input]") as Element;
-    expect(partDeclaration(box, "--input")?.selector).toBe(
+    expect(partDeclaration(box, "--orz-input")?.selector).toBe(
       ".orz-masthead .orz-search-input",
     );
-    expect(partCascaded(box, "--input")).toMatch(
-      /^oklch\(from var\(--masthead-band\b.* calc\(l \+ 0?\.1\) c h\)$/,
+    expect(partCascaded(box, "--orz-input")).toMatch(
+      /^oklch\(from var\(--orz-masthead-band\b.* calc\(l \+ 0?\.1\) c h\)$/,
     );
     unmount();
     const off = render(<SearchInput aria-label="Search" />).container;
     expect(
       partCascaded(
         off.querySelector("[data-slot=search-input]") as Element,
-        "--input",
+        "--orz-input",
       ),
     ).toBeUndefined();
   });

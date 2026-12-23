@@ -60,8 +60,8 @@ function width(el: Element): number {
 const fullOf = (row: Element) => {
   const box = row.closest<HTMLElement>(BOXES) as HTMLElement;
   return (
-    box.style.getPropertyValue("--tabs-full") ||
-    box.style.getPropertyValue("--tab-nav-full")
+    box.style.getPropertyValue("--orz-tabs-full") ||
+    box.style.getPropertyValue("--orz-tab-nav-full")
   );
 };
 

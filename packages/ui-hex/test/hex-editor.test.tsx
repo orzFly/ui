@@ -137,8 +137,8 @@ describe("HexEditor typing", () => {
     type("0", "0");
     for (const offset of [0, 1])
       expect(cell(offset).hasAttribute("data-faded"), `${offset}`).toBe(true);
-    expect(partCascaded(cell(0), "color")).toBe("var(--hex-faded)");
-    expect(partCascaded(cell(1), "color")).toBe("var(--hex-modified)");
+    expect(partCascaded(cell(0), "color")).toBe("var(--orz-hex-faded)");
+    expect(partCascaded(cell(1), "color")).toBe("var(--orz-hex-modified)");
   });
 });
 
@@ -194,7 +194,7 @@ describe("HexEditor mode", () => {
     ).toBe('""');
     for (const side of ["min-width", "min-height"])
       expect(buttonPx(button, side, { touch: true, after: true }), side).toBe(
-        px("var(--spacing-touch)"),
+        px("var(--orz-spacing-touch)"),
       );
     type("Insert");
     expect(onModeChange).toHaveBeenLastCalledWith("insert");
@@ -210,8 +210,8 @@ describe("HexEditor mode", () => {
     );
   });
 
-  const UNDERLINE = "inset 0 -2px 0 var(--cell-edge)";
-  const BAR = "inset 2px 0 0 var(--cell-edge)";
+  const UNDERLINE = "inset 0 -2px 0 var(--orz-cell-edge)";
+  const BAR = "inset 2px 0 0 var(--orz-cell-edge)";
   // The cell after the last byte, at 8, has no digit to mark; mid-byte, the low digit is
   // overwritten in insert mode too.
   it.each<[HexEditMode, number, 0 | 1, string, (string | undefined)[]]>([
@@ -234,7 +234,7 @@ describe("HexEditor mode", () => {
         },
       });
       root.focus();
-      expect(partCascaded(cell(offset), "--cell-caret")).toBe(caret);
+      expect(partCascaded(cell(offset), "--orz-cell-caret")).toBe(caret);
       expect(
         [...cell(offset).querySelectorAll(".orz-hex-nibble")].map((el) =>
           partCascaded(el, "box-shadow"),
@@ -247,7 +247,7 @@ describe("HexEditor mode", () => {
     const { cell } = setup({
       defaultSelection: { anchor: 2, focus: 2, pane: "hex", nibble: 0 },
     });
-    expect(partCascaded(cell(2), "--cell-caret")).toBeUndefined();
+    expect(partCascaded(cell(2), "--orz-cell-caret")).toBeUndefined();
   });
 
   it("asks a controlled owner and waits for the prop", () => {

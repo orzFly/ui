@@ -82,11 +82,11 @@ describe("the Drafting skin", () => {
 
   it("is told by it of each part it would fill without", async () => {
     const { code, said } = await lint((css) =>
-      css.replace(/^ *--background:.*\n/gm, ""),
+      css.replace(/^ *--orz-background:.*\n/gm, ""),
     );
     expect(code).toBe(0);
     expect(
-      [...said.matchAll(/^ {2}\S+\.css:\d+:\d+ (.*?): --background/gm)]
+      [...said.matchAll(/^ {2}\S+\.css:\d+:\d+ (.*?): --orz-background/gm)]
         .flatMap(([, parts = ""]) => parts.split(", "))
         .sort(),
     ).toEqual([
@@ -105,7 +105,7 @@ describe("the Drafting skin", () => {
   });
 
   it("takes every colour from the theme and every size of type from its scale", () => {
-    // `in oklab` names the space a mix is worked out in, `--tag-blue` a token, and a colour
+    // `in oklab` names the space a mix is worked out in, `--orz-tag-blue` a token, and a colour
     // worked out `from` another is that one's.
     expect(
       declarations(({ value }) =>

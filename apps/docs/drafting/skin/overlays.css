@@ -12,11 +12,11 @@
     .orz-sheet-content
   ) {
     /* What paints the ground it stands on, a code block or a tag, paints this one. */
-    --background: var(--popover);
-    font-size: var(--text-ui);
-    line-height: var(--text-ui--line-height);
-    color: var(--popover-foreground);
-    background: var(--popover);
+    --orz-background: var(--orz-popover);
+    font-size: var(--orz-text-ui);
+    line-height: var(--orz-text-ui--line-height);
+    color: var(--orz-popover-foreground);
+    background: var(--orz-popover);
     outline: none;
   }
 
@@ -28,7 +28,7 @@
   ):not([data-form="sheet"]),
   .orz-hover-card-content {
     border: var(--ds-object);
-    border-radius: var(--radius-overlay);
+    border-radius: var(--orz-radius-overlay);
     box-shadow: var(--ds-lift);
   }
   :is(.orz-dropdown-menu-content, .orz-dropdown-menu-sub-content):not(
@@ -65,7 +65,7 @@
   .orz-dropdown-menu-content:not(
     :has(:is([role="menuitemradio"], [role="menuitemcheckbox"]))
   ) {
-    --dropdown-menu-min-width: 10rem;
+    --orz-dropdown-menu-min-width: 10rem;
   }
   /* A bar's ⋯ is too narrow to give its menu a width. */
   :is(.orz-toolbar-overflow-content, .orz-tab-nav-overflow-content) {
@@ -86,7 +86,7 @@
     align-items: center;
     column-gap: 9px;
     padding: 4px 8px;
-    border-radius: var(--radius-item);
+    border-radius: var(--orz-radius-item);
     text-decoration: none;
     cursor: default;
     user-select: none;
@@ -205,16 +205,16 @@
   .orz-dropdown-menu-label,
   .orz-filter-menu-label {
     padding: 6px 8px 4px;
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
-    line-height: var(--text-ui-xs--line-height);
+    line-height: var(--orz-text-ui-xs--line-height);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ds-quiet);
   }
   /* A name over an address is read as it is written, not the name of what follows. */
   .orz-dropdown-menu-label:has(> * + *) {
-    font-size: var(--text-ui);
+    font-size: var(--orz-text-ui);
     letter-spacing: normal;
     text-transform: none;
     color: inherit;
@@ -226,7 +226,7 @@
   .orz-dropdown-menu-shortcut {
     margin-inline-start: auto;
     padding-inline-start: 12px;
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 600;
     color: var(--ds-quiet);
   }
@@ -302,11 +302,11 @@
     align-items: center;
     gap: 8px;
     padding: 4px 8px;
-    border-radius: var(--radius-chip);
-    font-size: var(--text-ui-sm);
+    border-radius: var(--orz-radius-chip);
+    font-size: var(--orz-text-ui-sm);
     font-weight: 600;
-    line-height: var(--text-ui-sm--line-height);
-    color: var(--background);
+    line-height: var(--orz-text-ui-sm--line-height);
+    color: var(--orz-background);
     background: var(--ds-ink);
   }
   .orz-tooltip-arrow {
@@ -321,9 +321,9 @@
     padding: 0 5px;
     border: 1px solid var(--ds-edge-ink);
     border-bottom-width: 2px;
-    border-radius: var(--radius-chip);
+    border-radius: var(--orz-radius-chip);
     font-family: inherit;
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 600;
     line-height: 1;
     white-space: nowrap;
@@ -331,7 +331,7 @@
     background: var(--ds-paper);
   }
   .orz-tooltip-content .orz-kbd {
-    border-color: color-mix(in oklab, var(--background) 55%, transparent);
+    border-color: color-mix(in oklab, var(--orz-background) 55%, transparent);
     color: inherit;
     background: transparent;
   }
@@ -340,14 +340,14 @@
      light one, so the page goes darker in either mode. */
   .orz-dialog-overlay,
   .orz-sheet-overlay--overlay-dim {
-    background: oklch(from var(--foreground) min(l, 1 - l) c h / 0.32);
+    background: oklch(from var(--orz-foreground) min(l, 1 - l) c h / 0.32);
   }
 
   .orz-dialog-content {
     gap: 16px;
     padding: 16px;
     border: var(--ds-border);
-    border-radius: var(--radius-overlay);
+    border-radius: var(--orz-radius-overlay);
     box-shadow: var(--ds-lift);
   }
   /* Short of room the body gives way and scrolls, and nothing else in the column does. */
@@ -366,9 +366,9 @@
     align-items: center;
     gap: 8px;
     margin: 0;
-    font-size: var(--text-title);
+    font-size: var(--orz-text-title);
     font-weight: 750;
-    line-height: var(--text-title--line-height);
+    line-height: var(--orz-text-title--line-height);
     color: var(--ds-ink);
   }
   /* Clear of the ✕, which lies over the end of the title's line. */
@@ -389,12 +389,12 @@
   .orz-dialog-close,
   .orz-sheet-close {
     position: absolute;
-    top: calc(16px + var(--text-title--line-height) / 2);
+    top: calc(16px + var(--orz-text-title--line-height) / 2);
     right: 9px;
     translate: 0 -50%;
   }
   .orz-sheet-close {
-    top: calc(12px + var(--text-title--line-height) / 2);
+    top: calc(12px + var(--orz-text-title--line-height) / 2);
   }
 
   .orz-dialog-footer {

@@ -232,7 +232,7 @@ describe("AttachmentViewer body", () => {
       top: partCascaded(dialog, "top"),
       shift: partCascaded(dialog, "--tw-translate-y"),
       corner: partDeclaration(dialog, "border-radius")?.layer,
-      pane: partCascaded(pane, "--attachment-pane-height"),
+      pane: partCascaded(pane, "--orz-attachment-pane-height"),
       cap: partCascaded(pane, "max-height"),
     });
     expect(size()).toEqual({
@@ -274,7 +274,7 @@ describe("AttachmentViewer body", () => {
     const pane = document.querySelector("[data-slot=dialog-body]") as Element;
     expect(partCascaded(pane, "overflow")).toBe("hidden");
     // Less the rule under it.
-    expect(partCascaded(pane, "--attachment-pane-height")).toBe(
+    expect(partCascaded(pane, "--orz-attachment-pane-height")).toBe(
       "calc(75vh - 1px)",
     );
     expect(partCascaded(pane, "margin-left")).toBe(
@@ -1225,7 +1225,7 @@ describe("AttachmentViewer footer", () => {
       expect(buttonCascaded(link, "content", AFTER), name).toBe('""');
       for (const side of ["min-width", "min-height"])
         expect(buttonPx(link, side, AFTER), `${name} ${side}`).toBe(
-          px("var(--spacing-touch)"),
+          px("var(--orz-spacing-touch)"),
         );
     }
   });

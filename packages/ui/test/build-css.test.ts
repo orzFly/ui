@@ -149,9 +149,9 @@ describe("contract.json's looks", () => {
     expect(looks.pane?.handsDown).toEqual([
       {
         on: [".orz-pane--variant-sidebar"],
-        tokens: ["--background", "--accent", "--accent-foreground"],
+        tokens: ["--orz-background", "--orz-accent", "--orz-accent-foreground"],
       },
-      { on: [".orz-pane-group"], tokens: ["--background"] },
+      { on: [".orz-pane-group"], tokens: ["--orz-background"] },
     ]);
     expect(looks.button).not.toHaveProperty("handsDown");
   });
@@ -214,10 +214,10 @@ describe("a sibling package's looks", () => {
     const dir = gaugePackage("good", {
       "gauge.base.css": `@layer orz.tokens { :root, [data-orz-theme-root]:where([data-theme]) { --gauge-gap: 2px; } }
         @layer orz.base { .orz-gauge { height: 1rem; } }`,
-      "gauge.css": `@layer orz.default { .orz-gauge--tone-loud { padding: var(--gauge-gap); color: var(--primary); } }
+      "gauge.css": `@layer orz.default { .orz-gauge--tone-loud { padding: var(--gauge-gap); color: var(--orz-primary); } }
         @layer orz.context { .orz-gauge :where(.orz-button) { margin: 0; } }`,
       "dial.css":
-        "@layer orz.default { .orz-dial { --background: var(--card); background: var(--card); } }",
+        "@layer orz.default { .orz-dial { --orz-background: var(--orz-card); background: var(--orz-card); } }",
     });
     await buildLooks(dir, contracts, dir);
 
@@ -257,7 +257,7 @@ describe("a sibling package's looks", () => {
         dial: {
           parts: ["dial"],
           tokens: {},
-          handsDown: [{ on: [".orz-dial"], tokens: ["--background"] }],
+          handsDown: [{ on: [".orz-dial"], tokens: ["--orz-background"] }],
         },
       },
     });

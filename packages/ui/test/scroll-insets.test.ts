@@ -397,7 +397,7 @@ describe("useScrollInsets with an overlay pinned over a keyboard (UI-515)", () =
     const view = render(createElement(Harness, { composer: "absent" }));
     expect(insets()).toEqual({ top: "205px", bottom: "237px" });
 
-    // Riding the keyboard, as `bottom: var(--vv-bottom)` has it.
+    // Riding the keyboard, as `bottom: var(--orz-vv-bottom)` has it.
     view.rerender(createElement(Harness, { composer: "mounted" }));
     const composer = view.container.querySelector<HTMLElement>("[data-h='93']");
     if (composer === null) throw new Error("no composer");

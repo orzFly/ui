@@ -228,7 +228,9 @@ describe("CodeEditor's shell", () => {
     const field = hostOf({});
     expect(readPart(field, "code-editor")).toEqual({ variant: "field" });
     expect(partPx(field, "border-width")).toBe(1);
-    expect(partCascaded(field, "background-color")).toContain("--color-field");
+    expect(partCascaded(field, "background-color")).toContain(
+      "--orz-color-field",
+    );
     const document = hostOf({ variant: "document" });
     expect(readPart(document, "code-editor")).toEqual({ variant: "document" });
     expect(partCascaded(document, "border-width")).toBeUndefined();
@@ -244,8 +246,8 @@ describe("CodeEditor's shell", () => {
   // which no touch variant reaches there (completion.ts).
   it("gives the completion list a finger's row on touch", () => {
     const host = hostOf({});
-    expect(partCascaded(host, "--completion-row")).toBeUndefined();
-    expect(partPx(host, "--completion-row", { touch: true })).toBe(36);
+    expect(partCascaded(host, "--orz-completion-row")).toBeUndefined();
+    expect(partPx(host, "--orz-completion-row", { touch: true })).toBe(36);
   });
 });
 
@@ -275,7 +277,7 @@ describe("an editor inside another's text", () => {
   it("keeps the type it has anywhere else", () => {
     expect(typeInCode(<CodeEditor />)).toEqual(TYPE.map(() => "initial"));
     expect(typeInCode(<CodeEditor language={jsonSupport} />)).toEqual([
-      "var(--font-mono)",
+      "var(--orz-font-mono)",
       "var(--diffs-font-size, 13px)",
       "var(--diffs-line-height, 20px)",
     ]);
@@ -418,7 +420,7 @@ describe("CodeEditor before its view mounts", () => {
       "--orz-cm-size": partCascaded(standIn, "font-size"),
     };
     expect(read).toEqual({
-      "--orz-cm-font": "var(--orz-cm-font, var(--font-ui))",
+      "--orz-cm-font": "var(--orz-cm-font, var(--orz-font-ui))",
       "--orz-cm-size": "var(--orz-cm-size, inherit)",
     });
     dom.style.setProperty("--orz-cm-font", "Mono");

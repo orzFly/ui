@@ -118,7 +118,7 @@ describe("a Board card's copy (UI-492)", () => {
       expect(held).toEqual({
         ...look(card(...marks)),
         scale: "1.02",
-        shadow: "var(--shadow-overlay)",
+        shadow: "var(--orz-shadow-overlay)",
       });
     },
   );
@@ -236,8 +236,10 @@ describe("a Board card's copy, its tick taken off as it glides (UI-500)", () => 
     const plain = card("data-lifted");
     expect(look(ticked).ring).not.toBe(look(plain).ring);
     // Its edge is the primary's.
-    expect(partCascaded(ticked, "border-top-color")).toBe("var(--primary)");
-    expect(partCascaded(plain, "border-top-color")).not.toBe("var(--primary)");
+    expect(partCascaded(ticked, "border-top-color")).toBe("var(--orz-primary)");
+    expect(partCascaded(plain, "border-top-color")).not.toBe(
+      "var(--orz-primary)",
+    );
     for (const el of [ticked, plain])
       expect(listed(partCascaded(el, "transition-property"))).toEqual(
         expect.arrayContaining(["box-shadow", "border-color"]),
@@ -335,7 +337,7 @@ describe("a Board card's copy, ticked as it glides (UI-509)", () => {
     // Its edge is the primary's, set by the same variant as its ring.
     expect(look(copy)).toEqual(look(card("data-lifted", "data-selected")));
     expect(look(copy).ring).not.toBe(look(card("data-lifted")).ring);
-    expect(partCascaded(copy, "border-top-color")).toBe("var(--primary)");
+    expect(partCascaded(copy, "border-top-color")).toBe("var(--orz-primary)");
     const box = copy.querySelector("[data-slot=board-card-select]");
     if (!box) throw new Error("no box");
     expect(shown(box)).toBe("1");

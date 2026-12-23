@@ -351,7 +351,7 @@ function CategoryBar({
       y={y}
       width={known === 0 ? 2 : Math.max(2, width)}
       height={height}
-      style={{ "--series": color } as React.CSSProperties}
+      style={{ "--orz-series": color } as React.CSSProperties}
       className={partClass("category-chart-bar")}
     />
   );

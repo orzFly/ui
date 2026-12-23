@@ -36,9 +36,9 @@ app's own classes, so a class passed through `className`, and any rule of the ap
 (`.orz-ansi-view-row`), wins over it in every state. `orz({ unstyled: ["ansi-view"] })` from
 `@orz/ui/vite` turns it off and leaves the grid: the rows, the gutter and the scroller.
 
-A run's own colours are handed to the look as `--ansi-run-fg` and `--ansi-run-bg` on its
+A run's own colours are handed to the look as `--orz-ansi-run-fg` and `--orz-ansi-run-bg` on its
 `.orz-ansi-view-run`, not set, so a level's word and a search's match are drawn over them. A rule of
-the app's own that reads either gives it a fallback: `var(--ansi-run-fg, inherit)`.
+the app's own that reads either gives it a fallback: `var(--orz-ansi-run-fg, inherit)`.
 
 ## `ansiContent`
 
@@ -101,7 +101,7 @@ import { AnsiView } from "@orz/ui-ansi";
 | `wrap` | The initial wrap state; Wrap lines toggles it. Default `false`. |
 | `maxHeight` | How tall the view may grow before it scrolls. Default: it grows to fit. A view long enough to be virtualised is bounded anyway: a screen while a `ContentCollapse` around it is cut, 70vh once that is shown whole, 32rem elsewhere. |
 | `levels` | `true` colours each line by its detected level and, in file chrome, adds the level filter; a function replaces the detector (see [Logs](#logs)). Default `false`. |
-| `toolbar` | `(parts, lent) => node` hands the view's commands to a bar of the caller's (a fence's header, a card's header, the viewer's title bar), and the view draws no header. `parts` are toolbar parts: in file chrome the search, then Wrap lines. `lent.copy` reads what the bar's Copy copies, for `ContentCopy` or `ContentTitleBarCopy`; `lent.count` is the file's line count when there are no level chips. The level chips stay, a strip atop the view inset by `var(--content-inset, 0.5rem)`, the line count at its end. Ctrl+F in the view focuses the handed search. |
+| `toolbar` | `(parts, lent) => node` hands the view's commands to a bar of the caller's (a fence's header, a card's header, the viewer's title bar), and the view draws no header. `parts` are toolbar parts: in file chrome the search, then Wrap lines. `lent.copy` reads what the bar's Copy copies, for `ContentCopy` or `ContentTitleBarCopy`; `lent.count` is the file's line count when there are no level chips. The level chips stay, a strip atop the view inset by `var(--orz-content-inset, 0.5rem)`, the line count at its end. Ctrl+F in the view focuses the handed search. |
 | `frame` | The ring and rounded corners. Default `true`; `false` inside a surface that frames the view already. A file that draws its own header is always framed. |
 | `className` | On the root. |
 
@@ -239,8 +239,8 @@ dropped once it passes 4 KiB, and the text after it is parsed normally.
 
 ## Theming
 
-Palette colours 0–15 are `var(--ansi-*)`, and the default foreground and background are
-`var(--terminal-foreground)` and `var(--terminal-background)`, which `@orz/themes` writes for every
+Palette colours 0–15 are `var(--orz-ansi-*)`, and the default foreground and background are
+`var(--orz-terminal-foreground)` and `var(--orz-terminal-background)`, which `@orz/themes` writes for every
 theme, including the terminal slot. A theme change needs no re-render. The 256-colour palette and
 24-bit colours are absolute, as in every terminal.
 

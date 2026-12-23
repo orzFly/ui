@@ -26,7 +26,7 @@ function closestSize(el: Element) {
  * happy-dom lays nothing out, so a toolbar would read every width as 0 and
  * never move a part. This gives it a small model to read instead: an icon
  * 16px, a letter 7px (a `ToolbarLabel`'s 6px in the smaller type of an `xs`
- * or `sm` button, or of the `--text-ui-sm` a hidden one keeps on itself,
+ * or `sm` button, or of the `--orz-text-ui-sm` a hidden one keeps on itself,
  * `textType`, which an icon button does not set),
  * an icon button 28px (24 at `icon-sm`), the ⋯'s count
  * its letters plus 4px each side, at least 16px, and the ⋯ holding one 3px
@@ -64,7 +64,9 @@ export function stubToolbarLayout(initial: number, row = "toolbar-row") {
     );
   };
   const letter = (label: Element) => {
-    if (/^var\(--text-ui-sm[,)]/.test((label as HTMLElement).style.fontSize))
+    if (
+      /^var\(--orz-text-ui-sm[,)]/.test((label as HTMLElement).style.fontSize)
+    )
       return 6;
     const size = closestSize(label);
     return size === "xs" || size === "sm" ? 6 : 7;

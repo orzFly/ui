@@ -45,7 +45,7 @@
   .orz-avatar-fallback-glyph {
     position: absolute;
     top: 50%;
-    left: calc(50% - var(--avatar-covered, 0px) / 2);
+    left: calc(50% - var(--orz-avatar-covered, 0px) / 2);
     translate: -50% -50%;
   }
 

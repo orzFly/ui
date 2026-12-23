@@ -7,6 +7,6 @@
 
 @layer orz.default {
   .orz-inline-code {
-    @apply rounded-[min(var(--radius-chip),4px)] bg-code px-1 py-0.5 font-mono text-[0.875em] text-code-ink;
+    @apply rounded-[min(var(--orz-radius-chip),4px)] bg-code px-1 py-0.5 font-mono text-[0.875em] text-code-ink;
   }
 }

@@ -688,7 +688,7 @@ describe("LinkCard", () => {
     );
     // At the default size a card's description takes the prose's looser line.
     expect(partCascaded(part("link-card-description"), "line-height")).toBe(
-      "var(--leading-prose-sm)",
+      "var(--orz-leading-prose-sm)",
     );
   });
 

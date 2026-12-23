@@ -93,7 +93,7 @@
   }
 }
 
-/* A hit area of P, the touch spacing (`--spacing-touch`), around a control
+/* A hit area of P, the touch spacing (`--orz-spacing-touch`), around a control
    drawn smaller, for `touch:hit-area`. It is a transparent ::after, so the
    drawn size stays as it is. No two small controls share one: an icon button
    reserves the rest of P beside it as margin (the tokens below), so two side
@@ -121,8 +121,8 @@
     left: 50%;
     width: 100%;
     height: 100%;
-    min-width: var(--spacing-touch);
-    min-height: var(--spacing-touch);
+    min-width: var(--orz-spacing-touch);
+    min-height: var(--orz-spacing-touch);
     translate: -50% -50%;
   }
 }
@@ -146,8 +146,8 @@
     left: 50%;
     width: 100%;
     height: 100%;
-    min-width: var(--spacing-touch);
-    min-height: var(--spacing-touch);
+    min-width: var(--orz-spacing-touch);
+    min-height: var(--orz-spacing-touch);
     translate: -50% -50%;
   }
 }
@@ -164,25 +164,40 @@
    where that is taller. Every control is drawn that tall on touch, a
    field's neighbours as the field, so a row lines up; `hit-field` is what
    such a control leaves of P. */
+@layer theme {
+  :root,
+  [data-orz-theme-root]:where([data-theme]) {
+    --orz-spacing-hit-xs: calc(
+      (var(--orz-spacing-touch) - var(--orz-spacing-control-xs)) /
+      2
+    );
+    --orz-spacing-hit-sm: calc(
+      (var(--orz-spacing-touch) - var(--orz-spacing-control-sm)) /
+      2
+    );
+    --orz-spacing-hit: calc(
+      (var(--orz-spacing-touch) - var(--orz-spacing-control)) /
+      2
+    );
+    --orz-spacing-hit-lg: calc(
+      (var(--orz-spacing-touch) - var(--orz-spacing-control-lg)) /
+      2
+    );
+    --orz-spacing-field-touch: max(var(--orz-spacing-control), 2rem);
+    --orz-spacing-hit-field: calc(
+      (var(--orz-spacing-touch) - var(--orz-spacing-field-touch)) /
+      2
+    );
+  }
+}
+
 @theme inline {
-  --spacing-hit-xs: calc(
-    (var(--spacing-touch) - var(--spacing-control-xs)) /
-    2
-  );
-  --spacing-hit-sm: calc(
-    (var(--spacing-touch) - var(--spacing-control-sm)) /
-    2
-  );
-  --spacing-hit: calc((var(--spacing-touch) - var(--spacing-control)) / 2);
-  --spacing-hit-lg: calc(
-    (var(--spacing-touch) - var(--spacing-control-lg)) /
-    2
-  );
-  --spacing-field-touch: max(var(--spacing-control), 2rem);
-  --spacing-hit-field: calc(
-    (var(--spacing-touch) - var(--spacing-field-touch)) /
-    2
-  );
+  --spacing-hit-xs: var(--orz-spacing-hit-xs);
+  --spacing-hit-sm: var(--orz-spacing-hit-sm);
+  --spacing-hit: var(--orz-spacing-hit);
+  --spacing-hit-lg: var(--orz-spacing-hit-lg);
+  --spacing-field-touch: var(--orz-spacing-field-touch);
+  --spacing-hit-field: var(--orz-spacing-hit-field);
 }
 
 /* Style tokens: how the components are drawn, their shape, type, depth,
@@ -190,115 +205,185 @@
    not inline, so each utility reads the variable, which a root of its own
    sets afresh (below); static, so all of them sit on :root for a viewer's
    stylesheet or an app's own CSS to read. A smaller part caps a token rather
-   than taking one of its own (`rounded-[min(var(--radius-control),8px)]`), so
+   than taking one of its own (`rounded-[min(var(--orz-radius-control),8px)]`), so
    it follows the token down. Under `touch:` nothing is drawn larger: a part
    keeps its look, and only the rows, strips and fields a finger needs are
    sized, by the touch tokens. */
-@theme static {
-  /* P, the touch spacing: the side of a control's hit area, the height of a
-     row or a strip tapped with a finger, and the least distance between the
-     centres of two neighbouring targets. It measures the finger, not the
-     page, so it is in px. */
-  --spacing-touch: 36px;
-  --spacing-control-xs: 1.375rem;
-  --spacing-control-sm: 1.5rem;
-  --spacing-control: 1.75rem;
-  --spacing-control-lg: 2rem;
-  /* A row of a menu, a list or a table. */
-  --spacing-row: 1.75rem;
-  /* A row of dense data: the hex grid's. */
-  --spacing-row-dense: 1.375rem;
-  --spacing-chip: 1.25rem;
+@layer theme {
+  :root,
+  [data-orz-theme-root]:where([data-theme]) {
+    /* P, the touch spacing: the side of a control's hit area, the height of a
+       row or a strip tapped with a finger, and the least distance between the
+       centres of two neighbouring targets. It measures the finger, not the
+       page, so it is in px. */
+    --orz-spacing-touch: 36px;
+    --orz-spacing-control-xs: 1.375rem;
+    --orz-spacing-control-sm: 1.5rem;
+    --orz-spacing-control: 1.75rem;
+    --orz-spacing-control-lg: 2rem;
+    /* A row of a menu, a list or a table. */
+    --orz-spacing-row: 1.75rem;
+    /* A row of dense data: the hex grid's. */
+    --orz-spacing-row-dense: 1.375rem;
+    --orz-spacing-chip: 1.25rem;
 
-  /* Buttons, fields, and the strips that hold them. */
-  --radius-control: var(--radius);
-  /* A row of a menu or a list, a tab, a small block inside a part. */
-  --radius-item: 0;
-  /* A viewer's or an editor's frame. */
-  --radius-frame: var(--radius);
-  /* Card, Dialog and the panes of an app: square, as the regions of a
-     window meet on a hairline. */
-  --radius-surface: 0;
-  /* Menus, popovers and the like. */
-  --radius-overlay: var(--radius);
-  --radius-chip: var(--radius);
+    /* Buttons, fields, and the strips that hold them. */
+    --orz-radius-control: var(--orz-radius);
+    /* A row of a menu or a list, a tab, a small block inside a part. */
+    --orz-radius-item: 0;
+    /* A viewer's or an editor's frame. */
+    --orz-radius-frame: var(--orz-radius);
+    /* Card, Dialog and the panes of an app: square, as the regions of a
+       window meet on a hairline. */
+    --orz-radius-surface: 0;
+    /* Menus, popovers and the like. */
+    --orz-radius-overlay: var(--orz-radius);
+    --orz-radius-chip: var(--orz-radius);
 
-  /* Body text, then secondary and table text, then counts and badges;
-     nothing smaller. */
-  --text-ui: 0.8125rem;
-  --text-ui--line-height: 1.25rem;
-  --text-ui-sm: 0.75rem;
-  --text-ui-sm--line-height: 1.125rem;
-  --text-ui-xs: 0.6875rem;
-  --text-ui-xs--line-height: 1rem;
-  --text-ui-2xs: 0.6875rem;
-  --text-ui-3xs: 0.6875rem;
-  /* Dense tabular data: the hex grid's. */
-  --text-data: 0.75rem;
-  --text-title: 0.9375rem;
-  --text-title--line-height: 1.375rem;
+    /* Body text, then secondary and table text, then counts and badges;
+       nothing smaller. */
+    --orz-text-ui: 0.8125rem;
+    --orz-text-ui--line-height: 1.25rem;
+    --orz-text-ui-sm: 0.75rem;
+    --orz-text-ui-sm--line-height: 1.125rem;
+    --orz-text-ui-xs: 0.6875rem;
+    --orz-text-ui-xs--line-height: 1rem;
+    --orz-text-ui-2xs: 0.6875rem;
+    --orz-text-ui-3xs: 0.6875rem;
+    /* Dense tabular data: the hex grid's. */
+    --orz-text-data: 0.75rem;
+    --orz-text-title: 0.9375rem;
+    --orz-text-title--line-height: 1.375rem;
 
-  /* Running text an app writes itself, a docs page's or a help topic's, and
-     its headings: Tailwind's base, sm, xs and lg, and its 2xl to 5xl for the
-     headings and a display line, set apart from the controls around it. */
-  --text-prose: 1rem;
-  --text-prose--line-height: 1.5rem;
-  --text-prose-sm: 0.875rem;
-  --text-prose-sm--line-height: 1.25rem;
-  --text-prose-xs: 0.75rem;
-  --text-prose-xs--line-height: 1rem;
-  --text-prose-lg: 1.125rem;
-  --text-prose-lg--line-height: 1.75rem;
-  --text-heading-3: 1.125rem;
-  --text-heading-3--line-height: 1.75rem;
-  --text-heading-2: 1.5rem;
-  --text-heading-2--line-height: 2rem;
-  --text-heading-1: 1.875rem;
-  --text-heading-1--line-height: 2.25rem;
-  --text-heading-1-wide: 2.25rem;
-  --text-heading-1-wide--line-height: 2.5rem;
-  --text-display: 2.25rem;
-  --text-display--line-height: 2.5rem;
-  --text-display-wide: 3rem;
-  --text-display-wide--line-height: 1;
-  /* The line height of a paragraph of prose, and of a smaller one. */
-  --leading-prose: 1.75rem;
-  --leading-prose-sm: 1.5rem;
-  /* A column of prose: max-w-prose. In em, not Tailwind's 65ch: a ch is the
-     width of a zero, and the default face's slashed zero is wider than its
-     letters, which would let a line run past 75 characters. */
-  --max-width-prose: 37em;
+    /* Running text an app writes itself, a docs page's or a help topic's, and
+       its headings: Tailwind's base, sm, xs and lg, and its 2xl to 5xl for the
+       headings and a display line, set apart from the controls around it. */
+    --orz-text-prose: 1rem;
+    --orz-text-prose--line-height: 1.5rem;
+    --orz-text-prose-sm: 0.875rem;
+    --orz-text-prose-sm--line-height: 1.25rem;
+    --orz-text-prose-xs: 0.75rem;
+    --orz-text-prose-xs--line-height: 1rem;
+    --orz-text-prose-lg: 1.125rem;
+    --orz-text-prose-lg--line-height: 1.75rem;
+    --orz-text-heading-3: 1.125rem;
+    --orz-text-heading-3--line-height: 1.75rem;
+    --orz-text-heading-2: 1.5rem;
+    --orz-text-heading-2--line-height: 2rem;
+    --orz-text-heading-1: 1.875rem;
+    --orz-text-heading-1--line-height: 2.25rem;
+    --orz-text-heading-1-wide: 2.25rem;
+    --orz-text-heading-1-wide--line-height: 2.5rem;
+    --orz-text-display: 2.25rem;
+    --orz-text-display--line-height: 2.5rem;
+    --orz-text-display-wide: 3rem;
+    --orz-text-display-wide--line-height: 1;
+    /* The line height of a paragraph of prose, and of a smaller one. */
+    --orz-leading-prose: 1.75rem;
+    --orz-leading-prose-sm: 1.5rem;
+    /* A column of prose: max-w-prose. In em, not Tailwind's 65ch: a ch is the
+       width of a zero, and the default face's slashed zero is wider than its
+       letters, which would let a line run past 75 characters. */
+    --orz-max-width-prose: 37em;
 
-  /* The faces that draw the Latin letters, first in --font-ui and in each
-     :lang() stack below, so CJK text keeps them. A "Fallback" is fonts.css's
-     stand-in, which draws until the face it follows has loaded. */
-  --font-ui-face:
-    "Atkinson Hyperlegible Next UI", "Atkinson Hyperlegible Next UI Fallback",
-    "Noto Sans Variable";
-  --font-ui:
-    var(--font-ui-face), ui-sans-serif, system-ui, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji";
-  --font-mono:
-    "OpenMono", "OpenMono Fallback", ui-monospace, SFMono-Regular, Menlo,
-    Consolas, monospace;
-  --font-heading: var(--font-ui);
+    /* The faces that draw the Latin letters, first in --orz-font-ui and in each
+       :lang() stack below, so CJK text keeps them. A "Fallback" is fonts.css's
+       stand-in, which draws until the face it follows has loaded. */
+    --orz-font-ui-face:
+      "Atkinson Hyperlegible Next UI", "Atkinson Hyperlegible Next UI Fallback",
+      "Noto Sans Variable";
+    --orz-font-ui:
+      var(--orz-font-ui-face), ui-sans-serif, system-ui, sans-serif,
+      "Apple Color Emoji", "Segoe UI Emoji";
+    --orz-font-mono:
+      "OpenMono", "OpenMono Fallback", ui-monospace, SFMono-Regular, Menlo,
+      Consolas, monospace;
+    --orz-font-heading: var(--orz-font-ui);
 
-  --color-scrim: color-mix(in oklab, #000 10%, transparent);
-  /* A text field's ground: the well a value is typed into, the card's white
-     on light, a step under the card on dark, so a field reads the same on
-     the page, a card and a quiet-filled bar. */
-  --color-field: var(--card);
+    --orz-color-scrim: color-mix(in oklab, #000 10%, transparent);
+    /* A text field's ground: the well a value is typed into, the card's white
+       on light, a step under the card on dark, so a field reads the same on
+       the page, a card and a quiet-filled bar. */
+    --orz-color-field: var(--orz-card);
 
-  --focus-width: 2px;
-  --focus-offset: 2px;
-  --focus-style: solid;
-  /* Overlays fade without zooming or sliding. */
-  --duration-overlay: 100ms;
-  --overlay-zoom: 1;
-  --translate-overlay: 0;
-  /* A sheet coming in from its edge. */
-  --duration-sheet: 100ms;
-  --translate-sheet: 0.75rem;
+    --orz-focus-width: 2px;
+    --orz-focus-offset: 2px;
+    --orz-focus-style: solid;
+    /* Overlays fade without zooming or sliding. */
+    --orz-duration-overlay: 100ms;
+    --orz-overlay-zoom: 1;
+    --orz-translate-overlay: 0;
+    /* A sheet coming in from its edge. */
+    --orz-duration-sheet: 100ms;
+    --orz-translate-sheet: 0.75rem;
+  }
+}
+
+@theme inline {
+  --spacing-touch: var(--orz-spacing-touch);
+  --spacing-control-xs: var(--orz-spacing-control-xs);
+  --spacing-control-sm: var(--orz-spacing-control-sm);
+  --spacing-control: var(--orz-spacing-control);
+  --spacing-control-lg: var(--orz-spacing-control-lg);
+  --spacing-row: var(--orz-spacing-row);
+  --spacing-row-dense: var(--orz-spacing-row-dense);
+  --spacing-chip: var(--orz-spacing-chip);
+  --radius-control: var(--orz-radius-control);
+  --radius-item: var(--orz-radius-item);
+  --radius-frame: var(--orz-radius-frame);
+  --radius-surface: var(--orz-radius-surface);
+  --radius-overlay: var(--orz-radius-overlay);
+  --radius-chip: var(--orz-radius-chip);
+  --text-ui: var(--orz-text-ui);
+  --text-ui--line-height: var(--orz-text-ui--line-height);
+  --text-ui-sm: var(--orz-text-ui-sm);
+  --text-ui-sm--line-height: var(--orz-text-ui-sm--line-height);
+  --text-ui-xs: var(--orz-text-ui-xs);
+  --text-ui-xs--line-height: var(--orz-text-ui-xs--line-height);
+  --text-ui-2xs: var(--orz-text-ui-2xs);
+  --text-ui-3xs: var(--orz-text-ui-3xs);
+  --text-data: var(--orz-text-data);
+  --text-title: var(--orz-text-title);
+  --text-title--line-height: var(--orz-text-title--line-height);
+  --text-prose: var(--orz-text-prose);
+  --text-prose--line-height: var(--orz-text-prose--line-height);
+  --text-prose-sm: var(--orz-text-prose-sm);
+  --text-prose-sm--line-height: var(--orz-text-prose-sm--line-height);
+  --text-prose-xs: var(--orz-text-prose-xs);
+  --text-prose-xs--line-height: var(--orz-text-prose-xs--line-height);
+  --text-prose-lg: var(--orz-text-prose-lg);
+  --text-prose-lg--line-height: var(--orz-text-prose-lg--line-height);
+  --text-heading-3: var(--orz-text-heading-3);
+  --text-heading-3--line-height: var(--orz-text-heading-3--line-height);
+  --text-heading-2: var(--orz-text-heading-2);
+  --text-heading-2--line-height: var(--orz-text-heading-2--line-height);
+  --text-heading-1: var(--orz-text-heading-1);
+  --text-heading-1--line-height: var(--orz-text-heading-1--line-height);
+  --text-heading-1-wide: var(--orz-text-heading-1-wide);
+  --text-heading-1-wide--line-height: var(
+    --orz-text-heading-1-wide--line-height
+  );
+  --text-display: var(--orz-text-display);
+  --text-display--line-height: var(--orz-text-display--line-height);
+  --text-display-wide: var(--orz-text-display-wide);
+  --text-display-wide--line-height: var(--orz-text-display-wide--line-height);
+  --leading-prose: var(--orz-leading-prose);
+  --leading-prose-sm: var(--orz-leading-prose-sm);
+  --max-width-prose: var(--orz-max-width-prose);
+  --font-ui-face: var(--orz-font-ui-face);
+  --font-ui: var(--orz-font-ui);
+  --font-mono: var(--orz-font-mono);
+  --font-heading: var(--orz-font-heading);
+  --color-scrim: var(--orz-color-scrim);
+  --color-field: var(--orz-color-field);
+  --focus-width: var(--orz-focus-width);
+  --focus-offset: var(--orz-focus-offset);
+  --focus-style: var(--orz-focus-style);
+  --duration-overlay: var(--orz-duration-overlay);
+  --overlay-zoom: var(--orz-overlay-zoom);
+  --translate-overlay: var(--orz-translate-overlay);
+  --duration-sheet: var(--orz-duration-sheet);
+  --translate-sheet: var(--orz-translate-sheet);
 }
 
 /* What the dark variant asks (see dark, above): the scheme of the nearest
@@ -539,9 +624,9 @@
 @layer base {
   [data-orz-theme-root]:where([data-theme]) {
     color-scheme: light;
-    background-color: var(--background);
-    color: var(--foreground);
-    font-family: var(--font-ui);
+    background-color: var(--orz-background);
+    color: var(--orz-foreground);
+    font-family: var(--orz-font-ui);
     font-size: 1rem;
     line-height: 1.5;
   }
@@ -554,7 +639,7 @@
    draw Chinese with Japanese glyph shapes. None is shipped; the system's, or
    the app's own, fills in ("Noto Sans CJK" is the name Linux distributions
    install it under). The Latin faces stay first, read from the nearest
-   root's --font-ui-face, so the Latin holds in a CJK paragraph. A
+   root's --orz-font-ui-face, so the Latin holds in a CJK paragraph. A
    nested [lang] element re-reads the stack, which it would otherwise
    inherit already resolved; not one the reset gives a face by its tag, a
    `<pre lang="ts">` first of all, which page.css's layers would otherwise put
@@ -568,25 +653,25 @@
   :lang(zh-Hans),
   :lang(zh-CN),
   :lang(zh-SG) {
-    --font-ui:
-      var(--font-ui-face), "Noto Sans SC", "Noto Sans CJK SC", "PingFang SC",
-      "Microsoft YaHei", ui-sans-serif, sans-serif;
+    --orz-font-ui:
+      var(--orz-font-ui-face), "Noto Sans SC", "Noto Sans CJK SC",
+      "PingFang SC", "Microsoft YaHei", ui-sans-serif, sans-serif;
   }
   :lang(zh-Hant),
   :lang(zh-TW),
   :lang(zh-HK) {
-    --font-ui:
-      var(--font-ui-face), "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC",
-      "Microsoft JhengHei", ui-sans-serif, sans-serif;
+    --orz-font-ui:
+      var(--orz-font-ui-face), "Noto Sans TC", "Noto Sans CJK TC",
+      "PingFang TC", "Microsoft JhengHei", ui-sans-serif, sans-serif;
   }
   :lang(ja) {
-    --font-ui:
-      var(--font-ui-face), "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans",
-      "Yu Gothic", ui-sans-serif, sans-serif;
+    --orz-font-ui:
+      var(--orz-font-ui-face), "Noto Sans JP", "Noto Sans CJK JP",
+      "Hiragino Sans", "Yu Gothic", ui-sans-serif, sans-serif;
   }
   :lang(ko) {
-    --font-ui:
-      var(--font-ui-face), "Noto Sans KR", "Noto Sans CJK KR",
+    --orz-font-ui:
+      var(--orz-font-ui-face), "Noto Sans KR", "Noto Sans CJK KR",
       "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, sans-serif;
   }
   :where(
@@ -603,7 +688,7 @@
         textarea
       )
   ) {
-    font-family: var(--font-ui);
+    font-family: var(--orz-font-ui);
   }
 }
 
@@ -617,12 +702,12 @@
     [data-orz-theme-root][data-theme]:not(:root),
     [data-orz-theme-root][data-theme] *
   )::selection {
-    background-color: var(--selection);
-    color: var(--selection-foreground);
+    background-color: var(--orz-selection);
+    color: var(--orz-selection-foreground);
   }
 }
 
-/* Depth. Not in @theme: Tailwind writes a --shadow-* theme value into the
+/* Depth. Not in @theme: Tailwind writes a --orz-shadow-* theme value into the
    utility itself, where a root of its own could not set it again. A root of
    its own sets them again, and .dark after it, so they follow the nearest
    root's scheme rather than the page's. */
@@ -634,12 +719,12 @@
        dropping further. Mixed from the page's own colour toward black, which
        keeps its hue, so a tinted page's shadows never turn grey. Worked out
        here, from the root's background: a surface that hands its colour down
-       as --background keeps them. */
-    --shadow-tint: color-mix(in oklab, var(--background) 25%, #000);
+       as --orz-background keeps them. */
+    --orz-shadow-tint: color-mix(in oklab, var(--orz-background) 25%, #000);
     /* The page's own colour, kept where a surface hands its colour down as
-       --background: what is sunk through a surface to the page, a board's
+       --orz-background: what is sunk through a surface to the page, a board's
        lane, reads it. Taken here, as the shadows are. */
-    --ground: var(--background);
+    --orz-ground: var(--orz-background);
     /* Controls are lit from the same light. What is pressed is a key: a
        highlight along its top, and a 1px ledge under its foot that stands it
        off what holds it. What takes a value, a field, a box to tick, a
@@ -647,126 +732,136 @@
        further, so a key and a field side by side share their top and their
        foot. A key held down, or open on its menu, sinks into the pressed
        shade, its ledge gone. */
-    --shadow-raised:
+    --orz-shadow-raised:
       inset 0 1px 0 color-mix(in oklab, #fff 48%, transparent),
-      0 1px 0 color-mix(in oklab, var(--shadow-tint) 14%, transparent);
+      0 1px 0 color-mix(in oklab, var(--orz-shadow-tint) 14%, transparent);
     /* A key whose face is a colour, the primary's: a fainter highlight, which
        on a deep face would read as a glossy bevel, over a deeper ledge. */
-    --shadow-raised-solid:
+    --orz-shadow-raised-solid:
       inset 0 1px 0 color-mix(in oklab, #fff 22%, transparent),
-      0 1px 0 color-mix(in oklab, var(--shadow-tint) 24%, transparent);
+      0 1px 0 color-mix(in oklab, var(--orz-shadow-tint) 24%, transparent);
     /* A band along a block's edge, a frame's lid or foot: lit as a key, but
        inside its box, as a band stands on nothing. */
-    --shadow-lid:
+    --orz-shadow-lid:
       inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent),
-      inset 0 -1px 0 color-mix(in oklab, var(--shadow-tint) 16%, transparent);
+      inset 0 -1px 0
+      color-mix(in oklab, var(--orz-shadow-tint) 16%, transparent);
     /* A well is shaded under its top edge, and the lip below its foot
        catches the light, so it reads as cut into what holds it. */
-    --shadow-sunken:
-      inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 16%, transparent),
+    --orz-shadow-sunken:
+      inset 0 1px 2px
+      color-mix(in oklab, var(--orz-shadow-tint) 16%, transparent),
       0 1px 0 color-mix(in oklab, #fff 85%, transparent);
     /* The well darkens only under its top edge, so the lit part of it, and
        the middle of the words in it, sit this far below the box's middle:
        what is drawn on a well (a search's glass, a key cap) lines up there. */
-    --sunken-centre: 1px;
-    --shadow-pressed: inset 0 1px 2px
-      color-mix(in oklab, var(--shadow-tint) 28%, transparent);
+    --orz-sunken-centre: 1px;
+    --orz-shadow-pressed: inset 0 1px 2px
+      color-mix(in oklab, var(--orz-shadow-tint) 28%, transparent);
     /* What stands on another part rather than in it casts a short drop: a
        knob on its track, a slider's or a switch's, and a block set in a
        document, under its frame. A knob takes it as a filter, which falls
        from its outline and stays inside the box that holds it, so it is one
        shadow with no spread, which drop-shadow() can read. */
-    --shadow-lift: 0 1px 1.5px
-      color-mix(in oklab, var(--shadow-tint) 40%, transparent);
-    --shadow-menu:
-      0 3px 0 color-mix(in oklab, var(--shadow-tint) 10%, transparent),
-      0 8px 20px -4px color-mix(in oklab, var(--shadow-tint) 18%, transparent);
-    --shadow-overlay:
-      0 4px 0 color-mix(in oklab, var(--shadow-tint) 10%, transparent),
-      0 16px 36px -8px color-mix(in oklab, var(--shadow-tint) 24%, transparent);
-    --state-cue: linear-gradient(currentColor, currentColor);
-    --pressed-cue:
+    --orz-shadow-lift: 0 1px 1.5px
+      color-mix(in oklab, var(--orz-shadow-tint) 40%, transparent);
+    --orz-shadow-menu:
+      0 3px 0 color-mix(in oklab, var(--orz-shadow-tint) 10%, transparent),
+      0 8px 20px -4px
+      color-mix(in oklab, var(--orz-shadow-tint) 18%, transparent);
+    --orz-shadow-overlay:
+      0 4px 0 color-mix(in oklab, var(--orz-shadow-tint) 10%, transparent),
+      0 16px 36px -8px
+      color-mix(in oklab, var(--orz-shadow-tint) 24%, transparent);
+    --orz-state-cue: linear-gradient(currentColor, currentColor);
+    --orz-pressed-cue:
       inset 0 0 0 1px
-      oklch(from var(--input) calc(l + var(--step-key-held-edge)) c h),
-      inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 16%, transparent);
-    --tab-cue: inset 0 2px 0 0 var(--primary);
-    --tab-line-cue: inset 0 -2px 0 0 var(--primary);
+      oklch(from var(--orz-input) calc(l + var(--orz-step-key-held-edge)) c h),
+      inset 0 1px 2px
+      color-mix(in oklab, var(--orz-shadow-tint) 16%, transparent);
+    --orz-tab-cue: inset 0 2px 0 0 var(--orz-primary);
+    --orz-tab-line-cue: inset 0 -2px 0 0 var(--orz-primary);
     /* On a page the current tab presses on its bar's rule; only a masthead,
        which has no rule, draws a line under the words instead. */
-    --tab-word-cue: none;
-    --pick-cue: linear-gradient(var(--primary), var(--primary));
+    --orz-tab-word-cue: none;
+    --orz-pick-cue: linear-gradient(var(--orz-primary), var(--orz-primary));
     /* The steps the key colours (--color-key and the rest, below) take from
        the card: on light a key sits under it, on dark over it. */
-    --step-key: -0.04;
-    --step-key-hover: -0.07;
-    --step-key-held: -0.15;
-    --step-key-edge: 0;
-    --step-key-held-edge: -0.22;
-    --step-well: -0.11;
+    --orz-step-key: -0.04;
+    --orz-step-key-hover: -0.07;
+    --orz-step-key-held: -0.15;
+    --orz-step-key-edge: 0;
+    --orz-step-key-held-edge: -0.22;
+    --orz-step-well: -0.11;
     /* The lightness of a masthead (--color-masthead), set rather than taken
        from the primary: a light or a bright accent still draws a bar deep
        enough for its near-white words, and one that never matches the
        primary key or a tint of it. */
-    --masthead-l: 0.3;
+    --orz-masthead-l: 0.3;
     /* How much of the primary a tint holds, and how dark (on dark, how
        light) its words are held, to read on it in any palette. A tint
        pressed, the secondary button, takes more of it under the pointer,
        and more again held down, as a key goes darker; one chosen, a
        segment in its intent's colour, a step past the tint at rest. */
-    --share-tint: 14%;
-    --share-tint-hover: 20%;
-    --share-tint-held: 26%;
-    --share-tint-chosen: 22%;
+    --orz-share-tint: 14%;
+    --orz-share-tint-hover: 20%;
+    --orz-share-tint-held: 26%;
+    --orz-share-tint-chosen: 22%;
     /* How much of its status colour a frame or a card in an intent lays
        under what it holds: a wash, fainter than the tint its lid or header
        takes, so what is read inside keeps the contrast it has on a card.
        The same on dark. */
-    --share-wash: 5%;
+    --orz-share-wash: 5%;
     /* How much ink a code span's chip lays over whatever it sits on: on the
        default palette's card this much ink makes the quiet fill exactly, so
        a chip on a card looks as it always did. Its words take this share of
        ink, so every pair of words the theme holds to 4.5:1 on a ground holds
        it on a chip there too (test/code-contrast.test.ts). */
-    --share-code: 7%;
-    --share-code-ink: 20%;
-    --tint-ink-least: 0;
-    --tint-ink-most: 0.4;
+    --orz-share-code: 7%;
+    --orz-share-code-ink: 20%;
+    --orz-tint-ink-least: 0;
+    --orz-tint-ink-most: 0.4;
     /* How the primary's face moves under the pointer and held down. */
-    --step-primary-hover: 0.05;
-    --step-primary-held: -0.05;
+    --orz-step-primary-hover: 0.05;
+    --orz-step-primary-held: -0.05;
   }
   /* A dark page is close to black already, so its shadows need far more of
      it to show. */
   .dark {
-    --shadow-raised:
+    --orz-shadow-raised:
       inset 0 1px 0 color-mix(in oklab, #fff 8%, transparent),
-      0 1px 0 color-mix(in oklab, var(--shadow-tint) 60%, transparent);
-    --shadow-raised-solid:
+      0 1px 0 color-mix(in oklab, var(--orz-shadow-tint) 60%, transparent);
+    --orz-shadow-raised-solid:
       inset 0 1px 0 color-mix(in oklab, #fff 28%, transparent),
-      0 1px 0 color-mix(in oklab, var(--shadow-tint) 70%, transparent);
-    --shadow-lid:
+      0 1px 0 color-mix(in oklab, var(--orz-shadow-tint) 70%, transparent);
+    --orz-shadow-lid:
       inset 0 1px 0 color-mix(in oklab, #fff 7%, transparent),
-      inset 0 -1px 0 color-mix(in oklab, var(--shadow-tint) 50%, transparent);
-    --shadow-sunken:
-      inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 55%, transparent),
+      inset 0 -1px 0
+      color-mix(in oklab, var(--orz-shadow-tint) 50%, transparent);
+    --orz-shadow-sunken:
+      inset 0 1px 2px
+      color-mix(in oklab, var(--orz-shadow-tint) 55%, transparent),
       0 1px 0 color-mix(in oklab, #fff 7%, transparent);
-    --shadow-pressed: inset 0 1px 3px
-      color-mix(in oklab, var(--shadow-tint) 70%, transparent);
-    --pressed-cue:
+    --orz-shadow-pressed: inset 0 1px 3px
+      color-mix(in oklab, var(--orz-shadow-tint) 70%, transparent);
+    --orz-pressed-cue:
       inset 0 0 0 1px
-      oklch(from var(--input) calc(l + var(--step-key-held-edge)) c h),
-      inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 55%, transparent);
-    --shadow-lift: 0 1px 2px
-      color-mix(in oklab, var(--shadow-tint) 80%, transparent);
+      oklch(from var(--orz-input) calc(l + var(--orz-step-key-held-edge)) c h),
+      inset 0 1px 2px
+      color-mix(in oklab, var(--orz-shadow-tint) 55%, transparent);
+    --orz-shadow-lift: 0 1px 2px
+      color-mix(in oklab, var(--orz-shadow-tint) 80%, transparent);
     /* A well sits under what holds it, which on a dark page is darker. */
-    --color-field: color-mix(in oklab, var(--card), #000 22%);
-    --shadow-menu:
-      0 3px 0 color-mix(in oklab, var(--shadow-tint) 60%, transparent),
-      0 10px 24px -4px color-mix(in oklab, var(--shadow-tint) 60%, transparent);
-    --shadow-overlay:
-      0 4px 0 color-mix(in oklab, var(--shadow-tint) 65%, transparent),
-      0 18px 40px -8px color-mix(in oklab, var(--shadow-tint) 70%, transparent);
-    --color-scrim: color-mix(in oklab, #000 45%, transparent);
+    --orz-color-field: color-mix(in oklab, var(--orz-card), #000 22%);
+    --orz-shadow-menu:
+      0 3px 0 color-mix(in oklab, var(--orz-shadow-tint) 60%, transparent),
+      0 10px 24px -4px
+      color-mix(in oklab, var(--orz-shadow-tint) 60%, transparent);
+    --orz-shadow-overlay:
+      0 4px 0 color-mix(in oklab, var(--orz-shadow-tint) 65%, transparent),
+      0 18px 40px -8px
+      color-mix(in oklab, var(--orz-shadow-tint) 70%, transparent);
+    --orz-color-scrim: color-mix(in oklab, #000 45%, transparent);
     /* On dark a key over the card catches the light: lighter at rest and
        under the pointer, and its well a step under the card. Held down or
        on, a key sinks under the card, as anything pressed goes darker, and
@@ -774,65 +869,65 @@
        lighter of the two; its edge stays as it was, as a lit line round a
        key held down would read as raised. A tint chosen stays lit: sunk
        toward the card it would barely part from the grey keys beside it. */
-    --step-key: 0.07;
-    --step-key-hover: 0.1;
-    --step-key-held: -0.06;
-    --step-key-edge: -0.14;
-    --step-key-held-edge: -0.14;
-    --step-well: -0.06;
+    --orz-step-key: 0.07;
+    --orz-step-key-hover: 0.1;
+    --orz-step-key-held: -0.06;
+    --orz-step-key-edge: -0.14;
+    --orz-step-key-held-edge: -0.14;
+    --orz-step-well: -0.06;
     /* A dark page is near black, so its masthead stands a step lighter to
        part from it, still deep under the same words. */
-    --masthead-l: 0.38;
-    --share-tint: 18%;
-    --share-tint-hover: 24%;
-    --share-tint-held: 10%;
-    --share-tint-chosen: 26%;
+    --orz-masthead-l: 0.38;
+    --orz-share-tint: 18%;
+    --orz-share-tint-hover: 24%;
+    --orz-share-tint-held: 10%;
+    --orz-share-tint-chosen: 26%;
     /* The quiet fill again, on the default palette's dark card. */
-    --share-code: 4%;
-    --tint-ink-least: 0.86;
-    --tint-ink-most: 1;
-    --step-primary-hover: 0.04;
-    --step-primary-held: -0.06;
+    --orz-share-code: 4%;
+    --orz-tint-ink-least: 0.86;
+    --orz-tint-ink-most: 1;
+    --orz-step-primary-hover: 0.04;
+    --orz-step-primary-held: -0.06;
   }
 }
 
 @utility shadow-raised {
-  --tw-shadow: var(--shadow-raised);
+  --tw-shadow: var(--orz-shadow-raised);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
 @utility shadow-raised-solid {
-  --tw-shadow: var(--shadow-raised-solid);
+  --tw-shadow: var(--orz-shadow-raised-solid);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
 @utility shadow-lid {
-  --tw-shadow: var(--shadow-lid);
+  --tw-shadow: var(--orz-shadow-lid);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
 @utility shadow-sunken {
-  --tw-shadow: var(--shadow-sunken);
+  --tw-shadow: var(--orz-shadow-sunken);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
 /* For what is drawn on a well, in place of `top-1/2` beside `-translate-y-1/2`:
-   the box's middle sits above the well's lit middle (`--sunken-centre`). */
+   the box's middle sits above the well's lit middle (`--orz-sunken-centre`). */
 @utility top-sunken-centre {
-  top: calc(50% + var(--sunken-centre));
+  top: calc(50% + var(--orz-sunken-centre));
 }
 @utility shadow-pressed {
-  --tw-shadow: var(--shadow-pressed);
+  --tw-shadow: var(--orz-shadow-pressed);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
 @utility shadow-lift {
-  --tw-shadow: var(--shadow-lift);
+  --tw-shadow: var(--orz-shadow-lift);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -840,22 +935,22 @@
 /* The hairline two regions meet on, drawn by each region round itself: set
    1px apart (`gap-px`), two neighbours' lines fall on the same pixel, and
    the room a region leaves past its neighbours shows what lies under them,
-   not a block of the rule's colour. Read here, so a part that sets --border
+   not a block of the rule's colour. Read here, so a part that sets --orz-border
    draws its own. */
 @utility shadow-seam {
-  --tw-shadow: 0 0 0 1px var(--border);
+  --tw-shadow: 0 0 0 1px var(--orz-border);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
 @utility shadow-menu {
-  --tw-shadow: var(--shadow-menu);
+  --tw-shadow: var(--orz-shadow-menu);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
 @utility shadow-overlay {
-  --tw-shadow: var(--shadow-overlay);
+  --tw-shadow: var(--orz-shadow-overlay);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -865,12 +960,12 @@
    beside it (`focus-visible:outline-destructive`) still wins: Tailwind sorts
    a one-property utility after this one. The ring is read here, not through
    --color-ring, which resolves where the theme sets it: a part that sets
-   --ring reaches the ring of what is focused in it. */
+   --orz-ring reaches the ring of what is focused in it. */
 @utility focus-ring {
-  outline-style: var(--focus-style);
-  outline-width: var(--focus-width);
-  outline-offset: var(--focus-offset);
-  outline-color: var(--ring);
+  outline-style: var(--orz-focus-style);
+  outline-width: var(--orz-focus-width);
+  outline-offset: var(--orz-focus-offset);
+  outline-color: var(--orz-ring);
 }
 /* The current or highlighted row: a fill alone measures barely over 1:1
    against the list, so the row's own text colour draws a 2px bar down its
@@ -879,7 +974,7 @@
    list. A background image, so it takes no room and a row's own shadow is
    free. */
 @utility state-cue {
-  background-image: var(--state-cue);
+  background-image: var(--orz-state-cue);
   background-position: left center;
   background-size: 2px 100%;
   background-repeat: no-repeat;
@@ -890,7 +985,7 @@
    The bar runs the row's full height, so picked rows in a run read as one
    stroke, and it never reads as the open row's tick. */
 @utility pick-cue {
-  background-image: var(--pick-cue);
+  background-image: var(--orz-pick-cue);
   background-position: left center;
   background-size: 3px 100%;
   background-repeat: no-repeat;
@@ -900,26 +995,26 @@
    fill, its edge a step toward the words, sunk. */
 @utility pressed-cue {
   border-color: oklch(
-    from var(--input) calc(l + var(--step-key-held-edge)) c h
+    from var(--orz-input) calc(l + var(--orz-step-key-held-edge)) c h
   );
   background-color: oklch(
-    from var(--card) calc(l + var(--step-key-held)) var(--ground-c, c)
-      var(--ground-h, h)
+    from var(--orz-card) calc(l + var(--orz-step-key-held))
+      var(--orz-ground-c, c) var(--orz-ground-h, h)
   );
-  color: var(--foreground);
-  box-shadow: var(--shadow-pressed);
+  color: var(--orz-foreground);
+  box-shadow: var(--orz-shadow-pressed);
 }
 
 /* The current tab: a white box joined to its content, with a 2px primary
    edge across its top. */
 @utility tab-cue {
-  box-shadow: var(--tab-cue);
+  box-shadow: var(--orz-tab-cue);
 }
 
 /* The current tab of a line of tabs or of a tab nav: a 2px primary edge
    along its foot, laid over the rule of the bar that holds it. */
 @utility tab-line-cue {
-  box-shadow: var(--tab-line-cue);
+  box-shadow: var(--orz-tab-line-cue);
 }
 
 /* The current tab of a tab nav on a bar with no rule to press on (a
@@ -927,7 +1022,7 @@
    under their line box, wherever the row's height centres them. A
    background, because a link's ::after is its touch hit area. */
 @utility tab-word-cue {
-  background-image: var(--tab-word-cue);
+  background-image: var(--orz-tab-word-cue);
   background-repeat: no-repeat;
   background-origin: content-box;
   background-size: 100% 2px;
@@ -936,10 +1031,10 @@
 
 /* The same, drawn inside the edge, for a part that fills a clipping frame. */
 @utility focus-ring-inset {
-  outline-style: var(--focus-style);
-  outline-width: var(--focus-width);
-  outline-offset: calc(var(--focus-width) * -1);
-  outline-color: var(--ring);
+  outline-style: var(--orz-focus-style);
+  outline-width: var(--orz-focus-width);
+  outline-offset: calc(var(--orz-focus-width) * -1);
+  outline-color: var(--orz-ring);
 }
 
 /* A masthead: its colours, worked out here from the page's primary, for
@@ -947,38 +1042,38 @@
    kept for what goes back to the page (`off-masthead`). Neither of those can
    read a token it replaces, so both read what is kept here. */
 @utility masthead-band {
-  --masthead-band: --theme(--color-masthead inline);
-  --masthead-band-foreground: --theme(--color-masthead-foreground inline);
-  --masthead-page-card: var(--card);
-  --masthead-page-background: var(--background);
-  --masthead-page-foreground: var(--foreground);
-  --masthead-page-primary: var(--primary);
-  --masthead-page-accent-foreground: var(--accent-foreground);
-  --masthead-page-muted-foreground: var(--muted-foreground);
-  --masthead-page-primary-foreground: var(--primary-foreground);
-  --masthead-page-border: var(--border);
-  --masthead-page-step-key: var(--step-key);
-  --masthead-page-step-key-hover: var(--step-key-hover);
-  --masthead-page-step-key-held: var(--step-key-held);
-  --masthead-page-step-key-edge: var(--step-key-edge);
-  --masthead-page-step-key-held-edge: var(--step-key-held-edge);
-  --masthead-page-input: var(--input);
-  --masthead-page-muted: var(--muted);
-  --masthead-page-accent: var(--accent);
-  --masthead-page-ground-c: var(--ground-c);
-  --masthead-page-ground-h: var(--ground-h);
-  --masthead-page-ring: var(--ring);
-  --masthead-page-focus-offset: var(--focus-offset);
-  --masthead-page-tab-line-cue: var(--tab-line-cue);
-  --masthead-page-tab-word-cue: var(--tab-word-cue);
-  --masthead-page-shadow-raised: var(--shadow-raised);
-  --masthead-page-shadow-raised-solid: var(--shadow-raised-solid);
-  --masthead-page-shadow-sunken: var(--shadow-sunken);
-  --masthead-page-shadow-pressed: var(--shadow-pressed);
-  --masthead-page-color-field: var(--color-field);
-  --masthead-page-warning: var(--warning);
-  --masthead-page-destructive: var(--destructive);
-  --masthead-page-success: var(--success);
+  --orz-masthead-band: --theme(--color-masthead inline);
+  --orz-masthead-band-foreground: --theme(--color-masthead-foreground inline);
+  --orz-masthead-page-card: var(--orz-card);
+  --orz-masthead-page-background: var(--orz-background);
+  --orz-masthead-page-foreground: var(--orz-foreground);
+  --orz-masthead-page-primary: var(--orz-primary);
+  --orz-masthead-page-accent-foreground: var(--orz-accent-foreground);
+  --orz-masthead-page-muted-foreground: var(--orz-muted-foreground);
+  --orz-masthead-page-primary-foreground: var(--orz-primary-foreground);
+  --orz-masthead-page-border: var(--orz-border);
+  --orz-masthead-page-step-key: var(--orz-step-key);
+  --orz-masthead-page-step-key-hover: var(--orz-step-key-hover);
+  --orz-masthead-page-step-key-held: var(--orz-step-key-held);
+  --orz-masthead-page-step-key-edge: var(--orz-step-key-edge);
+  --orz-masthead-page-step-key-held-edge: var(--orz-step-key-held-edge);
+  --orz-masthead-page-input: var(--orz-input);
+  --orz-masthead-page-muted: var(--orz-muted);
+  --orz-masthead-page-accent: var(--orz-accent);
+  --orz-masthead-page-ground-c: var(--orz-ground-c);
+  --orz-masthead-page-ground-h: var(--orz-ground-h);
+  --orz-masthead-page-ring: var(--orz-ring);
+  --orz-masthead-page-focus-offset: var(--orz-focus-offset);
+  --orz-masthead-page-tab-line-cue: var(--orz-tab-line-cue);
+  --orz-masthead-page-tab-word-cue: var(--orz-tab-word-cue);
+  --orz-masthead-page-shadow-raised: var(--orz-shadow-raised);
+  --orz-masthead-page-shadow-raised-solid: var(--orz-shadow-raised-solid);
+  --orz-masthead-page-shadow-sunken: var(--orz-shadow-sunken);
+  --orz-masthead-page-shadow-pressed: var(--orz-shadow-pressed);
+  --orz-masthead-page-color-field: var(--orz-color-field);
+  --orz-masthead-page-warning: var(--orz-warning);
+  --orz-masthead-page-destructive: var(--orz-destructive);
+  --orz-masthead-page-success: var(--orz-success);
 }
 
 /* What stands on a masthead, drawn as the dark side draws, from the bar's
@@ -997,140 +1092,143 @@
    white: the page's shadow tint, its colour mixed toward black, turns grey
    on the bar. The keys take the bar's hue, not the page's. */
 @utility on-masthead {
-  --card: var(--masthead-band);
-  --background: var(--masthead-band);
-  --foreground: var(--masthead-band-foreground);
-  --primary: var(--masthead-band-foreground);
-  --accent-foreground: var(--masthead-band-foreground);
-  --muted-foreground: color-mix(
+  --orz-card: var(--orz-masthead-band);
+  --orz-background: var(--orz-masthead-band);
+  --orz-foreground: var(--orz-masthead-band-foreground);
+  --orz-primary: var(--orz-masthead-band-foreground);
+  --orz-accent-foreground: var(--orz-masthead-band-foreground);
+  --orz-muted-foreground: color-mix(
     in oklab,
-    var(--masthead-band-foreground) 82%,
-    var(--masthead-band)
+    var(--orz-masthead-band-foreground) 82%,
+    var(--orz-masthead-band)
   );
-  --primary-foreground: var(--masthead-band);
-  --border: transparent;
-  --step-key: 0.08;
-  --step-key-hover: 0.08;
-  --step-key-held: 0.15;
-  --step-key-edge: 0;
-  --step-key-held-edge: 0;
-  --input: oklch(from var(--masthead-band) calc(l + 0.08) c h);
-  --muted: oklch(from var(--masthead-band) calc(l + 0.05) c h);
-  --accent: oklch(from var(--masthead-band) calc(l + 0.08) c h);
-  --ground-c: initial;
-  --ground-h: initial;
-  --ring: color-mix(
+  --orz-primary-foreground: var(--orz-masthead-band);
+  --orz-border: transparent;
+  --orz-step-key: 0.08;
+  --orz-step-key-hover: 0.08;
+  --orz-step-key-held: 0.15;
+  --orz-step-key-edge: 0;
+  --orz-step-key-held-edge: 0;
+  --orz-input: oklch(from var(--orz-masthead-band) calc(l + 0.08) c h);
+  --orz-muted: oklch(from var(--orz-masthead-band) calc(l + 0.05) c h);
+  --orz-accent: oklch(from var(--orz-masthead-band) calc(l + 0.08) c h);
+  --orz-ground-c: initial;
+  --orz-ground-h: initial;
+  --orz-ring: color-mix(
     in oklab,
-    var(--masthead-band-foreground) 60%,
-    var(--masthead-band)
+    var(--orz-masthead-band-foreground) 60%,
+    var(--orz-masthead-band)
   );
-  --focus-offset: -2px;
-  --tab-line-cue: none;
-  --tab-word-cue: linear-gradient(currentColor, currentColor);
-  --warning: color-mix(
+  --orz-focus-offset: -2px;
+  --orz-tab-line-cue: none;
+  --orz-tab-word-cue: linear-gradient(currentColor, currentColor);
+  --orz-warning: color-mix(
     in oklab,
-    var(--masthead-page-warning) 50%,
-    var(--masthead-band-foreground)
+    var(--orz-masthead-page-warning) 50%,
+    var(--orz-masthead-band-foreground)
   );
-  --destructive: color-mix(
+  --orz-destructive: color-mix(
     in oklab,
-    var(--masthead-page-destructive) 50%,
-    var(--masthead-band-foreground)
+    var(--orz-masthead-page-destructive) 50%,
+    var(--orz-masthead-band-foreground)
   );
-  --success: color-mix(
+  --orz-success: color-mix(
     in oklab,
-    var(--masthead-page-success) 50%,
-    var(--masthead-band-foreground)
+    var(--orz-masthead-page-success) 50%,
+    var(--orz-masthead-band-foreground)
   );
-  --shadow-raised:
+  --orz-shadow-raised:
     inset 0 1px 0 color-mix(in oklab, #fff 7%, transparent),
     0 1px 0 color-mix(in oklab, #000 35%, transparent);
-  --shadow-raised-solid:
+  --orz-shadow-raised-solid:
     inset 0 1px 0 color-mix(in oklab, #fff 22%, transparent),
     0 1px 0 color-mix(in oklab, #000 45%, transparent);
-  --shadow-sunken:
+  --orz-shadow-sunken:
     inset 0 1px 2px color-mix(in oklab, #000 45%, transparent),
     0 1px 0 color-mix(in oklab, #fff 7%, transparent);
-  --shadow-pressed: inset 0 1px 3px color-mix(in oklab, #000 50%, transparent);
-  --color-field: oklch(from var(--masthead-band) calc(l - 0.08) c h);
+  --orz-shadow-pressed: inset 0 1px 3px
+    color-mix(in oklab, #000 50%, transparent);
+  --orz-color-field: oklch(from var(--orz-masthead-band) calc(l - 0.08) c h);
 }
 
 /* Back on the page: every token `on-masthead` replaces, as the masthead
    kept it, for what drops from the bar over the page without a portal. */
 @utility off-masthead {
-  --card: var(--masthead-page-card);
-  --background: var(--masthead-page-background);
-  --foreground: var(--masthead-page-foreground);
-  --primary: var(--masthead-page-primary);
-  --accent-foreground: var(--masthead-page-accent-foreground);
-  --muted-foreground: var(--masthead-page-muted-foreground);
-  --primary-foreground: var(--masthead-page-primary-foreground);
-  --border: var(--masthead-page-border);
-  --step-key: var(--masthead-page-step-key);
-  --step-key-hover: var(--masthead-page-step-key-hover);
-  --step-key-held: var(--masthead-page-step-key-held);
-  --step-key-edge: var(--masthead-page-step-key-edge);
-  --step-key-held-edge: var(--masthead-page-step-key-held-edge);
-  --input: var(--masthead-page-input);
-  --muted: var(--masthead-page-muted);
-  --accent: var(--masthead-page-accent);
-  --ground-c: var(--masthead-page-ground-c);
-  --ground-h: var(--masthead-page-ground-h);
-  --ring: var(--masthead-page-ring);
-  --focus-offset: var(--masthead-page-focus-offset);
-  --tab-line-cue: var(--masthead-page-tab-line-cue);
-  --tab-word-cue: var(--masthead-page-tab-word-cue);
-  --warning: var(--masthead-page-warning);
-  --destructive: var(--masthead-page-destructive);
-  --success: var(--masthead-page-success);
-  --shadow-raised: var(--masthead-page-shadow-raised);
-  --shadow-raised-solid: var(--masthead-page-shadow-raised-solid);
-  --shadow-sunken: var(--masthead-page-shadow-sunken);
-  --shadow-pressed: var(--masthead-page-shadow-pressed);
-  --color-field: var(--masthead-page-color-field);
+  --orz-card: var(--orz-masthead-page-card);
+  --orz-background: var(--orz-masthead-page-background);
+  --orz-foreground: var(--orz-masthead-page-foreground);
+  --orz-primary: var(--orz-masthead-page-primary);
+  --orz-accent-foreground: var(--orz-masthead-page-accent-foreground);
+  --orz-muted-foreground: var(--orz-masthead-page-muted-foreground);
+  --orz-primary-foreground: var(--orz-masthead-page-primary-foreground);
+  --orz-border: var(--orz-masthead-page-border);
+  --orz-step-key: var(--orz-masthead-page-step-key);
+  --orz-step-key-hover: var(--orz-masthead-page-step-key-hover);
+  --orz-step-key-held: var(--orz-masthead-page-step-key-held);
+  --orz-step-key-edge: var(--orz-masthead-page-step-key-edge);
+  --orz-step-key-held-edge: var(--orz-masthead-page-step-key-held-edge);
+  --orz-input: var(--orz-masthead-page-input);
+  --orz-muted: var(--orz-masthead-page-muted);
+  --orz-accent: var(--orz-masthead-page-accent);
+  --orz-ground-c: var(--orz-masthead-page-ground-c);
+  --orz-ground-h: var(--orz-masthead-page-ground-h);
+  --orz-ring: var(--orz-masthead-page-ring);
+  --orz-focus-offset: var(--orz-masthead-page-focus-offset);
+  --orz-tab-line-cue: var(--orz-masthead-page-tab-line-cue);
+  --orz-tab-word-cue: var(--orz-masthead-page-tab-word-cue);
+  --orz-warning: var(--orz-masthead-page-warning);
+  --orz-destructive: var(--orz-masthead-page-destructive);
+  --orz-success: var(--orz-masthead-page-success);
+  --orz-shadow-raised: var(--orz-masthead-page-shadow-raised);
+  --orz-shadow-raised-solid: var(--orz-masthead-page-shadow-raised-solid);
+  --orz-shadow-sunken: var(--orz-masthead-page-shadow-sunken);
+  --orz-shadow-pressed: var(--orz-masthead-page-shadow-pressed);
+  --orz-color-field: var(--orz-masthead-page-color-field);
   /* The bar's words are its own, and words with no colour of their own
      would inherit them. */
-  color: var(--foreground);
+  color: var(--orz-foreground);
 }
 
 @theme inline {
-  --font-sans: var(--font-ui);
+  --font-sans: var(--orz-font-ui);
   /* A link in prose: the text's own colour. */
-  --color-link: var(--foreground);
+  --color-link: var(--orz-foreground);
   /* A key, what is pressed: a button, a select, a toggle, a chosen segment,
      a knob. Steps of lightness from the card rather than a share of the
      words' colour, so a palette whose words sit near its card parts its
      states as far as one whose words are black. Held down or on, a key
      takes the held step and an edge a step toward the words. Inline, as
      each part works them out from the card it is drawn on. Its chroma and
-     hue are the page's (--ground-c, --ground-h, which the theme store
+     hue are the page's (--orz-ground-c, --orz-ground-h, which the theme store
      writes beside the tokens), not the card's: most light palettes keep
      a pure white card and their hue in the page, and a key stepped from
      the card alone came out grey on it. */
   --color-key: oklch(
-    from var(--card) calc(l + var(--step-key)) var(--ground-c, c)
-      var(--ground-h, h)
+    from var(--orz-card) calc(l + var(--orz-step-key)) var(--orz-ground-c, c)
+      var(--orz-ground-h, h)
   );
   --color-key-hover: oklch(
-    from var(--card) calc(l + var(--step-key-hover)) var(--ground-c, c)
-      var(--ground-h, h)
+    from var(--orz-card) calc(l + var(--orz-step-key-hover))
+      var(--orz-ground-c, c) var(--orz-ground-h, h)
   );
   --color-key-held: oklch(
-    from var(--card) calc(l + var(--step-key-held)) var(--ground-c, c)
-      var(--ground-h, h)
+    from var(--orz-card) calc(l + var(--orz-step-key-held))
+      var(--orz-ground-c, c) var(--orz-ground-h, h)
   );
   /* A key's edge, and its well's: a field's on light; on dark, where a
      light line on every key crowds the view, a step nearer the card. A
      field, a box to tick and a switch keep the field's edge, which is
      what shows where they are. */
-  --color-key-edge: oklch(from var(--input) calc(l + var(--step-key-edge)) c h);
+  --color-key-edge: oklch(
+    from var(--orz-input) calc(l + var(--orz-step-key-edge)) c h
+  );
   --color-key-held-edge: oklch(
-    from var(--input) calc(l + var(--step-key-held-edge)) c h
+    from var(--orz-input) calc(l + var(--orz-step-key-held-edge)) c h
   );
   /* A slider's well, the slot its cap slides in. */
   --color-well: oklch(
-    from var(--card) calc(l + var(--step-well)) var(--ground-c, c)
-      var(--ground-h, h)
+    from var(--orz-card) calc(l + var(--orz-step-well)) var(--orz-ground-c, c)
+      var(--orz-ground-h, h)
   );
   /* The primary key, and what the primary marks as on: a switch, a box
      ticked, a radio chosen, a slider's run. The primary itself, reversed,
@@ -1138,44 +1236,52 @@
      one more grey, and stood too close to off for on to read. Under the
      pointer and held down it steps as a key does. */
   --color-primary-hover: oklch(
-    from var(--primary) calc(l + var(--step-primary-hover)) c h
+    from var(--orz-primary) calc(l + var(--orz-step-primary-hover)) c h
   );
   --color-primary-held: oklch(
-    from var(--primary) calc(l + var(--step-primary-held)) c h
+    from var(--orz-primary) calc(l + var(--orz-step-primary-held)) c h
   );
   /* A place the primary marks as current, which is read rather than
      pressed, is tinted with it rather than filled: a tint of the primary,
      its words the primary, held to read on the tint. */
   --color-tint: color-mix(
     in oklab,
-    var(--primary) var(--share-tint),
-    var(--card)
+    var(--orz-primary) var(--orz-share-tint),
+    var(--orz-card)
   );
   --color-tint-ink: oklch(
-    from color-mix(in oklab, var(--primary), var(--foreground) 35%)
-      clamp(var(--tint-ink-least), l, var(--tint-ink-most)) c h
+    from color-mix(in oklab, var(--orz-primary), var(--orz-foreground) 35%)
+      clamp(var(--orz-tint-ink-least), l, var(--orz-tint-ink-most)) c h
   );
   /* A tint pressed, which ranks between the primary and a grey key: the
      secondary button, and a segment chosen in an intent's colour. Edged in
      the primary, as a key is in the field's edge, and stepped as a key is:
      more of the primary under the pointer, held down more again (on dark,
      back toward the card), its edge stepped further into the primary. */
-  --color-tint-edge: color-mix(in oklab, var(--primary) 45%, var(--card));
-  --color-tint-held-edge: color-mix(in oklab, var(--primary) 55%, var(--card));
+  --color-tint-edge: color-mix(
+    in oklab,
+    var(--orz-primary) 45%,
+    var(--orz-card)
+  );
+  --color-tint-held-edge: color-mix(
+    in oklab,
+    var(--orz-primary) 55%,
+    var(--orz-card)
+  );
   --color-tint-hover: color-mix(
     in oklab,
-    var(--primary) var(--share-tint-hover),
-    var(--card)
+    var(--orz-primary) var(--orz-share-tint-hover),
+    var(--orz-card)
   );
   --color-tint-held: color-mix(
     in oklab,
-    var(--primary) var(--share-tint-held),
-    var(--card)
+    var(--orz-primary) var(--orz-share-tint-held),
+    var(--orz-card)
   );
   --color-tint-chosen: color-mix(
     in oklab,
-    var(--primary) var(--share-tint-chosen),
-    var(--card)
+    var(--orz-primary) var(--orz-share-tint-chosen),
+    var(--orz-card)
   );
   /* Words reversed out of the primary when what stands in for it brings no
      foreground of its own: a button's intent puts a status colour there,
@@ -1183,295 +1289,299 @@
      0.6 of lightness, near black on a lighter one; every built-in status
      colour parts from it by 4.5:1 or more. */
   --color-reversed: oklch(
-    from var(--primary) clamp(0.2, (0.6 - l) * 1000, 1) 0 0
+    from var(--orz-primary) clamp(0.2, (0.6 - l) * 1000, 1) 0 0
   );
   /* A frame or a card in an intent (`Frame`, `Card`), drawn from the status
-     colour it sets as --intent by the primary's own mixes: its edge, the
+     colour it sets as --orz-intent by the primary's own mixes: its edge, the
      tint of its lid or header, the wash under what it holds, the ink of the
      words on the tint, and words reversed out of the colour. The colour is
      the part's own, not the primary, which the buttons and links inside
-     keep. Worked out where --intent is set, so only through a utility:
+     keep. Worked out where --orz-intent is set, so only through a utility:
      declared on a root of its own, below, it is worked out where no
-     --intent is, and a var() of it draws nothing. */
-  --color-intent-edge: color-mix(in oklab, var(--intent) 45%, var(--card));
+     --orz-intent is, and a var() of it draws nothing. */
+  --color-intent-edge: color-mix(
+    in oklab,
+    var(--orz-intent) 45%,
+    var(--orz-card)
+  );
   --color-intent-tint: color-mix(
     in oklab,
-    var(--intent) var(--share-tint),
-    var(--card)
+    var(--orz-intent) var(--orz-share-tint),
+    var(--orz-card)
   );
   --color-intent-wash: color-mix(
     in oklab,
-    var(--intent) var(--share-wash),
-    var(--card)
+    var(--orz-intent) var(--orz-share-wash),
+    var(--orz-card)
   );
   --color-intent-ink: oklch(
-    from color-mix(in oklab, var(--intent), var(--foreground) 35%)
-      clamp(var(--tint-ink-least), l, var(--tint-ink-most)) c h
+    from color-mix(in oklab, var(--orz-intent), var(--orz-foreground) 35%)
+      clamp(var(--orz-tint-ink-least), l, var(--orz-tint-ink-most)) c h
   );
   --color-intent-reversed: oklch(
-    from var(--intent) clamp(0.2, (0.6 - l) * 1000, 1) 0 0
+    from var(--orz-intent) clamp(0.2, (0.6 - l) * 1000, 1) 0 0
   );
   /* A code span's chip, and its words. An opaque grey sits lighter than a
      tinted row and darker than a dark one; the ink laid thin over whatever
      is under it steps every ground the same way and keeps its hue. Inline,
-     worked out on the element: on a frame's lid --foreground is the lid's
+     worked out on the element: on a frame's lid --orz-foreground is the lid's
      ink, so a chip there takes the lid's hue. Declared on a root of its
      own, below, it is worked out at the root, so only through a utility or
      --theme(… inline). */
   --color-code: color-mix(
     in oklab,
-    var(--foreground) var(--share-code),
+    var(--orz-foreground) var(--orz-share-code),
     transparent
   );
   --color-code-ink: color-mix(
     in oklab,
     currentColor,
-    var(--foreground) var(--share-code-ink)
+    var(--orz-foreground) var(--orz-share-code-ink)
   );
   /* A masthead (`Masthead`), and the words on it: the primary's hue at the
      scheme's own deep lightness, its chroma capped so a bright accent stays
      a bar rather than a flood, and near white in both schemes, held to AA by
-     test/masthead-contrast.test.ts. An app sets --masthead or
-     --masthead-foreground on the root for its own. Inline, so a part works
+     test/masthead-contrast.test.ts. An app sets --orz-masthead or
+     --orz-masthead-foreground on the root for its own. Inline, so a part works
      it out where it is drawn. */
   --color-masthead: var(
-    --masthead,
-    oklch(from var(--primary) var(--masthead-l) min(c, 0.13) h)
+    --orz-masthead,
+    oklch(from var(--orz-primary) var(--orz-masthead-l) min(c, 0.13) h)
   );
   --color-masthead-foreground: var(
-    --masthead-foreground,
+    --orz-masthead-foreground,
     oklch(0.97 0.003 286)
   );
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-tag-red: var(--tag-red);
-  --color-tag-orange: var(--tag-orange);
-  --color-tag-yellow: var(--tag-yellow);
-  --color-tag-green: var(--tag-green);
-  --color-tag-teal: var(--tag-teal);
-  --color-tag-blue: var(--tag-blue);
-  --color-tag-purple: var(--tag-purple);
-  --color-tag-pink: var(--tag-pink);
-  --color-tag-gray: var(--tag-gray);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-marker: var(--marker);
-  --color-selection: var(--selection);
-  --color-selection-foreground: var(--selection-foreground);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-warning: var(--warning);
-  --color-success: var(--success);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-foreground: var(--foreground);
-  --color-background: var(--background);
-  --color-ground: var(--ground);
-  --color-terminal-background: var(--terminal-background);
-  --color-terminal-foreground: var(--terminal-foreground);
-  --color-terminal-cursor: var(--terminal-cursor);
-  --color-terminal-selection: var(--terminal-selection);
-  --color-ansi-black: var(--ansi-black);
-  --color-ansi-red: var(--ansi-red);
-  --color-ansi-green: var(--ansi-green);
-  --color-ansi-yellow: var(--ansi-yellow);
-  --color-ansi-blue: var(--ansi-blue);
-  --color-ansi-magenta: var(--ansi-magenta);
-  --color-ansi-cyan: var(--ansi-cyan);
-  --color-ansi-white: var(--ansi-white);
-  --color-ansi-bright-black: var(--ansi-bright-black);
-  --color-ansi-bright-red: var(--ansi-bright-red);
-  --color-ansi-bright-green: var(--ansi-bright-green);
-  --color-ansi-bright-yellow: var(--ansi-bright-yellow);
-  --color-ansi-bright-blue: var(--ansi-bright-blue);
-  --color-ansi-bright-magenta: var(--ansi-bright-magenta);
-  --color-ansi-bright-cyan: var(--ansi-bright-cyan);
-  --color-ansi-bright-white: var(--ansi-bright-white);
+  --color-sidebar-ring: var(--orz-sidebar-ring);
+  --color-sidebar-border: var(--orz-sidebar-border);
+  --color-sidebar-accent-foreground: var(--orz-sidebar-accent-foreground);
+  --color-sidebar-accent: var(--orz-sidebar-accent);
+  --color-sidebar-primary-foreground: var(--orz-sidebar-primary-foreground);
+  --color-sidebar-primary: var(--orz-sidebar-primary);
+  --color-sidebar-foreground: var(--orz-sidebar-foreground);
+  --color-sidebar: var(--orz-sidebar);
+  --color-tag-red: var(--orz-tag-red);
+  --color-tag-orange: var(--orz-tag-orange);
+  --color-tag-yellow: var(--orz-tag-yellow);
+  --color-tag-green: var(--orz-tag-green);
+  --color-tag-teal: var(--orz-tag-teal);
+  --color-tag-blue: var(--orz-tag-blue);
+  --color-tag-purple: var(--orz-tag-purple);
+  --color-tag-pink: var(--orz-tag-pink);
+  --color-tag-gray: var(--orz-tag-gray);
+  --color-chart-5: var(--orz-chart-5);
+  --color-chart-4: var(--orz-chart-4);
+  --color-chart-3: var(--orz-chart-3);
+  --color-chart-2: var(--orz-chart-2);
+  --color-chart-1: var(--orz-chart-1);
+  --color-ring: var(--orz-ring);
+  --color-marker: var(--orz-marker);
+  --color-selection: var(--orz-selection);
+  --color-selection-foreground: var(--orz-selection-foreground);
+  --color-input: var(--orz-input);
+  --color-border: var(--orz-border);
+  --color-warning: var(--orz-warning);
+  --color-success: var(--orz-success);
+  --color-destructive: var(--orz-destructive);
+  --color-accent-foreground: var(--orz-accent-foreground);
+  --color-accent: var(--orz-accent);
+  --color-muted-foreground: var(--orz-muted-foreground);
+  --color-muted: var(--orz-muted);
+  --color-secondary-foreground: var(--orz-secondary-foreground);
+  --color-secondary: var(--orz-secondary);
+  --color-primary-foreground: var(--orz-primary-foreground);
+  --color-primary: var(--orz-primary);
+  --color-popover-foreground: var(--orz-popover-foreground);
+  --color-popover: var(--orz-popover);
+  --color-card-foreground: var(--orz-card-foreground);
+  --color-card: var(--orz-card);
+  --color-foreground: var(--orz-foreground);
+  --color-background: var(--orz-background);
+  --color-ground: var(--orz-ground);
+  --color-terminal-background: var(--orz-terminal-background);
+  --color-terminal-foreground: var(--orz-terminal-foreground);
+  --color-terminal-cursor: var(--orz-terminal-cursor);
+  --color-terminal-selection: var(--orz-terminal-selection);
+  --color-ansi-black: var(--orz-ansi-black);
+  --color-ansi-red: var(--orz-ansi-red);
+  --color-ansi-green: var(--orz-ansi-green);
+  --color-ansi-yellow: var(--orz-ansi-yellow);
+  --color-ansi-blue: var(--orz-ansi-blue);
+  --color-ansi-magenta: var(--orz-ansi-magenta);
+  --color-ansi-cyan: var(--orz-ansi-cyan);
+  --color-ansi-white: var(--orz-ansi-white);
+  --color-ansi-bright-black: var(--orz-ansi-bright-black);
+  --color-ansi-bright-red: var(--orz-ansi-bright-red);
+  --color-ansi-bright-green: var(--orz-ansi-bright-green);
+  --color-ansi-bright-yellow: var(--orz-ansi-bright-yellow);
+  --color-ansi-bright-blue: var(--orz-ansi-bright-blue);
+  --color-ansi-bright-magenta: var(--orz-ansi-bright-magenta);
+  --color-ansi-bright-cyan: var(--orz-ansi-bright-cyan);
+  --color-ansi-bright-white: var(--orz-ansi-bright-white);
 }
 
-/* Tailwind's radius scale, as multiples of --radius. Not inline, so an
+/* Tailwind's radius scale, as multiples of --orz-radius. Not inline, so an
    app's own rounded-lg reads --radius-lg, which a root of its own sets
    afresh (above). */
-@theme {
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+@theme inline {
+  --radius-sm: calc(var(--orz-radius) * 0.6);
+  --radius-md: calc(var(--orz-radius) * 0.8);
+  --radius-lg: var(--orz-radius);
+  --radius-xl: calc(var(--orz-radius) * 1.4);
+  --radius-2xl: calc(var(--orz-radius) * 1.8);
+  --radius-3xl: calc(var(--orz-radius) * 2.2);
+  --radius-4xl: calc(var(--orz-radius) * 2.6);
 }
 
 :root {
   /* Projection of @pierre/diffs 1.3.5 / @shikijs/themes 4.4.3:
        gitDecoration → terminal ANSI → Pierre's light/dark fallback. */
-  --diff-addition: #18a46c;
-  --diff-deletion: #d52c36;
-  --background: #f4f4f2;
-  --foreground: #161615;
-  --card: #ffffff;
-  --card-foreground: #161615;
-  --popover: #ffffff;
-  --popover-foreground: #161615;
-  --primary: #3c3c39;
-  --primary-foreground: #ffffff;
-  --secondary: #efefec;
-  --secondary-foreground: #161615;
-  --muted: #efefec;
-  --muted-foreground: #5b5b57;
-  --accent: #eaeae6;
-  --accent-foreground: #161615;
-  --destructive: #c00e2c;
-  --success: #116e37;
-  --warning: #8a5200;
-  --border: #dcdcd6;
-  --input: #8a8a83;
-  --ring: #3c3c39;
-  --marker: #d5d5d3;
-  --selection: #d8e0ef;
-  --selection-foreground: #161615;
-  --chart-1: #2f6fd0;
-  --chart-2: #1f8a4c;
-  --chart-3: #b46a00;
-  --chart-4: #b03a96;
-  --chart-5: #0d8585;
-  --tag-red: oklch(0.505 0.16 25);
-  --tag-orange: oklch(0.495 0.126 55);
-  --tag-yellow: oklch(0.485 0.103 88);
-  --tag-green: oklch(0.465 0.14 148);
-  --tag-teal: oklch(0.455 0.083 190);
-  --tag-blue: oklch(0.475 0.16 255);
-  --tag-purple: oklch(0.5 0.16 300);
-  --tag-pink: oklch(0.505 0.16 350);
-  --tag-gray: oklch(0.485 0.002 106.576);
-  --radius: 0.125rem;
-  --sidebar: #fafaf8;
-  --sidebar-foreground: #161615;
-  --sidebar-primary: #3c3c39;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e3e3de;
-  --sidebar-accent-foreground: #161615;
-  --sidebar-border: #dcdcd6;
-  --sidebar-ring: #3c3c39;
+  --orz-diff-addition: #18a46c;
+  --orz-diff-deletion: #d52c36;
+  --orz-background: #f4f4f2;
+  --orz-foreground: #161615;
+  --orz-card: #ffffff;
+  --orz-card-foreground: #161615;
+  --orz-popover: #ffffff;
+  --orz-popover-foreground: #161615;
+  --orz-primary: #3c3c39;
+  --orz-primary-foreground: #ffffff;
+  --orz-secondary: #efefec;
+  --orz-secondary-foreground: #161615;
+  --orz-muted: #efefec;
+  --orz-muted-foreground: #5b5b57;
+  --orz-accent: #eaeae6;
+  --orz-accent-foreground: #161615;
+  --orz-destructive: #c00e2c;
+  --orz-success: #116e37;
+  --orz-warning: #8a5200;
+  --orz-border: #dcdcd6;
+  --orz-input: #8a8a83;
+  --orz-ring: #3c3c39;
+  --orz-marker: #d5d5d3;
+  --orz-selection: #d8e0ef;
+  --orz-selection-foreground: #161615;
+  --orz-chart-1: #2f6fd0;
+  --orz-chart-2: #1f8a4c;
+  --orz-chart-3: #b46a00;
+  --orz-chart-4: #b03a96;
+  --orz-chart-5: #0d8585;
+  --orz-tag-red: oklch(0.505 0.16 25);
+  --orz-tag-orange: oklch(0.495 0.126 55);
+  --orz-tag-yellow: oklch(0.485 0.103 88);
+  --orz-tag-green: oklch(0.465 0.14 148);
+  --orz-tag-teal: oklch(0.455 0.083 190);
+  --orz-tag-blue: oklch(0.475 0.16 255);
+  --orz-tag-purple: oklch(0.5 0.16 300);
+  --orz-tag-pink: oklch(0.505 0.16 350);
+  --orz-tag-gray: oklch(0.485 0.002 106.576);
+  --orz-radius: 0.125rem;
+  --orz-sidebar: #fafaf8;
+  --orz-sidebar-foreground: #161615;
+  --orz-sidebar-primary: #3c3c39;
+  --orz-sidebar-primary-foreground: #ffffff;
+  --orz-sidebar-accent: #e3e3de;
+  --orz-sidebar-accent-foreground: #161615;
+  --orz-sidebar-border: #dcdcd6;
+  --orz-sidebar-ring: #3c3c39;
   /* The page's chroma and hue, which the keys take (--color-key): what
-     @orz/themes' groundOf works out from --background, and the store
+     @orz/themes' groundOf works out from --orz-background, and the store
      writes beside the tokens. */
-  --ground-c: 0.0026;
-  --ground-h: 106.45;
+  --orz-ground-c: 0.0026;
+  --orz-ground-h: 106.45;
   /* The terminal and ANSI-escape surfaces: VS Code Light+ / Dark+ defaults,
      on the card a log or a recording is read in, and this palette's own
      foreground. */
-  --terminal-background: #ffffff;
-  --terminal-foreground: #161615;
-  --terminal-cursor: #161615;
-  --terminal-selection: #add6ff;
-  --ansi-black: #000000;
-  --ansi-red: #cd3131;
-  --ansi-green: #107c10;
-  --ansi-yellow: #949800;
-  --ansi-blue: #0451a5;
-  --ansi-magenta: #bc05bc;
-  --ansi-cyan: #0598bc;
-  --ansi-white: #555555;
-  --ansi-bright-black: #666666;
-  --ansi-bright-red: #f14c4c;
-  --ansi-bright-green: #14ce14;
-  --ansi-bright-yellow: #b5ba00;
-  --ansi-bright-blue: #3b8eea;
-  --ansi-bright-magenta: #d670d6;
-  --ansi-bright-cyan: #29b8db;
-  --ansi-bright-white: #a5a5a5;
+  --orz-terminal-background: #ffffff;
+  --orz-terminal-foreground: #161615;
+  --orz-terminal-cursor: #161615;
+  --orz-terminal-selection: #add6ff;
+  --orz-ansi-black: #000000;
+  --orz-ansi-red: #cd3131;
+  --orz-ansi-green: #107c10;
+  --orz-ansi-yellow: #949800;
+  --orz-ansi-blue: #0451a5;
+  --orz-ansi-magenta: #bc05bc;
+  --orz-ansi-cyan: #0598bc;
+  --orz-ansi-white: #555555;
+  --orz-ansi-bright-black: #666666;
+  --orz-ansi-bright-red: #f14c4c;
+  --orz-ansi-bright-green: #14ce14;
+  --orz-ansi-bright-yellow: #b5ba00;
+  --orz-ansi-bright-blue: #3b8eea;
+  --orz-ansi-bright-magenta: #d670d6;
+  --orz-ansi-bright-cyan: #29b8db;
+  --orz-ansi-bright-white: #a5a5a5;
 }
 
 .dark {
-  --diff-addition: #07c480;
-  --diff-deletion: #ff2e3f;
-  --background: oklch(0.17 0.004 286);
-  --foreground: oklch(0.94 0.003 286);
-  --card: oklch(0.215 0.004 286);
-  --card-foreground: oklch(0.94 0.003 286);
-  --popover: oklch(0.23 0.004 286);
-  --popover-foreground: oklch(0.94 0.003 286);
-  --primary: oklch(0.82 0.004 286);
-  --primary-foreground: oklch(0.19 0.004 286);
-  --secondary: oklch(0.25 0.004 286);
-  --secondary-foreground: oklch(0.94 0.003 286);
-  --muted: oklch(0.25 0.004 286);
-  --muted-foreground: oklch(0.72 0.01 286);
-  --accent: oklch(0.285 0.004 286);
-  --accent-foreground: oklch(0.94 0.003 286);
-  --destructive: oklch(0.7 0.17 22);
-  --success: oklch(0.74 0.15 150);
-  --warning: oklch(0.8 0.14 75);
-  --border: oklch(0.31 0.004 286);
-  --input: oklch(0.53 0.004 286);
-  --ring: oklch(0.82 0.004 286);
-  --marker: oklch(0.349 0.003 286.221);
-  --selection: oklch(0.358 0.044 266.75);
-  --selection-foreground: oklch(0.94 0.003 286);
-  --chart-1: oklch(0.72 0.12 255);
-  --chart-2: oklch(0.72 0.15 150);
-  --chart-3: oklch(0.78 0.14 75);
-  --chart-4: oklch(0.7 0.16 330);
-  --chart-5: oklch(0.74 0.12 195);
-  --tag-red: oklch(0.72 0.13 25);
-  --tag-orange: oklch(0.72 0.13 55);
-  --tag-yellow: oklch(0.72 0.13 88);
-  --tag-green: oklch(0.72 0.13 148);
-  --tag-teal: oklch(0.72 0.124 190);
-  --tag-blue: oklch(0.72 0.13 255);
-  --tag-purple: oklch(0.72 0.13 300);
-  --tag-pink: oklch(0.72 0.13 350);
-  --tag-gray: oklch(0.72 0.003 286);
-  --sidebar: oklch(0.19 0.004 286);
-  --sidebar-foreground: oklch(0.94 0.003 286);
-  --sidebar-primary: oklch(0.82 0.004 286);
-  --sidebar-primary-foreground: oklch(0.19 0.004 286);
-  --sidebar-accent: oklch(0.28 0.004 286);
-  --sidebar-accent-foreground: oklch(0.94 0.003 286);
-  --sidebar-border: oklch(0.31 0.004 286);
-  --sidebar-ring: oklch(0.82 0.004 286);
-  --ground-c: 0.004;
-  --ground-h: 286;
-  --terminal-background: #0f0f11;
-  --terminal-foreground: #ebebed;
-  --terminal-cursor: #ebebed;
-  --terminal-selection: #264f78;
-  --ansi-black: #000000;
-  --ansi-red: #cd3131;
-  --ansi-green: #0dbc79;
-  --ansi-yellow: #e5e510;
-  --ansi-blue: #2472c8;
-  --ansi-magenta: #bc3fbc;
-  --ansi-cyan: #11a8cd;
-  --ansi-white: #e5e5e5;
-  --ansi-bright-black: #666666;
-  --ansi-bright-red: #f14c4c;
-  --ansi-bright-green: #23d18b;
-  --ansi-bright-yellow: #f5f543;
-  --ansi-bright-blue: #3b8eea;
-  --ansi-bright-magenta: #d670d6;
-  --ansi-bright-cyan: #29b8db;
-  --ansi-bright-white: #e5e5e5;
+  --orz-diff-addition: #07c480;
+  --orz-diff-deletion: #ff2e3f;
+  --orz-background: oklch(0.17 0.004 286);
+  --orz-foreground: oklch(0.94 0.003 286);
+  --orz-card: oklch(0.215 0.004 286);
+  --orz-card-foreground: oklch(0.94 0.003 286);
+  --orz-popover: oklch(0.23 0.004 286);
+  --orz-popover-foreground: oklch(0.94 0.003 286);
+  --orz-primary: oklch(0.82 0.004 286);
+  --orz-primary-foreground: oklch(0.19 0.004 286);
+  --orz-secondary: oklch(0.25 0.004 286);
+  --orz-secondary-foreground: oklch(0.94 0.003 286);
+  --orz-muted: oklch(0.25 0.004 286);
+  --orz-muted-foreground: oklch(0.72 0.01 286);
+  --orz-accent: oklch(0.285 0.004 286);
+  --orz-accent-foreground: oklch(0.94 0.003 286);
+  --orz-destructive: oklch(0.7 0.17 22);
+  --orz-success: oklch(0.74 0.15 150);
+  --orz-warning: oklch(0.8 0.14 75);
+  --orz-border: oklch(0.31 0.004 286);
+  --orz-input: oklch(0.53 0.004 286);
+  --orz-ring: oklch(0.82 0.004 286);
+  --orz-marker: oklch(0.349 0.003 286.221);
+  --orz-selection: oklch(0.358 0.044 266.75);
+  --orz-selection-foreground: oklch(0.94 0.003 286);
+  --orz-chart-1: oklch(0.72 0.12 255);
+  --orz-chart-2: oklch(0.72 0.15 150);
+  --orz-chart-3: oklch(0.78 0.14 75);
+  --orz-chart-4: oklch(0.7 0.16 330);
+  --orz-chart-5: oklch(0.74 0.12 195);
+  --orz-tag-red: oklch(0.72 0.13 25);
+  --orz-tag-orange: oklch(0.72 0.13 55);
+  --orz-tag-yellow: oklch(0.72 0.13 88);
+  --orz-tag-green: oklch(0.72 0.13 148);
+  --orz-tag-teal: oklch(0.72 0.124 190);
+  --orz-tag-blue: oklch(0.72 0.13 255);
+  --orz-tag-purple: oklch(0.72 0.13 300);
+  --orz-tag-pink: oklch(0.72 0.13 350);
+  --orz-tag-gray: oklch(0.72 0.003 286);
+  --orz-sidebar: oklch(0.19 0.004 286);
+  --orz-sidebar-foreground: oklch(0.94 0.003 286);
+  --orz-sidebar-primary: oklch(0.82 0.004 286);
+  --orz-sidebar-primary-foreground: oklch(0.19 0.004 286);
+  --orz-sidebar-accent: oklch(0.28 0.004 286);
+  --orz-sidebar-accent-foreground: oklch(0.94 0.003 286);
+  --orz-sidebar-border: oklch(0.31 0.004 286);
+  --orz-sidebar-ring: oklch(0.82 0.004 286);
+  --orz-ground-c: 0.004;
+  --orz-ground-h: 286;
+  --orz-terminal-background: #0f0f11;
+  --orz-terminal-foreground: #ebebed;
+  --orz-terminal-cursor: #ebebed;
+  --orz-terminal-selection: #264f78;
+  --orz-ansi-black: #000000;
+  --orz-ansi-red: #cd3131;
+  --orz-ansi-green: #0dbc79;
+  --orz-ansi-yellow: #e5e510;
+  --orz-ansi-blue: #2472c8;
+  --orz-ansi-magenta: #bc3fbc;
+  --orz-ansi-cyan: #11a8cd;
+  --orz-ansi-white: #e5e5e5;
+  --orz-ansi-bright-black: #666666;
+  --orz-ansi-bright-red: #f14c4c;
+  --orz-ansi-bright-green: #23d18b;
+  --orz-ansi-bright-yellow: #f5f543;
+  --orz-ansi-bright-blue: #3b8eea;
+  --orz-ansi-bright-magenta: #d670d6;
+  --orz-ansi-bright-cyan: #29b8db;
+  --orz-ansi-bright-white: #e5e5e5;
 }

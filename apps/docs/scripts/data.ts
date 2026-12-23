@@ -419,13 +419,13 @@ const ARBITRARY_LENGTH =
 /**
  * A length declaration of a base file as the step of the utility that writes it: `control-lg`
  * for `h-control-lg`, `4` for `size-4`, `full` for `w-full`, `0` for `min-w-0`; a length no step
- * names (`var(--dropdown-menu-width)`, `75%`) as an arbitrary value, which sizes.ts reads only
+ * names (`var(--orz-dropdown-menu-width)`, `75%`) as an arbitrary value, which sizes.ts reads only
  * as whole pixels and otherwise refuses for a height. Null for a length the content decides.
  */
 function lengthUtility(look: string, value: string): string | null {
   if (CONTENT_LENGTH.test(value)) return null;
   // The token read, its fallback (theme.css's value or its definition) aside; a look's own token
-  // (`--spacing-row-head`, table.base.css) is read with none.
+  // (`--orz-spacing-row-head`, table.base.css) is read with none.
   const token = /^var\(\s*--spacing-([\w-]+)\s*(?:,.*)?\)$/s.exec(value)?.[1];
   if (token) return token;
   // No length of its own: what holds the part decides (`w-full`, `min-w-0`).
@@ -470,7 +470,7 @@ function baseUtilities(look: string, block: Block): string[] {
  * for the readers in sizes.ts, which read Tailwind classes. Of the rules in `css/<look>.css` and
  * `css/<look>.base.css` whose selector is only part and modifier classes, and which match such an
  * element as it floats (not as a phone's sheet, `:not([data-form="sheet"])`): the look's `@apply`
- * lists, then the base's declarations as the utility each one is (`height: var(--spacing-control-lg,
+ * lists, then the base's declarations as the utility each one is (`height: var(--orz-spacing-control-lg,
  * …)` is `h-control-lg`). A rule nested as `&…` matches where its parent does and its own classes
  * hold; one under `@variant <name>` gives its classes as `<name>:…`, so `touch:` for the touch
  * sizes. A rule that matches under any other at-rule, which no variant names, throws: the reader
@@ -588,8 +588,8 @@ export function buttonClasses(): Record<string, string> {
 
 /** Lengths `@orz/ui`'s stylesheets set that no class carries, each the one match of its pattern. */
 const LENGTHS = {
-  /** `--radius`, the default palette's corner, in rem. */
-  radius: ["theme.css", /--radius: (\d*\.?\d+)rem;/],
+  /** `--orz-radius`, the default palette's corner, in rem. */
+  radius: ["theme.css", /--orz-radius: (\d*\.?\d+)rem;/],
   /** The auto-hiding header settling in or out, in ms. */
   headerSettle: ["tailwind.css", /transition: top (\d+)ms/],
   /** `revealBlock`'s tint, in s. */
@@ -618,7 +618,7 @@ export function cssLengths(): CssLengths {
 /**
  * The style tokens a class can name, from theme.css's `@theme static` block, by namespace and
  * name: `spacing.control` is `h-control`'s 32 (px), `text.ui-sm` `text-ui-sm`'s size, and
- * `duration.overlay` `duration-(--duration-overlay)`'s 100 (ms), the values every number a page
+ * `duration.overlay` `duration-(--orz-duration-overlay)`'s 100 (ms), the values every number a page
  * quotes is. `spacing.touch` is P, the touch
  * spacing; the touch tokens theme.css works out from it in `@theme inline` (`hit-xs`,
  * `field-touch`) are worked out here the same way. A look's own token, declared in its base file
@@ -635,7 +635,7 @@ export interface StyleTokens {
   translate: Record<string, number>;
   /**
    * The scale a part zooms in from, by the token's name less `-zoom`: `zoom.overlay` is
-   * `zoom-in-(--overlay-zoom)`'s.
+   * `zoom-in-(--orz-overlay-zoom)`'s.
    */
   zoom: Record<string, number>;
 }
@@ -764,7 +764,7 @@ function derived(
     const found = spacing[name];
     if (found === undefined) {
       throw new Error(
-        `packages/ui/theme.css: --spacing-${key} reads no --spacing-${name}`,
+        `packages/ui/theme.css: --orz-spacing-${key} reads no --orz-spacing-${name}`,
       );
     }
     return found;
@@ -779,6 +779,6 @@ function derived(
   );
   if (floor) return Math.max(token(floor[1]), Number(floor[2]) * 16);
   throw new Error(
-    `packages/ui/theme.css: --spacing-${key}: ${value} is no shape read here`,
+    `packages/ui/theme.css: --orz-spacing-${key}: ${value} is no shape read here`,
   );
 }

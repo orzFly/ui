@@ -9,7 +9,7 @@ import { mdxComponents } from "../mdx.tsx";
  */
 export function HomeSheet({ children }: { children: ReactNode }) {
   return (
-    <Pane className="bg-card text-card-foreground [--background:var(--card)] md:shadow-seam">
+    <Pane className="bg-card text-card-foreground [--orz-background:var(--orz-card)] md:shadow-seam">
       <div className="grid gap-x-16 gap-y-10 px-5 py-10 md:px-10 lg:grid-cols-2">
         {children}
       </div>

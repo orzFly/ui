@@ -21,15 +21,17 @@ describe("pierre's faces", () => {
   it("are the page's, set on every diffs-container", () => {
     // With the look off as well: what stands in wraps as pierre does only in one face.
     const body = declared("code-block.base.css");
-    expect(body).toContain("--diffs-font-family: var(--font-mono, monospace);");
-    expect(body).toContain("--diffs-header-font-family: var(--font-ui);");
+    expect(body).toContain(
+      "--diffs-font-family: var(--orz-font-mono, monospace);",
+    );
+    expect(body).toContain("--diffs-header-font-family: var(--orz-font-ui);");
   });
 });
 
 describe("pierre's line numbers", () => {
   it("take the muted foreground on every diffs-container", () => {
     expect(declared("code-block.css")).toContain(
-      "--diffs-fg-number-override: var(--muted-foreground);",
+      "--diffs-fg-number-override: var(--orz-muted-foreground);",
     );
   });
 });

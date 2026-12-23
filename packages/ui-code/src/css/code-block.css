@@ -19,11 +19,11 @@
 
 @layer orz.default {
   diffs-container {
-    --diffs-light-bg: var(--background);
-    --diffs-dark-bg: var(--background);
-    --diffs-light: var(--foreground);
-    --diffs-dark: var(--foreground);
-    --diffs-fg-number-override: var(--muted-foreground);
+    --diffs-light-bg: var(--orz-background);
+    --diffs-dark-bg: var(--orz-background);
+    --diffs-light: var(--orz-foreground);
+    --diffs-dark: var(--orz-foreground);
+    --diffs-fg-number-override: var(--orz-muted-foreground);
   }
 
   .orz-code-block {

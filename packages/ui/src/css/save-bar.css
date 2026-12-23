@@ -1,6 +1,6 @@
 /* SaveBar's default look: a row of what is unsaved, in quiet small words, then Discard and Save
    at its end, which wrap when the row is too narrow for them. Sticky (`data-sticky`), it has a
-   ground, the one of the surface it is placed on (`--background`), a rule above it and room
+   ground, the one of the surface it is placed on (`--orz-background`), a rule above it and room
    round the row; not sticky, it is the row alone, with no ground or rule. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);

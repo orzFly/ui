@@ -19,7 +19,7 @@ import { drawn, partCascaded } from "./part-css.ts";
 import { compareWeights } from "./specificity.ts";
 
 // The touch spacing, P.
-const P = px("var(--spacing-touch)");
+const P = px("var(--orz-spacing-touch)");
 const TOUCH = { touch: true } as const;
 
 function Merge({

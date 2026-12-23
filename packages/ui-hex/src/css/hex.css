@@ -5,9 +5,9 @@
    `frame={false}`, in a surface that frames it already, has no edge of its own, and its focus is
    a ring inside its edge, there being no border to colour.
 
-   A state sets variables on the cell, and its content reads them once: `--cell-fill` and
-   `--cell-edge` are the selection's, muted until the pane it was made in has the focus, `--cell-bg`
-   is what is behind the byte, and `--cell-caret` the caret, an edge of the cell. Which state wins
+   A state sets variables on the cell, and its content reads them once: `--orz-cell-fill` and
+   `--orz-cell-edge` are the selection's, muted until the pane it was made in has the focus, `--orz-cell-bg`
+   is what is behind the byte, and `--orz-cell-caret` the caret, an edge of the cell. Which state wins
    is a matter of weight among the rules that set one variable, so each names `.orz-hex-cell`: one
    left out would weigh a class less than the rest and tie with, or lose to, one it beats.
 
@@ -25,20 +25,28 @@
 
 @layer orz.default {
   .orz-hex {
-    --hex-fill: color-mix(in oklch, var(--primary) 32%, var(--background));
-    --hex-edge: var(--primary);
-    --hex-twin-fill: color-mix(
+    --orz-hex-fill: color-mix(
       in oklch,
-      var(--foreground) 6%,
-      var(--background)
+      var(--orz-primary) 32%,
+      var(--orz-background)
     );
-    --hex-twin-edge: var(--muted-foreground);
-    --hex-hover: var(--accent);
-    --hex-label: var(--muted-foreground);
-    --hex-faded: color-mix(in oklch, var(--muted-foreground) 70%, transparent);
-    --hex-modified: var(--destructive);
+    --orz-hex-edge: var(--orz-primary);
+    --orz-hex-twin-fill: color-mix(
+      in oklch,
+      var(--orz-foreground) 6%,
+      var(--orz-background)
+    );
+    --orz-hex-twin-edge: var(--orz-muted-foreground);
+    --orz-hex-hover: var(--orz-accent);
+    --orz-hex-label: var(--orz-muted-foreground);
+    --orz-hex-faded: color-mix(
+      in oklch,
+      var(--orz-muted-foreground) 70%,
+      transparent
+    );
+    --orz-hex-modified: var(--orz-destructive);
     @apply rounded-frame border border-border bg-background text-card-foreground;
-    font-size: var(--text-data);
+    font-size: var(--orz-text-data);
     outline: none;
   }
   /* Not `:focus-visible` alone: the keys work after a click as well, so a click shows it too. */
@@ -58,7 +66,7 @@
   }
   .orz-hex-header {
     @apply -mx-2.5 bg-muted px-2.5 touch:items-center;
-    color: var(--hex-label);
+    color: var(--orz-hex-label);
   }
   /* A cell's outline stands a pixel outside it, and rows left out while they are out of sight are
      cut at the spacer's edge while they are in it: the pixel is the spacer's, taken back from the
@@ -74,7 +82,7 @@
 
   .orz-hex-addr {
     @apply pr-3;
-    color: var(--hex-label);
+    color: var(--orz-hex-label);
   }
   .orz-hex-header .orz-hex-addr {
     @apply flex items-center;
@@ -94,17 +102,17 @@
   }
   .orz-hex-encoding-alias {
     @apply ml-auto text-muted-foreground;
-    font-size: var(--text-ui-sm);
+    font-size: var(--orz-text-ui-sm);
   }
 
   .orz-hex-cell {
-    --cell-fill: var(--hex-twin-fill);
-    --cell-edge: var(--hex-twin-edge);
+    --orz-cell-fill: var(--orz-hex-twin-fill);
+    --orz-cell-edge: var(--orz-hex-twin-edge);
   }
   .orz-hex:focus[data-active-pane="hex"] .orz-hex-cell[data-pane="hex"],
   .orz-hex:focus[data-active-pane="text"] .orz-hex-cell[data-pane="text"] {
-    --cell-fill: var(--hex-fill);
-    --cell-edge: var(--hex-edge);
+    --orz-cell-fill: var(--orz-hex-fill);
+    --orz-cell-edge: var(--orz-hex-edge);
   }
 
   /* One contour per range: an outline round a layer the cell's size behind every selected cell,
@@ -115,14 +123,14 @@
      others at a fractional scale; a border round that layer, with the fill inside a clear one,
      leaves the edges between cells showing below a scale of 1, where the fills stop meeting. */
   .orz-hex-cell[data-sel] {
-    --cell-bg: var(--cell-fill);
+    --orz-cell-bg: var(--orz-cell-fill);
   }
   .orz-hex-cell[data-sel]::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: 0;
-    outline: 1px solid var(--cell-edge);
+    outline: 1px solid var(--orz-cell-edge);
   }
   /* The outline lies outside the cell, so in the first row in view it would be under the column
      labels and in the last past the rows, where the layer clips it. There the range's own side is
@@ -132,7 +140,7 @@
     position: absolute;
     inset: 0;
     z-index: 1;
-    border: 0 solid var(--cell-edge);
+    border: 0 solid var(--orz-cell-edge);
   }
   .orz-hex-cell[data-edge~="top"]::after {
     border-top-width: 1px;
@@ -141,18 +149,22 @@
     border-bottom-width: 1px;
   }
   .orz-hex:not([data-dragging]) .orz-hex-cell[data-hover] {
-    --cell-bg: var(--hex-hover);
+    --orz-cell-bg: var(--orz-hex-hover);
   }
   .orz-hex:not([data-dragging]) .orz-hex-cell[data-hover][data-sel] {
-    --cell-bg: color-mix(in oklch, var(--cell-fill) 60%, var(--hex-hover));
+    --orz-cell-bg: color-mix(
+      in oklch,
+      var(--orz-cell-fill) 60%,
+      var(--orz-hex-hover)
+    );
   }
   .orz-hex:focus .orz-hex-cell[data-caret] {
-    --cell-caret: inset 0 -2px 0 var(--cell-edge);
+    --orz-cell-caret: inset 0 -2px 0 var(--orz-cell-edge);
   }
 
   .orz-hex-cell-content {
-    background: var(--cell-bg, transparent);
-    box-shadow: var(--cell-caret, none);
+    background: var(--orz-cell-bg, transparent);
+    box-shadow: var(--orz-cell-caret, none);
   }
 
   .orz-hex-control {
@@ -168,7 +180,7 @@
 
   .orz-hex-cell[data-faded]:not([data-sel]):not([data-hover]),
   .orz-hex-cell[data-state="loading"] {
-    color: var(--hex-faded);
+    color: var(--orz-hex-faded);
   }
   .orz-hex-cell[data-state="error"] {
     @apply text-destructive;
@@ -179,27 +191,27 @@
   /* Wins over the faded rule above: a typed 00 is an edit, not padding. The two weigh the same
      with the leading `.orz-hex`, and this one comes later. */
   .orz-hex .orz-hex-cell[data-modified]:not([data-state]) {
-    color: var(--hex-modified);
+    color: var(--orz-hex-modified);
   }
 
   /* In the hex pane the caret marks the digit the next keystroke writes. */
   .orz-hex:focus .orz-hex-cell[data-pane="hex"][data-caret="0"],
   .orz-hex:focus .orz-hex-cell[data-pane="hex"][data-caret="1"] {
-    --cell-caret: none;
+    --orz-cell-caret: none;
   }
   .orz-hex-nibble {
     @apply inline-block;
   }
   .orz-hex:focus [data-caret="0"] .orz-hex-nibble:first-child,
   .orz-hex:focus [data-caret="1"] .orz-hex-nibble:last-child {
-    box-shadow: inset 0 -2px 0 var(--cell-edge);
+    box-shadow: inset 0 -2px 0 var(--orz-cell-edge);
   }
 
   /* Insert mode: a bar before the cell, where the next byte goes. Mid-byte, the low digit is still
      overwritten, so it keeps the digit underline. */
   .orz-hex[data-mode="insert"]:focus
   .orz-hex-cell[data-caret]:not([data-caret="1"]) {
-    --cell-caret: inset 2px 0 0 var(--cell-edge);
+    --orz-cell-caret: inset 2px 0 0 var(--orz-cell-edge);
   }
   .orz-hex[data-mode="insert"]:focus [data-caret="0"] .orz-hex-nibble {
     box-shadow: none;
@@ -208,12 +220,12 @@
   /* The cell after the last byte has no digit to mark, so in overwrite mode it is underlined
      whole. */
   .orz-hex:focus .orz-hex-cell[data-append][data-caret] {
-    --cell-caret: inset 0 -2px 0 var(--cell-edge);
+    --orz-cell-caret: inset 0 -2px 0 var(--orz-cell-edge);
   }
 
   .orz-hex-status {
     @apply flex justify-between gap-4 border-t border-border bg-muted px-2.5 py-1 whitespace-nowrap text-muted-foreground touch:items-center;
-    font-size: var(--text-ui-2xs);
+    font-size: var(--orz-text-ui-2xs);
     line-height: 1.25rem;
   }
   /* Clear of the resize handle in the corner. */

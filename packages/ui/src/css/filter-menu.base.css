@@ -69,9 +69,9 @@
     position: relative;
     display: flex;
     width: 100%;
-    min-height: var(--spacing-row, 1.75rem);
+    min-height: var(--orz-spacing-row, 1.75rem);
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
   .orz-filter-menu-row:where([data-disabled]) {
@@ -121,7 +121,7 @@
     )
     .orz-filter-menu-submenu-trigger {
     @variant touch {
-      width: var(--spacing-touch, 36px);
+      width: var(--orz-spacing-touch, 36px);
     }
   }
 

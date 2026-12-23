@@ -51,7 +51,7 @@ export const Usage: Story = {
                 <span
                   aria-hidden
                   className="size-8 shrink-0 rounded-sm border"
-                  style={{ backgroundColor: `var(--${name})` }}
+                  style={{ backgroundColor: `var(--orz-${name})` }}
                 />
                 <span className="grid">
                   <code className="text-ui-sm">--{name}</code>

@@ -8,7 +8,7 @@
    they never end at. The row is one flex line, and the containing block of the links held out of
    sight in it for the ⋯ menu, and of the ⋯ while nothing is folded. Before it is measured (a
    prerendered page, `data-measured` not yet set) it stays one line, cut off at its edge. Measured,
-   it is as wide as its links (`--tab-nav-full`), down to its least (`--tab-nav-least`), never
+   it is as wide as its links (`--orz-tab-nav-full`), down to its least (`--orz-tab-nav-least`), never
    past its box; in a flex row it starts from nothing and has the first claim on what is spare, a
    thousand times what grows beside it, so a shortfall falls on the parts beside it first, down to
    its least. In a flex column (`data-column`), where a flex size would be its height, it takes
@@ -34,7 +34,7 @@
     position: relative;
     display: flex;
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
   .orz-tab-nav:not([data-measured]) {
@@ -42,9 +42,9 @@
     overflow-x: clip;
   }
   .orz-tab-nav[data-measured] {
-    width: var(--tab-nav-full, auto);
-    max-width: min(var(--tab-nav-full, 100%), 100%);
-    min-width: min(var(--tab-nav-least, 0px), 100%);
+    width: var(--orz-tab-nav-full, auto);
+    max-width: min(var(--orz-tab-nav-full, 100%), 100%);
+    min-width: min(var(--orz-tab-nav-least, 0px), 100%);
   }
   .orz-tab-nav[data-measured]:not([data-column]) {
     flex-grow: 1000;
@@ -54,7 +54,7 @@
   .orz-tab-nav-link,
   .orz-tab-nav-overflow-trigger {
     position: relative;
-    min-height: var(--spacing-control, 1.75rem);
+    min-height: var(--orz-spacing-control, 1.75rem);
     flex-shrink: 0;
     white-space: nowrap;
     @variant touch {
@@ -67,8 +67,8 @@
         left: 50%;
         width: 100%;
         height: 100%;
-        min-width: var(--spacing-touch, 36px);
-        min-height: var(--spacing-touch, 36px);
+        min-width: var(--orz-spacing-touch, 36px);
+        min-height: var(--orz-spacing-touch, 36px);
         translate: -50% -50%;
       }
     }
@@ -79,7 +79,7 @@
   }
   .orz-tab-nav-overflow-trigger {
     @variant touch {
-      min-width: var(--spacing-touch, 36px);
+      min-width: var(--orz-spacing-touch, 36px);
     }
   }
 

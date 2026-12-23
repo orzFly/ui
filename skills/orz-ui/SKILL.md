@@ -114,7 +114,7 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   `contract.json` lists a part's `pseudos`, and `orzui skin lint` reports one painted.
   Where a look left on fits one of the skin's parts to itself (a toolbar in a viewer's lid),
   give the property back: `.orz-toolbar.orz-frame-bar { padding: revert-layer; }`.
-- Where a skin fills a surface (a pane, a card, a dialog), set `--background` there to the same
+- Where a skin fills a surface (a pane, a card, a dialog), set `--orz-background` there to the same
   colour: a viewer or a tag inside, left in its default look, draws on the ground it names. Your own
   look lists what each look hands down.
 - Select a part only by its classes, never `[class*="orz-…"]`. Check a skin with

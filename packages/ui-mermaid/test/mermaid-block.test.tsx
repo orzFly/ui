@@ -144,7 +144,9 @@ describe("mermaid sources (T-523)", () => {
     const diagram = container.querySelector<HTMLElement>(
       sel("orz-mermaid-diagram"),
     );
-    expect(diagram?.style.getPropertyValue("--diagram-width")).toBe("1360px");
+    expect(diagram?.style.getPropertyValue("--orz-diagram-width")).toBe(
+      "1360px",
+    );
     expect(screen.queryByTestId("probe")).toBeNull();
 
     const toggle = screen.getByRole("button", { name: "Source" });
@@ -266,7 +268,7 @@ describe("mermaid sources (T-523)", () => {
     expect(
       container
         .querySelector<HTMLElement>(sel("orz-mermaid-diagram"))
-        ?.style.getPropertyValue("--diagram-width"),
+        ?.style.getPropertyValue("--orz-diagram-width"),
     ).toBe("1360px");
   });
 
@@ -302,7 +304,7 @@ describe("a block drawing again", () => {
   const width = (container: HTMLElement) =>
     container
       .querySelector<HTMLElement>(sel("orz-mermaid-diagram"))
-      ?.style.getPropertyValue("--diagram-width");
+      ?.style.getPropertyValue("--orz-diagram-width");
 
   afterEach(() => {
     vi.restoreAllMocks();

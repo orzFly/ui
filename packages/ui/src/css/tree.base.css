@@ -7,7 +7,7 @@
    of each level, the toggle's column, the guide's place in it, and a row's height; a coarse
    pointer makes the row and the toggle's column the touch spacing and widens the step with them.
    Everything placed across or down a tree computes from them: a row's indent (its level is
-   written on it inline, `--tree-level`), the guides and the gaps a virtual tree leaves (inline,
+   written on it inline, `--orz-tree-level`), the guides and the gaps a virtual tree leaves (inline,
    tree.tsx), the drop line (tree.css), and the rename field and the checkbox, measured off the
    row as it is drawn. A virtual tree works out which rows are on screen from a row's height, so
    its rows and headings are exactly a row tall, as its gaps are; elsewhere a row is at least
@@ -40,19 +40,19 @@
 
 @layer orz.base {
   .orz-tree {
-    --tree-inset: calc(var(--spacing, 0.25rem) * 2);
-    --tree-step: calc(var(--spacing, 0.25rem) * 4);
-    --tree-toggle: calc(var(--spacing, 0.25rem) * 5);
-    --tree-line: calc(var(--tree-toggle) / 2);
-    --tree-row: var(--spacing-row, 1.75rem);
+    --orz-tree-inset: calc(var(--spacing, 0.25rem) * 2);
+    --orz-tree-step: calc(var(--spacing, 0.25rem) * 4);
+    --orz-tree-toggle: calc(var(--spacing, 0.25rem) * 5);
+    --orz-tree-line: calc(var(--orz-tree-toggle) / 2);
+    --orz-tree-row: var(--orz-spacing-row, 1.75rem);
   }
   /* A rule of its own: nested under touch in the rule above, biome reads the same variables
      as declared twice in one block (noDuplicateCustomProperties). */
   .orz-tree {
     @variant touch {
-      --tree-row: var(--spacing-touch, 36px);
-      --tree-step: calc(var(--spacing, 0.25rem) * 6);
-      --tree-toggle: var(--spacing-touch, 36px);
+      --orz-tree-row: var(--orz-spacing-touch, 36px);
+      --orz-tree-step: calc(var(--spacing, 0.25rem) * 6);
+      --orz-tree-toggle: var(--orz-spacing-touch, 36px);
     }
   }
 
@@ -65,7 +65,7 @@
   .orz-tree-pin {
     position: absolute;
     inset-inline: 0;
-    height: var(--tree-row);
+    height: var(--orz-tree-row);
   }
 
   .orz-tree-gap {
@@ -75,20 +75,20 @@
   .orz-tree-row {
     position: relative;
     display: flex;
-    min-height: var(--tree-row);
+    min-height: var(--orz-tree-row);
     padding-left: calc(
-      var(--tree-inset) +
-      (var(--tree-level, 1) - 1) *
-      var(--tree-step)
+      var(--orz-tree-inset) +
+      (var(--orz-tree-level, 1) - 1) *
+      var(--orz-tree-step)
     );
   }
   .orz-tree-heading {
-    min-height: var(--tree-row);
-    padding-left: calc(var(--tree-inset) + var(--tree-toggle));
+    min-height: var(--orz-tree-row);
+    padding-left: calc(var(--orz-tree-inset) + var(--orz-tree-toggle));
   }
   .orz-tree[data-virtual] .orz-tree-row,
   .orz-tree[data-virtual] .orz-tree-heading {
-    height: var(--tree-row);
+    height: var(--orz-tree-row);
   }
 
   .orz-tree-guide {
@@ -99,7 +99,7 @@
 
   .orz-tree-toggle {
     position: relative;
-    width: var(--tree-toggle);
+    width: var(--orz-tree-toggle);
     flex-shrink: 0;
   }
   .orz-tree-chevron {
@@ -154,23 +154,23 @@
   }
   .orz-tree-row-menu-room {
     display: block;
-    width: var(--spacing-control-xs, 1.375rem);
-    height: var(--spacing-control-xs, 1.375rem);
+    width: var(--orz-spacing-control-xs, 1.375rem);
+    height: var(--orz-spacing-control-xs, 1.375rem);
     @variant touch {
       width: var(
-        --spacing-field-touch,
-        max(var(--spacing-control, 1.75rem), 2rem)
+        --orz-spacing-field-touch,
+        max(var(--orz-spacing-control, 1.75rem), 2rem)
       );
       height: var(
-        --spacing-field-touch,
-        max(var(--spacing-control, 1.75rem), 2rem)
+        --orz-spacing-field-touch,
+        max(var(--orz-spacing-control, 1.75rem), 2rem)
       );
       margin-inline: var(
-        --spacing-hit-field,
+        --orz-spacing-hit-field,
         calc(
           (
-            var(--spacing-touch, 36px) -
-            max(var(--spacing-control, 1.75rem), 2rem)
+            var(--orz-spacing-touch, 36px) -
+            max(var(--orz-spacing-control, 1.75rem), 2rem)
           ) /
           2
         )

@@ -203,7 +203,7 @@ describe("the viewer's comparison", () => {
 
   it("moves the swipe split from its slider, never from a drag", () => {
     render(<Viewer pairs={[pair("shot.png")]} mode="swipe" />);
-    const cut = () => canvas().style.getPropertyValue("--cut");
+    const cut = () => canvas().style.getPropertyValue("--orz-cut");
     expect(cut()).toBe("50%");
     fireEvent.change(
       screen.getByRole("slider", {
@@ -405,8 +405,8 @@ describe("the viewer's comparison", () => {
     };
     expect(drawn("swipe")).toEqual({
       cut: [
-        "inset(0 calc(100% - var(--cut, 50%)) 0 0)",
-        "inset(0 0 0 var(--cut, 50%))",
+        "inset(0 calc(100% - var(--orz-cut, 50%)) 0 0)",
+        "inset(0 0 0 var(--orz-cut, 50%))",
       ],
       blend: [undefined, undefined],
       isolation: undefined,
@@ -434,7 +434,7 @@ describe("the viewer's comparison", () => {
   it("is no taller than its pane, and fills a maximized viewer", () => {
     render(<Viewer pairs={[pair("shot.png")]} />);
     expect(partCascaded(canvas(), "max-height")).toBe(
-      "var(--attachment-pane-height, none)",
+      "var(--orz-attachment-pane-height, none)",
     );
     expect(partCascaded(canvas(), "height")).toBeUndefined();
     fireEvent.click(screen.getByRole("button", { name: "Maximize" }));
@@ -459,7 +459,7 @@ describe("the viewer's comparison", () => {
     fireEvent.error(canvas().querySelector("img") as Element);
     const failed = canvas().querySelector("img") as Element;
     expect(partCascaded(failed, "max-height")).toBe(
-      "calc(var(--attachment-pane-height, calc(infinity * 1px)) / 2)",
+      "calc(var(--orz-attachment-pane-height, calc(infinity * 1px)) / 2)",
     );
   });
 
@@ -499,7 +499,7 @@ describe("the viewer's comparison, one side alone", () => {
     expect(layer("after")?.hasAttribute("aria-hidden")).toBe(false);
     expect(
       partCascaded(canvas(), "background-color", { pseudo: "::before" }),
-    ).toBe("var(--diff-addition)");
+    ).toBe("var(--orz-diff-addition)");
     expect(canvas().querySelector(".lucide-chevrons-left-right")).toBeNull();
     expect(screen.queryByRole("slider")).toBeNull();
   });

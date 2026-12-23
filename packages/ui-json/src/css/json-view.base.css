@@ -24,21 +24,21 @@
    never text.
 
    Wrapped (`data-wrap` on the tree), a row is as tall as its lines. On touch those keep the dense
-   line's height, with a band above the first and below the last (`--json-band`) that makes a
+   line's height, with a band above the first and below the last (`--orz-json-band`) that makes a
    one-line row the touch row's height, its line in the middle as an unwrapped row's. The band is
    margin on what sits on a line, so a selected key's frame stays round its text, and padding
    inside the value's box, so the selection's fill covers it.
 
-   Every row's content leaves room for its ⋯: the button and its margins (`--json-slot`), which
-   the selection's fill reaches over. On touch its end margin (`--json-end`) is the rest of its hit
-   area (`--json-hit`), which the view would clip where the ⋯ is held to its right edge; so it is
+   Every row's content leaves room for its ⋯: the button and its margins (`--orz-json-slot`), which
+   the selection's fill reaches over. On touch its end margin (`--orz-json-end`) is the rest of its hit
+   area (`--orz-json-hit`), which the view would clip where the ⋯ is held to its right edge; so it is
    held as far in from the edge. Its margins replace the room an icon button keeps on both sides on
    touch: the selection's frame is built from them, and its only neighbour is its own row, a target
    wider than the touch spacing. The rule for its place names the Button it is on as well, which
    sets its own in this layer too.
 
    A ⋯ on the last line of what it stands beside, a wrapped row's own and the selection's, is held
-   to the view's bottom edge while that runs past it. Its margins (`--json-lead`) make it as tall
+   to the view's bottom edge while that runs past it. Its margins (`--orz-json-lead`) make it as tall
    as a line, on touch the touch row's height: a wrapped row is as tall as its lines rather than
    the button, and a held ⋯ rises no higher than the first line, so a row barely in view shows no ⋯
    ahead of its text. The box the selection's ⋯ stands in spans the selection and puts it in the
@@ -78,55 +78,61 @@
     position: absolute;
     visibility: hidden;
     width: 0;
-    height: var(--spacing-row-dense, 1.375rem);
+    height: var(--orz-spacing-row-dense, 1.375rem);
     pointer-events: none;
     @variant touch {
-      height: var(--spacing-touch, 36px);
+      height: var(--orz-spacing-touch, 36px);
     }
   }
 
   .orz-json-view-rows {
     position: relative;
     width: 100%;
-    --json-hit: 0px;
-    --json-end: calc(var(--spacing, 0.25rem) / 2);
-    --json-lead: calc(
+    --orz-json-hit: 0px;
+    --orz-json-end: calc(var(--spacing, 0.25rem) / 2);
+    --orz-json-lead: calc(
       (
-        var(--spacing-row-dense, 1.375rem) -
-        var(--spacing-control-xs, 1.375rem)
+        var(--orz-spacing-row-dense, 1.375rem) -
+        var(--orz-spacing-control-xs, 1.375rem)
       ) /
       2
     );
-    --json-slot: calc(
-      var(--spacing-control-xs, 1.375rem) +
+    --orz-json-slot: calc(
+      var(--orz-spacing-control-xs, 1.375rem) +
       var(--spacing, 0.25rem)
     );
-    --json-band: 0px;
+    --orz-json-band: 0px;
   }
   /* A rule of its own: nested under touch in the rule above, biome reads the same variables
      as declared twice in one block (noDuplicateCustomProperties). */
   .orz-json-view-rows {
     @variant touch {
-      --json-hit: var(
-        --spacing-hit-field,
+      --orz-json-hit: var(
+        --orz-spacing-hit-field,
         calc(
           (
-            var(--spacing-touch, 36px) -
-            max(var(--spacing-control, 1.75rem), 2rem)
+            var(--orz-spacing-touch, 36px) -
+            max(var(--orz-spacing-control, 1.75rem), 2rem)
           ) /
           2
         )
       );
-      --json-end: var(--json-hit);
-      --json-lead: var(--json-hit);
-      --json-slot: calc(
-        var(--spacing-field-touch, max(var(--spacing-control, 1.75rem), 2rem)) +
+      --orz-json-end: var(--orz-json-hit);
+      --orz-json-lead: var(--orz-json-hit);
+      --orz-json-slot: calc(
+        var(
+          --orz-spacing-field-touch,
+          max(var(--orz-spacing-control, 1.75rem), 2rem)
+        ) +
         var(--spacing, 0.25rem) /
         2 +
-        var(--json-hit)
+        var(--orz-json-hit)
       );
-      --json-band: calc(
-        (var(--spacing-touch, 36px) - var(--spacing-row-dense, 1.375rem)) /
+      --orz-json-band: calc(
+        (
+          var(--orz-spacing-touch, 36px) -
+          var(--orz-spacing-row-dense, 1.375rem)
+        ) /
         2
       );
     }
@@ -143,11 +149,11 @@
     align-items: center;
     width: max-content;
     min-width: 100%;
-    height: var(--spacing-row-dense, 1.375rem);
+    height: var(--orz-spacing-row-dense, 1.375rem);
     white-space: nowrap;
     user-select: none;
     @variant touch {
-      height: var(--spacing-touch, 36px);
+      height: var(--orz-spacing-touch, 36px);
     }
   }
   .orz-json-view-tree[data-wrap] .orz-json-row {
@@ -155,8 +161,8 @@
     width: 100%;
     min-width: 0;
     height: auto;
-    min-height: var(--spacing-row-dense, 1.375rem);
-    line-height: var(--spacing-row-dense, 1.375rem);
+    min-height: var(--orz-spacing-row-dense, 1.375rem);
+    line-height: var(--orz-spacing-row-dense, 1.375rem);
     white-space: normal;
   }
 
@@ -198,10 +204,10 @@
     align-items: center;
     justify-content: center;
     width: 0.875rem;
-    height: var(--spacing-row-dense, 1.375rem);
+    height: var(--orz-spacing-row-dense, 1.375rem);
     flex: none;
     @variant touch {
-      height: var(--spacing-touch, 36px);
+      height: var(--orz-spacing-touch, 36px);
     }
   }
 
@@ -257,38 +263,38 @@
   .orz-json-view-tree[data-wrap] .orz-json-view-colon,
   .orz-json-view-tree[data-wrap] .orz-json-view-index,
   .orz-json-view-tree[data-wrap] .orz-json-view-comment {
-    margin-block: var(--json-band);
+    margin-block: var(--orz-json-band);
   }
   .orz-json-view-tree[data-wrap] .orz-json-view-value-box {
-    padding-block: var(--json-band);
+    padding-block: var(--orz-json-band);
   }
 
   .orz-json-view-menu-room {
-    width: var(--spacing-control-xs, 1.375rem);
+    width: var(--orz-spacing-control-xs, 1.375rem);
     flex: none;
-    margin-right: var(--json-end);
+    margin-right: var(--orz-json-end);
     margin-left: calc(var(--spacing, 0.25rem) / 2);
     @variant touch {
       width: var(
-        --spacing-field-touch,
-        max(var(--spacing-control, 1.75rem), 2rem)
+        --orz-spacing-field-touch,
+        max(var(--orz-spacing-control, 1.75rem), 2rem)
       );
     }
   }
 
   .orz-button.orz-json-row-menu {
     position: sticky;
-    right: var(--json-hit);
+    right: var(--orz-json-hit);
     z-index: 3;
     flex: none;
     align-self: center;
-    margin-right: var(--json-end);
+    margin-right: var(--orz-json-end);
     margin-left: calc(var(--spacing, 0.25rem) / 2);
   }
   .orz-json-selection-menu > .orz-json-row-menu,
   .orz-json-view-tree[data-wrap] .orz-json-row-menu {
-    bottom: var(--json-hit);
-    margin-block: var(--json-lead);
+    bottom: var(--orz-json-hit);
+    margin-block: var(--orz-json-lead);
   }
   .orz-json-view-tree[data-wrap] .orz-json-row > .orz-json-row-menu {
     align-self: flex-end;
@@ -338,11 +344,11 @@
   .orz-json-view-warning-dismiss {
     @variant touch {
       margin-block: var(
-        --spacing-hit-field,
+        --orz-spacing-hit-field,
         calc(
           (
-            var(--spacing-touch, 36px) -
-            max(var(--spacing-control, 1.75rem), 2rem)
+            var(--orz-spacing-touch, 36px) -
+            max(var(--orz-spacing-control, 1.75rem), 2rem)
           ) /
           2
         )
@@ -353,13 +359,13 @@
   .orz-json-view-as-text[data-fill] {
     display: flex;
     flex-direction: column;
-    height: var(--attachment-pane-height, auto);
+    height: var(--orz-attachment-pane-height, auto);
   }
   .orz-json-view-rest {
     min-height: 0;
     flex: 1;
     container-type: size;
-    --attachment-pane-height: 100cqh;
+    --orz-attachment-pane-height: 100cqh;
   }
 
   .orz-dialog-content.orz-json-inspect {
@@ -388,7 +394,7 @@
     flex: 1;
     overflow: auto;
     contain: content;
-    font-size: var(--text-data, 0.75rem);
+    font-size: var(--orz-text-data, 0.75rem);
     user-select: text;
   }
   .orz-json-view-inspect-lines {

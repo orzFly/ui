@@ -79,7 +79,7 @@ describe("SelectButton", () => {
       // A field's height on touch.
       expect(
         partCascaded(trigger as Element, "height", { touch: true }),
-      ).toMatch(/^var\(--spacing-field-touch\b/);
+      ).toMatch(/^var\(--orz-spacing-field-touch\b/);
       unmount();
       render(<SelectButton size={size}>Alice</SelectButton>);
       expect(look(screen.getByRole("button"))).toEqual(expected);

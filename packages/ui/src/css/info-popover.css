@@ -12,7 +12,7 @@
    label beside it in the next field. On touch it keeps the rest of its hit area above and below
    it instead, so the line it stands on is the touch spacing tall and the control under it shares
    no tap. Unlike other icon buttons it reserves no room beside it (button.base.css,
-   `--hit-room`): it stands after the text it explains, which takes no tap, and the room would
+   `--orz-hit-room`): it stands after the text it explains, which takes no tap, and the room would
    only push the label's words apart. The touch margin is written out rather than applied
    (`my-hit-field`), as the token it reads is no contract token: read with its theme.css value as
    the fallback, as button.base.css reads it. */
@@ -25,11 +25,11 @@
     @apply -my-1 mx-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground;
     @variant touch {
       margin-block: var(
-        --spacing-hit-field,
+        --orz-spacing-hit-field,
         calc(
           (
-            var(--spacing-touch, 36px) -
-            max(var(--spacing-control, 1.75rem), 2rem)
+            var(--orz-spacing-touch, 36px) -
+            max(var(--orz-spacing-control, 1.75rem), 2rem)
           ) /
           2
         )

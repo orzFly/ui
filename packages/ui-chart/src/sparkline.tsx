@@ -51,7 +51,7 @@ export function Sparkline<Row extends TimeChartRow>({
     role: "img",
     "aria-label": label,
     className: clsx(partClass("sparkline"), className),
-    style: { "--series": fill, ...style } as React.CSSProperties,
+    style: { "--orz-series": fill, ...style } as React.CSSProperties,
   };
   if (mark === "bar") {
     const top = Math.max(0, ...known) || 1;

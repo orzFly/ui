@@ -1,5 +1,5 @@
 /* Meter's default look: the slider's track, filled up to the value in the primary and cut into
-   cells (`--meter-cells`, which the component sets: one a unit where the capacity counts few
+   cells (`--orz-meter-cells`, which the component sets: one a unit where the capacity counts few
    enough to see them, else tenths). The cuts are the ground the meter stands on, laid over the
    track and the filled part alike, so what is filled reads in cells too; the image is a pixel
    wider than the track, which puts the cut after the last cell past its edge. An intent stands a
@@ -13,15 +13,15 @@
     @apply overflow-hidden rounded-control border border-key-edge bg-well shadow-sunken;
   }
   .orz-meter--intent-warning {
-    --primary: var(--warning);
+    --orz-primary: var(--orz-warning);
   }
   .orz-meter--intent-danger {
-    --primary: var(--destructive);
+    --orz-primary: var(--orz-destructive);
   }
   .orz-meter-fill {
     @apply bg-primary;
   }
   .orz-meter-cells {
-    @apply bg-[repeating-linear-gradient(90deg,transparent_0_calc(100%/var(--meter-cells,10)-1px),var(--background)_calc(100%/var(--meter-cells,10)-1px)_calc(100%/var(--meter-cells,10)))] bg-size-[calc(100%+1px)_100%] bg-no-repeat;
+    @apply bg-[repeating-linear-gradient(90deg,transparent_0_calc(100%/var(--orz-meter-cells,10)-1px),var(--orz-background)_calc(100%/var(--orz-meter-cells,10)-1px)_calc(100%/var(--orz-meter-cells,10)))] bg-size-[calc(100%+1px)_100%] bg-no-repeat;
   }
 }

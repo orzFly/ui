@@ -5,7 +5,7 @@
 @layer components {
   .orz-pane-group {
     /* What paints the ground it stands on, a viewer or a tag, paints the paper. */
-    --background: var(--ds-paper);
+    --orz-background: var(--ds-paper);
     border: var(--ds-border);
     color: var(--ds-ink);
     background: var(--ds-paper);
@@ -33,11 +33,11 @@
   }
   /* Its own ground, and the row fill that shows on it: the page's can match it. */
   .orz-pane--variant-sidebar {
-    --background: var(--sidebar);
-    --accent: var(--sidebar-accent);
-    --accent-foreground: var(--sidebar-accent-foreground);
-    color: var(--sidebar-foreground);
-    background: var(--sidebar);
+    --orz-background: var(--orz-sidebar);
+    --orz-accent: var(--orz-sidebar-accent);
+    --orz-accent-foreground: var(--orz-sidebar-accent-foreground);
+    color: var(--orz-sidebar-foreground);
+    background: var(--orz-sidebar);
   }
   .orz-pane--variant-toolbar {
     background: var(--ds-paper);
@@ -45,8 +45,8 @@
   .orz-pane--variant-statusbar {
     order: -1;
     border-bottom: var(--ds-object);
-    font-size: var(--text-ui-sm);
-    line-height: var(--text-ui-sm--line-height);
+    font-size: var(--orz-text-ui-sm);
+    line-height: var(--orz-text-ui-sm--line-height);
     color: var(--ds-quiet);
     background: var(--ds-shade);
   }
@@ -54,7 +54,7 @@
   .orz-masthead {
     order: 2;
     /* The sheet's own paper, which the pane group round it hands down. */
-    --background: inherit;
+    --orz-background: inherit;
     min-height: 50px;
     /* It is a phone's last row now, where the home indicator lies. */
     padding-bottom: env(safe-area-inset-bottom);
@@ -74,7 +74,7 @@
     position: absolute;
     top: 6px;
     left: 12px;
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
     line-height: 1;
     letter-spacing: 0.1em;
@@ -87,7 +87,7 @@
     align-items: center;
     gap: 6px;
     padding-inline: 12px;
-    font-size: var(--text-ui);
+    font-size: var(--orz-text-ui);
     font-weight: 550;
     text-decoration: none;
     color: var(--ds-quiet);

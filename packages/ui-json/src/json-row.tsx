@@ -107,7 +107,7 @@ export const indentOf = (depth: number) =>
   `calc(var(--spacing, 0.25rem) * ${1.5 + Math.max(0, depth) * 3})`;
 
 /** The selection's right edge, which the selected rows' content reaches. */
-const REACH_SELECTION = { minWidth: "var(--json-sel-right)" };
+const REACH_SELECTION = { minWidth: "var(--orz-json-sel-right)" };
 
 /** Asks for the menu of the row with this key, a node's path or a bucket's key, open or closed. */
 export type OnRowMenu = (key: string, open: boolean) => void;
@@ -293,7 +293,9 @@ export function SelectionMenu({
       style={{
         top,
         height,
-        width: wrap ? "100%" : "calc(var(--json-sel-right) + var(--json-slot))",
+        width: wrap
+          ? "100%"
+          : "calc(var(--orz-json-sel-right) + var(--orz-json-slot))",
       }}
     >
       <MenuButton label={label} menuKey={menuKey} open={open} onMenu={onMenu} />

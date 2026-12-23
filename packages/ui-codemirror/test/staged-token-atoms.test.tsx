@@ -110,7 +110,7 @@ const draws = (el: Element | null | undefined, property: string) => {
 
 /** Whether a selection's fill is what `el` is filled with. */
 const wearsSelection = (el: Element) =>
-  draws(el, "background-color") === "var(--selection)";
+  draws(el, "background-color") === "var(--orz-selection)";
 
 /** What the chip's name reads, or null where it draws none. */
 const shown = (chip: Element) => part(chip, "name")?.textContent ?? null;
@@ -663,9 +663,9 @@ describe("a staged file's chip", () => {
     const doc = "a ![before.png](staged:1-k3f9) b";
     const { cm } = mount(doc, 0, { files: [failed] });
     expect(wearsSelection(chipIn(cm))).toBe(false);
-    expect(draws(chipIn(cm), "border-color")).toBe("var(--destructive)");
+    expect(draws(chipIn(cm), "border-color")).toBe("var(--orz-destructive)");
     expect(draws(part(chipIn(cm), "alert"), "color")).toBe(
-      "var(--destructive)",
+      "var(--orz-destructive)",
     );
     act(() => {
       cm.dispatch({ selection: { anchor: 0, head: doc.length } });
@@ -885,7 +885,7 @@ describe("pressing a chip", () => {
     cmPress(chipIn(cm));
     expect(cm.state.selection.main).toMatchObject({ from: end, to: end });
     expect(toolbarIn(root)?.getAttribute("aria-label")).toBe("Image: shot.png");
-    expect(draws(chipIn(cm), "outline-width")).toBe("var(--focus-width)");
+    expect(draws(chipIn(cm), "outline-width")).toBe("var(--orz-focus-width)");
     act(() => {
       cmInput(root, "z");
     });

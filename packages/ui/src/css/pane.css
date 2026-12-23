@@ -53,7 +53,7 @@
     @apply border-e;
   }
   .orz-pane--variant-sidebar:is(.orz-pane--edge-start, .orz-pane--edge-end) {
-    @apply bg-sidebar text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--tree-ground:var(--sidebar)];
+    @apply bg-sidebar text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-tree-ground:var(--orz-sidebar)];
   }
 
   @media (width >= 40rem) {
@@ -105,14 +105,14 @@
         .orz-pane--edge-sm-start,
         .orz-pane--edge-sm-end
       ) {
-      @apply bg-sidebar text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--tree-ground:var(--sidebar)];
+      @apply bg-sidebar text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-tree-ground:var(--orz-sidebar)];
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-sm-top,
         .orz-pane--edge-sm-bottom,
         .orz-pane--edge-sm-none
       ):where(.orz-pane--edge-start, .orz-pane--edge-end) {
-      @apply bg-transparent text-inherit [--accent:inherit] [--accent-foreground:inherit] [--tree-ground:inherit];
+      @apply bg-transparent text-inherit [--orz-accent:inherit] [--orz-accent-foreground:inherit] [--orz-tree-ground:inherit];
     }
   }
 
@@ -165,7 +165,7 @@
         .orz-pane--edge-md-start,
         .orz-pane--edge-md-end
       ) {
-      @apply bg-sidebar text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--tree-ground:var(--sidebar)];
+      @apply bg-sidebar text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-tree-ground:var(--orz-sidebar)];
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-md-top,
@@ -177,7 +177,7 @@
         .orz-pane--edge-sm-start,
         .orz-pane--edge-sm-end
       ) {
-      @apply bg-transparent text-inherit [--accent:inherit] [--accent-foreground:inherit] [--tree-ground:inherit];
+      @apply bg-transparent text-inherit [--orz-accent:inherit] [--orz-accent-foreground:inherit] [--orz-tree-ground:inherit];
     }
   }
 
@@ -246,7 +246,7 @@
         .orz-pane--edge-lg-start,
         .orz-pane--edge-lg-end
       ) {
-      @apply bg-sidebar text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--tree-ground:var(--sidebar)];
+      @apply bg-sidebar text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-tree-ground:var(--orz-sidebar)];
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-lg-top,
@@ -260,7 +260,7 @@
         .orz-pane--edge-md-start,
         .orz-pane--edge-md-end
       ) {
-      @apply bg-transparent text-inherit [--accent:inherit] [--accent-foreground:inherit] [--tree-ground:inherit];
+      @apply bg-transparent text-inherit [--orz-accent:inherit] [--orz-accent-foreground:inherit] [--orz-tree-ground:inherit];
     }
   }
 
@@ -333,7 +333,7 @@
         .orz-pane--edge-xl-start,
         .orz-pane--edge-xl-end
       ) {
-      @apply bg-sidebar text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--tree-ground:var(--sidebar)];
+      @apply bg-sidebar text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-tree-ground:var(--orz-sidebar)];
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-xl-top,
@@ -349,19 +349,19 @@
         .orz-pane--edge-lg-start,
         .orz-pane--edge-lg-end
       ) {
-      @apply bg-transparent text-inherit [--accent:inherit] [--accent-foreground:inherit] [--tree-ground:inherit];
+      @apply bg-transparent text-inherit [--orz-accent:inherit] [--orz-accent-foreground:inherit] [--orz-tree-ground:inherit];
     }
   }
 
   .orz-pane-group {
-    @apply bg-card text-foreground [--background:var(--card)] md:gap-px md:bg-background md:[--background:inherit];
+    @apply bg-card text-foreground [--orz-background:var(--orz-card)] md:gap-px md:bg-background md:[--orz-background:inherit];
   }
 }
 
 @layer orz.context {
   @media (width >= 48rem) {
     .orz-pane-group.orz-frame {
-      @apply bg-background [--background:inherit];
+      @apply bg-background [--orz-background:inherit];
     }
 
     /* Chained `:not()`s, each of which weighs its class; one `:not()` of a list weighs one. */
@@ -380,10 +380,10 @@
       > :not(.orz-pane--variant-sidebar):not(.orz-window):not(
         .orz-masthead
       ):not(.orz-banner):not(.orz-pane--variant-statusbar) {
-      @apply bg-card [--background:var(--card)];
+      @apply bg-card [--orz-background:var(--orz-card)];
     }
     .orz-pane-group > .orz-pane--variant-sidebar {
-      @apply bg-sidebar text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--tree-ground:var(--sidebar)] [--background:var(--sidebar)];
+      @apply bg-sidebar text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-tree-ground:var(--orz-sidebar)] [--orz-background:var(--orz-sidebar)];
     }
   }
 }

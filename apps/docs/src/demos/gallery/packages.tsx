@@ -246,7 +246,7 @@ function wordMarks(before: string, after: string): ReactNode[] {
     const gone = dels[0]?.at === at ? dels.shift() : undefined;
     if (gone !== undefined) {
       parts.push(
-        <del key={`del-${gone.from}`} className="bg-(--diff-deletion)/20">
+        <del key={`del-${gone.from}`} className="bg-(--orz-diff-deletion)/20">
           {before.slice(gone.from, gone.to)}
         </del>,
       );
@@ -256,7 +256,7 @@ function wordMarks(before: string, after: string): ReactNode[] {
       parts.push(
         <ins
           key={`ins-${born.start}`}
-          className="bg-(--diff-addition)/20 no-underline"
+          className="bg-(--orz-diff-addition)/20 no-underline"
         >
           {after.slice(born.start, born.end)}
         </ins>,

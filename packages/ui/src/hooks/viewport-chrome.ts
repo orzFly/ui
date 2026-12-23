@@ -1,8 +1,8 @@
 import { type RefObject, useEffect } from "react";
 
 /**
- * How the visual viewport sits inside the layout viewport: the `--vv-top` and
- * `--vv-bottom` `useVisualViewportInsets` writes for the page's sticky edges.
+ * How the visual viewport sits inside the layout viewport: the `--orz-vv-top` and
+ * `--orz-vv-bottom` `useVisualViewportInsets` writes for the page's sticky edges.
  *
  * An on-screen keyboard shrinks only the visual viewport on iOS Safari (and on
  * Chrome for Android since 108): `innerHeight` keeps its value, so a sticky
@@ -47,7 +47,7 @@ function announce() {
   window.dispatchEvent(new Event(VIEWPORT_CHROME_EVENT));
 }
 
-type ChromeVariable = "--vv-top" | "--vv-bottom" | "--header-hide";
+type ChromeVariable = "--orz-vv-top" | "--orz-vv-bottom" | "--orz-header-hide";
 
 /**
  * Who reads each variable, the only elements it is written on. Inherited from
@@ -56,12 +56,12 @@ type ChromeVariable = "--vv-top" | "--vv-bottom" | "--header-hide";
  * readers, and stopped at their children by tailwind.css, it reaches a few.
  */
 const READERS: Record<ChromeVariable, string> = {
-  "--vv-top": "[data-header-follow], [data-vv-follow]",
-  "--vv-bottom": "[data-vv-follow]",
-  "--header-hide": "[data-header-follow]",
+  "--orz-vv-top": "[data-header-follow], [data-vv-follow]",
+  "--orz-vv-bottom": "[data-vv-follow]",
+  "--orz-header-hide": "[data-header-follow]",
 };
 const VARIABLES = Object.keys(READERS) as ChromeVariable[];
-const MARKED = READERS["--vv-top"];
+const MARKED = READERS["--orz-vv-top"];
 
 /** Each variable's pixels, only while not 0: a reader falls back to 0 itself. */
 const written = new Map<ChromeVariable, number>();
@@ -71,7 +71,8 @@ let follower: MutationObserver | null = null;
 
 function reads(el: Element, name: ChromeVariable): boolean {
   return (
-    el.matches(READERS[name]) || (name === "--header-hide" && el === ownHeader)
+    el.matches(READERS[name]) ||
+    (name === "--orz-header-hide" && el === ownHeader)
   );
 }
 
@@ -123,7 +124,8 @@ function write(name: ChromeVariable, px: number) {
   if (px === 0) written.delete(name);
   else written.set(name, px);
   const readers = new Set(document.querySelectorAll(READERS[name]));
-  if (name === "--header-hide" && ownHeader !== null) readers.add(ownHeader);
+  if (name === "--orz-header-hide" && ownHeader !== null)
+    readers.add(ownHeader);
   for (const el of readers) put(el, name, px);
   followMarks();
 }
@@ -135,18 +137,18 @@ function write(name: ChromeVariable, px: number) {
  * header.
  */
 export function headerHidden(): number {
-  return written.get("--header-hide") ?? 0;
+  return written.get("--orz-header-hide") ?? 0;
 }
 
 /** Mounted `useVisualViewportInsets`: the last one out takes its edges off. */
 let viewportMounts = 0;
 
 /**
- * Keep `--vv-top` / `--vv-bottom` current on the elements that read them.
+ * Keep `--orz-vv-top` / `--orz-vv-bottom` current on the elements that read them.
  * Mount it once, at the app's root. A sticky edge marked `data-vv-follow`
- * rides the visual viewport with `top: var(--vv-top, 0px)` or
- * `bottom: var(--vv-bottom, 0px)`; one marked `data-header-follow` gets
- * `--vv-top`. Only the marked element and its pseudo-elements read them:
+ * rides the visual viewport with `top: var(--orz-vv-top, 0px)` or
+ * `bottom: var(--orz-vv-bottom, 0px)`; one marked `data-header-follow` gets
+ * `--orz-vv-top`. Only the marked element and its pseudo-elements read them:
  * tailwind.css stops them at its children, so each write restyles a few
  * elements rather than the page. `useScrollInsets` counts the keyboard
  * whether or not this is mounted.
@@ -162,8 +164,8 @@ export function useVisualViewportInsets(): void {
       const next = `${top}/${bottom}`;
       if (next === last) return;
       last = next;
-      write("--vv-top", top);
-      write("--vv-bottom", bottom);
+      write("--orz-vv-top", top);
+      write("--orz-vv-bottom", bottom);
       announce();
     };
     publish();
@@ -174,8 +176,8 @@ export function useVisualViewportInsets(): void {
       vv.removeEventListener("scroll", publish);
       viewportMounts -= 1;
       if (viewportMounts > 0) return;
-      write("--vv-top", 0);
-      write("--vv-bottom", 0);
+      write("--orz-vv-top", 0);
+      write("--orz-vv-bottom", 0);
     };
   }, []);
 }
@@ -191,13 +193,13 @@ const READER_WINDOW_MS = 600;
 
 /**
  * Slide a sticky header away while the reader scrolls down, and back as they
- * scroll up, the way Safari's own toolbar does — written as `--header-hide`,
+ * scroll up, the way Safari's own toolbar does — written as `--orz-header-hide`,
  * the number of pixels currently out of view, on the header and on every
  * element marked `data-header-follow`. Only while `enabled`: a phone, where a
  * header is a large share of the screen.
  *
- * The header moves itself: `top: calc(var(--vv-top, 0px) -
- * var(--header-hide, 0px))`. `data-header-follow` on it, and on anything
+ * The header moves itself: `top: calc(var(--orz-vv-top, 0px) -
+ * var(--orz-header-hide, 0px))`. `data-header-follow` on it, and on anything
  * sticky riding under it, brings it the variables and the settling transition
  * in `@orz/ui/tailwind.css` (or `page.css`). Only a marked element and its pseudo-elements read
  * them. `useScrollInsets` takes
@@ -245,7 +247,7 @@ export function useAutoHideHeader(
       if (next === hidden) return;
       hidden = next;
       root.toggleAttribute("data-header-settling", animate);
-      write("--header-hide", hidden);
+      write("--orz-header-hide", hidden);
     };
     const snap = () => {
       const height = header.offsetHeight;
@@ -303,7 +305,7 @@ export function useAutoHideHeader(
       controller.abort();
       window.clearTimeout(settle);
       window.clearTimeout(settled);
-      write("--header-hide", 0);
+      write("--orz-header-hide", 0);
       ownHeader = null;
       root.removeAttribute("data-header-settling");
       announce();
@@ -314,11 +316,11 @@ export function useAutoHideHeader(
 /**
  * A sticky `top` for a layer pinned `offset` pixels under the top of a header
  * that `useAutoHideHeader` moves: the header follows the visual viewport
- * (`--vv-top`) and slides away (`--header-hide`), and a layer that did not do
+ * (`--orz-vv-top`) and slides away (`--orz-header-hide`), and a layer that did not do
  * the same would open a strip between the two. Pair it with
  * `data-header-follow`: that is what writes the two variables on the layer,
  * and what has it settle on the header's own transition.
  */
 export function belowHeader(offset: number): string {
-  return `calc(${offset}px + var(--vv-top, 0px) - var(--header-hide, 0px))`;
+  return `calc(${offset}px + var(--orz-vv-top, 0px) - var(--orz-header-hide, 0px))`;
 }

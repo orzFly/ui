@@ -22,22 +22,22 @@ describe("Meter", () => {
       <Meter aria-label="Seats" value={25} max={20} />,
     );
     expect(meter().getAttribute("aria-valuenow")).toBe("20");
-    expect(fill().style.getPropertyValue("--meter-fill")).toBe("100%");
+    expect(fill().style.getPropertyValue("--orz-meter-fill")).toBe("100%");
     rerender(<Meter aria-label="Seats" value={-3} max={20} />);
     expect(meter().getAttribute("aria-valuenow")).toBe("0");
-    expect(fill().style.getPropertyValue("--meter-fill")).toBe("0%");
+    expect(fill().style.getPropertyValue("--orz-meter-fill")).toBe("0%");
   });
 
   it("fills its share of the range, from min", () => {
     const { rerender } = render(
       <Meter aria-label="Seats" value={14} max={20} />,
     );
-    expect(fill().style.getPropertyValue("--meter-fill")).toBe("70%");
+    expect(fill().style.getPropertyValue("--orz-meter-fill")).toBe("70%");
     rerender(<Meter aria-label="Seats" value={30} min={20} max={60} />);
     expect(meter().getAttribute("aria-valuemin")).toBe("20");
-    expect(fill().style.getPropertyValue("--meter-fill")).toBe("25%");
+    expect(fill().style.getPropertyValue("--orz-meter-fill")).toBe("25%");
     rerender(<Meter aria-label="Seats" value={5} min={5} max={5} />);
-    expect(fill().style.getPropertyValue("--meter-fill")).toBe("0%");
+    expect(fill().style.getPropertyValue("--orz-meter-fill")).toBe("0%");
   });
 
   it("marks its intent, and has none unless set", () => {
@@ -48,10 +48,12 @@ describe("Meter", () => {
     expect(meter().hasAttribute("data-intent")).toBe(false);
     rerender(<Meter aria-label="Seats" value={19} max={20} intent="warning" />);
     expect(readPart(meter(), "meter")).toEqual({ intent: "warning" });
-    expect(partCascaded(meter(), "--primary")).toBe("var(--warning)");
+    expect(partCascaded(meter(), "--orz-primary")).toBe("var(--orz-warning)");
     rerender(<Meter aria-label="Seats" value={20} max={20} intent="danger" />);
     expect(readPart(meter(), "meter")).toEqual({ intent: "danger" });
-    expect(partCascaded(meter(), "--primary")).toBe("var(--destructive)");
+    expect(partCascaded(meter(), "--orz-primary")).toBe(
+      "var(--orz-destructive)",
+    );
   });
 
   it("puts its name, its spoken value and its class on the root", () => {

@@ -28,7 +28,7 @@
     @apply items-center;
   }
   .orz-asciinema-player ::selection {
-    background: var(--terminal-selection);
+    background: var(--orz-terminal-selection);
     color: currentColor;
   }
 

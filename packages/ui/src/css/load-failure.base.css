@@ -8,7 +8,7 @@
   .orz-load-failure,
   .orz-refresh-failure {
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
 }

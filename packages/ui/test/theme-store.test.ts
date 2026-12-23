@@ -286,12 +286,12 @@ describe("createThemeStore", () => {
     expect(html.dataset.variant).toBeUndefined();
     expect(html.classList.contains("dark")).toBe(true);
     expect(styleText()).toMatch(
-      /^:root \{ color-scheme: dark; --diff-addition:/,
+      /^:root \{ color-scheme: dark; --orz-diff-addition:/,
     );
     expect(styleText()).toContain(
-      `--background: ${dracula.dark?.tokens.background};`,
+      `--orz-background: ${dracula.dark?.tokens.background};`,
     );
-    expect(styleText()).toContain("--ansi-red: #ff5555;");
+    expect(styleText()).toContain("--orz-ansi-red: #ff5555;");
   });
 
   it("reads a legacy slug, and rewrites it in the current shape on the next write", () => {
@@ -332,7 +332,7 @@ describe("createThemeStore", () => {
       }),
     );
     const themes = store();
-    expect(styleText()).toContain("--background: oklch(0 0 0);");
+    expect(styleText()).toContain("--orz-background: oklch(0 0 0);");
     themes.setPref(themes.getPref());
     expect(stored()).toEqual({
       ui: { theme: "github", mode: "dark", amoled: true },
@@ -352,7 +352,7 @@ describe("createThemeStore", () => {
     expect(themes.getResolved()?.colorScheme).toBe("dark");
     expect(html.classList.contains("dark")).toBe(true);
     expect(styleText()).toContain(
-      `--background: ${solarized.dark?.tokens.background};`,
+      `--orz-background: ${solarized.dark?.tokens.background};`,
     );
     expect(heard).toHaveBeenCalledTimes(1);
 
@@ -374,13 +374,13 @@ describe("createThemeStore", () => {
     expect(themes.getResolved()?.variant).toBe("default");
     expect(html.dataset.variant).toBe("frappe");
     expect(styleText()).toContain(
-      `--background: ${catppuccin.light?.tokens.background};`,
+      `--orz-background: ${catppuccin.light?.tokens.background};`,
     );
 
     os.set(true);
     expect(themes.getResolved()?.variant).toBe("frappe");
     expect(styleText()).toContain(
-      `--background: ${resolvePalette(catppuccin, "dark", "frappe")?.tokens.background};`,
+      `--orz-background: ${resolvePalette(catppuccin, "dark", "frappe")?.tokens.background};`,
     );
   });
 
@@ -395,15 +395,15 @@ describe("createThemeStore", () => {
       amoled: true,
     });
     expect(styleText()).toContain(
-      `--background: ${github.light?.tokens.background};`,
+      `--orz-background: ${github.light?.tokens.background};`,
     );
 
     os.set(true);
     expect(themes.getResolved()?.amoled).toBe(true);
     expect(themes.getResolved()?.variant).toBe("default");
     expect(html.dataset.variant).toBeUndefined();
-    expect(styleText()).toContain("--background: oklch(0 0 0);");
-    expect(styleText()).toContain("--terminal-background: #000000;");
+    expect(styleText()).toContain("--orz-background: oklch(0 0 0);");
+    expect(styleText()).toContain("--orz-terminal-background: #000000;");
   });
 
   it("shows AMOLED over any variant", () => {
@@ -422,7 +422,7 @@ describe("createThemeStore", () => {
       amoled: true,
     });
     expect(html.dataset.variant).toBe("frappe");
-    expect(styleText()).toContain("--background: oklch(0 0 0);");
+    expect(styleText()).toContain("--orz-background: oklch(0 0 0);");
   });
 
   it("keeps the same objects until something changes", () => {
@@ -456,7 +456,7 @@ describe("createThemeStore", () => {
       });
       expect(themes.getTerminalThemes()).toEqual([]);
       expect(styleText()).toContain(
-        `--ansi-red: ${nord.dark?.terminal["ansi-red"]};`,
+        `--orz-ansi-red: ${nord.dark?.terminal["ansi-red"]};`,
       );
       expect(html.dataset.terminalTheme).toBeUndefined();
     });
@@ -519,11 +519,11 @@ describe("createThemeStore", () => {
       // The terminal's declarations follow the UI's, so they win.
       const text = styleText();
       expect(text).toContain("color-scheme: light;");
-      expect(text.lastIndexOf("--terminal-background:")).toBeGreaterThan(
-        text.indexOf("--sidebar-ring:"),
+      expect(text.lastIndexOf("--orz-terminal-background:")).toBeGreaterThan(
+        text.indexOf("--orz-sidebar-ring:"),
       );
       expect(text).toContain(
-        `--terminal-background: ${solarized.dark?.terminal["terminal-background"]};`,
+        `--orz-terminal-background: ${solarized.dark?.terminal["terminal-background"]};`,
       );
     });
 
@@ -556,7 +556,9 @@ describe("createThemeStore", () => {
       expect(html.classList.contains("dark")).toBe(false);
       expect(html.dataset.theme).toBeUndefined();
       expect(html.dataset.terminalTheme).toBe("ink");
-      expect(styleText()).toMatch(/^:root \{ --terminal-background: #050505;/);
+      expect(styleText()).toMatch(
+        /^:root \{ --orz-terminal-background: #050505;/,
+      );
       expect(styleText()).not.toContain("color-scheme");
     });
   });
@@ -729,16 +731,16 @@ describe("createThemeStore", () => {
       b.getAttribute("data-orz-theme-root"),
     );
     expect(ruleFor(a)).toContain(
-      `--background: ${nord.dark?.tokens.background};`,
+      `--orz-background: ${nord.dark?.tokens.background};`,
     );
     expect(ruleFor(b)).toContain(
-      `--background: ${github.light?.tokens.background};`,
+      `--orz-background: ${github.light?.tokens.background};`,
     );
     // The <html> store made its own element rather than adopting a root's.
     expect(rules.filter((r) => r.startsWith(":root {"))).toHaveLength(1);
     page.setPref({ ui: { theme: "dracula", mode: "dark" } });
     expect(ruleFor(a)).toContain(
-      `--background: ${nord.dark?.tokens.background};`,
+      `--orz-background: ${nord.dark?.tokens.background};`,
     );
   });
 
@@ -811,7 +813,7 @@ describe("createThemeStore", () => {
     stubDarkQuery(false);
     const guard = document.createElement("style");
     guard.setAttribute("data-orz-theme", "");
-    guard.textContent = ":root:root { --background: red; }";
+    guard.textContent = ":root:root { --orz-background: red; }";
     document.head.append(guard);
     document.head.append(document.createElement("link"));
     store();
@@ -820,7 +822,7 @@ describe("createThemeStore", () => {
     expect(all[0]).toBe(guard);
     expect(document.head.lastElementChild).toBe(guard);
     expect(guard.textContent).toContain(
-      `--background: ${resolvePalette(builtinThemes[0], "light")?.tokens.background};`,
+      `--orz-background: ${resolvePalette(builtinThemes[0], "light")?.tokens.background};`,
     );
   });
 
@@ -836,12 +838,12 @@ describe("createThemeStore", () => {
       ["amoled", "dark", "light", "theme"].sort(),
     );
     expect(cache.ui.amoled).toBe(true);
-    expect(cache.ui.dark).toContain("--background: oklch(0 0 0);");
-    expect(cache.ui.dark).toContain("--terminal-background: #000000;");
-    expect(cache.ui.light).not.toContain("--background: oklch(0 0 0);");
-    expect(cache.ui.light).toContain("--ansi-red: ");
+    expect(cache.ui.dark).toContain("--orz-background: oklch(0 0 0);");
+    expect(cache.ui.dark).toContain("--orz-terminal-background: #000000;");
+    expect(cache.ui.light).not.toContain("--orz-background: oklch(0 0 0);");
+    expect(cache.ui.light).toContain("--orz-ansi-red: ");
     expect(Object.keys(cache.terminal).sort()).toEqual(["dark", "theme"]);
-    expect(cache.terminal.dark).toMatch(/^--terminal-background: /);
+    expect(cache.terminal.dark).toMatch(/^--orz-terminal-background: /);
 
     themes.setPref({ ui: { theme: "github", mode: "light" } });
     expect(Object.keys(stored("app-theme-paint"))).toEqual(["ui"]);

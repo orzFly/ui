@@ -7,7 +7,7 @@
    and hover give way to it.
 
    A marker is in the module marker's colours, the accent on the marker tint, edged in the
-   accent; one with a tag colour (`data-color`) is drawn in the tag's ink, `--tag-ink`, which the
+   accent; one with a tag colour (`data-color`) is drawn in the tag's ink, `--orz-tag-ink`, which the
    component sets on it (the primary stands in, as on a marker with none): the name and the edge
    in it, on it mixed into the page at 16% light and 24% dark. A dot is the tag as a dot of its colour before its name, with no edge or fill, for tags
    set among an item's own words, a card's on a board say, where a chip would outweigh the
@@ -38,7 +38,7 @@
   .orz-badge--variant-marker {
     @apply border-primary/35 bg-marker text-primary [a]:hover:border-primary;
     &[data-color] {
-      @apply border-(color:--tag-ink,var(--primary))/35 bg-[color-mix(in_oklab,var(--tag-ink,var(--primary))_16%,var(--background))] text-(color:--tag-ink,var(--primary)) dark:bg-[color-mix(in_oklab,var(--tag-ink,var(--primary))_24%,var(--background))] [a]:hover:border-(color:--tag-ink,var(--primary));
+      @apply border-(color:--orz-tag-ink,var(--orz-primary))/35 bg-[color-mix(in_oklab,var(--orz-tag-ink,var(--orz-primary))_16%,var(--orz-background))] text-(color:--orz-tag-ink,var(--orz-primary)) dark:bg-[color-mix(in_oklab,var(--orz-tag-ink,var(--orz-primary))_24%,var(--orz-background))] [a]:hover:border-(color:--orz-tag-ink,var(--orz-primary));
     }
   }
   .orz-badge--variant-dot {
@@ -46,7 +46,7 @@
     /* The words' own line, as their size and weight are. */
     line-height: inherit;
     &[data-color] {
-      @apply before:bg-(color:--tag-ink,var(--primary));
+      @apply before:bg-(color:--orz-tag-ink,var(--orz-primary));
     }
   }
   .orz-badge--variant-ghost {
@@ -57,13 +57,13 @@
   }
 
   .orz-badge--intent-success {
-    @apply border-success/35 bg-success/10 text-[color-mix(in_oklab,var(--success),var(--foreground)_65%)] focus-visible:outline-success dark:bg-success/20 [a]:hover:bg-success/20;
+    @apply border-success/35 bg-success/10 text-[color-mix(in_oklab,var(--orz-success),var(--orz-foreground)_65%)] focus-visible:outline-success dark:bg-success/20 [a]:hover:bg-success/20;
   }
   .orz-badge--intent-warning {
-    @apply border-warning/35 bg-warning/10 text-[color-mix(in_oklab,var(--warning),var(--foreground)_65%)] focus-visible:outline-warning dark:bg-warning/20 [a]:hover:bg-warning/20;
+    @apply border-warning/35 bg-warning/10 text-[color-mix(in_oklab,var(--orz-warning),var(--orz-foreground)_65%)] focus-visible:outline-warning dark:bg-warning/20 [a]:hover:bg-warning/20;
   }
   .orz-badge--intent-danger {
-    @apply border-destructive/35 bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] focus-visible:outline-destructive dark:bg-destructive/20 [a]:hover:bg-destructive/20;
+    @apply border-destructive/35 bg-destructive/10 text-[color-mix(in_oklab,var(--orz-destructive),var(--orz-foreground)_65%)] focus-visible:outline-destructive dark:bg-destructive/20 [a]:hover:bg-destructive/20;
   }
 
   /* An invalid badge's edge, after every look and intent, so a tag's ink gives way to it. */

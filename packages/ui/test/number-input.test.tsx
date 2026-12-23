@@ -215,7 +215,7 @@ describe("NumberInput", () => {
   const room = () =>
     (
       document.querySelector("[data-slot=number-input]") as HTMLElement
-    ).style.getPropertyValue("--value-room");
+    ).style.getPropertyValue("--orz-value-room");
 
   it("asks for room enough to read the longest value its range reaches", () => {
     const { unmount } = render(
@@ -258,16 +258,20 @@ describe("NumberInput", () => {
       drawn("number-input", "w-32", "width"),
     );
     // The room and the field's padding either side of it, the padding the
-    // look gives the field, written once as `--value-pad`.
+    // look gives the field, written once as `--orz-value-pad`.
     const asked = partCascaded(field(), "min-width", { touch: true }) ?? "";
     expect(asked).toMatch(
-      /^calc\(var\(--value-room\b.*\+ 2 \* var\(--value-pad\b/,
+      /^calc\(var\(--orz-value-room\b.*\+ 2 \* var\(--orz-value-pad\b/,
     );
     expect(partCascaded(field(), "min-width")).toBe("0");
     for (const side of ["padding-left", "padding-right"])
-      expect(partCascaded(field(), side)).toBe("var(--value-pad)");
-    expect(partCascaded(box, "--value-pad")).toBe(
-      drawn("number-input", "[--value-pad:--spacing(2.5)]", "--value-pad"),
+      expect(partCascaded(field(), side)).toBe("var(--orz-value-pad)");
+    expect(partCascaded(box, "--orz-value-pad")).toBe(
+      drawn(
+        "number-input",
+        "[--orz-value-pad:--spacing(2.5)]",
+        "--orz-value-pad",
+      ),
     );
   });
 });

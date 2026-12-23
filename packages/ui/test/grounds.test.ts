@@ -6,19 +6,19 @@ import { describe, expect, it } from "vitest";
 import { keptGrounds } from "../src/vite/grounds.ts";
 
 const HANDED = [
-  { on: [".orz-card"], tokens: ["--background"] },
-  { on: [".orz-dialog-content"], tokens: ["--background"] },
+  { on: [".orz-card"], tokens: ["--orz-background"] },
+  { on: [".orz-dialog-content"], tokens: ["--orz-background"] },
   {
     on: [".orz-pane--variant-sidebar"],
-    tokens: ["--background", "--accent"],
+    tokens: ["--orz-background", "--orz-accent"],
   },
   {
     on: [".orz-query-box--panel-float .orz-query-box-panel"],
-    tokens: ["--background"],
+    tokens: ["--orz-background"],
   },
-  { on: [".orz-frame-bar"], tokens: ["--card"] },
+  { on: [".orz-frame-bar"], tokens: ["--orz-card"] },
   // No ground: a colour of the words, which a skin sets or leaves as it likes.
-  { on: [".orz-frame-bar--intent-*"], tokens: ["--muted-foreground"] },
+  { on: [".orz-frame-bar--intent-*"], tokens: ["--orz-muted-foreground"] },
 ];
 
 const kept = (...sheets: string[]) =>
@@ -31,8 +31,8 @@ describe("a fill is asked to hand its colour down", () => {
   it.each([
     [
       "where the part's look does, with the token it sets there",
-      ".orz-card { background: var(--card) } .orz-frame-bar { background-color: red }",
-      [".orz-card --background", ".orz-frame-bar --card"],
+      ".orz-card { background: var(--orz-card) } .orz-frame-bar { background-color: red }",
+      [".orz-card --orz-background", ".orz-frame-bar --orz-card"],
     ],
     [
       "however the rule is written",
@@ -40,9 +40,9 @@ describe("a fill is asked to hand its colour down", () => {
       @scope (.mine) { .orz-dialog-content { background: red } }
       :is(.orz-pane--variant-sidebar, .mine) { background: red }`,
       [
-        ".orz-card --background",
-        ".orz-dialog-content --background",
-        ".orz-pane--variant-sidebar --background",
+        ".orz-card --orz-background",
+        ".orz-dialog-content --orz-background",
+        ".orz-pane--variant-sidebar --orz-background",
       ],
     ],
     [
@@ -50,26 +50,26 @@ describe("a fill is asked to hand its colour down", () => {
       `.orz-pane { background: red }
       .orz-query-box-panel { background: red }`,
       [
-        ".orz-pane--variant-sidebar --background",
-        ".orz-query-box--panel-float .orz-query-box-panel --background",
+        ".orz-pane--variant-sidebar --orz-background",
+        ".orz-query-box--panel-float .orz-query-box-panel --orz-background",
       ],
     ],
     [
       "for a value filled with another colour than the part's, which is what it hands down",
-      `.orz-card { --background: white; background: white }
+      `.orz-card { --orz-background: white; background: white }
       .orz-card--intent-danger { background: pink }`,
-      [".orz-card--intent-danger --background"],
+      [".orz-card--intent-danger --orz-background"],
     ],
     [
       "with a picture over it, or a colour that lets the page through",
       `.orz-card { background: url(grain.png) center / cover no-repeat, red }
       .orz-dialog-content { background: rgb(255 255 255 / 0.6) }`,
-      [".orz-card --background", ".orz-dialog-content --background"],
+      [".orz-card --orz-background", ".orz-dialog-content --orz-background"],
     ],
     [
       "in an app's own place, where nothing hands one down",
       ".mine .orz-card.promo { background: gold }",
-      [".orz-card --background"],
+      [".orz-card --orz-background"],
     ],
   ])("%s", (_, css, expected) => {
     expect(kept(css)).toEqual(expected);
@@ -80,35 +80,35 @@ describe("a fill is left alone", () => {
   it.each([
     [
       "with the token beside it, set for what the part holds, or given back",
-      `.orz-card { --background: red; background: red }
-      .orz-frame-bar { background: red } .orz-frame-bar > * { --card: red }
-      .orz-dialog-content { background: red; --background: inherit }`,
+      `.orz-card { --orz-background: red; background: red }
+      .orz-frame-bar { background: red } .orz-frame-bar > * { --orz-card: red }
+      .orz-dialog-content { background: red; --orz-background: inherit }`,
     ],
     [
       "for one value, where the token for all of them reads the same variable",
-      `.orz-card { --background: var(--fill); background: var(--fill) }
+      `.orz-card { --orz-background: var(--fill); background: var(--fill) }
       .orz-card--intent-danger { --fill: pink; background: var(--fill) }
       .orz-card--intent-success { --fill: lime; background: lime }`,
     ],
     [
       "for every value, where the one the look hands down for has a fill and a token of its own",
       `.orz-pane { background: red }
-      .orz-pane--variant-sidebar { --background: blue; background: blue }`,
+      .orz-pane--variant-sidebar { --orz-background: blue; background: blue }`,
     ],
     [
       "that is the page's colour",
-      `.orz-card { background: var(--background) }
-      .orz-dialog-content { background: linear-gradient(red, blue) 0 0 / 8px 8px, var(--background) }`,
+      `.orz-card { background: var(--orz-background) }
+      .orz-dialog-content { background: linear-gradient(red, blue) 0 0 / 8px 8px, var(--orz-background) }`,
     ],
     [
       "that is the page's by another name",
-      `:root { --paper: var(--sheet); --sheet: var(--background) }
+      `:root { --paper: var(--sheet); --sheet: var(--orz-background) }
       .orz-card { background: var(--paper) }`,
     ],
     [
       "in the colour the skin gives the page, in each mode",
-      `:root { --background: #fffdf7; --paper: #fffdf7 }
-      .dark { --background: #111; --paper: #111 }
+      `:root { --orz-background: #fffdf7; --paper: #fffdf7 }
+      .dark { --orz-background: #111; --paper: #111 }
       .orz-card { background: var(--paper) }`,
     ],
     [
@@ -147,7 +147,10 @@ describe("a fill is left alone", () => {
 
   it("whose token is set in another file", () => {
     expect(
-      kept(".orz-card { background: red }", ".orz-card { --background: red }"),
+      kept(
+        ".orz-card { background: red }",
+        ".orz-card { --orz-background: red }",
+      ),
     ).toEqual([]);
   });
 });

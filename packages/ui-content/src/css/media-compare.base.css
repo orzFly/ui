@@ -2,7 +2,7 @@
    two stand in a stage, in the viewer in a canvas, a layer each; the rules for what a mode does to
    the layers name both.
 
-   In swipe both layers are cut at `--cut`, the layer and not the picture in it: cutting only the
+   In swipe both layers are cut at `--orz-cut`, the layer and not the picture in it: cutting only the
    newer would let the older show through its transparent pixels, and two pictures of different
    sizes cut by their own boxes would be cut in two places. In difference the newer is blended with
    what is under it, inside a stage or an overlay that is a stacking context of its own, so nothing
@@ -13,7 +13,7 @@
 
    A picture fills the box its size gives it, whatever a document's rule for pictures: the two
    are drawn at one scale. A size class on a picture of the app's own still wins. A box whose picture is not there keeps its room and its shape
-   (`data-state`), and a picture that failed is as tall as it (`--compare-picture-height`, which the
+   (`data-state`), and a picture that failed is as tall as it (`--orz-compare-picture-height`, which the
    box says and the picture reads: a rule over the state that named the picture by its tag would
    restyle every picture under whatever else carries the attribute).
 
@@ -24,7 +24,7 @@
    The stage lets a finger scroll the page up and down; the canvas takes every touch itself. Nothing
    in either can be selected, or a drag that starts on a drawing's words would be the browser's.
 
-   The canvas is no taller than its pane (`--attachment-pane-height`) unless it fills a maximized
+   The canvas is no taller than its pane (`--orz-attachment-pane-height`) unless it fills a maximized
    viewer (`data-maximized`); outside one the fallback has to be `none`, as useZoomPan reads the
    computed value for a canvas with no height to stop at. A picture in it is laid out at its natural
    size from the top left and moved by an inline transform; until that is worked out (no
@@ -54,13 +54,13 @@
   }
 
   :is(.orz-compare-box, .orz-compare-picture) {
-    --compare-picture-height: auto;
+    --orz-compare-picture-height: auto;
   }
   :is(.orz-compare-box, .orz-compare-picture) > :is(img, svg) {
     display: block;
     width: 100%;
     max-width: none;
-    height: var(--compare-picture-height);
+    height: var(--orz-compare-picture-height);
   }
   .orz-compare-cell > .orz-compare-box {
     position: relative;
@@ -75,7 +75,7 @@
     min-height: 0;
   }
   .orz-compare-box[data-state="failed"] {
-    --compare-picture-height: 100%;
+    --orz-compare-picture-height: 100%;
   }
   .orz-compare-stage > .orz-compare-box {
     position: absolute;
@@ -100,14 +100,17 @@
     user-select: none;
   }
   .orz-compare-canvas:not([data-maximized]) {
-    max-height: var(--attachment-pane-height, none);
+    max-height: var(--orz-attachment-pane-height, none);
     min-height: 6rem;
   }
   .orz-compare-canvas[data-maximized] {
     height: 100%;
   }
   .orz-compare-canvas-failed-image {
-    max-height: calc(var(--attachment-pane-height, calc(infinity * 1px)) / 2);
+    max-height: calc(
+      var(--orz-attachment-pane-height, calc(infinity * 1px)) /
+      2
+    );
   }
   .orz-compare-canvas-failed[data-maximized]
     > .orz-compare-canvas-failed-image {
@@ -156,13 +159,13 @@
       [data-solo]
     )
     .orz-compare-layer--side-before {
-    clip-path: inset(0 calc(100% - var(--cut, 50%)) 0 0);
+    clip-path: inset(0 calc(100% - var(--orz-cut, 50%)) 0 0);
   }
   :is(.orz-compare-stage, .orz-compare-canvas)[data-mode="swipe"]:not(
       [data-solo]
     )
     .orz-compare-layer--side-after {
-    clip-path: inset(0 0 0 var(--cut, 50%));
+    clip-path: inset(0 0 0 var(--orz-cut, 50%));
   }
   :is(.orz-compare-stage, .orz-compare-canvas)[data-mode="diff"]:not(
       [data-solo]
@@ -214,7 +217,7 @@
     pointer-events: none;
     position: absolute;
     inset-block: 0;
-    left: var(--cut, 50%);
+    left: var(--orz-cut, 50%);
     z-index: 2;
     width: 0.125rem;
     margin-left: -1px;
@@ -252,7 +255,7 @@
 
   .orz-compare-foot {
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
   .orz-compare-foot[data-solo] {

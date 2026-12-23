@@ -12,7 +12,7 @@
 
 @layer orz.default {
   .orz-radio-group {
-    @apply grid gap-3 touch:gap-y-[calc(var(--spacing-touch)-1rem)];
+    @apply grid gap-3 touch:gap-y-[calc(var(--orz-spacing-touch)-1rem)];
   }
 
   .orz-radio-group-item {

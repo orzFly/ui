@@ -249,7 +249,7 @@ describe("asciinemaContent", () => {
     expect(player.dataset.fit).toBe("both");
     expect(readPart(player, "asciinema-player-pane")).not.toBeNull();
     expect(partCascaded(player, "max-height")).toBe(
-      "var(--attachment-pane-height, none)",
+      "var(--orz-attachment-pane-height, none)",
     );
   });
 

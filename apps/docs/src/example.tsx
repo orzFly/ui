@@ -160,7 +160,9 @@ export function Example({
             data-pointer={pointer}
             className={clsx(
               "grid grid-cols-1 gap-3",
-              ground ? "bg-ground p-4 [--background:var(--ground)]" : "p-6",
+              ground
+                ? "bg-ground p-4 [--orz-background:var(--orz-ground)]"
+                : "p-6",
             )}
           >
             {clientOnly ? (

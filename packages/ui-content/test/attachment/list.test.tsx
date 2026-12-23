@@ -189,7 +189,7 @@ describe("attachment list rows", () => {
     expect(buttonCascaded(download, "content", AFTER)).toBe('""');
     for (const side of ["min-width", "min-height"])
       expect(buttonPx(download, side, AFTER), side).toBe(
-        px("var(--spacing-touch)"),
+        px("var(--orz-spacing-touch)"),
       );
   });
 

@@ -11,7 +11,7 @@
     .orz-dropdown-menu-checkbox-item--intent-success,
     .orz-dropdown-menu-radio-item--intent-success
   ) {
-    --ds-status: var(--success);
+    --ds-status: var(--orz-success);
   }
   :is(
     .orz-button--intent-warning,
@@ -22,7 +22,7 @@
     .orz-dropdown-menu-radio-item--intent-warning,
     .orz-save-bar-status
   ) {
-    --ds-status: var(--warning);
+    --ds-status: var(--orz-warning);
   }
   :is(
     .orz-button--intent-danger,
@@ -34,7 +34,7 @@
     .orz-dropdown-menu-radio-item--intent-danger,
     .orz-empty-state--tone-destructive
   ) {
-    --ds-status: var(--destructive);
+    --ds-status: var(--orz-destructive);
   }
 
   /* Worked out on each part, as a value taken from the page's root would be the root's. */
@@ -51,7 +51,7 @@
     --ds-status-ink: oklch(
       from
         color-mix(in oklab, var(--ds-status, var(--ds-ink)), var(--ds-ink) 35%)
-        clamp(var(--tint-ink-least), l, var(--tint-ink-most)) c h
+        clamp(var(--orz-tint-ink-least), l, var(--orz-tint-ink-most)) c h
     );
   }
 }

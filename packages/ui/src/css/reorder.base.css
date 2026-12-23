@@ -26,12 +26,12 @@
 
   .orz-reorder-item {
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
   tr.orz-reorder-item {
     @variant touch {
-      height: var(--spacing-touch, 36px);
+      height: var(--orz-spacing-touch, 36px);
     }
   }
   .orz-reorder-item[data-lifted] {
@@ -45,7 +45,7 @@
     touch-action: none;
     -webkit-touch-callout: none;
     @variant touch {
-      width: var(--spacing-touch, 36px);
+      width: var(--orz-spacing-touch, 36px);
     }
   }
 

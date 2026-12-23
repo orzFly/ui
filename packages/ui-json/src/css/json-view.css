@@ -172,11 +172,11 @@
   }
   .orz-json-row[data-selected="block"] > .orz-json-view-content::before,
   .orz-json-row[data-selected="block"] > .orz-json-view-content::after {
-    @apply -inset-y-px right-[calc(-1*var(--json-slot,1.625rem))] left-[calc(var(--json-sel-left,0px)-1px)];
+    @apply -inset-y-px right-[calc(-1*var(--orz-json-slot,1.625rem))] left-[calc(var(--orz-json-sel-left,0px)-1px)];
   }
   .orz-json-row[data-selected="value"] .orz-json-view-value-box::before,
   .orz-json-row[data-selected="value"] .orz-json-view-value-box::after {
-    @apply -inset-y-px right-[calc(-1*var(--json-slot,1.625rem))] -left-px;
+    @apply -inset-y-px right-[calc(-1*var(--orz-json-slot,1.625rem))] -left-px;
   }
   .orz-json-row[data-selected="key"] .orz-json-view-key {
     @apply -mx-0.5 px-0.5;
@@ -234,7 +234,7 @@
     @apply text-muted-foreground hover:text-foreground aria-expanded:text-foreground;
     @variant touch {
       &::before {
-        @apply absolute inset-y-0 right-[calc(-1*var(--json-hit,0px))] left-full bg-inherit content-[''];
+        @apply absolute inset-y-0 right-[calc(-1*var(--orz-json-hit,0px))] left-full bg-inherit content-[''];
       }
     }
   }
@@ -243,7 +243,7 @@
   }
   @media (hover: hover) {
     .orz-json-row:hover > .orz-json-row-menu {
-      @apply visible can-hover:bg-[color-mix(in_oklab,var(--muted)_70%,var(--background))];
+      @apply visible can-hover:bg-[color-mix(in_oklab,var(--orz-muted)_70%,var(--orz-background))];
     }
   }
   .orz-json-selection-menu > .orz-json-row-menu {

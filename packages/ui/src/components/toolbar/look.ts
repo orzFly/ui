@@ -27,12 +27,12 @@ export const textSize = (size: ToolbarSize) => size;
 // button's icon size, which no rule has to read back from the button. Each a
 // single object: `useLabelHost` memoizes the label's host on it.
 const UI_SM: CSSProperties = {
-  fontSize: "var(--text-ui-sm, 0.75rem)",
-  lineHeight: "var(--text-ui-sm--line-height, 1.125rem)",
+  fontSize: "var(--orz-text-ui-sm, 0.75rem)",
+  lineHeight: "var(--orz-text-ui-sm--line-height, 1.125rem)",
 };
 const UI: CSSProperties = {
-  fontSize: "var(--text-ui, 0.8125rem)",
-  lineHeight: "var(--text-ui--line-height, 1.25rem)",
+  fontSize: "var(--orz-text-ui, 0.8125rem)",
+  lineHeight: "var(--orz-text-ui--line-height, 1.25rem)",
 };
 
 /**

@@ -86,7 +86,7 @@ function ModuleMarker({
 
 /**
  * The card's header, ruled off from the content: the module marker, then the
- * title and the action. It is at least `--card-header-h` tall, which the
+ * title and the action. It is at least `--orz-card-header-h` tall, which the
  * `Card` sets to a row: a taller header is set there, on the card. It is the
  * `card-header` container, which what it holds may query by its width.
  */

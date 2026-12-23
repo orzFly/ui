@@ -72,7 +72,7 @@ describe("a popover floating beside its trigger", () => {
     expect(partCascaded(surface, "--tw-enter-scale", OWN)).toBe(
       drawn(
         "popover-content",
-        "data-open:zoom-in-(--overlay-zoom)",
+        "data-open:zoom-in-(--orz-overlay-zoom)",
         "--tw-enter-scale",
         { attributes: { "data-state": "open" } },
       ),
@@ -88,7 +88,9 @@ describe("a popover floating beside its trigger", () => {
     expect(partCascaded(surface, "transform-origin", OWN)).toBe(
       "var(--radix-popover-content-transform-origin, center)",
     );
-    expect(partCascaded(surface, "--background", OWN)).toBe("var(--popover)");
+    expect(partCascaded(surface, "--orz-background", OWN)).toBe(
+      "var(--orz-popover)",
+    );
   });
 });
 
@@ -99,7 +101,7 @@ describe("a popover drawn as a FilterMenu's sheet", () => {
     expect(surface.style.width).toBe("100%");
     expect(surface.style.maxWidth).toBe("none");
     expect(surface.style.height).toBe("auto");
-    expect(surface.style.maxHeight).toContain("--menu-sheet-room");
+    expect(surface.style.maxHeight).toContain("--orz-menu-sheet-room");
     expect(surface.style.minHeight).toBe("10rem");
   });
 
@@ -134,6 +136,8 @@ describe("a popover drawn as a FilterMenu's sheet", () => {
         { attributes: { "data-state": "open" } },
       ),
     );
-    expect(partCascaded(surface, "--background", OWN)).toBe("var(--popover)");
+    expect(partCascaded(surface, "--orz-background", OWN)).toBe(
+      "var(--orz-popover)",
+    );
   });
 });

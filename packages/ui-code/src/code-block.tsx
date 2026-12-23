@@ -689,8 +689,8 @@ const PATCH_OPTIONS = new Map<
 // properties cross it, the rule does not.
 const SELECTION_CSS = `
 ::selection {
-  background-color: var(--selection);
-  color: var(--selection-foreground);
+  background-color: var(--orz-selection);
+  color: var(--orz-selection-foreground);
 }
 `;
 
@@ -712,7 +712,7 @@ const COMMIT_MESSAGE_CSS = `
 
 /**
  * px; the header rows `PatchFiles` callers draw must be exactly
- * `var(--patch-header-height)` tall, which is this with a pointer. The box they
+ * `var(--orz-patch-header-height)` tall, which is this with a pointer. The box they
  * hand it says so (css/patch-view.base.css): pierre reserves the height without
  * measuring, so PatchFiles reads it back off that.
  */
@@ -1283,7 +1283,7 @@ export function PatchFiles({
   /** Files, by position across the patch, drawn as their header row only. */
   collapsedFiles?: ReadonlySet<number>;
   /**
-   * Every item's header row, `var(--patch-header-height)` tall: pierre
+   * Every item's header row, `var(--orz-patch-header-height)` tall: pierre
    * reserves that height for it without measuring.
    */
   renderHeader: (item: CodeViewItem<undefined>) => ReactNode;
@@ -1363,7 +1363,9 @@ export function PatchFiles({
       const readHeader = () =>
         setHeaderHeight(
           Number.parseFloat(
-            getComputedStyle(node).getPropertyValue("--patch-header-height"),
+            getComputedStyle(node).getPropertyValue(
+              "--orz-patch-header-height",
+            ),
           ) || PATCH_HEADER_HEIGHT,
         );
       readHeader();

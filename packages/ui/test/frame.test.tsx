@@ -36,7 +36,7 @@ const RAISED = [
   ["--tw-ring-shadow", "ring-1"],
   ["--tw-ring-color", "ring-border"],
   ["--tw-shadow", "shadow-lift"],
-  ["--background", "[--background:var(--card)]"],
+  ["--orz-background", "[--orz-background:var(--orz-card)]"],
 ] as const;
 /** The strip a tab list stands in, which draws its band or its rule. */
 const strip = (list: Element) => list.closest("[data-slot=tabs-strip]");
@@ -55,7 +55,7 @@ function bars(
 
 /** The band's colour, a key's stepped from the frame's card. */
 const KEY_BAND =
-  "[--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))]";
+  "[--orz-frame-band:oklch(from_var(--orz-card)_calc(l_+_var(--orz-step-key))_var(--orz-ground-c,c)_var(--orz-ground-h,h))]";
 
 /** A lid's band: a raised grey band, its words quiet, a row tall. */
 const BAND = [
@@ -66,7 +66,7 @@ const BAND = [
   ["--tw-shadow", "shadow-lid"],
   ["user-select", "select-none"],
   ["min-height", "min-h-row"],
-  ["--frame-band", KEY_BAND],
+  ["--orz-frame-band", KEY_BAND],
 ] as const;
 
 /** The row a bar's parts stand in, the bar's own child. */
@@ -148,7 +148,7 @@ describe("Frame", () => {
     expect(partCascaded(frame, "--tw-shadow")).toBeUndefined();
     expect(partCascaded(frame, "--tw-ring-shadow")).toBeUndefined();
     // A sample hands down no ground of its own.
-    expect(partCascaded(frame, "--background")).toBeUndefined();
+    expect(partCascaded(frame, "--orz-background")).toBeUndefined();
   });
 
   it("is the caller's element with asChild", () => {
@@ -199,16 +199,18 @@ describe("FrameBar", () => {
     expect(readPart(bar, "frame-bar")).toEqual({ side: "top" });
     bars(bar, [["border-bottom-width", "border-b"], ...BAND]);
     bars(bar, [["min-height", "touch:min-h-touch"]], true);
-    // What stands on it steps its keys from the band (`*:[--card:…]`).
-    expect(partCascaded(rowOf(bar), "--card")).toBe("var(--frame-band)");
+    // What stands on it steps its keys from the band (`*:[--orz-card:…]`).
+    expect(partCascaded(rowOf(bar), "--orz-card")).toBe(
+      "var(--orz-frame-band)",
+    );
   });
 
   it("works the band out with a valid calc(), spaces round its +", () => {
     for (const side of ["top", "bottom"] as const) {
       render(<FrameBar side={side} aria-label={side} />);
       const bar = screen.getByRole("toolbar", { name: side });
-      expect(partCascaded(bar, "--frame-band"), side).toContain(
-        "calc(l + var(--step-key))",
+      expect(partCascaded(bar, "--orz-frame-band"), side).toContain(
+        "calc(l + var(--orz-step-key))",
       );
     }
   });
@@ -252,7 +254,7 @@ describe("FrameBar", () => {
         "--tw-shadow",
         "user-select",
         "min-height",
-        "--frame-band",
+        "--orz-frame-band",
       ])
         expect(partCascaded(cut, property, { touch }), property).toBe(
           partCascaded(bar, property, { touch }),
@@ -310,12 +312,12 @@ const TINT = [
   ["background-color", "bg-intent-tint"],
   ["color", "text-intent-ink"],
   [
-    "--frame-band",
-    "[--frame-band:color-mix(in_oklab,var(--intent)_var(--share-tint),var(--card))]",
+    "--orz-frame-band",
+    "[--orz-frame-band:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-tint),var(--orz-card))]",
   ],
   [
-    "--muted-foreground",
-    "[--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)]",
+    "--orz-muted-foreground",
+    "[--orz-muted-foreground:oklch(from_color-mix(in_oklab,var(--orz-intent),var(--orz-foreground)_35%)_clamp(var(--orz-tint-ink-least),l,var(--orz-tint-ink-most))_c_h)]",
   ],
 ] as const;
 
@@ -324,20 +326,20 @@ describe("Frame in an intent", () => {
     const { frame } = inIntent("warning");
     expect(readPart(frame, "frame")).toEqual({ intent: "warning" });
     looks(frame, [
-      ["--intent", "[--intent:var(--warning)]"],
+      ["--orz-intent", "[--orz-intent:var(--orz-warning)]"],
       ["--tw-ring-shadow", "ring-1"],
       ["--tw-ring-color", "ring-intent-edge"],
       ["background-color", "bg-intent-wash"],
       [
-        "--background",
-        "[--background:color-mix(in_oklab,var(--intent)_var(--share-wash),var(--card))]",
+        "--orz-background",
+        "[--orz-background:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-wash),var(--orz-card))]",
       ],
       ["--tw-shadow", "shadow-lift"],
     ]);
     for (const [property, from] of [
       ["--tw-ring-color", "ring-border"],
       ["background-color", "bg-card"],
-      ["--background", "[--background:var(--card)]"],
+      ["--orz-background", "[--orz-background:var(--orz-card)]"],
     ] as const)
       expect(partCascaded(frame, property), property).not.toBe(
         drawn("frame", from, property),
@@ -346,8 +348,8 @@ describe("Frame in an intent", () => {
 
   it("draws danger in the palette's destructive", () => {
     const { frame } = inIntent("danger");
-    expect(partCascaded(frame, "--intent")).toBe(
-      drawn("frame", "[--intent:var(--destructive)]", "--intent"),
+    expect(partCascaded(frame, "--orz-intent")).toBe(
+      drawn("frame", "[--orz-intent:var(--orz-destructive)]", "--orz-intent"),
     );
   });
 
@@ -363,14 +365,14 @@ describe("Frame in an intent", () => {
       drawn("frame", "bg-muted/40", "background-color"),
     );
     // Nor the raised form's ground or lift.
-    expect(partCascaded(sample, "--background")).toBeUndefined();
+    expect(partCascaded(sample, "--orz-background")).toBeUndefined();
     expect(partCascaded(sample, "--tw-shadow")).toBeUndefined();
   });
 
   it("draws none of it without one", () => {
     const { frame, lid, foot } = inIntent(undefined);
     expect(readPart(frame, "frame")).toEqual({});
-    expect(partCascaded(frame, "--intent")).toBeUndefined();
+    expect(partCascaded(frame, "--orz-intent")).toBeUndefined();
     for (const el of [frame, lid, foot]) {
       expect(el.className).not.toContain("intent");
     }
@@ -383,19 +385,21 @@ describe("Frame in an intent", () => {
     for (const bar of [lid, foot]) {
       expect(readPart(bar, "frame-bar")?.intent).toBe("warning");
       // The bar's own colour, whatever frame it stands in.
-      expect(partCascaded(bar, "--intent")).toBe(
-        drawn("frame-bar", "[--intent:var(--warning)]", "--intent"),
+      expect(partCascaded(bar, "--orz-intent")).toBe(
+        drawn("frame-bar", "[--orz-intent:var(--orz-warning)]", "--orz-intent"),
       );
       bars(bar, TINT);
       for (const [property, from] of [
         ["background-color", "bg-key"],
         ["color", "text-muted-foreground"],
-        ["--frame-band", KEY_BAND],
+        ["--orz-frame-band", KEY_BAND],
       ] as const)
         expect(partCascaded(bar, property), property).not.toBe(
           drawn("frame-bar", from, property),
         );
-      expect(partCascaded(rowOf(bar), "--card")).toBe("var(--frame-band)");
+      expect(partCascaded(rowOf(bar), "--orz-card")).toBe(
+        "var(--orz-frame-band)",
+      );
     }
   });
 
@@ -410,7 +414,9 @@ describe("Frame in an intent", () => {
     expect(buttonCascaded(retry, "color")).not.toBe(foreground);
     expect(lid.contains(retry)).toBe(true);
     // bg-primary, from the Button's CSS.
-    expect(buttonCascaded(retry, "background-color")).toBe("var(--primary)");
+    expect(buttonCascaded(retry, "background-color")).toBe(
+      "var(--orz-primary)",
+    );
   });
 
   it("leaves a flat command with an intent of its own its colour", () => {

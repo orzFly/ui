@@ -1,5 +1,5 @@
 export type AnsiColor =
-  /** 0–15 follow the theme's `--ansi-*`; 16–255 are xterm's fixed values. */
+  /** 0–15 follow the theme's `--orz-ansi-*`; 16–255 are xterm's fixed values. */
   | { kind: "palette"; index: number }
   | { kind: "rgb"; r: number; g: number; b: number };
 

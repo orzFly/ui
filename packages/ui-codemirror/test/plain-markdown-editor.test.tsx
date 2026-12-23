@@ -50,7 +50,7 @@ describe("MarkdownEditor plain", () => {
     const field = box(render(<MarkdownEditor plain />).container);
     expect(partCascaded(field, "min-height")).toBe("0");
     expect(partCascaded(field, "overflow")).toBe("auto");
-    expect(partCascaded(field, "border-color")).toBe("var(--input)");
+    expect(partCascaded(field, "border-color")).toBe("var(--orz-input)");
     const document = box(
       render(<MarkdownEditor plain variant="document" />).container,
     );
@@ -61,8 +61,8 @@ describe("MarkdownEditor plain", () => {
     // The caret alone: the ring the Textarea draws in focus has no width.
     expect(
       partCascaded(document, "outline-width", { focusVisible: true }),
-    ).toBe("var(--focus-width)");
-    expect(partCascaded(document, "--focus-width")).toBe("0px");
+    ).toBe("var(--orz-focus-width)");
+    expect(partCascaded(document, "--orz-focus-width")).toBe("0px");
   });
 
   it("fades read-only, as the CodeMirror editor does", () => {

@@ -33,8 +33,8 @@ there is no stylesheet of this package's to import. A page
 that loads its stylesheets itself imports `styles.css`.
 
 - `code-block` draws every code view. It pins each `diffs-container` to the app theme's
-  `color-scheme` and paints pierre's background and foreground from `--background` and
-  `--foreground`, so a block matches the page under every theme, including themes with no syntax
+  `color-scheme` and paints pierre's background and foreground from `--orz-background` and
+  `--orz-foreground`, so a block matches the page under every theme, including themes with no syntax
   counterpart. An app's own pierre surface gets that with `useSyntaxTheme` or
   `usePierreSyntaxTheme`, or, using neither, by importing `@orz/ui-code/css/code-block.base.css`
   and `@orz/ui-code/css/code-block.css`.
@@ -42,7 +42,7 @@ that loads its stylesheets itself imports `styles.css`.
   that hover or focus brings up, or a header where nothing hovers. With it off, the strip is a plain
   row above the block.
 - `patch-view` draws the rows above a patch's diffs, its files menu, its counts, in the theme's
-  `--diff-addition` and `--diff-deletion`, and the rows that stand in for the diffs until pierre has
+  `--orz-diff-addition` and `--orz-diff-deletion`, and the rows that stand in for the diffs until pierre has
   drawn them.
 
 `orz({ unstyled: ["patch-view"] })` from `@orz/ui/vite` turns one off. A view then keeps the box it

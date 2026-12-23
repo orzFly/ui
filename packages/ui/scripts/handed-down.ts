@@ -1,5 +1,5 @@
 // What the looks hand down to whatever stands in their parts: the theme's tokens a surface sets
-// again for what is inside it, its own fill as the ground (`--background`) above all. A look turned
+// again for what is inside it, its own fill as the ground (`--orz-background`) above all. A look turned
 // off hands down nothing, so a skin that fills the surface sets them itself: contract.json lists
 // them (build-css.ts), for `orzui skin lint` to remind a skin of, and so does the guide
 // (own-look.mdx), both from here. Read from the looks' sources, which the docs site has without a
@@ -210,7 +210,7 @@ export function handedDownIn(
 
 /**
  * Whether a look is a surface's, which gives what stands on it a ground. Any other sets a token
- * again to draw itself, as a button's intent sets `--primary`, and its skin draws that directly.
+ * again to draw itself, as a button's intent sets `--orz-primary`, and its skin draws that directly.
  */
 export const isSurface = (rows: readonly HandedDown[]) =>
   rows.some(({ tokens }) => tokens.some((token) => GROUNDS.includes(token)));

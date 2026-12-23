@@ -228,7 +228,7 @@ function MailBody({
     <div
       data-slot={slotOf("mail-message-pane")}
       className={clsx(partClass("mail-message-pane"), className)}
-      style={{ height: "var(--attachment-pane-height)" }}
+      style={{ height: "var(--orz-attachment-pane-height)" }}
     >
       {parsed}
     </div>

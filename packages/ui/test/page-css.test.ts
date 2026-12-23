@@ -64,7 +64,9 @@ describe("tokens.css", () => {
   it("declares every contract token on :root, and names one it does not", () => {
     expect(themeTokens().length).toBeGreaterThan(100);
     expect(missingTokens(tokens)).toEqual([]);
-    expect(missingTokens(tokens, ["--background", "--no-such-token"])).toEqual([
+    expect(
+      missingTokens(tokens, ["--orz-background", "--no-such-token"]),
+    ).toEqual([
       "dist/css/tokens.css: --no-such-token is a contract token and is not declared on :root",
     ]);
   });

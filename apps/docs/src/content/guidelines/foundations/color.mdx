@@ -233,7 +233,7 @@ chroma and hue beside the tokens for them, so a theme of your own needs nothing 
 A token takes an opacity: `bg-primary/10`, `bg-destructive/20`. That is how a tint stays in the
 theme. Text on a tint of its own colour is where contrast fails first, so a component that sets
 `destructive` text on a `destructive` tint mixes the foreground in,
-`text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)]`, as `Badge` does; a button in a
+`text-[color-mix(in_oklab,var(--orz-destructive),var(--orz-foreground)_65%)]`, as `Badge` does; a button in a
 status colour writes its words in that colour's `text-tint-ink`, which holds 4.5:1 on its tint and
 on a key in every built-in palette.
 

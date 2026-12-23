@@ -35,7 +35,7 @@ function Verdict({
           data-pagefind-ignore
           className={clsx(
             "grid flex-1 content-center gap-3 p-5",
-            ground && "bg-ground [--background:var(--ground)]",
+            ground && "bg-ground [--orz-background:var(--orz-ground)]",
           )}
         >
           {show}

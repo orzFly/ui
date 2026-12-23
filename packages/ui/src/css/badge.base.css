@@ -7,6 +7,6 @@
 @layer orz.base {
   .orz-badge {
     width: fit-content;
-    height: var(--spacing-chip, 1.25rem);
+    height: var(--orz-spacing-chip, 1.25rem);
   }
 }

@@ -27,10 +27,10 @@ export function seriesColor(
   color: SeriesColor | undefined,
   index: number,
 ): string {
-  if (typeof color === "number") return `var(--chart-${color})`;
+  if (typeof color === "number") return `var(--orz-chart-${color})`;
   const ink = tagInk(color);
   if (ink !== undefined) return ink;
-  return `var(--chart-${(index % SERIES_COLORS) + 1})`;
+  return `var(--orz-chart-${(index % SERIES_COLORS) + 1})`;
 }
 
 /**

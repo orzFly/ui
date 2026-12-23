@@ -29,7 +29,7 @@ export function ButtonSizes() {
           </Button>
         </dd>
         <dt className="font-mono text-muted-foreground text-ui-sm">default</dt>
-        <dd className="flex flex-wrap gap-2 touch:gap-y-[calc(2*var(--spacing-hit))]">
+        <dd className="flex flex-wrap gap-2 touch:gap-y-[calc(2*var(--orz-spacing-hit))]">
           <Button variant="outline">Discard changes</Button>
           <Button>Save profile</Button>
         </dd>

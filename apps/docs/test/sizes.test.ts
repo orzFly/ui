@@ -30,11 +30,13 @@ describe("sizes", () => {
   });
 
   it("refuses a height it cannot read in pixels, rather than the line's in its place", () => {
-    expect(() => px("min-h-[var(--modal-page-min-height,100dvh)]")).toThrow();
+    expect(() =>
+      px("min-h-[var(--orz-modal-page-min-height,100dvh)]"),
+    ).toThrow();
     expect(() => px("h-[75%] py-1 text-sm")).toThrow();
     expect(() => font("text-sm h-(--menu-height)")).toThrow();
     // A width it cannot read stays out of a height.
-    expect(px("w-[var(--dropdown-menu-width)] py-1.5 text-sm")).toBe(32);
+    expect(px("w-[var(--orz-dropdown-menu-width)] py-1.5 text-sm")).toBe(32);
     // Nor does one under a variant that does not apply.
     expect(px("md:touch:min-h-[var(--x)] h-8")).toBe(32);
   });
@@ -85,13 +87,16 @@ describe("sizes", () => {
       font("text-base md:text-sm touch:text-base", { pointer: "coarse" }),
     ).toBe(16);
     expect(
-      gap("grid gap-3 touch:gap-[calc(var(--spacing-touch)-1rem)]", coarse),
+      gap("grid gap-3 touch:gap-[calc(var(--orz-spacing-touch)-1rem)]", coarse),
     ).toBe(20);
     expect(
-      gap("grid gap-3 touch:gap-y-[calc(var(--spacing-touch)-1rem)]", coarse),
+      gap(
+        "grid gap-3 touch:gap-y-[calc(var(--orz-spacing-touch)-1rem)]",
+        coarse,
+      ),
     ).toBe(20);
     expect(
-      gap("grid gap-3 touch:gap-y-[calc(var(--spacing-touch)-1rem)]"),
+      gap("grid gap-3 touch:gap-y-[calc(var(--orz-spacing-touch)-1rem)]"),
     ).toBe(12);
     expect(ms("animate-in duration-200")).toBe(200);
     expect(ms("data-open:animate-in fade-in-0")).toBe(
@@ -199,7 +204,7 @@ describe("sizes", () => {
     );
   });
 
-  // `--spacing-row-head` is the table look's own token (table.base.css), not theme.css's.
+  // `--orz-spacing-row-head` is the table look's own token (table.base.css), not theme.css's.
   it("reads a look's own token as theme.css's, and a base length that reads it without a fallback", () => {
     const head = styleTokens().spacing["row-head"];
     expect(head).toBeTypeOf("number");

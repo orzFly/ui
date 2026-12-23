@@ -1,6 +1,6 @@
 /* What a card keeps with its look turned off: it and a ModuleGrid narrow to their column, as
    whatever the grid holds does (card.css); the marker is an icon's square; the header is at least
-   `--card-header-h` tall (a row where nothing sets it), and on touch, when it holds a target, an
+   `--orz-card-header-h` tall (a row where nothing sets it), and on touch, when it holds a target, an
    action or a link, at least the touch spacing, so a card that clips leaves the hit area whole
    and the content under it stands clear; the footer is the touch spacing tall on touch, as such
    a header is. The header is a container named `card-header`, which what it holds may query by
@@ -28,12 +28,12 @@
 
   .orz-card-header {
     container: card-header / inline-size;
-    min-height: var(--card-header-h, var(--spacing-row, 1.75rem));
+    min-height: var(--orz-card-header-h, var(--orz-spacing-row, 1.75rem));
     @variant touch {
       &:has(a[href], button) {
         min-height: max(
-          var(--card-header-h, var(--spacing-row, 1.75rem)),
-          var(--spacing-touch, 36px)
+          var(--orz-card-header-h, var(--orz-spacing-row, 1.75rem)),
+          var(--orz-spacing-touch, 36px)
         );
       }
     }
@@ -45,7 +45,7 @@
 
   .orz-card-footer {
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
   :is(

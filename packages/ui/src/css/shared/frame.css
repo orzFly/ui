@@ -5,12 +5,12 @@
    height and its padding are each part's own.
 
    `frame-band-step` is the band's colour alone, for a strip that takes its ground from somewhere
-   else and has its keys step from the band all the same: `--frame-band`, a key's colour stepped
-   from the card around, which what stands on the band takes as its `--card`. The spaces in its
+   else and has its keys step from the band all the same: `--orz-frame-band`, a key's colour stepped
+   from the card around, which what stands on the band takes as its `--orz-card`. The spaces in its
    calc() are written as underscores: a calc() whose + has no space round it is invalid, and the
    band would draw no colour at all. */
 @utility frame-band-step {
-  @apply [--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))];
+  @apply [--orz-frame-band:oklch(from_var(--orz-card)_calc(l_+_var(--orz-step-key))_var(--orz-ground-c,c)_var(--orz-ground-h,h))];
 }
 
 @utility frame-band {

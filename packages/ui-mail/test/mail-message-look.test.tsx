@@ -127,7 +127,7 @@ describe("a message", () => {
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
     const id = screen.getByText("<cover.1@example.com>");
     expect(partCascaded(id, "word-break")).toBe("break-all");
-    expect(partCascaded(id, "font-family")).toContain("--font-mono");
+    expect(partCascaded(id, "font-family")).toContain("--orz-font-mono");
     const to = screen.getByText("newcomer@example.com", { selector: "dd" });
     expect(partCascaded(to, "overflow-wrap")).toBe("break-word");
     expect(partCascaded(to, "word-break")).toBeUndefined();
@@ -136,12 +136,12 @@ describe("a message", () => {
   it("lights Details under the pointer and while they are open", async () => {
     await drawn(FULL, "orz-mail-message-header");
     const details = screen.getByRole("button", { name: "Details" });
-    expect(partCascaded(details, "color")).toBe("var(--muted-foreground)");
+    expect(partCascaded(details, "color")).toBe("var(--orz-muted-foreground)");
     expect(partCascaded(details, "color", { hover: true })).toBe(
-      "var(--foreground)",
+      "var(--orz-foreground)",
     );
     fireEvent.click(details);
-    expect(partCascaded(details, "color")).toBe("var(--foreground)");
+    expect(partCascaded(details, "color")).toBe("var(--orz-foreground)");
   });
 
   it("keeps a body's lines, its scroll and the icon's size with its look off", async () => {

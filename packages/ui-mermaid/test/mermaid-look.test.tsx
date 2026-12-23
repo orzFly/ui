@@ -21,7 +21,7 @@ describe("a diagram in a column", () => {
   it("shrinks to 75% of its natural width, then scrolls in its own box", () => {
     const { container } = render(<ColumnDiagram svg={SVG} width={200} />);
     const diagram = first(container);
-    expect(diagram.style.getPropertyValue("--diagram-width")).toBe("200px");
+    expect(diagram.style.getPropertyValue("--orz-diagram-width")).toBe("200px");
     expect(partCascaded(diagram, "overflow-x")).toBe("auto");
     expect(partCascaded(diagram, "padding-top")).toBeUndefined();
     const svg = looks(diagram.querySelector("svg"), [
@@ -36,9 +36,9 @@ describe("a diagram in a column", () => {
       height: "auto",
       display: "block",
     });
-    expect(svg.width).toBe("min(var(--diagram-width, 100%), 100%)");
+    expect(svg.width).toBe("min(var(--orz-diagram-width, 100%), 100%)");
     // Not in `width`: an app's `svg { max-width: 100% }` would shrink it past the floor.
-    expect(svg["min-width"]).toBe("calc(var(--diagram-width, 100%) * .75)");
+    expect(svg["min-width"]).toBe("calc(var(--orz-diagram-width, 100%) * .75)");
   });
 
   it("has the room round it a block's column is measured less", () => {
@@ -75,7 +75,7 @@ describe("a drawing a box sizes", () => {
       looks(container.querySelector("rect"), ["fill", "stroke"]),
     ).toMatchObject({ fill: "none", stroke: "var(--pele-border)" });
     expect(partCascaded(first(container), "--pele-border")).toBe(
-      "var(--input)",
+      "var(--orz-input)",
     );
   });
 });
@@ -85,8 +85,8 @@ describe("with the look off", () => {
     const base = compiledFile("mermaid.base.css");
     // pele's own are fixed for a light page, and an svg fills a shape in black.
     for (const kept of [
-      "--pele-line: var(--foreground)",
-      "--pele-surface: var(--muted)",
+      "--pele-line: var(--orz-foreground)",
+      "--pele-surface: var(--orz-muted)",
       "fill: none",
     ])
       expect(base).toContain(kept);

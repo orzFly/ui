@@ -53,15 +53,20 @@ describe("Badge", () => {
     const badge = screen.getByText("bug");
     expect(readPart(badge, "badge")?.variant).toBe("marker");
     expect(badge.dataset.color).toBe("red");
-    expect(badge.style.getPropertyValue("--tag-ink")).toBe("var(--tag-red)");
+    expect(badge.style.getPropertyValue("--orz-tag-ink")).toBe(
+      "var(--orz-tag-red)",
+    );
     const ink = partCascaded(badge, "color");
     expect(ink).toBe(
-      value("text-(color:--tag-ink,var(--primary))", "color", {
+      value("text-(color:--orz-tag-ink,var(--orz-primary))", "color", {
         attributes: { "data-color": "red" },
       }),
     );
     expect(drawsOf("bug", "border-color")).toBe(
-      value("border-(color:--tag-ink,var(--primary))/35", "border-color"),
+      value(
+        "border-(color:--orz-tag-ink,var(--orz-primary))/35",
+        "border-color",
+      ),
     );
     expect(drawsOf("bug", "background-color")).not.toBe(
       value("bg-marker", "background-color"),
@@ -77,7 +82,7 @@ describe("Badge", () => {
     const fill = drawsOf("docs", "background-color");
     expect(fill).toBe(
       value(
-        `bg-[color-mix(in_oklab,var(--tag-ink,var(--primary))_${TAG_FILL.light * 100}%,var(--background))]`,
+        `bg-[color-mix(in_oklab,var(--orz-tag-ink,var(--orz-primary))_${TAG_FILL.light * 100}%,var(--orz-background))]`,
         "background-color",
       ),
     );
@@ -85,7 +90,7 @@ describe("Badge", () => {
     // The dark fill sits under the dark scheme's container query, which the cascade here never
     // holds: it is read from the look as written.
     expect(BADGE_CSS).toContain(
-      `dark:bg-[color-mix(in_oklab,var(--tag-ink,var(--primary))_${TAG_FILL.dark * 100}%,var(--background))]`,
+      `dark:bg-[color-mix(in_oklab,var(--orz-tag-ink,var(--orz-primary))_${TAG_FILL.dark * 100}%,var(--orz-background))]`,
     );
   });
 
@@ -97,7 +102,9 @@ describe("Badge", () => {
     );
     const badge = screen.getByText("bug");
     expect(badge.dataset.color).toBe("value");
-    expect(badge.style.getPropertyValue("--tag-ink")).toMatch(/^color-mix\(/);
+    expect(badge.style.getPropertyValue("--orz-tag-ink")).toMatch(
+      /^color-mix\(/,
+    );
   });
 
   it("draws a value that does not parse as no colour at all", () => {
@@ -109,7 +116,7 @@ describe("Badge", () => {
     );
     const badge = screen.getByText("odd");
     expect(badge.dataset.color).toBeUndefined();
-    expect(badge.style.getPropertyValue("--tag-ink")).toBe("");
+    expect(badge.style.getPropertyValue("--orz-tag-ink")).toBe("");
     expect(badge.className).toBe(plain);
   });
 
@@ -121,7 +128,9 @@ describe("Badge", () => {
     );
     const badge = screen.getByText("ci");
     expect(badge.style.marginLeft).toBe("4px");
-    expect(badge.style.getPropertyValue("--tag-ink")).toBe("var(--tag-teal)");
+    expect(badge.style.getPropertyValue("--orz-tag-ink")).toBe(
+      "var(--orz-tag-teal)",
+    );
   });
 
   // An empty dot's baseline is its bottom edge, and as the first flex item it would set the
@@ -176,7 +185,7 @@ describe("Badge", () => {
     for (const text of ["named", "value", "exact"])
       expect(drawsOf(text, "background-color", dot), text).toBe(
         value(
-          "before:bg-(color:--tag-ink,var(--primary))",
+          "before:bg-(color:--orz-tag-ink,var(--orz-primary))",
           "background-color",
           {
             ...dot,
@@ -219,10 +228,10 @@ describe("Badge", () => {
     );
     const bug = screen.getByText("bug");
     expect(bug.dataset.color).toBe("value");
-    expect(bug.style.getPropertyValue("--tag-ink")).toBe("#d73a4a");
-    expect(screen.getByText("pale").style.getPropertyValue("--tag-ink")).toBe(
-      "oklch(0.97 0.01 90)",
-    );
+    expect(bug.style.getPropertyValue("--orz-tag-ink")).toBe("#d73a4a");
+    expect(
+      screen.getByText("pale").style.getPropertyValue("--orz-tag-ink"),
+    ).toBe("oklch(0.97 0.01 90)");
   });
 
   it("draws an exact tag name, or a value that does not parse, as without exact", () => {
@@ -237,11 +246,11 @@ describe("Badge", () => {
         </Badge>
       </>,
     );
-    expect(screen.getByText("named").style.getPropertyValue("--tag-ink")).toBe(
-      "var(--tag-red)",
-    );
+    expect(
+      screen.getByText("named").style.getPropertyValue("--orz-tag-ink"),
+    ).toBe("var(--orz-tag-red)");
     const odd = screen.getByText("odd");
-    expect(odd.style.getPropertyValue("--tag-ink")).toBe("");
+    expect(odd.style.getPropertyValue("--orz-tag-ink")).toBe("");
     expect(odd.className).toBe(plain);
     expect(odd.hasAttribute("exact")).toBe(false);
   });

@@ -1,7 +1,7 @@
 /* SearchInput's default look: Input's well, with the magnifier on its leading edge, the field, and
    on its trailing edge inside the border the button that empties it. The magnifier sits on the
    well, and the button fills the well's inside, so only its icon moves; both move down to the
-   well's lit middle (`--sunken-centre`), which sits below the box's. On a masthead the well's
+   well's lit middle (`--orz-sunken-centre`), which sits below the box's. On a masthead the well's
    edge is a step over the bar, so the well reads as cut into it; the bar's colour is the
    masthead's own (theme.css, `masthead-band`), and the page's stands in only outside one, where
    the rule never matches. */
@@ -15,7 +15,7 @@
   }
 
   .orz-search-input-icon {
-    @apply shrink-0 translate-y-(--sunken-centre) text-muted-foreground;
+    @apply shrink-0 translate-y-(--orz-sunken-centre) text-muted-foreground;
   }
 
   .orz-search-input-field {
@@ -26,12 +26,12 @@
 @layer orz.context {
   /* The button is a Button, which draws the icon; this moves it, as Button never does. */
   .orz-search-input-clear {
-    @apply [&_svg]:translate-y-(--sunken-centre);
+    @apply [&_svg]:translate-y-(--orz-sunken-centre);
   }
 
   .orz-masthead .orz-search-input {
-    --input: oklch(
-      from var(--masthead-band, var(--background)) calc(l + 0.1) c h
+    --orz-input: oklch(
+      from var(--orz-masthead-band, var(--orz-background)) calc(l + 0.1) c h
     );
   }
 }

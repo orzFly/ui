@@ -295,7 +295,7 @@ export const Matrix: Story = {
       ))}
       <div
         className="relative h-16"
-        style={{ "--cut": "50%" } as CSSProperties}
+        style={{ "--orz-cut": "50%" } as CSSProperties}
       >
         <SwipeHandle
           grip={{

@@ -73,9 +73,9 @@
 
   .orz-board-column-header {
     flex-shrink: 0;
-    min-height: var(--spacing-control-lg, 2rem);
+    min-height: var(--orz-spacing-control-lg, 2rem);
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
   /* The band's rule comes after the folded one at the same weight, so a coloured strip's header
@@ -84,9 +84,9 @@
     min-height: 0;
   }
   .orz-board-column[data-color] .orz-board-column-header {
-    min-height: calc(var(--spacing-control-lg, 2rem) - 3px);
+    min-height: calc(var(--orz-spacing-control-lg, 2rem) - 3px);
     @variant touch {
-      min-height: calc(var(--spacing-touch, 36px) - 3px);
+      min-height: calc(var(--orz-spacing-touch, 36px) - 3px);
     }
   }
 
@@ -139,7 +139,7 @@
   }
   .orz-board-card-select:not([data-icon-cell]) {
     @variant touch {
-      margin-bottom: calc((var(--spacing-touch, 36px) - 1rem) / 2);
+      margin-bottom: calc((var(--orz-spacing-touch, 36px) - 1rem) / 2);
     }
   }
   .orz-board-card-select[data-icon-cell] {
@@ -147,7 +147,7 @@
     width: 1rem;
     height: 1rem;
     @variant touch {
-      margin-block: calc((var(--spacing-touch, 36px) - 1rem) / 2);
+      margin-block: calc((var(--orz-spacing-touch, 36px) - 1rem) / 2);
     }
   }
 
@@ -161,7 +161,7 @@
     z-index: 1;
     flex-shrink: 0;
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
 

@@ -283,12 +283,12 @@ describe("SegmentedControlMenu", () => {
     expect(partCascaded(track, "grid-template-columns")).toBe(
       drawn(
         "segmented-control",
-        "grid-cols-[repeat(var(--segments,1),auto)_min-content]",
+        "grid-cols-[repeat(var(--orz-segments,1),auto)_min-content]",
         "grid-template-columns",
         { tag: "fieldset" },
       ),
     );
-    expect(track.style.getPropertyValue("--segments")).toBe("3");
+    expect(track.style.getPropertyValue("--orz-segments")).toBe("3");
   });
 
   it("opens its menu, held while it is open, and its items act", async () => {

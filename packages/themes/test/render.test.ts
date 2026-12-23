@@ -16,12 +16,14 @@ describe("renderDeclarations", () => {
       "dark",
     );
     const names = [...text.matchAll(/(--[\w-]+):/g)].map((m) => m[1]);
-    expect(text.startsWith("color-scheme: dark; --diff-addition: ")).toBe(true);
+    expect(text.startsWith("color-scheme: dark; --orz-diff-addition: ")).toBe(
+      true,
+    );
     expect(names).toEqual(
       [...TOKEN_NAMES, ...GROUND_NAMES].map((n) => `--${n}`),
     );
-    expect(text).toContain("--background: oklch(0.1 0.02 80);");
-    expect(text).toContain("--ground-c: 0.02; --ground-h: 80;");
+    expect(text).toContain("--orz-background: oklch(0.1 0.02 80);");
+    expect(text).toContain("--orz-ground-c: 0.02; --orz-ground-h: 80;");
     expect(text).not.toMatch(/[{}]|terminal|ansi/);
     expect(text.endsWith(";")).toBe(true);
   });
@@ -65,7 +67,7 @@ describe("renderTerminalDeclarations", () => {
     );
     const names = [...text.matchAll(/(--[\w-]+):/g)].map((m) => m[1]);
     expect(names).toEqual(TERMINAL_TOKEN_NAMES.map((n) => `--${n}`));
-    expect(text.startsWith("--terminal-background: #123456;")).toBe(true);
-    expect(text.endsWith("--ansi-bright-white: #ffffff;")).toBe(true);
+    expect(text.startsWith("--orz-terminal-background: #123456;")).toBe(true);
+    expect(text.endsWith("--orz-ansi-bright-white: #ffffff;")).toBe(true);
   });
 });

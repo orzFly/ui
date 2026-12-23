@@ -11,7 +11,7 @@
     content: "Item Qty";
     padding: 0 12px;
     border-bottom: var(--ds-object);
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
     line-height: 28px;
     letter-spacing: 0.1em;
@@ -27,7 +27,7 @@
     gap: 9px;
     padding: 6px 12px;
     border-bottom: var(--ds-hair);
-    font-size: var(--text-ui);
+    font-size: var(--orz-text-ui);
     font-weight: 520;
     text-decoration: none;
     color: inherit;
@@ -39,8 +39,8 @@
     color: var(--ds-quiet);
   }
   .orz-nav-list-link:hover {
-    color: var(--sidebar-accent-foreground);
-    background: var(--sidebar-accent);
+    color: var(--orz-sidebar-accent-foreground);
+    background: var(--orz-sidebar-accent);
   }
   .orz-nav-list-link[aria-current] {
     font-weight: 700;
@@ -50,7 +50,7 @@
   }
   .orz-nav-list-count {
     margin-inline-start: auto;
-    font-size: var(--text-ui-sm);
+    font-size: var(--orz-text-ui-sm);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -73,7 +73,7 @@
     text-align: start;
   }
   .orz-nav-list-group-toggle-text {
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
     letter-spacing: 0.1em;
     text-overflow: ellipsis;

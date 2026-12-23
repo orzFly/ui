@@ -54,10 +54,10 @@
   }
 
   .orz-theme-menu-terminal-swatch {
-    @apply flex items-center gap-px rounded-[min(var(--radius-item),6px)] border px-0.5;
+    @apply flex items-center gap-px rounded-[min(var(--orz-radius-item),6px)] border px-0.5;
   }
   .orz-theme-menu-terminal-swatch-chip {
-    @apply rounded-[min(var(--radius-item),1px)];
+    @apply rounded-[min(var(--orz-radius-item),1px)];
   }
 
   .orz-theme-menu-row-label {

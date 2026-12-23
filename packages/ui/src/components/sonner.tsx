@@ -41,8 +41,8 @@ const mobileOffset = safeOffset("16px");
  */
 const TOAST_STYLE: React.CSSProperties = {
   boxShadow:
-    "0 0 #0000, 0 0 #0000, 0 0 #0000, 0 0 #0000, var(--shadow-overlay)",
-  borderColor: "var(--border)",
+    "0 0 #0000, 0 0 #0000, 0 0 #0000, 0 0 #0000, var(--orz-shadow-overlay)",
+  borderColor: "var(--orz-border)",
 };
 
 /**
@@ -155,10 +155,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
         }}
         style={
           {
-            "--normal-bg": "var(--popover)",
-            "--normal-text": "var(--popover-foreground)",
-            "--normal-border": "var(--border)",
-            "--border-radius": "var(--radius-overlay)",
+            "--normal-bg": "var(--orz-popover)",
+            "--normal-text": "var(--orz-popover-foreground)",
+            "--normal-border": "var(--orz-border)",
+            "--border-radius": "var(--orz-radius-overlay)",
             // A modal overlay turns the pointer off on <body>, which the
             // toasts would inherit: drawn over its scrim, they let a press
             // through to it, and the press closes the overlay.

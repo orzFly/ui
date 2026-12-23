@@ -328,7 +328,7 @@ describe('FilterMenu, submenus="inline"', () => {
       drawn("filter-menu-submenu-trigger", "bg-key-hover", "background-color"),
     );
     expect(partCascaded(key, "width", { touch: true })).toMatch(
-      /^var\(--spacing-touch\b/,
+      /^var\(--orz-spacing-touch\b/,
     );
     // Open, never held: no popup hangs from it.
     expect(partCascaded(key, "background-color")).toBeUndefined();

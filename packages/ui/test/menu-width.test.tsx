@@ -28,8 +28,8 @@ function widths(menu: Element) {
   return {
     width: partCascaded(menu, "width"),
     minWidth: partCascaded(menu, "min-width"),
-    variable: partCascaded(menu, "--dropdown-menu-width"),
-    least: partCascaded(menu, "--dropdown-menu-min-width"),
+    variable: partCascaded(menu, "--orz-dropdown-menu-width"),
+    least: partCascaded(menu, "--orz-dropdown-menu-min-width"),
   };
 }
 
@@ -58,8 +58,8 @@ describe("a menu's width", () => {
       </DropdownMenuRadioGroup>,
     );
     expect(widths(menu)).toEqual({
-      width: "var(--dropdown-menu-width)",
-      minWidth: "var(--dropdown-menu-min-width)",
+      width: "var(--orz-dropdown-menu-width)",
+      minWidth: "var(--orz-dropdown-menu-min-width)",
       variable: "max-content",
       least: expect.stringMatching(
         /^max\(var\(--radix-dropdown-menu-trigger-width, 0px\),\s*18rem\)$/,
@@ -92,8 +92,8 @@ describe("a menu's width", () => {
   it("leaves a menu of actions to the same classes, which hold no pick to widen it", async () => {
     const menu = await open(<DropdownMenuItem>Rename</DropdownMenuItem>);
     expect(widths(menu)).toEqual({
-      width: "var(--dropdown-menu-width)",
-      minWidth: "var(--dropdown-menu-min-width)",
+      width: "var(--orz-dropdown-menu-width)",
+      minWidth: "var(--orz-dropdown-menu-min-width)",
       variable: "var(--radix-dropdown-menu-trigger-width, auto)",
       least: "8rem",
     });

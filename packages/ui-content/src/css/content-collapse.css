@@ -1,5 +1,5 @@
 /* A long block's cut: the content fades out over its last lines, into the ground its frame hands
-   down (`--background`), or the one a caller sets on the root for a content with a ground of its
+   down (`--orz-background`), or the one a caller sets on the root for a content with a ground of its
    own.
 
    The bar under it is its frame's foot, an attached part on the band Frame draws there
@@ -20,7 +20,7 @@
 
 @layer orz.context {
   .orz-content-collapse-bar {
-    @apply flex cursor-pointer items-center gap-1.5 px-2 text-left outline-none hover:bg-key-hover hover:text-foreground active:bg-key-held active:shadow-(--shadow-pressed) focus-visible:focus-ring-inset;
+    @apply flex cursor-pointer items-center gap-1.5 px-2 text-left outline-none hover:bg-key-hover hover:text-foreground active:bg-key-held active:shadow-(--orz-shadow-pressed) focus-visible:focus-ring-inset;
   }
   /* Any icon in the bar, at one class: an icon that is a part sets its own size in this layer too,
      at more (`svg.orz-…`). */

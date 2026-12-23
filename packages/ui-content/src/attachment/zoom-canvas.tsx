@@ -31,7 +31,7 @@ export const CHECKER: CSSProperties = {
 };
 
 /** A fitted picture's corner, and its checkerboard's. */
-export const CORNER = "min(var(--radius-item), 6px)";
+export const CORNER = "min(var(--orz-radius-item), 6px)";
 
 export type ZoomCanvasProps = {
   /** The picture's natural size in px; null until it is known, which shows nothing yet. */

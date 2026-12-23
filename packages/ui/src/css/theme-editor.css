@@ -52,7 +52,7 @@
     @apply flex flex-col gap-2 rounded-frame border border-warning/40 bg-warning/10 p-2.5 text-ui-sm;
   }
   .orz-theme-editor-error {
-    @apply text-ui-sm text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)];
+    @apply text-ui-sm text-[color-mix(in_oklab,var(--orz-destructive),var(--orz-foreground)_65%)];
   }
   .orz-theme-editor-note {
     @apply text-ui-sm text-muted-foreground;
@@ -126,7 +126,7 @@
     @apply border-t pt-1;
   }
   .orz-theme-editor-group-toggle {
-    @apply flex items-center gap-1.5 rounded-[min(var(--radius-item),4px)] py-1 text-left text-ui font-medium hover:bg-accent/50;
+    @apply flex items-center gap-1.5 rounded-[min(var(--orz-radius-item),4px)] py-1 text-left text-ui font-medium hover:bg-accent/50;
   }
   .orz-theme-editor-group-chevron {
     @apply text-muted-foreground transition-transform;
@@ -159,7 +159,7 @@
   }
 
   .orz-theme-editor-swatch {
-    @apply overflow-hidden rounded-[min(var(--radius-control),8px)] border border-black/15 shadow-raised outline-none focus-visible:focus-ring dark:border-white/15;
+    @apply overflow-hidden rounded-[min(var(--orz-radius-control),8px)] border border-black/15 shadow-raised outline-none focus-visible:focus-ring dark:border-white/15;
   }
   .orz-theme-editor-swatch-colour {
     @apply block;
@@ -229,7 +229,7 @@
   /* What becomes of each theme, from its row's status. */
   .orz-theme-editor-import-row[data-status="ok"]
   .orz-theme-editor-import-status {
-    @apply bg-success/10 text-[color-mix(in_oklab,var(--success),var(--foreground)_65%)];
+    @apply bg-success/10 text-[color-mix(in_oklab,var(--orz-success),var(--orz-foreground)_65%)];
   }
   .orz-theme-editor-import-row[data-status="renamed"]
     .orz-theme-editor-import-status {
@@ -237,11 +237,11 @@
   }
   .orz-theme-editor-import-row[data-status="adjusted"]
     .orz-theme-editor-import-status {
-    @apply bg-warning/10 text-[color-mix(in_oklab,var(--warning),var(--foreground)_65%)];
+    @apply bg-warning/10 text-[color-mix(in_oklab,var(--orz-warning),var(--orz-foreground)_65%)];
   }
   .orz-theme-editor-import-row[data-status="rejected"]
     .orz-theme-editor-import-status {
-    @apply bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)];
+    @apply bg-destructive/10 text-[color-mix(in_oklab,var(--orz-destructive),var(--orz-foreground)_65%)];
   }
 
   .orz-theme-editor-export {
@@ -322,7 +322,7 @@
     @apply pe-8;
   }
   .orz-theme-editor-find-clear {
-    @apply absolute end-1 mx-0 [&_svg]:translate-y-(--sunken-centre);
+    @apply absolute end-1 mx-0 [&_svg]:translate-y-(--orz-sunken-centre);
   }
 
   /* The ↺ (a ghost Button) muted, the foreground under the pointer as a ghost button is. */

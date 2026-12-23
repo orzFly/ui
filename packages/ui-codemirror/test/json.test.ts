@@ -198,7 +198,7 @@ describe("code's type", () => {
       ["--orz-cm-font", "--orz-cm-size", "--orz-cm-leading"].map((property) =>
         given(property, looks),
       );
-    const mono = "var(--font-mono)";
+    const mono = "var(--orz-font-mono)";
     expect(type({})).toEqual([mono, undefined, undefined]);
     expect(type({ wide: true })).toEqual([
       mono,

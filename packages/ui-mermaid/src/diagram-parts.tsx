@@ -28,7 +28,7 @@ export function ColumnDiagram({
       data-slot={slotOf("mermaid-diagram")}
       data-padded={padded ? "" : undefined}
       className={DIAGRAM}
-      style={{ "--diagram-width": `${width}px` } as CSSProperties}
+      style={{ "--orz-diagram-width": `${width}px` } as CSSProperties}
       // pele's own output: it escapes every label, filters links and styles,
       // and writes no script, handler or HTML tag.
       // biome-ignore lint/security/noDangerouslySetInnerHtml: escaped by pele, see above

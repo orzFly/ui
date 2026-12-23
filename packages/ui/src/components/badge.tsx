@@ -118,7 +118,7 @@ function Badge({
       style={
         ink === undefined
           ? style
-          : ({ "--tag-ink": ink, ...style } as React.CSSProperties)
+          : ({ "--orz-tag-ink": ink, ...style } as React.CSSProperties)
       }
       {...props}
     />

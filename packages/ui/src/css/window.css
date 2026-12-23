@@ -16,7 +16,7 @@
 
 @layer orz.default {
   .orz-window {
-    @apply bg-popover shadow-overlay [--background:var(--popover)];
+    @apply bg-popover shadow-overlay [--orz-background:var(--orz-popover)];
   }
 
   .orz-window--docked-none {

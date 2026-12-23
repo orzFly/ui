@@ -36,7 +36,7 @@ describe("ContentFrame", () => {
       ["--tw-ring-shadow", "ring-1"],
       ["--tw-ring-color", "ring-border"],
       ["background-color", "bg-card"],
-      ["--background", "[--background:var(--card)]"],
+      ["--orz-background", "[--orz-background:var(--orz-card)]"],
       ["overflow", "overflow-clip"],
     ] as const)
       expect(partCascaded(frame, property), property).toBe(
@@ -256,8 +256,8 @@ describe("ContentHeader", () => {
       ["border-bottom-color", "border-border"],
       ["--tw-shadow", "shadow-lid"],
       [
-        "--frame-band",
-        "[--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))]",
+        "--orz-frame-band",
+        "[--orz-frame-band:oklch(from_var(--orz-card)_calc(l_+_var(--orz-step-key))_var(--orz-ground-c,c)_var(--orz-ground-h,h))]",
       ],
     ] as const)
       expect(partCascaded(bar, property), property).toBe(
@@ -265,7 +265,7 @@ describe("ContentHeader", () => {
       );
     const row = bar.querySelector(":scope > [data-slot=toolbar-row]");
     if (row === null) throw new Error("no row");
-    expect(partCascaded(row, "--card")).toBe("var(--frame-band)");
+    expect(partCascaded(row, "--orz-card")).toBe("var(--orz-frame-band)");
     expect(partCascaded(bar, "background-color")).not.toBe(
       drawn("frame-bar", "bg-muted", "background-color"),
     );

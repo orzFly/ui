@@ -32,7 +32,7 @@ const overflow = (el: Element) => {
 describe("the box a code view is drawn in", () => {
   it.each([
     ["flow", "70vh", "auto", "auto"],
-    ["pane", "var(--attachment-pane-height, none)", "auto", "auto"],
+    ["pane", "var(--orz-attachment-pane-height, none)", "auto", "auto"],
     ["clipped", "100vh", "auto", "hidden"],
   ] as const)("is capped as %s", (fit, height, x, y) => {
     const { container } = render(
@@ -66,12 +66,12 @@ describe("what stands in for the code until pierre draws it", () => {
       "font-size": "var(--diffs-font-size, 13px)",
       "line-height": "var(--diffs-line-height, 20px)",
       "tab-size": "var(--diffs-tab-size, 2)",
-      "background-color": "var(--background)",
-      color: "var(--foreground)",
+      "background-color": "var(--orz-background)",
+      color: "var(--orz-foreground)",
     });
     expect(
       partCascaded(part(container, "code-block-plain"), "font-family"),
-    ).toMatch(/^var\(--font-mono\b/);
+    ).toMatch(/^var\(--orz-font-mono\b/);
   });
 
   it("wraps a snippet and scrolls a file sideways", () => {
@@ -115,7 +115,7 @@ describe("what stands in for the code until pierre draws it", () => {
       "padding-left": "2ch",
       "padding-right": "1ch",
       "border-right": "2px solid #0000",
-      color: "var(--muted-foreground)",
+      color: "var(--orz-muted-foreground)",
     });
   });
 
@@ -155,13 +155,13 @@ describe("a code block", () => {
       ":scope > button",
     ) as Element;
     expect(readPart(copy, "code-block-copy")).not.toBeNull();
-    expect(partCascaded(copy, "color")).toBe("var(--muted-foreground)");
+    expect(partCascaded(copy, "color")).toBe("var(--orz-muted-foreground)");
     expect(partCascaded(copy, "color", { hover: true })).toBe(
-      "var(--foreground)",
+      "var(--orz-foreground)",
     );
     expect(partCascaded(copy, "margin-top")).toBe(".25rem");
     expect(partCascaded(copy, "margin-top", { touch: true })).toContain(
-      "--spacing-hit-field",
+      "--orz-spacing-hit-field",
     );
   });
 });
@@ -181,7 +181,7 @@ describe("the note over two versions too far apart", () => {
     );
     const note = part(container, "code-block-note");
     expect(partCascaded(note, "margin-bottom")).toBe("0");
-    expect(partCascaded(note, "font-size")).toMatch(/^var\(--text-ui-sm\b/);
+    expect(partCascaded(note, "font-size")).toMatch(/^var\(--orz-text-ui-sm\b/);
   });
 });
 
@@ -194,10 +194,10 @@ describe("pierre's own element", () => {
     expect(base).not.toContain("--diffs-light-bg");
     const look = compiledFile("code-block.css").replace(/\s+/g, "");
     for (const [name, value] of [
-      ["--diffs-light-bg", "--background"],
-      ["--diffs-dark-bg", "--background"],
-      ["--diffs-light", "--foreground"],
-      ["--diffs-dark", "--foreground"],
+      ["--diffs-light-bg", "--orz-background"],
+      ["--diffs-dark-bg", "--orz-background"],
+      ["--diffs-light", "--orz-foreground"],
+      ["--diffs-dark", "--orz-foreground"],
     ])
       expect(look).toContain(`${name}:var(${value});`);
   });

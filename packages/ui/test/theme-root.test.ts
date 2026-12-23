@@ -47,13 +47,13 @@ describe("theme.css, a root of its own", () => {
       ...block(head[0].slice(0, -2), head.index).keys(),
     ]);
     expect(tokens.length).toBeGreaterThan(150);
-    expect(tokens).toContain("--spacing-control");
+    expect(tokens).toContain("--orz-spacing-control");
     expect(tokens).toContain("--color-key");
     expect(tokens).toContain("--radius-md");
     const own = block(`@layer theme { ${ROOT}`);
     expect([...own.keys()]).toEqual([
       ...tokens,
-      // Tailwind's preflight sets <html> and <code> in these, made from --font-ui and --font-mono.
+      // Tailwind's preflight sets <html> and <code> in these, made from --orz-font-ui and --orz-font-mono.
       "--default-font-family",
       "--default-mono-font-family",
     ]);
@@ -65,16 +65,16 @@ describe("theme.css, a root of its own", () => {
   });
 
   it("works out the depth tokens again on the root, before .dark does", () => {
-    const depth = THEME.indexOf(`:root, ${ROOT} { --shadow-tint:`);
+    const depth = THEME.indexOf(`:root, ${ROOT} { --orz-shadow-tint:`);
     expect(depth).toBeGreaterThan(0);
-    expect(THEME.indexOf(".dark { --shadow-raised:", depth)).toBeGreaterThan(
-      depth,
-    );
+    expect(
+      THEME.indexOf(".dark { --orz-shadow-raised:", depth),
+    ).toBeGreaterThan(depth);
   });
 
   it("draws the root as <body> is, from its own tokens, under a class", () => {
     expect(THEME).toContain(
-      `@layer base { ${ROOT} { color-scheme: light; background-color: var(--background); color: var(--foreground); font-family: var(--font-ui);`,
+      `@layer base { ${ROOT} { color-scheme: light; background-color: var(--orz-background); color: var(--orz-foreground); font-family: var(--orz-font-ui);`,
     );
   });
 });
@@ -82,11 +82,11 @@ describe("theme.css, a root of its own", () => {
 describe("theme.css, the faces", () => {
   it("starts every stack from the UI face", () => {
     const tokens = block("@theme static");
-    expect(tokens.get("--font-ui-face")).toMatch(
+    expect(tokens.get("--orz-font-ui-face")).toMatch(
       /^"Atkinson Hyperlegible Next UI", "Atkinson Hyperlegible Next UI Fallback", "Noto Sans Variable"$/,
     );
-    expect(tokens.get("--font-ui")).toMatch(/^var\(--font-ui-face\), /);
-    expect(tokens.get("--font-mono")).toMatch(
+    expect(tokens.get("--orz-font-ui")).toMatch(/^var\(--orz-font-ui-face\), /);
+    expect(tokens.get("--orz-font-mono")).toMatch(
       /^"OpenMono", "OpenMono Fallback", /,
     );
   });
@@ -99,8 +99,8 @@ describe("theme.css, the faces", () => {
   ])(
     "keeps the UI face first in %s, then the CJK faces, Linux's among them",
     (head) => {
-      const stack = block(head).get("--font-ui") ?? "";
-      expect(stack).toMatch(/^var\(--font-ui-face\), /);
+      const stack = block(head).get("--orz-font-ui") ?? "";
+      expect(stack).toMatch(/^var\(--orz-font-ui-face\), /);
       expect(stack).toContain('"Noto Sans CJK ');
     },
   );

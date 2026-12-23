@@ -71,7 +71,7 @@ const THEME = read(join(PACKAGE, "theme.css"));
 // The style tokens.
 const STYLE = declared(THEME, "@theme static {");
 // The looks' own tokens, each declared in its look's base file rather than theme.css, as nothing
-// but that look reads it (`--spacing-row-head`, the table's), on the rule build-css.ts names
+// but that look reads it (`--orz-spacing-row-head`, the table's), on the rule build-css.ts names
 // `OWN_TOKENS`.
 const OWN_TOKENS = "[data-orz-theme-root]:where([data-theme]) {";
 const CSS = join(PACKAGE, "src/css");
@@ -98,7 +98,7 @@ const px = (rem: string) => `${Number.parseFloat(rem) * 16}px`;
 /** A font stack as DESIGN.md writes it: names unquoted, the UI face read in. */
 function stack(value: string): string {
   return value
-    .replace("var(--font-ui-face)", STYLE["font-ui-face"])
+    .replace("var(--orz-font-ui-face)", STYLE["font-ui-face"])
     .replace(/["']/g, "")
     .split(",")
     .map((name) => name.trim())
@@ -212,18 +212,18 @@ describe("DESIGN.md shape and spacing", () => {
     for (const [key, value] of Object.entries(FRONT.rounded)) {
       const token = STYLE[`radius-${key}`];
       expect(token, key).toBeDefined();
-      expect(value, key).toBe(token === "var(--radius)" ? RADIUS : token);
+      expect(value, key).toBe(token === "var(--orz-radius)" ? RADIUS : token);
     }
-    expect(section("Shapes")).toContain(`(\`--radius\` ${RADIUS})`);
+    expect(section("Shapes")).toContain(`(\`--orz-radius\` ${RADIUS})`);
   });
 
   it("spaces each part as its spacing token, and a card as its own padding", () => {
-    // A card pads by its own property, `--card-spacing`, rather than a token: its look sets it
+    // A card pads by its own property, `--orz-card-spacing`, rather than a token: its look sets it
     // on the card, and on a small one.
     const card = read(join(PACKAGE, "src/css/card.css"));
     const padding = (selector: string) => {
       const steps = new RegExp(
-        `\\n\\s*${selector.replace(/[.-]/g, "\\$&")} \\{[^}]*\\[--card-spacing:--spacing\\((\\d+)\\)\\]`,
+        `\\n\\s*${selector.replace(/[.-]/g, "\\$&")} \\{[^}]*\\[--orz-card-spacing:--spacing\\((\\d+)\\)\\]`,
       ).exec(card)?.[1];
       return `${Number(steps) * 0.25}rem`;
     };

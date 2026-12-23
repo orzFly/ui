@@ -136,7 +136,7 @@ describe("a phone's sheet", () => {
       maxWidth: "none",
       minWidth: 0,
       height: "auto",
-      maxHeight: "min(85dvh, calc(var(--menu-sheet-room, 100dvh) - 3rem))",
+      maxHeight: "min(85dvh, calc(var(--orz-menu-sheet-room, 100dvh) - 3rem))",
     });
     expect(sheetStyle({ maxHeight: "50dvh", font: "inherit" })).toEqual(
       expect.objectContaining({ maxHeight: "50dvh", font: "inherit" }),

@@ -125,14 +125,14 @@ function cover(frame: HTMLElement, covered: boolean) {
  * height (`min-h-dvh`), what fills that height would count as coming after.
  */
 function reachFoot(layer: HTMLElement) {
-  layer.style.setProperty("--modal-page-min-height", "200dvh");
+  layer.style.setProperty("--orz-modal-page-min-height", "200dvh");
   const rect = layer.getBoundingClientRect();
   const scrolled = window.scrollY;
   const after =
     document.documentElement.scrollHeight - (rect.bottom + scrolled);
   const taken = Math.max(0, rect.top + scrolled + after);
   layer.style.setProperty(
-    "--modal-page-min-height",
+    "--orz-modal-page-min-height",
     `calc(100dvh - ${taken}px)`,
   );
 }

@@ -7,23 +7,23 @@
 
 @layer orz.default {
   .orz-kbd {
-    @apply inline-flex items-center justify-center rounded-[min(var(--radius-control),4px)] border bg-muted px-1 font-mono text-ui-xs text-muted-foreground;
+    @apply inline-flex items-center justify-center rounded-[min(var(--orz-radius-control),4px)] border bg-muted px-1 font-mono text-ui-xs text-muted-foreground;
   }
 }
 
 @layer orz.context {
   .orz-tooltip-content .orz-kbd {
-    @apply rounded-[min(var(--radius-chip),6px)];
+    @apply rounded-[min(var(--orz-radius-chip),6px)];
   }
   /* The bar's colours are the masthead's own (theme.css, `masthead-band`); the page's stand in
      only outside one, where this never matches. */
   .orz-masthead .orz-kbd {
-    --muted: oklch(
-      from var(--masthead-band, var(--background)) calc(l + 0.05) calc(c * 0.4)
-        h
+    --orz-muted: oklch(
+      from var(--orz-masthead-band, var(--orz-background)) calc(l + 0.05)
+        calc(c * 0.4) h
     );
-    --border: oklch(
-      from var(--masthead-band, var(--background)) calc(l + 0.16) c h
+    --orz-border: oklch(
+      from var(--orz-masthead-band, var(--orz-background)) calc(l + 0.16) c h
     );
   }
 }

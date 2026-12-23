@@ -9,8 +9,8 @@
     caption-side: bottom;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: var(--text-ui-sm);
-    line-height: var(--text-ui-sm--line-height);
+    font-size: var(--orz-text-ui-sm);
+    line-height: var(--orz-text-ui-sm--line-height);
     font-variant-numeric: tabular-nums;
   }
   /* The margin closes to 8px as the pane narrows, before the names in it are cut. Worked out from the pane's own width, as a
@@ -22,7 +22,7 @@
   }
   .orz-table-scroller {
     border: var(--ds-object);
-    border-radius: var(--radius-frame);
+    border-radius: var(--orz-radius-frame);
     background: var(--ds-paper);
   }
   /* The frame ends with its last row, and gives way to scroll once there are more than fit. */
@@ -37,9 +37,9 @@
   .orz-table-head {
     padding: 0 6px;
     border-bottom: 1px solid var(--ds-ink);
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
-    line-height: var(--text-ui-xs--line-height);
+    line-height: var(--orz-text-ui-xs--line-height);
     letter-spacing: 0.1em;
     text-align: start;
     text-transform: uppercase;
@@ -88,7 +88,7 @@
   .orz-table--variant-data
     > .orz-table-body
     > :where(.orz-table-row:is(:hover, :has([aria-expanded="true"]))) {
-    background: color-mix(in oklab, var(--accent) 70%, var(--ds-paper));
+    background: color-mix(in oklab, var(--orz-accent) 70%, var(--ds-paper));
   }
   /* Open beside the table, and picked: the bar says one and the ground the other, so a row that is
      both shows both. A picked row's quiet words come up to ink, the one colour every palette holds
@@ -97,15 +97,15 @@
     background: var(--ds-wash);
   }
   .orz-table-body > .orz-table-row[data-state="selected"] {
-    --muted-foreground: var(--ds-ink);
-    background: var(--selection);
+    --orz-muted-foreground: var(--ds-ink);
+    background: var(--orz-selection);
   }
   .orz-table-row[aria-current="true"] > .orz-table-cell:first-child {
     box-shadow: inset 4px 0 0 var(--ds-blue);
   }
 
   .orz-table-row-link {
-    font-size: var(--text-ui);
+    font-size: var(--orz-text-ui);
     font-weight: 560;
     text-decoration: none;
     text-underline-offset: 3px;
@@ -157,7 +157,7 @@
     justify-content: center;
     padding: 0;
     border: 1.5px solid var(--ds-edge-ink);
-    border-radius: min(var(--radius-control), 2px);
+    border-radius: min(var(--orz-radius-control), 2px);
     color: var(--ds-paper);
     background: var(--ds-paper);
     outline: none;
@@ -203,10 +203,10 @@
     gap: 4px;
     padding: 0 6px;
     border: 1px solid var(--ds-edge-ink);
-    border-radius: var(--radius-chip);
-    font-size: var(--text-ui-xs);
+    border-radius: var(--orz-radius-chip);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 650;
-    line-height: var(--text-ui-xs--line-height);
+    line-height: var(--orz-text-ui-xs--line-height);
     letter-spacing: normal;
     text-decoration: none;
     text-transform: none;
@@ -226,8 +226,8 @@
   }
   .orz-badge--variant-marker {
     --ds-tag: var(
-      --tag-ink,
-      color-mix(in oklab, var(--primary) 78%, var(--ds-ink))
+      --orz-tag-ink,
+      color-mix(in oklab, var(--orz-primary) 78%, var(--ds-ink))
     );
     border-color: color-mix(in oklab, var(--ds-tag) 50%, transparent);
     color: var(--ds-tag);
@@ -270,7 +270,7 @@
     height: 8px;
     line-height: 8px;
     white-space: pre;
-    background: var(--tag-ink, var(--primary));
+    background: var(--orz-tag-ink, var(--orz-primary));
   }
   .orz-badge:focus-visible {
     outline: var(--ds-focus);
@@ -295,15 +295,15 @@
     outline-offset: 2px;
   }
   .orz-avatar-fallback {
-    font-size: var(--text-ui-sm);
+    font-size: var(--orz-text-ui-sm);
     font-weight: 700;
     line-height: 1;
   }
   .orz-avatar--size-sm .orz-avatar-fallback {
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
   }
   .orz-avatar--size-lg .orz-avatar-fallback {
-    font-size: var(--text-ui);
+    font-size: var(--orz-text-ui);
   }
   .orz-avatar-fallback-glyph {
     white-space: nowrap;
@@ -321,9 +321,9 @@
   /* Over a group of fields, so a step darker than a field's own name. */
   .orz-group-heading {
     margin: 0;
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
-    line-height: var(--text-ui-xs--line-height);
+    line-height: var(--orz-text-ui-xs--line-height);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ds-ink);
@@ -333,8 +333,8 @@
      Each row draws its share of the frame, so an app's padding on the list stays outside it. */
   .orz-description-list {
     margin: 0;
-    font-size: var(--text-ui);
-    line-height: var(--text-ui--line-height);
+    font-size: var(--orz-text-ui);
+    line-height: var(--orz-text-ui--line-height);
   }
   .orz-description-list-value {
     margin: 0;
@@ -354,9 +354,9 @@
     border-top: 0;
   }
   .orz-description-list--variant-facts .orz-description-list-term {
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
-    line-height: var(--text-ui-xs--line-height);
+    line-height: var(--orz-text-ui-xs--line-height);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ds-quiet);
@@ -394,8 +394,8 @@
   }
 
   .orz-list {
-    font-size: var(--text-ui);
-    line-height: var(--text-ui--line-height);
+    font-size: var(--orz-text-ui);
+    line-height: var(--orz-text-ui--line-height);
   }
   .orz-list > :is(ul, ol) {
     margin: 0;
@@ -404,7 +404,7 @@
   }
   .orz-list[data-framed] {
     border: var(--ds-object);
-    border-radius: var(--radius-frame);
+    border-radius: var(--orz-radius-frame);
     background: var(--ds-paper);
     overflow: hidden;
   }
@@ -427,9 +427,9 @@
   .orz-inline-code {
     padding: 1px 4px;
     border: var(--ds-hair);
-    border-radius: min(var(--radius-chip), 4px);
-    font-family: var(--font-mono);
-    font-size: var(--text-ui-sm);
+    border-radius: min(var(--orz-radius-chip), 4px);
+    font-family: var(--orz-font-mono);
+    font-size: var(--orz-text-ui-sm);
     background: var(--ds-paper);
   }
 }

@@ -7,8 +7,8 @@
     padding: 16px;
     /* The sheet is the window: what stands past its edge is a part held out of sight. */
     overflow: clip;
-    font-size: var(--text-ui);
-    line-height: var(--text-ui--line-height);
+    font-size: var(--orz-text-ui);
+    line-height: var(--orz-text-ui--line-height);
     color: var(--ds-ink);
     background:
       repeating-linear-gradient(
@@ -35,12 +35,12 @@
         transparent 1px 20%
       )
       calc(100% - 6px) 16px / 10px calc(100% - 32px) no-repeat,
-      var(--background);
+      var(--orz-background);
   }
   .page::before,
   .page::after {
     position: absolute;
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
     line-height: 16px;
     color: var(--ds-quiet);
@@ -67,7 +67,7 @@
     .page {
       padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
         env(safe-area-inset-left);
-      background: var(--background);
+      background: var(--orz-background);
     }
     .page::before,
     .page::after {

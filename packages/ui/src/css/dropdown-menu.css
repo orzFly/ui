@@ -20,7 +20,7 @@
    size of its own (shared/rows.css, `row-icons`). Highlighted (`data-highlighted`, or a
    submenu's trigger focused or open), it takes the accent's fill and words and the state cue.
    The highlight's text colour reaches everything in the row, the caller's icons and words
-   included, as a row in a menu reads as one: the state sets `--menu-item-lit`, and `lit-ink`
+   included, as a row in a menu reads as one: the state sets `--orz-menu-item-lit`, and `lit-ink`
    (shared/rows.css) under a container query on it colours what is inside. A rule over the state
    that named everything in the row (`[data-highlighted] *`) would restyle everything under any
    element that toggles the state.
@@ -46,14 +46,14 @@
 @layer orz.default {
   .orz-dropdown-menu-content,
   .orz-dropdown-menu-sub-content {
-    @apply [--background:var(--popover)];
+    @apply [--orz-background:var(--orz-popover)];
   }
 
   .orz-dropdown-menu-content:not([data-form="sheet"]) {
-    @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom);
+    @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground shadow-menu ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
   }
   .orz-dropdown-menu-sub-content:not([data-form="sheet"]) {
-    @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground shadow-overlay ring-1 ring-border duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom);
+    @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
   }
   .orz-dropdown-menu-sub-content:not([data-form="sheet"])[data-filtering] {
     @apply p-0;
@@ -108,10 +108,10 @@
     .orz-dropdown-menu-radio-item--intent-warning,
     .orz-dropdown-menu-radio-item--intent-danger
   ) {
-    @apply [--menu-item-lit:1];
+    @apply [--orz-menu-item-lit:1];
   }
   .orz-dropdown-menu-sub-trigger {
-    @apply focus:bg-accent focus:text-accent-foreground focus:state-cue focus:[--menu-item-lit:1] data-open:bg-accent data-open:text-accent-foreground data-open:state-cue;
+    @apply focus:bg-accent focus:text-accent-foreground focus:state-cue focus:[--orz-menu-item-lit:1] data-open:bg-accent data-open:text-accent-foreground data-open:state-cue;
   }
   .orz-dropdown-menu-sub-trigger-icon {
     @apply ml-auto;
@@ -130,21 +130,21 @@
     .orz-dropdown-menu-checkbox-item--intent-success,
     .orz-dropdown-menu-radio-item--intent-success
   ) {
-    @apply [--item-intent:var(--success)];
+    @apply [--orz-item-intent:var(--orz-success)];
   }
   :is(
     .orz-dropdown-menu-item--intent-warning,
     .orz-dropdown-menu-checkbox-item--intent-warning,
     .orz-dropdown-menu-radio-item--intent-warning
   ) {
-    @apply [--item-intent:var(--warning)];
+    @apply [--orz-item-intent:var(--orz-warning)];
   }
   :is(
     .orz-dropdown-menu-item--intent-danger,
     .orz-dropdown-menu-checkbox-item--intent-danger,
     .orz-dropdown-menu-radio-item--intent-danger
   ) {
-    @apply [--item-intent:var(--destructive)];
+    @apply [--orz-item-intent:var(--orz-destructive)];
   }
   :is(
     .orz-dropdown-menu-item--intent-success,
@@ -157,7 +157,7 @@
     .orz-dropdown-menu-radio-item--intent-warning,
     .orz-dropdown-menu-radio-item--intent-danger
   ) {
-    @apply text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] data-highlighted:bg-(--item-intent)/10 data-highlighted:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] dark:data-highlighted:bg-(--item-intent)/20;
+    @apply text-[color-mix(in_oklab,var(--orz-item-intent),var(--orz-foreground)_65%)] data-highlighted:bg-(--orz-item-intent)/10 data-highlighted:text-[color-mix(in_oklab,var(--orz-item-intent),var(--orz-foreground)_65%)] dark:data-highlighted:bg-(--orz-item-intent)/20;
   }
 
   .orz-dropdown-menu-mark-place {
@@ -215,7 +215,7 @@
     .orz-dropdown-menu-radio-item--intent-warning,
     .orz-dropdown-menu-radio-item--intent-danger
   ) {
-    @apply [&>svg]:text-(--item-intent);
+    @apply [&>svg]:text-(--orz-item-intent);
   }
 
   .orz-dropdown-menu-mark-room {
@@ -231,7 +231,7 @@
     .orz-dropdown-menu-radio-item,
     .orz-dropdown-menu-sub-trigger
   ) {
-    @container style(--menu-item-lit: 1) {
+    @container style(--orz-menu-item-lit: 1) {
       @apply lit-ink;
     }
   }

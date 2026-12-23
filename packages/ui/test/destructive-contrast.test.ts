@@ -117,7 +117,7 @@ function contrast(x: Rgb, y: Rgb): number {
 // Read off the look rather than transcribed, so retuning it without
 // re-measuring fails here instead of passing on a stale number.
 const MIX =
-  /^color-mix\(in oklab,\s*var\(--item-intent\),\s*var\(--foreground\) (\d+)%\)$/;
+  /^color-mix\(in oklab,\s*var\(--orz-item-intent\),\s*var\(--orz-foreground\) (\d+)%\)$/;
 
 /**
  * Rows kept below a floor on purpose, by test and row name, each holding the
@@ -220,15 +220,15 @@ describe.each([
     ];
   };
 
-  it("draws in its colour, the label mixed with --foreground at rest and on focus", () => {
-    expect(partCascaded(row(intent, false), "--item-intent")).toBe(
+  it("draws in its colour, the label mixed with --orz-foreground at rest and on focus", () => {
+    expect(partCascaded(row(intent, false), "--orz-item-intent")).toBe(
       `var(--${colour})`,
     );
     expect(partCascaded(row(intent, true), "background-color")).toBe(
-      "color-mix(in oklab, var(--item-intent) 10%, transparent)",
+      "color-mix(in oklab, var(--orz-item-intent) 10%, transparent)",
     );
     // The dark scheme's tint, which part-css never holds, as the look writes it.
-    expect(MENU).toContain("dark:data-highlighted:bg-(--item-intent)/20");
+    expect(MENU).toContain("dark:data-highlighted:bg-(--orz-item-intent)/20");
     expect({ rest: share(false), focus: share(true) }).toEqual({
       rest: expect.any(Number),
       focus: expect.any(Number),
@@ -254,7 +254,7 @@ describe.each([
 
   it("keeps the icon in the bare colour above 3:1", () => {
     const icon = row(intent, true).querySelector("svg") as Element;
-    expect(partCascaded(icon, "color")).toBe("var(--item-intent)");
+    expect(partCascaded(icon, "color")).toBe("var(--orz-item-intent)");
     const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
       surfaces(scheme, tokens).map(({ state, bg }) => ({
         name: `${name} ${state}`,
@@ -271,10 +271,10 @@ describe.each(["success", "warning"] as const)(
   "badge %s variant contrast",
   (status) => {
     const mixed = new RegExp(
-      `text-\\[color-mix\\(in_oklab,var\\(--${status}\\),var\\(--foreground\\)_(\\d+)%\\)\\]`,
+      `text-\\[color-mix\\(in_oklab,var\\(--${status}\\),var\\(--orz-foreground\\)_(\\d+)%\\)\\]`,
     ).exec(BADGE);
 
-    it("mixes --foreground into the label", () => {
+    it("mixes --orz-foreground into the label", () => {
       expect(mixed).not.toBeNull();
     });
 

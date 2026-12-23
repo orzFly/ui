@@ -282,7 +282,7 @@ describe("Breadcrumb's look", () => {
         expect(partCascaded(name, "min-width"), slot).toBe("0");
         expect(partCascaded(name, "flex-shrink"), slot).toBe("1");
         expect(partCascaded(name, "min-width", TOUCH), slot).toMatch(
-          /^var\(--spacing-touch\b/,
+          /^var\(--orz-spacing-touch\b/,
         );
         expect(partPx(name, "min-width", TOUCH), slot).toBe(
           tokenPx("spacing-touch")[0],

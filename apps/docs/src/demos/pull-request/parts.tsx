@@ -59,13 +59,13 @@ export function StatusIcon({ status }: { status: CiJob["status"] }) {
 
 // What a pane in "viewer" placement fills: a log, a patch.
 export const PANE: CSSProperties & Record<`--${string}`, string> = {
-  "--attachment-pane-height": "min(40rem, 75dvh)",
+  "--orz-attachment-pane-height": "min(40rem, 75dvh)",
 };
 
 /** A pane drawn in the browser only: the renderers measure and fetch, which a prerender cannot. */
 export function Pane({
   children,
-  height = "h-(--attachment-pane-height)",
+  height = "h-(--orz-attachment-pane-height)",
 }: {
   children: () => ReactNode;
   /** The fallback's height, as a class. */

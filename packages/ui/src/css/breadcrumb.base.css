@@ -6,8 +6,8 @@
    they lie in the list is here, though it lays out rather than sizes: the list is a flex line,
    and the containing block of the parts held out of sight in it for the … menu. Once measured
    (`data-measured`), the `nav` is as wide as every level laid out and no narrower than the least
-   it gives up to, the two widths the store writes on it (`--breadcrumb-full`,
-   `--breadcrumb-least`; the attribute comes only with them, so the fallbacks, the unmeasured
+   it gives up to, the two widths the store writes on it (`--orz-breadcrumb-full`,
+   `--orz-breadcrumb-least`; the attribute comes only with them, so the fallbacks, the unmeasured
    form, are never drawn), and in a flex row it starts from no room and has first claim on what
    is spare; in a flex column (`data-column`), where a flex size would be its height, only its
    width is set. Before it is measured (a prerendered page) it shrinks to nothing, each name free
@@ -34,9 +34,9 @@
     min-width: 0;
   }
   .orz-breadcrumb[data-measured] {
-    width: var(--breadcrumb-full, auto);
-    max-width: min(var(--breadcrumb-full, 100%), 100%);
-    min-width: min(var(--breadcrumb-least, 0px), 100%);
+    width: var(--orz-breadcrumb-full, auto);
+    max-width: min(var(--orz-breadcrumb-full, 100%), 100%);
+    min-width: min(var(--orz-breadcrumb-least, 0px), 100%);
   }
   .orz-breadcrumb[data-measured]:not([data-column]) {
     flex-grow: 1000;
@@ -71,7 +71,7 @@
     min-width: 0;
     flex-shrink: 1;
     @variant touch {
-      min-width: var(--spacing-touch, 36px);
+      min-width: var(--orz-spacing-touch, 36px);
     }
   }
 

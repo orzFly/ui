@@ -13,8 +13,8 @@ import { SHADES } from "../src/lib/levels.ts";
 /** A share of the series' colour in the ground, as the look writes it. */
 const mixed = (share: number) =>
   share === 100
-    ? "var(--series, var(--chart-1))"
-    : `color-mix(in oklab, var(--series, var(--chart-1)) ${share}%, var(--chart-surface))`;
+    ? "var(--orz-series, var(--orz-chart-1))"
+    : `color-mix(in oklab, var(--orz-series, var(--orz-chart-1)) ${share}%, var(--orz-chart-surface))`;
 
 const NOW = "2026-12-01T13:50:00Z";
 

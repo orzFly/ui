@@ -179,7 +179,7 @@ describe("themePaintGuardScript", () => {
     createThemeStore(options).setPref({ ui: { theme: "nord", mode: "dark" } });
     reset();
     new Function(themePaintGuardScript(options))();
-    expect(ruleText()).toContain("background-color: var(--background);");
+    expect(ruleText()).toContain("background-color: var(--orz-background);");
     createThemeStore(options).dispose();
     expect(ruleText()).not.toContain("background-color");
   });
@@ -192,7 +192,7 @@ describe("themePaintGuardScript", () => {
     });
     reset();
     new Function(themePaintGuardScript(options))();
-    expect(ruleText()).toContain("--terminal-background");
+    expect(ruleText()).toContain("--orz-terminal-background");
     expect(ruleText()).not.toContain("background-color");
   });
 

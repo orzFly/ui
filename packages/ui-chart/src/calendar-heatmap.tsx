@@ -259,7 +259,7 @@ export function CalendarHeatmap({
       data-faded={loading && drawn ? "" : undefined}
       {...props}
       className={clsx(partClass("calendar-heatmap"), className)}
-      style={{ "--series": fill, ...style } as React.CSSProperties}
+      style={{ "--orz-series": fill, ...style } as React.CSSProperties}
     >
       <div>
         {/* Reversed, a scroller starts at its end: the latest weeks show first, with no script. */}

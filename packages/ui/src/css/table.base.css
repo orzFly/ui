@@ -40,7 +40,7 @@
 @layer orz.tokens {
   :root,
   [data-orz-theme-root]:where([data-theme]) {
-    --spacing-row-head: 1.75rem;
+    --orz-spacing-row-head: 1.75rem;
   }
 }
 
@@ -64,13 +64,13 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    scroll-padding-top: var(--spacing-row-head);
+    scroll-padding-top: var(--orz-spacing-row-head);
   }
   .orz-table-scroller[data-fill]:has(
     thead > tr > th > :is([role="checkbox"], [role="radio"])
   ) {
     @variant touch {
-      scroll-padding-top: var(--spacing-touch, 36px);
+      scroll-padding-top: var(--orz-spacing-touch, 36px);
     }
   }
 
@@ -90,19 +90,19 @@
   }
 
   .orz-table-head {
-    height: var(--spacing-row-head);
+    height: var(--orz-spacing-row-head);
   }
   .orz-table--variant-prose .orz-table-head {
     height: auto;
   }
   .orz-table-head:has(> :is([role="checkbox"], [role="radio"])) {
     @variant touch {
-      height: var(--spacing-touch, 36px);
+      height: var(--orz-spacing-touch, 36px);
     }
   }
 
   .orz-table-cell {
-    height: var(--spacing-row, 1.75rem);
+    height: var(--orz-spacing-row, 1.75rem);
   }
   .orz-table--variant-prose .orz-table-cell {
     height: auto;
@@ -118,7 +118,7 @@
       )
   ) {
     @variant touch {
-      height: var(--spacing-touch, 36px);
+      height: var(--orz-spacing-touch, 36px);
     }
   }
 
@@ -135,8 +135,8 @@
         left: 50%;
         width: 100%;
         height: 100%;
-        min-width: var(--spacing-touch, 36px);
-        min-height: var(--spacing-touch, 36px);
+        min-width: var(--orz-spacing-touch, 36px);
+        min-height: var(--orz-spacing-touch, 36px);
         translate: -50% -50%;
       }
     }

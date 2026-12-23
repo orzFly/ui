@@ -113,18 +113,18 @@ describe("Pane", () => {
     });
     const at = (property: string) =>
       WIDTHS.map((width) => partCascaded(filled, property, { width }));
-    expect(at("--accent")).toEqual([
+    expect(at("--orz-accent")).toEqual([
       undefined,
       undefined,
-      "var(--sidebar-accent)",
-      "var(--sidebar-accent)",
+      "var(--orz-sidebar-accent)",
+      "var(--orz-sidebar-accent)",
       "inherit",
     ]);
-    expect(at("--accent-foreground")).toEqual([
+    expect(at("--orz-accent-foreground")).toEqual([
       undefined,
       undefined,
-      "var(--sidebar-accent-foreground)",
-      "var(--sidebar-accent-foreground)",
+      "var(--orz-sidebar-accent-foreground)",
+      "var(--orz-sidebar-accent-foreground)",
       "inherit",
     ]);
     expect(at("color")).toEqual([
@@ -142,12 +142,14 @@ describe("Pane", () => {
       edge: { initial: "bottom", md: "end", xl: "top" },
     });
     expect(
-      WIDTHS.map((width) => partCascaded(filled, "--tree-ground", { width })),
+      WIDTHS.map((width) =>
+        partCascaded(filled, "--orz-tree-ground", { width }),
+      ),
     ).toEqual([
       undefined,
       undefined,
-      "var(--sidebar)",
-      "var(--sidebar)",
+      "var(--orz-sidebar)",
+      "var(--orz-sidebar)",
       "inherit",
     ]);
   });
@@ -225,8 +227,10 @@ describe("PaneGroup", () => {
     }
     // On a phone it is one sheet, on the card.
     expect(partCascaded(el, "background-color")).toBe(CARD);
-    expect(partCascaded(el, "--background")).toBe("var(--card)");
-    expect(partCascaded(el, "--background", { wide: true })).toBe("inherit");
+    expect(partCascaded(el, "--orz-background")).toBe("var(--orz-card)");
+    expect(partCascaded(el, "--orz-background", { wide: true })).toBe(
+      "inherit",
+    );
   });
 
   it("draws the seam round every region but a window and a masthead, in place of their own edges", () => {
@@ -289,8 +293,8 @@ describe("PaneGroup", () => {
       false,
     ]);
     expect(onCard({})).toEqual(children.map(() => false));
-    expect(partCascaded(children[0], "--background", { wide: true })).toBe(
-      "var(--card)",
+    expect(partCascaded(children[0], "--orz-background", { wide: true })).toBe(
+      "var(--orz-card)",
     );
     expect(partCascaded(children[4], "background-color", { wide: true })).toBe(
       drawn("pane", "bg-muted", "background-color"),
@@ -329,10 +333,12 @@ describe("PaneGroup", () => {
       partCascaded(sidebar, property, { wide: true });
     expect(at("background-color")).toBe(SIDEBAR);
     expect(at("color")).toBe(drawn("pane", "text-sidebar-foreground", "color"));
-    expect(at("--accent")).toBe("var(--sidebar-accent)");
-    expect(at("--accent-foreground")).toBe("var(--sidebar-accent-foreground)");
-    expect(at("--tree-ground")).toBe("var(--sidebar)");
-    expect(at("--background")).toBe("var(--sidebar)");
+    expect(at("--orz-accent")).toBe("var(--orz-sidebar-accent)");
+    expect(at("--orz-accent-foreground")).toBe(
+      "var(--orz-sidebar-accent-foreground)",
+    );
+    expect(at("--orz-tree-ground")).toBe("var(--orz-sidebar)");
+    expect(at("--orz-background")).toBe("var(--orz-sidebar)");
     // On a phone it is no column.
     expect(partCascaded(sidebar, "background-color")).toBeUndefined();
   });
@@ -358,7 +364,7 @@ describe("PaneGroup", () => {
       expect(partDeclaration(el, "background-color")?.selector).toMatch(
         /\.orz-frame/,
       );
-      expect(partCascaded(el, "--background")).toBe("var(--card)");
+      expect(partCascaded(el, "--orz-background")).toBe("var(--orz-card)");
       for (const width of ["md", "lg", "xl"] as const) {
         expect(
           partDeclaration(el, "background-color", { width }),
@@ -366,7 +372,7 @@ describe("PaneGroup", () => {
           layer: "orz.context",
           value: drawn("pane-group", "bg-background", "background-color"),
         });
-        expect(partCascaded(el, "--background", { width })).toBe("inherit");
+        expect(partCascaded(el, "--orz-background", { width })).toBe("inherit");
         expect(partCascaded(el, "gap", { width })).toBe(
           drawn("pane-group", "gap-px", "gap"),
         );

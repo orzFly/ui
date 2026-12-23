@@ -76,9 +76,9 @@ describe("TabNav", () => {
     // Both are drawn; a bar's tokens leave one of them nothing to draw (theme.css,
     // `on-masthead`).
     const current = link("Board");
-    expect(partCascaded(current, "box-shadow")).toBe("var(--tab-line-cue)");
+    expect(partCascaded(current, "box-shadow")).toBe("var(--orz-tab-line-cue)");
     expect(partCascaded(current, "background-image")).toBe(
-      "var(--tab-word-cue)",
+      "var(--orz-tab-word-cue)",
     );
     const other = link("List");
     expect(partCascaded(other, "box-shadow")).toBeUndefined();
@@ -90,11 +90,11 @@ describe("TabNav", () => {
     await settle();
     await layout.resize(120);
     const plain = link("List");
-    expect(partCascaded(plain, "color")).toBe("var(--muted-foreground)");
+    expect(partCascaded(plain, "color")).toBe("var(--orz-muted-foreground)");
     expect(partCascaded(plain, "color", { hover: true })).toBe(
-      "var(--foreground)",
+      "var(--orz-foreground)",
     );
-    expect(partCascaded(link("Board"), "color")).toBe("var(--foreground)");
+    expect(partCascaded(link("Board"), "color")).toBe("var(--orz-foreground)");
     expect(partCascaded(plain, "outline-color", { focusVisible: true })).toBe(
       drawn("tab-nav-link", "focus-visible:focus-ring", "outline-color", {
         focusVisible: true,
@@ -103,7 +103,7 @@ describe("TabNav", () => {
     await openMenu();
     expect(more().getAttribute("aria-expanded")).toBe("true");
     expect(more().hasAttribute("data-current")).toBe(false);
-    expect(partCascaded(more(), "color")).toBe("var(--foreground)");
+    expect(partCascaded(more(), "color")).toBe("var(--orz-foreground)");
   });
 
   it("sizes an icon in a link to 14px, and leaves one its own class sizes, or a badge in it does", async () => {
@@ -401,20 +401,20 @@ describe("TabNav", () => {
     expect(box.hasAttribute("data-measured")).toBe(true);
     expect(box.hasAttribute("data-column")).toBe(false);
     // As wide as its links, down to its least, never past its box.
-    expect(partCascaded(box, "width")).toMatch(/^var\(--tab-nav-full\b/);
+    expect(partCascaded(box, "width")).toMatch(/^var\(--orz-tab-nav-full\b/);
     expect(partCascaded(box, "max-width")).toMatch(
-      /^min\(var\(--tab-nav-full\b.*, 100%\)$/,
+      /^min\(var\(--orz-tab-nav-full\b.*, 100%\)$/,
     );
     expect(partCascaded(box, "min-width")).toMatch(
-      /^min\(var\(--tab-nav-least\b.*, 100%\)$/,
+      /^min\(var\(--orz-tab-nav-least\b.*, 100%\)$/,
     );
     // Its room in a flex row: none to start from, and first claim on what is spare.
     expect(partCascaded(box, "flex-basis")).toBe("0");
     expect(partCascaded(box, "flex-grow")).toBe("1000");
     expect(partCascaded(box, "overflow-x")).toBeUndefined();
-    expect(box.style.getPropertyValue("--tab-nav-full")).toBe("175px");
+    expect(box.style.getPropertyValue("--orz-tab-nav-full")).toBe("175px");
     // Board and the ⋯.
-    expect(box.style.getPropertyValue("--tab-nav-least")).toBe("51px");
+    expect(box.style.getPropertyValue("--orz-tab-nav-least")).toBe("51px");
   });
 
   it("takes no flex size in a flex column, where it would be its height", async () => {
@@ -429,7 +429,7 @@ describe("TabNav", () => {
     expect(box.hasAttribute("data-column")).toBe(true);
     expect(partCascaded(box, "flex-grow")).toBeUndefined();
     expect(partCascaded(box, "flex-basis")).toBeUndefined();
-    expect(partCascaded(box, "width")).toMatch(/^var\(--tab-nav-full\b/);
+    expect(partCascaded(box, "width")).toMatch(/^var\(--orz-tab-nav-full\b/);
   });
 
   it("lets the caller's flex win over its own", async () => {
@@ -480,9 +480,9 @@ describe("TabNav", () => {
       </TabNav>,
     );
     await settle();
-    expect(nav().style.getPropertyValue("--tab-nav-full")).toBe("91px");
+    expect(nav().style.getPropertyValue("--orz-tab-nav-full")).toBe("91px");
     // List, Beta and the ⋯.
-    expect(nav().style.getPropertyValue("--tab-nav-least")).toBe("72px");
+    expect(nav().style.getPropertyValue("--orz-tab-nav-least")).toBe("72px");
     await layout.resize(80);
     expect(folded("Board")).toBe(true);
     expect(screen.getByText("Beta").hasAttribute("data-overflowed")).toBe(

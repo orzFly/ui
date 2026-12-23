@@ -40,7 +40,7 @@ import { drawn, partCascaded } from "./part-css.ts";
 import { dismissToasts } from "./toasts.ts";
 
 /**
- * Every overlay hands its own colour down as `--background`: portalled to the page's root, it
+ * Every overlay hands its own colour down as `--orz-background`: portalled to the page's root, it
  * would otherwise hand down the page's, and what mixes its fill with the ground, a tag, is drawn
  * a step off from the same tag on a card (UI-468).
  */
@@ -107,7 +107,7 @@ const POPOVER = (
 );
 
 /**
- * The tokens a surface's fill and the ground it hands down as `--background` read, from the
+ * The tokens a surface's fill and the ground it hands down as `--orz-background` read, from the
  * cascade of its look and the caller's classes.
  */
 function grounds(el: Element): { fill: string | null; ground: string | null } {
@@ -115,7 +115,7 @@ function grounds(el: Element): { fill: string | null; ground: string | null } {
     /^var\(--([\w-]+)\)$/.exec(value ?? "")?.[1] ?? null;
   return {
     fill: token(partCascaded(el, "background-color")),
-    ground: token(partCascaded(el, "--background")),
+    ground: token(partCascaded(el, "--orz-background")),
   };
 }
 
@@ -188,12 +188,12 @@ describe("the other overlays", () => {
     // Drawn from their looks: the fill they paint and the ground they hand down, both the
     // popover's.
     for (const slot of ["dialog-content", "sheet-content"]) {
-      expect([slot, partCascaded(surface(slot), "--background")]).toEqual([
+      expect([slot, partCascaded(surface(slot), "--orz-background")]).toEqual([
         slot,
         drawn(
           "dialog-content",
-          "[--background:var(--popover)]",
-          "--background",
+          "[--orz-background:var(--orz-popover)]",
+          "--orz-background",
         ),
       ]);
       expect([slot, partCascaded(surface(slot), "background-color")]).toEqual([
@@ -217,8 +217,8 @@ describe("the other overlays", () => {
       (
         item.closest("[data-sonner-toaster]") as HTMLElement
       ).style.getPropertyValue("--normal-bg"),
-    ).toBe("var(--popover)");
+    ).toBe("var(--orz-popover)");
     // The toast hands the same colour down as the ground (sonner.css).
-    expect(partCascaded(item, "--background")).toBe("var(--popover)");
+    expect(partCascaded(item, "--orz-background")).toBe("var(--orz-popover)");
   });
 });

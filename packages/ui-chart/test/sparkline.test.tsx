@@ -134,9 +134,11 @@ describe("Sparkline", () => {
     const edge = (bar?: Element) => partCascaded(bar as Element, "border");
     expect(edge(bars[1])).toBeUndefined();
     expect(partCascaded(bars[1] as Element, "background-color")).toBe(
-      "var(--series, var(--chart-1))",
+      "var(--orz-series, var(--orz-chart-1))",
     );
-    expect(edge(bars[3])).toBe("1px solid var(--series, var(--chart-1))");
+    expect(edge(bars[3])).toBe(
+      "1px solid var(--orz-series, var(--orz-chart-1))",
+    );
     expect(
       partCascaded(bars[3] as Element, "background-color"),
     ).toBeUndefined();
@@ -167,7 +169,7 @@ describe("Sparkline", () => {
     expect(
       container
         .querySelector<HTMLElement>("[data-slot=sparkline]")
-        ?.style.getPropertyValue("--series"),
-    ).toBe("var(--chart-3)");
+        ?.style.getPropertyValue("--orz-series"),
+    ).toBe("var(--orz-chart-3)");
   });
 });

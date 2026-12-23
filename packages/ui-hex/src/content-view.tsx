@@ -107,7 +107,7 @@ function LoadedHex({
     <div
       data-content-flush={titleBar !== undefined ? "" : undefined}
       className={className}
-      style={{ height: "var(--attachment-pane-height, 32rem)" }}
+      style={{ height: "var(--orz-attachment-pane-height, 32rem)" }}
     >
       <HexView
         source={bytes.source}

@@ -27,7 +27,7 @@ names, each class it reads by its text, each part it finds by data-slot, each hi
 Exits 1 on a problem, 2 when the arguments are wrong or a file does not parse.
 
 It also names each part a file fills whose look hands the fill's colour down as a token
-(--background) that the file does not set: a part inside, left in its default look, draws on the
+(--orz-background) that the file does not set: a part inside, left in its default look, draws on the
 ground that token names. Told which looks are off, it names the parts of those that no file has a
 rule for. Both are reminders and never fail: give it every stylesheet of the skin.
 

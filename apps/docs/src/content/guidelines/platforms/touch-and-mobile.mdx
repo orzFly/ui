@@ -188,7 +188,7 @@ drawn a field's height, as a button is; `touch:mx-hit-xs` beside one that keeps 
 `hit-sm` an `sm` one. A stack of them outside a `ListItem` gives each row `touch:min-h-touch`, as
 does a `ListItem` you give a least height of your own (`min-h-row`), which replaces the list's on
 touch as well; a row of buttons that wraps keeps its lines apart by twice the token,
-`touch:gap-y-[calc(2*var(--spacing-hit-field))]`. The tokens follow the control sizes, so the
+`touch:gap-y-[calc(2*var(--orz-spacing-hit-field))]`. The tokens follow the control sizes, so the
 centres stand {touchSpacing}px apart.
 
 Four cases may stand closer:
@@ -274,9 +274,9 @@ the same `env(safe-area-inset-top)`.
 A keyboard opening shrinks only the visual viewport: the page keeps its height, and a sticky
 `bottom: 0` lands behind the keyboard. Two hooks keep the page in the strip that is left:
 
-- **`useVisualViewportInsets()`**, mounted once at the app's root, writes `--vv-top` and
-  `--vv-bottom` on each element marked `data-vv-follow`. A sticky edge so marked rides the
-  keyboard with `bottom: var(--vv-bottom, 0px)`, so a composer stays right above it. Only the
+- **`useVisualViewportInsets()`**, mounted once at the app's root, writes `--orz-vv-top` and
+  `--orz-vv-bottom` on each element marked `data-vv-follow`. A sticky edge so marked rides the
+  keyboard with `bottom: var(--orz-vv-bottom, 0px)`, so a composer stays right above it. Only the
   marked element and its pseudo-elements read them; what it holds does not, so a write moves the
   edge without working out the rest of the page's style again.
 - **`useScrollInsets({ top, bottom })`** declares the page's sticky header and composer, so every
@@ -300,7 +300,7 @@ function Thread() {
         ref={composer}
         data-vv-follow=""
         className="sticky"
-        style={{ bottom: "var(--vv-bottom, 0px)" }}
+        style={{ bottom: "var(--orz-vv-bottom, 0px)" }}
       >
         …
       </form>

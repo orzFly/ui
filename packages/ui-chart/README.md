@@ -28,10 +28,10 @@ come before the app's own classes, so a class passed through `className`, and an
 for a part (`.orz-chart-bar`), wins over them in every state. `orz({ unstyled: ["chart"] })` from
 `@orz/ui/vite` turns one off and leaves the boxes, so a chart is still laid out, read and scrolled.
 
-Each mark reads its series' colour as `--series`, set on it or above it, and is parted from the next
-by the ground the chart lies on, `--chart-surface`, which is `var(--background)` until an app sets
+Each mark reads its series' colour as `--orz-series`, set on it or above it, and is parted from the next
+by the ground the chart lies on, `--orz-chart-surface`, which is `var(--orz-background)` until an app sets
 another on the chart. A rule of the app's own that reads either gives it a fallback:
-`var(--series, var(--chart-1))`.
+`var(--orz-series, var(--orz-chart-1))`.
 
 ## Entry points
 

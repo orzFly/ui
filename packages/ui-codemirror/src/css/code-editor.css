@@ -30,14 +30,14 @@
     --orz-cm-leading: initial;
   }
   .orz-code-editor--variant-field {
-    @apply rounded-frame border border-input bg-field shadow-(--shadow-sunken) focus-within:focus-ring;
+    @apply rounded-frame border border-input bg-field shadow-(--orz-shadow-sunken) focus-within:focus-ring;
   }
   .orz-code-editor[data-read-only] {
     @apply opacity-50;
   }
 
   .orz-code-editor .cm-code {
-    --orz-cm-font: var(--font-mono);
+    --orz-cm-font: var(--orz-font-mono);
     @variant md {
       --orz-cm-size: var(--diffs-font-size, 13px);
       --orz-cm-leading: var(--diffs-line-height, 20px);

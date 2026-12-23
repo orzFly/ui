@@ -254,7 +254,7 @@ describe("the look", () => {
       color: want("text-foreground", "color"),
       "background-color": want("bg-primary/12", "background-color"),
       "border-top-left-radius": want(
-        "rounded-[min(var(--radius-item),3px)]",
+        "rounded-[min(var(--orz-radius-item),3px)]",
         "border-top-left-radius",
       ),
     };

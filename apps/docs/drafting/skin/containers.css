@@ -26,8 +26,8 @@
     margin-bottom: -1.5px;
     padding-inline: 9px;
     border: 1.5px solid transparent;
-    border-radius: var(--radius-control) var(--radius-control) 0 0;
-    font-size: var(--text-ui);
+    border-radius: var(--orz-radius-control) var(--orz-radius-control) 0 0;
+    font-size: var(--orz-text-ui);
     font-weight: 550;
     color: var(--ds-quiet);
     outline: none;
@@ -111,12 +111,12 @@
   }
   .orz-empty-state-title {
     margin: 0;
-    font-size: var(--text-ui);
+    font-size: var(--orz-text-ui);
     font-weight: 700;
   }
   .orz-empty-state-description {
     margin: 0;
-    font-size: var(--text-ui-sm);
+    font-size: var(--orz-text-ui-sm);
     color: var(--ds-quiet);
   }
   .orz-empty-state-action {

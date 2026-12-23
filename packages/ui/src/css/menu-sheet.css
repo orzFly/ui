@@ -38,8 +38,8 @@
       inset: 0;
       z-index: -1;
       pointer-events: none;
-      background-color: var(--color-scrim);
-      animation: menu-sheet-scrim var(--duration-overlay) ease-out;
+      background-color: var(--orz-color-scrim);
+      animation: menu-sheet-scrim var(--orz-duration-overlay) ease-out;
     }
     /* backdrop-blur-xs. */
     @supports (backdrop-filter: blur(0)) {
@@ -48,7 +48,8 @@
       }
     }
     &:has(> [data-state="closed"])::before {
-      animation: menu-sheet-scrim-out var(--duration-overlay) ease-in forwards;
+      animation: menu-sheet-scrim-out var(--orz-duration-overlay) ease-in
+        forwards;
     }
     &:has(> [data-handoff])::before {
       animation: none;

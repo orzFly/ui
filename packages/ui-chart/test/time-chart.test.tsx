@@ -129,8 +129,8 @@ function tap(container: HTMLElement, i: number) {
   fireEvent.pointerUp(target, at);
 }
 
-const SERIES = "var(--series, var(--chart-1))";
-const SURFACE = "var(--chart-surface, var(--background))";
+const SERIES = "var(--orz-series, var(--orz-chart-1))";
+const SURFACE = "var(--orz-chart-surface, var(--orz-background))";
 const clip = (bar?: Element) => partCascaded(bar as Element, "clip-path");
 
 const bars = (container: HTMLElement) =>
@@ -229,12 +229,12 @@ describe("TimeChart", () => {
     expect(container.querySelector(`pattern[id="${id}"]`)).not.toBeNull();
   });
 
-  it("gives a bar its colour in --series, a chart colour or a tag's", async () => {
+  it("gives a bar its colour in --orz-series, a chart colour or a tag's", async () => {
     const { container } = await draw({
       series: [{ key: "signIns", label: "Sign-ins", color: "red" }],
     });
     expect(bars(container)[0]?.getAttribute("style")).toContain(
-      "--series: var(--tag-red)",
+      "--orz-series: var(--orz-tag-red)",
     );
   });
 
@@ -256,7 +256,7 @@ describe("TimeChart", () => {
     ).toBeCloseTo(Number(lower?.getAttribute("y")));
     expect(clip(lower)).toBe("none");
     expect(clip(upper)).toBe(
-      "inset(0 0 2px 0 round var(--bar-corner) var(--bar-corner) 0 0)",
+      "inset(0 0 2px 0 round var(--orz-bar-corner) var(--orz-bar-corner) 0 0)",
     );
   });
 
@@ -283,8 +283,8 @@ describe("TimeChart", () => {
       ],
       stack: true,
     });
-    const up = "round var(--bar-corner) var(--bar-corner) 0 0)";
-    const down = "round 0 0 var(--bar-corner) var(--bar-corner))";
+    const up = "round var(--orz-bar-corner) var(--orz-bar-corner) 0 0)";
+    const down = "round 0 0 var(--orz-bar-corner) var(--orz-bar-corner))";
     expect(bars(container).map(clip)).toEqual([
       // The bottom segments, a day each: only the last stands alone, below 0.
       "none",
@@ -373,7 +373,7 @@ describe("TimeChart", () => {
     // Drawn top first, so the lower's edge parts the two.
     expect(
       areas[0]?.parentElement?.parentElement?.getAttribute("style"),
-    ).toContain("--chart-2");
+    ).toContain("--orz-chart-2");
   });
 
   it("names two series or more in a legend, a stack from the top", async () => {

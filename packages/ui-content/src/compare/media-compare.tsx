@@ -616,7 +616,7 @@ function Overlay({
             {
               width: stageWidth,
               aspectRatio: `${width} / ${height}`,
-              "--cut": `${cut}%`,
+              "--orz-cut": `${cut}%`,
             } as CSSProperties
           }
         >
@@ -723,7 +723,7 @@ function Overlay({
 }
 
 /**
- * Swipe's split: a line down the stage at `--cut` with a grip on it, ringed
+ * Swipe's split: a line down the stage at `--orz-cut` with a grip on it, ringed
  * while the slider that moves it has the keyboard's focus. `grip` takes the
  * grip's pointer events, for a canvas where only the grip moves the split.
  */

@@ -15,24 +15,29 @@
     @apply gap-px;
   }
   .orz-sparkline-bar {
-    @apply rounded-t-[min(var(--radius-chip),1px)] forced-color-adjust-none;
+    @apply rounded-t-[min(var(--orz-radius-chip),1px)] forced-color-adjust-none;
   }
   .orz-sparkline-bar:not([data-partial]) {
-    background-color: var(--series, var(--chart-1));
+    background-color: var(--orz-series, var(--orz-chart-1));
   }
   .orz-sparkline-bar[data-partial] {
-    border: 1px solid var(--series, var(--chart-1));
+    border: 1px solid var(--orz-series, var(--orz-chart-1));
     border-bottom-width: 0;
     background-image: repeating-linear-gradient(
       135deg,
-      color-mix(in oklab, var(--series, var(--chart-1)) 45%, transparent) 0 1px,
+      color-mix(
+          in oklab,
+          var(--orz-series, var(--orz-chart-1)) 45%,
+          transparent
+        )
+        0 1px,
       transparent 1px 3px
     );
   }
 
   .orz-sparkline-line {
     fill: none;
-    stroke: var(--series, var(--chart-1));
+    stroke: var(--orz-series, var(--orz-chart-1));
     stroke-width: 1.5px;
     vector-effect: non-scaling-stroke;
     forced-color-adjust: none;
@@ -46,6 +51,6 @@
   }
   .orz-sparkline-dot {
     @apply rounded-full forced-color-adjust-none;
-    background-color: var(--series, var(--chart-1));
+    background-color: var(--orz-series, var(--orz-chart-1));
   }
 }

@@ -582,8 +582,8 @@ describe("package READMEs", () => {
     // view that keeps to the cut by itself waits at the cut alone.
     const cut = `min(${px}px, ${vh}vh)`;
     for (const [row, on] of [
-      ["var(--spacing-row, 1.75rem)", ""],
-      ["var(--spacing-touch, 36px)", "@variant touch { "],
+      ["var(--orz-spacing-row, 1.75rem)", ""],
+      ["var(--orz-spacing-touch, 36px)", "@variant touch { "],
     ]) {
       expect(body).toContain(`${on}max-height: calc(${cut} + ${row});`);
       expect(card).toContain(`${on}min-height: calc(${cut} + ${row});`);
@@ -629,7 +629,7 @@ describe("package READMEs", () => {
     );
     const [pane = ""] = captured(
       read("packages/ui-content/src/css/attachment-viewer.base.css"),
-      /--attachment-pane-height: (\d+vh);/,
+      /--orz-attachment-pane-height: (\d+vh);/,
     );
     expect(patchPane).toBe(pane);
     const code = read("packages/ui-code/README.md");
@@ -645,7 +645,7 @@ describe("package READMEs", () => {
     expect(
       captured(
         read("packages/ui-content/README.md"),
-        /`--attachment-pane-height` \(`(\d+vh)`, or the remaining height when maximized\)/,
+        /`--orz-attachment-pane-height` \(`(\d+vh)`, or the remaining height when maximized\)/,
       ),
     ).toEqual([pane]);
   });

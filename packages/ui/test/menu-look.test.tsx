@@ -119,7 +119,7 @@ describe("DropdownMenu's rows", () => {
         drawn(part, "py-1", "padding-top"),
       );
       expect(partCascaded(row, "min-height"), part).toMatch(
-        /^var\(--spacing-row\b/,
+        /^var\(--orz-spacing-row\b/,
       );
     }
   });
@@ -137,8 +137,8 @@ describe("DropdownMenu's rows", () => {
       drawn("dropdown-menu-item", "bg-accent", "background-color"),
     );
     expect(partCascaded(row, "color")).toBe(ACCENT());
-    expect(partCascaded(row, "background-image")).toBe("var(--state-cue)");
-    expect(partCascaded(row, "--menu-item-lit")).toBe("1");
+    expect(partCascaded(row, "background-image")).toBe("var(--orz-state-cue)");
+    expect(partCascaded(row, "--orz-menu-item-lit")).toBe("1");
     // The highlight's words reach the caller's own muted ones.
     expect(partCascaded(screen.getByTestId("count"), "color")).toBe(ACCENT());
   });
@@ -156,7 +156,7 @@ describe("DropdownMenu's rows", () => {
       variant: "default",
       intent: "danger",
     });
-    expect(partCascaded(row, "--menu-item-lit")).toBeUndefined();
+    expect(partCascaded(row, "--orz-menu-item-lit")).toBeUndefined();
     expect(partCascaded(screen.getByTestId("count"), "color")).toBe(
       drawn("dropdown-menu-item", "text-muted-foreground", "color"),
     );
@@ -215,7 +215,11 @@ describe("DropdownMenu's rows", () => {
           layer: "utilities",
         });
       expect(color(`${row} tag`), `${row} tag`).toMatchObject({
-        value: drawn("badge", "text-(color:--tag-ink,var(--primary))", "color"),
+        value: drawn(
+          "badge",
+          "text-(color:--orz-tag-ink,var(--orz-primary))",
+          "color",
+        ),
         layer: "orz.default",
       });
     }
@@ -257,7 +261,7 @@ describe("DropdownMenu's rows", () => {
       drawn("dropdown-menu-sub-trigger", "bg-accent", "background-color"),
     );
     act(() => trigger.focus());
-    expect(partCascaded(trigger, "--menu-item-lit")).toBe("1");
+    expect(partCascaded(trigger, "--orz-menu-item-lit")).toBe("1");
   });
 
   it("set a shortcut in the highlight's words, an intent's row's too", () => {
@@ -352,7 +356,7 @@ describe("A menu's two forms", () => {
     ] as const) {
       const floating = bare(part, {}, at);
       expect(partCascaded(floating, "--tw-enter-scale"), part).toBe(
-        "var(--overlay-zoom)",
+        "var(--orz-overlay-zoom)",
       );
       expect(
         partCascaded(floating, "--tw-enter-translate-x"),
@@ -375,7 +379,7 @@ describe("A menu's two forms", () => {
     const menu = bare("dropdown-menu-content", {}, sheet);
     expect(partCascaded(menu, "animation")).toMatch(/^enter\b/);
     expect(partCascaded(menu, "--tw-enter-translate-y")).toMatch(
-      /^var\(--translate-sheet\b/,
+      /^var\(--orz-translate-sheet\b/,
     );
     menu.setAttribute("data-handoff", "");
     expect(partCascaded(menu, "animation")).toBe("none");
@@ -436,9 +440,11 @@ describe("A filtering submenu", () => {
     );
     const box = screen.getByRole("combobox", { name: "Filter" });
     expect(readPart(box, "dropdown-menu-filter-input")).toEqual({});
-    expect(partCascaded(box, "height")).toMatch(/^var\(--spacing-control-lg\b/);
+    expect(partCascaded(box, "height")).toMatch(
+      /^var\(--orz-spacing-control-lg\b/,
+    );
     expect(partCascaded(box, "height", { touch: true })).toMatch(
-      /^var\(--spacing-field-touch\b/,
+      /^var\(--orz-spacing-field-touch\b/,
     );
     // Its magnifier is 16px, from its own base: no container round it sizes svgs any more.
     expect(drawnIconSize(slot("dropdown-menu-filter-icon"))).toBe("size-4");
@@ -541,14 +547,14 @@ describe("Select", () => {
     expect(partCascaded(item, "background-color")).toBe(
       drawn("select-item", "bg-accent", "background-color"),
     );
-    expect(partCascaded(item, "--select-item-lit")).toBe("1");
+    expect(partCascaded(item, "--orz-select-item-lit")).toBe("1");
     // The focus's words reach the caller's own muted ones.
     expect(partCascaded(screen.getByTestId("word"), "color")).toBe(
       drawn("select-item", "text-accent-foreground", "color"),
     );
     // A tag keeps its ink.
     expect(partCascaded(screen.getByTestId("tag"), "color")).toBe(
-      drawn("badge", "text-(color:--tag-ink,var(--primary))", "color"),
+      drawn("badge", "text-(color:--orz-tag-ink,var(--orz-primary))", "color"),
     );
   });
 

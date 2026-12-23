@@ -7,7 +7,7 @@
 
 @layer orz.default {
   .orz-time-chart {
-    @apply gap-2 text-ui-xs [--chart-surface:var(--background)];
+    @apply gap-2 text-ui-xs [--orz-chart-surface:var(--orz-background)];
   }
   .orz-time-chart[data-faded] {
     @apply opacity-50;

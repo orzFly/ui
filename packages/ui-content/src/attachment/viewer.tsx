@@ -549,7 +549,7 @@ function ViewerBody({ file, slot, status }: { file: FileSource } & Lent) {
 /**
  * The viewer's scrolling body, between its title row and its footer. A renderer in "viewer"
  * placement does not know the pane it is drawn in: the pane hands down the height it may fill
- * (`--attachment-pane-height`), which is the look's base to say, as it follows from whether the
+ * (`--orz-attachment-pane-height`), which is the look's base to say, as it follows from whether the
  * dialog is maximized and whether the view fills the pane edge to edge (`data-content-flush` on
  * its root).
  */

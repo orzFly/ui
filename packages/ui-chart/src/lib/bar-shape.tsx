@@ -93,7 +93,7 @@ export function BarShape({
     "data-down": down ? "" : undefined,
     "data-partial": outline ? "" : undefined,
     className: partClass("chart-bar"),
-    style: { "--series": color } as React.CSSProperties,
+    style: { "--orz-series": color } as React.CSSProperties,
   };
   if (outline) {
     // The outline inside the bar's box, as wide as a bar beside it.

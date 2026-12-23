@@ -29,13 +29,13 @@
   .orz-attachment-list-fold {
     width: 100%;
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
 
   .orz-attachment-list-row {
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
   .orz-attachment-list-select {

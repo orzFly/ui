@@ -160,13 +160,13 @@ const GUTTER_RULE = "2px";
 /** Mirrors `@orz/ui`'s `Textarea` look, with every colour coming from a variable. */
 const editorTheme = EditorView.theme({
   "&": {
-    color: "var(--foreground)",
+    color: "var(--orz-foreground)",
     backgroundColor: "transparent",
     // The page's type: the host's size, which its look sets by the breakpoint
     // and the pointer, as style-mod cannot against the generated theme class.
     // A code language's own type comes in through the two properties
     // (code-editor.css), as no rule in a layer reaches past this one.
-    fontFamily: "var(--orz-cm-font, var(--font-ui))",
+    fontFamily: "var(--orz-cm-font, var(--orz-font-ui))",
     fontSize: "var(--orz-cm-size, inherit)",
     // Lets the wrapper's max-height clamp the editor so .cm-scroller,
     // not the page, does the scrolling.
@@ -195,7 +195,7 @@ const editorTheme = EditorView.theme({
     // A code language's type sets its own (code-editor.css), which the gutter
     // reads too.
     lineHeight: CONTENT_LEADING,
-    caretColor: "var(--foreground)",
+    caretColor: "var(--orz-foreground)",
     alignSelf: "stretch",
     minHeight: "min-content",
   },
@@ -214,17 +214,17 @@ const editorTheme = EditorView.theme({
     borderRadius: "inherit",
   },
   ".cm-line": { padding: "0" },
-  ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--foreground)" },
+  ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--orz-foreground)" },
   // The page's selection fill, on selectors as specific as CodeMirror's base
   // theme's, which otherwise keeps its own lavender. The text colour reaches
   // the lines through the native selection, which drawSelection keeps under
   // its own layer.
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
-    { backgroundColor: "var(--selection)" },
+    { backgroundColor: "var(--orz-selection)" },
   // The selected text while the editor has no focus, when the native
   // selection that colours it otherwise is gone.
-  ".cm-selection-text": { color: "var(--selection-foreground)" },
-  ".cm-placeholder": { color: "var(--muted-foreground)" },
+  ".cm-selection-text": { color: "var(--orz-selection-foreground)" },
+  ".cm-placeholder": { color: "var(--orz-muted-foreground)" },
   ".cm-gutters": { display: "none" },
 });
 
@@ -237,7 +237,7 @@ const lineNumbersTheme = EditorView.theme({
   ".cm-gutters": {
     display: "flex",
     backgroundColor: "transparent",
-    color: "var(--muted-foreground)",
+    color: "var(--orz-muted-foreground)",
     // The content's, so each number sits on its line's baseline.
     lineHeight: CONTENT_LEADING,
   },

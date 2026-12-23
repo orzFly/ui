@@ -174,7 +174,7 @@ describe("restyle on a state's toggle (UI-508)", () => {
       ["group-has-focus-visible/x:opacity-0", true],
       ["peer-disabled:opacity-50", true],
       ["data-highlighted:**:text-foreground", true],
-      ["data-current:*:[--primary:red]", true],
+      ["data-current:*:[--orz-primary:red]", true],
       ["aria-expanded:[&>svg]:rotate-90", true],
       [
         "[@media(hover:hover)]:[:where([data-slot=x]):hover_&]:opacity-100",

@@ -20,24 +20,36 @@
   .orz-mermaid-drawing {
     /* pele draws only a gantt's task bars in it: chart data, never the
        accent that marks where you are or what you can do. */
-    --pele-accent: var(--chart-1);
-    --pele-critical: var(--destructive);
-    --pele-error: var(--destructive);
-    --pele-radius: var(--radius-control);
+    --pele-accent: var(--orz-chart-1);
+    --pele-critical: var(--orz-destructive);
+    --pele-error: var(--orz-destructive);
+    --pele-radius: var(--orz-radius-control);
     /* The library's bold is semibold. */
     --pele-title-weight: 600;
     --pele-heading-weight: 600;
     --pele-bold-weight: 600;
-    --pele-series-1: var(--chart-1);
-    --pele-series-2: var(--chart-2);
-    --pele-series-3: var(--chart-3);
-    --pele-series-4: var(--chart-4);
-    --pele-series-5: var(--chart-5);
+    --pele-series-1: var(--orz-chart-1);
+    --pele-series-2: var(--orz-chart-2);
+    --pele-series-3: var(--orz-chart-3);
+    --pele-series-4: var(--orz-chart-4);
+    --pele-series-5: var(--orz-chart-5);
     /* Themes hold five chart colours; three more are the first three taken
        toward the ink, so they part from them in lightness in every theme. */
-    --pele-series-6: color-mix(in oklab, var(--chart-1) 60%, var(--foreground));
-    --pele-series-7: color-mix(in oklab, var(--chart-2) 60%, var(--foreground));
-    --pele-series-8: color-mix(in oklab, var(--chart-3) 60%, var(--foreground));
+    --pele-series-6: color-mix(
+      in oklab,
+      var(--orz-chart-1) 60%,
+      var(--orz-foreground)
+    );
+    --pele-series-7: color-mix(
+      in oklab,
+      var(--orz-chart-2) 60%,
+      var(--orz-foreground)
+    );
+    --pele-series-8: color-mix(
+      in oklab,
+      var(--orz-chart-3) 60%,
+      var(--orz-foreground)
+    );
   }
 
   .orz-mermaid-image-place {

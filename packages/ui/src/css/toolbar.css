@@ -171,10 +171,10 @@
   }
 
   .orz-toolbar-search-clear {
-    @apply absolute end-1 top-1/2 -translate-y-1/2 [&_svg]:translate-y-(--sunken-centre);
+    @apply absolute end-1 top-1/2 -translate-y-1/2 [&_svg]:translate-y-(--orz-sunken-centre);
   }
   .orz-toolbar--size-xs .orz-toolbar-search-clear {
-    @apply size-[calc(var(--spacing-control-xs)-2px)] touch:size-control-xs;
+    @apply size-[calc(var(--orz-spacing-control-xs)-2px)] touch:size-control-xs;
   }
 
   :is(
@@ -183,6 +183,6 @@
       .orz-frame-bar--intent-danger
     )
     .orz-toolbar-item-text {
-    --foreground: currentColor;
+    --orz-foreground: currentColor;
   }
 }

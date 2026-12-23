@@ -31,7 +31,7 @@ function textSize(utility: string): number | "inherit" | undefined {
   if (px) return Number(px[1]);
   if (value in STEPS) return STEPS[value];
   const token = new RegExp(
-    `--text-${value.replace(/[-]/g, "\\-")}:\\s*([\\d.]+)rem;`,
+    `--orz-text-${value.replace(/[-]/g, "\\-")}:\\s*([\\d.]+)rem;`,
   ).exec(THEME);
   return token ? Number(token[1]) * 16 : undefined;
 }

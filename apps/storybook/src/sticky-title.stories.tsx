@@ -17,7 +17,7 @@ const THREADS = INBOX_THREADS.slice(0, 8);
 
 const USAGE = `const heading = useRef<HTMLHeadingElement>(null);
 
-<Pane asChild className="bg-card [--background:var(--card)]">
+<Pane asChild className="bg-card [--orz-background:var(--orz-card)]">
   <article>
     <StickyTitle watch={heading} className="top-0" barClassName="px-6">
       <StickyTitleText>Inbox</StickyTitleText>
@@ -104,7 +104,7 @@ export const Playground: Story = {
     return (
       <Pane
         asChild
-        className="min-h-dvh bg-card text-card-foreground [--background:var(--card)]"
+        className="min-h-dvh bg-card text-card-foreground [--orz-background:var(--orz-card)]"
       >
         <article ref={page}>
           <StickyTitle {...args} watch={heading}>
@@ -156,7 +156,7 @@ export const WithActions: Story = {
     return (
       <Pane
         asChild
-        className="min-h-dvh bg-card text-card-foreground [--background:var(--card)]"
+        className="min-h-dvh bg-card text-card-foreground [--orz-background:var(--orz-card)]"
       >
         <article ref={page}>
           <StickyTitle {...args} watch={heading}>

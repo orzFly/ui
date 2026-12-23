@@ -23,9 +23,9 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
-    line-height: var(--text-ui-xs--line-height);
+    line-height: var(--orz-text-ui-xs--line-height);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ds-quiet);
@@ -35,9 +35,9 @@
      box or a switch beside them makes. */
   .orz-field--variant-setting .orz-label,
   :is(.orz-radio-group-item, .orz-checkbox, .orz-switch) ~ .orz-label {
-    font-size: var(--text-ui);
+    font-size: var(--orz-text-ui);
     font-weight: 500;
-    line-height: var(--text-ui--line-height);
+    line-height: var(--orz-text-ui--line-height);
     letter-spacing: normal;
     text-transform: none;
     color: var(--ds-ink);
@@ -55,7 +55,7 @@
     --bar: 0 0 transparent;
     --halo: 0 0 transparent;
     border: var(--ds-edge);
-    border-radius: var(--radius-control);
+    border-radius: var(--orz-radius-control);
     color: var(--ds-ink);
     background: var(--ds-paper);
     box-shadow: var(--bar), var(--halo);
@@ -104,8 +104,8 @@
     border-color: var(--ds-blue);
   }
   :is(.orz-input, .orz-textarea, .orz-select-trigger)[aria-invalid="true"] {
-    --bar: inset 3px 0 0 var(--destructive);
-    border-color: var(--destructive);
+    --bar: inset 3px 0 0 var(--orz-destructive);
+    border-color: var(--orz-destructive);
   }
   .orz-input::file-selector-button {
     margin-inline-end: 8px;
@@ -119,7 +119,7 @@
   /* The steps are ruled by the gap between them, which shows what is behind, so the rule turns
      with them when a finger's plus and minus stand side by side. */
   .orz-number-input {
-    --value-pad: 9px;
+    --orz-value-pad: 9px;
     --steps: column;
     display: flex;
     overflow: hidden;
@@ -135,7 +135,7 @@
   }
   .orz-number-input-field {
     flex: 1;
-    padding: 1px var(--value-pad);
+    padding: 1px var(--orz-value-pad);
     font-variant-numeric: tabular-nums;
     background: transparent;
     outline: none;
@@ -214,16 +214,16 @@
     color: inherit;
   }
 
-  /* `--background` is the ground a chip in a row mixes its fill with: here the sheet's. */
+  /* `--orz-background` is the ground a chip in a row mixes its fill with: here the sheet's. */
   .orz-select-content {
-    --background: var(--popover);
-    color: var(--popover-foreground);
-    background: var(--popover);
+    --orz-background: var(--orz-popover);
+    color: var(--orz-popover-foreground);
+    background: var(--orz-popover);
     outline: none;
   }
   .orz-select-content:not([data-form="sheet"]) {
     border: var(--ds-object);
-    border-radius: var(--radius-overlay);
+    border-radius: var(--orz-radius-overlay);
     box-shadow: var(--ds-lift);
   }
   /* On a phone the list is drawn on the screen's foot, the insets of its corners and its bar kept
@@ -243,9 +243,9 @@
   }
   .orz-select-label {
     padding: 6px 8px 4px;
-    font-size: var(--text-ui-xs);
+    font-size: var(--orz-text-ui-xs);
     font-weight: 700;
-    line-height: var(--text-ui-xs--line-height);
+    line-height: var(--orz-text-ui-xs--line-height);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ds-quiet);
@@ -254,9 +254,9 @@
     display: flex;
     align-items: center;
     padding: 4px 32px 4px 8px;
-    border-radius: var(--radius-item);
-    font-size: var(--text-ui);
-    line-height: var(--text-ui--line-height);
+    border-radius: var(--orz-radius-item);
+    font-size: var(--orz-text-ui);
+    line-height: var(--orz-text-ui--line-height);
     cursor: default;
     user-select: none;
     outline: none;
@@ -284,7 +284,7 @@
     justify-content: center;
     padding-block: 4px;
     color: var(--ds-quiet);
-    background: var(--popover);
+    background: var(--orz-popover);
     cursor: default;
   }
   /* Weighs nothing, and leaves out what sizes its own. */
@@ -325,7 +325,7 @@
     display: block;
     flex: none;
     border: 1.5px solid var(--run);
-    border-radius: var(--radius-item);
+    border-radius: var(--orz-radius-item);
     background: var(--ds-paper);
     outline: none;
   }
@@ -342,7 +342,7 @@
     flex: none;
     align-items: center;
     border: 1px solid var(--ds-ink);
-    border-radius: var(--radius-control);
+    border-radius: var(--orz-radius-control);
     background: var(--ds-paper);
     cursor: pointer;
     outline: none;
@@ -354,7 +354,7 @@
   .orz-switch-thumb {
     display: block;
     border: 2px solid transparent;
-    border-radius: var(--radius-control);
+    border-radius: var(--orz-radius-control);
     background: var(--ds-ink) padding-box;
   }
   .orz-switch[data-state="checked"] .orz-switch-thumb {
@@ -373,11 +373,11 @@
   /* A finger's reach round each 16px radio, so that no two overlap. */
   @media (pointer: coarse) {
     :root:not([data-pointer="fine"]) .orz-radio-group {
-      row-gap: calc(var(--spacing-touch) - 1rem);
+      row-gap: calc(var(--orz-spacing-touch) - 1rem);
     }
   }
   :root[data-pointer="coarse"] .orz-radio-group {
-    row-gap: calc(var(--spacing-touch) - 1rem);
+    row-gap: calc(var(--orz-spacing-touch) - 1rem);
   }
   .orz-radio-group-item {
     display: inline-flex;
@@ -412,16 +412,16 @@
     background: var(--ds-paper);
   }
   .orz-save-bar[data-sticky]:has(.orz-save-bar-status:not(:empty)) {
-    background: color-mix(in oklab, var(--warning) 9%, var(--ds-paper));
+    background: color-mix(in oklab, var(--orz-warning) 9%, var(--ds-paper));
   }
   /* Empty until there is something to save: its words are what says the form has changed. */
   .orz-save-bar-status:not(:empty) {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    font-size: var(--text-ui-sm);
+    font-size: var(--orz-text-ui-sm);
     font-weight: 650;
-    line-height: var(--text-ui-sm--line-height);
+    line-height: var(--orz-text-ui-sm--line-height);
     color: var(--ds-status-ink);
   }
   .orz-save-bar-status:not(:empty)::before {
@@ -436,7 +436,7 @@
   /* A search: a field with its glass over the start of it, and the suggestions on a sheet. */
   .orz-query-box {
     /* The middle of the default look's well, which is lit from above; this field is flat. */
-    --sunken-centre: 0px;
+    --orz-sunken-centre: 0px;
   }
   .orz-query-box-leading {
     display: flex;
@@ -450,13 +450,13 @@
     padding-inline-start: 29px;
   }
   .orz-query-box--panel-float > .orz-query-box-panel {
-    --background: var(--popover);
+    --orz-background: var(--orz-popover);
     margin-top: 6px;
     padding: 4px;
     border: var(--ds-object);
-    border-radius: var(--radius-overlay);
-    color: var(--popover-foreground);
-    background: var(--popover);
+    border-radius: var(--orz-radius-overlay);
+    color: var(--orz-popover-foreground);
+    background: var(--orz-popover);
     box-shadow: var(--ds-lift);
   }
   /* The title block is the sheet's foot, so the panel opens up from it. */
@@ -470,9 +470,9 @@
     align-items: center;
     gap: 8px;
     padding: 4px 8px;
-    border-radius: var(--radius-item);
-    font-size: var(--text-ui);
-    line-height: var(--text-ui--line-height);
+    border-radius: var(--orz-radius-item);
+    font-size: var(--orz-text-ui);
+    line-height: var(--orz-text-ui--line-height);
     text-align: start;
     text-decoration: none;
     color: inherit;
@@ -496,12 +496,12 @@
     text-overflow: ellipsis;
   }
   .orz-query-box-option-value {
-    font-family: var(--font-mono);
-    font-size: var(--text-ui-sm);
+    font-family: var(--orz-font-mono);
+    font-size: var(--orz-text-ui-sm);
     text-overflow: ellipsis;
   }
   .orz-query-box-option-hint {
-    font-size: var(--text-ui-sm);
+    font-size: var(--orz-text-ui-sm);
     text-overflow: ellipsis;
   }
   .orz-query-value-leading {
@@ -510,8 +510,8 @@
   }
   .orz-query-status {
     padding: 6px 8px;
-    font-size: var(--text-ui);
-    line-height: var(--text-ui--line-height);
+    font-size: var(--orz-text-ui);
+    line-height: var(--orz-text-ui--line-height);
     color: var(--ds-quiet);
   }
   .orz-query-status:only-child {

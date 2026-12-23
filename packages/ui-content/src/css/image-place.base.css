@@ -23,9 +23,9 @@
     max-width: 100%;
   }
   .orz-image-place[data-state="failed"] {
-    --image-place-failed: 1;
+    --orz-image-place-failed: 1;
   }
-  @container style(--image-place-failed: 1) {
+  @container style(--orz-image-place-failed: 1) {
     .orz-image-place > :not(svg) {
       position: absolute;
       inset: 0;

@@ -9,7 +9,7 @@ export function TestBarReadOnce() {
     const context = canvas.current?.getContext("2d");
     if (!context) return;
     const css = getComputedStyle(document.documentElement);
-    const color = (name: string) => css.getPropertyValue(`--${name}`);
+    const color = (name: string) => css.getPropertyValue(`--orz-${name}`);
     const width = context.canvas.width / (PASSED + FAILED);
     context.fillStyle = color("terminal-background");
     context.fillRect(0, 0, context.canvas.width, context.canvas.height);

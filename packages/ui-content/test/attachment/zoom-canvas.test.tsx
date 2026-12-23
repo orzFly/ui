@@ -165,7 +165,7 @@ describe("ZoomCanvas", () => {
   it("is no taller than its pane, and fills a maximized viewer", () => {
     render(<Viewer items={[FLOW]} />);
     expect(partCascaded(canvas(), "max-height")).toBe(
-      "var(--attachment-pane-height, none)",
+      "var(--orz-attachment-pane-height, none)",
     );
     expect(partCascaded(canvas(), "height")).toBeUndefined();
     fireEvent.click(screen.getByLabelText("Maximize"));

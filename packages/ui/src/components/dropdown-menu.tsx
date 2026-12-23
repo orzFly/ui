@@ -1317,7 +1317,7 @@ function useSubFilter(
         (sheet
           ? // A sheet is the screen's width, and sits on the keyboard.
             {
-              minHeight: `min(${lock.height}px, var(--menu-sheet-room, 100dvh) - 3rem)`,
+              minHeight: `min(${lock.height}px, var(--orz-menu-sheet-room, 100dvh) - 3rem)`,
             }
           : {
               minWidth: `min(${lock.width}px, 100dvw - 1rem)`,

@@ -52,7 +52,7 @@ function NotFound() {
 // highlight and select in the sidebar's state fill, and a part that paints
 // the ground it sits on paints the fill.
 const ON_SIDEBAR =
-  "text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--background:var(--sidebar)]";
+  "text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-background:var(--orz-sidebar)]";
 
 /**
  * A page that is read rather than used, tiled as an app is: its article one
@@ -102,7 +102,7 @@ function ReadingPage({
           sidebar && "md:ml-60",
         )}
       >
-        <Pane className="flex-1 bg-card [--background:var(--card)] text-card-foreground md:col-start-2 md:col-end-5 md:shadow-seam">
+        <Pane className="flex-1 bg-card [--orz-background:var(--orz-card)] text-card-foreground md:col-start-2 md:col-end-5 md:shadow-seam">
           {sticky}
           <div className="py-8 pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] md:px-10 md:py-10">
             {children}

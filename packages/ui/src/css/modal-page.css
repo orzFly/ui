@@ -21,11 +21,11 @@
 
 @layer orz.default {
   .orz-modal-page-scrim {
-    @apply bg-scrim duration-(--duration-overlay) supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards;
+    @apply bg-scrim duration-(--orz-duration-overlay) supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards;
   }
 
   .orz-modal-page {
-    @apply transition-none duration-(--duration-overlay) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards md:px-8 md:pt-6 md:touch:px-touch;
+    @apply transition-none duration-(--orz-duration-overlay) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards md:px-8 md:pt-6 md:touch:px-touch;
   }
 
   .orz-modal-page-content {
@@ -40,11 +40,11 @@
        variable an app's page is sure to have. */
     @variant touch {
       top: var(
-        --spacing-hit-field,
+        --orz-spacing-hit-field,
         calc(
           (
-            var(--spacing-touch, 36px) -
-            max(var(--spacing-control, 1.75rem), 2rem)
+            var(--orz-spacing-touch, 36px) -
+            max(var(--orz-spacing-control, 1.75rem), 2rem)
           ) /
           2
         )

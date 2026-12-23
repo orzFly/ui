@@ -297,22 +297,22 @@ describe("JsonView menu", () => {
     // the room an icon button keeps on both sides on touch.
     const box = tree().querySelector("[role=treeitem]")?.parentElement;
     if (!box) throw new Error("the tree has no rows");
-    const hit = partCascaded(box, "--json-hit", { touch: true }) ?? "";
-    expect(hit).toContain("--spacing-hit-field");
-    expect(partCascaded(box, "--json-slot", { touch: true })).toContain(
-      "var(--json-hit)",
+    const hit = partCascaded(box, "--orz-json-hit", { touch: true }) ?? "";
+    expect(hit).toContain("--orz-spacing-hit-field");
+    expect(partCascaded(box, "--orz-json-slot", { touch: true })).toContain(
+      "var(--orz-json-hit)",
     );
-    expect(partCascaded(box, "--json-end", { touch: true })).toBe(
-      "var(--json-hit)",
+    expect(partCascaded(box, "--orz-json-end", { touch: true })).toBe(
+      "var(--orz-json-hit)",
     );
-    expect(partCascaded(box, "--json-hit")).toBe("0px");
-    expect(partCascaded(box, "--json-end")).toBe(
+    expect(partCascaded(box, "--orz-json-hit")).toBe("0px");
+    expect(partCascaded(box, "--orz-json-end")).toBe(
       "calc(var(--spacing, .25rem) / 2)",
     );
     for (const touch of [false, true])
       for (const [property, held] of [
-        ["right", "var(--json-hit)"],
-        ["margin-right", "var(--json-end)"],
+        ["right", "var(--orz-json-hit)"],
+        ["margin-right", "var(--orz-json-end)"],
         ["margin-left", "0"],
       ] as const)
         expect(buttonCascaded(button, property, { touch }), property).toBe(
@@ -332,7 +332,7 @@ describe("JsonView menu", () => {
     for (const tool of within(toolbar).getAllByRole("button")) {
       for (const side of ["margin-left", "margin-right"])
         expect(buttonCascaded(tool, side, { touch: true }), side).toBe(
-          "var(--hit-room)",
+          "var(--orz-hit-room)",
         );
     }
   });
@@ -937,7 +937,7 @@ describe("JsonView wrap", () => {
     const setTo = (el: Element) => {
       const box = el.closest("[data-row]")?.parentElement as HTMLElement;
       const width = /calc\(([\d.]+)px/.exec(
-        box.style.getPropertyValue("--json-sel-right"),
+        box.style.getPropertyValue("--orz-json-sel-right"),
       );
       return width ? Number(width[1]) : 700;
     };
@@ -957,7 +957,7 @@ describe("JsonView wrap", () => {
     );
     const box = rowOf("$.system")?.parentElement as HTMLElement;
     expect(rowOf("$.system")?.getAttribute("aria-selected")).toBe("true");
-    expect(box.style.getPropertyValue("--json-sel-right")).toBe("");
+    expect(box.style.getPropertyValue("--orz-json-sel-right")).toBe("");
   });
 });
 

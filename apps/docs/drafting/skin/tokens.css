@@ -1,36 +1,40 @@
 /* Drafting: the app is one drawing sheet. Ink, the theme's foreground, draws what is there. A blue
-   layer over it, the theme's `--tag-blue`, draws only measurement and state: a count, the current
+   layer over it, the theme's `--orz-tag-blue`, draws only measurement and state: a count, the current
    row, what is picked, the focus. No colour is written here, only mixed from the theme's tokens,
    so every palette and either mode carries the skin, and the radii and the sizes of type are the
    theme's too, so a part left to its default look sits beside a drawn one. */
 @layer components {
   :root {
-    --ds-ink: var(--foreground);
-    --ds-paper: var(--card);
-    --ds-blue: var(--tag-blue);
+    --ds-ink: var(--orz-foreground);
+    --ds-paper: var(--orz-card);
+    --ds-blue: var(--orz-tag-blue);
     /* A field's name, what is not the current one. The theme's quiet colour with some ink in it,
        as small bold letters in the bare one fall short of 4.5:1 in the palest palette. */
-    --ds-quiet: color-mix(in oklab, var(--muted-foreground) 75%, var(--ds-ink));
+    --ds-quiet: color-mix(
+      in oklab,
+      var(--orz-muted-foreground) 75%,
+      var(--ds-ink)
+    );
     /* A quiet ground on the paper: a header row, a status line. */
-    --ds-shade: color-mix(in oklab, var(--muted) 70%, var(--card));
+    --ds-shade: color-mix(in oklab, var(--orz-muted) 70%, var(--orz-card));
     /* The blue layer's own ground: the current row, a highlighted choice. */
-    --ds-wash: color-mix(in oklab, var(--tag-blue) 9%, var(--card));
+    --ds-wash: color-mix(in oklab, var(--orz-tag-blue) 9%, var(--orz-card));
 
     /* Line weights: the sheet's border, an object's outline, the edge of a control, and the
        rules inside an object. */
     --ds-border: 2px solid var(--ds-ink);
     --ds-object: 1.5px solid var(--ds-ink);
-    --ds-edge-ink: color-mix(in oklab, var(--foreground) 66%, transparent);
+    --ds-edge-ink: color-mix(in oklab, var(--orz-foreground) 66%, transparent);
     --ds-edge: 1px solid var(--ds-edge-ink);
-    --ds-rule-ink: color-mix(in oklab, var(--foreground) 30%, transparent);
+    --ds-rule-ink: color-mix(in oklab, var(--orz-foreground) 30%, transparent);
     --ds-rule: 1px solid var(--ds-rule-ink);
-    --ds-hair-ink: color-mix(in oklab, var(--foreground) 14%, transparent);
+    --ds-hair-ink: color-mix(in oklab, var(--orz-foreground) 14%, transparent);
     --ds-hair: 1px solid var(--ds-hair-ink);
     --ds-focus: 2px solid var(--ds-blue);
 
     /* Construction grid: 12px squares, every fourth line heavier. */
-    --ds-grid-fine: color-mix(in oklab, var(--tag-blue) 7%, transparent);
-    --ds-grid-bold: color-mix(in oklab, var(--tag-blue) 15%, transparent);
+    --ds-grid-fine: color-mix(in oklab, var(--orz-tag-blue) 7%, transparent);
+    --ds-grid-bold: color-mix(in oklab, var(--orz-tag-blue) 15%, transparent);
     --ds-grid:
       linear-gradient(var(--ds-grid-bold) 1px, transparent 1px) 0 0 / 48px 48px,
       linear-gradient(90deg, var(--ds-grid-bold) 1px, transparent 1px) 0 0 /
@@ -98,8 +102,8 @@
   /* The parts left to their default looks take the sheet's rule for their edges, or a viewer's
      frame fades between the drawn boxes round it, and focus in the blue too. */
   body {
-    --border: var(--ds-rule-ink);
-    --ring: var(--ds-blue);
+    --orz-border: var(--ds-rule-ink);
+    --orz-ring: var(--ds-blue);
   }
 
   /* What a finger changes and a base file leaves to the look: a field's text is 16px, or a phone
@@ -107,20 +111,20 @@
      `data-pointer` on the page stands in for it, as orz's own sizes take it. */
   :root,
   :root[data-pointer="fine"] {
-    --ds-field-text: var(--text-ui);
-    --ds-field-sm: var(--spacing-control-sm);
-    --ds-field-xs: var(--spacing-control-xs);
+    --ds-field-text: var(--orz-text-ui);
+    --ds-field-sm: var(--orz-spacing-control-sm);
+    --ds-field-xs: var(--orz-spacing-control-xs);
   }
   @media (pointer: coarse) {
     :root:not([data-pointer="fine"]) {
-      --ds-field-text: var(--text-prose);
-      --ds-field-sm: max(var(--spacing-control), 2rem);
-      --ds-field-xs: max(var(--spacing-control), 2rem);
+      --ds-field-text: var(--orz-text-prose);
+      --ds-field-sm: max(var(--orz-spacing-control), 2rem);
+      --ds-field-xs: max(var(--orz-spacing-control), 2rem);
     }
   }
   :root[data-pointer="coarse"] {
-    --ds-field-text: var(--text-prose);
-    --ds-field-sm: max(var(--spacing-control), 2rem);
-    --ds-field-xs: max(var(--spacing-control), 2rem);
+    --ds-field-text: var(--orz-text-prose);
+    --ds-field-sm: max(var(--orz-spacing-control), 2rem);
+    --ds-field-xs: max(var(--orz-spacing-control), 2rem);
   }
 }

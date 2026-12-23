@@ -12,10 +12,10 @@ import {
 // and unlike a field on touch (32px, since none here is taller). A length that only matches
 // another by chance shows as different in the second reading.
 const APART: Record<string, string> = {
-  "--spacing-control-xs": "18px",
-  "--spacing-control-sm": "22px",
-  "--spacing-control": "30px",
-  "--spacing-control-lg": "34px",
+  "--orz-spacing-control-xs": "18px",
+  "--orz-spacing-control-sm": "22px",
+  "--orz-spacing-control": "30px",
+  "--orz-spacing-control-lg": "34px",
 };
 
 /** A theme.css token in px: under its own control sizes, then under APART's. */

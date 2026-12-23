@@ -232,7 +232,7 @@ describe("file", () => {
     expect(view.dataset.maxHeight).toBeUndefined();
     expect(readPart(view, "ansi-view-pane")).not.toBeNull();
     expect(partCascaded(view, "height")).toBe(
-      "var(--attachment-pane-height, auto)",
+      "var(--orz-attachment-pane-height, auto)",
     );
     expect(view.className).toContain("my-class");
   });

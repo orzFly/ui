@@ -131,8 +131,8 @@ describe("ColorPicker value", () => {
   });
 
   it("shows an unparseable value as invalid text over black, and emits nothing", () => {
-    const { onValueChange } = renderPicker({ value: "var(--primary)" });
-    expect(textField()).toHaveProperty("value", "var(--primary)");
+    const { onValueChange } = renderPicker({ value: "var(--orz-primary)" });
+    expect(textField()).toHaveProperty("value", "var(--orz-primary)");
     expect(textField().getAttribute("aria-invalid")).toBe("true");
     expect(channel("Lightness")).toHaveProperty("value", "0");
     expect(onValueChange).not.toHaveBeenCalled();
@@ -477,7 +477,7 @@ describe("ColorPicker reset", () => {
     const { unmount } = renderPicker({ value: "#3b82f6" });
     expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
     unmount();
-    renderPicker({ value: "#3b82f6", resetValue: "var(--primary)" });
+    renderPicker({ value: "#3b82f6", resetValue: "var(--orz-primary)" });
     expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
   });
 });

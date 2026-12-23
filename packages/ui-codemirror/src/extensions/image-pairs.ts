@@ -489,7 +489,7 @@ function createOfferToolbar(view: EditorView): TooltipView {
 
 const pairTheme = EditorView.theme({
   ".cm-image-pair-arrow": {
-    color: "var(--diff-addition)",
+    color: "var(--orz-diff-addition)",
     fontWeight: "600",
   },
 });

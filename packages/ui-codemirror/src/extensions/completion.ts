@@ -193,13 +193,13 @@ export const completionRowClass = {
  */
 export const completionTheme = EditorView.theme({
   ".cm-tooltip.cm-tooltip-autocomplete": {
-    border: "1px solid var(--border)",
-    borderRadius: "min(var(--radius-overlay), 0.5rem)",
-    backgroundColor: "var(--popover)",
-    color: "var(--popover-foreground)",
-    boxShadow: "var(--shadow-overlay)",
+    border: "1px solid var(--orz-border)",
+    borderRadius: "min(var(--orz-radius-overlay), 0.5rem)",
+    backgroundColor: "var(--orz-popover)",
+    color: "var(--orz-popover-foreground)",
+    boxShadow: "var(--orz-shadow-overlay)",
     overflow: "hidden",
-    fontFamily: "var(--font-ui)",
+    fontFamily: "var(--orz-font-ui)",
   },
   // The list and its rows are named in full: the base theme sets the list's
   // `10em`, its monospace and its rows' 1px padding and 1.2 line height
@@ -209,12 +209,12 @@ export const completionTheme = EditorView.theme({
     maxHeight: "16rem",
     padding: "0.25rem",
     fontFamily: "inherit",
-    fontSize: "var(--text-ui)",
+    fontSize: "var(--orz-text-ui)",
   },
   // Code and words share a baseline, which centring them would not keep
   // across two faces, so the padding is what centres the line: half of what
   // the row's height leaves of it. A coarse pointer's row height comes in
-  // through --completion-row, which the editor the list opens in sets. The
+  // through --orz-completion-row, which the editor the list opens in sets. The
   // gap is a QueryBox suggestion's, which leaves an avatar wider than the
   // icon column room before the name. No margin: the list opens inside the
   // editor, and in a markdown document an item stands off the one before it.
@@ -223,16 +223,16 @@ export const completionTheme = EditorView.theme({
     margin: "0",
     alignItems: "baseline",
     gap: "0.5rem",
-    minHeight: "var(--completion-row, var(--spacing-row))",
+    minHeight: "var(--orz-completion-row, var(--orz-spacing-row))",
     padding:
-      "max(0px, (var(--completion-row, var(--spacing-row)) - var(--text-ui--line-height)) / 2) 0.5rem",
-    borderRadius: "var(--radius-item)",
-    lineHeight: "var(--text-ui--line-height)",
+      "max(0px, (var(--orz-completion-row, var(--orz-spacing-row)) - var(--orz-text-ui--line-height)) / 2) 0.5rem",
+    borderRadius: "var(--orz-radius-item)",
+    lineHeight: "var(--orz-text-ui--line-height)",
   },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
-    backgroundColor: "var(--accent)",
-    color: "var(--accent-foreground)",
-    backgroundImage: "var(--state-cue)",
+    backgroundColor: "var(--orz-accent)",
+    color: "var(--orz-accent-foreground)",
+    backgroundImage: "var(--orz-state-cue)",
     backgroundPosition: "left center",
     backgroundSize: "2px 50%",
     backgroundRepeat: "no-repeat",
@@ -242,7 +242,8 @@ export const completionTheme = EditorView.theme({
   "@media (hover: hover)": {
     ".cm-tooltip.cm-tooltip-autocomplete > ul > li:not([aria-selected]):hover":
       {
-        backgroundColor: "color-mix(in oklab, var(--accent) 60%, transparent)",
+        backgroundColor:
+          "color-mix(in oklab, var(--orz-accent) 60%, transparent)",
       },
   },
   // Code a size down, as a QueryBox's suggestions set it: monospace at the
@@ -260,16 +261,16 @@ export const completionTheme = EditorView.theme({
     textOverflow: "ellipsis",
     paddingInline: "0.25em",
     marginInline: "-0.25em",
-    fontFamily: "var(--font-mono)",
-    fontSize: "var(--text-ui-sm)",
-    lineHeight: "var(--text-ui-sm--line-height)",
+    fontFamily: "var(--orz-font-mono)",
+    fontSize: "var(--orz-text-ui-sm)",
+    lineHeight: "var(--orz-text-ui-sm--line-height)",
   },
   // Only the room the value leaves: a value too long for the row takes the
   // detail's room before it is cut itself.
   ".cm-completionDetail": {
     flex: "1 1 0",
     fontStyle: "normal",
-    color: "var(--muted-foreground)",
+    color: "var(--orz-muted-foreground)",
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
@@ -350,7 +351,7 @@ export const completionTheme = EditorView.theme({
     minWidth: "0",
     flexShrink: "1",
     paddingBlock: "0",
-    lineHeight: "calc(var(--spacing-chip) - 2px)",
+    lineHeight: "calc(var(--orz-spacing-chip) - 2px)",
     textOverflow: "ellipsis",
   },
   ".cm-completion-drawn .cm-completionLabel": {
@@ -373,9 +374,9 @@ export const completionTheme = EditorView.theme({
   // A whole line's command, set as the label's code is.
   ".cm-completionCommand": {
     flex: "none",
-    fontFamily: "var(--font-mono)",
-    fontSize: "var(--text-ui-sm)",
-    lineHeight: "var(--text-ui-sm--line-height)",
+    fontFamily: "var(--orz-font-mono)",
+    fontSize: "var(--orz-text-ui-sm)",
+    lineHeight: "var(--orz-text-ui-sm--line-height)",
   },
   // A whole line reads as it will be written: the icon column, the command,
   // then the value as the row draws it, and the detail.

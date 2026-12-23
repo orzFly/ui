@@ -162,13 +162,13 @@ function expectIconRoom(button: Element, size: string) {
   for (const side of ["margin-left", "margin-right"]) {
     for (const touch of [false, true])
       expect(buttonCascaded(button, side, { touch }), side).toBe(
-        "var(--hit-room)",
+        "var(--orz-hit-room)",
       );
     expect(buttonLengths(button, side, TOUCH), side).toEqual(
       tokenPx("spacing-hit-field"),
     );
   }
-  expect(buttonLengths(button, "--hit-room", TOUCH)).toEqual(
+  expect(buttonLengths(button, "--orz-hit-room", TOUCH)).toEqual(
     tokenPx("spacing-hit-field"),
   );
 }
@@ -187,7 +187,7 @@ function expectFieldText(el: Element) {
 /** A field's height on touch, the touch token's, read from its base. */
 function expectFieldTouchHeight(el: Element) {
   expect(partCascaded(el, "height", TOUCH)).toMatch(
-    /^var\(--spacing-field-touch\b/,
+    /^var\(--orz-spacing-field-touch\b/,
   );
   expect(partPx(el, "height", TOUCH)).toBe(tokenPx("spacing-field-touch")[0]);
 }
@@ -230,8 +230,8 @@ describe("theme.css touch variant", () => {
     const start = THEME.indexOf("@utility hit-area");
     const block = THEME.slice(start, THEME.indexOf("\n}", start));
     expect(block).toContain("&::after");
-    expect(block).toContain("min-width: var(--spacing-touch)");
-    expect(block).toContain("min-height: var(--spacing-touch)");
+    expect(block).toContain("min-width: var(--orz-spacing-touch)");
+    expect(block).toContain("min-height: var(--orz-spacing-touch)");
     expect(block).not.toContain("position: relative");
   });
 
@@ -314,7 +314,7 @@ describe("touch sizes", () => {
     expect(partCascaded(group, "row-gap", TOUCH)).toBe(
       drawn(
         "radio-group",
-        "touch:gap-y-[calc(var(--spacing-touch)-1rem)]",
+        "touch:gap-y-[calc(var(--orz-spacing-touch)-1rem)]",
         "row-gap",
         TOUCH,
       ),
@@ -373,7 +373,7 @@ describe("touch sizes", () => {
     for (const name of ["Increase", "Decrease"]) {
       const step = screen.getByRole("button", { name });
       expect(partCascaded(step, "width", TOUCH)).toMatch(
-        /^var\(--spacing-touch\b/,
+        /^var\(--orz-spacing-touch\b/,
       );
       expect(partPx(step, "width", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
     }
@@ -419,7 +419,7 @@ describe("touch sizes", () => {
     expect(rows.length).toBeGreaterThan(1);
     for (const row of rows) {
       expect(partCascaded(row, "min-height", TOUCH)).toMatch(
-        /^var\(--spacing-touch\b/,
+        /^var\(--orz-spacing-touch\b/,
       );
       expect(partPx(row, "min-height", TOUCH)).toBe(
         tokenPx("spacing-touch")[0],
@@ -447,7 +447,7 @@ describe("touch sizes", () => {
     const row = screen.getAllByRole("option")[0] as HTMLElement;
     expect(row.textContent).toBe("flaky test");
     expect(partCascaded(row, "min-height", TOUCH)).toMatch(
-      /^var\(--spacing-touch\b/,
+      /^var\(--orz-spacing-touch\b/,
     );
     expect(partPx(row, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
     const remove = row.querySelector(
@@ -474,7 +474,7 @@ describe("touch sizes", () => {
         .getAllByRole("treeitem")
         .find((el) => el.textContent === "Sunrise") as HTMLElement;
       expect(partCascaded(row, "min-height", TOUCH)).toMatch(
-        /^var\(--spacing-touch\b/,
+        /^var\(--orz-spacing-touch\b/,
       );
       expect(partPx(row, "min-height", TOUCH)).toBe(
         tokenPx("spacing-touch")[0],
@@ -517,7 +517,7 @@ describe("touch sizes", () => {
     expect(rows).toHaveLength(2);
     for (const row of rows) {
       expect(partCascaded(row, "min-height", TOUCH)).toMatch(
-        /^var\(--spacing-touch\b/,
+        /^var\(--orz-spacing-touch\b/,
       );
       expect(partPx(row, "min-height", TOUCH)).toBe(
         tokenPx("spacing-touch")[0],
@@ -551,7 +551,7 @@ describe("touch sizes", () => {
     expectFieldTouchHeight(trigger);
     const item = document.querySelector('[data-slot="select-item"]') as Element;
     expect(partCascaded(item, "min-height", TOUCH)).toMatch(
-      /^var\(--spacing-touch\b/,
+      /^var\(--orz-spacing-touch\b/,
     );
     expect(partPx(item, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
   });
@@ -580,7 +580,7 @@ describe("touch sizes", () => {
     ]) {
       const row = document.querySelector(`[data-slot="${slot}"]`) as Element;
       expect(partCascaded(row, "min-height", TOUCH), slot).toMatch(
-        /^var\(--spacing-touch\b/,
+        /^var\(--orz-spacing-touch\b/,
       );
       expect(partPx(row, "min-height", TOUCH), slot).toBe(
         tokenPx("spacing-touch")[0],
@@ -689,7 +689,7 @@ describe("touch sizes", () => {
       );
       const link = screen.getByRole("link");
       expect(partCascaded(link, "min-height", TOUCH)).toMatch(
-        /^var\(--spacing-touch\b/,
+        /^var\(--orz-spacing-touch\b/,
       );
       expect(partPx(link, "min-height", TOUCH)).toBe(
         tokenPx("spacing-touch")[0],
@@ -1009,7 +1009,7 @@ describe("touch sizes", () => {
     const strip = shut.closest("[data-slot=board-column]") as Element;
     for (const looks of [{}, TOUCH, { wide: true }, { ...TOUCH, wide: true }])
       expect(partPx(strip, "width", looks)).toBe(40);
-    const touch = /--spacing-touch:\s*(\d+)px/.exec(THEME)?.[1];
+    const touch = /--orz-spacing-touch:\s*(\d+)px/.exec(THEME)?.[1];
     expect(Number(touch)).toBeLessThanOrEqual(40);
     // Nothing hides either button where the pointer cannot hover, neither the board's look nor
     // the Button's own: only where it can hover does the open one wait for it (board.test), and

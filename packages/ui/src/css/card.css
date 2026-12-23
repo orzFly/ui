@@ -1,8 +1,8 @@
 /* Card's default look: a module in its hairline, on the card's colour, which it hands down as the
-   ground (`--background`), so a part inside that paints the ground it sits on paints the card's.
+   ground (`--orz-background`), so a part inside that paints the ground it sits on paints the card's.
    It stands flat and square: nothing floats but an overlay. Its parts are spaced by its own
-   `--card-spacing`, three steps and two at `sm`, which a caller may set on the card; its header
-   is at least `--card-header-h` tall, a row unless the card sets a taller one.
+   `--orz-card-spacing`, three steps and two at `sm`, which a caller may set on the card; its header
+   is at least `--orz-card-header-h` tall, a row unless the card sets a taller one.
 
    It is clipped, not hidden: a hidden overflow makes the card a scroll container, whose least
    height in a flex column or an auto grid track is 0, so each card of a stack in a scroller was
@@ -15,7 +15,7 @@
    a wash of it handed down as the ground, its header and footer the colour's tint ruled off in
    that edge, and the title, the marker and any quiet ink there in the colour's ink, which holds
    4.5:1 on the tint where the grey does not in every palette (test/intent-contrast.test.ts). The
-   colour is the card's own `--intent`, never the primary: the primary button, the links and the
+   colour is the card's own `--orz-intent`, never the primary: the primary button, the links and the
    focus ring inside keep the theme's, and the action that answers stays the primary one. Its
    footer keeps to the card's foot (card.base.css), so a card a grid row stretches shows no wash
    below the footer's tint.
@@ -30,7 +30,7 @@
 
 @layer orz.default {
   .orz-card {
-    @apply flex flex-col gap-(--card-spacing) overflow-clip rounded-surface border bg-card py-(--card-spacing) text-ui text-card-foreground [--background:var(--card)] [--card-header-h:var(--spacing-row)] [--card-spacing:--spacing(3)];
+    @apply flex flex-col gap-(--orz-card-spacing) overflow-clip rounded-surface border bg-card py-(--orz-card-spacing) text-ui text-card-foreground [--orz-background:var(--orz-card)] [--orz-card-header-h:var(--orz-spacing-row)] [--orz-card-spacing:--spacing(3)];
   }
   .orz-card:has(> .orz-card-header),
   .orz-card:has(> img:first-child) {
@@ -44,24 +44,24 @@
     @apply py-0;
   }
   .orz-card--size-sm {
-    @apply [--card-spacing:--spacing(2)];
+    @apply [--orz-card-spacing:--spacing(2)];
   }
 
   .orz-card--intent-success {
-    --intent: var(--success);
+    --orz-intent: var(--orz-success);
   }
   .orz-card--intent-warning {
-    --intent: var(--warning);
+    --orz-intent: var(--orz-warning);
   }
   .orz-card--intent-danger {
-    --intent: var(--destructive);
+    --orz-intent: var(--orz-destructive);
   }
   :is(
     .orz-card--intent-success,
     .orz-card--intent-warning,
     .orz-card--intent-danger
   ) {
-    @apply border-intent-edge bg-intent-wash [--background:color-mix(in_oklab,var(--intent)_var(--share-wash),var(--card))];
+    @apply border-intent-edge bg-intent-wash [--orz-background:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-wash),var(--orz-card))];
   }
 
   .orz-module-grid {
@@ -73,7 +73,7 @@
   }
 
   .orz-card-header {
-    @apply flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border/60 px-(--card-spacing) py-0.5 text-ui-sm;
+    @apply flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border/60 px-(--orz-card-spacing) py-0.5 text-ui-sm;
   }
 
   .orz-card-title {
@@ -85,11 +85,11 @@
   }
 
   .orz-card-content {
-    @apply px-(--card-spacing);
+    @apply px-(--orz-card-spacing);
   }
 
   .orz-card-footer {
-    @apply flex items-center rounded-b-surface border-t border-border/60 px-(--card-spacing) py-2;
+    @apply flex items-center rounded-b-surface border-t border-border/60 px-(--orz-card-spacing) py-2;
   }
 
   /* The intent's header and footer, after their own rules. */
@@ -98,10 +98,10 @@
     .orz-card--intent-warning,
     .orz-card--intent-danger
   ) > :is(.orz-card-header, .orz-card-footer) {
-    @apply border-intent-edge bg-intent-tint [--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)];
+    @apply border-intent-edge bg-intent-tint [--orz-muted-foreground:oklch(from_color-mix(in_oklab,var(--orz-intent),var(--orz-foreground)_35%)_clamp(var(--orz-tint-ink-least),l,var(--orz-tint-ink-most))_c_h)];
   }
   /* Any title inside, not only the card's own: a card set in this one takes the
-     ink too, as it takes the inherited `--intent` and quiet ink. */
+     ink too, as it takes the inherited `--orz-intent` and quiet ink. */
   :is(
     .orz-card--intent-success,
     .orz-card--intent-warning,

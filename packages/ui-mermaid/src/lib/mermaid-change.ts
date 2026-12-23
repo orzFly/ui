@@ -48,7 +48,9 @@ type Unit = { key: string; measure: (change: Change) => () => void };
 export type DrawnSide = { source: string; svg: string };
 
 const color = (change: Change) =>
-  change === "removed" ? "var(--diff-deletion)" : "var(--diff-addition)";
+  change === "removed"
+    ? "var(--orz-diff-deletion)"
+    : "var(--orz-diff-addition)";
 
 const tint = (change: Change, percent: number) =>
   `color-mix(in oklab, ${color(change)} ${percent}%, transparent)`;
@@ -159,7 +161,7 @@ function ink(text: SVGElement, change: Change) {
   text.setAttribute("data-change", change);
   text.style.setProperty(
     "fill",
-    `color-mix(in oklab, ${color(change)} 35%, var(--foreground))`,
+    `color-mix(in oklab, ${color(change)} 35%, var(--orz-foreground))`,
   );
   text.style.setProperty("font-weight", "600");
 }

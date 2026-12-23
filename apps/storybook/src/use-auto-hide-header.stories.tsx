@@ -16,7 +16,7 @@ function Page() {
         ref={header}
         data-header-follow=""
         className="sticky"
-        style={{ top: "calc(var(--vv-top, 0px) - var(--header-hide, 0px))" }}
+        style={{ top: "calc(var(--orz-vv-top, 0px) - var(--orz-header-hide, 0px))" }}
       >
         …
       </header>
@@ -56,7 +56,9 @@ export const Usage: Story = {
         <Banner
           asChild
           className="sticky z-10 flex h-14 items-center px-4"
-          style={{ top: "calc(var(--vv-top, 0px) - var(--header-hide, 0px))" }}
+          style={{
+            top: "calc(var(--orz-vv-top, 0px) - var(--orz-header-hide, 0px))",
+          }}
         >
           <header ref={header} data-header-follow="">
             Header

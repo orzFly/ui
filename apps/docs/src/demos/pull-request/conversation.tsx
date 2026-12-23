@@ -67,7 +67,7 @@ function Comment({
         <Card
           role="article"
           aria-labelledby={headId}
-          className="[--card-header-h:--spacing(9)]"
+          className="[--orz-card-header-h:--spacing(9)]"
         >
           <CardHeader>
             <CardTitle

@@ -53,8 +53,8 @@ export interface TabRowNames {
 
 const TAB_NAV: TabRowNames = {
   words: cls("orz-tab-nav-link-text"),
-  full: "--tab-nav-full",
-  least: "--tab-nav-least",
+  full: "--orz-tab-nav-full",
+  least: "--orz-tab-nav-least",
 };
 
 const px = (value: string) => Number.parseFloat(value) || 0;

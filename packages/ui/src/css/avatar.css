@@ -25,7 +25,7 @@
   }
 
   .orz-avatar-fallback {
-    @apply rounded-[inherit] bg-muted pr-(--avatar-covered,0px) text-ui text-muted-foreground;
+    @apply rounded-[inherit] bg-muted pr-(--orz-avatar-covered,0px) text-ui text-muted-foreground;
   }
   .orz-avatar--size-sm .orz-avatar-fallback {
     @apply text-ui-sm;
@@ -41,7 +41,7 @@
   /* An avatar loses the overlap and the next one's 2px ring; its fallback keeps its letters out
      of that part. */
   .orz-avatar-group {
-    @apply flex [--avatar-group-overlap:--spacing(1)];
+    @apply flex [--orz-avatar-group-overlap:--spacing(1)];
   }
 
   .orz-avatar-group-count {
@@ -51,10 +51,10 @@
 
 @layer orz.context {
   .orz-avatar-group {
-    @apply -space-x-(--avatar-group-overlap);
+    @apply -space-x-(--orz-avatar-group-overlap);
   }
   .orz-avatar-group > .orz-avatar {
-    @apply ring-2 ring-background not-last:[--avatar-covered:calc(var(--avatar-group-overlap)+2px)];
+    @apply ring-2 ring-background not-last:[--orz-avatar-covered:calc(var(--orz-avatar-group-overlap)+2px)];
   }
 
   /* An icon in a badge is the badge's own size, over what holds the avatar. */
@@ -88,9 +88,13 @@
      bar's own words. The bar's colours are the masthead's own (theme.css, `masthead-band`); the
      page's stand in only outside one, where this never matches. */
   .orz-masthead :is(.orz-avatar-fallback, .orz-avatar-group-count) {
-    --muted: oklch(
-      from var(--masthead-band, var(--background)) calc(l + 0.1) calc(c * 0.4) h
+    --orz-muted: oklch(
+      from var(--orz-masthead-band, var(--orz-background)) calc(l + 0.1)
+        calc(c * 0.4) h
     );
-    --muted-foreground: var(--masthead-band-foreground, var(--foreground));
+    --orz-muted-foreground: var(
+      --orz-masthead-band-foreground,
+      var(--orz-foreground)
+    );
   }
 }

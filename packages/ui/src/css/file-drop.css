@@ -24,7 +24,7 @@
   }
 
   .orz-file-drop-highlight--variant-field[data-drag="over"] {
-    @apply border border-primary bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))];
+    @apply border border-primary bg-[color-mix(in_oklab,var(--orz-primary)_12%,var(--orz-background))];
   }
   .orz-file-drop-highlight--variant-pane[data-drag="over"] {
     @apply border-2 border-primary bg-primary/7;

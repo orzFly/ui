@@ -34,8 +34,8 @@ describe("Masthead (UI-522)", () => {
       ["transition-property", "transition-colors"],
       ["transition-duration", "duration-200"],
       ["transition-timing-function", "ease-out"],
-      ["--masthead-band", "masthead-band"],
-      ["--masthead-page-card", "masthead-band"],
+      ["--orz-masthead-band", "masthead-band"],
+      ["--orz-masthead-page-card", "masthead-band"],
     ])
       expect(partCascaded(bar, property), property).toBe(
         drawn("masthead", classes, property),
@@ -46,14 +46,14 @@ describe("Masthead (UI-522)", () => {
       bar.firstElementChild as Element,
       bar.querySelector("em") as Element,
     ];
-    expect(partCascaded(bar, "--card")).toBeUndefined();
-    const on = partDeclaration(child, "--card");
+    expect(partCascaded(bar, "--orz-card")).toBeUndefined();
+    const on = partDeclaration(child, "--orz-card");
     expect(on).toMatchObject({
       layer: "orz.context",
-      value: "var(--masthead-band)",
+      value: "var(--orz-masthead-band)",
     });
-    expect(partCascaded(child, "--border")).toBe("transparent");
-    expect(partCascaded(grandchild, "--card")).toBeUndefined();
+    expect(partCascaded(child, "--orz-border")).toBe("transparent");
+    expect(partCascaded(grandchild, "--orz-card")).toBeUndefined();
   });
 
   it("is the caller's element with asChild, its classes after the bar's", () => {
@@ -79,11 +79,11 @@ describe("Masthead (UI-522)", () => {
     ].map(
       (look) =>
         new RegExp(
-          `\\.orz-masthead \\.orz-${look} \\{ --input: ([^;]+); \\}`,
+          `\\.orz-masthead \\.orz-${look} \\{ --orz-input: ([^;]+); \\}`,
         ).exec(flat(`../src/css/${look}.css`))?.[1],
     );
     expect(edges[0]).toBe(
-      "oklch(from var(--masthead-band, var(--background)) calc(l + 0.1) c h)",
+      "oklch(from var(--orz-masthead-band, var(--orz-background)) calc(l + 0.1) c h)",
     );
     expect(new Set(edges).size).toBe(1);
     // Moved, not copied: a slot rule left in theme.css would still draw these fields.
@@ -92,10 +92,10 @@ describe("Masthead (UI-522)", () => {
     );
     // A key cap's and a fallback avatar's are their own looks', inside the bar's part.
     expect(flat("../src/css/kbd.css")).toContain(
-      ".orz-masthead .orz-kbd { --muted:",
+      ".orz-masthead .orz-kbd { --orz-muted:",
     );
     expect(flat("../src/css/avatar.css")).toContain(
-      ".orz-masthead :is(.orz-avatar-fallback, .orz-avatar-group-count) { --muted:",
+      ".orz-masthead :is(.orz-avatar-fallback, .orz-avatar-group-count) { --orz-muted:",
     );
     // A query box's suggestions drop from the bar over the page: the bar gives the page's tokens
     // back to the panel, as only it kept them, and the floating panel keeps its own ground.
@@ -103,7 +103,7 @@ describe("Masthead (UI-522)", () => {
       ".orz-masthead .orz-query-box-panel { @apply off-masthead; }",
     );
     expect(flat("../src/css/query-box.css")).toContain(
-      ".orz-masthead .orz-query-box--panel-float > .orz-query-box-panel { @apply [--background:var(--popover)]; }",
+      ".orz-masthead .orz-query-box--panel-float > .orz-query-box-panel { @apply [--orz-background:var(--orz-popover)]; }",
     );
     // theme.css finds nothing on a masthead by its slot any more.
     expect(theme).not.toMatch(/\[data-slot="(?:masthead|query-box-panel)"\]/);
@@ -113,21 +113,21 @@ describe("Masthead (UI-522)", () => {
   it("underlines the current tab under its words only on a masthead, where no rule presses it", () => {
     const tokens = (selector: string) =>
       new RegExp(`${selector} \\{([^}]*)\\}`).exec(theme)?.[1] ?? "";
-    // Set beside --tab-line-cue for the page, so the page draws no word line.
+    // Set beside --orz-tab-line-cue for the page, so the page draws no word line.
     expect(theme).toMatch(
-      /--tab-line-cue: inset 0 -2px 0 0 var\(--primary\); --tab-word-cue: none;/,
+      /--orz-tab-line-cue: inset 0 -2px 0 0 var\(--orz-primary\); --orz-tab-word-cue: none;/,
     );
     const on = tokens("@utility on-masthead");
-    expect(on).toContain("--tab-line-cue: none;");
+    expect(on).toContain("--orz-tab-line-cue: none;");
     expect(on).toContain(
-      "--tab-word-cue: linear-gradient(currentColor, currentColor);",
+      "--orz-tab-word-cue: linear-gradient(currentColor, currentColor);",
     );
     // Kept and given back, as every token the bar replaces is.
     expect(tokens("@utility masthead-band")).toContain(
-      "--masthead-page-tab-word-cue: var(--tab-word-cue);",
+      "--orz-masthead-page-tab-word-cue: var(--orz-tab-word-cue);",
     );
     expect(tokens("@utility off-masthead")).toContain(
-      "--tab-word-cue: var(--masthead-page-tab-word-cue);",
+      "--orz-tab-word-cue: var(--orz-masthead-page-tab-word-cue);",
     );
   });
 

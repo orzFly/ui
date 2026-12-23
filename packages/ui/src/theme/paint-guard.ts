@@ -5,7 +5,7 @@ import type { ColorScheme } from "@orz/themes";
  * stylesheet does. The store's rule leaves it out, because a background on
  * `<html>` stops body's from reaching the canvas.
  */
-const PAGE_BACKGROUND = "background-color: var(--background);";
+const PAGE_BACKGROUND = "background-color: var(--orz-background);";
 
 /** The paint cookie's value, as JSON: each side's background the UI pick can show. */
 export type PaintCookie = Partial<Record<ColorScheme, string>>;

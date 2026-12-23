@@ -30,7 +30,7 @@
         .orz-badge--variant-marker[data-color]
       )
     ):not(html) {
-    color: var(--accent-foreground);
+    color: var(--orz-accent-foreground);
   }
 }
 

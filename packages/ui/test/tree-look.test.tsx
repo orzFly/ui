@@ -53,7 +53,7 @@ const root = () => screen.getByRole("tree");
 
 /**
  * `property` of `el` in px, its variables read from `el`'s inline style (a row's
- * `--tree-level`), the cascade on it, then the tree's root, where the base declares the indent's.
+ * `--orz-tree-level`), the cascade on it, then the tree's root, where the base declares the indent's.
  */
 function treePx(el: Element, property: string, query: PartQuery = {}) {
   const value = partCascaded(el, property, query);

@@ -1010,7 +1010,7 @@ export function HexGrid({
   const rowsHeight =
     rows === undefined
       ? undefined
-      : `calc(var(--hex-row-height) * ${rows}${showColumnLabels ? " + var(--hex-header-height)" : ""} + ${scrollbarHeight}px)`;
+      : `calc(var(--orz-hex-row-height) * ${rows}${showColumnLabels ? " + var(--orz-hex-header-height)" : ""} + ${scrollbarHeight}px)`;
 
   const pending = cache.pending();
   let statusLeft = "";
@@ -1035,7 +1035,7 @@ export function HexGrid({
       className={clsx(partClass("hex", { resizable: resize }), className)}
       style={
         fit
-          ? ({ "--hex-auto-width": `${fit.width}px` } as CSSProperties)
+          ? ({ "--orz-hex-auto-width": `${fit.width}px` } as CSSProperties)
           : undefined
       }
       data-frame={frame ? undefined : "none"}
@@ -1162,7 +1162,7 @@ export function HexGrid({
               <span
                 data-slot={slotOf("hex-text-label")}
                 className={partClass("hex-text-label")}
-                style={{ width: `calc(var(--hex-text-cell) * ${columns})` }}
+                style={{ width: `calc(var(--orz-hex-text-cell) * ${columns})` }}
               >
                 {showEncodingPicker ? (
                   <EncodingPicker
@@ -1629,8 +1629,8 @@ function HexRowImpl({
             className={GLYPH}
             style={
               {
-                "--hex-glyph-span": box.span,
-                "--hex-glyph-squeeze": box.squeeze,
+                "--orz-hex-glyph-span": box.span,
+                "--orz-hex-glyph-squeeze": box.squeeze,
               } as CSSProperties
             }
           >

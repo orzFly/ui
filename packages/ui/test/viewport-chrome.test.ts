@@ -25,9 +25,9 @@ function element(...marks: ("data-vv-follow" | "data-header-follow")[]) {
 /** What the hooks wrote on `el`, a variable left off read as "". */
 function chrome(el: HTMLElement) {
   return {
-    top: el.style.getPropertyValue("--vv-top"),
-    bottom: el.style.getPropertyValue("--vv-bottom"),
-    hide: el.style.getPropertyValue("--header-hide"),
+    top: el.style.getPropertyValue("--orz-vv-top"),
+    bottom: el.style.getPropertyValue("--orz-vv-bottom"),
+    hide: el.style.getPropertyValue("--orz-header-hide"),
   };
 }
 
@@ -224,8 +224,8 @@ describe("visual viewport insets", () => {
       createElement("form", {
         "data-vv-follow": "",
         style: tall
-          ? { bottom: "var(--vv-bottom, 0px)", minHeight: "10rem" }
-          : { bottom: "var(--vv-bottom, 0px)" },
+          ? { bottom: "var(--orz-vv-bottom, 0px)", minHeight: "10rem" }
+          : { bottom: "var(--orz-vv-bottom, 0px)" },
       });
     const view = render(
       createElement(
@@ -282,12 +282,12 @@ describe("auto-hiding header", () => {
   }
   /** The header's offset, the same on what rides it and in `headerHidden()`. */
   const hidden = () => {
-    const value = header.current?.style.getPropertyValue("--header-hide");
+    const value = header.current?.style.getPropertyValue("--orz-header-hide");
     expect(chrome(follower).hide).toBe(value);
     expect(headerHidden()).toBe(
       value === "" ? 0 : Number.parseFloat(value ?? ""),
     );
-    expect(root.style.getPropertyValue("--header-hide")).toBe("");
+    expect(root.style.getPropertyValue("--orz-header-hide")).toBe("");
     return value;
   };
   const scrollTo = (next: number) => {
@@ -423,7 +423,7 @@ describe("auto-hiding header", () => {
 describe("belowHeader", () => {
   it("pins a layer under the header as it follows the keyboard and slides", () => {
     expect(belowHeader(56)).toBe(
-      "calc(56px + var(--vv-top, 0px) - var(--header-hide, 0px))",
+      "calc(56px + var(--orz-vv-top, 0px) - var(--orz-header-hide, 0px))",
     );
   });
 });
@@ -439,7 +439,7 @@ describe("tailwind.css", () => {
     );
     const declarations = rule?.[1].replace(/\s+/g, " ").trim();
     expect(declarations).toBe(
-      "--vv-top: initial; --vv-bottom: initial; --header-hide: initial;",
+      "--orz-vv-top: initial; --orz-vv-bottom: initial; --orz-header-hide: initial;",
     );
   });
 });

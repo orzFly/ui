@@ -8,7 +8,7 @@
    intent sets to its ink.
 
    The name is cut where it ends, and so would the focus ring of a link or a button in it be: its
-   padding is room for the ring inside the cut (`--ring-room`), and the margin gives that room back
+   padding is room for the ring inside the cut (`--orz-ring-room`), and the margin gives that room back
    to the row. The toolbar takes the padding off the name's width, so it has to stay a padding on
    this very element.
 
@@ -34,7 +34,7 @@
     @apply gap-2 pe-1.5;
   }
   .orz-content-frame-name {
-    @apply -m-(--ring-room) p-(--ring-room) font-semibold text-foreground [--ring-room:calc(var(--focus-offset)+var(--focus-width))];
+    @apply -m-(--orz-ring-room) p-(--orz-ring-room) font-semibold text-foreground [--orz-ring-room:calc(var(--orz-focus-offset)+var(--orz-focus-width))];
   }
   .orz-content-frame-name[data-mono] {
     @apply font-mono;

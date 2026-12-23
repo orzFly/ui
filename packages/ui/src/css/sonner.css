@@ -1,7 +1,7 @@
 /* The toasts' look, over sonner's. sonner draws a toast from a stylesheet it inserts outside any
    layer, which beats every layer here and an app's utilities alike: a styled toast takes its
    fill, ink, edge and corner from sonner, through the variables the Toaster sets on the list
-   (`--normal-bg` the popover's colour, `--radius-overlay` the corner), and the overlay's shadow
+   (`--normal-bg` the popover's colour, `--orz-radius-overlay` the corner), and the overlay's shadow
    and the rule's colour for its edge inline (sonner.tsx), the one place that draws over sonner.
    What is here draws the rest: the ground a toast hands down is its own colour, as a popover's
    is, so a tag in it mixes its fill with that; a toast sonner leaves unstyled still has the
@@ -12,7 +12,7 @@
 
 @layer orz.default {
   .orz-sonner-toast {
-    @apply rounded-overlay border [--background:var(--popover)];
+    @apply rounded-overlay border [--orz-background:var(--orz-popover)];
   }
 
   .orz-sonner-loading-icon {

@@ -60,10 +60,18 @@
     word-spacing: calc(--spacing(1) - 1ch);
   }
   .orz-patch-view-added {
-    color: color-mix(in oklab, var(--foreground) 75%, var(--diff-addition));
+    color: color-mix(
+      in oklab,
+      var(--orz-foreground) 75%,
+      var(--orz-diff-addition)
+    );
   }
   .orz-patch-view-deleted {
-    color: color-mix(in oklab, var(--foreground) 75%, var(--diff-deletion));
+    color: color-mix(
+      in oklab,
+      var(--orz-foreground) 75%,
+      var(--orz-diff-deletion)
+    );
   }
 
   .orz-patch-view-note {
@@ -86,30 +94,30 @@
   .orz-patch-view-stand-in-end--kind-addition {
     background-color: color-mix(
       in lab,
-      var(--background) 88%,
-      var(--diff-addition)
+      var(--orz-background) 88%,
+      var(--orz-diff-addition)
     );
     @variant dark {
       background-color: color-mix(
         in lab,
-        var(--background) 80%,
-        var(--diff-addition)
+        var(--orz-background) 80%,
+        var(--orz-diff-addition)
       );
     }
   }
   .orz-patch-view-stand-in-number--kind-addition {
-    border-left-color: var(--diff-addition);
-    color: var(--diff-addition);
+    border-left-color: var(--orz-diff-addition);
+    color: var(--orz-diff-addition);
     background-color: color-mix(
       in lab,
-      var(--background) 91%,
-      var(--diff-addition)
+      var(--orz-background) 91%,
+      var(--orz-diff-addition)
     );
     @variant dark {
       background-color: color-mix(
         in lab,
-        var(--background) 85%,
-        var(--diff-addition)
+        var(--orz-background) 85%,
+        var(--orz-diff-addition)
       );
     }
   }
@@ -117,30 +125,30 @@
   .orz-patch-view-stand-in-end--kind-deletion {
     background-color: color-mix(
       in lab,
-      var(--background) 88%,
-      var(--diff-deletion)
+      var(--orz-background) 88%,
+      var(--orz-diff-deletion)
     );
     @variant dark {
       background-color: color-mix(
         in lab,
-        var(--background) 80%,
-        var(--diff-deletion)
+        var(--orz-background) 80%,
+        var(--orz-diff-deletion)
       );
     }
   }
   .orz-patch-view-stand-in-number--kind-deletion {
-    border-left-color: var(--diff-deletion);
-    color: var(--diff-deletion);
+    border-left-color: var(--orz-diff-deletion);
+    color: var(--orz-diff-deletion);
     background-color: color-mix(
       in lab,
-      var(--background) 91%,
-      var(--diff-deletion)
+      var(--orz-background) 91%,
+      var(--orz-diff-deletion)
     );
     @variant dark {
       background-color: color-mix(
         in lab,
-        var(--background) 85%,
-        var(--diff-deletion)
+        var(--orz-background) 85%,
+        var(--orz-diff-deletion)
       );
     }
   }
@@ -149,9 +157,9 @@
   }
   .orz-patch-view-stand-in-gap-text {
     @apply flex items-center truncate rounded-control;
-    background-color: color-mix(in lab, var(--background) 96%, black);
+    background-color: color-mix(in lab, var(--orz-background) 96%, black);
     @variant dark {
-      background-color: color-mix(in lab, var(--background) 85%, white);
+      background-color: color-mix(in lab, var(--orz-background) 85%, white);
     }
   }
 }

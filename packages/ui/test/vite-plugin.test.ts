@@ -1150,7 +1150,7 @@ describe("an app that loads HexView when it first draws one", () => {
       const { html, styles, css } = await lazyDump("lazy-hex-styles");
       expect(styles).toHaveLength(1);
       expect(html).not.toContain(styles[0]);
-      expect(css).toContain("--cell-fill:");
+      expect(css).toContain("--orz-cell-fill:");
     },
     SLOW,
   );
@@ -1162,9 +1162,9 @@ describe("an app that loads HexView when it first draws one", () => {
         unstyled: ["hex"],
       });
       expect(css).toContain("@layer orz.base{");
-      expect(css).toContain("--cell-pad:");
+      expect(css).toContain("--orz-cell-pad:");
       expect(css).not.toContain("orz.default{");
-      expect(css).not.toContain("--cell-fill:");
+      expect(css).not.toContain("--orz-cell-fill:");
       // A control code's two letters still fit one row, and the rows still fit their scroller:
       // the pixel a selection's outline takes at each side comes and goes with the look.
       const rule = (part: string) =>

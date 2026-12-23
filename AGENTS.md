@@ -337,8 +337,8 @@ In `@orz/ui`, and in every package but for the above:
   is on another family's. Never `display: none`, which a skin's `display` on the part, or on the
   host it is attached to, undoes: `put-away.test.ts` lists the exceptions, and a test asks
   `putAway(el)` (`part-css.ts`).
-- A look that fills a surface hands its colour down as `--background`, the ground what stands on it
-  is drawn on (a band hands `--card`, which a key steps from), beside the fill and in the look, never
+- A look that fills a surface hands its colour down as `--orz-background`, the ground what stands on it
+  is drawn on (a band hands `--orz-card`, which a key steps from), beside the fill and in the look, never
   the base: only what paints the surface knows its colour, so a skin sets it itself. What each look
   hands down is worked out from `src/css/` (`packages/ui/scripts/handed-down.ts`), for the table in
   "Your own look" and for `contract.json`, by which `orzui skin lint` reminds a skin that fills the same
@@ -352,7 +352,7 @@ In `@orz/ui`, and in every package but for the above:
 - No `!important`, which inside layers ranks backwards, but over what another library writes inline
   (the wrapper Radix places a menu's sheet in). A colour worked out from a token (a
   key's step, a tint, a held face) is worked out on the element itself, as `theme.css`'s inline
-  tokens are, so an intent that sets `--primary` there carries it.
+  tokens are, so an intent that sets `--orz-primary` there carries it.
 - A contract name is selected as a class (`.orz-button--variant-ghost`), never by its text
   (`[class*=orz-]`) or its `data-slot`, which a hashed build breaks; the Vite plugin and
   `orzui skin lint` reject both, the plugin a slot only in a build, where it knows which ones the

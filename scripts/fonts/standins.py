@@ -9,7 +9,7 @@ Arial has only two; the overrides give it the same line box, so a line that hold
 taller before than after.
 
 Arial is on macOS, iOS and Windows. Linux has Liberation Sans, drawn to Arial's widths, and Android
-Roboto, within 0.6% of them at the two weights that name it. Consolas is what `--font-mono` comes
+Roboto, within 0.6% of them at the two weights that name it. Consolas is what `--orz-font-mono` comes
 to on Windows, 0.55em a character; the other systems' monospace is within a hundredth of OpenMono's
 0.6em already, so where Consolas is missing the stack goes on to theirs.
 """

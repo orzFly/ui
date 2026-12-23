@@ -61,7 +61,7 @@
   }
 
   .orz-theme-editor-mode {
-    height: var(--spacing-control, 1.75rem);
+    height: var(--orz-spacing-control, 1.75rem);
   }
   /* The hit area is the touch spacing P around the key, a transparent ::after, so the drawn size
      stays as it is (theme.css, `hit-area`). */
@@ -79,8 +79,8 @@
         left: 50%;
         width: 100%;
         height: 100%;
-        min-width: var(--spacing-touch, 36px);
-        min-height: var(--spacing-touch, 36px);
+        min-width: var(--orz-spacing-touch, 36px);
+        min-height: var(--orz-spacing-touch, 36px);
         translate: -50% -50%;
       }
     }
@@ -101,7 +101,7 @@
   .orz-theme-editor-fields:has(.orz-info-popover-trigger)
     .orz-theme-editor-field-head {
     @variant touch {
-      min-height: var(--spacing-touch, 36px);
+      min-height: var(--orz-spacing-touch, 36px);
     }
   }
 
@@ -130,7 +130,7 @@
   }
 
   .orz-theme-editor-token {
-    min-height: var(--spacing-control, 1.75rem);
+    min-height: var(--orz-spacing-control, 1.75rem);
   }
   .orz-theme-editor-token-names {
     min-width: 0;
@@ -148,8 +148,8 @@
   }
 
   .orz-theme-editor-swatch {
-    width: var(--spacing-control-sm, 1.5rem);
-    height: var(--spacing-control-sm, 1.5rem);
+    width: var(--orz-spacing-control-sm, 1.5rem);
+    height: var(--orz-spacing-control-sm, 1.5rem);
     flex-shrink: 0;
   }
   /* In a token row as tall as the ↺ beside it, on touch too: a field's height there. Heavier than
@@ -157,19 +157,19 @@
   .orz-theme-editor-token > .orz-theme-editor-swatch {
     @variant touch {
       width: var(
-        --spacing-field-touch,
-        max(var(--spacing-control, 1.75rem), 2rem)
+        --orz-spacing-field-touch,
+        max(var(--orz-spacing-control, 1.75rem), 2rem)
       );
       height: var(
-        --spacing-field-touch,
-        max(var(--spacing-control, 1.75rem), 2rem)
+        --orz-spacing-field-touch,
+        max(var(--orz-spacing-control, 1.75rem), 2rem)
       );
     }
   }
   /* Across a strip's cell, a small control tall under any pointer. */
   .orz-theme-editor-strip-cell > .orz-theme-editor-swatch {
     width: 100%;
-    height: var(--spacing-control-sm, 1.5rem);
+    height: var(--orz-spacing-control-sm, 1.5rem);
   }
   .orz-theme-editor-swatch-colour {
     width: 100%;
@@ -195,7 +195,7 @@
   }
   .orz-theme-editor-pair-preview {
     width: 100%;
-    height: var(--spacing-control-lg, 2rem);
+    height: var(--orz-spacing-control-lg, 2rem);
   }
 
   .orz-theme-editor-import-heading {

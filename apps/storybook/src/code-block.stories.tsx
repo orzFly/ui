@@ -217,7 +217,9 @@ export const Matrix: Story = {
       <CodeBlock {...args} lineNumbers copy={false} />
       <ContentRenderers renderers={BARE}>
         <Content source={WAIT_FILE} placement="document" />
-        <div style={{ "--attachment-pane-height": "20rem" } as CSSProperties}>
+        <div
+          style={{ "--orz-attachment-pane-height": "20rem" } as CSSProperties}
+        >
           <Content source={WAIT_FILE} placement="viewer" />
         </div>
       </ContentRenderers>

@@ -13,7 +13,7 @@
 
 @layer orz.default {
   .orz-calendar-heatmap {
-    @apply grid gap-2 text-ui-xs [--chart-surface:var(--background)];
+    @apply grid gap-2 text-ui-xs [--orz-chart-surface:var(--orz-background)];
   }
   .orz-calendar-heatmap[data-faded] {
     @apply opacity-50;
@@ -26,7 +26,7 @@
     @apply select-none;
   }
   .orz-calendar-heatmap-weekday {
-    @apply flex items-center bg-(--chart-surface) pr-3.5 leading-none text-muted-foreground;
+    @apply flex items-center bg-(--orz-chart-surface) pr-3.5 leading-none text-muted-foreground;
   }
   .orz-calendar-heatmap-month {
     @apply whitespace-nowrap text-muted-foreground;
@@ -37,7 +37,7 @@
   }
 
   :is(.orz-calendar-heatmap-cell, .orz-calendar-heatmap-legend-mark) {
-    @apply rounded-[min(var(--radius-chip),2px)] forced-color-adjust-none;
+    @apply rounded-[min(var(--orz-radius-chip),2px)] forced-color-adjust-none;
   }
   :is(
     .orz-calendar-heatmap-cell,
@@ -51,8 +51,8 @@
   )[data-shade="30"] {
     background-color: color-mix(
       in oklab,
-      var(--series, var(--chart-1)) 30%,
-      var(--chart-surface)
+      var(--orz-series, var(--orz-chart-1)) 30%,
+      var(--orz-chart-surface)
     );
   }
   :is(
@@ -61,8 +61,8 @@
   )[data-shade="55"] {
     background-color: color-mix(
       in oklab,
-      var(--series, var(--chart-1)) 55%,
-      var(--chart-surface)
+      var(--orz-series, var(--orz-chart-1)) 55%,
+      var(--orz-chart-surface)
     );
   }
   :is(
@@ -71,15 +71,15 @@
   )[data-shade="80"] {
     background-color: color-mix(
       in oklab,
-      var(--series, var(--chart-1)) 80%,
-      var(--chart-surface)
+      var(--orz-series, var(--orz-chart-1)) 80%,
+      var(--orz-chart-surface)
     );
   }
   :is(
     .orz-calendar-heatmap-cell,
     .orz-calendar-heatmap-legend-mark
   )[data-shade="100"] {
-    background-color: var(--series, var(--chart-1));
+    background-color: var(--orz-series, var(--orz-chart-1));
   }
   .orz-calendar-heatmap-cell[data-active] {
     @apply outline-2 outline-foreground;

@@ -1,5 +1,5 @@
 /* SegmentedControl's default look. A run is a grid of keys in one row; one that ends in a menu
-   (`data-with-menu`, `--segments` the keys before it) gives the keys the room as ever and the
+   (`data-with-menu`, `--orz-segments` the keys before it) gives the keys the room as ever and the
    menu's key only its chevron's width. On a toolbar its keys are held in a wrapper drawn as no box
    of its own; collapsed to a dropdown, the wrapper is the row they are held in, out of sight.
 
@@ -19,7 +19,7 @@
    the colour than a secondary button is, its words the colour's ink. The intent's rule comes after
    the chosen key's grey and weighs as much, so it wins there. The icon is the caller's, with
    nothing a rule over the key's state could name but its type, which would reach every svg under
-   any element whose `aria-pressed` changed: so the key at rest sets `--segment-rest`, and a rule
+   any element whose `aria-pressed` changed: so the key at rest sets `--orz-segment-rest`, and a rule
    under a container query on it colours the icon. It is in `@layer utilities`, over a colour the
    caller wrote on the icon.
 
@@ -42,7 +42,7 @@
     @apply grid grid-flow-col;
   }
   .orz-segmented-control[data-with-menu] {
-    @apply grid-cols-[repeat(var(--segments,1),auto)_min-content];
+    @apply grid-cols-[repeat(var(--orz-segments,1),auto)_min-content];
   }
   .orz-segmented-control-items {
     @apply contents;
@@ -69,20 +69,20 @@
   }
 
   .orz-segmented-control-item--intent-success {
-    --primary: var(--success);
+    --orz-primary: var(--orz-success);
   }
   .orz-segmented-control-item--intent-warning {
-    --primary: var(--warning);
+    --orz-primary: var(--orz-warning);
   }
   .orz-segmented-control-item--intent-danger {
-    --primary: var(--destructive);
+    --orz-primary: var(--orz-destructive);
   }
   .orz-segmented-control-item:where(
     .orz-segmented-control-item--intent-success,
     .orz-segmented-control-item--intent-warning,
     .orz-segmented-control-item--intent-danger
   ) {
-    @apply not-aria-pressed:[--segment-rest:1] aria-pressed:border-tint-held-edge aria-pressed:bg-tint-chosen aria-pressed:text-tint-ink;
+    @apply not-aria-pressed:[--orz-segment-rest:1] aria-pressed:border-tint-held-edge aria-pressed:bg-tint-chosen aria-pressed:text-tint-ink;
   }
 
   .orz-segmented-control-count {
@@ -125,9 +125,9 @@
 }
 
 @layer utilities {
-  @container style(--segment-rest: 1) {
+  @container style(--orz-segment-rest: 1) {
     .orz-segmented-control-item.orz-segmented-control-item svg {
-      color: var(--primary);
+      color: var(--orz-primary);
     }
   }
 }

@@ -350,15 +350,17 @@ describe("Breadcrumb", () => {
     await settle();
     expect(nav().hasAttribute("data-measured")).toBe(true);
     expect(nav().hasAttribute("data-column")).toBe(false);
-    expect(nav().style.getPropertyValue("--breadcrumb-full")).toBe("272px");
+    expect(nav().style.getPropertyValue("--orz-breadcrumb-full")).toBe("272px");
     // The …, Patterns's separator and Navigation.
-    expect(nav().style.getPropertyValue("--breadcrumb-least")).toBe("126px");
+    expect(nav().style.getPropertyValue("--orz-breadcrumb-least")).toBe(
+      "126px",
+    );
     // As wide as its levels, down to its least; in a row, from no room, with
     // first claim on what is spare.
     for (const [property, value] of [
-      ["width", "var(--breadcrumb-full, auto)"],
-      ["max-width", "min(var(--breadcrumb-full, 100%), 100%)"],
-      ["min-width", "min(var(--breadcrumb-least, 0px), 100%)"],
+      ["width", "var(--orz-breadcrumb-full, auto)"],
+      ["max-width", "min(var(--orz-breadcrumb-full, 100%), 100%)"],
+      ["min-width", "min(var(--orz-breadcrumb-least, 0px), 100%)"],
       ["flex-grow", "1000"],
       ["flex-basis", "0"],
     ]) {
@@ -377,7 +379,9 @@ describe("Breadcrumb", () => {
     await settle();
     expect(nav().hasAttribute("data-measured")).toBe(true);
     expect(nav().hasAttribute("data-column")).toBe(true);
-    expect(partCascaded(nav(), "width")).toBe("var(--breadcrumb-full, auto)");
+    expect(partCascaded(nav(), "width")).toBe(
+      "var(--orz-breadcrumb-full, auto)",
+    );
     expect(partCascaded(nav(), "flex-grow")).toBeUndefined();
     expect(partCascaded(nav(), "flex-basis")).toBeUndefined();
   });

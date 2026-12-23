@@ -4,7 +4,7 @@
    empty frame for the same reason, as an svg fills a shape in black unless told not to.
 
    A diagram in a column shrinks with it, but never below 75% of its natural width
-   (`--diagram-width`): past that its labels stop being readable, so it scrolls instead (T-523). It is
+   (`--orz-diagram-width`): past that its labels stop being readable, so it scrolls instead (T-523). It is
    never enlarged. The room round it (`data-padded`) is here and not the look's, as the diagram is
    laid out to the column less that (`ColumnWidth`). A drawing the box around it sizes, a comparison's
    side or the viewer's zoom, is as wide as that and as tall as it follows; one that has to fill its
@@ -24,22 +24,22 @@
 @layer orz.base {
   .orz-mermaid-diagram,
   .orz-mermaid-drawing {
-    --pele-bg: var(--background);
-    --pele-fg: var(--foreground);
-    --pele-muted: var(--muted-foreground);
+    --pele-bg: var(--orz-background);
+    --pele-fg: var(--orz-foreground);
+    --pele-muted: var(--orz-muted-foreground);
     /* Edges and messages darker than the boxes they join: pele's arrowheads
        are one size, so the line's colour is what lifts an edge off a
        lifeline or a frame. */
-    --pele-line: var(--foreground);
-    --pele-surface: var(--muted);
+    --pele-line: var(--orz-foreground);
+    --pele-surface: var(--orz-muted);
     --pele-surface-alt: color-mix(
       in oklab,
-      var(--muted) 50%,
-      var(--background)
+      var(--orz-muted) 50%,
+      var(--orz-background)
     );
     /* The field border, held to 3:1 on the page by every theme, where
-       --border is a hairline that is not. */
-    --pele-border: var(--input);
+       --orz-border is a hairline that is not. */
+    --pele-border: var(--orz-input);
   }
 
   .orz-mermaid-diagram {
@@ -50,8 +50,8 @@
   }
   .orz-mermaid-diagram > svg {
     display: block;
-    width: min(var(--diagram-width, 100%), 100%);
-    min-width: calc(var(--diagram-width, 100%) * 0.75);
+    width: min(var(--orz-diagram-width, 100%), 100%);
+    min-width: calc(var(--orz-diagram-width, 100%) * 0.75);
     max-width: none;
     height: auto;
   }
@@ -85,13 +85,13 @@
   .orz-mermaid-failed {
     display: flex;
     flex-direction: column;
-    max-height: var(--attachment-pane-height, none);
+    max-height: var(--orz-attachment-pane-height, none);
   }
   .orz-mermaid-failed > .orz-mermaid-error {
     flex-shrink: 0;
   }
   .orz-mermaid-failed-source {
-    --attachment-pane-height: none;
+    --orz-attachment-pane-height: none;
     min-height: 0;
     overflow: auto;
   }

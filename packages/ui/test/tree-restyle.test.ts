@@ -83,8 +83,8 @@ describe("Tree restyle on a state's toggle (UI-507)", () => {
       expect(text, state).toContain(state);
     // The icon that gives way to a placed checkbox, and the icons of a row cut or dragged.
     for (const [query, declaration] of [
-      ["@container style(--tree-icon:hidden)", /^visibility:\s*hidden$/],
-      ["@container style(--tree-faded:1)", /^opacity:\s*(0?\.5|50%)$/],
+      ["@container style(--orz-tree-icon:hidden)", /^visibility:\s*hidden$/],
+      ["@container style(--orz-tree-faded:1)", /^opacity:\s*(0?\.5|50%)$/],
     ] as const)
       expect(
         rules.some(

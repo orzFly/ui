@@ -3,7 +3,7 @@
 
    The box (`fit`) is capped wherever it stands, as pierre draws only the lines near its window, and
    uncapped lays out every one of them. In a document it is most of a screen and scrolls. In the
-   viewer it is the height the pane hands down (`--attachment-pane-height`). Cut by the collapse
+   viewer it is the height the pane hands down (`--orz-attachment-pane-height`). Cut by the collapse
    around, which shows the rest, it is a screen, never scrolled down, but a long line still scrolls
    sideways. Its overflow says to the page as well whether the reader scrolls it, which is what
    Ctrl+F asks.
@@ -33,8 +33,8 @@
 @layer orz.base {
   diffs-container {
     color-scheme: light;
-    --diffs-font-family: var(--font-mono, monospace);
-    --diffs-header-font-family: var(--font-ui);
+    --diffs-font-family: var(--orz-font-mono, monospace);
+    --diffs-header-font-family: var(--orz-font-ui);
     @variant dark {
       color-scheme: dark;
     }
@@ -55,7 +55,7 @@
     overflow: auto;
   }
   .orz-code-block-box--fit-pane {
-    max-height: var(--attachment-pane-height, none);
+    max-height: var(--orz-attachment-pane-height, none);
     overflow: auto;
   }
   .orz-code-block-box--fit-clipped {
@@ -68,7 +68,7 @@
     display: flex;
     margin-block: 0.5rem;
     padding-top: 0.5rem;
-    font-family: var(--font-mono, monospace);
+    font-family: var(--orz-font-mono, monospace);
     font-size: var(--diffs-font-size, 13px);
     line-height: var(--diffs-line-height, 20px);
     tab-size: var(--diffs-tab-size, 2);
@@ -113,11 +113,11 @@
     margin: 0.25rem;
     @variant touch {
       margin: var(
-        --spacing-hit-field,
+        --orz-spacing-hit-field,
         calc(
           (
-            var(--spacing-touch, 36px) -
-            max(var(--spacing-control, 1.75rem), 2rem)
+            var(--orz-spacing-touch, 36px) -
+            max(var(--orz-spacing-control, 1.75rem), 2rem)
           ) /
           2
         )

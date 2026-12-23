@@ -273,10 +273,10 @@ describe("jsonContent lent a title bar", () => {
     expect(root?.hasAttribute("data-content-flush")).toBe(true);
     if (!root) throw new Error("the code has no parent");
     expect(partCascaded(root, "height")).toBe(
-      "var(--attachment-pane-height, auto)",
+      "var(--orz-attachment-pane-height, auto)",
     );
     expect(partCascaded(code, "flex-grow")).toBe("1");
-    expect(partCascaded(code, "--attachment-pane-height")).toBe("100cqh");
+    expect(partCascaded(code, "--orz-attachment-pane-height")).toBe("100cqh");
   });
 
   it("draws the code under the reason as it did where none is lent", async () => {

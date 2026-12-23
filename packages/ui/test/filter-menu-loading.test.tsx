@@ -133,7 +133,7 @@ describe("FilterMenu while its rows are on their way", () => {
       open();
       const option = screen.getAllByRole("option")[0] as HTMLElement;
       expect(partCascaded(option, "min-height")).toMatch(
-        /^var\(--spacing-row\b/,
+        /^var\(--orz-spacing-row\b/,
       );
       expect(placeholderRows()).toHaveLength(3);
       for (const row of placeholderRows()) {
@@ -223,7 +223,7 @@ describe("FilterMenu while its rows are on their way", () => {
     expect(placeholderRows()).toHaveLength(3);
     for (const row of placeholderRows()) {
       expect(partCascaded(row, "min-height", { touch: true })).toMatch(
-        /^var\(--spacing-touch\b/,
+        /^var\(--orz-spacing-touch\b/,
       );
     }
   });

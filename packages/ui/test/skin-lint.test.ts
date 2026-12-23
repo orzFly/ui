@@ -65,12 +65,12 @@ function lint(files: Record<string, string>) {
 
 describe("orzui skin lint", () => {
   it("passes a skin that keeps to the contract", () => {
-    expect(contractData(UI).tokens).toContain("--primary");
+    expect(contractData(UI).tokens).toContain("--orz-primary");
     const run = lint({
       "good.css": [
         "@layer app {",
         "  .orz-button {",
-        "    background: var(--primary);",
+        "    background: var(--orz-primary);",
         "    color: var(--ink, black);",
         "    padding: var(--pad);",
         "  }",
@@ -508,19 +508,19 @@ describe("orzui skin lint", () => {
       expect(
         await run(
           [
-            ":is(.orz-card, .orz-dialog-content) { background: var(--card) }",
-            ".orz-pane--variant-sidebar { background: var(--sidebar) }",
-            ".orz-masthead { color: red; background: var(--card) }",
-            ".orz-popover-content { --background: var(--popover); background: var(--popover) }",
+            ":is(.orz-card, .orz-dialog-content) { background: var(--orz-card) }",
+            ".orz-pane--variant-sidebar { background: var(--orz-sidebar) }",
+            ".orz-masthead { color: red; background: var(--orz-card) }",
+            ".orz-popover-content { --orz-background: var(--orz-popover); background: var(--orz-popover) }",
             "",
           ].join("\n"),
         ),
       ).toEqual({
         code: 0,
         out: `${HEAD}${[
-          "  ground.css:1:39 .orz-card, .orz-dialog-content: --background",
-          "  ground.css:2:30 .orz-pane--variant-sidebar: --background (its look sets --accent, --accent-foreground too)",
-          "  ground.css:3:29 .orz-masthead: --background (its look sets 29 more too)",
+          "  ground.css:1:39 .orz-card, .orz-dialog-content: --orz-background",
+          "  ground.css:2:30 .orz-pane--variant-sidebar: --orz-background (its look sets --orz-accent, --orz-accent-foreground too)",
+          "  ground.css:3:29 .orz-masthead: --orz-background (its look sets 29 more too)",
         ].join("\n")}\n`,
         err: "",
       });
@@ -533,19 +533,19 @@ describe("orzui skin lint", () => {
       expect(code).toBe(1);
       expect(out).toMatch(/^ground\.css:1:25 var\(--crad\) has no fallback/);
       expect(
-        out.endsWith(`${HEAD}  ground.css:1:13 .orz-card: --background\n`),
+        out.endsWith(`${HEAD}  ground.css:1:13 .orz-card: --orz-background\n`),
       ).toBe(true);
     });
 
     it("says nothing by a contract.json written before it listed them, and refuses an odd list", async () => {
-      const css = ".orz-card { background: var(--card) }\n";
+      const css = ".orz-card { background: var(--orz-card) }\n";
       expect(await run(css, "contract.json")).toEqual({
         code: 0,
         out: "",
         err: "",
       });
       const odd = contractData(UI);
-      Object.assign(odd.looks.card ?? {}, { handsDown: ["--background"] });
+      Object.assign(odd.looks.card ?? {}, { handsDown: ["--orz-background"] });
       writeFileSync(join(DIR, "odd-grounds.json"), JSON.stringify(odd));
       expect((await run(css, "odd-grounds.json")).code).toBe(2);
     });
@@ -555,7 +555,7 @@ describe("orzui skin lint", () => {
     const run = lint({
       "vars.css": [
         ".orz-button {",
-        "  color: var(--primary);",
+        "  color: var(--orz-primary);",
         "  background: var(--fill, white);",
         "  border-color: var(--nope);",
         "  --mine: 1px;",
@@ -606,7 +606,7 @@ describe("orzui skin lint", () => {
     writeFileSync(join(DIR, "alpha.json"), alphaJson());
     writeFileSync(
       join(DIR, "two.css"),
-      ".orz-alpha-list .orz-button { gap: var(--alpha-gap); color: var(--primary) }\n",
+      ".orz-alpha-list .orz-button { gap: var(--alpha-gap); color: var(--orz-primary) }\n",
     );
     expect(
       orzui(
@@ -623,7 +623,7 @@ describe("orzui skin lint", () => {
     expect(alone.out).toBe(
       [
         "two.css:1:17 orz: .orz-button is in no contract this app has (@orz/ui-alpha)",
-        "two.css:1:61 var(--primary) has no fallback and is neither a contract token nor declared in these files",
+        "two.css:1:61 var(--orz-primary) has no fallback and is neither a contract token nor declared in these files",
         "",
       ].join("\n"),
     );

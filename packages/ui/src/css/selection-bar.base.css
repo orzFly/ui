@@ -24,7 +24,7 @@
     width: 2rem;
     height: 2rem;
     @variant touch {
-      width: var(--spacing-touch, 36px);
+      width: var(--orz-spacing-touch, 36px);
     }
   }
 

@@ -1564,9 +1564,9 @@ function JsonViewBody({
             style={
               {
                 height: virtualizer.getTotalSize(),
-                "--json-sel-left":
+                "--orz-json-sel-left":
                   geometry === null ? undefined : indentOf(geometry.depth),
-                "--json-sel-right":
+                "--orz-json-sel-right":
                   selectionRight === null
                     ? undefined
                     : `calc(${selectionRight}px + var(--spacing, 0.25rem) * 1.5)`,

@@ -39,7 +39,7 @@ function chromaHue(value: string): [number, number] | null {
 }
 
 /**
- * The page's chroma and hue, as `--ground-c` and `--ground-h`. A key (an
+ * The page's chroma and hue, as `--orz-ground-c` and `--orz-ground-h`. A key (an
  * outline button, a select, a chosen segment) and a well step their
  * lightness from the card but take these, as theme.css writes them: most
  * light palettes keep their card pure white and put their hue in the page,

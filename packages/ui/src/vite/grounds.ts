@@ -1,5 +1,5 @@
 // The ground a surface hands down: a look that fills a part sets the fill's colour again as a token,
-// `--background` above all, for what stands in the part and draws on the ground that token names.
+// `--orz-background` above all, for what stands in the part and draws on the ground that token names.
 // Only what fills knows its colour, so with the look off a skin sets the token itself, and one that
 // does not looks right until a viewer or a tag it leaves in its default look stands there.
 import type { Declaration, Root } from "postcss";
@@ -15,7 +15,7 @@ import {
 } from "./selectors.ts";
 
 /** The tokens a part reads as the ground it stands on: the page's, or a card's, which a key steps from. */
-export const GROUNDS: readonly string[] = ["--background", "--card"];
+export const GROUNDS: readonly string[] = ["--orz-background", "--orz-card"];
 
 /** What a look sets again for what its parts hold, as contract.json lists it under the look. */
 export interface HandsDown {

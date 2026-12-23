@@ -6,7 +6,7 @@ import { partClass } from "../names.ts";
 
 /**
  * The 45° hatch inside a bucket still counting: the series colour at 45%. Its colour is
- * `--series`, set on it.
+ * `--orz-series`, set on it.
  */
 export function Hatch({ id, color }: { id: string; color: string }) {
   return (
@@ -16,7 +16,7 @@ export function Hatch({ id, color }: { id: string; color: string }) {
       height={4}
       patternUnits="userSpaceOnUse"
       patternTransform="rotate(45)"
-      style={{ "--series": color } as React.CSSProperties}
+      style={{ "--orz-series": color } as React.CSSProperties}
     >
       <rect
         data-slot={slotOf("chart-hatch")}

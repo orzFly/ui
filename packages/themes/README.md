@@ -131,8 +131,8 @@ syntax theme and its JSON round trip.
   form.
 - `schemesOf(theme)`, `variantsOf(theme)` and `isUiTheme(theme)` describe a theme for a picker.
 - `renderDeclarations(tokens, scheme)` and `renderTerminalDeclarations(terminal)`
-  return the CSS declarations for a rule body (`color-scheme: dark; --background: …;`). After the
-  UI tokens come `--ground-c` and `--ground-h` from `groundOf(tokens)`: the page's OKLCh chroma and
+  return the CSS declarations for a rule body (`color-scheme: dark; --orz-background: …;`). After the
+  UI tokens come `--orz-ground-c` and `--orz-ground-h` from `groundOf(tokens)`: the page's OKLCh chroma and
   hue, which `@orz/ui`'s keys and wells take while stepping their lightness from the card, so a
   palette with a white card and a tinted page draws its keys in the page's hue. A page with no hue,
   or one written in a form other than hex or `oklch()`, gives `initial`, and the keys keep the

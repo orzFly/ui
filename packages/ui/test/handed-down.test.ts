@@ -64,15 +64,18 @@ it("names the part a token is set on, with the value it is set for", () => {
       .filter((row) => row.look === look)
       .map(({ on, tokens }) => [on.join(", "), tokens.join(" ")]);
   expect(of("pane")).toEqual([
-    [".orz-pane--variant-sidebar", "--background --accent --accent-foreground"],
-    [".orz-pane-group", "--background"],
+    [
+      ".orz-pane--variant-sidebar",
+      "--orz-background --orz-accent --orz-accent-foreground",
+    ],
+    [".orz-pane-group", "--orz-background"],
   ]);
   // A card's intent hands its own wash down too, which the card's own row says already.
   expect(of("card")).toEqual([
-    [".orz-card", "--background"],
+    [".orz-card", "--orz-background"],
     [
       ".orz-card--intent-* .orz-card-header, .orz-card--intent-* .orz-card-footer",
-      "--muted-foreground",
+      "--orz-muted-foreground",
     ],
   ]);
 });

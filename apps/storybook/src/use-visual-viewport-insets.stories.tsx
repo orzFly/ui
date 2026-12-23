@@ -12,16 +12,16 @@ import { useEffect, useState } from "react";
 const USAGE = `import { useVisualViewportInsets } from "@orz/ui/hooks/viewport-chrome";
 
 function App() {
-  // Once, at the root: writes --vv-top and --vv-bottom on the elements
+  // Once, at the root: writes --orz-vv-top and --orz-vv-bottom on the elements
   // marked data-vv-follow, which read them.
   useVisualViewportInsets();
   return (
     <>
-      <header data-vv-follow="" className="sticky" style={{ top: "var(--vv-top, 0px)" }}>
+      <header data-vv-follow="" className="sticky" style={{ top: "var(--orz-vv-top, 0px)" }}>
         …
       </header>
       <main>…</main>
-      <div data-vv-follow="" className="sticky" style={{ bottom: "var(--vv-bottom, 0px)" }}>
+      <div data-vv-follow="" className="sticky" style={{ bottom: "var(--orz-vv-bottom, 0px)" }}>
         <textarea />
       </div>
     </>
@@ -65,10 +65,10 @@ export const Usage: Story = {
         <Banner
           asChild
           className="sticky z-10 p-2"
-          style={{ top: "var(--vv-top, 0px)" }}
+          style={{ top: "var(--orz-vv-top, 0px)" }}
         >
           <header data-vv-follow="">
-            --vv-top: <strong>{edges.top}px</strong> · --vv-bottom:{" "}
+            --orz-vv-top: <strong>{edges.top}px</strong> · --orz-vv-bottom:{" "}
             <strong>{edges.bottom}px</strong>
           </header>
         </Banner>
@@ -81,7 +81,7 @@ export const Usage: Story = {
           docked="bottom"
           data-vv-follow=""
           className="sticky p-2"
-          style={{ bottom: "var(--vv-bottom, 0px)" }}
+          style={{ bottom: "var(--orz-vv-bottom, 0px)" }}
         >
           <Textarea aria-label="Composer" placeholder="Focus me on a phone" />
         </Window>

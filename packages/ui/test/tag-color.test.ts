@@ -32,40 +32,40 @@ describe("autoTagColor", () => {
 
 describe("tagInk", () => {
   it("draws a name in the theme's colour of that name", () => {
-    expect(tagInk("red")).toBe("var(--tag-red)");
-    expect(tagInk("gray")).toBe("var(--tag-gray)");
+    expect(tagInk("red")).toBe("var(--orz-tag-red)");
+    expect(tagInk("gray")).toBe("var(--orz-tag-gray)");
   });
 
   it("draws another colour between the two named colours its hue falls between", () => {
     // GitHub's bug red sits a little short of the red tag's hue.
     expect(tagInk("#d73a4a")).toBe(
-      "color-mix(in oklch, var(--tag-pink), var(--tag-red) 86%)",
+      "color-mix(in oklch, var(--orz-tag-pink), var(--orz-tag-red) 86%)",
     );
   });
 
   it("draws a colour on a named colour's own hue as that colour", () => {
-    expect(tagInk("oklch(0.6 0.15 255)")).toBe("var(--tag-blue)");
+    expect(tagInk("oklch(0.6 0.15 255)")).toBe("var(--orz-tag-blue)");
   });
 
   it("goes from pink to red across 0°", () => {
     expect(tagInk("oklch(0.6 0.15 5)")).toBe(
-      "color-mix(in oklch, var(--tag-pink), var(--tag-red) 43%)",
+      "color-mix(in oklch, var(--orz-tag-pink), var(--orz-tag-red) 43%)",
     );
   });
 
   it("leans a weak colour toward gray", () => {
     expect(tagInk("oklch(0.6 0.05 148)")).toBe(
-      "color-mix(in oklab, var(--tag-green), var(--tag-gray) 50%)",
+      "color-mix(in oklab, var(--orz-tag-green), var(--orz-tag-gray) 50%)",
     );
-    expect(tagInk("#cfd3d7")).toBe("var(--tag-gray)");
+    expect(tagInk("#cfd3d7")).toBe("var(--orz-tag-gray)");
     expect(tagInk("#a2eeef")).toMatch(
-      /^color-mix\(in oklab, color-mix\(in oklch, var\(--tag-teal\), var\(--tag-blue\) \d+%\), var\(--tag-gray\) \d+%\)$/,
+      /^color-mix\(in oklab, color-mix\(in oklch, var\(--orz-tag-teal\), var\(--orz-tag-blue\) \d+%\), var\(--orz-tag-gray\) \d+%\)$/,
     );
   });
 
   it("takes white and black as gray", () => {
-    expect(tagInk("#ffffff")).toBe("var(--tag-gray)");
-    expect(tagInk("black")).toBe("var(--tag-gray)");
+    expect(tagInk("#ffffff")).toBe("var(--orz-tag-gray)");
+    expect(tagInk("black")).toBe("var(--orz-tag-gray)");
   });
 
   it("ignores alpha", () => {
@@ -93,6 +93,6 @@ describe("tagInkOf", () => {
   });
 
   it("draws a name as the theme's, exact or not", () => {
-    expect(tagInkOf("green", true)).toBe("var(--tag-green)");
+    expect(tagInkOf("green", true)).toBe("var(--orz-tag-green)");
   });
 });

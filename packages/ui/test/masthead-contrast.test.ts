@@ -44,8 +44,8 @@ const FLAT = THEME.replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/\( /g, "(")
   .replace(/ \)/g, ")");
 const ON = /@utility on-masthead \{([^}]*)\}/.exec(FLAT)?.[1] ?? "";
-const BAND = String.raw`var\(--masthead-band\)`;
-const INK = String.raw`var\(--masthead-band-foreground\)`;
+const BAND = String.raw`var\(--orz-masthead-band\)`;
+const INK = String.raw`var\(--orz-masthead-band-foreground\)`;
 const NUMBER = String.raw`([\d.]+)`;
 const read = (where: string, pattern: string) => {
   const m = new RegExp(pattern).exec(where);
@@ -56,27 +56,27 @@ const read = (where: string, pattern: string) => {
 // on it takes, read off the tokens rather than transcribed, so retuning one
 // without measuring again fails here.
 const BAR =
-  /^var\(--masthead, oklch\(from var\(--primary\) var\(--masthead-l\) min\(c, ([\d.]+)\) h\)\)$/.exec(
+  /^var\(--orz-masthead, oklch\(from var\(--orz-primary\) var\(--orz-masthead-l\) min\(c, ([\d.]+)\) h\)\)$/.exec(
     token("masthead"),
   );
-const WORDS = /^var\(--masthead-foreground, (oklch\([\d. ]+\))\)$/.exec(
+const WORDS = /^var\(--orz-masthead-foreground, (oklch\([\d. ]+\))\)$/.exec(
   token("masthead-foreground"),
 );
 const QUIET = read(
   ON,
-  `--muted-foreground: color-mix\\(in oklab, ${INK} ${NUMBER}%, ${BAND}\\);`,
+  `--orz-muted-foreground: color-mix\\(in oklab, ${INK} ${NUMBER}%, ${BAND}\\);`,
 );
 const MUTED = read(
   ON,
-  `--muted: oklch\\(from ${BAND} calc\\(l \\+ ${NUMBER}\\) c h\\);`,
+  `--orz-muted: oklch\\(from ${BAND} calc\\(l \\+ ${NUMBER}\\) c h\\);`,
 );
 const RING = read(
   ON,
-  `--ring: color-mix\\(in oklab, ${INK} ${NUMBER}%, ${BAND}\\);`,
+  `--orz-ring: color-mix\\(in oklab, ${INK} ${NUMBER}%, ${BAND}\\);`,
 );
 const FIELD = read(
   ON,
-  `--color-field: oklch\\(from ${BAND} calc\\(l - ${NUMBER}\\) c h\\);`,
+  `--orz-color-field: oklch\\(from ${BAND} calc\\(l - ${NUMBER}\\) c h\\);`,
 );
 const STATUS = ["warning", "destructive", "success"].map(
   (name) =>
@@ -84,7 +84,7 @@ const STATUS = ["warning", "destructive", "success"].map(
       name,
       read(
         ON,
-        `--${name}: color-mix\\(in oklab, var\\(--masthead-page-${name}\\) ${NUMBER}%, ${INK}\\);`,
+        `--${name}: color-mix\\(in oklab, var\\(--orz-masthead-page-${name}\\) ${NUMBER}%, ${INK}\\);`,
       ),
     ] as const,
 );
@@ -99,7 +99,7 @@ const AVATAR_CSS = readFileSync(
   .replace(/ \)/g, ")");
 const AVATAR = read(
   AVATAR_CSS,
-  String.raw`\.orz-masthead :is\(\.orz-avatar-fallback, \.orz-avatar-group-count\) \{ --muted: oklch\(from var\(--masthead-band, var\(--background\)\) calc\(l \+ ${NUMBER}\) calc\(c \* ${NUMBER}\) h\); --muted-foreground: var\(--masthead-band-foreground, var\(--foreground\)\); \}`,
+  String.raw`\.orz-masthead :is\(\.orz-avatar-fallback, \.orz-avatar-group-count\) \{ --orz-muted: oklch\(from var\(--orz-masthead-band, var\(--orz-background\)\) calc\(l \+ ${NUMBER}\) calc\(c \* ${NUMBER}\) h\); --orz-muted-foreground: var\(--orz-masthead-band-foreground, var\(--orz-foreground\)\); \}`,
 );
 
 /** The bar theme.css works out of a palette's primary, on its side. */

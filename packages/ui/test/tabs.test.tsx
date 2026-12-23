@@ -196,7 +196,7 @@ describe("TabsList short of room", () => {
     expect(partCascaded(cut, "min-width")).toBe("0");
     expect(partCascaded(cut, "flex-shrink")).toBe("1");
     expect(partCascaded(cut, "min-width", TOUCH)).toMatch(
-      /^var\(--spacing-touch\b/,
+      /^var\(--orz-spacing-touch\b/,
     );
     const words = cut.querySelector("[data-slot=tabs-trigger-text]") as Element;
     expect(words.hasAttribute("data-cut")).toBe(true);
@@ -306,26 +306,26 @@ describe("TabsList's strip", () => {
       );
     expect(partCascaded(before, "flex-grow")).toBeUndefined();
     const free = strip({ "data-measured": "" });
-    expect(partCascaded(free, "width")).toMatch(/^var\(--tabs-full,/);
+    expect(partCascaded(free, "width")).toMatch(/^var\(--orz-tabs-full,/);
     expect(partCascaded(free, "max-width")).toMatch(
-      /^min\(var\(--tabs-full,.*\), 100%\)$/,
+      /^min\(var\(--orz-tabs-full,.*\), 100%\)$/,
     );
     expect(partCascaded(free, "min-width")).toMatch(
-      /^min\(var\(--tabs-least,.*\), 100%\)$/,
+      /^min\(var\(--orz-tabs-least,.*\), 100%\)$/,
     );
     expect(partCascaded(free, "overflow-x")).toBeUndefined();
     // First claim on what is spare in a row, from nothing; in a column the width alone.
     expect(partCascaded(free, "flex-grow")).toBe("1000");
     expect(partCascaded(free, "flex-basis")).toBe("0");
     const column = strip({ "data-measured": "", "data-column": "" });
-    expect(partCascaded(column, "width")).toMatch(/^var\(--tabs-full,/);
+    expect(partCascaded(column, "width")).toMatch(/^var\(--orz-tabs-full,/);
     expect(partCascaded(column, "flex-grow")).toBeUndefined();
     expect(partCascaded(column, "flex-basis")).toBeUndefined();
     // On a toolbar's bar it grows into the room the bar leaves it, never past its tabs.
     const bar = strip({ "data-measured": "", "data-in-toolbar": "" });
     expect(partCascaded(bar, "width")).toBeUndefined();
     expect(partCascaded(bar, "min-width")).toBe("0");
-    expect(partCascaded(bar, "max-width")).toMatch(/^var\(--tabs-full,/);
+    expect(partCascaded(bar, "max-width")).toMatch(/^var\(--orz-tabs-full,/);
     expect(partCascaded(bar, "flex-grow")).toBe("1000");
     expect(partCascaded(bar, "flex-basis")).toBe("0");
     for (const el of [before, free, bar]) {
@@ -429,7 +429,7 @@ describe("Tabs filling a pane", () => {
     // Its rule is the only one there: it lays it on no bar's, and is not
     // sized to its tabs.
     expect(partCascaded(strip, "margin-bottom")).toBeUndefined();
-    expect(partCascaded(strip, "width")).not.toMatch(/--tabs-full/);
+    expect(partCascaded(strip, "width")).not.toMatch(/--orz-tabs-full/);
     const current = screen.getByRole("tab", { name: "A" });
     expect(current.hasAttribute("data-current")).toBe(true);
     expect(partCascaded(current, "box-shadow")).toBe(
@@ -687,10 +687,10 @@ describe("Tabs filling a pane", () => {
       expect(partCascaded(tab, "box-shadow"), name).toBeUndefined();
       for (const el of [tab, more]) {
         expect(partCascaded(el, "min-height"), name).toMatch(
-          /^var\(--spacing-row\b/,
+          /^var\(--orz-spacing-row\b/,
         );
         expect(partCascaded(el, "min-height", { touch: true }), name).toMatch(
-          /^var\(--spacing-touch\b/,
+          /^var\(--orz-spacing-touch\b/,
         );
       }
       expect(partCascaded(more, "border-left-width"), name).toBe(
@@ -711,7 +711,7 @@ describe("Tabs filling a pane", () => {
       expect(partCascaded(tab, "background-color"), name).toBeUndefined();
       expect(partCascaded(tab, "border-left-width"), name).toBeUndefined();
       expect(partCascaded(tab, "min-height"), name).toMatch(
-        /^var\(--spacing-control\b/,
+        /^var\(--orz-spacing-control\b/,
       );
       expect(partCascaded(more, "border-left-width"), name).toBeUndefined();
     }

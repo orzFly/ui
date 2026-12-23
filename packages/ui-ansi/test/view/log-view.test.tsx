@@ -215,7 +215,7 @@ describe("level rows", () => {
     const run = [...coloured.querySelectorAll("[data-text] > span")].find(
       (s) => s.textContent === "warning",
     );
-    expect(run?.getAttribute("style")).toContain("var(--ansi-yellow)");
+    expect(run?.getAttribute("style")).toContain("var(--orz-ansi-yellow)");
   });
 
   it("colours a log fence by level, with no filter or search", () => {
@@ -317,20 +317,20 @@ describe("in a bar of the caller's", () => {
     // The chips' own row, in the strip.
     const strip = chip("ERROR").parentElement?.parentElement as HTMLElement;
     expect(partCascaded(strip, "padding-left")).toBe(
-      "var(--content-inset, .5rem)",
+      "var(--orz-content-inset, .5rem)",
     );
     // The band carried on under the bar, its chips' keys stepped from it: the
     // bar above draws the band's light, so the strip draws none of its own.
     expect(partCascaded(strip, "background-color")).toBe(KEY);
     expect(partCascaded(strip, "border-bottom-width")).toBe("1px");
     expect(partCascaded(strip, "box-shadow")).toBeUndefined();
-    expect(partCascaded(strip.firstElementChild as Element, "--card")).toBe(
-      "var(--frame-band)",
+    expect(partCascaded(strip.firstElementChild as Element, "--orz-card")).toBe(
+      "var(--orz-frame-band)",
     );
     // Spaced as CSS needs: calc(l+var(…)) is invalid, and leaves every key
     // on the band without a fill.
-    expect(partCascaded(strip, "--frame-band")).toContain(
-      "calc(l + var(--step-key))",
+    expect(partCascaded(strip, "--orz-frame-band")).toContain(
+      "calc(l + var(--orz-step-key))",
     );
     expect(within(strip).getByText("26 lines")).toBeTruthy();
     expect(within(bar()).queryByText(/lines$/)).toBeNull();
@@ -523,7 +523,7 @@ describe("search", () => {
     expect(icons.length).toBe(6);
     for (const icon of icons)
       expect(partCascaded(icon, "--tw-translate-y")).toBe(
-        "var(--sunken-centre)",
+        "var(--orz-sunken-centre)",
       );
   });
 

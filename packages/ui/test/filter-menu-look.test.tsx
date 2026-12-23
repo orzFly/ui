@@ -206,9 +206,11 @@ describe("a FilterMenu row's room after its words", () => {
     // The rest of a row's cell is the same in every list.
     expect(partCascaded(pear, "padding-left")).toBe(".375rem");
     expect(partCascaded(pear, "padding-top")).toBe(".25rem");
-    expect(partCascaded(pear, "min-height")).toMatch(/^var\(--spacing-row\b/);
+    expect(partCascaded(pear, "min-height")).toMatch(
+      /^var\(--orz-spacing-row\b/,
+    );
     expect(partCascaded(pear, "min-height", TOUCH)).toMatch(
-      /^var\(--spacing-touch\b/,
+      /^var\(--orz-spacing-touch\b/,
     );
     if (!check) return;
     const mark = slot(pear, "filter-menu-check");

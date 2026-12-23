@@ -24,7 +24,7 @@
 
 @layer orz.default {
   .orz-media-controls {
-    @apply flex items-center gap-2 border-t border-border bg-key px-2 py-1 text-ui-sm text-foreground shadow-lid [--media-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))];
+    @apply flex items-center gap-2 border-t border-border bg-key px-2 py-1 text-ui-sm text-foreground shadow-lid [--orz-media-band:oklch(from_var(--orz-card)_calc(l_+_var(--orz-step-key))_var(--orz-ground-c,c)_var(--orz-ground-h,h))];
   }
 
   .orz-media-controls-time {
@@ -53,9 +53,9 @@
 }
 
 @layer orz.context {
-  /* `*:[--card:…]`, written as the child it is about. */
+  /* `*:[--orz-card:…]`, written as the child it is about. */
   .orz-media-controls > * {
-    --card: var(--media-band);
+    --orz-card: var(--orz-media-band);
   }
 
   .orz-media-controls-speed {

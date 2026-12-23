@@ -6,13 +6,13 @@
    The root is a Frame where the view draws its own header, and a box of its own where a bar is
    lent to it, ringed and rounded unless something frames it already (`data-framed`).
 
-   A run's colours are its own, handed to it as `--ansi-run-fg` and `--ansi-run-bg`. Without one it
+   A run's colours are its own, handed to it as `--orz-ansi-run-fg` and `--orz-ansi-run-bg`. Without one it
    takes the row's ink, which a debug or trace line dims, and no ground. A level's word takes the
    level's colour under a colour of its own (a dimmed one), and on a fatal line stands on it. A
    search's match is a wash that lets the run's ink through, the word's own level colour aside;
    the current one covers ground and ink both, whatever the run brought.
 
-   A line tints by its level (`--log-level`, on its chip as well), a line that took its level from
+   A line tints by its level (`--orz-log-level`, on its chip as well), a line that took its level from
    the one above with a stripe at half strength. The tint is a ground, so what is drawn on the text
    covers it; the stripe stands in the scroller's own padding, clear of the first glyph of a line.
    Where the filter left lines out, a dashed rule marks the place, over the row rather than in it,
@@ -22,7 +22,7 @@
    page's, under text that keeps its colours: `currentColor` is the selected element's own.
 
    The rule between the gutter and the text is a ground of the rows' box (`data-ruled`, its place
-   in `--ansi-view-rule`): it runs through the padding too, and adds no node a selection could land
+   in `--orz-ansi-view-rule`): it runs through the padding too, and adds no node a selection could land
    in.
 
    The chips' strip under a header of the view's own is the second row of one band (`ansi-lid`),
@@ -55,7 +55,7 @@
 
 @layer orz.default {
   .orz-ansi-view ::selection {
-    background: var(--terminal-selection);
+    background: var(--orz-terminal-selection);
     color: currentColor;
   }
 
@@ -63,7 +63,7 @@
     @apply border-b border-border bg-key shadow-lid;
   }
   .orz-ansi-view-strip {
-    @apply flex flex-wrap items-center gap-1 px-[var(--content-inset,0.5rem)] py-1 font-ui text-ui-sm text-muted-foreground frame-band-step touch:py-0;
+    @apply flex flex-wrap items-center gap-1 px-[var(--orz-content-inset,0.5rem)] py-1 font-ui text-ui-sm text-muted-foreground frame-band-step touch:py-0;
   }
   .orz-ansi-view-head > .orz-ansi-view-strip {
     @apply border-b border-border bg-key;
@@ -76,7 +76,7 @@
   }
   .orz-ansi-view-chip-dot {
     @apply rounded-full;
-    background-color: var(--log-level, var(--muted-foreground));
+    background-color: var(--orz-log-level, var(--orz-muted-foreground));
   }
   .orz-ansi-view-chip-count {
     @apply text-muted-foreground;
@@ -87,8 +87,8 @@
   }
   .orz-ansi-view-rows[data-ruled] {
     background:
-      linear-gradient(var(--border), var(--border))
-      calc(var(--ansi-view-rule, 0ch) - 1px) 0 / 1px 100% no-repeat;
+      linear-gradient(var(--orz-border), var(--orz-border))
+      calc(var(--orz-ansi-view-rule, 0ch) - 1px) 0 / 1px 100% no-repeat;
   }
   .orz-ansi-view-gutter {
     @apply text-right text-ansi-bright-black;
@@ -98,22 +98,22 @@
 /* The levels. */
 @layer orz.default {
   :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="fatal"] {
-    --log-level: var(--ansi-bright-red);
+    --orz-log-level: var(--orz-ansi-bright-red);
   }
   :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="error"] {
-    --log-level: var(--ansi-red);
+    --orz-log-level: var(--orz-ansi-red);
   }
   :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="warn"] {
-    --log-level: var(--ansi-yellow);
+    --orz-log-level: var(--orz-ansi-yellow);
   }
   :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="info"] {
-    --log-level: var(--ansi-green);
+    --orz-log-level: var(--orz-ansi-green);
   }
   :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="debug"] {
-    --log-level: var(--ansi-blue);
+    --orz-log-level: var(--orz-ansi-blue);
   }
   :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="trace"] {
-    --log-level: var(--ansi-bright-black);
+    --orz-log-level: var(--orz-ansi-bright-black);
   }
 
   .orz-ansi-view-row:is(
@@ -121,23 +121,23 @@
     [data-level="error"],
     [data-level="warn"]
   ) {
-    --log-stripe: var(--log-level);
-    background-color: color-mix(in srgb, var(--log-level) 12%, transparent);
+    --orz-log-stripe: var(--orz-log-level);
+    background-color: color-mix(in srgb, var(--orz-log-level) 12%, transparent);
     &::after {
       content: "";
       position: absolute;
       inset-block: 0;
       left: -0.75rem;
       width: 3px;
-      background: var(--log-stripe);
+      background: var(--orz-log-stripe);
       pointer-events: none;
     }
   }
   .orz-ansi-view-row[data-level="warn"] {
-    background-color: color-mix(in srgb, var(--log-level) 10%, transparent);
+    background-color: color-mix(in srgb, var(--orz-log-level) 10%, transparent);
   }
   .orz-ansi-view-row[data-inherited] {
-    --log-stripe: color-mix(in srgb, var(--log-level) 50%, transparent);
+    --orz-log-stripe: color-mix(in srgb, var(--orz-log-level) 50%, transparent);
   }
   /* On the row, so that only runs without a colour of their own take it. */
   .orz-ansi-view-row:is([data-level="debug"], [data-level="trace"]):not(
@@ -145,8 +145,8 @@
   ) {
     color: color-mix(
       in oklab,
-      var(--terminal-foreground) 60%,
-      var(--terminal-background)
+      var(--orz-terminal-foreground) 60%,
+      var(--orz-terminal-background)
     );
   }
   .orz-ansi-view-row[data-gap]::before {
@@ -154,7 +154,7 @@
     position: absolute;
     inset-inline: 0;
     top: 0;
-    border-top: 1px dashed var(--ansi-bright-black);
+    border-top: 1px dashed var(--orz-ansi-bright-black);
     pointer-events: none;
   }
 }
@@ -162,27 +162,31 @@
 /* The runs: each rule after the one it is over, all at two classes. */
 @layer orz.default {
   .orz-ansi-view-run {
-    color: var(--ansi-run-fg, inherit);
-    background-color: var(--ansi-run-bg, transparent);
+    color: var(--orz-ansi-run-fg, inherit);
+    background-color: var(--orz-ansi-run-bg, transparent);
   }
   .orz-ansi-view-run[data-level-word] {
-    color: var(--ansi-run-fg, var(--log-level));
+    color: var(--orz-ansi-run-fg, var(--orz-log-level));
     font-weight: 600;
   }
   :where(.orz-ansi-view-row[data-level="fatal"])
     .orz-ansi-view-run[data-level-word] {
-    background-color: var(--ansi-run-bg, var(--log-level));
-    color: var(--ansi-run-fg, var(--terminal-background));
+    background-color: var(--orz-ansi-run-bg, var(--orz-log-level));
+    color: var(--orz-ansi-run-fg, var(--orz-terminal-background));
   }
   .orz-ansi-view-run[data-match] {
-    background-color: color-mix(in srgb, var(--ansi-yellow) 40%, transparent);
+    background-color: color-mix(
+      in srgb,
+      var(--orz-ansi-yellow) 40%,
+      transparent
+    );
   }
   .orz-ansi-view-run[data-level-word]:where([data-match]) {
-    color: var(--ansi-run-fg, inherit);
+    color: var(--orz-ansi-run-fg, inherit);
   }
   .orz-ansi-view-run[data-match="current"] {
-    background-color: var(--ansi-yellow);
-    color: var(--terminal-background);
+    background-color: var(--orz-ansi-yellow);
+    color: var(--orz-terminal-background);
   }
 
   .orz-ansi-link {
@@ -196,7 +200,7 @@
 /* The search. */
 @layer orz.default {
   .orz-ansi-search {
-    @apply gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-field pl-1.5 shadow-sunken;
+    @apply gap-0.5 rounded-[min(var(--orz-radius-control),8px)] border border-input bg-field pl-1.5 shadow-sunken;
     &:has(.orz-ansi-view-search-input:focus-visible) {
       @apply focus-ring;
     }
@@ -237,14 +241,14 @@
     @apply border-key-edge/40 bg-transparent shadow-none;
   }
   .orz-ansi-view-strip > * {
-    --card: var(--frame-band);
+    --orz-card: var(--orz-frame-band);
   }
   .orz-ansi-view-chip {
     @apply rounded-chip font-mono text-muted-foreground line-through opacity-60 hover:text-foreground aria-pressed:text-foreground aria-pressed:no-underline aria-pressed:opacity-100;
   }
 
   .orz-ansi-search :where(svg) {
-    @apply translate-y-(--sunken-centre);
+    @apply translate-y-(--orz-sunken-centre);
   }
   .orz-ansi-view-search-options[data-counted] {
     @apply gap-[3px] px-1;
@@ -254,6 +258,6 @@
   }
 
   .orz-ansi-view-fence {
-    --background: var(--terminal-background);
+    --orz-background: var(--orz-terminal-background);
   }
 }

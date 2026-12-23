@@ -19,7 +19,7 @@
 
    An item is a menu's row: highlighted by the focus, it takes the accent's fill and words and
    the state cue, and the focus's text colour reaches what is inside it through
-   `--select-item-lit`, as a DropdownMenuItem's highlight does through `--menu-item-lit`
+   `--orz-select-item-lit`, as a DropdownMenuItem's highlight does through `--orz-menu-item-lit`
    (shared/rows.css, `lit-ink`). Its icons are a row's (`row-icons`). Its words and what they hold sit on one line beside the
    check, which stands in the room at the item's end. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
@@ -33,17 +33,17 @@
     @apply items-center justify-between gap-1.5 rounded-control border border-key-edge bg-key py-2 pr-2 pl-2.5 text-ui shadow-raised transition-colors outline-none select-none hover:bg-key-hover focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive data-placeholder:text-muted-foreground touch:text-base;
   }
   :is(.orz-select-trigger--size-sm, .orz-select-button--size-sm) {
-    @apply rounded-[min(var(--radius-control),8px)];
+    @apply rounded-[min(var(--orz-radius-control),8px)];
   }
   .orz-select-icon {
     @apply text-muted-foreground;
   }
 
   .orz-select-content {
-    @apply [--background:var(--popover)];
+    @apply [--orz-background:var(--orz-popover)];
   }
   .orz-select-content:not([data-form="sheet"]) {
-    @apply origin-[var(--radix-select-content-transform-origin,center)] rounded-overlay bg-popover text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom);
+    @apply origin-[var(--radix-select-content-transform-origin,center)] rounded-overlay bg-popover text-popover-foreground shadow-menu ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
   }
   /* As heavy as the motion's rules, after them. */
   .orz-select-content--position-item-aligned:not([data-form="sheet"]) {
@@ -70,7 +70,7 @@
   }
 
   .orz-select-item {
-    @apply flex cursor-default items-center gap-1.5 rounded-item py-1 pr-8 pl-1.5 text-ui outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:state-cue focus:[--select-item-lit:1] data-disabled:opacity-50;
+    @apply flex cursor-default items-center gap-1.5 rounded-item py-1 pr-8 pl-1.5 text-ui outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:state-cue focus:[--orz-select-item-lit:1] data-disabled:opacity-50;
   }
   .orz-select-item-indicator {
     @apply flex items-center justify-center;
@@ -114,7 +114,7 @@
 /* Over the caller's own colours inside the item, which are utilities. */
 @layer utilities {
   .orz-select-item {
-    @container style(--select-item-lit: 1) {
+    @container style(--orz-select-item-lit: 1) {
       @apply lit-ink;
     }
   }

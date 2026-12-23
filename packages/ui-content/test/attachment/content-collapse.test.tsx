@@ -101,7 +101,7 @@ const CUT = drawn(
 const MEASURING = drawn(
   "content-collapse-box",
   // The cut and its bar.
-  "max-h-[calc(min(416px,50vh)+var(--spacing-row,1.75rem))]",
+  "max-h-[calc(min(416px,50vh)+var(--orz-spacing-row,1.75rem))]",
   "max-height",
 );
 /** The lucide glyph the bar draws, read off its own class, as icon.test.tsx does. */

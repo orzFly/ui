@@ -21,10 +21,10 @@
 
 @layer orz.default {
   .orz-staged-token {
-    @apply -my-[2px] inline-block max-w-full cursor-default overflow-x-clip rounded-[min(var(--radius-chip),6px)] border bg-muted/40 px-[0.3em] py-px align-baseline leading-[1.2] text-ellipsis whitespace-nowrap;
+    @apply -my-[2px] inline-block max-w-full cursor-default overflow-x-clip rounded-[min(var(--orz-radius-chip),6px)] border bg-muted/40 px-[0.3em] py-px align-baseline leading-[1.2] text-ellipsis whitespace-nowrap;
   }
   .orz-staged-token[data-state="failed"]:not([data-selected]) {
-    @apply border-destructive bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] dark:bg-destructive/20;
+    @apply border-destructive bg-destructive/10 text-[color-mix(in_oklab,var(--orz-destructive),var(--orz-foreground)_65%)] dark:bg-destructive/20;
   }
   .orz-staged-token[data-selected] {
     @apply border-transparent bg-selection text-selection-foreground;
@@ -50,7 +50,7 @@
     @apply text-destructive;
   }
   .orz-staged-token-thumbnail {
-    @apply mt-[0.1em] rounded-[min(var(--radius-chip),2px)] align-top outline-1 -outline-offset-1 outline-border;
+    @apply mt-[0.1em] rounded-[min(var(--orz-radius-chip),2px)] align-top outline-1 -outline-offset-1 outline-border;
   }
   .orz-staged-token-face {
     @apply inline-block align-top;

@@ -33,7 +33,7 @@ describe("scroll bars", () => {
     const base = rule(STYLES, ":where(*)");
     expect(base.get("scrollbar-width")).toBe("thin");
     expect(base.get("scrollbar-color")).toBe(
-      "color-mix(in oklab, var(--muted-foreground) 55%, transparent) transparent",
+      "color-mix(in oklab, var(--orz-muted-foreground) 55%, transparent) transparent",
     );
     // In the base layer, under no variant and no style query: weightless,
     // so an app's own bars win.

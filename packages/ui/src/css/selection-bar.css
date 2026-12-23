@@ -7,7 +7,7 @@
    The bar is this family's part attached to a Toolbar's root (and, as a toolbar Pane, to the
    Pane's), so its rules are in orz.context and win over the toolbar's look in every state, as a
    caller's class does. Its row is the box's height before the bar is measured too (a prerendered
-   page), as it is once the bar holds it: the toolbar's row reads `--toolbar-row-cap`, which this
+   page), as it is once the bar holds it: the toolbar's row reads `--orz-toolbar-row-cap`, which this
    sets, on touch to a field's height where that is taller, at every size, an `xs` bar's included.
    With this look off the cap goes with it, and a prerendered bar cuts the box at a control's
    height until it is measured. */
@@ -23,13 +23,16 @@
 
 @layer orz.context {
   .orz-selection-bar {
-    @apply shrink-0 px-1.5 py-1.5 text-ui [--toolbar-row-cap:2rem];
-    /* `touch:[--toolbar-row-cap:max(2rem,var(--spacing-field-touch))]`, written out: the field's
+    @apply shrink-0 px-1.5 py-1.5 text-ui [--orz-toolbar-row-cap:2rem];
+    /* `touch:[--orz-toolbar-row-cap:max(2rem,var(--orz-spacing-field-touch))]`, written out: the field's
        touch height is no variable an app's page is sure to have. */
     @variant touch {
-      --toolbar-row-cap: max(
+      --orz-toolbar-row-cap: max(
         2rem,
-        var(--spacing-field-touch, max(var(--spacing-control, 1.75rem), 2rem))
+        var(
+          --orz-spacing-field-touch,
+          max(var(--orz-spacing-control, 1.75rem), 2rem)
+        )
       );
     }
   }

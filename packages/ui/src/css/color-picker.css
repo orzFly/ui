@@ -58,7 +58,7 @@
   }
   .orz-color-picker-y-axis,
   .orz-color-picker-x-axis {
-    @apply rounded-[min(var(--radius-item),6px)] bg-black/45 px-1 text-ui-3xs text-white;
+    @apply rounded-[min(var(--orz-radius-item),6px)] bg-black/45 px-1 text-ui-3xs text-white;
   }
 
   .orz-color-picker-row {
@@ -79,7 +79,7 @@
   }
 
   .orz-color-picker-compare {
-    @apply grid grid-cols-2 overflow-hidden rounded-[min(var(--radius-control),8px)] border;
+    @apply grid grid-cols-2 overflow-hidden rounded-[min(var(--orz-radius-control),8px)] border;
   }
 
   .orz-color-picker-channels {
@@ -137,7 +137,7 @@
   }
 
   .orz-color-picker-trigger-swatch {
-    @apply overflow-hidden rounded-[min(var(--radius-item),6px)] border border-black/15;
+    @apply overflow-hidden rounded-[min(var(--orz-radius-item),6px)] border border-black/15;
   }
   .orz-color-picker-trigger-fill {
     @apply block;

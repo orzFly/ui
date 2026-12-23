@@ -12,6 +12,6 @@
   }
 
   .orz-switch-thumb {
-    @apply block rounded-[max(0px,calc(var(--radius-control)-2px))] border border-key-edge bg-key shadow-raised [filter:drop-shadow(var(--shadow-lift))] ring-0 transition-transform;
+    @apply block rounded-[max(0px,calc(var(--orz-radius-control)-2px))] border border-key-edge bg-key shadow-raised [filter:drop-shadow(var(--orz-shadow-lift))] ring-0 transition-transform;
   }
 }

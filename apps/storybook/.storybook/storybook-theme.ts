@@ -11,7 +11,7 @@ const canvas = document
 
 function token(name: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(
-    `--${name}`,
+    `--orz-${name}`,
   );
   if (canvas === null) return value;
   canvas.clearRect(0, 0, 1, 1);
@@ -25,14 +25,14 @@ function token(name: string): string {
 /** A font stack as the store's stylesheet declares it, quotes and all. */
 const stack = (name: string) =>
   getComputedStyle(document.documentElement)
-    .getPropertyValue(`--${name}`)
+    .getPropertyValue(`--orz-${name}`)
     .trim();
 
 const probe = document.createElement("div");
 
 /** A radius token in pixels, as Storybook's theme takes it. */
 function radius(name: string): number {
-  probe.style.borderRadius = `var(--${name})`;
+  probe.style.borderRadius = `var(--orz-${name})`;
   document.documentElement.append(probe);
   const px = Number.parseFloat(getComputedStyle(probe).borderTopLeftRadius);
   probe.remove();

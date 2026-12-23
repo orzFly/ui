@@ -1,5 +1,5 @@
 /* Frame's default look: a box set in the flow of a surface. Raised, it is the card's own colour,
-   handed to what is drawn inside as the ground (`--background`), in the hairline rule a card is
+   handed to what is drawn inside as the ground (`--orz-background`), in the hairline rule a card is
    edged in and lifted a hair, so a box reads the same on the page and in a card. Not the key's
    edge: that is drawn to show where a control is, and round a page of code blocks it outweighed
    the text. Inset (`data-inset`), a sample shown on its own, it sits lower: a quiet ground with a
@@ -17,7 +17,7 @@
 
    In an intent its rule is the status colour, and what it holds lies on a wash of it, which a
    raised frame hands down as the ground (a current tab's panel, a fade). The colour is the
-   frame's own `--intent`, never the primary: the primary button, the links and the focus ring
+   frame's own `--orz-intent`, never the primary: the primary button, the links and the focus ring
    inside keep the theme's. A frame inside one keeps its own card colour, so a log in a failed
    run's frame reads as a plate set into it. Raised and inset are each scoped to their own form,
    so an inset frame in an intent takes the wash and the edge and none of the raised form's
@@ -60,27 +60,27 @@
     @apply overflow-clip rounded-frame;
   }
   .orz-frame:not([data-inset]) {
-    @apply bg-card shadow-lift ring-1 ring-border [--background:var(--card)];
+    @apply bg-card shadow-lift ring-1 ring-border [--orz-background:var(--orz-card)];
   }
   .orz-frame[data-inset] {
     @apply border bg-muted/40;
   }
 
   .orz-frame--intent-success {
-    --intent: var(--success);
+    --orz-intent: var(--orz-success);
   }
   .orz-frame--intent-warning {
-    --intent: var(--warning);
+    --orz-intent: var(--orz-warning);
   }
   .orz-frame--intent-danger {
-    --intent: var(--destructive);
+    --orz-intent: var(--orz-destructive);
   }
   :is(
     .orz-frame--intent-success,
     .orz-frame--intent-warning,
     .orz-frame--intent-danger
   ):not([data-inset]) {
-    @apply bg-intent-wash ring-intent-edge [--background:color-mix(in_oklab,var(--intent)_var(--share-wash),var(--card))];
+    @apply bg-intent-wash ring-intent-edge [--orz-background:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-wash),var(--orz-card))];
   }
   :is(
     .orz-frame--intent-success,
@@ -115,13 +115,13 @@
   }
 
   .orz-frame-bar--intent-success {
-    --intent: var(--success);
+    --orz-intent: var(--orz-success);
   }
   .orz-frame-bar--intent-warning {
-    --intent: var(--warning);
+    --orz-intent: var(--orz-warning);
   }
   .orz-frame-bar--intent-danger {
-    --intent: var(--destructive);
+    --orz-intent: var(--orz-destructive);
   }
   /* After the band, which it replaces at the same weight. */
   :is(
@@ -129,12 +129,12 @@
     .orz-frame-bar--intent-warning,
     .orz-frame-bar--intent-danger
   ) {
-    @apply border-intent-edge bg-intent-tint text-intent-ink [--frame-band:color-mix(in_oklab,var(--intent)_var(--share-tint),var(--card))] [--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)];
+    @apply border-intent-edge bg-intent-tint text-intent-ink [--orz-frame-band:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-tint),var(--orz-card))] [--orz-muted-foreground:oklch(from_color-mix(in_oklab,var(--orz-intent),var(--orz-foreground)_35%)_clamp(var(--orz-tint-ink-least),l,var(--orz-tint-ink-most))_c_h)];
   }
 
-  /* `*:[--card:…]`, written as the child it is about. */
+  /* `*:[--orz-card:…]`, written as the child it is about. */
   .orz-frame-bar > * {
-    --card: var(--frame-band);
+    --orz-card: var(--orz-frame-band);
   }
 
   .orz-toolbar.orz-frame-bar {

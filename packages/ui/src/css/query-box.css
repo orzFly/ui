@@ -7,7 +7,7 @@
 
    Floating (`orz-query-box--panel-float`), the panel is an overlay's surface, 4px under the box:
    the popover's fill, edged, its corner and its shadow, its rows 4px in. Its colour is the ground
-   it hands down (`--background`), as a popover's is, so a chip in a row that mixes its fill with
+   it hands down (`--orz-background`), as a popover's is, so a chip in a row that mixes its fill with
    the ground is drawn on it. Set in the flow (`--panel-inline`) it draws nothing of its own but
    the 8px above it: what holds it frames and scrolls it.
 
@@ -55,7 +55,7 @@
   }
 
   .orz-query-box--panel-float > .orz-query-box-panel {
-    @apply mt-1 rounded-overlay border bg-popover p-1 shadow-overlay [--background:var(--popover)];
+    @apply mt-1 rounded-overlay border bg-popover p-1 shadow-overlay [--orz-background:var(--orz-popover)];
   }
   .orz-query-box--panel-inline > .orz-query-box-panel {
     @apply mt-2;
@@ -121,6 +121,6 @@
   }
 
   .orz-masthead .orz-query-box--panel-float > .orz-query-box-panel {
-    @apply [--background:var(--popover)];
+    @apply [--orz-background:var(--orz-popover)];
   }
 }
