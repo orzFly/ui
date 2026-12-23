@@ -19,21 +19,21 @@ import {
 // `pnpm build` compiles them, and from the caller's classes on the part and between it and the
 // element read, compiled as an app's Tailwind compiles them. The
 // page orders the layers properties, theme, base, orz.tokens, orz.base, orz.default, orz.context,
-// components, utilities, so a caller's utility wins over every orz rule whatever either weighs:
-// the layer decides first, as a browser's cascade does. The few rules a look writes in
-// `utilities` itself (a lit menu row's ink over what a caller put in it) meet the caller's there,
-// by weight and then by order, the caller's later.
+// components, utilities, orz-over, so a caller's utility wins over every orz rule whatever either
+// weighs, as the layer decides first in a browser's cascade, but for the few a look writes in the
+// last (a lit menu row's ink over what a caller put in it).
 
 const CSS = join(import.meta.dirname, "../src/css");
 const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 
-/** Weakest first. A caller's utilities are in the last, after the looks' own rules there. */
+/** Weakest first. A caller's utilities are in `utilities`. */
 const LAYERS = [
   "orz.tokens",
   "orz.base",
   "orz.default",
   "orz.context",
   "utilities",
+  "orz-over",
 ];
 const UTILITIES = LAYERS.indexOf("utilities");
 
@@ -627,7 +627,7 @@ function inState<T>(part: Element, looks: PartLooks, read: () => T): T {
 }
 
 export interface Won extends Declaration {
-  /** `orz.tokens`, `orz.base`, `orz.default`, `orz.context`, or `utilities`: a caller's class, or a look's rule over one. */
+  /** `orz.tokens`, `orz.base`, `orz.default`, `orz.context`, `utilities` for a caller's class, or `orz-over` for a look's rule over one. */
   layer: string;
   selector: string;
   weight: Weight;

@@ -183,14 +183,18 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   class.
 - `page.css` and `tokens.css`, for an app without Tailwind, are generated: `build-css.ts` compiles
   them into `@orz/ui`'s `dist/css/` from `tailwind.css`, `theme.css` and Tailwind's own preflight,
-  so a token or a page rule is changed in the source alone. `theme.css`'s `base` rules stand over
-  the reset there, in `orz.tokens`, where in a Tailwind app a reset's rule by tag can outweigh them,
-  so one that sets what the reset does names the tags it leaves out (`page-css.test.ts`).
+  so a token or a page rule is changed in the source alone. `theme.css`'s rules for a root of the
+  library's own stand over the reset, in `orz.tokens`, so one that sets what the reset does names the
+  tags it leaves out (`page-css.test.ts`).
+- What a surface on someone else's page loads (`theme.css`, `tokens.css`, `embed.css`, each look) names
+  no layer but the library's, in a block or a statement: a layer ranks where it is first named, so a
+  `base` or `utilities` of ours ahead of the host's stylesheet would reorder the host's own
+  (`hostLayers` in `build-css.ts`, which fails on one, and `host-page.test.ts`). `tailwind.css` and
+  `page.css` alone order a page, the app's own.
 - `embed.css`, for a surface on someone else's page, is generated beside them: the same reset for a
   root of the library's own alone, in `orz.tokens`, and one rule in no layer that hands back what a
-  host's rules for tags set there (`all: revert-layer`). It names no layer of the host's, whose place
-  among the others would move, and the rule weighs three tags, under any class, so what CodeMirror,
-  sonner and the surface itself write by class still wins (`host-page.test.ts`).
+  host's rules for tags set there (`all: revert-layer`). The rule weighs three tags, under any class,
+  so what CodeMirror, sonner and the surface itself write by class still wins (`host-page.test.ts`).
 - A part's look (see **Look**) is written in `src/css/` and is not shipped as written:
   `packages/ui/scripts/build-css.ts <package dir>`, run by the package's `build` after `tsc`,
   compiles each file to plain CSS in `dist/css/` and writes `properties.css`, `all.css` and
@@ -302,9 +306,9 @@ In `@orz/ui`, and in every package but for the above:
   Button), is written in its own family's file in `orz.context`, which beats the host's look in
   every state as a caller's class does: a property it sets that the host changes in a state is
   written for that state too.
-- A look writes in `@layer utilities` only to colour what a caller put inside a part over the
-  caller's own colour there, a lit menu row's ink over a muted count: the caller's is a utility,
-  which beats every layer of ours. The rule's subject is what stands inside, never the part itself,
+- A look writes in `@layer orz-over`, which comes after an app's utilities, only to colour what a
+  caller put inside a part over the caller's own colour there, a lit menu row's ink over a muted
+  count: the caller's is a utility, which beats our four layers. The rule's subject is what stands inside, never the part itself,
   and it sets `color` alone. `no-utilities.test.ts` lists the looks that hold one.
 - A container that sizes whatever icon stands in it weighs one class
   (`.orz-x :where(svg:not([class*="size-"]))`), and an icon's own size more, both in

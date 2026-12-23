@@ -11,7 +11,7 @@ export type Rgb = [number, number, number];
 export type Lab = [number, number, number];
 
 /**
- * One scalar an `@layer theme` block of theme.css sets under `selector`, one of the selectors its
+ * One scalar an `@layer orz.tokens` block of theme.css sets under `selector`, one of the selectors its
  * rule lists (`:root, [data-orz-theme-root]…`).
  */
 export function scalar(selector: ":root" | ".dark", name: string): number {

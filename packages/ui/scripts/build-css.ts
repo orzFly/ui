@@ -47,7 +47,7 @@ import {
   orzSelectors,
 } from "../src/vite/check.ts";
 import type { ContractInput } from "../src/vite/contracts.ts";
-import { layerStatement } from "../src/vite/index.ts";
+import { layerStatement, OVER_LAYER } from "../src/vite/index.ts";
 import { basePseudos, type PartPseudos } from "../src/vite/pseudos.ts";
 import { partsDrawn } from "../src/vite/selectors.ts";
 import { contractData, themeTokens } from "./contract-data.ts";
@@ -58,8 +58,10 @@ import { mayName, OTHERS, strayNames } from "./own-names.ts";
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = join(PACKAGE, "../..");
 
-/** The order of orz's layers, which every file states first, whatever order the files load in. */
-export const LAYERS = "@layer orz.tokens, orz.base, orz.default, orz.context;";
+/** orz's four layers, in their order. */
+const ORZ = ["orz.tokens", "orz.base", "orz.default", "orz.context"];
+/** What every file states first, whatever order the files load in. */
+export const LAYERS = `@layer ${ORZ.join(", ")};`;
 
 /** The rule in a base file's `@layer orz.tokens` that declares its look's own tokens. */
 export const OWN_TOKENS = ":root, [data-orz-theme-root]:where([data-theme])";
@@ -101,20 +103,24 @@ export async function compileCss(file: string): Promise<Compiled> {
       rule.remove();
     }
   });
-  // A look with rules in `utilities` states the page's whole order: loaded first on a page that
-  // states none, it would otherwise put that layer under `base`, and the reset over every class of
-  // the app's.
-  const order = root.nodes.some(
-    (node) =>
-      node.type === "atrule" &&
-      node.name === "layer" &&
-      node.params === "utilities",
-  )
-    ? layerStatement()
-    : LAYERS;
-  const css = `${order}\n${root.toString().trim()}\n`;
+  const css = `${LAYERS}\n${root.toString().trim()}\n`;
   assertPlain(css, file);
   return { css, properties, fallbacks };
+}
+
+/**
+ * The layers `css` names that are not the library's. A layer takes its place among a page's where it
+ * is first named, so a surface's stylesheet that names `base` or `utilities` ahead of the host's own
+ * would set the host's `reset`, named after them, over both (UI-587).
+ */
+export function hostLayers(css: string): string[] {
+  const named = new Set<string>();
+  postcss.parse(css).walkAtRules("layer", ({ params }) => {
+    for (const name of params.split(",")) named.add(name.trim());
+  });
+  return [...named].filter(
+    (name) => !ORZ.includes(name) && name !== OVER_LAYER,
+  );
 }
 
 /** Throws where one of Tailwind's own at-rules is left in what was compiled from `file`. */
@@ -148,17 +154,16 @@ async function plain(source: string): Promise<Root> {
 
 /**
  * tokens.css: theme.css's variables and the rules that carry them, all in `orz.tokens`. In a
- * Tailwind app they stand in `theme`, in `base` and in no layer, each over the one before; here in
- * that order in one layer, which comes to the same, as no rule outweighs a later one's that sets the
- * same property. What only a Tailwind class reads is left out: the keys a root takes afresh, but for
+ * Tailwind app the palette stands in no layer, over the rest; here after them in one layer, which
+ * comes to the same, as no rule outweighs a later one's that sets the same property. What only a
+ * Tailwind class reads is left out: the keys a root takes afresh, but for
  * `RESET_FACES`, the registrations, whose readers are the looks (properties.css, which each one's
  * base imports), and the vendored `shimmer`.
  */
 export async function tokensCss(): Promise<string> {
   const root = await plain(
     [
-      "@layer theme, base;",
-      '@import "tailwindcss/theme.css" layer(theme) theme(reference);',
+      '@import "tailwindcss/theme.css" theme(reference);',
       '@import "./theme.css";',
     ].join("\n"),
   );
@@ -258,10 +263,9 @@ function inOwnRoot(selectors: readonly string[]): string[] {
  * sonner write among them.
  *
  * What it hands back to is the reset every look is drawn on, which a surface has no other of:
- * Tailwind's, for the elements of a root of the library's own alone. It stands in `orz.tokens`, as
- * `base` is a name of the host's, whose place among its layers would change by being named here; so it
- * comes after theme.css's `base`, and says what theme.css does of an edge again. Each of its rules
- * weighs nothing, so tokens.css, in the same layer, wins whichever file loads first.
+ * Tailwind's, for the elements of a root of the library's own alone. It stands in `orz.tokens`, where
+ * theme.css and tokens.css stand, and each of its rules weighs nothing, so theirs win whichever file
+ * loads first.
  */
 export async function embedCss(): Promise<string> {
   const reset = await preflight();
@@ -271,11 +275,6 @@ export async function embedCss(): Promise<string> {
   reset.walkRules((rule) => {
     rule.selectors = inOwnRoot(rule.selectors);
   });
-  const edges: string[] = [];
-  postcss.parse(await tokensCss()).walkRules((rule) => {
-    if (rule.nodes.some((n) => n.type === "decl" && n.prop === "border-color"))
-      edges.push(rule.toString());
-  });
   const each = ["", ...DRAWN_BESIDE].map(
     (pseudo) => `html body ${OWN}:not(orz-none)${pseudo}`,
   );
@@ -283,8 +282,6 @@ export async function embedCss(): Promise<string> {
     LAYERS,
     "",
     reset.toString().trim(),
-    "",
-    `@layer orz.tokens {\n${edges.join("\n")}\n}`,
     "",
     `${each.join(",\n")} {\n  all: revert-layer;\n}`,
     "",
@@ -663,13 +660,20 @@ export async function buildLooks(
       ["dist/css/embed.css", pages.embed],
     );
   }
-  for (const [file, css] of written)
+  for (const [file, css] of written) {
+    // page.css alone orders a whole page, and the reset in it is Tailwind's.
+    if (file !== "dist/css/page.css")
+      for (const name of hostLayers(css))
+        problems.push(
+          `${file}: @layer ${name} is not one of the library's (${[...ORZ, OVER_LAYER].join(", ")}): on someone else's page it is the host's, and naming it moves it among the host's others`,
+        );
     for (const name of strayNames(css).filter(
       (each) => file !== "dist/css/tokens.css" || !RESET_FACES.includes(each),
     ))
       problems.push(
         `${file}: ${name} is neither the library's own, --orz-*, nor of ${Object.values(OTHERS).join(", ")}`,
       );
+  }
   if (problems.length > 0) throw new Error(problems.join("\n"));
 
   const dist = join(dir, "dist/css");

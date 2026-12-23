@@ -66,10 +66,15 @@ layer that selects by tag, the surface's own among them; one by a class or a sta
 rules in `@layer base` it cannot undo: they lose to a look where the host's stylesheet comes first, or
 where the surface's opens with the host's layers and then the library's (`@layer theme, base, orz;`).
 
+No file a surface loads names a layer that is not the library's, so the host's keep the order the host
+gives them, whichever stylesheet comes first. `tailwind.css`, `page.css` and `styles.css` order a whole
+page, and are for a page of your own.
+
 Tailwind's classes keep its names: `bg-card` draws `--orz-card`, `rounded-control`
 `--orz-radius-control` and `text-ui` `--orz-text-ui`. CSS of your own reads the variable, and sets it,
-on `:root` or a part, to change what every class and component draws from it; in an `@theme` block of
-your own, the name without `orz-` changes the class alone.
+on `:root` or a part, to change what every class and component draws from it. On `:root` it does so in
+no `@layer`, as one before the library's, `base` among them, loses to `theme.css`. In an `@theme` block
+of your own, the name without `orz-` changes the class alone.
 
 On `page.css`, an app writes its own CSS in `@layer components` or in no layer. Both come after the
 library's layers; `@layer base` comes before them. Without the Vite plugin, `page.css` is imported
@@ -119,7 +124,9 @@ base, which stays when the look is off (its sizes, and on touch its hit area and
 it), so a bundle carries the look of the components it uses. Its element carries the part's
 class and its values' classes, `orz-button orz-button--variant-ghost orz-button--size-sm`, then
 the caller's `className`. The look is drawn in cascade layers that come before the app's
-utilities, so a class the caller gives wins over it in every state.
+utilities, so a class the caller gives wins over it in every state. One layer, `orz-over`, comes after
+them: there a few looks colour what the caller put inside a part, as a highlighted menu row's ink does a
+muted count.
 
 ```ts
 // vite.config.ts
@@ -142,7 +149,7 @@ It fails on a stylesheet that names an `orz-` class no contract holds or reads o
 or finds a part by its `data-slot` (`[data-slot="card"]`, unless a module of the app or of another
 library writes that slot itself). Where Vite does not write the page's HTML, or without Vite,
 `layerStatement()` gives the statement to put first: `@orz/ui/css/layers.css` holds the
-library's own layers in their order.
+library's four layers in their order, without the page's.
 
 `orzui skin lint [--config <path> | --unstyled <looks>] [--contract <path>]… <file.css>…`, the
 package's command, checks a skin the same way, and also each `var()` it reads without a fallback and

@@ -20,7 +20,7 @@
    the chosen key's grey and weighs as much, so it wins there. The icon is the caller's, with
    nothing a rule over the key's state could name but its type, which would reach every svg under
    any element whose `aria-pressed` changed: so the key at rest sets `--orz-segment-rest`, and a rule
-   under a container query on it colours the icon. It is in `@layer utilities`, over a colour the
+   under a container query on it colours the icon. It is in `@layer orz-over`, over a colour the
    caller wrote on the icon.
 
    A count after a key's words is a toolbar's count (shared/toolbar.css, `toolbar-count`); in a
@@ -124,7 +124,7 @@
   }
 }
 
-@layer utilities {
+@layer orz-over {
   @container style(--orz-segment-rest: 1) {
     .orz-segmented-control-item.orz-segmented-control-item svg {
       color: var(--orz-primary);

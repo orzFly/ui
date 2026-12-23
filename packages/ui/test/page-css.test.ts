@@ -170,15 +170,18 @@ describe("without Tailwind", () => {
   });
 });
 
-// Loaded first on a page that states no order, a look that opens `utilities` on its own would set
-// that layer under `base`, and Tailwind's reset would beat every class of the app's.
-it("a look with rules in `utilities` states the page's whole layer order", () => {
-  const open = [...compiled.values()].filter(({ css }) =>
-    css.includes("@layer utilities {"),
-  );
-  expect(open.length).toBe(4);
-  for (const { css } of open)
-    expect(css.startsWith(layerStatement())).toBe(true);
+// `orz-over` comes after the app's utilities, so where a look with rules in it loads before the
+// page's order is stated, the file leaves the name to its own block, last.
+it("every look states orz's four layers, and none where the fifth goes", () => {
+  for (const { css } of compiled.values()) {
+    expect(css.startsWith(LAYERS)).toBe(true);
+    expect(css).not.toMatch(/@layer[^{};]*orz-over[^{}]*;/);
+  }
+  expect(
+    [...compiled.values()].filter(({ css }) =>
+      css.includes("@layer orz-over {"),
+    ),
+  ).toHaveLength(4);
 });
 
 describe("page.css", () => {

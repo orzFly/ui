@@ -135,20 +135,22 @@ which neither of the other two does. Two things follow:
   in a layer.
 
 **Load your stylesheets after the host's.** Tailwind 4 writes its rules for tags in `@layer base`, and
-layers rank in the order they are first named. Named after the library's, the host's `base` beats every
-look. Where you cannot load last, open your first stylesheet with the host's layers, in the host's own
-order, then `orz`: `@layer theme, base, orz;` for a host on Tailwind 4. Only you know which layers the
-host has. One you leave out, a `reset` of its own, lands after all of these, and the host's page changes.
+layers rank in the order they are first named. The library's files name layers of its own alone, so in
+either order the host's page stays as it is. But a `base` first named after `orz` beats every look, and
+it is your surface that changes. Where you cannot load last, open your first stylesheet with the
+host's layers and then `orz`: `@layer theme, base, orz;` for a host on Tailwind 4. Name every layer the
+host has up to the one its rules for tags are in, in the host's own order, as only you know them. With
+its `reset` left out of `@layer base, orz;`, the host's reset lands after its `base`, and its page changes.
 
 **Give your own Tailwind classes a prefix and a layer.** The components carry no Tailwind class, but one
 you write is shared: your `bg-card` reads the library's variable and the host's `bg-card` its own, and
 the stylesheet that loads last draws both. Tailwind's `prefix()` sets yours apart, and you write
-`w:bg-card`. In a layer of its own after `orz`, it wins over a component's look, wherever the host has
-put its `utilities`:
+`w:bg-card`. In a layer of its own after `orz`, it wins over a component's look, and leaves the host's
+`theme` and `utilities` where the host has them:
 
 ```css
-@layer theme, base, orz, w;
-@import "tailwindcss/theme.css" layer(theme) prefix(w);
+@layer orz, w;
+@import "tailwindcss/theme.css" layer(w) prefix(w);
 @import "tailwindcss/utilities.css" layer(w) prefix(w);
 @import "@orz/ui/theme.css";
 @import "@orz/ui/embed.css";

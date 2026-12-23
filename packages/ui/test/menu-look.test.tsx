@@ -212,7 +212,7 @@ describe("DropdownMenu's rows", () => {
       for (const lit of ["count", "icon", "in the tag", "marker"])
         expect(color(`${row} ${lit}`), `${row} ${lit}`).toMatchObject({
           value: ACCENT(),
-          layer: "utilities",
+          layer: "orz-over",
         });
       expect(color(`${row} tag`), `${row} tag`).toMatchObject({
         value: drawn(
@@ -228,19 +228,19 @@ describe("DropdownMenu's rows", () => {
       expect(partCascaded(el, "color")).not.toBe(ACCENT());
   });
 
-  // A caller's utility stands in the same layer, and in a stylesheet that may load after the look's:
-  // one under two variants weighs three classes (`dark:hover:`).
-  it("light a caller's colour under any two variants, and not one it insists on", () => {
+  // The look's rule is in a layer after the caller's utilities, so no weight of theirs keeps a colour
+  // (`dark:hover:`, `[&&&&]:`): `!` does.
+  it("light a caller's colour under any variants, and not one it insists on", () => {
     render(
       <Menu>
         <DropdownMenuItem data-highlighted="">
-          <i data-testid="three" className="[&&&]:text-destructive" />
-          <i data-testid="four" className="[&&&&]:text-destructive" />
+          <i data-testid="heavy" className="[&&&&]:text-destructive" />
+          <i data-testid="kept" className="text-destructive!" />
         </DropdownMenuItem>
       </Menu>,
     );
-    expect(partCascaded(screen.getByTestId("three"), "color")).toBe(ACCENT());
-    expect(partCascaded(screen.getByTestId("four"), "color")).toBe(
+    expect(partCascaded(screen.getByTestId("heavy"), "color")).toBe(ACCENT());
+    expect(partCascaded(screen.getByTestId("kept"), "color")).toBe(
       drawn("dropdown-menu-item", "text-destructive", "color"),
     );
   });

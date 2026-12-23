@@ -111,8 +111,8 @@ missing from the page. Each starts with `--orz-`, which Tailwind's classes leave
 A few of the default looks also colour what you put inside a part, over a colour you gave it there:
 everything in a menu's highlighted row takes the highlight's words, a segment's icon its intent, and
 a `HighlightedInput`'s words go clear while an input method composes. Those rules are in
-`@layer utilities`, as your own colours are, and go with their look. A skin that wants the same
-writes them there too:
+`@layer orz-over`, which comes after your utilities, and go with their look. `text-destructive!` keeps
+a colour through them. A skin that wants the same writes its own rules among your utilities:
 
 ```css
 @layer utilities {
@@ -164,14 +164,16 @@ card's colour needs only `--orz-background`.
 The parts are drawn in layers of their own, set in your page's order between Tailwind's:
 
 ```css
-@layer properties, theme, base, orz.tokens, orz.base, orz.default, orz.context, components, utilities;
+@layer properties, theme, base, orz.tokens, orz.base, orz.default, orz.context, components, utilities, orz-over;
 ```
 
 The plugin writes this first in your page's `<head>`; its `layers` option sets another order, in
-which `orz` stands for the library's layers and comes after `base`, where the reset is. Where Vite does not write your page's HTML, put
-`layerStatement()` from `@orz/ui/vite` in a `<style>` first in `<head>`, and without Vite write
-the statement first in your first stylesheet. Tailwind's reset comes before the parts, so it
-undoes nothing of their look, and your utilities after them, so a `className` wins over it.
+which `orz` stands for the library's four layers and comes after `base`, where the reset is. The
+fifth, `orz-over`, always comes last: a few looks colour what you put inside a part there, over a
+colour you gave it. Where Vite does not write your page's HTML, put `layerStatement()` from
+`@orz/ui/vite` in a `<style>` first in `<head>`, and without Vite write the statement first in your
+first stylesheet. Tailwind's reset comes before the parts, so it undoes nothing of their look, and
+your utilities after them, so a `className` wins over it.
 
 It wins in every state. A class you give a component beats its look at rest, under the pointer,
 held down and open on its menu alike, so a property you change is yours in all of them. To keep

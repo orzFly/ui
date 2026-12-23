@@ -240,7 +240,7 @@ describe("a segment's intent", () => {
         tag: "button",
         inside: "svg",
       }),
-      layer: "utilities",
+      layer: "orz-over",
     });
     expect(partCascaded(approve, "--orz-segment-rest")).toBeUndefined();
     expect(partCascaded(icon("Approve"), "color")).toBeUndefined();

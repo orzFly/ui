@@ -131,8 +131,8 @@ describe("restyle on a state's toggle (UI-508)", () => {
     for (const rule of own(await compiledCss([], ["./tailwind.css"])))
       if (!known.has(rule.selector))
         seen.set(`tailwind.css: ${rule.selector}`, rule);
-    expect(base.length).toBeGreaterThan(10);
-    expect(seen.size).toBeGreaterThan(base.length);
+    expect(known.size).toBeGreaterThan(10);
+    expect(seen.size).toBeGreaterThan(known.size);
     const unkeyed = [...seen]
       .filter(([, rule]) => toggled(rule).length > 0)
       .map(([where]) => where);

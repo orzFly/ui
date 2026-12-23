@@ -1,12 +1,13 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile } from "@tailwindcss/node";
 import postcss, { type AtRule, type Rule } from "postcss";
 import { describe, expect, it } from "vitest";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
 import {
   embedCss,
-  LAYERS,
+  hostLayers,
   pageCss,
   RESET_FACES,
   tokensCss,
@@ -139,8 +140,7 @@ describe("On someone else's page", () => {
 // What a surface takes from the host, rather than the host from it: a host's rules for tags reach
 // whatever stands on its page, and in no layer they beat every look (UI-586).
 describe("embed.css", async () => {
-  const text = await embedCss();
-  const embed = postcss.parse(text);
+  const embed = postcss.parse(await embedCss());
   const OWN = `:where(${ROOT}[data-theme],${ROOT}[data-theme]*)`;
   const layered = (rule: Rule) => {
     for (let at: postcss.Node | undefined = rule; at; at = at.parent)
@@ -181,17 +181,6 @@ describe("embed.css", async () => {
     });
   });
 
-  // A layer takes its place where it is first named, so naming one of the host's, `base` above all,
-  // could move it among the others of the host's.
-  it("names no layer but the library's", () => {
-    expect(text.startsWith(LAYERS)).toBe(true);
-    const named = new Set<string>();
-    embed.walkAtRules("layer", ({ params }) => {
-      for (const name of params.split(",")) named.add(name.trim());
-    });
-    expect([...named].filter((name) => !name.startsWith("orz."))).toEqual([]);
-  });
-
   it("brings the page's reset, each rule at no weight, so tokens.css wins in either order", () => {
     const reset = (root: postcss.Root, layer: string) => {
       const found: string[] = [];
@@ -213,14 +202,9 @@ describe("embed.css", async () => {
       wanted.push(`${decl}`);
     });
     expect(wanted.length).toBeGreaterThan(60);
-    // Then what theme.css says of an edge, whose layer comes before the reset's.
-    expect(own).toEqual([
-      ...wanted,
-      "border-color: var(--orz-border)",
-      "outline-color: var(--orz-ring)",
-    ]);
+    expect(own).toEqual(wanted);
     const heavy = rules(embed)
-      .filter((rule) => layered(rule) && !("outline-color" in drawing(rule)))
+      .filter(layered)
       .flatMap((rule) => rule.selectors.map(weighing))
       .filter((left) => !/^(?:::?[\w-]+)?$/.test(left));
     expect(heavy).toEqual([]);
@@ -243,6 +227,57 @@ describe("embed.css", async () => {
         "::file-selector-button",
       ].map((pseudo) => `html body :not(orz-none)${pseudo}`),
     );
+  });
+});
+
+// A layer ranks where it is first named. A surface whose stylesheet loads before the host's and names
+// `base` or `utilities` sets a `reset` the host names after them over both: the host's buttons lost
+// their padding to its own reset (UI-587). So what a surface may load names the library's layers alone;
+// tailwind.css and page.css, for a page of the app's own, are the two that order a whole page.
+describe("The layers a surface's stylesheets name", () => {
+  const read = (file: string) => readFileSync(file, "utf8");
+  const sheets = (dir: string) =>
+    existsSync(dir)
+      ? readdirSync(dir)
+          .filter((file) => file.endsWith(".css"))
+          .map((file) => join(dir, file))
+      : [];
+
+  it("are the library's, in every look of every package, and in each file beside them", async () => {
+    const files = CONTRACTS.flatMap(({ dir }) => {
+      const at = join(PACKAGE, "../..", dir);
+      return [
+        at,
+        join(at, "vendor"),
+        join(at, "src/css"),
+        join(at, "src/css/shared"),
+      ];
+    })
+      .flatMap(sheets)
+      .filter((file) => file !== join(PACKAGE, "tailwind.css"));
+    expect(files.length).toBeGreaterThan(200);
+    const named = (css: string, file: string) =>
+      hostLayers(css).map((name) => `${file}: ${name}`);
+    expect(files.flatMap((file) => named(read(file), file))).toEqual([]);
+    expect([
+      ...named(await tokensCss(), "tokens.css"),
+      ...named(await embedCss(), "embed.css"),
+    ]).toEqual([]);
+  });
+
+  // As the guide writes a surface's stylesheet: `w` is the surface's own, and `properties` holds what
+  // Tailwind gives a browser without @property.
+  it("are the library's and the surface's own where it has Tailwind classes", async () => {
+    const css = [
+      "@layer orz, w;",
+      '@import "tailwindcss/theme.css" layer(w) prefix(w);',
+      '@import "tailwindcss/utilities.css" layer(w) prefix(w) source(none);',
+      '@import "./theme.css";',
+    ].join("\n");
+    const built = await compile(css, { base: PACKAGE, onDependency() {} });
+    const out = built.build(["w:bg-card", "w:p-4", "w:shadow-menu"]);
+    expect(out).toContain(".w\\:bg-card");
+    expect(hostLayers(out).sort()).toEqual(["orz", "properties", "w"]);
   });
 });
 

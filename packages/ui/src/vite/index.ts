@@ -30,7 +30,7 @@ export interface OrzOptions {
   unstyled?: boolean | readonly (LookName | (string & {}))[];
   /** Short names in `vite build`. The dev server and tests always keep readable names. */
   hash?: boolean; // default true
-  /** The page's layer order, `orz` standing for orz's four layers; `false` injects nothing. */
+  /** The page's layer order, `orz` standing for orz's four layers, with `orz-over` put last; `false` injects nothing. */
   layers?: string | false; // default "properties, theme, base, orz, components, utilities"
   /** Contracts given outright, besides those of the `@orz/*` packages the app's package.json reaches. One of an installed package stands in for the package's own. */
   contracts?: readonly ContractInput[];
@@ -43,15 +43,21 @@ export interface OrzApi {
 
 const DEFAULT_LAYERS = "properties, theme, base, orz, components, utilities";
 const ORZ_LAYERS = ["orz.tokens", "orz.base", "orz.default", "orz.context"];
+/**
+ * The layer for the few rules of a look that colour what a caller put inside a part over the
+ * caller's own colour there: after the app's utilities, so outside `orz`, which comes before them. A
+ * name of the library's own, as `utilities` on someone else's page is the host's.
+ */
+export const OVER_LAYER = "orz-over";
 
-/** The statement `layers` injects: `@layer properties, theme, base, orz.tokens, orz.base, orz.default, orz.context, components, utilities;` */
+/** The statement `layers` injects: `@layer properties, theme, base, orz.tokens, orz.base, orz.default, orz.context, components, utilities, orz-over;` */
 export function layerStatement(layers: string = DEFAULT_LAYERS): string {
   const names = layers
     .split(",")
     .map((name) => name.trim())
-    .filter((name) => name !== "")
+    .filter((name) => name !== "" && name !== OVER_LAYER)
     .flatMap((name) => (name === "orz" ? ORZ_LAYERS : [name]));
-  return `@layer ${names.join(", ")};`;
+  return `@layer ${[...names, OVER_LAYER].join(", ")};`;
 }
 
 // Vite's own CSS plugin's filter, so the pass sees each stylesheet that plugin compiles, `?inline`

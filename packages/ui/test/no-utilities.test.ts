@@ -4,6 +4,7 @@ import postcss from "postcss";
 import parser from "postcss-selector-parser";
 import { describe, expect, it } from "vitest";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
+import { OVER_LAYER } from "../src/vite/index.ts";
 import { compiledLooks } from "./compile-looks.ts";
 import {
   allowedIn,
@@ -97,12 +98,12 @@ const OVER_A_CALLER = [
   "select.css",
 ];
 
-describe("A look's rule among the app's utilities", () => {
+describe("A look's rule over the app's utilities", () => {
   const looks = compiledLooks(CONTRACTS.map((contract) => contract.package));
   const rules = [...looks].flatMap(([look, css]) => {
     const found: { file: string; selector: string; sets: string[] }[] = [];
     postcss.parse(css).walkAtRules("layer", (layer) => {
-      if (layer.params !== "utilities") return;
+      if (layer.params !== OVER_LAYER) return;
       layer.walkRules((rule) => {
         const sets: string[] = [];
         rule.walkDecls((decl) => {

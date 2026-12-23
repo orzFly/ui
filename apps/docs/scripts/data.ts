@@ -498,8 +498,8 @@ export function partClasses(
         let here = matched;
         let under = variants;
         let condition = unread;
-        // What a look writes among an app's utilities colours what stands inside a part.
-        if (prelude === "@layer utilities") continue;
+        // What a look writes over an app's utilities colours what stands inside a part.
+        if (prelude === "@layer orz-over") continue;
         if (prelude.startsWith("@layer")) {
           // A layer holds rules, whatever it is named.
         } else if (prelude.startsWith("@variant "))
@@ -666,11 +666,11 @@ type Declared = [file: string, name: string, value: string];
 
 /**
  * The tokens the rules on `:root` and each theme root declare (packages/ui/scripts/build-css.ts,
- * `OWN_TOKENS`) in the `layer` blocks of a stylesheet of `@orz/ui`'s.
+ * `OWN_TOKENS`) in the `@layer orz.tokens` blocks of a stylesheet of `@orz/ui`'s.
  */
-const tokensIn = (file: string, layer: string): Declared[] =>
+const tokensIn = (file: string): Declared[] =>
   blocksOf(readFileSync(join(UI, "../..", file), "utf8"))
-    .filter((block) => block.prelude === `@layer ${layer}`)
+    .filter((block) => block.prelude === "@layer orz.tokens")
     .flatMap((block) => block.children)
     .filter(
       (rule) =>
@@ -689,7 +689,7 @@ function lookTokens(): Declared[] {
   return readdirSync(LOOK_CSS)
     .filter((file) => file.endsWith(".base.css"))
     .sort()
-    .flatMap((file) => tokensIn(`src/css/${file}`, "orz.tokens"));
+    .flatMap((file) => tokensIn(`src/css/${file}`));
 }
 
 export function styleTokens(): StyleTokens {
@@ -701,7 +701,7 @@ export function styleTokens(): StyleTokens {
     translate: {},
     zoom: {},
   };
-  const declarations = [...tokensIn("theme.css", "theme"), ...lookTokens()];
+  const declarations = [...tokensIn("theme.css"), ...lookTokens()];
   // Those worked out from others, once every plain one is read.
   const later: Declared[] = [];
   for (const [file, name, value] of declarations) {

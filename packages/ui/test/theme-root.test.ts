@@ -64,7 +64,7 @@ describe("theme.css, a root of its own", () => {
     expect(tokens).toContain("--spacing-control");
     expect(tokens).toContain("--color-key");
     expect(tokens).toContain("--radius-md");
-    const own = block(`@layer theme { ${ROOT}`);
+    const own = block(`@layer orz.tokens { ${ROOT}`);
     expect([...own.keys()]).toEqual([
       ...tokens,
       // Tailwind's preflight sets <html> and <code> in these, made from --orz-font-ui and --orz-font-mono.
@@ -111,7 +111,7 @@ describe("theme.css, a root of its own", () => {
 
   it("draws the root as <body> is, from its own tokens, under a class", () => {
     expect(THEME).toContain(
-      `@layer base { ${ROOT} { color-scheme: light; background-color: var(--orz-background); color: var(--orz-foreground); font-family: var(--orz-font-ui);`,
+      `@layer orz.tokens { ${ROOT} { color-scheme: light; background-color: var(--orz-background); color: var(--orz-foreground); font-family: var(--orz-font-ui);`,
     );
   });
 });

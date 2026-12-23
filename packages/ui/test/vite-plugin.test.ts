@@ -1260,12 +1260,15 @@ describe("the dev server's dependency optimizer", () => {
 });
 
 describe("the layer order", () => {
-  it("expands orz into its four layers", () => {
+  it("expands orz into its four layers, and ends with the one over the app's utilities", () => {
     expect(layerStatement()).toBe(
-      "@layer properties, theme, base, orz.tokens, orz.base, orz.default, orz.context, components, utilities;",
+      "@layer properties, theme, base, orz.tokens, orz.base, orz.default, orz.context, components, utilities, orz-over;",
     );
     expect(layerStatement("reset, orz , app")).toBe(
-      "@layer reset, orz.tokens, orz.base, orz.default, orz.context, app;",
+      "@layer reset, orz.tokens, orz.base, orz.default, orz.context, app, orz-over;",
+    );
+    expect(layerStatement("orz, app, orz-over")).toBe(
+      "@layer orz.tokens, orz.base, orz.default, orz.context, app, orz-over;",
     );
   });
 

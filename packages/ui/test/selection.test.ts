@@ -71,20 +71,21 @@ function reachesRoot(selector: string): boolean {
 
 describe("selected text", () => {
   it.each([
-    ["tailwind.css", [":where(:not(:root))::selection"]],
+    ["tailwind.css", "base", [":where(:not(:root))::selection"]],
     [
       "theme.css",
+      "orz.tokens",
       [
         ":where( [data-orz-theme-root][data-theme]:not(:root), [data-orz-theme-root][data-theme] * )::selection",
       ],
     ],
   ])(
-    "is coloured once in %s's base layer, for every element it reaches but the root",
-    (file, selectors) => {
+    "is coloured once in %s, in %s, for every element it reaches but the root",
+    (file, layer, selectors) => {
       const css = read(join(PACKAGES, "ui", file));
       const at = css.indexOf(`${selectors[0]} {`);
       expect(at).toBeGreaterThan(0);
-      expect(css.lastIndexOf("@layer base {", at)).toBe(
+      expect(css.lastIndexOf(`@layer ${layer} {`, at)).toBe(
         css.lastIndexOf("@layer", at),
       );
       const body = css.slice(at, css.indexOf("}", at));

@@ -224,7 +224,7 @@
 }
 
 /* Over the caller's own colours inside a row, which are utilities. */
-@layer utilities {
+@layer orz-over {
   :is(
     .orz-dropdown-menu-item,
     .orz-dropdown-menu-checkbox-item,

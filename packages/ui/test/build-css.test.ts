@@ -308,6 +308,15 @@ describe("a sibling package's looks", () => {
     );
   });
 
+  it("name no layer of a page's, which on someone else's is the host's", async () => {
+    const dir = gaugePackage("layered", {
+      "gauge.css": `@layer orz.default { .orz-gauge { margin: 0; } }\n@layer utilities { .orz-gauge b { color: red; } }`,
+    });
+    await expect(buildLooks(dir, contracts, dir)).rejects.toThrow(
+      "src/css/gauge.css: @layer utilities is not one of the library's (orz.tokens, orz.base, orz.default, orz.context, orz-over)",
+    );
+  });
+
   it("read no token another look declares as its own", async () => {
     const dir = gaugePackage("borrowed", {
       "gauge.base.css": `@layer orz.tokens { :root, [data-orz-theme-root]:where([data-theme]) { --orz-gauge-gap: 2px; } }`,

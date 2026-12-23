@@ -112,7 +112,7 @@
 }
 
 /* Over the caller's own colours inside the item, which are utilities. */
-@layer utilities {
+@layer orz-over {
   .orz-select-item {
     @container style(--orz-select-item-lit: 1) {
       @apply lit-ink;

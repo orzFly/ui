@@ -79,10 +79,10 @@ async function compiled(): Promise<Rule[]> {
   const source = [
     "@theme { --spacing: 0.25rem; }",
     ...VARIANTS.map((v) => blockOf(`@custom-variant ${v} {`)),
-    blockOf("@layer theme {\n  [data-pointer"),
+    blockOf("@layer orz.tokens {\n  [data-pointer"),
     // A theme store's own root, as UI-427 declares it: the scheme starts
     // afresh there, and the pointer is left to pass.
-    blockOf("@layer theme {\n  :root,\n  [data-orz-theme-root]"),
+    blockOf("@layer orz.tokens {\n  :root,\n  [data-orz-theme-root]"),
     "@tailwind utilities;",
   ].join("\n");
   const compiler = await compile(source, { base: import.meta.dirname });

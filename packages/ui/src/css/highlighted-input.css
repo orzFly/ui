@@ -6,7 +6,7 @@
    drawn. While an input method is composing (`data-composing` on the field and the mirror) the
    field's own text shows, as the browser draws the candidate an input method has not committed
    yet inside it, and the mirror keeps only its backgrounds: each of the caller's spans sets its
-   own colour with a utility, so the rule that clears them is in `@layer utilities`, over those.
+   own colour with a utility, so the rule that clears them is in `@layer orz-over`, over those.
 
    The mirror and the field are set alike, in one rule: their padding and their type are what
    decide where a glyph lands, and one pixel of drift puts the caret beside the character it
@@ -45,7 +45,7 @@
   }
 }
 
-@layer utilities {
+@layer orz-over {
   .orz-highlighted-input-mirror[data-composing] span {
     color: transparent;
   }
