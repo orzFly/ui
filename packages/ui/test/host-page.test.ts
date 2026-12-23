@@ -4,7 +4,13 @@ import { join } from "node:path";
 import { compile } from "@tailwindcss/node";
 import postcss, { type AtRule, type Rule } from "postcss";
 import { describe, expect, it } from "vitest";
-import { pageCss, RESET_FACES, tokensCss } from "../scripts/build-css.ts";
+import {
+  embedCss,
+  LAYERS,
+  pageCss,
+  RESET_FACES,
+  tokensCss,
+} from "../scripts/build-css.ts";
 import { mayName } from "../scripts/own-names.ts";
 
 // A widget or an extension draws inside someone else's page and imports theme.css, or tokens.css
@@ -127,6 +133,116 @@ describe("On someone else's page", () => {
       [`${ROOT}:where([data-theme])`, "light"],
       [`${ROOT}:where([data-theme].dark)`, "dark"],
     ]);
+  });
+});
+
+// What a surface takes from the host, rather than the host from it: a host's rules for tags reach
+// whatever stands on its page, and in no layer they beat every look (UI-586).
+describe("embed.css", async () => {
+  const text = await embedCss();
+  const embed = postcss.parse(text);
+  const OWN = `:where(${ROOT}[data-theme],${ROOT}[data-theme]*)`;
+  const layered = (rule: Rule) => {
+    for (let at: postcss.Node | undefined = rule; at; at = at.parent)
+      if (at.type === "atrule" && (at as AtRule).name === "layer") return true;
+    return false;
+  };
+  /** A selector less each `:where()`, which weighs nothing: what its weight comes from. */
+  const weighing = (selector: string) => {
+    let out = selector;
+    for (
+      let at = out.indexOf(":where(");
+      at >= 0;
+      at = out.indexOf(":where(")
+    ) {
+      let end = at + ":where".length;
+      let depth = 0;
+      do {
+        if (out[end] === "(") depth++;
+        else if (out[end] === ")") depth--;
+        end++;
+      } while (depth > 0);
+      out = out.slice(0, at) + out.slice(end);
+    }
+    return out.trim();
+  };
+
+  it("reaches a root of the library's own and what is in it, and nothing of the host's", () => {
+    const outside = rules(embed)
+      .flatMap((rule) => rule.selectors)
+      .filter(
+        (selector) =>
+          !bare(selector).includes(OWN) &&
+          bare(selector) !== `:where(${ROOT}[data-theme])`,
+      );
+    expect(outside).toEqual([]);
+    embed.walkDecls(/^--/, (decl) => {
+      throw new Error(`${decl}`);
+    });
+  });
+
+  // A layer takes its place where it is first named, so naming one of the host's, `base` above all,
+  // could move it among the others of the host's.
+  it("names no layer but the library's", () => {
+    expect(text.startsWith(LAYERS)).toBe(true);
+    const named = new Set<string>();
+    embed.walkAtRules("layer", ({ params }) => {
+      for (const name of params.split(",")) named.add(name.trim());
+    });
+    expect([...named].filter((name) => !name.startsWith("orz."))).toEqual([]);
+  });
+
+  it("brings the page's reset, each rule at no weight, so tokens.css wins in either order", () => {
+    const reset = (root: postcss.Root, layer: string) => {
+      const found: string[] = [];
+      root.walkAtRules("layer", (at) => {
+        if (at.params === layer)
+          at.walkDecls((decl) => {
+            found.push(`${decl}`);
+          });
+      });
+      return found;
+    };
+    const own = reset(embed, "orz.tokens");
+    // page.css's `base` opens with the reset, and goes on with the page's own rules.
+    const first = page.nodes.find(
+      (node) => node.type === "atrule" && node.params === "base",
+    ) as AtRule;
+    const wanted: string[] = [];
+    first.walkDecls((decl) => {
+      wanted.push(`${decl}`);
+    });
+    expect(wanted.length).toBeGreaterThan(60);
+    // Then what theme.css says of an edge, whose layer comes before the reset's.
+    expect(own).toEqual([
+      ...wanted,
+      "border-color: var(--orz-border)",
+      "outline-color: var(--orz-ring)",
+    ]);
+    const heavy = rules(embed)
+      .filter((rule) => layered(rule) && !("outline-color" in drawing(rule)))
+      .flatMap((rule) => rule.selectors.map(weighing))
+      .filter((left) => !/^(?:::?[\w-]+)?$/.test(left));
+    expect(heavy).toEqual([]);
+  });
+
+  it("hands every property back to the layers, over a rule by tag and under one by a class", () => {
+    const loose = rules(embed).filter((rule) => !layered(rule));
+    expect(loose).toHaveLength(1);
+    const [guard] = loose as [Rule];
+    expect(drawing(guard)).toEqual({ all: "revert-layer" });
+    // Three tags: no class, attribute or id, whose rules (CodeMirror's, the surface's own) still win.
+    expect(guard.selectors.map(weighing)).toEqual(
+      [
+        "",
+        "::before",
+        "::after",
+        "::marker",
+        "::placeholder",
+        "::selection",
+        "::file-selector-button",
+      ].map((pseudo) => `html body :not(orz-none)${pseudo}`),
+    );
   });
 });
 

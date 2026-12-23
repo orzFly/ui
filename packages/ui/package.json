@@ -51,6 +51,7 @@
     "./page.css": "./dist/css/page.css",
     "./styles.css": "./styles.css",
     "./tokens.css": "./dist/css/tokens.css",
+    "./embed.css": "./dist/css/embed.css",
     "./fonts.css": "./fonts.css",
     "./theme.css": "./theme.css"
   },

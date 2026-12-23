@@ -7,7 +7,8 @@
 //
 // For @orz/ui it writes two more, for a page without Tailwind, from the files a Tailwind app takes:
 // tokens.css, theme.css's variables, and page.css, the layer order, those tokens, Tailwind's reset
-// and tailwind.css's rules for the page.
+// and tailwind.css's rules for the page. And embed.css, for a surface on someone else's page, which
+// keeps the host's rules for tags out of it.
 //
 // Without a directory it builds @orz/ui. The contract comes from scripts/contracts.ts, by the
 // name in the directory's package.json.
@@ -202,20 +203,104 @@ export function missingTokens(
     );
 }
 
-/**
- * page.css: the layer order the Vite plugin injects, tokens.css, Tailwind's reset, which every
- * look counts on and a page without Tailwind has no other of, and tailwind.css's rules for the
- * page, each in the layer it is written in. The reset is compiled from the installed Tailwind's
- * own, so a page draws alike on either.
- */
-export async function pageCss(): Promise<string> {
-  const reset = await plain(
+/** Tailwind's reset, compiled from the installed Tailwind's own, in `base`, in the library's faces. */
+const preflight = () =>
+  plain(
     [
       '@import "tailwindcss/theme.css" theme(reference inline);',
       '@reference "./theme.css";',
       '@import "tailwindcss/preflight.css" layer(base);',
     ].join("\n"),
   );
+
+/** A root of the library's own, and everything in it. */
+const OWN =
+  ":where([data-orz-theme-root][data-theme], [data-orz-theme-root][data-theme] *)";
+
+/** What an element draws beside itself, for the rule in embed.css that hands each back. */
+const DRAWN_BESIDE = [
+  "::before",
+  "::after",
+  "::marker",
+  "::placeholder",
+  "::selection",
+  "::file-selector-button",
+];
+
+/** A rule's selectors from the reset, for a root of the library's own alone, at no weight. */
+function inOwnRoot(selectors: readonly string[]): string[] {
+  // The elements each pseudo-element is drawn beside, and those the rule draws themselves under "".
+  const beside = new Map<string, string[]>();
+  for (const selector of selectors) {
+    if (/^(html|:host)$/.test(selector)) continue;
+    const [, element = "", pseudo = ""] =
+      /^(.*?)(::[\w-]+|:(?:before|after))?$/.exec(selector) ?? [];
+    beside.set(pseudo, [...(beside.get(pseudo) ?? []), element || "*"]);
+  }
+  return [
+    ...(selectors.includes("html")
+      ? [":where([data-orz-theme-root][data-theme])"]
+      : []),
+    ...[...beside].map(([pseudo, elements]) =>
+      elements.includes("*")
+        ? `${OWN}${pseudo}`
+        : `:where(${elements.join(", ")})${OWN}${pseudo}`,
+    ),
+  ];
+}
+
+/**
+ * embed.css, for a surface on someone else's page, beside theme.css or tokens.css. A rule of the
+ * host's in no layer (what Tailwind 3 compiles to, Bootstrap's) beats every one in a layer, and so
+ * every look: `button { padding: 0 }` takes the padding of each Button. So the file holds one rule in
+ * no layer as well, which hands every property back to the layers: over a rule by tag, `*` or a
+ * pseudo-class of no weight, and under any by a class, the surface's own and what CodeMirror and
+ * sonner write among them.
+ *
+ * What it hands back to is the reset every look is drawn on, which a surface has no other of:
+ * Tailwind's, for the elements of a root of the library's own alone. It stands in `orz.tokens`, as
+ * `base` is a name of the host's, whose place among its layers would change by being named here; so it
+ * comes after theme.css's `base`, and says what theme.css does of an edge again. Each of its rules
+ * weighs nothing, so tokens.css, in the same layer, wins whichever file loads first.
+ */
+export async function embedCss(): Promise<string> {
+  const reset = await preflight();
+  reset.walkAtRules("layer", (layer) => {
+    layer.params = "orz.tokens";
+  });
+  reset.walkRules((rule) => {
+    rule.selectors = inOwnRoot(rule.selectors);
+  });
+  const edges: string[] = [];
+  postcss.parse(await tokensCss()).walkRules((rule) => {
+    if (rule.nodes.some((n) => n.type === "decl" && n.prop === "border-color"))
+      edges.push(rule.toString());
+  });
+  const each = ["", ...DRAWN_BESIDE].map(
+    (pseudo) => `html body ${OWN}:not(orz-none)${pseudo}`,
+  );
+  const css = [
+    LAYERS,
+    "",
+    reset.toString().trim(),
+    "",
+    `@layer orz.tokens {\n${edges.join("\n")}\n}`,
+    "",
+    `${each.join(",\n")} {\n  all: revert-layer;\n}`,
+    "",
+  ].join("\n");
+  assertPlain(css, "preflight.css");
+  return css;
+}
+
+/**
+ * page.css: the layer order the Vite plugin injects, tokens.css, Tailwind's reset, which every
+ * look counts on and a page without Tailwind has no other of, and tailwind.css's rules for the
+ * page, each in the layer it is written in. The reset is the installed Tailwind's own, so a page
+ * draws alike on either.
+ */
+export async function pageCss(): Promise<string> {
+  const reset = await preflight();
   const rules = await plain(
     [
       '@import "tailwindcss/theme.css" theme(reference inline);',
@@ -561,7 +646,11 @@ export async function buildLooks(
   }
   const own = resolve(dir) === resolve(PACKAGE);
   const pages = own
-    ? { page: await pageCss(), tokens: await tokensCss() }
+    ? {
+        page: await pageCss(),
+        tokens: await tokensCss(),
+        embed: await embedCss(),
+      }
     : null;
   const written: [name: string, css: string][] = [...compiled].map(
     ([file, { css }]) => [relative(from, join(source, file)), css],
@@ -571,6 +660,7 @@ export async function buildLooks(
     written.push(
       ["dist/css/tokens.css", pages.tokens],
       ["dist/css/page.css", pages.page],
+      ["dist/css/embed.css", pages.embed],
     );
   }
   for (const [file, css] of written)
@@ -609,9 +699,10 @@ export async function buildLooks(
     ].join("\n"),
   );
   if (pages) {
-    const [page, tokenFile] = PAGE_CSS;
+    const [page, tokenFile, embed] = PAGE_CSS;
     writeFileSync(join(dist, page), pages.page);
     writeFileSync(join(dist, tokenFile), pages.tokens);
+    writeFileSync(join(dist, embed), pages.embed);
   }
   const data = contractData(contract, {
     ...looks,

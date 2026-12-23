@@ -111,29 +111,47 @@ for choosing one on the user's behalf.
 
 A widget or an extension that draws inside another site's page imports `@orz/ui/theme.css` rather
 than `tailwind.css`, or without Tailwind `@orz/ui/tokens.css` rather than `page.css`, so it brings
-the tokens without the rules for a page of your own. It creates its store with `root` set to its
-own element: the store then paints that element alone, two stores on one page never repaint each
-other, and the host's own `.dark` stops at the widget's edge.
+the tokens without the rules for a page of your own. Beside either it imports `@orz/ui/embed.css`,
+which keeps the host's rules out of it. It creates its store with `root` set to its own element: the
+store then paints that element alone, two stores on one page never repaint each other, and the
+host's own `.dark` stops at the widget's edge.
 
-Outside that element both files set variables and nothing else, and every variable of the library's
+Outside that element the files set variables and nothing else, and every variable of the library's
 starts with `--orz-`. So the host keeps its colours, its corners, its colour scheme, its selection
 colours and its fonts, whatever it calls its own variables: shadcn's `--background` and the
 library's `--orz-background` are two. Inside the element, and in the menus and dialogs opened from it,
 form controls and scroll bars follow the store's light or dark side, an edge and selected text take
 the theme's colours, and words with a `lang` take that language's font. A surface without a store of
-its own has none of those four. `tokens.css` brings no reset, so a surface on it resets its own
-element.
+its own has none of those four, and `embed.css` does nothing for it.
 
-**Give your own Tailwind classes a prefix there.** The components carry none, but a class you write is
-shared: your `bg-card` reads the library's variable and the host's `bg-card` its own, and the
-stylesheet that loads last draws both. Tailwind's `prefix()` sets yours apart, and you write
-`w:bg-card`:
+**`embed.css` undoes the host's rules for tags.** A host's `button { padding: 0 }` or
+`h1 { color: red }` reaches whatever stands on its page, and in no `@layer`, as Bootstrap and Tailwind 3
+write theirs, it beats every component's look. The file hands each such property back, inside your
+element and in the menus and dialogs opened from it, and brings the reset the components are drawn on,
+which neither of the other two does. Two things follow:
+
+- A host's rule with a class or a state in it, `.page button` or `a:hover`, still wins.
+- Your own CSS for a bare tag, in no layer, is undone as the host's is. Select by a class, or write it
+  in a layer.
+
+**Load your stylesheets after the host's.** Tailwind 4 writes its rules for tags in `@layer base`, and
+layers rank in the order they are first named. Named after the library's, the host's `base` beats every
+look. Where you cannot load last, open your first stylesheet with the host's layers, in the host's own
+order, then `orz`: `@layer theme, base, orz;` for a host on Tailwind 4. Only you know which layers the
+host has. One you leave out, a `reset` of its own, lands after all of these, and the host's page changes.
+
+**Give your own Tailwind classes a prefix and a layer.** The components carry no Tailwind class, but one
+you write is shared: your `bg-card` reads the library's variable and the host's `bg-card` its own, and
+the stylesheet that loads last draws both. Tailwind's `prefix()` sets yours apart, and you write
+`w:bg-card`. In a layer of its own after `orz`, it wins over a component's look, wherever the host has
+put its `utilities`:
 
 ```css
-@layer theme, base, components, utilities;
+@layer theme, base, orz, w;
 @import "tailwindcss/theme.css" layer(theme) prefix(w);
-@import "tailwindcss/utilities.css" layer(utilities) prefix(w);
+@import "tailwindcss/utilities.css" layer(w) prefix(w);
 @import "@orz/ui/theme.css";
+@import "@orz/ui/embed.css";
 ```
 
 ## On each platform

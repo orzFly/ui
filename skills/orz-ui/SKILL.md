@@ -102,6 +102,10 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   or an `@source` for an `@orz` package to an app whose bundler takes the components' stylesheets:
   they load every look, the ones turned off included. `styles.css` is for a page that links its
   stylesheets itself.
+- A widget or an extension on someone else's page imports `@orz/ui/theme.css` instead, or
+  `@orz/ui/tokens.css` without Tailwind, with `@orz/ui/embed.css` beside either, and gives its theme
+  store its own element as `root`. It loads its stylesheets after the host's, and its own Tailwind
+  classes take a `prefix()` and a layer after `orz` (Theming, **A surface on someone else's page**).
 - In a Vite app, add `orz()` from `@orz/ui/vite` to the plugins. It writes the layer order first
   in `<head>` and gives the components' classes short names in a production build. Without Vite,
   write `layerStatement()`'s `@layer …;` first in the first stylesheet.

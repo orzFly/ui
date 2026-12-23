@@ -70,9 +70,10 @@ and Vietnamese, and OpenMono for monospace Cyrillic, Greek, Latin and Vietnamese
 and Korean come from the system, or from a font your app loads. Without it, the system's faces draw
 everything.
 
-A surface that shares its document with someone else's UI imports `@orz/ui/theme.css` instead: the
-tokens and variants, without the page's own rules. Give its theme store its own element as `root`,
-and the page around it stays as it was: see
+A surface that shares its document with someone else's UI imports `@orz/ui/theme.css` instead, the
+tokens and variants without the page's own rules, and `@orz/ui/embed.css`, which keeps the other UI's
+rules out of it. Give its theme store its own element as `root`, and the page around it stays as it
+was: see
 [A surface on someone else's page](/guidelines/foundations/theming/#a-surface-on-someone-elses-page).
 
 ### Without Tailwind

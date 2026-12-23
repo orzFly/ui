@@ -186,6 +186,11 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   so a token or a page rule is changed in the source alone. `theme.css`'s `base` rules stand over
   the reset there, in `orz.tokens`, where in a Tailwind app a reset's rule by tag can outweigh them,
   so one that sets what the reset does names the tags it leaves out (`page-css.test.ts`).
+- `embed.css`, for a surface on someone else's page, is generated beside them: the same reset for a
+  root of the library's own alone, in `orz.tokens`, and one rule in no layer that hands back what a
+  host's rules for tags set there (`all: revert-layer`). It names no layer of the host's, whose place
+  among the others would move, and the rule weighs three tags, under any class, so what CodeMirror,
+  sonner and the surface itself write by class still wins (`host-page.test.ts`).
 - A part's look (see **Look**) is written in `src/css/` and is not shipped as written:
   `packages/ui/scripts/build-css.ts <package dir>`, run by the package's `build` after `tsc`,
   compiles each file to plain CSS in `dist/css/` and writes `properties.css`, `all.css` and
