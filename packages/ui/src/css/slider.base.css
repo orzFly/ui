@@ -3,8 +3,10 @@
    the bar at its share of the room, and the run up to the value inside it, whose ends Radix sets
    inline; the thumb's box and the strip past its edges that takes a press; and on touch the hit
    areas, the bar's kept under the thumb's. A skin draws the well and the cap on boxes already
-   the right size and in place. How the parts are laid out in the bar (a row, or a column down
-   it) is the look's, as a part's display is. */
+   the right size and in place. That the bar is a row, or a column down it, is here though a
+   part's display is the look's elsewhere: its parts are spans, so in the flow it is 0px wide,
+   and Radix, which works a press out along the bar's width, sets the least value on any. Where
+   across the bar they stand is the look's. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -17,6 +19,7 @@
      beat a caller's. */
   .orz-slider {
     position: relative;
+    display: flex;
     touch-action: none;
     @variant touch {
       isolation: isolate;
@@ -43,6 +46,7 @@
     width: auto;
     height: 100%;
     min-height: 10rem;
+    flex-direction: column;
   }
 
   .orz-slider-track {

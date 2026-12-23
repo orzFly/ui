@@ -13,12 +13,8 @@
 
 @layer orz.default {
   .orz-slider {
-    @apply flex items-center select-none data-disabled:opacity-50;
+    @apply items-center select-none data-disabled:opacity-50;
   }
-  .orz-slider--orientation-vertical {
-    @apply flex-col;
-  }
-
   .orz-slider-track {
     @apply overflow-hidden rounded-control border border-key-edge bg-well shadow-sunken;
   }

@@ -47,6 +47,21 @@ describe("Slider", () => {
     expect(thumb.getAttribute("aria-orientation")).toBe("vertical");
   });
 
+  // Its parts are spans: in the flow the bar was 0px wide, and every press and drag set the least
+  // value there is.
+  it("lays its track along the bar with the look off", () => {
+    const { across, down } = sliders();
+    for (const bar of [across, down]) {
+      const display = partDeclaration(bar, "display");
+      expect(display?.value).toBe("flex");
+      expect(display?.layer).toBe("orz.base");
+    }
+    // Along a row a vertical track would grow wide instead of tall.
+    const direction = partDeclaration(down, "flex-direction");
+    expect(direction?.value).toBe("column");
+    expect(direction?.layer).toBe("orz.base");
+  });
+
   it("is a bar across what holds it, or down it at least as tall as it was", () => {
     const { across, down } = sliders();
     expect(partCascaded(across, "width")).toBe(
