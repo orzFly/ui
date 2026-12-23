@@ -44,18 +44,9 @@
     font-size: revert-layer;
   }
 
-  /* What a viewer hides by its room, which this skin's own `display` would show again (UI-573).
-     The player's speed shows by saying nothing of `display`, so there it is a plain button, and
-     what it holds is laid out without a flex line. */
+  /* What a viewer hides by its room, which this skin's own `display` would show again (UI-573). */
   .orz-button:is(.orz-media-more, .orz-media-volume-trigger),
   .orz-select-trigger.orz-media-controls-speed {
     display: revert-layer;
-  }
-  .orz-select-trigger.orz-media-controls-speed > * {
-    display: inline;
-  }
-  .orz-media-controls-speed > .orz-select-icon {
-    margin-inline-start: 6px;
-    vertical-align: -2px;
   }
 }

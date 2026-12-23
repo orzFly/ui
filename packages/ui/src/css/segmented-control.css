@@ -53,7 +53,7 @@
 
   .orz-segmented-control-item,
   .orz-segmented-control-menu {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-none border border-key-edge bg-key px-2.5 text-ui-sm text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50;
+    @apply items-center justify-center gap-1.5 rounded-none border border-key-edge bg-key px-2.5 text-ui-sm text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50;
   }
   .orz-segmented-control--size-default[data-in-toolbar]
     :is(.orz-segmented-control-item, .orz-segmented-control-menu) {

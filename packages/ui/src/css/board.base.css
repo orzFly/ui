@@ -21,6 +21,8 @@
      only as its copy, and with the look off it would show twice;
    - the copy's holder is fixed over the page and takes no pointer, and the `ul`'s own margin,
      padding and bullets are reset, which would set the copy off the pointer;
+   - given an icon, a box to tick and the icon share one cell the icon's size, as a SelectSlot's do
+     (checkbox.base.css): one under the other, the box would lie over the card below;
    - on touch a box to tick keeps the room its hit area reaches past its 16px, so a control on
      the line under it, a card's ⋯, stands the touch spacing apart: below it alone, as the box
      stays on the title's first line and the link it overlaps there covers the whole card; above
@@ -131,11 +133,17 @@
     }
   }
   .orz-board-card-select[data-icon-cell] {
+    display: inline-grid;
     width: 1rem;
     height: 1rem;
     @variant touch {
       margin-block: calc((var(--spacing-touch, 36px) - 1rem) / 2);
     }
+  }
+
+  .orz-board-card-select-icon,
+  .orz-board-card-select-box {
+    grid-area: 1 / 1;
   }
 
   .orz-board-card-actions {

@@ -18,7 +18,8 @@
    status's is.
 
    A row is the whole width of its list and at least a row's height, on touch the touch
-   spacing; a placeholder row the same, so the rows still to come wait at their own height.
+   spacing. It is a line of what it holds, though a part's display is the look's elsewhere: a row
+   that is a link is inline, where no height holds, and a split row's halves share it. A placeholder row the same, so the rows still to come wait at their own height.
    Disabled, a row takes no press. It holds its check, which stands at its end, takes no press,
    and is placed in the room the row's look leaves for it: in a menu with submenus
    (`data-gutter` on its list) past the chevron's room, on touch past the wider key's where only
@@ -66,6 +67,7 @@
   .orz-filter-menu-row,
   .orz-filter-menu-placeholder {
     position: relative;
+    display: flex;
     width: 100%;
     min-height: var(--spacing-row, 1.75rem);
     @variant touch {

@@ -30,7 +30,7 @@
 
 @layer orz.default {
   :is(.orz-select-trigger, .orz-select-button) {
-    @apply flex items-center justify-between gap-1.5 rounded-control border border-key-edge bg-key py-2 pr-2 pl-2.5 text-ui whitespace-nowrap shadow-raised transition-colors outline-none select-none hover:bg-key-hover focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive data-placeholder:text-muted-foreground touch:text-base;
+    @apply items-center justify-between gap-1.5 rounded-control border border-key-edge bg-key py-2 pr-2 pl-2.5 text-ui shadow-raised transition-colors outline-none select-none hover:bg-key-hover focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive data-placeholder:text-muted-foreground touch:text-base;
   }
   :is(.orz-select-trigger--size-sm, .orz-select-button--size-sm) {
     @apply rounded-[min(var(--radius-control),8px)];

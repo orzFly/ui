@@ -317,7 +317,10 @@ In `@orz/ui`, and in every package but for the above:
   the `overflow` a scroller needs and what makes a part usable (`pointer-events`); colour,
   borders, corners, shadows, type, padding, gap, `display`, alignment, transitions and the cursor
   are the look's. A property either way goes where an app's own skin needs it to be usable, the
-  file's opening comment saying why. A property is set in one of the two files, never both: the
+  file's opening comment saying why. A base's own size, share of a row or scrolling that holds only
+  on some `display` (a height on a link, a `flex: 1` in a row, a list scrolling in a column) takes
+  that `display` into the base with it, or it does nothing with the look off
+  (`look-off.test.tsx`). A property is set in one of the two files, never both: the
   look's later layer would beat the base's exceptions.
 - A token one look reads and nothing else does (no other look, no app or sibling package, not
   `theme.css`) is the look's own: its default is declared in the base file, in

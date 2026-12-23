@@ -1,8 +1,10 @@
 /* What a popover keeps with its look turned off: it stacks over the page, as Radix copies its
    computed z-index onto the wrapper it places it in, and, floating, it is 18rem wide, capped to
    the room beside its trigger, and scrolls what does not fit. As a sheet it clips to the sheet's
-   box, whose sizes PopoverContent writes inline (`sheetStyle`); the same two declarations sit
-   under DropdownMenu's and Select's sheets, held equal by a test. The floating sizes are scoped
+   box, whose sizes PopoverContent writes inline (`sheetStyle`), and is a column, in which a
+   FilterMenu's list takes the height left and scrolls: in the flow the rows past the sheet's foot
+   could not be reached. The same declarations sit under DropdownMenu's and Select's sheets, held
+   equal by a test. The floating sizes are scoped
    as the floating look is (popover.css), so neither form sets a property the other does.
 
    The viewport term alone let a surface taller than the room on its chosen side run off the
@@ -31,6 +33,8 @@
 
   .orz-popover-content[data-form="sheet"] {
     z-index: 50;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
   }
 }

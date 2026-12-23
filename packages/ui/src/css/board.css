@@ -177,11 +177,11 @@
   }
   /* With an icon, a cell of the card's content the icon and the box share. */
   .orz-board-card-select[data-icon-cell] {
-    @apply inline-grid place-items-center;
+    @apply place-items-center;
   }
   .orz-board-card-select-icon,
   .orz-board-card-select-box {
-    @apply inline-grid place-items-center [grid-area:1/1] transition-opacity duration-100;
+    @apply inline-grid place-items-center transition-opacity duration-100;
   }
   .orz-board-card-select-box {
     @apply opacity-0;

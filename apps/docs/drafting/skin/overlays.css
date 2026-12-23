@@ -41,16 +41,13 @@
     padding: 12px;
   }
 
-  /* On a phone a menu lies along the foot of the screen. The base leaves the column to the look,
-     and the rows scroll only as an item of one: without it those past the foot are out of reach
-     (UI-572). The other three borders keep the rows clear of the screen's own insets. */
+  /* On a phone a menu lies along the foot of the screen. The borders at its sides and its foot keep
+     the rows clear of the screen's own insets. */
   :is(
     .orz-dropdown-menu-content,
     .orz-dropdown-menu-sub-content,
     .orz-popover-content
   )[data-form="sheet"] {
-    display: flex;
-    flex-direction: column;
     padding: 0;
     border: 0 solid transparent;
     border-right-width: env(safe-area-inset-right);

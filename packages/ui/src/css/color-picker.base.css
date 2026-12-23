@@ -27,7 +27,12 @@
    contained layout keeps out of the popover's scroll overflow; each is positioned under every
    pointer, as under touch alone that would beat a caller's `absolute`. A swatch is square.
 
-   How the parts lie in their rows and grids (display, alignment, gap), and the display of the
+   Two displays are here though a part's is the look's elsewhere, as without them a size above
+   does not hold and the part takes no press. A bar is a row, as Slider's is (slider.base.css):
+   its parts are spans, so in the flow its track is 0px wide and Radix, which works a press out
+   along it, sets the least value on any. The swatches are a grid, ten to a row and on touch six,
+   as a swatch is an empty button as wide as its column: in the flow each was 0px square. How
+   the parts lie in their other rows and grids (display, alignment, gap), and the display of the
    canvases, the slider thumb and the trigger's fill, which as inline elements draw nothing at a
    size, are the look's, as Slider's thumb's is: a skin gives them a display. A chip's ellipsis
    is the look's too; its one clipped line is here.
@@ -86,6 +91,7 @@
 
   .orz-color-picker-slider {
     position: relative;
+    display: flex;
     width: 100%;
     height: 0.75rem;
     touch-action: none;
@@ -161,6 +167,13 @@
   }
   .orz-color-picker-map {
     flex-shrink: 0;
+  }
+  .orz-color-picker-swatches {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    @variant touch {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
   }
   .orz-color-picker-swatch {
     aspect-ratio: 1;

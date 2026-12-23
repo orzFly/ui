@@ -1,6 +1,10 @@
 /* What a button keeps with its look turned off (`orz({ unstyled })`): its box, its hit area on
    touch and the room beside an icon button, which are how a finger reaches it rather than how it
-   looks. Plain declarations, not @apply: every token is read with its theme.css value as a
+   looks. It is one line of its icon and its words, which neither wrap nor give up their width,
+   though a part's display is the look's elsewhere: its height is set, so an icon over its words
+   (a page's reset makes an svg a block) or words that wrapped would run over what is under it, or
+   be cut off by a toolbar, which clips; and a button that is a link is inline, where no height
+   holds. Plain declarations, not @apply: every token is read with its theme.css value as a
    fallback, so a page without theme.css still sizes a button for a finger. One layer, so the
    exceptions in a group win by weight, and no property here is set again in button.css, whose
    layer comes later and would win over the exceptions. A size set by an app's own CSS comes in a
@@ -26,6 +30,9 @@
      under touch it would beat a caller's `absolute`. */
   .orz-button {
     position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    white-space: nowrap;
     @variant touch {
       contain: layout;
       vertical-align: middle;

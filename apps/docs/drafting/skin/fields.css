@@ -239,8 +239,6 @@
   /* On a phone the list is drawn on the screen's foot, the insets of its corners and its bar kept
      clear by borders nobody sees. */
   .orz-select-content[data-form="sheet"] {
-    display: flex;
-    flex-direction: column;
     border: solid transparent;
     border-width: 2px env(safe-area-inset-right) env(safe-area-inset-bottom)
       env(safe-area-inset-left);

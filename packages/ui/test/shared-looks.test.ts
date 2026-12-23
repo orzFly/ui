@@ -7,9 +7,9 @@ import { rulesOf } from "./cascade.ts";
 
 // A look several families share is an @utility in src/css/shared/, which each part's file
 // @references and @applies (api.md 7). A phone's sheet is the shared `menu-sheet` look, and its
-// list `menu-sheet-list`; what keeps either usable with a look turned off, the sheet's stacking
-// and clip and its list's scrolling, is each base file's under its sheet's selector, and stays
-// the same in every look that draws one. Its sizes are no rule's: the component writes them
+// list `menu-sheet-list`; what keeps either usable with a look turned off, the sheet's stacking,
+// its clip and the column its list scrolls in, and that list's scrolling, is each base file's under
+// its sheet's selector, and stays the same in every look that draws one. Its sizes are no rule's: the component writes them
 // inline (`sheetStyle`), as a caller's class sizing the floating surface beats every rule.
 
 const CSS = join(import.meta.dirname, "../src/css");
@@ -76,7 +76,9 @@ const KEPT = [
   "overflow-x",
   "overflow-y",
   "overscroll-behavior",
+  "display",
   "flex",
+  "flex-direction",
   "position",
 ];
 
@@ -100,10 +102,14 @@ describe("a phone's sheet", () => {
     ["select", '.orz-select-content[data-form="sheet"]'],
     ["popover", '.orz-popover-content[data-form="sheet"]'],
   ])(
-    "stacks and clips alike in the %s look's base (%s)",
+    "stacks, clips and is a column alike in the %s look's base (%s)",
     async (look, selector) => {
       expect(await base(look, selector)).toEqual({
         "z-index": "50",
+        // The rows scroll only as an item of a column: with a menu's look off and the column in
+        // it, those past the sheet's foot were cut off, out of reach.
+        display: "flex",
+        "flex-direction": "column",
         overflow: "hidden",
       });
     },

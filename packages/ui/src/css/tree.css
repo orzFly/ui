@@ -92,7 +92,7 @@
   }
 
   .orz-tree-row {
-    @apply flex items-stretch text-ui select-none;
+    @apply items-stretch text-ui select-none;
   }
   .orz-tree-row:not([data-loading]) {
     @apply text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground has-focus-visible:not-data-renaming:focus-ring-inset data-focus-visible:focus-ring-inset data-current:bg-accent data-current:font-medium data-current:text-accent-foreground data-current:state-cue data-selected:not-data-current:bg-[color-mix(in_oklab,var(--primary)_14%,var(--background))] data-selected:not-data-current:text-foreground data-selected:not-data-current:hover:bg-[color-mix(in_oklab,var(--primary)_20%,var(--background))] data-drop-inside:bg-primary/5 data-drop-target:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary before:content-none data-drop-before:before:content-[''] before:pointer-events-none before:absolute before:-top-[3px] data-drop-edge:before:top-0 before:right-0 before:left-[calc(var(--tree-inset,0.5rem)+(var(--tree-level,1)-1)*var(--tree-step,1rem)+var(--tree-toggle,1.25rem))] before:z-10 before:h-1.5 before:bg-no-repeat before:bg-position-[left_center,center] before:bg-size-[6px_6px,100%_2px] data-drop-before:before:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))] after:content-none data-drop-after:after:content-[''] after:pointer-events-none after:absolute after:-bottom-[3px] data-drop-edge:after:bottom-0 after:right-0 after:left-[calc(var(--tree-inset,0.5rem)+(var(--tree-level,1)-1)*var(--tree-step,1rem)+var(--tree-toggle,1.25rem))] after:z-10 after:h-1.5 after:bg-no-repeat after:bg-position-[left_center,center] after:bg-size-[6px_6px,100%_2px] data-drop-after:after:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))];
@@ -116,7 +116,7 @@
   }
 
   .orz-tree-item {
-    @apply flex items-center gap-2 self-stretch pr-3 text-left text-inherit no-underline outline-none;
+    @apply items-center gap-2 self-stretch pr-3 text-left text-inherit no-underline outline-none;
   }
 
   .orz-tree-label {

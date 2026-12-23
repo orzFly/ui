@@ -18,19 +18,23 @@
 
    The floating sizes are scoped as the floating look is (dropdown-menu.css). As a sheet the sizes
    are written inline (`sheetStyle`); here it stacks and clips, as Select's and Popover's sheets
-   do, and its rows are the list that scrolls, held equal by test/shared-looks.test.ts. A menu or
+   do, and its rows are the list that scrolls, held equal by test/shared-looks.test.ts. It is a
+   column here too, though a part's display is the look's elsewhere: the list scrolls only as an
+   item of one, and in the flow it stood at its rows' whole height, those past the sheet's foot
+   cut off with nothing to scroll them. A menu or
    a submenu whose submenu's sheet stands in for it is hidden, from sight and from a screen
    reader alike: what the sheet shows is the submenu (menu-sheet.base.css keeps the submenu's wrapper
    visible inside it).
 
-   A row is at least a row's height, on touch the touch spacing; disabled, it takes no press. A
+   A row is at least a row's height, on touch the touch spacing, and a flex box for it: a row may
+   be a link, which is inline, where no height holds; disabled, it takes no press. A
    row's mark stands at its end, in the room `MARK_ROOM` keeps for it, and takes no press, as the
    row does; the row that keeps the room places it, a submenu's trigger too (a breadcrumb's folder
    the path goes through), which nothing else positions. A filter box's field is a large
    control's height, a field's on touch, and takes the rest of the box's line; its list takes the
    rest of the submenu's height and scrolls, which takes a submenu that is a column: in the flow
-   the rows past its cap would be cut off, with nothing to scroll them. Its status is spoken, never shown: a screen reader's
-   only, which is what it is for. */
+   the rows past its cap would be cut off, with nothing to scroll them. Its status is spoken,
+   never shown: a screen reader's only, which is what it is for. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -85,6 +89,8 @@
   .orz-dropdown-menu-content[data-form="sheet"],
   .orz-dropdown-menu-sub-content[data-form="sheet"] {
     z-index: 50;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
   }
   :is(
@@ -121,6 +127,7 @@
     .orz-dropdown-menu-radio-item,
     .orz-dropdown-menu-sub-trigger
   ) {
+    display: flex;
     min-height: var(--spacing-row, 1.75rem);
     @variant touch {
       min-height: var(--spacing-touch, 36px);

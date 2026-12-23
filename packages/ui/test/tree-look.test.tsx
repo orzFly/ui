@@ -9,7 +9,12 @@ import {
   TreeLabel,
 } from "../src/components/tree.tsx";
 import type { TreeNode } from "../src/lib/tree-rows.ts";
-import { type PartQuery, partCascaded, px } from "./part-css.ts";
+import {
+  type PartQuery,
+  partCascaded,
+  partDeclaration,
+  px,
+} from "./part-css.ts";
 
 // What the tree's look draws for the states a row toggles, read from its CSS (tree.css,
 // tree.base.css) through the cascade. Each test draws a fresh tree: happy-dom keeps a selector's
@@ -79,6 +84,21 @@ describe("a Tree's rows", () => {
     expect(treePx(rowOf("a 1"), "height")).toBe(28);
     expect(treePx(rowOf("a 1"), "height", { touch: true })).toBe(36);
   });
+
+  // A virtual tree's row cannot grow: in the flow its toggle, its item and its ⋯ stood one under
+  // another, over the rows below. The item is a line as well, or its label, a span, clips nothing
+  // and a long name runs under the ⋯.
+  it.each(["auto", true] as const)(
+    "are each a line of their parts with the look off, virtualize %s",
+    (virtualize) => {
+      tree({ virtualize });
+      for (const line of [rowOf("a 1"), item("a 1")])
+        expect(partDeclaration(line, "display")).toMatchObject({
+          value: "flex",
+          layer: "orz.base",
+        });
+    },
+  );
 
   it("fade a cut row's name and icons, and leave the rest", () => {
     tree({ onMove: vi.fn() });

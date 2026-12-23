@@ -10,7 +10,7 @@
    block-level box the input drops to the line below, out of a table cell and into the table's
    scroll.
 
-   A SelectSlot stacks a row's icon and its box in the icon's cell. The icon gives way to the box
+   A SelectSlot draws a row's icon or its box in the icon's cell, which holds both (the base's). The icon gives way to the box
    while the slot is revealed (`data-revealed`), holds the keyboard's focus, or its box is checked
    or partly checked, and on touch once an ancestor marked `data-selecting` holds a selection.
    The box fades rather than hides, so it still takes the focus and a press, and fades on a span
@@ -44,7 +44,7 @@
   }
 
   .orz-select-slot {
-    @apply inline-grid shrink-0 place-items-center;
+    @apply shrink-0 place-items-center;
   }
   .orz-select-slot-icon {
     @apply inline-grid place-items-center touch:in-data-selecting:opacity-0;
@@ -69,13 +69,6 @@
 }
 
 @layer orz.context {
-  /* The icon and the box share the slot's one cell. `[&>*]:`, not `*:`, which Tailwind writes
-     `:is(.orz-select-slot > *)`: the same weight, but happy-dom, which the tests read the cascade
-     with, matches no combinator inside `:is()`. */
-  .orz-select-slot {
-    @apply [&>*]:[grid-area:1/1];
-  }
-
   /* On the highlight's fill of a FilterMenu row or a DropdownMenuCheckboxItem the empty box's
      input-coloured edge falls under 3:1 in most palettes; the row's text colour holds it. The
      row's text colour reaches all but the box, which keeps its own colours on the fill

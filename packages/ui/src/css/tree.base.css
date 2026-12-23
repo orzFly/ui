@@ -16,9 +16,12 @@
 
    The pinned rows are stuck to the scroller's top over the rows, taking no room; each pin is a
    row tall across the tree, placed down by its inline top. A guide stands in its row from top to
-   foot at its inline place and takes no press. The toggle's column keeps its width and its 14px
-   chevron; the item takes the rest of the row and narrows, and a label or a heading's text keeps
-   to one line, clipped. In a selectable tree a label that leads its item keeps an icon's room
+   foot at its inline place and takes no press. A row, and the item in it, are each a line of
+   their parts, here though a part's display is the look's elsewhere: a row of a virtual tree
+   cannot grow, so in the flow its toggle, its item and its ⋯ stood one under another over the
+   rows below it. The toggle's column keeps its width and its 14px chevron; the item takes the
+   rest of the row and narrows, and a label, an item of its line, or a heading's text keeps to one
+   line, clipped. In a selectable tree a label that leads its item keeps an icon's room
    and its gap before it, where the checkbox is placed (tree.tsx, `iconPlace`): padding, which is
    otherwise a look's, but with the look off the checkbox would cover the toggle's column. The
    rename field and the checkbox stand over the row at the places measured for them, the field
@@ -71,6 +74,7 @@
 
   .orz-tree-row {
     position: relative;
+    display: flex;
     min-height: var(--tree-row);
     padding-left: calc(
       var(--tree-inset) +
@@ -107,6 +111,9 @@
   .orz-tree-loading {
     min-width: 0;
     flex: 1;
+  }
+  .orz-tree-item {
+    display: flex;
   }
   .orz-tree-item[data-selectable]:has(> .orz-tree-label:first-child) {
     padding-left: calc(1rem + var(--spacing, 0.25rem) * 2);

@@ -84,7 +84,7 @@
     .orz-dropdown-menu-radio-item,
     .orz-dropdown-menu-sub-trigger
   ) {
-    @apply flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui outline-hidden select-none data-disabled:opacity-50;
+    @apply cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui outline-hidden select-none data-disabled:opacity-50;
   }
   :is(
     .orz-dropdown-menu-item,

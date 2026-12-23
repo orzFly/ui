@@ -4,7 +4,9 @@
    form), which is how a finger reaches it rather than how it looks. A CheckboxMark is drawn and
    not operated: it takes no pointer, as the row it leads takes the press, and its hit area would
    reach into the rows beside it. The check and the dash keep their size, and a SelectSlot its
-   16px cell, the icon's. Plain declarations, every token read with theme.css's value as its
+   16px cell, the icon's, with the icon and the box both in it: that is a display and a place in
+   it, the look's elsewhere, but one under the other they are twice the cell's height, and the box
+   lay over the row below. Plain declarations, every token read with theme.css's value as its
    fallback, so a page without theme.css still sizes a box for a finger. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
@@ -36,8 +38,13 @@
   }
 
   .orz-select-slot {
+    display: inline-grid;
     width: 1rem;
     height: 1rem;
+  }
+  /* `>` rather than the parts' own classes: whatever is in the slot shares its one cell. */
+  .orz-select-slot > * {
+    grid-area: 1 / 1;
   }
 }
 

@@ -15,7 +15,7 @@
    text, destructive for one outside P3 and a contrast that fails. The map button is an
    underlined link at the end of its line, faded while disabled. A swatch group's label is the
    smallest words, muted, spaced and in capitals, over its swatches, round and edged faintly dark,
-   ten to a row, on touch six and 8px apart, so each is a finger's width; the swatch picked is
+   4px apart in the base's grid and on touch 8px, where each is a finger's width; the swatch picked is
    ringed in the foreground 2px out, over the popover's colour. The trigger's swatch sits in a
    block's corner capped at 6px, edged faintly dark.
 
@@ -66,7 +66,7 @@
   }
 
   .orz-color-picker-slider {
-    @apply flex items-center select-none data-disabled:opacity-50;
+    @apply items-center select-none data-disabled:opacity-50;
   }
   .orz-color-picker-slider-track {
     @apply overflow-hidden rounded-full;
@@ -130,7 +130,7 @@
     @apply text-ui-3xs tracking-wide text-muted-foreground uppercase;
   }
   .orz-color-picker-swatches {
-    @apply grid grid-cols-10 gap-1 touch:grid-cols-6 touch:gap-2;
+    @apply gap-1 touch:gap-2;
   }
   .orz-color-picker-swatch {
     @apply rounded-full border border-black/15 outline-none focus-visible:focus-ring focus-visible:outline-offset-0 disabled:opacity-50 aria-pressed:ring-2 aria-pressed:ring-foreground aria-pressed:ring-offset-2 aria-pressed:ring-offset-popover;

@@ -1,7 +1,8 @@
-/* What a toggle keeps with its look turned off: a small control's height; disabled, no pointer;
-   and on touch its hit area, the rest of the touch spacing kept above and below it as margin, so
-   the lines of a set that wraps stand that far apart, and at least the touch spacing wide, so a
-   short tag beside another shares no tap. Plain declarations, every token read with its
+/* What a toggle keeps with its look turned off: a small control's height, and the line its icon and
+   its words share in it, as a Button's do (button.base.css); disabled, no pointer; and on touch
+   its hit area, the rest of the touch spacing kept above and below it as margin, so the lines of a
+   set that wraps stand that far apart, and at least the touch spacing wide, so a short tag beside
+   another shares no tap. Plain declarations, every token read with its
    theme.css value as a fallback, so a page without theme.css still spaces a chip for a finger. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
@@ -13,6 +14,7 @@
      it would beat a caller's `absolute`. */
   .orz-toggle {
     position: relative;
+    display: inline-flex;
     height: var(--spacing-control-xs, 1.375rem);
     &:disabled {
       pointer-events: none;

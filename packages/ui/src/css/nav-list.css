@@ -66,13 +66,13 @@
     .orz-nav-list-link:not(
       :where(.orz-nav-list--variant-rows) :where(.orz-nav-list--variant-rail) *
     ) {
-    @apply flex items-center gap-2 px-3 text-left text-ui text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset data-current:bg-tint data-current:font-medium data-current:text-tint-ink data-current:state-cue;
+    @apply items-center gap-2 px-3 text-left text-ui text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset data-current:bg-tint data-current:font-medium data-current:text-tint-ink data-current:state-cue;
   }
   :where(.orz-nav-list--variant-rail)
     .orz-nav-list-link:not(
       :where(.orz-nav-list--variant-rail) :where(.orz-nav-list--variant-rows) *
     ) {
-    @apply -ml-px flex items-center gap-2 py-1 pl-3 text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring data-current:text-tint-ink data-current:state-cue;
+    @apply -ml-px items-center gap-2 py-1 pl-3 text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring data-current:text-tint-ink data-current:state-cue;
   }
   .orz-nav-list-group-row .orz-nav-list-link {
     @apply flex-1 pr-1;
@@ -90,7 +90,7 @@
   }
 
   .orz-nav-list-group-row {
-    @apply flex items-stretch;
+    @apply items-stretch;
   }
 
   .orz-nav-list-group-toggle {

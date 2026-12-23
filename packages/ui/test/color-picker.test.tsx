@@ -11,7 +11,7 @@ import {
 import { maxChroma, parseColor } from "../src/lib/color.ts";
 import { readPart } from "../src/names/index.ts";
 import { buttonCascaded } from "./button-css.ts";
-import { drawn, partCascaded, partPx } from "./part-css.ts";
+import { drawn, partCascaded, partDeclaration, partPx } from "./part-css.ts";
 import { tokenPx } from "./touch-lengths.ts";
 
 function renderPicker(props: Partial<ColorPickerProps> & { value: string }) {
@@ -967,6 +967,38 @@ describe("ColorPicker look", () => {
     expect(partCascaded(area(), "opacity")).toBe(
       drawn("color-picker-area", "opacity-50", "opacity"),
     );
+  });
+
+  // The bars' parts are spans and a swatch an empty button: in the flow a track was 0px wide, so
+  // any press or drag set the least hue there is, and a swatch 0px square under a mouse.
+  it("lays its bars along their row and its swatches in a grid with the look off", () => {
+    const { container } = renderPicker({
+      value: "#3366cc",
+      swatches: ["#ff0000", "#00ff00"],
+    });
+    const bars = container.querySelectorAll("[data-slot=color-picker-slider]");
+    expect(bars).toHaveLength(2);
+    for (const bar of bars)
+      expect(partDeclaration(bar, "display")).toMatchObject({
+        value: "flex",
+        layer: "orz.base",
+      });
+    const grid = screen.getByRole("button", { name: "#ff0000" })
+      .parentElement as Element;
+    expect(partDeclaration(grid, "display")).toMatchObject({
+      value: "grid",
+      layer: "orz.base",
+    });
+    for (const [touch, columns] of [
+      [false, 10],
+      [true, 6],
+    ] as const)
+      expect(
+        partDeclaration(grid, "grid-template-columns", { touch }),
+      ).toMatchObject({
+        value: `repeat(${columns}, minmax(0, 1fr))`,
+        layer: "orz.base",
+      });
   });
 
   it("draws the value's field a small control tall and the channels' an xs one, a field's height on touch, beside a preview as tall", () => {

@@ -62,10 +62,11 @@ other package of the table: a look's `button.base.css` and `button.css`, or only
 every look on, `styles.css` is `page.css` and all of them.
 
 What stays is the part's base, which is how it is reached rather than how it looks: its height
-at each size, an icon size's square, and on a coarse pointer a field's height for any variant
-but `link`, the hit area round it and the room beside an icon button, so a skin writes nothing
-for touch. Everything drawn goes with the look: the fill, the edge, the corners, the padding, the
-type, how an icon sits beside the words, and every state.
+at each size and the one line its icon and words share in it, an icon size's square, and on a
+coarse pointer a field's height for any variant but `link`, the hit area round it and the room
+beside an icon button, so a skin writes nothing for touch. Everything drawn goes with the look:
+the fill, the edge, the corners, the padding, the type, where the icon and the words stand on
+their line, and every state.
 
 A height your skin sets replaces the base's on a coarse pointer too, as the skin comes later. A
 height of your own for touch goes inside `@variant touch { … }` where Tailwind compiles the skin,
@@ -76,7 +77,6 @@ as the base's does.
 ```css
 @layer components {
   .orz-button {
-    display: inline-flex;
     align-items: center;
     gap: 0.375rem;
     padding-inline: 0.75rem;

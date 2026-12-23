@@ -25,7 +25,8 @@
 
    A row is as wide as the panel, as a `<button>` row resolves `width: auto` to fit-content and
    would shrink to a pill beside its full-width neighbours, and at least a row's height, on touch
-   the touch spacing. Its icon is 14px square and keeps its size; its words, a value's text and
+   the touch spacing. It is a flex box for both, and for its parts' shares of it, as a row that
+   goes somewhere is a link, which is inline, where neither holds. Its icon is 14px square and keeps its size; its words, a value's text and
    a hint narrow to the room left, down to nothing, on one line, clipped. A row of an app's own
    skin needs these to keep its marks whole and its words on their line, so they are here,
    though a shrink lays out rather than sizes; growing to fill the row, which only places what
@@ -79,6 +80,7 @@
   }
 
   .orz-query-box-option {
+    display: flex;
     width: 100%;
     min-height: var(--spacing-row, 1.75rem);
     @variant touch {

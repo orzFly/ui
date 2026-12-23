@@ -5,12 +5,15 @@
    A link is at least a row tall, in a rail too, as a rail's lines are a list's rows, and on touch
    the touch spacing, so the places stacked down a list stand that far apart and none shares a
    tap; the touch height comes after, as forced by a page's `data-pointer` it weighs only the
-   link's class. A link in a list of rows (read off the list's class as the look reads it,
+   link's class. It is a flex box in its list, though a part's display is the look's elsewhere: a
+   link is inline, where neither height holds, and a place on touch was a line of text tall. A
+   link in a list of rows (read off the list's class as the look reads it,
    nav-list.css) fills its row across and is the containing block of what is placed on it, a
    count marked on its icon. A heading is a row tall too.
 
    An icon-only toggle is the square of its row, on touch the touch spacing across, the row being
-   as tall; the square a heading's toggle ends in, holding its marker, is as wide, so the markers
+   as tall, which takes a head that is a line of its two parts: the toggle stretches to the place
+   beside it, and would be its icon's height on its own. The square a heading's toggle ends in, holding its marker, is as wide, so the markers
    of both kinds of head line up. A heading's toggle keeps its drawn line and on touch takes the
    touch spacing round it as a hit area, a transparent ::after that its contained layout keeps
    out of a scroller's overflow; it is positioned under every pointer, as under touch alone that
@@ -34,12 +37,18 @@
       min-height: var(--spacing-touch, 36px);
     }
   }
+  :where(.orz-nav-list) .orz-nav-list-link {
+    display: flex;
+  }
   :where(.orz-nav-list--variant-rows)
     .orz-nav-list-link:not(
       :where(.orz-nav-list--variant-rows) :where(.orz-nav-list--variant-rail) *
     ) {
     position: relative;
     width: 100%;
+  }
+  .orz-nav-list-group-row {
+    display: flex;
   }
   .orz-nav-list-group-row .orz-nav-list-link {
     min-width: 0;

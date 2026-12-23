@@ -86,7 +86,7 @@
 
   .orz-filter-menu-row,
   .orz-filter-menu-placeholder {
-    @apply flex cursor-default items-center rounded-item py-1 text-ui select-none;
+    @apply cursor-default items-center rounded-item py-1 text-ui select-none;
   }
   .orz-filter-menu-row:not([data-split]),
   .orz-filter-menu-placeholder {

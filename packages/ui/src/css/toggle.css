@@ -13,7 +13,7 @@
 
 @layer orz.default {
   .orz-toggle {
-    @apply inline-flex items-center justify-center gap-1 rounded-chip border border-key-edge bg-key px-2 text-ui-sm shadow-raised outline-none transition-colors hover:bg-key-hover focus-visible:focus-ring active:bg-key-held active:shadow-pressed disabled:opacity-50 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:text-foreground aria-pressed:shadow-pressed;
+    @apply items-center justify-center gap-1 rounded-chip border border-key-edge bg-key px-2 text-ui-sm shadow-raised outline-none transition-colors hover:bg-key-hover focus-visible:focus-ring active:bg-key-held active:shadow-pressed disabled:opacity-50 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:text-foreground aria-pressed:shadow-pressed;
   }
 }
 

@@ -4,8 +4,8 @@
    theme.css value as a fallback; Radix's variables are read with one too, the value the property
    takes where Radix sets none (aligned to the item, it sizes the list inline itself).
 
-   A trigger is as wide as its value, a control's height at its size, and on touch a field's
-   (theme.css, `field-touch`), so it lines up with a field beside it; there the hit area is the
+   A trigger is as wide as its value, and one line of that and its ▾, though a part's display is
+   the look's elsewhere, as its height is set: a control's at its size, and on touch a field's (theme.css, `field-touch`), so it lines up with a field beside it; there the hit area is the
    touch spacing around it, a transparent ::after (theme.css, `hit-area`, in its plain form).
    Positioning is the trigger's own: set under touch it would beat a caller's `absolute`. The
    touch height comes after the sizes and weighs as they do, so it replaces either.
@@ -15,7 +15,7 @@
    by the popper, it stands 4px off the field on the side it opened on, and its viewport is the
    field's width at least. These are scoped as the floating look is (select.css). As a sheet the
    sizes are written inline (`sheetStyle`); here it stacks and clips, as DropdownMenu's and
-   Popover's sheets do, and its viewport is the list that scrolls, held equal by
+   Popover's sheets do, a column whose viewport is the list that scrolls, held equal by
    test/shared-looks.test.ts. The scroll buttons sit over the list.
 
    An item is at least a row's height, on touch the touch spacing; disabled, it takes no press.
@@ -27,7 +27,9 @@
 @layer orz.base {
   :is(.orz-select-trigger, .orz-select-button) {
     position: relative;
+    display: flex;
     width: fit-content;
+    white-space: nowrap;
     @variant touch {
       contain: layout;
       vertical-align: middle;
@@ -95,6 +97,8 @@
 
   .orz-select-content[data-form="sheet"] {
     z-index: 50;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
   }
   .orz-select-content[data-form="sheet"] > .orz-select-viewport {
