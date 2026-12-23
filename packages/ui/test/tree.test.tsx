@@ -24,6 +24,7 @@ import {
   type TreeMoveTarget,
   type TreeNode,
 } from "../src/lib/tree-rows.ts";
+import { TREE_VIRTUALIZE_ABOVE } from "../src/lib/tree-window.ts";
 import { FakeDataTransfer, fireDrag } from "./fake-data-transfer.ts";
 import {
   closeWindows,
@@ -730,11 +731,22 @@ describe("Tree, scrolled", () => {
       expect(rows.at(-1)?.dataset.index).toBe(String(at(14, 0)));
     });
 
-    it("mounts every row with virtualize off, and splits a small tree with it on", () => {
-      const { unmount } = render(big({ virtualize: false }));
-      expect(mounted()).toHaveLength(1001);
+    // Just past the length a tree splits at by itself: each row mounted is
+    // about 1 ms of CPU here, and a busy machine makes several of that.
+    it("mounts every row with virtualize off, of a tree that splits by itself", () => {
+      const open = BIG_OPEN.slice(0, 4);
+      const rows = BIG.length + open.length * 49;
+      expect(rows).toBeGreaterThan(TREE_VIRTUALIZE_ABOVE);
+      const { rerender } = render(big({ expanded: open }));
+      expect(mounted()).toEqual(range(0, 20));
+      expect(gaps()).toEqual([rows - 20]);
+      rerender(big({ expanded: open, virtualize: false }));
+      expect(mounted()).toEqual(range(0, rows));
       expect(gaps()).toEqual([]);
-      unmount();
+      expect(screen.getByRole("tree").hasAttribute("data-virtual")).toBe(false);
+    });
+
+    it("splits a small tree with virtualize on", () => {
       render(big({ virtualize: true, defaultExpanded: [] }));
       expect(mounted()).toEqual(range(0, 20));
       expect(gaps()).toEqual([1]);
