@@ -1,4 +1,7 @@
-import { partCascaded } from "./part-css.ts";
+import { partDeclarations, readLooks, StillTree } from "./part-css.ts";
+
+// The document's own look, which a package that does not depend on @orz/ui-markdown has not read.
+readLooks(["@orz/ui-markdown"]);
 
 /** What a document's rules for its tags set, and a part on such a tag has to answer for. */
 const REDRAWN = [
@@ -31,16 +34,26 @@ function read(
   const parts = [...root.querySelectorAll("*")].filter((el) =>
     [...el.classList].some((name) => name.startsWith("orz-")),
   );
+  const tree = new StillTree(root);
   return Object.fromEntries(
-    parts.map((el, i) => [
-      `${i} ${el.localName}.${el.classList[0]}`,
-      {
-        ...Object.fromEntries(
-          REDRAWN.map((name) => [name, partCascaded(el, name)]),
-        ),
-        "::after content": partCascaded(el, "content", { pseudo: "::after" }),
-      },
-    ]),
+    parts.map((el, i) => {
+      const own = partDeclarations(el, REDRAWN, {}, tree);
+      const after = partDeclarations(
+        el,
+        ["content"],
+        { pseudo: "::after" },
+        tree,
+      );
+      return [
+        `${i} ${el.localName}.${el.classList[0]}`,
+        {
+          ...Object.fromEntries(
+            REDRAWN.map((name) => [name, own.get(name)?.value]),
+          ),
+          "::after content": after.get("content")?.value,
+        },
+      ];
+    }),
   );
 }
 

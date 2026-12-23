@@ -312,10 +312,18 @@ function byProperty(rules: Rule[]): Map<string, Rule[]> {
 
 const looksRead = new Map<string, Map<string, Rule[]>>();
 
-/** Reads the looks of `packages` not read yet, together, by the properties their rules set. */
-function readLooks(packages: readonly string[]) {
+/**
+ * Reads the looks of `packages` not read yet, together, by the properties their rules set. Another
+ * process compiles them, which takes seconds on a busy machine: a test file reads those its tests
+ * need as it loads, since inside a test it would run into the timeout.
+ */
+export function readLooks(packages: readonly string[]) {
   const missing = packages.filter((name) => !looksRead.has(name));
   if (missing.length === 0) return;
+  if (expect.getState().currentTestName !== undefined)
+    throw new Error(
+      `a test may not wait for looks to compile: call readLooks(${JSON.stringify(missing)}) where its file loads`,
+    );
   const rules = new Map<string, Rule[]>(missing.map((name) => [name, []]));
   for (const [each, css] of compiledLooks(missing))
     rules
@@ -350,25 +358,9 @@ function drawnWith(): string[] {
   );
 }
 
-// Read as the file loads, as they take seconds on a busy machine, which inside a test would run
-// into its timeout. All of these are matched against every element, as a look reaches one through
+// All of these are matched against every element, as a look reaches one through
 // a part inside it (`:has()`) or beside it as well as through one round it.
 readLooks([...new Set(["@orz/ui", ...drawnWith()])]);
-
-/** The rules that set `property` in every look read, those of `el`'s own parts' packages among them. */
-function orzRules(el: Element, property: string): Rule[] {
-  const round = new Set<string>();
-  for (let at: Element | null = el; at; at = at.parentElement)
-    for (const name of at.classList) {
-      const of = PART_PACKAGE.get(name);
-      if (of !== undefined) round.add(of);
-    }
-  readLooks([...round]);
-  const sets = [...looksRead.values()].map(
-    (rules) => rules.get(property) ?? [],
-  );
-  return sets.length === 1 ? (sets[0] as Rule[]) : sets.flat();
-}
 
 /**
  * A look's file (`board.css`) as the build compiles it, for a test that reads a rule as written:
@@ -652,6 +644,40 @@ export function partDeclaration(
 }
 
 /**
+ * What reading any element of one tree has in common: the classes in it, and the looks' rules for
+ * a property that name no other. A test that reads many elements hands `partDeclarations` one for
+ * them all, for as long as it changes no class in the tree and moves nothing into or out of it.
+ */
+export class StillTree {
+  private readonly classes: Set<string>;
+  private readonly rules = new Map<string, Rule[]>();
+
+  constructor(el: Element) {
+    this.classes = classesRound(el);
+    // The looks of every part here, whichever package's it is.
+    readLooks([
+      ...new Set([...this.classes].flatMap((c) => PART_PACKAGE.get(c) ?? [])),
+    ]);
+  }
+
+  has(rule: Rule): boolean {
+    return rule.needs.every((name) => this.classes.has(name));
+  }
+
+  /** The looks' rules that set `property` and could match something here. */
+  rulesFor(property: string): Rule[] {
+    let rules = this.rules.get(property);
+    if (rules === undefined) {
+      rules = [...looksRead.values()].flatMap((look) =>
+        (look.get(property) ?? []).filter((rule) => this.has(rule)),
+      );
+      this.rules.set(property, rules);
+    }
+    return rules;
+  }
+}
+
+/**
  * `partDeclaration` of each of `properties`, those nothing sets left out. A rule that sets
  * several of them is matched once, and one that names a class nothing here has, as nearly every
  * other part's does, not at all: matching is nearly all a read costs, so a test that reads many
@@ -661,6 +687,7 @@ export function partDeclarations(
   el: Element,
   properties: readonly string[],
   query: PartQuery = {},
+  tree: StillTree = new StillTree(el),
 ): Map<string, Won> {
   const part = partOf(el);
   if (part === null) throw new Error("not a part, nor inside one");
@@ -671,14 +698,12 @@ export function partDeclarations(
     if (at === part) break;
   }
   const pseudo = query.pseudo ?? null;
-  const here = classesRound(el);
   const applied = new Map<Rule, boolean>();
   const applies = (rule: Rule) => {
     let applying = applied.get(rule);
     if (applying === undefined) {
       applying =
         rule.pseudo === pseudo &&
-        rule.needs.every((name) => here.has(name)) &&
         matches(el, rule.selector) &&
         rule.conditions.every((c) => holds(c, query, el));
       applied.set(rule, applying);
@@ -688,11 +713,14 @@ export function partDeclarations(
   return inState(part, query, () => {
     const won = new Map<string, Won>();
     for (const property of properties) {
-      const orz = orzRules(el, property);
+      const orz = tree.rulesFor(property);
       const rules =
         query.utilities === false || classes.length === 0
           ? orz
-          : [...orz, ...utilityRules(classes, property)];
+          : [
+              ...orz,
+              ...utilityRules(classes, property).filter((r) => tree.has(r)),
+            ];
       let best: Candidate | undefined;
       const all: Candidate[] = [];
       for (const rule of rules) {

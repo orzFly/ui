@@ -17,6 +17,7 @@ import {
   partCascaded,
   partDeclaration,
   partPx,
+  readLooks,
 } from "../../ui/test/part-css.ts";
 import {
   EditorShortcutsHelp,
@@ -24,6 +25,8 @@ import {
 } from "../src/components/editor-shortcuts-help.tsx";
 import { MarkdownEditor } from "../src/components/markdown-editor.tsx";
 import { cmGetValue, cmPressKey, cmView } from "./cm.ts";
+
+readLooks(["@orz/ui-markdown"]);
 
 afterEach(() => {
   vi.unstubAllGlobals();

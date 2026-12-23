@@ -6,9 +6,12 @@ import {
   partCascaded,
   partDeclaration,
   partDeclarations,
+  readLooks,
 } from "../../ui/test/part-css.ts";
 import { MailMessage } from "../src/index.ts";
 import { type cls, sel } from "../src/names.ts";
+
+readLooks(["@orz/ui-markdown"]);
 
 type Part = Parameters<typeof cls>[0];
 

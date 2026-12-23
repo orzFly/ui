@@ -4,7 +4,9 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { Input } from "../src/components/input.tsx";
-import { partDeclaration } from "./part-css.ts";
+import { partDeclaration, readLooks } from "./part-css.ts";
+
+readLooks(["@orz/ui-ansi"]);
 
 // A browser draws a search field's clear button itself: Chromium a blue ✕ on a
 // light colour-scheme and a white one on a dark, WebKit its theme's icon,
