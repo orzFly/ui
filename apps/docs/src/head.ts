@@ -2,9 +2,7 @@ import { themePaintGuardScript } from "@orz/ui/theme";
 import type { PageMeta } from "./page.ts";
 import { storybookRedirectScript } from "./redirect.ts";
 import { sizesPaintScript } from "./site-sizes.ts";
-
-/** The theme store's key; the paint guard replays what the store cached under it. */
-export const THEME_STORAGE_KEY = "orz-docs-theme";
+import { THEME_STORAGE_KEY } from "./theme-key.ts";
 
 const SITE = "@orz/ui";
 

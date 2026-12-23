@@ -1,0 +1,74 @@
+/* The sheet's own border, which no part of orz draws: the frame main.tsx puts round the app, its
+   zones lettered along the top and down the side as a drawing's are. */
+@layer components {
+  .page {
+    position: relative;
+    height: 100dvh;
+    padding: 16px;
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+    color: var(--ds-ink);
+    background:
+      repeating-linear-gradient(
+        90deg,
+        var(--ds-rule-ink) 0 1px,
+        transparent 1px 12.5%
+      )
+      16px 6px / calc(100% - 32px) 10px no-repeat,
+      repeating-linear-gradient(
+        90deg,
+        var(--ds-rule-ink) 0 1px,
+        transparent 1px 12.5%
+      )
+      16px calc(100% - 6px) / calc(100% - 32px) 10px no-repeat,
+      repeating-linear-gradient(
+        180deg,
+        var(--ds-rule-ink) 0 1px,
+        transparent 1px 20%
+      )
+      6px 16px / 10px calc(100% - 32px) no-repeat,
+      repeating-linear-gradient(
+        180deg,
+        var(--ds-rule-ink) 0 1px,
+        transparent 1px 20%
+      )
+      calc(100% - 6px) 16px / 10px calc(100% - 32px) no-repeat,
+      var(--background);
+  }
+  .page::before,
+  .page::after {
+    position: absolute;
+    font-size: var(--text-ui-xs);
+    font-weight: 700;
+    line-height: 16px;
+    color: var(--muted-foreground);
+  }
+  .page::before {
+    content: "1 2 3 4 5 6 7 8";
+    inset: 0 0 auto;
+    /* Half a zone in from either end, so each figure stands in the middle of its own. */
+    padding-inline: calc((100% - 32px) / 16 + 16px - 0.5ch);
+    text-align: justify;
+    text-align-last: justify;
+  }
+  .page::after {
+    content: "A\A B\A C\A D\A E";
+    inset: 16px auto auto 0;
+    width: 16px;
+    line-height: calc((100dvh - 32px) / 5);
+    text-align: center;
+    white-space: pre;
+  }
+
+  /* A phone's screen is the sheet trimmed to its border. */
+  @media (width < 48rem) {
+    .page {
+      padding: 0;
+      background: var(--background);
+    }
+    .page::before,
+    .page::after {
+      content: none;
+    }
+  }
+}

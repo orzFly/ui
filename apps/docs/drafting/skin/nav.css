@@ -1,0 +1,102 @@
+/* The parts list: the sidebar's places, each an item and how many of it there are. */
+@layer components {
+  .orz-nav-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  nav > .orz-nav-list::before {
+    content: "Item Qty";
+    padding: 0 12px;
+    border-bottom: var(--ds-object);
+    font-size: var(--text-ui-xs);
+    font-weight: 700;
+    line-height: 28px;
+    letter-spacing: 0.1em;
+    text-align: justify;
+    text-align-last: justify;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  .orz-nav-list-link {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 32px;
+    padding: 0 12px;
+    border-bottom: var(--ds-hair);
+    font-size: var(--text-ui);
+    font-weight: 520;
+    text-decoration: none;
+    color: inherit;
+  }
+  .orz-nav-list-link :where(svg) {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--muted-foreground);
+  }
+  .orz-nav-list-link:hover {
+    color: var(--sidebar-accent-foreground);
+    background: var(--sidebar-accent);
+  }
+  .orz-nav-list-link[aria-current] {
+    font-weight: 700;
+    color: var(--ds-ink);
+    background: var(--ds-paper);
+    box-shadow: inset 4px 0 0 var(--ds-ink);
+  }
+  .orz-nav-list-count {
+    margin-inline-start: auto;
+    font-size: var(--text-ui-sm);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .orz-nav-list-heading {
+    display: flex;
+    align-items: stretch;
+    margin: 0;
+    padding: 0 12px;
+    border-top: var(--ds-object);
+    border-bottom: var(--ds-rule);
+    background: var(--ds-shade);
+  }
+  .orz-nav-list-group-toggle {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    margin-inline: -12px;
+    padding-inline-start: 12px;
+    text-align: start;
+  }
+  .orz-nav-list-group-toggle-text {
+    font-size: var(--text-ui-xs);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .orz-nav-list-group-toggle:hover .orz-nav-list-group-toggle-text {
+    color: var(--ds-ink);
+  }
+  .orz-nav-list-group-toggle-box {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    margin-inline-start: auto;
+  }
+  .orz-nav-list-group[data-state="open"] .orz-nav-list-group-chevron {
+    rotate: 180deg;
+  }
+
+  :is(.orz-nav-list-link, .orz-nav-list-group-toggle):focus-visible {
+    outline: var(--ds-focus);
+    outline-offset: -2px;
+  }
+}

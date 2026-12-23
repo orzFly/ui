@@ -63,6 +63,7 @@ describe("a build under /ui/", () => {
       base: "/ui/",
       outDir: dist,
       storybook: false,
+      drafting: true,
       packageDir: pkg,
     }),
   );

@@ -1,0 +1,14 @@
+/* What an app with its own look loads: Tailwind and the theme's tokens, then its skin. The parts'
+   base files, and the default looks left on, come with the components. */
+@import "tailwindcss" source(none);
+@import "@orz/ui/styles.css";
+@import "@orz/ui/fonts.css";
+@import "./skin/tokens.css";
+@import "./skin/page.css";
+@import "./skin/panes.css";
+@import "./skin/nav.css";
+
+@source "../src/demos/*.tsx";
+@source "../src/demos/releases";
+@source "../src/demos/tasks";
+@source "../../fixtures/src";

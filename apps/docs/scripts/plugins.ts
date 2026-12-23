@@ -28,6 +28,7 @@ const APP = fileURLToPath(new URL("..", import.meta.url));
 const EXAMPLES = join(APP, "src/examples/");
 const REGISTRY = join(APP, "src/example-source.ts");
 const STORYBOOK = join(APP, "../storybook/storybook-static");
+const DRAFTING = join(APP, "dist/drafting");
 const THEMES = join(APP, "../../packages/themes/src");
 const UI = join(APP, "../../packages/ui");
 
@@ -74,22 +75,23 @@ const TYPES: Record<string, string> = {
   ".pf_fragment": "application/octet-stream",
 };
 
-/** Serves a built storybook-static under the base's storybook/, so its links work in dev. */
-function serveStorybook(server: ViteDevServer) {
-  const prefix = `${server.config.base}storybook/`;
+/** Serves what a build of its own wrote to `dir` under the base's `path`, so its links work in dev. */
+function serveBuilt(
+  server: ViteDevServer,
+  { path: under, dir, missing }: { path: string; dir: string; missing: string },
+) {
+  const prefix = `${server.config.base}${under}`;
   server.middlewares.use((req, res, next) => {
     const path = decodeURIComponent((req.url ?? "").split("?")[0] ?? "");
     if (!path.startsWith(prefix)) return next();
-    let file = resolve(STORYBOOK, `./${path.slice(prefix.length)}`);
-    if (!file.startsWith(STORYBOOK)) return next();
+    let file = resolve(dir, `./${path.slice(prefix.length)}`);
+    if (!file.startsWith(dir)) return next();
     try {
       if (statSync(file).isDirectory()) file = join(file, "index.html");
       statSync(file);
     } catch {
       res.statusCode = 404;
-      res.end(
-        "No Storybook build: run `pnpm --filter @orz/storybook build`, or `pnpm --filter @orz/storybook dev` for its own server.",
-      );
+      res.end(missing);
       return;
     }
     res.setHeader(
@@ -362,7 +364,18 @@ __registerExampleSource(${name}, __exampleSource, ${JSON.stringify(id.slice(EXAM
       // The pages are rendered by serveRendered, not served as index.html.
       config: () => ({ appType: "custom" }),
       configureServer(server) {
-        serveStorybook(server);
+        serveBuilt(server, {
+          path: "storybook/",
+          dir: STORYBOOK,
+          missing:
+            "No Storybook build: run `pnpm --filter @orz/storybook build`, or `pnpm --filter @orz/storybook dev` for its own server.",
+        });
+        serveBuilt(server, {
+          path: "drafting/",
+          dir: DRAFTING,
+          missing:
+            "No build of the Drafting skin: run `pnpm --filter @orz/docs build:drafting`, or `pnpm --filter @orz/docs dev:drafting` for its own server.",
+        });
         serveSearch(server);
         serveAgents(server);
         return () => serveRendered(server);
