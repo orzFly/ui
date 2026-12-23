@@ -111,7 +111,10 @@ export function themePaintGuardScript({
           : side.light
             ? "light"
             : "dark";
-      return { scheme, text: side[scheme] || "" };
+      // A cache written before the names had their prefix; the store rewrites
+      // it on creation, so one is read once.
+      const text = (side[scheme] || "").replace(/--(?!orz-)/g, "--orz-");
+      return { scheme, text };
     };
     const ui = pick(cache.ui);
     const terminal = pick(cache.terminal);

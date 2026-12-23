@@ -215,6 +215,37 @@ describe("themePaintGuardScript", () => {
     expect(document.head.querySelector("style")).toBeNull();
   });
 
+  it("paints a cache written before the names had their prefix, which the store then rewrites", () => {
+    stubOsDark(false);
+    const options = { storageKey: "app-theme", ...both };
+    const writer = createThemeStore(options);
+    writer.setPref({
+      ui: { theme: "dracula", mode: "dark" },
+      terminal: { theme: "ink", mode: "dark" },
+    });
+    writer.dispose();
+    const now = localStorage.getItem("app-theme-paint") as string;
+    const before = now.replaceAll("--orz-", "--");
+    expect(before).not.toBe(now);
+
+    const paint = (cache: string) => {
+      reset();
+      localStorage.setItem("app-theme-paint", cache);
+      new Function(themePaintGuardScript(options))();
+      return snapshot();
+    };
+    const names = Object.keys(paint(before).values).filter((name) =>
+      name.startsWith("--"),
+    );
+    expect(names.length).toBeGreaterThan(50);
+    expect(names.filter((name) => !name.startsWith("--orz-"))).toEqual([]);
+    expect(paint(before)).toEqual(paint(now));
+
+    localStorage.setItem("app-theme-paint", before);
+    createThemeStore(options).dispose();
+    expect(localStorage.getItem("app-theme-paint")).toBe(now);
+  });
+
   it("paints nothing with neither a cache nor a kind", () => {
     stubOsDark(true);
     new Function(themePaintGuardScript({ storageKey: "app-theme" }))();
