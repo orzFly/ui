@@ -7,8 +7,8 @@ import {
 import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
 import { Window, WindowTitleBar } from "@orz/ui/components/window";
 import { useMediaQuery } from "@orz/ui/hooks/use-media-query";
-import { cn } from "@orz/ui/lib/utils";
 import { type ThemePref, useTheme } from "@orz/ui/theme";
+import { clsx } from "clsx";
 import { Maximize2Icon } from "lucide-react";
 import { lazy, type RefObject, Suspense, useId, useRef, useState } from "react";
 import type { Tab } from "../demos/releases/details.tsx";
@@ -97,7 +97,7 @@ export function HomeWindow({
       pref={pref ?? visitors}
       pointer={pointer}
       data-pagefind-ignore
-      className={cn("max-xl:hidden bg-transparent", className)}
+      className={clsx("max-xl:hidden bg-transparent", className)}
     >
       {/* Tiled beside the tour's words as a pane, square, on the seam rather than floating. */}
       <Window asChild docked="fill" className="shadow-seam">
@@ -139,7 +139,7 @@ export function HomeWindowCard({ className }: { className?: string }) {
   return (
     <LinkCard
       asChild
-      className={cn("xl:hidden", className)}
+      className={clsx("xl:hidden", className)}
       data-pagefind-ignore
     >
       <Link to={ROUTE}>

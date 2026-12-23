@@ -37,13 +37,8 @@ const VALUES = new Set([
 /** Each word of the strings, by file, with the lines it is written on. */
 export type Words = Map<string, Map<string, number[]>>;
 
-/** Adds the words of `source`'s string and template literals to `words`, and each use of `cn` to `cn`. */
-export function readWords(
-  file: string,
-  source: string,
-  words: Words,
-  cn: string[],
-) {
+/** Adds the words of `source`'s string and template literals to `words`. */
+export function readWords(file: string, source: string, words: Words) {
   const { program, errors } = parseSync(file, source);
   if (errors.length > 0) throw new Error(`${file}: ${errors[0]?.message}`);
   const starts = [0];
@@ -94,29 +89,13 @@ export function readWords(
   };
   const visit = (node: Node) => {
     if (node.type.startsWith("TS") && !VALUES.has(node.type)) return;
-    if (node.type === "ImportDeclaration") {
-      for (const each of node.specifiers)
-        if (each.type === "ImportSpecifier" && nameOf(each.imported) === "cn")
-          cn.push(`${file}:${lineOf(each)}`);
-      return;
-    }
     if (
+      node.type === "ImportDeclaration" ||
       node.type === "ImportExpression" ||
       node.type === "ExportAllDeclaration"
     )
       return;
-    if (
-      node.type === "CallExpression" &&
-      (nameOf(node.callee) === "cn" ||
-        (node.callee.type === "MemberExpression" &&
-          !node.callee.computed &&
-          nameOf(node.callee.property) === "cn"))
-    )
-      cn.push(`${file}:${lineOf(node)}`);
-    if (
-      node.type === "CallExpression" &&
-      ["clsx", "cn"].includes(nameOf(node.callee))
-    )
+    if (node.type === "CallExpression" && nameOf(node.callee) === "clsx")
       for (const each of node.arguments) keysOf(each);
     if (node.type === "Literal" && typeof node.value === "string")
       add(node.value, node);
@@ -215,16 +194,19 @@ export interface Utilities {
   stale: string[];
   /** Each rule generated that no string was traced to: a hole in how the words are read. */
   untraced: string[];
-  /** Each import or call of `cn`, `<file>:<line>`. */
-  cn: string[];
+  /** Each file that imports tailwind-merge, which no caller's class needs: it wins over a part's by layer. */
+  merges: string[];
 }
 
 /** Each class in `src` Tailwind draws that the allowed list does not name, and each entry nothing matches. */
 export async function utilitiesIn(packageDir: string): Promise<Utilities> {
   const words: Words = new Map();
-  const cn: string[] = [];
-  for (const file of sourcesOf(packageDir))
-    readWords(file, readFileSync(join(packageDir, file), "utf8"), words, cn);
+  const merges: string[] = [];
+  for (const file of sourcesOf(packageDir)) {
+    const source = readFileSync(join(packageDir, file), "utf8");
+    readWords(file, source, words);
+    if (/["']tailwind-merge["']/.test(source)) merges.push(file);
+  }
 
   // Against the theme an app builds with: Tailwind's own, so a palette or step utility counts,
   // and theme.css's variants and utilities. `@tailwind utilities` unlayered, as utilityRules
@@ -276,7 +258,7 @@ export async function utilitiesIn(packageDir: string): Promise<Utilities> {
         : [`${name} ${file}:${at.join(",")}  (${selector})`],
     ),
   );
-  return { found, stale, untraced, cn };
+  return { found, stale, untraced, merges };
 }
 
 /** The module that writes the attribute for every other. */

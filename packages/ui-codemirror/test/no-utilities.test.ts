@@ -10,7 +10,7 @@ import {
 // The package draws from its looks and CodeMirror's themes alone: a utility written in src/ would
 // reach an app only while its Tailwind scans this package's dist/.
 const PACKAGE = join(import.meta.dirname, "..");
-const { found, stale, untraced, cn } = await utilitiesIn(PACKAGE);
+const { found, stale, untraced, merges } = await utilitiesIn(PACKAGE);
 
 describe("@orz/ui-codemirror's source", () => {
   it("writes no Tailwind utility", () => {
@@ -19,8 +19,8 @@ describe("@orz/ui-codemirror's source", () => {
     expect(untraced).toEqual([]);
   });
 
-  it("joins no class list with cn", () => {
-    expect(cn).toEqual([]);
+  it("merges no class list", () => {
+    expect(merges).toEqual([]);
   });
 
   it("finds no element by its slot", () => {

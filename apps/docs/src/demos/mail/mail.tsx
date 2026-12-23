@@ -25,10 +25,10 @@ import { useSelection } from "@orz/ui/hooks/use-selection";
 import { useVisualViewportInsets } from "@orz/ui/hooks/viewport-chrome";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import { isPlainClick } from "@orz/ui/lib/link";
-import { cn } from "@orz/ui/lib/utils";
 import { sel } from "@orz/ui/names";
 import { codeContent } from "@orz/ui-code";
 import { ContentRenderers } from "@orz/ui-content";
+import { clsx } from "clsx";
 import {
   ArchiveIcon,
   InboxIcon,
@@ -208,13 +208,13 @@ function ThreadRow({
           {/* The dot carries the state for sight; the hidden word for a screen reader. */}
           <span
             aria-hidden
-            className={cn(
+            className={clsx(
               "size-2 self-center rounded-full",
               thread.unread && "bg-primary",
             )}
           />
           <span
-            className={cn(
+            className={clsx(
               "truncate text-ui",
               thread.unread ? "font-semibold" : "text-muted-foreground",
             )}
@@ -237,7 +237,7 @@ function ThreadRow({
             {last && <Timestamp value={last.at} format="date" />}
           </span>
           <span
-            className={cn(
+            className={clsx(
               "col-span-2 col-start-2 truncate text-ui",
               thread.unread && "font-medium",
             )}
@@ -994,7 +994,7 @@ export function Mail() {
           <Pane edge={{ md: "end" }} asChild>
             <section
               aria-label="Mail list"
-              className={cn(
+              className={clsx(
                 "flex min-w-0 flex-col max-md:flex-1 md:w-80 md:shrink-0 lg:w-96",
                 thread && "max-md:hidden",
               )}
@@ -1027,7 +1027,7 @@ export function Mail() {
             </section>
           </Pane>
           <div
-            className={cn(
+            className={clsx(
               "flex min-w-0 flex-1 flex-col",
               !thread && "max-md:hidden",
             )}

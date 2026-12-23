@@ -19,7 +19,7 @@ import {
   ToolbarLabel,
   ToolbarSpacer,
 } from "@orz/ui/components/toolbar";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import {
   ArrowUpRightIcon,
   InfoIcon,
@@ -80,7 +80,7 @@ export function DemoPage({ children }: { children: ReactNode }) {
       onValueChange={(value) =>
         setSourceParam(value === "code" ? (demoFileNames(dir)[0] ?? "") : null)
       }
-      className={cn(
+      className={clsx(
         "gap-0 bg-background",
         fullScreen.on
           ? "fixed inset-0 z-50"
@@ -205,7 +205,7 @@ export function DemoPage({ children }: { children: ReactNode }) {
         <Pane edge="start" asChild>
           <aside
             aria-label="About this demo"
-            className={cn(
+            className={clsx(
               "hidden w-80 shrink-0 flex-col",
               aboutOpen && "lg:flex",
             )}

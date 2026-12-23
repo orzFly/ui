@@ -7,7 +7,7 @@ import {
   PreviewCardPicture,
   PreviewCardTitle,
 } from "@orz/ui/components/preview-card";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import type { ReactNode } from "react";
 import type { DemoLook } from "../page.ts";
 import { nav, pages } from "../pages.ts";
@@ -59,10 +59,9 @@ function Pictures({ dir, look }: { dir: string; look: DemoLook }) {
     return (
       <picture
         key={mode}
-        className={cn(
-          "block",
-          look === "site" &&
-            (mode === "dark" ? "hidden dark:block" : "dark:hidden"),
+        className={clsx(
+          look === "site" && mode === "dark" ? "hidden dark:block" : "block",
+          look === "site" && mode === "light" && "dark:hidden",
         )}
       >
         <source
@@ -131,7 +130,7 @@ export function DemoWall({ children }: { children?: ReactNode }) {
         {demos().map(({ route, dir, meta: demo }, index) => (
           <li
             key={route}
-            className={cn(
+            className={clsx(
               index === 0 && "md:col-span-2 lg:row-span-2",
               // The foot of the lead's right column: what the lead's picture has over the
               // column falls between that column's two pictures.

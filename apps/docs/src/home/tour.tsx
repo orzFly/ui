@@ -3,8 +3,8 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@orz/ui/components/segmented-control";
-import { cn } from "@orz/ui/lib/utils";
 import type { ThemePref } from "@orz/ui/theme";
+import { clsx } from "clsx";
 import {
   createContext,
   type ReactNode,
@@ -139,7 +139,7 @@ export function HomeTour({
         >
           <div
             data-tour-stop="cover"
-            className={cn(
+            className={clsx(
               INSET,
               "pt-10 pb-6 xl:flex xl:min-h-[calc(100dvh-var(--site-header))] xl:flex-col xl:justify-center xl:py-0",
             )}
@@ -251,11 +251,11 @@ export function HomeClaim({
     <section
       data-tour-stop={shows}
       aria-labelledby={id}
-      className={cn(INSET, "py-8 xl:py-[18vh]")}
+      className={clsx(INSET, "py-8 xl:py-[18vh]")}
     >
       <h2
         id={id}
-        className={cn(
+        className={clsx(
           "max-w-[22ch] text-balance font-semibold text-heading-2 tracking-tight transition-colors duration-200 xl:text-heading-1",
           visit.stop !== shows && "xl:text-muted-foreground",
         )}

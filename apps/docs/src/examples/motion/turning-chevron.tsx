@@ -1,5 +1,5 @@
 import { NOTES } from "@orz/fixtures/notes.ts";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import { ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -19,7 +19,7 @@ export function TurningChevron() {
       >
         <ChevronRightIcon
           aria-hidden
-          className={cn(
+          className={clsx(
             "size-4 text-muted-foreground motion-safe:transition-transform motion-safe:duration-150",
             open && "rotate-90",
           )}

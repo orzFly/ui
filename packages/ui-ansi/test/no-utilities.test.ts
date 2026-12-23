@@ -11,7 +11,7 @@ import {
 // an inline style's value) has a line in no-utilities.allowed.txt.
 const PACKAGE = join(import.meta.dirname, "..");
 
-const { found, stale, untraced, cn } = await utilitiesIn(PACKAGE);
+const { found, stale, untraced, merges } = await utilitiesIn(PACKAGE);
 
 it("writes no Tailwind class, and lists each word that only reads as one", () => {
   expect(found).toEqual([]);
@@ -19,8 +19,8 @@ it("writes no Tailwind class, and lists each word that only reads as one", () =>
   expect(untraced).toEqual([]);
 });
 
-it("joins no class list with cn", () => {
-  expect(cn).toEqual([]);
+it("merges no class list", () => {
+  expect(merges).toEqual([]);
 });
 
 it("finds no element by its data-slot", () => {

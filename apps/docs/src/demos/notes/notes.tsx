@@ -18,13 +18,13 @@ import {
 import { TooltipProvider } from "@orz/ui/components/tooltip";
 import { MD_UP } from "@orz/ui/hooks/use-media-query";
 import { isPlainClick } from "@orz/ui/lib/link";
-import { cn } from "@orz/ui/lib/utils";
 import { EditorShortcutsHelp } from "@orz/ui-codemirror/components/editor-shortcuts-help";
 import { MarkdownEditor } from "@orz/ui-codemirror/components/markdown-editor";
 import { ContentRenderers } from "@orz/ui-content";
 import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
 import { attachmentLinks, Markdown, markdownEmbeds } from "@orz/ui-markdown";
 import { mermaidContent } from "@orz/ui-mermaid";
+import { clsx } from "clsx";
 import { ArrowLeftIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -201,7 +201,7 @@ export function Notes() {
             <Pane edge={{ md: "end" }} asChild>
               <nav
                 aria-label="Notebook"
-                className={cn(
+                className={clsx(
                   "flex min-w-0 flex-1 flex-col md:w-72 md:flex-none",
                   opened && "max-md:hidden",
                 )}
@@ -233,7 +233,7 @@ export function Notes() {
               <Pane asChild>
                 <article
                   aria-labelledby="note-title"
-                  className={cn(
+                  className={clsx(
                     "flex min-w-0 flex-1 flex-col",
                     !opened && "max-md:hidden",
                   )}
@@ -305,7 +305,7 @@ export function Notes() {
                         </SegmentedControlItem>
                       </SegmentedControl>
                       <ToolbarItem
-                        className={cn(
+                        className={clsx(
                           mode === "preview" && "lg:hidden",
                           !phoneEditing && "max-lg:hidden",
                         )}
@@ -335,7 +335,7 @@ export function Notes() {
                     >
                       <section
                         aria-label="Markdown"
-                        className={cn(
+                        className={clsx(
                           "flex min-w-0 flex-1 flex-col",
                           mode === "preview" && "lg:hidden",
                           !phoneEditing && "max-lg:hidden",
@@ -357,7 +357,7 @@ export function Notes() {
                     <Pane asChild>
                       <section
                         aria-label="Preview"
-                        className={cn(
+                        className={clsx(
                           "flex min-w-0 flex-1 flex-col",
                           mode === "edit" && "lg:hidden",
                           phoneEditing && "max-lg:hidden",

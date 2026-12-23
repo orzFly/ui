@@ -7,12 +7,12 @@ import {
   ToolbarItem,
   ToolbarItemText,
 } from "@orz/ui/components/toolbar";
-import { cn } from "@orz/ui/lib/utils";
 import {
   ContentTitleBarOutlet,
   type ContentTitleBarSlot,
   useContentTitleBarSlot,
 } from "@orz/ui-content";
+import { clsx } from "clsx";
 import {
   type ComponentType,
   createContext,
@@ -121,7 +121,7 @@ export function TileFrame({ tile, query }: { tile: Tile; query: string }) {
   return (
     <Frame
       asChild
-      className={cn(
+      className={clsx(
         "flex flex-col",
         tile.span && SPAN[tile.span],
         tile.overflow && "overflow-visible",
@@ -154,7 +154,7 @@ export function TileFrame({ tile, query }: { tile: Tile; query: string }) {
           )}
         </FrameBar>
         <div
-          className={cn(
+          className={clsx(
             "relative min-h-0 min-w-0 flex-1 text-ui",
             FIT[fit],
             fit === "flush" && "overflow-hidden",

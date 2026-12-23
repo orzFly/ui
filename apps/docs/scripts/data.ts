@@ -105,7 +105,7 @@ export function storyPages(): StoryPage[] {
  * export comes from the same module (`toast` beside `Toaster`, `RefreshFailure` beside
  * `LoadFailure`). A peer's export goes to the page of the module named after the peer
  * (sonner's `toast` to `Toaster`, from `@orz/ui/components/sonner`). Null for what has no
- * page: `cn`, a constant, a type's helper.
+ * page: a constant, a type's helper.
  */
 export function pageFor(
   spec: string,

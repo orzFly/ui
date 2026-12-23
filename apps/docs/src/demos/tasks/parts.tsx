@@ -11,7 +11,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@orz/ui/components/tooltip";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import type { ComponentProps } from "react";
 import { personOf, statusLabel } from "./board.ts";
 
@@ -31,8 +31,8 @@ export function StatusDot({
   className?: string;
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5", className)}>
-      <span aria-hidden className={cn("size-2 rounded-full", DOT[status])} />
+    <span className={clsx("inline-flex items-center gap-1.5", className)}>
+      <span aria-hidden className={clsx("size-2 rounded-full", DOT[status])} />
       {statusLabel(status)}
     </span>
   );

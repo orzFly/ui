@@ -19,21 +19,18 @@ import {
 // a computed "absolute").
 
 const PACKAGE = join(import.meta.dirname, "..");
-/** Defines `cn`, which sibling packages and apps still merge their own class lists with. */
-const UTILS = "src/lib/utils.ts";
 
-const { found, stale, untraced, cn } = await utilitiesIn(PACKAGE);
+const { found, stale, untraced, merges } = await utilitiesIn(PACKAGE);
 const lines = allowedIn(PACKAGE);
 
 describe("Tailwind utilities in @orz/ui's source", () => {
   it("are read from values and from the keys a class list is joined from, never from a comment, a type or an import path", () => {
     const found: Words = new Map();
-    const cn: string[] = [];
     readWords(
       "fixture.tsx",
       [
         'import "./look.css";',
-        'import { cn } from "../lib/utils.ts";',
+        'import { clsx } from "clsx";',
         'export { a } from "./a.ts";',
         'export * from "./b.ts";',
         "// px-1, /* px-1 */",
@@ -44,13 +41,12 @@ describe("Tailwind utilities in @orz/ui's source", () => {
         'const lazy = () => import("./lazy.ts");',
         "export function Box({ kind }: Props) {",
         // biome-ignore lint/suspicious/noTemplateCurlyInString: the fixture's own template literal
-        '  return <div className={cn("px-2", `gap-${kind} flex`)} title="hello">text-xs</div>;',
+        '  return <div className={clsx("px-2", `gap-${kind} flex`)} title="hello">text-xs</div>;',
         "}",
         'export const on = (open: boolean) => clsx({ hidden: !open, "px-3": open }, [open && { block: open }]);',
         "export const keys = { inline: 1 };",
       ].join("\n"),
       found,
-      cn,
     );
     expect([...found.keys()].sort()).toEqual([
       "block",
@@ -65,7 +61,6 @@ describe("Tailwind utilities in @orz/ui's source", () => {
       "touch:size-4",
     ]);
     expect(found.get("size-3")).toEqual(new Map([["fixture.tsx", [8]]]));
-    expect(cn).toEqual(["fixture.tsx:2", "fixture.tsx:12"]);
   });
 
   it("are traced from every rule they generate to a string", () => {
@@ -147,8 +142,6 @@ describe("data-slot", () => {
   });
 });
 
-describe("cn", () => {
-  it("is neither imported nor called in src but where it is defined", () => {
-    expect(cn.filter((use) => !use.startsWith(`${UTILS}:`))).toEqual([]);
-  });
+it("no source merges class lists: a caller's class wins over a part's by layer", () => {
+  expect(merges).toEqual([]);
 });
