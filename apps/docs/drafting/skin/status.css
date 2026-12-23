@@ -6,7 +6,10 @@
   :is(
     .orz-button--intent-success,
     .orz-segmented-control-item--intent-success,
-    .orz-badge--intent-success
+    .orz-badge--intent-success,
+    .orz-dropdown-menu-item--intent-success,
+    .orz-dropdown-menu-checkbox-item--intent-success,
+    .orz-dropdown-menu-radio-item--intent-success
   ) {
     --ds-status: var(--success);
   }
@@ -14,6 +17,9 @@
     .orz-button--intent-warning,
     .orz-segmented-control-item--intent-warning,
     .orz-badge--intent-warning,
+    .orz-dropdown-menu-item--intent-warning,
+    .orz-dropdown-menu-checkbox-item--intent-warning,
+    .orz-dropdown-menu-radio-item--intent-warning,
     .orz-save-bar-status
   ) {
     --ds-status: var(--warning);
@@ -22,7 +28,10 @@
     .orz-button--intent-danger,
     .orz-button--variant-destructive,
     .orz-segmented-control-item--intent-danger,
-    .orz-badge--intent-danger
+    .orz-badge--intent-danger,
+    .orz-dropdown-menu-item--intent-danger,
+    .orz-dropdown-menu-checkbox-item--intent-danger,
+    .orz-dropdown-menu-radio-item--intent-danger
   ) {
     --ds-status: var(--destructive);
   }
@@ -32,6 +41,9 @@
     .orz-button,
     .orz-segmented-control-item,
     .orz-badge,
+    .orz-dropdown-menu-item,
+    .orz-dropdown-menu-checkbox-item,
+    .orz-dropdown-menu-radio-item,
     .orz-save-bar-status
   ) {
     --ds-status-ink: oklch(

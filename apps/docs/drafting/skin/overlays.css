@@ -1,0 +1,484 @@
+/* What floats: menus, popovers, cards, dialogs and side sheets, each a smaller sheet laid on the
+   drawing, outlined as an object is, with a hard edge under it. The blue layer marks the row the
+   keys or the pointer are on and what is chosen. Nothing here moves as it opens or closes: Radix
+   waits only for an animation there is, so a closed sheet is gone at once. */
+@layer components {
+  :is(
+    .orz-dropdown-menu-content,
+    .orz-dropdown-menu-sub-content,
+    .orz-popover-content,
+    .orz-hover-card-content,
+    .orz-dialog-content,
+    .orz-sheet-content
+  ) {
+    /* What paints the ground it stands on, a code block or a tag, paints this one. */
+    --background: var(--popover);
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+    color: var(--popover-foreground);
+    background: var(--popover);
+    outline: none;
+  }
+
+  /* A menu and a popover are one element with two forms: this one, and a phone's sheet below. */
+  :is(
+    .orz-dropdown-menu-content,
+    .orz-dropdown-menu-sub-content,
+    .orz-popover-content
+  ):not([data-form="sheet"]),
+  .orz-hover-card-content {
+    border: var(--ds-object);
+    border-radius: var(--radius-overlay);
+    box-shadow: var(--ds-lift);
+  }
+  :is(.orz-dropdown-menu-content, .orz-dropdown-menu-sub-content):not(
+    [data-form="sheet"]
+  ) {
+    padding: 4px;
+  }
+  .orz-popover-content:not([data-form="sheet"]),
+  .orz-hover-card-content {
+    padding: 12px;
+  }
+
+  /* On a phone a menu lies along the foot of the screen. The base leaves the column to the look,
+     and the rows scroll only as an item of one: without it those past the foot are out of reach.
+     The other three borders keep the rows clear of the screen's own insets. */
+  :is(
+    .orz-dropdown-menu-content,
+    .orz-dropdown-menu-sub-content,
+    .orz-popover-content
+  )[data-form="sheet"] {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border: 0 solid transparent;
+    border-right-width: env(safe-area-inset-right);
+    border-bottom-width: env(safe-area-inset-bottom);
+    border-left-width: env(safe-area-inset-left);
+    border-top: var(--ds-object);
+  }
+  .orz-dropdown-menu-sheet-list {
+    padding: 4px;
+    outline: none;
+  }
+
+  /* The lettering over a menu of actions needs more width than its rows do. Through the base's own
+     variable, which leaves the wider least width of a menu people pick from. */
+  .orz-dropdown-menu-content:not(
+    :has(:is([role="menuitemradio"], [role="menuitemcheckbox"]))
+  ) {
+    --dropdown-menu-min-width: 10rem;
+  }
+  /* A bar's ⋯ is too narrow to give its menu a width. */
+  :is(.orz-toolbar-overflow-content, .orz-tab-nav-overflow-content) {
+    width: auto;
+    min-width: 11rem;
+  }
+
+  /* A row: an icon's column, then the words. The gap is across only, as an app may stand two
+     lines in a row. */
+  :is(
+    .orz-dropdown-menu-item,
+    .orz-dropdown-menu-checkbox-item,
+    .orz-dropdown-menu-radio-item,
+    .orz-dropdown-menu-sub-trigger,
+    .orz-filter-menu-row
+  ) {
+    display: flex;
+    align-items: center;
+    column-gap: 9px;
+    padding: 4px 8px;
+    border-radius: var(--radius-item);
+    text-decoration: none;
+    cursor: default;
+    user-select: none;
+    outline: none;
+  }
+  :is(
+      .orz-dropdown-menu-item,
+      .orz-dropdown-menu-checkbox-item,
+      .orz-dropdown-menu-radio-item,
+      .orz-dropdown-menu-sub-trigger,
+      .orz-filter-menu-row
+    )
+    svg {
+    flex: none;
+    pointer-events: none;
+  }
+  /* As wide as a check's box, so the words after either line up. A part that sizes its own icons
+     keeps them so. */
+  :is(
+    .orz-dropdown-menu-item,
+    .orz-dropdown-menu-checkbox-item,
+    .orz-dropdown-menu-radio-item,
+    .orz-dropdown-menu-sub-trigger,
+    .orz-filter-menu-row
+  )
+  :where(
+    svg:not(
+      [class*="size-"],
+      .orz-badge *,
+      .orz-button *,
+      .orz-checkbox-mark *,
+      .orz-theme-menu-scheme-mark *
+    )
+  ) {
+    width: 16px;
+    height: 16px;
+  }
+  :is(
+      .orz-dropdown-menu-item,
+      .orz-dropdown-menu-checkbox-item,
+      .orz-dropdown-menu-radio-item,
+      .orz-dropdown-menu-sub-trigger
+    )
+    > :where(svg) {
+    color: var(--muted-foreground);
+  }
+  .orz-dropdown-menu-sub-trigger-icon {
+    margin-inline-start: auto;
+  }
+
+  /* A row with a status is written in its ink, the icon in the colour itself. */
+  :is(
+    .orz-dropdown-menu-item--intent-success,
+    .orz-dropdown-menu-item--intent-warning,
+    .orz-dropdown-menu-item--intent-danger,
+    .orz-dropdown-menu-checkbox-item--intent-success,
+    .orz-dropdown-menu-checkbox-item--intent-warning,
+    .orz-dropdown-menu-checkbox-item--intent-danger,
+    .orz-dropdown-menu-radio-item--intent-success,
+    .orz-dropdown-menu-radio-item--intent-warning,
+    .orz-dropdown-menu-radio-item--intent-danger
+  ) {
+    color: var(--ds-status-ink);
+  }
+  :is(
+      .orz-dropdown-menu-item--intent-success,
+      .orz-dropdown-menu-item--intent-warning,
+      .orz-dropdown-menu-item--intent-danger,
+      .orz-dropdown-menu-checkbox-item--intent-success,
+      .orz-dropdown-menu-checkbox-item--intent-warning,
+      .orz-dropdown-menu-checkbox-item--intent-danger,
+      .orz-dropdown-menu-radio-item--intent-success,
+      .orz-dropdown-menu-radio-item--intent-warning,
+      .orz-dropdown-menu-radio-item--intent-danger
+    )
+    > :where(svg) {
+    color: var(--ds-status);
+  }
+
+  /* The current row. Its transparent outline is what shows where a reader's own colours put the
+     ground and the bar out. */
+  :is(
+    .orz-dropdown-menu-item,
+    .orz-dropdown-menu-checkbox-item,
+    .orz-dropdown-menu-radio-item,
+    .orz-dropdown-menu-sub-trigger
+  )[data-highlighted],
+  .orz-dropdown-menu-sub-trigger:is(:focus, [data-state="open"]),
+  .orz-filter-menu-row:not([data-split])[data-highlighted] {
+    background: var(--ds-wash);
+    box-shadow: inset 3px 0 0 var(--ds-blue);
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+  }
+  :is(
+    .orz-dropdown-menu-item,
+    .orz-dropdown-menu-checkbox-item,
+    .orz-dropdown-menu-radio-item,
+    .orz-dropdown-menu-sub-trigger,
+    .orz-filter-menu-row
+  )[data-disabled]:not([data-disabled="false"]) {
+    opacity: 0.5;
+  }
+
+  .orz-dropdown-menu-mark-room {
+    padding-right: 32px;
+  }
+  .orz-dropdown-menu-mark-place,
+  .orz-filter-menu-check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ds-blue);
+  }
+
+  .orz-dropdown-menu-label,
+  .orz-filter-menu-label {
+    padding: 6px 8px 4px;
+    font-size: var(--text-ui-xs);
+    font-weight: 700;
+    line-height: var(--text-ui-xs--line-height);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  /* A second line under the name, an address, is to be read as it is written. */
+  .orz-dropdown-menu-label > * + * {
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .orz-dropdown-menu-separator {
+    margin: 4px -4px;
+    background: var(--ds-centre-x);
+  }
+  .orz-dropdown-menu-shortcut {
+    margin-inline-start: auto;
+    padding-inline-start: 12px;
+    font-size: var(--text-ui-xs);
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+
+  /* The filter over a FilterMenu's list. The field has no box of its own: the rule under it is the
+     field's edge, and turns blue while it is typed in. */
+  .orz-dropdown-menu-filter-box {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 11px;
+    border-bottom: var(--ds-edge);
+  }
+  .orz-dropdown-menu-filter-box:focus-within {
+    border-bottom-color: var(--ds-blue);
+  }
+  .orz-dropdown-menu-filter-icon {
+    flex: none;
+    color: var(--muted-foreground);
+  }
+  .orz-dropdown-menu-filter-input {
+    padding: 0;
+    border: 0;
+    font-size: var(--ds-field-text);
+    color: inherit;
+    background: transparent;
+    outline: none;
+  }
+  .orz-dropdown-menu-filter-input::placeholder {
+    color: var(--muted-foreground);
+  }
+  .orz-filter-menu-list {
+    padding: 4px;
+    outline: none;
+  }
+  .orz-filter-menu-empty {
+    padding: 16px 8px;
+    text-align: center;
+    color: var(--muted-foreground);
+  }
+
+  /* A FilterMenu's surface is a popover whose list scrolls under its box. Its base has no height
+     for it, only a popover's, so the cap is here. */
+  .orz-filter-menu-content {
+    display: flex;
+    flex-direction: column;
+    max-height: min(
+      24rem,
+      var(--radix-popover-content-available-height, 100dvh)
+    );
+    overflow: hidden;
+  }
+  .orz-filter-menu-content:not([data-form="sheet"]) {
+    padding: 0;
+  }
+
+  /* A centre line between one section and the next. */
+  [role="group"]:not(:first-child) > .orz-filter-menu-label {
+    margin: 4px -4px 0;
+    padding: 10px 12px 4px;
+    background: var(--ds-centre-x) top / 100% 1px no-repeat;
+  }
+
+  /* The room a row keeps at its end for the check. */
+  .orz-filter-menu-list--selection-single .orz-filter-menu-row {
+    padding-right: 32px;
+  }
+
+  /* A note, inked in. */
+  .orz-tooltip-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: var(--radius-chip);
+    font-size: var(--text-ui-sm);
+    font-weight: 600;
+    line-height: var(--text-ui-sm--line-height);
+    color: var(--background);
+    background: var(--ds-ink);
+  }
+  .orz-tooltip-arrow {
+    display: block;
+    fill: var(--ds-ink);
+  }
+
+  .orz-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+    border: 1px solid var(--ds-edge-ink);
+    border-bottom-width: 2px;
+    border-radius: var(--radius-chip);
+    font-family: inherit;
+    font-size: var(--text-ui-xs);
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--ds-ink);
+    background: var(--ds-paper);
+  }
+  .orz-tooltip-content .orz-kbd {
+    border-color: color-mix(in oklab, var(--background) 55%, transparent);
+    color: inherit;
+    background: transparent;
+  }
+
+  /* The drawing under a dialog, shaded back: in the ink, or in its opposite where the ink is the
+     light one, so the page goes darker in either mode. */
+  .orz-dialog-overlay,
+  .orz-sheet-overlay--overlay-dim {
+    background: oklch(from var(--foreground) min(l, 1 - l) c h / 0.32);
+  }
+
+  .orz-dialog-content {
+    gap: 16px;
+    padding: 16px;
+    border: var(--ds-border);
+    border-radius: var(--radius-overlay);
+    box-shadow: var(--ds-lift);
+  }
+  /* Short of room the body gives way and scrolls, and nothing else in the column does. */
+  .orz-dialog-content > :where(:not(.orz-dialog-body)),
+  .orz-sheet-content > :where(:not(.orz-sheet-body)) {
+    flex-shrink: 0;
+  }
+  .orz-dialog-header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .orz-dialog-title,
+  .orz-sheet-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: var(--text-title);
+    font-weight: 750;
+    line-height: var(--text-title--line-height);
+    color: var(--ds-ink);
+  }
+  /* Clear of the ✕, which lies over the end of the title's line. */
+  .orz-dialog-title:not([data-in-bar]) {
+    padding-inline-end: 32px;
+  }
+  .orz-dialog-description,
+  .orz-sheet-description {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+  /* Out to the frame, so the scrollbar stands on it and a focus outline has room on every side. */
+  .orz-dialog-body {
+    margin: -4px -16px;
+    padding: 4px 16px;
+  }
+  /* On the middle of the title's line, whatever height a pointer or a finger gives it. */
+  .orz-dialog-close,
+  .orz-sheet-close {
+    position: absolute;
+    top: calc(16px + var(--text-title--line-height) / 2);
+    right: 9px;
+    translate: 0 -50%;
+  }
+  .orz-sheet-close {
+    top: calc(12px + var(--text-title--line-height) / 2);
+  }
+
+  .orz-dialog-footer {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: var(--ds-rule);
+    background: var(--ds-shade);
+  }
+  .orz-dialog-footer {
+    margin: 0 -16px -16px;
+  }
+  @media (width >= 40rem) {
+    .orz-dialog-footer {
+      flex-direction: row;
+      justify-content: flex-end;
+    }
+  }
+
+  /* A title row that is a toolbar: it reaches the frame, ruled off. */
+  .orz-dialog-title-bar {
+    margin: -16px -16px 0;
+    padding: 6px 16px;
+    border-bottom: var(--ds-object);
+  }
+  .orz-dialog-title-text {
+    margin-block: -4px;
+    padding-block: 4px;
+  }
+
+  /* A side sheet keeps one line, on the side where it meets the page; the base holds the rest of
+     its edge for the screen's insets. */
+  .orz-sheet-content {
+    gap: 16px;
+    box-shadow: var(--ds-lift);
+  }
+  .orz-sheet-content--side-right {
+    border-left: var(--ds-border);
+  }
+  .orz-sheet-content--side-left {
+    border-right: var(--ds-border);
+  }
+  .orz-sheet-header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 16px;
+    border-bottom: var(--ds-object);
+  }
+  /* An app's own rule after the header lies on this one rather than under it. */
+  .orz-sheet-header:has(+ .orz-separator) {
+    margin-bottom: -1px;
+  }
+  .orz-sheet-body {
+    padding: 4px 16px;
+  }
+}
+
+/* The current row reads as one: what an app put in it in a colour of its own, a quiet count or a
+   word in a tag's ink, takes the row's. Those colours are utility classes, so this is in their
+   layer. A coloured label keeps its own, as do a box's tick and the mark of what is chosen. */
+@layer utilities {
+  :is(
+      .orz-dropdown-menu-item[data-highlighted],
+      .orz-dropdown-menu-checkbox-item[data-highlighted],
+      .orz-dropdown-menu-radio-item[data-highlighted],
+      .orz-dropdown-menu-sub-trigger:is(
+        [data-highlighted],
+        [data-state="open"]
+      ),
+      .orz-filter-menu-row[data-highlighted]
+    )
+    :not(
+      .orz-badge--variant-marker[data-color],
+      .orz-badge--variant-marker[data-color] *,
+      .orz-checkbox-mark,
+      .orz-checkbox-mark *,
+      .orz-dropdown-menu-mark-place,
+      .orz-dropdown-menu-mark-place *,
+      .orz-filter-menu-check,
+      .orz-filter-menu-check *
+    ) {
+    color: inherit;
+  }
+}
