@@ -9,6 +9,7 @@
 @import "./skin/panes.css";
 @import "./skin/nav.css";
 @import "./skin/keys.css";
+@import "./skin/table.css";
 
 @source "../src/demos/*.tsx";
 @source "../src/demos/releases";

@@ -5,26 +5,29 @@
 @layer components {
   :is(
     .orz-button--intent-success,
-    .orz-segmented-control-item--intent-success
+    .orz-segmented-control-item--intent-success,
+    .orz-badge--intent-success
   ) {
     --ds-status: var(--success);
   }
   :is(
     .orz-button--intent-warning,
-    .orz-segmented-control-item--intent-warning
+    .orz-segmented-control-item--intent-warning,
+    .orz-badge--intent-warning
   ) {
     --ds-status: var(--warning);
   }
   :is(
     .orz-button--intent-danger,
     .orz-button--variant-destructive,
-    .orz-segmented-control-item--intent-danger
+    .orz-segmented-control-item--intent-danger,
+    .orz-badge--intent-danger
   ) {
     --ds-status: var(--destructive);
   }
 
   /* Worked out on each part, as a value taken from the page's root would be the root's. */
-  :is(.orz-button, .orz-segmented-control-item) {
+  :is(.orz-button, .orz-segmented-control-item, .orz-badge) {
     --ds-status-ink: oklch(
       from
         color-mix(in oklab, var(--ds-status, var(--ds-ink)), var(--ds-ink) 35%)
