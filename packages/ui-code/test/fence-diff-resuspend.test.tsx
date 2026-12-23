@@ -54,4 +54,4 @@ it("draws a fence diff after a Suspense boundary above it re-suspends", async ()
     },
     { timeout: 8000 },
   );
-}, 15_000);
+});

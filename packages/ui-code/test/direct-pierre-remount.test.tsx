@@ -47,4 +47,4 @@ it("draws an app's own pierre diff under StrictMode on pierre's first load", asy
     },
     { timeout: 8000 },
   );
-}, 15_000);
+});

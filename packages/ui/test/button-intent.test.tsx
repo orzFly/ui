@@ -108,7 +108,7 @@ describe("a button's intent", () => {
 
   // Every property the Button's CSS sets, in forty-nine states, read together in each: one at a
   // time, every rule was matched again for each property it sets, which on a busy machine ran past
-  // the limit below. It takes a second or two, and up to five there.
+  // fifteen seconds. It takes a second or two, and up to five there.
   it("draws destructive as the secondary button in the danger intent", () => {
     const properties = BUTTON_PROPERTIES;
     expect(properties).toEqual(
@@ -164,7 +164,7 @@ describe("a button's intent", () => {
     expect(drawn(buttonVariants({ variant: "destructive" }))).toEqual(
       drawn(buttonVariants({ variant: "secondary", intent: "danger" })),
     );
-  }, 15_000);
+  });
 });
 
 describe("a segment's intent", () => {

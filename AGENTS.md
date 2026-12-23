@@ -72,7 +72,10 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   shares one pool of workers sized to the machine; `pnpm --filter <pkg> test` runs one package. A
   test finds its files from its own location (`import.meta.url`), never `process.cwd()`, which is
   the repository root in that run. A test that guards a speed measures this thread's CPU time
-  (`process.threadCpuUsage()`), not the wall clock, which other runs on the machine stretch.
+  (`process.threadCpuUsage()`), not the wall clock, which other runs on the machine stretch. A
+  test gets 20 seconds, set once in `vitest.shared.ts`, which every package's config spreads into
+  its `test` (`packages/ui/test/test-timeout.test.ts` fails on one that does not); the docs site
+  sets its own 300. Never pass `--testTimeout` to the whole run: it overrides both.
 - Stories live in `apps/storybook/src`, one file and one docs page per export family: a component
   with its parts and the hooks or helpers that only make sense with it. Two pages never document the
   same export. A page's `title` is `<pkg-dir>/[Group/]<Export>`, the last segment being the

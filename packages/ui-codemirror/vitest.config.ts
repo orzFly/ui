@@ -1,5 +1,6 @@
 import { defaultClientConditions, defaultServerConditions } from "vite";
 import { defineConfig } from "vitest/config";
+import { testDefaults } from "../../vitest.shared.ts";
 
 export default defineConfig({
   resolve: {
@@ -21,6 +22,7 @@ export default defineConfig({
   // never reads the ones above.
   ssr: { resolve: { conditions: ["@orz/source", ...defaultServerConditions] } },
   test: {
+    ...testDefaults,
     // Its own module cache: the default one is shared at the workspace root, and
     // when the lockfile changes every parallel `pnpm -r test` run clears it at
     // once, failing one of them with ENOTEMPTY.

@@ -32,4 +32,4 @@ it("draws a fence diff under StrictMode on pierre's first load", async () => {
     },
     { timeout: 8000 },
   );
-}, 15_000);
+});

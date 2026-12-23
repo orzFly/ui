@@ -71,7 +71,7 @@ it("draws an app's own pierre diff under a palette's own syntax theme", async ()
     },
     { timeout: 8000 },
   );
-}, 15_000);
+});
 
 it("has the theme from the first render once pierre has loaded", () => {
   const seen: unknown[] = [];
