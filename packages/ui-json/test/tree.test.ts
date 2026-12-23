@@ -434,14 +434,46 @@ describe("reflatten and rewalk", () => {
     };
   }
 
-  // Two walks' rows as text: a deep comparison of thousands of rows a step is slow. A row's
-  // value is its path's, so it is left out.
-  const text = (result: FlattenResult | null) =>
-    JSON.stringify(result, (key, field) =>
-      key === "value" ? undefined : field,
+  // Rows are compared field by field: a step compares thousands of them twice, and writing them
+  // out as text took most of this test's time. A value is held by reference, so it is the same one.
+  const sameField = (field: string, a: unknown, b: unknown) =>
+    Object.is(a, b) ||
+    (field !== "value" &&
+      typeof a === "object" &&
+      typeof b === "object" &&
+      JSON.stringify(a) === JSON.stringify(b));
+  function sameRow(a: JsonRow, b: JsonRow) {
+    const fields = Object.keys(b);
+    return (
+      Object.keys(a).length === fields.length &&
+      fields.every(
+        (field) =>
+          Object.hasOwn(a, field) &&
+          sameField(
+            field,
+            a[field as keyof JsonRow],
+            b[field as keyof JsonRow],
+          ),
+      )
     );
-  function expectRows(actual: FlattenResult | null, expected: string) {
-    if (text(actual) !== expected) expect(text(actual)).toBe(expected);
+  }
+  // `checked` is a walk already held to the same `whole`: a row it shares is not compared again.
+  function expectRows(
+    actual: FlattenResult | null,
+    whole: FlattenResult,
+    checked: FlattenResult | null = null,
+  ) {
+    const rows = actual?.rows ?? [];
+    const at = whole.rows.findIndex((row, i) => {
+      const other = rows[i];
+      if (other === undefined) return true;
+      return other !== checked?.rows[i] && !sameRow(other, row);
+    });
+    // The first row that differs, shown whole; the line after fails even if it prints the same.
+    if (at >= 0) expect(rows[at]).toEqual(whole.rows[at]);
+    expect(at, "the first row that differs").toBe(-1);
+    expect(rows.length).toBe(whole.rows.length);
+    expect(actual?.limited).toBe(whole.limited);
   }
 
   const summary = (record: Record<string, unknown>) =>
@@ -515,9 +547,10 @@ describe("reflatten and rewalk", () => {
         toggled = toggle(value, expanded, row);
       }
       const at = previous.rows.indexOf(row);
-      const whole = text(flatten(value, options));
+      const whole = flatten(value, options);
+      let next: FlattenResult | null = null;
       if (toggled !== null) {
-        const next = reflatten(value, previous, at, options);
+        next = reflatten(value, previous, at, options);
         expectRows(next, whole);
         // What lies before the row is kept as it was, but for the row's own comments.
         const remade = previous.rows
@@ -529,7 +562,7 @@ describe("reflatten and rewalk", () => {
       }
       const kept = walked.closed;
       walked = rewalk(walked, toggled, value, options, inputs);
-      expectRows(walked.result, whole);
+      expectRows(walked.result, whole, next);
       if (kept && toggled?.opened && kept.path === toggled.path) {
         if (walked.result.rows.includes(kept.rows.at(-1) as JsonRow)) reused++;
       }

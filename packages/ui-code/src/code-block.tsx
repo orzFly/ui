@@ -1,6 +1,7 @@
 import "#base/code-block.css";
 import "#look/code-block.css";
 import { CopyButton } from "@orz/ui/components/copy-button";
+import { isApplePlatform } from "@orz/ui/lib/platform";
 import {
   DEFAULT_SYNTAX,
   type SyntaxSlots,
@@ -124,8 +125,35 @@ function setRef<T>(ref: Ref<T> | undefined, value: T | null) {
   else if (ref != null) ref.current = value;
 }
 
+// pierre takes Ctrl+F from the browser wherever the focus is in a view, for a
+// panel that searches that view alone. A block drawn whole is part of its page,
+// and a reader who clicked in it once means the page; a view that scrolls draws
+// the lines near its window alone, and the browser finds none of the others. So
+// pierre's own shortcut is off, and `settling` opens the panel for the second.
+const SEARCH = { disableShortcuts: true };
+
+function isFind(event: KeyboardEvent): boolean {
+  return (
+    !event.defaultPrevented &&
+    !event.isComposing &&
+    !event.shiftKey &&
+    !event.altKey &&
+    (isApplePlatform() ? event.metaKey : event.ctrlKey) &&
+    (event.key.toLowerCase() === "f" || event.code === "KeyF")
+  );
+}
+
+/** Whether the reader scrolls `root` itself to see the rest of it; a cut box only hides it. */
+function scrollsDown(root: HTMLElement): boolean {
+  return (
+    root.scrollHeight > root.clientHeight + 1 &&
+    /auto|scroll/.test(getComputedStyle(root).overflowY)
+  );
+}
+
 /**
- * pierre's CodeView, laid out again whenever its content's height changes.
+ * pierre's CodeView, laid out again whenever its content's height changes,
+ * its find panel opened by Ctrl+F (⌘F) only in a box that scrolls.
  *
  * pierre measures each wrapped line at the width it is drawn at and keeps that height for lines
  * it stops drawing. It lays out again when its box or the items it draws change size, but not
@@ -168,6 +196,21 @@ function settling(
       );
       for (const child of root.children) observer.observe(child);
       return () => observer.disconnect();
+    }, [root]);
+    useEffect(() => {
+      if (root === null) return;
+      const onKeyDown = (event: KeyboardEvent) => {
+        const handle = view.current;
+        if (handle === null || !isFind(event) || !scrollsDown(root)) return;
+        // Pressed again it is the browser's, for a reader who meant the page:
+        // kept from the panel's field, which would take it.
+        event.stopPropagation();
+        if (handle.isSearchOpen()) return;
+        event.preventDefault();
+        handle.openSearch();
+      };
+      root.addEventListener("keydown", onKeyDown, true);
+      return () => root.removeEventListener("keydown", onKeyDown, true);
     }, [root]);
     return <CodeView {...props} ref={viewRef} containerRef={rootRef} />;
   };
@@ -687,6 +730,7 @@ function patchOptions(
     overflow: "wrap",
     preferredHighlighter: PIERRE_HIGHLIGHTER,
     parseDiffOptions: DIFF_LIBRARY,
+    searchOptions: SEARCH,
     onPostRender: handlePatchPostRender,
     unsafeCSS: SELECTION_CSS + COMMIT_MESSAGE_CSS + WRAP_INDENT_CSS,
     layout: { paddingTop: 0, paddingBottom: 0, gap: 8 },
@@ -712,6 +756,7 @@ function snippetOptions(
     disableLineNumbers: true,
     overflow: "wrap",
     preferredHighlighter: PIERRE_HIGHLIGHTER,
+    searchOptions: SEARCH,
     unsafeCSS: SELECTION_CSS + WRAP_INDENT_CSS,
     onPostRender: handlePostRender,
   } as const;
@@ -729,6 +774,7 @@ function fileOptions(
     themeType: PIERRE_THEME_TYPE,
     disableFileHeader: true,
     preferredHighlighter: PIERRE_HIGHLIGHTER,
+    searchOptions: SEARCH,
     unsafeCSS: SELECTION_CSS,
     onPostRender: handlePostRender,
   } as const;

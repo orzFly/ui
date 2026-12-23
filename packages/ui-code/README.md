@@ -91,6 +91,11 @@ captured or printed whole in its colours; a page of hundreds pays for it as it o
 reports (happy-dom's), which leaves every block plain: delete it in the setup file, or read the
 plain text.
 
+Ctrl+F (⌘F) with the focus in a block is the browser's find in page, as anywhere else, except in a
+box that scrolls, a long file or a patch shown in place. That one draws only the lines near its
+window, which is all the browser can find, so there it opens pierre's panel, which searches the
+whole of the view; pressed again it goes to the browser.
+
 ### `@orz/ui-code`
 
 `CodeBlock` takes a filename and infers the language from its extension. `fenceFilename` turns a
