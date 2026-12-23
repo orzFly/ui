@@ -701,10 +701,14 @@ export function QueryBox<R, C = never>({
   }, [open]);
 
   // Ten rows already keep the panel short in an ordinary window; this is the
-  // floor under a short one, where even a few rows reach past the bottom.
+  // floor under a short one, where even a few rows reach past its edge.
   // Measured rather than a `calc(100vh - …)`, because the same box can sit
   // anywhere on the page and the height above it is not a constant. Before
   // paint, or there is a frame of the too-tall panel.
+  // Which way it opens is CSS's, down unless a skin says otherwise, so it is
+  // read off where the panel stands. Either way it grows from the edge by the
+  // box, which stays where it is whatever the panel holds or its last cap
+  // was; the far edge is the one that moves, and says nothing of the room.
   // An inline panel is scrolled by what holds it, and measures nothing.
   const [maxHeight, setMaxHeight] = useState<number | undefined>(undefined);
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure whenever the panel opens or changes length
@@ -718,7 +722,12 @@ export function QueryBox<R, C = never>({
     // window's height below it, not this one's.
     const view = windowOf(el);
     const measure = () => {
-      setMaxHeight(view.innerHeight - el.getBoundingClientRect().top - 8);
+      const panelAt = el.getBoundingClientRect();
+      const boxAt = el.parentElement?.getBoundingClientRect() ?? panelAt;
+      const above = panelAt.top + panelAt.bottom < boxAt.top + boxAt.bottom;
+      setMaxHeight(
+        (above ? panelAt.bottom : view.innerHeight - panelAt.top) - 8,
+      );
     };
     measure();
     view.addEventListener("resize", measure);

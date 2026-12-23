@@ -459,21 +459,11 @@
     background: var(--popover);
     box-shadow: var(--ds-lift);
   }
-  /* The title block is the sheet's foot, so the panel opens up from it. The box measures its room
-     downwards and writes that on the panel as a greatest height, which is too short here once a
-     search that left one row finds more: a least height outranks it (UI-571). */
+  /* The title block is the sheet's foot, so the panel opens up from it. */
   .orz-masthead .orz-query-box--panel-float > .orz-query-box-panel {
     top: auto;
     bottom: calc(100% + 6px);
-    min-height: max-content;
     margin-top: 0;
-  }
-  /* Where the browser can reckon with the height of the words, both stop at the window's top. */
-  @supports (height: calc-size(max-content, size)) {
-    .orz-masthead .orz-query-box--panel-float > .orz-query-box-panel {
-      height: calc-size(max-content, min(size, 100dvh - 4.5rem));
-      min-height: calc-size(max-content, min(size, 100dvh - 4.5rem));
-    }
   }
   .orz-query-box-option {
     display: flex;

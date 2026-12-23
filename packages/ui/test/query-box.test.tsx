@@ -647,6 +647,35 @@ describe("QueryBox · the panel", () => {
     expect(panel.style.maxHeight).toBe(`${window.innerHeight - top - 8}px`);
   });
 
+  // A skin with its bar at the window's foot opens the panel up. It stands on its foot there, so
+  // its head moves with what it holds: measured from the head down, one row's panel left the rows
+  // that came after it the room of one row, and none stopped at the window's top.
+  it("measures up to the window's top where it opens up, whatever it held before", () => {
+    const FOOT = 700;
+    let height = 40;
+    const rects = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        const at = (top: number, tall: number) =>
+          new DOMRect(0, top, 300, tall);
+        if (this.getAttribute("role") === "listbox")
+          return at(FOOT - height, height);
+        if (this.dataset.slot === "query-box") return at(FOOT + 6, 28);
+        return at(0, 0);
+      });
+    try {
+      const box = mount();
+      box.type("label:kind:bug");
+      const capped = () => (box.listbox() as HTMLElement).style.maxHeight;
+      expect(capped()).toBe(`${FOOT - 8}px`);
+      height = 300;
+      box.type("label:");
+      expect(capped()).toBe(`${FOOT - 8}px`);
+    } finally {
+      rects.mockRestore();
+    }
+  });
+
   it("measures its height against its own window in another (UI-466)", async () => {
     const view = new Window({ height: 365 });
     const other = view.document as unknown as Document;

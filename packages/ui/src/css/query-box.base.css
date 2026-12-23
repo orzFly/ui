@@ -10,7 +10,8 @@
 
    Floating (`orz-query-box--panel-float`), the panel drops over the page from the box's foot,
    above what follows it, never wider than the window short of a margin, and scrolls; its
-   height is measured and written inline (query-box.tsx). Where it grows from is the box's
+   height is measured and written inline (query-box.tsx), up to the window's edge on the side of
+   the box it stands on, so a skin may open it up from the box (`top: auto; bottom: 100%`). Where it grows from is the box's
    (`orz-query-box--list-align-*`), and only a floating panel's: one set in the flow is as wide
    as the box.
    - `start`: from the box's left edge, as wide as the box, for a box that starts at the edge of
