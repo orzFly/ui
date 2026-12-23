@@ -544,7 +544,7 @@ describe("patchContent", () => {
     for (let el: Element = screen.getByTestId("codeview"); el !== body; ) {
       const parent = el.parentElement as Element;
       expect(parent.firstElementChild).toBe(el);
-      expect(parent.className).not.toMatch(/(^|\s)p-2\b/);
+      expect(partCascaded(parent, "padding-top") ?? "0").toMatch(/^0/);
       el = parent;
     }
   });

@@ -18,6 +18,7 @@ export function PatchCounts({ plus, minus }: { plus: number; minus: number }) {
           +{plus}
         </span>
       )}
+      {plus > 0 && minus > 0 && " "}
       {minus > 0 && (
         <span data-slot="patch-view-deleted" className={DELETED}>
           −{minus}

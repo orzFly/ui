@@ -26,6 +26,7 @@ describe("a diagram in a column", () => {
     expect(partCascaded(diagram, "padding-top")).toBeUndefined();
     const svg = looks(diagram.querySelector("svg"), [
       "width",
+      "min-width",
       "max-width",
       "height",
       "display",
@@ -35,9 +36,9 @@ describe("a diagram in a column", () => {
       height: "auto",
       display: "block",
     });
-    expect(svg.width).toMatch(
-      /^min\(var\(--diagram-width, 100%\), max\(100%, calc\(var\(--diagram-width, 100%\) \* \.75\)\)\)$/,
-    );
+    expect(svg.width).toBe("min(var(--diagram-width, 100%), 100%)");
+    // Not in `width`: an app's `svg { max-width: 100% }` would shrink it past the floor.
+    expect(svg["min-width"]).toBe("calc(var(--diagram-width, 100%) * .75)");
   });
 
   it("has the room round it a block's column is measured less", () => {

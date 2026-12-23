@@ -190,7 +190,7 @@ describe("what stands in for a patch until pierre draws it", () => {
 describe("a patch's counts", () => {
   it("are in the theme's diff colours, mixed toward the ink", () => {
     render(<PatchCounts plus={2} minus={1} />);
-    expect(one("patch-view-counts").textContent).toBe("+2−1");
+    expect(one("patch-view-counts").textContent).toBe("+2 −1");
     expect(partCascaded(one("patch-view-added"), "color")).toBe(
       "color-mix(in oklab, var(--foreground) 75%, var(--diff-addition))",
     );

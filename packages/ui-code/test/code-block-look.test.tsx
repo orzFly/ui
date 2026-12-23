@@ -191,5 +191,14 @@ describe("pierre's own element", () => {
     const base = compiledFile("code-block.base.css");
     expect(base).toMatch(/diffs-container\s*\{\s*color-scheme:\s*light/);
     expect(base).toMatch(/color-scheme:\s*dark/);
+    expect(base).not.toContain("--diffs-light-bg");
+    const look = compiledFile("code-block.css").replace(/\s+/g, "");
+    for (const [name, value] of [
+      ["--diffs-light-bg", "--background"],
+      ["--diffs-dark-bg", "--background"],
+      ["--diffs-light", "--foreground"],
+      ["--diffs-dark", "--foreground"],
+    ])
+      expect(look).toContain(`${name}:var(${value});`);
   });
 });

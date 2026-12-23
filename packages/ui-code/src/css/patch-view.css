@@ -54,8 +54,10 @@
     @apply truncate text-muted-foreground;
   }
 
+  /* 4px between the two, where the space they are written with is a whole cell. */
   .orz-patch-view-counts {
     @apply font-mono text-ui-sm tabular-nums;
+    word-spacing: calc(--spacing(1) - 1ch);
   }
   .orz-patch-view-added {
     color: color-mix(in oklab, var(--foreground) 75%, var(--diff-addition));
@@ -75,7 +77,7 @@
     @apply bg-background;
   }
   .orz-patch-view-stand-in-number {
-    @apply border-r-background text-muted-foreground;
+    @apply text-muted-foreground;
   }
   .orz-patch-view-stand-in-end {
     @apply text-muted-foreground;
@@ -161,9 +163,5 @@
 
   .orz-patch-view-menu-item {
     @apply justify-between gap-3;
-  }
-
-  .orz-patch-view-counts {
-    @apply space-x-1;
   }
 }

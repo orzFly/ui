@@ -34,7 +34,9 @@ there is no stylesheet of this package's to import: `styles.css` holds no rule.
 - `code-block` draws every code view. It pins each `diffs-container` to the app theme's
   `color-scheme` and paints pierre's background and foreground from `--background` and
   `--foreground`, so a block matches the page under every theme, including themes with no syntax
-  counterpart. An app's own pierre surface gets that with any import from this package.
+  counterpart. An app's own pierre surface gets that with `useSyntaxTheme` or
+  `usePierreSyntaxTheme`, or, using neither, by importing `@orz/ui-code/css/code-block.base.css`
+  and `@orz/ui-code/css/code-block.css`.
 - `fence-frame` draws the strip of a block whose one command is Copy, on `@orz/ui`'s `Frame`: a chip
   that hover or focus brings up, or a header where nothing hovers. With it off, the strip is a plain
   row above the block.

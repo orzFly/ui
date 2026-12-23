@@ -54,7 +54,7 @@ describe("FenceFrame", () => {
     expect(slot(tools as Element, "fence-lang")?.textContent).toBe("ts");
     const copy = screen.getByRole("button", { name: "Copy" });
     // Copy takes the strip's colour, as it takes a header's.
-    expect(copy.className).not.toMatch(/(^|\s)text-muted-foreground\b/);
+    expect(partCascaded(copy, "color")).toBeUndefined();
     // The strip is no bar: Copy keeps its size.
     expect(readPart(copy, "button")?.size).toBe("icon-xs");
     expect(slot(container, "content-header")).toBeNull();

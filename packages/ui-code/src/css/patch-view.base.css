@@ -19,9 +19,10 @@
    The stand-in is laid out as pierre lays out the patch, or the page would jump as the colours land:
    its type, face and gutter are a code view's (code-block.base.css), its files 8px apart with 8px
    under each. What is no code in it, a row above a diff and the lines left out, is in the page's own
-   face, as it is once pierre has drawn. A changed line's bar is taken out of the room before its number. Its widths are here and its
-   colours the look's, so with that off the bar is still drawn, in the ink. The lines a patch leaves
-   out are pierre's 32px, with 8px on a side that has lines. A message is a `pre`, and takes back what
+   face, as it is once pierre has drawn. The 2px after a number are the ground's, as pierre leaves
+   them, and a changed line's bar is taken out of the room before it: the bar's width is here and its
+   colours the look's, so with that off it is still drawn, in the colour of the page's borders. The
+   lines a patch leaves out are pierre's 32px, with 8px on a side that has lines. A message is a `pre`, and takes back what
    a page gives that tag: a markdown document pads it, in smaller type.
 
    The commit's icon is a part of its own, so its size is in orz.context, at more than one class: any
@@ -118,6 +119,7 @@
     padding-inline: 2ch 1ch;
     border-right-width: 2px;
     border-right-style: solid;
+    border-right-color: var(--background);
     text-align: right;
     user-select: none;
   }
