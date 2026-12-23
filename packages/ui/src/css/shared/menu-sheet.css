@@ -1,5 +1,5 @@
 /* A menu, a select's list or a FilterMenu's popover opened on a phone: a sheet on the bottom edge
-   (theme.css places Radix's wrapper there, above an on-screen keyboard), drawn as a bottom
+   (menu-sheet.base.css places Radix's wrapper there, above an on-screen keyboard), drawn as a bottom
    `Sheet` is. DropdownMenu's, Select's and Popover's looks apply it to their surface while it is
    a sheet (`[data-form="sheet"]`), so turning one of those looks off turns its sheet off with it;
    the `menu-sheet` look is the title bar's alone.
