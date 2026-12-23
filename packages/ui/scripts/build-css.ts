@@ -124,6 +124,16 @@ function assertPlain(css: string, file: string) {
   }
 }
 
+/**
+ * The faces Tailwind's reset sets a page and its `code` in, which theme.css says again on a root of
+ * its own. A host on Tailwind brings that reset, and it reaches the surface: without these a
+ * document's code there takes the host's monospace.
+ */
+export const RESET_FACES = [
+  "--default-font-family",
+  "--default-mono-font-family",
+];
+
 /** `source`, a stylesheet standing at @orz/ui's root, as plain CSS. */
 async function plain(source: string): Promise<Root> {
   const compiler = await compile(source, {
@@ -139,9 +149,9 @@ async function plain(source: string): Promise<Root> {
  * tokens.css: theme.css's variables and the rules that carry them, all in `orz.tokens`. In a
  * Tailwind app they stand in `theme`, in `base` and in no layer, each over the one before; here in
  * that order in one layer, which comes to the same, as no rule outweighs a later one's that sets the
- * same property. What only a Tailwind class reads is left out: the keys a root takes afresh, the
- * registrations, whose readers are the looks (properties.css, which each one's base imports), and
- * the vendored `shimmer`.
+ * same property. What only a Tailwind class reads is left out: the keys a root takes afresh, but for
+ * `RESET_FACES`, the registrations, whose readers are the looks (properties.css, which each one's
+ * base imports), and the vendored `shimmer`.
  */
 export async function tokensCss(): Promise<string> {
   const root = await plain(
@@ -152,7 +162,7 @@ export async function tokensCss(): Promise<string> {
     ].join("\n"),
   );
   root.walkDecls(/^--/, (decl) => {
-    if (!mayName(decl.prop)) decl.remove();
+    if (!mayName(decl.prop) && !RESET_FACES.includes(decl.prop)) decl.remove();
   });
   root.walkRules((rule) => {
     if (rule.nodes.length === 0) rule.remove();
@@ -564,7 +574,9 @@ export async function buildLooks(
     );
   }
   for (const [file, css] of written)
-    for (const name of strayNames(css))
+    for (const name of strayNames(css).filter(
+      (each) => file !== "dist/css/tokens.css" || !RESET_FACES.includes(each),
+    ))
       problems.push(
         `${file}: ${name} is neither the library's own, --orz-*, nor of ${Object.values(OTHERS).join(", ")}`,
       );

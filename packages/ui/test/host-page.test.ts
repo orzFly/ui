@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { compile } from "@tailwindcss/node";
 import postcss, { type AtRule, type Rule } from "postcss";
 import { describe, expect, it } from "vitest";
-import { pageCss, tokensCss } from "../scripts/build-css.ts";
+import { pageCss, RESET_FACES, tokensCss } from "../scripts/build-css.ts";
 import { mayName } from "../scripts/own-names.ts";
 
 // A widget or an extension draws inside someone else's page and imports theme.css, or tokens.css
@@ -55,13 +55,26 @@ describe("On someone else's page", () => {
     expect(outside).toEqual([]);
   });
 
-  it("tokens.css sets no variable but the library's own, on a root of its own either", () => {
+  // Tailwind's reset, a host's as well, sets `code` in the face one of the two names, so a root of
+  // the library's own says them again, and nothing outside one.
+  it("tokens.css sets no variable but the library's own, and on a root of its own the faces a reset reads", () => {
     const names = new Set<string>();
+    const others = new Map<string, string>();
     tokens.walkDecls(/^--/, (decl) => {
       names.add(decl.prop);
+      if (!decl.prop.startsWith("--orz-"))
+        others.set(
+          decl.prop,
+          `${bare((decl.parent as Rule).selector)} ${decl.value}`,
+        );
     });
     expect(names.size).toBeGreaterThan(150);
-    expect([...names].filter((name) => !name.startsWith("--orz-"))).toEqual([]);
+    const own = `${ROOT}:where([data-theme])`;
+    expect(Object.fromEntries(others)).toEqual({
+      "--default-font-family": `${own} var(--orz-font-ui)`,
+      "--default-mono-font-family": `${own} var(--orz-font-mono)`,
+    });
+    expect([...others.keys()]).toEqual(RESET_FACES);
   });
 
   // A surface's own Tailwind writes the theme variables its classes read on `:root`, where a host
