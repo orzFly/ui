@@ -13,11 +13,11 @@
     line-height: var(--text-ui-sm--line-height);
     font-variant-numeric: tabular-nums;
   }
-  /* The margin closes to 8px as the pane narrows. Worked out from the pane's own width, as a
+  /* The margin closes to 8px as the pane narrows, before the names in it are cut. Worked out from the pane's own width, as a
      container query here would answer for the app's, which ask how wide the list is. */
   .orz-table-container[data-fill] {
     padding: clamp(8px, (100% - 480px) * 0.1, 14px)
-      clamp(8px, (100% - 480px) * 0.1, 18px);
+      clamp(8px, (100% - 800px) * 0.1, 18px);
     background: var(--ds-grid), var(--ds-paper);
   }
   .orz-table-scroller {
@@ -35,7 +35,7 @@
   }
 
   .orz-table-head {
-    padding: 0 8px;
+    padding: 0 6px;
     border-bottom: 1px solid var(--ds-ink);
     font-size: var(--text-ui-xs);
     font-weight: 700;
@@ -54,7 +54,7 @@
     background: var(--ds-shade);
   }
   .orz-table-cell {
-    padding: 4px 8px;
+    padding: 4px 6px;
     border-bottom: var(--ds-hair);
     vertical-align: middle;
     white-space: nowrap;
@@ -106,7 +106,7 @@
 
   .orz-table-row-link {
     font-size: var(--text-ui);
-    font-weight: 600;
+    font-weight: 560;
     text-decoration: none;
     text-underline-offset: 3px;
     color: inherit;
@@ -156,7 +156,7 @@
     align-items: center;
     justify-content: center;
     padding: 0;
-    border: var(--ds-object);
+    border: 1.5px solid var(--ds-edge-ink);
     border-radius: min(var(--radius-control), 2px);
     color: var(--ds-paper);
     background: var(--ds-paper);
@@ -249,7 +249,12 @@
   ) {
     border-color: color-mix(in oklab, var(--ds-status) 50%, transparent);
     color: var(--ds-status-ink);
-    background: var(--ds-paper);
+    background: color-mix(in oklab, var(--ds-status) 7%, var(--ds-paper));
+  }
+  /* What went wrong is what a list is read for, so it stands out from the tags beside it. */
+  .orz-badge--intent-danger {
+    border-color: var(--ds-status);
+    background: color-mix(in oklab, var(--ds-status) 13%, var(--ds-paper));
   }
   /* One word among an item's own, set as they are: only the mark before it has the colour. The
      space the mark holds gives the badge the words' baseline; empty, it would lend its own foot. */
@@ -282,7 +287,7 @@
   .orz-avatar {
     display: flex;
     flex: none;
-    border: var(--ds-object);
+    border: var(--ds-edge);
     text-decoration: none;
     color: var(--ds-ink);
     background: var(--ds-paper);
@@ -319,6 +324,7 @@
     box-shadow: 0 0 0 2px var(--ds-paper);
   }
 
+  /* Over a group of fields, so a step darker than a field's own name. */
   .orz-group-heading {
     margin: 0;
     font-size: var(--text-ui-xs);
@@ -326,7 +332,7 @@
     line-height: var(--text-ui-xs--line-height);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--muted-foreground);
+    color: var(--ds-ink);
   }
 
   /* The property block in a drawing's corner: a field's name in its own cell, its value beside it.

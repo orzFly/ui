@@ -180,9 +180,6 @@
   .orz-board-card-select {
     display: inline-flex;
   }
-  .orz-board-card-select .orz-checkbox:not([data-state="checked"], :hover) {
-    border-color: var(--ds-edge-ink);
-  }
   .orz-board-card-actions {
     display: flex;
     align-items: center;

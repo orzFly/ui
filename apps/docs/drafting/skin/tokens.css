@@ -92,8 +92,10 @@
     --ds-lift: 4px 4px 0 var(--ds-hair-ink);
   }
 
-  /* The parts left to their default looks focus in the blue too. */
+  /* The parts left to their default looks take the sheet's rule for their edges, or a viewer's
+     frame fades between the drawn boxes round it, and focus in the blue too. */
   body {
+    --border: var(--ds-rule-ink);
     --ring: var(--ds-blue);
   }
 

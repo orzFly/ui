@@ -104,7 +104,6 @@
     border-color: var(--ds-ink);
     color: var(--ds-ink);
     background: var(--ds-shade);
-    box-shadow: inset 0 2px 0 var(--ds-rule-ink);
   }
   .orz-button:is(:disabled, [aria-disabled="true"]) {
     border: 1px dashed var(--ds-rule-ink);
@@ -327,9 +326,13 @@
   }
 }
 
-/* A segment with a status shows it on its icon until the segment is chosen, whatever colour the
-   app gave the icon with a utility. */
+/* What an icon in a segment is coloured, over whatever colour the app gave it with a utility: a
+   chosen segment is inked in, where a status colour cannot be read, so the icon takes the words';
+   until then a segment with a status shows it there. */
 @layer utilities {
+  .orz-segmented-control-item[aria-pressed="true"] svg {
+    color: inherit;
+  }
   .orz-segmented-control-item:is(
       .orz-segmented-control-item--intent-success,
       .orz-segmented-control-item--intent-warning,

@@ -48,6 +48,8 @@
   .orz-masthead {
     order: 2;
     min-height: 50px;
+    /* It is a phone's last row now, where the home indicator lies. */
+    padding-bottom: env(safe-area-inset-bottom);
     border-top: var(--ds-border);
     background: var(--ds-paper);
   }

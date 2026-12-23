@@ -215,10 +215,12 @@
     text-transform: uppercase;
     color: var(--muted-foreground);
   }
-  /* A second line under the name, an address, is to be read as it is written. */
-  .orz-dropdown-menu-label > * + * {
+  /* A name over an address is read as it is written, not the name of what follows. */
+  .orz-dropdown-menu-label:has(> * + *) {
+    font-size: var(--text-ui);
     letter-spacing: normal;
     text-transform: none;
+    color: inherit;
   }
   .orz-dropdown-menu-separator {
     margin: 4px -4px;

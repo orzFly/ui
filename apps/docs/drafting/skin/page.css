@@ -65,7 +65,8 @@
   /* A phone's screen is the sheet trimmed to its border. */
   @media (width < 48rem) {
     .page {
-      padding: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
+        env(safe-area-inset-left);
       background: var(--background);
     }
     .page::before,
