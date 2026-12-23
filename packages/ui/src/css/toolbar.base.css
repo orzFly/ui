@@ -20,6 +20,12 @@
    as wide as its parts (`data-fit`) stands in a shell the full width, which the bar measures
    instead. The ⋯'s own place in the row (ToolbarOverflow) lays out as its trigger alone.
 
+   A search that holds the bar (`data-search-takeover`) leaves only itself and the rulers in the
+   row: the others are held out of it and out of sight as those in the ⋯ menu are, not undisplayed,
+   as they are the app's own, and a skin's `display` on a Button would bring it back. That is in
+   orz.context, over a Button's look, whose transition of everything would hold it in sight as it
+   goes. A ToolbarOverflow is no box, so what it holds is held out itself.
+
    A search keeps its place in the row the same way, its field taking what the search leaves; its
    magnifier is placed on the field's leading edge at the well's lit middle, which sits below the
    box's (`--sunken-centre`), and takes no pointer. On an `xs` bar it is set in less, which it
@@ -36,6 +42,7 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/put-away.css";
 
 @layer orz.base {
   .orz-toolbar {
@@ -171,6 +178,17 @@
    one class in this layer: `svg.` makes it heavier. In the base file, so it stays with the look
    turned off. */
 @layer orz.context {
+  /* Chained `:not()`s, which the tests' cascade reads as a plain compound. */
+  .orz-toolbar[data-search-takeover]
+    > .orz-toolbar-row
+    > :not(.orz-toolbar-search):not(.orz-toolbar-rulers),
+  .orz-toolbar[data-search-takeover]
+    > .orz-toolbar-row
+    > .orz-toolbar-overflow
+    > * {
+    @apply put-away;
+  }
+
   svg.orz-toolbar-search-glass {
     width: 1rem;
     height: 1rem;

@@ -65,12 +65,7 @@ import { partClass, readPart } from "../src/names/index.ts";
 import { buttonDeclaration } from "./button-css.ts";
 import { byName } from "./by-name.ts";
 import { FIELD_TOUCH, token } from "./control-box.ts";
-import {
-  drawn,
-  partCascaded,
-  partDeclaration,
-  partLength,
-} from "./part-css.ts";
+import { drawn, partCascaded, partLength, putAway } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -894,8 +889,8 @@ describe("ToolbarSearch", () => {
     ).toBe(true);
   });
 
-  // FilterMenu's own item on the bar is the bar's part, whose display is toolbar.css's own: the
-  // bar's hide, in orz.context, wins over it by its layer, as over any part's look.
+  // FilterMenu's own item on the bar is the bar's part, positioned by the bar's own rule, which
+  // the hide outweighs, as it does any part's.
   it("hides an item in the row while it holds the bar, by the bar's own rule", async () => {
     render(<Search />);
     await settle();
@@ -912,14 +907,12 @@ describe("ToolbarSearch", () => {
         .querySelector("[data-slot=toolbar]")
         ?.hasAttribute("data-search-takeover"),
     ).toBe(true);
-    const won = partDeclaration(item, "display");
-    expect(won?.value).toBe("none");
-    expect(won?.layer).toBe("orz.context");
+    expect(putAway(item)).toBe(true);
     item.remove();
   });
 
-  // A tab strip draws its display in its own look's layers, which toolbar.css's hide wins over
-  // by its layer, as over the bar's own item.
+  // A tab strip is positioned by its own base, which the bar's hide outweighs, as over the bar's
+  // own item.
   it("hides a tab strip in the row while it holds the bar, by the bar's own rule", async () => {
     render(<Search />);
     await settle();
@@ -942,9 +935,7 @@ describe("ToolbarSearch", () => {
         .querySelector("[data-slot=toolbar]")
         ?.hasAttribute("data-search-takeover"),
     ).toBe(true);
-    const won = partDeclaration(strip, "display");
-    expect(won?.value).toBe("none");
-    expect(won?.layer).toBe("orz.context");
+    expect(putAway(strip)).toBe(true);
     strip.remove();
   });
 

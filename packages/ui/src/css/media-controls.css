@@ -8,20 +8,12 @@
    the pointer brings up to the foreground. The speed is a small select key in the bar's type,
    tabular too.
 
-   Narrow, the bar folds rather than run past its end: first the volume to one key, then the
-   speed and picture in picture into a ⋯, then the length after the time. Each pair is drawn in
-   both forms and a container query on the bar's own width shows one, so the bar never measures
-   itself and the first paint is already right; the hidden one is display: none, out of the tab
-   order and the accessibility tree. The widths are what the bar needs with an hour-long duration,
-   wider on touch, where every key keeps its touch room, and grow with the keys beside the speed
-   (`keys`): one, as an audio player or a recording has, or three, a video's volume, picture in
-   picture and full screen. The bar is the container its folds read, which is the look's: with
-   this look off nothing folds, and both forms of each pair show.
+   What the bar puts away as it narrows, and the container it reads that from, are
+   media-controls.base.css's.
 
-   The folds, and what this family draws on the controls it holds (the speed key and its list,
-   the volume's slider, key and popover, picture in picture and the ⋯, and the ⋯'s menu), are in
-   orz.context: they win over those parts' looks in every state, as the classes they were drawn
-   in did. The speed key's height is the small select's (select.base.css); its type is the bar's,
+   What this family draws on the controls it holds (the speed key and its list, the volume's
+   slider and popover, and the ⋯'s menu) is in orz.context: it wins over those parts' looks in
+   every state, as the classes they were drawn in did. The speed key's height is the small select's (select.base.css); its type is the bar's,
    and on touch a field's 16px again, as every trigger's, which this rule would otherwise hold
    over. The ⋯ menu is the shared overflow menu (shared/overflow.css). The popover's slider runs
    upright, 96px tall. */
@@ -32,7 +24,7 @@
 
 @layer orz.default {
   .orz-media-controls {
-    @apply @container/media-controls flex items-center gap-2 border-t border-border bg-key px-2 py-1 text-ui-sm text-foreground shadow-lid [--media-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))];
+    @apply flex items-center gap-2 border-t border-border bg-key px-2 py-1 text-ui-sm text-foreground shadow-lid [--media-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))];
   }
 
   .orz-media-controls-time {
@@ -84,44 +76,5 @@
   }
   .orz-media-controls-more-menu {
     @apply overflow-menu;
-  }
-
-  /* The folded forms, hidden while the bar is wide; each fold below weighs a class more. */
-  :is(.orz-media-volume-trigger, .orz-media-more) {
-    @apply hidden;
-  }
-
-  .orz-media-controls--keys-one .orz-media-volume {
-    @apply @max-[24rem]/media-controls:hidden touch:@max-[24.75rem]/media-controls:hidden;
-  }
-  .orz-media-controls--keys-one .orz-media-volume-trigger {
-    @apply @max-[24rem]/media-controls:inline-flex touch:@max-[24.75rem]/media-controls:inline-flex;
-  }
-  .orz-media-controls--keys-one
-    :is(.orz-media-controls-speed, .orz-media-controls-pip) {
-    @apply @max-[19rem]/media-controls:hidden touch:@max-[20.5rem]/media-controls:hidden;
-  }
-  .orz-media-controls--keys-one .orz-media-more {
-    @apply @max-[19rem]/media-controls:inline-flex touch:@max-[20.5rem]/media-controls:inline-flex;
-  }
-  .orz-media-controls--keys-one .orz-media-controls-length {
-    @apply @max-[17rem]/media-controls:hidden touch:@max-[19.5rem]/media-controls:hidden;
-  }
-
-  .orz-media-controls--keys-three .orz-media-volume {
-    @apply @max-[27rem]/media-controls:hidden touch:@max-[30.5rem]/media-controls:hidden;
-  }
-  .orz-media-controls--keys-three .orz-media-volume-trigger {
-    @apply @max-[27rem]/media-controls:inline-flex touch:@max-[30.5rem]/media-controls:inline-flex;
-  }
-  .orz-media-controls--keys-three
-    :is(.orz-media-controls-speed, .orz-media-controls-pip) {
-    @apply @max-[23rem]/media-controls:hidden touch:@max-[26.5rem]/media-controls:hidden;
-  }
-  .orz-media-controls--keys-three .orz-media-more {
-    @apply @max-[23rem]/media-controls:inline-flex touch:@max-[26.5rem]/media-controls:inline-flex;
-  }
-  .orz-media-controls--keys-three .orz-media-controls-length {
-    @apply @max-[19rem]/media-controls:hidden touch:@max-[22rem]/media-controls:hidden;
   }
 }

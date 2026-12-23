@@ -324,6 +324,13 @@ In `@orz/ui`, and in every package but for the above:
   layer would beat the base's exceptions. A `::before` or `::after` a base file gives `content` is
   the base's own: `contract.json` lists it under the part, as `pseudos`, worked out from the
   compiled file (`src/vite/pseudos.ts`), and `orzui skin lint` keeps a skin from painting it.
+- What a component puts away for now (a key its bar has no room for, the mark of a state it is not
+  in, a bar on paper) it holds out of the flow and out of sight with `@apply put-away`, and brings
+  back with `put-back` (`src/css/shared/put-away.css`), the one thing a base file applies; in the
+  base, unless the form that has no room for it is the look's, and in `orz.context` where the part
+  is on another family's. Never `display: none`, which a skin's `display` on the part, or on the
+  host it is attached to, undoes: `put-away.test.ts` lists the exceptions, and a test asks
+  `putAway(el)` (`part-css.ts`).
 - A token one look reads and nothing else does (no other look, no app or sibling package, not
   `theme.css`) is the look's own: its default is declared in the base file, in
   `@layer orz.tokens` on `:root, [data-orz-theme-root]:where([data-theme])`, and leaves

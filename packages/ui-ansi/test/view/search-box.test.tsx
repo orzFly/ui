@@ -6,7 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { partCascaded } from "../../../ui/test/part-css.ts";
+import { putAway } from "../../../ui/test/part-css.ts";
 import { stubToolbarLayout } from "../../../ui/test/stub-toolbar-layout.ts";
 import { AnsiView } from "../../src/view/ansi-view.tsx";
 import { LOG_SAMPLE } from "../parse/log-sample.ts";
@@ -48,8 +48,7 @@ function renderLog(pointer: "fine" | "coarse", width = 1000) {
 }
 
 const button = (name: string) => screen.queryByRole("button", { name });
-const shown = (name: string) =>
-  partCascaded(screen.getByRole("button", { name }), "display");
+const away = (name: string) => putAway(screen.getByRole("button", { name }));
 
 /** Opens the search from its glass, which on a narrow bar hands it the bar. */
 async function open() {
@@ -74,7 +73,7 @@ describe("the log search's modes while it holds a phone's bar", () => {
       "Regular expression",
       "Only matching lines",
     ]) {
-      expect(shown(mode)).toBe("none");
+      expect(away(mode)).toBe(true);
     }
     for (const kept of ["Previous match", "Next match", "Search options"]) {
       expect(button(kept)).not.toBeNull();
@@ -103,13 +102,13 @@ describe("the log search's modes while it holds a phone's bar", () => {
   it("stay in the box with a mouse, and on a tablet, where the box has its room", async () => {
     const { unmount } = renderLog("fine", PHONE);
     await open();
-    expect(shown("Match case")).toBe("inline-flex");
+    expect(away("Match case")).toBe(false);
     expect(button("Search options")).toBeNull();
     unmount();
 
     renderLog("coarse", 1000);
     await settle();
-    expect(shown("Match case")).toBe("inline-flex");
+    expect(away("Match case")).toBe(false);
     expect(button("Search options")).toBeNull();
   });
 });

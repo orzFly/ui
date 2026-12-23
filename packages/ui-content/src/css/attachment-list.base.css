@@ -3,6 +3,9 @@
    it, and the icons' sizes. Cutting a name to one line is the look's: only its row, a flex line,
    gives the name a width to be cut at, and without one it has to wrap.
 
+   Below `sm` a row puts its time away, out of the row and out of sight: a third column at the end
+   would take the room of the name, the one thing on it nothing else says.
+
    A card's header is one press, whatever of it is touched: the toggle's `::before` lies over the
    whole of it, the bar of commands above that lets every press through (`pointer-events`), and
    takes only those on its controls. A command that is disabled is one of them, or a press on it
@@ -13,6 +16,7 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/put-away.css";
 
 @layer orz.base {
   .orz-attachment-list-lid > .orz-attachment-list-clip {
@@ -50,6 +54,9 @@
   }
   .orz-attachment-list-time {
     flex-shrink: 0;
+    @variant max-sm {
+      @apply put-away;
+    }
   }
 
   .orz-attachment-list-thumbnail {

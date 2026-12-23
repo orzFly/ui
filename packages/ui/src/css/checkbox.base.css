@@ -3,7 +3,9 @@
    area around it, the touch spacing square, centred on it (theme.css, `hit-area`, in its plain
    form), which is how a finger reaches it rather than how it looks. A CheckboxMark is drawn and
    not operated: it takes no pointer, as the row it leads takes the press, and its hit area would
-   reach into the rows beside it. The check and the dash keep their size, and a SelectSlot its
+   reach into the rows beside it. The check and the dash keep their size, and one of the two is put
+   away, out of the box and out of sight, by whether it is partly checked, as both at once would
+   say neither: not by `display`, which a skin's own on an svg would undo. A SelectSlot keeps its
    16px cell, the icon's, with the icon and the box both in it: that is a display and a place in
    it, the look's elsewhere, but one under the other they are twice the cell's height, and the box
    lay over the row below. Plain declarations, every token read with theme.css's value as its
@@ -11,6 +13,7 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/put-away.css";
 
 @layer orz.base {
   :is(.orz-checkbox, .orz-checkbox-mark) {
@@ -35,6 +38,13 @@
   }
   .orz-checkbox-mark {
     pointer-events: none;
+  }
+
+  :where(.orz-checkbox-indicator):not([data-state="indeterminate"])
+    .orz-checkbox-indeterminate-icon,
+  :where(.orz-checkbox-indicator)[data-state="indeterminate"]
+    .orz-checkbox-check-icon {
+    @apply put-away;
   }
 
   .orz-select-slot {

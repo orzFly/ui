@@ -7,7 +7,7 @@ import { DownloadIcon } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonCascaded, buttonPx, px } from "../../../ui/test/button-css.ts";
 import { drawnIconSize } from "../../../ui/test/icon-size.ts";
-import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
+import { drawn, partCascaded, putAway } from "../../../ui/test/part-css.ts";
 import { stubToolbarLayout } from "../../../ui/test/stub-toolbar-layout.ts";
 import {
   type AttachmentItem,
@@ -599,8 +599,8 @@ describe("an attachment list's look", () => {
     expect(partCascaded(row, "min-height")).toBeUndefined();
     expect(px(partCascaded(row, "min-height", TOUCH) as string)).toBe(36);
     const time = slot(container, "timestamp");
-    expect(partCascaded(time, "display")).toBe("none");
-    expect(partCascaded(time, "display", { width: "sm" })).toBe("inline");
+    expect(putAway(time)).toBe(true);
+    expect(putAway(time, { width: "sm" })).toBe(false);
   });
 
   it("holds a thumbnail's picture in a box of its own, which its link's hover edges", () => {

@@ -31,17 +31,6 @@
   .orz-checkbox-indicator {
     @apply grid place-content-center text-current;
   }
-  .orz-checkbox-indeterminate-icon {
-    @apply hidden;
-  }
-  :where(.orz-checkbox-indicator)[data-state="indeterminate"]
-    .orz-checkbox-check-icon {
-    @apply hidden;
-  }
-  :where(.orz-checkbox-indicator)[data-state="indeterminate"]
-    .orz-checkbox-indeterminate-icon {
-    @apply block;
-  }
 
   .orz-select-slot {
     @apply shrink-0 place-items-center;

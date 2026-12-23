@@ -14,10 +14,13 @@
    rule for pictures; a drawn node keeps its size. The checkerboard under it is placed by inline
    styles. A picture that does not load has no canvas: it is held to the pane as it is.
 
-   In the ⋯ the readout is pushed to the end of its row by the name before it. */
+   In the ⋯ the readout is pushed to the end of its row by the name before it. A row's key is put
+   away on touch, out of the row and out of sight: there is none to press, and a skin's `display`
+   on a menu's shortcut would bring back one that was undisplayed. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/put-away.css";
 
 @layer orz.base {
   .orz-zoom-canvas {
@@ -62,5 +65,10 @@
 
   .orz-zoom-canvas-menu-name {
     flex: 1;
+  }
+  .orz-zoom-canvas-menu-key {
+    @variant touch {
+      @apply put-away;
+    }
   }
 }

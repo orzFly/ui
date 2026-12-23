@@ -240,12 +240,6 @@
   .orz-toolbar-menu-value {
     text-overflow: ellipsis;
   }
-  /* The bar gives its room to an open search. */
-  .orz-toolbar[data-search-takeover]
-    > .orz-toolbar-row
-    > :not(.orz-toolbar-search):not(.orz-toolbar-rulers) {
-    display: none;
-  }
   .orz-toolbar-menu[data-valued] > .orz-toolbar-label {
     font-weight: 500;
     color: var(--ds-quiet);

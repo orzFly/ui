@@ -192,12 +192,6 @@
     height: 14px;
     stroke-width: 3;
   }
-  .orz-checkbox-indicator:not([data-state="indeterminate"])
-    > .orz-checkbox-indeterminate-icon,
-  .orz-checkbox-indicator[data-state="indeterminate"]
-    > .orz-checkbox-check-icon {
-    display: none;
-  }
 
   /* A label on the drawing: an outline and its words in one ink, on paper whatever row it stands
      in. The words are the tag's own, so a lettered heading round it does not letter them. */

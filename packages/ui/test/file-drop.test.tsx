@@ -15,7 +15,7 @@ import {
   ownRealm,
   renderThere,
 } from "./other-window.tsx";
-import { drawn, partCascaded } from "./part-css.ts";
+import { drawn, partCascaded, putAway } from "./part-css.ts";
 
 const png = (name = "a.png") => new File(["png"], name, { type: "image/png" });
 const text = (name = "notes.txt") =>
@@ -177,15 +177,11 @@ describe("FileDrop: dragging", () => {
     render(<Zone />);
     const highlight = highlightOf(zone());
     const data = carrying(png());
-    expect(partCascaded(highlight, "display")).toBe(
-      drawn("file-drop-highlight", "hidden", "display"),
-    );
+    expect(putAway(highlight)).toBe(true);
     fireDrag("dragEnter", document.body, data);
     expect(zone().getAttribute("data-drag")).toBe("ready");
     expect(highlight.getAttribute("data-drag")).toBe("ready");
-    expect(partCascaded(highlight, "display")).toBe(
-      drawn("file-drop-highlight", "block", "display"),
-    );
+    expect(putAway(highlight)).toBe(false);
     expect(partCascaded(highlight, "border-style")).toBe(
       drawn("file-drop-highlight", "border-dashed", "border-style"),
     );

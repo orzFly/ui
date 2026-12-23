@@ -6,8 +6,10 @@
    half the screen where that is shorter: `CAP_PX` in content-collapse.tsx is the same number. Until
    it is measured (`data-measuring`), as a server sends it, it is held to the cut and its bar
    together: a long body, which most past that height are, then stands as tall as it will. One
-   that proves to be drawn whole, up to 1.5 times the cut, grows. Printed, all of it is drawn, in a rule that repeats both states so it
-   weighs what they do and comes after them.
+   that proves to be drawn whole, up to 1.5 times the cut, grows. Printed, all of it is drawn, in a
+   rule that repeats both states so it weighs what they do and comes after them, and the fade and
+   the bar are out of sight and take no room: not undisplayed, as a skin's own `display` on a
+   frame's foot would print the bar.
 
    The root is the fade's containing block only while there is a fade: always on, it would become
    the containing block of whatever the content places against something further out. The fade takes
@@ -17,6 +19,7 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/put-away.css";
 
 @layer orz.base {
   .orz-content-collapse[data-cut] {
@@ -55,6 +58,15 @@
     min-height: var(--spacing-row, 1.75rem);
     @variant touch {
       min-height: var(--spacing-touch, 36px);
+    }
+  }
+
+  @media print {
+    .orz-content-collapse-fade {
+      visibility: hidden;
+    }
+    .orz-content-collapse-bar {
+      @apply put-away;
     }
   }
 }

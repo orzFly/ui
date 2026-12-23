@@ -6,15 +6,27 @@
    on its time and across the track, that takes a press 24px square round it (::after) under any
    pointer and the touch spacing on touch (theme.css, `hit-area`), and none while disabled.
 
-   The folds are the look's, as is the container they read (media-controls.css): a fold hides or
-   shows a Button or a select key, whose display their looks set in a later layer than this, so
-   no rule here could. With this look off, both forms of each pair show. */
+   Narrow, the bar folds rather than run past its end: first the volume to one key, then the speed
+   and picture in picture into a ⋯, then the length after the time. Each pair is drawn in both
+   forms and a container query on the bar's own width puts one away, so the bar never measures
+   itself and the first paint is already right. The widths are what the bar needs with an
+   hour-long duration, wider on touch, where every key keeps its touch room, and grow with the
+   keys beside the speed (`keys`): one, as an audio player or a recording has, or three, a video's
+   volume, picture in picture and full screen.
+
+   What is put away is held out of the row and out of sight, as a toolbar holds what is in its ⋯
+   (overflow/util.ts's `outOfFlow`), which takes it out of the tab order and the accessibility
+   tree too. Not `display: none`: these are Buttons and a select key, and a skin that gives those
+   a `display` of its own would bring them all back. That is in orz.context, over a Button's look,
+   whose transition of everything would hold a key in sight, in the bar's corner, as it goes. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/put-away.css";
 
 @layer orz.base {
   .orz-media-controls {
+    container: media-controls / inline-size;
     @variant touch {
       min-height: var(--spacing-touch, 36px);
     }
@@ -69,5 +81,116 @@
 
   .orz-media-volume {
     flex-shrink: 0;
+  }
+}
+
+@layer orz.context {
+  /* The folded forms, put away while the bar is wide, and what takes their place while it is
+     not. `revert-layer` hands a key that is back to its own look. */
+  .orz-media-controls :is(.orz-media-volume-trigger, .orz-media-more) {
+    @apply put-away;
+  }
+  .orz-media-controls--keys-one .orz-media-volume {
+    @container media-controls (width < 24rem) {
+      @apply put-away;
+    }
+    @variant touch {
+      @container media-controls (width < 24.75rem) {
+        @apply put-away;
+      }
+    }
+  }
+  .orz-media-controls--keys-one .orz-media-volume-trigger {
+    @container media-controls (width < 24rem) {
+      @apply put-back;
+    }
+    @variant touch {
+      @container media-controls (width < 24.75rem) {
+        @apply put-back;
+      }
+    }
+  }
+  .orz-media-controls--keys-one
+    :is(.orz-media-controls-speed, .orz-media-controls-pip) {
+    @container media-controls (width < 19rem) {
+      @apply put-away;
+    }
+    @variant touch {
+      @container media-controls (width < 20.5rem) {
+        @apply put-away;
+      }
+    }
+  }
+  .orz-media-controls--keys-one .orz-media-more {
+    @container media-controls (width < 19rem) {
+      @apply put-back;
+    }
+    @variant touch {
+      @container media-controls (width < 20.5rem) {
+        @apply put-back;
+      }
+    }
+  }
+  .orz-media-controls--keys-one .orz-media-controls-length {
+    @container media-controls (width < 17rem) {
+      @apply put-away;
+    }
+    @variant touch {
+      @container media-controls (width < 19.5rem) {
+        @apply put-away;
+      }
+    }
+  }
+
+  .orz-media-controls--keys-three .orz-media-volume {
+    @container media-controls (width < 27rem) {
+      @apply put-away;
+    }
+    @variant touch {
+      @container media-controls (width < 30.5rem) {
+        @apply put-away;
+      }
+    }
+  }
+  .orz-media-controls--keys-three .orz-media-volume-trigger {
+    @container media-controls (width < 27rem) {
+      @apply put-back;
+    }
+    @variant touch {
+      @container media-controls (width < 30.5rem) {
+        @apply put-back;
+      }
+    }
+  }
+  .orz-media-controls--keys-three
+    :is(.orz-media-controls-speed, .orz-media-controls-pip) {
+    @container media-controls (width < 23rem) {
+      @apply put-away;
+    }
+    @variant touch {
+      @container media-controls (width < 26.5rem) {
+        @apply put-away;
+      }
+    }
+  }
+  .orz-media-controls--keys-three .orz-media-more {
+    @container media-controls (width < 23rem) {
+      @apply put-back;
+    }
+    @variant touch {
+      @container media-controls (width < 26.5rem) {
+        @apply put-back;
+      }
+    }
+  }
+  .orz-media-controls--keys-three .orz-media-controls-length {
+    @container media-controls (width < 19rem) {
+      @apply put-away;
+    }
+    @variant touch {
+      @container media-controls (width < 22rem) {
+        @apply put-away;
+      }
+    }
   }
 }

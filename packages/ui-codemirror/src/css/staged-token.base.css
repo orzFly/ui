@@ -7,8 +7,8 @@
    line of its own. An svg's size is the slot's own to give, so it sits in `orz.context`, over the
    rule of a row or a trigger that an editor stands in, which sizes any svg in it.
 
-   Over a file on its way up stand a spinner and an hourglass, both always there, and the reader's
-   own setting for motion says which one shows. The head of a name gives way at 7.5em, once the
+   Over a file on its way up stand a spinner and an hourglass, both always there and out of the
+   line, and the reader's own setting for motion puts one of them out of sight. The head of a name gives way at 7.5em, once the
    look or a skin makes it a box; its end, the extension in it, always shows.
 
    A chip draws the spaces beside it inside its widget. A press goes through a space to the element
@@ -47,13 +47,13 @@
   }
   .orz-staged-token-spinner {
     @variant motion-reduce {
-      display: none;
+      visibility: hidden;
     }
   }
   .orz-staged-token-hourglass {
-    display: none;
+    visibility: hidden;
     @variant motion-reduce {
-      display: block;
+      visibility: inherit;
     }
   }
 

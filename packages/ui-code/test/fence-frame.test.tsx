@@ -5,7 +5,7 @@ import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buttonCascaded } from "../../ui/test/button-css.ts";
-import { drawn, partCascaded } from "../../ui/test/part-css.ts";
+import { drawn, partCascaded, putAway } from "../../ui/test/part-css.ts";
 import { FenceFrame, useInFenceFrame } from "../src/fence-frame.tsx";
 
 // Its own toast on a failure is @orz/ui's to test; the frame only has to
@@ -78,7 +78,7 @@ describe("FenceFrame", () => {
       expect(partCascaded(tools, "--card")).toBe("var(--popover)");
       expect(partCascaded(tools, "min-height")).toBeUndefined();
       const marker = slot(tools, "module-marker") as Element;
-      expect(partCascaded(marker, "display")).toBe("none");
+      expect(putAway(marker)).toBe(true);
       expect(partCascaded(tools, "opacity")).toBe("0");
       frame.setAttribute("data-hover", "");
       expect(partCascaded(tools, "opacity")).toBe("1");
@@ -110,7 +110,7 @@ describe("FenceFrame", () => {
         "var(--spacing-touch, 36px)",
       );
       const marker = slot(tools, "module-marker") as Element;
-      expect(partCascaded(marker, "display", touch)).not.toBe("none");
+      expect(putAway(marker, touch)).toBe(false);
       // Copy steps its key from the band it stands on, as a header's commands do.
       const copy = tools.querySelector("button") as Element;
       expect(partCascaded(copy, "--card", touch)).toBe("var(--frame-band)");
@@ -121,7 +121,8 @@ describe("FenceFrame", () => {
       expect(
         partCascaded(slot(tools, "fence-lang") as Element, "font-family"),
       ).toMatch(/^var\(--font-mono\b/);
-      expect(partCascaded(tools, "display", { print: true })).toBe("none");
+      expect(putAway(tools)).toBe(false);
+      expect(putAway(tools, { print: true })).toBe(true);
     });
   });
 

@@ -1,0 +1,29 @@
+/* A part a component puts away for now: a key its bar has no room for, the mark of a state it is not
+   in, a bar on paper. It is held out of the flow and out of sight, which takes it out of the tab
+   order and the accessibility tree too, as the overflow machinery holds what is in a ⋯ menu
+   (overflow/util.ts's `outOfFlow`); in its box's first corner, where it makes no scroller scroll.
+
+   Not `display: none`: a skin that gives a part a `display`, or the Button or the menu row it is
+   attached to, would bring it back (test/put-away.test.ts). And with no transition: a Button
+   transitions everything, its visibility too, and would stay in sight in that corner as it goes.
+
+   A base file applies it, the one thing a base does apply: it reads no token, so it says the same
+   on a page without theme.css. A part on another family's (a Button, a menu's shortcut) takes it in
+   orz.context, over that part's own look; a part of its own in orz.base. */
+@utility put-away {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+  transition-property: none;
+}
+
+/* Back in its place, under a condition that puts it away otherwise: each property is what the
+   layers below give the part. */
+@utility put-back {
+  position: revert-layer;
+  top: revert-layer;
+  inset-inline-start: revert-layer;
+  visibility: revert-layer;
+  transition-property: revert-layer;
+}

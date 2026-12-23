@@ -121,8 +121,6 @@
   .orz-number-input {
     --value-pad: 9px;
     --steps: column;
-    --chevron: block;
-    --sign: none;
     display: flex;
     overflow: hidden;
     font-size: var(--ds-field-text);
@@ -130,14 +128,10 @@
   @media (pointer: coarse) {
     :root:not([data-pointer="fine"]) .orz-number-input {
       --steps: row-reverse;
-      --chevron: none;
-      --sign: block;
     }
   }
   :root[data-pointer="coarse"] .orz-number-input {
     --steps: row-reverse;
-    --chevron: none;
-    --sign: block;
   }
   .orz-number-input-field {
     flex: 1;
@@ -172,12 +166,8 @@
   .orz-number-input-step:disabled {
     color: var(--ds-rule-ink);
   }
-  .orz-number-input-chevron {
-    display: var(--chevron);
-    flex: none;
-  }
+  .orz-number-input-chevron,
   .orz-number-input-sign {
-    display: var(--sign);
     flex: none;
   }
 

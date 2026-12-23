@@ -12,7 +12,7 @@ import {
   NavListLink,
 } from "../src/components/nav-list.tsx";
 import { readPart } from "../src/names/index.ts";
-import { drawn, partCascaded, partPx } from "./part-css.ts";
+import { drawn, partCascaded, partPx, putAway } from "./part-css.ts";
 import { tokenPx } from "./touch-lengths.ts";
 
 // What a NavList's parts draw, read from the nav-list look's CSS (part-css.ts) and held to the
@@ -445,37 +445,29 @@ describe("a NavList group's places", () => {
   // The base's: with the look off an untouched group still shows its places exactly while it
   // holds the current place, as its toggle's aria-expanded says.
   it.each([
-    ["untouched, with no current place", {}, false, "none"],
-    ["untouched, holding the current place", {}, true, undefined],
-    [
-      "chosen open, with no current place",
-      { defaultOpen: true },
-      false,
-      undefined,
-    ],
-  ] as const)(
-    "shows them %s as its state says",
-    (_, group, current, display) => {
-      render(
-        <NavListGroup {...group}>
-          <NavListGroupRow>
-            <NavListLink href="#project">Project</NavListLink>
-            <NavListGroupToggle />
-          </NavListGroupRow>
-          <NavListGroupContent>
-            <NavList>
-              <NavListItem>
-                <NavListLink href="#issues" current={current}>
-                  Issues
-                </NavListLink>
-              </NavListItem>
-            </NavList>
-          </NavListGroupContent>
-        </NavListGroup>,
-      );
-      const content = one("[data-slot=nav-list-group-content]");
-      expect(content.hidden).toBe(false);
-      expect(partCascaded(content, "display")).toBe(display);
-    },
-  );
+    ["untouched, with no current place", {}, false, true],
+    ["untouched, holding the current place", {}, true, false],
+    ["chosen open, with no current place", { defaultOpen: true }, false, false],
+  ] as const)("shows them %s as its state says", (_, group, current, away) => {
+    render(
+      <NavListGroup {...group}>
+        <NavListGroupRow>
+          <NavListLink href="#project">Project</NavListLink>
+          <NavListGroupToggle />
+        </NavListGroupRow>
+        <NavListGroupContent>
+          <NavList>
+            <NavListItem>
+              <NavListLink href="#issues" current={current}>
+                Issues
+              </NavListLink>
+            </NavListItem>
+          </NavList>
+        </NavListGroupContent>
+      </NavListGroup>,
+    );
+    const content = one("[data-slot=nav-list-group-content]");
+    expect(content.hidden).toBe(false);
+    expect(putAway(content)).toBe(away);
+  });
 });

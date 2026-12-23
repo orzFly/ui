@@ -243,7 +243,11 @@ not:
   its lid smaller than one on a page, in the library's own layers, which your `components` layer
   comes after. Hand the property back, starting from the part that is yours:
   `.orz-toolbar.orz-frame-bar { padding: revert-layer; }` leaves the padding to the viewer, in
-  every state it draws. Mind `display` most, as a viewer hides a key it has no room for with it.
+  every state it draws.
+- **A `display` of yours brings nothing back.** What a component puts away, a key its bar has no
+  room for or the mark of a state it is not in, is held out of the layout and out of sight, which
+  no `display` undoes. The exception is a board's card, undisplayed while it is dragged: give
+  `.orz-board-card` none, as its base has one.
 - **Draw on `::before`, and leave `::after` alone.** On a coarse pointer a part's `::after` is
   its hit area, larger than the part and clear. Painted, it shows as a block the size of a
   finger; made smaller, it misses the tap. Two looks keep their `::before` for the base as well,

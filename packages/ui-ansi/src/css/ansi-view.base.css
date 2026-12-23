@@ -26,6 +26,7 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/put-away.css";
 
 @layer orz.base {
   :is(.orz-ansi-lid, .orz-ansi-view-head) {
@@ -171,7 +172,7 @@
     flex-direction: column;
   }
   .orz-ansi-search[data-gathered] .orz-ansi-view-search-mode {
-    display: none;
+    @apply put-away;
   }
   svg.orz-ansi-view-search-glass {
     flex-shrink: 0;

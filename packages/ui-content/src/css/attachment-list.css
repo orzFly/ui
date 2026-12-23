@@ -8,8 +8,7 @@
    A row is tinted under the pointer. A selected one (`data-selected`) takes List's picked look, the
    bar and no fill, which is the open row's. Its name underlines under the pointer, as the link it
    is; a file only the viewer opens is a button drawn the same. Where a row leads with a box to
-   tick, the box's cell has the room before the name. Below `sm` a row leaves out its time: a third
-   column at the end would take the room of the name, the one thing on it nothing else says.
+   tick, the box's cell has the room before the name.
 
    A document it stands in gives a list its markers, its indent and its margins, and a link its
    underline, so the rows and the links say they have none.
@@ -80,7 +79,7 @@
     @apply text-ui-sm text-muted-foreground;
   }
   .orz-attachment-list-time {
-    @apply hidden text-ui-sm text-muted-foreground sm:inline;
+    @apply text-ui-sm text-muted-foreground;
   }
 
   .orz-attachment-list-pictures {

@@ -18,9 +18,14 @@
      whole card, and its box to tick and its actions stand above that area, or a press on them
      would open the link;
    - a card is a flex box, and one lifted by a drag (`data-dragging`) is none at all: it shows
-     only as its copy, and with the look off it would show twice;
+     only as its copy, and with the look off it would show twice. By `display`, unlike what else is
+     put away: `visibility` is inherited, and would restyle all the card holds as a drag begins and
+     ends (UI-505). So a skin gives a card no `display` of its own;
    - the copy's holder is fixed over the page and takes no pointer, and the `ul`'s own margin,
      padding and bullets are reset, which would set the copy off the pointer;
+   - what an empty column says is put away, out of the lane and out of sight, while the place a
+     drag would land stands there (`data-open`), or it would stand over that place: not by
+     `display`, which a skin's own would undo;
    - given an icon, a box to tick and the icon share one cell the icon's size, as a SelectSlot's do
      (checkbox.base.css): one under the other, the box would lie over the card below;
    - on touch a box to tick keeps the room its hit area reaches past its 16px, so a control on
@@ -37,6 +42,7 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/put-away.css";
 
 @layer orz.base {
   .orz-board {
@@ -97,6 +103,10 @@
     flex: 1;
     overflow-y: auto;
     overscroll-behavior-y: contain;
+  }
+
+  .orz-board-cards[data-open] .orz-board-column-empty {
+    @apply put-away;
   }
 
   .orz-board-placeholder {

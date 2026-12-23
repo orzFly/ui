@@ -6,7 +6,7 @@ import {
   type MediaControlsProps,
 } from "../src/components/media-controls.tsx";
 import { readPart } from "../src/names/index.ts";
-import { drawn, partCascaded, partPx, px } from "./part-css.ts";
+import { drawn, partCascaded, partPx, putAway, px } from "./part-css.ts";
 
 /** The element whose whole text is `text`, though its parts are spans of their own. */
 const wholeText = (text: string) => (_: string, el: Element | null) =>
@@ -33,29 +33,29 @@ function renderBar(props: Partial<MediaControlsProps> = {}) {
 
 const seekThumb = () => screen.getByRole("slider", { name: "Seek" });
 
-/** `el`'s display with the bar's own width `rem` wide inside its padding. */
-const displayAt = (el: Element, rem: number, touch = false) =>
-  partCascaded(el, "display", { touch, container: { "media-controls": rem } });
+/** Whether `el` is put away with the bar's own width `rem` wide inside its padding. */
+const awayAt = (el: Element, rem: number, touch = false) =>
+  putAway(el, { touch, container: { "media-controls": rem } });
 
 /** Wider than any bar folds at. */
 const WIDE = 64;
 
 /**
- * The bar's width, in rem to a sixteenth, below which `el` takes the display
- * it has in a bar narrower than any fold, on a fine pointer and on touch;
+ * The bar's width, in rem to a sixteenth, below which `el` is as it is in a
+ * bar narrower than any fold, put away or shown, on a fine pointer and on touch;
  * `undefined` where it never folds. The geometry itself needs a browser; this
  * reads the container queries that make it.
  */
 function foldsBelow(el: Element) {
   const at = (touch: boolean) => {
-    const wide = displayAt(el, WIDE, touch);
-    if (displayAt(el, 0, touch) === wide) return undefined;
+    const wide = awayAt(el, WIDE, touch);
+    if (awayAt(el, 0, touch) === wide) return undefined;
     // A sixteenth at a time: the widest at which it is folded, and the next.
     let folded = 0;
     let open = WIDE * 16;
     while (open - folded > 1) {
       const mid = (folded + open) >> 1;
-      if (displayAt(el, mid / 16, touch) === wide) open = mid;
+      if (awayAt(el, mid / 16, touch) === wide) open = mid;
       else folded = mid;
     }
     return open / 16;
@@ -65,8 +65,8 @@ function foldsBelow(el: Element) {
 
 /** The widths, in rem, below which `el`, shown in a wide bar, hides. */
 function hiddenBelow(el: Element) {
-  expect(displayAt(el, 0), "folded").toBe("none");
-  expect(displayAt(el, 0, true), "folded on touch").toBe("none");
+  expect(awayAt(el, 0), "folded").toBe(true);
+  expect(awayAt(el, 0, true), "folded on touch").toBe(true);
   const { fine, touch } = foldsBelow(el);
   if (fine === undefined || touch === undefined) throw new Error("no fold");
   return { fine, touch };
@@ -74,11 +74,12 @@ function hiddenBelow(el: Element) {
 
 /** The widths, in rem, below which `el`, hidden in a wide bar, shows. */
 function shownBelow(el: Element) {
-  expect(displayAt(el, WIDE), "wide").toBe("none");
-  expect(displayAt(el, WIDE, true), "wide on touch").toBe("none");
-  expect(displayAt(el, 0), "folded").toBe(
-    drawn("media-controls", "inline-flex", "display"),
-  );
+  expect(awayAt(el, WIDE), "wide").toBe(true);
+  expect(awayAt(el, WIDE, true), "wide on touch").toBe(true);
+  // Back in the row, each property its own look's again.
+  const folded = { container: { "media-controls": 0 } };
+  for (const property of ["visibility", "position", "transition-property"])
+    expect(partCascaded(el, property, folded)).toBe("revert-layer");
   const { fine, touch } = foldsBelow(el);
   if (fine === undefined || touch === undefined) throw new Error("no fold");
   return { fine, touch };

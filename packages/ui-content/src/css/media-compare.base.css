@@ -37,6 +37,7 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/put-away.css";
 
 @layer orz.base {
   .orz-media-compare {
@@ -289,14 +290,14 @@
     flex-shrink: 0;
   }
   .orz-compare-mode-short {
-    display: none;
+    @apply put-away;
   }
   @container (width < 26rem) {
     .orz-compare-mode-name {
-      display: none;
+      @apply put-away;
     }
     .orz-compare-mode-short {
-      display: inline;
+      @apply put-back;
     }
   }
   .orz-compare-bar-box {

@@ -150,9 +150,6 @@
   .orz-board-column-empty {
     @apply px-1 py-2 text-ui-sm text-muted-foreground;
   }
-  .orz-board-cards[data-open] .orz-board-column-empty {
-    @apply hidden;
-  }
 
   .orz-board-card {
     @apply cursor-default flex-col gap-1.5 rounded-control border border-key-edge bg-card px-2.5 py-2 text-ui shadow-raised transition-[box-shadow,background-color,border-color,opacity] duration-100 hover:border-input has-[.orz-board-card-link:focus-visible]:focus-ring data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow,border-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none;

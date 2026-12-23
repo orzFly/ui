@@ -2,8 +2,8 @@
    on its trailing edge, the two step buttons, stacked. A step button is bare until the pointer is
    over it, then rises as a key and sinks while held, as a bare button does; at its end of the
    range, or with the field disabled or read only, it rests. The box clips the buttons' fill to
-   its corners. Under a finger the buttons stand side by side, the plus after the minus, and show
-   a plus and a minus in place of the chevrons. The field's padding is `--value-pad`, which the
+   its corners. Under a finger the buttons stand side by side, the plus after the minus, and hold a
+   plus and a minus in place of the chevrons (the base's). The field's padding is `--value-pad`, which the
    base adds twice to the room it asks for on touch. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
@@ -27,9 +27,9 @@
   }
 
   .orz-number-input-chevron {
-    @apply shrink-0 touch:hidden;
+    @apply shrink-0;
   }
   .orz-number-input-sign {
-    @apply hidden shrink-0 touch:block;
+    @apply shrink-0;
   }
 }

@@ -40,7 +40,7 @@ import { matches, rulesOf } from "./cascade.ts";
 import { compiledParts } from "./compiled-selectors.ts";
 import { drawnBy } from "./drawn-by.ts";
 import { drawnIconSize } from "./icon-size.ts";
-import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
+import { drawn, partCascaded, partDeclaration, putAway } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 // What the toolbar look draws, read from its CSS (part-css.ts) and held to the classes it was
@@ -303,28 +303,31 @@ describe("Toolbar's row", () => {
           row,
         ),
       };
-      // Only what stands in the row itself: a command in an item keeps its own.
+      // Only what stands in the row itself: a command in an item goes with the item.
       const inner = bare(
         "button",
         { variant: "ghost", size: "icon" },
         {},
         kids.item,
       );
-      return { ...kids, inner };
+      const more = bare(
+        "button",
+        { variant: "ghost", size: "icon" },
+        {},
+        kids.overflow,
+      );
+      return { ...kids, inner, more };
     };
     const held = parts(true);
     for (const name of ["command", "item", "overflow"] as const)
-      expect(partCascaded(held[name], "display"), name).toBe("none");
-    expect(partCascaded(held.search, "display")).toBe("flex");
-    expect(partCascaded(held.rulers, "display")).toBe("flex");
-    expect(partCascaded(held.inner, "display")).toBe(
-      drawnBy("inline-flex", "display"),
-    );
+      expect(putAway(held[name]), name).toBe(true);
+    // The ⋯'s own place is no box to hold out: its trigger is.
+    expect(putAway(held.more)).toBe(true);
+    expect(putAway(held.search)).toBe(false);
+    expect(putAway(held.rulers)).toBe(false);
+    expect(putAway(held.inner)).toBe(false);
     const free = parts(false);
-    expect(partCascaded(free.command, "display")).toBe(
-      drawnBy("inline-flex", "display"),
-    );
-    expect(partCascaded(free.item, "display")).toBe("flex");
+    for (const el of Object.values(free)) expect(putAway(el)).toBe(false);
   });
 
   it("lets nothing in the row transition in the frame a new layout is drawn in", () => {

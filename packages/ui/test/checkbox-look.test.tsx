@@ -13,7 +13,7 @@ import { RadioGroup, RadioGroupItem } from "../src/components/radio-group.tsx";
 import { Switch } from "../src/components/switch.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { cls, readPart } from "../src/names/index.ts";
-import { drawn, partCascaded } from "./part-css.ts";
+import { drawn, partCascaded, putAway } from "./part-css.ts";
 
 // What the checkbox, radio and switch looks draw, read from their CSS (part-css.ts) and held to
 // the classes they were written in. Each case renders a tree of its own: happy-dom keeps a
@@ -73,7 +73,7 @@ describe("Checkbox", () => {
         `[data-slot=checkbox-${icon}-icon]`,
       ) as Element;
       expect(el, icon).not.toBeNull();
-      expect(partCascaded(el, "display") === "none", icon).toBe(icon !== shown);
+      expect(putAway(el), icon).toBe(icon !== shown);
     }
   });
 });

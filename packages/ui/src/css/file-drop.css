@@ -12,13 +12,6 @@
 @reference "../../theme.css";
 
 @layer orz.default {
-  .orz-file-drop-highlight {
-    @apply hidden;
-  }
-  .orz-file-drop-highlight[data-drag] {
-    @apply block;
-  }
-
   .orz-file-drop-highlight--variant-field {
     @apply rounded-frame;
   }

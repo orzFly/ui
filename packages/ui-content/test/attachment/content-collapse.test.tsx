@@ -2,7 +2,7 @@ import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
+import { drawn, partCascaded, putAway } from "../../../ui/test/part-css.ts";
 import {
   ContentCollapse,
   ContentCollapseBody,
@@ -303,8 +303,8 @@ describe("ContentCollapse", () => {
     draw({ collapse: true });
     const print = { print: true } as const;
     for (const el of [bar(), fade()]) {
-      expect(partCascaded(el as Element, "display", print)).toBe("none");
-      expect(partCascaded(el as Element, "display")).not.toBe("none");
+      expect(putAway(el as Element, print)).toBe(true);
+      expect(putAway(el as Element)).toBe(false);
     }
     const cut = box() as Element;
     expect(partCascaded(cut, "overflow")).toBe("hidden");

@@ -475,6 +475,12 @@ function holds(condition: string, looks: PartLooks, el: Element): boolean {
   const [, from] =
     /^@media \((?:min-width: |width >= )(\d+(?:\.\d+)?)rem\)$/.exec(c) ?? [];
   if (from !== undefined) return viewportRem(looks) >= Number(from);
+  // The other side of one, `max-sm:`.
+  const [, below] =
+    /^@media (?:\(width < |not (?:all and )?\((?:min-width: |width >= ))(\d+(?:\.\d+)?)rem\)$/.exec(
+      c,
+    ) ?? [];
+  if (below !== undefined) return viewportRem(looks) < Number(below);
   if (c === "@media (hover: hover)") return looks.touch !== true;
   if (c === "@media (hover: none)") return looks.touch === true;
   if (/^@container not style\(--orz-pointer: (fine|coarse)\)$/.test(c))
@@ -752,6 +758,19 @@ export function partCascaded(
   query: PartQuery = {},
 ): string | undefined {
   return partDeclaration(el, property, query)?.value;
+}
+
+/**
+ * Whether orz puts `el` away: out of the flow and out of sight, so it takes no room, no press and
+ * no focus, and no screen reader finds it. Never by `display`, which a skin's own on the host
+ * part would undo (test/put-away.test.ts).
+ */
+export function putAway(el: Element, query: PartQuery = {}): boolean {
+  const won = partDeclarations(el, ["position", "visibility"], query);
+  return (
+    won.get("visibility")?.value === "hidden" &&
+    won.get("position")?.value === "absolute"
+  );
 }
 
 /** theme.css's value for a custom property, its first. */

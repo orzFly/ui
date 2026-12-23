@@ -23,12 +23,15 @@
 
    An untouched group (`data-state="auto"`) shows its places exactly while it holds the current
    place, read from the markup, so a group drawn on the server is right in its first frame. That
-   is a `display`, here rather than in the look, as with the look off the group's toggle would
-   still say closed (`aria-expanded`) over places in view. A group chosen closed is hidden by its
-   content's `hidden` attribute. */
+   is here rather than in the look, as with the look off the group's toggle would still say closed
+   (`aria-expanded`) over places in view. The places are put away, out of the list and out of
+   sight, and of no height, as a long group would make its scroller scroll: not undisplayed, which
+   a skin's own `display` on them would undo. A group chosen closed is hidden by its content's
+   `hidden` attribute. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/put-away.css";
 
 @layer orz.base {
   .orz-nav-list-link {
@@ -101,6 +104,8 @@
 
   :where(.orz-nav-list-group)[data-state="auto"]
     .orz-nav-list-group-content:not(:has([aria-current])) {
-    display: none;
+    @apply put-away;
+    height: 0;
+    overflow: clip;
   }
 }

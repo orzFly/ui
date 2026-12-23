@@ -43,10 +43,4 @@
     padding: revert-layer;
     font-size: revert-layer;
   }
-
-  /* What a viewer hides by its room, which this skin's own `display` would show again (UI-573). */
-  .orz-button:is(.orz-media-more, .orz-media-volume-trigger),
-  .orz-select-trigger.orz-media-controls-speed {
-    display: revert-layer;
-  }
 }

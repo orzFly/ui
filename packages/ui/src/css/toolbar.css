@@ -112,12 +112,6 @@
   .orz-toolbar-row [data-out-of-flow] * {
     @apply transition-none;
   }
-  /* Chained `:not()`s, which the tests' cascade reads as a plain compound. */
-  .orz-toolbar[data-search-takeover]
-    > .orz-toolbar-row
-    > :not(.orz-toolbar-search):not(.orz-toolbar-rulers) {
-    @apply hidden;
-  }
 
   .orz-toolbar-button[data-state="on"] {
     @apply pressed-cue;

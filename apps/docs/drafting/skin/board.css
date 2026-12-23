@@ -120,9 +120,6 @@
     font-size: var(--text-ui-sm);
     color: var(--ds-quiet);
   }
-  .orz-board-cards[data-open] .orz-board-column-empty {
-    display: none;
-  }
 
   .orz-board-card {
     flex-direction: column;
