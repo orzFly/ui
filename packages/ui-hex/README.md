@@ -25,11 +25,10 @@ the app's radix copy.
 ```css
 @import "tailwindcss";
 @import "@orz/ui/styles.css";
-@import "@orz/ui-hex/styles.css";
 ```
 
-The components bring their own look, as `@orz/ui`'s do; the stylesheet only has the app's Tailwind
-read the package's shipped JS. There are two looks: `hex`, which the view and the editor share, and
+The components bring their own look, as `@orz/ui`'s do, so there is no stylesheet of this package's to
+import: `styles.css` holds no rule. There are two looks: `hex`, which the view and the editor share, and
 `hex-inspector`. Both are drawn in cascade layers that come before the app's own classes, so a class
 passed through `className`, and any rule of the app's for a part (`.orz-hex-cell`), wins over them in
 every state. `orz({ unstyled: ["hex"] })` from `@orz/ui/vite` turns one off and leaves the grid, so a

@@ -78,3 +78,18 @@ it("draws again only the row a toggle changes, and the rows it brings in", () =>
   expect(document.querySelectorAll("[data-row]")).toHaveLength(rows);
   expect(drawn).toEqual({ chevron: 2, more: 3 });
 });
+
+it("draws no row again that is only selected, or no longer", () => {
+  const { rerender } = render(<JsonView value={value} />);
+  drawn.chevron = 0;
+  for (const selection of [
+    { type: "value", path: "$.second" },
+    { type: "key", path: "$.third" },
+    null,
+  ] as const) {
+    rerender(<JsonView value={value} selection={selection} />);
+    const selected = document.querySelectorAll("[data-row][data-selected]");
+    expect(selected.length > 0).toBe(selection !== null);
+  }
+  expect(drawn.chevron).toBe(0);
+});

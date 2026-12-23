@@ -82,6 +82,12 @@ describe("in a markdown document", () => {
     expect(values(await drawn(raw, part, true))).toEqual(out);
   });
 
+  // Read apart from the rest: the document sets it as a shorthand, `border-bottom`.
+  it("draws no rule under the subject", async () => {
+    const subject = await drawn(FULL, "orz-mail-message-subject", true);
+    expect(partCascaded(subject, "border-bottom-width")).toBe("0");
+  });
+
   it("draws no arrow after a link in a body, which would part its columns", async () => {
     const link = await drawn(FULL, "orz-mail-message-link", true);
     link.setAttribute("target", "_blank");
@@ -95,6 +101,22 @@ describe("a message", () => {
     expect(partCascaded(date, "flex-basis")).toBe("100%");
     expect(partCascaded(date, "flex-basis", { width: "sm" })).toBe("auto");
     expect(partCascaded(date, "margin-left", { width: "sm" })).toBe("auto");
+  });
+
+  it("cuts a sender and the recipients at the end of their line, its look on or off", async () => {
+    for (const part of [
+      "orz-mail-message-sender",
+      "orz-mail-message-recipients",
+    ] as const)
+      for (const [property, value] of [
+        ["display", "block"],
+        ["overflow", "hidden"],
+        ["white-space", "nowrap"],
+      ] as const)
+        expect(
+          partDeclaration(await drawn(FULL, part), property),
+          `${part} ${property}`,
+        ).toMatchObject({ value, layer: "orz.base" });
   });
 
   it("breaks an id anywhere and an address between its words", async () => {

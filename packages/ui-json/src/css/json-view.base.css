@@ -13,6 +13,9 @@
    in the body. The scrolled text of Inspect is windowed the same way, a line's place worked out
    from its size and its line's height, so both are here.
 
+   A skin's own type has to fit that row: a line taller than it, a page's 24px, reaches past the
+   last one and has a short tree scroll by the difference.
+
    A row is laid out in columns, its indent ending in its chevron, its content and the ⋯'s room,
    each in the middle of its line, whatever it is painted with: `display` and the alignment are
    here for that. Its parts are placed by the tree's own stacking context, so a row is placed by

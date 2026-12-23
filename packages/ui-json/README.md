@@ -26,13 +26,12 @@ pnpm add yaml
 ```css
 @import "tailwindcss";
 @import "@orz/ui/styles.css";
-@import "@orz/ui-json/styles.css";
 ```
 
-The view brings its own look, as `@orz/ui`'s components do; the stylesheet only has the app's Tailwind
-read the package's shipped JS. The look is `json-view`, its menus and its Inspect dialog among it. It is
-drawn in cascade layers that come before the app's own classes, so a class passed through `className`,
-and any rule of the app's for a part (`.orz-json-row`), wins over it in every state.
+The view brings its own look, as `@orz/ui`'s components do, so there is no stylesheet of this package's
+to import: `styles.css` holds no rule. The look is `json-view`, its menus and its Inspect dialog among
+it. It is drawn in cascade layers that come before the app's own classes, so a class passed through
+`className`, and any rule of the app's for a part (`.orz-json-row`), wins over it in every state.
 `orz({ unstyled: ["json-view"] })` from `@orz/ui/vite` turns it off and leaves the rows their height,
 their indent and the window they are drawn in.
 

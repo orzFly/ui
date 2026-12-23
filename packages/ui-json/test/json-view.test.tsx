@@ -326,7 +326,9 @@ describe("JsonView menu", () => {
     ).toBe("inherit");
     // The toolbar's buttons keep their own room at its start.
     const toolbar = screen.getByRole("toolbar");
-    expect(toolbar.className.split(/\s+/)).not.toContain("touch:pl-hit-sm");
+    expect(partCascaded(toolbar, "padding-left", { touch: true })).toBe(
+      partCascaded(toolbar, "padding-left"),
+    );
     for (const tool of within(toolbar).getAllByRole("button")) {
       for (const side of ["margin-left", "margin-right"])
         expect(buttonCascaded(tool, side, { touch: true }), side).toBe(

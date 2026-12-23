@@ -5,7 +5,7 @@
    it. A body as sent keeps its lines and its columns, so a diffstat stays aligned, and scrolls
    sideways where they run past the width: its monospaced face is here for that. A flowed one
    wraps, and its face is the look's. A sender and the recipients keep to one line, cut where it
-   ends. Under Details an address breaks between words where it can, a message's id (`data-mono`),
+   ends: they are spans, and with the look off no flex line makes them the boxes a cut needs. Under Details an address breaks between words where it can, a message's id (`data-mono`),
    which has none, anywhere.
 
    The HTML body's frame is as tall as its document, a height written on it as the document is
@@ -31,6 +31,7 @@
   }
   .orz-mail-message-sender,
   .orz-mail-message-recipients {
+    display: block;
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;

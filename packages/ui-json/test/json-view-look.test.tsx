@@ -237,6 +237,13 @@ describe("a row", () => {
     );
   });
 
+  it("lets a press select no text, its look on or off", () => {
+    expect(partDeclaration(view().row("$.text"), "user-select")).toMatchObject({
+      value: "none",
+      layer: "orz.base",
+    });
+  });
+
   it("is a line tall, a touch row on touch, and as tall as its lines wrapped", () => {
     const { row } = view();
     const height = (query?: PartQuery) => read(row("$.count"), "height", query);
