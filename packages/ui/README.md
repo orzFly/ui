@@ -118,8 +118,10 @@ script takes a name from `@orz/ui/names`. That build also leaves out the `data-s
 carries in development and in tests, which `hash: false` keeps as well: a script finds a part by
 its class, `sel("orz-button")`. It goes by the contracts of every `@orz/*` package the
 app's package.json leads to, each package's own `contract.json`; `contracts` gives one outright.
-It fails on a stylesheet that names an `orz-` class no contract holds, reads one by its text (`[class*="orz-…"]`), or, in a hashed build, uses
-a short name for a class of its own. Where Vite does not write the page's HTML, or without Vite,
+It fails on a stylesheet that names an `orz-` class no contract holds or reads one by its text
+(`[class*="orz-…"]`), and, in a hashed build, on one that uses a short name for a class of its own
+or finds a part by its `data-slot` (`[data-slot="card"]`, unless a module of the app or of another
+library writes that slot itself). Where Vite does not write the page's HTML, or without Vite,
 `layerStatement()` gives the statement to put first: `@orz/ui/css/layers.css` holds the
 library's own layers in their order.
 

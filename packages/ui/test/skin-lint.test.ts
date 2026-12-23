@@ -128,6 +128,56 @@ describe("orzui skin lint", () => {
     );
   });
 
+  it("reports a part found by its data-slot, with the class to write for it", () => {
+    const tabs = Object.keys(UI.CONTRACT).filter((part) =>
+      part.startsWith("tabs-"),
+    );
+    const run = lint({
+      "slot.css": [
+        '.panel > [data-slot="button"]:hover,',
+        ".orz-card :not([DATA-SLOT^=tabs-]) { color: red }",
+        "@scope ([data-slot=card]) { :scope { color: red } }",
+        "",
+      ].join("\n"),
+    });
+    expect(run.code).toBe(1);
+    expect(run.out).toBe(
+      [
+        'slot.css:1:10 orz: [data-slot="button"] finds a part by data-slot, which a production build does not write; use the class, .orz-button (in a script, sel("orz-button")); for an element of your own, write [data-slot="button"]:not(.orz-button)',
+        `slot.css:2:16 orz: [DATA-SLOT^=tabs-] finds parts by data-slot, which a production build does not write; use the class, .orz-${tabs.slice(0, 3).join(", .orz-")} and ${tabs.length - 3} more (in a script, sel("orz-${tabs[0]}"))`,
+        'slot.css:3:9 orz: [data-slot=card] finds a part by data-slot, which a production build does not write; use the class, .orz-card (in a script, sel("orz-card")); for an element of your own, write [data-slot=card]:not(.orz-card)',
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("leaves a data-slot that is no part's, or that the selector says is the app's own", () => {
+    const run = lint({
+      "own-slot.css": [
+        "[data-slot=my-panel], [data-slot^=my-], [data-slot] { color: red }",
+        "[data-slot=card]:not(.orz-card) > p { color: red }",
+        "p:not([data-slot=card]):not(.orz-card) { color: red }",
+        "p:not([data-slot=card], .orz-card) { color: red }",
+        ":is([data-slot=card], [data-slot=button]):not(.orz-card, .orz-button) { color: red }",
+        "",
+      ].join("\n"),
+    });
+    expect(run).toEqual({ code: 0, out: "", err: "" });
+    // Of another element, the `:not()` says nothing of this one.
+    const other = lint({
+      "own-slot.css": [
+        "[data-slot=card] > p:not(.orz-card) { color: red }",
+        ":is([data-slot=card] p):not(.orz-card) { color: red }",
+        "",
+      ].join("\n"),
+    });
+    expect(other.code).toBe(1);
+    expect(other.out.match(/^own-slot\.css:\d+:\d+/gm)).toEqual([
+      "own-slot.css:1:1",
+      "own-slot.css:2:5",
+    ]);
+  });
+
   it("reports a var() with no fallback that neither the contract nor the skin declares", () => {
     const run = lint({
       "vars.css": [

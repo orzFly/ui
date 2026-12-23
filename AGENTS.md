@@ -332,9 +332,10 @@ In `@orz/ui`, and in every package but for the above:
   key's step, a tint, a held face) is worked out on the element itself, as `theme.css`'s inline
   tokens are, so an intent that sets `--primary` there carries it.
 - A contract name is selected as a class (`.orz-button--variant-ghost`), never by its text
-  (`[class*=orz-]`), which a hashed build breaks; the Vite plugin and `orzui skin lint` reject
-  it. A state's rule has the part as its subject (`.orz-button:hover`), never `*`, and
-  `restyle-keys.test.ts` reads these files as well.
+  (`[class*=orz-]`) or its `data-slot`, which a hashed build breaks; the Vite plugin and
+  `orzui skin lint` reject both, the plugin a slot only in a build, where it knows which ones the
+  app's own modules write (`src/vite/own-slots.ts`). A state's rule has the part as its subject
+  (`.orz-button:hover`), never `*`, and `restyle-keys.test.ts` reads these files as well.
 - Every `var()` a compiled rule reads without a fallback is a contract token, a variable the same
   file declares, one of its look's own tokens, or a `--tw-*` that `properties.css` registers, or
   `scripts/build-css.ts` fails: an app's Tailwind writes a plain `@theme` variable only when the

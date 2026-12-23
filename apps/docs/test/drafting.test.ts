@@ -45,7 +45,7 @@ const declarations = (read: (decl: Declaration) => boolean) =>
   });
 
 describe("the Drafting skin", () => {
-  it("names only what the contracts hold", () => {
+  it("passes orzui skin lint", () => {
     const dir = mkdtempSync(join(ROOT, "node_modules/.cache-drafting-"));
     try {
       const contracts = CONTRACTS.flatMap((contract, i) => {
@@ -107,13 +107,6 @@ describe("the Drafting skin", () => {
         return found;
       }),
     ).toEqual([]);
-  });
-
-  it("reads parts and states, never a slot, which production leaves out", () => {
-    for (const { file, root } of sheets)
-      root.walkRules((rule) => {
-        expect(rule.selector, at(file, rule)).not.toContain("data-slot");
-      });
   });
 
   it("takes every colour from the theme and every size of type from its scale", () => {

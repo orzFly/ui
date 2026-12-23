@@ -1,6 +1,6 @@
 // The checks a stylesheet's selectors answer to, shared by the Vite plugin and `orzui skin lint`:
-// a production build renames every contract name, so a selector that names one wrongly, or
-// reads one by its text, silently matches nothing there.
+// a production build renames every contract name and writes no `data-slot`, so a selector that
+// names a part wrongly, or reads one by its text or its slot, silently matches nothing there.
 import type { Root } from "postcss";
 import selectorParser from "postcss-selector-parser";
 
@@ -12,7 +12,9 @@ export interface NameContract {
   readonly names: ReadonlyMap<string, string>;
   /** Each short name to the readable name it stands for. */
   readonly shorts: ReadonlyMap<string, string>;
-  /** Whether `text` mentions `orz-`, or, with `shortNames`, a short name: anything the checks read. */
+  /** Every part, by its name alone (`button`), which is its `data-slot` in development. */
+  readonly parts: readonly string[];
+  /** Whether `text` mentions `orz-`, or, with `shortNames`, a short name or `data-slot`: anything the checks read. */
   mentions(text: string, shortNames: boolean): boolean;
 }
 
@@ -28,10 +30,17 @@ export function nameContract(
     packages,
     names,
     shorts,
+    parts: [...names.keys()]
+      .filter((name) => !name.includes("--"))
+      .map((name) => name.slice("orz-".length)),
     mentions: (text, shortNames) =>
-      text.includes("orz-") || (shortNames && shortRe.test(text)),
+      text.includes("orz-") ||
+      (shortNames && (shortRe.test(text) || SLOT_RE.test(text))),
   };
 }
+
+// An HTML attribute's name matches in any case.
+const SLOT_RE = /data-slot/i;
 
 const unknownName = (
   name: string,
@@ -45,6 +54,24 @@ const classAttribute = (attribute: string) =>
 
 const shortNameClash = (short: string, name: string) =>
   `orz: .${short} is a short name orz gives ${name}; rename this class`;
+
+/** How many classes a message names before it counts the rest. */
+const NAMED = 3;
+
+const readBySlot = (attribute: string, parts: readonly string[]) => {
+  const [first] = parts;
+  const classes = parts.slice(0, NAMED).map((part) => `.orz-${part}`);
+  const rest = parts.length - classes.length;
+  return [
+    `orz: ${attribute} finds ${parts.length === 1 ? "a part" : "parts"} by data-slot, which a production build does not write; use the class, `,
+    classes.join(", "),
+    rest > 0 ? ` and ${rest} more` : "",
+    ` (in a script, sel("orz-${first}"))`,
+    parts.length === 1
+      ? `; for an element of your own, write ${attribute}:not(.orz-${first})`
+      : "",
+  ].join("");
+};
 
 function editDistance(a: string, b: string): number {
   let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -226,22 +253,121 @@ export function selectorProblems(
   return problems;
 }
 
+/** Whether an attribute selector names `attribute` by its value; one without a value names none. */
+function attributeMatches(
+  { operator, value = "", insensitive }: selectorParser.Attribute,
+  attribute: string,
+): boolean {
+  const fold = (text: string) => (insensitive ? text.toLowerCase() : text);
+  const wanted = fold(value);
+  const given = fold(attribute);
+  switch (operator) {
+    case "=":
+    case "~=":
+      return given === wanted;
+    case "|=":
+      return given === wanted || given.startsWith(`${wanted}-`);
+    case "^=":
+      return wanted !== "" && given.startsWith(wanted);
+    case "$=":
+      return wanted !== "" && given.endsWith(wanted);
+    case "*=":
+      return wanted !== "" && given.includes(wanted);
+    default:
+      return false;
+  }
+}
+
+/** The nodes of a selector that are about the element `at` is, and whether that is its subject. */
+function compoundOf(nodes: readonly selectorParser.Node[], at: number) {
+  const isCombinator = ({ type }: selectorParser.Node) => type === "combinator";
+  const start = nodes.slice(0, at).findLastIndex(isCombinator) + 1;
+  const length = nodes.slice(at).findIndex(isCombinator);
+  return {
+    compound: nodes.slice(start, length === -1 ? undefined : at + length),
+    subject: length === -1,
+  };
+}
+
+/**
+ * The classes a `:not()` keeps off the element `node` is about: one beside it, or beside an `:is()`
+ * or `:not()` it stands in.
+ */
+function ruledOut(node: selectorParser.Node): Set<string> {
+  const classes = new Set<string>();
+  let at = node;
+  for (;;) {
+    const selector = at.parent as selectorParser.Selector;
+    const nodes: readonly selectorParser.Node[] = selector.nodes;
+    const { compound, subject } = compoundOf(nodes, nodes.indexOf(at));
+    for (const each of compound) {
+      if (each.type !== "pseudo" || each.value !== ":not") continue;
+      for (const { nodes: inner } of each.nodes)
+        if (inner.length === 1 && inner[0].type === "class")
+          classes.add(inner[0].value);
+    }
+    const holder = selector.parent as selectorParser.Node | undefined;
+    if (
+      !subject ||
+      holder?.type !== "pseudo" ||
+      !/^:(?:is|where|not)$/.test(holder.value)
+    )
+      return classes;
+    at = holder;
+  }
+}
+
+/** A selector's read of the library's parts by their `data-slot`. */
+export interface SlotRead extends SelectorProblem {
+  /** The selector it stands in, of a list's the one. */
+  selector: string;
+  /** Whether it finds an element whose `data-slot` is `slot`. */
+  finds(slot: string): boolean;
+}
+
+/**
+ * Each attribute selector that finds a part of the contracts by its `data-slot`. One that names no
+ * part is left alone, the app's own or another library's as it is, and so is one whose element a
+ * `:not(.orz-card)` says is not the part.
+ */
+export function slotReads(
+  ast: selectorParser.Root,
+  contract: NameContract,
+): SlotRead[] {
+  const reads: SlotRead[] = [];
+  for (const selector of ast.nodes)
+    selector.walkAttributes((node) => {
+      if (node.attribute.toLowerCase() !== "data-slot") return;
+      const finds = (slot: string) => attributeMatches(node, slot);
+      const others = ruledOut(node);
+      const parts = contract.parts.filter(
+        (part) => finds(part) && !others.has(`orz-${part}`),
+      );
+      if (parts.length === 0) return;
+      reads.push({
+        message: readBySlot(node.toString().trim(), parts),
+        sourceIndex: node.sourceIndex,
+        selector: selector.toString().trim(),
+        finds,
+      });
+    });
+  return reads;
+}
+
 /** A problem in a stylesheet, at its offset in the stylesheet's source. */
 export interface Problem {
   message: string;
   offset: number;
 }
 
-/** Every selector problem in a stylesheet, in source order. */
-export function nameProblems(
-  root: Root,
-  contract: NameContract,
-  shortNames: boolean,
-): Problem[] {
-  return orzSelectors(root, contract, shortNames).flatMap(({ ast, offset }) =>
-    selectorProblems(ast, contract, shortNames).map((problem) => ({
-      message: problem.message,
-      offset: (offset ?? 0) + problem.sourceIndex,
-    })),
+/** Every selector problem a hashed build would have with a stylesheet, in source order. */
+export function nameProblems(root: Root, contract: NameContract): Problem[] {
+  return orzSelectors(root, contract, true).flatMap(({ ast, offset }) =>
+    [...selectorProblems(ast, contract, true), ...slotReads(ast, contract)].map(
+      (problem) => ({
+        message: problem.message,
+        offset: (offset ?? 0) + problem.sourceIndex,
+      }),
+    ),
   );
 }

@@ -183,6 +183,16 @@ readPart(element, "button"); // { variant: "ghost", size: "sm" }
 
 Find a part by its class, not by its `data-slot`. The attribute names each part in the dev server
 and in tests; a production build writes none, unless `hash: false` keeps it with the readable names.
+So a production build fails on a stylesheet that finds a part by it, `[data-slot="card"]`, or on a
+Tailwind variant that does, and gives the class to write, `.orz-card`.
+
+A slot your app writes on its own elements may have a part's name: where the build finds it
+written in your modules, or in another library's, it leaves the selector alone. Where the element
+comes from elsewhere, as from a server that writes its own HTML, say that it is not the part:
+`[data-slot="card"]:not(.orz-card)`.
+
+Scripts are not checked, because a string in one may be text for the reader. Search yours, and
+your browser tests, for `data-slot`, and use `sel("orz-card")` there.
 
 `readPart` reads a part's variant, size and intent off its classes, as a test or a script needs
 them: a `Button` writes them in no attribute. `partClass("button", { variant: "ghost" })` gives
@@ -205,10 +215,14 @@ npx orzui skin lint src/skin.css
 project it is run in has installed, and writes each
 problem as `file:line:column` and what is wrong: a class under `orz-` no contract holds,
 with the nearest name when one is close; a class read by its text, which a production
-build breaks; a class of your own a short name would collide with; and a `var()` without a
-fallback that is neither a contract token nor declared in the files it was given. It fails on
-any problem, so it can stand in CI. The plugin checks the names, though not the `var()`s, in
-every stylesheet the dev server or the build takes in, and stops on a problem.
+build breaks; a part found by its `data-slot`, which a production build leaves out; a class of
+your own a short name would collide with; and a `var()` without a fallback that is neither a
+contract token nor declared in the files it was given. It fails on any problem, so it can stand
+in CI. It checks for a default build, whatever `hash` your plugin sets.
+
+The plugin checks the names, though not the `var()`s, in every stylesheet the dev server or the
+build takes in, and stops on a problem. It looks for `data-slot` in a build alone, where it has
+seen every slot your own modules write.
 
 ## A whole skin
 

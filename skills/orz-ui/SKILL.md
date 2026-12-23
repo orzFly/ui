@@ -119,7 +119,9 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   `@orz/ui/names`: `sel("orz-button")`, `cls(…)`, and `readPart(el, "button")` for a button's
   variant, size and intent, which no attribute carries. The parts of another package
   in that table have the same functions in its own `names` entry. Never look for a part by
-  `data-slot`, in a script, a stylesheet or a browser test: a production build writes none.
+  `data-slot`, in a script, a stylesheet or a browser test: a production build writes none, and
+  fails on a stylesheet or a Tailwind variant that does (`has-data-[slot=card]:`; write
+  `has-[.orz-card]:`).
 - In a CSS Module, write `:global(.orz-button)`.
 
 ## Packages

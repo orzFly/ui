@@ -33,6 +33,7 @@ import {
   type OrzOptions,
   orz,
 } from "../src/vite/index.ts";
+import { ownSlots } from "../src/vite/own-slots.ts";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
@@ -258,6 +259,99 @@ describe("a production build", () => {
     },
     SLOW,
   );
+});
+
+describe("a part found by its data-slot", () => {
+  const READS = [
+    ".note [data-slot=card] { color: red }",
+    '.has-data-\\[slot\\=card-action\\]\\:pb-0:has([data-slot="card-action"]) { padding-bottom: 0 }',
+    '[data-slot^="tabs-overflow-"] { color: red }',
+    '[data-slot="my-panel"], a:not([data-slot]) { color: red }',
+    '[data-slot="button"]:not(.orz-button) { color: red }',
+    "",
+  ].join("\n");
+  const own = (...slots: string[]) => ({
+    "own.ts": slots
+      .map((slot) => `document.body.setAttribute("data-slot", "${slot}");\n`)
+      .join(""),
+  });
+
+  it(
+    "fails the build, naming the stylesheet, the selector and the class to write",
+    async () => {
+      await expect(buildApp(app("slot-read", READS))).rejects.toThrow(
+        [
+          "app.css: .note [data-slot=card]",
+          '  orz: [data-slot=card] finds a part by data-slot, which a production build does not write; use the class, .orz-card (in a script, sel("orz-card")); for an element of your own, write [data-slot=card]:not(.orz-card)',
+          'app.css: .has-data-\\[slot\\=card-action\\]\\:pb-0:has([data-slot="card-action"])',
+          '  orz: [data-slot="card-action"] finds a part by data-slot, which a production build does not write; use the class, .orz-card-action (in a script, sel("orz-card-action")); for an element of your own, write [data-slot="card-action"]:not(.orz-card-action)',
+          'app.css: [data-slot^="tabs-overflow-"]',
+          '  orz: [data-slot^="tabs-overflow-"] finds parts by data-slot, which a production build does not write; use the class, .orz-tabs-overflow-trigger, .orz-tabs-overflow-content (in a script, sel("orz-tabs-overflow-trigger"))',
+        ].join("\n"),
+      );
+    },
+    SLOW,
+  );
+
+  it(
+    "leaves a slot the app writes on an element of its own, wherever its module comes",
+    async () => {
+      const out = await buildApp(
+        app(
+          "slot-own",
+          READS,
+          own("card", "card-action", "tabs-overflow-mine"),
+          'void import("./own.ts");',
+        ),
+      );
+      expect(out.css).toContain(".note [data-slot=card]");
+      await expect(
+        buildApp(
+          app(
+            "slot-own-some",
+            READS,
+            own("card", "tabs-overflow-mine"),
+            'void import("./own.ts");',
+          ),
+        ),
+      ).rejects.toThrow(/^(?!.*=card\]).*\[data-slot="card-action"\]/s);
+    },
+    SLOW,
+  );
+
+  it(
+    "leaves it where the build keeps data-slot, with hash: false",
+    async () => {
+      const out = await buildApp(app("slot-unhashed", READS), { hash: false });
+      expect(out.css).toContain(".note [data-slot=card]");
+    },
+    SLOW,
+  );
+
+  it("says nothing on the dev server, which has not seen every module", () => {
+    expect(transformCss(READS, "serve")).toBe(null);
+  });
+
+  it.each([
+    ['<div data-slot="card" className="avatar">', ["card"]],
+    ['<div data-slot={open ? \'card\' : "panel"} id="x">', ["card", "panel"]],
+    ['jsx("p", { "data-slot": "card", id: "x" })', ["card"]],
+    ['jsx("p",{"data-slot":`card`})', ["card"]],
+    ['html("<div data-slot=\\"card\\">")', ["card"]],
+    ['el.setAttribute("data-slot", "card")', ["card"]],
+    ['props["data-slot"] = "card"', ["card"]],
+    ['el.dataset.slot = "card"', ["card"]],
+    // The parts' own, a name worked out as it runs, and what only reads one.
+    ['jsx("p", { "data-slot": slotOf("card"), id: "x" })', []],
+    ["<div data-slot={slot} />", []],
+    ["el.querySelector('[data-slot=\"card\"]')", []],
+    ['clsx("has-data-[slot=card]:p-0")', []],
+    ['el.getAttribute("data-slot") === "card"', []],
+    ['el.dataset.slot === "card"', []],
+    ["// Writes a `data-slot`, which `card` has too.", []],
+  ])("takes from %s the slots it writes: %j", (code, slots) => {
+    expect(ownSlots(code)).toEqual(slots);
+  });
 });
 
 describe("names a stylesheet may not use", () => {

@@ -2,7 +2,7 @@
 // from the app's config, so it reads the contracts and the hash directly, never `#names`, whose
 // conditions are the app's to set.
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
   defaultClientConditions,
   defaultServerConditions,
@@ -12,6 +12,7 @@ import {
   type Rolldown,
 } from "vite";
 import type { LookName } from "../contract.ts";
+import type { SlotRead } from "./check.ts";
 import {
   appContracts,
   type ContractInput,
@@ -19,6 +20,7 @@ import {
   mergeContracts,
 } from "./contracts.ts";
 import { cssPass } from "./css-pass.ts";
+import { OWN_SLOT_RE, ownSlots } from "./own-slots.ts";
 
 export type { ContractInput } from "./contracts.ts";
 
@@ -143,6 +145,9 @@ export function orz(options: OrzOptions = {}): Plugin[] {
   const hashes = (command: "build" | "serve") =>
     hash !== false && command === "build";
   let resolved: ResolvedConfig | undefined;
+  // Kept from one build to the next: a watching build transforms only the modules that changed.
+  const slotsRead = new Map<string, SlotRead[]>();
+  const slotsWritten = new Set<string>();
   const conditionsOf = (environment: string) => () => {
     const mode = resolved?.isProduction ? "production" : "development";
     const own = resolved?.environments[environment]?.resolve.conditions ?? [];
@@ -241,15 +246,36 @@ export function orz(options: OrzOptions = {}): Plugin[] {
             exclude: [COMMONJS_PROXY_RE, SPECIAL_QUERY_RE],
           },
         },
-        handler(code) {
-          const pass = cssPass(
-            code,
-            contract(),
-            hashes(this.environment.config.command),
-          );
+        handler(code, id) {
+          const { command, consumer } = this.environment.config;
+          const pass = cssPass(code, contract(), hashes(command));
           if (pass.problems.length > 0) this.error(pass.problems.join("\n"));
+          if (consumer === "client") slotsRead.set(id, pass.slots);
           return pass.code === null ? null : { code: pass.code, map: null };
         },
+      },
+    },
+    {
+      // Whether finding a `card` slot is a mistake turns on whether the app writes that slot itself,
+      // which is known once every module is in: so in a build, and not on the dev server, where
+      // modules come as a page asks for them.
+      name: "orz:slots",
+      apply: "build",
+      transform: {
+        filter: { id: { exclude: CSS_LANGS_RE }, code: OWN_SLOT_RE },
+        handler(code) {
+          for (const slot of ownSlots(code)) slotsWritten.add(slot);
+        },
+      },
+      buildEnd(error) {
+        const { consumer, root } = this.environment.config;
+        if (error !== undefined || consumer !== "client") return;
+        const problems = new Set<string>();
+        for (const [id, reads] of slotsRead)
+          for (const { message, selector, finds } of reads)
+            if (![...slotsWritten].some(finds))
+              problems.add(`${relative(root, id)}: ${selector}\n  ${message}`);
+        if (problems.size > 0) this.error([...problems].join("\n"));
       },
     },
   ];
