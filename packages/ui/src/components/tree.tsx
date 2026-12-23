@@ -329,7 +329,8 @@ function useTreeViewport(
  * each; it hears the whole group at once. `menu` draws a ⋯ button at each row's end that opens
  * the items it returns, and Shift+F10 and the menu key open it on the focused row; a right click
  * stays the browser's. `onRename` may return the row's new id and `onMove` the moved rows', which
- * the focus and the selection follow.
+ * the focus and the selection follow, once `items` hold them: at once, or when the app's server
+ * has answered.
  *
  * `selectable` lets the reader select several rows, held in `selected` with `onSelectedChange`
  * or seeded by `defaultSelected`, in the order they show. A checkbox stands in for a row's icon
@@ -571,13 +572,14 @@ function Tree<T extends TreeNode<T>>({
     focus: boolean;
     items: readonly T[];
   }>(undefined);
-  // The ids a move or a rename gave selected rows, put into the selection
-  // once the items holding them arrive.
+  // The new ids moves and renames gave their rows, by the old ones, until
+  // items hold them. They may be long in coming, so the selection is changed
+  // as it is by then, not put back as it was.
   const renamed = React.useRef<{
-    ids: ReadonlyMap<string, string>;
-    /** The selection as the move or rename found it. */
-    selection: ReadonlySet<string>;
+    ids: Map<string, string>;
     items: readonly T[];
+    /** The selection as it was, where the items came before the ids were given. */
+    selection?: ReadonlySet<string>;
   }>(undefined);
   const dragToken = React.useId();
   const drag = React.useRef<{
@@ -661,6 +663,7 @@ function Tree<T extends TreeNode<T>>({
 
   // An id that left the screen leaves the selection, once per selection the
   // tree is given, so an app that does not take it back is not asked again.
+  // One the items are yet to bring, which an app may already hold, stays.
   const pruned = React.useRef<ReadonlySet<string>>(undefined);
   const skipPrune = React.useRef(false);
   React.useEffect(() => {
@@ -669,7 +672,9 @@ function Tree<T extends TreeNode<T>>({
       return;
     }
     if (!selectable || pruned.current === selection) return;
-    if (shownSelection.size === selection.size) return;
+    const awaited = new Set(renamed.current?.ids.values());
+    if ([...selection].every((id) => indexOf.has(id) || awaited.has(id)))
+      return;
     pruned.current = selection;
     if (selectedProp === undefined) setInnerSelected(shownSelection);
     onSelectedChange?.(inShowOrder(shownSelection));
@@ -870,6 +875,8 @@ function Tree<T extends TreeNode<T>>({
   // a reader who has moved on by then keeps the focus where they put it.
   const followTo = (id: string, focus: boolean) => {
     follow.current = { id, focus, items };
+    // The items may be here already, and bring no commit of their own.
+    commitFocus();
   };
 
   React.useLayoutEffect(() => {
@@ -889,20 +896,43 @@ function Tree<T extends TreeNode<T>>({
   React.useLayoutEffect(() => {
     const next = renamed.current;
     if (!next || next.items === items) return;
-    renamed.current = undefined;
+    next.items = items;
+    const came = new Map<string, string>();
+    for (const [id, to] of next.ids) {
+      // Items from before the change, as a refresh may bring, still have
+      // the row under its old id.
+      if (indexOf.has(id) && !indexOf.has(to)) continue;
+      came.set(id, to);
+      next.ids.delete(id);
+    }
+    if (came.size === 0) return;
+    const from = next.selection ?? selection;
+    next.selection = undefined;
+    const now = (ids: ReadonlySet<string>) =>
+      new Set([...ids].map((id) => came.get(id) ?? id));
+    if (anchor.current) {
+      const { id, base } = anchor.current;
+      anchor.current = { id: came.get(id) ?? id, base: now(base) };
+    }
+    if (!selectable || ![...from].some((id) => came.has(id))) return;
     skipPrune.current = true;
-    setSelection([...next.selection].map((id) => next.ids.get(id) ?? id));
+    setSelection(now(from));
   });
 
-  const renameSelected = (from: readonly string[], to: readonly string[]) => {
-    const ids = new Map<string, string>();
+  const awaitIds = (from: readonly string[], to: readonly string[]) => {
+    const ids = renamed.current?.ids ?? new Map<string, string>();
     from.forEach((id, i) => {
       const now = to[i];
-      if (shownSelection.has(id) && now !== undefined && now !== id)
-        ids.set(id, now);
+      if (now === undefined || now === id) ids.delete(id);
+      else ids.set(id, now);
     });
-    if (ids.size > 0)
-      renamed.current = { ids, selection: shownSelection, items };
+    // The app may have shown the new items already, under flushSync.
+    const came = latest.current.items !== items;
+    renamed.current = {
+      ids,
+      items,
+      selection: came ? shownSelection : undefined,
+    };
   };
 
   const finishRename = (
@@ -915,7 +945,7 @@ function Tree<T extends TreeNode<T>>({
     const next =
       item && name !== undefined ? onRename?.(item, name) : undefined;
     const to = typeof next === "string" ? next : id;
-    renameSelected([id], [to]);
+    awaitIds([id], [to]);
     followTo(to, focus);
   };
 
@@ -925,7 +955,7 @@ function Tree<T extends TreeNode<T>>({
     const next = onMove?.(group, target);
     const ids = group.map((item) => item.id);
     const to = Array.isArray(next) ? (next as readonly string[]) : ids;
-    renameSelected(ids, to);
+    awaitIds(ids, to);
     const at = ids.indexOf(from);
     followTo((at < 0 ? undefined : to[at]) ?? from, focusInTree());
   };

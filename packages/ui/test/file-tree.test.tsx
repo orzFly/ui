@@ -590,6 +590,38 @@ describe("FileTree, selected", () => {
     expect(onMove).not.toHaveBeenCalled();
   });
 
+  it("keeps a file selected under its new path, the paths coming later, and hands back one that went", () => {
+    const onSelectedChange = vi.fn();
+    let show: (paths: string[]) => void = () => {};
+    function Files() {
+      const [paths, setPaths] = React.useState(["a.md", "b.md", "c.md"]);
+      const [selected, setSelected] = React.useState(["a.md", "b.md"]);
+      show = (next) => act(() => setPaths(next));
+      return renderFiles({
+        paths,
+        selectable: true,
+        selected,
+        onSelectedChange: (next) => {
+          onSelectedChange(next);
+          setSelected(next);
+        },
+        onRename: () => {},
+      });
+    }
+    render(<Files />);
+    key(item("a.md"), "F2");
+    const field = screen.getByRole("textbox", { name: "Rename a.md" });
+    fireEvent.change(field, { target: { value: "z.md" } });
+    key(field, "Enter");
+    expect(selectedLabels()).toEqual(["a.md", "b.md"]);
+    show(["b.md", "c.md", "z.md"]);
+    expect(onSelectedChange.mock.calls).toEqual([[["b.md", "z.md"]]]);
+    expect(selectedLabels()).toEqual(["b.md", "z.md"]);
+    show(["c.md", "z.md"]);
+    expect(onSelectedChange).toHaveBeenCalledTimes(2);
+    expect(onSelectedChange).toHaveBeenLastCalledWith(["z.md"]);
+  });
+
   it("keeps an open folder open, and selected, under its new path", () => {
     function Files() {
       const [paths, setPaths] = React.useState(PATHS);

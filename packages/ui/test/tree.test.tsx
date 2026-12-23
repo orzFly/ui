@@ -6,6 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import * as React from "react";
+import { flushSync } from "react-dom";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DropdownMenuItem } from "../src/components/dropdown-menu.tsx";
@@ -2284,6 +2285,214 @@ describe("Tree, selected", () => {
       press("v", { ctrlKey: true });
       expect(onSelectedChange).toHaveBeenLastCalledWith(["readme2"]);
       expect(selected()).toEqual([4]);
+    });
+
+    describe("with the new items coming later", () => {
+      const LIST = () => ["a", "b", "c", "d"].map((id) => n(id));
+      /** LIST with each id of `ids` given its new one. */
+      const withIds = (ids: Record<string, string>) =>
+        LIST().map((node) => n(ids[node.id] ?? node.id));
+      const ids = () =>
+        screen
+          .getAllByRole("treeitem")
+          .filter((el) => el.getAttribute("aria-selected") === "true")
+          .map((el) => el.textContent);
+
+      /** A tree whose app answers a rename or a move at once and shows it when `arrive` is called. */
+      function later({ controlled = false }: { controlled?: boolean } = {}) {
+        const calls: string[][] = [];
+        let arrive: (items: Node[], selected?: string[]) => void = () => {};
+        function App() {
+          const [items, setItems] = React.useState(LIST);
+          const [selected, setSelected] = React.useState<string[]>([]);
+          arrive = (next, own) =>
+            act(() => {
+              setItems(next);
+              if (own) setSelected(own);
+            });
+          return renderTree({
+            items,
+            selectable: true,
+            selected: controlled ? selected : undefined,
+            onSelectedChange: (next) => {
+              calls.push(next);
+              setSelected(next);
+            },
+            onRename: (_, name) => name,
+            onMove: (moved) => moved.map((node) => `${node.id}2`),
+          });
+        }
+        render(<App />);
+        return {
+          /** Shows the items, and returns what the app heard of the selection meanwhile. */
+          arrive(items: Node[], selected?: string[]) {
+            calls.length = 0;
+            arrive(items, selected);
+            return [...calls];
+          },
+        };
+      }
+      const toggle = (id: string) => {
+        act(() => item(id).focus());
+        press(" ");
+      };
+      const rename = (id: string, to: string) => {
+        act(() => item(id).focus());
+        press("F2");
+        const field = screen.getByRole("textbox", { name: `Rename ${id}` });
+        fireEvent.change(field, { target: { value: to } });
+        key(field, "Enter");
+      };
+      const paste = (id: string, on: string) => {
+        act(() => item(id).focus());
+        press("x", { ctrlKey: true });
+        act(() => item(on).focus());
+        press("v", { ctrlKey: true });
+      };
+
+      for (const controlled of [false, true]) {
+        const by = controlled ? "held by the app" : "its own";
+
+        it(`follows the row to its new id, ${by}`, () => {
+          const app = later({ controlled });
+          toggle("a");
+          rename("a", "z");
+          expect(ids()).toEqual(["a"]);
+          expect(app.arrive(withIds({ a: "z" }))).toEqual([["z"]]);
+          expect(ids()).toEqual(["z"]);
+        });
+
+        it(`leaves alone what the reader selected instead, ${by}`, () => {
+          const app = later({ controlled });
+          toggle("a");
+          rename("a", "z");
+          toggle("a");
+          toggle("c");
+          expect(app.arrive(withIds({ a: "z" }))).toEqual([]);
+          expect(ids()).toEqual(["c"]);
+        });
+
+        it(`changes only the row's own id among several, ${by}`, () => {
+          const app = later({ controlled });
+          toggle("a");
+          toggle("b");
+          rename("a", "z");
+          toggle("b");
+          toggle("d");
+          expect(app.arrive(withIds({ a: "z" }))).toEqual([["z", "d"]]);
+          expect(ids()).toEqual(["z", "d"]);
+        });
+
+        it(`brings back nothing the reader cleared, ${by}`, () => {
+          const app = later({ controlled });
+          toggle("a");
+          rename("a", "z");
+          act(() => item("b").focus());
+          press("Escape");
+          expect(app.arrive(withIds({ a: "z" }))).toEqual([]);
+          expect(ids()).toEqual([]);
+        });
+
+        it(`does the same for a paste, ${by}`, () => {
+          const app = later({ controlled });
+          toggle("a");
+          paste("a", "d");
+          expect(app.arrive(withIds({ a: "a2" }))).toEqual([["a2"]]);
+          expect(ids()).toEqual(["a2"]);
+          paste("a2", "d");
+          toggle("a2");
+          toggle("c");
+          expect(app.arrive(withIds({ a: "a22" }))).toEqual([]);
+          expect(ids()).toEqual(["c"]);
+        });
+
+        it(`waits through items that still have the old id, ${by}`, () => {
+          const app = later({ controlled });
+          toggle("a");
+          toggle("b");
+          rename("a", "z");
+          rename("b", "y");
+          expect(app.arrive(LIST())).toEqual([]);
+          expect(ids()).toEqual(["a", "b"]);
+          expect(app.arrive(withIds({ a: "z" }))).toEqual([["z", "b"]]);
+          expect(app.arrive(withIds({ a: "z", b: "y" }))).toEqual([["z", "y"]]);
+          expect(ids()).toEqual(["z", "y"]);
+        });
+      }
+
+      it("follows a row selected only after its rename", () => {
+        const app = later();
+        rename("a", "z");
+        toggle("a");
+        expect(app.arrive(withIds({ a: "z" }))).toEqual([["z"]]);
+      });
+
+      it("asks nothing of an app that changes its own selection, with the items or before", () => {
+        const app = later({ controlled: true });
+        toggle("a");
+        rename("a", "z");
+        expect(app.arrive(withIds({ a: "z" }), ["z"])).toEqual([]);
+        expect(ids()).toEqual(["z"]);
+        rename("z", "y");
+        expect(app.arrive(withIds({ a: "z" }), ["y"])).toEqual([]);
+        expect(app.arrive(withIds({ a: "y" }))).toEqual([]);
+        expect(ids()).toEqual(["y"]);
+      });
+
+      it("says nothing of a selection the tree does not offer", () => {
+        const onSelectedChange = vi.fn();
+        const tree = (items: Node[]) =>
+          renderTree({
+            items,
+            selected: ["a"],
+            onSelectedChange,
+            onRename: (_, name) => name,
+          });
+        const { rerender } = render(tree(LIST()));
+        rename("a", "z");
+        rerender(tree(withIds({ a: "z" })));
+        expect(document.activeElement).toBe(item("z"));
+        expect(onSelectedChange).not.toHaveBeenCalled();
+      });
+
+      it("hands back a row that went rather than took its new id", () => {
+        const app = later({ controlled: true });
+        toggle("a");
+        toggle("b");
+        rename("a", "z");
+        expect(app.arrive(LIST().slice(1))).toEqual([["b"]]);
+        expect(ids()).toEqual(["b"]);
+      });
+
+      it("keeps the row in a range Shift takes from an anchor set before", () => {
+        const app = later();
+        toggle("a");
+        toggle("c");
+        rename("a", "z");
+        app.arrive(withIds({ a: "z" }));
+        act(() => item("c").focus());
+        press("ArrowDown", { shiftKey: true });
+        expect(ids()).toEqual(["z", "c", "d"]);
+      });
+
+      it("follows it where the app shows the items inside onRename", () => {
+        function App() {
+          const [items, setItems] = React.useState(LIST);
+          return renderTree({
+            items,
+            selectable: true,
+            onRename: (node, name) => {
+              flushSync(() => setItems(withIds({ [node.id]: name })));
+              return name;
+            },
+          });
+        }
+        render(<App />);
+        toggle("a");
+        rename("a", "z");
+        expect(ids()).toEqual(["z"]);
+        expect(document.activeElement).toBe(item("z"));
+      });
     });
 
     it("offers the menu what it acts on, and select, deselect and clear where they apply", () => {

@@ -207,6 +207,12 @@ function FileTree({
     () => resolve(expanded ?? inner),
     [resolve, expanded, inner],
   );
+  // A path with no row goes to the tree as it is, which gives the row a rename
+  // or a move renamed its new path, and hands back the rest.
+  const selectedRows = React.useMemo(
+    () => selected?.map((path) => resolveFileRow(nodes, path) ?? path),
+    [nodes, selected],
+  );
   const labels = React.useMemo(
     () => ({ ...STATUS_LABELS, ...statusLabels }),
     [statusLabels],
@@ -255,7 +261,7 @@ function FileTree({
           if (expanded === undefined) setInner(next);
           onExpandedChange?.(next);
         }}
-        selected={resolve(selected)}
+        selected={selectedRows}
         defaultSelected={resolve(defaultSelected)}
         textValue={textValue}
         handle={tree}
