@@ -192,8 +192,8 @@
   .orz-compare-canvas[data-mode="diff"]:not([data-solo]) {
     @apply bg-black;
   }
-  .orz-compare-canvas[data-mode="diff"]:not([data-solo])
-    :is(.orz-compare-image, .orz-compare-drawing) {
+  .orz-compare-canvas[data-mode="diff"]:not([data-solo]) .orz-compare-image,
+  .orz-compare-canvas[data-mode="diff"]:not([data-solo]) .orz-compare-drawing {
     @apply bg-white;
   }
   .orz-compare-canvas-failed {
