@@ -52,6 +52,7 @@ import {
 import {
   drawn as classDraws,
   compiledFile,
+  type PartLooks,
   partCascaded,
   partLength,
   px,
@@ -3351,42 +3352,30 @@ describe("Board folded columns (UI-486)", () => {
   });
 
   it("shows the button where the pointer can hover once the header has it or the focus does", () => {
-    // Each state is read on a board drawn afresh: happy-dom keeps what a selector matched, and
-    // a mark set on an ancestor after a read does not change it.
-    const fresh = (mark?: (key: HTMLElement) => void) => {
-      cleanup();
-      render(<Example foldable initialFolded={["done"]} />);
-      const key = foldButton("Fold To do");
-      mark?.(key);
-      return key;
-    };
-    const opacity = (key: HTMLElement, touch = false) =>
-      partCascaded(key, "opacity", { touch }) ?? "1";
+    render(<Example foldable initialFolded={["done"]} />);
+    const key = foldButton("Fold To do");
+    const header = key.closest("[data-slot=board-column-header]");
+    const board = key.closest("[data-slot=board]");
+    if (!header || !board) throw new Error("no header or board");
+    const opacity = (el: Element, looks: PartLooks = {}) =>
+      partCascaded(el, "opacity", looks) ?? "1";
     // Where the pointer can hover, it waits for the pointer on its header, or the focus.
-    expect(opacity(fresh())).toBe("0");
-    const header = (key: HTMLElement) =>
-      key
-        .closest("[data-slot=board-column-header]")
-        ?.setAttribute("data-hover", "");
-    expect(opacity(fresh(header))).toBe("1");
-    expect(
-      partCascaded(fresh(), "opacity", { focusVisible: true }) ?? "1",
-    ).toBe("1");
+    expect(opacity(key)).toBe("0");
+    header.setAttribute("data-hover", "");
+    expect(opacity(key)).toBe("1");
+    header.removeAttribute("data-hover");
+    expect(opacity(key, { focusVisible: true })).toBe("1");
     // Where it cannot, it shows throughout; the strip's key shows either way.
-    expect(opacity(fresh(), true)).toBe("1");
+    expect(opacity(key, { touch: true })).toBe("1");
     const strip = foldButton("Unfold Done");
-    for (const touch of [false, true]) expect(opacity(strip, touch)).toBe("1");
+    for (const touch of [false, true])
+      expect(opacity(strip, { touch })).toBe("1");
     // Nothing else hides it but a drag.
     for (const touch of [false, true])
-      expect(partCascaded(fresh(), "visibility", { touch })).toBeUndefined();
-    const dragging = fresh((key) =>
-      key.closest("[data-slot=board]")?.setAttribute("data-dragging", ""),
-    );
-    expect(partCascaded(dragging, "visibility")).toBe("hidden");
-    expect(partCascaded(dragging, "pointer-events")).toBe("none");
-    expect(
-      foldButton("Fold To do").closest("[data-slot=board-column-header]"),
-    ).not.toBeNull();
+      expect(partCascaded(key, "visibility", { touch })).toBeUndefined();
+    board.setAttribute("data-dragging", "");
+    expect(partCascaded(key, "visibility")).toBe("hidden");
+    expect(partCascaded(key, "pointer-events")).toBe("none");
   });
 });
 

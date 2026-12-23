@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { buttonPx, px } from "./button-css.ts";
-import { matches as cascadeMatches } from "./cascade.ts";
+import { matches } from "./cascade.ts";
 import { partDeclaration, partOf } from "./part-css.ts";
 import { compareWeights, type Weight, weigh } from "./specificity.ts";
 
@@ -84,14 +84,9 @@ export function drawnIconSize(
       if (!found) continue;
       const selector = found[1].replaceAll("_", " ");
       el.setAttribute(PROBE, "");
-      // Through cascade.ts: happy-dom reads `:not(.orz-button *)`, a row's way of leaving a
-      // Button's icons alone, without its descendant combinator.
-      const matches = cascadeMatches(
-        icon,
-        selector.replaceAll("&", `[${PROBE}]`),
-      );
+      const held = matches(icon, selector.replaceAll("&", `[${PROBE}]`));
       el.removeAttribute(PROBE);
-      if (matches)
+      if (held)
         rules.push({
           important: found[3] === "!",
           layer: 1,

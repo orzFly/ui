@@ -12,8 +12,7 @@ import { drawn, partCascaded } from "./part-css.ts";
 
 // A table's rows take a list box's states (list-states.test.tsx): the current row the fill and
 // tick, a selected one only the bar. What a row draws is read from its CSS (part-css.ts) and
-// held to the classes it was written in; each case renders a table of its own, as happy-dom
-// keeps a selector's match after an ancestor changes.
+// held to the classes it was written in.
 
 type RowProps = React.ComponentProps<typeof TableRow>;
 

@@ -46,8 +46,7 @@ import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 // What the toolbar look draws, read from its CSS (part-css.ts) and held to the classes it was
 // written in: the bar and its row, the parts the solver measures, a group's toggles, a search
 // holding the bar, the ⋯ and its menu, a menu button, the search's field, and what the bar
-// draws on another family's part. Each case renders a tree of its own: happy-dom keeps a
-// selector's match after an ancestor changes.
+// draws on another family's part.
 
 // Compiled as the file loads: compiledParts compiles every look in src/css/.
 const PARTS = compiledParts();
@@ -284,69 +283,48 @@ describe("Toolbar's look", () => {
 
 describe("Toolbar's row", () => {
   it("hides every other part of the row while a search holds the bar, and only those", () => {
-    const parts = (takeover: boolean) => {
-      const root = bare(
-        "toolbar",
-        {},
-        takeover ? { "data-search-takeover": "" } : {},
-      );
-      const row = bare("toolbar-row", {}, {}, root);
-      const kids = {
-        command: bare("button", { variant: "ghost", size: "icon" }, {}, row),
-        item: bare("toolbar-item", {}, {}, row),
-        overflow: bare("toolbar-overflow", {}, {}, row),
-        search: bare("toolbar-search", {}, {}, row),
-        rulers: bare(
-          "toolbar-rulers",
-          {},
-          { "data-toolbar-internal": "" },
-          row,
-        ),
-      };
-      // Only what stands in the row itself: a command in an item goes with the item.
-      const inner = bare(
-        "button",
-        { variant: "ghost", size: "icon" },
-        {},
-        kids.item,
-      );
-      const more = bare(
-        "button",
-        { variant: "ghost", size: "icon" },
-        {},
-        kids.overflow,
-      );
-      return { ...kids, inner, more };
-    };
-    const held = parts(true);
-    for (const name of ["command", "item", "overflow"] as const)
-      expect(putAway(held[name]), name).toBe(true);
+    const root = bare("toolbar");
+    const row = bare("toolbar-row", {}, {}, root);
+    const icon = { variant: "ghost", size: "icon" } as const;
+    const command = bare("button", icon, {}, row);
+    const item = bare("toolbar-item", {}, {}, row);
+    const overflow = bare("toolbar-overflow", {}, {}, row);
+    const search = bare("toolbar-search", {}, {}, row);
+    const rulers = bare(
+      "toolbar-rulers",
+      {},
+      { "data-toolbar-internal": "" },
+      row,
+    );
+    // Only what stands in the row itself: a command in an item goes with the item.
+    const inner = bare("button", icon, {}, item);
+    const more = bare("button", icon, {}, overflow);
+    const parts = { command, item, overflow, search, rulers, inner, more };
+    for (const [name, el] of Object.entries(parts))
+      expect(putAway(el), name).toBe(false);
+    root.setAttribute("data-search-takeover", "");
+    for (const [name, el] of Object.entries({ command, item, overflow }))
+      expect(putAway(el), name).toBe(true);
     // The ⋯'s own place is no box to hold out: its trigger is.
-    expect(putAway(held.more)).toBe(true);
-    expect(putAway(held.search)).toBe(false);
-    expect(putAway(held.rulers)).toBe(false);
-    expect(putAway(held.inner)).toBe(false);
-    const free = parts(false);
-    for (const el of Object.values(free)) expect(putAway(el)).toBe(false);
+    expect(putAway(more)).toBe(true);
+    expect(putAway(search)).toBe(false);
+    expect(putAway(rulers)).toBe(false);
+    expect(putAway(inner)).toBe(false);
   });
 
   it("lets nothing in the row transition in the frame a new layout is drawn in", () => {
-    const command = (relayout: boolean) =>
-      bare(
-        "button",
-        { variant: "ghost" },
-        {},
-        bare(
-          "toolbar-item",
-          {},
-          {},
-          bare("toolbar-row", {}, relayout ? { "data-relayout": "" } : {}),
-        ),
-      );
-    expect(buttonCascaded(command(true), "transition-property")).toBe("none");
-    expect(buttonCascaded(command(false), "transition-property")).toBe(
+    const row = bare("toolbar-row");
+    const command = bare(
+      "button",
+      { variant: "ghost" },
+      {},
+      bare("toolbar-item", {}, {}, row),
+    );
+    expect(buttonCascaded(command, "transition-property")).toBe(
       drawnBy("transition-all", "transition-property"),
     );
+    row.setAttribute("data-relayout", "");
+    expect(buttonCascaded(command, "transition-property")).toBe("none");
   });
 });
 

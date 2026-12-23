@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { HighlightedInput } from "../src/components/highlighted-input.tsx";
 import { readPart } from "../src/names/index.ts";
@@ -157,10 +157,7 @@ describe("HighlightedInput", () => {
     expect(input.hasAttribute("data-composing")).toBe(false);
     expect(partCascaded(input, "color")).toBe(color("text-transparent"));
     expect(mirror.hasAttribute("data-composing")).toBe(false);
-    cleanup();
-    // In a tree of its own: happy-dom keeps a selector's match after an ancestor changes.
-    const rest = mount().mirror.querySelector(".text-primary") as Element;
-    expect(partCascaded(rest, "color")).toBe(color("text-primary"));
+    expect(partCascaded(span, "color")).toBe(color("text-primary"));
   });
 
   it("marks an invalid or disabled input on the frame, where it shows", () => {

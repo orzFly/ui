@@ -224,8 +224,6 @@ describe("HexEditor mode", () => {
   ])(
     "marks what the next key writes in %s mode, at %i on digit %i",
     (mode, offset, nibble, caret, digits) => {
-      // Rendered afresh for each: happy-dom goes on answering `matches()` as it did before an
-      // ancestor's attribute changed.
       const { root, cell } = setup({
         defaultMode: mode,
         defaultSelection: {

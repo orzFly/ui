@@ -20,9 +20,8 @@ import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 // What the reorder look draws, read from its CSS (part-css.ts) and held to the classes it was
 // written in: the grip in each state, the pair of move buttons, a group holding a lifted row or
 // sliding, a row lifted or sliding over a list's or a table's row, and the status a screen reader
-// hears. The engine sets the drag's states only while a
-// row is dragged or slides, so each case writes them as the row is drawn, in a tree of its own:
-// happy-dom keeps a selector's match after an ancestor changes.
+// hears. The engine sets the drag's states only while a row is dragged or slides, so each case
+// writes them as the row is drawn.
 
 const slot = (container: Element, name: string) => {
   const el = container.querySelector(`[data-slot="${name}"]`);

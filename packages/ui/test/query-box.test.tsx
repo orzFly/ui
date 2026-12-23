@@ -949,8 +949,7 @@ describe("QueryBox · history", () => {
     const [lit, pointed, rest] = box.options() as HTMLElement[];
     if (!lit || !pointed || !rest) throw new Error("three rows wanted");
     expect(lit.getAttribute("aria-selected")).toBe("true");
-    // Under the pointer, as a test marks it: set before anything is read, as happy-dom keeps
-    // what a selector matched when an ancestor changes.
+    // Under the pointer, as a test marks it.
     pointed.setAttribute("data-hover", "");
     expect(rest.getAttribute("aria-selected")).toBe("false");
     expect(partCascaded(removeOf(lit), "visibility")).toBe("visible");

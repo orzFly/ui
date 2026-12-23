@@ -14,8 +14,8 @@ import {
 // Tailwind wrote `group-data-y/board:` as `.part:is(:where(.group\/board)[data-y] *)` and `**:`
 // as `:is(.x[data-y] *)`, whose subject inside `:is()` is `*`: every toggle then restyled
 // everything in the board, 35-45ms a time on a board of thirty cards (UI-505). The board's look is
-// read as the build compiles it and its selectors read as text: happy-dom's matches() reads no
-// descendant combinator inside `:is()`, so it could not tell the two apart.
+// read as the build compiles it and its selectors read as text: both ways of writing one match the
+// same elements.
 
 // Compiled as the file loads: `compiledParts` compiles every look in src/css/.
 const COMPILED = compiledParts();

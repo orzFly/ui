@@ -871,20 +871,20 @@ describe("AnsiView chrome details", () => {
   });
 
   it("search box draws a field's edge and rings while its input has focus", () => {
-    // `data-focus-visible` stands in for the keyboard's focus here. A box is read once, as
-    // happy-dom keeps what a `:has()` matched when an element inside it changes.
+    const { container } = render(
+      <AnsiView chrome="file" filename="a.log" text="x" />,
+    );
+    const box = container.querySelector(
+      "[data-slot=ansi-search]",
+    ) as HTMLElement;
+    // `data-focus-visible` stands in for the keyboard's focus here.
     const boxWithFocusOn = (role: string, name: string) => {
-      const { container, unmount } = render(
-        <AnsiView chrome="file" filename="a.log" text="x" />,
-      );
-      const box = container.querySelector("[data-slot=ansi-search]") as Element;
-      within(box as HTMLElement)
-        .getByRole(role, { name })
-        .setAttribute("data-focus-visible", "");
+      const inside = within(box).getByRole(role, { name });
+      inside.setAttribute("data-focus-visible", "");
       const read = ["outline-width", "border-color"].map((property) =>
         partCascaded(box, property),
       );
-      unmount();
+      inside.removeAttribute("data-focus-visible");
       return read;
     };
     expect(boxWithFocusOn("searchbox", "Search log")).toEqual([

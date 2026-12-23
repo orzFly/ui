@@ -69,19 +69,8 @@ describe("PreviewCard", () => {
     const picture = card.querySelector("[data-slot=preview-card-picture]");
     if (!picture) throw new Error("no picture");
     expect(partCascaded(picture, "outline-style")).toBeUndefined();
-  });
-
-  // The ring reads the link's focus from the card: the link takes it here before anything is
-  // read, as happy-dom keeps what a `:has()` matched when an element inside it changes.
-  it("rings the picture while its link has the keyboard's focus", () => {
-    render(<Mail />);
-    screen
-      .getByRole("link", { name: "Mail" })
-      .setAttribute("data-focus-visible", "");
-    const picture = screen
-      .getByTestId("card")
-      .querySelector("[data-slot=preview-card-picture]");
-    if (!picture) throw new Error("no picture");
+    // The ring reads the link's focus from the card.
+    link.setAttribute("data-focus-visible", "");
     for (const property of ["outline-style", "outline-width", "outline-color"])
       expect(partCascaded(picture, property), property).toBe(
         drawn("preview-card-picture", "focus-ring", property),

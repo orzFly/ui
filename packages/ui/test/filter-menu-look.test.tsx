@@ -10,8 +10,7 @@ import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 
 // What FilterMenu's look draws, read from its CSS (part-css.ts), for what the style probe cannot
 // force: a state of the row a part reads (a split row's highlight, an open group or submenu), and
-// the room each kind of list leaves after a row's words, which the list's props pick. Each case
-// draws a tree of its own: happy-dom keeps what a selector matched when only an ancestor changes.
+// the room each kind of list leaves after a row's words, which the list's props pick.
 
 interface Row extends FilterMenuRow {
   label: string;
@@ -381,18 +380,15 @@ describe("FilterMenu's other parts", () => {
   });
 
   it("lays a sheet's menu out as what it holds, and hides it while a submenu stands in", () => {
-    const box = (hidden: boolean) => {
-      const el = document.createElement("div");
-      el.className = partClass("filter-menu-sheet-menu");
-      el.hidden = hidden;
-      document.body.append(el);
-      onTestFinished(() => el.remove());
-      return el;
-    };
+    const box = document.createElement("div");
+    box.className = partClass("filter-menu-sheet-menu");
+    document.body.append(box);
+    onTestFinished(() => box.remove());
     // The list inside stays a flex item of the sheet, so it scrolls.
-    expect(partCascaded(box(false), "display")).toBe("contents");
+    expect(partCascaded(box, "display")).toBe("contents");
     // An author's `contents` beats the hidden attribute's own rule, so the base writes it back.
-    const hidden = partDeclaration(box(true), "display");
+    box.hidden = true;
+    const hidden = partDeclaration(box, "display");
     expect(hidden?.value).toBe("none");
     expect(hidden?.layer).toBe("orz.base");
   });

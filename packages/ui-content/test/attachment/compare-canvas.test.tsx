@@ -439,11 +439,8 @@ describe("the viewer's comparison", () => {
     expect(partCascaded(canvas(), "height")).toBeUndefined();
     fireEvent.click(screen.getByRole("button", { name: "Maximize" }));
     expect(canvas().hasAttribute("data-maximized")).toBe(true);
-    const copy = canvas().cloneNode() as HTMLElement;
-    document.body.append(copy);
-    expect(partCascaded(copy, "height")).toBe("100%");
-    expect(partCascaded(copy, "max-height")).toBeUndefined();
-    copy.remove();
+    expect(partCascaded(canvas(), "height")).toBe("100%");
+    expect(partCascaded(canvas(), "max-height")).toBeUndefined();
   });
 
   // Held in the base file: with the look off, a drag over a drawing's words would still select
@@ -468,22 +465,16 @@ describe("the viewer's comparison", () => {
 
   // The slider is visually hidden, so the grip is all that shows the focus.
   it("rings swipe's grip while its slider has the keyboard's focus", () => {
-    // A tree for each: happy-dom keeps a selector's match after an attribute changes.
-    const ring = (focused: boolean) => {
-      const { unmount } = render(
-        <Viewer pairs={[pair("shot.png")]} mode="swipe" />,
-      );
-      const slider = screen.getByRole("slider", { name: /^Swipe between/ });
-      // As the cascade's reader spells :focus-visible.
-      if (focused) slider.setAttribute("data-focus-visible", "");
-      const grip = canvas().querySelector(".lucide-chevrons-left-right")
-        ?.parentElement as HTMLElement;
-      const width = partCascaded(grip, "outline-width");
-      unmount();
-      return width;
-    };
-    expect(ring(false)).toBeUndefined();
-    expect(ring(true)).toBe(drawn("toggle", "focus-ring", "outline-width"));
+    render(<Viewer pairs={[pair("shot.png")]} mode="swipe" />);
+    const slider = screen.getByRole("slider", { name: /^Swipe between/ });
+    const grip = canvas().querySelector(".lucide-chevrons-left-right")
+      ?.parentElement as HTMLElement;
+    expect(partCascaded(grip, "outline-width")).toBeUndefined();
+    // As the cascade's reader spells :focus-visible.
+    slider.setAttribute("data-focus-visible", "");
+    expect(partCascaded(grip, "outline-width")).toBe(
+      drawn("toggle", "focus-ring", "outline-width"),
+    );
   });
 });
 

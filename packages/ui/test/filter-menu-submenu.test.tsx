@@ -748,7 +748,7 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
       partCascaded(el, "background-color", { hover });
     const keyFill = (classes: string) =>
       drawn("filter-menu-submenu-trigger", classes, "background-color");
-    const first = render(<Harness openSubmenuOn="click" />);
+    const byClick = render(<Harness openSubmenuOn="click" />);
     open();
     expect(fill(chevron("Apple"))).toBeUndefined();
     expect(fill(chevron("Apple"), true)).toBe(keyFill("bg-key-hover"));
@@ -758,11 +758,7 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
     expect(partCascaded(chevron("Apple"), "width", { touch: true })).toMatch(
       /^var\(--spacing-touch\b/,
     );
-    first.unmount();
     // Held while its submenu is open, the pointer's look over it while the pointer is on it.
-    // A tree of its own: the row's state is read before any look of the key is.
-    const held = render(<Harness openSubmenuOn="click" />);
-    open();
     fireEvent.click(chevron("Apple"));
     expect(
       screen
@@ -774,7 +770,7 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
       "var(--shadow-pressed)",
     );
     expect(fill(chevron("Apple"), true)).toBe(keyFill("bg-key-hover"));
-    held.unmount();
+    byClick.unmount();
     render(<Harness />);
     open();
     expect(fill(chevron("Apple"), true)).toBeUndefined();

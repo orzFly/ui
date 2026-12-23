@@ -838,23 +838,19 @@ describe("an attachment list drawn as a card", () => {
 
   it("lights and rings its whole header as its toggle does", () => {
     const { container } = drawCard({});
-    const header = () => container.querySelector("[data-slot=card-header]");
-    const fill = (at: Element | null) =>
-      partCascaded(at as Element, "background-color");
-    expect(fill(header())).toBeUndefined();
+    const lid = container.querySelector("[data-slot=card-header]") as Element;
+    const ring = () =>
+      partCascaded(lid, "outline-width", { pseudo: "::after" });
+    expect(partCascaded(lid, "background-color")).toBeUndefined();
+    expect(ring()).toBeUndefined();
     toggle().setAttribute("data-hover", "");
     toggle().setAttribute("data-focus-visible", "");
-    // A tree of its own: happy-dom keeps a selector's match after an attribute changes.
-    const lit = container.cloneNode(true) as HTMLElement;
-    document.body.append(lit);
-    const lid = lit.querySelector("[data-slot=card-header]");
-    expect(fill(lid)).toBe(
+    expect(partCascaded(lid, "background-color")).toBe(
       drawn("card-header", "bg-muted/40", "background-color"),
     );
-    expect(
-      partCascaded(lid as Element, "outline-width", { pseudo: "::after" }),
-    ).toBe(drawn("card-header", "focus-ring-inset", "outline-width"));
-    lit.remove();
+    expect(ring()).toBe(
+      drawn("card-header", "focus-ring-inset", "outline-width"),
+    );
   });
 
   it("holds the paperclip in SelectionBar's own cell, so both headers share a place", () => {

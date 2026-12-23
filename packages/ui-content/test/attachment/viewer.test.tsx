@@ -224,23 +224,17 @@ describe("AttachmentViewer body", () => {
 
   it("is as wide as a page, and fills the window once maximized", () => {
     body(file("notes.txt", { size: 10 }));
-    const size = () => {
-      // A copy: happy-dom keeps a selector's match after an attribute changes.
-      const copy = screen.getByRole("dialog").cloneNode(true) as HTMLElement;
-      document.body.append(copy);
-      const pane = copy.querySelector("[data-slot=dialog-body]") as Element;
-      const read = {
-        width: partCascaded(copy, "max-width", { width: "sm" }),
-        height: partCascaded(copy, "height"),
-        top: partCascaded(copy, "top"),
-        shift: partCascaded(copy, "--tw-translate-y"),
-        corner: partDeclaration(copy, "border-radius")?.layer,
-        pane: partCascaded(pane, "--attachment-pane-height"),
-        cap: partCascaded(pane, "max-height"),
-      };
-      copy.remove();
-      return read;
-    };
+    const dialog = screen.getByRole("dialog");
+    const pane = dialog.querySelector("[data-slot=dialog-body]") as Element;
+    const size = () => ({
+      width: partCascaded(dialog, "max-width", { width: "sm" }),
+      height: partCascaded(dialog, "height"),
+      top: partCascaded(dialog, "top"),
+      shift: partCascaded(dialog, "--tw-translate-y"),
+      corner: partDeclaration(dialog, "border-radius")?.layer,
+      pane: partCascaded(pane, "--attachment-pane-height"),
+      cap: partCascaded(pane, "max-height"),
+    });
     expect(size()).toEqual({
       width: "64rem",
       height: undefined,

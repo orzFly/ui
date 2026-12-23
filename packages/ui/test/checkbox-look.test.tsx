@@ -16,8 +16,7 @@ import { cls, readPart } from "../src/names/index.ts";
 import { drawn, partCascaded, putAway } from "./part-css.ts";
 
 // What the checkbox, radio and switch looks draw, read from their CSS (part-css.ts) and held to
-// the classes they were written in. Each case renders a tree of its own: happy-dom keeps a
-// selector's match after an ancestor changes.
+// the classes they were written in.
 
 beforeEach(() => {
   // A popover, not a phone's sheet.

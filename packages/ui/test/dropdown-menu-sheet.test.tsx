@@ -21,6 +21,7 @@ import {
 } from "../src/components/dropdown-menu.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { isPlainClick } from "../src/lib/link.ts";
+import { matches } from "./cascade.ts";
 import { compiledFile, drawn, partCascaded } from "./part-css.ts";
 
 /** A phone: no fine pointer, narrower than md. Either can be changed while a menu is open. */
@@ -293,9 +294,8 @@ describe("A submenu in a phone's sheet", () => {
         compiledFile("menu-sheet.css"),
       )?.[1];
     if (!scrim) throw new Error("no scrim");
-    // happy-dom reads no space after `has(`.
     const drawsOne = (sheet: Element) =>
-      sheet.parentElement?.matches(scrim.replace(/\(\s+/g, "("));
+      matches(sheet.parentElement as Element, scrim);
     expect(drawsOne(menu)).toBe(true);
     expect(drawsOne(sub)).toBe(false);
   });

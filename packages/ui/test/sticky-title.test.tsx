@@ -142,8 +142,6 @@ describe("StickyTitle", () => {
     expect(box()?.dataset.state).toBe("shown");
   });
 
-  // Each state is read on a title drawn afresh: happy-dom keeps what a selector matched, and a
-  // state set on the title after a read does not change it.
   it("draws the hidden bar out of sight, a step up and faded, with the look off too", () => {
     renderStuck();
     expect(box()?.dataset.state).toBe("hidden");

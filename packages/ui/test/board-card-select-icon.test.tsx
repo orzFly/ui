@@ -102,9 +102,6 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-// Each state is read on parts drawn afresh: happy-dom keeps what a selector matched, and a mark
-// set on an ancestor after a read does not change it.
-
 /** The opacity the cascade gives `el`: a part no rule fades is drawn whole. */
 const opacity = (el: Element, looks?: PartLooks) =>
   partCascaded(el, "opacity", looks) ?? "1";
@@ -141,10 +138,6 @@ describe("BoardCardSelect with an icon (UI-495)", () => {
       expect(partCascaded(slot, "opacity", { touch })).toBeUndefined();
   });
 
-  it("draws the icon at rest", () => {
-    expect(drawn(parts())).toBe("icon");
-  });
-
   it.each([
     {
       kind: "the pointer rests on the card",
@@ -171,23 +164,22 @@ describe("BoardCardSelect with an icon (UI-495)", () => {
       mark: (p: ReturnType<typeof parts>) =>
         p.board.setAttribute("data-selecting", ""),
     },
-  ])("draws the box where $kind", ({ mark }) => {
+  ])("draws the icon at rest, the box where $kind", ({ mark }) => {
     const at = parts();
+    expect(drawn(at)).toBe("icon");
     mark(at);
     expect(drawn(at)).toBe("box");
   });
 
   it("draws the icon on a touch screen until a card is ticked, then the box", () => {
     const touch = { touch: true };
-    expect(drawn(parts(), touch)).toBe("icon");
-    cleanup();
-    const selecting = parts();
-    selecting.board.setAttribute("data-selecting", "");
-    expect(drawn(selecting, touch)).toBe("box");
-    cleanup();
-    const ticked = parts();
-    ticked.card.setAttribute("data-selected", "true");
-    expect(drawn(ticked, touch)).toBe("box");
+    const at = parts();
+    expect(drawn(at, touch)).toBe("icon");
+    at.board.setAttribute("data-selecting", "");
+    expect(drawn(at, touch)).toBe("box");
+    at.board.removeAttribute("data-selecting");
+    at.card.setAttribute("data-selected", "true");
+    expect(drawn(at, touch)).toBe("box");
   });
 
   it("fades the two across each other as a box without an icon fades", () => {

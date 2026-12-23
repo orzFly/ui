@@ -741,7 +741,7 @@ describe("MediaCompare solo", () => {
     expect(layerOf("after")?.hasAttribute("inert")).toBe(true);
     expect(labelOf("before").getAttribute("aria-pressed")).toBe("true");
     expect(labelOf("after").getAttribute("aria-pressed")).toBe("false");
-    expect(strip(stage?.cloneNode() as Element)).toBe("var(--diff-deletion)");
+    expect(strip(stage)).toBe("var(--diff-deletion)");
   });
 
   it("draws nothing of swipe while alone, and keeps its split for after", () => {

@@ -90,7 +90,7 @@ describe("DescriptionList", () => {
   // What a key does takes the list's colour, so a list of keys turned off
   // mutes as a whole; only a fact's term is quiet of its own.
   it("quiets a fact's term only", () => {
-    const { container } = render(
+    const { container, rerender } = render(
       <DescriptionList>
         <DescriptionItem term="To">production</DescriptionItem>
       </DescriptionList>,
@@ -98,14 +98,12 @@ describe("DescriptionList", () => {
     expect(draws(container.querySelector("dt"), "color")).toBe(
       value("text-muted-foreground", "color"),
     );
-    // A list of its own: happy-dom keeps a selector's match on an element whose ancestor
-    // changed class.
-    const keys = render(
+    rerender(
       <DescriptionList variant="keys">
         <DescriptionItem term="Search">/</DescriptionItem>
       </DescriptionList>,
     );
-    expect(draws(keys.container.querySelector("dt"), "color")).toBeUndefined();
+    expect(draws(container.querySelector("dt"), "color")).toBeUndefined();
   });
 
   it("makes the term the label of a value that is a control", () => {

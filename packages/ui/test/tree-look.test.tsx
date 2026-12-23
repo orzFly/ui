@@ -17,8 +17,7 @@ import {
 } from "./part-css.ts";
 
 // What the tree's look draws for the states a row toggles, read from its CSS (tree.css,
-// tree.base.css) through the cascade. Each test draws a fresh tree: happy-dom keeps a selector's
-// match after an ancestor's attributes change.
+// tree.base.css) through the cascade.
 
 interface Node extends TreeNode<Node> {
   name: string;

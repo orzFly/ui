@@ -2,12 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile } from "tailwindcss";
 import { describe, expect, it } from "vitest";
+import { matches } from "./cascade.ts";
 
 // touch:, can-hover: and no-hover: compiled as an app compiles them, then
 // read as a browser would for an element under nested data-pointer
 // ancestors: the nearest one decides. happy-dom evaluates neither media nor
 // container queries, so the few this stylesheet holds are evaluated here,
-// and only the selectors are left to the DOM.
+// and the selectors by cascade.ts.
 
 // Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's
 // class, which node:fs refuses as a file URL.
@@ -98,7 +99,7 @@ function inherited(
 ): string | undefined {
   for (let at = el; at !== null; at = at.parentElement) {
     const own = rules.find(
-      (r) => r.declarations[name] !== undefined && at.matches(r.selector),
+      (r) => r.declarations[name] !== undefined && matches(at, r.selector),
     );
     if (own) return own.declarations[name];
   }
@@ -122,26 +123,6 @@ function holds(
   // A style query asks the element's container, its parent.
   const value = inherited(rules, el.parentElement, style[2] as string);
   return (value === style[3]) !== (style[1] !== undefined);
-}
-
-/**
- * `el.matches(selector)`, reading `:is(A *)`, `:where(A *)` and `:not(A *)`
- * here: happy-dom matches a descendant combinator inside them as if it were
- * not there.
- */
-function matches(el: Element, selector: string): boolean {
-  let rest = selector;
-  for (;;) {
-    const tail = /:(is|where|not)\(([^()]+) \*\)$/.exec(rest);
-    if (tail === null) break;
-    rest = rest.slice(0, tail.index);
-    let inside = false;
-    for (let at = el.parentElement; at !== null; at = at.parentElement) {
-      if (at.matches(tail[2] as string)) inside = true;
-    }
-    if (inside === (tail[1] === "not")) return false;
-  }
-  return el.matches(rest);
 }
 
 function applies(

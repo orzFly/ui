@@ -5,8 +5,7 @@ import { readPart } from "../src/names/index.ts";
 import { drawn, partCascaded } from "./part-css.ts";
 
 // A row's states and what each draws, read from the list look's CSS (part-css.ts) and held to
-// the classes it was written in. Each case renders a tree of its own: happy-dom keeps a
-// selector's match after an ancestor changes.
+// the classes it was written in.
 
 function row(
   props: React.ComponentProps<typeof ListItem>,
@@ -54,8 +53,9 @@ describe("a listbox row's states", () => {
   });
 
   it("tints the row under the pointer, and keeps an open or highlighted row's own fill there", () => {
-    expect(partCascaded(row({}), "background-color")).toBeUndefined();
-    expect(partCascaded(row({}), "background-color", { hover: true })).toBe(
+    const rest = row({});
+    expect(partCascaded(rest, "background-color")).toBeUndefined();
+    expect(partCascaded(rest, "background-color", { hover: true })).toBe(
       drawn("list-item", "bg-accent/60", "background-color"),
     );
     for (const state of ["current", "highlighted"] as const)
@@ -77,9 +77,9 @@ describe("a listbox row's states", () => {
 
 describe("a menu's row", () => {
   it("takes the accent and the cue under the pointer or the keyboard's focus, and marks no pick", () => {
-    expect(partCascaded(row({}, "menu"), "background-color")).toBeUndefined();
+    const el = row({}, "menu");
+    expect(partCascaded(el, "background-color")).toBeUndefined();
     for (const state of [{ hover: true }, { focusVisible: true }]) {
-      const el = row({}, "menu");
       expect(partCascaded(el, "background-color", state)).toBe(ACCENT());
       expect(partCascaded(el, "background-image", state)).toBe(STATE_CUE());
     }

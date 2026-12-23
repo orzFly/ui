@@ -185,23 +185,16 @@ describe("a selection", () => {
     expect(read(key, "margin-left")).toBe("-.125rem");
   });
 
-  it("rings the keyboard's row over it, while the tree has the keyboard's focus", () => {
+  it("rings the keyboard's row over it, only while the tree has the keyboard's focus", () => {
     const { tree, row } = view({
       defaultSelection: { type: "value", path: "$.count" },
     });
     const ring = (path: string) => read(row(path), "outline-style", after);
-    // First: happy-dom keeps what a selector matched when an ancestor's attribute changes.
+    expect(ring("$.count")).toBeUndefined();
     tree.setAttribute("data-focus-visible", "");
     expect(ring("$.count")).toBe("var(--focus-style)");
     expect(read(row("$.count"), "z-index", after)).toBe("4");
     expect(ring("$.text")).toBeUndefined();
-  });
-
-  it("draws no ring while something else has it", () => {
-    const { row } = view({
-      defaultSelection: { type: "value", path: "$.count" },
-    });
-    expect(read(row("$.count"), "outline-style", after)).toBeUndefined();
   });
 });
 

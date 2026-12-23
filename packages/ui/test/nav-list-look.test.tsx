@@ -16,13 +16,7 @@ import { drawn, partCascaded, partPx, putAway } from "./part-css.ts";
 import { tokenPx } from "./touch-lengths.ts";
 
 // What a NavList's parts draw, read from the nav-list look's CSS (part-css.ts) and held to the
-// classes it was written in. Each case renders a tree of its own: happy-dom keeps a selector's
-// match after an ancestor changes.
-//
-// A group closed over the current place, and the marker's turn, are read from
-// `:where(group)[data-state=…]:has(content [aria-current])`, which happy-dom misreads (it drops
-// the state and the descendant inside `:has()`), so they are left to the style probe, which reads
-// them at rest in the ClosedGroupHoldingCurrent and Matrix stories.
+// classes it was written in.
 
 /** The element `selector` finds, which the case has rendered. */
 function one(selector: string): HTMLElement {
@@ -52,8 +46,14 @@ function place(
   return link;
 }
 
-/** A group headed by a row, its place then an icon-only toggle, and one headed by a heading. */
-function groups(group: React.ComponentProps<typeof NavListGroup> = {}) {
+/**
+ * A group headed by a row, its place then an icon-only toggle, and one headed by a heading; each
+ * holds the current place where `current`.
+ */
+function groups(
+  group: React.ComponentProps<typeof NavListGroup> = {},
+  { current = false } = {},
+) {
   const { container } = render(
     <NavList>
       <NavListItem>
@@ -65,7 +65,7 @@ function groups(group: React.ComponentProps<typeof NavListGroup> = {}) {
           <NavListGroupContent>
             <NavList>
               <NavListItem>
-                <NavListLink href="#issues" depth={1}>
+                <NavListLink href="#issues" depth={1} current={current}>
                   Issues
                 </NavListLink>
               </NavListItem>
@@ -83,7 +83,9 @@ function groups(group: React.ComponentProps<typeof NavListGroup> = {}) {
           <NavListGroupContent>
             <NavList>
               <NavListItem>
-                <NavListLink href="#work">Work</NavListLink>
+                <NavListLink href="#work" current={current}>
+                  Work
+                </NavListLink>
               </NavListItem>
             </NavList>
           </NavListGroupContent>
@@ -412,7 +414,8 @@ describe("a NavList group's head", () => {
     );
     const lit = drawn("nav-list-group-chevron", "text-foreground", "color");
     for (const which of ["inRow", "inHeading"] as const) {
-      const chevron = chevronOf(groups({ defaultOpen: true })[which]);
+      const toggle = groups({ defaultOpen: true })[which];
+      const chevron = chevronOf(toggle);
       expect(readPart(chevron, "nav-list-group-chevron"), which).toEqual({});
       expect(partPx(chevron, "width"), which).toBe(14);
       expect(partPx(chevron, "height"), which).toBe(14);
@@ -424,19 +427,71 @@ describe("a NavList group's head", () => {
         which,
       ).toBe(quiet);
       // The pointer on the toggle's words or edge, not on the marker, lights it; the pointer
-      // elsewhere in its head does not. Each on a tree of its own, the state set before the
-      // first read.
-      const toggle = groups({ defaultOpen: true })[which];
+      // elsewhere in its head does not.
       toggle.setAttribute("data-hover", "");
-      expect(
-        partCascaded(chevronOf(toggle), "color"),
-        `${which}'s toggle`,
-      ).toBe(lit);
-      const head = groups({ defaultOpen: true })[which];
-      head.parentElement?.setAttribute("data-hover", "");
-      expect(partCascaded(chevronOf(head), "color"), `${which}'s head`).toBe(
-        quiet,
+      expect(partCascaded(chevron, "color"), `${which}'s toggle`).toBe(lit);
+      toggle.removeAttribute("data-hover");
+      toggle.parentElement?.setAttribute("data-hover", "");
+      expect(partCascaded(chevron, "color"), `${which}'s head`).toBe(quiet);
+    }
+  });
+
+  it.each([
+    ["chosen open", { defaultOpen: true }, false, true],
+    ["untouched, holding the current place", {}, true, true],
+    ["untouched, with no current place", {}, false, false],
+    ["closed over the current place", { defaultOpen: false }, true, false],
+  ] as const)(
+    "turns its marker over only while open: %s",
+    (_, group, current, over) => {
+      for (const toggle of Object.values(groups(group, { current })))
+        expect(partCascaded(chevronOf(toggle), "rotate")).toBe(
+          over
+            ? drawn("nav-list-group-chevron", "rotate-180", "rotate")
+            : undefined,
+        );
+    },
+  );
+
+  it("is drawn as the current place while closed over it, and only then", () => {
+    const CURRENT = [
+      ["color", "text-tint-ink"],
+      ["background-image", "state-cue"],
+    ] as const;
+    const heads = (...given: Parameters<typeof groups>) => {
+      const { inRow, inHeading } = groups(...given);
+      const row = inRow.parentElement as Element;
+      const link = row.querySelector("[data-slot=nav-list-link]") as Element;
+      return { row, link, inHeading };
+    };
+    const { row, link, inHeading } = heads(
+      { defaultOpen: false },
+      { current: true },
+    );
+    expect(partCascaded(row, "background-color")).toBe(
+      drawn("nav-list-group-row", "bg-tint", "background-color"),
+    );
+    for (const [property, cls] of [
+      ...CURRENT,
+      ["font-weight", "font-medium"],
+    ] as const)
+      expect(partCascaded(link, property), property).toBe(
+        drawn("nav-list-link", cls, property),
       );
+    for (const [property, cls] of CURRENT)
+      expect(partCascaded(inHeading, property), property).toBe(
+        drawn("nav-list-group-toggle", cls, property),
+      );
+    for (const [group, current] of [
+      [{ defaultOpen: false }, false],
+      [{ defaultOpen: true }, true],
+      [{}, true],
+    ] as const) {
+      const other = heads(group, { current });
+      const what = JSON.stringify({ ...group, current });
+      expect(partCascaded(other.row, "background-color"), what).toBeUndefined();
+      for (const el of [other.link, other.inHeading])
+        expect(partCascaded(el, "background-image"), what).toBeUndefined();
     }
   });
 });

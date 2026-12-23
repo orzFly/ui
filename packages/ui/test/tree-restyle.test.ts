@@ -17,8 +17,7 @@ import {
 // nothing, which did the same for `data-selected` and `data-selecting`; and a cut or dragged
 // row's icons faded by `… svg`, which reached every svg under whatever toggled `data-dragging`
 // or `data-cut`, a Board's root say. The look is tree.css and tree.base.css, read as the build
-// ships them and their selectors read as text, as happy-dom's matches() reads no descendant
-// combinator inside `:is()`.
+// ships them and their selectors read as text, as both ways of writing one match the same elements.
 
 /** The variants' own scaffolding, keyed on the root and set once a page, not a row's state. */
 const SCAFFOLDING = /^(:root|\[data-pointer\]) \*$/;

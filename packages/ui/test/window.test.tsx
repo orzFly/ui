@@ -13,8 +13,6 @@ const WIDTHS: Width[] = [undefined, "sm", "md", "lg", "xl"];
 const SIDES = ["top", "right", "bottom", "left"];
 const CORNERS = ["top-left", "top-right", "bottom-right", "bottom-left"];
 
-// Each read renders afresh: happy-dom keeps what a selector matched when only
-// an ancestor's classes change.
 const first = (element: React.ReactElement) =>
   render(element).container.firstElementChild as HTMLElement;
 const windowOf = (props: ComponentProps<typeof Window>) =>

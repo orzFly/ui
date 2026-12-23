@@ -23,8 +23,6 @@ type Width = PartLooks["width"];
 const WIDTHS: Width[] = [undefined, "sm", "md", "lg", "xl"];
 const SIDES = ["top", "right", "bottom", "left"];
 
-// Each read renders afresh: happy-dom keeps what a selector matched when only
-// an ancestor's classes change.
 const pane = (props: ComponentProps<typeof Pane>) =>
   render(<Pane {...props} />).container.firstElementChild as HTMLElement;
 

@@ -145,7 +145,7 @@ describe("SplitButton", () => {
 
   it("parts a flat pair's halves by a line in their own colour, and lays an outline's edges as one", () => {
     const line = { pseudo: "::before" } as const;
-    const { unmount } = render(<Merge variant="ghost" />);
+    const { rerender } = render(<Merge variant="ghost" />);
     const flat = screen.getByRole("button", { name: "Merge options" });
     expect(
       readPart(flat.parentElement as Element, "button-group")?.variant,
@@ -162,9 +162,7 @@ describe("SplitButton", () => {
         drawn("button", classes, property, { tag: "button", ...line }),
       );
     expect(buttonPx(flat, "margin-left")).toBe(0);
-    unmount();
-    // A fresh tree: happy-dom keeps a match it read under the group's old class.
-    render(<Merge />);
+    rerender(<Merge />);
     const outlined = screen.getByRole("button", { name: "Merge options" });
     expect(partCascaded(outlined, "width", line)).toBeUndefined();
     expect(buttonPx(outlined, "margin-left")).toBe(-1);

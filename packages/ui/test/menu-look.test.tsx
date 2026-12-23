@@ -38,8 +38,7 @@ import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 
 // What the dropdown-menu and select looks draw, read from their CSS (part-css.ts) and held to the
 // classes they were written in: the rows and their lit words, the marks and the room kept for
-// them, a menu's two forms, a filtering submenu, and a select's value, items and list. Each case
-// renders a tree of its own: happy-dom keeps a selector's match after an ancestor changes.
+// them, a menu's two forms, a filtering submenu, and a select's value, items and list.
 
 beforeEach(() => {
   // A floating menu, not a phone's sheet.
@@ -373,21 +372,13 @@ describe("A menu's two forms", () => {
 
   it("slides a menu's sheet in from the bottom, and a submenu's, or one handed over, not at all", () => {
     const sheet = { "data-form": "sheet", "data-state": "open" };
-    expect(
-      partCascaded(bare("dropdown-menu-content", {}, sheet), "animation"),
-    ).toMatch(/^enter\b/);
-    expect(
-      partCascaded(
-        bare("dropdown-menu-content", {}, sheet),
-        "--tw-enter-translate-y",
-      ),
-    ).toMatch(/^var\(--translate-sheet\b/);
-    expect(
-      partCascaded(
-        bare("dropdown-menu-content", {}, { ...sheet, "data-handoff": "" }),
-        "animation",
-      ),
-    ).toBe("none");
+    const menu = bare("dropdown-menu-content", {}, sheet);
+    expect(partCascaded(menu, "animation")).toMatch(/^enter\b/);
+    expect(partCascaded(menu, "--tw-enter-translate-y")).toMatch(
+      /^var\(--translate-sheet\b/,
+    );
+    menu.setAttribute("data-handoff", "");
+    expect(partCascaded(menu, "animation")).toBe("none");
     expect(
       partCascaded(bare("dropdown-menu-sub-content", {}, sheet), "animation"),
     ).toBe("none");

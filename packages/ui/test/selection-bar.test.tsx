@@ -158,20 +158,16 @@ describe("SelectionBar", () => {
     expect(cap(xs, true)).toBe(touched);
   });
 
-  // Each state in a tree of its own: happy-dom keeps a selector's match when
-  // only an ancestor's attribute (the bar's `data-selecting`) changes.
   it("keeps its count out of the row while nothing is selected, a live region read once it comes", () => {
-    const idle = render(<Harness initial={0} />);
-    let status = screen.getByRole("status");
+    render(<Harness initial={0} />);
+    const status = screen.getByRole("status");
     expect(readPart(status, "selection-bar-count")).toEqual({});
     expect(status.textContent).toBe("");
     expect(partCascaded(status, "position")).toBe("absolute");
     expect(partCascaded(status, "clip-path")).toBe("inset(50%)");
     expect(partCascaded(status, "font-weight")).toBeUndefined();
-    idle.unmount();
-    render(<Harness initial={2} />);
-    status = screen.getByRole("status");
-    expect(status.textContent).toBe("2 selected");
+    fireEvent.click(checkbox());
+    expect(status.textContent).toBe("5 selected");
     expect(partCascaded(status, "position")).toBeUndefined();
     expect(partCascaded(status, "flex-shrink")).toBe("0");
     expect(partCascaded(status, "font-weight")).toBe(

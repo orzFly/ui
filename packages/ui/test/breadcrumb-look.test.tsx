@@ -22,8 +22,7 @@ import { tokenPx } from "./touch-lengths.ts";
 // What the breadcrumb look draws, read from its CSS (part-css.ts) and held to the classes it was
 // written in: its names at the root's size, a list drawn flush, its separators and their icons,
 // what it draws on its Buttons and its menus, and the turn of a separator button's ›, which the
-// style probe cannot force (it puts no state on an ancestor). Each case renders a tree of its
-// own: happy-dom keeps a selector's match after an ancestor's class changes.
+// style probe cannot force (it puts no state on an ancestor).
 
 let layout: ReturnType<typeof stubToolbarLayout>;
 beforeEach(() => {
@@ -368,107 +367,79 @@ describe("Breadcrumb's separator button", () => {
   });
 
   // The style probe forces a state on the part it reads, never on its level or its button: these
-  // hold the turn the screenshots alone would show. Each state is set on a tree of its own before
-  // anything in it is read, as happy-dom keeps a match after an ancestor changes.
-  /** A default path's first separator button, its ›, its level and the next level's ›, after `state`. */
-  async function turnTree(
-    state: (parts: {
-      button: HTMLElement;
-      item: Element;
-      list: Element;
-    }) => void | Promise<void>,
-  ) {
-    const view = render(<Path size="default" />);
+  // hold the turn the screenshots alone would show.
+  /** A default path's first separator button, its ›, its level and its link, the next level's ›, and the list. */
+  async function turnTree() {
+    const { container } = render(<Path size="default" />);
     await settle();
-    const button = within(
-      view.container,
-      "breadcrumb-menu-trigger",
-    ) as HTMLElement;
+    const button = within(container, "breadcrumb-menu-trigger") as HTMLElement;
     const item = button.closest("[data-slot=breadcrumb-item]") as Element;
     const next = item.nextElementSibling as Element;
-    const list = within(view.container, "breadcrumb-list");
-    await state({ button, item, list });
     return {
       button,
+      item,
       icon: within(button, "breadcrumb-menu-icon"),
       other: within(next, "breadcrumb-menu-icon"),
       link: within(item, "breadcrumb-link"),
-      unmount: view.unmount,
+      list: within(container, "breadcrumb-list"),
     };
   }
 
   it("turns its › while its level is under the pointer, on the keyboard's focus and while its menu is open, and never on touch", async () => {
     const turned = drawn("breadcrumb-menu-icon", "rotate-90", "rotate");
-    const rest = await turnTree(() => {});
-    expect(readPart(rest.icon, "breadcrumb-menu-icon")).toEqual({});
-    expect(partCascaded(rest.icon, "rotate")).toBeUndefined();
-    rest.unmount();
+    const { button, item, icon, other } = await turnTree();
+    expect(readPart(icon, "breadcrumb-menu-icon")).toEqual({});
+    expect(partCascaded(icon, "rotate")).toBeUndefined();
 
     // Its level under the pointer: the link, not the button.
-    const hovered = await turnTree(({ item }) => {
-      item.setAttribute("data-hover", "");
-    });
-    const won = partDeclaration(hovered.icon, "rotate");
+    item.setAttribute("data-hover", "");
+    const won = partDeclaration(icon, "rotate");
     expect(won?.value).toBe(turned);
     expect(won?.selector).toContain("orz-breadcrumb-item");
     expect(won?.layer).toBe("orz.default");
-    expect(partCascaded(hovered.icon, "rotate", TOUCH)).toBeUndefined();
+    expect(partCascaded(icon, "rotate", TOUCH)).toBeUndefined();
     // Another level's › stays.
-    expect(partCascaded(hovered.other, "rotate")).toBeUndefined();
-    hovered.unmount();
+    expect(partCascaded(other, "rotate")).toBeUndefined();
+    item.removeAttribute("data-hover");
 
-    const focused = await turnTree(({ button }) => {
-      button.setAttribute("data-focus-visible", "");
-    });
-    expect(partCascaded(focused.icon, "rotate")).toBe(turned);
-    expect(partCascaded(focused.icon, "rotate", TOUCH)).toBe(turned);
-    focused.unmount();
+    button.setAttribute("data-focus-visible", "");
+    expect(partCascaded(icon, "rotate")).toBe(turned);
+    expect(partCascaded(icon, "rotate", TOUCH)).toBe(turned);
+    button.removeAttribute("data-focus-visible");
 
-    const open = await turnTree(async ({ button }) => {
-      fireEvent.keyDown(button, { key: "Enter" });
-      await settle();
-    });
-    expect(open.button.getAttribute("aria-expanded")).toBe("true");
-    expect(partCascaded(open.icon, "rotate")).toBe(turned);
-    expect(partCascaded(open.icon, "rotate", TOUCH)).toBe(turned);
-    expect(partCascaded(open.other, "rotate")).toBeUndefined();
-    open.unmount();
+    fireEvent.keyDown(button, { key: "Enter" });
+    await settle();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(partCascaded(icon, "rotate")).toBe(turned);
+    expect(partCascaded(icon, "rotate", TOUCH)).toBe(turned);
+    expect(partCascaded(other, "rotate")).toBeUndefined();
 
-    const closed = await turnTree(async ({ button }) => {
-      fireEvent.keyDown(button, { key: "Enter" });
-      await settle();
-      fireEvent.keyDown(document.activeElement as HTMLElement, {
-        key: "Escape",
-      });
-      await settle();
+    fireEvent.keyDown(document.activeElement as HTMLElement, {
+      key: "Escape",
     });
-    expect(closed.button.getAttribute("aria-expanded")).toBe("false");
-    expect(partCascaded(closed.icon, "rotate")).toBeUndefined();
-    closed.unmount();
+    await settle();
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(partCascaded(icon, "rotate")).toBeUndefined();
   });
 
   it("eases the turn in 100ms, its own rule, which a relayout's freeze stops", async () => {
-    const free = await turnTree(() => {});
+    const { icon, link, list } = await turnTree();
     for (const [property, from] of [
       ["transition-property", "transition-transform"],
       ["transition-duration", "duration-100"],
     ] as const) {
-      const won = partDeclaration(free.icon, property);
+      const won = partDeclaration(icon, property);
       expect(won?.value, property).toBe(
         drawn("breadcrumb-menu-icon", from, property),
       );
       expect(won?.layer, property).toBe("orz.default");
     }
-    free.unmount();
     // In the frame a new layout is drawn in, nothing in the list moves: the ›, and the link.
-    const frozen = await turnTree(({ list }) => {
-      list.setAttribute("data-relayout", "");
-    });
-    const won = partDeclaration(frozen.icon, "transition-property");
+    list.setAttribute("data-relayout", "");
+    const won = partDeclaration(icon, "transition-property");
     expect(won?.value).toBe("none");
     expect(won?.layer).toBe("orz.context");
-    expect(buttonCascaded(frozen.link, "transition-property")).toBe("none");
-    frozen.unmount();
+    expect(buttonCascaded(link, "transition-property")).toBe("none");
   });
 });
 

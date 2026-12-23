@@ -14,8 +14,7 @@ import { stubLayout } from "./stub-tree-layout.ts";
 
 // What FileTree's look draws, read from its CSS (part-css.ts) and held to the classes it was
 // written in: a row's name by its status, current or not, cut, dragged and in the drag image; the
-// mark and where it stands; what a rename leaves in sight. Each case draws a tree of its own:
-// happy-dom keeps what a selector matched when only an ancestor changes.
+// mark and where it stands; what a rename leaves in sight.
 
 const PATHS = [
   ".github/workflows/ci.yml",

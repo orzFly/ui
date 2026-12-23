@@ -1107,16 +1107,15 @@ describe("ThemeMenu: onCustomize", () => {
     expect(themes.getPref().ui?.theme).toBe("default");
   });
 
-  // The probe puts no state on an ancestor, so the ✎ on a highlighted row is read here. Each
-  // element is read once, after the highlight has moved: happy-dom keeps a selector's match
-  // after an ancestor changes.
+  // The probe puts no state on an ancestor, so the ✎ on a highlighted row is read here.
   it("brings the ✎ up on the row the pointer moves onto, and only there", () => {
     setup({ customs: [sunrise, creme], onCustomize: () => {} });
     open();
-    fireEvent.pointerMove(row("Crème"));
-    expect(highlighted()).toBe("Crème");
     const lit = editOf(row("Crème")) as HTMLElement;
     const other = editOf(row("Sunrise")) as HTMLElement;
+    expect(partCascaded(lit, "visibility")).toBe("hidden");
+    fireEvent.pointerMove(row("Crème"));
+    expect(highlighted()).toBe("Crème");
     expect(partCascaded(lit, "visibility")).toBe("visible");
     expect(partCascaded(other, "visibility")).toBe("hidden");
     // With nothing to hover, on every custom row.

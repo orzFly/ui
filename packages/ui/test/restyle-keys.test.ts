@@ -21,7 +21,7 @@ import {
 // time (UI-505, UI-507, UI-508). So a part reads a state as `[:where(<its slot>)[data-y]_&]:`,
 // and a rule that styles whatever the caller put inside reads a flag the state sets, under a
 // container query. Every package's classes are compiled as an app compiles them and their
-// selectors read as text: happy-dom's matches() reads no descendant combinator inside `:is()`.
+// selectors read as text: both ways of writing one match the same elements.
 
 const PACKAGES = join(import.meta.dirname, "../..");
 

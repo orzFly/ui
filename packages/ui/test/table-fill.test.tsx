@@ -14,8 +14,7 @@ import { drawn, partCascaded, partPx } from "./part-css.ts";
 import { tokenPx } from "./touch-lengths.ts";
 
 // What a table draws to fill its pane, read from its CSS (part-css.ts) and held to the classes
-// it was written in. Each case renders a table of its own: happy-dom keeps a selector's match
-// after an ancestor changes.
+// it was written in.
 
 const TOUCH = { touch: true } as const;
 const FILL = ["table-container", "table-scroller", "table"];
@@ -98,10 +97,15 @@ describe("a table that fills its pane", () => {
     );
   });
 
-  // A head of text keeps the head's height on touch too, which only a browser reads (style-probe):
-  // happy-dom matches a `:has()` with a combinator inside, the scroller's `:has(thead > tr > th
-  // > …)`, on its first compound alone.
-  it("keeps clear of a head a box makes the touch spacing tall on touch", () => {
+  it("keeps clear of a head a box makes the touch spacing tall on touch, and of one of text at the head's own height", () => {
+    const text = parts(true);
+    for (const [name, property] of [
+      ["table-scroller", "scroll-padding-top"],
+      ["table-head", "height"],
+    ] as const)
+      expect(partCascaded(text.slot(name), property, TOUCH), name).toBe(
+        "var(--spacing-row-head)",
+      );
     const { slot } = parts(true, { box: true });
     const scroller = slot("table-scroller");
     expect(partCascaded(scroller, "scroll-padding-top")).toBe(
