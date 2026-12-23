@@ -8,6 +8,7 @@ import {
   ToolbarItemText,
   ToolbarSpacer,
 } from "@orz/ui/components/toolbar";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import * as React from "react";
 import { partClass } from "../names.ts";
@@ -22,7 +23,7 @@ const META = partClass("content-frame-meta");
  * foot is its cut bar; the content runs edge to edge between them.
  */
 export function ContentFrame(props: React.ComponentProps<"div">) {
-  return <Frame data-slot="content-frame" {...props} />;
+  return <Frame data-slot={slotOf("content-frame")} {...props} />;
 }
 
 export type ContentHeaderProps = {
@@ -78,7 +79,7 @@ export function ContentHeader({
   const named = name !== undefined || (lang !== undefined && lang !== "");
   return (
     <FrameBar
-      data-slot="content-header"
+      data-slot={slotOf("content-header")}
       aria-labelledby={named ? nameId : undefined}
       aria-label={named ? undefined : label}
       className={clsx(partClass("content-header"), className)}
@@ -110,7 +111,7 @@ export function ContentHeader({
           )
         )}
         {meta !== undefined && (
-          <span data-slot="content-frame-meta" className={META}>
+          <span data-slot={slotOf("content-frame-meta")} className={META}>
             {meta}
           </span>
         )}

@@ -6,7 +6,7 @@ import { clsx } from "clsx";
 import { ChevronDownIcon } from "lucide-react";
 import * as React from "react";
 
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import { Button, type ButtonVariant } from "./button.tsx";
 import {
   DropdownMenu,
@@ -161,7 +161,7 @@ function SplitButton({
           {...slotProps(overflowed)}
           {...outOfFlow(overflowed, props.style)}
           ref={composed}
-          data-slot="button-group"
+          data-slot={slotOf("button-group")}
           className={clsx(
             partClass("button-group", { variant: resolvedVariant }),
             className,
@@ -273,7 +273,7 @@ function SplitButtonAction({
             size={size}
             asChild={asChild}
             onClick={onClick}
-            data-slot="split-button-action"
+            data-slot={slotOf("split-button-action")}
             aria-label={props["aria-label"] ?? (hidden ? text : undefined)}
             className={clsx(cls("orz-split-button-action"), className)}
           >
@@ -332,7 +332,7 @@ function SplitButtonMenu({
               size={ICON[split.size]}
               disabled={off}
               aria-label={triggerLabel}
-              data-slot="split-button-trigger"
+              data-slot={slotOf("split-button-trigger")}
               className={cls("orz-split-button-trigger")}
             >
               <ChevronDownIcon />

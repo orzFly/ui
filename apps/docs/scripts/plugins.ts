@@ -311,7 +311,7 @@ export function dataPlugin(): Plugin {
       watch: [
         ...filesUnder(join(UI, "src/components")),
         ...filesUnder(join(UI, "src/css")),
-        join(UI, "styles.css"),
+        join(UI, "tailwind.css"),
         join(UI, "theme.css"),
       ],
     }),

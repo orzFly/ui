@@ -31,7 +31,7 @@ import {
 } from "@orz/ui/components/tooltip";
 import type { Selection } from "@orz/ui/hooks/use-selection";
 import { isPlainClick } from "@orz/ui/lib/link";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import {
   CircleCheckIcon,
   CircleDotIcon,
@@ -221,7 +221,7 @@ export function TaskTable({
                     event.preventDefault();
                     actions.onOpen(task.id);
                   }}
-                  className={cn(
+                  className={clsx(
                     "block truncate touch:overflow-x-clip touch:overflow-y-visible",
                     !isOpen(task) &&
                       "text-muted-foreground line-through hover:[text-decoration-line:underline_line-through] focus-visible:[text-decoration-line:underline_line-through]",

@@ -14,7 +14,7 @@ const read = (path: string) =>
 
 const ANIMATE = read("node_modules/tw-animate-css/dist/tw-animate.css");
 const REDUCED = (() => {
-  const styles = read("styles.css");
+  const styles = read("tailwind.css");
   return styles.slice(
     styles.indexOf("@media (prefers-reduced-motion: reduce)"),
   );
@@ -52,7 +52,7 @@ const reducedResets = (variable: string) =>
  * them: `animate-in` runs `enter` from `--tw-enter-opacity` (`fade-in`'s) to 1 once its delay
  * (`delay-*`, or a delay written on the element) has passed, and `fill-mode-backwards` holds the
  * start until then. Linear in between, which is enough to tell before, during and after apart.
- * Under reduced motion whatever @orz/ui's styles.css puts back to nothing is left out.
+ * Under reduced motion whatever @orz/ui's tailwind.css puts back to nothing is left out.
  */
 function opacityAt(el: HTMLElement, t: number, reduced = false): number {
   const classes = drawnClasses(el);

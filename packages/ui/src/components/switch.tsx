@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Switch as SwitchPrimitive } from "radix-ui";
 import type * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /**
  * Turns a setting on or off, taking effect the moment it flips.
@@ -15,13 +15,13 @@ function Switch({
 }: React.ComponentProps<typeof SwitchPrimitive.Root>) {
   return (
     <SwitchPrimitive.Root
-      data-slot="switch"
+      data-slot={slotOf("switch")}
       // `peer`: a Label after it reads a disabled switch by it.
       className={clsx(partClass("switch"), "peer", className)}
       {...props}
     >
       <SwitchPrimitive.Thumb
-        data-slot="switch-thumb"
+        data-slot={slotOf("switch-thumb")}
         className={partClass("switch-thumb")}
       />
     </SwitchPrimitive.Root>

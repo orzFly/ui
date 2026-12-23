@@ -7,7 +7,7 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 
 import { copyToClipboard, writeClipboard } from "../lib/clipboard.ts";
-import { cls } from "../names/index.ts";
+import { cls, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { CommandTooltip } from "./toolbar/command.tsx";
 import { ToolbarInternalContext } from "./toolbar/store.ts";
@@ -184,7 +184,7 @@ function CopyButton({
       {button}
       {/* Beside the button rather than in it, where its words would join the button's name. */}
       <span
-        data-slot="copy-button-status"
+        data-slot={slotOf("copy-button-status")}
         className={cls("orz-copy-button-status")}
         aria-live="polite"
       >

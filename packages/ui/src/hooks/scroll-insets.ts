@@ -435,7 +435,7 @@ function register(entry: InsetEntry): () => void {
  * viewport: it is the floor a bottom overlay stands on. One pinned below that
  * floor by its own `bottom`, behind a keyboard it does not ride, adds only
  * what shows above it. The landing flash is `.anchor-flash` from
- * `@orz/ui/styles.css`.
+ * `@orz/ui/tailwind.css` (or `page.css`).
  *
  * Any number may be mounted at once, each page declaring its own: the padding
  * sums what all of them declare, an element declared twice counted once, and

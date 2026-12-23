@@ -206,7 +206,7 @@ describe("a segment's intent", () => {
       "var(--destructive)",
     );
     // Chosen, in the colour's tint, edged further into it, its words the colour's ink: not the
-    // grey held key, whose fill and edge tailwind-merge dropped for these.
+    // grey held key.
     expect(partCascaded(approve, "background-color")).toBe(
       chosen("aria-pressed:bg-tint-chosen", "background-color"),
     );
@@ -230,7 +230,7 @@ describe("a segment's intent", () => {
       ),
     );
     // Over a colour the caller wrote on the icon.
-    icon("Reject").setAttribute("class", "text-muted-foreground");
+    icon("Reject").setAttribute("class", "[&&]:text-muted-foreground");
     expect(partDeclaration(icon("Reject"), "color")).toMatchObject({
       value: drawn("segmented-control-item", "[&_svg]:text-primary", "color", {
         tag: "button",

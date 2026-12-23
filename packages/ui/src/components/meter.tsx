@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import type * as React from "react";
 
 import type { PartState } from "../contract.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /** A status colour for the filled part: a quantity near its capacity, or at it. */
 type MeterIntent = NonNullable<PartState<"meter">["intent"]>;
@@ -46,7 +46,7 @@ function Meter({
     // biome-ignore lint/a11y/useSemanticElements: each browser draws a meter element its own way, which CSS cannot fully redraw
     <div
       role="meter"
-      data-slot="meter"
+      data-slot={slotOf("meter")}
       aria-valuenow={held}
       aria-valuemin={min}
       aria-valuemax={max}
@@ -55,12 +55,12 @@ function Meter({
       {...props}
     >
       <div
-        data-slot="meter-fill"
+        data-slot={slotOf("meter-fill")}
         className={partClass("meter-fill")}
         style={{ "--meter-fill": `${share}%` } as React.CSSProperties}
       />
       <span
-        data-slot="meter-cells"
+        data-slot={slotOf("meter-cells")}
         aria-hidden
         className={partClass("meter-cells")}
       />

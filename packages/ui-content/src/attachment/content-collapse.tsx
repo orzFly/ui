@@ -2,6 +2,7 @@ import "#base/content-collapse.css";
 import "#look/content-collapse.css";
 import { frameBarClass } from "@orz/ui/components/frame";
 import { useLayoutRead } from "@orz/ui/lib/read-layout";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import { ChevronDownIcon, ChevronUpIcon, Maximize2Icon } from "lucide-react";
 import {
@@ -215,14 +216,14 @@ export function ContentCollapseBody({
   return (
     <>
       <div
-        data-slot="content-collapse"
+        data-slot={slotOf("content-collapse")}
         data-cut={cut ? "" : undefined}
         className={clsx(COLLAPSE, className)}
       >
         <div
           ref={box}
           id={id}
-          data-slot="content-collapse-box"
+          data-slot={slotOf("content-collapse-box")}
           data-cut={cut ? "" : undefined}
           data-measuring={
             !cut && tallByMeasure === null && collapse === "measure"
@@ -249,7 +250,7 @@ export function ContentCollapseBody({
         {cut && (
           <div
             aria-hidden="true"
-            data-slot="content-collapse-fade"
+            data-slot={slotOf("content-collapse-fade")}
             className={FADE}
           />
         )}
@@ -258,7 +259,7 @@ export function ContentCollapseBody({
         <button
           ref={bar}
           type="button"
-          data-slot="content-collapse-bar"
+          data-slot={slotOf("content-collapse-bar")}
           aria-controls={opens ? undefined : id}
           aria-expanded={opens ? undefined : expanded}
           aria-haspopup={opens ? "dialog" : undefined}

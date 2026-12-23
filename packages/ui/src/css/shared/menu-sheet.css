@@ -2,7 +2,7 @@
    (menu-sheet.base.css places Radix's wrapper there, above an on-screen keyboard), drawn as a bottom
    `Sheet` is. DropdownMenu's, Select's and Popover's looks apply it to their surface while it is
    a sheet (`[data-form="sheet"]`), so turning one of those looks off turns its sheet off with it;
-   the `menu-sheet` look is the title bar's alone.
+   the `menu-sheet` look is the title bar's and the scrim's alone.
 
    These hold the look's half. The sizes, the whole width and as tall as what it holds up to the
    room above a keyboard, are written inline by the component (`sheetStyle`,

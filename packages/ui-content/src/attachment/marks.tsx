@@ -1,6 +1,7 @@
 import "#base/attachment-mark.css";
 import "#look/attachment-mark.css";
 import { LinkChip } from "@orz/ui/components/link-chip";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import { FileQuestionMarkIcon, FileXIcon, type LucideIcon } from "lucide-react";
 import { partClass } from "../names.ts";
@@ -30,12 +31,16 @@ function UnopenableMark({
 } & { [attr: `data-${string}`]: string }) {
   return (
     <span
-      data-slot="attachment-mark"
+      data-slot={slotOf("attachment-mark")}
       className={clsx(MARK, className)}
       {...data}
     >
-      <Icon aria-hidden data-slot="attachment-mark-icon" className={ICON} />
-      <span data-slot="attachment-mark-name" className={NAME}>
+      <Icon
+        aria-hidden
+        data-slot={slotOf("attachment-mark-icon")}
+        className={ICON}
+      />
+      <span data-slot={slotOf("attachment-mark-name")} className={NAME}>
         {name}
       </span>
       <span>{word}</span>

@@ -3,7 +3,7 @@ import "#look/info-popover.css";
 import { clsx } from "clsx";
 import { InfoIcon } from "lucide-react";
 import type * as React from "react";
-import { cls } from "../names/index.ts";
+import { cls, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
 
@@ -33,7 +33,7 @@ function InfoPopover({
     <Popover {...props}>
       <PopoverTrigger asChild>
         <Button
-          data-slot="info-popover-trigger"
+          data-slot={slotOf("info-popover-trigger")}
           variant="ghost"
           size="icon-xs"
           aria-label={label}
@@ -43,7 +43,7 @@ function InfoPopover({
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        data-slot="info-popover-content"
+        data-slot={slotOf("info-popover-content")}
         side={side}
         align={align}
         className={clsx(cls("orz-info-popover-content"), className)}

@@ -27,7 +27,7 @@ import {
 } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
-import { type PartState, partClass } from "../names/index.ts";
+import { type PartState, partClass, slotOf } from "../names/index.ts";
 import { CheckboxMark } from "./checkbox/mark.tsx";
 import { focusFirstItem, keysElsewhere } from "./dropdown-menu/elsewhere.ts";
 import {
@@ -416,7 +416,7 @@ function DropdownMenu({
       }}
     >
       <DropdownMenuPrimitive.Root
-        data-slot="dropdown-menu"
+        data-slot={slotOf("dropdown-menu")}
         open={open}
         onOpenChange={setOpen}
         // Radix's modal menu locks this window's scrolling and takes this
@@ -436,7 +436,7 @@ function DropdownMenuPortal({
   const fallback = usePortalContainer();
   return (
     <DropdownMenuPrimitive.Portal
-      data-slot="dropdown-menu-portal"
+      data-slot={slotOf("dropdown-menu-portal")}
       container={container ?? fallback}
       {...props}
     />
@@ -458,7 +458,7 @@ function DropdownMenuTrigger({
   return (
     <DropdownMenuPrimitive.Trigger
       ref={triggerRef}
-      data-slot="dropdown-menu-trigger"
+      data-slot={slotOf("dropdown-menu-trigger")}
       onPointerDown={(event) => {
         onPointerDown?.(event);
         deferred.current = null;
@@ -617,7 +617,7 @@ function DropdownMenuContent({
         ),
         children: (
           <div
-            data-slot="dropdown-menu-sheet-list"
+            data-slot={slotOf("dropdown-menu-sheet-list")}
             role="menu"
             aria-labelledby={title === "" ? undefined : titleId}
             className={partClass("dropdown-menu-sheet-list")}
@@ -630,7 +630,7 @@ function DropdownMenuContent({
   return (
     <DropdownMenuPrimitive.Portal container={container ?? fallback}>
       <DropdownMenuPrimitive.Content
-        data-slot="dropdown-menu-content"
+        data-slot={slotOf("dropdown-menu-content")}
         ref={surfaceRef}
         sideOffset={sideOffset}
         align={align}
@@ -661,7 +661,10 @@ function DropdownMenuGroup({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Group>) {
   return (
-    <DropdownMenuPrimitive.Group data-slot="dropdown-menu-group" {...props} />
+    <DropdownMenuPrimitive.Group
+      data-slot={slotOf("dropdown-menu-group")}
+      {...props}
+    />
   );
 }
 
@@ -703,7 +706,7 @@ function DropdownMenuItem({
   const linkClick = useRef<"plain" | "modified" | null>(null);
   return (
     <DropdownMenuPrimitive.Item
-      data-slot="dropdown-menu-item"
+      data-slot={slotOf("dropdown-menu-item")}
       data-inset={inset}
       className={clsx(
         partClass("dropdown-menu-item", { variant, intent: tone }),
@@ -757,7 +760,7 @@ function DropdownMenuCheckboxItem({
   const row = useRowProps({ ...props, disabled });
   return (
     <DropdownMenuPrimitive.CheckboxItem
-      data-slot="dropdown-menu-checkbox-item"
+      data-slot={slotOf("dropdown-menu-checkbox-item")}
       className={clsx(
         partClass("dropdown-menu-checkbox-item", { intent }),
         className,
@@ -783,7 +786,7 @@ function DropdownMenuRadioGroup({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioGroup>) {
   return (
     <DropdownMenuPrimitive.RadioGroup
-      data-slot="dropdown-menu-radio-group"
+      data-slot={slotOf("dropdown-menu-radio-group")}
       {...props}
     />
   );
@@ -804,7 +807,7 @@ function DropdownMenuRadioItem({
   const row = useRowProps({ ...props, disabled });
   return (
     <DropdownMenuPrimitive.RadioItem
-      data-slot="dropdown-menu-radio-item"
+      data-slot={slotOf("dropdown-menu-radio-item")}
       data-inset={inset}
       className={clsx(
         partClass("dropdown-menu-radio-item", { intent }),
@@ -834,7 +837,7 @@ function DropdownMenuLabel({
 }) {
   return (
     <DropdownMenuPrimitive.Label
-      data-slot="dropdown-menu-label"
+      data-slot={slotOf("dropdown-menu-label")}
       data-inset={inset}
       className={clsx(partClass("dropdown-menu-label"), className)}
       {...props}
@@ -848,7 +851,7 @@ function DropdownMenuSeparator({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Separator>) {
   return (
     <DropdownMenuPrimitive.Separator
-      data-slot="dropdown-menu-separator"
+      data-slot={slotOf("dropdown-menu-separator")}
       className={clsx(partClass("dropdown-menu-separator"), className)}
       {...props}
     />
@@ -861,7 +864,7 @@ function DropdownMenuShortcut({
 }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="dropdown-menu-shortcut"
+      data-slot={slotOf("dropdown-menu-shortcut")}
       className={clsx(partClass("dropdown-menu-shortcut"), className)}
       {...props}
     />
@@ -919,7 +922,7 @@ function DropdownMenuSub({
       }}
     >
       <DropdownMenuPrimitive.Sub
-        data-slot="dropdown-menu-sub"
+        data-slot={slotOf("dropdown-menu-sub")}
         open={open}
         onOpenChange={setOpen}
         {...props}
@@ -972,7 +975,7 @@ function DropdownMenuSubTrigger({
   return (
     <DropdownMenuPrimitive.SubTrigger
       ref={triggerRef}
-      data-slot="dropdown-menu-sub-trigger"
+      data-slot={slotOf("dropdown-menu-sub-trigger")}
       data-inset={inset}
       className={clsx(partClass("dropdown-menu-sub-trigger"), className)}
       {...props}
@@ -1067,7 +1070,7 @@ function DropdownMenuSubTrigger({
           the arrow renders inside whatever element the caller passes in. */}
       <Slot.Slottable>{children}</Slot.Slottable>
       <ChevronRightIcon
-        data-slot="dropdown-menu-sub-trigger-icon"
+        data-slot={slotOf("dropdown-menu-sub-trigger-icon")}
         className={partClass("dropdown-menu-sub-trigger-icon")}
       />
     </DropdownMenuPrimitive.SubTrigger>
@@ -1447,7 +1450,7 @@ function useSubFilter(
         />
         <div
           ref={setList}
-          data-slot="dropdown-menu-filter-list"
+          data-slot={slotOf("dropdown-menu-filter-list")}
           id={listId}
           role="listbox"
           aria-labelledby={labelledBy}
@@ -1464,7 +1467,7 @@ function useSubFilter(
           {count === 0 && (
             <div
               ref={emptyRow}
-              data-slot="dropdown-menu-filter-empty"
+              data-slot={slotOf("dropdown-menu-filter-empty")}
               role="presentation"
               className={partClass("dropdown-menu-filter-empty")}
             >
@@ -1560,7 +1563,7 @@ function DropdownMenuSubContent({
   const style = filter?.style ?? props.style;
   return (
     <DropdownMenuPrimitive.SubContent
-      data-slot="dropdown-menu-sub-content"
+      data-slot={slotOf("dropdown-menu-sub-content")}
       ref={surfaceRef}
       sticky={sticky}
       collisionPadding={roundedEdgePadding(collisionPadding)}
@@ -1612,7 +1615,7 @@ function DropdownMenuSubContent({
             filter.children
           ) : (
             <div
-              data-slot="dropdown-menu-sheet-list"
+              data-slot={slotOf("dropdown-menu-sheet-list")}
               role="menu"
               aria-labelledby={title === "" ? undefined : titleId}
               className={partClass("dropdown-menu-sheet-list")}

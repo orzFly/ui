@@ -71,8 +71,7 @@
     }
   }
   /* The band's rule comes after the folded one at the same weight, so a coloured strip's header
-     keeps the band's height, as it did when tailwind-merge kept the band's class beside the
-     strip's. */
+     keeps the band's height. */
   .orz-board-column[data-folded] .orz-board-column-header {
     min-height: 0;
   }

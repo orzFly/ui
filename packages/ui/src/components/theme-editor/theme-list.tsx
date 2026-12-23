@@ -6,7 +6,7 @@ import {
   type TerminalTheme,
 } from "@orz/themes";
 import { ChevronDownIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
-import { partClass } from "../../names/index.ts";
+import { partClass, slotOf } from "../../names/index.ts";
 import { Button } from "../button.tsx";
 import {
   DropdownMenu,
@@ -85,7 +85,7 @@ export function ThemeList({
     return (
       <SelectItem key={custom.id} value={custom.id}>
         <span
-          data-slot="theme-editor-theme-name"
+          data-slot={slotOf("theme-editor-theme-name")}
           className={partClass("theme-editor-theme-name")}
         >
           {displayLabel(current ? draft.label : custom.label)}
@@ -93,12 +93,12 @@ export function ThemeList({
         {current && dirty && (
           <span
             data-unsaved
-            data-slot="theme-editor-unsaved"
+            data-slot={slotOf("theme-editor-unsaved")}
             title="Unsaved changes"
             className={partClass("theme-editor-unsaved")}
           >
             <span
-              data-slot="theme-editor-spoken"
+              data-slot={slotOf("theme-editor-spoken")}
               className={partClass("theme-editor-spoken")}
             >
               (unsaved)
@@ -108,13 +108,13 @@ export function ThemeList({
         {unavailable && (
           <span
             data-unavailable
-            data-slot="theme-editor-unavailable"
+            data-slot={slotOf("theme-editor-unavailable")}
             title="Its base themes are missing, so the theme menu does not show it."
             className={partClass("theme-editor-unavailable")}
           >
             <TriangleAlertIcon aria-hidden />
             <span
-              data-slot="theme-editor-spoken"
+              data-slot={slotOf("theme-editor-spoken")}
               className={partClass("theme-editor-spoken")}
             >
               (base missing)
@@ -127,7 +127,7 @@ export function ThemeList({
 
   return (
     <div
-      data-slot="theme-editor-themes"
+      data-slot={slotOf("theme-editor-themes")}
       className={partClass("theme-editor-themes")}
     >
       <Select

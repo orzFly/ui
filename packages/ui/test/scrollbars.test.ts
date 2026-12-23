@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Scroll bars belong to no component: styles.css draws them for every
+// Scroll bars belong to no component: tailwind.css draws them for every
 // element. Read as text.
 
 // Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's
@@ -13,7 +13,7 @@ const read = (file: string) =>
     .replace(/\s+/g, " ")
     .replace(/\( /g, "(")
     .replace(/ \)/g, ")");
-const STYLES = read("../styles.css");
+const STYLES = read("../tailwind.css");
 
 /** The declarations of the first rule whose selector is `head`, after `from`. */
 function rule(text: string, head: string, from = 0) {

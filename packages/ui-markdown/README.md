@@ -21,11 +21,12 @@ share one registry. `@orz/ui` provides the Retry button and the theme tokens the
 
 ```css
 @import "tailwindcss";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 ```
 
 `<Markdown>` brings its typography with it, the `markdown` look, so there is no stylesheet of this
-package's to import: `styles.css` holds no rule. `orz({ unstyled: ["markdown"] })` from
+package's to import. A page
+that loads its stylesheets itself imports `styles.css`. `orz({ unstyled: ["markdown"] })` from
 `@orz/ui/vite` turns the look off, and what keeps a wide table, picture or code block inside its
 column stays. The parts it draws are in `contract.json`, and `@orz/ui-markdown/names` gives their
 classes to a selector written in JS.
@@ -288,7 +289,7 @@ refuses is drawn as source text before `resolve` sees it: use relative addresses
 | `@orz/ui-markdown/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-markdown/css/<name>` | `all.css`, `markdown.base.css`, `markdown.css`, `properties.css` |
 | `@orz/ui-markdown/contract.json` | its parts, their classes and short names, and the look that draws each |
-| `@orz/ui-markdown/styles.css` | no rule: `<Markdown>` brings its look with it |
+| `@orz/ui-markdown/styles.css` | every look of the package, for a page that loads its stylesheets itself |
 
 The unified pieces are exported one by one so that code rebuilding the same tree outside React (an
 index over the source, a diff) runs exactly the renderer's chain.

@@ -1,5 +1,5 @@
 import { NOTES } from "@orz/fixtures/notes.ts";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import { ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -19,7 +19,7 @@ export function SlidingHeight() {
       >
         <ChevronRightIcon
           aria-hidden
-          className={cn(
+          className={clsx(
             "size-4 text-muted-foreground transition-transform duration-700",
             open && "rotate-90",
           )}
@@ -28,7 +28,7 @@ export function SlidingHeight() {
       </button>
       <ul
         inert={!open}
-        className={cn(
+        className={clsx(
           "grid gap-1 overflow-hidden pl-8 transition-[height] duration-700 ease-in-out",
           open ? "h-20" : "h-0",
         )}

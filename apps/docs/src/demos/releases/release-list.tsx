@@ -53,7 +53,7 @@ import {
   TooltipTrigger,
 } from "@orz/ui/components/tooltip";
 import type { Selection } from "@orz/ui/hooks/use-selection";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import {
   ArrowUpFromLineIcon,
   CopyIcon,
@@ -424,7 +424,7 @@ function ReleaseRow({
         <TableRowSelect aria-label={`Select ${name}`} />
       </TableCell>
       <TableCell
-        className={cn(
+        className={clsx(
           "font-mono text-muted-foreground text-ui-sm tabular-nums",
           WIDE,
         )}
@@ -435,7 +435,7 @@ function ReleaseRow({
         <span className="flex min-w-0 items-center gap-1.5">
           <TableRowLink
             asChild
-            className={cn(
+            className={clsx(
               "truncate touch:overflow-x-clip touch:overflow-y-visible",
               release.status === "superseded" && "text-muted-foreground",
             )}
@@ -458,7 +458,7 @@ function ReleaseRow({
           ))}
         </span>
         <span
-          className={cn(
+          className={clsx(
             "mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden text-muted-foreground text-ui-sm",
             NARROW,
           )}
@@ -485,7 +485,7 @@ function ReleaseRow({
         <Author login={release.author} count={counts[release.author] ?? 0} />
       </TableCell>
       <TableCell
-        className={cn(
+        className={clsx(
           "whitespace-nowrap text-muted-foreground text-ui-sm",
           WIDE,
         )}
@@ -594,14 +594,14 @@ export function ReleaseTable({
           <TableHead className="w-px pl-3">
             <span className="sr-only">Selected</span>
           </TableHead>
-          <TableHead className={cn("w-px", WIDE)}>Version</TableHead>
+          <TableHead className={clsx("w-px", WIDE)}>Version</TableHead>
           <TableHead className="w-full">Release</TableHead>
-          <TableHead className={cn("w-px", WIDE)}>Service</TableHead>
-          <TableHead className={cn("w-px", WIDE)}>Status</TableHead>
-          <TableHead className={cn("w-px", WIDE)}>
+          <TableHead className={clsx("w-px", WIDE)}>Service</TableHead>
+          <TableHead className={clsx("w-px", WIDE)}>Status</TableHead>
+          <TableHead className={clsx("w-px", WIDE)}>
             <span className="sr-only">Author</span>
           </TableHead>
-          <TableHead className={cn("w-px", WIDE)}>When</TableHead>
+          <TableHead className={clsx("w-px", WIDE)}>When</TableHead>
           <TableHead className="w-px pr-2">
             <span className="sr-only">Actions</span>
           </TableHead>

@@ -3,25 +3,9 @@
    gigabytes of them. The stories' classes come from the @source lines below. */
 @import "tailwindcss" source(none);
 @import "overlayscrollbars/overlayscrollbars.css";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 @import "@orz/ui/fonts.css";
-@import "@orz/ui-ansi/styles.css";
-@import "@orz/ui-asciinema/styles.css";
-@import "@orz/ui-chart/styles.css";
-@import "@orz/ui-code/styles.css";
-@import "@orz/ui-content/styles.css";
-@import "@orz/ui-codemirror/styles.css";
-@import "@orz/ui-hex/styles.css";
-@import "@orz/ui-json/styles.css";
-@import "@orz/ui-mail/styles.css";
-@import "@orz/ui-markdown/styles.css";
-@import "@orz/ui-mermaid/styles.css";
 
-/* The packages' stylesheets register their dist/; stories run on src/. The
-   glob also reaches packages that ship no stylesheet, and new ones before
-   anyone remembers to add a line here. A glob ending in a directory
-   scans nothing, so this one spells out the files. */
-@source "../../../packages/*/src/**/*.{ts,tsx}";
 @source "./";
 @source "../src";
 @source "../../fixtures/src";

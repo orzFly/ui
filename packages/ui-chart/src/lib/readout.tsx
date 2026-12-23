@@ -1,5 +1,6 @@
 import "#base/chart.css";
 import "#look/chart.css";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import * as React from "react";
 import { partClass } from "../names.ts";
@@ -24,7 +25,7 @@ export function ReadoutBox({
   return (
     <div
       ref={ref}
-      data-slot="chart-readout"
+      data-slot={slotOf("chart-readout")}
       aria-hidden
       className={clsx(partClass("chart-readout"), className)}
       style={style}
@@ -53,26 +54,26 @@ export function ReadoutRows({
   return (
     <>
       <div
-        data-slot="chart-readout-when"
+        data-slot={slotOf("chart-readout-when")}
         className={partClass("chart-readout-when")}
       >
         {when}
       </div>
       <div
-        data-slot="chart-readout-rows"
+        data-slot={slotOf("chart-readout-rows")}
         className={partClass("chart-readout-rows")}
       >
         {rows.map((row) => (
           <React.Fragment key={row.key}>
             <Swatch color={row.color} mark={row.mark} />
             <span
-              data-slot="chart-readout-name"
+              data-slot={slotOf("chart-readout-name")}
               className={partClass("chart-readout-name")}
             >
               {row.label}
             </span>
             <span
-              data-slot="chart-readout-value"
+              data-slot={slotOf("chart-readout-value")}
               className={partClass("chart-readout-value")}
             >
               {row.value}

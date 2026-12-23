@@ -1,6 +1,7 @@
 import "#base/fence-frame.css";
 import "#look/fence-frame.css";
 import { ModuleMarker } from "@orz/ui/components/card";
+import { slotOf } from "@orz/ui/names";
 import {
   ContentCollapse,
   ContentCollapseBody,
@@ -45,9 +46,9 @@ const LANG = partClass("fence-lang");
 function FenceStrip({ text, lang }: { text: string; lang?: string }) {
   const Icon = iconFor({ inline: { lang } });
   return (
-    <div data-slot="fence-tools" className={TOOLS}>
+    <div data-slot={slotOf("fence-tools")} className={TOOLS}>
       <ModuleMarker icon={<Icon />} />
-      <span data-slot="fence-lang" className={LANG}>
+      <span data-slot={slotOf("fence-lang")} className={LANG}>
         {tagOf(lang)}
       </span>
       <ContentCopy text={text} />
@@ -124,7 +125,10 @@ export function FenceFrame({
     onOpen !== undefined;
   const Marker = iconFor({ inline: { lang, title } });
   return (
-    <ContentFrame data-slot="fence-frame" className={clsx(FRAME, className)}>
+    <ContentFrame
+      data-slot={slotOf("fence-frame")}
+      className={clsx(FRAME, className)}
+    >
       <ContentCollapse
         collapse={collapsible}
         onOpen={openOnCut}

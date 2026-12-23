@@ -1,6 +1,7 @@
 import "#base/ansi-view.css";
 import "#look/ansi-view.css";
 import { Button } from "@orz/ui/components/button";
+import { slotOf } from "@orz/ui/names";
 import {
   ContentFallback,
   ContentLoading,
@@ -231,7 +232,7 @@ function LentFile({
     <>
       {controls}
       <div
-        data-slot="ansi-view-pane"
+        data-slot={slotOf("ansi-view-pane")}
         data-content-flush=""
         className={clsx(
           placement === "viewer" && partClass("ansi-view-pane"),
@@ -349,7 +350,7 @@ function Inline({
   // Lent a bar (the viewer's title bar), the surface names and frames it.
   return (
     <div
-      data-slot="ansi-view-pane"
+      data-slot={slotOf("ansi-view-pane")}
       data-content-flush=""
       className={clsx(
         placement === "viewer" && partClass("ansi-view-pane"),

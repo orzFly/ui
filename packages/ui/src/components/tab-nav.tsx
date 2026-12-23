@@ -6,7 +6,7 @@ import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import * as React from "react";
 
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import { DropdownMenu } from "./dropdown-menu.tsx";
 import { OverflowMenu } from "./overflow/menu.tsx";
 import { useOverflowPart } from "./overflow/part.ts";
@@ -85,7 +85,7 @@ function TabNav({
       >
         <nav
           ref={composed}
-          data-slot="tab-nav"
+          data-slot={slotOf("tab-nav")}
           // Sized from its links once they are measured, and in a flex column
           // by its width alone (tab-nav.base.css).
           data-measured={measured ? "" : undefined}
@@ -103,7 +103,7 @@ function TabNav({
         <OverflowMenu
           store={store}
           align="start"
-          data-slot="tab-nav-overflow-content"
+          data-slot={slotOf("tab-nav-overflow-content")}
           className={cls("orz-tab-nav-overflow-content")}
         />
         {solver}
@@ -183,7 +183,7 @@ function TabNavLink({
       ref={composed}
       id={id}
       {...outOfFlow(overflowed, style)}
-      data-slot="tab-nav-link"
+      data-slot={slotOf("tab-nav-link")}
       data-current={current ? "" : undefined}
       data-cut={cut ? "" : undefined}
       aria-current={ariaCurrent(current)}

@@ -48,7 +48,6 @@ async function download(doc: HexDocument, name: string) {
 }
 
 const PLAYGROUND = `import { bytesSource, createHexDocument, HexEditor } from "@orz/ui-hex";
-import "@orz/ui-hex/styles.css";
 
 const doc = useMemo(() => createHexDocument(bytesSource(bytes)), [bytes]);
 

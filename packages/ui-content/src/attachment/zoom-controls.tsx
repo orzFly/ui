@@ -21,6 +21,7 @@ import {
   ToolbarItem,
   useToolbar,
 } from "@orz/ui/components/toolbar";
+import { slotOf } from "@orz/ui/names";
 import { ChevronDownIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { memo } from "react";
 import { partClass } from "../names.ts";
@@ -110,10 +111,16 @@ const ZoomBar = memo(function ZoomBar({
         overflow={
           <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={!ready}>
-              <span data-slot="zoom-canvas-menu-name" className={MENU_NAME}>
+              <span
+                data-slot={slotOf("zoom-canvas-menu-name")}
+                className={MENU_NAME}
+              >
                 Zoom
               </span>
-              <span data-slot="zoom-canvas-menu-value" className={MENU_VALUE}>
+              <span
+                data-slot={slotOf("zoom-canvas-menu-value")}
+                className={MENU_VALUE}
+              >
                 {readout}
               </span>
             </DropdownMenuSubTrigger>

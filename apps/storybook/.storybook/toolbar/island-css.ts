@@ -82,7 +82,7 @@ const at = (relative: string) =>
 /**
  * The island's stylesheet entry. Storybook's manager has an unlayered reset of
  * its own and class names such as `container`, so this takes neither
- * Tailwind's global preflight nor `@orz/ui/styles.css`'s base layer: the
+ * Tailwind's global preflight nor `@orz/ui/tailwind.css`'s base layer: the
  * tokens come from `@orz/ui/theme.css`, and preflight is scoped to the island.
  */
 export function islandCss(): string {
@@ -90,18 +90,14 @@ export function islandCss(): string {
   const preflight = stripComments(
     readFileSync(require.resolve("tailwindcss/preflight.css"), "utf8"),
   );
-  const components = at("../../../../packages/ui/src/components");
   return `@layer theme, base;
 @import "tailwindcss/theme.css" layer(theme);
 /* Unlayered: Storybook's unlayered button { font-size: inherit } beats any layered rule. */
 @import "tailwindcss/utilities.css" source(none);
 @import "@orz/ui/theme.css";
-/* No automatic detection. These are the files whose utilities the toolbar's menus carry; what
-   the looks draw comes with the components. test/toolbar-css.test.tsx fails on a class with no
-   rule here: add the file it is written in. */
-@source "${components}/{theme-menu,filter-menu,popover,button,dropdown-menu}.tsx";
-/* A word in those files, and the class of Storybook's sidebar. */
-@source not inline("container");
+/* No automatic detection: only the island's own classes, as what the looks draw comes with the
+   components. test/toolbar-css.test.tsx fails on a class with no rule here: add the file it is
+   written in. */
 @source "${at("./island.tsx")}";
 /* Storybook's reset (button, input { font-size: inherit }) is unlayered, so inside the island it
    would beat every look, each in a layer. This takes what a rule by tag sets back to the layers:

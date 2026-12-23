@@ -11,7 +11,7 @@ import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import { UnsavedChangesDialog } from "@orz/ui/components/unsaved-changes-dialog";
 import { MD_UP, useMediaQuery } from "@orz/ui/hooks/use-media-query";
 import { isPlainClick } from "@orz/ui/lib/link";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import {
   BellIcon,
   ChevronLeftIcon,
@@ -183,7 +183,7 @@ export function Settings() {
       <Pane
         variant="sidebar"
         edge={{ md: "end" }}
-        className={cn(
+        className={clsx(
           "flex flex-col p-2 max-md:min-h-full md:min-h-0 md:p-3",
           view.open && "max-md:hidden",
         )}
@@ -200,7 +200,7 @@ export function Settings() {
       <Pane asChild>
         <section
           aria-labelledby="settings-section-title"
-          className={cn(
+          className={clsx(
             "min-w-0 p-4 md:overflow-y-auto md:p-6",
             !view.open && "max-md:hidden",
           )}

@@ -30,7 +30,7 @@ import {
   type Oklch,
   parseColor,
 } from "../lib/color.ts";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { Input } from "./input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
@@ -1012,7 +1012,7 @@ export function ColorPicker({
 
   return (
     <div
-      data-slot="color-picker"
+      data-slot={slotOf("color-picker")}
       className={clsx(partClass("color-picker"), className)}
     >
       {offered.length > 1 && (
@@ -1032,7 +1032,7 @@ export function ColorPicker({
 
       <div
         ref={areaRef}
-        data-slot="color-picker-area"
+        data-slot={slotOf("color-picker-area")}
         role="slider"
         tabIndex={disabled ? -1 : 0}
         aria-label="Colour"
@@ -1086,14 +1086,14 @@ export function ColorPicker({
         {shown !== "hsv" && (
           <canvas
             ref={areaCanvas}
-            data-slot="color-picker-area-canvas"
+            data-slot={slotOf("color-picker-area-canvas")}
             className={partClass("color-picker-area-canvas")}
           />
         )}
         {edges.length > 0 && (
           <svg
             aria-hidden
-            data-slot="color-picker-gamut-edges"
+            data-slot={slotOf("color-picker-gamut-edges")}
             data-gamut-edges
             width={areaSize.w}
             height={areaSize.h}
@@ -1120,7 +1120,7 @@ export function ColorPicker({
         )}
         <span
           aria-hidden
-          data-slot="color-picker-area-thumb"
+          data-slot={slotOf("color-picker-area-thumb")}
           data-thumb
           data-pinned={pinned || undefined}
           className={partClass("color-picker-area-thumb")}
@@ -1128,14 +1128,14 @@ export function ColorPicker({
         />
         <span
           aria-hidden
-          data-slot="color-picker-y-axis"
+          data-slot={slotOf("color-picker-y-axis")}
           className={partClass("color-picker-y-axis")}
         >
           {shown === "hsv" ? "V ↑" : "L ↑"}
         </span>
         <span
           aria-hidden
-          data-slot="color-picker-x-axis"
+          data-slot={slotOf("color-picker-x-axis")}
           className={partClass("color-picker-x-axis")}
         >
           {shown === "oklch" ? "C/max →" : shown === "absolute" ? "C →" : "S →"}
@@ -1143,7 +1143,7 @@ export function ColorPicker({
       </div>
 
       <div
-        data-slot="color-picker-row"
+        data-slot={slotOf("color-picker-row")}
         className={partClass("color-picker-row")}
       >
         <TrackSlider
@@ -1165,7 +1165,7 @@ export function ColorPicker({
           {shown !== "hsv" && (
             <canvas
               ref={hueCanvas}
-              data-slot="color-picker-hue-canvas"
+              data-slot={slotOf("color-picker-hue-canvas")}
               className={partClass("color-picker-hue-canvas")}
             />
           )}
@@ -1201,7 +1201,7 @@ export function ColorPicker({
           trackStyle={CHECKERBOARD}
         >
           <span
-            data-slot="color-picker-alpha-fill"
+            data-slot={slotOf("color-picker-alpha-fill")}
             className={partClass("color-picker-alpha-fill")}
             style={{
               backgroundImage: `linear-gradient(to right, ${css(color, 0)}, ${css(color, 1)})`,
@@ -1211,11 +1211,11 @@ export function ColorPicker({
       )}
 
       <div
-        data-slot="color-picker-row"
+        data-slot={slotOf("color-picker-row")}
         className={partClass("color-picker-row")}
       >
         <div
-          data-slot="color-picker-compare"
+          data-slot={slotOf("color-picker-compare")}
           role="img"
           aria-label="Before and after"
           title="Before / after"
@@ -1292,15 +1292,15 @@ export function ColorPicker({
       />
 
       <div
-        data-slot="color-picker-chips"
+        data-slot={slotOf("color-picker-chips")}
         className={partClass("color-picker-chips")}
       >
         <div
-          data-slot="color-picker-gamut-row"
+          data-slot={slotOf("color-picker-gamut-row")}
           className={partClass("color-picker-gamut-row")}
         >
           <span
-            data-slot="color-picker-chip"
+            data-slot={slotOf("color-picker-chip")}
             data-gamut={colorGamut}
             title={
               colorGamut !== "srgb" && outFormat !== "oklch"
@@ -1316,7 +1316,7 @@ export function ColorPicker({
                 : "outside P3"}
           </span>
           <button
-            data-slot="color-picker-map"
+            data-slot={slotOf("color-picker-map")}
             type="button"
             disabled={disabled}
             title="Replace with the nearest colour inside sRGB"
@@ -1335,11 +1335,11 @@ export function ColorPicker({
         </div>
         {contrast !== null && (
           <div
-            data-slot="color-picker-contrast-row"
+            data-slot={slotOf("color-picker-contrast-row")}
             className={partClass("color-picker-contrast-row")}
           >
             <span
-              data-slot="color-picker-chip"
+              data-slot={slotOf("color-picker-chip")}
               data-contrast={contrast.key}
               title={`WCAG 2 contrast against ${against}`}
               className={partClass("color-picker-chip")}
@@ -1360,17 +1360,17 @@ export function ColorPicker({
         return (
           <div
             key={group.label}
-            data-slot="color-picker-swatch-group"
+            data-slot={slotOf("color-picker-swatch-group")}
             className={partClass("color-picker-swatch-group")}
           >
             <div
-              data-slot="color-picker-swatch-label"
+              data-slot={slotOf("color-picker-swatch-label")}
               className={partClass("color-picker-swatch-label")}
             >
               {group.label}
             </div>
             <div
-              data-slot="color-picker-swatches"
+              data-slot={slotOf("color-picker-swatches")}
               className={partClass("color-picker-swatches")}
             >
               {usable.map(({ text, parsed }) => {
@@ -1378,7 +1378,7 @@ export function ColorPicker({
                 return (
                   <button
                     key={text}
-                    data-slot="color-picker-swatch"
+                    data-slot={slotOf("color-picker-swatch")}
                     type="button"
                     aria-label={text}
                     title={text}
@@ -1425,7 +1425,7 @@ function TrackSlider({
 }) {
   return (
     <SliderPrimitive.Root
-      data-slot="color-picker-slider"
+      data-slot={slotOf("color-picker-slider")}
       value={[value]}
       min={0}
       max={max}
@@ -1436,14 +1436,14 @@ function TrackSlider({
       className={partClass("color-picker-slider")}
     >
       <SliderPrimitive.Track
-        data-slot="color-picker-slider-track"
+        data-slot={slotOf("color-picker-slider-track")}
         className={partClass("color-picker-slider-track")}
         style={trackStyle}
       >
         {children}
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
-        data-slot="color-picker-slider-thumb"
+        data-slot={slotOf("color-picker-slider-thumb")}
         aria-label={label}
         className={partClass("color-picker-slider-thumb")}
       />
@@ -1584,7 +1584,7 @@ function ChannelFields({
   const specs = channelSpecs(color, format, alpha);
   return (
     <div
-      data-slot="color-picker-channels"
+      data-slot={slotOf("color-picker-channels")}
       className={partClass("color-picker-channels")}
       style={{ gridTemplateColumns: `repeat(${specs.length}, minmax(0, 1fr))` }}
     >
@@ -1622,12 +1622,12 @@ function ChannelField({
   };
   return (
     <div
-      data-slot="color-picker-channel"
+      data-slot={slotOf("color-picker-channel")}
       className={partClass("color-picker-channel")}
     >
       <label
         htmlFor={id}
-        data-slot="color-picker-channel-label"
+        data-slot={slotOf("color-picker-channel-label")}
         className={partClass("color-picker-channel-label")}
       >
         {spec.label}
@@ -1697,12 +1697,12 @@ export function ColorPickerPopover({
           >
             <span
               aria-hidden
-              data-slot="color-picker-trigger-swatch"
+              data-slot={slotOf("color-picker-trigger-swatch")}
               className={partClass("color-picker-trigger-swatch")}
               style={CHECKERBOARD}
             >
               <span
-                data-slot="color-picker-trigger-fill"
+                data-slot={slotOf("color-picker-trigger-fill")}
                 className={partClass("color-picker-trigger-fill")}
                 style={{
                   backgroundColor:

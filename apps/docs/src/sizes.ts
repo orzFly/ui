@@ -225,7 +225,7 @@ const UNSIZED_ICON = "[&_svg:not([class*='size-'])]";
 
 /**
  * The side in px a part draws an icon that sets no size of its own at: its last
- * `[&_svg:not([class*='size-'])]:size-*`, as `cn` keeps the last of two.
+ * `[&_svg:not([class*='size-'])]:size-*`, the last of two, which wins.
  */
 export function icon(text: string): number {
   const sides = text.split(/\s+/).flatMap((token) => {

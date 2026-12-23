@@ -3,7 +3,7 @@ import "#look/tab-nav.css";
 import { EllipsisIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
-import { partClass } from "../../names/index.ts";
+import { partClass, slotOf } from "../../names/index.ts";
 import { ChoiceMark, MARK_ROOM, MarkPlace } from "../dropdown-menu/mark.tsx";
 import { DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu.tsx";
 import { outOfFlow } from "../overflow/util.ts";
@@ -49,7 +49,7 @@ export function TabNavOverflowTrigger({
         <button
           ref={store.triggerRef}
           type="button"
-          data-slot="tab-nav-overflow-trigger"
+          data-slot={slotOf("tab-nav-overflow-trigger")}
           data-overflow-internal=""
           data-current={currentFolded ? "" : undefined}
           aria-label={name}

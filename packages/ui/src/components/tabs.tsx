@@ -8,7 +8,7 @@ import { Tabs as TabsPrimitive } from "radix-ui";
 import * as React from "react";
 
 import type { PartState } from "../contract.ts";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import {
   DropdownMenu,
   DropdownMenuRadioGroup,
@@ -124,11 +124,11 @@ function Tabs({
             asChild
             className={clsx(partClass("tabs", { variant }), className)}
           >
-            <TabsPrimitive.Root data-slot="tabs" {...root} />
+            <TabsPrimitive.Root data-slot={slotOf("tabs")} {...root} />
           </Frame>
         ) : (
           <TabsPrimitive.Root
-            data-slot="tabs"
+            data-slot={slotOf("tabs")}
             className={clsx(partClass("tabs", { variant }), className)}
             {...root}
           />
@@ -248,7 +248,7 @@ function TabsList({
       >
         <div
           ref={strip}
-          data-slot="tabs-strip"
+          data-slot={slotOf("tabs-strip")}
           // What the strip's width follows (css/tabs.base.css): whether its
           // store has measured it, which a set whose tabs run down never
           // does; whether it is one of a toolbar's parts; whether its parent
@@ -266,7 +266,7 @@ function TabsList({
               and the ⋯ beside it read it here (css/tabs.css). */}
           <TabsPrimitive.List
             ref={row}
-            data-slot="tabs-list"
+            data-slot={slotOf("tabs-list")}
             className={partClass("tabs-list", { variant })}
             {...props}
           >
@@ -284,7 +284,7 @@ function TabsList({
           <OverflowMenu
             store={store}
             align="start"
-            data-slot="tabs-overflow-content"
+            data-slot={slotOf("tabs-overflow-content")}
             className={cls("orz-tabs-overflow-content")}
             surface={(items) => (
               <DropdownMenuRadioGroup
@@ -347,7 +347,7 @@ function TabsTrigger({
       value={value}
       disabled={disabled}
       asChild={asChild}
-      data-slot="tabs-trigger"
+      data-slot={slotOf("tabs-trigger")}
       // The current one, which the ⋯ wears too while the current tab is
       // folded into it; and the current one cut short, which gives up its
       // width down to its words' (css/tabs.base.css).
@@ -408,7 +408,7 @@ function TabsOverflowTrigger({
         <button
           ref={store.triggerRef}
           type="button"
-          data-slot="tabs-overflow-trigger"
+          data-slot={slotOf("tabs-overflow-trigger")}
           data-overflow-internal=""
           data-current={currentFolded ? "" : undefined}
           aria-label={name}
@@ -429,7 +429,7 @@ function TabsContent({
 }: React.ComponentProps<typeof TabsPrimitive.Content>) {
   return (
     <TabsPrimitive.Content
-      data-slot="tabs-content"
+      data-slot={slotOf("tabs-content")}
       className={clsx(partClass("tabs-content"), className)}
       {...props}
     />

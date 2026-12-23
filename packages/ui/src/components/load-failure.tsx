@@ -2,7 +2,7 @@ import "#base/load-failure.css";
 import "#look/load-failure.css";
 import { clsx } from "clsx";
 import type { ComponentProps, ReactNode, Ref } from "react";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { EmptyState } from "./empty-state.tsx";
 
@@ -27,7 +27,7 @@ function FailureRow({
 }) {
   return (
     <div
-      data-slot={slot}
+      data-slot={slotOf(slot)}
       role="status"
       className={clsx(partClass(slot, { size }), className)}
     >

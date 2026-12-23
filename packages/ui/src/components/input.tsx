@@ -3,7 +3,7 @@ import "#look/input.css";
 import { clsx } from "clsx";
 import type * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 function Input({
   className,
@@ -20,7 +20,7 @@ function Input({
   return (
     <input
       type={type}
-      data-slot="input"
+      data-slot={slotOf("input")}
       data-flush={flush ? "" : undefined}
       className={clsx(partClass("input"), className)}
       {...props}

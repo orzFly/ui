@@ -1,5 +1,6 @@
 import "#base/chart.css";
 import "#look/chart.css";
+import { slotOf } from "@orz/ui/names";
 import type * as React from "react";
 import { partClass } from "../names.ts";
 
@@ -18,7 +19,7 @@ export function Hatch({ id, color }: { id: string; color: string }) {
       style={{ "--series": color } as React.CSSProperties}
     >
       <rect
-        data-slot="chart-hatch"
+        data-slot={slotOf("chart-hatch")}
         width={1.5}
         height={4}
         className={partClass("chart-hatch")}

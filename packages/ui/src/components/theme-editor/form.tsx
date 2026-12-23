@@ -17,7 +17,7 @@ import {
   type TokenName,
 } from "@orz/themes";
 import { type Dispatch, type ReactNode, useId, useRef, useState } from "react";
-import { partClass } from "../../names/index.ts";
+import { partClass, slotOf } from "../../names/index.ts";
 import { Button } from "../button.tsx";
 import { FrameBar } from "../frame.tsx";
 import { InfoPopover } from "../info-popover.tsx";
@@ -215,7 +215,7 @@ function ModeControl<M extends string>({
       role="radiogroup"
       aria-label={info ? undefined : label}
       aria-labelledby={info ? labelId : undefined}
-      data-slot="theme-editor-mode"
+      data-slot={slotOf("theme-editor-mode")}
       className={partClass("theme-editor-mode")}
       onKeyDown={(event) => {
         const step = NEXT_KEYS[event.key];
@@ -239,7 +239,7 @@ function ModeControl<M extends string>({
           key={option.value}
           type="button"
           role="radio"
-          data-slot="theme-editor-mode-option"
+          data-slot={slotOf("theme-editor-mode-option")}
           data-value={option.value}
           aria-checked={option.value === value}
           tabIndex={option.value === tabStop ? 0 : -1}
@@ -257,11 +257,11 @@ function ModeControl<M extends string>({
   if (!info) return group;
   return (
     <div
-      data-slot="theme-editor-field"
+      data-slot={slotOf("theme-editor-field")}
       className={partClass("theme-editor-field")}
     >
       <div
-        data-slot="theme-editor-field-head"
+        data-slot={slotOf("theme-editor-field-head")}
         className={partClass("theme-editor-field-head")}
       >
         <Label id={labelId} className={partClass("theme-editor-field-label")}>
@@ -287,7 +287,7 @@ function Field({
   const id = useId();
   return (
     <div
-      data-slot="theme-editor-field"
+      data-slot={slotOf("theme-editor-field")}
       className={partClass("theme-editor-field")}
     >
       {/* On touch an (i) keeps the rest of its hit area above and below
@@ -295,7 +295,7 @@ function Field({
           the fields beside it take that height too, so their fields still
           line up (theme-editor.base.css). */}
       <div
-        data-slot="theme-editor-field-head"
+        data-slot={slotOf("theme-editor-field-head")}
         className={partClass("theme-editor-field-head")}
       >
         <Label htmlFor={id} className={partClass("theme-editor-field-label")}>
@@ -316,7 +316,7 @@ function Notice({ children }: { children: ReactNode }) {
   return (
     <div
       role="status"
-      data-slot="theme-editor-notice"
+      data-slot={slotOf("theme-editor-notice")}
       className={partClass("theme-editor-notice")}
     >
       {children}
@@ -336,7 +336,7 @@ function NameField({
   const nameId = useId();
   return (
     <div
-      data-slot="theme-editor-field"
+      data-slot={slotOf("theme-editor-field")}
       className={partClass("theme-editor-field")}
     >
       <Label htmlFor={nameId}>Name</Label>
@@ -353,7 +353,7 @@ function NameField({
       {nameError && (
         <p
           id={`${nameId}-error`}
-          data-slot="theme-editor-error"
+          data-slot={slotOf("theme-editor-error")}
           className={partClass("theme-editor-error")}
         >
           {nameError}
@@ -403,7 +403,7 @@ export function ThemeForm(props: ThemeFormProps) {
 
   return (
     <div
-      data-slot="theme-editor-form"
+      data-slot={slotOf("theme-editor-form")}
       className={partClass("theme-editor-form")}
     >
       <NameField draft={draft} dispatch={dispatch} nameError={nameError} />
@@ -427,7 +427,7 @@ export function ThemeForm(props: ThemeFormProps) {
               >
                 {t.label}
                 <span
-                  data-slot="theme-editor-palette-summary"
+                  data-slot={slotOf("theme-editor-palette-summary")}
                   className={partClass("theme-editor-palette-summary")}
                 >
                   {t.subtitle}
@@ -515,7 +515,7 @@ function SideTab({
       />
       {mode === "none" && (
         <p
-          data-slot="theme-editor-note"
+          data-slot={slotOf("theme-editor-note")}
           className={partClass("theme-editor-note")}
         >
           This theme has no {scheme} palette. Choose a mode above to add one.
@@ -524,7 +524,7 @@ function SideTab({
       {based && (
         <>
           <div
-            data-slot="theme-editor-fields"
+            data-slot={slotOf("theme-editor-fields")}
             className={partClass("theme-editor-fields")}
           >
             <Field
@@ -607,7 +607,7 @@ function SideTab({
           </div>
           {base ? (
             <div
-              data-slot="theme-editor-end-actions"
+              data-slot={slotOf("theme-editor-end-actions")}
               className={partClass("theme-editor-end-actions")}
             >
               <Button
@@ -625,7 +625,7 @@ function SideTab({
                 Base <em>{based.base.theme}</em> is no longer available.
               </p>
               <div
-                data-slot="theme-editor-notice-actions"
+                data-slot={slotOf("theme-editor-notice-actions")}
                 className={partClass("theme-editor-notice-actions")}
               >
                 <Button
@@ -694,7 +694,7 @@ function TerminalTab({
   if (first === undefined) {
     return (
       <p
-        data-slot="theme-editor-note"
+        data-slot={slotOf("theme-editor-note")}
         className={partClass("theme-editor-note")}
       >
         Add a light or a dark side first; each side carries its terminal
@@ -727,7 +727,7 @@ function TerminalTab({
     <>
       {both && (
         <div
-          data-slot="theme-editor-share"
+          data-slot={slotOf("theme-editor-share")}
           className={partClass("theme-editor-share")}
         >
           <Switch
@@ -885,7 +885,7 @@ function TerminalBaseControls({
   return (
     <>
       <div
-        data-slot="theme-editor-fields"
+        data-slot={slotOf("theme-editor-fields")}
         className={partClass("theme-editor-fields")}
       >
         <Field
@@ -990,7 +990,7 @@ function TerminalBaseControls({
       </div>
       {palette ? (
         <div
-          data-slot="theme-editor-end-actions"
+          data-slot={slotOf("theme-editor-end-actions")}
           className={partClass("theme-editor-end-actions")}
         >
           <Button
@@ -1015,7 +1015,7 @@ function TerminalBaseControls({
                 Base <em>{base.theme}</em> is no longer available.
               </p>
               <div
-                data-slot="theme-editor-notice-actions"
+                data-slot={slotOf("theme-editor-notice-actions")}
                 className={partClass("theme-editor-notice-actions")}
               >
                 <Button
@@ -1091,7 +1091,7 @@ export function TerminalThemeForm(props: TerminalThemeFormProps) {
   const groupProps = useGroupProps();
   return (
     <div
-      data-slot="theme-editor-form"
+      data-slot={slotOf("theme-editor-form")}
       className={partClass("theme-editor-form")}
     >
       <NameField draft={draft} dispatch={dispatch} nameError={nameError} />
@@ -1113,7 +1113,7 @@ export function TerminalThemeForm(props: TerminalThemeFormProps) {
               >
                 {SCHEME_LABEL[scheme]}
                 <span
-                  data-slot="theme-editor-palette-summary"
+                  data-slot={slotOf("theme-editor-palette-summary")}
                   className={partClass("theme-editor-palette-summary")}
                 >
                   {terminalSideSubtitle(draft, scheme, composeList)}
@@ -1193,7 +1193,7 @@ function TerminalSideTab({
       />
       {mode === "none" && (
         <p
-          data-slot="theme-editor-note"
+          data-slot={slotOf("theme-editor-note")}
           className={partClass("theme-editor-note")}
         >
           This theme has no {scheme} palette.{" "}

@@ -1,5 +1,4 @@
 import { isElement, isNode, windowOf } from "../../lib/other-window.ts";
-import { sel } from "../../names/index.ts";
 
 /** What a mounted `FileDrop` gives the store, read afresh at every event. */
 export interface ZoneOptions {
@@ -45,7 +44,11 @@ interface Dropped {
   directory: boolean;
 }
 
-const DROP = sel("orz-file-drop");
+/**
+ * What marks a zone, in every build of every copy of the package on the page: the part's class is
+ * another in a build with short names than in one without.
+ */
+const DROP = "[data-file-drop]";
 
 // While a drag is in the window the browser fires dragover every few hundred
 // milliseconds, even when the pointer rests. A cancelled drag (Esc) that

@@ -8,7 +8,7 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 
 import { isElement } from "../lib/other-window.ts";
-import { cls, type PartState, partClass } from "../names/index.ts";
+import { cls, type PartState, partClass, slotOf } from "../names/index.ts";
 import type { BreadcrumbView } from "./breadcrumb/solve.ts";
 import { BreadcrumbStore } from "./breadcrumb/store.ts";
 import { Button } from "./button.tsx";
@@ -157,7 +157,7 @@ function Breadcrumb({
         <nav
           ref={composed}
           aria-label={label}
-          data-slot="breadcrumb"
+          data-slot={slotOf("breadcrumb")}
           // Sized from the two widths its store writes on it once measured,
           // and in a parent's flex column, where a flex size would be its
           // height, by its width alone (css/breadcrumb.base.css).
@@ -171,7 +171,7 @@ function Breadcrumb({
         >
           <ol
             ref={rowRef}
-            data-slot="breadcrumb-list"
+            data-slot={slotOf("breadcrumb-list")}
             data-flush={flush ? "" : undefined}
             className={partClass("breadcrumb-list")}
           >
@@ -184,7 +184,7 @@ function Breadcrumb({
         <OverflowMenu
           store={store}
           align="start"
-          data-slot="breadcrumb-overflow-content"
+          data-slot={slotOf("breadcrumb-overflow-content")}
           className={cls("orz-breadcrumb-overflow-content")}
         />
         {solver}
@@ -200,7 +200,7 @@ function BreadcrumbOverflow({ shown }: { shown: boolean }) {
   ) as BreadcrumbState;
   return (
     <li
-      data-slot="breadcrumb-overflow"
+      data-slot={slotOf("breadcrumb-overflow")}
       data-overflow-internal=""
       {...(shown ? {} : { inert: true, "aria-hidden": true })}
       {...outOfFlow(!shown)}
@@ -216,7 +216,7 @@ function BreadcrumbOverflow({ shown }: { shown: boolean }) {
               variant="ghost"
               size={iconSize(size)}
               aria-label={overflowLabel}
-              data-slot="breadcrumb-overflow-trigger"
+              data-slot={slotOf("breadcrumb-overflow-trigger")}
             >
               <EllipsisIcon />
             </Button>
@@ -280,7 +280,7 @@ function BreadcrumbItem({
       {part.registered && at === part.id && <BreadcrumbOverflow shown />}
       <li
         ref={composed}
-        data-slot="breadcrumb-item"
+        data-slot={slotOf("breadcrumb-item")}
         {...slotProps(folded)}
         aria-hidden={folded || undefined}
         data-squeeze={squeeze ? "" : undefined}
@@ -364,7 +364,7 @@ function BreadcrumbLink({
         asChild
         variant="ghost"
         size={level.size}
-        data-slot="breadcrumb-link"
+        data-slot={slotOf("breadcrumb-link")}
         {...nameState(level, style)}
         className={clsx(cls("orz-breadcrumb-link"), className)}
       >
@@ -395,7 +395,7 @@ function BreadcrumbText({
   }
   return (
     <span
-      data-slot="breadcrumb-text"
+      data-slot={slotOf("breadcrumb-text")}
       {...nameState(level, style)}
       className={clsx(partClass("breadcrumb-text"), className)}
       {...props}
@@ -427,7 +427,7 @@ function BreadcrumbPage({
   const Comp = asChild ? Slot.Root : "span";
   return (
     <Comp
-      data-slot="breadcrumb-page"
+      data-slot={slotOf("breadcrumb-page")}
       aria-current="page"
       {...nameState(level, style)}
       className={clsx(partClass("breadcrumb-page"), className)}
@@ -485,11 +485,11 @@ function BreadcrumbMenu({
               variant="ghost"
               size={iconSize(level.size)}
               aria-label={label}
-              data-slot="breadcrumb-menu-trigger"
+              data-slot={slotOf("breadcrumb-menu-trigger")}
               className={cls("orz-breadcrumb-menu-trigger")}
             >
               <ChevronRightIcon
-                data-slot="breadcrumb-menu-icon"
+                data-slot={slotOf("breadcrumb-menu-icon")}
                 className={partClass("breadcrumb-menu-icon")}
               />
             </Button>
@@ -498,7 +498,7 @@ function BreadcrumbMenu({
       </Roving>
       <DropdownMenuContent
         align={align}
-        data-slot="breadcrumb-menu-content"
+        data-slot={slotOf("breadcrumb-menu-content")}
         className={clsx(cls("orz-breadcrumb-menu-content"), contentClassName)}
         {...FOCUS_CURRENT}
       >
@@ -597,7 +597,7 @@ function BreadcrumbSeparator({
   return (
     <span
       aria-hidden
-      data-slot="breadcrumb-separator"
+      data-slot={slotOf("breadcrumb-separator")}
       className={clsx(partClass("breadcrumb-separator"), className)}
       {...props}
     >

@@ -3,7 +3,7 @@ import "#look/preview-card.css";
 import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /**
  * A link to another place whose look is the point, shown as a picture of it standing on the page's
@@ -15,7 +15,7 @@ import { partClass } from "../names/index.ts";
 function PreviewCard({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="preview-card"
+      data-slot={slotOf("preview-card")}
       className={clsx(partClass("preview-card"), className)}
       {...props}
     />
@@ -33,7 +33,7 @@ function PreviewCardPicture({
 }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="preview-card-picture"
+      data-slot={slotOf("preview-card-picture")}
       aria-hidden
       className={clsx(partClass("preview-card-picture"), className)}
       {...props}
@@ -50,7 +50,7 @@ function PreviewCardTitle({
   const Comp = asChild ? Slot.Root : "h3";
   return (
     <Comp
-      data-slot="preview-card-title"
+      data-slot={slotOf("preview-card-title")}
       className={clsx(partClass("preview-card-title"), className)}
       {...props}
     />
@@ -69,7 +69,7 @@ function PreviewCardLink({
   const Comp = asChild ? Slot.Root : "a";
   return (
     <Comp
-      data-slot="preview-card-link"
+      data-slot={slotOf("preview-card-link")}
       className={clsx(partClass("preview-card-link"), className)}
       {...props}
     />
@@ -83,7 +83,7 @@ function PreviewCardLabel({
 }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="preview-card-label"
+      data-slot={slotOf("preview-card-label")}
       className={clsx(partClass("preview-card-label"), className)}
       {...props}
     />
@@ -97,7 +97,7 @@ function PreviewCardDescription({
 }: React.ComponentProps<"p">) {
   return (
     <p
-      data-slot="preview-card-description"
+      data-slot={slotOf("preview-card-description")}
       className={clsx(partClass("preview-card-description"), className)}
       {...props}
     />

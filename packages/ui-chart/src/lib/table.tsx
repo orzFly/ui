@@ -1,5 +1,6 @@
 import "#base/chart.css";
 import "#look/chart.css";
+import { slotOf } from "@orz/ui/names";
 import { partClass } from "../names.ts";
 
 /**
@@ -18,7 +19,7 @@ export function DataTable({
   rows: readonly (readonly string[])[];
 }) {
   return (
-    <div data-slot="chart-table" className={partClass("chart-table")}>
+    <div data-slot={slotOf("chart-table")} className={partClass("chart-table")}>
       <table
         aria-labelledby={"labelledBy" in name ? name.labelledBy : undefined}
       >
@@ -61,7 +62,7 @@ export function LiveRegion({ id, text }: { id: string; text: string }) {
   return (
     <div
       id={id}
-      data-slot="chart-live"
+      data-slot={slotOf("chart-live")}
       aria-live="polite"
       className={partClass("chart-live")}
     >

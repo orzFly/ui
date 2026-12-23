@@ -21,7 +21,7 @@ import {
 } from "../src/components/dropdown-menu.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { isPlainClick } from "../src/lib/link.ts";
-import { drawn, partCascaded } from "./part-css.ts";
+import { compiledFile, drawn, partCascaded } from "./part-css.ts";
 
 /** A phone: no fine pointer, narrower than md. Either can be changed while a menu is open. */
 const device = { fine: false, wide: false };
@@ -280,6 +280,24 @@ describe("A submenu in a phone's sheet", () => {
     expect(menu.contains(sub)).toBe(true);
     // A tap opened it: the focus is in it, not on the row now hidden.
     expect(sub.contains(document.activeElement)).toBe(true);
+  });
+
+  it("stands over the menu's one scrim, and adds none", () => {
+    render(<RowMenu />);
+    const menu = openMenu();
+    tap(assignTo());
+    const sub = sheetNamed("Assign to");
+    // The scrim is the ::before of the wrapper Radix places a sheet in, which is no part.
+    const scrim =
+      /(\[data-radix-popper-content-wrapper\][^{}]*?)::?before \{\s*content/.exec(
+        compiledFile("menu-sheet.css"),
+      )?.[1];
+    if (!scrim) throw new Error("no scrim");
+    // happy-dom reads no space after `has(`.
+    const drawsOne = (sheet: Element) =>
+      sheet.parentElement?.matches(scrim.replace(/\(\s+/g, "("));
+    expect(drawsOne(menu)).toBe(true);
+    expect(drawsOne(sub)).toBe(false);
   });
 
   it("goes back from Back, the focus on its row", async () => {

@@ -5,19 +5,24 @@ import { HoverCard as HoverCardPrimitive } from "radix-ui";
 import type * as React from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 function HoverCard({
   ...props
 }: React.ComponentProps<typeof HoverCardPrimitive.Root>) {
-  return <HoverCardPrimitive.Root data-slot="hover-card" {...props} />;
+  return (
+    <HoverCardPrimitive.Root data-slot={slotOf("hover-card")} {...props} />
+  );
 }
 
 function HoverCardTrigger({
   ...props
 }: React.ComponentProps<typeof HoverCardPrimitive.Trigger>) {
   return (
-    <HoverCardPrimitive.Trigger data-slot="hover-card-trigger" {...props} />
+    <HoverCardPrimitive.Trigger
+      data-slot={slotOf("hover-card-trigger")}
+      {...props}
+    />
   );
 }
 
@@ -34,7 +39,7 @@ function HoverCardContent({
   return (
     <HoverCardPrimitive.Portal container={usePortalContainer()}>
       <HoverCardPrimitive.Content
-        data-slot="hover-card-content"
+        data-slot={slotOf("hover-card-content")}
         align={align}
         sideOffset={sideOffset}
         collisionPadding={roundedEdgePadding(collisionPadding)}

@@ -26,11 +26,12 @@ content package share one registry.
 
 ```css
 @import "tailwindcss";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 ```
 
 The view brings its own look, as `@orz/ui`'s components do, so there is no stylesheet of this package's
-to import: `styles.css` holds no rule. The look, `ansi-view`, is drawn in cascade layers that come before the
+to import. A page
+that loads its stylesheets itself imports `styles.css`. The look, `ansi-view`, is drawn in cascade layers that come before the
 app's own classes, so a class passed through `className`, and any rule of the app's for a part
 (`.orz-ansi-view-row`), wins over it in every state. `orz({ unstyled: ["ansi-view"] })` from
 `@orz/ui/vite` turns it off and leaves the grid: the rows, the gutter and the scroller.
@@ -260,4 +261,4 @@ rest. A virtualised view needs a bounded height: without `maxHeight` it takes 32
 | `@orz/ui-ansi/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-ansi/css/<name>` | `all.css`, `ansi-view.base.css`, `ansi-view.css`, `properties.css` |
 | `@orz/ui-ansi/contract.json` | its parts, their classes and short names, and the look that draws each |
-| `@orz/ui-ansi/styles.css` | has the app's Tailwind read the package's shipped JS |
+| `@orz/ui-ansi/styles.css` | every look of the package, for a page that loads its stylesheets itself |

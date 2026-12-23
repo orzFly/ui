@@ -2,6 +2,7 @@ import "#base/markdown-editor.css";
 import "#look/markdown-editor.css";
 import { Textarea } from "@orz/ui/components/textarea";
 import { useDirtySource } from "@orz/ui/lib/unsaved-guard";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import {
   type ClipboardEvent,
@@ -11,7 +12,6 @@ import {
   useRef,
   useState,
 } from "react";
-
 import { STAGED_FILE_TYPE } from "../extensions/staged-tokens.ts";
 import { isApplePlatform } from "../lib/platform.ts";
 import { partClass } from "../names.ts";
@@ -214,7 +214,7 @@ export function PlainMarkdownEditor({
   return (
     <Textarea
       ref={area}
-      data-slot="markdown-editor"
+      data-slot={slotOf("markdown-editor")}
       data-plain=""
       data-read-only={readOnly ? "true" : undefined}
       defaultValue={baseline}

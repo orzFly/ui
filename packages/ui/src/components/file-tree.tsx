@@ -19,7 +19,7 @@ import {
   resolveFileRow,
 } from "../lib/file-tree.ts";
 import { ancestorsOf, type TreeMoveTarget } from "../lib/tree-rows.ts";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import { MatchedText } from "./matched-text.tsx";
 import type {
   TreeHandle,
@@ -349,13 +349,13 @@ function FileStatusMark({
     <span
       aria-hidden
       title={label}
-      data-slot="file-status-mark"
+      data-slot={slotOf("file-status-mark")}
       className={clsx(partClass("file-status-mark", { status }), className)}
       {...props}
     >
       {status === "changes" ? (
         <span
-          data-slot="file-tree-status-dot"
+          data-slot={slotOf("file-tree-status-dot")}
           className={partClass("file-tree-status-dot")}
         />
       ) : (
@@ -406,7 +406,7 @@ function FileTreeItem({
     >
       {Icon && (
         <Icon
-          data-slot="file-tree-icon"
+          data-slot={slotOf("file-tree-icon")}
           className={partClass("file-tree-icon")}
         />
       )}
@@ -418,12 +418,12 @@ function FileTreeItem({
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: one per merged folder, never reordered; two may share a name
               key={index}
-              data-slot="file-tree-folder"
+              data-slot={slotOf("file-tree-folder")}
               className={partClass("file-tree-folder")}
             >
               <MatchedText text={segment} query={tree.query} />
               <span
-                data-slot="file-tree-separator"
+                data-slot={slotOf("file-tree-separator")}
                 className={partClass("file-tree-separator")}
               >
                 {" / "}
@@ -444,7 +444,7 @@ function FileTreeItem({
       {status && (
         <>
           <span
-            data-slot="file-tree-status-text"
+            data-slot={slotOf("file-tree-status-text")}
             className={partClass("file-tree-status-text")}
           >
             , {tree.labels[status]}

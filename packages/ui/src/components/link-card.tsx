@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 import type { PartState } from "../contract.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 type LinkCardPart = PartState<"link-card">;
 
@@ -43,7 +43,7 @@ function LinkCard({
   const Comp = asChild ? Slot.Root : "a";
   return (
     <Comp
-      data-slot="link-card"
+      data-slot={slotOf("link-card")}
       className={clsx(partClass("link-card", { variant, size }), className)}
       {...props}
     />
@@ -54,7 +54,7 @@ function LinkCard({
 function LinkCardTitle({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="link-card-title"
+      data-slot={slotOf("link-card-title")}
       className={clsx(partClass("link-card-title"), className)}
       {...props}
     />
@@ -68,7 +68,7 @@ function LinkCardDescription({
 }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="link-card-description"
+      data-slot={slotOf("link-card-description")}
       className={clsx(partClass("link-card-description"), className)}
       {...props}
     />
@@ -79,7 +79,7 @@ function LinkCardDescription({
 function LinkCardLabel({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="link-card-label"
+      data-slot={slotOf("link-card-label")}
       className={clsx(partClass("link-card-label"), className)}
       {...props}
     />

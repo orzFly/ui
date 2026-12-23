@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /** Before a held step button starts repeating, and then between repeats. */
 const REPEAT_DELAY = 400;
@@ -153,7 +153,7 @@ function NumberInput({
     return (
       <button
         type="button"
-        data-slot="number-input-step"
+        data-slot={slotOf("number-input-step")}
         // The field keeps the focus, and the arrow keys are the way in
         // without a pointer.
         tabIndex={-1}
@@ -187,23 +187,23 @@ function NumberInput({
       >
         {direction > 0 ? (
           <ChevronUpIcon
-            data-slot="number-input-chevron"
+            data-slot={slotOf("number-input-chevron")}
             className={partClass("number-input-chevron")}
           />
         ) : (
           <ChevronDownIcon
-            data-slot="number-input-chevron"
+            data-slot={slotOf("number-input-chevron")}
             className={partClass("number-input-chevron")}
           />
         )}
         {direction > 0 ? (
           <PlusIcon
-            data-slot="number-input-sign"
+            data-slot={slotOf("number-input-sign")}
             className={partClass("number-input-sign")}
           />
         ) : (
           <MinusIcon
-            data-slot="number-input-sign"
+            data-slot={slotOf("number-input-sign")}
             className={partClass("number-input-sign")}
           />
         )}
@@ -213,7 +213,7 @@ function NumberInput({
 
   return (
     <div
-      data-slot="number-input"
+      data-slot={slotOf("number-input")}
       // The field asks for this much text under a finger, and the box grows
       // round it to hold the buttons and the border (number-input.base.css).
       style={
@@ -240,7 +240,7 @@ function NumberInput({
         aria-valuenow={value}
         aria-valuemin={min}
         aria-valuemax={max}
-        data-slot="number-input-field"
+        data-slot={slotOf("number-input-field")}
         disabled={disabled}
         readOnly={readOnly}
         value={text ?? String(value)}
@@ -271,7 +271,7 @@ function NumberInput({
         {...props}
       />
       <div
-        data-slot="number-input-steps"
+        data-slot={slotOf("number-input-steps")}
         className={partClass("number-input-steps")}
       >
         {stepButton(1)}

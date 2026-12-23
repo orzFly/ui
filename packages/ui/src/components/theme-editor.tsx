@@ -20,7 +20,7 @@ import {
 } from "react";
 import { type ImportEntry, serializeThemeFile } from "../lib/theme-file.ts";
 import { useDirtySource } from "../lib/unsaved-guard.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import {
   type ThemeMode,
   useTerminalTheme,
@@ -675,7 +675,7 @@ function EditorSession({
             {deletedElsewhere && (
               <p
                 role="status"
-                data-slot="theme-editor-deleted"
+                data-slot={slotOf("theme-editor-deleted")}
                 className={partClass("theme-editor-deleted")}
               >
                 This theme was deleted elsewhere. Save adds it again.
@@ -739,7 +739,7 @@ function EditorSession({
                 <p
                   key={message}
                   role="alert"
-                  data-slot="theme-editor-error"
+                  data-slot={slotOf("theme-editor-error")}
                   className={partClass("theme-editor-error")}
                 >
                   {message}
@@ -747,7 +747,7 @@ function EditorSession({
               ),
           )}
           <div
-            data-slot="theme-editor-actions"
+            data-slot={slotOf("theme-editor-actions")}
             className={partClass("theme-editor-actions")}
           >
             <Button
@@ -769,7 +769,7 @@ function EditorSession({
               Export
             </Button>
             <div
-              data-slot="theme-editor-spacer"
+              data-slot={slotOf("theme-editor-spacer")}
               className={partClass("theme-editor-spacer")}
             />
             <Button type="button" variant="outline" onClick={close}>

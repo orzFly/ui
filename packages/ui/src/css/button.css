@@ -5,10 +5,9 @@
    is read inline, its values written in, so the CSS reads nothing an app's Tailwind may leave
    off the page.
 
-   The rules come in the order a class list's did when tailwind-merge kept the last of two that
-   clashed: the base, a look, a size, an intent, then what a look and a size or an intent draw
-   together. A pair drawn together weighs as one class (`:where()`), as the single class it was,
-   so a look's own states still win over it where they did. */
+   Of two rules that clash the later wins, so they come in this order: the base, a look, a size, an
+   intent, then what a look and a size or an intent draw together. A pair drawn together weighs as
+   one class (`:where()`), so a look's own states still win over it. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";

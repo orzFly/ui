@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { EyeIcon } from "lucide-react";
 import * as React from "react";
 
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import { BUTTON_IN_FIELD, Button } from "./button.tsx";
 
 /**
@@ -53,14 +53,14 @@ function PasswordInput({
 
   return (
     <div
-      data-slot="password-input"
+      data-slot={slotOf("password-input")}
       className={clsx(partClass("password-input"), className)}
     >
       <input
         ref={field}
         id={fieldId}
         type={shown ? "text" : "password"}
-        data-slot="password-input-field"
+        data-slot={slotOf("password-input-field")}
         disabled={disabled}
         className={partClass("password-input-field")}
         {...props}
@@ -69,7 +69,7 @@ function PasswordInput({
         type="button"
         variant="ghost"
         size="icon-xs"
-        data-slot="password-input-toggle"
+        data-slot={slotOf("password-input-toggle")}
         aria-label="Show password"
         aria-pressed={shown}
         aria-controls={fieldId}

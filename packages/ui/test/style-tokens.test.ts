@@ -116,13 +116,13 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "the thumb's dark rings keep it visible on any colour; they are its drawing, not depth",
   },
   {
-    file: "ui/styles.css",
+    file: "ui/tailwind.css",
     utility:
       "box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 40%, transparent)",
     reason: "revealBlock's flash is a ring around the block, not depth",
   },
   {
-    file: "ui/styles.css",
+    file: "ui/tailwind.css",
     utility: "box-shadow: 0 0 0 2px transparent",
     reason: "revealBlock's flash is a ring around the block, not depth",
   },
@@ -323,7 +323,7 @@ const sources = packages.flatMap((dir) => {
 });
 
 const stylesheets = packages
-  .map((dir) => join(dir, "styles.css"))
+  .flatMap((dir) => [join(dir, "tailwind.css"), join(dir, "styles.css")])
   .filter((path) => {
     try {
       readFileSync(path);

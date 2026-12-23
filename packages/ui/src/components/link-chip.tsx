@@ -7,7 +7,7 @@ import * as React from "react";
 import { useClonedEdgeRoom } from "../hooks/use-cloned-edge-room.ts";
 import { isPlainClick } from "../lib/link.ts";
 import { mergeRefs } from "../lib/utils.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /** @deprecated Use `isPlainClick` from `@orz/ui/lib/link`. */
 export const isPlainLeftClick = isPlainClick;
@@ -53,12 +53,12 @@ export function LinkChip({
     <>
       {Icon && (
         <Icon
-          data-slot="link-chip-icon"
+          data-slot={slotOf("link-chip-icon")}
           className={partClass("link-chip-icon")}
         />
       )}
       <span
-        data-slot="link-chip-label"
+        data-slot={slotOf("link-chip-label")}
         className={partClass("link-chip-label")}
       >
         {label}
@@ -66,7 +66,7 @@ export function LinkChip({
     </>
   );
   const chipProps = {
-    "data-slot": "link-chip",
+    "data-slot": slotOf("link-chip"),
     "data-boxed": boxed ? "" : undefined,
     "data-wrap": wrap ? "" : undefined,
     className: clsx(partClass("link-chip"), className),

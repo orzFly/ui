@@ -36,11 +36,12 @@ one message a paste can raise, through `@orz/ui`'s `Toaster`.
 
 ```css
 @import "tailwindcss";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 ```
 
 Each component and extension brings its own look with it, so there is no stylesheet of this
-package's to import: `styles.css` holds no rule. The looks are `code-editor`, the shell round every
+package's to import. A page
+that loads its stylesheets itself imports `styles.css`. The looks are `code-editor`, the shell round every
 editor and the type of code in one; `markdown-editor`, the textarea `plain` mounts;
 `editor-shortcuts-help`; `staged-token`, a staged file's chip; and `editor-toolbar`, what a finger
 needs of the toolbars at the caret. `orz({ unstyled: ["staged-token"] })` from `@orz/ui/vite` turns
@@ -426,6 +427,6 @@ The handle's `setValue` and `append` are not marked, so they count as the reader
 | `@orz/ui-codemirror/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-codemirror/css/<name>` | `all.css`, `code-editor.base.css`, `code-editor.css`, `editor-shortcuts-help.base.css`, `editor-shortcuts-help.css`, `editor-toolbar.base.css`, `editor-toolbar.css`, `markdown-editor.base.css`, `markdown-editor.css`, `properties.css`, `staged-token.base.css`, `staged-token.css` |
 | `@orz/ui-codemirror/contract.json` | its parts, their classes and short names, and the look that draws each |
-| `@orz/ui-codemirror/styles.css` | `@source "./dist"` |
+| `@orz/ui-codemirror/styles.css` | every look of the package, for a page that loads its stylesheets itself |
 
 There is no root entry, so a markdown-only app never reaches `@lezer/json` through an index file.

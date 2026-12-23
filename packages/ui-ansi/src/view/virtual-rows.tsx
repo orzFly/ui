@@ -7,6 +7,7 @@ import {
   scrollGeometry,
   topRowFromScroll,
 } from "@orz/ui/lib/scroll-map";
+import { slotOf } from "@orz/ui/names";
 import {
   type CSSProperties,
   Fragment,
@@ -227,7 +228,7 @@ export function VirtualRows<L>({
   }
   return (
     <div
-      data-slot="ansi-view-rows"
+      data-slot={slotOf("ansi-view-rows")}
       data-ruled={ruled ? "" : undefined}
       className={partClass("ansi-view-rows")}
       style={{
@@ -239,7 +240,7 @@ export function VirtualRows<L>({
       }}
     >
       <div
-        data-slot="ansi-view-window"
+        data-slot={slotOf("ansi-view-window")}
         className={partClass("ansi-view-window")}
         style={{ transform: `translateY(${offset}px)` }}
       >

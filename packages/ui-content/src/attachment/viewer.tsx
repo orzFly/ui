@@ -23,6 +23,7 @@ import {
 import { usePointerHold } from "@orz/ui/hooks/use-pointer-hold";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
 import { isElement } from "@orz/ui/lib/other-window";
+import { slotOf } from "@orz/ui/names";
 import {
   CheckIcon,
   ChevronLeftIcon,
@@ -462,15 +463,15 @@ export function useCanPreview(file: FileSource): boolean {
 function DownloadOnlyPane({ file }: { file: FileSource }) {
   return (
     <div
-      data-slot="attachment-viewer-no-preview"
+      data-slot={slotOf("attachment-viewer-no-preview")}
       className={partClass("attachment-viewer-no-preview")}
     >
       <FileIcon
-        data-slot="attachment-viewer-no-preview-icon"
+        data-slot={slotOf("attachment-viewer-no-preview-icon")}
         className={partClass("attachment-viewer-no-preview-icon")}
       />
       <span
-        data-slot="attachment-viewer-no-preview-name"
+        data-slot={slotOf("attachment-viewer-no-preview-name")}
         className={partClass("attachment-viewer-no-preview-name")}
       >
         {file.name}
@@ -587,7 +588,7 @@ function CopyAction({
     <>
       <button
         type="button"
-        data-slot="attachment-viewer-action"
+        data-slot={slotOf("attachment-viewer-action")}
         data-side={which}
         aria-label={ariaLabel}
         className={FOOTER_ACTION}
@@ -603,7 +604,7 @@ function CopyAction({
         {children}
       </button>
       <span
-        data-slot="attachment-viewer-spoken"
+        data-slot={slotOf("attachment-viewer-spoken")}
         className={partClass("attachment-viewer-spoken")}
         aria-live="polite"
       >
@@ -645,22 +646,22 @@ function FooterRow({
   if (meta === "" && children === undefined && !reports) return null;
   return (
     <div
-      data-slot="attachment-viewer-footer"
+      data-slot={slotOf("attachment-viewer-footer")}
       className={partClass("attachment-viewer-footer")}
     >
       <span
-        data-slot="attachment-viewer-report"
+        data-slot={slotOf("attachment-viewer-report")}
         className={partClass("attachment-viewer-report")}
       >
         <span
-          data-slot="attachment-viewer-meta"
+          data-slot={slotOf("attachment-viewer-meta")}
           className={partClass("attachment-viewer-meta")}
         >
           {meta}
         </span>
         {status !== undefined && (
           <span
-            data-slot="viewer-status"
+            data-slot={slotOf("viewer-status")}
             className={partClass("viewer-status")}
           >
             <ContentTitleBarOutlet slot={status} />
@@ -669,7 +670,7 @@ function FooterRow({
       </span>
       {children !== undefined && (
         <span
-          data-slot="attachment-viewer-actions"
+          data-slot={slotOf("attachment-viewer-actions")}
           className={partClass("attachment-viewer-actions")}
         >
           {children}
@@ -752,7 +753,7 @@ function CompareFooter({ pair }: { pair: ComparePair }) {
       return [
         <a
           key={which}
-          data-slot="attachment-viewer-action"
+          data-slot={slotOf("attachment-viewer-action")}
           href={download}
           download={side.file.name}
           data-side={which}
@@ -1125,7 +1126,7 @@ export function AttachmentViewer({
                 icon={createElement(iconFor({ file, inline, pair }))}
               >
                 <span
-                  data-slot="attachment-viewer-title"
+                  data-slot={slotOf("attachment-viewer-title")}
                   title={title}
                   data-mono={mono ? "" : undefined}
                   className={partClass("attachment-viewer-title")}
@@ -1183,7 +1184,7 @@ export function AttachmentViewer({
                     <ChevronLeftIcon />
                   </PageButton>
                   <span
-                    data-slot="attachment-viewer-position"
+                    data-slot={slotOf("attachment-viewer-position")}
                     className={partClass("attachment-viewer-position")}
                   >
                     {position}

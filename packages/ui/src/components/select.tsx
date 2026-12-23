@@ -15,7 +15,7 @@ import {
   useState,
 } from "react";
 import { usePortalContainer } from "../lib/portal-container.ts";
-import { type PartState, partClass } from "../names/index.ts";
+import { type PartState, partClass, slotOf } from "../names/index.ts";
 import { type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
@@ -83,7 +83,7 @@ function Select({
       }}
     >
       <SelectPrimitive.Root
-        data-slot="select"
+        data-slot={slotOf("select")}
         open={open}
         onOpenChange={setOpen}
         {...props}
@@ -98,7 +98,7 @@ function SelectGroup({
 }: React.ComponentProps<typeof SelectPrimitive.Group>) {
   return (
     <SelectPrimitive.Group
-      data-slot="select-group"
+      data-slot={slotOf("select-group")}
       className={clsx(partClass("select-group"), className)}
       {...props}
     />
@@ -108,7 +108,9 @@ function SelectGroup({
 function SelectValue({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Value>) {
-  return <SelectPrimitive.Value data-slot="select-value" {...props} />;
+  return (
+    <SelectPrimitive.Value data-slot={slotOf("select-value")} {...props} />
+  );
 }
 
 /** A field trigger's size, `SelectTrigger`'s and `SelectButton`'s alike. */
@@ -135,13 +137,16 @@ function SelectTrigger({
       // A sheet is a dialog around the list.
       aria-haspopup={form?.sheet ? "dialog" : undefined}
       {...form?.control}
-      data-slot="select-trigger"
+      data-slot={slotOf("select-trigger")}
       className={clsx(partClass("select-trigger", { size }), className)}
       {...props}
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon data-slot="select-icon" className={SELECT_ICON} />
+        <ChevronDownIcon
+          data-slot={slotOf("select-icon")}
+          className={SELECT_ICON}
+        />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
@@ -173,14 +178,16 @@ function SelectButton({
       type="button"
       {...props}
       // Its own, over the slot a trigger it is given to names it by.
-      data-slot="select-button"
+      data-slot={slotOf("select-button")}
       data-placeholder={empty ? "" : undefined}
       className={clsx(partClass("select-button", { size }), className)}
     >
-      <span data-slot="select-value">{empty ? placeholder : children}</span>
+      <span data-slot={slotOf("select-value")}>
+        {empty ? placeholder : children}
+      </span>
       <ChevronDownIcon
         aria-hidden
-        data-slot="select-icon"
+        data-slot={slotOf("select-icon")}
         className={SELECT_ICON}
       />
     </button>
@@ -237,7 +244,7 @@ function SelectContent({
   return (
     <SelectPrimitive.Portal container={container ?? fallback}>
       <SelectPrimitive.Content
-        data-slot="select-content"
+        data-slot={slotOf("select-content")}
         ref={surfaceRef}
         className={clsx(partClass("select-content", { position }), className)}
         style={sheet ? sheetStyle(style) : style}
@@ -265,7 +272,7 @@ function SelectContent({
           <SelectScrollUpButton />
         )}
         <SelectPrimitive.Viewport
-          data-slot="select-viewport"
+          data-slot={slotOf("select-viewport")}
           className={partClass("select-viewport", { position })}
           {...(sheet && {
             role: "listbox",
@@ -287,7 +294,7 @@ function SelectLabel({
 }: React.ComponentProps<typeof SelectPrimitive.Label>) {
   return (
     <SelectPrimitive.Label
-      data-slot="select-label"
+      data-slot={slotOf("select-label")}
       className={clsx(partClass("select-label"), className)}
       {...props}
     />
@@ -301,19 +308,19 @@ function SelectItem({
 }: React.ComponentProps<typeof SelectPrimitive.Item>) {
   return (
     <SelectPrimitive.Item
-      data-slot="select-item"
+      data-slot={slotOf("select-item")}
       className={clsx(partClass("select-item"), className)}
       {...props}
     >
       <span
-        data-slot="select-item-indicator"
+        data-slot={slotOf("select-item-indicator")}
         className={partClass("select-item-indicator")}
       >
         <SelectPrimitive.ItemIndicator>
           <CheckIcon />
         </SelectPrimitive.ItemIndicator>
       </span>
-      <SelectPrimitive.ItemText data-slot="select-item-text">
+      <SelectPrimitive.ItemText data-slot={slotOf("select-item-text")}>
         {children}
       </SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
@@ -326,7 +333,7 @@ function SelectSeparator({
 }: React.ComponentProps<typeof SelectPrimitive.Separator>) {
   return (
     <SelectPrimitive.Separator
-      data-slot="select-separator"
+      data-slot={slotOf("select-separator")}
       className={clsx(partClass("select-separator"), className)}
       {...props}
     />
@@ -339,7 +346,7 @@ function SelectScrollUpButton({
 }: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>) {
   return (
     <SelectPrimitive.ScrollUpButton
-      data-slot="select-scroll-up-button"
+      data-slot={slotOf("select-scroll-up-button")}
       className={clsx(partClass("select-scroll-up-button"), className)}
       {...props}
     >
@@ -354,7 +361,7 @@ function SelectScrollDownButton({
 }: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>) {
   return (
     <SelectPrimitive.ScrollDownButton
-      data-slot="select-scroll-down-button"
+      data-slot={slotOf("select-scroll-down-button")}
       className={clsx(partClass("select-scroll-down-button"), className)}
       {...props}
     >

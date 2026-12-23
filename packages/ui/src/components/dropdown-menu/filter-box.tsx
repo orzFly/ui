@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { SearchIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { POINTER_FINE } from "../../hooks/use-media-query.ts";
-import { partClass } from "../../names/index.ts";
+import { partClass, slotOf } from "../../names/index.ts";
 
 /** The search row both filter surfaces draw: FilterMenu's and a filtering submenu's. */
 export function FilterBox({
@@ -14,16 +14,16 @@ export function FilterBox({
 }: ComponentProps<"input"> & { expanded: boolean }) {
   return (
     <div
-      data-slot="dropdown-menu-filter-box"
+      data-slot={slotOf("dropdown-menu-filter-box")}
       className={partClass("dropdown-menu-filter-box")}
     >
       <SearchIcon
-        data-slot="dropdown-menu-filter-icon"
+        data-slot={slotOf("dropdown-menu-filter-icon")}
         aria-hidden
         className={partClass("dropdown-menu-filter-icon")}
       />
       <input
-        data-slot="dropdown-menu-filter-input"
+        data-slot={slotOf("dropdown-menu-filter-input")}
         type="text"
         role="combobox"
         aria-expanded={expanded}

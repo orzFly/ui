@@ -1,5 +1,6 @@
 import "#base/chart.css";
 import "#look/chart.css";
+import { slotOf } from "@orz/ui/names";
 import type * as React from "react";
 import { partClass } from "../names.ts";
 import { BAR_GAP, barWidth } from "./bar-shape.tsx";
@@ -29,9 +30,13 @@ export function BandCue({
   const w = barWidth(band);
   const zero = Math.round(geometry.y(0));
   return (
-    <g data-slot="chart-layer" aria-hidden className={partClass("chart-layer")}>
+    <g
+      data-slot={slotOf("chart-layer")}
+      aria-hidden
+      className={partClass("chart-layer")}
+    >
       <rect
-        data-slot="chart-band-cue"
+        data-slot={slotOf("chart-band-cue")}
         // Under its look's colour; without one, a black column would cover the plot.
         fill="none"
         x={left}
@@ -41,7 +46,7 @@ export function BandCue({
         className={partClass("chart-band-cue")}
       />
       <rect
-        data-slot="chart-band-stub"
+        data-slot={slotOf("chart-band-stub")}
         x={middle - w / 2}
         y={zero}
         width={w}
@@ -66,9 +71,13 @@ export function LineCue({
   if (middle === undefined) return null;
   const x = Math.round(middle) + 0.5;
   return (
-    <g data-slot="chart-layer" aria-hidden className={partClass("chart-layer")}>
+    <g
+      data-slot={slotOf("chart-layer")}
+      aria-hidden
+      className={partClass("chart-layer")}
+    >
       <line
-        data-slot="chart-line-cue"
+        data-slot={slotOf("chart-line-cue")}
         x1={x}
         x2={x}
         y1={plot.y}
@@ -91,13 +100,13 @@ export function ActiveDot({
 }) {
   return (
     <g
-      data-slot="chart-layer"
+      data-slot={slotOf("chart-layer")}
       aria-hidden
       className={partClass("chart-layer")}
       style={{ "--series": color } as React.CSSProperties}
     >
       <circle
-        data-slot="chart-dot"
+        data-slot={slotOf("chart-dot")}
         cx={x}
         cy={y}
         r={5}
@@ -123,7 +132,7 @@ export function RowCue({
 }) {
   return (
     <rect
-      data-slot="chart-row-cue"
+      data-slot={slotOf("chart-row-cue")}
       // As the band's is.
       fill="none"
       aria-hidden

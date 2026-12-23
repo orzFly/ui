@@ -2,6 +2,7 @@ import "#base/mail-message.css";
 import "#look/mail-message.css";
 import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
 import { Button } from "@orz/ui/components/button";
+import { slotOf } from "@orz/ui/names";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Fragment, type ReactNode, useId, useState } from "react";
 import { cls, partClass } from "./names.ts";
@@ -52,14 +53,14 @@ function Field({
   return (
     <>
       <dt
-        data-slot="mail-message-details-term"
+        data-slot={slotOf("mail-message-details-term")}
         className={partClass("mail-message-details-term")}
       >
         {label}
       </dt>
       <dd
         data-mono={mono || undefined}
-        data-slot="mail-message-details-value"
+        data-slot={slotOf("mail-message-details-value")}
         className={partClass("mail-message-details-value")}
       >
         {children}
@@ -85,16 +86,16 @@ export function MailHeader({ mail }: { mail: MailData }) {
   const summary = recipientSummary(mail);
   return (
     <header
-      data-slot="mail-message-header"
+      data-slot={slotOf("mail-message-header")}
       className={partClass("mail-message-header")}
     >
       <h2
-        data-slot="mail-message-subject"
+        data-slot={slotOf("mail-message-subject")}
         className={partClass("mail-message-subject")}
       >
         {mail.subject || (
           <span
-            data-slot="mail-message-no-subject"
+            data-slot={slotOf("mail-message-no-subject")}
             className={partClass("mail-message-no-subject")}
           >
             (no subject)
@@ -102,7 +103,7 @@ export function MailHeader({ mail }: { mail: MailData }) {
         )}
       </h2>
       <div
-        data-slot="mail-message-byline"
+        data-slot={slotOf("mail-message-byline")}
         className={partClass("mail-message-byline")}
       >
         {mail.from !== undefined && (
@@ -111,27 +112,27 @@ export function MailHeader({ mail }: { mail: MailData }) {
           </Avatar>
         )}
         <div
-          data-slot="mail-message-byline-text"
+          data-slot={slotOf("mail-message-byline-text")}
           className={partClass("mail-message-byline-text")}
         >
           <div
-            data-slot="mail-message-sender-line"
+            data-slot={slotOf("mail-message-sender-line")}
             className={partClass("mail-message-sender-line")}
           >
             {mail.from !== undefined && (
               <span
-                data-slot="mail-message-sender"
+                data-slot={slotOf("mail-message-sender")}
                 className={partClass("mail-message-sender")}
               >
                 <span
-                  data-slot="mail-message-sender-name"
+                  data-slot={slotOf("mail-message-sender-name")}
                   className={partClass("mail-message-sender-name")}
                 >
                   {mail.from.name || mail.from.address}
                 </span>
                 {mail.from.name && (
                   <span
-                    data-slot="mail-message-sender-address"
+                    data-slot={slotOf("mail-message-sender-address")}
                     className={partClass("mail-message-sender-address")}
                   >
                     {" "}
@@ -144,7 +145,7 @@ export function MailHeader({ mail }: { mail: MailData }) {
                 would cut the address. */}
             {(mail.date ?? mail.dateHeader) !== undefined && (
               <span
-                data-slot="mail-message-date"
+                data-slot={slotOf("mail-message-date")}
                 className={partClass("mail-message-date")}
               >
                 {mail.date !== undefined ? (
@@ -158,12 +159,12 @@ export function MailHeader({ mail }: { mail: MailData }) {
             )}
           </div>
           <div
-            data-slot="mail-message-recipients-line"
+            data-slot={slotOf("mail-message-recipients-line")}
             className={partClass("mail-message-recipients-line")}
           >
             {summary !== null && (
               <span
-                data-slot="mail-message-recipients"
+                data-slot={slotOf("mail-message-recipients")}
                 className={partClass("mail-message-recipients")}
               >
                 {summary}
@@ -186,7 +187,7 @@ export function MailHeader({ mail }: { mail: MailData }) {
       {open && (
         <dl
           id={detailsId}
-          data-slot="mail-message-details"
+          data-slot={slotOf("mail-message-details")}
           className={partClass("mail-message-details")}
         >
           {mail.from !== undefined && (

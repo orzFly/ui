@@ -5,7 +5,7 @@ import { Slot } from "radix-ui";
 import type * as React from "react";
 
 import type { PartInput } from "../contract.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import {
   type PaneBreakpoint,
   type PaneResponsive,
@@ -61,7 +61,7 @@ function Pane({
   const Comp = asChild ? Slot.Root : "div";
   return (
     <Comp
-      data-slot="pane"
+      data-slot={slotOf("pane")}
       className={clsx(
         partClass("pane", { variant, ...edgeSteps(edge) }),
         className,
@@ -87,7 +87,7 @@ function PaneGroup({
   const Comp = asChild ? Slot.Root : "div";
   return (
     <Comp
-      data-slot="pane-group"
+      data-slot={slotOf("pane-group")}
       className={clsx(partClass("pane-group"), className)}
       {...props}
     />

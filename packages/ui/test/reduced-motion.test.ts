@@ -19,7 +19,7 @@ it("resets every motion variable tw-animate-css's enter and exit read", () => {
   const motion = [...used].filter((v) => !v.endsWith("-opacity")).sort();
   expect(motion.length).toBeGreaterThan(0);
 
-  const styles = read("styles.css");
+  const styles = read("tailwind.css");
   const block = styles.slice(
     styles.indexOf("@media (prefers-reduced-motion: reduce)"),
   );

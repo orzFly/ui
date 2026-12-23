@@ -1,6 +1,7 @@
 import "#base/content-text-gate.css";
 import "#look/content-text-gate.css";
 import { Button } from "@orz/ui/components/button";
+import { slotOf } from "@orz/ui/names";
 import { FileIcon } from "lucide-react";
 import {
   createContext,
@@ -56,7 +57,7 @@ export function TextGatePanel({
   onPreview(): void;
 }) {
   const root = {
-    "data-slot": "content-text-gate",
+    "data-slot": slotOf("content-text-gate"),
     "data-gate": gate,
     className: partClass("content-text-gate", { placement }),
   };
@@ -78,10 +79,13 @@ export function TextGatePanel({
   }
   return (
     <div {...root}>
-      <FileIcon data-slot="content-text-gate-icon" className={ICON} />
+      <FileIcon data-slot={slotOf("content-text-gate-icon")} className={ICON} />
       {gate === "refuse" ? (
         <>
-          <span data-slot="content-text-gate-message" className={MESSAGE}>
+          <span
+            data-slot={slotOf("content-text-gate-message")}
+            className={MESSAGE}
+          >
             This file is too large to preview.
           </span>
           {hardMax !== undefined && (
@@ -90,7 +94,10 @@ export function TextGatePanel({
         </>
       ) : (
         <>
-          <span data-slot="content-text-gate-message" className={MESSAGE}>
+          <span
+            data-slot={slotOf("content-text-gate-message")}
+            className={MESSAGE}
+          >
             {gate === "unknown"
               ? "Files of unknown size aren't previewed automatically."
               : "Large files aren't previewed automatically."}

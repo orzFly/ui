@@ -1,6 +1,7 @@
 import "#base/content.css";
 import "#look/content.css";
 import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import { partClass } from "./names.ts";
 
@@ -18,7 +19,7 @@ const LINE = partClass("content-loading-line");
 export function ContentLoading({ className }: { className?: string }) {
   return (
     <DelayedSkeleton
-      data-slot="content-loading"
+      data-slot={slotOf("content-loading")}
       aria-hidden
       className={clsx(LOADING, className)}
     >

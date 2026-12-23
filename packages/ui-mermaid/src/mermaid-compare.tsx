@@ -1,5 +1,6 @@
 import "#base/mermaid.css";
 import "#look/mermaid.css";
+import { slotOf } from "@orz/ui/names";
 import { CodeBlock, CodeDiffBlock } from "@orz/ui-code";
 import {
   type ComparePair,
@@ -121,7 +122,10 @@ export function MermaidCompare({
           size: null,
           failed: true,
           content: (
-            <div data-slot="mermaid-side-failed" className={SIDE_FAILED}>
+            <div
+              data-slot={slotOf("mermaid-side-failed")}
+              className={SIDE_FAILED}
+            >
               {result?.ok === false && <ErrorLine error={result.error} />}
               <CodeBlock filename={filename} contents={source} copy={false} />
             </div>

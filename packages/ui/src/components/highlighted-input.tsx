@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import type { ComponentProps, ReactNode, RefObject } from "react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { mergeRefs } from "../lib/utils.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /** Where the caret is: an offset in the string. */
 export type CaretPosition = { caret: number };
@@ -101,21 +101,21 @@ export function HighlightedInput({
 
   return (
     <div
-      data-slot="highlighted-input"
+      data-slot={slotOf("highlighted-input")}
       className={clsx(partClass("highlighted-input"), className)}
     >
       <div
         aria-hidden
-        data-slot="highlighted-input-mirror"
+        data-slot={slotOf("highlighted-input-mirror")}
         data-composing={composing ? "" : undefined}
         className={clsx(partClass("highlighted-input-mirror"), padding)}
       >
         <div
-          data-slot="highlighted-input-clip"
+          data-slot={slotOf("highlighted-input-clip")}
           className={partClass("highlighted-input-clip")}
         >
           <span
-            data-slot="highlighted-input-text"
+            data-slot={slotOf("highlighted-input-text")}
             className={partClass("highlighted-input-text")}
             style={{ transform: `translateX(${-scroll}px)` }}
           >
@@ -124,7 +124,7 @@ export function HighlightedInput({
         </div>
       </div>
       <input
-        data-slot="highlighted-input-field"
+        data-slot={slotOf("highlighted-input-field")}
         {...rest}
         data-composing={composing ? "" : undefined}
         ref={refs}

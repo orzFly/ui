@@ -147,8 +147,7 @@ describe("Toolbar's look", () => {
   });
 
   // The solver measures each part at the width it keeps, so how they shrink and grow is the
-  // base's, and a flex item's rule outweighs the shrink every item keeps (tailwind-merge dropped
-  // `shrink-0` beside `flex-1`).
+  // base's, and a flex item's rule outweighs the shrink every item keeps.
   it("keeps a group, an item and a label at their width, and lets a flex item and a spacer take the room left from nothing", async () => {
     render(
       <Toolbar aria-label="Header">

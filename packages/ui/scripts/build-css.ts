@@ -5,6 +5,10 @@
 //
 //   node scripts/build-css.ts [<package dir>]     (run by a package's `build`, after tsc)
 //
+// For @orz/ui it writes two more, for a page without Tailwind, from the files a Tailwind app takes:
+// tokens.css, theme.css's variables, and page.css, the layer order, those tokens, Tailwind's reset
+// and tailwind.css's rules for the page.
+//
 // Without a directory it builds @orz/ui. The contract comes from scripts/contracts.ts, by the
 // name in the directory's package.json.
 //
@@ -36,8 +40,9 @@ import {
   orzSelectors,
 } from "../src/vite/check.ts";
 import type { ContractInput } from "../src/vite/contracts.ts";
+import { layerStatement } from "../src/vite/index.ts";
 import { contractData, themeTokens } from "./contract-data.ts";
-import { BUILT_CSS } from "./css-outputs.ts";
+import { BUILT_CSS, PAGE_CSS } from "./css-outputs.ts";
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = join(PACKAGE, "../..");
@@ -85,12 +90,133 @@ export async function compileCss(file: string): Promise<Compiled> {
       rule.remove();
     }
   });
-  const css = `${LAYERS}\n${root.toString().trim()}\n`;
+  // A look with rules in `utilities` states the page's whole order: loaded first on a page that
+  // states none, it would otherwise put that layer under `base`, and the reset over every class of
+  // the app's.
+  const order = root.nodes.some(
+    (node) =>
+      node.type === "atrule" &&
+      node.name === "layer" &&
+      node.params === "utilities",
+  )
+    ? layerStatement()
+    : LAYERS;
+  const css = `${order}\n${root.toString().trim()}\n`;
+  assertPlain(css, file);
+  return { css, properties, fallbacks };
+}
+
+/** Throws where one of Tailwind's own at-rules is left in what was compiled from `file`. */
+function assertPlain(css: string, file: string) {
   for (const left of ["@apply", "@reference", "@variant", "@theme"]) {
     if (css.includes(left))
       throw new Error(`${file}: ${left} left in the compiled CSS`);
   }
-  return { css, properties, fallbacks };
+}
+
+/** `source`, a stylesheet standing at @orz/ui's root, as plain CSS. */
+async function plain(source: string): Promise<Root> {
+  const compiler = await compile(source, {
+    base: PACKAGE,
+    onDependency() {},
+  });
+  return postcss.parse(
+    optimize(compiler.build([]), { minify: false }).code.trim(),
+  );
+}
+
+/**
+ * tokens.css: theme.css's variables and the rules that carry them, all in `orz.tokens`. In a
+ * Tailwind app they stand in `theme`, in `base` and in no layer, each over the one before; here in
+ * that order in one layer, which comes to the same, as no rule outweighs a later one's that sets the
+ * same property. What only a Tailwind class reads is left out: the registrations, whose readers
+ * are the looks (properties.css, which each one's base imports), and the vendored `shimmer`.
+ */
+export async function tokensCss(): Promise<string> {
+  const root = await plain(
+    [
+      "@layer theme, base;",
+      '@import "tailwindcss/theme.css" layer(theme) theme(reference);',
+      '@import "./theme.css";',
+    ].join("\n"),
+  );
+  const rules: string[] = [];
+  for (const node of root.nodes) {
+    if (node.type === "comment") continue;
+    if (node.type !== "atrule" || node.name !== "layer") {
+      if (node.type === "atrule" && node.name === "property") continue;
+      if (node.toString().includes(".shimmer")) continue;
+      rules.push(node.toString());
+    } else if (node.params !== "properties")
+      for (const rule of node.nodes ?? []) rules.push(rule.toString());
+  }
+  const css = `${LAYERS}\n\n@layer orz.tokens {\n${rules.join("\n\n")}\n}\n`;
+  assertPlain(css, "theme.css");
+  return css;
+}
+
+/** The contract tokens a compiled tokens.css leaves off `:root`, as the build reports them. */
+export function missingTokens(
+  css: string,
+  tokens: Iterable<string> = themeTokens(),
+): string[] {
+  const declared = new Set<string>();
+  postcss.parse(css).walkRules((rule) => {
+    if (!rule.selectors.includes(":root")) return;
+    rule.walkDecls(/^--/, (decl) => {
+      declared.add(decl.prop);
+    });
+  });
+  return [...tokens]
+    .filter((name) => !declared.has(name))
+    .map(
+      (name) =>
+        `dist/css/tokens.css: ${name} is a contract token and is not declared on :root`,
+    );
+}
+
+/**
+ * page.css: the layer order the Vite plugin injects, tokens.css, Tailwind's reset, which every
+ * look counts on and a page without Tailwind has no other of, and tailwind.css's rules for the
+ * page, each in the layer it is written in. The reset is compiled from the installed Tailwind's
+ * own, so a page draws alike on either.
+ */
+export async function pageCss(): Promise<string> {
+  const reset = await plain(
+    [
+      '@import "tailwindcss/theme.css" theme(reference inline);',
+      '@reference "./theme.css";',
+      '@import "tailwindcss/preflight.css" layer(base);',
+    ].join("\n"),
+  );
+  const rules = await plain(
+    [
+      '@import "tailwindcss/theme.css" theme(reference inline);',
+      '@reference "./theme.css";',
+      readFileSync(join(PACKAGE, "tailwind.css"), "utf8").replace(
+        '@import "./theme.css";',
+        "",
+      ),
+    ].join("\n"),
+  );
+  // The values for a browser without @property, which a look that reads one brings.
+  rules.walkAtRules("layer", (rule) => {
+    if (rule.params === "properties" || rule.nodes === undefined) rule.remove();
+  });
+  rules.walkComments((comment) => {
+    if (comment.text.startsWith("! tailwindcss")) comment.remove();
+  });
+  const css = [
+    layerStatement(),
+    '@import "./tokens.css";',
+    "",
+    reset.toString().trim(),
+    "",
+    rules.toString().trim(),
+    "",
+  ].join("\n");
+  assertPlain(css, "tailwind.css");
+  return css;
 }
 
 /** Each `var(--x)` in `root` read without a fallback, and where. */
@@ -204,6 +330,32 @@ ${fallback}
 `;
 }
 
+let animations: Promise<Pick<Compiled, "properties" | "fallbacks">> | undefined;
+
+/**
+ * The registrations of tw-animate-css's variables, which theme.css imports and a look only
+ * references, so compiling one leaves them out. Unregistered they inherit, and what is animated
+ * inside an overlay would move as the overlay does.
+ */
+function animationProperties() {
+  animations ??= (async () => {
+    const properties = new Map<string, string>();
+    const fallbacks = new Map<string, string>();
+    const root = await plain('@import "tw-animate-css";');
+    root.walkAtRules("property", (rule) => {
+      properties.set(rule.params.trim(), rule.toString());
+    });
+    root.walkAtRules("layer", (rule) => {
+      if (rule.params === "properties")
+        rule.walkDecls(/^--tw-/, (decl) => {
+          fallbacks.set(decl.prop, decl.value);
+        });
+    });
+    return { properties, fallbacks };
+  })();
+  return animations;
+}
+
 /** The look a file in src/css/ belongs to, `button` for `button.css` and `button.base.css`. */
 const lookOfFile = (file: string) => file.replace(/(\.base)?\.css$/, "");
 
@@ -242,6 +394,13 @@ export async function compileLooks(
     for (const [name, rule] of result.properties) properties.set(name, rule);
     for (const [name, value] of result.fallbacks) fallbacks.set(name, value);
   }
+  const animated = await animationProperties();
+  for (const [name, rule] of animated.properties)
+    if ([...compiled.values()].some(({ css }) => css.includes(name))) {
+      properties.set(name, rule);
+      const value = animated.fallbacks.get(name);
+      if (value !== undefined) fallbacks.set(name, value);
+    }
   const own = new Map<string, Record<string, string>>();
   for (const [file, result] of compiled) {
     if (file.endsWith(".base.css"))
@@ -332,6 +491,11 @@ export async function buildLooks(
       );
     }
   }
+  const own = resolve(dir) === resolve(PACKAGE);
+  const pages = own
+    ? { page: await pageCss(), tokens: await tokensCss() }
+    : null;
+  if (pages) problems.push(...missingTokens(pages.tokens));
   if (problems.length > 0) throw new Error(problems.join("\n"));
 
   const dist = join(dir, "dist/css");
@@ -360,11 +524,16 @@ export async function buildLooks(
       "",
     ].join("\n"),
   );
+  if (pages) {
+    const [page, tokenFile] = PAGE_CSS;
+    writeFileSync(join(dist, page), pages.page);
+    writeFileSync(join(dist, tokenFile), pages.tokens);
+  }
   writeFileSync(
     join(dir, "dist/contract.json"),
     `${JSON.stringify(contractData(contract, tokens), null, 2)}\n`,
   );
-  return [...compiled.keys(), ...BUILT_CSS];
+  return [...compiled.keys(), ...BUILT_CSS, ...(own ? PAGE_CSS : [])];
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

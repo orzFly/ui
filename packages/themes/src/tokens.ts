@@ -5,7 +5,7 @@ const TAG_TOKEN_NAMES: readonly TagTokenName[] = TAG_COLORS.map(
   (color) => `tag-${color}` as const,
 );
 
-/** UI names in `@orz/ui` styles.css `:root` order; renderDeclarations emits in this order. */
+/** UI names in `@orz/ui` theme.css `:root` order; renderDeclarations emits in this order. */
 export const TOKEN_NAMES: readonly TokenName[] = [
   "diff-addition",
   "diff-deletion",

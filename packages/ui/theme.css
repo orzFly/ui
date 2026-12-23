@@ -552,7 +552,9 @@
    install it under). The Latin faces stay first, read from the nearest
    root's --font-ui-face, so the Latin holds in a CJK paragraph. A
    nested [lang] element re-reads the stack, which it would otherwise
-   inherit already resolved. */
+   inherit already resolved; not one the reset gives a face by its tag, a
+   `<pre lang="ts">` first of all, which page.css's layers would otherwise put
+   under this rule. */
 @layer base {
   :lang(zh-Hans),
   :lang(zh-CN),
@@ -578,7 +580,20 @@
       var(--font-ui-face), "Noto Sans KR", "Noto Sans CJK KR",
       "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, sans-serif;
   }
-  :where(body [lang]) {
+  :where(
+    body
+      [lang]:not(
+        code,
+        kbd,
+        samp,
+        pre,
+        button,
+        input,
+        select,
+        optgroup,
+        textarea
+      )
+  ) {
     font-family: var(--font-ui);
   }
 }

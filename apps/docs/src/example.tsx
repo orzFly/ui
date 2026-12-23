@@ -2,7 +2,6 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@orz/ui/components/segmented-control";
-import { cn } from "@orz/ui/lib/utils";
 import { FENCE_COLLAPSE_LINES } from "@orz/ui-code";
 import {
   ContentCollapse,
@@ -14,6 +13,7 @@ import {
   ContentSourceToggle,
   iconFor,
 } from "@orz/ui-content/attachment";
+import { clsx } from "clsx";
 import {
   type ComponentType,
   type RefObject,
@@ -158,9 +158,9 @@ export function Example({
             ref={preview}
             hidden={code}
             data-pointer={pointer}
-            className={cn(
-              "grid grid-cols-1 gap-3 p-6",
-              ground && "bg-ground p-4 [--background:var(--ground)]",
+            className={clsx(
+              "grid grid-cols-1 gap-3",
+              ground ? "bg-ground p-4 [--background:var(--ground)]" : "p-6",
             )}
           >
             {clientOnly ? (

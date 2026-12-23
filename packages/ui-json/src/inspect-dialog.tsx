@@ -10,6 +10,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@orz/ui/components/dialog";
+import { slotOf } from "@orz/ui/names";
 import { ContentFrame } from "@orz/ui-content/attachment";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { BracesIcon, DownloadIcon, TextIcon, WrapTextIcon } from "lucide-react";
@@ -128,12 +129,12 @@ function TextSegments({ text, wrap }: { text: string; wrap: boolean }) {
     <ContentFrame className={cls("orz-json-view-inspect-plate")}>
       <div
         ref={scroller}
-        data-slot="json-inspect-text"
+        data-slot={slotOf("json-inspect-text")}
         data-wrap={wrap || undefined}
         className={partClass("json-inspect-text")}
       >
         <div
-          data-slot="json-view-inspect-lines"
+          data-slot={slotOf("json-view-inspect-lines")}
           className={partClass("json-view-inspect-lines")}
           style={{ height: virtualizer.getTotalSize(), width }}
         >
@@ -141,7 +142,7 @@ function TextSegments({ text, wrap }: { text: string; wrap: boolean }) {
             <div
               key={item.key}
               ref={wrap ? virtualizer.measureElement : undefined}
-              data-slot="json-view-inspect-line"
+              data-slot={slotOf("json-view-inspect-line")}
               data-index={item.index}
               className={LINE}
               style={{ transform: `translateY(${item.start}px)` }}
@@ -231,9 +232,12 @@ function InspectContent({
   const showTree = container || parsed !== null;
 
   return (
-    <DialogContent data-slot="json-inspect" className={cls("orz-json-inspect")}>
+    <DialogContent
+      data-slot={slotOf("json-inspect")}
+      className={cls("orz-json-inspect")}
+    >
       <div
-        data-slot="json-view-inspect-head"
+        data-slot={slotOf("json-view-inspect-head")}
         className={partClass("json-view-inspect-head")}
       >
         <DialogTitle className={cls("orz-json-view-inspect-title")}>
@@ -246,7 +250,7 @@ function InspectContent({
           </Badge>
           {(isText || container) && (
             <span
-              data-slot="json-view-inspect-size"
+              data-slot={slotOf("json-view-inspect-size")}
               className={partClass("json-view-inspect-size")}
             >
               {isText ? labels.chars(formatChars(size)) : labels.items(size)}
@@ -261,7 +265,7 @@ function InspectContent({
         </DialogDescription>
       </div>
       <div
-        data-slot="json-view-inspect-tools"
+        data-slot={slotOf("json-view-inspect-tools")}
         className={partClass("json-view-inspect-tools")}
       >
         <CopyButton
@@ -322,7 +326,7 @@ function InspectContent({
         {parseFailed && (
           <span
             role="status"
-            data-slot="json-view-inspect-error"
+            data-slot={slotOf("json-view-inspect-error")}
             className={partClass("json-view-inspect-error")}
           >
             {labels.notJson}
@@ -331,7 +335,7 @@ function InspectContent({
       </div>
       {showTree ? (
         <div
-          data-slot="json-view-inspect-tree"
+          data-slot={slotOf("json-view-inspect-tree")}
           className={partClass("json-view-inspect-tree")}
         >
           {renderTree(container ? value : parsed?.value)}
@@ -341,7 +345,7 @@ function InspectContent({
       ) : (
         <ContentFrame className={cls("orz-json-view-inspect-scalar")}>
           <span
-            data-slot="json-view-inspect-value"
+            data-slot={slotOf("json-view-inspect-value")}
             className={partClass("json-view-inspect-value", { kind })}
           >
             {String(value)}

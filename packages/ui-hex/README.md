@@ -24,11 +24,11 @@ the app's radix copy.
 
 ```css
 @import "tailwindcss";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 ```
 
-The components bring their own look, as `@orz/ui`'s do, so there is no stylesheet of this package's to
-import: `styles.css` holds no rule. There are two looks: `hex`, which the view and the editor share, and
+The components bring their own look, as `@orz/ui`'s do, so there is no stylesheet of this package's to import. A page
+that loads its stylesheets itself imports `styles.css`. There are two looks: `hex`, which the view and the editor share, and
 `hex-inspector`. Both are drawn in cascade layers that come before the app's own classes, so a class
 passed through `className`, and any rule of the app's for a part (`.orz-hex-cell`), wins over them in
 every state. `orz({ unstyled: ["hex"] })` from `@orz/ui/vite` turns one off and leaves the grid, so a
@@ -597,4 +597,4 @@ or `overwrite` itself, because the `paste` event carries no modifier keys.
 | `@orz/ui-hex/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-hex/css/<name>` | `all.css`, `hex-inspector.base.css`, `hex-inspector.css`, `hex.base.css`, `hex.css`, `properties.css` |
 | `@orz/ui-hex/contract.json` | its parts, their classes and short names, and the look that draws each |
-| `@orz/ui-hex/styles.css` | has the app's Tailwind read the package's shipped JS |
+| `@orz/ui-hex/styles.css` | every look of the package, for a page that loads its stylesheets itself |

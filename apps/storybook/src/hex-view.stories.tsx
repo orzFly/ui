@@ -39,7 +39,6 @@ const SHORT_ROW = bytesSource(Uint8Array.of(0x4f, 0x4b, 0x0a, 0x00, 0x4f));
 const WIDE_GLYPHS = bytesSource(new TextEncoder().encode("a世ABC界DE"));
 
 const PLAYGROUND = `import { bytesSource, HexView } from "@orz/ui-hex";
-import "@orz/ui-hex/styles.css";
 
 const source = bytesSource(bytes);
 

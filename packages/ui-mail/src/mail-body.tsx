@@ -1,5 +1,6 @@
 import "#base/mail-message.css";
 import "#look/mail-message.css";
+import { slotOf } from "@orz/ui/names";
 import { ImageOffIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { followInMessage } from "./in-message.ts";
@@ -56,7 +57,7 @@ export function PlainBody({ text, flowed }: { text: string; flowed: boolean }) {
   if (flowed) {
     return (
       <div
-        data-slot="mail-message-flowed"
+        data-slot={slotOf("mail-message-flowed")}
         className={partClass("mail-message-flowed")}
       >
         <Lines text={text} />
@@ -65,14 +66,14 @@ export function PlainBody({ text, flowed }: { text: string; flowed: boolean }) {
   }
   return (
     <div
-      data-slot="mail-message-plain"
+      data-slot={slotOf("mail-message-plain")}
       className={partClass("mail-message-plain")}
     >
       <section
         aria-label="Message text"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls sideways takes focus so the keyboard can scroll it
         tabIndex={0}
-        data-slot="mail-message-plain-text"
+        data-slot={slotOf("mail-message-plain-text")}
         className={partClass("mail-message-plain-text")}
       >
         <Lines text={text} />
@@ -133,16 +134,16 @@ export function HtmlBody({
 
   return (
     <div
-      data-slot="mail-message-html"
+      data-slot={slotOf("mail-message-html")}
       className={partClass("mail-message-html")}
     >
       {remote && (
         <p
-          data-slot="mail-message-remote-note"
+          data-slot={slotOf("mail-message-remote-note")}
           className={partClass("mail-message-remote-note")}
         >
           <ImageOffIcon
-            data-slot="mail-message-remote-icon"
+            data-slot={slotOf("mail-message-remote-icon")}
             className={partClass("mail-message-remote-icon")}
           />
           Remote images and styles in this message aren't loaded.
@@ -150,7 +151,7 @@ export function HtmlBody({
       )}
       <div
         ref={wellRef}
-        data-slot="mail-message-html-well"
+        data-slot={slotOf("mail-message-html-well")}
         className={partClass("mail-message-html-well")}
       >
         {/* No allow-scripts, so the message runs nothing, and with that
@@ -164,7 +165,7 @@ export function HtmlBody({
           sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
           srcDoc={srcdoc}
           onLoad={() => setLoaded((n) => n + 1)}
-          data-slot="mail-message-html-frame"
+          data-slot={slotOf("mail-message-html-frame")}
           className={partClass("mail-message-html-frame")}
           style={height === null ? undefined : { height }}
         />

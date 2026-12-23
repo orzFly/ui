@@ -17,6 +17,7 @@ import {
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import { isElement } from "@orz/ui/lib/other-window";
 import { useLayoutRead } from "@orz/ui/lib/read-layout";
+import { slotOf } from "@orz/ui/names";
 import {
   ContentCopy,
   ContentFrame,
@@ -276,7 +277,7 @@ function RowProbe({ onHeight }: { onHeight: (height: number) => void }) {
     <div
       ref={probe}
       aria-hidden
-      data-slot="json-view-probe"
+      data-slot={slotOf("json-view-probe")}
       className={partClass("json-view-probe")}
     />
   );
@@ -1460,7 +1461,7 @@ function JsonViewBody({
         >
           <span
             role="status"
-            data-slot="json-view-matches"
+            data-slot={slotOf("json-view-matches")}
             className={partClass("json-view-matches")}
           >
             {matches}
@@ -1532,7 +1533,7 @@ function JsonViewBody({
         aria-activedescendant={
           focusIndex !== undefined ? `${baseId}-${focusIndex}` : undefined
         }
-        data-slot="json-view-tree"
+        data-slot={slotOf("json-view-tree")}
         data-wrap={wrap || undefined}
         className={partClass("json-view-tree")}
         style={fill ? undefined : { maxHeight }}
@@ -1558,7 +1559,7 @@ function JsonViewBody({
         >
           <div
             ref={rowsBox}
-            data-slot="json-view-rows"
+            data-slot={slotOf("json-view-rows")}
             className={partClass("json-view-rows")}
             style={
               {
@@ -1657,7 +1658,7 @@ function JsonViewBody({
   );
 
   const root = {
-    "data-slot": "json-view",
+    "data-slot": slotOf("json-view"),
     "data-fill": fill || undefined,
     className: clsx(partClass("json-view"), className),
   };

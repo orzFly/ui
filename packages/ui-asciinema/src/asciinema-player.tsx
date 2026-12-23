@@ -3,7 +3,7 @@ import "#look/asciinema-player.css";
 import { LoadFailure } from "@orz/ui/components/load-failure";
 import { MediaControls } from "@orz/ui/components/media-controls";
 import { documentOf, isElement, isNode } from "@orz/ui/lib/other-window";
-import { sel } from "@orz/ui/names";
+import { sel, slotOf } from "@orz/ui/names";
 import { useTerminalTheme } from "@orz/ui/theme";
 import { ContentFrame } from "@orz/ui-content/attachment";
 import type { Player } from "asciinema-player";
@@ -79,7 +79,7 @@ export function AsciinemaPlayer(props: AsciinemaPlayerProps) {
   if (isCastError(scan)) {
     return (
       <p
-        data-slot="asciinema-player-error"
+        data-slot={slotOf("asciinema-player-error")}
         className={clsx(partClass("asciinema-player-error"), props.className)}
       >
         {scan.error}
@@ -355,7 +355,7 @@ function CastPlayer({
       <style>{css}</style>
       <span
         ref={probeRef}
-        data-slot="asciinema-player-font"
+        data-slot={slotOf("asciinema-player-font")}
         aria-hidden
         className={partClass("asciinema-player-font")}
       />
@@ -366,13 +366,13 @@ function CastPlayer({
           terminal's shape will do; the room left over is the terminal's
           ground. */}
       <div
-        data-slot="cast-screen"
+        data-slot={slotOf("cast-screen")}
         className={partClass("cast-screen")}
         style={capped ? { aspectRatio: ratio } : undefined}
       >
         {!ready && (
           <div
-            data-slot="asciinema-player-placeholder"
+            data-slot={slotOf("asciinema-player-placeholder")}
             data-failed={load instanceof Error ? "" : undefined}
             className={partClass("asciinema-player-placeholder")}
             style={capped ? undefined : { aspectRatio: ratio }}
@@ -394,13 +394,13 @@ function CastPlayer({
         )}
         <div
           ref={hostRef}
-          data-slot="cast-host"
+          data-slot={slotOf("cast-host")}
           className={partClass("cast-host")}
         />
         {ready && !started && (
           <button
             type="button"
-            data-slot="asciinema-player-play"
+            data-slot={slotOf("asciinema-player-play")}
             aria-label="Play recording"
             // The bar's play button is the keyboard's way in.
             tabIndex={-1}
@@ -408,11 +408,11 @@ function CastPlayer({
             onClick={toggle}
           >
             <span
-              data-slot="asciinema-player-play-disc"
+              data-slot={slotOf("asciinema-player-play-disc")}
               className={partClass("asciinema-player-play-disc")}
             >
               <Play
-                data-slot="asciinema-player-play-icon"
+                data-slot={slotOf("asciinema-player-play-icon")}
                 className={partClass("asciinema-player-play-icon")}
               />
             </span>

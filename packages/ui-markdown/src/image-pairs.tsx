@@ -1,5 +1,6 @@
 import "#base/markdown.css";
 import "#look/markdown.css";
+import { slotOf } from "@orz/ui/names";
 import { type Dimensions, isImageFile } from "@orz/ui-content";
 import {
   AttachmentLink,
@@ -278,7 +279,11 @@ export function imagePairs({
     };
 
     return (
-      <div ref={anchor} data-slot="markdown-image-pair" className={PAIR}>
+      <div
+        ref={anchor}
+        data-slot={slotOf("markdown-image-pair")}
+        className={PAIR}
+      >
         <MediaCompare
           before={side(
             labels.before,
@@ -339,7 +344,7 @@ export function imagePairs({
         const { children, className, ...rest } = props;
         return (
           <div
-            data-slot="markdown-paragraph"
+            data-slot={slotOf("markdown-paragraph")}
             {...rest}
             className={clsx(PARAGRAPH, className)}
           >

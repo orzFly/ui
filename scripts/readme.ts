@@ -9,7 +9,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUILT_CSS } from "../packages/ui/scripts/css-outputs.ts";
+import { BUILT_CSS, PAGE_CSS } from "../packages/ui/scripts/css-outputs.ts";
 import { CONTRACTS } from "./contracts.ts";
 import { block, install, type Workspace, workspaces } from "./install.ts";
 import { siteUrl } from "./site.ts";
@@ -134,7 +134,10 @@ function syncBlocks(
 
 /** What a package's build writes into a dist/ directory beyond its src/ files, by package and directory. */
 const BUILT: Record<string, readonly string[]> = Object.fromEntries(
-  CONTRACTS.map((contract) => [`${contract.package}:css/`, BUILT_CSS]),
+  CONTRACTS.map((contract) => [
+    `${contract.package}:css/`,
+    contract.package === "@orz/ui" ? [...BUILT_CSS, ...PAGE_CSS] : BUILT_CSS,
+  ]),
 );
 
 const ENTRY_POINTS = /^## Entry points\n[\s\S]*?(?=^## |(?![\s\S]))/m;

@@ -16,7 +16,7 @@ import {
 } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
 import {
@@ -145,7 +145,7 @@ function Dialog({
   return (
     <DialogOpen.Provider value={state}>
       <DialogPrimitive.Root
-        data-slot="dialog"
+        data-slot={slotOf("dialog")}
         open={open}
         onOpenChange={setOpen}
         {...props}
@@ -157,7 +157,9 @@ function Dialog({
 function DialogTrigger({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
+  return (
+    <DialogPrimitive.Trigger data-slot={slotOf("dialog-trigger")} {...props} />
+  );
 }
 
 function DialogPortal({
@@ -167,7 +169,7 @@ function DialogPortal({
   const fallback = usePortalContainer();
   return (
     <DialogPrimitive.Portal
-      data-slot="dialog-portal"
+      data-slot={slotOf("dialog-portal")}
       container={container ?? fallback}
       {...props}
     />
@@ -177,7 +179,9 @@ function DialogPortal({
 function DialogClose({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Close>) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
+  return (
+    <DialogPrimitive.Close data-slot={slotOf("dialog-close")} {...props} />
+  );
 }
 
 function DialogOverlay({
@@ -186,7 +190,7 @@ function DialogOverlay({
 }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
   return (
     <DialogPrimitive.Overlay
-      data-slot="dialog-overlay"
+      data-slot={slotOf("dialog-overlay")}
       className={clsx(partClass("dialog-overlay"), className)}
       {...props}
     />
@@ -226,7 +230,7 @@ function OtherWindowOverlay({
     // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: a pointer's way out of the dialog; Escape is the keyboard's, and Radix's scrim carries no role either
     <div
       {...props}
-      data-slot="dialog-overlay"
+      data-slot={slotOf("dialog-overlay")}
       data-state={open ? "open" : "closed"}
       className={partClass("dialog-overlay")}
       // The page beneath takes no pointer while a modal is open, and the
@@ -311,7 +315,7 @@ function DialogContent({
         <DialogOverlay />
       )}
       <DialogPrimitive.Content
-        data-slot="dialog-content"
+        data-slot={slotOf("dialog-content")}
         className={clsx(partClass("dialog-content"), className)}
         onWheel={(event) => {
           onWheel?.(event);
@@ -404,7 +408,7 @@ function CloseButton({
   ...props
 }: React.ComponentProps<typeof Button>) {
   return (
-    <DialogPrimitive.Close data-slot="dialog-close" asChild>
+    <DialogPrimitive.Close data-slot={slotOf("dialog-close")} asChild>
       <Button
         variant="ghost"
         size="icon-sm"
@@ -421,7 +425,7 @@ function CloseButton({
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="dialog-header"
+      data-slot={slotOf("dialog-header")}
       className={clsx(partClass("dialog-header"), className)}
       {...props}
     />
@@ -432,7 +436,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
 function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="dialog-body"
+      data-slot={slotOf("dialog-body")}
       className={clsx(partClass("dialog-body"), className)}
       {...props}
     />
@@ -449,7 +453,7 @@ function DialogFooter({
 }) {
   return (
     <div
-      data-slot="dialog-footer"
+      data-slot={slotOf("dialog-footer")}
       className={clsx(partClass("dialog-footer"), className)}
       {...props}
     >
@@ -487,7 +491,7 @@ function DialogTitleBar({
       <Toolbar
         pane={false}
         size={size}
-        data-slot="dialog-title-bar"
+        data-slot={slotOf("dialog-title-bar")}
         className={clsx(partClass("dialog-title-bar"), className)}
         {...props}
       />
@@ -508,7 +512,7 @@ function DialogTitle({
   const inBar = React.useContext(InTitleBar);
   const title = (
     <DialogPrimitive.Title
-      data-slot="dialog-title"
+      data-slot={slotOf("dialog-title")}
       data-in-bar={inBar ? "" : undefined}
       className={clsx(partClass("dialog-title"), className)}
       {...props}
@@ -537,7 +541,7 @@ function DialogDescription({
 }: React.ComponentProps<typeof DialogPrimitive.Description>) {
   return (
     <DialogPrimitive.Description
-      data-slot="dialog-description"
+      data-slot={slotOf("dialog-description")}
       className={clsx(partClass("dialog-description"), className)}
       {...props}
     />

@@ -1,5 +1,6 @@
 import "#base/chart.css";
 import "#look/chart.css";
+import { slotOf } from "@orz/ui/names";
 import type * as React from "react";
 import { partClass } from "../names.ts";
 import { UNDRAWN_LINE } from "./color.ts";
@@ -95,7 +96,11 @@ export function SeriesPaths({
   const rights = bucketed ? geometry.rights : xs.map((x, k) => xs[k + 1] ?? x);
   const ordered = [...series].reverse();
   return (
-    <g data-slot="chart-layer" aria-hidden className={partClass("chart-layer")}>
+    <g
+      data-slot={slotOf("chart-layer")}
+      aria-hidden
+      className={partClass("chart-layer")}
+    >
       {ordered.map((each) => {
         const bound = (row: number, edge: 0 | 1): number =>
           y((each.spans[row] as [number, number])[edge]);
@@ -133,7 +138,7 @@ export function SeriesPaths({
                 <g key={part.from}>
                   {area !== undefined && (
                     <path
-                      data-slot="chart-area"
+                      data-slot={slotOf("chart-area")}
                       d={area}
                       data-stacked={each.stacked ? "" : undefined}
                       data-partial={part.partial ? "" : undefined}
@@ -142,7 +147,7 @@ export function SeriesPaths({
                   )}
                   {!each.stacked && (
                     <path
-                      data-slot="chart-line"
+                      data-slot={slotOf("chart-line")}
                       d={path([...top, ...riser])}
                       {...UNDRAWN_LINE}
                       data-partial={part.partial ? "" : undefined}

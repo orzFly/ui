@@ -1,0 +1,138 @@
+@import "./theme.css";
+
+/* The page's own rules, which belong to no part. page.css is this file and the
+   tokens compiled for a page without Tailwind (scripts/build-css.ts). */
+
+/* The overlayscrollbars theme useOverlayScrollbars applies. Mixing off
+   --foreground is what makes one class serve both palettes: the token flips
+   under .dark, so nothing has to re-set scrollbars.theme when the theme
+   changes.
+
+   The three sizes are measured against a p-2 (8px) gutter, and they are a
+   hit-testing result, not a drawing one: --os-size is the whole bar's box, so
+   8px is the gutter exactly, --os-padding-perpendicular shrinks the drawn
+   handle to 6px inside it, and any interactive-area-offset pushes the bar's
+   hit area back over the content. At 10px/2px/4px the handle draws flush with
+   the content edge and still eats 6px of it (T-395).
+
+   Two classes, because overlayscrollbars.css resets every one of these on
+   .os-scrollbar, the same element: at one class apiece the stylesheet an app
+   imports last wins, and with the library's last the bar is 0px wide
+   (UI-247). So a container with a different gutter adds a class of its own
+   to scrollbars.theme and overrides these on .os-scrollbar.<that class>,
+   below this stylesheet. */
+.os-scrollbar.os-theme-orz {
+  --os-size: 8px;
+  --os-padding-perpendicular: 1px;
+  --os-padding-axis: 2px;
+  --os-handle-interactive-area-offset: 0;
+  --os-track-bg: transparent;
+  --os-handle-border-radius: 6px;
+  --os-handle-bg: color-mix(in oklab, var(--foreground) 20%, transparent);
+  --os-handle-bg-hover: color-mix(in oklab, var(--foreground) 32%, transparent);
+  --os-handle-bg-active: color-mix(
+    in oklab,
+    var(--foreground) 45%,
+    transparent
+  );
+  --os-handle-min-size: 24px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-ui;
+  }
+  /* Stacked timestamps line up digit for digit. A date or time a component
+     renders is a <time>; a range that is not one instant carries
+     tabular-nums itself. */
+  time {
+    @apply tabular-nums;
+  }
+}
+
+/* Scroll bars, which belong to no component: thin, the thumb a little over
+   half of the quiet words wherever it scrolls, on no track, so a bar takes the
+   colours of the page, a card, a well or the dark side it is on. Of no
+   weight, so an app's own bars win. */
+@layer base {
+  :where(*) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--muted-foreground) 55%,
+        transparent
+      )
+      transparent;
+  }
+}
+
+/* revealBlock's landing highlight (T-38): a short flash that fades out. */
+@layer components {
+  .anchor-flash {
+    animation: anchor-flash 2s ease-out both;
+  }
+}
+
+@keyframes anchor-flash {
+  0%,
+  40% {
+    background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 40%, transparent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+
+/* useAutoHideHeader: once scrolling stops, the header (and whatever rides
+   under it) settles fully in or out. Only then — while a finger drives it, a
+   transition would trail the finger. */
+html[data-header-settling] [data-header-follow] {
+  transition: top 150ms ease-out;
+}
+
+/* useVisualViewportInsets and useAutoHideHeader write their variables on the
+   elements marked to read them; inherited further, every write would restyle
+   each marked element's whole subtree. Their pseudo-elements still inherit. */
+:where([data-header-follow], [data-vv-follow]) > * {
+  --vv-top: initial;
+  --vv-bottom: initial;
+  --header-hide: initial;
+}
+
+/* Reduced motion (SC 2.3.3): what moves across the screen stops, a fade
+   stays, so an overlay still reads as arriving rather than blinking in.
+   tw-animate-css draws every animate-in / animate-out from the variables its
+   slide, zoom, spin and blur utilities set, so putting those back to their
+   registered no-op values covers Dialog, Sheet, Popover, DropdownMenu, Select
+   and Tooltip at once, and any consumer markup using the same utilities.
+   Redefining the enter / exit keyframes instead loses: Tailwind emits the
+   @theme ones after this file, and the last @keyframes of a name wins.
+   !important because the utilities sit on the element itself. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    --tw-enter-translate-x: initial !important;
+    --tw-enter-translate-y: initial !important;
+    --tw-enter-scale: initial !important;
+    --tw-enter-rotate: initial !important;
+    --tw-enter-blur: initial !important;
+    --tw-exit-translate-x: initial !important;
+    --tw-exit-translate-y: initial !important;
+    --tw-exit-scale: initial !important;
+    --tw-exit-rotate: initial !important;
+    --tw-exit-blur: initial !important;
+  }
+
+  html[data-header-settling] [data-header-follow] {
+    transition: none;
+  }
+}

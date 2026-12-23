@@ -1,4 +1,3 @@
-/* No rule here: each component and extension brings its own look (src/css/), which the app's
-   bundler takes with it. Tailwind resolves an imported file's @source against that file, so an app
-   that imports this one scans the package's shipped JS without an @source of its own. */
-@source "./dist";
+/* Every look of the package, for a page that loads its stylesheets itself. An app whose bundler
+   takes each component's stylesheet with the component imports nothing from here. */
+@import "./dist/css/all.css";

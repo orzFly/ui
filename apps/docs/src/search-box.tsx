@@ -20,8 +20,9 @@ import { ThemeSwatch } from "@orz/ui/components/theme-menu";
 import { useQueryHistory } from "@orz/ui/hooks/use-query-history";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { isApplePlatform } from "@orz/ui/lib/platform";
-import { cn, mergeRefs } from "@orz/ui/lib/utils";
+import { mergeRefs } from "@orz/ui/lib/utils";
 import { useTheme } from "@orz/ui/theme";
+import { clsx } from "clsx";
 import {
   BookOpenIcon,
   CheckIcon,
@@ -373,13 +374,13 @@ function useSiteSearch(onDone: (ran: "went" | "ran") => void) {
         {
           ...option,
           // Its icon stands by the title, over two lines of excerpt.
-          className: cn(option.className, "items-start"),
+          className: clsx(option.className, "items-start"),
           // Named by where it goes; the excerpt is read after, as more.
           "aria-label": `${row.title} ${row.where}`,
           "aria-describedby": excerpt,
         },
         <>
-          <FileTextIcon aria-hidden className={cn(ICON, "mt-0.5")} />
+          <FileTextIcon aria-hidden className={clsx(ICON, "mt-0.5")} />
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="flex min-w-0 items-baseline gap-2">
               <span className="shrink-0">{row.title}</span>
@@ -536,7 +537,7 @@ export function SearchBox({
   });
   const key = useShortcutKey();
   return (
-    <div className={cn("relative", className)}>
+    <div className={clsx("relative", className)}>
       <QueryBox
         {...site.box}
         listAlign="end"

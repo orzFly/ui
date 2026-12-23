@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /**
  * A link inside a sentence, underlined and in the link colour. `asChild` renders a router's link.
@@ -19,7 +19,7 @@ function TextLink({
   const Comp = asChild ? Slot.Root : "a";
   return (
     <Comp
-      data-slot="text-link"
+      data-slot={slotOf("text-link")}
       className={clsx(partClass("text-link"), className)}
       {...props}
     />

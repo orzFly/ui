@@ -15,9 +15,9 @@ import {
   TableRow,
 } from "@orz/ui/components/table";
 import { TextLink } from "@orz/ui/components/text-link";
-import { cn } from "@orz/ui/lib/utils";
 import { FENCE_COLLAPSE_LINES, FenceFrame } from "@orz/ui-code";
 import { fenceTitle } from "@orz/ui-markdown/lib/fence-meta";
+import { clsx } from "clsx";
 import {
   type ComponentProps,
   isValidElement,
@@ -54,7 +54,7 @@ function Anchor({ href = "", children, ...props }: ComponentProps<"a">) {
 function heading(Tag: "h2" | "h3", className: string, ruled = false) {
   return function Heading({ id, children }: ComponentProps<"h2">) {
     const title = (
-      <Tag id={id} className={cn("group", className)}>
+      <Tag id={id} className={clsx("group", className)}>
         {children}
         {id && (
           <a
@@ -166,7 +166,7 @@ export function Command({
       size="xs"
       aria-label={`Copy ${command}`}
       tooltip="Copy"
-      className={cn(
+      className={clsx(
         "text-muted-foreground hover:text-foreground",
         wrap && "ml-0.5 align-middle",
       )}
@@ -347,7 +347,7 @@ export function LinkButton({
   children: ReactNode;
 }) {
   return (
-    <Link to={to} className={cn(buttonVariants({ variant, size: "lg" }))}>
+    <Link to={to} className={clsx(buttonVariants({ variant, size: "lg" }))}>
       {children}
     </Link>
   );

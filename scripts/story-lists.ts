@@ -6,11 +6,10 @@ import { fileURLToPath } from "node:url";
 
 const PACKAGES = fileURLToPath(new URL("../packages", import.meta.url));
 
-// As a JSX attribute, `data-slot="x"`, as a key of a props object, `"data-slot": "x"`, or on an
-// element made by hand, `setAttribute("data-slot", "x")`.
-const SLOT_RE =
-  /(?:"?data-slot"?(?:=|:\s*)|setAttribute\(\s*"data-slot",\s*)"([^"]+)"/g;
-// One of several, `data-slot={video ? "video-player" : "audio-player"}`: each literal in it.
+// As a JSX attribute, `data-slot={slotOf("x")}`, as a key of a props object,
+// `"data-slot": slotOf("x")`, or on an element made by hand, `setSlot(el, "x")`.
+const SLOT_RE = /(?:slotOf\(\s*|setSlot\(\s*[\w.]+,\s*)"([^"]+)"/g;
+// One of several, `data-slot={slotOf(video ? "video-player" : "audio-player")}`: each literal in it.
 const PICKED_RE = /data-slot=\{([^{}]*)\}/g;
 
 /** A module's path without its extension: a component of @orz/ui's, or `<package dir>/<path in src>`. */

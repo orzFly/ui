@@ -1193,14 +1193,7 @@ function propsSource(mod: Mod, expr: Node, depth: number): string | null {
 
 // ---------------------------------------------------------------- class lists and dimensions
 
-const CLASS_JOINERS = new Set([
-  "cn",
-  "clsx",
-  "cx",
-  "classNames",
-  "twMerge",
-  "twJoin",
-]);
+const CLASS_JOINERS = new Set(["clsx"]);
 
 interface Classes {
   /**
@@ -1924,7 +1917,7 @@ function siteOf(candidate: Candidate): Site {
         }
       }
     }
-    // `cn(buttonVariants({ … }), "more")`: the rest of the list lands on the same element.
+    // `clsx(buttonVariants({ … }), "more")`: the rest of the list lands on the same element.
     const up = mod.parent.get(node);
     const outer = up && WRAPPERS.has(up.type) ? mod.parent.get(up) : up;
     if (

@@ -6,7 +6,7 @@ import * as React from "react";
 
 import type { PartState } from "../contract.ts";
 import { documentOf } from "../lib/other-window.ts";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { ItemsOffContext } from "./dropdown-menu/off.ts";
 import {
@@ -311,7 +311,7 @@ function SegmentedControl({
           {...props}
           {...slotProps(overflowed)}
           ref={composed}
-          data-slot="segmented-control"
+          data-slot={slotOf("segmented-control")}
           data-collapsed={dropdown ? "" : undefined}
           data-in-toolbar={inToolbar ? "" : undefined}
           data-with-menu={menu === null ? undefined : ""}
@@ -332,7 +332,7 @@ function SegmentedControl({
             <div
               ref={items}
               inert={dropdown || undefined}
-              data-slot="segmented-control-items"
+              data-slot={slotOf("segmented-control-items")}
               {...outOfFlow(dropdown)}
               className={cls("orz-segmented-control-items")}
             >
@@ -357,7 +357,7 @@ function SegmentedControl({
                     >
                       {current?.label}
                       <ChevronDownIcon
-                        data-slot="segmented-control-chevron"
+                        data-slot={slotOf("segmented-control-chevron")}
                         className={cls("orz-segmented-control-chevron")}
                       />
                     </Button>
@@ -385,7 +385,7 @@ function SegmentedControl({
             <span
               aria-hidden
               inert
-              data-slot="segmented-control-probe"
+              data-slot={slotOf("segmented-control-probe")}
               {...outOfFlow(true)}
               className={cls("orz-segmented-control-probe")}
             >
@@ -446,7 +446,7 @@ function SegmentedControlItem({
       ref={composed}
       type="button"
       disabled={disabled}
-      data-slot="segmented-control-item"
+      data-slot={slotOf("segmented-control-item")}
       aria-pressed={context.value === value}
       onClick={(event) => {
         onClick?.(event);
@@ -479,7 +479,7 @@ function SegmentedControlCount({
   // the words in a text content: the collapsed run's button is named from its segment's.
   return (
     <span
-      data-slot="segmented-control-count"
+      data-slot={slotOf("segmented-control-count")}
       className={clsx(cls("orz-segmented-control-count"), className)}
       {...props}
     >
@@ -524,7 +524,7 @@ function SegmentedControlMenu({
           {...props}
           ref={ref}
           type="button"
-          data-slot="segmented-control-menu"
+          data-slot={slotOf("segmented-control-menu")}
           className={clsx(cls("orz-segmented-control-menu"), className)}
         >
           <ChevronDownIcon aria-hidden />

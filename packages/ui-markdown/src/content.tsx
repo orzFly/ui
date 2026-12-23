@@ -1,6 +1,7 @@
 import "#base/markdown.css";
 import "#look/markdown.css";
 import { Button } from "@orz/ui/components/button";
+import { slotOf } from "@orz/ui/names";
 import {
   ContentFallback,
   ContentLoading,
@@ -141,18 +142,24 @@ function DocumentView({
         // note keeps an inset, the title bar's where the surface hands one
         // down.
         <div
-          data-slot="markdown-source"
+          data-slot={slotOf("markdown-source")}
           data-content-flush=""
           data-fill={fill || undefined}
           className={clsx(SOURCE, className)}
         >
           {large && (
-            <p data-slot="markdown-source-note" className={SOURCE_NOTE}>
+            <p
+              data-slot={slotOf("markdown-source-note")}
+              className={SOURCE_NOTE}
+            >
               Too large to render automatically.
             </p>
           )}
           {fill ? (
-            <div data-slot="markdown-source-code" className={SOURCE_CODE}>
+            <div
+              data-slot={slotOf("markdown-source-code")}
+              className={SOURCE_CODE}
+            >
               <Next source={source} placement={placement} />
             </div>
           ) : (

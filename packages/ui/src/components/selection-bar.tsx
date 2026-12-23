@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { XIcon } from "lucide-react";
 import * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { Checkbox, SelectSlot } from "./checkbox.tsx";
 import { Roving } from "./toolbar/command.tsx";
 import { ToolbarInternalContext } from "./toolbar/store.ts";
@@ -86,7 +86,7 @@ function SelectionBar({
   };
   return (
     <Toolbar
-      data-slot="selection-bar"
+      data-slot={slotOf("selection-bar")}
       data-selecting={selecting || undefined}
       size={size}
       className={clsx(partClass("selection-bar"), className)}
@@ -109,7 +109,7 @@ function SelectionBar({
       {...props}
     >
       <span
-        data-slot="selection-bar-box"
+        data-slot={slotOf("selection-bar-box")}
         className={partClass("selection-bar-box")}
       >
         <Roving disabled={total === 0}>
@@ -122,7 +122,7 @@ function SelectionBar({
       </span>
       {/* Mounted while idle too, empty: a live region is only read out once it exists. */}
       <span
-        data-slot="selection-bar-count"
+        data-slot={slotOf("selection-bar-count")}
         role="status"
         className={partClass("selection-bar-count")}
       >
