@@ -111,11 +111,19 @@ for choosing one on the user's behalf.
 
 A widget or an extension that draws inside another site's page imports `@orz/ui/theme.css` rather
 than `tailwind.css`, or without Tailwind `@orz/ui/tokens.css` rather than `page.css`, so it brings
-the tokens without the rules for a page of your own. Both still set the host's colour scheme, the
-colours of its selected text and the font of its elements with a `lang`. `tokens.css` brings no
-reset, so a surface on it resets its own element. It creates its store with
-`root` set to its own element: the store then paints that element alone, two stores on one page
-never repaint each other, and the host's own `.dark` stops at the widget's edge.
+the tokens without the rules for a page of your own. It creates its store with `root` set to its
+own element: the store then paints that element alone, two stores on one page never repaint each
+other, and the host's own `.dark` stops at the widget's edge.
+
+Outside that element both files set variables and nothing else, so the host keeps its colour
+scheme, its selection colours and its fonts. Inside it, and in the menus and dialogs opened from
+it, all three are the library's: form controls and scroll bars follow the store's light or dark
+side, selected text takes the theme's colours, and words with a `lang` take that language's font.
+A surface without a store of its own has none of them.
+
+A host that gives its own variables the names these have (`--background`, `--border`, `--radius`,
+as shadcn does) shares them, and its colours can turn into the library's: its stylesheet comes
+after, in no `@layer`. `tokens.css` brings no reset, so a surface on it resets its own element.
 
 ## On each platform
 

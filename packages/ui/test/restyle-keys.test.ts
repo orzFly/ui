@@ -59,6 +59,10 @@ const SET_ONCE: Record<string, string> = {
     "an element an app marks as it draws it, to read the viewport chrome variables; never toggled",
   "data-vv-follow":
     "an element an app marks as it draws it, to read the viewport chrome variables; never toggled",
+  "data-orz-theme-root":
+    "a theme store's own element, marked as the store takes it",
+  "data-theme":
+    "the theme a store paints: it changes with every token under it, which restyles all of it anyway",
 };
 
 function sources(dir: string): string[] {

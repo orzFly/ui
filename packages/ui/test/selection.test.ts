@@ -2,10 +2,11 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Selected text belongs to no component: theme.css colours it once, for every
-// element but the root, and a terminal draws its own under its own element.
-// In Chromium a root with a ::selection of its own restyles the whole page at
-// the start and the end of every view transition (UI-519). Read as text.
+// Selected text belongs to no component: tailwind.css colours it once for a page of the app's own,
+// for every element but the root, and theme.css, which may be on someone else's page, in a root of
+// the library's own alone; a terminal draws its own under its own element. In Chromium a root with
+// a ::selection of its own restyles the whole page at the start and the end of every view
+// transition (UI-519). Read as text.
 
 // Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's class, which
 // node:fs refuses as a file URL.
@@ -69,29 +70,38 @@ function reachesRoot(selector: string): boolean {
 }
 
 describe("selected text", () => {
-  it("is coloured once in theme.css's base layer, for every element but the root", () => {
-    const theme = read(join(PACKAGES, "ui/theme.css"));
-    const at = theme.indexOf(":where(:not(:root))::selection {");
-    expect(at).toBeGreaterThan(0);
-    expect(theme.lastIndexOf("@layer base {", at)).toBe(
-      theme.lastIndexOf("@layer", at),
-    );
-    const body = theme.slice(at, theme.indexOf("}", at));
-    expect(body).toContain("background-color: var(--selection);");
-    expect(body).toContain("color: var(--selection-foreground);");
-    // :where() keeps it as light as a bare ::selection, so a terminal's own
-    // rule, or a component's, wins whichever layer it is in.
-    expect(selectionSelectors(theme)).toEqual([
-      ":where(:not(:root))::selection",
-    ]);
-  });
+  it.each([
+    ["tailwind.css", [":where(:not(:root))::selection"]],
+    [
+      "theme.css",
+      [
+        ":where( [data-orz-theme-root][data-theme]:not(:root), [data-orz-theme-root][data-theme] * )::selection",
+      ],
+    ],
+  ])(
+    "is coloured once in %s's base layer, for every element it reaches but the root",
+    (file, selectors) => {
+      const css = read(join(PACKAGES, "ui", file));
+      const at = css.indexOf(`${selectors[0]} {`);
+      expect(at).toBeGreaterThan(0);
+      expect(css.lastIndexOf("@layer base {", at)).toBe(
+        css.lastIndexOf("@layer", at),
+      );
+      const body = css.slice(at, css.indexOf("}", at));
+      expect(body).toContain("background-color: var(--selection);");
+      expect(body).toContain("color: var(--selection-foreground);");
+      // :where() keeps it as light as a bare ::selection, so a terminal's own
+      // rule, or a component's, wins whichever layer it is in.
+      expect(selectionSelectors(css)).toEqual(selectors);
+    },
+  );
 
   it("is never given to the root by any stylesheet a package ships", () => {
     const found = SHEETS.flatMap((file) =>
       selectionSelectors(read(file)).map((selector) => ({ file, selector })),
     );
-    // theme.css's, @orz/ui-ansi's and @orz/ui-asciinema's at the least.
-    expect(found.length).toBeGreaterThanOrEqual(3);
+    // tailwind.css's, theme.css's, @orz/ui-ansi's and @orz/ui-asciinema's at the least.
+    expect(found.length).toBeGreaterThanOrEqual(4);
     for (const { file, selector } of found) {
       expect(reachesRoot(selector), `${file}: ${selector}`).toBe(false);
     }

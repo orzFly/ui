@@ -56,6 +56,51 @@
   }
 }
 
+/* What the browser draws of its own, form controls, scroll bars and the page's
+   canvas, follows the page's side. theme.css says it of a root of its own alone:
+   on someone else's page it would turn a dark one light. In the tokens' layer,
+   where page.css has always had it: under the rule a theme store paints and the
+   one the paint guard writes before it, both in no layer. */
+@layer orz.tokens {
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
+}
+
+/* What theme.css does in a root of its own alone, on the whole of a page of the
+   app's own: a [lang] element re-reads the UI's stack, which it would otherwise
+   inherit already resolved for the page's language, and selected text takes one
+   fill and one colour.
+
+   Selected text on every element but the root, which holds no text of its own:
+   in Chromium, a root with a ::selection of its own restyles the whole page at
+   the start and the end of every view transition. */
+@layer base {
+  :where(
+    body
+      [lang]:not(
+        code,
+        kbd,
+        samp,
+        pre,
+        button,
+        input,
+        select,
+        optgroup,
+        textarea
+      )
+  ) {
+    font-family: var(--font-ui);
+  }
+  :where(:not(:root))::selection {
+    background-color: var(--selection);
+    color: var(--selection-foreground);
+  }
+}
+
 /* Scroll bars, which belong to no component: thin, the thumb a little over
    half of the quiet words wherever it scrolls, on no track, so a bar takes the
    colours of the page, a card, a well or the dark side it is on. Of no

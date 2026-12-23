@@ -74,7 +74,7 @@ describe("theme.css, a root of its own", () => {
 
   it("draws the root as <body> is, from its own tokens, under a class", () => {
     expect(THEME).toContain(
-      `@layer base { ${ROOT} { background-color: var(--background); color: var(--foreground); font-family: var(--font-ui);`,
+      `@layer base { ${ROOT} { color-scheme: light; background-color: var(--background); color: var(--foreground); font-family: var(--font-ui);`,
     );
   });
 });

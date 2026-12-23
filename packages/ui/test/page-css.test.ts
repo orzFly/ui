@@ -23,7 +23,11 @@ const PACKAGE = join(import.meta.dirname, "..");
 const PACKAGES = join(PACKAGE, "..");
 const source = (file: string) => readFileSync(join(PACKAGE, file), "utf8");
 const bare = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "").trim();
-const normal = (selector: string) => selector.replace(/\s+/g, " ").trim();
+const normal = (selector: string) =>
+  selector
+    .replace(/\s+/g, " ")
+    .replace(/\( | \)/g, (found) => found.trim())
+    .trim();
 
 /** The layer a rule stands in, or null; a keyframe's steps, no rule of a page's, are none. */
 function layerOf(rule: Rule): string | null | undefined {
@@ -101,9 +105,11 @@ describe("tokens.css", () => {
     expect(tags).toContain("pre");
     let left: string[] | undefined;
     root.walkRules((rule) => {
-      const found = /^:where\(body \[lang\]:not\((.*)\)\)$/.exec(
-        normal(rule.selector),
-      )?.[1];
+      // A root's own; a page's is held to it by host-page.test.ts.
+      const found =
+        /^:where\(\[data-orz-theme-root\]\[data-theme\] \[lang\]:not\((.*)\)\)$/.exec(
+          normal(rule.selector),
+        )?.[1];
       if (found) left = found.split(/,\s*/);
     });
     expect(left?.sort()).toEqual([...tags].sort());

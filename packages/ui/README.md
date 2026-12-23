@@ -47,11 +47,16 @@ does not import `styles.css` as well: that brings every look into the bundle, an
 turned off come back.
 
 The page's own rules belong to no component: the border and outline colours of `*`, the colours of
-`body`, the font of `html`, the scroll bars, the overlayscrollbars theme and `revealBlock`'s
-`.anchor-flash`. The reset in `page.css` is Tailwind's, which every look is drawn on. A surface on
-`tokens.css` has no reset and resets its own root, or its buttons show the browser's own fill.
-`theme.css` and `tokens.css` still set a few things on the page they are on: its colour scheme, the
-colours of selected text, and the font of an element with a `lang`.
+`body`, the font of `html` and of an element with a `lang`, the page's colour scheme, the colours of
+selected text, the scroll bars, the overlayscrollbars theme and `revealBlock`'s `.anchor-flash`. The
+reset in `page.css` is Tailwind's, which every look is drawn on. A surface on `tokens.css` has no
+reset and resets its own root, or its buttons show the browser's own fill.
+
+`theme.css` and `tokens.css` leave the page around a surface as they found it: outside it they set
+variables and nothing else, on `:root`, where they meet a host's of the same names (`--background`,
+`--border`): its stylesheet comes after, in no `@layer`, or takes the library's. The surface takes
+its own colour scheme, selection colours and `lang` fonts from being a root of its own, the element
+its store is given as `root` (see below), and has none of the three without one.
 
 On `page.css`, an app writes its own CSS in `@layer components` or in no layer. Both come after the
 library's layers; `@layer base` comes before them. Without the Vite plugin, `page.css` is imported
