@@ -1,6 +1,6 @@
 // Holds the skin to the looks it turns off (unstyled.ts), as the build ends: a look turned off
 // and not drawn leaves its parts bare, and one drawn while its default is on is drawn twice. It
-// reads looks, not parts: a part of a look turned off that the skin leaves out is found by looking.
+// reads looks, not parts: `orzui skin lint --config` names the parts the skin leaves out.
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import postcss, { type Container, type Document, type Rule } from "postcss";
@@ -17,6 +17,7 @@ import {
   type ContractInput,
   mergeContracts,
 } from "../../../packages/ui/src/vite/contracts.ts";
+import { landsOn } from "../../../packages/ui/src/vite/selectors.ts";
 
 export interface SkinSelector {
   /** `keys.css:41`. */
@@ -68,29 +69,6 @@ export function coverageProblems({
       );
   }
   return problems;
-}
-
-/** The parts a selector lands on: those in its last compound that names one, `:is()` read through. */
-export function landsOn(
-  selector: selectorParser.Selector,
-  partOf: (className: string) => string | undefined,
-): string[] {
-  const compounds: selectorParser.Node[][] = [[]];
-  selector.each((node) => {
-    if (node.type === "combinator") compounds.push([]);
-    else compounds.at(-1)?.push(node);
-  });
-  for (const compound of compounds.reverse()) {
-    const parts = compound.flatMap((node) => {
-      if (node.type === "class") return partOf(node.value) ?? [];
-      // `:not()` and `:has()` say what the element is not, or holds, not what it is.
-      return node.type === "pseudo" && /^:(?:is|where)$/.test(node.value)
-        ? node.nodes.flatMap((inner) => landsOn(inner, partOf))
-        : [];
-    });
-    if (parts.length > 0) return parts;
-  }
-  return [];
 }
 
 /** The part each class of the contracts is of, by its readable name. */

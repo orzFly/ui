@@ -208,24 +208,27 @@ describe("orzui skin lint", () => {
       );
     });
     // In this process: a Node of its own for each case would take most of the file's time.
-    const lintPseudos = (...rules: string[]) => {
+    const lintPseudos = async (...rules: string[]) => {
       const file = join(DIR, "hit.css");
       writeFileSync(file, `${rules.join("\n")}\n`);
       let out = "";
       let err = "";
-      const code = skinLint(["--contract", join(DIR, "pseudos.json"), file], {
-        out: (text) => {
-          out += text.replaceAll(`${DIR}/`, "");
+      const code = await skinLint(
+        ["--contract", join(DIR, "pseudos.json"), file],
+        {
+          out: (text) => {
+            out += text.replaceAll(`${DIR}/`, "");
+          },
+          err: (text) => {
+            err += text;
+          },
         },
-        err: (text) => {
-          err += text;
-        },
-      });
+      );
       return { code, out, err };
     };
 
-    it("reports what makes a hit area show, once a rule, and what to do instead", () => {
-      const run = lintPseudos(
+    it("reports what makes a hit area show, once a rule, and what to do instead", async () => {
+      const run = await lintPseudos(
         '.orz-button::after { content: ""; width: 6px; background: red; border: 1px solid red }',
         ".mine :is(.orz-button--variant-ghost, .orz-toggle):hover:after { box-shadow: 0 0 1px red }",
         '.orz-button { &:hover { &::after { content: "→" } } }',
@@ -274,8 +277,8 @@ describe("orzui skin lint", () => {
         "a colour for the text a base writes",
         ".orz-kbd::before { color: red; background: blue }",
       ],
-    ])("leaves %s", (_, css) => {
-      expect(lintPseudos(css)).toEqual({ code: 0, out: "", err: "" });
+    ])("leaves %s", async (_, css) => {
+      expect(await lintPseudos(css)).toEqual({ code: 0, out: "", err: "" });
     });
 
     it.each([
@@ -283,13 +286,18 @@ describe("orzui skin lint", () => {
       ["not (pointer: fine)"],
       ["(pointer: fine) or (hover: hover)"],
       ["(hover: hover)"],
-    ])("reports a rule in @media %s, which a finger can meet", (query) => {
-      expect(
-        lintPseudos(
-          `@media ${query} { .orz-button::after { background: red } }`,
-        ).code,
-      ).toBe(1);
-    });
+    ])(
+      "reports a rule in @media %s, which a finger can meet",
+      async (query) => {
+        expect(
+          (
+            await lintPseudos(
+              `@media ${query} { .orz-button::after { background: red } }`,
+            )
+          ).code,
+        ).toBe(1);
+      },
+    );
 
     it("refuses a contract.json whose list it cannot read", () => {
       const contract = contractData(UI);
@@ -301,6 +309,175 @@ describe("orzui skin lint", () => {
       expect(
         orzui("skin", "lint", "--contract", "odd-pseudos.json", "hit.css").code,
       ).toBe(2);
+    });
+  });
+
+  describe("told which looks are off", () => {
+    const HEAD =
+      "\nParts of looks turned off that no file has a rule for. A part your app never shows needs none:\n";
+    const PLUGIN = fileURLToPath(
+      new URL("../src/vite/index.ts", import.meta.url),
+    );
+    const skin = join(DIR, "off.css");
+    const run = async (...args: string[]) => {
+      let out = "";
+      let err = "";
+      const code = await skinLint(
+        [...args, skin],
+        {
+          out: (text) => {
+            out += text.replaceAll(`${DIR}/`, "");
+          },
+          err: (text) => {
+            err += text.replaceAll(`${DIR}/`, "");
+          },
+        },
+        { contract: join(DIR, "off.json"), cwd: DIR },
+      );
+      return { code, out, err };
+    };
+    const config = (name: string, text: string) => {
+      const file = join(DIR, name);
+      writeFileSync(
+        file,
+        `import { orz } from ${JSON.stringify(PLUGIN)};\n${text}\n`,
+      );
+      return file;
+    };
+
+    beforeAll(() => {
+      const parts = Object.keys(UI.CONTRACT);
+      const nothing = new Set(["card-action", "table-body"]);
+      writeFileSync(
+        join(DIR, "off.json"),
+        JSON.stringify(
+          contractData(
+            UI,
+            undefined,
+            undefined,
+            new Set(parts.filter((part) => !nothing.has(part))),
+          ),
+        ),
+      );
+      writeFileSync(
+        skin,
+        [
+          ".orz-card { &:hover { color: red } .orz-card-title { color: red } }",
+          ".mine .orz-card-content > p, .orz-kbd { color: red }",
+          ".orz-card-footer { /* bare on purpose */ }",
+          "",
+        ].join("\n"),
+      );
+    });
+
+    it("names the parts without a rule, but for those their look draws nothing on, and passes", async () => {
+      expect(await run("--unstyled", "card, kbd,label")).toEqual({
+        code: 0,
+        out: `${HEAD}  card: .orz-card-header, .orz-module-grid, .orz-module-marker\n  label: .orz-label\n`,
+        err: "",
+      });
+      expect(await run("--unstyled=kbd")).toEqual({
+        code: 0,
+        out: "",
+        err: "",
+      });
+      expect(await run()).toEqual({ code: 0, out: "", err: "" });
+    });
+
+    it("still fails on a problem, the reminder after it", async () => {
+      const other = join(DIR, "off-typo.css");
+      writeFileSync(other, ".orz-labl { color: red }\n");
+      const { code, out } = await run("--unstyled=label", other);
+      expect(code).toBe(1);
+      expect(out).toMatch(
+        /^off-typo\.css:1:1 orz: \.orz-labl is in no contract/,
+      );
+      expect(out.endsWith(`${HEAD}  label: .orz-label\n`)).toBe(true);
+    });
+
+    it("takes every look for `true`, as orz() does", async () => {
+      const { out } = await run("--unstyled=true");
+      expect(out).toContain("  label: .orz-label\n");
+      expect(out).toContain("  button: .orz-button, .orz-field-button\n");
+      expect(
+        await run(
+          "--config",
+          config(
+            "all.config.ts",
+            "export default { plugins: [orz({ unstyled: true })] };",
+          ),
+        ),
+      ).toEqual({ code: 0, out, err: "" });
+    });
+
+    it("reads them from the Vite config's orz(), wherever its plugins hold it", async () => {
+      const file = config(
+        "app.config.ts",
+        `const OFF = ["label", "kbd"];
+        export default async ({ command }: { command: string }) => ({
+          plugins: [
+            false,
+            { name: "other" },
+            Promise.resolve([[orz({ unstyled: command === "build" ? OFF : [] })]]),
+          ],
+        });`,
+      );
+      expect(await run("--config", file)).toEqual({
+        code: 0,
+        out: `${HEAD}  label: .orz-label\n`,
+        err: "",
+      });
+      // A list on the command line stands in for the config's.
+      expect((await run("--config", file, "--unstyled=kbd")).out).toBe("");
+    });
+
+    it("goes by the config's contracts and hash as well", async () => {
+      const mine = join(DIR, "off-more.css");
+      writeFileSync(
+        mine,
+        ".orz-alpha-list, .XXfZR, [data-slot=label] { color: red }\n",
+      );
+      expect((await run(mine)).code).toBe(1);
+      expect(
+        await run(
+          "--config",
+          config(
+            "more.config.ts",
+            `export default { plugins: [orz({ hash: false, contracts: [${JSON.stringify(ALPHA)}] })] };`,
+          ),
+          mine,
+        ),
+      ).toEqual({ code: 0, out: "", err: "" });
+    });
+
+    it("exits 2 on a look no contract has, and on a config it cannot read one from", async () => {
+      const typo = await run("--unstyled=lable");
+      expect(typo.code).toBe(2);
+      expect(typo.err).toMatch(
+        /^orz: unknown look "lable" in unstyled \(looks: avatar, /,
+      );
+      expect(
+        await run(
+          "--config",
+          config("bare.config.ts", "export default { plugins: [] };"),
+        ),
+      ).toEqual({
+        code: 2,
+        out: "",
+        err: "orzui: cannot read bare.config.ts: it has no orz() among its plugins\n",
+      });
+      const broken = await run(
+        "--config",
+        config("broken.config.ts", 'throw new Error("no API_URL");'),
+      );
+      expect(broken).toEqual({
+        code: 2,
+        out: "",
+        err: "orzui: cannot read broken.config.ts: no API_URL\n",
+      });
+      const { code, err } = await run("--config=missing.config.ts");
+      expect(code).toBe(2);
+      expect(err).toMatch(/^orzui: cannot read missing\.config\.ts: /);
     });
   });
 
@@ -408,7 +585,7 @@ describe("orzui skin lint", () => {
     expect(alone.out).toContain(byText);
   });
 
-  it("finds the contracts of the packages the current directory's package.json reaches", () => {
+  it("finds the contracts of the packages the current directory's package.json reaches", async () => {
     const app = join(DIR, "app");
     const alpha = join(app, "node_modules/@orz/ui-alpha");
     mkdirSync(join(alpha, "dist"), { recursive: true });
@@ -430,10 +607,10 @@ describe("orzui skin lint", () => {
       ".orz-alpha-list, .orz-button { gap: var(--alpha-gap) }\n.orz-alpha-lst { gap: 0 }\n",
     );
     // In this process: run from source, the command has no contract.json of @orz/ui's beside it.
-    const run = () => {
+    const run = async () => {
       let out = "";
       let err = "";
-      const code = skinLint(
+      const code = await skinLint(
         [skin],
         {
           out: (text) => {
@@ -447,13 +624,13 @@ describe("orzui skin lint", () => {
       );
       return { code, out, err };
     };
-    expect(run()).toEqual({
+    expect(await run()).toEqual({
       code: 2,
       out: "",
       err: "orz: @orz/ui-alpha is installed without its contract (dist/contract.json); build it, or pass --contract <path> for each contract\n",
     });
     writeFileSync(join(alpha, "dist/contract.json"), alphaJson());
-    expect(run()).toEqual({
+    expect(await run()).toEqual({
       code: 1,
       out: `${skin}:2:1 orz: .orz-alpha-lst is in no contract this app has (@orz/ui, @orz/ui-alpha) (did you mean .orz-alpha-list?)\n`,
       err: "",
@@ -521,14 +698,14 @@ describe("orzui", () => {
       expect(run.code).toBe(2);
       expect(run.out).toBe("");
       expect(run.err).toContain("Usage: orzui <command>");
-      expect(run.err).toContain("skin lint [--contract <path>]… <file.css>");
+      expect(run.err).toContain("[--contract <path>]… <file.css>");
     }
   });
 
   it("prints its usage and exits 0 for --help", () => {
     const run = orzui("--help");
     expect(run.code).toBe(0);
-    expect(run.out).toContain("skin lint [--contract <path>]… <file.css>");
+    expect(run.out).toContain("[--contract <path>]… <file.css>");
     const lintHelp = orzui("skin", "lint", "--help");
     expect(lintHelp.code).toBe(0);
     expect(lintHelp.out).toContain("Usage: orzui skin lint");

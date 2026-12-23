@@ -106,6 +106,30 @@ describe("the pseudo-elements a base file draws", () => {
   });
 });
 
+describe("the parts a look draws nothing on", async () => {
+  const { drawn } = await compileLooks(LOOKS, TOKENS, LOOKS);
+
+  it("are those no rule of the looks lands on, whatever their base files write", () => {
+    expect([...drawn].sort()).toEqual(["fake", "stray"]);
+  });
+
+  it("are marked in contract.json, and none is where the looks were not read", () => {
+    const { parts } = contractData(
+      UI,
+      undefined,
+      undefined,
+      new Set(
+        Object.keys(UI.CONTRACT).filter((part) => part !== "board-status"),
+      ),
+    );
+    expect(parts["board-status"]?.undrawn).toBe(true);
+    expect(parts.board).not.toHaveProperty("undrawn");
+    expect(contractData(UI).parts["board-status"]).not.toHaveProperty(
+      "undrawn",
+    );
+  });
+});
+
 describe("contract.json's looks", () => {
   it("list each look's parts, files and own tokens", () => {
     const looks = contractData(

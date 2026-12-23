@@ -1,8 +1,9 @@
 // What a package's dist/contract.json holds: the parts, the class of each and of each value of
-// its dimensions, the look that draws it and what its base draws on its pseudo-elements; the looks, the parts each draws, its files and its
-// own tokens; every name's short name; and the tokens a skin may read, which are @orz/ui's.
-// Worked out from its src/contract.ts and theme.css, for build-css.ts to write and for the tests of
-// what reads it.
+// its dimensions, the look that draws it or draws nothing on it, and what its base draws on its
+// pseudo-elements; the looks, the parts each draws, its files and its own tokens; every name's
+// short name; and the tokens a skin may read, which are @orz/ui's.
+// Worked out from its src/contract.ts, theme.css and the compiled looks, for build-css.ts to write
+// and for the tests of what reads it.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import postcss from "postcss";
@@ -34,6 +35,8 @@ export interface ContractJson {
       >;
       /** The `::before` and `::after` its base file draws, a hit area above all, which a skin leaves to it. */
       pseudos?: PartPseudos;
+      /** Its look draws nothing on it: words for a screen reader, a box round other parts, a mark on another part's element. */
+      undrawn?: true;
     }
   >;
   looks: Record<
@@ -81,19 +84,21 @@ export function themeTokens(css = readFileSync(THEME, "utf8")): string[] {
 /**
  * A contract as dist/contract.json holds it. `lookTokens` gives each look's own tokens, and
  * `pseudos` what is drawn on each part's pseudo-elements, both read from the compiled base files by
- * build-css.ts; a look or a part not in them has none.
+ * build-css.ts; a look or a part not in them has none. `drawn` is the parts a rule of the compiled
+ * looks lands on: every other is marked `undrawn`, and none is without it.
  */
 export function contractData(
   contract: ContractInput,
   lookTokens: ReadonlyMap<string, Record<string, string>> = new Map(),
   pseudos: ReadonlyMap<string, PartPseudos> = new Map(),
+  drawn?: ReadonlySet<string>,
 ): ContractJson {
   const { CONTRACT, LOOKS } = contract;
   // theme.css is @orz/ui's, and so are the tokens every look reads.
   const own = contract.package === "@orz/ui";
   const parts: ContractJson["parts"] = {};
   for (const part of Object.keys(CONTRACT)) {
-    const drawn = pseudos.get(part);
+    const base = pseudos.get(part);
     parts[part] = {
       class: partClassName(part),
       look: lookIn(contract, part),
@@ -113,7 +118,8 @@ export function contractData(
           ],
         ),
       ),
-      ...(drawn === undefined ? {} : { pseudos: drawn }),
+      ...(base === undefined ? {} : { pseudos: base }),
+      ...(drawn === undefined || drawn.has(part) ? {} : { undrawn: true }),
     };
   }
   const looks: ContractJson["looks"] = {};

@@ -124,7 +124,7 @@ function written(
 }
 
 /** Each parenthesised selector list of an `@scope` prelude, `(<start>) to (<end>)`. */
-function scopeLists(prelude: string): { start: number; end: number }[] {
+export function scopeLists(prelude: string): { start: number; end: number }[] {
   const lists: { start: number; end: number }[] = [];
   let depth = 0;
   let open = 0;
@@ -360,14 +360,19 @@ export interface Problem {
   offset: number;
 }
 
-/** Every selector problem a hashed build would have with a stylesheet, in source order. */
-export function nameProblems(root: Root, contract: NameContract): Problem[] {
-  return orzSelectors(root, contract, true).flatMap(({ ast, offset }) =>
-    [...selectorProblems(ast, contract, true), ...slotReads(ast, contract)].map(
-      (problem) => ({
-        message: problem.message,
-        offset: (offset ?? 0) + problem.sourceIndex,
-      }),
-    ),
+/** Every selector problem a build, `hashed` or not, would have with a stylesheet, in source order. */
+export function nameProblems(
+  root: Root,
+  contract: NameContract,
+  hashed: boolean,
+): Problem[] {
+  return orzSelectors(root, contract, hashed).flatMap(({ ast, offset }) =>
+    [
+      ...selectorProblems(ast, contract, hashed),
+      ...(hashed ? slotReads(ast, contract) : []),
+    ].map((problem) => ({
+      message: problem.message,
+      offset: (offset ?? 0) + problem.sourceIndex,
+    })),
   );
 }

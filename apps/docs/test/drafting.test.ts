@@ -17,7 +17,7 @@ import { shippedPseudos } from "../../../packages/ui/scripts/build-css.ts";
 import { contractData } from "../../../packages/ui/scripts/contract-data.ts";
 import { skinLint } from "../../../packages/ui/src/cli/skin-lint.ts";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
-import { coverageProblems, landsOn } from "../drafting/coverage.ts";
+import { coverageProblems } from "../drafting/coverage.ts";
 import { UNSTYLED } from "../drafting/unstyled.ts";
 import { handedDown, handedDownIn, landings } from "../scripts/handed-down.ts";
 
@@ -30,11 +30,6 @@ const sheets = readdirSync(SKIN)
     path: join(SKIN, file),
     root: postcss.parse(readFileSync(join(SKIN, file), "utf8")),
   }));
-
-const partNamed = (name: string) =>
-  name.startsWith("orz-")
-    ? name.slice("orz-".length).split("--")[0]
-    : undefined;
 
 const at = (file: string, node: AnyNode) =>
   `${file}:${node.source?.start?.line}`;
@@ -67,10 +62,13 @@ describe("the Drafting skin", () => {
       const say = (text: string) => {
         said += text;
       };
-      const code = skinLint([...contracts, ...sheets.map(({ path }) => path)], {
-        out: say,
-        err: say,
-      });
+      const code = await skinLint(
+        [...contracts, ...sheets.map(({ path }) => path)],
+        {
+          out: say,
+          err: say,
+        },
+      );
       expect(said).toBe("");
       expect(code).toBe(0);
     } finally {
@@ -200,20 +198,5 @@ describe("what a skin's build checks", () => {
       'drafting: unstyled.ts lists "slider", which no page loads',
       'drafting: "slider" is off and the skin draws none of its parts; draw it, or take it out of unstyled.ts',
     ]);
-  });
-
-  it("reads what a rule lands on from its last compound that names a part", () => {
-    const of = (selector: string) =>
-      landsOn(selectorParser().astSync(selector).nodes[0], partNamed);
-    expect(of(".orz-toolbar .orz-button--size-sm > svg")).toEqual(["button"]);
-    expect(of(".orz-toolbar.orz-frame-bar")).toEqual(["toolbar", "frame-bar"]);
-    expect(of(":is(.orz-toolbar .orz-button, .orz-toggle):hover")).toEqual([
-      "button",
-      "toggle",
-    ]);
-    expect(of(".orz-pane:not(.orz-toolbar):has(> .orz-button)")).toEqual([
-      "pane",
-    ]);
-    expect(of(".page > span")).toEqual([]);
   });
 });

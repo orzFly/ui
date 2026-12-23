@@ -18,6 +18,7 @@ import {
   type ContractInput,
   type MergedContract,
   mergeContracts,
+  unknownLook,
 } from "./contracts.ts";
 import { cssPass } from "./css-pass.ts";
 import { OWN_SLOT_RE, ownSlots } from "./own-slots.ts";
@@ -33,6 +34,11 @@ export interface OrzOptions {
   layers?: string | false; // default "properties, theme, base, orz, components, utilities"
   /** Contracts given outright, besides those of the `@orz/*` packages the app's package.json reaches. One of an installed package stands in for the package's own. */
   contracts?: readonly ContractInput[];
+}
+
+/** What `orzui skin lint --config` reads off the plugin named `orz`: the options it was given. */
+export interface OrzApi {
+  orz: OrzOptions;
 }
 
 const DEFAULT_LAYERS = "properties, theme, base, orz, components, utilities";
@@ -160,14 +166,11 @@ export function orz(options: OrzOptions = {}): Plugin[] {
   return [
     {
       name: "orz",
+      api: { orz: options } satisfies OrzApi,
       config({ root = process.cwd() }) {
         merged = mergeContracts(appContracts(root, contracts));
         for (const look of looks) {
-          if (!merged.looks.includes(look)) {
-            this.error(
-              `orz: unknown look "${look}" in unstyled (looks: ${[...merged.looks].sort().join(", ")})`,
-            );
-          }
+          if (!merged.looks.has(look)) this.error(unknownLook(look, merged));
         }
       },
       // Client and server take the same conditions, or the server renders the readable names

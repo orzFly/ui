@@ -4,6 +4,7 @@
 import type { AtRule, Container, Declaration, Root, Rule } from "postcss";
 import selectorParser from "postcss-selector-parser";
 import type { Problem } from "./check.ts";
+import { compoundsOf, flatSelector, partOf } from "./selectors.ts";
 
 export type PseudoName = "::before" | "::after";
 
@@ -27,19 +28,6 @@ interface Subject {
 
 const NOTHING: Subject = { parts: [], conditions: [] };
 
-const partOf = (className: string) =>
-  className.startsWith("orz-")
-    ? className.slice("orz-".length).split("--")[0]
-    : undefined;
-
-/** The nodes of a selector's last compound, those about the element it selects. */
-function subjectNodes(selector: selectorParser.Selector) {
-  const nodes: readonly selectorParser.Node[] = selector.nodes;
-  return nodes.slice(
-    nodes.findLastIndex(({ type }) => type === "combinator") + 1,
-  );
-}
-
 const PSEUDO_RE = /::?(?:before|after)\b/i;
 // The page's pointer, forced under a `data-pointer`: theme.css's `touch` variant writes it on the part.
 const FORCED_POINTER_RE = /\[data-pointer\]/;
@@ -47,7 +35,7 @@ const FORCED_POINTER_RE = /\[data-pointer\]/;
 /** The elements `selector` may select, one for each choice an `:is()` or `:where()` gives. */
 function subjectsOf(selector: selectorParser.Selector): Subject[] {
   let subjects = [NOTHING];
-  for (const node of subjectNodes(selector)) {
+  for (const node of compoundsOf(selector)[0]) {
     if (node.type === "pseudo") {
       const text = node.toString();
       if (PSEUDO_RE.test(node.value) || FORCED_POINTER_RE.test(text)) continue;
@@ -72,21 +60,6 @@ function subjectsOf(selector: selectorParser.Selector): Subject[] {
   return subjects;
 }
 
-/** A rule's selector with the rules it is nested in written into it. */
-function flatSelector(rule: Rule): string {
-  let above: Container | undefined = rule.parent as Container | undefined;
-  while (above && above.type !== "rule") above = above.parent as Container;
-  if (!above) return rule.selector;
-  const parent = `:is(${flatSelector(above as Rule)})`;
-  return rule.selectors
-    .map((selector) =>
-      selector.includes("&")
-        ? selector.replaceAll("&", parent)
-        : `${parent} ${selector}`,
-    )
-    .join(", ");
-}
-
 /** Each part's pseudo-element a rule is about. */
 function pseudosOf(rule: Rule): (Subject & { name: PseudoName })[] {
   const text = flatSelector(rule);
@@ -94,7 +67,7 @@ function pseudosOf(rule: Rule): (Subject & { name: PseudoName })[] {
   return selectorParser()
     .astSync(text)
     .nodes.flatMap((selector) => {
-      const pseudo = subjectNodes(selector).find(
+      const pseudo = compoundsOf(selector)[0].find(
         (node) => node.type === "pseudo" && PSEUDO_RE.test(node.value),
       );
       if (pseudo === undefined) return [];

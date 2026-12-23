@@ -244,8 +244,35 @@ with the nearest name when one is close; a class read by its text, which a produ
 build breaks; a part found by its `data-slot`, which a production build leaves out; a class of
 your own a short name would collide with; a [hit area](#a-whole-skin) painted; and a `var()`
 without a fallback that is neither a contract token nor declared in the files it was given. It
-fails on any problem, so it can stand in CI. It checks for a default build, whatever `hash` your
-plugin sets.
+fails on any problem, so it can stand in CI. It checks for a build with short names, unless your
+config, [read below](#the-parts-it-leaves-out), sets `hash: false`.
+
+### The parts it leaves out
+
+```bash
+npx orzui skin lint --config vite.config.ts src/skin/*.css
+```
+
+With `--config`, the lint runs your Vite config and reads which looks its `orz()` turns off, so you
+do not list them twice. It then names, look by look, the parts no file has a rule for:
+
+```text
+Parts of looks turned off that no file has a rule for. A part your app never shows needs none:
+  card: .orz-card-header, .orz-card-footer
+  toolbar: .orz-toolbar-count
+```
+
+It cannot tell which parts your app shows, so this is a reminder and does not fail the check. Give
+it every stylesheet of the skin. To keep a part you left on purpose off the list, write it a rule
+with only a comment in it: `.orz-card-footer { /* bare on purpose */ }`.
+
+A part marked `undrawn` in `contract.json` is not named, as the default look draws nothing on it
+either: words for a screen reader, a box round other parts, a mark on another part's element.
+Without Vite, list the looks: `--unstyled card,toolbar`, or `--unstyled true` for all.
+
+The config's `contracts` and `hash` count as well.
+
+### What the plugin checks
 
 The plugin checks the names, though not the `var()`s or the hit areas, in every stylesheet the
 dev server or the build takes in, and stops on a problem. It looks for `data-slot` in a build
@@ -263,8 +290,9 @@ not:
 
 - **Turn a look off, and all its parts are yours, wherever they stand.** A look is its
   component's everywhere: with `toolbar` off, the search box in a JSON viewer's bar is a
-  toolbar's too, and stands bare until the skin draws it. Go through each screen for parts the
-  skin leaves out, the menus, the dialogs and the empty and failed states with it.
+  toolbar's too, and stands bare until the skin draws it. The lint
+  [names the parts the skin leaves out](#the-parts-it-leaves-out); go through each screen for those
+  it shows, the menus, the dialogs and the empty and failed states with it.
 - **A skin beats what a look left on does to a part of yours.** A viewer draws the toolbar in
   its lid smaller than one on a page, in the library's own layers, which your `components` layer
   comes after. Hand the property back, starting from the part that is yours:

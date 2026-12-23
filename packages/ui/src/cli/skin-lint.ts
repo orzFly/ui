@@ -2,24 +2,36 @@
 // turned off, to the contracts of the @orz/* packages the app has, before a production build
 // renames what the skin names.
 import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import postcss, { type CssSyntaxError, type Root } from "postcss";
 import { nameProblems, type Problem } from "../vite/check.ts";
 import {
   findContracts,
+  fromModule,
   type MergedContract,
   mergeContracts,
   readContract,
+  unknownLook,
 } from "../vite/contracts.ts";
+import type { OrzApi, OrzOptions } from "../vite/index.ts";
 import { pseudoProblems } from "../vite/pseudos.ts";
+import { partsDrawn } from "../vite/selectors.ts";
 
-export const SKIN_LINT_USAGE = `Usage: orzui skin lint [--contract <path>]… <file.css>…
+export const SKIN_LINT_USAGE = `Usage: orzui skin lint [--config <path> | --unstyled <looks>] [--contract <path>]… <file.css>…
 
 Checks a skin's stylesheets against the contracts of the app's @orz/* packages: each orz- class it
 names, each class it reads by its text, each part it finds by data-slot, each hit area it paints
 (a part's ::before or ::after that its base file draws), each var() it reads without a fallback.
 Exits 1 on a problem, 2 when the arguments are wrong or a file does not parse.
 
+Told which looks are off, it also names the parts of those that no file has a rule for. That is a
+reminder and never fails: give it every stylesheet of the skin.
+
+  --config <path>    The app's Vite config, which is run to read what its orz() is given: the looks
+                     that are off (unstyled), contracts, and hash.
+  --unstyled <looks> The looks that are off, "button,toolbar", or "true" for all, in place of
+                     --config's, or in an app without Vite.
   --contract <path>  A contract.json to check against, in place of the default ones: the one this
                      @orz/ui ships, and those of the other @orz/* packages that a package.json
                      at or above the current directory reaches. May be given more than once.
@@ -83,32 +95,79 @@ export interface Defaults {
   cwd: string;
 }
 
+/** What the `orz()` of a Vite config is given, and the root of its app. Runs the config, as a build does. */
+async function readConfig(
+  file: string,
+): Promise<{ options: OrzOptions; root: string | undefined }> {
+  const { loadConfigFromFile } = await import("vite");
+  const loaded = await loadConfigFromFile(
+    { command: "build", mode: "production" },
+    file,
+    undefined,
+    "silent",
+  );
+  // A plugin may be a promise, a list, or nothing where a condition leaves it out.
+  const flat = async (option: unknown): Promise<unknown[]> => {
+    const plugin = await option;
+    return Array.isArray(plugin)
+      ? (await Promise.all(plugin.map(flat))).flat()
+      : [plugin];
+  };
+  for (const plugin of await flat(loaded?.config.plugins)) {
+    const { name, api } = (plugin || {}) as { name?: string; api?: OrzApi };
+    if (name === "orz" && api !== undefined)
+      return { options: api.orz, root: loaded?.config.root };
+  }
+  throw new Error("it has no orz() among its plugins");
+}
+
+/** The parts of the looks in `off` that `sheets` have no rule for, by look, but for those with nothing to draw. */
+function partsLeftOut(
+  sheets: readonly Sheet[],
+  { looks, undrawn }: MergedContract,
+  off: Iterable<string>,
+): Map<string, string[]> {
+  const drawn = new Set(sheets.flatMap(({ root }) => [...partsDrawn(root)]));
+  const left = new Map<string, string[]>();
+  for (const look of off) {
+    const parts = (looks.get(look) ?? []).filter(
+      (part) => !drawn.has(part) && !undrawn.has(part),
+    );
+    if (parts.length > 0) left.set(look, parts);
+  }
+  return left;
+}
+
 /** Runs `orzui skin lint` on its arguments, and gives the exit code. */
-export function skinLint(
+export async function skinLint(
   args: readonly string[],
   io: Io = processIo,
   defaults: Defaults = {
     contract: fileURLToPath(DEFAULT_CONTRACT),
     cwd: process.cwd(),
   },
-): number {
-  const contractPaths: string[] = [];
+): Promise<number> {
+  const given: Record<string, string[]> = {
+    "--config": [],
+    "--contract": [],
+    "--unstyled": [],
+  };
   const files: string[] = [];
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
+    const [option, ...inline] = arg.split("=");
     if (arg === "--help" || arg === "-h") {
       io.out(SKIN_LINT_USAGE);
       return 0;
     }
-    if (arg === "--contract") {
-      const path = args[++i];
-      if (path === undefined) {
-        io.err(`orzui: --contract needs a path\n\n${SKIN_LINT_USAGE}`);
+    if (Object.hasOwn(given, option)) {
+      const value = inline.length > 0 ? inline.join("=") : args[++i];
+      if (value === undefined) {
+        const what = option === "--unstyled" ? "a list of looks" : "a path";
+        io.err(`orzui: ${option} needs ${what}\n\n${SKIN_LINT_USAGE}`);
         return 2;
       }
-      contractPaths.push(path);
-    } else if (arg.startsWith("--contract=")) {
-      contractPaths.push(arg.slice("--contract=".length));
+      given[option].push(value);
     } else if (arg === "--") {
       files.push(...args.slice(i + 1));
       break;
@@ -124,8 +183,22 @@ export function skinLint(
     return 2;
   }
 
-  const given = contractPaths.length > 0;
-  if (!given && !existsSync(defaults.contract)) {
+  let config: OrzOptions = {};
+  let { cwd } = defaults;
+  const configPath = given["--config"].at(-1);
+  if (configPath !== undefined) {
+    try {
+      const { options, root } = await readConfig(resolve(cwd, configPath));
+      config = options;
+      if (root !== undefined) cwd = resolve(cwd, root);
+    } catch (error) {
+      io.err(`orzui: cannot read ${configPath}: ${(error as Error).message}\n`);
+      return 2;
+    }
+  }
+
+  const contractPaths = given["--contract"];
+  if (contractPaths.length === 0 && !existsSync(defaults.contract)) {
     io.err(
       `orzui: no contract at ${defaults.contract}; build @orz/ui first, or pass --contract <path>\n`,
     );
@@ -133,21 +206,47 @@ export function skinLint(
   }
   let contract: MergedContract;
   try {
-    contract = mergeContracts(
-      given
+    const read =
+      contractPaths.length > 0
         ? contractPaths.map(readContract)
         : [
             readContract(defaults.contract),
             ...findContracts(
-              defaults.cwd,
+              cwd,
               "build it, or pass --contract <path> for each contract",
             ),
-          ],
-    );
+          ];
+    // A contract.json holds what a module does not, the tokens among it, so it comes first.
+    const packages = new Set(read.map((each) => each.package));
+    contract = mergeContracts([
+      ...read,
+      ...(config.contracts ?? [])
+        .filter((each) => !packages.has(each.package))
+        .map(fromModule),
+    ]);
   } catch (error) {
     io.err(`${(error as Error).message}\n`);
     return 2;
   }
+
+  const named = given["--unstyled"].flatMap((list) =>
+    list.split(",").map((look) => look.trim()),
+  );
+  const unstyled =
+    given["--unstyled"].length === 0
+      ? (config.unstyled ?? false)
+      : named.includes("true") || named.filter((look) => look !== "");
+  const off =
+    typeof unstyled === "boolean"
+      ? unstyled
+        ? [...contract.looks.keys()]
+        : []
+      : unstyled;
+  for (const look of off)
+    if (!contract.looks.has(look)) {
+      io.err(`${unknownLook(look, contract)}\n`);
+      return 2;
+    }
 
   const sheets: Sheet[] = [];
   let unreadable = false;
@@ -185,7 +284,7 @@ export function skinLint(
     let problems: Problem[];
     try {
       problems = [
-        ...nameProblems(root, contract),
+        ...nameProblems(root, contract, config.hash !== false),
         ...pseudoProblems(root, contract.pseudos),
         ...varProblems(root, contract.tokens, declared),
       ];
@@ -199,6 +298,15 @@ export function skinLint(
       io.out(`${file}:${at?.line ?? 1}:${at?.col ?? 1} ${message}\n`);
     }
     found += problems.length;
+  }
+
+  const left = partsLeftOut(sheets, contract, off);
+  if (left.size > 0) {
+    io.out(
+      "\nParts of looks turned off that no file has a rule for. A part your app never shows needs none:\n",
+    );
+    for (const [look, parts] of left)
+      io.out(`  ${look}: ${parts.map((part) => `.orz-${part}`).join(", ")}\n`);
   }
   return found > 0 ? 1 : 0;
 }

@@ -7,7 +7,7 @@ import Module from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { CONTRACT, LOOK_OF, LOOKS } from "../contract.ts";
 import { shortName } from "../names/hash.ts";
-import { type ContractModule, namesIn } from "../names/shape.ts";
+import { type ContractModule, namesIn, partsIn } from "../names/shape.ts";
 import { type NameContract, nameContract } from "./check.ts";
 import type { BasePseudo, PartPseudos } from "./pseudos.ts";
 
@@ -21,7 +21,10 @@ export interface PackageContract {
   readonly package: string;
   /** Every name the contract holds, readable, to its short name, in contract order. */
   readonly names: ReadonlyMap<string, string>;
-  readonly looks: readonly string[];
+  /** Each look, with the parts it draws. */
+  readonly looks: ReadonlyMap<string, readonly string[]>;
+  /** The parts whose look draws nothing on them; none from a module, whose stylesheets are not read. */
+  readonly undrawn: readonly string[];
   /** The tokens a skin may read, each look's own among them. A module gives none: theme.css and the base files hold them. */
   readonly tokens: readonly string[];
   /** What the base files draw on the parts' pseudo-elements, by part; none from a module, or from a contract.json written before it listed them. */
@@ -30,7 +33,8 @@ export interface PackageContract {
 
 /** Several packages' contracts as one. */
 export interface MergedContract extends NameContract {
-  readonly looks: readonly string[];
+  readonly looks: ReadonlyMap<string, readonly string[]>;
+  readonly undrawn: ReadonlySet<string>;
   readonly tokens: ReadonlySet<string>;
   readonly pseudos: ReadonlyMap<string, PartPseudos>;
 }
@@ -42,11 +46,15 @@ const UI = "@orz/ui";
 const shortNames = (names: readonly string[]) =>
   new Map(names.map((name) => [name, shortName(name)]));
 
-function fromModule(contract: ContractInput): PackageContract {
+/** What is read of a contract given as its module: its names and its looks, no stylesheet of the package's. */
+export function fromModule(contract: ContractInput): PackageContract {
   return {
     package: contract.package,
     names: shortNames(namesIn(contract.CONTRACT)),
-    looks: contract.LOOKS,
+    looks: new Map(
+      contract.LOOKS.map((look) => [look, partsIn(contract, look)]),
+    ),
+    undrawn: [],
     tokens: [],
     pseudos: new Map(),
   };
@@ -58,14 +66,19 @@ const isStrings = (value: unknown): value is string[] =>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
-/** The tokens each look declares as its own, or null when `looks` is not contract.json's. */
-function lookTokens(looks: Record<string, unknown>): string[] | null {
-  const found: string[] = [];
-  for (const look of Object.values(looks)) {
-    if (!isRecord(look) || !isRecord(look.tokens)) return null;
-    found.push(...Object.keys(look.tokens));
+/** The looks, each with its parts, and the tokens they declare as their own; null when `looks` is not contract.json's. */
+function readLooks(
+  looks: Record<string, unknown>,
+): { parts: Map<string, string[]>; tokens: string[] } | null {
+  const parts = new Map<string, string[]>();
+  const tokens: string[] = [];
+  for (const [name, look] of Object.entries(looks)) {
+    if (!isRecord(look) || !isRecord(look.tokens) || !isStrings(look.parts))
+      return null;
+    parts.set(name, look.parts);
+    tokens.push(...Object.keys(look.tokens));
   }
-  return found;
+  return { parts, tokens };
 }
 
 const isBasePseudo = (value: unknown): value is BasePseudo =>
@@ -100,14 +113,18 @@ function fromJson(data: unknown): PackageContract | null {
   ) {
     return null;
   }
-  const own = lookTokens(looks);
+  const read = readLooks(looks);
   const pseudos = partPseudos(parts);
-  if (own === null || pseudos === null) return null;
+  if (read === null || pseudos === null) return null;
   return {
     package: name,
     names: shortNames(Object.keys(names)),
-    looks: Object.keys(looks),
-    tokens: [...tokens, ...own],
+    looks: read.parts,
+    undrawn: Object.entries(isRecord(parts) ? parts : {}).flatMap(
+      ([part, value]) =>
+        isRecord(value) && value.undrawn === true ? part : [],
+    ),
+    tokens: [...tokens, ...read.tokens],
     pseudos,
   };
 }
@@ -306,7 +323,7 @@ export function mergeContracts(
       owners.set(name, contract.package);
       shorts.set(short, name);
     }
-    for (const look of contract.looks) {
+    for (const look of contract.looks.keys()) {
       const owner = drawers.get(look);
       if (owner !== undefined)
         throw new Error(
@@ -320,8 +337,13 @@ export function mergeContracts(
       names,
       contracts.map((contract) => contract.package),
     ),
-    looks: [...drawers.keys()],
+    looks: new Map(contracts.flatMap((contract) => [...contract.looks])),
+    undrawn: new Set(contracts.flatMap((contract) => contract.undrawn)),
     tokens: new Set(contracts.flatMap((contract) => contract.tokens)),
     pseudos: new Map(contracts.flatMap((contract) => [...contract.pseudos])),
   };
 }
+
+/** What to say of a look in `unstyled` that none of the contracts has. */
+export const unknownLook = (look: string, { looks }: MergedContract): string =>
+  `orz: unknown look "${look}" in unstyled (looks: ${[...looks.keys()].sort().join(", ")})`;

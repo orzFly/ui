@@ -118,7 +118,9 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   colour: a viewer or a tag inside, left in its default look, draws on the ground it names. Your own
   look lists what each look hands down.
 - Select a part only by its classes, never `[class*="orz-…"]`. Check a skin with
-  `npx orzui skin lint <file.css>…`.
+  `npx orzui skin lint --config vite.config.ts <file.css>…`, given all its files: it fails on a
+  mistake, and names the parts of the looks turned off that the skin has no rule for. Draw those the
+  app shows.
 - Production builds rename the classes in CSS, never in JS. In a script, take names from
   `@orz/ui/names`: `sel("orz-button")`, `cls(…)`, and `readPart(el, "button")` for a button's
   variant, size and intent, which no attribute carries. The parts of another package

@@ -5,13 +5,14 @@ import { SKIN_LINT_USAGE, skinLint } from "./skin-lint.ts";
 const USAGE = `Usage: orzui <command> [options]
 
 Commands:
-  skin lint [--contract <path>]… <file.css>…
-      Check a skin's stylesheets against the contracts of the app's @orz/* packages.
+  skin lint [--config <path> | --unstyled <looks>] [--contract <path>]… <file.css>…
+      Check a skin's stylesheets against the contracts of the app's @orz/* packages, and name
+      the parts it leaves out of the looks that are off.
 
 Run orzui <command> --help for a command's own usage.
 `;
 
-function main(args: readonly string[]): number {
+async function main(args: readonly string[]): Promise<number> {
   const [command, sub] = args;
   if (command === "--help" || command === "-h" || command === "help") {
     process.stdout.write(USAGE);
@@ -32,4 +33,4 @@ function main(args: readonly string[]): number {
   return 2;
 }
 
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2));

@@ -324,6 +324,9 @@ In `@orz/ui`, and in every package but for the above:
   layer would beat the base's exceptions. A `::before` or `::after` a base file gives `content` is
   the base's own: `contract.json` lists it under the part, as `pseudos`, worked out from the
   compiled file (`src/vite/pseudos.ts`), and `orzui skin lint` keeps a skin from painting it.
+  A part no rule of the compiled looks lands on (`partsDrawn` in `src/vite/selectors.ts`) is
+  `undrawn` there, and the lint does not name it to a skin that leaves it out: neither is written by
+  hand, and a rule added to a look's file changes them with the next build.
 - What a component puts away for now (a key its bar has no room for, the mark of a state it is not
   in, a bar on paper) it holds out of the flow and out of sight with `@apply put-away`, and brings
   back with `put-back` (`src/css/shared/put-away.css`), the one thing a base file applies; in the
@@ -424,7 +427,8 @@ file per route.
   into the package. The skin (`skin/*.css`) and the looks it turns off (`unstyled.ts`) change
   together: the build (`coverage.ts`) fails on a look turned off and not drawn, and on one drawn
   and not turned off. It reads looks, not parts, so a change to the parts a component draws, or a
-  part added to a look it turns off, is looked over on these two pages in Drafting.
+  part added to a look it turns off, is looked over on these two pages in Drafting;
+  `orzui skin lint --config` names the parts the skin has no rule for.
 - `/demos/` shows each demo as a picture of its preview, in the look its `meta.look` names, kept
   in `public/demos/`: a new demo sets `look` and commits the pictures
   `pnpm --filter @orz/docs wall <name>` takes from the dev server, and so does a change to a
