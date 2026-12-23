@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { Input } from "../src/components/input.tsx";
-import { CONTRACT, type PartName, partName } from "../src/contract.ts";
 import { partDeclaration } from "./part-css.ts";
 
 // A browser draws a search field's clear button itself: Chromium a blue ✕ on a
@@ -52,11 +52,14 @@ function sources(dir: string): string[] {
   });
 }
 
-/** The parts' own CSS. */
-const LOOKS = join(import.meta.dirname, "../src/css");
-const looks = readdirSync(LOOKS)
-  .filter((name) => name.endsWith(".css"))
-  .map((name) => join(LOOKS, name));
+/** Every package's parts, and their own CSS. */
+const PARTS = new Set(CONTRACTS.flatMap((each) => Object.keys(each.CONTRACT)));
+const looks = CONTRACTS.flatMap(({ dir }) => {
+  const css = join(ROOT, dir, "src/css");
+  return readdirSync(css)
+    .filter((name) => name.endsWith(".css"))
+    .map((name) => join(css, name));
+});
 
 /** Every source in the workspace: an app's as much as a package's. */
 const files = ["packages", "apps"].flatMap((group) =>
@@ -72,19 +75,19 @@ const files = ["packages", "apps"].flatMap((group) =>
 );
 
 /** The parts a tag gives its element, `partClass("p")` or `cls("orz-p")`. */
-function partsIn(tag: string): PartName[] {
+function partsIn(tag: string): string[] {
   const named = [
     ...tag.matchAll(/\bpartClass\(\s*"([\w-]+)"/g),
     ...tag.matchAll(/\bcls\(\s*"orz-([\w-]+)"\)/g),
   ].map((m) => m[1] ?? "");
-  return named.filter((name): name is PartName => name in CONTRACT);
+  return named.filter((name) => PARTS.has(name));
 }
 
 /** Whether a part's CSS hides the browser's clear button on a search field of it, in its base. */
-function hiddenBy(part: PartName): boolean {
+function hiddenBy(part: string): boolean {
   const el = document.createElement("input");
   el.type = "search";
-  el.className = partName(part);
+  el.className = `orz-${part}`;
   document.body.append(el);
   try {
     const won = partDeclaration(el, "display", { pseudo: CANCEL });
@@ -149,6 +152,7 @@ describe("the browser's own clear button", () => {
     }
     expect(found.length).toBeGreaterThan(0);
     expect(byPart).toContain("packages/ui/src/components/search-input.tsx");
+    expect(byPart).toContain("packages/ui-ansi/src/view/toolbar.tsx");
     expect(bare).toEqual([]);
   });
 
