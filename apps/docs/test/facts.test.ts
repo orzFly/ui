@@ -30,6 +30,7 @@ import {
 } from "../../../packages/ui/src/contract.ts";
 import { shortName } from "../../../packages/ui/src/names/hash.ts";
 import { layerStatement } from "../../../packages/ui/src/vite/index.ts";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { workspaces } from "../../../scripts/install.ts";
 import { partClasses, utilityClasses } from "../scripts/data.ts";
 import { SKILL_PATH } from "../scripts/llms.ts";
@@ -51,6 +52,9 @@ function named(text: string, pattern: RegExp): string[] {
     ...(/\bReact\b/.test(sentence) ? ["React"] : []),
   ].sort();
 }
+
+/** A stylesheet without its comments, which speak of what its rules leave out. */
+const rulesOnly = (path: string) => read(path).replace(/\/\*[\s\S]*?\*\//g, "");
 
 const ui = workspaces().get("@orz/ui")?.manifest;
 const peers = Object.keys(ui?.peerDependencies ?? {})
@@ -725,6 +729,26 @@ describe("the contract", () => {
     expect(
       [...named].filter((name) => !NAMES.includes(name as OrzClass)),
     ).toEqual([]);
+  });
+
+  // What a skin may draw on: the page tells it to take ::before, as the base files keep ::after.
+  it("names every look whose base file keeps the ::before", () => {
+    const keeping = CONTRACTS.flatMap(({ dir }) =>
+      readdirSync(new URL(`../../../${dir}/src/css`, import.meta.url))
+        .filter((file) => file.endsWith(".base.css"))
+        .filter((file) =>
+          /::?before\b/.test(rulesOnly(`${dir}/src/css/${file}`)),
+        )
+        .map((file) => file.replace(".base.css", "")),
+    );
+    const after =
+      read(OWN_LOOK).replace(/\s+/g, " ").split("keep their `::before`")[1] ??
+      "";
+    expect(
+      [...(after.split(".")[0] ?? "").matchAll(/`([a-z-]+)`/g)].map(
+        ([, look]) => look,
+      ),
+    ).toEqual(keeping.sort());
   });
 
   it("gives the short name a hashed build gives", () => {

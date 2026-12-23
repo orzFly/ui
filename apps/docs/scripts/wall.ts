@@ -25,6 +25,7 @@ import { serve } from "../../../scripts/static-server.ts";
 import type { Pointer } from "../../../scripts/visual-pointer.ts";
 import { type DemoPicture, picturesOf } from "../src/demos/demo-pictures.ts";
 import type { PageMeta } from "../src/page.ts";
+import { THEME_STORAGE_KEY } from "../src/theme-key.ts";
 import { metaFrom } from "./plugins.ts";
 import { cssUrls, pageScript, type Snapshot } from "./wall-page.ts";
 
@@ -35,15 +36,6 @@ const DEMOS = join(APP, "src/content/demos");
 export const PUBLIC_DEMOS = join(APP, "public/demos");
 /** A picture larger than this has taken in something it should not have. */
 export const MAX_PICTURE_BYTES = 3 * 1024 * 1024;
-
-// The site's theme store key, read from the site so the two never part.
-const THEME_STORAGE_KEY = (() => {
-  const head = readFileSync(join(APP, "src/head.ts"), "utf8");
-  const match = /THEME_STORAGE_KEY = "([^"]+)"/.exec(head);
-  if (!match?.[1])
-    throw new Error("apps/docs/src/head.ts: no THEME_STORAGE_KEY");
-  return match[1];
-})();
 
 export interface DemoPage {
   /** `mail`, for `/demos/mail/`. */

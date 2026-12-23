@@ -2,11 +2,11 @@
    strip stands on its frame's lid and a pane set's across the pane, each flush on its panel. The
    column is drawn here rather than in the base: a framed set is a Frame too (`asChild`), whose
    look makes it a flow root at no weight, which this one-class rule wins over, as a base rule,
-   in an earlier layer, would not. The strip's words are quiet; a tab's are the UI's size,
-   medium, 12px in from its edges and 6px from its icon, in the foreground under the pointer and
-   while current (`data-current`, which the ⋯ wears too while the current tab is folded into it),
-   its corners and ring the item's. The strip's box and what its layout measures are
-   tabs.base.css's.
+   in an earlier layer, would not. A pane set's column is the base's: its panel scrolls in it.
+   The strip's words are quiet; a tab's are the UI's size, medium, 12px in from its edges and 6px
+   from its icon, in the foreground under the pointer and while current (`data-current`, which
+   the ⋯ wears too while the current tab is folded into it), its corners and ring the item's.
+   The strip's box and what its layout measures are tabs.base.css's.
 
    How the strip and its tabs are drawn is the tab list's variant, the one TabsList draws rather
    than the one it is asked for: off a frame's lid a strip is always a line. The strip reads it
@@ -58,7 +58,11 @@
 
 @layer orz.default {
   .orz-tabs {
-    @apply flex flex-col gap-2;
+    @apply gap-2;
+  }
+  .orz-tabs--variant-default,
+  .orz-tabs--variant-framed {
+    @apply flex flex-col;
   }
   .orz-tabs--variant-framed,
   .orz-tabs--variant-pane {

@@ -14,12 +14,13 @@ import { TreeCount } from "@orz/ui/components/tree";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { CodeBlock } from "@orz/ui-code";
 import { useEffect, useId, useMemo, useState } from "react";
-import { sourceHref } from "./demo-page-state.ts";
+import { type DemoLookParam, sourceHref } from "./demo-page-state.ts";
 import { type DemoFile, loadDemoFiles } from "./demo-source.ts";
 
 /** Each group's folder in the site's source, which heads its section. */
 const GROUPS: { group: DemoFile["group"]; folder: (dir: string) => string }[] =
   [
+    { group: "skin", folder: () => "drafting/" },
     { group: "demo", folder: (dir) => `demos/${dir}/` },
     { group: "shared", folder: () => "demos/" },
     { group: "fixtures", folder: () => "@orz/fixtures/" },
@@ -27,7 +28,7 @@ const GROUPS: { group: DemoFile["group"]; folder: (dir: string) => string }[] =
 
 /** Where a file lives in the site's source, as its row and the bar above it name it. */
 const pathOf = (dir: string, file: DemoFile) =>
-  file.group === "fixtures"
+  file.group === "fixtures" || file.group === "skin"
     ? file.name
     : file.group === "shared"
       ? `demos/${file.name.replace(/^\.\.\//, "")}`
@@ -52,10 +53,13 @@ const lineCount = (contents: string) => contents.trimEnd().split("\n").length;
  */
 export function DemoCode({
   dir,
+  look,
   source,
   onSource,
 }: {
   dir: string;
+  /** The look the demo is drawn in, whose files lead the list. */
+  look: DemoLookParam;
   source: string | null;
   onSource: (name: string) => void;
 }) {
@@ -63,11 +67,11 @@ export function DemoCode({
   const [files, setFiles] = useState<DemoFile[]>();
   useEffect(() => {
     let live = true;
-    void loadDemoFiles(dir).then((loaded) => live && setFiles(loaded));
+    void loadDemoFiles(dir, look).then((loaded) => live && setFiles(loaded));
     return () => {
       live = false;
     };
-  }, [dir]);
+  }, [dir, look]);
 
   const tree = useMemo(() => {
     if (files === undefined) return undefined;
@@ -77,7 +81,9 @@ export function DemoCode({
       byPath,
       paths,
       folders: foldersOf(paths),
-      sections: GROUPS.map(({ folder }) => folder(dir)),
+      sections: GROUPS.filter(({ group }) =>
+        files.some((each) => each.group === group),
+      ).map(({ folder }) => folder(dir)),
     };
   }, [dir, files]);
 
@@ -101,8 +107,8 @@ export function DemoCode({
         <div className="flex min-h-0 flex-1 flex-col">
           <nav aria-label="Source" className="min-h-0 flex-1 overflow-y-auto">
             <FileTree
-              // Opened afresh for each demo, every folder open.
-              key={dir}
+              // Opened afresh for each demo and look, every folder open.
+              key={`${dir} ${look}`}
               aria-label="Files"
               paths={tree.paths}
               sections={tree.sections}

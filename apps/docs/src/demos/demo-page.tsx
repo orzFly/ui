@@ -1,6 +1,10 @@
 import demoApis from "virtual:orz-demo-api";
 import { Pane } from "@orz/ui/components/pane";
 import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@orz/ui/components/segmented-control";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -40,11 +44,14 @@ import { storybookHref } from "../routes.ts";
 import { DemoCode } from "./demo-code.tsx";
 import {
   setAboutOpen,
+  setLookParam,
   setSourceParam,
   useAboutOpen,
+  useLookParam,
   useSourceParam,
 } from "./demo-page-state.ts";
-import { demoFileNames } from "./demo-source.ts";
+import { firstFileName } from "./demo-source.ts";
+import { DraftingFrame } from "./drafting-frame.tsx";
 
 /** The Storybook pages a demo's files use, worked out from their imports. */
 const apiOf = (route: string) => demoApis[demoDir(route)] ?? [];
@@ -61,11 +68,21 @@ export const demoDir = (route: string) => route.split("/").at(-2) ?? "";
  * description and `meta.guidelines`, and takes the frame full screen. A demo page is
  * `layout: "bare"`.
  */
-export function DemoPage({ children }: { children: ReactNode }) {
+export function DemoPage({
+  children,
+  drafting = false,
+}: {
+  children: ReactNode;
+  /** This demo is also drawn by the skin in drafting/, which the bar switches to. */
+  drafting?: boolean;
+}) {
   const { route } = useRouter();
   const meta = loadedPage(route)?.meta;
   const dir = demoDir(route);
   const source = useSourceParam();
+  const asked = useLookParam();
+  const look = drafting ? asked : null;
+  const frame = useRef<HTMLIFrameElement>(null);
   const aboutOpen = useAboutOpen();
   const [pointer, setPointer] = useState<Pointer>();
   const preview = useRef<HTMLDivElement>(null);
@@ -78,7 +95,7 @@ export function DemoPage({ children }: { children: ReactNode }) {
     <Tabs
       value={source === null ? "preview" : "code"}
       onValueChange={(value) =>
-        setSourceParam(value === "code" ? (demoFileNames(dir)[0] ?? "") : null)
+        setSourceParam(value === "code" ? firstFileName(dir, look) : null)
       }
       className={clsx(
         "gap-0 bg-background",
@@ -118,6 +135,28 @@ export function DemoPage({ children }: { children: ReactNode }) {
           className="px-0 sm:ml-auto md:min-w-0 md:flex-1"
         >
           <ToolbarSpacer />
+          {drafting && (
+            <SegmentedControl
+              aria-label="Look"
+              value={look ?? "default"}
+              onValueChange={(value) => {
+                if (value === "drafting") setLookParam("drafting");
+                // Back to where the reader got to in the frame, which goes with it.
+                else
+                  setLookParam(
+                    null,
+                    frame.current?.contentWindow?.location.search,
+                  );
+              }}
+            >
+              <SegmentedControlItem value="default">
+                Default
+              </SegmentedControlItem>
+              <SegmentedControlItem value="drafting">
+                Drafting
+              </SegmentedControlItem>
+            </SegmentedControl>
+          )}
           {source === null && (
             <PointerSegments
               pointer={pointer}
@@ -191,7 +230,16 @@ export function DemoPage({ children }: { children: ReactNode }) {
             data-demo-preview
             className="h-full overflow-auto"
           >
-            {children}
+            {look === "drafting" ? (
+              <DraftingFrame
+                dir={dir}
+                title={`${meta?.title} in the Drafting skin`}
+                pointer={pointer}
+                frame={frame}
+              />
+            ) : (
+              children
+            )}
           </div>
         </TabsContent>
         <TabsContent
@@ -199,7 +247,12 @@ export function DemoPage({ children }: { children: ReactNode }) {
           data-pagefind-ignore
           className="min-w-0 flex-1"
         >
-          <DemoCode dir={dir} source={source} onSource={setSourceParam} />
+          <DemoCode
+            dir={dir}
+            look={look}
+            source={source}
+            onSource={setSourceParam}
+          />
         </TabsContent>
         {/* Rendered while closed too, so search indexes the description it holds. */}
         <Pane edge="start" asChild>

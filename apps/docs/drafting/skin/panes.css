@@ -1,0 +1,120 @@
+/* The sheet, ruled into its views. A pane group is the border; the panes in it meet on object
+   lines. The masthead is the title block, which a drawing carries along its foot, and the status
+   line takes the top it leaves. `order` moves only where they are drawn: the Tab key still
+   comes to the masthead first, as it stands in the page. */
+@layer components {
+  .orz-pane-group {
+    border: var(--ds-border);
+    color: var(--ds-ink);
+    background: var(--ds-paper);
+  }
+
+  .orz-pane--edge-top {
+    border-top: var(--ds-object);
+  }
+  .orz-pane--edge-bottom {
+    border-bottom: var(--ds-object);
+  }
+  .orz-pane--edge-start {
+    border-inline-start: var(--ds-border);
+  }
+  .orz-pane--edge-end {
+    border-inline-end: var(--ds-border);
+  }
+  /* Two views side by side, neither given an edge. On a phone one of them is the screen. */
+  @media (width >= 48rem) {
+    .orz-pane-group
+      > .orz-pane--edge-none:not(.orz-pane--variant-statusbar)
+      + .orz-pane--edge-none:not(.orz-pane--variant-statusbar) {
+      border-inline-start: var(--ds-border);
+    }
+  }
+  .orz-pane--variant-sidebar {
+    color: var(--sidebar-foreground);
+    background: var(--sidebar);
+  }
+  .orz-pane--variant-toolbar {
+    background: var(--ds-paper);
+  }
+  .orz-pane--variant-statusbar {
+    order: -1;
+    border-bottom: var(--ds-object);
+    font-size: var(--text-ui-sm);
+    line-height: var(--text-ui-sm--line-height);
+    color: var(--ds-quiet);
+    background: var(--ds-shade);
+  }
+
+  .orz-masthead {
+    order: 2;
+    min-height: 50px;
+    /* It is a phone's last row now, where the home indicator lies. */
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: var(--ds-border);
+    background: var(--ds-paper);
+  }
+
+  /* A view's tabs in the title block: a field named `Sheet`, the current one marked by a tab
+     hung from the block's top line. */
+  .orz-tab-nav {
+    align-items: stretch;
+    align-self: stretch;
+    padding-top: 16px;
+  }
+  .orz-tab-nav::before {
+    content: "Sheet";
+    position: absolute;
+    top: 6px;
+    left: 12px;
+    font-size: var(--text-ui-xs);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ds-quiet);
+  }
+  .orz-tab-nav-link,
+  .orz-tab-nav-overflow-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-inline: 12px;
+    font-size: var(--text-ui);
+    font-weight: 550;
+    text-decoration: none;
+    color: var(--ds-quiet);
+  }
+  :is(.orz-tab-nav-link, .orz-tab-nav-overflow-trigger):is(
+    :hover,
+    [data-current],
+    [aria-expanded="true"]
+  ) {
+    color: var(--ds-ink);
+  }
+  :is(.orz-tab-nav-link, .orz-tab-nav-overflow-trigger)[data-current] {
+    font-weight: 700;
+  }
+  :is(.orz-tab-nav-link, .orz-tab-nav-overflow-trigger)[data-current]::before {
+    content: "";
+    position: absolute;
+    inset: -16px 8px auto;
+    height: 4px;
+    background: var(--ds-ink);
+  }
+  :is(.orz-tab-nav-link, .orz-tab-nav-overflow-trigger):focus-visible {
+    outline: var(--ds-focus);
+    outline-offset: -2px;
+  }
+  .orz-tab-nav-link-text[data-cut] {
+    text-overflow: ellipsis;
+  }
+  .orz-tab-nav-overflow-trigger :where(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* A centre line: where one view is divided. */
+  .orz-separator--orientation-horizontal:not([data-label]) {
+    background: var(--ds-centre-x);
+  }
+}

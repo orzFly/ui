@@ -30,8 +30,10 @@
 
    A pane set fills the rest of its column, its current panel what is left, which it scrolls on
    its own; any other set's panel takes the rest of its set's column. A panel reads its set's
-   variant as the look does (tabs.css). The set's own column is the look's, so with the look off
-   its panels lie in the flow, and a pane set's panel scrolls with the pane.
+   variant as the look does (tabs.css). A pane set's column is here too: the pane round it leaves
+   the scrolling to the panel, so with the panel in the flow what runs past the pane's foot could
+   not be reached. The other sets' column is the look's (tabs.css says why), so with the look off
+   their panels lie in the flow.
 
    A tab and the ⋯ are at least a control tall; standing in a frame's lid as a band they are the
    bar's row tall, and on touch the touch spacing, which the pixel each reaches over the bar's
@@ -56,8 +58,10 @@
 
 @layer orz.base {
   .orz-tabs--variant-pane {
+    display: flex;
     min-height: 0;
     flex: 1;
+    flex-direction: column;
   }
 
   .orz-tabs-strip {

@@ -1,13 +1,15 @@
 import { sharedImports } from "./demo-imports.ts";
+import type { DemoLookParam } from "./demo-page-state.ts";
 
 /** A file a demo's Code view shows. */
 export interface DemoFile {
   /**
    * Its key in `?source=`: the path under the demo's directory, a shared file's path from there
-   * (`../demo-state.ts`), or the fixture's import path.
+   * (`../demo-state.ts`), the fixture's import path, or a file of the skin from the app's root
+   * (`drafting/skin/keys.css`).
    */
   name: string;
-  group: "demo" | "shared" | "fixtures";
+  group: "skin" | "demo" | "shared" | "fixtures";
   contents: string;
 }
 
@@ -31,6 +33,17 @@ const FIXTURE_FILES: Loaders = import.meta.glob<string>(
 const FIXTURES_DIR = "../../../fixtures/src/";
 const FIXTURES = "@orz/fixtures/";
 
+// What the Drafting skin is: the looks it turns off, the build that does it, and its stylesheets.
+const SKIN_FILES: Loaders = import.meta.glob<string>(
+  [
+    "../../drafting/unstyled.ts",
+    "../../drafting/vite.config.ts",
+    "../../drafting/skin/*.css",
+  ],
+  { query: "?raw", import: "default" },
+);
+const SKIN_ROOT = "../../";
+
 const FIXTURE_IMPORT = /\bfrom\s+["']@orz\/fixtures\/([^"'?]+)/g;
 
 /** A demo's own files, by name: its `<dir>.tsx` first, the rest in path order. */
@@ -45,6 +58,19 @@ export function demoFileNames(dir: string): string[] {
         a.localeCompare(b),
     );
 }
+
+/** The skin's files, the looks it turns off first. */
+export function skinFileNames(): string[] {
+  const order = ["drafting/unstyled.ts", "drafting/vite.config.ts"];
+  const names = Object.keys(SKIN_FILES)
+    .map((path) => path.slice(SKIN_ROOT.length))
+    .sort((a, b) => a.localeCompare(b));
+  return [...order, ...names.filter((name) => !order.includes(name))];
+}
+
+/** The file the Code view opens on: the skin's first where it draws the demo, else the demo's own. */
+export const firstFileName = (dir: string, look: DemoLookParam) =>
+  (look === "drafting" ? skinFileNames() : demoFileNames(dir))[0] ?? "";
 
 /** The fixtures `sources` import, each once, in path order. */
 export function fixtureImports(sources: readonly string[]): string[] {
@@ -64,11 +90,21 @@ function load(loaders: Loaders, path: string): Promise<string> {
 }
 
 /**
- * A demo's files, then the files directly in `src/demos/` they import, then the text fixtures
- * all of these import. What a demo imports from further out (`ClientOnly`, `hrefOf`) is the
- * site's, and is left out.
+ * The skin's files where it draws the demo, then the demo's own, then the files directly in
+ * `src/demos/` they import, then the text fixtures all of these import. What a demo imports from
+ * further out (`ClientOnly`, `hrefOf`) is the site's, and is left out.
  */
-export async function loadDemoFiles(dir: string): Promise<DemoFile[]> {
+export async function loadDemoFiles(
+  dir: string,
+  look: DemoLookParam = null,
+): Promise<DemoFile[]> {
+  const skin = await Promise.all(
+    (look === "drafting" ? skinFileNames() : []).map(async (name) => ({
+      name,
+      group: "skin" as const,
+      contents: await load(SKIN_FILES, `${SKIN_ROOT}${name}`),
+    })),
+  );
   const own = await Promise.all(
     demoFileNames(dir).map(async (name) => ({
       name,
@@ -101,5 +137,5 @@ export async function loadDemoFiles(dir: string): Promise<DemoFile[]> {
       }),
     ),
   );
-  return [...own, ...shared, ...fixtures];
+  return [...skin, ...own, ...shared, ...fixtures];
 }

@@ -1,0 +1,450 @@
+/* What is listed: the table and what stands in its rows, a list, a block of properties. A table
+   filling a pane is one framed sheet laid on construction grid, which shows only in the margin
+   round it, never behind words. Ink rules the rows; blue marks the one that is open and those that
+   are picked, and measures a group: its count is a dimension across the rest of its heading. */
+@layer components {
+  /* The cells keep their own rules rather than share collapsed ones, which a header that stays at
+     the top would leave behind. */
+  .orz-table {
+    caption-side: bottom;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--text-ui-sm);
+    line-height: var(--text-ui-sm--line-height);
+    font-variant-numeric: tabular-nums;
+  }
+  /* The margin closes to 8px as the pane narrows, before the names in it are cut. Worked out from the pane's own width, as a
+     container query here would answer for the app's, which ask how wide the list is. */
+  .orz-table-container[data-fill] {
+    padding: clamp(8px, (100% - 480px) * 0.1, 14px)
+      clamp(8px, (100% - 800px) * 0.1, 18px);
+    background: var(--ds-grid), var(--ds-paper);
+  }
+  .orz-table-scroller {
+    border: var(--ds-object);
+    border-radius: var(--radius-frame);
+    background: var(--ds-paper);
+  }
+  /* The frame ends with its last row, and gives way to scroll once there are more than fit. */
+  .orz-table-scroller[data-fill] {
+    flex: 0 1 auto;
+  }
+  .orz-table-scroller:focus-visible {
+    outline: var(--ds-focus);
+    outline-offset: 2px;
+  }
+
+  .orz-table-head {
+    padding: 0 6px;
+    border-bottom: 1px solid var(--ds-ink);
+    font-size: var(--text-ui-xs);
+    font-weight: 700;
+    line-height: var(--text-ui-xs--line-height);
+    letter-spacing: 0.1em;
+    text-align: start;
+    text-transform: uppercase;
+    vertical-align: middle;
+    white-space: nowrap;
+    color: var(--ds-quiet);
+    background: var(--ds-shade);
+  }
+  /* At a fractional scale the cells part by a hair, and the rows scrolling under the header would
+     show through: its own ground lies behind them. */
+  .orz-table-header {
+    background: var(--ds-shade);
+  }
+  .orz-table-cell {
+    padding: 4px 6px;
+    border-bottom: var(--ds-hair);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  /* The current row's bar stands in the room before the first, and so does what a finger's reach
+     takes round a box, which the frame would clip. */
+  :is(.orz-table-head, .orz-table-cell):first-child {
+    padding-inline-start: 12px;
+  }
+  :is(.orz-table-head, .orz-table-cell):last-child {
+    padding-inline-end: 12px;
+  }
+  .orz-table-body:last-child
+    > .orz-table-row:last-child
+    > :is(.orz-table-cell, .orz-table-head) {
+    border-bottom: 0;
+  }
+  :is(.orz-table-head, .orz-table-cell):has([role="checkbox"]) {
+    padding-inline-end: 0;
+  }
+  /* A box alone in its cell is centred by the row, with no line of text to hang it from. */
+  :is(.orz-table-head, .orz-table-cell):has(
+    > :is([role="checkbox"], [role="radio"])
+  ) {
+    line-height: 1;
+  }
+
+  /* Under the pointer, or with a menu open from it. Short of the whole accent, which many palettes
+     set too near their muted words for those to be read on it. */
+  .orz-table--variant-data
+    > .orz-table-body
+    > :where(.orz-table-row:is(:hover, :has([aria-expanded="true"]))) {
+    background: color-mix(in oklab, var(--accent) 70%, var(--ds-paper));
+  }
+  /* Open beside the table, and picked: the bar says one and the ground the other, so a row that is
+     both shows both. A picked row's quiet words come up to ink, the one colour every palette holds
+     on its selection. */
+  .orz-table-body > .orz-table-row[aria-current="true"] {
+    background: var(--ds-wash);
+  }
+  .orz-table-body > .orz-table-row[data-state="selected"] {
+    --muted-foreground: var(--ds-ink);
+    background: var(--selection);
+  }
+  .orz-table-row[aria-current="true"] > .orz-table-cell:first-child {
+    box-shadow: inset 4px 0 0 var(--ds-blue);
+  }
+
+  .orz-table-row-link {
+    font-size: var(--text-ui);
+    font-weight: 560;
+    text-decoration: none;
+    text-underline-offset: 3px;
+    color: inherit;
+  }
+  .orz-table-row-link:is(:hover, :focus-visible) {
+    text-decoration: underline;
+  }
+  .orz-table-row-link:focus-visible {
+    outline: var(--ds-focus);
+    outline-offset: 2px;
+  }
+
+  /* A group's heading is a row of the drawing, not of the header. What stands last in it is the
+     app's own element for the count: it runs the rest of the row, an extension line at either end
+     and a dimension line in to the figure, whatever its width. */
+  .orz-table-head[scope="colgroup"] {
+    padding-inline-end: 8px;
+    background: var(--ds-paper);
+  }
+  .orz-table-head[scope="colgroup"] > * > :last-child {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: normal;
+  }
+  .orz-table-head[scope="colgroup"] > * > :last-child::before,
+  .orz-table-head[scope="colgroup"] > * > :last-child::after {
+    content: "";
+    flex: 1;
+    height: 13px;
+    background: var(--ds-blue);
+    clip-path: var(--ds-dimension-end);
+  }
+  .orz-table-head[scope="colgroup"] > * > :last-child::after {
+    scale: -1 1;
+  }
+
+  .orz-load-more {
+    text-align: center;
+  }
+
+  /* A box is ink until it is ticked, then blue: what is picked is the blue layer's to say. */
+  :is(.orz-checkbox, .orz-checkbox-mark) {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1.5px solid var(--ds-edge-ink);
+    border-radius: min(var(--radius-control), 2px);
+    color: var(--ds-paper);
+    background: var(--ds-paper);
+    outline: none;
+  }
+  .orz-checkbox:hover {
+    background: var(--ds-wash);
+  }
+  :is(.orz-checkbox, .orz-checkbox-mark):is(
+    [data-state="checked"],
+    [data-state="indeterminate"]
+  ) {
+    border-color: var(--ds-blue);
+    background: var(--ds-blue);
+  }
+  .orz-checkbox:disabled {
+    border: 1px dashed var(--ds-edge-ink);
+    color: var(--ds-quiet);
+    background: transparent;
+  }
+  .orz-checkbox:focus-visible {
+    outline: var(--ds-focus);
+    outline-offset: 2px;
+  }
+  .orz-checkbox-indicator {
+    display: grid;
+    place-content: center;
+  }
+  /* The base sizes the marks, in a layer under this one: written again, or a row's rule for the
+     icons it holds would size them. */
+  .orz-checkbox-indicator > svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 3;
+  }
+  .orz-checkbox-indicator:not([data-state="indeterminate"])
+    > .orz-checkbox-indeterminate-icon,
+  .orz-checkbox-indicator[data-state="indeterminate"]
+    > .orz-checkbox-check-icon {
+    display: none;
+  }
+
+  /* A label on the drawing: an outline and its words in one ink, on paper whatever row it stands
+     in. The words are the tag's own, so a lettered heading round it does not letter them. */
+  .orz-badge {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 6px;
+    border: 1px solid var(--ds-edge-ink);
+    border-radius: var(--radius-chip);
+    font-size: var(--text-ui-xs);
+    font-weight: 650;
+    line-height: var(--text-ui-xs--line-height);
+    letter-spacing: normal;
+    text-decoration: none;
+    text-transform: none;
+    white-space: nowrap;
+    overflow: hidden;
+    color: var(--ds-ink);
+    background: var(--ds-paper);
+  }
+  .orz-badge--variant-default {
+    border-color: var(--ds-ink);
+    color: var(--ds-paper);
+    background: var(--ds-ink);
+  }
+  .orz-badge--variant-secondary {
+    border-color: var(--ds-rule-ink);
+    background: var(--ds-shade);
+  }
+  .orz-badge--variant-marker {
+    --ds-tag: var(
+      --tag-ink,
+      color-mix(in oklab, var(--primary) 78%, var(--ds-ink))
+    );
+    border-color: color-mix(in oklab, var(--ds-tag) 50%, transparent);
+    color: var(--ds-tag);
+  }
+  .orz-badge--variant-ghost {
+    border-color: transparent;
+    background: transparent;
+  }
+  :is(
+    .orz-badge--intent-success,
+    .orz-badge--intent-warning,
+    .orz-badge--intent-danger
+  ) {
+    border-color: color-mix(in oklab, var(--ds-status) 50%, transparent);
+    color: var(--ds-status-ink);
+    background: color-mix(in oklab, var(--ds-status) 7%, var(--ds-paper));
+  }
+  /* What went wrong is what a list is read for, so it stands out from the tags beside it. */
+  .orz-badge--intent-danger {
+    border-color: var(--ds-status);
+    background: color-mix(in oklab, var(--ds-status) 13%, var(--ds-paper));
+  }
+  /* One word among an item's own, set as they are: only the mark before it has the colour. The
+     space the mark holds gives the badge the words' baseline; empty, it would lend its own foot. */
+  .orz-badge--variant-dot {
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    background: none;
+  }
+  .orz-badge--variant-dot::before {
+    content: " ";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    line-height: 8px;
+    white-space: pre;
+    background: var(--tag-ink, var(--primary));
+  }
+  .orz-badge:focus-visible {
+    outline: var(--ds-focus);
+    outline-offset: 2px;
+  }
+
+  /* A person is a balloon, the circle a drawing keys its parts with. */
+  .orz-avatar {
+    display: flex;
+    flex: none;
+    border: var(--ds-edge);
+    text-decoration: none;
+    color: var(--ds-ink);
+    background: var(--ds-paper);
+    user-select: none;
+  }
+  .orz-avatar--shape-circle {
+    border-radius: 50%;
+  }
+  .orz-avatar:focus-visible {
+    outline: var(--ds-focus);
+    outline-offset: 2px;
+  }
+  .orz-avatar-fallback {
+    font-size: var(--text-ui-sm);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .orz-avatar--size-sm .orz-avatar-fallback {
+    font-size: var(--text-ui-xs);
+  }
+  .orz-avatar--size-lg .orz-avatar-fallback {
+    font-size: var(--text-ui);
+  }
+  .orz-avatar-fallback-glyph {
+    white-space: nowrap;
+  }
+  .orz-avatar-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: var(--ds-paper);
+    background: var(--ds-ink);
+    box-shadow: 0 0 0 2px var(--ds-paper);
+  }
+
+  /* Over a group of fields, so a step darker than a field's own name. */
+  .orz-group-heading {
+    margin: 0;
+    font-size: var(--text-ui-xs);
+    font-weight: 700;
+    line-height: var(--text-ui-xs--line-height);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ds-ink);
+  }
+
+  /* The property block in a drawing's corner: a field's name in its own cell, its value beside it.
+     Each row draws its share of the frame, so an app's padding on the list stays outside it. */
+  .orz-description-list {
+    margin: 0;
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+  }
+  .orz-description-list-value {
+    margin: 0;
+  }
+  .orz-description-list--variant-facts {
+    display: grid;
+    grid-template-columns: fit-content(45%) minmax(0, 1fr);
+  }
+  .orz-description-list--variant-facts > .orz-description-item {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    border: var(--ds-rule);
+  }
+  .orz-description-list--variant-facts
+    > .orz-description-item:not(:first-child) {
+    border-top: 0;
+  }
+  .orz-description-list--variant-facts .orz-description-list-term {
+    font-size: var(--text-ui-xs);
+    font-weight: 700;
+    line-height: var(--text-ui-xs--line-height);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ds-quiet);
+  }
+  .orz-description-list--variant-facts .orz-description-list-term {
+    display: flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-inline-end: var(--ds-rule);
+  }
+  .orz-description-list--variant-facts .orz-description-list-value {
+    align-self: center;
+    padding: 4px 10px;
+  }
+
+  /* What a key does and the key, a schedule ruled between its lines. */
+  .orz-description-list--variant-keys {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .orz-description-list--variant-keys > .orz-description-item {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    column-gap: 24px;
+    padding-block: 4px;
+  }
+  .orz-description-list--variant-keys
+    > .orz-description-item:not(:first-child) {
+    border-top: var(--ds-hair);
+  }
+  .orz-description-list--variant-keys .orz-description-list-value {
+    justify-self: end;
+  }
+
+  .orz-list {
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+  }
+  .orz-list > :is(ul, ol) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .orz-list[data-framed] {
+    border: var(--ds-object);
+    border-radius: var(--radius-frame);
+    background: var(--ds-paper);
+    overflow: hidden;
+  }
+  .orz-list-item {
+    margin: 0;
+    text-decoration: none;
+    color: inherit;
+    outline: none;
+  }
+  .orz-list-item--variant-collection.orz-list-item--orientation-vertical:not(
+    :first-child
+  ) {
+    border-top: var(--ds-hair);
+  }
+  .orz-list-item:focus-visible {
+    outline: var(--ds-focus);
+    outline-offset: -2px;
+  }
+
+  .orz-inline-code {
+    padding: 1px 4px;
+    border: var(--ds-hair);
+    border-radius: min(var(--radius-chip), 4px);
+    font-family: var(--font-mono);
+    font-size: var(--text-ui-sm);
+    background: var(--ds-paper);
+  }
+}
+
+/* The count's figure in the blue of the lines it stands between. The one rule outside the layer
+   above: the app mutes the figure with a utility, and only this layer is on a level with it. */
+@layer utilities {
+  .orz-table-head[scope="colgroup"] > * > :last-child {
+    font-weight: 700;
+    color: var(--ds-blue);
+  }
+}

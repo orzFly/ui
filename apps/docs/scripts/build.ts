@@ -61,6 +61,8 @@ export interface BuildOptions {
   outDir: string;
   /** Copy Storybook's build into storybook/. A deploy needs it; a test of the docs app alone skips it. */
   storybook: boolean;
+  /** Builds the drafting skin into drafting/. build:package skips it: it only wants the Markdown. */
+  drafting: boolean;
   /**
    * Where to write the copy of every page @orz/ui ships, into docs/ with its own llms.txt.
    * Only `build:package` and the tests ask for it, so the deployed site carries none.
@@ -69,7 +71,7 @@ export interface BuildOptions {
 }
 
 /**
- * The client build, then a server build of entry-server.tsx that renders
+ * The client build and the Drafting skin's, then a server build of entry-server.tsx that renders
  * every route into `<route>/index.html` and its Markdown copy `index.md`, the
  * llms.txt over them, the skills and a 404.html, then the search index of
  * those pages into pagefind/, then Storybook. Under a memory guard, as each
@@ -84,7 +86,13 @@ export async function buildSite(options: BuildOptions) {
   }
 }
 
-async function build({ base, outDir, storybook, packageDir }: BuildOptions) {
+async function build({
+  base,
+  outDir,
+  storybook,
+  drafting,
+  packageDir,
+}: BuildOptions) {
   const out = resolve(APP, outDir);
   const packageDocs = packageDir && join(resolve(APP, packageDir), "docs");
   if (packageDir)
@@ -100,6 +108,16 @@ async function build({ base, outDir, storybook, packageDir }: BuildOptions) {
     logLevel: "warn",
     build: { outDir: out, emptyOutDir: true, manifest: true },
   });
+  // After the client build, which empties out/. Its pages draw in the browser, so it is not
+  // prerendered, nor searched, nor copied as Markdown: the demo page it is opened from is.
+  if (drafting) {
+    await viteBuild("drafting", {
+      configFile: join(APP, "drafting/vite.config.ts"),
+      base: `${base}drafting/`,
+      logLevel: "warn",
+      build: { outDir: join(out, "drafting"), emptyOutDir: true },
+    });
+  }
   // Inside the app, so the bundle's externals resolve from its node_modules.
   const ssrDir = join(
     APP,
@@ -239,5 +257,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     base: process.env.DOCS_BASE ?? "/",
     outDir: "dist",
     storybook: true,
+    drafting: true,
   });
 }

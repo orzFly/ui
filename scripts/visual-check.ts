@@ -36,6 +36,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pixelmatch from "pixelmatch";
 import pngjs from "pngjs";
+import { THEME_STORAGE_KEY } from "../apps/docs/src/theme-key.ts";
 import { type Cdp, findChromium, launchChromium } from "./chromium.ts";
 import { assertServedFrom } from "./served-tree.ts";
 import { serve } from "./static-server.ts";
@@ -52,13 +53,6 @@ const HEIGHT = 800;
 const MAX_HEIGHT = 4000;
 const DEFAULT_THEME = "default";
 const SITE = "site";
-// The docs site's theme store key, read from the site so the two never part.
-const SITE_STORAGE_KEY = (() => {
-  const head = readFileSync(join(ROOT, "apps/docs/src/head.ts"), "utf8");
-  const match = /THEME_STORAGE_KEY = "([^"]+)"/.exec(head);
-  if (!match) throw new Error("apps/docs/src/head.ts: no THEME_STORAGE_KEY");
-  return match[1];
-})();
 const VARIANTS = [
   { pointer: "fine", mode: "light" },
   { pointer: "fine", mode: "dark" },
@@ -330,7 +324,7 @@ async function capturePage(
   const pref = JSON.stringify({
     ui: { theme: options.theme, mode: variant.mode },
   });
-  const key = JSON.stringify(SITE_STORAGE_KEY);
+  const key = JSON.stringify(THEME_STORAGE_KEY);
   const { identifier } = await tab.send<{ identifier: string }>(
     "Page.addScriptToEvaluateOnNewDocument",
     {

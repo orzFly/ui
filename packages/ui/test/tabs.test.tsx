@@ -493,6 +493,37 @@ describe("Tabs filling a pane", () => {
     expect(partCascaded(panel, "border-radius")).toBeUndefined();
   });
 
+  // Its panel fills what is left of the set and scrolls, which takes a set that is a column. With
+  // the look off and the column in it, a pane that does not scroll itself cut the panel off.
+  it("stays a column, its panel scrolling, with the look off", () => {
+    const column = ["display", "flex-direction"] as const;
+    const setOf = (variant?: "pane" | "framed") => {
+      const { container, unmount } = render(
+        <Tabs variant={variant} defaultValue="a">
+          <TabsContent value="a">panel</TabsContent>
+        </Tabs>,
+      );
+      const set = container.firstElementChild as Element;
+      const won = column.map((property) => partDeclaration(set, property));
+      unmount();
+      return won;
+    };
+    const values = ["flex", "column"];
+    expect(setOf("pane").map((each) => each?.value)).toEqual(values);
+    expect(setOf("pane").map((each) => each?.layer)).toEqual([
+      "orz.base",
+      "orz.base",
+    ]);
+    // A framed set is a Frame too, whose look a base rule would lose to: its column stays the look's.
+    for (const variant of [undefined, "framed"] as const) {
+      expect(setOf(variant).map((each) => each?.value)).toEqual(values);
+      expect(setOf(variant).map((each) => each?.layer)).toEqual([
+        "orz.default",
+        "orz.default",
+      ]);
+    }
+  });
+
   it("folds its tabs against the pane's row as any strip does", async () => {
     render(<Views variant="pane" />);
     await settle();

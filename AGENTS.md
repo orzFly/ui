@@ -398,6 +398,15 @@ file per route.
   `hrefOf`) is the site's, and the Code view leaves it out. The demo's root takes `h-full`
   and lays itself out in the box `DemoPage` gives it, the window below the site header; it draws
   no card or border of its own.
+- `apps/docs/drafting/` draws two of the demos, Releases and Tasks, in a skin of an app's own, for
+  readers who turn looks off: a Vite build of its own over the demos' sources, as `unstyled` is for
+  a whole build, which `pnpm build` writes into the site's `drafting/`, `DemoPage drafting` shows in
+  a frame, and `pnpm --filter @orz/docs dev:drafting` serves alone (`build:drafting` for the site's
+  dev server to serve). It is an example, not a second default look: the look a change needs goes
+  into the package. The skin (`skin/*.css`) and the looks it turns off (`unstyled.ts`) change
+  together: the build (`coverage.ts`) fails on a look turned off and not drawn, and on one drawn
+  and not turned off. It reads looks, not parts, so a change to the parts a component draws, or a
+  part added to a look it turns off, is looked over on these two pages in Drafting.
 - `/demos/` shows each demo as a picture of its preview, in the look its `meta.look` names, kept
   in `public/demos/`: a new demo sets `look` and commits the pictures
   `pnpm --filter @orz/docs wall <name>` takes from the dev server, and so does a change to a
