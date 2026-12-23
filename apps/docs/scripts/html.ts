@@ -9,14 +9,26 @@ export interface RenderedPage {
   html: string;
 }
 
-/** Puts a rendered page into index.html's `<!--head-->` and `<!--app-->` slots. */
+/**
+ * Loads fonts.css's stand-in faces, which are on the reader's machine, before any text is laid
+ * out. Firefox starts on no later face of a stack, a local one included, while an earlier one is
+ * still coming, and would draw the page in the system's own face until then; one already loaded it
+ * uses. A face the machine lacks rejects.
+ */
+const STAND_INS = `document.fonts.forEach((face) => / Fallback"?$/.test(face.family) && face.load().catch(() => {}))`;
+
+/**
+ * Puts a rendered page into index.html's `<!--head-->` and `<!--app-->` slots, and the stand-ins'
+ * script first in its body: after every stylesheet, whose rules it reads.
+ */
 export function fillTemplate(template: string, page: RenderedPage): string {
-  for (const slot of ["<!--head-->", "<!--app-->"]) {
+  for (const slot of ["<!--head-->", "<body>", "<!--app-->"]) {
     if (!template.includes(slot)) throw new Error(`index.html lacks ${slot}`);
   }
   // A function replacer, so a `$&` in the page is not read as a pattern.
   return template
     .replace("<!--head-->", () => page.head)
+    .replace("<body>", () => `<body>\n    <script>${STAND_INS}</script>`)
     .replace("<!--app-->", () => page.html);
 }
 
@@ -116,4 +128,25 @@ export function stylesOf(
           if (draws(read(file), drawn)) styles.add(file);
       }
   return [...styles].filter((file) => !linked.has(file));
+}
+
+/** The files every page draws its first screen with: running text, and the code in it. */
+const FIRST_FONTS = [
+  "atkinson-hyperlegible-next-ui/latin-normal.woff2",
+  "openmono/OpenMono-Regular-latin.woff2",
+];
+
+/**
+ * The links that fetch a page's fonts beside its stylesheets. A browser asks for a font only once
+ * it has laid out text in it, so without these a page is drawn twice, and what the second drawing
+ * moves, it moves under the reader.
+ */
+export function fontPreloads(manifest: Manifest, base: string): string[] {
+  return FIRST_FONTS.map((font) => {
+    const key = Object.keys(manifest).find((each) =>
+      each.endsWith(`/ui/fonts/${font}`),
+    );
+    if (key === undefined) throw new Error(`the build has no ${font}`);
+    return `<link rel="preload" as="font" type="font/woff2" crossorigin href="${base}${manifest[key]?.file}">`;
+  });
 }

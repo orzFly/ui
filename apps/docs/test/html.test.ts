@@ -1,7 +1,13 @@
 // @vitest-environment node
 import type { Manifest } from "vite";
 import { describe, expect, it } from "vitest";
-import { chunksOf, selectorsIn, stylesOf } from "../scripts/html.ts";
+import {
+  chunksOf,
+  fillTemplate,
+  fontPreloads,
+  selectorsIn,
+  stylesOf,
+} from "../scripts/html.ts";
 
 const chunk = (
   file: string,
@@ -66,5 +72,55 @@ describe("a prerendered page's styles", () => {
       "page.mdx",
       "_list",
     ]);
+  });
+});
+
+describe("a prerendered page's fonts", () => {
+  const font = (key: string, file: string): Manifest => ({
+    [`../../packages/ui/fonts/${key}`]: { file: `assets/${file}` },
+  });
+  const built: Manifest = {
+    ...manifest,
+    ...font("atkinson-hyperlegible-next-ui/latin-normal.woff2", "sans-1.woff2"),
+    ...font("atkinson-hyperlegible-next-ui/latin-italic.woff2", "it-2.woff2"),
+    ...font("openmono/OpenMono-Regular-latin.woff2", "mono-3.woff2"),
+    ...font("openmono/OpenMono-Regular-latin-ext.woff2", "ext-4.woff2"),
+  };
+
+  it("are asked for with its stylesheets: the text's and the code's, under the base", () => {
+    // Without `crossorigin` a font is fetched again, as a font is always fetched that way.
+    expect(fontPreloads(built, "/ui/")).toEqual(
+      ["sans-1", "mono-3"].map(
+        (name) =>
+          `<link rel="preload" as="font" type="font/woff2" crossorigin href="/ui/assets/${name}.woff2">`,
+      ),
+    );
+  });
+
+  it("fail the build where one is gone, rather than leave every page to jump", () => {
+    expect(() => fontPreloads(manifest, "/")).toThrow(/latin-normal\.woff2/);
+  });
+
+  it("have their stand-ins loaded before the page's text, after its stylesheets", () => {
+    const html = fillTemplate(
+      '<head><!--head--><link rel="stylesheet" href="/a.css"></head>\n<body>\n<div id="root"><!--app--></div></body>',
+      { status: 200, head: "<title>T</title>", html: "<p>text</p>" },
+    );
+    const script = /<script>(.*)<\/script>/.exec(html);
+    expect(script?.index).toBeGreaterThan(html.indexOf("/a.css"));
+    expect(script?.index).toBeLessThan(html.indexOf("<p>text"));
+    const loaded: string[] = [];
+    const face = (family: string) => ({
+      family,
+      // As Consolas does off Windows.
+      load: () => {
+        loaded.push(family);
+        return Promise.reject(new Error("no such face here"));
+      },
+    });
+    // Chromium gives a name as it is, Firefox and WebKit in quotes.
+    const fonts = ["OpenMono", "OpenMono Fallback", '"Atkinson Fallback"'];
+    new Function("document", script?.[1] ?? "")({ fonts: fonts.map(face) });
+    expect(loaded).toEqual(["OpenMono Fallback", '"Atkinson Fallback"']);
   });
 });

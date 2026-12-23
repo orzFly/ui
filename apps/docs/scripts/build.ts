@@ -14,7 +14,13 @@ import { guardMemory } from "../../../scripts/memory-guard.ts";
 import { siteUrl } from "../../../scripts/site.ts";
 import { MOVED, movedPage } from "../src/redirect.ts";
 import { hrefOf } from "../src/routes.ts";
-import { chunksOf, fillTemplate, selectorsIn, stylesOf } from "./html.ts";
+import {
+  chunksOf,
+  fillTemplate,
+  fontPreloads,
+  selectorsIn,
+  stylesOf,
+} from "./html.ts";
 import { llmsFull, llmsIndex, navOrder, SKILLS } from "./llms.ts";
 import { pageMarkdown } from "./markdown.ts";
 import { closeSearch, type IndexedPage, writeSearchIndex } from "./search.ts";
@@ -135,6 +141,7 @@ async function build({ base, outDir, storybook, packageDir }: BuildOptions) {
     }
     return read;
   };
+  const fonts = fontPreloads(manifest, base);
   const template = readFileSync(join(out, "index.html"), "utf8");
   const indexed: IndexedPage[] = [];
   const markdown = new Map<string, string>();
@@ -156,7 +163,7 @@ async function build({ base, outDir, storybook, packageDir }: BuildOptions) {
     );
     const html = fillTemplate(template, {
       ...page,
-      head: [page.head, ...styles, ...preload].join("\n    "),
+      head: [page.head, ...fonts, ...styles, ...preload].join("\n    "),
     });
     const dir = join(out, route);
     mkdirSync(dir, { recursive: true });
@@ -206,7 +213,13 @@ async function build({ base, outDir, storybook, packageDir }: BuildOptions) {
   }
   // GitHub Pages answers every unknown path with the root's 404.html.
   const missing = await entry.render(`${base}404/`);
-  writeFileSync(join(out, "404.html"), fillTemplate(template, missing));
+  writeFileSync(
+    join(out, "404.html"),
+    fillTemplate(template, {
+      ...missing,
+      head: [missing.head, ...fonts].join("\n    "),
+    }),
+  );
   // The manifest served the prerender; the orz plugin's class map, which names each short
   // class name a page carries, stays with the build.
   rmSync(manifestFile);
