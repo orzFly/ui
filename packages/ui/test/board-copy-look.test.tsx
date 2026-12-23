@@ -342,6 +342,12 @@ describe("a Board card's copy, ticked as it glides (UI-509)", () => {
     expect(
       box.querySelector("[role=checkbox]")?.getAttribute("data-state"),
     ).toBe("checked");
+    // The board ends a glide it hears no end of by a timer, which would outlast this file and
+    // fire with the DOM gone.
+    act(() => {
+      ghost.dispatchEvent(new Event("transitionend"));
+    });
+    expect(ghost.isConnected).toBe(false);
   });
 });
 
