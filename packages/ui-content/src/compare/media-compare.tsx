@@ -136,9 +136,11 @@ export type MediaCompareProps = {
   /**
    * Opens both in a viewer, from ⤢ in the header and from each side's picture, which is then a
    * button and its content has to be phrasing content to sit in one; `solo` is the side shown
-   * alone, for the viewer to open on it alone, or null.
+   * alone, for the viewer to open on it alone, or null. `null` where it will open once both
+   * pictures are here: there is no ⤢ yet, and a side whose size is known waits as the button it is
+   * to be, disabled.
    */
-  onOpen?(solo: Which | null): void;
+  onOpen?: ((solo: Which | null) => void) | null;
   className?: string;
 };
 
@@ -254,7 +256,7 @@ export function MediaCompare({
         ?.focus({ preventScroll: true });
     }
   }, [shown]);
-  const open = onOpen === undefined ? undefined : () => onOpen(shown);
+  const open = onOpen && (() => onOpen(shown));
   const onSolo = soloable ? changeSolo : undefined;
 
   return (
@@ -281,7 +283,7 @@ export function MediaCompare({
             />
           )}
           {actions}
-          {open !== undefined && <ContentOpen onOpen={open} />}
+          {open && <ContentOpen onOpen={open} />}
         </ContentHeader>
       )}
       {/* One wait, whichever mode draws it. */}
@@ -305,7 +307,7 @@ export function MediaCompare({
               after={after}
               align={align}
               onSolo={onSolo}
-              onOpen={onOpen === undefined ? undefined : () => onOpen(null)}
+              onOpen={onOpen && (() => onOpen(null))}
             />
           ) : (
             <Overlay
@@ -425,7 +427,7 @@ function SideBySide({
   align: "start" | "center";
   /** Given, each label is a toggle showing its side alone. */
   onSolo?: (solo: Which | null) => void;
-  onOpen?: () => void;
+  onOpen?: (() => void) | null;
 }) {
   // A side that failed never reports a size, so the other is the widest there
   // is; waiting on it would squeeze a wide picture into half the stage.
@@ -483,12 +485,16 @@ function SideBySide({
               : (pressed) => onSolo(pressed ? which : null)
           }
         />
-        {onOpen !== undefined && !side.failed ? (
+        {/* A box that holds its place stays one element as it comes to open. The frame is a query
+            container, and what is new in one WebKit leaves out of its first layout: the page is
+            shorter for that long, which moves a reader near its foot. */}
+        {(onOpen || (onOpen === null && sized)) && !side.failed ? (
           <button
             type="button"
             aria-label="Open in the viewer"
             {...box}
-            onClick={onOpen}
+            disabled={!onOpen}
+            onClick={onOpen ?? undefined}
           >
             {content}
           </button>
@@ -532,7 +538,7 @@ function Overlay({
   /** Given, each label is a toggle showing its side alone. */
   onSolo?: (solo: Which | null) => void;
   /** Opens the viewer from the stage while a side is shown alone. */
-  onOpen?: () => void;
+  onOpen?: (() => void) | null;
   before: SizedSide;
   after: SizedSide;
   align: "start" | "center";
@@ -648,7 +654,7 @@ function Overlay({
             </div>
           </div>
           {waiting && <ImageSkeleton />}
-          {alone && onOpen !== undefined && (
+          {alone && onOpen && (
             <button
               type="button"
               aria-label="Open in the viewer"

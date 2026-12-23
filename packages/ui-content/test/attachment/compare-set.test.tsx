@@ -53,7 +53,9 @@ function Comparison({
     <div ref={anchor}>
       <button
         type="button"
-        data-opens={open === undefined ? "no" : "yes"}
+        data-opens={
+          open === undefined ? "never" : open === null ? "later" : "yes"
+        }
         onClick={() => open?.(solo)}
       >
         {name}
@@ -103,7 +105,7 @@ describe("useViewerCompare", () => {
       </AttachmentViewerProvider>
     );
     const { rerender } = render(page(false));
-    expect(opener("b").dataset.opens).toBe("no");
+    expect(opener("b").dataset.opens).toBe("later");
     fireEvent.click(opener("c"));
     expect(title()).toBe("c.png");
     expect(screen.getByText("2 / 2")).toBeTruthy();
@@ -116,7 +118,7 @@ describe("useViewerCompare", () => {
 
   it("opens nothing outside a provider", () => {
     render(<Comparison name="a" />);
-    expect(opener("a").dataset.opens).toBe("no");
+    expect(opener("a").dataset.opens).toBe("never");
   });
 
   it("leaves out a comparison the page dropped", () => {
@@ -294,6 +296,6 @@ describe("useViewerCompare in the viewer's body", () => {
         />,
       ),
     );
-    expect(opener("x").dataset.opens).toBe("no");
+    expect(opener("x").dataset.opens).toBe("never");
   });
 });

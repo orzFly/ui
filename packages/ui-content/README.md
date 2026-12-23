@@ -631,7 +631,7 @@ link.
 >
 
 useAttachmentViewer(): { open(items, index), show(file, { previewAnyway }?), openCompare(pairs, index, { solo }?) } | null // null outside a provider
-useViewerCompare(pair, anchor): ((solo?) => void) | undefined // a comparison's onOpen, paging the provider's comparisons, opening on the side shown alone
+useViewerCompare(pair, anchor): ((solo?) => void) | null | undefined // a comparison's onOpen, paging the provider's comparisons, opening on the side shown alone
 useCanPreview(file): boolean   // whether a plain click should open the viewer; never when pending
 useViewHref(file): string      // viewHref(file) ?? file.url ?? ""; file.url ?? "" when pending
 <AttachmentViewerScope wrap={(children) => ReactNode}> // takes a provider into the viewer opened from below it
@@ -653,9 +653,10 @@ the outer one, so a surface can page through its own set.
   in document order, whichever component drew it (`imagePairs`, `MermaidCompare`, an app's own
   `MediaCompare`). `anchor` is an element of the comparison, which places it in that order; the
   order is read at the click, so a comparison that mounted late or left the page is placed right.
-  It returns undefined outside a provider and while `pair` is null, as while a side's size is not
-  known. A pair whose sizes the app knew ahead opens before its pictures arrive, and an image that
-  turns out another size is drawn at its own.
+  It returns undefined outside a provider, and null while `pair` is, as while a side's size is not
+  known: `MediaCompare` then draws a side whose size it knows as the button it will be, disabled, so
+  no box is swapped for another when the pictures come. A pair whose sizes the app knew ahead opens
+  before its pictures arrive, and an image that turns out another size is drawn at its own.
   A nested provider's comparisons are a set of their own, and so are those of a document drawn in
   the viewer, which page among themselves.
 - **`state`** and **`onStateChange`** hand what the viewer shows to the app, so that it can live in

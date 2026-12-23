@@ -10,6 +10,7 @@ import {
 } from "@orz/ui-content/attachment";
 import { readPart, sel as selContent } from "@orz/ui-content/names";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { useEffect, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -618,6 +619,35 @@ describe("a pair whose files have dimensions", () => {
       "720 / 460",
     ]);
     expect(swipe().disabled).toBe(false);
+  });
+
+  // WebKit moves a reader near the page's foot when a box that holds its place is swapped for
+  // another as the answer comes (UI-563).
+  it("keeps each box the same element as the answer comes, a button that then opens", () => {
+    const answers: Array<() => void> = [];
+    const { container } = draw({
+      useSource: (_, source) => {
+        const [found, setFound] = useState(false);
+        useEffect(() => {
+          answers.push(() => setFound(true));
+        }, []);
+        return found ? source : undefined;
+      },
+    });
+    const waiting = boxes(container) as HTMLButtonElement[];
+    expect(waiting.map((box) => [box.tagName, box.disabled])).toEqual([
+      ["BUTTON", true],
+      ["BUTTON", true],
+    ]);
+    act(() => {
+      for (const answer of answers) answer();
+    });
+    const drawn = boxes(container) as HTMLButtonElement[];
+    expect(container.querySelectorAll("img")).toHaveLength(2);
+    expect(drawn).toEqual(waiting);
+    expect(drawn.map((box) => box.disabled)).toEqual([false, false]);
+    fireEvent.click(drawn[0] as HTMLElement);
+    expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
   it("holds none for a side the app finds deleted", () => {

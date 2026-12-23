@@ -104,13 +104,13 @@ export function CompareSet({
  * opening any comparison in the set pages through all of them, in document order,
  * starting at this one. `anchor` is an element of the comparison, which places it in
  * that order. Returns what opens it, for MediaCompare's `onOpen`, passing on the side shown
- * alone for the viewer to open on it alone: undefined outside a provider, and while `pair`
- * is null (a side still loading).
+ * alone for the viewer to open on it alone: undefined outside a provider, and null while
+ * `pair` is (a side still loading), when it is to open later.
  */
 export function useViewerCompare(
   pair: ComparePair | null,
   anchor: RefObject<Element | null>,
-): ((solo?: Solo) => void) | undefined {
+): ((solo?: Solo) => void) | null | undefined {
   const set = useContext(CompareSetContext);
   // Read at the click, so a pair that changes does not register again.
   const latest = useRef(pair);
@@ -125,5 +125,6 @@ export function useViewerCompare(
   );
   const open = set?.open;
   const openThis = useCallback((solo?: Solo) => open?.(key, solo), [open, key]);
-  return open === undefined || pair === null ? undefined : openThis;
+  if (open === undefined) return undefined;
+  return pair === null ? null : openThis;
 }

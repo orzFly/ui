@@ -574,6 +574,19 @@ describe("MediaCompare modes", () => {
     ).toBeNull();
   });
 
+  it("waits with a null onOpen: no ⤢, and a disabled button for a side whose size is known", () => {
+    renderCompare({ onOpen: null, after: side("v5", null) });
+    expect(slot("content-header")).not.toBeNull();
+    const box = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Open in the viewer",
+    });
+    expect(box.dataset.slot).toBe("compare-box");
+    expect(box.disabled).toBe(true);
+    expect(partCascaded(box, "cursor")).toBeUndefined();
+    const [, other] = document.querySelectorAll('[data-slot="compare-box"]');
+    expect(other?.tagName).toBe("DIV");
+  });
+
   it("cuts both layers at the split, and blends the newer on black in difference", () => {
     const drawnIn = (mode: CompareMode) => {
       const { unmount } = renderCompare({ mode });
