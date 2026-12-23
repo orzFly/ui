@@ -10,6 +10,7 @@ import {
 } from "@orz/ui/components/dropdown-menu";
 import { InfoPopover } from "@orz/ui/components/info-popover";
 import { CommandTooltip, useToolbar } from "@orz/ui/components/toolbar";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import {
   CaseSensitiveIcon,
@@ -75,7 +76,10 @@ export function LevelChips({ counts, hidden, onChange }: LevelChipsProps) {
   const onClick = (key: LevelKey) => (event: MouseEvent) =>
     onChange(toggleLevel(hidden, key, event.shiftKey, present));
   return (
-    <div data-slot="ansi-view-chips" className={partClass("ansi-view-chips")}>
+    <div
+      data-slot={slotOf("ansi-view-chips")}
+      className={partClass("ansi-view-chips")}
+    >
       {present.map((key) => (
         <Button
           key={key}
@@ -89,12 +93,12 @@ export function LevelChips({ counts, hidden, onChange }: LevelChipsProps) {
         >
           <span
             aria-hidden
-            data-slot="ansi-view-chip-dot"
+            data-slot={slotOf("ansi-view-chip-dot")}
             className={partClass("ansi-view-chip-dot")}
           />
           {key === "other" ? "Other" : key.toUpperCase()}{" "}
           <span
-            data-slot="ansi-view-chip-count"
+            data-slot={slotOf("ansi-view-chip-count")}
             className={partClass("ansi-view-chip-count")}
           >
             {formatCount(counts[key])}
@@ -208,7 +212,7 @@ export function SearchBox({
   const modesOn = [caseSensitive, regex, onlyMatching].filter(Boolean).length;
   return (
     <div
-      data-slot="ansi-search"
+      data-slot={slotOf("ansi-search")}
       data-filled={query !== "" ? "" : undefined}
       data-gathered={gathered ? "" : undefined}
       data-invalid={invalid ? "" : undefined}
@@ -216,17 +220,17 @@ export function SearchBox({
     >
       <SearchIcon
         aria-hidden
-        data-slot="ansi-view-search-glass"
+        data-slot={slotOf("ansi-view-search-glass")}
         className={partClass("ansi-view-search-glass")}
       />
       {/* The clear button lies over the field's end, so it takes none of
           the room the query is read in. */}
       <div
-        data-slot="ansi-view-search-field"
+        data-slot={slotOf("ansi-view-search-field")}
         className={partClass("ansi-view-search-field")}
       >
         <input
-          data-slot="ansi-view-search-input"
+          data-slot={slotOf("ansi-view-search-input")}
           ref={field}
           type="search"
           aria-label="Search log"
@@ -257,7 +261,7 @@ export function SearchBox({
         )}
       </div>
       <span
-        data-slot="ansi-view-search-count"
+        data-slot={slotOf("ansi-view-search-count")}
         aria-live="polite"
         className={partClass("ansi-view-search-count")}
       >

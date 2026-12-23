@@ -14,7 +14,12 @@ import {
 import { rulesOf } from "./cascade.ts";
 import { compiledParts } from "./compiled-selectors.ts";
 import { drawnBy } from "./drawn-by.ts";
-import { type DrawnQuery, drawn, partCascaded } from "./part-css.ts";
+import {
+  type DrawnQuery,
+  drawn,
+  partCascaded,
+  partDeclaration,
+} from "./part-css.ts";
 
 // Every property the Button's CSS sets, padding and margin as the sides the cascade reads them
 // by. Read as the file loads: `compiledParts` compiles every look in src/css/, which takes longer
@@ -201,7 +206,7 @@ describe("a segment's intent", () => {
       "var(--destructive)",
     );
     // Chosen, in the colour's tint, edged further into it, its words the colour's ink: not the
-    // grey held key, whose fill and edge tailwind-merge dropped for these.
+    // grey held key.
     expect(partCascaded(approve, "background-color")).toBe(
       chosen("aria-pressed:bg-tint-chosen", "background-color"),
     );
@@ -224,12 +229,15 @@ describe("a segment's intent", () => {
         { tag: "button" },
       ),
     );
-    expect(partCascaded(icon("Reject"), "color")).toBe(
-      drawn("segmented-control-item", "[&_svg]:text-primary", "color", {
+    // Over a colour the caller wrote on the icon.
+    icon("Reject").setAttribute("class", "[&&]:text-muted-foreground");
+    expect(partDeclaration(icon("Reject"), "color")).toMatchObject({
+      value: drawn("segmented-control-item", "[&_svg]:text-primary", "color", {
         tag: "button",
         inside: "svg",
       }),
-    );
+      layer: "utilities",
+    });
     expect(partCascaded(approve, "--segment-rest")).toBeUndefined();
     expect(partCascaded(icon("Approve"), "color")).toBeUndefined();
     // Without an intent, at rest, it lends its icon nothing.

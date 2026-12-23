@@ -11,7 +11,7 @@ import {
 } from "radix-ui";
 import * as React from "react";
 
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, sel, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import {
   DropdownMenu,
@@ -182,10 +182,7 @@ function Toolbar({
   React.useLayoutEffect(() => {
     // Read from the document, not the context, which reaches into a surface
     // a part opens, where a toolbar of its own is fine.
-    if (
-      !dev() ||
-      !store.pane?.parentElement?.closest("[data-slot=toolbar-row]")
-    )
+    if (!dev() || !store.pane?.parentElement?.closest(sel("orz-toolbar-row")))
       return;
     console.warn(
       "Toolbar: it stands in another toolbar's row, so it draws a second bar, a second Tab stop and a second ⋯. Give its parts to the outer toolbar directly (a SelectionBar's `idle` or `children`).",
@@ -265,7 +262,7 @@ function Toolbar({
       // focus on past a search's field to the commands. They hold their
       // stop themselves (`ToolbarStore.stop`).
       tabIndex={-1}
-      data-slot="toolbar"
+      data-slot={slotOf("toolbar")}
       data-search-takeover={result.takeover ? "" : undefined}
       // What is pinned to it does not fit even alone: it scrolls rather than
       // clip (css/toolbar.base.css).
@@ -284,7 +281,7 @@ function Toolbar({
     >
       <div
         ref={rowRef}
-        data-slot="toolbar-row"
+        data-slot={slotOf("toolbar-row")}
         // Set once the bar is measured: on a prerendered page, before, what
         // does not fit wraps onto a line of its own, cut off, rather than
         // show half a button (css/toolbar.base.css).
@@ -317,7 +314,7 @@ function Toolbar({
               {fit ? (
                 <div
                   ref={shellRef}
-                  data-slot="toolbar-shell"
+                  data-slot={slotOf("toolbar-shell")}
                   className={partClass("toolbar-shell")}
                 >
                   {bar}
@@ -372,7 +369,7 @@ function Rulers() {
       variant="ghost"
       size={iconSize(internal.size)}
       tabIndex={-1}
-      // The ⋯'s own part, not its slot: the bar finds the ⋯ by its slot.
+      // The ⋯'s own part, to be as wide. The bar takes only a child of its row for the ⋯.
       data-counted=""
       className={cls("orz-toolbar-overflow-trigger")}
     >
@@ -381,7 +378,7 @@ function Rulers() {
   );
   return (
     <div
-      data-slot="toolbar-rulers"
+      data-slot={slotOf("toolbar-rulers")}
       data-toolbar-internal=""
       aria-hidden
       inert
@@ -554,7 +551,7 @@ function GroupBar(props: ToolbarGroupProps) {
     ...outOfFlow(overflowed, rest.style),
     ref: composed,
     "aria-label": rest["aria-label"] ?? label,
-    "data-slot": "toolbar-group",
+    "data-slot": slotOf("toolbar-group"),
     className: clsx(partClass("toolbar-group"), className),
   };
   let body: React.ReactNode;
@@ -735,7 +732,7 @@ function LoneToolbarButton({
     <Button
       variant={variant}
       size={size}
-      data-slot="toolbar-button"
+      data-slot={slotOf("toolbar-button")}
       className={clsx(cls("orz-toolbar-button"), className)}
       value={group ? undefined : value}
       {...props}
@@ -847,7 +844,7 @@ function BarToolbarButton(props: ToolbarButtonProps) {
         variant={variant}
         size={resolved}
         asChild={asChild}
-        data-slot="toolbar-button"
+        data-slot={slotOf("toolbar-button")}
         aria-label={name}
         className={clsx(cls("orz-toolbar-button"), className)}
       >
@@ -1115,7 +1112,7 @@ function ToolbarMenuButton({
           ref={composed}
           variant={variant}
           size={iconOnly ? iconSize(size) : textSize(size)}
-          data-slot="toolbar-menu"
+          data-slot={slotOf("toolbar-menu")}
           // Its words quiet beside the value (css/toolbar.css).
           data-valued={value !== undefined ? "" : undefined}
           className={clsx(cls("orz-toolbar-menu"), className)}
@@ -1138,7 +1135,7 @@ function ToolbarMenuButton({
           {named && (
             <span
               id={`${id}-value`}
-              data-slot="toolbar-menu-value"
+              data-slot={slotOf("toolbar-menu-value")}
               className={partClass("toolbar-menu-value")}
             >
               {value}
@@ -1146,7 +1143,7 @@ function ToolbarMenuButton({
           )}
           {!iconOnly && (
             <ChevronDownIcon
-              data-slot="toolbar-menu-chevron"
+              data-slot={slotOf("toolbar-menu-chevron")}
               className={partClass("toolbar-menu-chevron")}
             />
           )}
@@ -1212,7 +1209,7 @@ function ToolbarSpacer({
       <div
         ref={unit.ref}
         aria-hidden
-        data-slot="toolbar-spacer"
+        data-slot={slotOf("toolbar-spacer")}
         className={clsx(partClass("toolbar-spacer"), className)}
         {...props}
       />
@@ -1245,7 +1242,7 @@ function BarSeparator({ className, ref, ...props }: ToolbarSeparatorProps) {
   const separator = (
     <Separator
       orientation="vertical"
-      data-slot="toolbar-separator"
+      data-slot={slotOf("toolbar-separator")}
       className={clsx(cls("orz-toolbar-separator"), className)}
       {...props}
       {...outOfFlow(unit.view === "hidden", props.style)}
@@ -1355,7 +1352,7 @@ function keepWidth(
   el: HTMLElement,
   chars: number,
 ): { keep: number; bare: number } {
-  const text = el.querySelector<HTMLElement>("[data-slot=toolbar-item-text]");
+  const text = el.querySelector<HTMLElement>(sel("orz-toolbar-item-text"));
   if (!text) return { keep: 0, bare: 0 };
   const style = getComputedStyle(el);
   // Laid out by its content: its children grow into nothing, so each is as
@@ -1461,7 +1458,7 @@ function BarItem({
         {...props}
         {...slotProps(overflowed)}
         ref={composed}
-        data-slot="toolbar-item"
+        data-slot={slotOf("toolbar-item")}
         data-flex={flex ? "" : undefined}
         className={clsx(partClass("toolbar-item"), className)}
         {...outOfFlow(
@@ -1506,7 +1503,7 @@ function ToolbarItemText({
     <span
       {...props}
       ref={composed}
-      data-slot="toolbar-item-text"
+      data-slot={slotOf("toolbar-item-text")}
       className={clsx(partClass("toolbar-item-text"), className)}
     />
   );

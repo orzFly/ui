@@ -18,7 +18,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@orz/ui/components/tooltip";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import {
   ArchiveIcon,
   EllipsisIcon,
@@ -67,7 +67,7 @@ export function ThreadRows() {
                 <li className="flex min-h-row items-center gap-2 px-2 py-1 touch:min-h-touch">
                   <div className="grid min-w-0 flex-1">
                     <span
-                      className={cn(
+                      className={clsx(
                         "truncate text-ui",
                         thread.unread && "font-semibold",
                       )}

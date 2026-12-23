@@ -1,6 +1,7 @@
 import "#base/mail-message.css";
 import "#look/mail-message.css";
 import { Button } from "@orz/ui/components/button";
+import { slotOf } from "@orz/ui/names";
 import {
   ContentFallback,
   ContentLoading,
@@ -150,7 +151,7 @@ function ParsedMail({
     // fallback is only the name, which the viewer's title already shows.
     return (
       <div
-        data-slot="mail-message-unavailable"
+        data-slot={slotOf("mail-message-unavailable")}
         className={partClass("mail-message-unavailable")}
       >
         <MailUnavailable parsed={parsed} />
@@ -225,7 +226,7 @@ function MailBody({
   // Inline, as the pane's height is the viewer's variable.
   return (
     <div
-      data-slot="mail-message-pane"
+      data-slot={slotOf("mail-message-pane")}
       className={clsx(partClass("mail-message-pane"), className)}
       style={{ height: "var(--attachment-pane-height)" }}
     >

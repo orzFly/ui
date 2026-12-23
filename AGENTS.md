@@ -171,8 +171,18 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   `pnpm --filter @orz/docs build:package` and never committed, so the repository holds one
   `orz-ui` skill; `prepack` fails when they are missing. `keywords` carries `tanstack-intent`,
   which is how TanStack Intent finds a package's skills.
-- Shipped CSS lives at the package root (`styles.css`, `vendor/`), not in `src/`. `tsc` never
-  touches it, `files` lists it, and `exports` points straight at it.
+- Shipped CSS lives at the package root, not in `src/`. `tsc` never touches it, `files` lists it,
+  and `exports` points straight at it. `@orz/ui`'s are `theme.css` (the tokens and variants),
+  `tailwind.css` (that and the page's own rules, which belong to no part), `styles.css`,
+  `fonts.css` and `vendor/`. A sibling has only `styles.css`. A `styles.css` is imports alone, its
+  package's compiled looks, and `@orz/ui`'s `page.css` before them, for a page that loads its
+  stylesheets itself. No stylesheet of a package holds an `@source`: nothing of one is a Tailwind
+  class.
+- `page.css` and `tokens.css`, for an app without Tailwind, are generated: `build-css.ts` compiles
+  them into `@orz/ui`'s `dist/css/` from `tailwind.css`, `theme.css` and Tailwind's own preflight,
+  so a token or a page rule is changed in the source alone. `theme.css`'s `base` rules stand over
+  the reset there, in `orz.tokens`, where in a Tailwind app a reset's rule by tag can outweigh them,
+  so one that sets what the reset does names the tags it leaves out (`page-css.test.ts`).
 - A part's look (see **Look**) is written in `src/css/` and is not shipped as written:
   `packages/ui/scripts/build-css.ts <package dir>`, run by the package's `build` after `tsc`,
   compiles each file to plain CSS in `dist/css/` and writes `properties.css`, `all.css` and
@@ -181,18 +191,19 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   `src/contract.ts` (`pnpm fmt`; `pnpm lint` fails when they are stale).
 - New shadcn primitives arrive with `shadcn add` run inside `packages/ui`. It writes `@/…` imports
   through `components.json`'s aliases. Rewrite them to relative `.ts`/`.tsx` paths, because the build
-  only rewrites relative imports and biome rejects `@/`.
+  only rewrites relative imports and biome rejects `@/`. The `cn` it calls does not exist here: its
+  classes move into a look, and `clsx` joins what is left.
 
 ## Look
 
-The library has one look, drawn by `@orz/ui/styles.css` and each component's look, and by no
-other package's `styles.css`; a theme changes its colours, never its shapes. It is a default: an
+The library has one look, drawn by each component's look over `@orz/ui`'s tokens and page rules;
+a theme changes its colours, never its shapes. It is a default: an
 app turns a component's look off (`orz({ unstyled })` from `@orz/ui/vite`) and draws its own against
 the contract, `src/contract.ts`, which names each part, the values of its dimensions and the
 look that draws it, and ships as `contract.json`. Every component of the packages is in one, and
-a new one is from its first commit: no package's source holds a Tailwind class, but for the few
-`@orz/ui` keeps until UI-538 (the `held:` lines of `test/no-utilities.allowed.txt`), and each
-package's `no-utilities.test.ts` fails on one.
+a new one is from its first commit: no package's source holds a Tailwind class, and each
+package's `no-utilities.test.ts` fails on one, but for a word that only reads as one, which has a
+line in its `no-utilities.allowed.txt`.
 
 A package beside `@orz/ui` joins with a contract of its own, in the same shape, and
 `scripts/contracts.ts` lists them all: the CSS build, the look imports, the workspace apps'
@@ -249,7 +260,7 @@ In `@orz/ui`, and in every package but for the above:
   `dialog`'s). Each file that renders a part imports its look's two files, `#base/<look>.css`
   and `#look/<look>.css`, not only the module's entry.
 - A component in the contract carries `partClass(part, …)` and then the caller's `className`,
-  with no `cn` and no tailwind-merge between them, and writes no attribute for a value of its
+  joined by `clsx` with nothing merged, and writes no attribute for a value of its
   contract: a dimension is any value a prop picks and the CSS draws (`variant`, `size`,
   `intent`, and `tone`, `side`, …), named after the prop. Whatever reads its values reads the
   modifier class: a selector elsewhere (`button.css`'s command on an
@@ -259,6 +270,13 @@ In `@orz/ui`, and in every package but for the above:
   and one the CSS never reads stay attributes. A part drops the `group/<name>` and
   `peer/<name>` classes its family used. A new part, value or dimension is added to
   `src/contract.ts`, never spelled first in a component or a stylesheet.
+- `data-slot` is there for whoever reads a page in development, and for tests. A production build
+  writes none, so nothing in a package or an app of the workspace finds an element by it: a
+  component finds a part by its class (`sel()`, `cls()`), and writes the attribute through
+  `slotOf("button")` of `src/names/`, or `setSlot(el, …)` on an element made by hand, never as a
+  literal. `no-utilities.test.ts` fails on either. A component that looks for a part of its own is
+  worked on the names of a build in `hashed-names.test.tsx`. Storybook is built with
+  `orz({ hash: false })`, so its stories and scripts may look by slot.
 - A look is `src/css/<look>.css`, `@apply` in orz's own vocabulary (`touch:`, `focus-ring`,
   `shadow-raised`, `pressed-cue`). Its own rules sit in `@layer orz.default`. How a part looks
   inside another is the look of the part it is about, written in that part's file in
@@ -267,13 +285,19 @@ In `@orz/ui`, and in every package but for the above:
   weighs as one class, `:where()` round the pair, so the variant's own states still win over it.
 - A rule about part P is in P's file in `orz.context`, whatever container it is for, its selector
   starting from the container's part class: never in the container's own file, nor in `theme.css`
-  or `styles.css`. A container's rule for any child (`[&>*]:`, `[&_svg]:`) is the container's, in its file in
+  or `tailwind.css`. The wrapper Radix places a floating part in carries no class of ours: a rule
+  for it is in the look of the part it holds, found through `:has(> …)`, what places it and whether it
+  takes the pointer in the base file. A container's rule for any child (`[&>*]:`, `[&_svg]:`) is the container's, in its file in
   `orz.context`; two `orz.context` rules from two files on one element settle by a `:where()`
   round the weaker, never by file order.
 - An attached part, a family's class on another family's element (`orz-toolbar-button` on a
   Button), is written in its own family's file in `orz.context`, which beats the host's look in
   every state as a caller's class does: a property it sets that the host changes in a state is
   written for that state too.
+- A look writes in `@layer utilities` only to colour what a caller put inside a part over the
+  caller's own colour there, a lit menu row's ink over a muted count: the caller's is a utility,
+  which beats every layer of ours. The rule's subject is what stands inside, never the part itself,
+  and it sets `color` alone. `no-utilities.test.ts` lists the looks that hold one.
 - A container that sizes whatever icon stands in it weighs one class
   (`.orz-x :where(svg:not([class*="size-"]))`), and an icon's own size more, both in
   `orz.context`: the svg set straight in a part (`.orz-badge > svg`), or one that is a part
@@ -300,7 +324,8 @@ In `@orz/ui`, and in every package but for the above:
   `@layer orz.tokens` on `:root, [data-orz-theme-root]:where([data-theme])`, and leaves
   `theme.css`'s `@theme` and theme-root lists; `contract.json` lists it under the look, and
   `orzui skin lint` takes it as a contract token. Every other token stays in `theme.css`.
-- No `!important`, which inside layers ranks backwards. A colour worked out from a token (a
+- No `!important`, which inside layers ranks backwards, but over what another library writes inline
+  (the wrapper Radix places a menu's sheet in). A colour worked out from a token (a
   key's step, a tint, a held face) is worked out on the element itself, as `theme.css`'s inline
   tokens are, so an intent that sets `--primary` there carries it.
 - A contract name is selected as a class (`.orz-button--variant-ghost`), never by its text

@@ -25,7 +25,7 @@ import {
   TooltipTrigger,
 } from "@orz/ui/components/tooltip";
 import { useQueryHistory } from "@orz/ui/hooks/use-query-history";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import {
   BellIcon,
   KeyboardIcon,
@@ -212,13 +212,16 @@ export function TopBar({
   return (
     <Masthead
       asChild
-      className={cn("flex items-center gap-2 px-2 md:gap-4 md:px-3", className)}
+      className={clsx(
+        "flex items-center gap-2 px-2 md:gap-4 md:px-3",
+        className,
+      )}
     >
       <header>
         {sidebar !== true && (
           <IconButton
             label="Places"
-            className={cn(sidebar === undefined && "xl:hidden")}
+            className={clsx(sidebar === undefined && "xl:hidden")}
             onClick={onMenu}
           >
             <PanelLeftIcon />

@@ -2,7 +2,7 @@ import "#base/dropdown-menu.css";
 import "#look/dropdown-menu.css";
 import { CheckIcon } from "lucide-react";
 import type * as React from "react";
-import { cls, partClass } from "../../names/index.ts";
+import { cls, partClass, slotOf } from "../../names/index.ts";
 
 /**
  * The room a row keeps at its end for its `MarkPlace`, whether or not it is
@@ -23,7 +23,10 @@ export function MarkPlace({
   children?: React.ReactNode;
 }) {
   return (
-    <span className={partClass("dropdown-menu-mark-place")} data-slot={slot}>
+    <span
+      className={partClass("dropdown-menu-mark-place")}
+      data-slot={slotOf(slot)}
+    >
       {children}
     </span>
   );

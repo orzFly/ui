@@ -1,4 +1,4 @@
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import { CheckIcon, type LucideIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -33,7 +33,7 @@ function Verdict({
       {show !== undefined && (
         <div
           data-pagefind-ignore
-          className={cn(
+          className={clsx(
             "grid flex-1 content-center gap-3 p-5",
             ground && "bg-ground [--background:var(--ground)]",
           )}
@@ -42,12 +42,14 @@ function Verdict({
         </div>
       )}
       <figcaption
-        className={cn(
+        className={clsx(
           "px-4 py-3 text-prose-sm leading-prose-sm [&>p]:my-0",
           show === undefined ? "flex-1" : "border-t",
         )}
       >
-        <b className={cn("mb-1 flex items-center gap-1.5 font-semibold", tone)}>
+        <b
+          className={clsx("mb-1 flex items-center gap-1.5 font-semibold", tone)}
+        >
           <span
             aria-hidden
             className="inline-grid size-4 shrink-0 place-items-center border border-current"

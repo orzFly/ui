@@ -39,8 +39,8 @@ import { Skeleton } from "@orz/ui/components/skeleton";
 import { Switch } from "@orz/ui/components/switch";
 import { ThemeEditor } from "@orz/ui/components/theme-editor";
 import { ThemeMenu } from "@orz/ui/components/theme-menu";
-import { cn } from "@orz/ui/lib/utils";
 import { useTerminalTheme, useTheme } from "@orz/ui/theme";
+import { clsx } from "clsx";
 import {
   KeyRoundIcon,
   PaletteIcon,
@@ -142,7 +142,7 @@ function EditorPreview({ prefs }: { prefs: Preferences }) {
       <Frame inset asChild>
         <Pane>
           <pre
-            className={cn(
+            className={clsx(
               "p-3 font-mono leading-[1.6] [tab-size:4]",
               prefs.wrap
                 ? "whitespace-pre-wrap break-words"

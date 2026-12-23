@@ -4,7 +4,7 @@ import "#base/timestamp.css";
 import "#look/timestamp.css";
 import { clsx } from "clsx";
 import * as React from "react";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /**
  * How a `Timestamp` writes its instant. `datetime`: the date and the time to the minute.
@@ -550,7 +550,7 @@ function Timestamp({
   React.useEffect(() => (live ? listenForShow(tick) : undefined), [live]);
   if (Number.isNaN(time)) {
     return (
-      <time data-slot="timestamp" {...props}>
+      <time data-slot={slotOf("timestamp")} {...props}>
         {String(value)}
       </time>
     );
@@ -567,7 +567,7 @@ function Timestamp({
   }
   return (
     <time
-      data-slot="timestamp"
+      data-slot={slotOf("timestamp")}
       {...props}
       dateTime={new Date(time).toISOString()}
       title={title}
@@ -640,7 +640,11 @@ function TimestampRange({
   const classes = clsx(partClass("timestamp-range"), className);
   if (Number.isNaN(from) || Number.isNaN(last)) {
     return (
-      <span data-slot="timestamp-range" {...props} className={classes}>
+      <span
+        data-slot={slotOf("timestamp-range")}
+        {...props}
+        className={classes}
+      >
         <Timestamp value={Number.isNaN(from) ? start : from} format={kind} />
         {" – "}
         <Timestamp value={Number.isNaN(last) ? end : last} format={kind} />
@@ -667,7 +671,7 @@ function TimestampRange({
   // day, and so cut other runs, still fails hydration.
   return (
     <span
-      data-slot="timestamp-range"
+      data-slot={slotOf("timestamp-range")}
       {...props}
       className={classes}
       title={title}

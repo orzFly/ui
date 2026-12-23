@@ -4,6 +4,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@orz/ui/components/segmented-control";
+import { slotOf } from "@orz/ui/names";
 import {
   ContentTitleBarControls,
   type ContentTitleBarSlot,
@@ -83,7 +84,7 @@ export function MailView({
   } else {
     body = (
       <p
-        data-slot="mail-message-no-text"
+        data-slot={slotOf("mail-message-no-text")}
         className={partClass("mail-message-no-text")}
       >
         This message has no text.
@@ -96,14 +97,14 @@ export function MailView({
     // comes back here, even when the message is itself open in a viewer.
     <AttachmentViewerProvider>
       <article
-        data-slot="mail-message"
+        data-slot={slotOf("mail-message")}
         className={clsx(partClass("mail-message"), className)}
       >
         <MailHeader mail={mail} />
         {formatSwitch &&
           (controlsTarget === undefined ? (
             <div
-              data-slot="mail-message-format"
+              data-slot={slotOf("mail-message-format")}
               className={partClass("mail-message-format")}
             >
               {formatSwitch}

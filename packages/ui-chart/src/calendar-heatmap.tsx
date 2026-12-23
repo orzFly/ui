@@ -8,6 +8,7 @@ import {
   useTimestampOptions,
 } from "@orz/ui/components/timestamp";
 import { mergeRefs } from "@orz/ui/lib/utils";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import * as React from "react";
 import {
@@ -250,7 +251,7 @@ export function CalendarHeatmap({
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's group, and would disable what it holds with it
     <div
       ref={merged}
-      data-slot="calendar-heatmap"
+      data-slot={slotOf("calendar-heatmap")}
       role="group"
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
@@ -266,7 +267,7 @@ export function CalendarHeatmap({
             may be wider than what shows, and its weekdays' column would cover a ring inside. */}
         <div
           ref={scrollerRef}
-          data-slot="calendar-heatmap-scroller"
+          data-slot={slotOf("calendar-heatmap-scroller")}
           role="img"
           tabIndex={drawn ? 0 : undefined}
           aria-label={ariaLabel}
@@ -305,7 +306,7 @@ export function CalendarHeatmap({
         >
           {!drawn ? (
             <div
-              data-slot="calendar-heatmap-year"
+              data-slot={slotOf("calendar-heatmap-year")}
               className={partClass("calendar-heatmap-year")}
               style={{
                 width: `clamp(${width(CELL_MIN_REM)}, 100%, ${width(CELL_MAX_REM)})`,
@@ -324,7 +325,7 @@ export function CalendarHeatmap({
               ) : (
                 empty !== undefined && (
                   <div
-                    data-slot="chart-empty"
+                    data-slot={slotOf("chart-empty")}
                     className={partClass("chart-empty")}
                   >
                     {empty}
@@ -335,7 +336,7 @@ export function CalendarHeatmap({
           ) : (
             <div
               ref={gridRef}
-              data-slot="calendar-heatmap-grid"
+              data-slot={slotOf("calendar-heatmap-grid")}
               className={partClass("calendar-heatmap-grid")}
               style={{
                 gridTemplateColumns: `${LABELS_REM}rem repeat(${weeks}, minmax(0, 1fr))`,
@@ -377,7 +378,7 @@ export function CalendarHeatmap({
                     // biome-ignore lint/suspicious/noArrayIndexKey: a row's place is its identity
                     key={row}
                     aria-hidden
-                    data-slot="calendar-heatmap-weekday"
+                    data-slot={slotOf("calendar-heatmap-weekday")}
                     data-weekdays={row === 0 ? "" : undefined}
                     className={WEEKDAY}
                     style={{ gridColumn: 1, gridRow: row + 1 }}
@@ -390,7 +391,7 @@ export function CalendarHeatmap({
                 <span
                   key={month.date}
                   aria-hidden
-                  data-slot="calendar-heatmap-month"
+                  data-slot={slotOf("calendar-heatmap-month")}
                   data-month=""
                   className={MONTH}
                   style={{
@@ -425,7 +426,7 @@ export function CalendarHeatmap({
         </div>
       </div>
       <ul
-        data-slot="chart-legend"
+        data-slot={slotOf("chart-legend")}
         className={clsx(
           partClass("chart-legend"),
           partClass("calendar-heatmap-legend"),
@@ -434,12 +435,12 @@ export function CalendarHeatmap({
         {legend.map((range) => (
           <li
             key={range.level}
-            data-slot="calendar-heatmap-legend-item"
+            data-slot={slotOf("calendar-heatmap-legend-item")}
             className={partClass("calendar-heatmap-legend-item")}
           >
             <span
               aria-hidden
-              data-slot="calendar-heatmap-legend-mark"
+              data-slot={slotOf("calendar-heatmap-legend-mark")}
               data-shade={shadeOf(range.level, levels)}
               className={partClass("calendar-heatmap-legend-mark")}
             />
@@ -461,13 +462,13 @@ export function CalendarHeatmap({
           }}
         >
           <span
-            data-slot="chart-readout-when"
+            data-slot={slotOf("chart-readout-when")}
             className={partClass("chart-readout-when")}
           >
             {when(data[index])}
           </span>{" "}
           <span
-            data-slot="chart-readout-value"
+            data-slot={slotOf("chart-readout-value")}
             className={partClass("chart-readout-value")}
           >
             {text(data[index])}

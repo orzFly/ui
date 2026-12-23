@@ -1,6 +1,7 @@
 import "#base/editor-toolbar.css";
 import "#look/editor-toolbar.css";
 import { EditorView, type Tooltip, type TooltipView } from "@codemirror/view";
+import { setSlot } from "@orz/ui/names";
 import { partClass } from "../names.ts";
 
 /**
@@ -75,7 +76,7 @@ export function createToolbarDom(
 ): HTMLDivElement {
   const dom = document.createElement("div");
   dom.className = `${TOOLBAR_CLASS} ${className} ${partClass("editor-toolbar")}`;
-  dom.setAttribute("data-slot", "editor-toolbar");
+  setSlot(dom, "editor-toolbar");
   dom.setAttribute("role", "toolbar");
   dom.setAttribute("aria-label", label);
   return dom;
@@ -85,7 +86,7 @@ export function createToolbarDom(
 export function toolbarButton(label: string): HTMLButtonElement {
   const element = document.createElement("button");
   element.type = "button";
-  element.setAttribute("data-slot", "editor-toolbar-button");
+  setSlot(element, "editor-toolbar-button");
   element.className = partClass("editor-toolbar-button");
   element.textContent = label;
   element.tabIndex = -1;

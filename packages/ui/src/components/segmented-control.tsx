@@ -6,7 +6,7 @@ import * as React from "react";
 
 import type { PartState } from "../contract.ts";
 import { documentOf } from "../lib/other-window.ts";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { ItemsOffContext } from "./dropdown-menu/off.ts";
 import {
@@ -33,14 +33,6 @@ import {
 
 /** A status colour a segment carries: `success`, `warning`, or `danger`. */
 type SegmentIntent = NonNullable<PartState<"segmented-control-item">["intent"]>;
-
-// An intent segment's icon takes the colour at rest. The icon is the caller's, with nothing a rule
-// over the segment's state could name but its type, which reached every svg under any element
-// whose `aria-pressed` changed: the look sets --segment-rest on a segment at rest, and this rule
-// under a container query on it colours the icon, at the weight the old rule had (`&&`). It stays
-// a class rather than a rule of the look's, which would lose to a colour class on the icon itself.
-const HELD_REST_ICON =
-  "[@container_style(--segment-rest:1)]:[&&_svg]:text-primary";
 
 /** A run's menu as a toolbar draws it: its items, and whether they are disabled. */
 interface RunMenu {
@@ -319,7 +311,7 @@ function SegmentedControl({
           {...props}
           {...slotProps(overflowed)}
           ref={composed}
-          data-slot="segmented-control"
+          data-slot={slotOf("segmented-control")}
           data-collapsed={dropdown ? "" : undefined}
           data-in-toolbar={inToolbar ? "" : undefined}
           data-with-menu={menu === null ? undefined : ""}
@@ -340,7 +332,7 @@ function SegmentedControl({
             <div
               ref={items}
               inert={dropdown || undefined}
-              data-slot="segmented-control-items"
+              data-slot={slotOf("segmented-control-items")}
               {...outOfFlow(dropdown)}
               className={cls("orz-segmented-control-items")}
             >
@@ -365,7 +357,7 @@ function SegmentedControl({
                     >
                       {current?.label}
                       <ChevronDownIcon
-                        data-slot="segmented-control-chevron"
+                        data-slot={slotOf("segmented-control-chevron")}
                         className={cls("orz-segmented-control-chevron")}
                       />
                     </Button>
@@ -393,7 +385,7 @@ function SegmentedControl({
             <span
               aria-hidden
               inert
-              data-slot="segmented-control-probe"
+              data-slot={slotOf("segmented-control-probe")}
               {...outOfFlow(true)}
               className={cls("orz-segmented-control-probe")}
             >
@@ -454,7 +446,7 @@ function SegmentedControlItem({
       ref={composed}
       type="button"
       disabled={disabled}
-      data-slot="segmented-control-item"
+      data-slot={slotOf("segmented-control-item")}
       aria-pressed={context.value === value}
       onClick={(event) => {
         onClick?.(event);
@@ -463,7 +455,6 @@ function SegmentedControlItem({
       // A segment with an intent is a verdict, and held in its colour's tint.
       className={clsx(
         partClass("segmented-control-item", { intent }),
-        intent && HELD_REST_ICON,
         className,
       )}
     >
@@ -488,7 +479,7 @@ function SegmentedControlCount({
   // the words in a text content: the collapsed run's button is named from its segment's.
   return (
     <span
-      data-slot="segmented-control-count"
+      data-slot={slotOf("segmented-control-count")}
       className={clsx(cls("orz-segmented-control-count"), className)}
       {...props}
     >
@@ -533,7 +524,7 @@ function SegmentedControlMenu({
           {...props}
           ref={ref}
           type="button"
-          data-slot="segmented-control-menu"
+          data-slot={slotOf("segmented-control-menu")}
           className={clsx(cls("orz-segmented-control-menu"), className)}
         >
           <ChevronDownIcon aria-hidden />

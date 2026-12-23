@@ -1,8 +1,7 @@
 // What a package's test/no-utilities.test.ts reads: each word of its src/'s strings, and each key
 // of an object a class list joins (`clsx({ hidden })`), that Tailwind compiles. A part draws from
-// its look, so such a word reaches an element only while the app's Tailwind scans the package's
-// dist/, which UI-538 drops. Comments, types and import paths are not read: none reaches an
-// element.
+// its look, and no app's Tailwind scans a package, so such a word on an element draws nothing.
+// Comments, types and import paths are not read: none reaches an element.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile } from "@tailwindcss/node";
@@ -38,13 +37,8 @@ const VALUES = new Set([
 /** Each word of the strings, by file, with the lines it is written on. */
 export type Words = Map<string, Map<string, number[]>>;
 
-/** Adds the words of `source`'s string and template literals to `words`, and each use of `cn` to `cn`. */
-export function readWords(
-  file: string,
-  source: string,
-  words: Words,
-  cn: string[],
-) {
+/** Adds the words of `source`'s string and template literals to `words`. */
+export function readWords(file: string, source: string, words: Words) {
   const { program, errors } = parseSync(file, source);
   if (errors.length > 0) throw new Error(`${file}: ${errors[0]?.message}`);
   const starts = [0];
@@ -95,29 +89,13 @@ export function readWords(
   };
   const visit = (node: Node) => {
     if (node.type.startsWith("TS") && !VALUES.has(node.type)) return;
-    if (node.type === "ImportDeclaration") {
-      for (const each of node.specifiers)
-        if (each.type === "ImportSpecifier" && nameOf(each.imported) === "cn")
-          cn.push(`${file}:${lineOf(each)}`);
-      return;
-    }
     if (
+      node.type === "ImportDeclaration" ||
       node.type === "ImportExpression" ||
       node.type === "ExportAllDeclaration"
     )
       return;
-    if (
-      node.type === "CallExpression" &&
-      (nameOf(node.callee) === "cn" ||
-        (node.callee.type === "MemberExpression" &&
-          !node.callee.computed &&
-          nameOf(node.callee.property) === "cn"))
-    )
-      cn.push(`${file}:${lineOf(node)}`);
-    if (
-      node.type === "CallExpression" &&
-      ["clsx", "cn"].includes(nameOf(node.callee))
-    )
+    if (node.type === "CallExpression" && nameOf(node.callee) === "clsx")
       for (const each of node.arguments) keysOf(each);
     if (node.type === "Literal" && typeof node.value === "string")
       add(node.value, node);
@@ -216,16 +194,19 @@ export interface Utilities {
   stale: string[];
   /** Each rule generated that no string was traced to: a hole in how the words are read. */
   untraced: string[];
-  /** Each import or call of `cn`, `<file>:<line>`. */
-  cn: string[];
+  /** Each file that imports tailwind-merge, which no caller's class needs: it wins over a part's by layer. */
+  merges: string[];
 }
 
 /** Each class in `src` Tailwind draws that the allowed list does not name, and each entry nothing matches. */
 export async function utilitiesIn(packageDir: string): Promise<Utilities> {
   const words: Words = new Map();
-  const cn: string[] = [];
-  for (const file of sourcesOf(packageDir))
-    readWords(file, readFileSync(join(packageDir, file), "utf8"), words, cn);
+  const merges: string[] = [];
+  for (const file of sourcesOf(packageDir)) {
+    const source = readFileSync(join(packageDir, file), "utf8");
+    readWords(file, source, words);
+    if (/["']tailwind-merge["']/.test(source)) merges.push(file);
+  }
 
   // Against the theme an app builds with: Tailwind's own, so a palette or step utility counts,
   // and theme.css's variants and utilities. `@tailwind utilities` unlayered, as utilityRules
@@ -277,21 +258,90 @@ export async function utilitiesIn(packageDir: string): Promise<Utilities> {
         : [`${name} ${file}:${at.join(",")}  (${selector})`],
     ),
   );
-  return { found, stale, untraced, cn };
+  return { found, stale, untraced, merges };
 }
 
-const SLOT_READ =
-  /\[data-slot|getAttribute\(\s*["']data-slot|\bdataset\.slot\b/;
+/** The module that writes the attribute for every other. */
+const SLOT_WRITER = "src/names/readable.ts";
 
-/** Each line of a package's src/, its CSS included, and of its styles.css that finds an element by `data-slot`. */
-export function slotReadsIn(packageDir: string): string[] {
-  const files = readdirSync(join(packageDir, "src"), {
-    recursive: true,
-    encoding: "utf8",
-  })
-    .filter((file) => /\.(tsx?|css)$/.test(file))
-    .map((file) => `src/${file.replaceAll("\\", "/")}`);
-  if (existsSync(join(packageDir, "styles.css"))) files.push("styles.css");
+/**
+ * Each line of a package's src/ that writes `data-slot` itself, which would stand in a production
+ * build too: a part's goes through `slotOf`, and `setSlot` on an element made by hand. A caller's
+ * own, handed on, is no literal.
+ */
+export function slotWritesIn(packageDir: string): string[] {
+  const found: string[] = [];
+  for (const file of sourcesOf(packageDir)) {
+    if (file === SLOT_WRITER) continue;
+    const source = readFileSync(join(packageDir, file), "utf8");
+    if (!source.includes("data-slot")) continue;
+    const { program, errors } = parseSync(file, source);
+    if (errors.length > 0) throw new Error(`${file}: ${errors[0]?.message}`);
+    const lines = source.split("\n");
+    const say = (node: Node) => {
+      const line = source.slice(0, node.start).split("\n").length;
+      found.push(`${file}:${line}: ${lines[line - 1]?.trim()}`);
+    };
+    /** Whether a value holds a string outside `slotOf(…)`. */
+    const spells = (node: Node): boolean => {
+      if (node === null || typeof node !== "object") return false;
+      if (Array.isArray(node)) return node.some(spells);
+      if (node.type === "CallExpression" && node.callee.name === "slotOf")
+        return false;
+      // `props["data-slot"]`, a caller's own.
+      if (node.type === "MemberExpression") return false;
+      if (node.type === "Literal") return typeof node.value === "string";
+      if (node.type === "TemplateLiteral") return true;
+      return Object.entries(node).some(
+        ([key, value]) => key !== "type" && spells(value),
+      );
+    };
+    const visit = (node: Node, parent: Node) => {
+      if (node === null || typeof node !== "object") return;
+      if (Array.isArray(node)) {
+        for (const each of node) visit(each, parent);
+        return;
+      }
+      if (
+        (node.type === "JSXAttribute" &&
+          node.name.name === "data-slot" &&
+          spells(node.value)) ||
+        (node.type === "Property" &&
+          node.key.value === "data-slot" &&
+          (parent.type === "ObjectExpression" ||
+            node.value.type === "AssignmentPattern") &&
+          spells(node.value)) ||
+        (node.type === "CallExpression" &&
+          node.callee.property?.name === "setAttribute" &&
+          node.arguments[0]?.value === "data-slot")
+      )
+        say(node);
+      for (const [key, value] of Object.entries(node))
+        if (key !== "type") visit(value, node);
+    };
+    visit(program, null);
+  }
+  return found;
+}
+
+// `dataSlot` is the attribute's name in a hast tree, which a script reads a page's HTML into.
+export const SLOT_READ =
+  /\[data-slot|data-\[slot|(get|has)Attribute\(\s*["']data-slot|\["data-slot"|\bdataset(\.slot\b|\[["']slot)|\bdataSlot\b/;
+
+/**
+ * Each line of a package's or an app's `dirs`, CSS included, and of the stylesheets at its root
+ * that finds an element by `data-slot`, which a production build does not write.
+ */
+export function slotReadsIn(
+  packageDir: string,
+  dirs: readonly string[] = ["src"],
+): string[] {
+  const files = dirs.flatMap((dir) =>
+    readdirSync(join(packageDir, dir), { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.(tsx?|css)$/.test(file))
+      .map((file) => `${dir}/${file.replaceAll("\\", "/")}`),
+  );
+  files.push(...readdirSync(packageDir).filter((file) => /\.css$/.test(file)));
   return files.sort().flatMap((file) =>
     readFileSync(join(packageDir, file), "utf8")
       .split("\n")

@@ -13,7 +13,7 @@ import {
   isShadowRoot,
 } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import { Pane } from "./pane.tsx";
 
 /** Marks the action's own box, so a press on it is not a new selection. */
@@ -863,7 +863,7 @@ function SelectionAction<T>({
       <div
         {...keep}
         ref={floating}
-        data-slot="selection-action"
+        data-slot={slotOf("selection-action")}
         // Moved left by its own width (selection-action.base.css), so `left`
         // is its right edge.
         className={clsx(partClass("selection-action"), className)}
@@ -877,7 +877,7 @@ function SelectionAction<T>({
         {...keep}
         variant="toolbar"
         edge="top"
-        data-slot="selection-action"
+        data-slot={slotOf("selection-action")}
         className={clsx(cls("orz-selection-action"), className)}
       >
         {content}

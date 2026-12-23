@@ -16,7 +16,6 @@ import { useMediaQuery } from "@orz/ui/hooks/use-media-query";
 import { usePagedAppend } from "@orz/ui/hooks/use-paged-append";
 import { useSelection } from "@orz/ui/hooks/use-selection";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
-import { cn } from "@orz/ui/lib/utils";
 import { ansiContent, logContent } from "@orz/ui-ansi";
 import { asciinemaContent } from "@orz/ui-asciinema";
 import { codeContent, patchContent } from "@orz/ui-code";
@@ -28,6 +27,7 @@ import {
 import { hexContent } from "@orz/ui-hex/content";
 import { jsonContent } from "@orz/ui-json/content";
 import { mermaidContent } from "@orz/ui-mermaid";
+import { clsx } from "clsx";
 import {
   type ReactNode,
   type RefObject,
@@ -546,11 +546,12 @@ export function Releases({
                   ref={root}
                   tabIndex={-1}
                   onKeyDown={onKeyDown}
-                  className={cn(
-                    "grid h-full min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden outline-none md:grid-cols-[minmax(0,1fr)_30rem]",
-                    embedded
-                      ? ownWide && "md:grid-cols-[12rem_minmax(0,1fr)_32rem]"
-                      : "xl:grid-cols-[12rem_minmax(0,1fr)_32rem]",
+                  className={clsx(
+                    "grid h-full min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden outline-none",
+                    embedded && ownWide
+                      ? "md:grid-cols-[12rem_minmax(0,1fr)_32rem]"
+                      : "md:grid-cols-[minmax(0,1fr)_30rem]",
+                    !embedded && "xl:grid-cols-[12rem_minmax(0,1fr)_32rem]",
                   )}
                 >
                   <TopBar
@@ -572,7 +573,7 @@ export function Releases({
                       <Pane asChild>
                         <section
                           aria-label="Releases"
-                          className={cn(
+                          className={clsx(
                             "@container flex min-h-0 min-w-0 flex-col",
                             phoneOpen && "max-md:hidden",
                           )}
@@ -634,7 +635,7 @@ export function Releases({
                       <Pane asChild>
                         <section
                           aria-labelledby={titleId}
-                          className={cn(
+                          className={clsx(
                             "flex min-h-0 min-w-0 flex-col",
                             !phoneOpen && "max-md:hidden",
                           )}

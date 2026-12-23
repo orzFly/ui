@@ -1,5 +1,5 @@
 import { Pane } from "@orz/ui/components/pane";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import type { ReactNode } from "react";
 import { mdxComponents } from "../mdx.tsx";
 
@@ -40,7 +40,7 @@ export function HomeSection({
   return (
     <section
       aria-labelledby={id}
-      className={cn("min-w-0", wide && "lg:col-span-2")}
+      className={clsx("min-w-0", wide && "lg:col-span-2")}
     >
       <Heading id={id}>{title}</Heading>
       {children}

@@ -1,5 +1,6 @@
 import "#base/mermaid.css";
 import "#look/mermaid.css";
+import { slotOf } from "@orz/ui/names";
 import type { CSSProperties } from "react";
 import { partClass } from "./names.ts";
 import { errorSummary } from "./render.ts";
@@ -24,7 +25,7 @@ export function ColumnDiagram({
 }) {
   return (
     <div
-      data-slot="mermaid-diagram"
+      data-slot={slotOf("mermaid-diagram")}
       data-padded={padded ? "" : undefined}
       className={DIAGRAM}
       style={{ "--diagram-width": `${width}px` } as CSSProperties}
@@ -52,7 +53,7 @@ export function DiagramDrawing({
 }) {
   return (
     <span
-      data-slot="mermaid-drawing"
+      data-slot={slotOf("mermaid-drawing")}
       data-fill={fill ? "" : undefined}
       className={DRAWING}
       // pele's own output: it escapes every label, filters links and styles,
@@ -70,7 +71,7 @@ export function DiagramDrawing({
  */
 export function ErrorLine({ error }: { error: string }) {
   return (
-    <p data-slot="mermaid-error" className={ERROR} title={error}>
+    <p data-slot={slotOf("mermaid-error")} className={ERROR} title={error}>
       {errorSummary(error)}
     </p>
   );

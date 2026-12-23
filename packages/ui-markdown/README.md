@@ -21,11 +21,12 @@ share one registry. `@orz/ui` provides the Retry button and the theme tokens the
 
 ```css
 @import "tailwindcss";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 ```
 
 `<Markdown>` brings its typography with it, the `markdown` look, so there is no stylesheet of this
-package's to import: `styles.css` holds no rule. `orz({ unstyled: ["markdown"] })` from
+package's to import. A page
+that loads its stylesheets itself imports `styles.css`. `orz({ unstyled: ["markdown"] })` from
 `@orz/ui/vite` turns the look off, and what keeps a wide table, picture or code block inside its
 column stays. The parts it draws are in `contract.json`, and `@orz/ui-markdown/names` gives their
 classes to a selector written in JS.
@@ -241,11 +242,16 @@ function Doc({ source }: { source: string }) {
   README, "Attachments").
 - **`imagePairs({ resolve?, useSource? })`** draws a paragraph, or a list item's opening line, that
   is exactly two images with `→` or `->` between them as one `MediaCompare` from
-  `@orz/ui-content/compare`. Each side is tagged by its alt, or Before and After where the alt is
+  `@orz/ui-content/compare`. Both have to be images: a pair that `resolve` turns into any other file
+  on either side is left to `markdownEmbeds`, which draws each as it would alone, with the arrow
+  between them. An address `resolve` leaves alone is taken for an image, and so, with a
+  `useSource`, is a file whose name and type say nothing of its kind. Each side is tagged by its alt, or Before and After where the alt is
   empty or only the file's name. It takes the same resolver as `markdownEmbeds`: a resolved file is
   drawn from its `url` and named by its `name`, and one marked `deleted` is a side that failed.
   `useSource` is asked only about the sides `resolve` turned into a file: while it looks, the side
-  is a `PendingAttachmentMark` and has not failed; `null` fails it with a `MissingAttachmentMark`.
+  is a `PendingAttachmentMark` and has not failed; `null` fails it with a `MissingAttachmentMark`,
+  and a file that turns out to be no image is an `AttachmentLink` there, as `resolve` alone decides
+  whether the paragraph is a pair.
   A side whose file has `dimensions` is laid out before its picture arrives, and with both sides'
   every mode can be chosen and the viewer opened from the first frame.
   The tags are read from the alts and `resolve`'s names alone, so they hold still when an answer
@@ -253,6 +259,8 @@ function Doc({ source }: { source: string }) {
   an `AttachmentViewerProvider`, a click on either picture opens the pair in the viewer through
   `useViewerCompare`, paging through every comparison below the provider in document order, other
   documents' and the app's own included. `markdownEmbeds` leaves a pair to it, in either order.
+  `pairableImage({ resolve?, useSource? })` is the test it puts to each address, for an editor that
+  marks pairs as they are written: `MarkdownEditor`'s `isImage` takes it.
 - **`externalLinks({ origin? })`** opens a link to an http(s) address on another origin (the
   page's, by default) in a new tab, with `rel="noopener noreferrer"`; the look draws a ↗
   after it, except on an image link. Relative, same-origin, fragment and `mailto:` links are left
@@ -269,7 +277,7 @@ refuses is drawn as source text before `resolve` sees it: use relative addresses
 
 | Import | Contents |
 |---|---|
-| `@orz/ui-markdown` | `Markdown`, `MarkdownPluginsContext`, `markdownEmbeds`, `attachmentLinks`, `externalLinks`, `isExternalHref`, `imagePairs`, `markdownContent`, `MARKDOWN_RENDER_MAX_CHARS`, `fenceTitle`, types (`MarkdownPlugin`, `FenceProps`, `ElementProps`, …) |
+| `@orz/ui-markdown` | `Markdown`, `MarkdownPluginsContext`, `markdownEmbeds`, `attachmentLinks`, `externalLinks`, `isExternalHref`, `imagePairs`, `pairableImage`, `markdownContent`, `MARKDOWN_RENDER_MAX_CHARS`, `fenceTitle`, types (`MarkdownPlugin`, `FenceProps`, `ElementProps`, …) |
 | `@orz/ui-markdown/lib/markdown-processor` | `MARKDOWN_SYNTAX_PLUGINS`, `MESSAGE_SYNTAX_PLUGINS`, `isSoftBreak`, `parseMarkdown` |
 | `@orz/ui-markdown/lib/remark-frontmatter-table` | `remarkFrontmatterTable`, `frontmatterFields`, `FRONTMATTER_FLAVOURS`, node types |
 | `@orz/ui-markdown/lib/remark-rejected-urls` | `remarkRejectedUrlsAsText` |
@@ -281,7 +289,7 @@ refuses is drawn as source text before `resolve` sees it: use relative addresses
 | `@orz/ui-markdown/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-markdown/css/<name>` | `all.css`, `markdown.base.css`, `markdown.css`, `properties.css` |
 | `@orz/ui-markdown/contract.json` | its parts, their classes and short names, and the look that draws each |
-| `@orz/ui-markdown/styles.css` | no rule: `<Markdown>` brings its look with it |
+| `@orz/ui-markdown/styles.css` | every look of the package, for a page that loads its stylesheets itself |
 
 The unified pieces are exported one by one so that code rebuilding the same tree outside React (an
 index over the source, a diff) runs exactly the renderer's chain.

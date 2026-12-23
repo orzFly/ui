@@ -417,7 +417,8 @@ package draws the same file as the same kind.
 for text files embedded in a document, one viewer dialog, and the links and lists that open it.
 
 The components bring their own look, as `@orz/ui`'s do, so there is no stylesheet of this package's
-to import: `styles.css` holds no rule. A look is named after the component it draws, `attachment-list`,
+to import. A page
+that loads its stylesheets itself imports `styles.css`. A look is named after the component it draws, `attachment-list`,
 `attachment-viewer`, `media-player` or `media-compare` among them, and `contract.json` lists each with
 its parts. They are drawn in cascade layers that come before the app's own classes, so a class passed
 through `className`, and any rule of the app's for a part (`.orz-attachment-list-row`), wins over them
@@ -871,4 +872,4 @@ comparison below it together.
 | `@orz/ui-content/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-content/css/<name>` | `all.css`, `attachment-link.base.css`, `attachment-link.css`, `attachment-list.base.css`, `attachment-list.css`, `attachment-mark.base.css`, `attachment-mark.css`, `attachment-viewer.base.css`, `attachment-viewer.css`, `content-collapse.base.css`, `content-collapse.css`, `content-frame.base.css`, `content-frame.css`, `content-text-gate.base.css`, `content-text-gate.css`, `content.base.css`, `content.css`, `document-card.base.css`, `document-card.css`, `image-place.base.css`, `image-place.css`, `media-compare.base.css`, `media-compare.css`, `media-player.base.css`, `media-player.css`, `properties.css`, `zoom-canvas.base.css`, `zoom-canvas.css` |
 | `@orz/ui-content/contract.json` | its parts, their classes and short names, and the look that draws each |
-| `@orz/ui-content/styles.css` | `@source "./dist"` |
+| `@orz/ui-content/styles.css` | every look of the package, for a page that loads its stylesheets itself |

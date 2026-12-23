@@ -13,6 +13,7 @@ import {
   useToolbar,
   useToolbarItem,
 } from "@orz/ui/components/toolbar";
+import { slotOf } from "@orz/ui/names";
 import { KeyboardIcon } from "lucide-react";
 import { useState } from "react";
 import { type ModKeyLabels, modKeyLabels } from "../lib/platform.ts";
@@ -119,7 +120,7 @@ export function EditorShortcutsHelp({
   const help = (
     <div
       ref={setHost}
-      data-slot="editor-shortcuts-help"
+      data-slot={slotOf("editor-shortcuts-help")}
       className={partClass("editor-shortcuts-help")}
     >
       <Popover>
@@ -149,7 +150,7 @@ export function EditorShortcutsHelp({
           className={partClass("editor-shortcuts-help-content")}
         >
           <table
-            data-slot="editor-shortcuts-help-table"
+            data-slot={slotOf("editor-shortcuts-help-table")}
             className={partClass("editor-shortcuts-help-table")}
           >
             <tbody>
@@ -157,11 +158,11 @@ export function EditorShortcutsHelp({
                 <tr key={`${key} ${text}`}>
                   <th
                     scope="row"
-                    data-slot="editor-shortcuts-help-keys"
+                    data-slot={slotOf("editor-shortcuts-help-keys")}
                     className={partClass("editor-shortcuts-help-keys")}
                   >
                     <span
-                      data-slot="editor-shortcuts-help-caps"
+                      data-slot={slotOf("editor-shortcuts-help-caps")}
                       className={partClass("editor-shortcuts-help-caps")}
                     >
                       {keyCaps(key, labels).map((cap) => (
@@ -170,7 +171,7 @@ export function EditorShortcutsHelp({
                     </span>
                   </th>
                   <td
-                    data-slot="editor-shortcuts-help-text"
+                    data-slot={slotOf("editor-shortcuts-help-text")}
                     className={partClass("editor-shortcuts-help-text")}
                   >
                     {text}

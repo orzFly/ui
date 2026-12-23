@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Toggle as TogglePrimitive } from "radix-ui";
 import type * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /**
  * One of a set of filters or tags, each on or off on its own, that acts the moment it is pressed:
@@ -18,7 +18,7 @@ function Toggle({
 }: React.ComponentProps<typeof TogglePrimitive.Root>) {
   return (
     <TogglePrimitive.Root
-      data-slot="toggle"
+      data-slot={slotOf("toggle")}
       className={clsx(partClass("toggle"), className)}
       {...props}
     />

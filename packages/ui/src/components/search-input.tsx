@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { SearchIcon, XIcon } from "lucide-react";
 import * as React from "react";
 
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import { BUTTON_IN_FIELD, Button } from "./button.tsx";
 
 export interface SearchInputProps
@@ -44,18 +44,18 @@ function SearchInput({
 
   return (
     <div
-      data-slot="search-input"
+      data-slot={slotOf("search-input")}
       className={clsx(partClass("search-input"), className)}
     >
       <SearchIcon
         aria-hidden
-        data-slot="search-input-icon"
+        data-slot={slotOf("search-input-icon")}
         className={partClass("search-input-icon")}
       />
       <input
         ref={field}
         type="search"
-        data-slot="search-input-field"
+        data-slot={slotOf("search-input-field")}
         disabled={disabled}
         value={text}
         onChange={(event) => set(event.target.value)}
@@ -69,7 +69,7 @@ function SearchInput({
           type="button"
           variant="ghost"
           size="icon-xs"
-          data-slot="search-input-clear"
+          data-slot={slotOf("search-input-clear")}
           aria-label="Clear"
           disabled={disabled}
           className={clsx(BUTTON_IN_FIELD, cls("orz-search-input-clear"))}

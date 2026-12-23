@@ -36,7 +36,7 @@
   .orz-card:has(> img:first-child) {
     @apply pt-0;
   }
-  /* Any footer inside, as `has-data-[slot=card-footer]:` read it: a nested card's included. */
+  /* Any footer inside, a nested card's included. */
   .orz-card:has(.orz-card-footer) {
     @apply pb-0;
   }
@@ -100,7 +100,7 @@
   ) > :is(.orz-card-header, .orz-card-footer) {
     @apply border-intent-edge bg-intent-tint [--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)];
   }
-  /* Any title inside, as `**:data-[slot=card-title]:` read it: a card set in this one takes the
+  /* Any title inside, not only the card's own: a card set in this one takes the
      ink too, as it takes the inherited `--intent` and quiet ink. */
   :is(
     .orz-card--intent-success,

@@ -1,5 +1,6 @@
 import "#base/chart.css";
 import "#look/chart.css";
+import { slotOf } from "@orz/ui/names";
 import type * as React from "react";
 import { partClass } from "../names.ts";
 
@@ -86,7 +87,7 @@ export function BarShape({
   // What the look cuts the bar's far corners and the gap below it by: a negative bar's far end is
   // its foot, where no gap is left.
   const look = {
-    "data-slot": "chart-bar",
+    "data-slot": slotOf("chart-bar"),
     "data-top": last || zero ? "" : undefined,
     "data-on-another": onAnother && !zero && !down ? "" : undefined,
     "data-down": down ? "" : undefined,

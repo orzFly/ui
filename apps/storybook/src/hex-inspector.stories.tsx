@@ -6,7 +6,6 @@ import { withWidth } from "./decorators.tsx";
 const PNG = bytesSource(SAMPLE_PNG);
 
 const PLAYGROUND = `import { bytesSource, HexInspector } from "@orz/ui-hex";
-import "@orz/ui-hex/styles.css";
 
 <HexInspector source={source} selection={{ anchor: 0x5, focus: 0x25, pane: "hex" }} />`;
 

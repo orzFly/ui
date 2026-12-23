@@ -428,10 +428,10 @@ describe("belowHeader", () => {
   });
 });
 
-describe("styles.css", () => {
+describe("tailwind.css", () => {
   it("stops the variables at a reader's children", () => {
     const css = readFileSync(
-      join(import.meta.dirname, "../styles.css"),
+      join(import.meta.dirname, "../tailwind.css"),
       "utf8",
     );
     const rule = css.match(

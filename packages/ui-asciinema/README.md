@@ -22,11 +22,12 @@ pnpm add @orz/ui-asciinema @orz/query @orz/themes @orz/ui @orz/ui-content lucide
 
 ```css
 @import "tailwindcss";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 ```
 
 The recording brings its own look, as `@orz/ui`'s components do, and asciinema-player's own stylesheet
-with it, so there is no stylesheet of this package's to import: `styles.css` holds no rule. All of it
+with it, so there is no stylesheet of this package's to import. A page
+that loads its stylesheets itself imports `styles.css`. All of it
 is drawn in cascade layers that come before the app's own classes, so a class passed through
 `className`, and any rule of the app's for a part (`.orz-cast-screen`) or for what the player draws
 (`.ap-*`), wins over it. The exception is what the player's own stylesheet marks `!important`, the
@@ -126,4 +127,4 @@ Apache-2.0.
 | `@orz/ui-asciinema/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-asciinema/css/<name>` | `all.css`, `asciinema-player.base.css`, `asciinema-player.css`, `properties.css` |
 | `@orz/ui-asciinema/contract.json` | its parts, their classes and short names, and the look that draws each |
-| `@orz/ui-asciinema/styles.css` | has the app's Tailwind read the package's shipped JS |
+| `@orz/ui-asciinema/styles.css` | every look of the package, for a page that loads its stylesheets itself |

@@ -1,6 +1,6 @@
 import "#base/matched-text.css";
 import "#look/matched-text.css";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /** Case-folded, with diacritics dropped, so `frappe` finds `Frappé`. */
 function fold(text: string): string {
@@ -62,7 +62,7 @@ export function MatchedText({ text, query }: { text: string; query: string }) {
     <span>
       {text.slice(0, range.start)}
       <mark
-        data-slot="matched-text-mark"
+        data-slot={slotOf("matched-text-mark")}
         className={partClass("matched-text-mark")}
       >
         {text.slice(range.start, range.end)}

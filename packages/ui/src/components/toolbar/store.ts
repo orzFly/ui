@@ -1,5 +1,6 @@
 import * as React from "react";
 import { windowOf } from "../../lib/other-window.ts";
+import { cls, sel } from "../../names/index.ts";
 import { useOverflowPart } from "../overflow/part.ts";
 import {
   OverflowStore,
@@ -276,7 +277,7 @@ export class ToolbarStore extends OverflowStore<
     for (let at: Element | null = el; at && at !== pane; at = at.parentElement)
       if (getComputedStyle(at).display === "none") return false;
     return (
-      !this.result.takeover || el.closest("[data-slot=toolbar-search]") !== null
+      !this.result.takeover || el.closest(sel("orz-toolbar-search")) !== null
     );
   }
 
@@ -378,7 +379,7 @@ export class ToolbarStore extends OverflowStore<
     return (
       super.isOwn(child) ||
       child.hasAttribute("data-toolbar-internal") ||
-      child.getAttribute("data-slot") === "toolbar-overflow-trigger"
+      child.classList.contains(cls("orz-toolbar-overflow-trigger"))
     );
   }
 
@@ -458,7 +459,7 @@ export class ToolbarStore extends OverflowStore<
         if (record.meta.permanent) {
           // Without the count it shows now, which the solver adds back for
           // the parts each step moves into it.
-          const shown = el.querySelector("[data-slot=toolbar-overflow-count]");
+          const shown = el.querySelector(sel("orz-toolbar-overflow-count"));
           const count = !shown
             ? 0
             : (shown.textContent === "9+" ? wideCountWidth : countWidth) -

@@ -1,5 +1,6 @@
 import "#base/chart.css";
 import "#look/chart.css";
+import { slotOf } from "@orz/ui/names";
 import type * as React from "react";
 import { partClass } from "../names.ts";
 import type { Mark } from "./types.ts";
@@ -12,7 +13,7 @@ export function Swatch({ color, mark }: { color: string; mark: Mark }) {
   return (
     <span
       aria-hidden
-      data-slot="chart-legend-mark"
+      data-slot={slotOf("chart-legend-mark")}
       className={partClass("chart-legend-mark", {
         mark: mark === "line" ? "line" : "square",
       })}
@@ -31,11 +32,14 @@ export interface LegendItem {
 /** The series' names with their colours, above the plot; it wraps on a narrow chart. */
 export function Legend({ items }: { items: readonly LegendItem[] }) {
   return (
-    <ul data-slot="chart-legend" className={partClass("chart-legend")}>
+    <ul
+      data-slot={slotOf("chart-legend")}
+      className={partClass("chart-legend")}
+    >
       {items.map((item) => (
         <li
           key={item.key}
-          data-slot="chart-legend-item"
+          data-slot={slotOf("chart-legend-item")}
           className={partClass("chart-legend-item")}
         >
           <Swatch color={item.color} mark={item.mark} />

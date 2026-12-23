@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { CheckIcon, MinusIcon } from "lucide-react";
 import type * as React from "react";
 
-import { partClass } from "../../names/index.ts";
+import { partClass, slotOf } from "../../names/index.ts";
 
 /** The classes of what is inside a box while it is checked or partly checked. */
 export const CHECKBOX_INDICATOR = partClass("checkbox-indicator");
@@ -14,11 +14,11 @@ export function CheckboxIcons(): React.ReactElement {
   return (
     <>
       <CheckIcon
-        data-slot="checkbox-check-icon"
+        data-slot={slotOf("checkbox-check-icon")}
         className={partClass("checkbox-check-icon")}
       />
       <MinusIcon
-        data-slot="checkbox-indeterminate-icon"
+        data-slot={slotOf("checkbox-indeterminate-icon")}
         className={partClass("checkbox-indeterminate-icon")}
       />
     </>
@@ -41,13 +41,13 @@ export function CheckboxMark({
   return (
     <span
       aria-hidden
-      data-slot="checkbox-mark"
+      data-slot={slotOf("checkbox-mark")}
       data-state={state}
       className={clsx(partClass("checkbox-mark"), className)}
     >
       {state !== "unchecked" && (
         <span
-          data-slot="checkbox-indicator"
+          data-slot={slotOf("checkbox-indicator")}
           data-state={state}
           className={CHECKBOX_INDICATOR}
         >

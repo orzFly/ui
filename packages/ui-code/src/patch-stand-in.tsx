@@ -1,5 +1,6 @@
 import "#base/patch-view.css";
 import "#look/patch-view.css";
+import { slotOf } from "@orz/ui/names";
 import { type ReactNode, useMemo } from "react";
 import { partClass } from "./names.ts";
 import type { OutlineRow } from "./patch-outline.ts";
@@ -45,8 +46,11 @@ const END = {
 function Row({ row }: { row: OutlineRow }) {
   if (row.kind === "gap") {
     return (
-      <span data-slot="patch-view-stand-in-gap" className={GAP}>
-        <span data-slot="patch-view-stand-in-gap-text" className={GAP_TEXT}>
+      <span data-slot={slotOf("patch-view-stand-in-gap")} className={GAP}>
+        <span
+          data-slot={slotOf("patch-view-stand-in-gap-text")}
+          className={GAP_TEXT}
+        >
           {row.lines} unmodified {row.lines === 1 ? "line" : "lines"}
         </span>
       </span>
@@ -56,11 +60,14 @@ function Row({ row }: { row: OutlineRow }) {
     return (
       <>
         <span
-          data-slot="patch-view-stand-in-number"
+          data-slot={slotOf("patch-view-stand-in-number")}
           aria-hidden
           className={NUMBER[row.of]}
         />
-        <span data-slot="patch-view-stand-in-end" className={END[row.of]}>
+        <span
+          data-slot={slotOf("patch-view-stand-in-end")}
+          className={END[row.of]}
+        >
           No newline at end of file
         </span>
       </>
@@ -69,14 +76,14 @@ function Row({ row }: { row: OutlineRow }) {
   return (
     <>
       <span
-        data-slot="patch-view-stand-in-number"
+        data-slot={slotOf("patch-view-stand-in-number")}
         aria-hidden
         className={NUMBER[row.kind]}
       >
         {row.number}
       </span>
       <span
-        data-slot="patch-view-stand-in-line"
+        data-slot={slotOf("patch-view-stand-in-line")}
         className={LINE[row.kind]}
         style={wrapLineStyle(row.text)}
       >
@@ -115,21 +122,31 @@ export function PatchStandIn({
     return kept;
   }, [items, served]);
   return (
-    <div data-slot="patch-stand-in" className={className}>
-      <div data-slot="patch-view-stand-in-list" className={LIST}>
+    <div data-slot={slotOf("patch-stand-in")} className={className}>
+      <div data-slot={slotOf("patch-view-stand-in-list")} className={LIST}>
         {shown.map(({ id, header, message, rows = [], digits = 1 }) => (
-          <div key={id} data-slot="patch-view-stand-in-item" className={ITEM}>
-            <div data-slot="patch-view-stand-in-header" className={HEADER}>
+          <div
+            key={id}
+            data-slot={slotOf("patch-view-stand-in-item")}
+            className={ITEM}
+          >
+            <div
+              data-slot={slotOf("patch-view-stand-in-header")}
+              className={HEADER}
+            >
               {header}
             </div>
             {message !== undefined && message !== "" && (
-              <pre data-slot="patch-view-stand-in-message" className={MESSAGE}>
+              <pre
+                data-slot={slotOf("patch-view-stand-in-message")}
+                className={MESSAGE}
+              >
                 {message}
               </pre>
             )}
             {rows.length > 0 && (
               <div
-                data-slot="patch-view-stand-in-rows"
+                data-slot={slotOf("patch-view-stand-in-rows")}
                 className={ROWS}
                 style={{
                   gridTemplateColumns: `calc(${digits}ch + 3ch + 2px) minmax(0, 1fr)`,

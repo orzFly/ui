@@ -6,6 +6,7 @@ import {
   type FilterMenuSection,
 } from "@orz/ui/components/filter-menu";
 import { MatchedText } from "@orz/ui/components/matched-text";
+import { slotOf } from "@orz/ui/names";
 import { ChevronDownIcon } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import {
@@ -114,14 +115,14 @@ export const EncodingPicker = memo(function EncodingPicker({
         return (
           <>
             <span
-              data-slot="hex-encoding-label"
+              data-slot={slotOf("hex-encoding-label")}
               className={partClass("hex-encoding-label")}
             >
               <MatchedText text={info.label} query={query} />
             </span>
             {alias !== undefined && (
               <span
-                data-slot="hex-encoding-alias"
+                data-slot={slotOf("hex-encoding-alias")}
                 className={partClass("hex-encoding-alias")}
               >
                 <MatchedText text={alias} query={query} />
@@ -145,13 +146,13 @@ export const EncodingPicker = memo(function EncodingPicker({
         aria-label={`Text encoding: ${label}`}
       >
         <span
-          data-slot="hex-encoding-value"
+          data-slot={slotOf("hex-encoding-value")}
           className={partClass("hex-encoding-value")}
         >
           {label}
         </span>
         <ChevronDownIcon
-          data-slot="hex-encoding-icon"
+          data-slot={slotOf("hex-encoding-icon")}
           aria-hidden
           data-icon="inline-end"
           className={partClass("hex-encoding-icon")}

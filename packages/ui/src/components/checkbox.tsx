@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Checkbox as CheckboxPrimitive } from "radix-ui";
 import type * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { CHECKBOX_INDICATOR, CheckboxIcons } from "./checkbox/mark.tsx";
 
 /**
@@ -17,13 +17,13 @@ function Checkbox({
 }: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
   return (
     <CheckboxPrimitive.Root
-      data-slot="checkbox"
+      data-slot={slotOf("checkbox")}
       // `peer`: a Label after it reads a disabled box by it.
       className={clsx(partClass("checkbox"), "peer", className)}
       {...props}
     >
       <CheckboxPrimitive.Indicator
-        data-slot="checkbox-indicator"
+        data-slot={slotOf("checkbox-indicator")}
         className={CHECKBOX_INDICATOR}
       >
         <CheckboxIcons />
@@ -50,14 +50,14 @@ function SelectSlot({
 }) {
   return (
     <span
-      data-slot="select-slot"
+      data-slot={slotOf("select-slot")}
       data-revealed={revealed ? "" : undefined}
       className={partClass("select-slot")}
     >
       {icon !== undefined && (
         <span
           aria-hidden
-          data-slot="select-slot-icon"
+          data-slot={slotOf("select-slot-icon")}
           className={partClass("select-slot-icon")}
         >
           {icon}
@@ -66,7 +66,7 @@ function SelectSlot({
       {/* The box fades on a span of its own rather than on itself, where a disabled box's own
           opacity would win and draw it over the icon (css/checkbox.css). */}
       <span
-        data-slot="select-slot-box"
+        data-slot={slotOf("select-slot-box")}
         className={partClass("select-slot-box")}
       >
         <Checkbox className={className} {...props} />

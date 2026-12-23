@@ -1,4 +1,5 @@
 import * as React from "react";
+import { cls } from "../../names/index.ts";
 import {
   OverflowStore,
   type PartMeta,
@@ -42,7 +43,7 @@ const EMPTY: TabNavResult = {
 
 /** What a row of tabs calls its parts' words and the widths it sizes its box by. */
 export interface TabRowNames {
-  /** The `data-slot` of a part's own words, which the current one cuts short. */
+  /** The class of a part's own words, as this build spells it, which the current one cuts short. */
   words: string;
   /** The custom property holding the box's width with every part laid out. */
   full: string;
@@ -51,7 +52,7 @@ export interface TabRowNames {
 }
 
 const TAB_NAV: TabRowNames = {
-  words: "tab-nav-link-text",
+  words: cls("orz-tab-nav-link-text"),
   full: "--tab-nav-full",
   least: "--tab-nav-least",
 };
@@ -65,11 +66,11 @@ const px = (value: string) => Number.parseFloat(value) || 0;
 function linkWidths(
   el: HTMLElement,
   view: string,
-  slot: string,
+  wordsClass: string,
 ): { width: number; narrowest?: number } {
   const own = outerWidth(el);
-  const words = [...el.children].find(
-    (child) => child.getAttribute("data-slot") === slot,
+  const words = [...el.children].find((child) =>
+    child.classList.contains(wordsClass),
   );
   if (!words) return { width: own };
   const shown = words.getBoundingClientRect().width;

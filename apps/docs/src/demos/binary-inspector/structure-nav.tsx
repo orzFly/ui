@@ -7,8 +7,8 @@ import {
 } from "@orz/ui/components/select";
 import { Skeleton } from "@orz/ui/components/skeleton";
 import { Tree, TreeCount, TreeItem, TreeLabel } from "@orz/ui/components/tree";
-import { cn } from "@orz/ui/lib/utils";
 import { formatOffset } from "@orz/ui-hex";
+import { clsx } from "clsx";
 import { flatten, type Region, type Structure } from "./structure.ts";
 
 /** What the structure panel knows about the open file. */
@@ -100,7 +100,7 @@ export function StructureSelect({
     >
       <SelectTrigger
         aria-label={`${state.structure.format} structure`}
-        className={cn("min-w-0", className)}
+        className={clsx("min-w-0", className)}
       >
         <SelectValue placeholder={state.structure.format} />
       </SelectTrigger>

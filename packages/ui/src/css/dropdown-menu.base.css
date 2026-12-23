@@ -20,7 +20,7 @@
    are written inline (`sheetStyle`); here it stacks and clips, as Select's and Popover's sheets
    do, and its rows are the list that scrolls, held equal by test/shared-looks.test.ts. A menu or
    a submenu whose submenu's sheet stands in for it is hidden, from sight and from a screen
-   reader alike: what the sheet shows is the submenu (theme.css keeps the submenu's wrapper
+   reader alike: what the sheet shows is the submenu (menu-sheet.base.css keeps the submenu's wrapper
    visible inside it).
 
    A row is at least a row's height, on touch the touch spacing; disabled, it takes no press. A

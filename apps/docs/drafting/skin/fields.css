@@ -568,13 +568,9 @@
     :not(.orz-badge--variant-marker, .orz-badge--variant-marker *) {
     color: var(--ds-ink);
   }
-  /* `data-composing` is set while an IME composes: the field shows its own words then, and the
-     mirror only what is drawn behind them. The mirror does not carry the mark yet, so the
-     field's is read as well. */
-  .orz-highlighted-input-mirror[data-composing] span,
-  .orz-highlighted-input:has(.orz-highlighted-input-field[data-composing])
-    .orz-highlighted-input-mirror
-    span {
+  /* While an input method composes the field shows its own words, and the mirror only what is
+     drawn behind them. */
+  .orz-highlighted-input-mirror[data-composing] span {
     color: transparent;
   }
 }

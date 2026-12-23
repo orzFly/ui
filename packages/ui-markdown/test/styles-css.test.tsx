@@ -1,14 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { InlineCode } from "@orz/ui/components/inline-code";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { compiledFile, partCascaded } from "../../ui/test/part-css.ts";
 import { Markdown } from "../src/index.ts";
 
-// Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's
-// class, which node:fs refuses as a file URL.
-const STYLES = readFileSync(join(import.meta.dirname, "../styles.css"), "utf8");
 const LOOK = compiledFile("markdown.css");
 const BASE = compiledFile("markdown.base.css");
 
@@ -43,13 +38,5 @@ describe("the look", () => {
     const fenced = container.querySelector("pre > code") as Element;
     expect(partCascaded(fenced, "color")).toBe("inherit");
     expect(partCascaded(fenced, "padding-left")).toBe("0");
-  });
-});
-
-describe("styles.css", () => {
-  // The components bring their look with them, so an app that still imports the file gets nothing
-  // twice, and nothing it has to scan or import.
-  it("holds no rule and no Tailwind directive", () => {
-    expect(STYLES.replace(/\/\*[\s\S]*?\*\//g, "").trim()).toBe("");
   });
 });

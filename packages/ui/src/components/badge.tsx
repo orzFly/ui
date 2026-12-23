@@ -6,7 +6,7 @@ import { Slot } from "radix-ui";
 import type * as React from "react";
 import type { PartInput, PartState } from "../contract.ts";
 import { autoTagColor, tagInkOf } from "../lib/tag-color.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 type BadgePart = PartState<"badge">;
 export type BadgeVariant = BadgePart["variant"];
@@ -22,11 +22,6 @@ const ALIAS: Partial<Record<string, BadgeIntent>> = {
   warning: "warning",
   destructive: "danger",
 };
-
-// A menu's and a select's rows recolour every descendant on highlight with a utility
-// (`HELD_LIT` in dropdown-menu.tsx and select.tsx), which a look's rule loses to: a tag's ink
-// stays an important utility until they no longer do.
-const HELD_INK = "text-(color:--tag-ink)!";
 
 /**
  * A badge's classes, for an element drawn as one that is not a `Badge`: the
@@ -117,13 +112,9 @@ function Badge({
 
   return (
     <Comp
-      data-slot="badge"
+      data-slot={slotOf("badge")}
       data-color={ink === undefined ? undefined : named ? color : "value"}
-      className={clsx(
-        badgeVariants({ variant, intent }),
-        variant === "marker" && ink !== undefined && HELD_INK,
-        className,
-      )}
+      className={clsx(badgeVariants({ variant, intent }), className)}
       style={
         ink === undefined
           ? style

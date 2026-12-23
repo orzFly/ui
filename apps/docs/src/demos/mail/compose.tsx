@@ -2,11 +2,11 @@ import { Button } from "@orz/ui/components/button";
 import { Input } from "@orz/ui/components/input";
 import { Pane } from "@orz/ui/components/pane";
 import { Window, WindowTitleBar } from "@orz/ui/components/window";
-import { cn } from "@orz/ui/lib/utils";
 import {
   MarkdownEditor,
   type MarkdownEditorHandle,
 } from "@orz/ui-codemirror/components/markdown-editor";
+import { clsx } from "clsx";
 import {
   Maximize2Icon,
   Minimize2Icon,
@@ -83,11 +83,12 @@ export function Compose({
     >
       <section
         aria-labelledby="compose-title"
-        className={cn(
+        className={clsx(
           "absolute z-30 flex flex-col overflow-hidden",
           // A phone has room for nothing beside it.
           "max-md:inset-0",
-          "md:right-4 md:bottom-0",
+          "md:right-4",
+          size !== "expanded" && "md:bottom-0",
           size === "docked" && "md:h-[min(30rem,calc(100%-2rem))] md:w-[30rem]",
           size === "minimised" && "md:w-72",
           size === "expanded" &&
@@ -148,7 +149,7 @@ export function Compose({
             event.preventDefault();
             send();
           }}
-          className={cn(
+          className={clsx(
             "flex min-h-0 flex-1 flex-col",
             size === "minimised" && "md:hidden",
           )}

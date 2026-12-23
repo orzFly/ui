@@ -25,11 +25,12 @@ and its own wasm, and two highlighters that disagree about the engine.
 
 ```css
 @import "tailwindcss";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 ```
 
 Each component brings its own look with it, in cascade layers under the app's own utilities, so
-there is no stylesheet of this package's to import: `styles.css` holds no rule.
+there is no stylesheet of this package's to import. A page
+that loads its stylesheets itself imports `styles.css`.
 
 - `code-block` draws every code view. It pins each `diffs-container` to the app theme's
   `color-scheme` and paints pierre's background and foreground from `--background` and
@@ -69,7 +70,7 @@ does.
 | `@orz/ui-code/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-code/css/<name>` | `all.css`, `code-block.base.css`, `code-block.css`, `fence-frame.base.css`, `fence-frame.css`, `patch-view.base.css`, `patch-view.css`, `properties.css` |
 | `@orz/ui-code/contract.json` | its parts, their classes and short names, and the look that draws each |
-| `@orz/ui-code/styles.css` | `@source "./dist"` |
+| `@orz/ui-code/styles.css` | every look of the package, for a page that loads its stylesheets itself |
 
 pierre is only reached through dynamic imports, so a bundler splits it and shiki into their own
 chunks, fetched when the first block renders. Until the chunk lands a block draws its plain text

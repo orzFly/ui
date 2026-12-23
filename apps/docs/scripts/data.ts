@@ -105,7 +105,7 @@ export function storyPages(): StoryPage[] {
  * export comes from the same module (`toast` beside `Toaster`, `RefreshFailure` beside
  * `LoadFailure`). A peer's export goes to the page of the module named after the peer
  * (sonner's `toast` to `Toaster`, from `@orz/ui/components/sonner`). Null for what has no
- * page: `cn`, a constant, a type's helper.
+ * page: a constant, a type's helper.
  */
 export function pageFor(
   spec: string,
@@ -496,6 +496,8 @@ export function partClasses(
         let here = matched;
         let under = variants;
         let condition = unread;
+        // What a look writes among an app's utilities colours what stands inside a part.
+        if (prelude === "@layer utilities") continue;
         if (prelude.startsWith("@layer")) {
           // A layer holds rules, whatever it is named.
         } else if (prelude.startsWith("@variant "))
@@ -589,9 +591,9 @@ const LENGTHS = {
   /** `--radius`, the default palette's corner, in rem. */
   radius: ["theme.css", /--radius: (\d*\.?\d+)rem;/],
   /** The auto-hiding header settling in or out, in ms. */
-  headerSettle: ["styles.css", /transition: top (\d+)ms/],
+  headerSettle: ["tailwind.css", /transition: top (\d+)ms/],
   /** `revealBlock`'s tint, in s. */
-  anchorFlash: ["styles.css", /animation: anchor-flash (\d+(?:\.\d+)?)s/],
+  anchorFlash: ["tailwind.css", /animation: anchor-flash (\d+(?:\.\d+)?)s/],
   /** tw-animate-css's `animate-in` and `animate-out` without a `duration-*`, in s. */
   animateDefault: [
     "node_modules/tw-animate-css/dist/tw-animate.css",

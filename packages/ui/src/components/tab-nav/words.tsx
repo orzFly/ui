@@ -1,4 +1,5 @@
 import * as React from "react";
+import { slotOf } from "../../names/index.ts";
 
 /** The text written straight into a node, leaving out its elements: an icon, a count. */
 export function ownText(node: React.ReactNode): string {
@@ -31,7 +32,7 @@ export function ownWords(
       out.push(
         <span
           key={`words-${out.length}`}
-          data-slot={slot}
+          data-slot={slotOf(slot)}
           data-cut={cut ? "" : undefined}
           className={className}
         >

@@ -417,6 +417,23 @@ describe("FileDrop: dropping", () => {
     expect(outer).not.toHaveBeenCalled();
   });
 
+  // Another copy of the package on the page draws its zones in its own build's names, which may be
+  // short where these are not, and its own store answers for them.
+  it("leaves a drop on a zone another copy drew to that copy", () => {
+    const outer = vi.fn();
+    render(
+      <Zone label="Outer" onFile={outer}>
+        <div data-testid="theirs" className="Xa1b2" data-file-drop="" />
+      </Zone>,
+    );
+    const data = carrying(png());
+    fireDrag("dragEnter", screen.getByTestId("theirs"), data);
+    fireDrag("dragOver", screen.getByTestId("theirs"), data);
+    expect(zone("Outer").getAttribute("data-drag")).not.toBe("over");
+    fireDrag("drop", screen.getByTestId("theirs"), data);
+    expect(outer).not.toHaveBeenCalled();
+  });
+
   it("lets no outer zone take what a disabled inner one does not", () => {
     const outer = vi.fn();
     render(

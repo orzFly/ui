@@ -1,6 +1,7 @@
 import "#base/json-view.css";
 import "#look/json-view.css";
 import { ToolbarButton } from "@orz/ui/components/toolbar";
+import { slotOf } from "@orz/ui/names";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cls, partClass } from "./names.ts";
@@ -22,12 +23,12 @@ export function WarningStrip({
   return (
     <div
       role="status"
-      data-slot="json-warning"
+      data-slot={slotOf("json-warning")}
       data-plain={(!onDismiss && !action) || undefined}
       className={partClass("json-warning")}
     >
       <span
-        data-slot="json-view-warning-text"
+        data-slot={slotOf("json-view-warning-text")}
         className={partClass("json-view-warning-text")}
       >
         {children}

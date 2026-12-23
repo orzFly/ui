@@ -7,7 +7,6 @@ import {
   EditorSelection,
   EditorState,
   type Extension,
-  Facet,
   Prec,
   type Range,
   StateEffect,
@@ -27,6 +26,7 @@ import {
   type ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
+import { setSlot } from "@orz/ui/names";
 import {
   CircleAlertIcon,
   FileIcon,
@@ -37,9 +37,8 @@ import {
 } from "lucide-react";
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-
 import type { StagedFile } from "../hooks/use-staged-files.ts";
-import { stagedKeys } from "../lib/staged-keys.ts";
+import { stagedEntry, stagedKeys } from "../lib/staged-keys.ts";
 import { partClass, sel } from "../names.ts";
 import {
   caretToolbar,
@@ -54,13 +53,6 @@ import {
   stagedTokenRanges,
   stagedUnitGap,
 } from "./staged-tokens.ts";
-
-type Entry = (key: string) => StagedFile | undefined;
-
-/** What `stagedTokenAtoms` is told about each file, for its chip. */
-const stagedEntry = Facet.define<Entry, Entry>({
-  combine: (all) => all[0] ?? (() => undefined),
-});
 
 /** A unit — a token and its spaces — for `atomicRanges`; never drawn. */
 const unit = Decoration.mark({});
@@ -279,7 +271,7 @@ function markChip(chip: HTMLElement, spec: ChipSpec) {
 
 function space(selected: boolean): HTMLElement {
   const dom = document.createElement("span");
-  dom.setAttribute("data-slot", "staged-token-space");
+  setSlot(dom, "staged-token-space");
   dom.className = partClass("staged-token-space");
   dom.toggleAttribute("data-selected", selected);
   dom.textContent = " ";
@@ -350,7 +342,7 @@ class ChipWidget extends WidgetType {
     };
 
     const chip = document.createElement("span");
-    chip.setAttribute("data-slot", "staged-token");
+    setSlot(chip, "staged-token");
     chip.className = partClass("staged-token");
     chip.dataset.state = spec.status;
     markChip(chip, spec);
@@ -360,7 +352,7 @@ class ChipWidget extends WidgetType {
 
     if (spec.status === "failed") {
       const alert = drawn(CircleAlertIcon);
-      alert.setAttribute("data-slot", "staged-token-alert");
+      setSlot(alert, "staged-token-alert");
       alert.className = partClass("staged-token-alert");
       chip.append(alert);
     }
@@ -370,7 +362,7 @@ class ChipWidget extends WidgetType {
     let face: HTMLElement;
     if (spec.thumbnail && spec.file !== null) {
       const img = document.createElement("img");
-      img.setAttribute("data-slot", "staged-token-thumbnail");
+      setSlot(img, "staged-token-thumbnail");
       img.decoding = "async";
       img.alt = "";
       img.className = partClass("staged-token-thumbnail");
@@ -382,19 +374,19 @@ class ChipWidget extends WidgetType {
       face = img;
     } else {
       face = drawn(spec.image ? ImageIcon : FileIcon);
-      face.setAttribute("data-slot", "staged-token-icon");
+      setSlot(face, "staged-token-icon");
       face.className = partClass("staged-token-icon");
     }
     if (spec.status === "uploading") {
       // The face keeps its place, so the line does not move.
       const box = document.createElement("span");
-      box.setAttribute("data-slot", "staged-token-face");
+      setSlot(box, "staged-token-face");
       box.className = partClass("staged-token-face");
       const spinner = drawn(LoaderCircleIcon);
-      spinner.setAttribute("data-slot", "staged-token-spinner");
+      setSlot(spinner, "staged-token-spinner");
       spinner.className = partClass("staged-token-spinner");
       const hourglass = drawn(HourglassIcon);
-      hourglass.setAttribute("data-slot", "staged-token-hourglass");
+      setSlot(hourglass, "staged-token-hourglass");
       hourglass.className = partClass("staged-token-hourglass");
       box.append(face, spinner, hourglass);
       chip.append(box);
@@ -403,18 +395,18 @@ class ChipWidget extends WidgetType {
     }
 
     const said = document.createElement("span");
-    said.setAttribute("data-slot", "staged-token-said");
+    setSlot(said, "staged-token-said");
     said.className = partClass("staged-token-said");
     said.textContent = spoken(spec);
     chip.append(said);
     if (named) {
       const shown = document.createElement("span");
-      shown.setAttribute("data-slot", "staged-token-name");
+      setSlot(shown, "staged-token-name");
       shown.setAttribute("aria-hidden", "true");
       const chars = [...spec.name];
       if (chars.length > NAME_TAIL) {
         const head = document.createElement("span");
-        head.setAttribute("data-slot", "staged-token-name-head");
+        setSlot(head, "staged-token-name-head");
         head.className = partClass("staged-token-name-head");
         head.textContent = chars.slice(0, -NAME_TAIL).join("");
         shown.append(head, chars.slice(-NAME_TAIL).join(""));
@@ -429,7 +421,7 @@ class ChipWidget extends WidgetType {
       // The space after the chip, drawn with it, so a line never breaks
       // between the two and starts with that space.
       dom = document.createElement("span");
-      dom.setAttribute("data-slot", "staged-token-unit");
+      setSlot(dom, "staged-token-unit");
       dom.className = partClass("staged-token-unit");
       dom.dataset.space = "after";
       dom.append(chip, space(spec.selected));

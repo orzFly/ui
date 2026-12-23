@@ -3,8 +3,10 @@
    would fade nothing the mirror paints. The mirror paints the coloured text; the field over it
    has no fill and no text colour, only its caret and its selection, whose fill covers the
    mirror and whose text colour draws the selected text over it, as any selection on the page is
-   drawn. While an input method is composing (`data-composing` on the field) the field's own text
-   shows, as the browser draws the candidate an input method has not committed yet inside it.
+   drawn. While an input method is composing (`data-composing` on the field and the mirror) the
+   field's own text shows, as the browser draws the candidate an input method has not committed
+   yet inside it, and the mirror keeps only its backgrounds: each of the caller's spans sets its
+   own colour with a utility, so the rule that clears them is in `@layer utilities`, over those.
 
    The mirror and the field are set alike, in one rule: their padding and their type are what
    decide where a glyph lands, and one pixel of drift puts the caret beside the character it
@@ -40,5 +42,11 @@
     --input: oklch(
       from var(--masthead-band, var(--background)) calc(l + 0.1) c h
     );
+  }
+}
+
+@layer utilities {
+  .orz-highlighted-input-mirror[data-composing] span {
+    color: transparent;
   }
 }

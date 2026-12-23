@@ -36,11 +36,12 @@ one message a paste can raise, through `@orz/ui`'s `Toaster`.
 
 ```css
 @import "tailwindcss";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 ```
 
 Each component and extension brings its own look with it, so there is no stylesheet of this
-package's to import: `styles.css` holds no rule. The looks are `code-editor`, the shell round every
+package's to import. A page
+that loads its stylesheets itself imports `styles.css`. The looks are `code-editor`, the shell round every
 editor and the type of code in one; `markdown-editor`, the textarea `plain` mounts;
 `editor-shortcuts-help`; `staged-token`, a staged file's chip; and `editor-toolbar`, what a finger
 needs of the toolbars at the caret. `orz({ unstyled: ["staged-token"] })` from `@orz/ui/vite` turns
@@ -142,7 +143,11 @@ After a paste or a drop that lands one image beside another lone image, a toolba
 to join them with an arrow (Mod-. reaches it). `imagePairOffers` narrows which of the images just
 put in count, every one by default: `"staged"` for only the files `staging` took, or a function
 that is handed each image's position and address. The arrow marks every pair whichever count.
-`imagePairs({ offers })` from `extensions/image-pairs` is all of that, for an editor of your own;
+Markdown writes any embedded file as an image, so an app that draws other files than images that
+way passes `isImage(url)`, and a pair with one of those in it gets no arrow and no offer:
+`pairableImage` from `@orz/ui-markdown`, given the app's resolver, is the reader's own test. Left
+out, every address is an image; a staged file goes by its own type.
+`imagePairs({ offers, isImage })` from `extensions/image-pairs` is all of that, for an editor of your own;
 its `"staged"` counts the keys `stagedTokenAtoms` knows, and its toolbar wears
 `extensions/editor-toolbar`, as the paste toolbar does.
 
@@ -422,6 +427,6 @@ The handle's `setValue` and `append` are not marked, so they count as the reader
 | `@orz/ui-codemirror/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-codemirror/css/<name>` | `all.css`, `code-editor.base.css`, `code-editor.css`, `editor-shortcuts-help.base.css`, `editor-shortcuts-help.css`, `editor-toolbar.base.css`, `editor-toolbar.css`, `markdown-editor.base.css`, `markdown-editor.css`, `properties.css`, `staged-token.base.css`, `staged-token.css` |
 | `@orz/ui-codemirror/contract.json` | its parts, their classes and short names, and the look that draws each |
-| `@orz/ui-codemirror/styles.css` | `@source "./dist"` |
+| `@orz/ui-codemirror/styles.css` | every look of the package, for a page that loads its stylesheets itself |
 
 There is no root entry, so a markdown-only app never reaches `@lezer/json` through an index file.

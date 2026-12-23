@@ -44,7 +44,11 @@ interface Dropped {
   directory: boolean;
 }
 
-const SLOT = '[data-slot="file-drop"]';
+/**
+ * What marks a zone, in every build of every copy of the package on the page: the part's class is
+ * another in a build with short names than in one without.
+ */
+const DROP = "[data-file-drop]";
 
 // While a drag is in the window the browser fires dragover every few hundred
 // milliseconds, even when the pointer rests. A cancelled drag (Esc) that
@@ -101,7 +105,7 @@ export function isEditable(target: EventTarget | null): boolean {
  * answers for.
  */
 function zoneAt(room: Room, target: EventTarget | null) {
-  const element = elementOf(target)?.closest(SLOT);
+  const element = elementOf(target)?.closest(DROP);
   if (!element) return null;
   return { element, zone: room.zones.get(element) };
 }

@@ -4,7 +4,7 @@ import { Slot } from "radix-ui";
 import type * as React from "react";
 
 import type { PartInput, PartState } from "../contract.ts";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 
 type ButtonPart = PartState<"button">;
 export type ButtonVariant = ButtonPart["variant"];
@@ -78,7 +78,7 @@ function Button({
 
   return (
     <Comp
-      data-slot="button"
+      data-slot={slotOf("button")}
       className={buttonVariants({ variant, size, intent, className })}
       {...props}
     />

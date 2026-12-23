@@ -5,7 +5,7 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 
 import type { PartState } from "../contract.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { FrameBarContext, FrameIntentContext } from "./frame-bar-context.ts";
 import type { SurfaceIntent } from "./intent.ts";
 import { Toolbar } from "./toolbar.tsx";
@@ -66,7 +66,7 @@ function Frame({
   return (
     <FrameIntentContext.Provider value={intent}>
       <Comp
-        data-slot="frame"
+        data-slot={slotOf("frame")}
         data-inset={inset ? "" : undefined}
         className={clsx(partClass("frame", { intent }), className)}
         {...props}
@@ -96,7 +96,7 @@ function FrameBar({
   return (
     <FrameBarContext.Provider value>
       <Toolbar
-        data-slot="frame-bar"
+        data-slot={slotOf("frame-bar")}
         size={size}
         pane={false}
         // Its part's class stays where a caller names the slot after itself,

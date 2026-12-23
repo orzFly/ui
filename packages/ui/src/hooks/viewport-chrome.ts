@@ -53,7 +53,7 @@ type ChromeVariable = "--vv-top" | "--vv-bottom" | "--header-hide";
  * Who reads each variable, the only elements it is written on. Inherited from
  * `<html>`, every write would have the engine work out the whole page's style
  * again, once a frame all through a keyboard pan or a header's slide; on its
- * readers, and stopped at their children by styles.css, it reaches a few.
+ * readers, and stopped at their children by tailwind.css, it reaches a few.
  */
 const READERS: Record<ChromeVariable, string> = {
   "--vv-top": "[data-header-follow], [data-vv-follow]",
@@ -147,7 +147,7 @@ let viewportMounts = 0;
  * rides the visual viewport with `top: var(--vv-top, 0px)` or
  * `bottom: var(--vv-bottom, 0px)`; one marked `data-header-follow` gets
  * `--vv-top`. Only the marked element and its pseudo-elements read them:
- * styles.css stops them at its children, so each write restyles a few
+ * tailwind.css stops them at its children, so each write restyles a few
  * elements rather than the page. `useScrollInsets` counts the keyboard
  * whether or not this is mounted.
  */
@@ -183,7 +183,7 @@ export function useVisualViewportInsets(): void {
 /** Input that marks the scrolling which follows as the reader's own. */
 const READER_INPUT = ["touchstart", "wheel", "keydown", "pointerdown"];
 
-/** The settling transition's length in styles.css, plus a frame. */
+/** The settling transition's length in tailwind.css, plus a frame. */
 const SETTLE_MS = 170;
 
 /** How long after the reader's last input a scroll still counts as theirs. */
@@ -199,7 +199,7 @@ const READER_WINDOW_MS = 600;
  * The header moves itself: `top: calc(var(--vv-top, 0px) -
  * var(--header-hide, 0px))`. `data-header-follow` on it, and on anything
  * sticky riding under it, brings it the variables and the settling transition
- * in `@orz/ui/styles.css`. Only a marked element and its pseudo-elements read
+ * in `@orz/ui/tailwind.css` (or `page.css`). Only a marked element and its pseudo-elements read
  * them. `useScrollInsets` takes
  * `headerHidden()` off its top overlays.
  *

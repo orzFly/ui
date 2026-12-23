@@ -1,5 +1,6 @@
 import "#base/attachment-viewer.css";
 import "#look/attachment-viewer.css";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import { useState } from "react";
 import { formatSize } from "../file-kind.ts";
@@ -67,7 +68,7 @@ function HtmlFrame({
     // @orz/ui-mail's HTML body is the reverse, allow-same-origin without
     // allow-scripts: mail never needs a script, and the page measures it.
     <iframe
-      data-slot="attachment-viewer-page"
+      data-slot={slotOf("attachment-viewer-page")}
       src={options.src?.(file) ?? viewHref}
       sandbox={options.sandbox?.(file) ?? "allow-scripts"}
       title={file.name}
@@ -174,7 +175,7 @@ export function pdfFile(options: FrameContentOptions) {
     return (
       // No sandbox: Chromium's PDF viewer refuses to run in a sandboxed frame.
       <iframe
-        data-slot="attachment-viewer-pdf"
+        data-slot={slotOf("attachment-viewer-pdf")}
         src={options.src?.(file) ?? viewHref}
         title={file.name}
         data-content-flush={flush ? "" : undefined}
@@ -234,7 +235,7 @@ function PendingMedia({
     <ContentFrame className={className}>
       <MediaHeader file={file} />
       <div
-        data-slot="attachment-viewer-pending"
+        data-slot={slotOf("attachment-viewer-pending")}
         className={partClass("attachment-viewer-pending")}
       >
         <ContentLoading />
@@ -254,7 +255,7 @@ function Unplayable({
     <div className={className}>
       <Next source={source} placement={placement} />
       <p
-        data-slot="attachment-viewer-unplayable"
+        data-slot={slotOf("attachment-viewer-unplayable")}
         className={partClass("attachment-viewer-unplayable")}
       >
         {UNPLAYABLE}

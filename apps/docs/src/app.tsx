@@ -8,7 +8,7 @@ import {
   StickyTitleTop,
 } from "@orz/ui/components/sticky-title";
 import { TextLink } from "@orz/ui/components/text-link";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { SiteBreadcrumb } from "./crumbs.tsx";
 import { documentTitle } from "./head.ts";
@@ -84,7 +84,10 @@ function ReadingPage({
     <div className="grid flex-1 grid-cols-1 md:grid-cols-[minmax(15rem,1fr)_2.5rem_minmax(0,48rem)_2.5rem_minmax(max(0px,env(safe-area-inset-right)_-_2.5rem),1fr)] md:bg-sidebar xl:grid-cols-[minmax(15rem,1fr)_2.5rem_minmax(0,48rem)_2.5rem_minmax(14rem,1fr)]">
       {sidebar && (
         <div
-          className={cn("col-start-1 row-start-1 hidden md:block", ON_SIDEBAR)}
+          className={clsx(
+            "col-start-1 row-start-1 hidden md:block",
+            ON_SIDEBAR,
+          )}
         >
           {sidebar}
         </div>
@@ -94,7 +97,7 @@ function ReadingPage({
           xl it runs to the window's edge. Its sides and the tiles under it
           draw their seams round themselves, a pixel apart. */}
       <main
-        className={cn(
+        className={clsx(
           "col-span-full row-start-1 flex flex-col md:grid md:grid-cols-subgrid md:grid-rows-[1fr_auto] md:gap-y-px xl:col-end-5",
           sidebar && "md:ml-60",
         )}
@@ -109,7 +112,10 @@ function ReadingPage({
       </main>
       {toc && (
         <div
-          className={cn("col-start-5 row-start-1 hidden md:block", ON_SIDEBAR)}
+          className={clsx(
+            "col-start-5 row-start-1 hidden md:block",
+            ON_SIDEBAR,
+          )}
         >
           {toc}
         </div>

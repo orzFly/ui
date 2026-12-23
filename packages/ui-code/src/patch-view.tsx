@@ -3,6 +3,7 @@ import "#look/patch-view.css";
 import { Button } from "@orz/ui/components/button";
 import { DropdownMenuItem } from "@orz/ui/components/dropdown-menu";
 import { CommandTooltip, ToolbarMenu } from "@orz/ui/components/toolbar";
+import { slotOf } from "@orz/ui/names";
 import {
   type ContentSource,
   ContentTitleBarControls,
@@ -110,29 +111,29 @@ function CommitHeader({ commit }: { commit: PatchCommit }) {
   const date =
     commit.date === undefined ? undefined : formatCommitDate(commit.date);
   return (
-    <div data-slot="patch-view-header" className={HEADER}>
+    <div data-slot={slotOf("patch-view-header")} className={HEADER}>
       <GitCommitHorizontalIcon
-        data-slot="patch-view-commit-icon"
+        data-slot={slotOf("patch-view-commit-icon")}
         className={COMMIT_ICON}
       />
       {commit.series !== undefined && (
-        <span data-slot="patch-view-series" className={SERIES}>
+        <span data-slot={slotOf("patch-view-series")} className={SERIES}>
           {commit.series}
         </span>
       )}
       <span
-        data-slot="patch-view-subject"
+        data-slot={slotOf("patch-view-subject")}
         className={SUBJECT}
         title={commit.subject}
       >
         {commit.subject === "" ? "Message" : commit.subject}
       </span>
-      <span data-slot="patch-view-byline" className={BYLINE}>
+      <span data-slot={slotOf("patch-view-byline")} className={BYLINE}>
         {commit.author}
         {commit.author && date ? " · " : null}
         {date && <time>{date}</time>}
         {commit.hash !== undefined && (
-          <span data-slot="patch-view-hash" className={HASH}>
+          <span data-slot={slotOf("patch-view-hash")} className={HASH}>
             {commit.hash.slice(0, 7)}
           </span>
         )}
@@ -169,7 +170,7 @@ function FileHeader({
   return (
     // No marker of its own: the block's already says these are diffs.
     <div
-      data-slot="patch-view-header"
+      data-slot={slotOf("patch-view-header")}
       data-foldable={onToggle === undefined ? undefined : ""}
       className={HEADER}
     >
@@ -189,13 +190,13 @@ function FileHeader({
         </CommandTooltip>
       )}
       <span
-        data-slot="patch-view-file-name"
+        data-slot={slotOf("patch-view-file-name")}
         className={FILE_NAME}
         title={label}
       >
         {label}
       </span>
-      <span data-slot="patch-view-file-end" className={FILE_END}>
+      <span data-slot={slotOf("patch-view-file-end")} className={FILE_END}>
         {onLoad !== undefined && (
           <Button type="button" size="xs" variant="outline" onClick={onLoad}>
             Load diff
@@ -245,14 +246,20 @@ function FilesMenu({ files, stats, onJump }: FilesMenuProps) {
             onSelect={() => onJump?.(index)}
             className={MENU_ITEM}
           >
-            <span data-slot="patch-view-menu-path" className={MENU_PATH}>
+            <span
+              data-slot={slotOf("patch-view-menu-path")}
+              className={MENU_PATH}
+            >
               <span
-                data-slot="patch-view-menu-directory"
+                data-slot={slotOf("patch-view-menu-directory")}
                 className={MENU_DIRECTORY}
               >
                 {file.name.slice(0, slash + 1)}
               </span>
-              <span data-slot="patch-view-menu-name" className={MENU_NAME}>
+              <span
+                data-slot={slotOf("patch-view-menu-name")}
+                className={MENU_NAME}
+              >
                 {file.name.slice(slash + 1)}
               </span>
             </span>
@@ -757,7 +764,7 @@ export function PatchViewOf({
       outline === null &&
       text.length <= TEXT_PREVIEW_MAX_BYTES);
   const note = invalid && invalidNote && (
-    <p data-slot="patch-view-note" className={NOTE}>
+    <p data-slot={slotOf("patch-view-note")} className={NOTE}>
       Not a valid patch — showing the text.
     </p>
   );

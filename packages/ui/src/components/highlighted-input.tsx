@@ -4,15 +4,10 @@ import { clsx } from "clsx";
 import type { ComponentProps, ReactNode, RefObject } from "react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { mergeRefs } from "../lib/utils.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /** Where the caret is: an offset in the string. */
 export type CaretPosition = { caret: number };
-
-// While an input method composes, the mirror keeps only its backgrounds. Each of the caller's
-// spans sets its own colour with a utility, which a look's rule loses to whatever it weighs, so
-// this reaches into them as a utility too, and stays one.
-const HELD_COMPOSING = "[&_span]:text-transparent";
 
 /**
  * A one-line input that shows its own text through a mirror layer, so the
@@ -106,24 +101,21 @@ export function HighlightedInput({
 
   return (
     <div
-      data-slot="highlighted-input"
+      data-slot={slotOf("highlighted-input")}
       className={clsx(partClass("highlighted-input"), className)}
     >
       <div
         aria-hidden
-        data-slot="highlighted-input-mirror"
-        className={clsx(
-          partClass("highlighted-input-mirror"),
-          composing && HELD_COMPOSING,
-          padding,
-        )}
+        data-slot={slotOf("highlighted-input-mirror")}
+        data-composing={composing ? "" : undefined}
+        className={clsx(partClass("highlighted-input-mirror"), padding)}
       >
         <div
-          data-slot="highlighted-input-clip"
+          data-slot={slotOf("highlighted-input-clip")}
           className={partClass("highlighted-input-clip")}
         >
           <span
-            data-slot="highlighted-input-text"
+            data-slot={slotOf("highlighted-input-text")}
             className={partClass("highlighted-input-text")}
             style={{ transform: `translateX(${-scroll}px)` }}
           >
@@ -132,7 +124,7 @@ export function HighlightedInput({
         </div>
       </div>
       <input
-        data-slot="highlighted-input-field"
+        data-slot={slotOf("highlighted-input-field")}
         {...rest}
         data-composing={composing ? "" : undefined}
         ref={refs}

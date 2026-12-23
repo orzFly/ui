@@ -14,6 +14,26 @@
   @apply [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_:where(svg:not([class*='size-']):not(.orz-button_*))]:size-4;
 }
 
+/* A lit row's ink on everything in it, the caller's icons and words included, as a lit row in a
+   menu reads as one: a muted count, a word in a status colour. A caller colours those with its own
+   utilities, which beat every layer of orz's, so a row applies this in `@layer utilities` itself,
+   under a container query on the property its look sets while it is lit. It weighs three classes
+   and, for `:not(html)`, which leaves nothing out, a type: over a caller's utility under three
+   variants (`dark:hover:`), whichever stylesheet loads last. A check's box keeps a Checkbox's own
+   colours on the fill, and a tag its ink; `:where()` keeps both out of the weight. */
+@utility lit-ink {
+  &&&
+    :not(
+      :where(
+        .orz-checkbox-mark,
+        .orz-checkbox-mark *,
+        .orz-badge--variant-marker[data-color]
+      )
+    ):not(html) {
+    color: var(--accent-foreground);
+  }
+}
+
 /* The heading over a group of a menu's, a select's or a list's rows: secondary type at the
    weight a label takes. */
 @utility group-label {

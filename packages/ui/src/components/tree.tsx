@@ -36,7 +36,7 @@ import {
   type TreeView,
   windowRange,
 } from "../lib/tree-window.ts";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, sel, setSlot, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { SelectSlot } from "./checkbox.tsx";
 import {
@@ -136,9 +136,7 @@ const DRAG_TYPE = "application/x-orz-tree";
 
 /** The label's text, the name a row shows when the app gives no `textValue`. */
 const labelText = (el: Element | null | undefined) =>
-  (
-    (el?.querySelector("[data-slot=tree-label]") ?? el)?.textContent ?? ""
-  ).trim();
+  ((el?.querySelector(sel("orz-tree-label")) ?? el)?.textContent ?? "").trim();
 
 const idOf = (row: TreeRow<unknown>) => (row.item as TreeNode<unknown>).id;
 
@@ -189,12 +187,12 @@ const ICON_PX = 16;
  * tree keeps before a label that leads. Viewport coordinates, with the item's gap.
  */
 function iconPlace(row: Element) {
-  const item = row.querySelector("[data-slot=tree-item]");
+  const item = row.querySelector(sel("orz-tree-item"));
   const first = item?.firstElementChild;
   if (!item || !first) return undefined;
   const gap = Number.parseFloat(getComputedStyle(item).columnGap) || 0;
   const rect = first.getBoundingClientRect();
-  if (first.getAttribute("data-slot") === "tree-label") {
+  if (first.classList.contains(cls("orz-tree-label"))) {
     const right = rect.left - gap;
     return { left: right - ICON_PX, right, gap };
   }
@@ -226,7 +224,7 @@ function focusShows(el: Element) {
 /** A real row's height, or 0 with none mounted or no layout. */
 const measureRow = (tree: HTMLElement) =>
   tree
-    .querySelector("[data-slot=tree-row]:not([data-pinned])")
+    .querySelector(`${sel("orz-tree-row")}:not([data-pinned])`)
     ?.getBoundingClientRect().height ?? 0;
 
 /**
@@ -1085,7 +1083,7 @@ function Tree<T extends TreeNode<T>>({
   const rowText = (row: TreeRow<T>) => {
     if (textValue) return textValue(row.item).trim().toLowerCase();
     const el = elements.get(row.item.id);
-    const label = el?.querySelector("[data-slot=tree-label]") ?? el;
+    const label = el?.querySelector(sel("orz-tree-label")) ?? el;
     return (label?.textContent ?? "").trim().toLowerCase();
   };
 
@@ -1113,9 +1111,7 @@ function Tree<T extends TreeNode<T>>({
   };
 
   const idAt = (target: EventTarget | null) => {
-    const el = isElement(target)
-      ? target.closest("[data-slot=tree-item]")
-      : null;
+    const el = isElement(target) ? target.closest(sel("orz-tree-item")) : null;
     for (const [id, item] of elements) if (item === el) return id;
     return undefined;
   };
@@ -1139,9 +1135,7 @@ function Tree<T extends TreeNode<T>>({
   };
 
   const rowAt = (target: EventTarget | null) => {
-    const el = isElement(target)
-      ? target.closest("[data-slot=tree-row]")
-      : null;
+    const el = isElement(target) ? target.closest(sel("orz-tree-row")) : null;
     if (!el || !root.current?.contains(el)) return undefined;
     const id = rowIds.get(el);
     return id === undefined || !indexOf.has(id) ? undefined : { el, id };
@@ -1205,7 +1199,7 @@ function Tree<T extends TreeNode<T>>({
     const target = event.target as Element;
     if (
       target.closest(
-        "[data-slot=tree-toggle], [data-slot=tree-row-menu], [data-slot=tree-rename]",
+        `${sel("orz-tree-toggle")}, ${sel("orz-tree-row-menu")}, ${sel("orz-tree-rename")}`,
       )
     )
       return;
@@ -1396,7 +1390,7 @@ function Tree<T extends TreeNode<T>>({
     const session = drag.current;
     const source = itemsOf(session?.sources);
     const el = isElement(target)
-      ? target.closest("[data-slot=tree-row], [data-slot=tree-heading]")
+      ? target.closest(`${sel("orz-tree-row")}, ${sel("orz-tree-heading")}`)
       : null;
     if (!source || !el || !root.current?.contains(el)) return undefined;
     if (el.hasAttribute("data-pinned")) {
@@ -1505,7 +1499,7 @@ function Tree<T extends TreeNode<T>>({
     const doc = el.ownerDocument;
     const image = doc.createElement("div");
     image.setAttribute("aria-hidden", "true");
-    image.setAttribute("data-slot", "tree-drag-image");
+    setSlot(image, "tree-drag-image");
     image.className = partClass("tree-drag-image");
     image.style.width = `${rect.width}px`;
     if (group.length === 1) {
@@ -1515,12 +1509,12 @@ function Tree<T extends TreeNode<T>>({
       // Several rows: counted on the one dragged.
       image.setAttribute("data-several", "");
       const line = doc.createElement("div");
-      line.setAttribute("data-slot", "tree-drag-line");
+      setSlot(line, "tree-drag-line");
       line.className = partClass("tree-drag-line");
       line.style.height = `${rect.height}px`;
       line.append(el.cloneNode(true));
       const count = doc.createElement("span");
-      count.setAttribute("data-slot", "tree-drag-count");
+      setSlot(count, "tree-drag-count");
       count.className = partClass("tree-drag-count");
       count.textContent = String(group.length);
       line.append(count);
@@ -1822,7 +1816,7 @@ function Tree<T extends TreeNode<T>>({
               // biome-ignore lint/suspicious/noArrayIndexKey: a gap is only a height
               key={`gap:${i}`}
               aria-hidden
-              data-slot="tree-gap"
+              data-slot={slotOf("tree-gap")}
               className={partClass("tree-gap")}
               style={{ height: `calc(var(--tree-row) * ${segment.rows})` }}
             />
@@ -1837,7 +1831,7 @@ function Tree<T extends TreeNode<T>>({
   return (
     <div
       role="tree"
-      data-slot="tree"
+      data-slot={slotOf("tree")}
       data-virtual={virtual ? "" : undefined}
       data-selecting={shownSelection.size > 0 ? "" : undefined}
       aria-multiselectable={selectable || undefined}
@@ -1861,7 +1855,7 @@ function Tree<T extends TreeNode<T>>({
       {pins.length > 0 && (
         <div
           aria-hidden
-          data-slot="tree-pins"
+          data-slot={slotOf("tree-pins")}
           className={partClass("tree-pins")}
         >
           {pins.map((pin, k) => {
@@ -1869,7 +1863,7 @@ function Tree<T extends TreeNode<T>>({
             return (
               <div
                 key={row.item.id}
-                data-slot="tree-pin"
+                data-slot={slotOf("tree-pin")}
                 style={{ top: pin.top, zIndex: pins.length - k }}
                 className={partClass("tree-pin")}
               >
@@ -1892,7 +1886,7 @@ function Tree<T extends TreeNode<T>>({
             key={`section:${section}`}
             role="group"
             aria-label={items.find((item) => item.id === section)?.section}
-            data-slot="tree-section"
+            data-slot={slotOf("tree-section")}
             className={partClass("tree-section")}
           >
             {renderRun(start, end)}
@@ -1910,7 +1904,7 @@ function Guides({ continues }: { continues: readonly boolean[] }) {
       // biome-ignore lint/suspicious/noArrayIndexKey: one per level, never reordered
       key={k}
       aria-hidden
-      data-slot="tree-guide"
+      data-slot={slotOf("tree-guide")}
       style={{
         left: `calc(var(--tree-inset) + ${k} * var(--tree-step) + var(--tree-line))`,
       }}
@@ -1951,7 +1945,7 @@ function ItemRow({
       {...Object.fromEntries(
         Object.entries(marks).map(([k, on]) => [k, on ? "" : undefined]),
       )}
-      data-slot="tree-row"
+      data-slot={slotOf("tree-row")}
       data-index={index}
       data-pinned={context.pinned ? "" : undefined}
       // A sweep crosses the row itself, under the copy pinned over it.
@@ -1975,7 +1969,7 @@ function ItemRow({
           says what the toggle shows, and → and ← work it. */}
       <span
         aria-hidden
-        data-slot="tree-toggle"
+        data-slot={slotOf("tree-toggle")}
         className={partClass("tree-toggle")}
         onMouseDown={opens ? (event) => event.preventDefault() : undefined}
         onClick={
@@ -1989,7 +1983,7 @@ function ItemRow({
       >
         {opens && (
           <ChevronRightIcon
-            data-slot="tree-chevron"
+            data-slot={slotOf("tree-chevron")}
             className={partClass("tree-chevron")}
           />
         )}
@@ -2016,7 +2010,7 @@ function LoadingRow({
   return (
     <div
       role="none"
-      data-slot="tree-row"
+      data-slot={slotOf("tree-row")}
       data-index={index}
       data-loading=""
       data-level={row.level}
@@ -2028,7 +2022,7 @@ function LoadingRow({
       <Guides continues={row.continues} />
       <span
         aria-hidden
-        data-slot="tree-toggle"
+        data-slot={slotOf("tree-toggle")}
         className={partClass("tree-toggle")}
       />
       <span
@@ -2036,12 +2030,12 @@ function LoadingRow({
         tabIndex={-1}
         aria-disabled="true"
         aria-level={row.level}
-        data-slot="tree-loading"
+        data-slot={slotOf("tree-loading")}
         className={partClass("tree-loading")}
       >
         <Skeleton className={cls("orz-tree-loading-bar")} />
         <span
-          data-slot="tree-loading-label"
+          data-slot={slotOf("tree-loading-label")}
           className={partClass("tree-loading-label")}
         >
           {label}
@@ -2073,14 +2067,14 @@ function HeadingRow({
     <div
       ref={rowRef}
       aria-hidden
-      data-slot="tree-heading"
+      data-slot={slotOf("tree-heading")}
       data-index={index}
       data-pinned={index === undefined ? "" : undefined}
       data-drop-target={dropTarget ? "" : undefined}
       className={partClass("tree-heading")}
     >
       <span
-        data-slot="tree-heading-text"
+        data-slot={slotOf("tree-heading-text")}
         className={partClass("tree-heading-text")}
       >
         {title}
@@ -2131,10 +2125,10 @@ function RenameField({
 
   React.useLayoutEffect(() => {
     const row = box.current?.parentElement;
-    const item = row?.querySelector("[data-slot=tree-item]");
+    const item = row?.querySelector(sel("orz-tree-item"));
     if (!row || !item) return;
     const measure = () => {
-      const label = item.querySelector("[data-slot=tree-label]");
+      const label = item.querySelector(sel("orz-tree-label"));
       const start = label?.querySelector("[data-rename-from]") ?? label;
       const rowRect = row.getBoundingClientRect();
       const itemRect = item.getBoundingClientRect();
@@ -2197,7 +2191,7 @@ function RenameField({
   return (
     <span
       ref={box}
-      data-slot="tree-rename-box"
+      data-slot={slotOf("tree-rename-box")}
       className={partClass("tree-rename-box")}
       style={place}
     >
@@ -2205,7 +2199,7 @@ function RenameField({
         <PopoverAnchor asChild>
           <Input
             ref={input}
-            data-slot="tree-rename"
+            data-slot={slotOf("tree-rename")}
             aria-label={labels.renameItem(initial)}
             aria-invalid={message !== undefined || undefined}
             aria-describedby={message === undefined ? undefined : messageId}
@@ -2235,7 +2229,7 @@ function RenameField({
           onCloseAutoFocus={(event) => event.preventDefault()}
           className={cls("orz-tree-rename-popover")}
         >
-          <p id={messageId} data-slot="tree-rename-message">
+          <p id={messageId} data-slot={slotOf("tree-rename-message")}>
             {message}
           </p>
         </PopoverContent>
@@ -2263,7 +2257,7 @@ function SelectBox({
 
   React.useLayoutEffect(() => {
     const row = box.current?.parentElement;
-    const item = row?.querySelector("[data-slot=tree-item]");
+    const item = row?.querySelector(sel("orz-tree-item"));
     if (!row || !item) return;
     const measure = () => {
       const icon = iconPlace(row);
@@ -2286,7 +2280,7 @@ function SelectBox({
     <span
       ref={box}
       aria-hidden
-      data-slot="tree-select"
+      data-slot={slotOf("tree-select")}
       data-placed={place ? "" : undefined}
       className={partClass("tree-select")}
       style={place}
@@ -2331,8 +2325,8 @@ function RowMenu({
     if (name !== undefined) return;
     const text = labelText(
       button.current
-        ?.closest("[data-slot=tree-row]")
-        ?.querySelector("[data-slot=tree-item]"),
+        ?.closest(sel("orz-tree-row"))
+        ?.querySelector(sel("orz-tree-item")),
     );
     if (text !== read) setRead(text);
   });
@@ -2345,11 +2339,11 @@ function RowMenu({
     return (
       <span
         aria-hidden
-        data-slot="tree-row-menu-cell"
+        data-slot={slotOf("tree-row-menu-cell")}
         className={partClass("tree-row-menu-cell")}
       >
         <span
-          data-slot="tree-row-menu-room"
+          data-slot={slotOf("tree-row-menu-room")}
           className={partClass("tree-row-menu-room")}
         />
       </span>
@@ -2357,7 +2351,7 @@ function RowMenu({
   }
   return (
     <span
-      data-slot="tree-row-menu-cell"
+      data-slot={slotOf("tree-row-menu-cell")}
       className={partClass("tree-row-menu-cell")}
     >
       <DropdownMenu open={open} onOpenChange={onOpenChange}>
@@ -2368,7 +2362,7 @@ function RowMenu({
             size="icon-xs"
             tabIndex={-1}
             aria-label={labels.rowActions(name ?? read)}
-            data-slot="tree-row-menu"
+            data-slot={slotOf("tree-row-menu")}
             // As the toggle: a press leaves the focus on the row.
             onMouseDown={(event) => event.preventDefault()}
             className={cls("orz-tree-row-menu")}
@@ -2443,7 +2437,7 @@ function TreeItem({
             "aria-haspopup": context.menu ? "menu" : undefined,
             draggable: context.draggable && !place ? true : undefined,
           })}
-      data-slot="tree-item"
+      data-slot={slotOf("tree-item")}
       // On the item rather than read off the tree, as a drag's image copies the item alone.
       data-selectable={context.selectable ? "" : undefined}
       onClick={(event) => {
@@ -2462,7 +2456,7 @@ function TreeItem({
 function TreeLabel({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="tree-label"
+      data-slot={slotOf("tree-label")}
       className={clsx(partClass("tree-label"), className)}
       {...props}
     />
@@ -2473,7 +2467,7 @@ function TreeLabel({ className, ...props }: React.ComponentProps<"span">) {
 function TreeCount({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="tree-count"
+      data-slot={slotOf("tree-count")}
       className={clsx(partClass("tree-count"), className)}
       {...props}
     />

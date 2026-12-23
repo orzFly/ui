@@ -27,10 +27,9 @@ describe("the site's text sizes", () => {
       ),
     ).toEqual(["text-lg", "md:text-2xl"]);
     // A line height after the slash leaves the step what it was.
-    expect(textStepsIn(`cn("text-sm/6", wrap ? "text-[13px]" : "")`)).toEqual([
-      "text-sm",
-      "text-[13px]",
-    ]);
+    expect(textStepsIn(`clsx("text-sm/6", wrap ? "text-[13px]" : "")`)).toEqual(
+      ["text-sm", "text-[13px]"],
+    );
     expect(
       textStepsIn(
         `"text-ui text-ui-sm text-prose-lg text-heading-3 text-display text-data text-title text-base md:text-ui touch:text-base text-[0.85em] text-muted-foreground"`,

@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@orz/ui/components/select";
 import { isPlainClick } from "@orz/ui/lib/link";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import { ShieldCheckIcon, ShieldOffIcon } from "lucide-react";
 import {
   type ComponentProps,
@@ -160,7 +160,7 @@ export function RoleSelect({
         id={id}
         size={size}
         aria-label={label}
-        className={cn("min-w-24", className)}
+        className={clsx("min-w-24", className)}
       >
         <SelectValue />
       </SelectTrigger>

@@ -16,8 +16,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@orz/ui/components/tooltip";
-import { cn } from "@orz/ui/lib/utils";
 import { Markdown } from "@orz/ui-markdown";
+import { clsx } from "clsx";
 import {
   ArchiveIcon,
   ArrowLeftIcon,
@@ -78,7 +78,7 @@ export function MailPanes() {
           <Pane
             edge={{ md: "end" }}
             asChild
-            className={cn(
+            className={clsx(
               "flex min-w-0 flex-1 flex-col md:w-56 md:flex-none",
               thread && "max-md:hidden",
             )}
@@ -131,7 +131,7 @@ export function MailPanes() {
           </Pane>
           <Pane
             asChild
-            className={cn(
+            className={clsx(
               "min-w-0 flex-1 flex-col",
               thread ? "flex" : "max-md:hidden md:flex",
             )}

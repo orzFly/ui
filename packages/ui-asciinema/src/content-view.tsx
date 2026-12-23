@@ -1,6 +1,7 @@
 import "#base/asciinema-player.css";
 import "#look/asciinema-player.css";
 import { Button } from "@orz/ui/components/button";
+import { slotOf } from "@orz/ui/names";
 import {
   ContentFallback,
   ContentLoading,
@@ -124,7 +125,7 @@ function LoadedCast({ source, placement, className, Next }: CastProps) {
         <Next source={source} placement={placement} />
         {scan !== undefined && (
           <p
-            data-slot="asciinema-player-note"
+            data-slot={slotOf("asciinema-player-note")}
             className={partClass("asciinema-player-note")}
           >
             {scan.error}

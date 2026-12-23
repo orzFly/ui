@@ -5,7 +5,7 @@ import { Avatar as AvatarPrimitive } from "radix-ui";
 import type * as React from "react";
 
 import type { PartState } from "../contract.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 type AvatarPart = PartState<"avatar">;
 export type AvatarSize = AvatarPart["size"];
@@ -23,7 +23,7 @@ function Avatar({
 }) {
   return (
     <AvatarPrimitive.Root
-      data-slot="avatar"
+      data-slot={slotOf("avatar")}
       // ARIA allows no name on a role-less span, and a reader that drops it
       // reads the initials instead. As an image the initials and the badge
       // are presentational, so the name is read on its own. An unnamed
@@ -47,7 +47,7 @@ function AvatarImage({
 }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
   return (
     <AvatarPrimitive.Image
-      data-slot="avatar-image"
+      data-slot={slotOf("avatar-image")}
       className={clsx(partClass("avatar-image"), className)}
       {...props}
     />
@@ -94,13 +94,13 @@ function AvatarFallback({
 }: React.ComponentProps<typeof AvatarPrimitive.Fallback>) {
   return (
     <AvatarPrimitive.Fallback
-      data-slot="avatar-fallback"
+      data-slot={slotOf("avatar-fallback")}
       className={clsx(partClass("avatar-fallback"), className)}
       {...props}
     >
       <span
         ref={fitWidth}
-        data-slot="avatar-fallback-glyph"
+        data-slot={slotOf("avatar-fallback-glyph")}
         className={partClass("avatar-fallback-glyph")}
       >
         {children}
@@ -112,7 +112,7 @@ function AvatarFallback({
 function AvatarBadge({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="avatar-badge"
+      data-slot={slotOf("avatar-badge")}
       className={clsx(partClass("avatar-badge"), className)}
       {...props}
     />
@@ -122,7 +122,7 @@ function AvatarBadge({ className, ...props }: React.ComponentProps<"span">) {
 function AvatarGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="avatar-group"
+      data-slot={slotOf("avatar-group")}
       className={clsx(partClass("avatar-group"), className)}
       {...props}
     />
@@ -135,7 +135,7 @@ function AvatarGroupCount({
 }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="avatar-group-count"
+      data-slot={slotOf("avatar-group-count")}
       className={clsx(partClass("avatar-group-count"), className)}
       {...props}
     />

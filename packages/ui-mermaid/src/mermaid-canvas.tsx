@@ -1,5 +1,6 @@
 import "#base/mermaid.css";
 import "#look/mermaid.css";
+import { slotOf } from "@orz/ui/names";
 import {
   type ContentSource,
   ContentTitleBarControls,
@@ -63,7 +64,7 @@ export function MermaidCanvas({
     // read off it all the same, being inherited.
     <div
       ref={probe}
-      data-slot="mermaid-canvas"
+      data-slot={slotOf("mermaid-canvas")}
       data-content-flush={flush ? "" : undefined}
       className={CANVAS}
     >
@@ -81,9 +82,15 @@ export function MermaidCanvas({
         // As tall as the pane at most, the complaint always in sight above
         // the source, which scrolls in what it leaves: the code view's own
         // cap lifted, so there is one scroller.
-        <div data-slot="mermaid-failed" className={clsx(FAILED, className)}>
+        <div
+          data-slot={slotOf("mermaid-failed")}
+          className={clsx(FAILED, className)}
+        >
           <ErrorLine error={result.error} />
-          <div data-slot="mermaid-failed-source" className={FAILED_SOURCE}>
+          <div
+            data-slot={slotOf("mermaid-failed-source")}
+            className={FAILED_SOURCE}
+          >
             {sourceView}
           </div>
         </div>

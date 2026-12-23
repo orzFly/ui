@@ -3748,8 +3748,7 @@ describe("Board column colours (UI-485)", () => {
   });
 
   // A coloured lane's band takes its 3px out of the header's height under every pointer, a
-  // strip's too, so the cards stay where they were: the band's rule outweighs the strip's, as
-  // tailwind-merge kept the band's class beside the strip's.
+  // strip's too, so the cards stay where they were: the band's rule outweighs the strip's.
   it("takes the band's 3px out of a coloured header's height, folded or not", () => {
     const heights = (color?: string, folded = false) => {
       render(

@@ -15,7 +15,7 @@ import {
   ToolbarLabel,
 } from "@orz/ui/components/toolbar";
 import { useSelection } from "@orz/ui/hooks/use-selection";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import {
   ArchiveIcon,
   MailIcon,
@@ -141,7 +141,7 @@ export function SelectedThreads() {
               <li className="flex min-h-row items-center gap-3 px-3 py-1.5 touch:min-h-touch">
                 <ListItemSelect aria-label={`Select “${thread.subject}”`} />
                 <span
-                  className={cn(
+                  className={clsx(
                     "min-w-0 flex-1 truncate",
                     thread.unread && "font-semibold",
                   )}

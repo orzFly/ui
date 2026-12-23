@@ -1,6 +1,7 @@
 import "#base/content.css";
 import "#look/content.css";
 import { LoadFailure } from "@orz/ui/components/load-failure";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import {
   type ComponentType,
@@ -120,7 +121,7 @@ function Failed({
   if (placement === "viewer") {
     return (
       <div
-        data-slot="content-failure"
+        data-slot={slotOf("content-failure")}
         className={clsx(partClass("content-failure", { placement }), className)}
       >
         <LoadFailure
@@ -149,7 +150,7 @@ function Failed({
   }
   return (
     <div
-      data-slot="content-failure"
+      data-slot={slotOf("content-failure")}
       className={clsx(partClass("content-failure", { placement }), className)}
     >
       <LoadFailure

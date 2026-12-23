@@ -1,5 +1,6 @@
 import demoApis from "virtual:orz-demo-api";
 import { describe, expect, it } from "vitest";
+import { shortName } from "../../../packages/ui/src/names/hash.ts";
 import { pageMarkdown } from "../scripts/markdown.ts";
 import { leadClause } from "../src/demos/demo-wall.tsx";
 import { render } from "../src/entry-server.tsx";
@@ -70,6 +71,25 @@ describe("pageMarkdown", () => {
     expect(md).toContain("[`Start`](/ui/start/index.md)");
   });
 
+  // `dev` names a part readably and a build in short; both are read the same.
+  it("leaves the label over a card's name out, however the build spells the part", async () => {
+    const card = (label: string) =>
+      page(
+        `<h1>Forms</h1><ul><li><a href="/ui/start/"><span class="${label}">Guide</span><span>Start</span><span>What it holds.</span></a></li></ul>`,
+      );
+    for (const name of [
+      "orz-link-card-label",
+      shortName("orz-link-card-label"),
+    ])
+      expect(await pageMarkdown(card(`x ${name}`), META, "/ui/")).toContain(
+        "- [Start](/ui/start/index.md): What it holds.\n",
+      );
+    // An element that is no such part is one of the card's own.
+    expect(await pageMarkdown(card("x"), META, "/ui/")).toContain(
+      "- [Guide](/ui/start/index.md): Start What it holds.\n",
+    );
+  });
+
   it("writes a table as a GFM table", async () => {
     const md = await pageMarkdown(
       page(
@@ -131,7 +151,7 @@ describe("pageMarkdown", () => {
     // As FenceFrame draws it before the highlighter: a strip with the tag and Copy, then the
     // code a line to a span.
     const block = (info: string) =>
-      `<div data-fence="${info}"><div data-slot="fence-frame"><div data-slot="fence-tools"><span data-slot="fence-lang">ts</span><button aria-label="Copy"></button></div><div><pre><code><span><span aria-hidden="true"></span>const a = 1;\n</span><span>  b();</span></code></pre></div><button data-slot="content-collapse-bar">Show all 31 lines</button></div></div>`;
+      `<div data-fence="${info}"><div class="orz-fence-frame"><div class="orz-fence-tools"><span>ts</span><button aria-label="Copy"></button></div><div><pre><code><span><span aria-hidden="true"></span>const a = 1;\n</span><span>  b();</span></code></pre></div><button class="orz-content-collapse-bar">Show all 31 lines</button></div></div>`;
     const md = await pageMarkdown(
       page(
         `<h1>Forms</h1>${block("ts title=&quot;retry.ts&quot;")}${block("")}`,

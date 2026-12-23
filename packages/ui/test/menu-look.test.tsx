@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Badge } from "../src/components/badge.tsx";
 import { FilterStatus } from "../src/components/dropdown-menu/filter-status.tsx";
 import { MARK_ROOM } from "../src/components/dropdown-menu/mark.tsx";
 import {
@@ -32,8 +33,6 @@ import {
   partClass,
   readPart,
 } from "../src/names/index.ts";
-import { matches } from "./cascade.ts";
-import { compiledCss, utilityRules } from "./compiled-selectors.ts";
 import { drawnIconSize } from "./icon-size.ts";
 import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 
@@ -176,29 +175,71 @@ describe("DropdownMenu's rows", () => {
     });
   });
 
-  it("keep a check item's box in a Checkbox's colours on the highlight", async () => {
+  it("light whatever a caller coloured in a row of any kind, but for a check's box and a tag's ink", () => {
+    const inside = (row: string) => (
+      <>
+        <span data-testid={`${row} count`} className="text-muted-foreground" />
+        <svg data-testid={`${row} icon`} className="text-destructive" />
+        <Badge data-testid={`${row} tag`} variant="marker" color="blue">
+          ops <b data-testid={`${row} in the tag`}>1</b>
+        </Badge>
+        <Badge data-testid={`${row} marker`} variant="marker">
+          beta
+        </Badge>
+      </>
+    );
     render(
       <Menu>
+        <DropdownMenuItem data-highlighted="">
+          {inside("item")}
+        </DropdownMenuItem>
         <DropdownMenuCheckboxItem checked data-highlighted="">
-          Wrap <span data-testid="word">lines</span>
+          {inside("check")}
         </DropdownMenuCheckboxItem>
+        <DropdownMenuRadioGroup value="a">
+          <DropdownMenuRadioItem value="a" data-highlighted="">
+            {inside("radio")}
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>{inside("sub")}</DropdownMenuSubTrigger>
+        </DropdownMenuSub>
       </Menu>,
     );
-    const row = slot("dropdown-menu-checkbox-item");
-    const word = screen.getByTestId("word");
-    expect(partCascaded(word, "color")).toBe(ACCENT());
-    // The row's class that carries the highlight's words in reaches past the box, a part of its
-    // own, where the cascade read here stops: its selector is held against the box instead.
-    const lit = utilityRules(
-      await compiledCss(
-        row.className.split(/\s+/).filter((name) => name.includes("-lit:")),
-      ),
-    ).filter((rule) => rule.declarations.some((d) => d.startsWith("color:")));
-    expect(lit).not.toEqual([]);
-    expect(lit.some((rule) => matches(word, rule.selector))).toBe(true);
+    act(() => (slot("dropdown-menu-sub-trigger") as HTMLElement).focus());
+    const color = (id: string) =>
+      partDeclaration(screen.getByTestId(id), "color");
+    for (const row of ["item", "check", "radio", "sub"]) {
+      for (const lit of ["count", "icon", "in the tag", "marker"])
+        expect(color(`${row} ${lit}`), `${row} ${lit}`).toMatchObject({
+          value: ACCENT(),
+          layer: "utilities",
+        });
+      expect(color(`${row} tag`), `${row} tag`).toMatchObject({
+        value: drawn("badge", "text-(color:--tag-ink,var(--primary))", "color"),
+        layer: "orz.default",
+      });
+    }
     const mark = slot("checkbox-mark");
     for (const el of [mark, ...mark.querySelectorAll("*")])
-      expect(lit.some((rule) => matches(el, rule.selector))).toBe(false);
+      expect(partCascaded(el, "color")).not.toBe(ACCENT());
+  });
+
+  // A caller's utility stands in the same layer, and in a stylesheet that may load after the look's:
+  // one under two variants weighs three classes (`dark:hover:`).
+  it("light a caller's colour under any two variants, and not one it insists on", () => {
+    render(
+      <Menu>
+        <DropdownMenuItem data-highlighted="">
+          <i data-testid="three" className="[&&&]:text-destructive" />
+          <i data-testid="four" className="[&&&&]:text-destructive" />
+        </DropdownMenuItem>
+      </Menu>,
+    );
+    expect(partCascaded(screen.getByTestId("three"), "color")).toBe(ACCENT());
+    expect(partCascaded(screen.getByTestId("four"), "color")).toBe(
+      drawn("dropdown-menu-item", "text-destructive", "color"),
+    );
   });
 
   it("light a submenu's trigger while it is open, and what is in it while it is focused", () => {
@@ -470,6 +511,9 @@ function Fruit({ position }: { position?: "popper" | "item-aligned" }) {
       <SelectContent position={position}>
         <SelectItem value="apple">
           Apple <span data-testid="word" className="text-muted-foreground" />
+          <Badge data-testid="tag" variant="marker" color="blue">
+            ops
+          </Badge>
         </SelectItem>
         <SelectItem value="pear">Pear</SelectItem>
       </SelectContent>
@@ -510,6 +554,10 @@ describe("Select", () => {
     // The focus's words reach the caller's own muted ones.
     expect(partCascaded(screen.getByTestId("word"), "color")).toBe(
       drawn("select-item", "text-accent-foreground", "color"),
+    );
+    // A tag keeps its ink.
+    expect(partCascaded(screen.getByTestId("tag"), "color")).toBe(
+      drawn("badge", "text-(color:--tag-ink,var(--primary))", "color"),
     );
   });
 

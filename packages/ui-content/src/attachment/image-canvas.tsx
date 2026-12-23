@@ -1,5 +1,6 @@
 import "#base/zoom-canvas.css";
 import "#look/zoom-canvas.css";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import { useState } from "react";
 import { partClass } from "../names.ts";
@@ -42,7 +43,7 @@ export function ImageCanvas({
   if (failed) {
     return (
       <img
-        data-slot="zoom-canvas-still"
+        data-slot={slotOf("zoom-canvas-still")}
         src={src}
         alt={alt}
         className={clsx(STILL, className)}

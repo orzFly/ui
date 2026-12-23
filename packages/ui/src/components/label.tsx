@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Label as LabelPrimitive } from "radix-ui";
 import type * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 function Label({
   className,
@@ -12,7 +12,7 @@ function Label({
 }: React.ComponentProps<typeof LabelPrimitive.Root>) {
   return (
     <LabelPrimitive.Root
-      data-slot="label"
+      data-slot={slotOf("label")}
       className={clsx(partClass("label"), className)}
       {...props}
     />

@@ -1,5 +1,6 @@
 import "#base/markdown.css";
 import "#look/markdown.css";
+import { slotOf } from "@orz/ui/names";
 import { Content } from "@orz/ui-content";
 import { clsx } from "clsx";
 import type { Element, ElementContent } from "hast";
@@ -237,7 +238,7 @@ function preOf(Fence: ComponentType<FenceProps>) {
             className,
           };
     return (
-      <div data-slot="markdown-fence" {...wrapperProps}>
+      <div data-slot={slotOf("markdown-fence")} {...wrapperProps}>
         <Fence code={fence.text} lang={fence.tag} meta={fence.meta} loc={loc} />
       </div>
     );
@@ -394,7 +395,11 @@ export const Markdown = memo(function Markdown({
   );
 
   return (
-    <div data-slot="markdown" ref={ref} className={clsx(MARKDOWN, className)}>
+    <div
+      data-slot={slotOf("markdown")}
+      ref={ref}
+      className={clsx(MARKDOWN, className)}
+    >
       <MarkdownPluginsContext.Provider value={inheritedOf(plugins)}>
         <CollapseFencesContext.Provider value={collapseFences}>
           <HeadingLevelContext.Provider value={level}>

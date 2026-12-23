@@ -112,6 +112,30 @@ function expanded(selector: string): string[] | null {
   return null;
 }
 
+/**
+ * A selector with each `:not(:where(A, B *))` and `:not(:is(A, B *))` written as
+ * `:not(A):not(B *)`, which says the same: happy-dom reads no list inside `:not()`, and `matches`
+ * reads a `:not(B *)` only when that is all it holds.
+ */
+function flatNot(selector: string): string {
+  const pseudo = /:not\(:(?:is|where)\(/g;
+  for (let m = pseudo.exec(selector); m; m = pseudo.exec(selector)) {
+    const start = m.index + m[0].length;
+    let end = start;
+    for (let depth = 1; depth > 0; end++) {
+      if (selector[end] === "(") depth++;
+      if (selector[end] === ")") depth--;
+    }
+    // More after the list, `:not(:is(A, B)[x])`, is not a list of its own.
+    if (selector[end] !== ")") continue;
+    const flat = topLevel(selector.slice(start, end - 1))
+      .map((arg) => `:not(${arg})`)
+      .join("");
+    return flatNot(selector.slice(0, m.index) + flat + selector.slice(end + 1));
+  }
+  return selector;
+}
+
 const EMPTY = /(?<!\\):empty\b/;
 
 /** `matches` for a selector with `:empty`, which happy-dom gives an element that holds only text. */
@@ -137,9 +161,9 @@ export function matches(el: Element, selector: string): boolean {
   if (EMPTY.test(selector)) return matchesEmpty(el, selector);
   const list = topLevel(selector);
   if (list.length > 1) return list.some((one) => matches(el, one));
-  const each = expanded(selector);
+  let rest = flatNot(selector);
+  const each = expanded(rest);
   if (each) return each.some((one) => matches(el, one));
-  let rest = selector;
   for (;;) {
     const pseudo = /:(is|not)\(/g;
     let found:

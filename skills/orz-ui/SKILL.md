@@ -95,6 +95,11 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 
 ## CSS and your own look
 
+- Import one stylesheet: `@orz/ui/tailwind.css` after `tailwindcss` in an app on Tailwind, or
+  `@orz/ui/page.css` in one without it. Never add `@orz/ui/styles.css`, an `@orz/ui-*/styles.css`
+  or an `@source` for an `@orz` package to an app whose bundler takes the components' stylesheets:
+  they load every look, the ones turned off included. `styles.css` is for a page that links its
+  stylesheets itself.
 - In a Vite app, add `orz()` from `@orz/ui/vite` to the plugins. It writes the layer order first
   in `<head>` and gives the components' classes short names in a production build. Without Vite,
   write `layerStatement()`'s `@layer …;` first in the first stylesheet.
@@ -113,7 +118,8 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 - Production builds rename the classes in CSS, never in JS. In a script, take names from
   `@orz/ui/names`: `sel("orz-button")`, `cls(…)`, and `readPart(el, "button")` for a button's
   variant, size and intent, which no attribute carries. The parts of another package
-  in that table have the same functions in its own `names` entry.
+  in that table have the same functions in its own `names` entry. Never look for a part by
+  `data-slot`, in a script, a stylesheet or a browser test: a production build writes none.
 - In a CSS Module, write `:global(.orz-button)`.
 
 ## Packages

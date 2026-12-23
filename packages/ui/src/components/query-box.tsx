@@ -43,7 +43,7 @@ import type {
 } from "../hooks/use-query-history.ts";
 import { isPlainClick } from "../lib/link.ts";
 import { documentOf, windowOf } from "../lib/other-window.ts";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import { buttonVariants } from "./button.tsx";
 import { FilterStatus } from "./dropdown-menu/filter-status.tsx";
 import { type CaretPosition, HighlightedInput } from "./highlighted-input.tsx";
@@ -60,7 +60,7 @@ export type OptionProps = {
   role: "option";
   tabIndex: -1;
   "aria-selected": boolean;
-  "data-slot": "query-box-option";
+  "data-slot": string | undefined;
   className: string;
   onMouseMove: () => void;
   onClick: () => void;
@@ -320,7 +320,7 @@ function HistoryRow<C>({
 }) {
   const props = {
     ...option,
-    "data-slot": "query-history-row",
+    "data-slot": slotOf("query-history-row"),
     // Its own part's class beside the row's: what its × reads its row by.
     className: clsx(option.className, partClass("query-history-row")),
     onClick: (event: MouseEvent<HTMLElement>) => {
@@ -335,19 +335,19 @@ function HistoryRow<C>({
   const content = (
     <>
       <ClockIcon
-        data-slot="query-box-option-icon"
+        data-slot={slotOf("query-box-option-icon")}
         className={partClass("query-box-option-icon")}
         aria-hidden
       />
       <span
-        data-slot="query-box-option-text"
+        data-slot={slotOf("query-box-option-text")}
         className={partClass("query-box-option-text")}
       >
         {highlightLine(entry.q, schema, providers, commands)}
       </span>
       <span
         aria-hidden
-        data-slot="query-history-remove"
+        data-slot={slotOf("query-history-remove")}
         className={REMOVE}
         // Kept from the row, whose click would submit the query, and from a
         // link row's default, which would go there or open a tab.
@@ -733,7 +733,7 @@ export function QueryBox<R, C = never>({
     if (hl === NONE) return;
     const row = documentOf(list.current).getElementById(`${listId}-${hl}`);
     const before = row?.previousElementSibling;
-    if (before?.getAttribute("data-slot") === "query-group-heading") {
+    if (before?.classList.contains(cls("orz-query-group-heading"))) {
       before.scrollIntoView?.({ block: "nearest" });
     }
     row?.scrollIntoView?.({ block: "nearest" });
@@ -995,7 +995,7 @@ export function QueryBox<R, C = never>({
     // Focus never leaves the input; aria-activedescendant does the walking.
     tabIndex: -1,
     "aria-selected": idx === hl,
-    "data-slot": "query-box-option",
+    "data-slot": slotOf("query-box-option"),
     className: partClass("query-box-option"),
     onMouseMove: () => setHighlight(idx),
     onClick: () => choose(rows[idx]),
@@ -1045,18 +1045,18 @@ export function QueryBox<R, C = never>({
       return (
         <div key={rowKey(row)} {...option}>
           <SquareSlashIcon
-            data-slot="query-box-option-icon"
+            data-slot={slotOf("query-box-option-icon")}
             className={partClass("query-box-option-icon")}
             aria-hidden
           />
           <span
-            data-slot="query-box-option-text"
+            data-slot={slotOf("query-box-option-text")}
             className={partClass("query-box-option-text")}
           >
             {highlightLine(row.text, schema, providers, commands)}
           </span>
           <span
-            data-slot="query-box-option-hint"
+            data-slot={slotOf("query-box-option-hint")}
             className={partClass("query-box-option-hint")}
           >
             {row.line.command.summarize(row.line.args)}
@@ -1095,7 +1095,7 @@ export function QueryBox<R, C = never>({
       >
         {drawn?.leading == null ? (
           <Icon
-            data-slot="query-box-option-icon"
+            data-slot={slotOf("query-box-option-icon")}
             className={partClass("query-box-option-icon")}
             aria-hidden
           />
@@ -1103,7 +1103,7 @@ export function QueryBox<R, C = never>({
           // The words say which value it is; the mark only shows it.
           <span
             aria-hidden
-            data-slot="query-value-leading"
+            data-slot={slotOf("query-value-leading")}
             className={partClass("query-value-leading")}
           >
             {drawn.leading}
@@ -1111,7 +1111,7 @@ export function QueryBox<R, C = never>({
         )}
         {drawn?.body ?? (
           <span
-            data-slot="query-box-option-value"
+            data-slot={slotOf("query-box-option-value")}
             className={partClass("query-box-option-value")}
           >
             {row.row.text}
@@ -1119,7 +1119,7 @@ export function QueryBox<R, C = never>({
         )}
         {(blocked ?? row.row.hint) !== undefined && (
           <span
-            data-slot="query-box-option-hint"
+            data-slot={slotOf("query-box-option-hint")}
             className={partClass("query-box-option-hint")}
           >
             {blocked ?? row.row.hint}
@@ -1127,7 +1127,7 @@ export function QueryBox<R, C = never>({
         )}
         {drawn?.trailing != null && (
           <span
-            data-slot="query-value-trailing"
+            data-slot={slotOf("query-value-trailing")}
             className={partClass("query-value-trailing")}
           >
             {drawn.trailing}
@@ -1169,7 +1169,7 @@ export function QueryBox<R, C = never>({
 
   return (
     <search
-      data-slot="query-box"
+      data-slot={slotOf("query-box")}
       className={clsx(
         partClass("query-box", { panel, "list-align": listAlign }),
         className,
@@ -1177,11 +1177,14 @@ export function QueryBox<R, C = never>({
     >
       {/* The input's own box, which the leading icon stands against however
           the panel below is set. */}
-      <div data-slot="query-box-field" className={partClass("query-box-field")}>
+      <div
+        data-slot={slotOf("query-box-field")}
+        className={partClass("query-box-field")}
+      >
         {leading !== undefined && (
           <span
             aria-hidden
-            data-slot="query-box-leading"
+            data-slot={slotOf("query-box-leading")}
             className={partClass("query-box-leading")}
           >
             {leading}
@@ -1259,7 +1262,7 @@ export function QueryBox<R, C = never>({
           id={listId}
           role="listbox"
           aria-label="Suggestions"
-          data-slot="query-box-panel"
+          data-slot={slotOf("query-box-panel")}
           // Without this, pressing on a row blurs the input first and the
           // listbox is gone before the click arrives.
           onMouseDown={(e) => e.preventDefault()}
@@ -1286,7 +1289,7 @@ export function QueryBox<R, C = never>({
                 <div
                   id={headingId}
                   role="presentation"
-                  data-slot="query-group-heading"
+                  data-slot={slotOf("query-group-heading")}
                   className={partClass("query-group-heading")}
                 >
                   {segment.heading}
@@ -1299,7 +1302,7 @@ export function QueryBox<R, C = never>({
             <div
               ref={statusLine}
               role="presentation"
-              data-slot="query-status"
+              data-slot={slotOf("query-status")}
               className={partClass("query-status")}
             >
               {shownStatus}

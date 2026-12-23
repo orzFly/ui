@@ -20,9 +20,10 @@
    size of its own (shared/rows.css, `row-icons`). Highlighted (`data-highlighted`, or a
    submenu's trigger focused or open), it takes the accent's fill and words and the state cue.
    The highlight's text colour reaches everything in the row, the caller's icons and words
-   included, as a row in a menu reads as one: the state sets `--menu-item-lit`, and a rule under
-   a container query on it, held as a class on each row (dropdown-menu.tsx), colours what is
-   inside. A check item's box keeps a Checkbox's own colours on the fill.
+   included, as a row in a menu reads as one: the state sets `--menu-item-lit`, and `lit-ink`
+   (shared/rows.css) under a container query on it colours what is inside. A rule over the state
+   that named everything in the row (`[data-highlighted] *`) would restyle everything under any
+   element that toggles the state.
 
    A row in an intent (`--intent-success`, `-warning`, `-danger`, the palette's destructive) is
    written and drawn in its status colour: the words mix in 65% of the foreground, as Button's
@@ -219,5 +220,19 @@
 
   .orz-dropdown-menu-mark-room {
     @apply pr-8;
+  }
+}
+
+/* Over the caller's own colours inside a row, which are utilities. */
+@layer utilities {
+  :is(
+    .orz-dropdown-menu-item,
+    .orz-dropdown-menu-checkbox-item,
+    .orz-dropdown-menu-radio-item,
+    .orz-dropdown-menu-sub-trigger
+  ) {
+    @container style(--menu-item-lit: 1) {
+      @apply lit-ink;
+    }
   }
 }

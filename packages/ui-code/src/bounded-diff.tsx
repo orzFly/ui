@@ -1,5 +1,6 @@
 import "#base/code-block.css";
 import "#look/code-block.css";
+import { slotOf } from "@orz/ui/names";
 import type {
   FileContents,
   FileDiffMetadata,
@@ -130,7 +131,7 @@ export function boundedDiff(
       return <react.MultiFileDiff {...props} options={drawn} />;
     return (
       <>
-        <p data-slot="code-block-note" className={NOTE}>
+        <p data-slot={slotOf("code-block-note")} className={NOTE}>
           Too many changes to compare line by line — showing the old text, then
           the new.
         </p>

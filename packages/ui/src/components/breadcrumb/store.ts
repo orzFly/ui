@@ -1,3 +1,4 @@
+import { cls, sel } from "../../names/index.ts";
 import {
   OverflowStore,
   type PartMeta,
@@ -28,15 +29,18 @@ const EMPTY: BreadcrumbResult = {
   column: false,
 };
 
-/** The `data-slot` of a level's own words, which the last level cuts short. */
-export const WORDS = "breadcrumb-words";
-
-const NAMES = new Set([
-  "breadcrumb-link",
-  "breadcrumb-text",
-  "breadcrumb-page",
-]);
-const SEPARATORS = new Set(["breadcrumb-menu-trigger", "breadcrumb-separator"]);
+/** A level's own words, which the last level cuts short. */
+const WORDS = cls("orz-breadcrumb-words");
+/** What a level is named by, and what stands after it. */
+const NAMES = [
+  sel("orz-breadcrumb-link"),
+  sel("orz-breadcrumb-text"),
+  sel("orz-breadcrumb-page"),
+].join(", ");
+const SEPARATORS = [
+  sel("orz-breadcrumb-menu-trigger"),
+  sel("orz-breadcrumb-separator"),
+].join(", ");
 
 const px = (value: string) => Number.parseFloat(value) || 0;
 
@@ -47,8 +51,8 @@ const px = (value: string) => Number.parseFloat(value) || 0;
  */
 function nameWidths(el: Element): { width: number; narrowest?: number } {
   const own = outerWidth(el);
-  const words = [...el.children].find(
-    (child) => child.getAttribute("data-slot") === WORDS,
+  const words = [...el.children].find((child) =>
+    child.classList.contains(WORDS),
   );
   if (!words) return { width: own };
   const shown = words.getBoundingClientRect().width;
@@ -75,11 +79,10 @@ function levelWidths(li: HTMLElement): {
   let separator = 0;
   let count = 0;
   for (const child of li.children) {
-    const slot = child.getAttribute("data-slot") ?? "";
-    if (NAMES.has(slot)) {
+    if (child.matches(NAMES)) {
       name = nameWidths(child);
       count++;
-    } else if (SEPARATORS.has(slot)) {
+    } else if (child.matches(SEPARATORS)) {
       separator = outerWidth(child);
       count++;
     }

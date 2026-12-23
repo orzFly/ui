@@ -6,7 +6,7 @@ import { clsx } from "clsx";
 import { Separator as SeparatorPrimitive } from "radix-ui";
 import type * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 function Separator({
   className,
@@ -29,14 +29,14 @@ function Separator({
     // a screen reader hears.
     const line = (
       <span
-        data-slot="separator-line"
+        data-slot={slotOf("separator-line")}
         aria-hidden
         className={partClass("separator-line")}
       />
     );
     return (
       <div
-        data-slot="separator"
+        data-slot={slotOf("separator")}
         data-label=""
         className={clsx(
           partClass("separator", { orientation: "horizontal" }),
@@ -45,14 +45,14 @@ function Separator({
         {...rest}
       >
         {line}
-        <span data-slot="separator-label">{label}</span>
+        <span data-slot={slotOf("separator-label")}>{label}</span>
         {line}
       </div>
     );
   }
   return (
     <SeparatorPrimitive.Root
-      data-slot="separator"
+      data-slot={slotOf("separator")}
       decorative={decorative}
       orientation={orientation}
       className={clsx(partClass("separator", { orientation }), className)}

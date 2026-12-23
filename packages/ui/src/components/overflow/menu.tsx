@@ -24,7 +24,8 @@ export function OverflowMenu<M extends PartMeta>({
   store: OverflowStore<M, OverflowResult>;
   align: "start" | "end";
   className?: string;
-  "data-slot": string;
+  /** The menu's, as `slotOf` gives it. */
+  "data-slot": string | undefined;
   /** Wraps the folded parts' menu forms and `after` (Toolbar: its item context saying "overflow"). */
   surface?: (children: React.ReactNode) => React.ReactNode;
   /** Items kept after the folded parts, parted from them by a separator. */

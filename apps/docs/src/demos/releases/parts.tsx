@@ -12,7 +12,7 @@ import {
   TooltipTrigger,
 } from "@orz/ui/components/tooltip";
 import { isPlainClick } from "@orz/ui/lib/link";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import {
   type ComponentProps,
   createContext,
@@ -103,7 +103,7 @@ export function StatusBadge({ release }: { release: Release }) {
   return (
     <Badge
       {...STATUS_BADGE[release.status]}
-      className={cn(
+      className={clsx(
         "tabular-nums",
         release.status === "superseded" && "px-0 text-muted-foreground",
       )}

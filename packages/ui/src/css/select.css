@@ -19,9 +19,8 @@
 
    An item is a menu's row: highlighted by the focus, it takes the accent's fill and words and
    the state cue, and the focus's text colour reaches what is inside it through
-   `--select-item-lit`, as a DropdownMenuItem's highlight does through `--menu-item-lit`; the rule
-   that colours it is held as a class on the item (select.tsx). Its icons are a row's
-   (shared/rows.css, `row-icons`). Its words and what they hold sit on one line beside the
+   `--select-item-lit`, as a DropdownMenuItem's highlight does through `--menu-item-lit`
+   (shared/rows.css, `lit-ink`). Its icons are a row's (`row-icons`). Its words and what they hold sit on one line beside the
    check, which stands in the room at the item's end. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
@@ -109,5 +108,14 @@
   }
   :is(.orz-select-scroll-up-button, .orz-select-scroll-down-button) {
     @apply [&_:where(svg:not([class*='size-']))]:size-4;
+  }
+}
+
+/* Over the caller's own colours inside the item, which are utilities. */
+@layer utilities {
+  .orz-select-item {
+    @container style(--select-item-lit: 1) {
+      @apply lit-ink;
+    }
   }
 }

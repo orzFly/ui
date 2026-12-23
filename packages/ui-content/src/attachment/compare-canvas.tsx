@@ -1,6 +1,7 @@
 import "#base/media-compare.css";
 import "#look/media-compare.css";
 import { Slider } from "@orz/ui/components/slider";
+import { slotOf } from "@orz/ui/names";
 import {
   type CSSProperties,
   type ReactNode,
@@ -325,7 +326,7 @@ export function CompareCanvas({
       <>
         {controls}
         <div
-          data-slot="compare-canvas-failed"
+          data-slot={slotOf("compare-canvas-failed")}
           data-testid="compare-canvas"
           data-maximized={maximized ? "" : undefined}
           className={partClass("compare-canvas-failed")}
@@ -333,7 +334,7 @@ export function CompareCanvas({
           {[before, after].map((side) => (
             <img
               key={side.label}
-              data-slot="compare-canvas-failed-image"
+              data-slot={slotOf("compare-canvas-failed-image")}
               src={side.file?.url}
               alt={`${side.label}: ${side.file?.name ?? ""}`}
               className={partClass("compare-canvas-failed-image")}
@@ -360,7 +361,7 @@ export function CompareCanvas({
     view !== null && (
       // In screen pixels like ImageCanvas's, under the picture only.
       <div
-        data-slot="compare-checker"
+        data-slot={slotOf("compare-checker")}
         aria-hidden
         className={CHECKERBOARD}
         style={{
@@ -382,7 +383,7 @@ export function CompareCanvas({
       {controls}
       <div
         ref={zoom.canvasRef}
-        data-slot="compare-canvas"
+        data-slot={slotOf("compare-canvas")}
         data-testid="compare-canvas"
         data-mode={mode}
         data-zoom={view === null ? undefined : view.z.toFixed(4)}
@@ -408,7 +409,7 @@ export function CompareCanvas({
               return (
                 <div
                   key={which}
-                  data-slot="compare-pane"
+                  data-slot={slotOf("compare-pane")}
                   className={PANE[which]}
                   style={{
                     left: pane.x,
@@ -426,11 +427,11 @@ export function CompareCanvas({
               );
             })
           : natural !== null && (
-              <div data-slot="compare-overlay" className={OVERLAY}>
+              <div data-slot={slotOf("compare-overlay")} className={OVERLAY}>
                 {shown !== "diff" &&
                   checker({ width: natural.w, height: natural.h }, false)}
                 <div
-                  data-slot="compare-layer"
+                  data-slot={slotOf("compare-layer")}
                   aria-hidden={hidden("before") || undefined}
                   inert={hidden("before")}
                   className={LAYER.before}
@@ -438,7 +439,7 @@ export function CompareCanvas({
                   {picture(before, false)}
                 </div>
                 <div
-                  data-slot="compare-layer"
+                  data-slot={slotOf("compare-layer")}
                   aria-hidden={hidden("after") || undefined}
                   inert={hidden("after")}
                   className={LAYER.after}
@@ -472,7 +473,7 @@ export function CompareCanvas({
               }}
             />
             <input
-              data-slot="compare-canvas-swipe"
+              data-slot={slotOf("compare-canvas-swipe")}
               type="range"
               min={0}
               max={100}
@@ -518,7 +519,11 @@ function Placed({
         };
   if (side.content !== undefined) {
     return (
-      <div data-slot="compare-drawing" className={DRAWING} style={style}>
+      <div
+        data-slot={slotOf("compare-drawing")}
+        className={DRAWING}
+        style={style}
+      >
         {side.content}
       </div>
     );
@@ -526,7 +531,7 @@ function Placed({
   const url = side.file?.url;
   return (
     <img
-      data-slot="compare-image"
+      data-slot={slotOf("compare-image")}
       src={url}
       alt={`${side.label}: ${side.file?.name ?? ""}`}
       draggable={false}
@@ -548,7 +553,7 @@ function Crosshair({ x, y }: { x: number; y: number }) {
   return (
     <span
       aria-hidden
-      data-slot="compare-crosshair"
+      data-slot={slotOf("compare-crosshair")}
       data-testid="compare-crosshair"
       className={CROSSHAIR}
       style={{ left: x, top: y }}
@@ -589,9 +594,12 @@ export function CompareBar({
   const after = sideOf(pair.after);
   const shown = solo === null ? mode : null;
   return (
-    <div data-slot="compare-bar-box" className={partClass("compare-bar-box")}>
+    <div
+      data-slot={slotOf("compare-bar-box")}
+      className={partClass("compare-bar-box")}
+    >
       <div
-        data-slot="compare-bar"
+        data-slot={slotOf("compare-bar")}
         data-mode={mode}
         className={partClass("compare-bar")}
       >
@@ -624,7 +632,7 @@ export function CompareBar({
         />
         {shown === "onion" && (
           <div
-            data-slot="compare-bar-extra"
+            data-slot={slotOf("compare-bar-extra")}
             className={partClass("compare-bar-extra")}
           >
             <Slider
@@ -640,7 +648,7 @@ export function CompareBar({
         )}
         {shown === "diff" && (
           <div
-            data-slot="compare-bar-extra"
+            data-slot={slotOf("compare-bar-extra")}
             className={partClass("compare-bar-extra")}
           >
             Unchanged pixels are black.

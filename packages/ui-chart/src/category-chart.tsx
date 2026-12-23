@@ -5,6 +5,7 @@ import "#look/category-chart.css";
 import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
 import { useTimestampOptions } from "@orz/ui/components/timestamp";
 import { mergeRefs } from "@orz/ui/lib/utils";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import * as React from "react";
 import {
@@ -188,7 +189,7 @@ export function CategoryChart<Row>({
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's group, and would disable what it holds with it
     <div
       ref={merged}
-      data-slot="category-chart"
+      data-slot={slotOf("category-chart")}
       role="group"
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
@@ -203,7 +204,7 @@ export function CategoryChart<Row>({
           the focus; they are caught here, around what recharts draws. */}
       <div
         ref={plotRef}
-        data-slot="chart-plot"
+        data-slot={slotOf("chart-plot")}
         className={partClass("chart-plot")}
         {...input}
       >
@@ -262,7 +263,10 @@ export function CategoryChart<Row>({
           </BarChart>
         )}
         {!drawn && !loading && empty !== undefined && (
-          <div data-slot="chart-empty" className={partClass("chart-empty")}>
+          <div
+            data-slot={slotOf("chart-empty")}
+            className={partClass("chart-empty")}
+          >
             {empty}
           </div>
         )}
@@ -306,7 +310,7 @@ function NameTick({
   return (
     <g>
       <text
-        data-slot="category-chart-name"
+        data-slot={slotOf("category-chart-name")}
         x={Number(x)}
         y={Number(y)}
         dy="0.35em"
@@ -342,7 +346,7 @@ function CategoryBar({
   if (known === null || known === undefined) return null;
   return (
     <rect
-      data-slot="category-chart-bar"
+      data-slot={slotOf("category-chart-bar")}
       x={x}
       y={y}
       width={known === 0 ? 2 : Math.max(2, width)}
@@ -366,7 +370,11 @@ function ValueLabels({
   if (!plot || !x) return null;
   const band = plot.height / Math.max(1, values.length);
   return (
-    <g data-slot="chart-layer" aria-hidden className={partClass("chart-layer")}>
+    <g
+      data-slot={slotOf("chart-layer")}
+      aria-hidden
+      className={partClass("chart-layer")}
+    >
       {texts.map((text, i) => {
         const known = values[i] ?? null;
         const end =
@@ -375,7 +383,7 @@ function ValueLabels({
           <text
             // biome-ignore lint/suspicious/noArrayIndexKey: a row's place is its identity
             key={i}
-            data-slot="category-chart-value"
+            data-slot={slotOf("category-chart-value")}
             x={end + VALUE_GAP}
             y={plot.y + band * (i + 0.5)}
             dy="0.35em"

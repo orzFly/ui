@@ -463,6 +463,50 @@ describe("an image pair", () => {
     expect(sides(container)).toEqual(["v1", "v2"]);
   });
 
+  // A picture by its address, or by no more than a name with no extension:
+  // the lookup alone can say it is something else, and the pair is drawn.
+  it.each(["files/before.png", "files/before"])(
+    "links to a side the lookup finds is no image, %s, where the pair stands",
+    (address) => {
+      const files = lookup();
+      const { container } = draw(`![v1](${address}) → ![v2](files/after.png)`, {
+        resolve,
+        useSource: files.useSource,
+      });
+      const paragraph = container.querySelector(PARAGRAPH);
+      const pair = container.querySelector("[data-slot=media-compare]");
+      expect(pair).not.toBeNull();
+      files.answer(address, found("before.txt", { mime: "text/plain" }));
+      files.answer("files/after.png", found("after.png"));
+      expect(container.querySelector(PARAGRAPH)).toBe(paragraph);
+      expect(container.querySelector("[data-slot=media-compare]")).toBe(pair);
+      const link = side(container, "before").querySelector("a");
+      expect(link?.textContent).toBe("before.txt");
+      expect(link?.getAttribute("href")).toBe("/download/before.txt");
+      expect(side(container, "before").querySelector("img")).toBeNull();
+      expect(side(container, "after").querySelector("img")).not.toBeNull();
+      expect(
+        screen.getByRole<HTMLButtonElement>("button", { name: "Swipe" })
+          .disabled,
+      ).toBe(true);
+    },
+  );
+
+  it("leaves files their address says are none alone, whatever the lookup says", () => {
+    const files = lookup();
+    const { container } = draw("![v1](files/a.md) → ![v2](files/b.md)", {
+      resolve,
+      useSource: files.useSource,
+    });
+    const paragraph = container.querySelector(PARAGRAPH);
+    expect(paragraph?.tagName).toBe("DIV");
+    files.answer("files/a.md", found("a.png", { mime: "image/png" }));
+    files.answer("files/b.md", found("b.png", { mime: "image/png" }));
+    expect(container.querySelector(PARAGRAPH)).toBe(paragraph);
+    expect(container.querySelector("[data-slot=media-compare]")).toBeNull();
+    expect(container.querySelectorAll("img")).toHaveLength(2);
+  });
+
   it("asks nothing about a side resolve leaves as written", () => {
     const files = lookup();
     const { container } = draw(

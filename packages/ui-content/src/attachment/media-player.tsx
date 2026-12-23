@@ -2,7 +2,7 @@ import "#base/media-player.css";
 import "#look/media-player.css";
 import { MediaControls } from "@orz/ui/components/media-controls";
 import { documentOf, isElement } from "@orz/ui/lib/other-window";
-import { sel } from "@orz/ui/names";
+import { sel, slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import { Play } from "lucide-react";
 import {
@@ -162,7 +162,7 @@ function MediaFrame({
   if (media.failed && onError !== undefined) return null;
 
   const unplayable = (
-    <p data-slot="media-error" className={partClass("media-error")}>
+    <p data-slot={slotOf("media-error")} className={partClass("media-error")}>
       {UNPLAYABLE}
     </p>
   );
@@ -203,7 +203,7 @@ function MediaFrame({
     // controls and the picture inside, which carry the roles.
     <ContentFrame
       ref={frameRef}
-      data-slot={video ? "video-player" : "audio-player"}
+      data-slot={slotOf(video ? "video-player" : "audio-player")}
       data-failed={media.failed ? "" : undefined}
       title={title}
       className={clsx(
@@ -215,7 +215,7 @@ function MediaFrame({
       {header}
       {video ? (
         <section
-          data-slot="media-screen"
+          data-slot={slotOf("media-screen")}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the picture is where the keyboard shortcuts start, as a native video's is
           tabIndex={0}
           aria-label={title}
@@ -227,7 +227,7 @@ function MediaFrame({
             <>
               {/* biome-ignore lint/a11y/useMediaCaption: an uploaded file carries no caption track to offer */}
               <video
-                data-slot="media-player-video"
+                data-slot={slotOf("media-player-video")}
                 ref={setElement}
                 src={src}
                 // A page of embeds must not download every file.
@@ -241,7 +241,7 @@ function MediaFrame({
               {!media.started && element !== null && (
                 <button
                   type="button"
-                  data-slot="media-player-start"
+                  data-slot={slotOf("media-player-start")}
                   aria-label="Play video"
                   // The bar's play button is the keyboard's way in.
                   tabIndex={-1}
@@ -249,11 +249,11 @@ function MediaFrame({
                   onClick={actions.toggle}
                 >
                   <span
-                    data-slot="media-player-start-disc"
+                    data-slot={slotOf("media-player-start-disc")}
                     className={partClass("media-player-start-disc")}
                   >
                     <Play
-                      data-slot="media-player-start-icon"
+                      data-slot={slotOf("media-player-start-icon")}
                       className={partClass("media-player-start-icon")}
                     />
                   </span>

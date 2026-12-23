@@ -23,6 +23,7 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 import { useDirtySource } from "@orz/ui/lib/unsaved-guard";
+import { slotOf } from "@orz/ui/names";
 import { syntaxSlots, useTheme } from "@orz/ui/theme";
 import { clsx } from "clsx";
 import {
@@ -118,7 +119,8 @@ export type CodeEditorProps = {
   extensions?: Extension;
   /**
    * data-slot of the host element. Tests reach a specific editor kind
-   * through it; the default names the generic shell.
+   * through it; the default names the generic shell. A production build
+   * writes none, as it writes no other part's.
    */
   slot?: string;
   /**
@@ -578,7 +580,7 @@ export function CodeEditor({
   return (
     <div
       ref={host}
-      data-slot={slot ?? "code-editor"}
+      data-slot={slotOf(slot ?? "code-editor")}
       data-read-only={readOnly ? "true" : undefined}
       className={clsx(partClass("code-editor", { variant }), className)}
     >
@@ -590,7 +592,7 @@ export function CodeEditor({
         <div
           ref={standIn}
           aria-hidden
-          data-slot="code-editor-stand-in"
+          data-slot={slotOf("code-editor-stand-in")}
           className={clsx(partClass("code-editor-stand-in"), root.className)}
           style={standInStyle(initialValue, lineNumbers, root.tabSize)}
         >

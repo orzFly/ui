@@ -3,7 +3,7 @@ import "#look/slider.css";
 import { clsx } from "clsx";
 import { Slider as SliderPrimitive } from "radix-ui";
 import * as React from "react";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /** Which of several thumbs this is, in the words Radix gives an unnamed one. */
 function thumbPart(index: number, count: number) {
@@ -39,7 +39,7 @@ function Slider({
 
   return (
     <SliderPrimitive.Root
-      data-slot="slider"
+      data-slot={slotOf("slider")}
       defaultValue={defaultValue}
       value={value}
       min={min}
@@ -53,12 +53,12 @@ function Slider({
       {...props}
     >
       <SliderPrimitive.Track
-        data-slot="slider-track"
+        data-slot={slotOf("slider-track")}
         className={partClass("slider-track")}
       >
         {trackChildren}
         <SliderPrimitive.Range
-          data-slot="slider-range"
+          data-slot={slotOf("slider-range")}
           className={partClass("slider-range")}
         />
       </SliderPrimitive.Track>
@@ -82,7 +82,7 @@ function Slider({
               : { "aria-label": ariaLabel && `${ariaLabel} ${part}` };
         return (
           <SliderPrimitive.Thumb
-            data-slot="slider-thumb"
+            data-slot={slotOf("slider-thumb")}
             {...name}
             aria-valuetext={valueText?.(current, index)}
             // biome-ignore lint/suspicious/noArrayIndexKey: thumbs are positional, one per value

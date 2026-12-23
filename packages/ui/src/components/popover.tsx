@@ -8,7 +8,7 @@ import { roundedEdgePadding } from "../lib/collision-padding.ts";
 import { isElement } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { SheetFormContext } from "./menu-sheet/form.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
@@ -17,25 +17,34 @@ import { useComposedRef } from "./overflow/util.ts";
 function Popover({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+  return <PopoverPrimitive.Root data-slot={slotOf("popover")} {...props} />;
 }
 
 function PopoverTrigger({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
-  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
+  return (
+    <PopoverPrimitive.Trigger
+      data-slot={slotOf("popover-trigger")}
+      {...props}
+    />
+  );
 }
 
 function PopoverClose({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Close>) {
-  return <PopoverPrimitive.Close data-slot="popover-close" {...props} />;
+  return (
+    <PopoverPrimitive.Close data-slot={slotOf("popover-close")} {...props} />
+  );
 }
 
 function PopoverAnchor({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
-  return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />;
+  return (
+    <PopoverPrimitive.Anchor data-slot={slotOf("popover-anchor")} {...props} />
+  );
 }
 
 /**
@@ -73,7 +82,7 @@ function PopoverContent({
   return (
     <PopoverPrimitive.Portal container={container ?? fallback}>
       <PopoverPrimitive.Content
-        data-slot="popover-content"
+        data-slot={slotOf("popover-content")}
         ref={surfaceRef}
         align={align}
         sideOffset={sideOffset}

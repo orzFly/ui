@@ -3,6 +3,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
+import { shortName } from "../../../packages/ui/src/names/hash.ts";
 import { skillText } from "../../../scripts/readme.ts";
 import { siteUrl } from "../../../scripts/site.ts";
 import { buildSite } from "../scripts/build.ts";
@@ -239,8 +240,8 @@ describe("a build under /ui/", () => {
     expect(end).toBeGreaterThan(0);
     // The patch's own frame around its text, where the wait would otherwise stand.
     const fence = after.slice(0, end);
-    expect(fence).toContain('data-slot="fence-frame"');
-    expect(fence).not.toContain("content-loading");
+    expect(fence).toContain(shortName("orz-fence-frame"));
+    expect(fence).not.toContain(shortName("orz-content-loading"));
     // In place, not written at the end of the page for a script to swap in.
     expect(html).not.toContain('<template id="B:');
   });
@@ -268,6 +269,14 @@ describe("a build under /ui/", () => {
         },
       });
       expect(went).toBe(`/ui${to}?thread=t1#reply`);
+    }
+  });
+
+  it("draws every page without a data-slot on any element", () => {
+    for (const route of routes) {
+      const html = readFileSync(join(dist, route, "index.html"), "utf8");
+      // In a tag: a page may show the word in its text or its code.
+      expect(html, route).not.toMatch(/<[a-z][^<>]*\sdata-slot=/);
     }
   });
 

@@ -31,7 +31,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import {
   type ThemeMode,
   type ThemePick,
@@ -175,7 +175,7 @@ export function ThemeSwatch({
   return (
     <span
       aria-hidden
-      data-slot="theme-menu-swatch"
+      data-slot={slotOf("theme-menu-swatch")}
       className={partClass("theme-menu-swatch")}
     >
       {schemesOf(theme).map((scheme) => {
@@ -183,12 +183,12 @@ export function ThemeSwatch({
         return (
           <span
             key={scheme}
-            data-slot="theme-menu-swatch-scheme"
+            data-slot={slotOf("theme-menu-swatch-scheme")}
             className={partClass("theme-menu-swatch-scheme")}
             style={{ backgroundColor: palette?.tokens.background }}
           >
             <span
-              data-slot="theme-menu-swatch-dot"
+              data-slot={slotOf("theme-menu-swatch-dot")}
               className={partClass("theme-menu-swatch-dot")}
               style={{ backgroundColor: palette?.tokens.primary }}
             />
@@ -216,14 +216,14 @@ function TerminalSwatch({
   return (
     <span
       aria-hidden
-      data-slot="theme-menu-terminal-swatch"
+      data-slot={slotOf("theme-menu-terminal-swatch")}
       className={partClass("theme-menu-terminal-swatch")}
       style={{ backgroundColor: terminal?.["terminal-background"] }}
     >
       {ANSI.map((name) => (
         <span
           key={name}
-          data-slot="theme-menu-terminal-swatch-chip"
+          data-slot={slotOf("theme-menu-terminal-swatch-chip")}
           className={partClass("theme-menu-terminal-swatch-chip")}
           style={{ backgroundColor: terminal?.[`ansi-${name}`] }}
         />
@@ -268,7 +268,7 @@ function SchemeMarks({
     return (
       <span
         aria-hidden
-        data-slot="theme-menu-scheme-mark"
+        data-slot={slotOf("theme-menu-scheme-mark")}
         data-side={side}
         data-missing={has ? undefined : ""}
         title={has ? name : `No ${side} palette`}
@@ -286,7 +286,7 @@ function SchemeMarks({
   };
   return (
     <span
-      data-slot="theme-menu-marks"
+      data-slot={slotOf("theme-menu-marks")}
       className={partClass("theme-menu-marks")}
     >
       {mark("light")}
@@ -651,11 +651,11 @@ export function ThemeMenu({
         <>
           <PaletteIcon
             aria-hidden
-            data-slot="theme-menu-customize-icon"
+            data-slot={slotOf("theme-menu-customize-icon")}
             className={partClass("theme-menu-customize-icon")}
           />
           <span
-            data-slot="theme-menu-row-label"
+            data-slot={slotOf("theme-menu-row-label")}
             className={partClass("theme-menu-row-label")}
           >
             {CUSTOMIZE_LABEL}
@@ -668,12 +668,12 @@ export function ThemeMenu({
         <>
           <Swatch theme={ui.theme} variant={ui.variant} />
           <span
-            data-slot="theme-menu-row-label"
+            data-slot={slotOf("theme-menu-row-label")}
             className={partClass("theme-menu-row-label")}
           >
             <MatchedText text={FOLLOW_LABEL} query={query.trim()} />{" "}
             <span
-              data-slot="theme-menu-row-detail"
+              data-slot={slotOf("theme-menu-row-detail")}
               className={partClass("theme-menu-row-detail")}
             >
               ({ui.theme.label})
@@ -689,12 +689,12 @@ export function ThemeMenu({
         <>
           <Swatch theme={theme as Theme} variant={variant.id} />
           <span
-            data-slot="theme-menu-row-label"
+            data-slot={slotOf("theme-menu-row-label")}
             className={partClass("theme-menu-row-label")}
           >
             {row.flat && (
               <span
-                data-slot="theme-menu-row-detail"
+                data-slot={slotOf("theme-menu-row-detail")}
                 className={partClass("theme-menu-row-detail")}
               >
                 {theme.label}
@@ -712,13 +712,13 @@ export function ThemeMenu({
       <>
         <Swatch theme={theme as Theme} />
         <span
-          data-slot="theme-menu-row-label"
+          data-slot={slotOf("theme-menu-row-label")}
           className={partClass("theme-menu-row-label")}
         >
           <MatchedText text={theme.label} query={query.trim()} />
           {palette && (
             <span
-              data-slot="theme-menu-row-detail"
+              data-slot={slotOf("theme-menu-row-detail")}
               className={partClass("theme-menu-row-detail")}
             >
               {" · "}
@@ -729,7 +729,7 @@ export function ThemeMenu({
         {onCustomize && customIds.has(theme.id) && (
           <span
             aria-hidden
-            data-slot="theme-menu-edit"
+            data-slot={slotOf("theme-menu-edit")}
             title="Edit"
             className={EDIT}
             // Kept from the row, whose click would pick the theme.

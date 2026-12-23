@@ -1,5 +1,6 @@
 import "#base/patch-view.css";
 import "#look/patch-view.css";
+import { slotOf } from "@orz/ui/names";
 import { partClass } from "./names.ts";
 
 const COUNTS = partClass("patch-view-counts");
@@ -12,15 +13,15 @@ const DELETED = partClass("patch-view-deleted");
  */
 export function PatchCounts({ plus, minus }: { plus: number; minus: number }) {
   return (
-    <span data-slot="patch-view-counts" className={COUNTS}>
+    <span data-slot={slotOf("patch-view-counts")} className={COUNTS}>
       {plus > 0 && (
-        <span data-slot="patch-view-added" className={ADDED}>
+        <span data-slot={slotOf("patch-view-added")} className={ADDED}>
           +{plus}
         </span>
       )}
       {plus > 0 && minus > 0 && " "}
       {minus > 0 && (
-        <span data-slot="patch-view-deleted" className={DELETED}>
+        <span data-slot={slotOf("patch-view-deleted")} className={DELETED}>
           −{minus}
         </span>
       )}

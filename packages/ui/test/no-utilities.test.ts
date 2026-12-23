@@ -1,37 +1,38 @@
 // @vitest-environment node
 import { join } from "node:path";
+import postcss from "postcss";
+import parser from "postcss-selector-parser";
 import { describe, expect, it } from "vitest";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
+import { compiledLooks } from "./compile-looks.ts";
 import {
   allowedIn,
   readWords,
+  SLOT_READ,
+  slotReadsIn,
+  slotWritesIn,
   utilitiesIn,
   type Words,
 } from "./no-utilities.ts";
 
-// A part draws from its look. A utility written in src/ reaches an app only while the app's
-// Tailwind scans @orz/ui's dist/ (styles.css's `@source "./dist"`), which UI-538 drops. So each
-// word of src/'s strings that Tailwind compiles is listed in no-utilities.allowed.txt: a class an
-// element still takes from the app's build (`held`, each given a home before the scan goes), or
-// a word that only happens to be a utility's name (`word`: an event's "resize", a computed
-// "absolute").
+// A part draws from its look, and no app's Tailwind scans @orz/ui, so a utility written in src/
+// draws nothing. Each word of src/'s strings that Tailwind compiles is therefore listed in
+// no-utilities.allowed.txt as one that only happens to be a utility's name (an event's "resize",
+// a computed "absolute").
 
 const PACKAGE = join(import.meta.dirname, "..");
-/** Defines `cn`, which sibling packages and apps still merge their own class lists with. */
-const UTILS = "src/lib/utils.ts";
 
-const { found, stale, untraced, cn } = await utilitiesIn(PACKAGE);
+const { found, stale, untraced, merges } = await utilitiesIn(PACKAGE);
 const lines = allowedIn(PACKAGE);
-const held = lines.filter((line) => line.why.startsWith("held: ")).length;
 
 describe("Tailwind utilities in @orz/ui's source", () => {
   it("are read from values and from the keys a class list is joined from, never from a comment, a type or an import path", () => {
     const found: Words = new Map();
-    const cn: string[] = [];
     readWords(
       "fixture.tsx",
       [
         'import "./look.css";',
-        'import { cn } from "../lib/utils.ts";',
+        'import { clsx } from "clsx";',
         'export { a } from "./a.ts";',
         'export * from "./b.ts";',
         "// px-1, /* px-1 */",
@@ -42,13 +43,12 @@ describe("Tailwind utilities in @orz/ui's source", () => {
         'const lazy = () => import("./lazy.ts");',
         "export function Box({ kind }: Props) {",
         // biome-ignore lint/suspicious/noTemplateCurlyInString: the fixture's own template literal
-        '  return <div className={cn("px-2", `gap-${kind} flex`)} title="hello">text-xs</div>;',
+        '  return <div className={clsx("px-2", `gap-${kind} flex`)} title="hello">text-xs</div>;',
         "}",
         'export const on = (open: boolean) => clsx({ hidden: !open, "px-3": open }, [open && { block: open }]);',
         "export const keys = { inline: 1 };",
       ].join("\n"),
       found,
-      cn,
     );
     expect([...found.keys()].sort()).toEqual([
       "block",
@@ -63,7 +63,6 @@ describe("Tailwind utilities in @orz/ui's source", () => {
       "touch:size-4",
     ]);
     expect(found.get("size-3")).toEqual(new Map([["fixture.tsx", [8]]]));
-    expect(cn).toEqual(["fixture.tsx:2", "fixture.tsx:12"]);
   });
 
   it("are traced from every rule they generate to a string", () => {
@@ -81,21 +80,98 @@ describe("Tailwind utilities in @orz/ui's source", () => {
     expect(stale).toEqual([]);
   });
 
-  it(`are each held or a word, the ${held} held classes first: UI-538 gives each a home`, () => {
-    let pastHeld = false;
-    const wrong = lines.flatMap((line) => {
-      const kind = /^(held|word): \S/.exec(line.why)?.[1];
-      if (kind === "word") pastHeld = true;
-      return kind && !(kind === "held" && pastHeld)
-        ? []
-        : [`${line.at}: ${line.text}`];
-    });
-    expect(wrong).toEqual([]);
+  it("are each a word that only happens to be a utility's name", () => {
+    expect(
+      lines
+        .filter((line) => !/^word: \S/.test(line.why))
+        .map((line) => `${line.at}: ${line.text}`),
+    ).toEqual([]);
   });
 });
 
-describe("cn", () => {
-  it("is neither imported nor called in src but where it is defined", () => {
-    expect(cn.filter((use) => !use.startsWith(`${UTILS}:`))).toEqual([]);
+/** The looks that colour what a caller put inside a part, over the caller's own colour there. */
+const OVER_A_CALLER = [
+  "dropdown-menu.css",
+  "highlighted-input.css",
+  "segmented-control.css",
+  "select.css",
+];
+
+describe("A look's rule among the app's utilities", () => {
+  const looks = compiledLooks(CONTRACTS.map((contract) => contract.package));
+  const rules = [...looks].flatMap(([look, css]) => {
+    const found: { file: string; selector: string; sets: string[] }[] = [];
+    postcss.parse(css).walkAtRules("layer", (layer) => {
+      if (layer.params !== "utilities") return;
+      layer.walkRules((rule) => {
+        const sets: string[] = [];
+        rule.walkDecls((decl) => {
+          sets.push(decl.prop);
+        });
+        for (const selector of rule.selectors)
+          found.push({ file: look.file, selector, sets });
+      });
+    });
+    return found;
   });
+
+  it("is only of the four that colour what a caller put inside a part", () => {
+    expect([...new Set(rules.map((rule) => rule.file))].sort()).toEqual(
+      OVER_A_CALLER,
+    );
+  });
+
+  it("sets a colour, and never on a part itself", () => {
+    for (const { file, selector, sets } of rules) {
+      expect(sets, `${file}: ${selector}`).toEqual(["color"]);
+      // Any class the last compound names, but in a `:not()`.
+      let part = "";
+      parser((root) => {
+        const nodes = root.first.nodes;
+        const last = nodes.findLastIndex((node) => node.type === "combinator");
+        const read = (node: parser.Node) => {
+          if (node.type === "class" && node.value.startsWith("orz-"))
+            part = node.value;
+          if (node.type === "pseudo" && node.value === ":not") return;
+          if ("nodes" in node) for (const each of node.nodes) read(each);
+        };
+        for (const node of nodes.slice(last + 1)) read(node);
+      }).processSync(selector);
+      expect(part, `${file}: ${selector}`).toBe("");
+    }
+  });
+});
+
+describe("data-slot", () => {
+  it.each([
+    'el.querySelector("[data-slot=button]")',
+    'el.getAttribute("data-slot") === "button"',
+    'el.hasAttribute("data-slot")',
+    "el.dataset.slot",
+    'el.dataset["slot"]',
+    'props["data-slot"]',
+    'attributeFilter: ["data-slot"]',
+    "child.properties.dataSlot",
+    '"has-data-[slot=button]:p-0"',
+    '"*:data-[slot=button]:p-0"',
+  ])("is known as read in %s", (line) => {
+    expect(line).toMatch(SLOT_READ);
+  });
+
+  it("is not known as read where it is written", () => {
+    expect('<p data-slot={slotOf("button")} />').not.toMatch(SLOT_READ);
+    expect('{ "data-slot": slotOf("button") }').not.toMatch(SLOT_READ);
+  });
+
+  it("finds no element, in src or in a stylesheet at the package's root", () => {
+    expect(slotReadsIn(PACKAGE)).toEqual([]);
+  });
+
+  it("is written through slotOf and setSlot, which a production build leaves out", () => {
+    expect(slotWritesIn(PACKAGE)).toEqual([]);
+  });
+});
+
+it("no source merges class lists: a caller's class wins over a part's by layer", () => {
+  expect(merges).toEqual([]);
 });

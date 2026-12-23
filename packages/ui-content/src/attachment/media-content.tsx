@@ -3,6 +3,7 @@ import "#look/attachment-viewer.css";
 import "#base/zoom-canvas.css";
 import "#look/zoom-canvas.css";
 import { isPlainClick } from "@orz/ui/lib/link";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import {
   type FileLike,
@@ -94,7 +95,7 @@ export function imageContent(): ContentRenderer {
     if (placement === "viewer") {
       return (
         <img
-          data-slot="zoom-canvas-still"
+          data-slot={slotOf("zoom-canvas-still")}
           src={file.url}
           alt={file.name}
           className={clsx(partClass("zoom-canvas-still"), className)}
@@ -115,7 +116,9 @@ export function imageContent(): ContentRenderer {
           <img
             {...placed}
             data-slot={
-              viewer === null ? undefined : "attachment-viewer-linked-image"
+              viewer === null
+                ? undefined
+                : slotOf("attachment-viewer-linked-image")
             }
             src={file.url}
             alt={alt}
@@ -134,7 +137,7 @@ export function imageContent(): ContentRenderer {
       // reaches it, a modified click opens the file where the reader asked,
       // and the viewer hands the focus back to it on close (UI-249).
       <a
-        data-slot="attachment-viewer-image-link"
+        data-slot={slotOf("attachment-viewer-image-link")}
         href={viewHref}
         className={partClass("attachment-viewer-image-link")}
         onClick={(e) => {

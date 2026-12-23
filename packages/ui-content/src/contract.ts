@@ -11,6 +11,8 @@ export const CONTRACT = {
     placement: { values: ["document", "viewer"] },
   },
 
+  // On FrameBar's look: a name alone, by which a page finds a block's strip.
+  "content-header": {},
   // The heading, the name and the tag are on ToolbarItem's and ToolbarItemText's looks.
   "content-frame-heading": {},
   "content-frame-name": {},
@@ -226,6 +228,7 @@ export const LOOK_OF: {
   "content-image-skeleton": "content",
   "content-image-skeleton-fill": "content",
   "content-failure": "content",
+  "content-header": "content-frame",
   "content-frame-heading": "content-frame",
   "content-frame-name": "content-frame",
   "content-frame-tag": "content-frame",

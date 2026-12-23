@@ -8,7 +8,7 @@ import * as React from "react";
 
 import { otherDocument } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /** How long the pointer rests on a trigger before its tooltip opens, in ms. */
 const TOOLTIP_DELAY_MS = 200;
@@ -50,7 +50,7 @@ function TooltipProvider({
   return (
     <ProviderHoverContext.Provider value={disabled}>
       <TooltipPrimitive.Provider
-        data-slot="tooltip-provider"
+        data-slot={slotOf("tooltip-provider")}
         delayDuration={delayDuration ?? TOOLTIP_DELAY_MS}
         skipDelayDuration={skipDelayDuration ?? TOOLTIP_SKIP_DELAY_MS}
         disableHoverableContent={disabled}
@@ -88,7 +88,7 @@ function Tooltip({
   return (
     <HoverableContext.Provider value={!disabled}>
       <TooltipPrimitive.Root
-        data-slot="tooltip"
+        data-slot={slotOf("tooltip")}
         disableHoverableContent={disabled}
         {...props}
       />
@@ -108,7 +108,7 @@ function TooltipTrigger({
 }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
   return (
     <TooltipPrimitive.Trigger
-      {...(asChild ? {} : { "data-slot": "tooltip-trigger" })}
+      {...(asChild ? {} : { "data-slot": slotOf("tooltip-trigger") })}
       asChild={asChild}
       {...props}
     />
@@ -134,22 +134,22 @@ function TooltipContent({
   return (
     <TooltipPrimitive.Portal container={container ?? fallback}>
       <TooltipPrimitive.Content
-        data-slot="tooltip-content"
+        data-slot={slotOf("tooltip-content")}
         data-hoverable={hoverable || undefined}
         sideOffset={sideOffset}
         className={clsx(partClass("tooltip-content"), className)}
         // One that takes no pointer takes it inline, which outweighs the
         // `pointer-events: auto` Radix writes inline on it while a modal
         // dialog holds the pointer off the page: Radix lays this style over
-        // its own, and no look may be !important. theme.css takes the
-        // pointer from the wrapper Radix places it in.
+        // its own, and no look may be !important. Its base takes
+        // the pointer from the wrapper Radix places it in.
         style={hoverable ? style : { pointerEvents: "none", ...style }}
         {...props}
       >
         {children}
         <TooltipPrimitive.Arrow asChild width={10} height={7}>
           <svg
-            data-slot="tooltip-arrow"
+            data-slot={slotOf("tooltip-arrow")}
             aria-hidden="true"
             width={10}
             height={7}
