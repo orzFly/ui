@@ -364,8 +364,7 @@
       @apply bg-background [--background:inherit];
     }
 
-    /* Chained `:not()`s rather than one `:not()` of a list, which weighs the same: the tests'
-       cascade reads a plain compound. */
+    /* Chained `:not()`s, each of which weighs its class; one `:not()` of a list weighs one. */
     .orz-pane-group > :not(.orz-window):not(.orz-masthead) {
       @apply border-0 shadow-seam;
     }

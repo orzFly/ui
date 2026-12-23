@@ -98,10 +98,8 @@
     min-width: 0;
     flex: 1;
   }
-  /* One selector, not a list: compiled under touch, a list becomes one `:is()` with a
-     combinator inside, which test/cascade.ts cannot read. */
   .orz-theme-editor-fields:has(.orz-info-popover-trigger)
-  .orz-theme-editor-field-head {
+    .orz-theme-editor-field-head {
     @variant touch {
       min-height: var(--spacing-touch, 36px);
     }

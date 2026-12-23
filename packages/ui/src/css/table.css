@@ -179,8 +179,7 @@
 }
 
 /* The cue on a row's first cell, whatever element the caller put there: a container's rule for
-   what it holds. `> :first-child`, not `*:first:`, which Tailwind writes as an `:is()` that
-   cascade.ts cannot read. */
+   what it holds. */
 @layer orz.context {
   @container style(--table-cue: current) {
     .orz-table-row > :first-child {

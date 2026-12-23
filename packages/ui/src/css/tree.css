@@ -58,8 +58,7 @@
      icons are the app's, with nothing on them a rule over the row's state could name, and such
      a rule would restyle every svg under whatever toggles the state; so the states set a flag on
      the item (`--tree-faded`, `--tree-icon`) and one rule under a container query acts on the
-     icons where the item says so. The leading icon is the item's first child, written `> `
-     rather than Tailwind's `*:`, which test/cascade.ts cannot read;
+     icons where the item says so. The leading icon is the item's first child;
    - the rename field (`tree-rename`, on an Input) is a field of the row's xs control height,
      filled with the page's background and set in a little, its text the UI's size on every width
      and selectable, its ring drawn on its edge so it stays inside the row; invalid, it keeps its

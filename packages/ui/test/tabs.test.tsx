@@ -685,9 +685,14 @@ describe("Tabs filling a pane", () => {
         drawn("tabs-trigger", "bg-background", "background-color"),
       );
       expect(partCascaded(tab, "box-shadow"), name).toBeUndefined();
-      expect(partCascaded(tab, "min-height"), name).toMatch(
-        /^var\(--spacing-row\b/,
-      );
+      for (const el of [tab, more]) {
+        expect(partCascaded(el, "min-height"), name).toMatch(
+          /^var\(--spacing-row\b/,
+        );
+        expect(partCascaded(el, "min-height", { touch: true }), name).toMatch(
+          /^var\(--spacing-touch\b/,
+        );
+      }
       expect(partCascaded(more, "border-left-width"), name).toBe(
         drawn("tabs-overflow-trigger", "border-x", "border-left-width"),
       );

@@ -76,7 +76,6 @@
   .orz-tabs-strip[data-pane]:not([data-measured]) {
     overflow-x: clip;
   }
-  /* Chained `:not()`s, which the tests' cascade reads as a plain compound. */
   .orz-tabs-strip:not([data-pane]):not([data-measured]) {
     width: fit-content;
     max-width: 100%;
@@ -156,15 +155,8 @@
     z-index: 1;
   }
 
-  /* A band's tabs on a frame's lid, the bar's height. Two rules, not a list: compiled under
-     touch, a list of selectors with a combinator becomes one `:is()` that test/cascade.ts cannot
-     read. */
-  .orz-frame-bar .orz-tabs-list--variant-default .orz-tabs-trigger {
-    min-height: var(--spacing-row, 1.75rem);
-    @variant touch {
-      min-height: var(--spacing-touch, 36px);
-    }
-  }
+  /* A band's tabs on a frame's lid, the bar's height. */
+  .orz-frame-bar .orz-tabs-list--variant-default .orz-tabs-trigger,
   .orz-frame-bar .orz-tabs-list--variant-default ~ .orz-tabs-overflow-trigger {
     min-height: var(--spacing-row, 1.75rem);
     @variant touch {

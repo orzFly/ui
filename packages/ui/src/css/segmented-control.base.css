@@ -43,8 +43,7 @@
     min-height: var(--spacing-control, 1.75rem);
   }
   /* After the sizes and as heavy, so it replaces them on touch. Two rules, not a list: compiled
-     under touch, a list becomes one `:is()` with a combinator inside, which test/cascade.ts
-     cannot read. */
+     under touch, a list becomes one `:is()`, which weighs for both what the heavier does. */
   .orz-segmented-control:not([data-collapsed]) {
     @variant touch {
       height: var(

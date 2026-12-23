@@ -13,8 +13,8 @@
    from the list it holds (`:has()`), a tab from the list it stands in, and the ⋯, which stands
    beside the list, as the list's sibling; a pane's line is the strip's own `data-pane`. So a line
    of tabs in a pane tab's panel stays a line. The current tab's rules name `[data-current]` in
-   each selector rather than take a `data-current:` variant, which would wrap a list of selectors
-   with combinators in one `:is()`, which test/cascade.ts cannot read.
+   each selector rather than take a `data-current:` variant, which would wrap the list in one
+   `:is()`, as heavy for each selector as for its heaviest.
 
    A line is its rule along the strip's foot, laid a pixel past its box on the rule of the bar it
    stands at the foot of, the current tab pressed onto it (`tab-line-cue`), or underlined under

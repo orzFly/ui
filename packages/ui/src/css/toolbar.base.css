@@ -178,7 +178,6 @@
    one class in this layer: `svg.` makes it heavier. In the base file, so it stays with the look
    turned off. */
 @layer orz.context {
-  /* Chained `:not()`s, which the tests' cascade reads as a plain compound. */
   .orz-toolbar[data-search-takeover]
     > .orz-toolbar-row
     > :not(.orz-toolbar-search):not(.orz-toolbar-rulers),

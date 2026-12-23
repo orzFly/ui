@@ -80,8 +80,7 @@
    ::before to the button under the pointer and send the click that ends the press to the
    header. Under a drag it takes no pointer either way. A folded header's children keep no
    margin, so nothing an app hangs past the header's edge, a dot before the title say, leaves
-   the strip: a container's rule for any child, written `> *` rather than Tailwind's `*:`,
-   which it writes `:is(.x > *)` and the tests' cascade cannot read. */
+   the strip: a container's rule for any child. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
