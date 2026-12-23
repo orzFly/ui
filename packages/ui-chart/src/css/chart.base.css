@@ -3,7 +3,9 @@
    The plot is what the readout, the empty words and the placeholder are placed in, and on touch a
    finger that moves down it scrolls the page, where one that moves across reads the chart. What is
    drawn over the marks takes no pointer, or the reading would end under its own cue; nor do the
-   empty words over a plot. The readout is as wide as its words, up to 16rem and never wider than
+   empty words over a plot. Those words stand in the middle: at the start of a heatmap's year, which
+   opens scrolled to its end, nobody would see them. The legend runs on in lines, as a column of its
+   series would take the plot's height. The readout is as wide as its words, up to 16rem and never wider than
    the chart.
 
    A series' mark is a span, which has no size inline; a line's is a line and any other's a square.
@@ -27,11 +29,17 @@
   .orz-chart-empty {
     position: absolute;
     inset: 0;
+    display: grid;
+    place-items: center;
   }
   .orz-chart-plot > .orz-chart-empty {
     pointer-events: none;
   }
 
+  .orz-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+  }
   .orz-chart-legend-mark {
     display: inline-block;
     flex-shrink: 0;

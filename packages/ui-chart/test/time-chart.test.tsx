@@ -9,7 +9,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { Bar, ComposedChart, XAxis, YAxis } from "recharts";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { partCascaded } from "../../ui/test/part-css.ts";
+import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import {
   TimeChart,
   type TimeChartProps,
@@ -465,8 +465,14 @@ describe("TimeChart", () => {
       const { container } = await draw();
       point(container, 6);
       expect(readout(container)?.textContent).toBe("Nov 24Sign-ins13");
-      expect(container.querySelector(".orz-chart-band-cue")).not.toBeNull();
-      expect(container.querySelector(".orz-chart-band-stub")).not.toBeNull();
+      const fill = (selector: string) =>
+        partCascaded(container.querySelector(selector) as Element, "fill");
+      expect(fill(".orz-chart-band-cue")).toBe(
+        drawn("chart-band-cue", "fill-accent", "fill"),
+      );
+      expect(fill(".orz-chart-band-stub")).toBe(
+        drawn("chart-band-stub", "fill-foreground", "fill"),
+      );
       expect(surface(container).dataset.reading).toBe("pointer");
       expect(live(container)).toBe("Nov 24: Sign-ins 13");
       // The band is drawn under the bars, in the chart's own layer.

@@ -154,7 +154,10 @@ describe("CategoryChart", () => {
   it("reads a row under a pointer: the accent across it, its name in the ink, no readout", async () => {
     const { container } = await draw();
     point(container, 2);
-    expect(container.querySelector("rect.orz-chart-row-cue")).not.toBeNull();
+    const cue = container.querySelector("rect.orz-chart-row-cue") as Element;
+    expect(partCascaded(cue, "fill")).toBe(
+      drawn("chart-row-cue", "fill-accent", "fill"),
+    );
     const admin = [...container.querySelectorAll("svg text")].find(
       (text) => text.textContent === "Admin",
     );

@@ -1,3 +1,9 @@
+import { Button } from "@orz/ui/components/button";
+import { NavList, NavListItem, NavListLink } from "@orz/ui/components/nav-list";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@orz/ui/components/segmented-control";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { partCascaded } from "../../ui/test/part-css.ts";
@@ -42,6 +48,34 @@ describe("Sparkline", () => {
     const ys = points(solid?.getAttribute("d")).map(([, y]) => y);
     expect(Math.max(...ys)).toBe(100);
     expect(Math.min(...ys)).toBe(0);
+  });
+
+  // Each of these sizes any svg in it as an icon.
+  it("fills its box in a control or a row that sizes its icons", () => {
+    const line = (
+      <Sparkline aria-label="Sign-ins" data={days([4, 8, 6, 5])} value="n" />
+    );
+    const { container } = render(
+      <>
+        <Button>{line}</Button>
+        <Button size="xs">{line}</Button>
+        <NavList aria-label="Places">
+          <NavListItem>
+            <NavListLink href="#a">{line}</NavListLink>
+          </NavListItem>
+        </NavList>
+        <SegmentedControl defaultValue="a" aria-label="Range">
+          <SegmentedControlItem value="a">{line}</SegmentedControlItem>
+        </SegmentedControl>
+      </>,
+    );
+    const plots = [...container.querySelectorAll("svg.orz-sparkline-plot")];
+    expect(plots).toHaveLength(4);
+    for (const plot of plots)
+      expect([
+        partCascaded(plot, "width"),
+        partCascaded(plot, "height"),
+      ]).toEqual(["100%", "100%"]);
   });
 
   it("dashes the stretch into a row still counting, and ends in a dot", () => {

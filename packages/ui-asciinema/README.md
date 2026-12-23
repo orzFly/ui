@@ -26,9 +26,11 @@ pnpm add @orz/ui-asciinema @orz/query @orz/themes @orz/ui @orz/ui-content lucide
 ```
 
 The recording brings its own look, as `@orz/ui`'s components do, and asciinema-player's own stylesheet
-with it, so there is no stylesheet of this package's to import: `styles.css` holds no rule. All of it is drawn in
-cascade layers that come before the app's own classes, so a class passed through `className`, and any
-rule of the app's for a part (`.orz-cast-screen`) or for what the player draws (`.ap-*`), wins over it.
+with it, so there is no stylesheet of this package's to import: `styles.css` holds no rule. All of it
+is drawn in cascade layers that come before the app's own classes, so a class passed through
+`className`, and any rule of the app's for a part (`.orz-cast-screen`) or for what the player draws
+(`.ap-*`), wins over it. The exception is what the player's own stylesheet marks `!important`, the
+clear ground of its text (`.ap-term-text`): in a layer, that beats even an important rule of the app's.
 `orz({ unstyled: ["asciinema-player"] })` from `@orz/ui/vite` turns the look off and leaves the player's
 stylesheet and the boxes its terminal is fitted to.
 

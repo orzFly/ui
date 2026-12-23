@@ -2,7 +2,11 @@ import { TimestampProvider } from "@orz/ui/components/timestamp";
 import { render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { drawnInDocument } from "../../ui/test/in-document.ts";
-import { partCascaded, partPx } from "../../ui/test/part-css.ts";
+import {
+  partCascaded,
+  partDeclaration,
+  partPx,
+} from "../../ui/test/part-css.ts";
 import { CalendarHeatmap } from "../src/calendar-heatmap.tsx";
 import { readPart } from "../src/names.ts";
 import { TimeChart } from "../src/time-chart.tsx";
@@ -36,6 +40,22 @@ async function chart() {
   );
   return container;
 }
+
+describe("with the look off", () => {
+  it("runs the legend on in lines, so it leaves the plot its height", async () => {
+    const legend = (await chart()).querySelector(
+      ".orz-chart-legend",
+    ) as Element;
+    for (const [property, value] of [
+      ["display", "flex"],
+      ["flex-wrap", "wrap"],
+    ] as const)
+      expect(partDeclaration(legend, property), property).toMatchObject({
+        value,
+        layer: "orz.base",
+      });
+  });
+});
 
 describe("a series' mark", () => {
   it("is a line for a line and a square for any other, in the legend and the readout", async () => {

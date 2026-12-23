@@ -34,11 +34,11 @@
   }
 
   .orz-chart-empty {
-    @apply grid place-items-center text-center text-muted-foreground;
+    @apply text-center text-muted-foreground;
   }
 
   .orz-chart-legend {
-    @apply m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-muted-foreground;
+    @apply m-0 list-none gap-x-4 gap-y-1 p-0 text-muted-foreground;
   }
   .orz-chart-legend-item {
     @apply m-0 flex items-center gap-1.5;
