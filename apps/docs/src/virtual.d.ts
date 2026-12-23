@@ -13,6 +13,11 @@ declare module "virtual:orz-looks" {
   export default looks;
 }
 
+declare module "virtual:orz-handed-down" {
+  const rows: import("../scripts/handed-down.ts").HandedDown[];
+  export default rows;
+}
+
 declare module "virtual:orz-site" {
   /** The public site's address, from the root package.json's `homepage`, ending in `/`. */
   const site: { url: string };

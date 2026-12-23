@@ -19,6 +19,7 @@ import {
   STORIES,
   styleTokens,
 } from "./data.ts";
+import { handedDown } from "./handed-down.ts";
 import { fillTemplate } from "./html.ts";
 import { llmsFull, llmsIndex, navOrder, SKILLS } from "./llms.ts";
 import { pageMarkdown } from "./markdown.ts";
@@ -265,6 +266,7 @@ const filesUnder = (dir: string) =>
  * What the pages restate from the code, as virtual modules worked out from it (data.ts):
  * `virtual:orz-install` every package's install lines, as the READMEs have them;
  * `virtual:orz-packages` each package's description; `virtual:orz-looks` each package's looks;
+ * `virtual:orz-handed-down` the tokens each look sets for what stands in its parts;
  * `virtual:orz-themes` the built-in themes' table; `virtual:orz-demo-api` the Storybook pages
  * each demo uses; and
  * `virtual:orz-ui-source` the class strings of `@orz/ui`'s internal parts, the lengths
@@ -290,6 +292,16 @@ export function dataPlugin(): Plugin {
       watch: CONTRACTS.map(({ dir }) =>
         join(APP, "../..", dir, "src/contract.ts"),
       ),
+    }),
+    "virtual:orz-handed-down": () => ({
+      data: handedDown(),
+      watch: [
+        ...CONTRACTS.flatMap(({ dir }) => [
+          join(APP, "../..", dir, "src/contract.ts"),
+          ...filesUnder(join(APP, "../..", dir, "src/css")),
+        ]),
+        join(UI, "theme.css"),
+      ],
     }),
     "virtual:orz-site": () => ({
       data: { url: siteUrl() },

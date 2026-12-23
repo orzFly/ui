@@ -6,6 +6,7 @@ const IDS = [
   "virtual:orz-install",
   "virtual:orz-packages",
   "virtual:orz-looks",
+  "virtual:orz-handed-down",
   "virtual:orz-themes",
   "virtual:orz-demo-api",
   "virtual:orz-ui-source",

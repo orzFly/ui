@@ -121,6 +121,32 @@ writes them there too:
 }
 ```
 
+### The ground it hands down
+
+**Where your skin fills a surface, hand its colour down as `--background`.** That is the ground a part
+stands on: a hex viewer and a code diff fill with it, and a tag mixes its tint with it. A
+default look sets it beside its own fill. With that look off nothing does, and a viewer you left in
+its default look draws the page's colour in the middle of your pane:
+
+```css
+@layer components {
+  .orz-pane-group {
+    --background: var(--card);
+    background: var(--card);
+  }
+}
+```
+
+It goes with the look, rather than staying in the base, as only the skin knows what it fills with. These
+are the looks that hand something down. Turn one off, and set the same tokens where you fill the same
+part, from your own colours:
+
+<HandedDown />
+
+`--card` is the ground a key steps its own colour from, and `--accent` the fill of a highlighted row. A
+masthead hands down every colour, worked out for a deep bar; one you fill with the card's colour needs
+only `--background`.
+
 <DoDont>
   <Do>
     Select a part and its values by their classes, `.orz-button--variant-ghost`, and a state by
@@ -261,7 +287,8 @@ not:
   whose place in the order matters to using it.
 - **Share the theme's tokens with the looks you leave on.** The skin takes its corners, its type
   sizes and its colours from the theme, so a drawn part beside a default one has the same radius
-  and changes with the same theme.
+  and changes with the same theme. Where it fills a surface, it hands
+  [the ground](#the-ground-it-hands-down) down too.
 
 ## In a CSS Module
 

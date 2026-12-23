@@ -1,3 +1,4 @@
+import handedDown from "virtual:orz-handed-down";
 import installs from "virtual:orz-install";
 import packageLooks from "virtual:orz-looks";
 import packages from "virtual:orz-packages";
@@ -279,12 +280,57 @@ function Looks() {
               <InlineCode className="whitespace-nowrap">{name}</InlineCode>
             </TableCell>
             <TableCell>
-              {looks.map((look, index) => (
-                <span key={look}>
-                  {index > 0 && ", "}
-                  <InlineCode className="whitespace-nowrap">{look}</InlineCode>
-                </span>
-              ))}
+              <Names of={looks} />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </ProseTable>
+  );
+}
+
+/** Names in a cell, each unbroken, a comma between two. */
+function Names({ of }: { of: readonly string[] }) {
+  return of.map((name, index) => (
+    <span key={name}>
+      {index > 0 && ", "}
+      <InlineCode className="whitespace-nowrap">{name}</InlineCode>
+    </span>
+  ));
+}
+
+/** The most tokens a row of `HandedDown` lists; a masthead's are every colour there is. */
+const LISTED = 4;
+
+/** The tokens each look sets for what stands in its parts, which a skin sets once the look is off. */
+function HandedDown() {
+  return (
+    <ProseTable>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Look</TableHead>
+          <TableHead>On</TableHead>
+          <TableHead>Sets</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {handedDown.map(({ look, on, tokens }) => (
+          <TableRow key={on[0]}>
+            <TableCell>
+              <InlineCode className="whitespace-nowrap">{look}</InlineCode>
+            </TableCell>
+            <TableCell>
+              <Names of={on} />
+            </TableCell>
+            <TableCell>
+              {tokens.length > LISTED ? (
+                <>
+                  <Names of={tokens.slice(0, LISTED)} /> and{" "}
+                  {tokens.length - LISTED} more
+                </>
+              ) : (
+                <Names of={tokens} />
+              )}
             </TableCell>
           </TableRow>
         ))}
@@ -408,6 +454,7 @@ export const mdxComponents = {
   Example,
   BelowFloor,
   BuiltinThemes,
+  HandedDown,
   Install,
   LinkButton,
   Looks,

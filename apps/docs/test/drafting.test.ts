@@ -18,6 +18,8 @@ import { contractData } from "../../../packages/ui/scripts/contract-data.ts";
 import { skinLint } from "../../../packages/ui/src/cli/skin-lint.ts";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { coverageProblems, landsOn } from "../drafting/coverage.ts";
+import { UNSTYLED } from "../drafting/unstyled.ts";
+import { handedDown, handedDownIn, landings } from "../scripts/handed-down.ts";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const SKIN = join(import.meta.dirname, "../drafting/skin");
@@ -74,6 +76,55 @@ describe("the Drafting skin", () => {
     } finally {
       rmSync(dir, { recursive: true });
     }
+  });
+
+  it("hands down what the looks it turns off do, wherever it fills the same part", () => {
+    // The bar is the sheet's own paper, which the pane group round it hands down.
+    const onPaper = [".orz-masthead"];
+    const rules = sheets.flatMap(({ root }) => {
+      const found: { on: string[]; fills: boolean }[] = [];
+      root.walkRules((rule) => {
+        found.push({
+          on: selectorParser()
+            .astSync(rule.selector)
+            .nodes.flatMap((selector) =>
+              landings(selector).map(({ on }) => on),
+            ),
+          fills: rule.some(
+            (node) =>
+              node.type === "decl" &&
+              /^background(?:-color)?$/.test(node.prop) &&
+              !/^(?:none|transparent|revert-layer)$/.test(node.value),
+          ),
+        });
+      });
+      return found;
+    });
+    const skin = postcss.parse(
+      sheets.map(({ root }) => root.toString()).join("\n"),
+    );
+    const asked: string[] = [];
+    const missing: string[] = [];
+    for (const { look, on, tokens } of handedDown()) {
+      if (!(UNSTYLED as readonly string[]).includes(look)) continue;
+      const contract = CONTRACTS.find(({ LOOKS }) => LOOKS.includes(look));
+      if (!contract) throw new Error(`${look} is in no contract`);
+      const given = handedDownIn(skin, contract, look);
+      for (const part of on) {
+        if (onPaper.includes(part)) continue;
+        if (!rules.some((rule) => rule.fills && rule.on.includes(part)))
+          continue;
+        asked.push(part);
+        const set = given.flatMap((row) =>
+          row.on.includes(part) ? row.tokens : [],
+        );
+        for (const token of tokens)
+          if (!set.includes(token)) missing.push(`${part} ${token}`);
+      }
+    }
+    expect(missing).toEqual([]);
+    expect(asked).toContain(".orz-pane-group");
+    expect(asked).toContain(".orz-dialog-content");
   });
 
   it("takes every colour from the theme and every size of type from its scale", () => {
