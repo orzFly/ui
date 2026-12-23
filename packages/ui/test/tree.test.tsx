@@ -1,5 +1,6 @@
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -2427,6 +2428,38 @@ describe("Tree, selected", () => {
         expect(app.arrive(withIds({ a: "z" }))).toEqual([["z"]]);
       });
 
+      it("keeps to the row when the app turns it down, whoever takes the id later", () => {
+        const app = later();
+        toggle("a");
+        rename("a", "z");
+        for (let i = 0; i < 2; i++)
+          expect(app.arrive([...LIST(), n("z")])).toEqual([]);
+        expect(ids()).toEqual(["a"]);
+      });
+
+      it("goes back with the row when the app shows it, then takes it back", () => {
+        const app = later({ controlled: true });
+        toggle("a");
+        rename("a", "z");
+        expect(app.arrive(withIds({ a: "z" }))).toEqual([["z"]]);
+        expect(app.arrive(LIST())).toEqual([["a"]]);
+        expect(app.arrive(LIST())).toEqual([]);
+        expect(ids()).toEqual(["a"]);
+      });
+
+      it("follows a row to an id another leaves at the same time", () => {
+        const app = later();
+        toggle("a");
+        rename("b", "y");
+        rename("a", "b");
+        expect(app.arrive(withIds({ a: "b", b: "y" }))).toEqual([["b"]]);
+        toggle("y");
+        rename("y", "x");
+        rename("b", "y");
+        toggle("b");
+        expect(app.arrive(withIds({ a: "y", b: "x" }))).toEqual([["x"]]);
+      });
+
       it("asks nothing of an app that changes its own selection, with the items or before", () => {
         const app = later({ controlled: true });
         toggle("a");
@@ -2535,6 +2568,323 @@ describe("Tree, selected", () => {
       act(() => seen.at(-1)?.select?.());
       expect(selected()).toEqual([5]);
     });
+  });
+});
+
+describe("Tree, its focus while the new items are on their way", () => {
+  let layout: Layout;
+  let data: FakeDataTransfer;
+  beforeEach(() => {
+    layout = stubLayout();
+    data = new FakeDataTransfer();
+  });
+  afterEach(() => layout.restore());
+
+  const LIST = () => [
+    ...["a", "b", "c", "d"].map((id) => n(id)),
+    n("folder", [n("inside")]),
+  ];
+  /** `nodes` with each id of `ids` given its new one. */
+  const withIds = (nodes: readonly Node[], ids: Record<string, string>) =>
+    nodes.map(
+      (node): Node => ({
+        ...node,
+        id: ids[node.id] ?? node.id,
+        name: ids[node.id] ?? node.name,
+        children: node.children && withIds(node.children, ids),
+      }),
+    );
+
+  /**
+   * A tree whose app answers a rename or a move at once, and shows it when `arrive` is called,
+   * or at once as well. A moved row's id gets a "2", or stays with `sameIds`.
+   */
+  function later({
+    list = LIST(),
+    atOnce = false,
+    sameIds = false,
+    ...props
+  }: Props & { list?: Node[]; atOnce?: boolean; sameIds?: boolean } = {}) {
+    let show: (items: Node[]) => void = () => {};
+    let coming: Node[] = list;
+    function App() {
+      const [items, setItems] = React.useState(list);
+      show = setItems;
+      const answer = (next: Node[]) => {
+        coming = next;
+        if (atOnce) setItems(next);
+      };
+      return (
+        <>
+          <div data-scroller="" style={{ overflowY: "auto" }}>
+            {renderTree({
+              items,
+              defaultExpanded: ["folder"],
+              onRename: (node, name) => {
+                answer(withIds(items, { [node.id]: name }));
+                return name;
+              },
+              onMove: (moved, target) => {
+                const next = moveNodes(items, moved, target);
+                if (sameIds) {
+                  answer(next);
+                  return;
+                }
+                const ids = moved.map((node) => [node.id, `${node.id}2`]);
+                answer(withIds(next, Object.fromEntries(ids)));
+                return moved.map((node) => `${node.id}2`);
+              },
+              ...props,
+            })}
+          </div>
+          <input aria-label="Elsewhere" />
+        </>
+      );
+    }
+    render(<App />);
+    return {
+      /** Shows what the app answered, or `items`. */
+      arrive: (items: Node[] = coming) => act(() => show(items)),
+      /** Items from before the answer, as a refresh brings them. */
+      refresh: () => act(() => show(list.map((node) => ({ ...node })))),
+    };
+  }
+
+  const focused = () => {
+    const at = document.activeElement;
+    return at === document.body ? "nothing" : at?.textContent;
+  };
+  const row = (name: string) => item(name === "folder" ? "folder 1" : name);
+  const go = (name: string) => act(() => row(name).focus());
+  const elsewhere = () => screen.getByRole("textbox", { name: "Elsewhere" });
+  const press = (k: string, init: Partial<KeyboardEventInit> = {}) =>
+    fireEvent.keyDown(document.activeElement as Element, { key: k, ...init });
+
+  const rename = (id: string, to: string) => {
+    go(id);
+    press("F2");
+    fireEvent.change(field() as HTMLInputElement, { target: { value: to } });
+    key(field() as HTMLInputElement, "Enter");
+  };
+  const drag = (id: string, to: string) => {
+    const index = (el: Element) =>
+      Number(
+        el.closest("[data-slot=tree-row]")?.getAttribute("data-index") ?? 0,
+      );
+    go(id);
+    fireDrag("dragStart", row(id), data);
+    const clientY = index(row(to)) * H + H / 2 - layout.state.scrollTop;
+    fireDrag("dragOver", row(to), data, { clientY });
+    fireDrag("drop", row(to), data, { clientY });
+    fireDrag("dragEnd", screen.getByRole("tree"), data);
+  };
+
+  const ways: [string, () => void, string][] = [
+    ["a rename", () => rename("a", "z"), "z"],
+    ["a drag", () => drag("a", "folder"), "a2"],
+  ];
+
+  describe.each(ways)("after %s", (_, change, now) => {
+    it("stays on the row, where the arrows work, and follows it to its new id", () => {
+      const app = later();
+      change();
+      expect(focused()).toBe("a");
+      press("ArrowDown");
+      expect(focused()).toBe("b");
+      press("ArrowUp");
+      app.arrive();
+      expect(focused()).toBe(now);
+      expect(item(now).tabIndex).toBe(0);
+    });
+
+    it("leaves a reader who went to another row there", () => {
+      const app = later();
+      change();
+      go("c");
+      app.arrive();
+      expect(focused()).toBe("c");
+      expect(item("c").tabIndex).toBe(0);
+    });
+
+    it("leaves a reader who left the tree there, its tab stop on the row", () => {
+      for (const to of ["the input", "nothing"]) {
+        const app = later();
+        change();
+        act(() => {
+          if (to === "nothing") item("a").blur();
+          else elsewhere().focus();
+        });
+        app.arrive();
+        expect(document.activeElement).toBe(
+          to === "nothing" ? document.body : elsewhere(),
+        );
+        expect(item(now).tabIndex).toBe(0);
+        cleanup();
+      }
+    });
+
+    it("waits through items that still have the old id", () => {
+      const app = later();
+      change();
+      app.refresh();
+      expect(focused()).toBe("a");
+      app.arrive();
+      expect(focused()).toBe(now);
+    });
+
+    it("keeps to the row when the app turns it down, whoever takes the id later", () => {
+      const app = later();
+      change();
+      app.refresh();
+      app.arrive([...LIST(), n(now)]);
+      expect(focused()).toBe("a");
+      app.arrive([...LIST(), n(now)]);
+      expect(focused()).toBe("a");
+    });
+
+    it("goes back with the row when the app shows it, then takes it back", () => {
+      const app = later({ atOnce: true });
+      change();
+      expect(focused()).toBe(now);
+      app.arrive(LIST());
+      expect(focused()).toBe("a");
+    });
+  });
+
+  it("stays where a paste was made, or where the reader goes from there", () => {
+    const app = later();
+    go("a");
+    press("x", { ctrlKey: true });
+    go("folder");
+    press("v", { ctrlKey: true });
+    expect(focused()).toBe("folder1");
+    app.refresh();
+    expect(focused()).toBe("folder1");
+    go("c");
+    app.arrive();
+    expect(items()).toEqual(["b", "c", "d", "folder", "inside", "a2"]);
+    expect(focused()).toBe("c");
+  });
+
+  it("follows each of two rows renamed in turn", () => {
+    const app = later();
+    rename("a", "z");
+    rename("b", "y");
+    app.arrive(withIds(LIST(), { a: "z" }));
+    expect(focused()).toBe("b");
+    app.arrive(withIds(LIST(), { a: "z", b: "y" }));
+    expect(focused()).toBe("y");
+  });
+
+  it("leaves the field open on another row", () => {
+    const app = later();
+    rename("a", "z");
+    go("c");
+    press("F2");
+    app.arrive();
+    expect(document.activeElement).toBe(field());
+    expect(field()?.value).toBe("c");
+  });
+
+  it("goes to the folder renamed when the reader is on a row inside it", () => {
+    const app = later();
+    rename("folder", "box");
+    press("ArrowDown");
+    expect(focused()).toBe("inside");
+    app.arrive([
+      ...LIST().slice(0, -1),
+      { ...n("box", [n("box/inside")]), name: "box" },
+    ]);
+    expect(focused()).toBe("box1");
+  });
+
+  it("goes to the row from a menu the reader has open on it", async () => {
+    const app = later({ menu: MENU });
+    rename("a", "z");
+    press("F10", { shiftKey: true });
+    await screen.findByRole("menu");
+    app.arrive();
+    await waitFor(() => expect(focused()).toBe("z"));
+  });
+
+  describe.each([
+    ["at once", true],
+    ["later", false],
+  ])("on a row dragged out of sight, the items there %s", (_, atOnce) => {
+    it.each([
+      ["a new id", false],
+      ["its own id", true],
+    ])("goes to the closed folder it is in now, under %s", (_, sameIds) => {
+      const app = later({ atOnce, sameIds, defaultExpanded: [] });
+      drag("a", "folder");
+      if (!atOnce) {
+        expect(focused()).toBe("a");
+        app.arrive();
+      }
+      expect(items()).toEqual(["b", "c", "d", "folder"]);
+      expect(focused()).toBe("folder2");
+    });
+
+    it("goes to the row in another section, under its own id", () => {
+      const app = later({
+        atOnce,
+        sameIds: true,
+        list: [
+          n("one", [n("a"), n("b")], { section: "One" }),
+          n("two", [n("folder", [n("inside")])], { section: "Two" }),
+        ],
+      });
+      drag("a", "folder");
+      if (!atOnce) app.arrive();
+      expect(items()).toEqual(["b", "folder", "inside", "a"]);
+      expect(focused()).toBe("a");
+    });
+
+    it.each([
+      ["a new id", false],
+      ["its own id", true],
+    ])("scrolls to no place it is leaving, under %s", (_, sameIds) => {
+      const app = later({
+        atOnce,
+        sameIds,
+        list: [
+          n("a"),
+          ...Array.from({ length: 30 }, (_, i) => n(`row ${i}`)),
+          n("folder", [n("inside")]),
+        ],
+      });
+      go("a");
+      fireDrag("dragStart", item("a"), data);
+      layout.state.scrollTop = 230;
+      const to = { clientY: 31 * H + H / 2 - 230 };
+      fireDrag("dragOver", row("folder"), data, to);
+      fireDrag("drop", row("folder"), data, to);
+      expect(layout.state.scrollTop).toBe(230);
+      if (!atOnce) app.arrive();
+      expect(items().slice(-2)).toEqual(["inside", sameIds ? "a" : "a2"]);
+      expect(focused()).toBe(sameIds ? "a" : "a2");
+      expect(layout.state.scrollTop).toBe(230);
+    });
+  });
+
+  it("keeps the focus, scrolling nothing, as someone else's change puts its row out of sight", () => {
+    const rows = Array.from({ length: 30 }, (_, i) => n(`row ${i}`));
+    const app = later({
+      list: [n("folder", [n("inside")]), n("a"), ...rows],
+      defaultExpanded: [],
+    });
+    go("a");
+    layout.state.scrollTop = 150;
+    app.arrive([n("folder", [n("inside"), n("a")]), ...rows]);
+    expect(focused()).toBe("folder2");
+    expect(layout.state.scrollTop).toBe(150);
+  });
+
+  it("leaves the focus to the app when its row is deleted", () => {
+    const app = later();
+    go("inside");
+    app.arrive([...LIST().slice(0, -1), n("folder", [])]);
+    expect(focused()).toBe("nothing");
   });
 });
 

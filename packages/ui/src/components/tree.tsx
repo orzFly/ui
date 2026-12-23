@@ -330,7 +330,7 @@ function useTreeViewport(
  * the items it returns, and Shift+F10 and the menu key open it on the focused row; a right click
  * stays the browser's. `onRename` may return the row's new id and `onMove` the moved rows', which
  * the focus and the selection follow, once `items` hold them: at once, or when the app's server
- * has answered.
+ * has answered. Until then the row keeps both under its old id, and for good if the app refuses.
  *
  * `selectable` lets the reader select several rows, held in `selected` with `onSelectedChange`
  * or seeded by `defaultSelected`, in the order they show. A checkbox stands in for a row's icon
@@ -540,7 +540,11 @@ function Tree<T extends TreeNode<T>>({
   // Focus waits for the commit that renders the row it moves to, one asked
   // for with it: moving to the row that already has it changes no state, and
   // left for a later commit it would take the focus from whatever holds it.
-  const pendingFocus = React.useRef<string>(undefined);
+  const pendingFocus = React.useRef<{
+    id: string;
+    /** Scrolled to only if the commit brings new items, as a row on its way elsewhere is. */
+    quiet: boolean;
+  }>(undefined);
   const [, commitFocus] = React.useReducer((count: number) => count + 1, 0);
   // A scroll waits for the commit that opens the way to its row.
   const pendingReveal = React.useRef<{
@@ -565,19 +569,13 @@ function Tree<T extends TreeNode<T>>({
   // The row whose focus the browser shows (:focus-visible), which its
   // pinned copy shows too while it covers the row.
   const [shownFocus, setShownFocus] = React.useState<string>();
-  // An id a rename or a move gave the row, which the focus waits for; not
-  // pendingFocus, which moves to a row the tree already holds.
-  const follow = React.useRef<{
-    id: string;
-    focus: boolean;
-    items: readonly T[];
-  }>(undefined);
   // The new ids moves and renames gave their rows, by the old ones, until
-  // items hold them. They may be long in coming, so the selection is changed
-  // as it is by then, not put back as it was.
+  // items hold them. They may be long in coming, so the focus and the
+  // selection are changed as they are by then, not put back as they were.
   const renamed = React.useRef<{
-    ids: Map<string, string>;
-    items: readonly T[];
+    ids: Map<string, { to: string; reused: boolean }>;
+    /** The old ids by the new ones the last items brought, which the next may take back. */
+    back: Map<string, string>;
     /** The selection as it was, where the items came before the ids were given. */
     selection?: ReadonlySet<string>;
   }>(undefined);
@@ -612,6 +610,21 @@ function Tree<T extends TreeNode<T>>({
   if (renaming !== undefined && !indexOf.has(renaming)) setRenaming(undefined);
   if (cut?.some((id) => !indexOf.has(id))) setCut(undefined);
   if (menuFor !== undefined && !indexOf.has(menuFor)) setMenuFor(undefined);
+
+  // Whether the row the keyboard is on has the focus: itself, its rename
+  // field, or its menu, drawn outside the tree. New items may take the row
+  // away and leave the focus nowhere, so it is read ahead of their commit.
+  const itemsBefore = React.useRef(items);
+  const holdsFocus = () => {
+    const tree = root.current;
+    const active = documentOf(tree).activeElement;
+    if (!tree || !active || focusId === undefined) return false;
+    if (!tree.contains(active))
+      return hasFocus && active !== active.ownerDocument.body;
+    const row = elements.get(focusId)?.closest(sel("orz-tree-row"));
+    return row?.contains(active) === true;
+  };
+  const heldFocus = itemsBefore.current !== items && holdsFocus();
 
   const itemOf = (id: string) => {
     const row = rows[indexOf.get(id) ?? -1];
@@ -672,8 +685,12 @@ function Tree<T extends TreeNode<T>>({
       return;
     }
     if (!selectable || pruned.current === selection) return;
-    const awaited = new Set(renamed.current?.ids.values());
-    if ([...selection].every((id) => indexOf.has(id) || awaited.has(id)))
+    const awaited = [...(renamed.current?.ids.values() ?? [])];
+    if (
+      [...selection].every(
+        (id) => indexOf.has(id) || awaited.some(({ to }) => to === id),
+      )
+    )
       return;
     pruned.current = selection;
     if (selectedProp === undefined) setInnerSelected(shownSelection);
@@ -750,20 +767,9 @@ function Tree<T extends TreeNode<T>>({
   const focusInTree = () =>
     [...elements.values()].some((el) => el === el.ownerDocument.activeElement);
 
-  // On neither the tree nor the body, which has it once a focused row goes.
-  const focusElsewhere = () => {
-    const owner = documentOf(root.current);
-    const active = owner.activeElement;
-    return (
-      active !== null &&
-      active !== owner.body &&
-      !root.current?.contains(active)
-    );
-  };
-
-  const moveFocus = (id: string) => {
+  const moveFocus = (id: string, quiet = false) => {
     setFocusId(id);
-    pendingFocus.current = id;
+    pendingFocus.current = { id, quiet };
     commitFocus();
   };
 
@@ -822,13 +828,14 @@ function Tree<T extends TreeNode<T>>({
   };
 
   React.useLayoutEffect(() => {
-    const id = pendingFocus.current;
-    if (id === undefined) return;
+    const next = pendingFocus.current;
+    if (!next) return;
     pendingFocus.current = undefined;
-    const el = elements.get(id);
+    const el = elements.get(next.id);
     if (!el) return;
     el.focus({ preventScroll: true });
-    reveal(id, "nearest", true);
+    if (!next.quiet || itemsBefore.current !== items)
+      reveal(next.id, "nearest", true);
   });
 
   React.useLayoutEffect(() => {
@@ -870,44 +877,67 @@ function Tree<T extends TreeNode<T>>({
     setRenaming(id);
   });
 
-  // The focus, kept in the tree only if it was there, goes where the row
-  // went: under its new id, or its own. The new id may come long after, and
-  // a reader who has moved on by then keeps the focus where they put it.
-  const followTo = (id: string, focus: boolean) => {
-    follow.current = { id, focus, items };
-    // The items may be here already, and bring no commit of their own.
-    commitFocus();
+  // The row in sight for `id` of the items `before`: the row itself, under
+  // its new id if it has one, or the closed branch it is in now.
+  const rowFor = (
+    id: string,
+    before: readonly T[],
+    came: ReadonlyMap<string, string>,
+  ): string | undefined => {
+    const to = came.get(id) ?? id;
+    const above = ancestorsOf(items, to);
+    if (above) return [...above, to].findLast((up) => indexOf.has(up));
+    // Under a branch with a new id a row may have one too, which the app
+    // was not asked for.
+    const branch = ancestorsOf(before, id)?.findLast((up) => came.has(up));
+    return branch === undefined ? undefined : rowFor(branch, before, came);
   };
-
-  React.useLayoutEffect(() => {
-    const next = follow.current;
-    if (!next) return;
-    if (indexOf.has(next.id)) {
-      follow.current = undefined;
-      if (next.focus && !focusElsewhere()) moveFocus(next.id);
-      else setFocusId(next.id);
-    } else if (next.items !== items) {
-      follow.current = undefined;
-    }
-  });
 
   // Ahead of the pruning effect, which would otherwise drop the old ids
   // in the same commit.
   React.useLayoutEffect(() => {
+    const before = itemsBefore.current;
+    itemsBefore.current = items;
     const next = renamed.current;
-    if (!next || next.items === items) return;
-    next.items = items;
+    const given = next?.selection;
+    if (before === items && !given) return;
+    if (next) next.selection = undefined;
+    const holds = (id: string) => nodeOf(items, id) !== undefined;
     const came = new Map<string, string>();
-    for (const [id, to] of next.ids) {
-      // Items from before the change, as a refresh may bring, still have
-      // the row under its old id.
-      if (indexOf.has(id) && !indexOf.has(to)) continue;
-      came.set(id, to);
-      next.ids.delete(id);
+    if (next) {
+      // An app that shows a change before its server has answered takes it
+      // back when the server refuses.
+      for (const [to, id] of next.back)
+        if (!holds(to) && holds(id)) came.set(to, id);
+      next.back = new Map();
+      const taken = new Set([...next.ids.values()].map(({ to }) => to));
+      for (const [id, { to, reused }] of next.ids) {
+        // The row is still under its old id in items from before the change,
+        // as a refresh may bring, and for good where the app refuses it; one
+        // under the new id is then another row. But the old id may be another
+        // row's by now: of one that awaited it, or of any where ids are places.
+        if (holds(id) && !(holds(to) && (reused || taken.has(id)))) continue;
+        came.set(id, to);
+        next.back.set(to, id);
+      }
+      for (const id of came.keys()) next.ids.delete(id);
     }
+
+    // The focus goes along only from the row, or from nowhere once the row
+    // is gone: a reader who is elsewhere by now stays there. A change that
+    // was not the reader's scrolls nothing.
+    if (focusId !== undefined) {
+      const { activeElement: active, body } = documentOf(root.current);
+      const row = elements.get(focusId);
+      if (heldFocus && (!active || active === body || active === row)) {
+        const at = rowFor(focusId, before, came);
+        if (at !== undefined && (at !== focusId || active !== row))
+          moveFocus(at, !came.has(focusId));
+      } else if (came.has(focusId)) setFocusId(came.get(focusId));
+    }
+
     if (came.size === 0) return;
-    const from = next.selection ?? selection;
-    next.selection = undefined;
+    const from = given ?? selection;
     const now = (ids: ReadonlySet<string>) =>
       new Set([...ids].map((id) => came.get(id) ?? id));
     if (anchor.current) {
@@ -919,22 +949,24 @@ function Tree<T extends TreeNode<T>>({
     setSelection(now(from));
   });
 
+  // Returns whether the app has shown the new items already, under flushSync.
   const awaitIds = (from: readonly string[], to: readonly string[]) => {
-    const ids = renamed.current?.ids ?? new Map<string, string>();
+    const ids = renamed.current?.ids ?? new Map();
     from.forEach((id, i) => {
       const now = to[i];
       if (now === undefined || now === id) ids.delete(id);
-      else ids.set(id, now);
+      else ids.set(id, { to: now, reused: nodeOf(items, now) !== undefined });
     });
-    // The app may have shown the new items already, under flushSync.
     const came = latest.current.items !== items;
     renamed.current = {
       ids,
-      items,
+      back: renamed.current?.back ?? new Map(),
       selection: came ? shownSelection : undefined,
     };
+    return came;
   };
 
+  // The focus goes back to the row at once, under the id it still has.
   const finishRename = (
     id: string,
     name: string | undefined,
@@ -945,19 +977,22 @@ function Tree<T extends TreeNode<T>>({
     const next =
       item && name !== undefined ? onRename?.(item, name) : undefined;
     const to = typeof next === "string" ? next : id;
-    awaitIds([id], [to]);
-    followTo(to, focus);
+    const at = awaitIds([id], [to]) ? to : id;
+    if (focus) moveFocus(at);
+    else setFocusId(at);
   };
 
   // `from` is the row the focus follows: where the drag started, or the
   // focused row a paste was made on.
   const move = (group: readonly T[], target: TreeMoveTarget, from: string) => {
+    const focused = focusInTree();
     const next = onMove?.(group, target);
     const ids = group.map((item) => item.id);
     const to = Array.isArray(next) ? (next as readonly string[]) : ids;
-    awaitIds(ids, to);
-    const at = ids.indexOf(from);
-    followTo((at < 0 ? undefined : to[at]) ?? from, focusInTree());
+    const came = awaitIds(ids, to);
+    const at = (came ? to[ids.indexOf(from)] : undefined) ?? from;
+    if (focused) moveFocus(at, !came);
+    else setFocusId(at);
   };
 
   const paste = (overId: string, from: string) => {
@@ -1831,11 +1866,10 @@ function Tree<T extends TreeNode<T>>({
       tabStop,
       current,
       focusId,
-      pendingFocus.current,
+      pendingFocus.current?.id,
       renaming,
       ...(dragSource ?? []),
       menuFor,
-      follow.current?.id,
     ].flatMap((id) => (id === undefined ? [] : (indexOf.get(id) ?? [])));
     segments = mountedSegments(rows.length, range, keep);
   }
