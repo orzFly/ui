@@ -24,6 +24,7 @@ export function mountStaging(
     autoFocus?: boolean;
     plain?: boolean;
     imagePairOffers?: MarkdownEditorProps["imagePairOffers"];
+    staging?: { isImage?: (file: File) => boolean };
     upload?: (file: File) => Promise<StagedUpload>;
   } = {},
 ) {
@@ -35,7 +36,7 @@ export function mountStaging(
   const withdraw = vi.fn();
   let latest: StagedFiles | null = null;
   function Harness() {
-    const staging = useStagedFiles({ upload, withdraw });
+    const staging = useStagedFiles({ upload, withdraw, ...options.staging });
     latest = staging;
     return (
       <>

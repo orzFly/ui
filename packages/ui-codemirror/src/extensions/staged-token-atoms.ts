@@ -7,7 +7,6 @@ import {
   EditorSelection,
   EditorState,
   type Extension,
-  Facet,
   Prec,
   type Range,
   StateEffect,
@@ -39,7 +38,7 @@ import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import type { StagedFile } from "../hooks/use-staged-files.ts";
-import { stagedKeys } from "../lib/staged-keys.ts";
+import { stagedEntry, stagedKeys } from "../lib/staged-keys.ts";
 import { partClass, sel } from "../names.ts";
 import {
   caretToolbar,
@@ -54,13 +53,6 @@ import {
   stagedTokenRanges,
   stagedUnitGap,
 } from "./staged-tokens.ts";
-
-type Entry = (key: string) => StagedFile | undefined;
-
-/** What `stagedTokenAtoms` is told about each file, for its chip. */
-const stagedEntry = Facet.define<Entry, Entry>({
-  combine: (all) => all[0] ?? (() => undefined),
-});
 
 /** A unit — a token and its spaces — for `atomicRanges`; never drawn. */
 const unit = Decoration.mark({});

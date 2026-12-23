@@ -1,10 +1,17 @@
-import { ContentRenderers, type ContentSource } from "@orz/ui-content";
+import {
+  type ContentRenderer,
+  ContentRenderers,
+  type ContentSource,
+  isImageFile,
+} from "@orz/ui-content";
 import {
   AttachmentViewerProvider,
   imageContent,
 } from "@orz/ui-content/attachment";
 import { readPart, sel as selContent } from "@orz/ui-content/names";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { IMAGE_PAIR_CASES } from "../../ui-codemirror/test/image-pair-cases.ts";
 import {
@@ -12,6 +19,7 @@ import {
   Markdown,
   type MarkdownPlugin,
   markdownEmbeds,
+  pairableImage,
 } from "../src/index.ts";
 import {
   PAIR_BEFORE_AT_ATTR,
@@ -226,6 +234,170 @@ describe("imagePairs({ resolve })", () => {
       );
       expect(compares(container)).toHaveLength(1);
       unmount();
+    }
+  });
+});
+
+describe("two files that are not both images", () => {
+  /** `files/<name>`, known by its name alone. */
+  const byName = (href: string): ContentSource | null =>
+    href.startsWith("files/")
+      ? { kind: "file", name: href.slice("files/".length), url: `/${href}` }
+      : null;
+  /** Draws every file but an image as a block, as code, a document or a player is. */
+  const blocks: ContentRenderer = {
+    name: "blocks",
+    accepts: (source) => source.kind === "file" && !isImageFile(source),
+    Component: ({ source }) => (
+      <section>{source.kind === "file" ? source.name : ""}</section>
+    ),
+  };
+  const RENDERERS = [imageContent(), blocks];
+  const page = (markdown: string, resolve = byName) => (
+    <ContentRenderers renderers={RENDERERS}>
+      <Markdown
+        plugins={[imagePairs({ resolve }), markdownEmbeds({ resolve })]}
+      >
+        {markdown}
+      </Markdown>
+    </ContentRenderers>
+  );
+  const pairOf = (before: string, after: string) =>
+    `![v1](${before}) → ![v2](${after})\n`;
+
+  it.each([
+    "retry.ts",
+    "notes.md",
+    "paper.pdf",
+    "tone.ogg",
+    "clip.webm",
+    "report.eml",
+  ])("draws a pair of %s as two files with the arrow between", (name) => {
+    const { container } = render(
+      page(pairOf(`files/a-${name}`, `files/b-${name}`)),
+    );
+    expect(compares(container)).toHaveLength(0);
+    expect(container.querySelector("img")).toBeNull();
+    const paragraph = container.querySelector(PARAGRAPH);
+    expect(paragraph?.tagName).toBe("DIV");
+    expect(paragraph?.textContent).toBe(`a-${name} → b-${name}`);
+    expect(paragraph?.querySelectorAll("section")).toHaveLength(2);
+  });
+
+  it.each([
+    ["before", "files/shot.png", "files/retry.ts"],
+    ["after", "files/retry.ts", "files/shot.png"],
+  ])("is no comparison with an image on the %s side alone", (_, a, b) => {
+    const { container } = render(page(pairOf(a, b)));
+    expect(compares(container)).toHaveLength(0);
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(container.querySelectorAll("section")).toHaveLength(1);
+    expect(container.querySelector(PARAGRAPH)?.textContent).toContain("→");
+  });
+
+  it("goes by the declared type over the name", () => {
+    const typed = (mime: string) => (href: string) =>
+      ({ kind: "file", name: href, mime }) as const;
+    const svg = render(page(pairOf("a", "b"), typed("image/svg+xml")));
+    expect(compares(svg.container)).toHaveLength(1);
+    const text = render(page(pairOf("a.png", "b.png"), typed("text/plain")));
+    expect(compares(text.container)).toHaveLength(0);
+  });
+
+  it("is no comparison when resolve gives text", () => {
+    const inline = (): ContentSource => ({ kind: "inline", text: "quoted" });
+    const { container } = render(page(pairOf("a.png", "b.png"), inline));
+    expect(compares(container)).toHaveLength(0);
+  });
+
+  it("still pairs an address resolve leaves alone, whatever it ends in", () => {
+    const { container } = render(
+      page(pairOf("https://example.com/shot", "https://example.com/a.ts")),
+    );
+    expect(compares(container)).toHaveLength(1);
+    expect(
+      [...container.querySelectorAll("img")].map((i) => i.getAttribute("src")),
+    ).toEqual(["https://example.com/shot", "https://example.com/a.ts"]);
+  });
+
+  it("marks two deleted files where they stand", () => {
+    const gone = (href: string) => {
+      const source = byName(href);
+      return source?.kind === "file" ? { ...source, deleted: true } : source;
+    };
+    const { container } = render(
+      page(pairOf("files/a.ts", "files/b.ts"), gone),
+    );
+    expect(compares(container)).toHaveLength(0);
+    expect(
+      container.querySelectorAll("[data-attachment-deleted]"),
+    ).toHaveLength(2);
+  });
+
+  it("keeps a tight list item's line and what follows it", () => {
+    const { container } = render(
+      page("- ![a](files/a.ts) → ![b](files/b.ts)\n  - why\n"),
+    );
+    const item = container.querySelector("li");
+    expect(item?.querySelectorAll("section")).toHaveLength(2);
+    expect(item?.querySelector("ul")?.textContent?.trim()).toBe("why");
+  });
+
+  it("is written by the server as the page hydrates it, paired or not", async () => {
+    const markdown = [
+      pairOf("files/a.png", "files/b.png"),
+      pairOf("files/a.ts", "files/b.ts"),
+      pairOf("files/a.png", "files/b.ts"),
+    ].join("\n");
+    const host = document.createElement("div");
+    document.body.append(host);
+    host.innerHTML = renderToString(page(markdown));
+    expect(compares(host)).toHaveLength(1);
+    const paragraphs = [...host.querySelectorAll(PARAGRAPH)];
+    expect(paragraphs.map((p) => p.tagName)).toEqual(["DIV", "DIV", "DIV"]);
+    const errors: unknown[] = [];
+    const root = await act(async () =>
+      hydrateRoot(host, page(markdown), {
+        onRecoverableError: (error) => errors.push(error),
+      }),
+    );
+    expect(errors).toEqual([]);
+    expect([...host.querySelectorAll(PARAGRAPH)]).toEqual(paragraphs);
+    act(() => root.unmount());
+    host.remove();
+  });
+});
+
+describe("pairableImage", () => {
+  const named = (name: string, mime?: string) => ({
+    resolve: () => ({ kind: "file", name, mime }) as const,
+  });
+  const useSource = () => undefined;
+
+  it("is true for an image and for an address nothing resolves", () => {
+    expect(pairableImage()("https://example.com/a.ts")).toBe(true);
+    expect(pairableImage({ resolve: () => null })("a.ts")).toBe(true);
+    expect(pairableImage(named("a.png"))("x")).toBe(true);
+  });
+
+  it("is false for a file that says it is something else, looked up or not", () => {
+    for (const files of [
+      named("a.ts"),
+      named("a.bin", "application/octet-stream"),
+      named("a", "text/plain"),
+    ]) {
+      expect(pairableImage(files)("x")).toBe(false);
+      expect(pairableImage({ ...files, useSource })("x")).toBe(false);
+    }
+  });
+
+  it("takes a file that says nothing for an image only while a lookup may tell", () => {
+    for (const files of [
+      named("15962"),
+      named("upload", "application/octet-stream"),
+    ]) {
+      expect(pairableImage(files)("x")).toBe(false);
+      expect(pairableImage({ ...files, useSource })("x")).toBe(true);
     }
   });
 });

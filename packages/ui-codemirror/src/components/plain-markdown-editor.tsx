@@ -74,7 +74,7 @@ export function PlainMarkdownEditor({
   ref,
 }: Omit<
   MarkdownEditorProps,
-  "plain" | "extensions" | "onView" | "imagePairOffers"
+  "plain" | "extensions" | "onView" | "imagePairOffers" | "isImage"
 >) {
   const area = useRef<HTMLTextAreaElement>(null);
   // Read once, like the CodeMirror editor: the textarea owns the document

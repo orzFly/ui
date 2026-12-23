@@ -1,6 +1,7 @@
 import guideText from "@orz/fixtures/attachment/guide.md?raw";
-import { file, group, resolve } from "@orz/fixtures/files.ts";
+import { file, group, resolve, textFile } from "@orz/fixtures/files.ts";
 import { SIZED_LOOKUP, SLOW_LOOKUP } from "@orz/fixtures/lookup.ts";
+import { FLOWED_EML } from "@orz/fixtures/mail.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import { Avatar, AvatarFallback, AvatarImage } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
@@ -37,6 +38,7 @@ import {
 import {
   attachmentLinks,
   externalLinks,
+  type FileResolver,
   imagePairs,
   Markdown,
   type MarkdownPlugin,
@@ -255,7 +257,62 @@ Joined by \`->\` and named by their files, the two are Before and After:
 ![settings-before.svg](files/settings-before.svg) -> ![settings-after.svg](files/settings-after.svg)
 
 In a sentence, ![v1](files/settings-before.svg) → ![v2](files/settings-after.svg) stay two images.
+
+Files that are no pictures are drawn as they are anywhere else:
+
+![before](files/pause.diff) → ![after](files/fetch-task.ts)
 `;
+
+const MAIL = textFile("report.eml", "message/rfc822", FLOWED_EML);
+
+/** `files/untyped/<name>` says nothing of a file's kind until it is looked up. */
+const UNTYPED = /^files\/untyped\/(.+)$/;
+const KIND_FILES: FileResolver = {
+  resolve: (href) => {
+    if (href === "files/report.eml") return MAIL;
+    const untyped = UNTYPED.exec(href);
+    return untyped === null
+      ? resolve(href)
+      : { kind: "file", name: "attachment", url: `#${untyped[1]}` };
+  },
+  useSource: (href, source) => {
+    const untyped = UNTYPED.exec(href);
+    return untyped === null ? source : resolve(`files/${untyped[1]}`);
+  },
+};
+const KIND_PLUGINS = [
+  imagePairs(KIND_FILES),
+  markdownEmbeds(KIND_FILES),
+  attachmentLinks(KIND_FILES),
+];
+
+const KINDS_DOC = [
+  ["Pictures", "settings-before.svg", "settings-after.svg"],
+  ["Code", "fetch-task.ts", "pause.diff"],
+  ["Markdown", "appendix.md", "chapter.md"],
+  ["PDF", "paper.pdf", "paper.pdf"],
+  ["Audio", "tone.ogg", "tone.ogg"],
+  ["Video", "clip.webm", "clip.webm"],
+  ["Mail", "report.eml", "report.eml"],
+  ["Archives, which nothing draws", "bundle.zip", "bundle.zip"],
+  ["A picture and a file", "settings-before.svg", "fetch-task.ts"],
+  ["A file and a picture", "bundle.zip", "settings-after.svg"],
+  [
+    "Pictures known by their lookup",
+    "untyped/settings-before.svg",
+    "untyped/settings-after.svg",
+  ],
+  [
+    "A picture and a file known by their lookup",
+    "untyped/settings-before.svg",
+    "untyped/bundle.zip",
+  ],
+]
+  .map(
+    ([kind, before, after]) =>
+      `${kind}:\n\n![before](files/${before}) → ![after](files/${after})\n`,
+  )
+  .join("\n");
 const EXTERNAL_PLUGINS = [attachmentLinks({ resolve }), externalLinks()];
 
 const EXTERNAL_DOC = `Read [the guide](files/guide.md) here, or [the spec](https://example.com/spec)
@@ -881,7 +938,8 @@ const renderers = [attachmentCard(), imageContent(), markdownContent(), codeCont
 const PAIRS_SNIPPET = `import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
 import { imagePairs, Markdown, markdownEmbeds } from "@orz/ui-markdown";
 
-// One resolver for every plugin; the embeds plugin leaves a pair to imagePairs.
+// One resolver for every plugin; the embeds plugin leaves a pair to imagePairs, and draws both
+// files itself when \`resolve\` says one of them is no image.
 const plugins = [imagePairs({ resolve }), markdownEmbeds({ resolve })];
 
 // "![v1](a.png) → ![v2](b.png)", a paragraph of its own, is one comparison.
@@ -1067,7 +1125,8 @@ export const MarkdownEmbeds: Story = {
 /**
  * A paragraph that is two images and an arrow, `![v1](a.png) → ![v2](b.png)`, is one comparison,
  * its sides tagged by the alts. A click on either picture opens it in the viewer, paging through
- * every comparison below the provider.
+ * every comparison below the provider. Two files that are not both pictures are drawn each as
+ * itself, the arrow between them.
  */
 export const ImagePairs: Story = {
   args: { children: PAIRS_DOC },
@@ -1138,6 +1197,18 @@ export const EmbedCycle: Story = {
   args: { children: EMBED_DEMO },
   render: (args) => <Markdown {...args} plugins={CYCLE_PLUGINS} />,
   decorators: [EMBED_RENDERERS],
+  tags: ["edge", "!autodocs"],
+};
+
+/**
+ * An arrow between two files of every kind: only two pictures are a comparison. A file whose
+ * address says nothing of its kind is taken for a picture while it is looked up, and its side is a
+ * link to it once it turns out to be none.
+ */
+export const ImagePairKinds: Story = {
+  args: { children: KINDS_DOC },
+  render: (args) => <Markdown {...args} plugins={KIND_PLUGINS} />,
+  decorators: ATTACHMENTS,
   tags: ["edge", "!autodocs"],
 };
 

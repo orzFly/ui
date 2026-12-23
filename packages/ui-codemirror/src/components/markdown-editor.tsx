@@ -215,6 +215,14 @@ export type MarkdownEditorProps = {
    * marks every pair either way.
    */
   imagePairOffers?: ImagePairOffers;
+  /**
+   * Whether an address in the text is an image's, as `imagePairs` takes it:
+   * a pair with another file in it gets no green arrow and no offer. For an
+   * app that embeds files written as images, the renderer's own test
+   * (`pairableImage` of `@orz/ui-markdown`). Every address when left out; a
+   * staged file goes by its own type.
+   */
+  isImage?: (url: string) => boolean;
   /** Extra CodeMirror extensions, appended last so they can override. */
   extensions?: Extension;
   /**
@@ -327,6 +335,7 @@ function CodeMirrorMarkdownEditor({
   onDragOver,
   staging,
   imagePairOffers,
+  isImage,
   extensions,
   onView,
   variant,
@@ -439,7 +448,7 @@ function CodeMirrorMarkdownEditor({
       }}
       extensions={[
         pasteAs(),
-        imagePairs({ offers: imagePairOffers }),
+        imagePairs({ offers: imagePairOffers, isImage }),
         dropCursorExtension,
         stagingExtension,
         EditorView.domEventHandlers({
