@@ -7,7 +7,8 @@
    Full screen, the frame is a column: the bar keeps its height and the picture takes the rest. It
    is in orz.context, as a frame's look sets its display.
 
-   In a viewer the picture is no taller than what the bar, 2.25rem, leaves of the pane. Outside one
+   In a viewer the picture is no taller than what the bar, 2.25rem, leaves of the pane, until it
+   fills the screen. Outside one
    there is no pane, and it has no cap: a length no picture reaches, since `none` has no place in a
    sum. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
@@ -36,6 +37,7 @@
   }
   .orz-video-player:fullscreen .orz-media-player-video {
     height: 100%;
+    max-height: none;
   }
 
   .orz-media-player-start {

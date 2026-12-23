@@ -37,7 +37,7 @@ import {
 export type CompareSide = {
   /** The side's tag, such as "v2" or "Before". */
   label: string;
-  /** An `<img>`, or a block holding an SVG; the comparison sets its width. */
+  /** An `<img>`, or a block holding an SVG; drawn as wide as its side, unless a class sizes it. */
   content: ReactNode;
   /** Natural size in px; null while it is not known. */
   size: Dimensions | null;

@@ -192,7 +192,8 @@
   .orz-compare-canvas[data-mode="diff"]:not([data-solo]) {
     @apply bg-black;
   }
-  .orz-compare-canvas[data-mode="diff"]:not([data-solo]) .orz-compare-image {
+  .orz-compare-canvas[data-mode="diff"]:not([data-solo])
+    :is(.orz-compare-image, .orz-compare-drawing) {
     @apply bg-white;
   }
   .orz-compare-canvas-failed {
@@ -215,7 +216,8 @@
 
 @layer orz.context {
   .orz-compare-label {
-    @apply inline-flex items-center gap-1.5 whitespace-nowrap text-foreground text-ui-sm leading-none;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap text-foreground text-ui-sm;
+    line-height: 1;
   }
   /* A key at its own width: the cell's grid would stretch it across. */
   .orz-compare-cell > .orz-compare-label.orz-toggle {

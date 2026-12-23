@@ -11,8 +11,8 @@
    inert, and unseen. While a picture is still on its way (`data-waiting`) neither shows, as one
    without the other would read as a change.
 
-   A picture fills the box its size gives it, whatever the page's own rule for pictures: the two
-   are drawn at one scale. A box whose picture is not there keeps its room and its shape
+   A picture fills the box its size gives it, whatever a document's rule for pictures: the two
+   are drawn at one scale. A size class on a picture of the app's own still wins. A box whose picture is not there keeps its room and its shape
    (`data-state`), and a picture that failed is as tall as it (`--compare-picture-height`, which the
    box says and the picture reads: a rule over the state that named the picture by its tag would
    restyle every picture under whatever else carries the attribute).

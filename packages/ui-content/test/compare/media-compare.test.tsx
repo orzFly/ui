@@ -357,6 +357,19 @@ describe("MediaCompare", () => {
 });
 
 describe("CompareLabel", () => {
+  it("has a line as tall as its words, and leaves a caller's text size its own", () => {
+    render(
+      <CompareLabel
+        which="before"
+        side={side("v1", SAME)}
+        other={side("v2", SAME)}
+      />,
+    );
+    const label = slot("compare-label") as Element;
+    expect(partCascaded(label, "line-height")).toBe("1");
+    expect(partCascaded(label, "--tw-leading")).toBeUndefined();
+  });
+
   it("is a toggle given onSoloChange, named for what it shows alone", () => {
     const onSoloChange = vi.fn();
     const { rerender } = render(
@@ -572,7 +585,9 @@ describe("MediaCompare modes", () => {
         blend: layerDraws("after", "mix-blend-mode"),
         isolation: partCascaded(stage, "isolation"),
         ground: partCascaded(stage, "background-color"),
-        checker: partCascaded(stage, "background-image") !== "none",
+        checker: /conic-gradient/.test(
+          partCascaded(stage, "background-image") ?? "",
+        ),
         picture: partCascaded(
           slot("compare-picture") as Element,
           "background-color",

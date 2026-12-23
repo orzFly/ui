@@ -405,17 +405,10 @@ package draws the same file as the same kind.
 ## Attachments
 
 `@orz/ui-content/attachment` draws files: renderers for images, HTML, PDF, video and audio, a frame
-for text files embedded in a document, one viewer dialog, and the links and lists that open it. It
-needs `@orz/ui-content`'s stylesheet after `@orz/ui`'s:
+for text files embedded in a document, one viewer dialog, and the links and lists that open it.
 
-```css
-@import "tailwindcss";
-@import "@orz/ui/styles.css";
-@import "@orz/ui-content/styles.css"; /* after @orz/ui's; only when ./attachment is used */
-```
-
-The components bring their own look, as `@orz/ui`'s do; the stylesheet only has the app's Tailwind
-read the package's shipped JS. A look is named after the component it draws, `attachment-list`,
+The components bring their own look, as `@orz/ui`'s do, so there is no stylesheet of this package's
+to import: `styles.css` holds no rule. A look is named after the component it draws, `attachment-list`,
 `attachment-viewer`, `media-player` or `media-compare` among them, and `contract.json` lists each with
 its parts. They are drawn in cascade layers that come before the app's own classes, so a class passed
 through `className`, and any rule of the app's for a part (`.orz-attachment-list-row`), wins over them

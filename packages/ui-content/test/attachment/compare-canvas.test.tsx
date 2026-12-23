@@ -422,6 +422,15 @@ describe("the viewer's comparison", () => {
     });
   });
 
+  it("puts a side drawn as content on white too in difference, where black blends to no change", () => {
+    const both = { ...DRAWINGS, modes: ["2up", "diff"] as const };
+    render(<Viewer pairs={[both]} mode="diff" />);
+    const drawings = canvas().querySelectorAll(sel("orz-compare-drawing"));
+    expect(
+      [...drawings].map((el) => partCascaded(el, "background-color")),
+    ).toEqual(["#fff", "#fff"]);
+  });
+
   it("is no taller than its pane, and fills a maximized viewer", () => {
     render(<Viewer pairs={[pair("shot.png")]} />);
     expect(partCascaded(canvas(), "max-height")).toBe(

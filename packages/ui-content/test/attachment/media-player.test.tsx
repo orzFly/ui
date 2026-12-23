@@ -9,6 +9,7 @@ import {
 } from "../../../ui/test/other-window.tsx";
 import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import { AudioPlayer, VideoPlayer } from "../../src/attachment/index.ts";
+import { partClass } from "../../src/names.ts";
 
 /** The element whose whole text is `text`, though its parts are spans of their own. */
 const wholeText = (text: string) => (_: string, el: Element | null) =>
@@ -395,6 +396,11 @@ describe("a video's look", () => {
     expect(partCascaded(at("media-screen"), "flex")).toBe("1");
     expect(partCascaded(at("media-screen"), "min-height")).toBe("0");
     expect(partCascaded(media(), "height")).toBe("100%");
+    // The viewer's cap, a pane's height, would leave a band under it.
+    at("video-player").classList.add(
+      ...partClass("attachment-viewer-video").split(" "),
+    );
+    expect(partCascaded(media(), "max-height")).toBe("none");
   });
 
   it("is a frame at its picture's height otherwise", () => {
