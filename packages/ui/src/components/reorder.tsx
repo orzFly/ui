@@ -21,7 +21,7 @@ import {
   stepPlace,
 } from "../lib/reorder-places.ts";
 import { mergeRefs } from "../lib/utils.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, setSlot, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { Kbd } from "./kbd.tsx";
 import {
@@ -977,7 +977,7 @@ function Reorder({
     const region = root.ownerDocument.createElement("span");
     region.setAttribute("role", "status");
     region.setAttribute("aria-live", "polite");
-    region.setAttribute("data-slot", "reorder-status");
+    setSlot(region, "reorder-status");
     region.className = partClass("reorder-status");
     host.append(region);
     engine.region = region;
@@ -998,7 +998,7 @@ function Reorder({
   const Comp = asChild ? Slot.Root : "div";
   return (
     <ReorderContext.Provider value={context}>
-      <Comp data-slot="reorder" ref={rootRef} {...props} />
+      <Comp data-slot={slotOf("reorder")} ref={rootRef} {...props} />
     </ReorderContext.Provider>
   );
 }
@@ -1038,7 +1038,7 @@ function ReorderGroup({
   const Comp = asChild ? Slot.Root : "div";
   return (
     <Comp
-      data-slot="reorder-group"
+      data-slot={slotOf("reorder-group")}
       ref={React.useMemo(() => mergeRefs(register, ref), [register, ref])}
       className={clsx(partClass("reorder-group"), className)}
       {...props}
@@ -1086,7 +1086,7 @@ function ReorderItem({
   return (
     <ReorderItemContext.Provider value={context}>
       <Comp
-        data-slot="reorder-item"
+        data-slot={slotOf("reorder-item")}
         ref={React.useMemo(() => mergeRefs(register, ref), [register, ref])}
         className={clsx(partClass("reorder-item"), className)}
         onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -1130,7 +1130,7 @@ function ReorderHandle({
   const { id, ability, root } = useItem("ReorderHandle");
   return (
     <span
-      data-slot="reorder-handle"
+      data-slot={slotOf("reorder-handle")}
       aria-hidden="true"
       data-disabled={ability.drag ? undefined : ""}
       className={clsx(partClass("reorder-handle"), className)}
@@ -1189,7 +1189,7 @@ function ReorderButtons({
   useItem("ReorderButtons");
   return (
     <span
-      data-slot="reorder-buttons"
+      data-slot={slotOf("reorder-buttons")}
       className={clsx(partClass("reorder-buttons"), className)}
       {...props}
     >

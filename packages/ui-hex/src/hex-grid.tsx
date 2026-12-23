@@ -8,6 +8,7 @@ import {
   scrollGeometry,
   topRowFromScroll,
 } from "@orz/ui/lib/scroll-map";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import { BinaryIcon } from "lucide-react";
 import {
@@ -1030,7 +1031,7 @@ export function HexGrid({
   return (
     <div
       ref={rootRef}
-      data-slot="hex"
+      data-slot={slotOf("hex")}
       className={clsx(partClass("hex", { resizable: resize }), className)}
       style={
         fit
@@ -1054,25 +1055,29 @@ export function HexGrid({
     >
       <div
         ref={probeRef}
-        data-slot="hex-probe"
+        data-slot={slotOf("hex-probe")}
         className={partClass("hex-probe")}
         aria-hidden
       />
       <div
         ref={headerProbeRef}
-        data-slot="hex-header-probe"
+        data-slot={slotOf("hex-header-probe")}
         className={clsx(partClass("hex-probe"), partClass("hex-header-probe"))}
         aria-hidden
       />
       {autoColumns && (
         <div
           ref={measureRef}
-          data-slot="hex-measure"
+          data-slot={slotOf("hex-measure")}
           className={clsx(ROW, partClass("hex-measure"))}
           aria-hidden
         >
           {showAddresses && (
-            <span data-slot="hex-addr" className={ADDR} data-measure="addr">
+            <span
+              data-slot={slotOf("hex-addr")}
+              className={ADDR}
+              data-measure="addr"
+            >
               {formatAddress(baseAddress, digits, uppercase)}
             </span>
           )}
@@ -1085,7 +1090,7 @@ export function HexGrid({
           {showText && (
             <>
               <span
-                data-slot="hex-pane-gap"
+                data-slot={slotOf("hex-pane-gap")}
                 className={PANE_GAP}
                 data-measure="gap"
               />
@@ -1096,7 +1101,7 @@ export function HexGrid({
       )}
       <div
         ref={scrollerRef}
-        data-slot="hex-scroller"
+        data-slot={slotOf("hex-scroller")}
         className={partClass("hex-scroller")}
         style={
           rowsHeight === undefined
@@ -1118,11 +1123,11 @@ export function HexGrid({
         {showColumnLabels && (
           <div
             ref={headerRef}
-            data-slot="hex-header"
+            data-slot={slotOf("hex-header")}
             className={clsx(ROW, partClass("hex-header"))}
           >
             <span
-              data-slot="hex-header-labels"
+              data-slot={slotOf("hex-header-labels")}
               className={partClass("hex-header-labels")}
               aria-hidden
             >
@@ -1130,7 +1135,7 @@ export function HexGrid({
                 // The module marker heads the address column, which the
                 // header row otherwise leaves empty.
                 <span
-                  data-slot="hex-addr"
+                  data-slot={slotOf("hex-addr")}
                   className={ADDR}
                   style={{ width: `${digits}ch` }}
                 >
@@ -1150,12 +1155,12 @@ export function HexGrid({
                 </span>
               ))}
               {showText && (
-                <span data-slot="hex-pane-gap" className={PANE_GAP} />
+                <span data-slot={slotOf("hex-pane-gap")} className={PANE_GAP} />
               )}
             </span>
             {showText && (
               <span
-                data-slot="hex-text-label"
+                data-slot={slotOf("hex-text-label")}
                 className={partClass("hex-text-label")}
                 style={{ width: `calc(var(--hex-text-cell) * ${columns})` }}
               >
@@ -1172,12 +1177,12 @@ export function HexGrid({
           </div>
         )}
         <div
-          data-slot="hex-spacer"
+          data-slot={slotOf("hex-spacer")}
           className={partClass("hex-spacer")}
           style={{ height: `${geometry.spacerHeight}px` }}
         >
           <div
-            data-slot="hex-layer"
+            data-slot={slotOf("hex-layer")}
             className={partClass("hex-layer")}
             style={{ top: headerHeight }}
           >
@@ -1187,11 +1192,14 @@ export function HexGrid({
       </div>
       {statusBar?.(statusText === "" ? null : statusText)}
       {showStatusBar && statusBar === undefined && (
-        <div data-slot="hex-status" className={partClass("hex-status")}>
+        <div
+          data-slot={slotOf("hex-status")}
+          className={partClass("hex-status")}
+        >
           <span>{statusText}</span>
           {editing?.statusExtra ? (
             <span
-              data-slot="hex-status-end"
+              data-slot={slotOf("hex-status-end")}
               className={partClass("hex-status-end")}
             >
               {editing.statusExtra}
@@ -1204,7 +1212,7 @@ export function HexGrid({
       )}
       <div
         ref={liveRef}
-        data-slot="hex-live"
+        data-slot={slotOf("hex-live")}
         className={partClass("hex-live")}
         aria-live="polite"
       />
@@ -1633,16 +1641,16 @@ function HexRowImpl({
     );
   }
   return (
-    <div data-slot="hex-row" className={ROW}>
+    <div data-slot={slotOf("hex-row")} className={ROW}>
       {address !== undefined && (
-        <span data-slot="hex-addr" className={ADDR}>
+        <span data-slot={slotOf("hex-addr")} className={ADDR}>
           {address}
         </span>
       )}
       {hexCells}
       {showText && (
         <>
-          <span data-slot="hex-pane-gap" className={PANE_GAP} />
+          <span data-slot={slotOf("hex-pane-gap")} className={PANE_GAP} />
           {textCells}
         </>
       )}

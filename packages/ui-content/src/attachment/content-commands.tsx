@@ -8,6 +8,7 @@ import {
   useToolbar,
 } from "@orz/ui/components/toolbar";
 import { isPlainClick } from "@orz/ui/lib/link";
+import { slotOf } from "@orz/ui/names";
 import { CodeIcon, DownloadIcon, Maximize2Icon } from "lucide-react";
 import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 import { partClass } from "../names.ts";
@@ -230,7 +231,7 @@ export function ContentName({ href, onOpen, children }: ContentNameProps) {
   return (
     <ToolbarFocusable link>
       <a
-        data-slot="content-frame-link"
+        data-slot={slotOf("content-frame-link")}
         href={href}
         title={title}
         onClick={open}

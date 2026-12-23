@@ -1,5 +1,6 @@
 import "#base/zoom-canvas.css";
 import "#look/zoom-canvas.css";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import {
   type CSSProperties,
@@ -118,7 +119,7 @@ export function ZoomCanvas({
       )}
       <div
         ref={zoom.canvasRef}
-        data-slot="zoom-canvas"
+        data-slot={slotOf("zoom-canvas")}
         data-testid={testId}
         data-zoom={view === null ? undefined : view.z.toFixed(4)}
         data-fit={frame === null ? undefined : fitScale(frame).toFixed(4)}
@@ -137,7 +138,7 @@ export function ZoomCanvas({
           // ends; black, by contrast, fills the canvas.
           <div
             aria-hidden
-            data-slot="zoom-canvas-checker"
+            data-slot={slotOf("zoom-canvas-checker")}
             data-testid="image-checker"
             className={CHECKERBOARD}
             style={{
@@ -151,7 +152,7 @@ export function ZoomCanvas({
           />
         )}
         <div
-          data-slot="zoom-canvas-picture"
+          data-slot={slotOf("zoom-canvas-picture")}
           className={PICTURE}
           style={
             size === null || view === null

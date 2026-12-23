@@ -1,7 +1,11 @@
 // @vitest-environment node
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { slotReadsIn, utilitiesIn } from "../../ui/test/no-utilities.ts";
+import {
+  slotReadsIn,
+  slotWritesIn,
+  utilitiesIn,
+} from "../../ui/test/no-utilities.ts";
 
 // Every element draws from its part's look. A string that is only a utility's name (a `variant`,
 // an inline style's value) has a line in no-utilities.allowed.txt.
@@ -21,4 +25,8 @@ it("joins no class list with cn", () => {
 
 it("finds no element by its data-slot", () => {
   expect(slotReadsIn(PACKAGE)).toEqual([]);
+});
+
+it("writes a data-slot through slotOf, which a production build leaves out", () => {
+  expect(slotWritesIn(PACKAGE)).toEqual([]);
 });

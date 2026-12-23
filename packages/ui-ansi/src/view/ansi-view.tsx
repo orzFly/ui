@@ -8,6 +8,7 @@ import {
 import { cellWidth as codePointCells } from "@orz/ui/lib/cell-width";
 import { documentOf, isElement } from "@orz/ui/lib/other-window";
 import { rowsInViewport } from "@orz/ui/lib/scroll-map";
+import { slotOf } from "@orz/ui/names";
 import {
   ContentCopy,
   ContentDownload,
@@ -701,7 +702,7 @@ export function AnsiView({
     }
     body = (
       <div
-        data-slot="ansi-view-rows"
+        data-slot={slotOf("ansi-view-rows")}
         data-ruled={gutterDigits > 0 ? "" : undefined}
         className={partClass("ansi-view-rows")}
         style={{
@@ -924,7 +925,7 @@ export function AnsiView({
   const scroller = (
     <section
       ref={scrollRef}
-      data-slot="ansi-view-scroller"
+      data-slot={slotOf("ansi-view-scroller")}
       aria-label={filename ?? "Terminal output"}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region takes focus so the keyboard can scroll it
       tabIndex={0}
@@ -976,10 +977,13 @@ export function AnsiView({
     />
   );
   const strip = chips && (
-    <div data-slot="ansi-view-strip" className={partClass("ansi-view-strip")}>
+    <div
+      data-slot={slotOf("ansi-view-strip")}
+      className={partClass("ansi-view-strip")}
+    >
       {chips}
       <span
-        data-slot="ansi-view-count"
+        data-slot={slotOf("ansi-view-count")}
         className={partClass("ansi-view-count")}
       >
         {countText}
@@ -1069,7 +1073,7 @@ export function AnsiView({
         onKeyDown={onRootKeyDown}
       >
         {chips ? (
-          <div data-slot="ansi-lid" className={partClass("ansi-lid")}>
+          <div data-slot={slotOf("ansi-lid")} className={partClass("ansi-lid")}>
             {header}
             {strip}
           </div>
@@ -1084,7 +1088,7 @@ export function AnsiView({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Ctrl+F from anywhere inside the view goes to its search box
     <div
-      data-slot="ansi-view"
+      data-slot={slotOf("ansi-view")}
       data-framed={frame ? "" : undefined}
       className={clsx(partClass("ansi-view"), className)}
       style={rootStyle}
@@ -1093,7 +1097,10 @@ export function AnsiView({
       {/* Its parts are drawn in the caller's bar, and what the call returns
           stands here, which is often nothing; the chips stay with the view. */}
       {handed && (
-        <div data-slot="ansi-view-head" className={partClass("ansi-view-head")}>
+        <div
+          data-slot={slotOf("ansi-view-head")}
+          className={partClass("ansi-view-head")}
+        >
           {toolbar(parts, {
             copy: copyText,
             count: searchable && !chips ? countText : undefined,

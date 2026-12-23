@@ -3,7 +3,7 @@ import "#look/inline-code.css";
 import { clsx } from "clsx";
 import type * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /**
  * A name or a value from code inside a sentence: a prop, a token, a command's flag. It lays a thin
@@ -12,7 +12,7 @@ import { partClass } from "../names/index.ts";
 function InlineCode({ className, ...props }: React.ComponentProps<"code">) {
   return (
     <code
-      data-slot="inline-code"
+      data-slot={slotOf("inline-code")}
       className={clsx(partClass("inline-code"), className)}
       {...props}
     />

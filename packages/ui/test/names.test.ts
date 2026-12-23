@@ -117,6 +117,15 @@ describe.each([
     expect(names.readPart(element("rounded"), "button")).toBeNull();
   });
 
+  it("write a data-slot in dev and tests, and none in a build with short names", () => {
+    const written = kind === "readable" ? "code-editor" : undefined;
+    expect(names.slotOf("code-editor")).toBe(written);
+    const el = element("");
+    names.setSlot(el, "code-editor");
+    expect(el.dataset.slot).toBe(written);
+    expect(el.hasAttribute("data-slot")).toBe(kind === "readable");
+  });
+
   it("throw when a dimension with a default carries no value", () => {
     const el = element(
       [names.cls("orz-button"), names.cls("orz-button--variant-ghost")].join(

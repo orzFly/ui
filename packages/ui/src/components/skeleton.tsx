@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import * as React from "react";
 import { mergeRefs } from "../lib/utils.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /** With `asChild` the child is the block, such as a `span` where a `div` cannot stand. */
 function Skeleton({
@@ -15,7 +15,7 @@ function Skeleton({
   const Comp = asChild ? Slot.Root : "div";
   return (
     <Comp
-      data-slot="skeleton"
+      data-slot={slotOf("skeleton")}
       className={clsx(partClass("skeleton"), className)}
       {...props}
     />
@@ -125,7 +125,7 @@ function DelayedSkeleton({
   return (
     <Comp
       ref={merged}
-      data-slot="delayed-skeleton"
+      data-slot={slotOf("delayed-skeleton")}
       className={clsx(partClass("delayed-skeleton"), className)}
       {...props}
     />

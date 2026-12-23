@@ -1,6 +1,6 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
-import { readPart, sel } from "../src/names/index.ts";
+import { cls, readPart, sel } from "../src/names/index.ts";
 import { FakeResizeObserver } from "./fake-resize-observer.ts";
 
 /** An element's size: a Button's or a Toolbar's, from its classes. */
@@ -37,11 +37,16 @@ function closestSize(el: Element) {
  * `data-test-width` or `data-test-height` sets either. Out-of-flow elements
  * (held so by the overflow machinery, `data-out-of-flow`; a caller's
  * `absolute`; or a part its look places so, `PLACED`) keep their own size
- * but add none to their parent's. `row` is the `data-slot` of the element
- * whose `clientWidth` is the width set.
+ * but add none to their parent's. `row` is the part, or the `data-slot`, of
+ * the element whose `clientWidth` is the width set. A part is known by its
+ * class, which a build with short names gives it as well.
  */
 export function stubToolbarLayout(initial: number, row = "toolbar-row") {
   let rowWidth = initial;
+  const rowClass = cls(`orz-${row}` as Parameters<typeof cls>[0]);
+  const isRow = (el: Element) =>
+    el.classList.contains(rowClass) ||
+    (el as HTMLElement).dataset?.slot === row;
   const classes = (el: Element) =>
     (el.getAttribute("class") ?? "").split(/\s+/);
   const inFlow = (el: Element) =>
@@ -51,12 +56,11 @@ export function stubToolbarLayout(initial: number, row = "toolbar-row") {
     (el as HTMLElement).style?.display !== "none";
   /** A text button's size: one that sets `column-gap`, not an icon button or the bar. */
   const textButton = (el: Element) => {
-    const html = el as HTMLElement;
     const size = sizeOf(el);
     return (
       size !== undefined &&
       !size.startsWith("icon") &&
-      html.dataset.slot !== "toolbar"
+      !el.classList.contains(cls("orz-toolbar"))
     );
   };
   const letter = (label: Element) => {
@@ -70,19 +74,17 @@ export function stubToolbarLayout(initial: number, row = "toolbar-row") {
     if (html.dataset?.testWidth) return Number(html.dataset.testWidth);
     if (el.tagName.toLowerCase() === "svg") return 16;
     if (el.tagName === "INPUT") return 200;
-    const slot = html.dataset?.slot;
-    if (slot === "toolbar-label")
+    if (el.matches(sel("orz-toolbar-label")))
       return (el.textContent?.length ?? 0) * letter(el);
-    if (slot === "toolbar-separator") return 9;
-    if (slot === "toolbar-spacer") return 0;
-    if (slot === "toolbar-overflow-count")
+    if (el.matches(sel("orz-toolbar-separator"))) return 9;
+    if (el.matches(sel("orz-toolbar-spacer"))) return 0;
+    if (el.matches(sel("orz-toolbar-overflow-count")))
       return Math.max(16, (el.textContent?.length ?? 0) * 7 + 8);
     const size = sizeOf(el);
     if (size?.startsWith("icon")) {
       const icon = size === "icon-sm" ? 24 : 28;
-      const count = [...el.children].find(
-        (kid) =>
-          (kid as HTMLElement).dataset?.slot === "toolbar-overflow-count",
+      const count = [...el.children].find((kid) =>
+        kid.matches(sel("orz-toolbar-overflow-count")),
       );
       return count ? icon + 3 + width(count) : icon;
     }
@@ -135,9 +137,7 @@ export function stubToolbarLayout(initial: number, row = "toolbar-row") {
   Object.defineProperty(HTMLElement.prototype, "clientWidth", {
     configurable: true,
     get(this: Element) {
-      return (this as HTMLElement).dataset?.slot === row
-        ? rowWidth
-        : width(this);
+      return isRow(this) ? rowWidth : width(this);
     },
   });
   return {

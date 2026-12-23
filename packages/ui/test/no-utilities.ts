@@ -279,6 +279,69 @@ export async function utilitiesIn(packageDir: string): Promise<Utilities> {
   return { found, stale, untraced, cn };
 }
 
+/** The module that writes the attribute for every other. */
+const SLOT_WRITER = "src/names/readable.ts";
+
+/**
+ * Each line of a package's src/ that writes `data-slot` itself, which would stand in a production
+ * build too: a part's goes through `slotOf`, and `setSlot` on an element made by hand. A caller's
+ * own, handed on, is no literal.
+ */
+export function slotWritesIn(packageDir: string): string[] {
+  const found: string[] = [];
+  for (const file of sourcesOf(packageDir)) {
+    if (file === SLOT_WRITER) continue;
+    const source = readFileSync(join(packageDir, file), "utf8");
+    if (!source.includes("data-slot")) continue;
+    const { program, errors } = parseSync(file, source);
+    if (errors.length > 0) throw new Error(`${file}: ${errors[0]?.message}`);
+    const lines = source.split("\n");
+    const say = (node: Node) => {
+      const line = source.slice(0, node.start).split("\n").length;
+      found.push(`${file}:${line}: ${lines[line - 1]?.trim()}`);
+    };
+    /** Whether a value holds a string outside `slotOf(…)`. */
+    const spells = (node: Node): boolean => {
+      if (node === null || typeof node !== "object") return false;
+      if (Array.isArray(node)) return node.some(spells);
+      if (node.type === "CallExpression" && node.callee.name === "slotOf")
+        return false;
+      // `props["data-slot"]`, a caller's own.
+      if (node.type === "MemberExpression") return false;
+      if (node.type === "Literal") return typeof node.value === "string";
+      if (node.type === "TemplateLiteral") return true;
+      return Object.entries(node).some(
+        ([key, value]) => key !== "type" && spells(value),
+      );
+    };
+    const visit = (node: Node, parent: Node) => {
+      if (node === null || typeof node !== "object") return;
+      if (Array.isArray(node)) {
+        for (const each of node) visit(each, parent);
+        return;
+      }
+      if (
+        (node.type === "JSXAttribute" &&
+          node.name.name === "data-slot" &&
+          spells(node.value)) ||
+        (node.type === "Property" &&
+          node.key.value === "data-slot" &&
+          (parent.type === "ObjectExpression" ||
+            node.value.type === "AssignmentPattern") &&
+          spells(node.value)) ||
+        (node.type === "CallExpression" &&
+          node.callee.property?.name === "setAttribute" &&
+          node.arguments[0]?.value === "data-slot")
+      )
+        say(node);
+      for (const [key, value] of Object.entries(node))
+        if (key !== "type") visit(value, node);
+    };
+    visit(program, null);
+  }
+  return found;
+}
+
 // `dataSlot` is the attribute's name in a hast tree, which a script reads a page's HTML into.
 const SLOT_READ =
   /\[data-slot|getAttribute\(\s*["']data-slot|\bdataset\.slot\b|\bdataSlot\b/;

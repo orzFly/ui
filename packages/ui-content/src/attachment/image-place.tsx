@@ -1,5 +1,6 @@
 import "#base/image-place.css";
 import "#look/image-place.css";
+import { slotOf } from "@orz/ui/names";
 import {
   type ComponentProps,
   type ReactNode,
@@ -65,7 +66,7 @@ export function ImagePlace({
   const failed = arrived && settled.failed;
   return (
     <span
-      data-slot="image-place"
+      data-slot={slotOf("image-place")}
       data-state={loaded ? "loaded" : failed ? "failed" : "waiting"}
       className={PLACE}
       {...(src === undefined && alt !== ""
@@ -81,7 +82,7 @@ export function ImagePlace({
       {(src === undefined || failed) && (
         <svg
           aria-hidden
-          data-slot="image-place-spacer"
+          data-slot={slotOf("image-place-spacer")}
           width={width}
           height={height}
           viewBox={`0 0 ${width} ${height}`}

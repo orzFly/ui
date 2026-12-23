@@ -1,6 +1,7 @@
 import "#base/json-view.css";
 import "#look/json-view.css";
 import { Button } from "@orz/ui/components/button";
+import { slotOf } from "@orz/ui/names";
 import {
   ContentLoading,
   type ContentRendererProps,
@@ -256,7 +257,7 @@ function TreeView({
     // The text still shows, as code, below the reason it is not a tree.
     return (
       <div
-        data-slot="json-view-as-text"
+        data-slot={slotOf("json-view-as-text")}
         data-content-flush={flush}
         data-fill={shared || undefined}
         className={clsx(partClass("json-view-as-text"), className)}

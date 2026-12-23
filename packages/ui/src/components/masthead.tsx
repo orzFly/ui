@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /**
  * The deep bar across the top of a window: the app's or the site's name, its sections, search,
@@ -21,7 +21,7 @@ function Masthead({
   const Comp = asChild ? Slot.Root : "div";
   return (
     <Comp
-      data-slot="masthead"
+      data-slot={slotOf("masthead")}
       className={clsx(partClass("masthead"), className)}
       {...props}
     />

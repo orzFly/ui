@@ -10,6 +10,7 @@ import { Toggle } from "@orz/ui/components/toggle";
 import { useToolbar } from "@orz/ui/components/toolbar";
 import { tallScrollerOf } from "@orz/ui/lib/edge-scroll";
 import { documentOf } from "@orz/ui/lib/other-window";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import { ChevronsLeftRightIcon, ImageIcon } from "lucide-react";
 import {
@@ -259,7 +260,7 @@ export function MediaCompare({
   return (
     <ContentFrame
       ref={frame}
-      data-slot="media-compare"
+      data-slot={slotOf("media-compare")}
       className={clsx(partClass("media-compare", { backdrop }), className)}
     >
       {head && (
@@ -392,13 +393,13 @@ export function CompareModes({
           ) : (
             <>
               <span
-                data-slot="compare-mode-name"
+                data-slot={slotOf("compare-mode-name")}
                 className={partClass("compare-mode-name")}
               >
                 {NAMES[value].long}
               </span>
               <span
-                data-slot="compare-mode-short"
+                data-slot={slotOf("compare-mode-short")}
                 aria-hidden
                 className={partClass("compare-mode-short")}
               >
@@ -458,7 +459,7 @@ function SideBySide({
         : {}),
     };
     const box = {
-      "data-slot": "compare-box",
+      "data-slot": slotOf("compare-box"),
       "data-sized": sized ? "" : undefined,
       "data-state": !held ? undefined : side.failed ? "failed" : "waiting",
       className: BOX,
@@ -471,7 +472,7 @@ function SideBySide({
       </>
     );
     return (
-      <div data-slot="compare-cell" className={CELL[which]}>
+      <div data-slot={slotOf("compare-cell")} className={CELL[which]}>
         <CompareLabel
           which={which}
           side={side}
@@ -498,8 +499,11 @@ function SideBySide({
     );
   };
   return (
-    <div data-slot="compare-body" className={BODY}>
-      <div data-slot="compare-sides" className={partClass("compare-sides")}>
+    <div data-slot={slotOf("compare-body")} className={BODY}>
+      <div
+        data-slot={slotOf("compare-sides")}
+        className={partClass("compare-sides")}
+      >
         {pane(before, "before")}
         {pane(after, "after")}
       </div>
@@ -591,10 +595,13 @@ function Overlay({
   );
 
   return (
-    <div data-slot="compare-body" className={BODY}>
-      <div data-slot="compare-cell" className={partClass("compare-cell")}>
+    <div data-slot={slotOf("compare-body")} className={BODY}>
+      <div
+        data-slot={slotOf("compare-cell")}
+        className={partClass("compare-cell")}
+      >
         <div
-          data-slot="compare-stage"
+          data-slot={slotOf("compare-stage")}
           data-mode={mode}
           data-solo={solo ?? undefined}
           data-waiting={waiting ? "" : undefined}
@@ -608,13 +615,13 @@ function Overlay({
           }
         >
           <div
-            data-slot="compare-layer"
+            data-slot={slotOf("compare-layer")}
             aria-hidden={hidden("before") || undefined}
             inert={hidden("before")}
             className={LAYER.before}
           >
             <div
-              data-slot="compare-picture"
+              data-slot={slotOf("compare-picture")}
               className={PICTURE}
               style={place(before)}
             >
@@ -622,7 +629,7 @@ function Overlay({
             </div>
           </div>
           <div
-            data-slot="compare-layer"
+            data-slot={slotOf("compare-layer")}
             aria-hidden={hidden("after") || undefined}
             inert={hidden("after")}
             className={LAYER.after}
@@ -633,7 +640,7 @@ function Overlay({
             }
           >
             <div
-              data-slot="compare-picture"
+              data-slot={slotOf("compare-picture")}
               className={PICTURE}
               style={place(after)}
             >
@@ -645,7 +652,7 @@ function Overlay({
             <button
               type="button"
               aria-label="Open in the viewer"
-              data-slot="compare-box"
+              data-slot={slotOf("compare-box")}
               onClick={onOpen}
               className={BOX}
             />
@@ -658,7 +665,7 @@ function Overlay({
                 thumb's half-width would put the two up to 8px apart near
                 either edge. */}
               <input
-                data-slot="compare-swipe"
+                data-slot={slotOf("compare-swipe")}
                 type="range"
                 min={0}
                 max={100}
@@ -677,7 +684,7 @@ function Overlay({
           picture. */}
       <div
         ref={setRow}
-        data-slot="compare-foot"
+        data-slot={slotOf("compare-foot")}
         data-mode={mode}
         data-stuck={alone && stuck ? "" : undefined}
         data-solo={solo ?? undefined}
@@ -696,7 +703,10 @@ function Overlay({
           />
         )}
         {drawn === "diff" && (
-          <span data-slot="compare-hint" className={partClass("compare-hint")}>
+          <span
+            data-slot={slotOf("compare-hint")}
+            className={partClass("compare-hint")}
+          >
             Unchanged pixels are black.
           </span>
         )}
@@ -726,12 +736,12 @@ export function SwipeHandle({
 }) {
   return (
     <div
-      data-slot="compare-swipe-handle"
+      data-slot={slotOf("compare-swipe-handle")}
       aria-hidden
       className={clsx(partClass("compare-swipe-handle"), className)}
     >
       <span
-        data-slot="compare-swipe-grip"
+        data-slot={slotOf("compare-swipe-grip")}
         data-cutting={grip?.cutting ? "" : undefined}
         onPointerDown={grip?.onPointerDown}
         onPointerMove={grip?.onPointerMove}
@@ -779,7 +789,7 @@ export function CompareLabel({
       value !== Math.round(other.size[key]);
     return differs ? (
       <mark
-        data-slot="compare-label-changed"
+        data-slot={slotOf("compare-label-changed")}
         data-changed=""
         className={partClass("compare-label-changed")}
       >
@@ -794,7 +804,7 @@ export function CompareLabel({
       <CompareTick which={which} />
       {/* A version is always short; an author's own tag need not be. */}
       <span
-        data-slot="compare-label-name"
+        data-slot={slotOf("compare-label-name")}
         className={partClass("compare-label-name")}
         title={side.label}
       >
@@ -802,7 +812,7 @@ export function CompareLabel({
       </span>
       {side.size !== null && (
         <span
-          data-slot="compare-label-size"
+          data-slot={slotOf("compare-label-size")}
           className={partClass("compare-label-size")}
         >
           {dimension("width")}×{dimension("height")}
@@ -813,13 +823,13 @@ export function CompareLabel({
   if (onSoloChange !== undefined) {
     return (
       <Toggle
-        data-slot="compare-label"
+        data-slot={slotOf("compare-label")}
         pressed={soloed}
         onPressedChange={onSoloChange}
         className={clsx(LABEL[which], className)}
       >
         <span
-          data-slot="compare-label-action"
+          data-slot={slotOf("compare-label-action")}
           className={partClass("compare-label-action")}
         >
           Show only{" "}
@@ -829,7 +839,10 @@ export function CompareLabel({
     );
   }
   return (
-    <span data-slot="compare-label" className={clsx(LABEL[which], className)}>
+    <span
+      data-slot={slotOf("compare-label")}
+      className={clsx(LABEL[which], className)}
+    >
       {parts}
     </span>
   );
@@ -837,5 +850,11 @@ export function CompareLabel({
 
 /** A side's colour: the older red, the newer green, as a diff's are. */
 export function CompareTick({ which }: { which: "before" | "after" }) {
-  return <span data-slot="compare-tick" aria-hidden className={TICK[which]} />;
+  return (
+    <span
+      data-slot={slotOf("compare-tick")}
+      aria-hidden
+      className={TICK[which]}
+    />
+  );
 }

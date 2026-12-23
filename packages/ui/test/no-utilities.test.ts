@@ -8,6 +8,7 @@ import {
   allowedIn,
   readWords,
   slotReadsIn,
+  slotWritesIn,
   utilitiesIn,
   type Words,
 } from "./no-utilities.ts";
@@ -139,6 +140,10 @@ describe("A look's rule among the app's utilities", () => {
 describe("data-slot", () => {
   it("finds no element, in src or in a stylesheet at the package's root", () => {
     expect(slotReadsIn(PACKAGE)).toEqual([]);
+  });
+
+  it("is written through slotOf and setSlot, which a production build leaves out", () => {
+    expect(slotWritesIn(PACKAGE)).toEqual([]);
   });
 });
 

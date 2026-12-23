@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /**
  * The bar across the top of a site or app that its pages scroll under (a
@@ -22,7 +22,7 @@ function Banner({
   const Comp = asChild ? Slot.Root : "div";
   return (
     <Comp
-      data-slot="banner"
+      data-slot={slotOf("banner")}
       className={clsx(partClass("banner"), className)}
       {...props}
     />

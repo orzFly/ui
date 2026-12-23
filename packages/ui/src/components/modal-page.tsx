@@ -10,7 +10,7 @@ import { noteOpener, returnFocusFrom } from "../lib/focus-return.ts";
 import { isPlainClick } from "../lib/link.ts";
 import { inToastRegion } from "../lib/toast-region.ts";
 import { mergeRefs } from "../lib/utils.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { CommandTooltip } from "./toolbar/command.tsx";
 
@@ -310,7 +310,7 @@ function ModalPageBehind({ ref, ...props }: React.ComponentProps<"div">) {
     // flow, its sides at the window's, and the page follows the header.
     <div
       ref={page.behind.frame}
-      data-slot="modal-page-behind"
+      data-slot={slotOf("modal-page-behind")}
       data-state={covered ? "covered" : undefined}
       data-hold={covered && page.pending ? "pending" : undefined}
       inert={covered}
@@ -551,7 +551,7 @@ function ModalPageContent({
     <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: a pointer's way out; Escape is the keyboard's, and a dialog's scrim carries no role either */}
       <div
-        data-slot="modal-page-scrim"
+        data-slot={slotOf("modal-page-scrim")}
         data-state={state}
         className={partClass("modal-page-scrim")}
         onClick={(event) => {
@@ -564,7 +564,7 @@ function ModalPageContent({
       />
       <div
         ref={own.frame}
-        data-slot="modal-page-frame"
+        data-slot={slotOf("modal-page-frame")}
         className={partClass("modal-page-frame")}
       >
         <div ref={own.before} hidden />
@@ -577,7 +577,7 @@ function ModalPageContent({
             page ends there rather than halfway down. */}
         <div
           ref={own.box}
-          data-slot="modal-page"
+          data-slot={slotOf("modal-page")}
           data-state={state}
           inert={phase === "closing"}
           className={partClass("modal-page")}
@@ -595,7 +595,7 @@ function ModalPageContent({
             role="dialog"
             aria-labelledby={titleId}
             tabIndex={-1}
-            data-slot="modal-page-content"
+            data-slot={slotOf("modal-page-content")}
             className={clsx(partClass("modal-page-content"), className)}
             {...props}
           >
@@ -626,7 +626,9 @@ function ModalPageTitle({
   const page = useModalPage();
   const Comp = asChild ? Slot.Root : "h2";
   if (page === null) return <Comp {...props} />;
-  return <Comp id={page.titleId} data-slot="modal-page-title" {...props} />;
+  return (
+    <Comp id={page.titleId} data-slot={slotOf("modal-page-title")} {...props} />
+  );
 }
 
 /**
@@ -648,7 +650,7 @@ function ModalPageClose({
   const Comp = asChild ? Slot.Root : "button";
   return (
     <Comp
-      data-slot="modal-page-close"
+      data-slot={slotOf("modal-page-close")}
       type={asChild ? undefined : "button"}
       {...props}
       onClick={(event: React.MouseEvent<HTMLButtonElement>) => {

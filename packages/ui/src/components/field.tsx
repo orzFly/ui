@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import * as React from "react";
 
 import type { PartState } from "../contract.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { InfoPopover } from "./info-popover.tsx";
 import { Label } from "./label.tsx";
 
@@ -123,7 +123,7 @@ function Field({
   }
   const head = (
     <div
-      data-slot="field-head"
+      data-slot={slotOf("field-head")}
       // `group`: Label's look greys a label in a `.group[data-disabled=true]`.
       className={clsx(partClass("field-head"), "group")}
       data-disabled={off || undefined}
@@ -148,11 +148,14 @@ function Field({
   if (variant === "setting") {
     return (
       <div
-        data-slot="field"
+        data-slot={slotOf("field")}
         className={clsx(partClass("field", { variant }), className)}
       >
         {errorId || descriptionId ? (
-          <div data-slot="field-body" className={partClass("field-body")}>
+          <div
+            data-slot={slotOf("field-body")}
+            className={partClass("field-body")}
+          >
             {head}
             {notes}
           </div>
@@ -165,7 +168,7 @@ function Field({
   }
   return (
     <div
-      data-slot="field"
+      data-slot={slotOf("field")}
       className={clsx(partClass("field", { variant }), className)}
     >
       {head}
@@ -183,7 +186,7 @@ function Field({
 function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
-      data-slot="field-description"
+      data-slot={slotOf("field-description")}
       className={clsx(partClass("field-description"), className)}
       {...props}
     />
@@ -198,7 +201,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
 function FieldError({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
-      data-slot="field-error"
+      data-slot={slotOf("field-error")}
       className={clsx(partClass("field-error"), className)}
       {...props}
     />

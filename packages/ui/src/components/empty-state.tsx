@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import * as React from "react";
 
 import type { PartState } from "../contract.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 type EmptyStatePart = PartState<"empty-state">;
 export type EmptyStateTone = EmptyStatePart["tone"];
@@ -48,7 +48,7 @@ function EmptyState({
     const Icon = icon;
     visual = (
       <Icon
-        data-slot="empty-state-icon"
+        data-slot={slotOf("empty-state-icon")}
         aria-hidden
         className={partClass("empty-state-icon")}
       />
@@ -56,7 +56,7 @@ function EmptyState({
   }
   return (
     <div
-      data-slot="empty-state"
+      data-slot={slotOf("empty-state")}
       className={clsx(
         partClass("empty-state", { tone, orientation }),
         className,
@@ -65,18 +65,18 @@ function EmptyState({
     >
       {visual}
       <div
-        data-slot="empty-state-body"
+        data-slot={slotOf("empty-state-body")}
         className={partClass("empty-state-body")}
       >
         <p
-          data-slot="empty-state-title"
+          data-slot={slotOf("empty-state-title")}
           className={partClass("empty-state-title")}
         >
           {title}
         </p>
         {children && (
           <p
-            data-slot="empty-state-description"
+            data-slot={slotOf("empty-state-description")}
             className={partClass("empty-state-description")}
           >
             {children}
@@ -85,7 +85,7 @@ function EmptyState({
       </div>
       {action && (
         <div
-          data-slot="empty-state-action"
+          data-slot={slotOf("empty-state-action")}
           className={partClass("empty-state-action")}
         >
           {action}

@@ -8,6 +8,16 @@ export function namesOf<const C extends ContractParts>(parts: C): NamesOf<C> {
   return namesSpelt(parts, (name) => name);
 }
 
+/** What an element's `data-slot` says in this build: `name`, or nothing where `orz-hashed` resolved. */
+export function slotOf(name: string): string | undefined {
+  return name;
+}
+
+/** Writes `data-slot` on an element made by hand, where `slotOf` gives a name. */
+export function setSlot(el: Element, name: string): void {
+  el.setAttribute("data-slot", name);
+}
+
 // Annotated by name: destructured, each of the four would spell the whole contract out in the
 // declarations.
 const names: NamesOf<typeof CONTRACT> = namesOf(CONTRACT);

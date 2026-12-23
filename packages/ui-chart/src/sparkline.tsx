@@ -1,5 +1,6 @@
 import "#base/sparkline.css";
 import "#look/sparkline.css";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import type * as React from "react";
 import { seriesColor, UNDRAWN_LINE } from "./lib/color.ts";
@@ -46,7 +47,7 @@ export function Sparkline<Row extends TimeChartRow>({
   const fill = seriesColor(color ?? 1, 0);
   const root = {
     ...props,
-    "data-slot": "sparkline",
+    "data-slot": slotOf("sparkline"),
     role: "img",
     "aria-label": label,
     className: clsx(partClass("sparkline"), className),
@@ -58,14 +59,14 @@ export function Sparkline<Row extends TimeChartRow>({
       <span {...root}>
         <span
           aria-hidden
-          data-slot="sparkline-bars"
+          data-slot={slotOf("sparkline-bars")}
           className={partClass("sparkline-bars")}
         >
           {values.map((each, i) => (
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: a row's place is its identity
               key={i}
-              data-slot="sparkline-bar"
+              data-slot={slotOf("sparkline-bar")}
               // A value not known draws nothing, and an outline would draw its edge.
               data-partial={each !== null && data[i]?.partial ? "" : undefined}
               className={partClass("sparkline-bar")}
@@ -104,20 +105,20 @@ export function Sparkline<Row extends TimeChartRow>({
     <span {...root}>
       <svg
         aria-hidden
-        data-slot="sparkline-plot"
+        data-slot={slotOf("sparkline-plot")}
         className={partClass("sparkline-plot")}
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
       >
         <path
-          data-slot="sparkline-line"
+          data-slot={slotOf("sparkline-line")}
           d={solid.join("")}
           {...UNDRAWN_LINE}
           className={partClass("sparkline-line")}
         />
         {dashed.length > 0 && (
           <path
-            data-slot="sparkline-line"
+            data-slot={slotOf("sparkline-line")}
             d={dashed.join("")}
             {...UNDRAWN_LINE}
             data-partial=""
@@ -128,7 +129,7 @@ export function Sparkline<Row extends TimeChartRow>({
       {last !== null && last !== undefined && (
         <span
           aria-hidden
-          data-slot="sparkline-dot"
+          data-slot={slotOf("sparkline-dot")}
           className={partClass("sparkline-dot")}
           style={{ left: `${x(lastIndex)}%`, bottom: `${100 - y(last)}%` }}
         />

@@ -13,7 +13,7 @@ import {
 import { type Selection, useSelection } from "@orz/ui/hooks/use-selection";
 import { useSweepSelect } from "@orz/ui/hooks/use-sweep-select";
 import { isPlainClick } from "@orz/ui/lib/link";
-import { cls } from "@orz/ui/names";
+import { cls, slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import {
   ChevronDownIcon,
@@ -164,16 +164,18 @@ function AttachmentRow({
   const [hovered, setHovered] = useState(false);
   const boxId = useId();
   const Icon = fileIcon(item);
-  const icon = <Icon data-slot="attachment-list-icon" className={ICON} />;
+  const icon = (
+    <Icon data-slot={slotOf("attachment-list-icon")} className={ICON} />
+  );
   const selected = selection?.isSelected(item.key) ?? false;
   const label = (
     <>
       {!selection && icon}
-      <span data-slot="attachment-list-name" className={NAME}>
+      <span data-slot={slotOf("attachment-list-name")} className={NAME}>
         {item.name}
       </span>
       {item.size !== undefined && (
-        <span data-slot="attachment-list-size" className={SIZE}>
+        <span data-slot={slotOf("attachment-list-size")} className={SIZE}>
           {formatSize(item.size)}
         </span>
       )}
@@ -184,7 +186,7 @@ function AttachmentRow({
   );
   return (
     <li
-      data-slot="attachment-list-row"
+      data-slot={slotOf("attachment-list-row")}
       data-sweep-key={selection ? String(item.key) : undefined}
       data-selected={selected || undefined}
       className={ROW}
@@ -198,7 +200,7 @@ function AttachmentRow({
         // rather than a 16px box beside a link. The icon lives in it, so a
         // tap on the icon selects on touch too.
         <label
-          data-slot="attachment-list-select"
+          data-slot={slotOf("attachment-list-select")}
           htmlFor={boxId}
           data-sweep-start=""
           className={SELECT}
@@ -221,7 +223,7 @@ function AttachmentRow({
         // mouse's alone.
         <button
           type="button"
-          data-slot="attachment-list-link"
+          data-slot={slotOf("attachment-list-link")}
           className={LINK}
           onClick={() => viewer.open(items, index)}
         >
@@ -229,7 +231,7 @@ function AttachmentRow({
         </button>
       ) : (
         <a
-          data-slot="attachment-list-link"
+          data-slot={slotOf("attachment-list-link")}
           href={href === "" ? undefined : href}
           className={LINK}
           onClick={(e) => {
@@ -273,9 +275,9 @@ function AttachmentThumbnail({
   const href = useViewHref(item);
   const download = downloadUrlOf(item);
   return (
-    <div data-slot="attachment-list-thumbnail" className={THUMBNAIL}>
+    <div data-slot={slotOf("attachment-list-thumbnail")} className={THUMBNAIL}>
       <a
-        data-slot="attachment-list-thumbnail-link"
+        data-slot={slotOf("attachment-list-thumbnail-link")}
         href={href === "" ? undefined : href}
         className={THUMBNAIL_LINK}
         onClick={(e) => {
@@ -288,12 +290,12 @@ function AttachmentThumbnail({
         {/* The checker shows where a transparent image has no pixels, as
             the viewer's canvas does; the image keeps its own proportions. */}
         <span
-          data-slot="attachment-list-picture"
+          data-slot={slotOf("attachment-list-picture")}
           className={PICTURE}
           style={CHECKER}
         >
           <img
-            data-slot="attachment-list-image"
+            data-slot={slotOf("attachment-list-image")}
             src={item.url}
             alt=""
             loading="lazy"
@@ -302,14 +304,14 @@ function AttachmentThumbnail({
           />
         </span>
         <span
-          data-slot="attachment-list-thumbnail-name"
+          data-slot={slotOf("attachment-list-thumbnail-name")}
           className={THUMBNAIL_NAME}
         >
           {item.name}
         </span>
       </a>
       <span
-        data-slot="attachment-list-thumbnail-details"
+        data-slot={slotOf("attachment-list-thumbnail-details")}
         className={THUMBNAIL_DETAILS}
       >
         {selection && (
@@ -323,7 +325,7 @@ function AttachmentThumbnail({
         {item.size !== undefined && <span>{formatSize(item.size)}</span>}
         {download !== undefined && (
           <a
-            data-slot="attachment-list-thumbnail-download"
+            data-slot={slotOf("attachment-list-thumbnail-download")}
             href={download}
             download={item.name}
             aria-label={`download ${item.name}`}
@@ -507,7 +509,7 @@ export function AttachmentList({
     <>
       {shown.length > 0 && (
         <ul
-          data-slot="attachment-list-rows"
+          data-slot={slotOf("attachment-list-rows")}
           className={partClass("attachment-list-rows")}
           onPointerDownCapture={
             selection ? sweep.onPointerDownCapture : undefined
@@ -529,7 +531,7 @@ export function AttachmentList({
       )}
       {pictures.length > 0 && (
         <div
-          data-slot="attachment-list-pictures"
+          data-slot={slotOf("attachment-list-pictures")}
           className={partClass("attachment-list-pictures")}
         >
           {pictures.map(({ item, index }) => (
@@ -546,10 +548,13 @@ export function AttachmentList({
   );
 
   const clip = (
-    <PaperclipIcon data-slot="attachment-list-clip" className={CLIP} />
+    <PaperclipIcon
+      data-slot={slotOf("attachment-list-clip")}
+      className={CLIP}
+    />
   );
   const count = (
-    <span data-slot="attachment-list-count" className={COUNT}>
+    <span data-slot={slotOf("attachment-list-count")} className={COUNT}>
       {items.length}
     </span>
   );
@@ -593,7 +598,7 @@ export function AttachmentList({
         <CardHeader className={CARD_HEADER}>
           <button
             type="button"
-            data-slot="attachment-list-toggle"
+            data-slot={slotOf("attachment-list-toggle")}
             aria-expanded={isOpen}
             aria-controls={bodyId}
             aria-describedby={isOpen ? undefined : summaryId}
@@ -601,12 +606,12 @@ export function AttachmentList({
             className={partClass("attachment-list-toggle")}
           >
             <ChevronRightIcon
-              data-slot="attachment-list-chevron"
+              data-slot={slotOf("attachment-list-chevron")}
               aria-hidden
               className={partClass("attachment-list-chevron")}
             />
             <span
-              data-slot="attachment-list-toggle-label"
+              data-slot={slotOf("attachment-list-toggle-label")}
               className={partClass("attachment-list-toggle-label")}
             >
               {title} {items.length}
@@ -645,7 +650,7 @@ export function AttachmentList({
                   title after it stand in one place as the bar turns into a
                   selection bar and back. */}
               <span
-                data-slot="selection-bar-box"
+                data-slot={slotOf("selection-bar-box")}
                 className={cls("orz-selection-bar-box")}
               >
                 {clip}
@@ -664,7 +669,7 @@ export function AttachmentList({
 
   const wholeActions = whole != null && typeof whole !== "boolean" && (
     <span
-      data-slot="attachment-list-actions"
+      data-slot={slotOf("attachment-list-actions")}
       className={partClass("attachment-list-actions")}
     >
       {whole}
@@ -673,7 +678,7 @@ export function AttachmentList({
 
   return (
     <section
-      data-slot="attachment-list"
+      data-slot={slotOf("attachment-list")}
       data-selecting={selecting}
       className={clsx(partClass("attachment-list", { variant }), className)}
       id={id}
@@ -691,7 +696,10 @@ export function AttachmentList({
             <>
               {/* The room the actions leave, down to a title's worth. */}
               <ToolbarItem flex minWidth={80} className={HEADING}>
-                <span data-slot="attachment-list-title" className={TITLE}>
+                <span
+                  data-slot={slotOf("attachment-list-title")}
+                  className={TITLE}
+                >
                   {title}
                 </span>
                 {count}
@@ -706,11 +714,11 @@ export function AttachmentList({
         </SelectionBar>
       ) : (
         <div
-          data-slot="attachment-list-lid"
+          data-slot={slotOf("attachment-list-lid")}
           className={partClass("attachment-list-lid")}
         >
           {clip}
-          <span data-slot="attachment-list-title" className={TITLE}>
+          <span data-slot={slotOf("attachment-list-title")} className={TITLE}>
             {title}
           </span>
           {count}
@@ -720,7 +728,7 @@ export function AttachmentList({
       {collapsible && (
         <button
           type="button"
-          data-slot="attachment-list-fold"
+          data-slot={slotOf("attachment-list-fold")}
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
           className={partClass("attachment-list-fold")}

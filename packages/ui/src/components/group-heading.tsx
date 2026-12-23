@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /**
  * The title of a group of controls on a form or a settings screen, above the rows it names.
@@ -19,7 +19,7 @@ function GroupHeading({
   const Comp = asChild ? Slot.Root : "div";
   return (
     <Comp
-      data-slot="group-heading"
+      data-slot={slotOf("group-heading")}
       className={clsx(partClass("group-heading"), className)}
       {...props}
     />
@@ -30,7 +30,7 @@ function GroupHeading({
 function GroupDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
-      data-slot="group-description"
+      data-slot={slotOf("group-description")}
       className={clsx(partClass("group-description"), className)}
       {...props}
     />

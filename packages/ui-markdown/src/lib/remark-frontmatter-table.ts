@@ -1,3 +1,4 @@
+import { slotOf } from "@orz/ui/names";
 import type { Text as HastText } from "hast";
 import type { Data, Parent, Root, RootContent, Text } from "mdast";
 import type { Plugin } from "unified";
@@ -288,7 +289,7 @@ function tableOf(
       hName: "table",
       hProperties: {
         className: [cls("orz-markdown-frontmatter")],
-        "data-slot": "markdown-frontmatter",
+        "data-slot": slotOf("markdown-frontmatter"),
       },
     } satisfies HastData,
     children: [body],

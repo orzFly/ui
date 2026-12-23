@@ -3,7 +3,7 @@ import "#look/kbd.css";
 import { clsx } from "clsx";
 import type * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /**
  * A key to press, as a keycap: the `/` hint in a search box, a row of a shortcuts list. Write
@@ -12,7 +12,7 @@ import { partClass } from "../names/index.ts";
 function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd
-      data-slot="kbd"
+      data-slot={slotOf("kbd")}
       className={clsx(partClass("kbd"), className)}
       {...props}
     />

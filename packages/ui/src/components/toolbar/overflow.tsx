@@ -3,7 +3,7 @@ import "#look/toolbar.css";
 import { clsx } from "clsx";
 import { EllipsisIcon } from "lucide-react";
 import * as React from "react";
-import { cls, partClass } from "../../names/index.ts";
+import { cls, partClass, slotOf } from "../../names/index.ts";
 import { Badge } from "../badge.tsx";
 import { Button } from "../button.tsx";
 import { DropdownMenuLabel, DropdownMenuTrigger } from "../dropdown-menu.tsx";
@@ -38,7 +38,7 @@ export function OverflowFace({ count }: { count: number }) {
         <Badge
           variant="marker"
           aria-hidden
-          data-slot="toolbar-overflow-count"
+          data-slot={slotOf("toolbar-overflow-count")}
           className={cls("orz-toolbar-overflow-count")}
         >
           {count >= 10 ? "9+" : count}
@@ -53,7 +53,7 @@ function ActiveMark() {
   return (
     <span
       aria-hidden
-      data-slot="toolbar-active-mark"
+      data-slot={slotOf("toolbar-active-mark")}
       className={partClass("toolbar-active-mark")}
     />
   );
@@ -72,7 +72,7 @@ export function OverflowValue({
 }) {
   return (
     <span
-      data-slot="toolbar-overflow-value"
+      data-slot={slotOf("toolbar-overflow-value")}
       data-active={active ? "" : undefined}
       className={partClass("toolbar-overflow-value")}
     >
@@ -92,7 +92,7 @@ export function OverflowName({
 }) {
   return (
     <span
-      data-slot="toolbar-overflow-name"
+      data-slot={slotOf("toolbar-overflow-name")}
       data-marked={marked ? "" : undefined}
       className={partClass("toolbar-overflow-name")}
     >
@@ -142,7 +142,7 @@ export function OverflowTrigger({ className }: { className?: string }) {
             ref={store.triggerRef}
             variant="ghost"
             size={iconSize(internal.size)}
-            data-slot="toolbar-overflow-trigger"
+            data-slot={slotOf("toolbar-overflow-trigger")}
             // Beside a count it is as wide as it holds (css/toolbar.css).
             data-counted={count > 0 ? "" : undefined}
             aria-label={label}
@@ -194,7 +194,7 @@ export function ToolbarOverflow({
   return (
     <span
       ref={unit.ref}
-      data-slot="toolbar-overflow"
+      data-slot={slotOf("toolbar-overflow")}
       className={partClass("toolbar-overflow")}
     >
       {shown && <OverflowTrigger className={className} />}
@@ -232,7 +232,7 @@ export function OverflowMenu({ align }: { align: "start" | "end" }) {
     <SharedOverflowMenu
       store={store}
       align={align}
-      data-slot="toolbar-overflow-content"
+      data-slot={slotOf("toolbar-overflow-content")}
       className={clsx(
         cls("orz-toolbar-overflow-content"),
         own?.meta.contentClassName,

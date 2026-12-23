@@ -5,7 +5,7 @@ import { ArrowUpIcon, ChevronRightIcon } from "lucide-react";
 import * as React from "react";
 
 import { mergeRefs } from "../lib/utils.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { CommandTooltip } from "./toolbar/command.tsx";
 
@@ -97,13 +97,13 @@ function StickyTitle({
   return (
     <div
       ref={refs}
-      data-slot="sticky-title"
+      data-slot={slotOf("sticky-title")}
       data-state={shown ? "shown" : "hidden"}
       className={clsx(partClass("sticky-title"), className)}
       {...props}
     >
       <div
-        data-slot="sticky-title-bar"
+        data-slot={slotOf("sticky-title-bar")}
         inert={!shown}
         className={clsx(partClass("sticky-title-bar"), barClassName)}
       >
@@ -120,7 +120,7 @@ function StickyTitleText({
 }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="sticky-title-text"
+      data-slot={slotOf("sticky-title-text")}
       aria-hidden
       className={clsx(partClass("sticky-title-text"), className)}
       {...props}
@@ -140,17 +140,17 @@ function StickyTitleSection({
 }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="sticky-title-section"
+      data-slot={slotOf("sticky-title-section")}
       aria-hidden
       className={clsx(partClass("sticky-title-section"), className)}
       {...props}
     >
       <ChevronRightIcon
-        data-slot="sticky-title-section-icon"
+        data-slot={slotOf("sticky-title-section-icon")}
         className={partClass("sticky-title-section-icon")}
       />
       <span
-        data-slot="sticky-title-section-text"
+        data-slot={slotOf("sticky-title-section-text")}
         className={partClass("sticky-title-section-text")}
       >
         {children}
@@ -166,7 +166,7 @@ function StickyTitleActions({
 }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sticky-title-actions"
+      data-slot={slotOf("sticky-title-actions")}
       className={clsx(partClass("sticky-title-actions"), className)}
       {...props}
     />
@@ -195,7 +195,7 @@ function StickyTitleTop({
         variant="ghost"
         size="icon-sm"
         aria-label={label}
-        data-slot="sticky-title-top"
+        data-slot={slotOf("sticky-title-top")}
         onClick={(event) => {
           onClick?.(event);
           if (event.defaultPrevented) return;

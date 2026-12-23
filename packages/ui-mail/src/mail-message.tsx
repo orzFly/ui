@@ -1,6 +1,7 @@
 import "#base/mail-message.css";
 import "#look/mail-message.css";
 import { LoadFailure } from "@orz/ui/components/load-failure";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import {
   type ReactNode,
@@ -87,7 +88,7 @@ export function useParsedMail(raw: MailRaw): Parsed {
 export function MailReading({ className }: { className?: string }) {
   return (
     <p
-      data-slot="mail-message-reading"
+      data-slot={slotOf("mail-message-reading")}
       className={clsx(partClass("mail-message-reading"), className)}
     >
       Reading message…
@@ -107,17 +108,17 @@ export function MailError({
 }) {
   return (
     <div
-      data-slot="mail-message-error"
+      data-slot={slotOf("mail-message-error")}
       className={clsx(partClass("mail-message-error"), className)}
     >
       <p
-        data-slot="mail-message-error-title"
+        data-slot={slotOf("mail-message-error-title")}
         className={partClass("mail-message-error-title")}
       >
         Couldn't read this message.
       </p>
       <p
-        data-slot="mail-message-error-detail"
+        data-slot={slotOf("mail-message-error-detail")}
         className={partClass("mail-message-error-detail")}
       >
         {error.message}

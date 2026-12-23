@@ -3,7 +3,7 @@ import "#look/save-bar.css";
 import { clsx } from "clsx";
 import type * as React from "react";
 
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 
 /**
@@ -42,7 +42,7 @@ function SaveBar({
 }) {
   return (
     <div
-      data-slot="save-bar"
+      data-slot={slotOf("save-bar")}
       data-sticky={sticky || undefined}
       className={clsx(partClass("save-bar"), className)}
       {...props}
@@ -50,7 +50,7 @@ function SaveBar({
       {/* Mounted while empty, so it is a live region before the words arrive. */}
       <span
         role="status"
-        data-slot="save-bar-status"
+        data-slot={slotOf("save-bar-status")}
         className={partClass("save-bar-status")}
       >
         {dirty ? dirtyLabel : null}

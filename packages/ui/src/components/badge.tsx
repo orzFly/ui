@@ -6,7 +6,7 @@ import { Slot } from "radix-ui";
 import type * as React from "react";
 import type { PartInput, PartState } from "../contract.ts";
 import { autoTagColor, tagInkOf } from "../lib/tag-color.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 type BadgePart = PartState<"badge">;
 export type BadgeVariant = BadgePart["variant"];
@@ -112,7 +112,7 @@ function Badge({
 
   return (
     <Comp
-      data-slot="badge"
+      data-slot={slotOf("badge")}
       data-color={ink === undefined ? undefined : named ? color : "value"}
       className={clsx(badgeVariants({ variant, intent }), className)}
       style={

@@ -28,7 +28,7 @@ import { EDGE_PX, edgeScrollBy } from "../lib/edge-scroll.ts";
 import { isNode } from "../lib/other-window.ts";
 import { tagInkOf } from "../lib/tag-color.ts";
 import { mergeRefs } from "../lib/utils.ts";
-import { cls, partClass, sel } from "../names/index.ts";
+import { cls, partClass, sel, setSlot, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
 import {
@@ -663,7 +663,7 @@ class Engine {
     const doc = card.ownerDocument;
     const ghost = doc.createElement("ul");
     ghost.setAttribute("aria-hidden", "true");
-    ghost.setAttribute("data-slot", "board-ghost");
+    setSlot(ghost, "board-ghost");
     ghost.className = partClass("board-ghost");
     ghost.style.width = `${rect.width}px`;
     // The copy stands out of the board, where its box cannot see the board's ticks.
@@ -699,7 +699,7 @@ class Engine {
     ghost.append(copy);
     if (count > 1) {
       const badge = doc.createElement("span");
-      badge.setAttribute("data-slot", "board-ghost-count");
+      setSlot(badge, "board-ghost-count");
       badge.className = partClass("board-ghost-count");
       badge.textContent = String(count);
       ghost.append(badge);
@@ -1795,7 +1795,7 @@ function Board({
     const root = engine.root;
     if (!root) return;
     const region = root.ownerDocument.createElement("span");
-    region.setAttribute("data-slot", "board-status");
+    setSlot(region, "board-status");
     region.setAttribute("role", "status");
     region.setAttribute("aria-live", "polite");
     region.className = partClass("board-status");
@@ -1821,7 +1821,7 @@ function Board({
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's, and holds its min-content width, so the board would not scroll sideways */}
       <div
         ref={rootRef}
-        data-slot="board"
+        data-slot={slotOf("board")}
         data-selecting={selected.length > 0 ? "" : undefined}
         role="group"
         className={clsx(partClass("board", { tint }), className)}
@@ -1909,7 +1909,7 @@ function BoardColumn({
       <ColumnStateContext.Provider value={state}>
         <section
           ref={register}
-          data-slot="board-column"
+          data-slot={slotOf("board-column")}
           data-target={target ? "" : undefined}
           data-folded={shut ? "" : undefined}
           data-color={ink === undefined ? undefined : ""}
@@ -1967,7 +1967,7 @@ function BoardColumnFold() {
           type="button"
           variant="ghost"
           size="icon"
-          data-slot="board-column-fold"
+          data-slot={slotOf("board-column-fold")}
           aria-label={label}
           aria-keyshortcuts={
             carrying ? "Alt+ArrowLeft Alt+ArrowRight" : undefined
@@ -2017,7 +2017,7 @@ function BoardColumnHeader({
   );
   return (
     <div
-      data-slot="board-column-header"
+      data-slot={slotOf("board-column-header")}
       className={clsx(partClass("board-column-header"), className)}
       {...props}
     >
@@ -2037,7 +2037,7 @@ function BoardColumnTitle({
   const Comp = asChild ? Slot.Root : "h3";
   return (
     <Comp
-      data-slot="board-column-title"
+      data-slot={slotOf("board-column-title")}
       className={clsx(partClass("board-column-title"), className)}
       {...props}
     />
@@ -2051,7 +2051,7 @@ function BoardColumnCount({
 }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="board-column-count"
+      data-slot={slotOf("board-column-count")}
       className={clsx(partClass("board-column-count"), className)}
       {...props}
     />
@@ -2106,7 +2106,7 @@ function BoardCards({
     <RowsContext.Provider value={rows}>
       <ul
         ref={register}
-        data-slot="board-cards"
+        data-slot={slotOf("board-cards")}
         data-open={at === null ? undefined : ""}
         className={clsx(partClass("board-cards"), className)}
         {...props}
@@ -2132,7 +2132,7 @@ function BoardPlaceholder({
   return (
     <li
       aria-hidden
-      data-slot="board-placeholder"
+      data-slot={slotOf("board-placeholder")}
       style={{ ...style, height }}
       className={clsx(partClass("board-placeholder"), className)}
       {...props}
@@ -2186,7 +2186,7 @@ function sameRows(a: readonly BoardRow[], b: readonly BoardRow[]) {
 function BoardColumnEmpty({ className, ...props }: React.ComponentProps<"li">) {
   return (
     <li
-      data-slot="board-column-empty"
+      data-slot={slotOf("board-column-empty")}
       className={clsx(partClass("board-column-empty"), className)}
       {...props}
     />
@@ -2210,7 +2210,7 @@ function BoardCardsFooter({ style, ...props }: React.ComponentProps<"li">) {
   // After the last card's order and the open place's, which a drag gives them.
   return (
     <li
-      data-slot="board-cards-footer"
+      data-slot={slotOf("board-cards-footer")}
       style={{ ...style, order: 2 * count + 2 }}
       {...props}
     />
@@ -2274,7 +2274,7 @@ function BoardCard({
   return (
     <li
       ref={register}
-      data-slot="board-card"
+      data-slot={slotOf("board-card")}
       data-sweep-key={id}
       data-selected={selected || undefined}
       data-current={current ? "" : undefined}
@@ -2358,7 +2358,7 @@ function BoardCardLink({
   );
   return (
     <Comp
-      data-slot="board-card-link"
+      data-slot={slotOf("board-card-link")}
       aria-keyshortcuts={
         sorted
           ? "Alt+ArrowLeft Alt+ArrowRight"
@@ -2425,20 +2425,20 @@ function BoardCardSelect({
   if (icon !== undefined)
     return (
       <span
-        data-slot="board-card-select"
+        data-slot={slotOf("board-card-select")}
         data-sweep-start=""
         data-icon-cell=""
         className={clsx(partClass("board-card-select"), className)}
       >
         <span
           aria-hidden
-          data-slot="board-card-select-icon"
+          data-slot={slotOf("board-card-select-icon")}
           className={partClass("board-card-select-icon")}
         >
           {icon}
         </span>
         <span
-          data-slot="board-card-select-box"
+          data-slot={slotOf("board-card-select-box")}
           className={partClass("board-card-select-box")}
         >
           {box}
@@ -2447,7 +2447,7 @@ function BoardCardSelect({
     );
   return (
     <span
-      data-slot="board-card-select"
+      data-slot={slotOf("board-card-select")}
       data-sweep-start=""
       className={clsx(partClass("board-card-select"), className)}
     >
@@ -2466,7 +2466,7 @@ function BoardCardActions({
 }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="board-card-actions"
+      data-slot={slotOf("board-card-actions")}
       data-board-no-drag=""
       className={clsx(partClass("board-card-actions"), className)}
       {...props}

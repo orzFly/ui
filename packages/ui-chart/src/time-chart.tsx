@@ -8,6 +8,7 @@ import {
   useTimestampOptions,
 } from "@orz/ui/components/timestamp";
 import { mergeRefs } from "@orz/ui/lib/utils";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import * as React from "react";
 import { Bar, ComposedChart, XAxis, YAxis, ZIndexLayer } from "recharts";
@@ -390,7 +391,7 @@ export function TimeChart<Row extends TimeChartRow>({
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's group, and would disable what it holds with it
     <div
       ref={merged}
-      data-slot="time-chart"
+      data-slot={slotOf("time-chart")}
       role="group"
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
@@ -413,7 +414,7 @@ export function TimeChart<Row extends TimeChartRow>({
           the focus; they are caught here, around what recharts draws. */}
       <div
         ref={plotRef}
-        data-slot="chart-plot"
+        data-slot={slotOf("chart-plot")}
         className={partClass("chart-plot")}
         {...input}
       >
@@ -566,7 +567,10 @@ export function TimeChart<Row extends TimeChartRow>({
         )}
         {readout}
         {rows.empty && !loading && empty !== undefined && (
-          <div data-slot="chart-empty" className={partClass("chart-empty")}>
+          <div
+            data-slot={slotOf("chart-empty")}
+            className={partClass("chart-empty")}
+          >
             {empty}
           </div>
         )}

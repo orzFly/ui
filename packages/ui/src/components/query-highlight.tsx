@@ -15,26 +15,26 @@ import {
   worstVerdict,
 } from "@orz/query";
 import type { ReactNode } from "react";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 // Each piece's slot travels with its class, spelled out here, where the probe's
 // tools read a module's slots (scripts/story-lists.ts). What each draws, and
 // why none may take room, is query-highlight.css's.
 type SpanProps = {
-  "data-slot": string;
+  "data-slot": string | undefined;
   className: string;
   "data-verdict"?: ValueVerdict;
 };
 const KEY: SpanProps = {
-  "data-slot": "query-highlight-key",
+  "data-slot": slotOf("query-highlight-key"),
   className: partClass("query-highlight-key"),
 };
 const PUNCT: SpanProps = {
-  "data-slot": "query-highlight-punct",
+  "data-slot": slotOf("query-highlight-punct"),
   className: partClass("query-highlight-punct"),
 };
 const VALUE: SpanProps = {
-  "data-slot": "query-highlight-value",
+  "data-slot": slotOf("query-highlight-value"),
   className: partClass("query-highlight-value"),
 };
 // A verdict is worked out as the query is read, not picked by a prop: an

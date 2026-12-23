@@ -12,7 +12,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useState } from "react";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import {
   DropdownMenu,
@@ -150,7 +150,7 @@ export function MediaControls({
   return (
     <TooltipProvider>
       <div
-        data-slot="media-controls"
+        data-slot={slotOf("media-controls")}
         className={clsx(partClass("media-controls", { keys }), className)}
       >
         <CommandTooltip enabled text={play} container={portal}>
@@ -165,13 +165,13 @@ export function MediaControls({
           </Button>
         </CommandTooltip>
         <span
-          data-slot="media-controls-time"
+          data-slot={slotOf("media-controls-time")}
           className={partClass("media-controls-time")}
         >
           {formatTime(shown, long)}
           {known && (
             <span
-              data-slot="media-controls-length"
+              data-slot={slotOf("media-controls-length")}
               className={partClass("media-controls-length")}
             >
               {` / ${formatTime(duration, long)}`}
@@ -179,7 +179,7 @@ export function MediaControls({
           )}
         </span>
         <div
-          data-slot="media-controls-seek"
+          data-slot={slotOf("media-controls-seek")}
           className={partClass("media-controls-seek")}
         >
           <Slider
@@ -207,7 +207,7 @@ export function MediaControls({
                 ? buffered.map(([start, end]) => (
                     <span
                       key={`${start}-${end}`}
-                      data-slot="media-buffered"
+                      data-slot={slotOf("media-buffered")}
                       className={partClass("media-buffered")}
                       style={{
                         left: `${(Math.min(start, duration) / duration) * 100}%`,
@@ -226,7 +226,7 @@ export function MediaControls({
                 <TooltipTrigger asChild>
                   <button
                     type="button"
-                    data-slot="media-marker"
+                    data-slot={slotOf("media-marker")}
                     disabled={disabled}
                     aria-label={`${marker.label || `Marker ${index + 1}`} at ${formatTime(marker.time, long)}`}
                     className={partClass("media-marker")}
@@ -239,7 +239,7 @@ export function MediaControls({
                 <TooltipContent container={portal}>
                   {marker.label || `Marker ${index + 1}`}{" "}
                   <span
-                    data-slot="media-controls-marker-time"
+                    data-slot={slotOf("media-controls-marker-time")}
                     className={partClass("media-controls-marker-time")}
                   >
                     {formatTime(marker.time, long)}
@@ -300,7 +300,7 @@ export function MediaControls({
                 size="icon-sm"
                 disabled={disabled}
                 aria-label="More controls"
-                data-slot="media-more"
+                data-slot={slotOf("media-more")}
                 className={partClass("media-more")}
               >
                 <EllipsisIcon />
@@ -385,7 +385,10 @@ function VolumeControl({
   };
   return (
     <>
-      <div data-slot="media-volume" className={partClass("media-volume")}>
+      <div
+        data-slot={slotOf("media-volume")}
+        className={partClass("media-volume")}
+      >
         {mute}
         <Slider
           aria-label="Volume"
@@ -407,7 +410,7 @@ function VolumeControl({
             size="icon-sm"
             disabled={disabled}
             aria-label="Volume"
-            data-slot="media-volume-trigger"
+            data-slot={slotOf("media-volume-trigger")}
             className={partClass("media-volume-trigger")}
           >
             {silent ? <VolumeX /> : <Volume2 />}

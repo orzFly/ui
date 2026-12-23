@@ -7,7 +7,7 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 
 import type { PartState } from "../contract.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import {
   accepts,
@@ -131,7 +131,7 @@ function FileDrop({
         role={asChild ? undefined : "group"}
         {...props}
         ref={composedRef}
-        data-slot="file-drop"
+        data-slot={slotOf("file-drop")}
         data-drag={drag}
         data-disabled={disabled ? "" : undefined}
         className={clsx(partClass("file-drop", { variant }), className)}
@@ -139,7 +139,7 @@ function FileDrop({
         <Slot.Slottable>{children}</Slot.Slottable>
         <span
           aria-hidden
-          data-slot="file-drop-highlight"
+          data-slot={slotOf("file-drop-highlight")}
           // The drag is drawn on a span of the zone's own, which carries the drag itself, so an
           // outer zone's drag never shows through an inner one.
           data-drag={drag}
@@ -152,7 +152,7 @@ function FileDrop({
           tabIndex={-1}
           accept={accept}
           disabled={disabled}
-          data-slot="file-drop-input"
+          data-slot={slotOf("file-drop-input")}
           // Opened from the trigger; its click is no click on what holds the zone.
           onClick={(event) => event.stopPropagation()}
           onChange={(event) => {

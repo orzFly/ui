@@ -8,7 +8,7 @@ import type { PartState } from "../contract.ts";
 import { rememberOpener, returnToOpener } from "../lib/focus-return.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
 
@@ -16,19 +16,21 @@ type SheetSide = PartState<"sheet-content">["side"];
 type SheetOverlayKind = PartState<"sheet-overlay">["overlay"];
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+  return <SheetPrimitive.Root data-slot={slotOf("sheet")} {...props} />;
 }
 
 function SheetTrigger({
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Trigger>) {
-  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
+  return (
+    <SheetPrimitive.Trigger data-slot={slotOf("sheet-trigger")} {...props} />
+  );
 }
 
 function SheetClose({
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Close>) {
-  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
+  return <SheetPrimitive.Close data-slot={slotOf("sheet-close")} {...props} />;
 }
 
 function SheetPortal({
@@ -38,7 +40,7 @@ function SheetPortal({
   const fallback = usePortalContainer();
   return (
     <SheetPrimitive.Portal
-      data-slot="sheet-portal"
+      data-slot={slotOf("sheet-portal")}
       container={container ?? fallback}
       {...props}
     />
@@ -54,7 +56,7 @@ function SheetOverlay({
 }) {
   return (
     <SheetPrimitive.Overlay
-      data-slot="sheet-overlay"
+      data-slot={slotOf("sheet-overlay")}
       className={clsx(partClass("sheet-overlay", { overlay }), className)}
       {...props}
     />
@@ -79,7 +81,7 @@ function SheetContent({
     <SheetPortal>
       <SheetOverlay overlay={overlay} />
       <SheetPrimitive.Content
-        data-slot="sheet-content"
+        data-slot={slotOf("sheet-content")}
         className={clsx(partClass("sheet-content", { side }), className)}
         onOpenAutoFocus={(event) => {
           // Before the caller's handler, which may move the focus inside to
@@ -103,7 +105,7 @@ function SheetContent({
 
 function SheetCloseButton() {
   return (
-    <SheetPrimitive.Close data-slot="sheet-close" asChild>
+    <SheetPrimitive.Close data-slot={slotOf("sheet-close")} asChild>
       <Button
         variant="ghost"
         size="icon-sm"
@@ -119,7 +121,7 @@ function SheetCloseButton() {
 function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sheet-header"
+      data-slot={slotOf("sheet-header")}
       className={clsx(partClass("sheet-header"), className)}
       {...props}
     />
@@ -130,7 +132,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
 function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sheet-body"
+      data-slot={slotOf("sheet-body")}
       className={clsx(partClass("sheet-body"), className)}
       {...props}
     />
@@ -140,7 +142,7 @@ function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sheet-footer"
+      data-slot={slotOf("sheet-footer")}
       className={clsx(partClass("sheet-footer"), className)}
       {...props}
     />
@@ -159,7 +161,7 @@ function SheetTitle({
 }) {
   return (
     <SheetPrimitive.Title
-      data-slot="sheet-title"
+      data-slot={slotOf("sheet-title")}
       className={clsx(partClass("sheet-title"), className)}
       {...props}
     >
@@ -175,7 +177,7 @@ function SheetDescription({
 }: React.ComponentProps<typeof SheetPrimitive.Description>) {
   return (
     <SheetPrimitive.Description
-      data-slot="sheet-description"
+      data-slot={slotOf("sheet-description")}
       className={clsx(partClass("sheet-description"), className)}
       {...props}
     />

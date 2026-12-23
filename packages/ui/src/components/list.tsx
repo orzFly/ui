@@ -7,7 +7,7 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 
 import type { Selection } from "../hooks/use-selection.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { Checkbox } from "./checkbox.tsx";
 import {
   chain,
@@ -78,7 +78,7 @@ function List<K extends SelectionKey>({
     <ListContext.Provider value={context}>
       <RowSelectionContext.Provider value={rows.selection}>
         <Comp
-          data-slot="list"
+          data-slot={slotOf("list")}
           data-framed={framed || undefined}
           className={clsx(
             partClass("list", { variant, orientation }),
@@ -130,7 +130,7 @@ function ListItem({
   const Comp = asChild ? Slot.Root : "div";
   const row = (
     <Comp
-      data-slot="list-item"
+      data-slot={slotOf("list-item")}
       data-sweep-key={state.sweepKey}
       data-current={current || undefined}
       data-selected={(selected ?? state.selected) || undefined}
@@ -186,7 +186,7 @@ function ListLabel({
   const Comp = asChild ? Slot.Root : "h2";
   return (
     <Comp
-      data-slot="list-label"
+      data-slot={slotOf("list-label")}
       className={clsx(partClass("list-label"), className)}
       {...props}
     />

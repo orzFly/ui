@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Slot, Toolbar as ToolbarPrimitive } from "radix-ui";
 import * as React from "react";
 import { otherDocument } from "../../lib/other-window.ts";
-import { partClass } from "../../names/index.ts";
+import { partClass, slotOf } from "../../names/index.ts";
 import { Kbd } from "../kbd.tsx";
 import {
   Tooltip,
@@ -56,7 +56,7 @@ export function ToolbarLabel({
   return (
     <span
       ref={ref}
-      data-slot="toolbar-label"
+      data-slot={slotOf("toolbar-label")}
       aria-hidden={hidden || undefined}
       {...outOfFlow(hidden, hidden ? font : undefined)}
       className={clsx(partClass("toolbar-label"), className)}
@@ -87,7 +87,7 @@ export function ToolbarCount({
   return (
     <span
       ref={ref}
-      data-slot="toolbar-count"
+      data-slot={slotOf("toolbar-count")}
       className={clsx(partClass("toolbar-count"), className)}
       {...props}
     >

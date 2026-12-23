@@ -1,5 +1,6 @@
 import "#base/mermaid.css";
 import "#look/mermaid.css";
+import { slotOf } from "@orz/ui/names";
 import { FenceFrame } from "@orz/ui-code";
 import { type ContentSource, useContentView } from "@orz/ui-content";
 import {
@@ -69,7 +70,7 @@ export function MermaidBlock({
   const showSource = view === "source";
   const drawn = diagram !== null && !showSource;
   const sourceShown = sourceView ?? (
-    <pre data-slot="mermaid-source" className={SOURCE}>
+    <pre data-slot={slotOf("mermaid-source")} className={SOURCE}>
       <code>{source}</code>
     </pre>
   );

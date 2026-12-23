@@ -34,7 +34,7 @@ import {
   isNode,
   windowOf,
 } from "../lib/other-window.ts";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import { CheckboxMark } from "./checkbox/mark.tsx";
 import {
   FilterBox,
@@ -377,7 +377,7 @@ function step<R extends FilterMenuRow>(
 function Mark({ children }: { children: ReactNode }) {
   return (
     <span
-      data-slot="filter-menu-check"
+      data-slot={slotOf("filter-menu-check")}
       className={partClass("filter-menu-check")}
     >
       {children}
@@ -1546,7 +1546,7 @@ export function FilterMenu<R extends FilterMenuRow>({
       <>
         {split ? (
           <span
-            data-slot="filter-menu-submenu-action"
+            data-slot={slotOf("filter-menu-submenu-action")}
             className={partClass("filter-menu-submenu-action")}
           >
             {cell}
@@ -1557,7 +1557,7 @@ export function FilterMenu<R extends FilterMenuRow>({
         {split && (
           <span
             aria-hidden
-            data-slot="filter-menu-submenu-trigger"
+            data-slot={slotOf("filter-menu-submenu-trigger")}
             className={partClass("filter-menu-submenu-trigger")}
             // A split button's other half: it opens the submenu, or opens
             // and closes the group, where the rest of the row picks the
@@ -1580,7 +1580,7 @@ export function FilterMenu<R extends FilterMenuRow>({
             }}
           >
             <span
-              data-slot="filter-menu-submenu-divider"
+              data-slot={slotOf("filter-menu-submenu-divider")}
               className={partClass("filter-menu-submenu-divider")}
             />
             {inline ? (
@@ -1588,7 +1588,7 @@ export function FilterMenu<R extends FilterMenuRow>({
               // never held: its ▾ turns to ▴.
               <ChevronDownIcon
                 aria-hidden
-                data-slot="filter-menu-group-chevron"
+                data-slot={slotOf("filter-menu-group-chevron")}
                 className={partClass("filter-menu-group-chevron")}
               />
             ) : (
@@ -1603,7 +1603,7 @@ export function FilterMenu<R extends FilterMenuRow>({
         key={row.id}
         ref={highlighted ? anchorRow : undefined}
         id={optionId(index)}
-        data-slot="filter-menu-row"
+        data-slot={slotOf("filter-menu-row")}
         // An option has no open state to report, so a list whose groups
         // open in place is a tree.
         role={inline ? "treeitem" : "option"}
@@ -1690,7 +1690,7 @@ export function FilterMenu<R extends FilterMenuRow>({
       />
       {header !== undefined && (
         <div
-          data-slot="filter-menu-header"
+          data-slot={slotOf("filter-menu-header")}
           className={partClass("filter-menu-header")}
         >
           {header}
@@ -1711,7 +1711,7 @@ export function FilterMenu<R extends FilterMenuRow>({
         aria-busy={loading || undefined}
         // Where the focus lands without a fine pointer.
         tabIndex={-1}
-        data-slot="filter-menu-list"
+        data-slot={slotOf("filter-menu-list")}
         // Its rows' room and keys are drawn from these (css/filter-menu.css):
         // the surface is the popover's, so the list is the menu's outermost part.
         data-gutter={gutter ? "" : undefined}
@@ -1756,7 +1756,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           <div
             ref={emptyRow}
             role="presentation"
-            data-slot="filter-menu-empty"
+            data-slot={slotOf("filter-menu-empty")}
             className={partClass("filter-menu-empty")}
           >
             {empty(query)}
@@ -1785,7 +1785,7 @@ export function FilterMenu<R extends FilterMenuRow>({
             <div key={section.id} role="group" aria-labelledby={labelId}>
               <div
                 id={labelId}
-                data-slot="filter-menu-label"
+                data-slot={slotOf("filter-menu-label")}
                 className={partClass("filter-menu-label")}
               >
                 {section.label}
@@ -1795,10 +1795,10 @@ export function FilterMenu<R extends FilterMenuRow>({
           );
         })}
         {loading && (
-          <div role="presentation" data-slot="filter-menu-loading">
+          <div role="presentation" data-slot={slotOf("filter-menu-loading")}>
             {/* Read where the rows will be, as the empty state's words are. */}
             <span
-              data-slot="filter-menu-loading-label"
+              data-slot={slotOf("filter-menu-loading-label")}
               className={partClass("filter-menu-loading-label")}
             >
               {loadingLabel}
@@ -1807,13 +1807,13 @@ export function FilterMenu<R extends FilterMenuRow>({
               {PLACEHOLDERS.map((key) => (
                 <div
                   key={key}
-                  data-slot="filter-menu-placeholder"
+                  data-slot={slotOf("filter-menu-placeholder")}
                   className={partClass("filter-menu-placeholder")}
                 >
                   {/* A line of the row's text, which sizes the row as a
                       row of words is sized. */}
                   <span
-                    data-slot="filter-menu-placeholder-line"
+                    data-slot={slotOf("filter-menu-placeholder-line")}
                     className={partClass("filter-menu-placeholder-line")}
                   >
                     <Skeleton
@@ -1882,7 +1882,7 @@ export function FilterMenu<R extends FilterMenuRow>({
         role="listbox"
         aria-label={parent ? submenuLabel?.(parent) : undefined}
         aria-multiselectable={multiple || undefined}
-        data-slot="filter-menu-list"
+        data-slot={slotOf("filter-menu-list")}
         className={partClass("filter-menu-list", { selection })}
         // In a sheet it stands in for the menu's list, the focus with it.
         {...(sheet && {
@@ -1902,7 +1902,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           <div
             ref={subEmptyRow}
             role="presentation"
-            data-slot="filter-menu-empty"
+            data-slot={slotOf("filter-menu-empty")}
             className={partClass("filter-menu-empty")}
           >
             {empty(subText)}
@@ -1934,7 +1934,7 @@ export function FilterMenu<R extends FilterMenuRow>({
             <Row
               key={row.id}
               id={subOptionId(index)}
-              data-slot="filter-menu-row"
+              data-slot={slotOf("filter-menu-row")}
               role="option"
               tabIndex={-1}
               aria-selected={multiple ? undefined : highlighted}
@@ -1982,7 +1982,7 @@ export function FilterMenu<R extends FilterMenuRow>({
               ref={unit.ref}
               {...slotProps(overflowed)}
               {...outOfFlow(overflowed)}
-              data-slot="toolbar-item"
+              data-slot={slotOf("toolbar-item")}
               className={partClass("toolbar-item")}
             >
               <RovingTaken.Provider value>{triggerPart}</RovingTaken.Provider>
@@ -2105,7 +2105,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           )}
           {sheet ? (
             <div
-              data-slot="filter-menu-sheet-menu"
+              data-slot={slotOf("filter-menu-sheet-menu")}
               className={partClass("filter-menu-sheet-menu")}
               hidden={sheetSub}
             >

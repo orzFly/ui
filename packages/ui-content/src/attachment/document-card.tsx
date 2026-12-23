@@ -1,5 +1,6 @@
 import "#base/document-card.css";
 import "#look/document-card.css";
+import { slotOf } from "@orz/ui/names";
 import { type ComponentType, Fragment, type ReactNode } from "react";
 import { partClass } from "../names.ts";
 import {
@@ -150,7 +151,11 @@ export function DocumentCard({
           {lent && <ContentTitleBarOutlet slot={slot} part="copy" />}
         </ContentHeader>
         <ContentCollapseBody>
-          <div data-slot="document-card-body" data-wait={wait} className={BODY}>
+          <div
+            data-slot={slotOf("document-card-body")}
+            data-wait={wait}
+            className={BODY}
+          >
             {lent ? (
               <ContentTitleBar source={titleBarFor} slot={slot}>
                 {children}

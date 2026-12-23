@@ -8,6 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
+import { slotOf } from "@orz/ui/names";
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 import {
   createContext,
@@ -220,7 +221,7 @@ const MenuButton = memo(function MenuButton({
       aria-controls={open ? menuId : undefined}
       data-state={open ? "open" : "closed"}
       data-shown={shown || undefined}
-      data-slot="json-row-menu"
+      data-slot={slotOf("json-row-menu")}
       // A press leaves the focus on the tree.
       onMouseDown={(event) => event.preventDefault()}
       onPointerDown={(event) => {
@@ -254,7 +255,7 @@ const MenuButton = memo(function MenuButton({
         <DropdownMenuTrigger asChild>
           <span
             aria-hidden
-            data-slot="json-view-menu-anchor"
+            data-slot={slotOf("json-view-menu-anchor")}
             className={partClass("json-view-menu-anchor")}
           />
         </DropdownMenuTrigger>
@@ -287,7 +288,7 @@ export function SelectionMenu({
 }) {
   return (
     <div
-      data-slot="json-selection-menu"
+      data-slot={slotOf("json-selection-menu")}
       className={partClass("json-selection-menu")}
       style={{
         top,
@@ -327,7 +328,7 @@ export function PointMenu({
           <span
             aria-hidden
             tabIndex={-1}
-            data-slot="json-point-menu-anchor"
+            data-slot={slotOf("json-point-menu-anchor")}
             className={partClass("json-point-menu-anchor")}
             style={{ left: point.x, top: point.y }}
           />
@@ -595,7 +596,7 @@ function JsonRowViewImpl({
         ref={measureRef}
         id={id}
         {...reached}
-        data-slot="json-row"
+        data-slot={slotOf("json-row")}
         data-row="comment"
         data-index={index}
         data-path={row.path}
@@ -643,7 +644,7 @@ function JsonRowViewImpl({
         aria-selected={inBlock}
         aria-setsize={row.setSize}
         aria-posinset={row.posInSet}
-        data-slot="json-row"
+        data-slot={slotOf("json-row")}
         data-row="bucket"
         data-index={index}
         data-path={row.path}
@@ -681,7 +682,7 @@ function JsonRowViewImpl({
       aria-setsize={row.setSize}
       aria-posinset={row.posInSet}
       aria-describedby={description === null ? undefined : `${id}-note`}
-      data-slot="json-row"
+      data-slot={slotOf("json-row")}
       data-row="node"
       data-index={index}
       data-path={row.path}

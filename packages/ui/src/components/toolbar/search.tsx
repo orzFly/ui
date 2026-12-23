@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { ArrowLeftIcon, SearchIcon, XIcon } from "lucide-react";
 import * as React from "react";
 import { documentOf, isElement, isNode } from "../../lib/other-window.ts";
-import { cls, partClass } from "../../names/index.ts";
+import { cls, partClass, slotOf } from "../../names/index.ts";
 import { BUTTON_IN_FIELD, Button } from "../button.tsx";
 import { Input } from "../input.tsx";
 import { CommandTooltip, Roving } from "./command.tsx";
@@ -263,7 +263,7 @@ export function ToolbarSearch({
     <>
       <SearchIcon
         aria-hidden
-        data-slot="toolbar-search-glass"
+        data-slot={slotOf("toolbar-search-glass")}
         className={partClass("toolbar-search-glass")}
       />
       <Input
@@ -289,7 +289,7 @@ export function ToolbarSearch({
           type="button"
           variant="ghost"
           size="icon-xs"
-          data-slot="toolbar-search-clear"
+          data-slot={slotOf("toolbar-search-clear")}
           aria-label="Clear"
           className={clsx(cls("orz-toolbar-search-clear"), BUTTON_IN_FIELD)}
           onFocus={() => {
@@ -316,7 +316,7 @@ export function ToolbarSearch({
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it hears the focus leave the field and its buttons, and acts on nothing itself */}
       <div
         ref={unit.ref}
-        data-slot="toolbar-search"
+        data-slot={slotOf("toolbar-search")}
         data-collapsed={iconView ? "" : undefined}
         // Its field leaves room for the clear button (css/toolbar.css).
         data-filled={clearable && !empty ? "" : undefined}
@@ -368,7 +368,7 @@ export function ToolbarSearch({
                 variant="ghost"
                 size={iconSize(size)}
                 aria-label={label}
-                data-slot="toolbar-search-icon"
+                data-slot={slotOf("toolbar-search-icon")}
                 onClick={open}
               >
                 <SearchIcon />
@@ -379,7 +379,7 @@ export function ToolbarSearch({
         {/* biome-ignore lint/a11y/noStaticElementInteractions: it keeps the field's caret keys from the toolbar, and acts on nothing itself */}
         <div
           ref={field}
-          data-slot="toolbar-search-field"
+          data-slot={slotOf("toolbar-search-field")}
           inert={iconView || undefined}
           {...outOfFlow(iconView)}
           className={partClass("toolbar-search-field")}
@@ -401,7 +401,7 @@ export function ToolbarSearch({
           <span
             aria-hidden
             inert
-            data-slot="toolbar-search-probe"
+            data-slot={slotOf("toolbar-search-probe")}
             {...outOfFlow(true)}
             className={partClass("toolbar-search-probe")}
           >

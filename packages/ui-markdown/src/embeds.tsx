@@ -1,6 +1,7 @@
 import "#base/markdown.css";
 import "#look/markdown.css";
 import { LinkChip } from "@orz/ui/components/link-chip";
+import { slotOf } from "@orz/ui/names";
 import {
   Content,
   type ContentSource,
@@ -236,7 +237,7 @@ export function markdownEmbeds({
     // document's: the same block is drawn in a viewer too, where a margin
     // of its own would be out of place.
     return display === "block" ? (
-      <div data-slot="markdown-embed" className={EMBED}>
+      <div data-slot={slotOf("markdown-embed")} className={EMBED}>
         {drawn}
       </div>
     ) : (
@@ -287,7 +288,7 @@ export function markdownEmbeds({
         const { children, className, ...rest } = props;
         return (
           <div
-            data-slot="markdown-paragraph"
+            data-slot={slotOf("markdown-paragraph")}
             {...rest}
             className={clsx(PARAGRAPH, className)}
           >

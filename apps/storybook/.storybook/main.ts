@@ -63,7 +63,14 @@ const config: Config = {
     // A build runs once and exits, which ends the guard with it; the dev server is left alone.
     if (configType === "PRODUCTION") guardMemory("the Storybook build");
     return mergeConfig(base, {
-      plugins: [react(), tailwindcss(), orz({ contracts: CONTRACTS })],
+      // Readable names and each part's data-slot in the build too: a skin's author reads the parts'
+      // names here, and the stories that look for a part, as style-probe.ts, do by its slot. The
+      // docs site is built as an app is.
+      plugins: [
+        react(),
+        tailwindcss(),
+        orz({ contracts: CONTRACTS, hash: false }),
+      ],
       resolve: VITE_SHARED,
     });
   },

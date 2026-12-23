@@ -2,6 +2,7 @@ import "#base/code-block.css";
 import "#look/code-block.css";
 import { CopyButton } from "@orz/ui/components/copy-button";
 import { isApplePlatform } from "@orz/ui/lib/platform";
+import { slotOf } from "@orz/ui/names";
 import {
   DEFAULT_SYNTAX,
   type SyntaxSlots,
@@ -433,10 +434,10 @@ export function PlainCodeFallback({
   const count = lineNumbers ? contents.split("\n").length : 0;
   return (
     <div className={className}>
-      <div data-slot="code-block-plain" className={PLAIN}>
+      <div data-slot={slotOf("code-block-plain")} className={PLAIN}>
         {lineNumbers && (
           <pre
-            data-slot="code-block-plain-numbers"
+            data-slot={slotOf("code-block-plain-numbers")}
             aria-hidden
             className={PLAIN_NUMBERS}
             // pierre's stylesheet reads 3ch, which it then sets to the digits
@@ -449,7 +450,7 @@ export function PlainCodeFallback({
           </pre>
         )}
         <pre
-          data-slot="code-block-plain-text"
+          data-slot={slotOf("code-block-plain-text")}
           data-numbered={lineNumbers ? "" : undefined}
           className={PLAIN_TEXT}
           // The room under the last line is where a scroll bar goes, as it is
@@ -460,7 +461,10 @@ export function PlainCodeFallback({
               : undefined
           }
         >
-          <code data-slot="code-block-plain-code" className={PLAIN_CODE}>
+          <code
+            data-slot={slotOf("code-block-plain-code")}
+            className={PLAIN_CODE}
+          >
             {lineNumbers ? contents : wrappedLines(contents)}
           </code>
         </pre>
@@ -974,7 +978,7 @@ function NearCodeView({
     [onceFree],
   );
   return (
-    <div ref={nearRef} data-slot="code-block-view" className={VIEW}>
+    <div ref={nearRef} data-slot={slotOf("code-block-view")} className={VIEW}>
       {!ready && (
         <LoadingCodeFallback
           contents={contents}
@@ -1119,8 +1123,8 @@ export function CodeBlock({
   // On touch Copy keeps the rest of its hit area inside the block, for
   // whatever frame the block is set in, which may clip.
   return (
-    <div data-slot="code-block" className={BLOCK}>
-      <div data-slot="code-block-body" className={BODY}>
+    <div data-slot={slotOf("code-block")} className={BLOCK}>
+      <div data-slot={slotOf("code-block-body")} className={BODY}>
         {block}
       </div>
       <CopyButton text={contents} size="sm" className={COPY} />
@@ -1375,7 +1379,7 @@ export function PatchFiles({
     return <PlainCodeFallback contents={text} className={className} />;
   return (
     <CodeViewBoundary contents={text} className={className}>
-      <div ref={nearRef} data-slot="code-block-view" className={VIEW}>
+      <div ref={nearRef} data-slot={slotOf("code-block-view")} className={VIEW}>
         {!ready && standIn}
         {near && patches !== null && (
           <div style={ready ? undefined : MOUNTING}>

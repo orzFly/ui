@@ -7,7 +7,7 @@ import * as React from "react";
 
 import type { PartState } from "../contract.ts";
 import { isPlainPress } from "../lib/link.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 /**
  * How a column of places is drawn. `rows` tiles full rows, the current one in the state fill
@@ -54,7 +54,7 @@ function NavList({
   return (
     <NavListContext.Provider value={variant}>
       <ul
-        data-slot="nav-list"
+        data-slot={slotOf("nav-list")}
         className={clsx(partClass("nav-list", { variant }), className)}
         {...props}
       />
@@ -63,7 +63,9 @@ function NavList({
 }
 
 function NavListItem({ className, ...props }: React.ComponentProps<"li">) {
-  return <li data-slot="nav-list-item" className={className} {...props} />;
+  return (
+    <li data-slot={slotOf("nav-list-item")} className={className} {...props} />
+  );
 }
 
 /** One step of indent per level of nesting, past the row's own padding. */
@@ -106,7 +108,7 @@ function NavListLink({
   const onClick = props.onClick;
   return (
     <Comp
-      data-slot="nav-list-link"
+      data-slot={slotOf("nav-list-link")}
       data-current={current ? "" : undefined}
       aria-current={current === true ? "page" : current || undefined}
       style={indent(depth, style, variant === "rail" ? 3 : 4)}
@@ -129,7 +131,7 @@ function NavListLink({
 function NavListCount({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="nav-list-count"
+      data-slot={slotOf("nav-list-count")}
       className={clsx(partClass("nav-list-count"), className)}
       {...props}
     />
@@ -151,7 +153,7 @@ function NavListHeading({
   const Comp = asChild ? Slot.Root : "div";
   return (
     <Comp
-      data-slot="nav-list-heading"
+      data-slot={slotOf("nav-list-heading")}
       style={indent(depth, style)}
       className={clsx(partClass("nav-list-heading"), className)}
       {...props}
@@ -225,7 +227,7 @@ function NavListGroup({
     >
       <Comp
         {...props}
-        data-slot="nav-list-group"
+        data-slot={slotOf("nav-list-group")}
         data-state={state}
         className={clsx(partClass("nav-list-group"), className)}
       />
@@ -247,7 +249,7 @@ function NavListGroupRow({ className, ...props }: React.ComponentProps<"div">) {
     <GroupRowContext.Provider value={{ placeId, setPlaceId, onPlaceClick }}>
       <div
         {...props}
-        data-slot="nav-list-group-row"
+        data-slot={slotOf("nav-list-group-row")}
         className={clsx(partClass("nav-list-group-row"), className)}
       />
     </GroupRowContext.Provider>
@@ -275,7 +277,7 @@ function NavListGroupToggle({
   const marker = (
     <ChevronDownIcon
       aria-hidden
-      data-slot="nav-list-group-chevron"
+      data-slot={slotOf("nav-list-group-chevron")}
       className={partClass("nav-list-group-chevron")}
     />
   );
@@ -283,7 +285,7 @@ function NavListGroupToggle({
     <button
       {...props}
       type="button"
-      data-slot="nav-list-group-toggle"
+      data-slot={slotOf("nav-list-group-toggle")}
       data-icon-only={icon ? "" : undefined}
       aria-expanded={group.expanded}
       aria-controls={group.contentId}
@@ -296,7 +298,7 @@ function NavListGroupToggle({
     >
       {!icon && (
         <span
-          data-slot="nav-list-group-toggle-text"
+          data-slot={slotOf("nav-list-group-toggle-text")}
           className={partClass("nav-list-group-toggle-text")}
         >
           {children}
@@ -306,7 +308,7 @@ function NavListGroupToggle({
         marker
       ) : (
         <span
-          data-slot="nav-list-group-toggle-box"
+          data-slot={slotOf("nav-list-group-toggle-box")}
           className={partClass("nav-list-group-toggle-box")}
         >
           {marker}
@@ -328,7 +330,7 @@ function NavListGroupContent({
       ref={group.setContent}
       id={group.contentId}
       hidden={group.state === "closed"}
-      data-slot="nav-list-group-content"
+      data-slot={slotOf("nav-list-group-content")}
       className={clsx(partClass("nav-list-group-content"), className)}
     />
   );

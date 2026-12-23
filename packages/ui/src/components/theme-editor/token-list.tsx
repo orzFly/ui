@@ -14,7 +14,7 @@ import { clsx } from "clsx";
 import { ChevronRightIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import { type Dispatch, useId, useRef, useState } from "react";
 import { contrastRatio, formatColor, parseColor } from "../../lib/color.ts";
-import { partClass } from "../../names/index.ts";
+import { partClass, slotOf } from "../../names/index.ts";
 import { BUTTON_IN_FIELD, Button } from "../button.tsx";
 import { ColorPickerPopover } from "../color-picker.tsx";
 import { Input } from "../input.tsx";
@@ -251,13 +251,13 @@ function TokenListView<N extends string>({
       >
         <button
           type="button"
-          data-slot="theme-editor-swatch"
+          data-slot={slotOf("theme-editor-swatch")}
           title={values[entry.name]}
           className={partClass("theme-editor-swatch")}
           style={CHECKERBOARD}
         >
           <span
-            data-slot="theme-editor-swatch-colour"
+            data-slot={slotOf("theme-editor-swatch-colour")}
             className={partClass("theme-editor-swatch-colour")}
             style={{ backgroundColor: values[entry.name] }}
           />
@@ -283,7 +283,7 @@ function TokenListView<N extends string>({
     if (!showState) return null;
     return overridden(entry.name) ? (
       <span
-        data-slot="theme-editor-overridden"
+        data-slot={slotOf("theme-editor-overridden")}
         className={partClass("theme-editor-overridden")}
       >
         overridden
@@ -291,7 +291,7 @@ function TokenListView<N extends string>({
       </span>
     ) : (
       <span
-        data-slot="theme-editor-inherited"
+        data-slot={slotOf("theme-editor-inherited")}
         className={partClass("theme-editor-inherited")}
       >
         inherited
@@ -302,21 +302,21 @@ function TokenListView<N extends string>({
   const entryRow = (entry: TokenEntry<N>) => (
     <div
       key={entry.name}
-      data-slot="theme-editor-token"
+      data-slot={slotOf("theme-editor-token")}
       className={partClass("theme-editor-token")}
     >
       <div
-        data-slot="theme-editor-token-names"
+        data-slot={slotOf("theme-editor-token-names")}
         className={partClass("theme-editor-token-names")}
       >
         <div
-          data-slot="theme-editor-token-label"
+          data-slot={slotOf("theme-editor-token-label")}
           className={partClass("theme-editor-token-label")}
         >
           <MatchedText text={entry.label} query={q} />
         </div>
         <div
-          data-slot="theme-editor-token-name"
+          data-slot={slotOf("theme-editor-token-name")}
           className={partClass("theme-editor-token-name")}
         >
           <MatchedText text={entry.name} query={q} />
@@ -335,7 +335,7 @@ function TokenListView<N extends string>({
       return (
         <li
           key={key}
-          data-slot="theme-editor-pair"
+          data-slot={slotOf("theme-editor-pair")}
           className={partClass("theme-editor-pair")}
         >
           <PairSample
@@ -344,7 +344,7 @@ function TokenListView<N extends string>({
             label={`${row.text.label} on ${row.surface.label}`}
           />
           <div
-            data-slot="theme-editor-pair-tokens"
+            data-slot={slotOf("theme-editor-pair-tokens")}
             className={partClass("theme-editor-pair-tokens")}
           >
             {entryRow(row.surface)}
@@ -356,7 +356,7 @@ function TokenListView<N extends string>({
     return (
       <li
         key={key}
-        data-slot="theme-editor-strip"
+        data-slot={slotOf("theme-editor-strip")}
         className={partClass("theme-editor-strip")}
         style={{
           gridTemplateColumns: `repeat(${row.tokens.length}, minmax(0, 1fr))`,
@@ -366,12 +366,12 @@ function TokenListView<N extends string>({
           passes(entry) ? (
             <div
               key={entry.name}
-              data-slot="theme-editor-strip-cell"
+              data-slot={slotOf("theme-editor-strip-cell")}
               className={partClass("theme-editor-strip-cell")}
             >
               {swatchFor(entry)}
               <span
-                data-slot="theme-editor-strip-label"
+                data-slot={slotOf("theme-editor-strip-label")}
                 data-inherited={
                   showState && !overridden(entry.name) ? "" : undefined
                 }
@@ -392,11 +392,11 @@ function TokenListView<N extends string>({
 
   return (
     <div
-      data-slot="theme-editor-tokens"
+      data-slot={slotOf("theme-editor-tokens")}
       className={partClass("theme-editor-tokens")}
     >
       <div
-        data-slot="theme-editor-tokens-bar"
+        data-slot={slotOf("theme-editor-tokens-bar")}
         className={partClass("theme-editor-tokens-bar")}
       >
         {/* The browser draws its own clear button for a search field, in its
@@ -404,7 +404,7 @@ function TokenListView<N extends string>({
             the field's end so it takes none of the room the query is read
             in. */}
         <div
-          data-slot="theme-editor-find-box"
+          data-slot={slotOf("theme-editor-find-box")}
           className={partClass("theme-editor-find-box")}
         >
           <Input
@@ -442,7 +442,7 @@ function TokenListView<N extends string>({
         </div>
         {showState && (
           <div
-            data-slot="theme-editor-only"
+            data-slot={slotOf("theme-editor-only")}
             className={partClass("theme-editor-only")}
           >
             <Switch
@@ -461,7 +461,7 @@ function TokenListView<N extends string>({
       </div>
       {shown.length === 0 ? (
         <p
-          data-slot="theme-editor-tokens-empty"
+          data-slot={slotOf("theme-editor-tokens-empty")}
           className={partClass("theme-editor-tokens-empty")}
         >
           {only && q === ""
@@ -472,12 +472,12 @@ function TokenListView<N extends string>({
         shown.map(({ group, count, rows, open }) => (
           <section
             key={group.id}
-            data-slot="theme-editor-group"
+            data-slot={slotOf("theme-editor-group")}
             className={partClass("theme-editor-group")}
           >
             <button
               type="button"
-              data-slot="theme-editor-group-toggle"
+              data-slot={slotOf("theme-editor-group-toggle")}
               aria-expanded={open}
               aria-controls={`${id}-${group.id}`}
               onClick={() => toggle(group.id, !open)}
@@ -485,13 +485,13 @@ function TokenListView<N extends string>({
             >
               <ChevronRightIcon
                 aria-hidden
-                data-slot="theme-editor-group-chevron"
+                data-slot={slotOf("theme-editor-group-chevron")}
                 className={partClass("theme-editor-group-chevron")}
               />
               {group.label}
               {count > 0 && (
                 <span
-                  data-slot="theme-editor-group-count"
+                  data-slot={slotOf("theme-editor-group-count")}
                   className={partClass("theme-editor-group-count")}
                 >
                   {count} overridden
@@ -501,7 +501,7 @@ function TokenListView<N extends string>({
             {open && (
               <ul
                 id={`${id}-${group.id}`}
-                data-slot="theme-editor-group-rows"
+                data-slot={slotOf("theme-editor-group-rows")}
                 className={partClass("theme-editor-group-rows")}
               >
                 {rows.map((r) => renderRow(r, group.rows.indexOf(r)))}
@@ -530,12 +530,12 @@ function PairSample({
   const low = ratio !== null && ratio < 4.5;
   return (
     <div
-      data-slot="theme-editor-pair-sample"
+      data-slot={slotOf("theme-editor-pair-sample")}
       className={partClass("theme-editor-pair-sample")}
     >
       <div
         aria-hidden
-        data-slot="theme-editor-pair-preview"
+        data-slot={slotOf("theme-editor-pair-preview")}
         className={partClass("theme-editor-pair-preview")}
         style={{ backgroundColor: surface, color: text }}
       >
@@ -543,7 +543,7 @@ function PairSample({
       </div>
       {ratio !== null && (
         <span
-          data-slot="theme-editor-pair-ratio"
+          data-slot={slotOf("theme-editor-pair-ratio")}
           data-contrast
           data-low={low || undefined}
           title={`WCAG 2 contrast of ${label}`}

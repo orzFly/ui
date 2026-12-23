@@ -9,7 +9,7 @@ import {
   parseThemeFile,
   THEME_FILE_MAX_LENGTH,
 } from "../../lib/theme-file.ts";
-import { partClass } from "../../names/index.ts";
+import { partClass, slotOf } from "../../names/index.ts";
 import { Button } from "../button.tsx";
 import { Checkbox } from "../checkbox.tsx";
 import { FileDrop, FileDropTrigger } from "../file-drop.tsx";
@@ -125,16 +125,16 @@ export function ImportPanel({
       className={partClass("theme-editor-import")}
     >
       <div
-        data-slot="theme-editor-panel-head"
+        data-slot={slotOf("theme-editor-panel-head")}
         className={partClass("theme-editor-panel-head")}
       >
         <div
-          data-slot="theme-editor-import-heading"
+          data-slot={slotOf("theme-editor-import-heading")}
           className={partClass("theme-editor-import-heading")}
         >
           <h3
             id={headingId}
-            data-slot="theme-editor-import-title"
+            data-slot={slotOf("theme-editor-import-title")}
             className={partClass("theme-editor-import-title")}
           >
             Import themes
@@ -159,7 +159,7 @@ export function ImportPanel({
         onChange={(event) => edit(event.target.value)}
       />
       <div
-        data-slot="theme-editor-import-choose"
+        data-slot={slotOf("theme-editor-import-choose")}
         className={partClass("theme-editor-import-choose")}
       >
         <FileDropTrigger>Choose file…</FileDropTrigger>
@@ -168,7 +168,7 @@ export function ImportPanel({
         <p
           id={statusId}
           role="alert"
-          data-slot="theme-editor-error"
+          data-slot={slotOf("theme-editor-error")}
           className={partClass("theme-editor-error")}
         >
           {problem}
@@ -177,7 +177,7 @@ export function ImportPanel({
       {entries.length > 0 && (
         <ul
           aria-label="Themes in the file"
-          data-slot="theme-editor-import-list"
+          data-slot={slotOf("theme-editor-import-list")}
           className={partClass("theme-editor-import-list")}
         >
           {entries.map((entry, i) => (
@@ -194,7 +194,7 @@ export function ImportPanel({
       {error && (
         <p
           role="alert"
-          data-slot="theme-editor-error"
+          data-slot={slotOf("theme-editor-error")}
           className={partClass("theme-editor-error")}
         >
           {error}
@@ -202,7 +202,7 @@ export function ImportPanel({
       )}
       {entries.length > 0 && (
         <div
-          data-slot="theme-editor-end-actions"
+          data-slot={slotOf("theme-editor-end-actions")}
           className={partClass("theme-editor-end-actions")}
         >
           <Button
@@ -231,7 +231,7 @@ function ImportRow({
   const label = entry.theme?.label ?? (entry.sourceLabel || "Untitled theme");
   return (
     <li
-      data-slot="theme-editor-import-row"
+      data-slot={slotOf("theme-editor-import-row")}
       data-status={entry.status}
       className={partClass("theme-editor-import-row")}
     >
@@ -243,30 +243,30 @@ function ImportRow({
         onCheckedChange={(next) => onCheckedChange(next === true)}
       />
       <div
-        data-slot="theme-editor-import-body"
+        data-slot={slotOf("theme-editor-import-body")}
         className={partClass("theme-editor-import-body")}
       >
         <div
-          data-slot="theme-editor-import-head"
+          data-slot={slotOf("theme-editor-import-head")}
           className={partClass("theme-editor-import-head")}
         >
           <label
             htmlFor={id}
-            data-slot="theme-editor-import-name"
+            data-slot={slotOf("theme-editor-import-name")}
             className={partClass("theme-editor-import-name")}
           >
             {label}
           </label>
           {entry.kind === "terminal" && (
             <span
-              data-slot="theme-editor-import-kind"
+              data-slot={slotOf("theme-editor-import-kind")}
               className={partClass("theme-editor-import-kind")}
             >
               Terminal
             </span>
           )}
           <span
-            data-slot="theme-editor-import-status"
+            data-slot={slotOf("theme-editor-import-status")}
             className={partClass("theme-editor-import-status")}
           >
             {STATUS_LABEL[entry.status]}
@@ -275,7 +275,7 @@ function ImportRow({
         {entry.messages.map((message) => (
           <p
             key={message}
-            data-slot="theme-editor-note"
+            data-slot={slotOf("theme-editor-note")}
             className={partClass("theme-editor-note")}
           >
             {message}

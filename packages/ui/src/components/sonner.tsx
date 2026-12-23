@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { isElement, isNode } from "../lib/other-window.ts";
 import { addToastRegion } from "../lib/toast-region.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { useTheme } from "../theme/index.ts";
 
 /** sonner's own gaps from the edge, 24px and 16px under 600px wide, plus the safe area. */
@@ -124,31 +124,31 @@ const Toaster = ({ ...props }: ToasterProps) => {
         icons={{
           success: (
             <CircleCheckIcon
-              data-slot="sonner-icon"
+              data-slot={slotOf("sonner-icon")}
               className={partClass("sonner-icon")}
             />
           ),
           info: (
             <InfoIcon
-              data-slot="sonner-icon"
+              data-slot={slotOf("sonner-icon")}
               className={partClass("sonner-icon")}
             />
           ),
           warning: (
             <TriangleAlertIcon
-              data-slot="sonner-icon"
+              data-slot={slotOf("sonner-icon")}
               className={partClass("sonner-icon")}
             />
           ),
           error: (
             <OctagonXIcon
-              data-slot="sonner-icon"
+              data-slot={slotOf("sonner-icon")}
               className={partClass("sonner-icon")}
             />
           ),
           loading: (
             <Loader2Icon
-              data-slot="sonner-loading-icon"
+              data-slot={slotOf("sonner-loading-icon")}
               className={partClass("sonner-loading-icon")}
             />
           ),

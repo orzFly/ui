@@ -1,7 +1,7 @@
 import "#base/load-more.css";
 import "#look/load-more.css";
 import { type RefObject, useEffect, useRef } from "react";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { LoadFailure } from "./load-failure.tsx";
 
@@ -31,7 +31,7 @@ export function LoadMoreFailure({
   return (
     <div
       ref={failure}
-      data-slot="load-more-failure"
+      data-slot={slotOf("load-more-failure")}
       className={partClass("load-more-failure")}
     >
       <LoadFailure
@@ -93,7 +93,7 @@ export function LoadMoreFooter({
   }
 
   return (
-    <div data-slot="load-more" className={partClass("load-more")}>
+    <div data-slot={slotOf("load-more")} className={partClass("load-more")}>
       <Button ref={loadMore} variant="outline" size="sm" onClick={onLoadMore}>
         {pending ? "Loading…" : "Load more"}
       </Button>

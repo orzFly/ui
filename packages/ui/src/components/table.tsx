@@ -7,7 +7,7 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 
 import type { Selection } from "../hooks/use-selection.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import { Checkbox } from "./checkbox.tsx";
 import {
   chain,
@@ -56,17 +56,17 @@ function Table<K extends SelectionKey>({
   return (
     <RowSelectionContext.Provider value={rows.selection}>
       <div
-        data-slot="table-container"
+        data-slot={slotOf("table-container")}
         data-fill={fill || undefined}
         className={partClass("table-container")}
       >
         <div
-          data-slot="table-scroller"
+          data-slot={slotOf("table-scroller")}
           data-fill={fill || undefined}
           className={partClass("table-scroller")}
         >
           <table
-            data-slot="table"
+            data-slot={slotOf("table")}
             data-fill={fill || undefined}
             className={clsx(partClass("table", { variant }), className)}
             onPointerDownCapture={chain(
@@ -84,7 +84,7 @@ function Table<K extends SelectionKey>({
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
-      data-slot="table-header"
+      data-slot={slotOf("table-header")}
       className={clsx(partClass("table-header"), className)}
       {...props}
     />
@@ -94,7 +94,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return (
     <tbody
-      data-slot="table-body"
+      data-slot={slotOf("table-body")}
       className={clsx(partClass("table-body"), className)}
       {...props}
     />
@@ -104,7 +104,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
 function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   return (
     <tfoot
-      data-slot="table-footer"
+      data-slot={slotOf("table-footer")}
       className={clsx(partClass("table-footer"), className)}
       {...props}
     />
@@ -122,7 +122,7 @@ function TableRow({
   const { sweepKey, selected } = useRowState(value);
   const row = (
     <tr
-      data-slot="table-row"
+      data-slot={slotOf("table-row")}
       data-sweep-key={sweepKey}
       data-state={selected ? "selected" : undefined}
       className={clsx(partClass("table-row"), className)}
@@ -201,7 +201,7 @@ function TableHeadSelect({
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
-      data-slot="table-head"
+      data-slot={slotOf("table-head")}
       className={clsx(partClass("table-head"), className)}
       {...props}
     />
@@ -211,7 +211,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
-      data-slot="table-cell"
+      data-slot={slotOf("table-cell")}
       className={clsx(partClass("table-cell"), className)}
       {...props}
     />
@@ -234,7 +234,7 @@ function TableRowLink({
   const Comp = asChild ? Slot.Root : "a";
   return (
     <Comp
-      data-slot="table-row-link"
+      data-slot={slotOf("table-row-link")}
       className={clsx(partClass("table-row-link"), className)}
       {...props}
     />
@@ -247,7 +247,7 @@ function TableCaption({
 }: React.ComponentProps<"caption">) {
   return (
     <caption
-      data-slot="table-caption"
+      data-slot={slotOf("table-caption")}
       className={clsx(partClass("table-caption"), className)}
       {...props}
     />

@@ -2,9 +2,9 @@ import "#base/hex-inspector.css";
 import "#look/hex-inspector.css";
 import { Label } from "@orz/ui/components/label";
 import { Switch } from "@orz/ui/components/switch";
+import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import { Fragment, useEffect, useId, useState } from "react";
-
 import { decodeAll } from "./decode.ts";
 import { formatOffset } from "./format.ts";
 import { partClass } from "./names.ts";
@@ -94,11 +94,11 @@ export function HexInspector({
 
   return (
     <div
-      data-slot="hex-inspector"
+      data-slot={slotOf("hex-inspector")}
       className={clsx(partClass("hex-inspector"), className)}
     >
       <p
-        data-slot="hex-inspector-heading"
+        data-slot={slotOf("hex-inspector-heading")}
         className={partClass("hex-inspector-heading")}
       >
         {selection
@@ -106,7 +106,7 @@ export function HexInspector({
           : "No selection"}
       </p>
       <dl
-        data-slot="hex-inspector-list"
+        data-slot={slotOf("hex-inspector-list")}
         className={partClass("hex-inspector-list")}
       >
         {rows.map((row) => {
@@ -114,14 +114,14 @@ export function HexInspector({
           return (
             <Fragment key={row.label}>
               <dt
-                data-slot="hex-inspector-label"
+                data-slot={slotOf("hex-inspector-label")}
                 className={partClass("hex-inspector-label")}
                 data-dimmed={dimmed}
               >
                 {row.label}
               </dt>
               <dd
-                data-slot="hex-inspector-value"
+                data-slot={slotOf("hex-inspector-value")}
                 className={partClass("hex-inspector-value")}
                 data-dimmed={dimmed}
               >
@@ -132,7 +132,7 @@ export function HexInspector({
         })}
       </dl>
       <div
-        data-slot="hex-inspector-endian"
+        data-slot={slotOf("hex-inspector-endian")}
         className={partClass("hex-inspector-endian")}
       >
         <Switch

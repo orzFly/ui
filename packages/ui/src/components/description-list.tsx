@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import type * as React from "react";
 
 import type { PartState } from "../contract.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 
 export type DescriptionListVariant = PartState<"description-list">["variant"];
 
@@ -23,7 +23,7 @@ function DescriptionList({
 }: React.ComponentProps<"dl"> & { variant?: DescriptionListVariant }) {
   return (
     <dl
-      data-slot="description-list"
+      data-slot={slotOf("description-list")}
       className={clsx(partClass("description-list", { variant }), className)}
       {...props}
     />
@@ -44,15 +44,18 @@ function DescriptionItem({
   children: React.ReactNode;
 }) {
   return (
-    <div data-slot="description-item" className={partClass("description-item")}>
+    <div
+      data-slot={slotOf("description-item")}
+      className={partClass("description-item")}
+    >
       <dt
-        data-slot="description-list-term"
+        data-slot={slotOf("description-list-term")}
         className={partClass("description-list-term")}
       >
         {htmlFor ? <label htmlFor={htmlFor}>{term}</label> : term}
       </dt>
       <dd
-        data-slot="description-list-value"
+        data-slot={slotOf("description-list-value")}
         className={partClass("description-list-value")}
       >
         {children}

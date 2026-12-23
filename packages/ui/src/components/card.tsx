@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 import type { PartState } from "../contract.ts";
-import { partClass } from "../names/index.ts";
+import { partClass, slotOf } from "../names/index.ts";
 import type { SurfaceIntent } from "./intent.ts";
 
 function Card({
@@ -24,7 +24,7 @@ function Card({
 }) {
   return (
     <div
-      data-slot="card"
+      data-slot={slotOf("card")}
       className={clsx(partClass("card", { size, intent }), className)}
       {...props}
     />
@@ -51,7 +51,7 @@ function ModuleGrid({
   const Comp = asChild ? Slot.Root : "div";
   return (
     <Comp
-      data-slot="module-grid"
+      data-slot={slotOf("module-grid")}
       className={clsx(partClass("module-grid"), className)}
       {...props}
     />
@@ -74,7 +74,7 @@ function ModuleMarker({
     return null;
   return (
     <span
-      data-slot="module-marker"
+      data-slot={slotOf("module-marker")}
       aria-hidden="true"
       className={clsx(partClass("module-marker"), className)}
       {...props}
@@ -101,7 +101,7 @@ function CardHeader({
 }) {
   return (
     <div
-      data-slot="card-header"
+      data-slot={slotOf("card-header")}
       className={clsx(partClass("card-header"), className)}
       {...props}
     >
@@ -114,7 +114,7 @@ function CardHeader({
 function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="card-title"
+      data-slot={slotOf("card-title")}
       className={clsx(partClass("card-title"), className)}
       {...props}
     />
@@ -124,7 +124,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
 function CardAction({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="card-action"
+      data-slot={slotOf("card-action")}
       className={clsx(partClass("card-action"), className)}
       {...props}
     />
@@ -134,7 +134,7 @@ function CardAction({ className, ...props }: React.ComponentProps<"div">) {
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="card-content"
+      data-slot={slotOf("card-content")}
       className={clsx(partClass("card-content"), className)}
       {...props}
     />
@@ -144,7 +144,7 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
 function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="card-footer"
+      data-slot={slotOf("card-footer")}
       className={clsx(partClass("card-footer"), className)}
       {...props}
     />
