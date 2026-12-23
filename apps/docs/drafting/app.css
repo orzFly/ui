@@ -10,6 +10,7 @@
 @import "./skin/nav.css";
 @import "./skin/keys.css";
 @import "./skin/table.css";
+@import "./skin/fields.css";
 
 @source "../src/demos/*.tsx";
 @source "../src/demos/releases";

@@ -1,0 +1,580 @@
+/* What is filled in. A field is a box ruled on the paper with its name lettered over it, as a title
+   block's are; the pointer inks its edge and the focus draws it in blue. A slider is an index on a
+   rule, a switch a slug in a slot, and what each is set to is blue. A list that opens from a field
+   is a sheet laid over the drawing, its rows a menu's. */
+@layer components {
+  .orz-field--variant-form {
+    display: grid;
+    gap: 5px;
+  }
+  .orz-field--variant-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .orz-field-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .orz-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-ui-xs);
+    font-weight: 700;
+    line-height: var(--text-ui-xs--line-height);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    user-select: none;
+  }
+  /* Words that are read rather than a field's name: a setting's, and the choice that a radio, a
+     box or a switch beside them makes. */
+  .orz-field--variant-setting .orz-label,
+  :is(.orz-radio-group-item, .orz-checkbox, .orz-switch) ~ .orz-label {
+    font-size: var(--text-ui);
+    font-weight: 500;
+    line-height: var(--text-ui--line-height);
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--ds-ink);
+  }
+
+  /* The box a value stands in, one drawing for them all. The bar of an error and the halo of the
+     focus are two variables, as a field can have both. */
+  :is(
+    .orz-input,
+    .orz-textarea,
+    .orz-number-input,
+    .orz-highlighted-input,
+    .orz-select-trigger
+  ) {
+    --bar: 0 0 transparent;
+    --halo: 0 0 transparent;
+    border: var(--ds-edge);
+    border-radius: var(--radius-control);
+    color: var(--ds-ink);
+    background: var(--ds-paper);
+    box-shadow: var(--bar), var(--halo);
+    outline: none;
+  }
+  /* These weigh nothing, so a part that stands on a field (a bar's search, with a glass at its
+     start) makes its own room whichever file comes first. The colour picker's fields and a
+     player's speed are left out, as their looks are on and set their own. */
+  :where(
+    .orz-input:not(.orz-color-picker-value, .orz-color-picker-channel-input)
+  ) {
+    padding: 1px 9px;
+    font-size: var(--ds-field-text);
+  }
+  :where(.orz-select-trigger:not(.orz-media-controls-speed)) {
+    padding: 1px 7px 1px 9px;
+    font-size: var(--ds-field-text);
+  }
+  .orz-textarea {
+    display: block;
+    padding: 6px 9px;
+    font-size: var(--ds-field-text);
+    line-height: 1.5;
+  }
+  :is(
+    .orz-input,
+    .orz-textarea,
+    .orz-number-input-field,
+    .orz-highlighted-input-field
+  )::placeholder {
+    color: var(--muted-foreground);
+  }
+
+  :is(
+    .orz-input,
+    .orz-textarea,
+    .orz-number-input,
+    .orz-highlighted-input,
+    .orz-select-trigger
+  ):is(:hover, [aria-expanded="true"]) {
+    border-color: var(--ds-ink);
+  }
+  :is(.orz-input, .orz-textarea, .orz-select-trigger):focus-visible,
+  :is(.orz-number-input, .orz-highlighted-input):has(:focus-visible) {
+    --halo: 0 0 0 2px color-mix(in oklab, var(--ds-blue) 28%, transparent);
+    border-color: var(--ds-blue);
+  }
+  :is(.orz-input, .orz-textarea, .orz-select-trigger)[aria-invalid="true"] {
+    --bar: inset 3px 0 0 var(--destructive);
+    border-color: var(--destructive);
+  }
+  .orz-input::file-selector-button {
+    margin-inline-end: 8px;
+    padding: 0;
+    border: 0;
+    font-weight: 600;
+    color: var(--ds-ink);
+    background: transparent;
+  }
+
+  /* The steps are ruled by the gap between them, which shows what is behind, so the rule turns
+     with them when a finger's plus and minus stand side by side. */
+  .orz-number-input {
+    --value-pad: 9px;
+    --steps: column;
+    --chevron: block;
+    --sign: none;
+    display: flex;
+    overflow: hidden;
+    font-size: var(--ds-field-text);
+  }
+  @media (pointer: coarse) {
+    :root:not([data-pointer="fine"]) .orz-number-input {
+      --steps: row-reverse;
+      --chevron: none;
+      --sign: block;
+    }
+  }
+  :root[data-pointer="coarse"] .orz-number-input {
+    --steps: row-reverse;
+    --chevron: none;
+    --sign: block;
+  }
+  .orz-number-input-field {
+    flex: 1;
+    padding: 1px var(--value-pad);
+    font-variant-numeric: tabular-nums;
+    background: transparent;
+    outline: none;
+  }
+  .orz-number-input-steps {
+    display: flex;
+    flex-direction: var(--steps);
+    gap: 1px;
+    border-inline-start: var(--ds-rule);
+    background: var(--ds-rule-ink);
+  }
+  .orz-number-input-step {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted-foreground);
+    background: var(--ds-paper);
+  }
+  .orz-number-input-step:enabled:hover {
+    color: var(--ds-ink);
+    background: var(--ds-shade);
+  }
+  .orz-number-input-step:enabled:active {
+    color: var(--ds-blue);
+    background: var(--ds-wash);
+  }
+  .orz-number-input-step:disabled {
+    color: var(--ds-rule-ink);
+  }
+  .orz-number-input-chevron {
+    display: var(--chevron);
+    flex: none;
+  }
+  .orz-number-input-sign {
+    display: var(--sign);
+    flex: none;
+  }
+
+  /* Two layers of the same words: the mirror paints them in colour, the field over it brings the
+     caret and the selection. One rule sets both, as a pixel or a point of difference between them
+     puts the caret beside its character. */
+  .orz-highlighted-input-mirror,
+  .orz-highlighted-input-field {
+    padding: 1px 9px;
+    font-size: var(--ds-field-text);
+  }
+  .orz-highlighted-input-field {
+    color: transparent;
+    caret-color: var(--ds-ink);
+    background: transparent;
+    outline: none;
+  }
+  /* What an input method has not committed yet is drawn by the browser, in the field. */
+  .orz-highlighted-input-field[data-composing] {
+    color: var(--ds-ink);
+  }
+
+  .orz-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    white-space: nowrap;
+    user-select: none;
+  }
+  /* The value, Radix's own span, which has no part's class; an item's words below are another. */
+  .orz-select-trigger > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .orz-select-icon {
+    flex: none;
+    color: var(--muted-foreground);
+  }
+  .orz-select-trigger:is(:hover, [aria-expanded="true"]) .orz-select-icon {
+    color: inherit;
+  }
+
+  /* `--background` is the ground a chip in a row mixes its fill with: here the sheet's. */
+  .orz-select-content {
+    --background: var(--popover);
+    color: var(--popover-foreground);
+    background: var(--popover);
+    outline: none;
+  }
+  .orz-select-content:not([data-form="sheet"]) {
+    border: var(--ds-object);
+    border-radius: var(--radius-overlay);
+    box-shadow: var(--ds-lift);
+  }
+  /* On a phone the list is drawn on the screen's foot, the insets of its corners and its bar kept
+     clear by borders nobody sees. */
+  .orz-select-content[data-form="sheet"] {
+    display: flex;
+    flex-direction: column;
+    border: solid transparent;
+    border-width: 2px env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+    border-top-color: var(--ds-ink);
+  }
+  .orz-select-viewport {
+    padding: 4px;
+    outline: none;
+  }
+  .orz-select-group {
+    scroll-margin-block: 4px;
+  }
+  .orz-select-label {
+    padding: 6px 8px 4px;
+    font-size: var(--text-ui-xs);
+    font-weight: 700;
+    line-height: var(--text-ui-xs--line-height);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .orz-select-item {
+    display: flex;
+    align-items: center;
+    padding: 4px 32px 4px 8px;
+    border-radius: var(--radius-item);
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+    cursor: default;
+    user-select: none;
+    outline: none;
+  }
+  .orz-select-item > span:last-child {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .orz-select-item:focus {
+    color: var(--ds-ink);
+    background: var(--ds-wash);
+    box-shadow: inset 3px 0 0 var(--ds-blue);
+  }
+  .orz-select-item-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ds-blue);
+  }
+  .orz-select-scroll-up-button,
+  .orz-select-scroll-down-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-block: 4px;
+    color: var(--muted-foreground);
+    background: var(--popover);
+    cursor: default;
+  }
+  /* Weighs nothing, and leaves out what sizes its own. */
+  :where(
+    .orz-select-trigger,
+    .orz-select-item,
+    .orz-select-scroll-up-button,
+    .orz-select-scroll-down-button
+  )
+  :where(
+    svg:not([class*="size-"], .orz-select-icon, .orz-badge *, .orz-avatar *)
+  ) {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    pointer-events: none;
+  }
+
+  /* The bar keeps the box it is dragged along, so the rule is drawn in the middle of it, with a
+     stop at either end. */
+  .orz-slider {
+    --rule: var(--ds-edge-ink);
+    --run: var(--ds-blue);
+    align-items: center;
+    user-select: none;
+  }
+  .orz-slider--orientation-horizontal .orz-slider-track {
+    background:
+      linear-gradient(var(--rule), var(--rule)) left / 1px 100% no-repeat,
+      linear-gradient(var(--rule), var(--rule)) right / 1px 100% no-repeat,
+      linear-gradient(var(--rule), var(--rule)) center / 100% 1px no-repeat;
+  }
+  .orz-slider--orientation-horizontal .orz-slider-range {
+    background:
+      linear-gradient(var(--run), var(--run)) center / 100% 2px no-repeat;
+  }
+  .orz-slider-thumb {
+    display: block;
+    flex: none;
+    border: 1.5px solid var(--run);
+    border-radius: var(--radius-item);
+    background: var(--ds-paper);
+    outline: none;
+  }
+  .orz-slider-thumb:hover {
+    background: var(--ds-wash);
+  }
+  .orz-slider-thumb:focus-visible {
+    outline: var(--ds-focus);
+    outline-offset: 2px;
+  }
+
+  .orz-switch {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    border: 1px solid var(--ds-ink);
+    border-radius: var(--radius-control);
+    background: var(--ds-paper);
+    cursor: pointer;
+    outline: none;
+  }
+  .orz-switch[data-state="checked"] {
+    background: var(--ds-blue);
+  }
+  /* The slug is drawn 2px inside the knob's box, whose size the base moves it by. */
+  .orz-switch-thumb {
+    display: block;
+    border: 2px solid transparent;
+    border-radius: var(--radius-control);
+    background: var(--ds-ink) padding-box;
+  }
+  .orz-switch[data-state="checked"] .orz-switch-thumb {
+    background-color: var(--ds-paper);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .orz-switch-thumb {
+      transition: translate 120ms ease-out;
+    }
+  }
+
+  .orz-radio-group {
+    display: grid;
+    gap: 10px;
+  }
+  /* A finger's reach round each 16px radio, so that no two overlap. */
+  @media (pointer: coarse) {
+    :root:not([data-pointer="fine"]) .orz-radio-group {
+      row-gap: calc(var(--spacing-touch) - 1rem);
+    }
+  }
+  :root[data-pointer="coarse"] .orz-radio-group {
+    row-gap: calc(var(--spacing-touch) - 1rem);
+  }
+  .orz-radio-group-item {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border: var(--ds-object);
+    border-radius: 50%;
+    background: var(--ds-paper);
+    cursor: pointer;
+    outline: none;
+  }
+  .orz-radio-group-indicator {
+    border-radius: 50%;
+    background: var(--ds-blue);
+  }
+  :is(.orz-switch, .orz-radio-group-item):focus-visible {
+    outline: var(--ds-focus);
+    outline-offset: 2px;
+  }
+
+  .orz-save-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .orz-save-bar[data-sticky] {
+    padding: 8px 12px;
+    border-top: var(--ds-object);
+    background: var(--ds-paper);
+  }
+  .orz-save-bar[data-sticky]:has(.orz-save-bar-status:not(:empty)) {
+    background: color-mix(in oklab, var(--warning) 9%, var(--ds-paper));
+  }
+  /* Empty until there is something to save: its words are what says the form has changed. */
+  .orz-save-bar-status:not(:empty) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: var(--text-ui-sm);
+    font-weight: 650;
+    line-height: var(--text-ui-sm--line-height);
+    color: var(--ds-status-ink);
+  }
+  .orz-save-bar-status:not(:empty)::before {
+    content: "";
+    flex: none;
+    width: 11px;
+    height: 10px;
+    background: currentColor;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+
+  /* A search: a field with its glass over the start of it, and the suggestions on a sheet. */
+  .orz-query-box {
+    /* The middle of the default look's well, which is lit from above; this field is flat. */
+    --sunken-centre: 0px;
+  }
+  .orz-query-box-leading {
+    display: flex;
+    color: var(--muted-foreground);
+  }
+  :where(.orz-query-box-leading) :where(svg) {
+    width: 14px;
+    height: 14px;
+  }
+  .orz-query-box-input {
+    padding-inline-start: 29px;
+  }
+  .orz-query-box--panel-float > .orz-query-box-panel {
+    --background: var(--popover);
+    margin-top: 6px;
+    padding: 4px;
+    border: var(--ds-object);
+    border-radius: var(--radius-overlay);
+    color: var(--popover-foreground);
+    background: var(--popover);
+    box-shadow: var(--ds-lift);
+  }
+  /* The title block is the sheet's foot, so the panel opens up from it. The box measures its room
+     downwards and writes that on the panel as a greatest height, which is too short here once a
+     search that left one row finds more: a least height outranks it. */
+  .orz-masthead .orz-query-box--panel-float > .orz-query-box-panel {
+    top: auto;
+    bottom: calc(100% + 6px);
+    min-height: max-content;
+    margin-top: 0;
+  }
+  /* Where the browser can reckon with the height of the words, both stop at the window's top. */
+  @supports (height: calc-size(max-content, size)) {
+    .orz-masthead .orz-query-box--panel-float > .orz-query-box-panel {
+      height: calc-size(max-content, min(size, 100dvh - 4.5rem));
+      min-height: calc-size(max-content, min(size, 100dvh - 4.5rem));
+    }
+  }
+  .orz-query-box-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: var(--radius-item);
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+    text-align: start;
+    text-decoration: none;
+    color: inherit;
+    cursor: default;
+  }
+  .orz-query-box-option[aria-selected="true"] {
+    color: var(--ds-ink);
+    background: var(--ds-wash);
+    box-shadow: inset 3px 0 0 var(--ds-blue);
+  }
+  .orz-query-box-option-icon,
+  .orz-query-box-option-hint {
+    color: var(--muted-foreground);
+  }
+  .orz-query-box-option[aria-selected="true"]
+    :is(.orz-query-box-option-icon, .orz-query-box-option-hint) {
+    color: inherit;
+  }
+  .orz-query-box-option-text {
+    flex: 1;
+    text-overflow: ellipsis;
+  }
+  .orz-query-box-option-value {
+    font-family: var(--font-mono);
+    font-size: var(--text-ui-sm);
+    text-overflow: ellipsis;
+  }
+  .orz-query-box-option-hint {
+    font-size: var(--text-ui-sm);
+    text-overflow: ellipsis;
+  }
+  .orz-query-value-leading {
+    display: flex;
+    justify-content: center;
+  }
+  .orz-query-status {
+    padding: 6px 8px;
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+    color: var(--muted-foreground);
+  }
+  .orz-query-status:only-child {
+    padding-block: 16px;
+    text-align: center;
+  }
+
+  /* A small key in a row, which reaches into the row's padding so the row grows no taller. */
+  .orz-query-history-row .orz-query-history-remove {
+    margin-block: -4px;
+    color: var(--muted-foreground);
+  }
+  .orz-query-history-row .orz-query-history-remove:hover {
+    color: var(--ds-ink);
+  }
+  /* Only where a pointer can hover: elsewhere it would never be reached. */
+  @media (hover: hover) {
+    :root:not([data-pointer="coarse"])
+      .orz-query-history-row:not(:hover, [aria-selected="true"])
+      .orz-query-history-remove {
+      visibility: hidden;
+    }
+  }
+}
+
+/* Over the app's own classes: these colour what the app put in a part, whose quiet or coloured
+   words are utilities on the words themselves. */
+@layer utilities {
+  /* A marker's colour is what it says, so it is kept. */
+  .orz-select-item:focus
+    > span:last-child
+    :not(.orz-badge--variant-marker, .orz-badge--variant-marker *) {
+    color: var(--ds-ink);
+  }
+  /* `data-composing` is set while an IME composes: the field shows its own words then, and the
+     mirror only what is drawn behind them. The mirror does not carry the mark yet, so the
+     field's is read as well. */
+  .orz-highlighted-input-mirror[data-composing] span,
+  .orz-highlighted-input:has(.orz-highlighted-input-field[data-composing])
+    .orz-highlighted-input-mirror
+    span {
+    color: transparent;
+  }
+}

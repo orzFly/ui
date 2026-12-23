@@ -13,7 +13,8 @@
   :is(
     .orz-button--intent-warning,
     .orz-segmented-control-item--intent-warning,
-    .orz-badge--intent-warning
+    .orz-badge--intent-warning,
+    .orz-save-bar-status
   ) {
     --ds-status: var(--warning);
   }
@@ -27,7 +28,12 @@
   }
 
   /* Worked out on each part, as a value taken from the page's root would be the root's. */
-  :is(.orz-button, .orz-segmented-control-item, .orz-badge) {
+  :is(
+    .orz-button,
+    .orz-segmented-control-item,
+    .orz-badge,
+    .orz-save-bar-status
+  ) {
     --ds-status-ink: oklch(
       from
         color-mix(in oklab, var(--ds-status, var(--ds-ink)), var(--ds-ink) 35%)
