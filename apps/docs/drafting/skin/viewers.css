@@ -1,0 +1,61 @@
+/* The skin's parts inside the looks left on. A viewer fits the buttons, the fields and the bars it
+   holds to itself, in the library's own layers; this skin comes after them, so what it says of a
+   part anywhere would undo that. `revert-layer` hands the property back to the viewer, whatever
+   it makes of it, now or in a state. */
+@layer components {
+  .orz-toolbar.orz-frame-bar {
+    padding: revert-layer;
+  }
+
+  .orz-dialog-body.orz-attachment-viewer-pane {
+    margin: revert-layer;
+    padding: revert-layer;
+    border: revert-layer;
+  }
+  .orz-dialog-content.orz-attachment-viewer[data-maximized] {
+    border-radius: revert-layer;
+  }
+  .orz-popover-content.orz-color-picker-content {
+    width: revert-layer;
+    padding: revert-layer;
+  }
+
+  /* A file's fold stays open, which is no key held down. */
+  .orz-button.orz-patch-view-fold {
+    border-color: revert-layer;
+    color: revert-layer;
+    background: revert-layer;
+    box-shadow: revert-layer;
+  }
+  /* Lies over the end of its row, so it needs a ground. */
+  .orz-button.orz-json-row-menu {
+    background: revert-layer;
+  }
+  .orz-button.orz-attachment-list-download {
+    color: revert-layer;
+  }
+  .orz-button.orz-color-picker-trigger {
+    justify-content: revert-layer;
+    padding-inline-start: revert-layer;
+    font-size: revert-layer;
+  }
+  .orz-select-trigger.orz-media-controls-speed {
+    padding: revert-layer;
+    font-size: revert-layer;
+  }
+
+  /* What a viewer hides by its room or its pointer. The player's speed and its picture key show
+     by saying nothing of `display`, so there they are plain buttons, and what they hold is laid
+     out without a flex line. */
+  .orz-button:is(.orz-media-more, .orz-media-volume-trigger),
+  .orz-select-trigger.orz-media-controls-speed {
+    display: revert-layer;
+  }
+  .orz-select-trigger.orz-media-controls-speed > * {
+    display: inline;
+  }
+  .orz-media-controls-speed > .orz-select-icon {
+    margin-inline-start: 6px;
+    vertical-align: -2px;
+  }
+}

@@ -31,7 +31,8 @@
     .orz-badge--intent-danger,
     .orz-dropdown-menu-item--intent-danger,
     .orz-dropdown-menu-checkbox-item--intent-danger,
-    .orz-dropdown-menu-radio-item--intent-danger
+    .orz-dropdown-menu-radio-item--intent-danger,
+    .orz-empty-state--tone-destructive
   ) {
     --ds-status: var(--destructive);
   }
@@ -44,7 +45,8 @@
     .orz-dropdown-menu-item,
     .orz-dropdown-menu-checkbox-item,
     .orz-dropdown-menu-radio-item,
-    .orz-save-bar-status
+    .orz-save-bar-status,
+    .orz-empty-state
   ) {
     --ds-status-ink: oklch(
       from
