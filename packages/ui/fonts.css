@@ -4,7 +4,9 @@
    Greek, Cyrillic, Devanagari and Vietnamese; OpenMono for monospace, every
    symbol one cell wide. Kept out of styles.css so an app with its own fonts
    bundles none of these files. Each subset's file loads only when a page
-   draws its characters. */
+   draws its characters, and until the Latin one is there a face the machine
+   has, set to run as wide, stands in for it. */
 @import "./fonts/atkinson-hyperlegible-next-ui.css";
 @import "@fontsource-variable/noto-sans/wght.css";
 @import "./fonts/openmono.css";
+@import "./fonts/standins.css";

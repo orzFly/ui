@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import * as fontkit from "fontkit";
@@ -81,6 +81,7 @@ interface Tables {
     };
   };
   italicAngle: number;
+  "OS/2": { typoAscender: number; typoDescender: number; typoLineGap: number };
 }
 
 type Font = fontkit.Font & Tables;
@@ -575,6 +576,171 @@ describe("Atkinson Hyperlegible Next UI", () => {
         /ascent-override|descent-override|line-gap-override/,
       );
       expect(rule.weight).toBe("200 800");
+    }
+  });
+});
+
+describe("the stand-ins", () => {
+  const STAND_INS = rules("standins.css");
+  const SOURCES = JSON.parse(
+    readFileSync(join(PACKAGE, "../../scripts/fonts/sources.json"), "utf8"),
+  );
+  const { arial, consolas } = SOURCES.standIns;
+  const percent = (rule: Rule, key: string) =>
+    Number(new RegExp(`${key}: ([\\d.]+)%`).exec(rule.body)?.[1]) / 100;
+  const standIn = (face: string, weight: number, style = "normal") => {
+    const rule = STAND_INS.find((r) => r.name === `${face}-${weight}-${style}`);
+    if (rule === undefined) throw new Error(`no ${face} ${weight} ${style}`);
+    return rule;
+  };
+  /** Arial's letters in em, at a scale. */
+  const arialAt = (weight: number, scale: number) => (text: string) => {
+    const widths = weight < 600 ? arial.regular : arial.bold;
+    let sum = 0;
+    for (const ch of text) sum += widths[ch.charCodeAt(0) - 0x20];
+    return (scale * sum) / arial.unitsPerEm;
+  };
+  /** Atkinson's, as its own rule scales it. */
+  const atkinsonAt = (weight: number, style = "normal") => {
+    const rule = ATKINSON.find(
+      (r) => r.name === `atkinson-hyperlegible-next-ui-latin-${style}`,
+    );
+    if (rule === undefined) throw new Error(`no latin ${style}`);
+    const font = open(join(FONTS, rule.file), weight);
+    const scale = percent(rule, "size-adjust");
+    return (text: string) => {
+      let sum = 0;
+      for (const ch of text)
+        sum += font.glyphForCodePoint(ch.charCodeAt(0)).advanceWidth;
+      return (scale * sum) / font.unitsPerEm;
+    };
+  };
+
+  // The docs site's own prose, as it stands, not the letter counts the sizes were worked out from.
+  const GUIDELINES = join(PACKAGE, "../../apps/docs/src/content/guidelines");
+  const PROSE = readdirSync(GUIDELINES, { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".mdx"))
+    .flatMap((file) =>
+      readFileSync(join(GUIDELINES, file), "utf8").split(/\n\n+/),
+    )
+    .filter((block) => /^[A-Z][a-z]/.test(block))
+    .map((block) => block.replace(/[^\x20-\x7e]+/g, " ").trim());
+
+  /** The lines a paragraph takes in a column so many em wide. */
+  function lines(text: string, column: number, width: (t: string) => number) {
+    let count = 1;
+    let at = 0;
+    for (const word of text.split(/\s+/)) {
+      const w = width(word);
+      if (at > 0 && at + width(" ") + w > column) {
+        count++;
+        at = w;
+      } else at += (at > 0 ? width(" ") : 0) + w;
+    }
+    return count;
+  }
+
+  it("run as wide as Atkinson at every weight, in prose", () => {
+    const text = PROSE.join(" ");
+    for (const weight of [400, 500, 600, 700])
+      for (const style of ["normal", "italic"]) {
+        const scale = percent(
+          standIn("atkinson", weight, style),
+          "size-adjust",
+        );
+        const ratio =
+          arialAt(weight, scale)(text) / atkinsonAt(weight, style)(text);
+        expect(Math.abs(ratio - 1), `${weight} ${style}`).toBeLessThan(0.005);
+      }
+  });
+
+  // The guard on what a reader sees: each line a paragraph gains or loses as the face arrives
+  // moves everything below it by one.
+  it.each([
+    ["a desk's column", 37],
+    ["a phone's", 22],
+  ])("wrap paragraphs where Atkinson does, in %s", (_, column) => {
+    const real = atkinsonAt(400);
+    const off = (width: (text: string) => number) =>
+      PROSE.map(
+        (text) => lines(text, column, width) - lines(text, column, real),
+      );
+    const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+    const matched = off(
+      arialAt(400, percent(standIn("atkinson", 400), "size-adjust")),
+    );
+    const total = sum(PROSE.map((text) => lines(text, column, real)));
+    expect(total).toBeGreaterThan(1000);
+    expect(Math.abs(sum(matched)) / total).toBeLessThan(0.01);
+    // Arial as it comes, for the scale of what is matched away.
+    expect(Math.abs(sum(off(arialAt(400, 1)))) / total).toBeGreaterThan(0.02);
+  });
+
+  it("give Consolas OpenMono's cell", () => {
+    for (const [weight, style] of [
+      [400, "normal"],
+      [700, "normal"],
+      [400, "italic"],
+      [700, "italic"],
+    ] as const) {
+      const scale = percent(standIn("openmono", weight, style), "size-adjust");
+      expect((scale * consolas.advance) / consolas.unitsPerEm).toBeCloseTo(
+        0.6,
+        4,
+      );
+    }
+  });
+
+  it("have the line box of the face they stand for", () => {
+    for (const rule of STAND_INS) {
+      const scale = percent(rule, "size-adjust");
+      const [face, size] = rule.name.startsWith("openmono")
+        ? [open(join(FONTS, "openmono/OpenMono-Regular-latin.woff2")), 1]
+        : [
+            open(
+              join(FONTS, "atkinson-hyperlegible-next-ui/latin-normal.woff2"),
+            ),
+            1.05,
+          ];
+      // Of the size the browser has already adjusted.
+      const os2 = face["OS/2"];
+      for (const [key, part] of [
+        ["ascent-override", os2.typoAscender],
+        ["descent-override", -os2.typoDescender],
+        ["line-gap-override", os2.typoLineGap],
+      ] as const) {
+        expect(
+          Math.abs(
+            scale * percent(rule, key) - (size * part) / face.unitsPerEm,
+          ),
+          `${rule.name} ${key}`,
+        ).toBeLessThan(0.001);
+      }
+    }
+  });
+
+  it("draw nothing the face itself would not", () => {
+    for (const rule of STAND_INS) {
+      const range = rule.name.startsWith("openmono")
+        ? OPENMONO.find((r) => r.name === "openmono-latin-400-normal")?.range
+        : ATKINSON.find(
+            (r) =>
+              r.name === `atkinson-hyperlegible-next-ui-latin-${rule.style}`,
+          )?.range;
+      expect([...rule.range], rule.name).toEqual([...(range ?? [])]);
+    }
+  });
+
+  it("come from the machine alone, under a name of their own", () => {
+    expect(readFileSync(join(PACKAGE, "fonts.css"), "utf8")).toContain(
+      '@import "./fonts/standins.css";',
+    );
+    for (const { body } of STAND_INS) {
+      expect(body).toMatch(/src: local\(/);
+      expect(body).not.toContain("url(");
+      expect(body).toMatch(
+        /font-family: "(Atkinson Hyperlegible Next UI|OpenMono) Fallback";/,
+      );
     }
   });
 });

@@ -270,13 +270,17 @@
   --max-width-prose: 37em;
 
   /* The faces that draw the Latin letters, first in --font-ui and in each
-     :lang() stack below, so CJK text keeps them. */
-  --font-ui-face: "Atkinson Hyperlegible Next UI", "Noto Sans Variable";
+     :lang() stack below, so CJK text keeps them. A "Fallback" is fonts.css's
+     stand-in, which draws until the face it follows has loaded. */
+  --font-ui-face:
+    "Atkinson Hyperlegible Next UI", "Atkinson Hyperlegible Next UI Fallback",
+    "Noto Sans Variable";
   --font-ui:
     var(--font-ui-face), ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono:
-    "OpenMono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    "OpenMono", "OpenMono Fallback", ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
   --font-heading: var(--font-ui);
 
   --color-scrim: color-mix(in oklab, #000 10%, transparent);

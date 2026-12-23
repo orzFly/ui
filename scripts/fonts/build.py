@@ -9,6 +9,7 @@ import os
 
 import atkinson
 import openmono
+import standins
 from common import FONTS, SOURCES, google_font
 
 
@@ -18,6 +19,8 @@ def main():
     with open(os.path.join(FONTS, "OFL-OpenMono.txt"), "wb") as fh:
         fh.write(licence)
     atkinson.build()
+    # After both: it measures the files they wrote.
+    standins.build()
     # One licence for the merged face, so it names both projects whose outlines it holds.
     text = open(google_font(SOURCES["atkinson"]["license"]), encoding="utf-8").read()
     first, rest = text.split("\n", 1)

@@ -40,6 +40,7 @@ from common import FONTS, SOURCES, css_rule, cut, fail, format_range, google_fon
 
 FAMILY = "Atkinson Hyperlegible Next UI"
 SLUG = "atkinson-hyperlegible-next-ui"
+SIZE = 1.05
 # Every hundred: with only three or four, a weight the library uses (500, 700) is off by up to 26
 # units, as a Noto outline is interpolated between Noto weights that do not lie on a line.
 SAMPLES = [200, 300, 400, 500, 600, 700, 800]
@@ -890,7 +891,7 @@ def build():
                 "200 800",
                 style,
                 format_range(cmap),
-                extra=["size-adjust: 105%"],
+                extra=[f"size-adjust: {SIZE:.0%}"],
             ))
     write_css(
         os.path.join(FONTS, f"{SLUG}.css"),

@@ -1,0 +1,109 @@
+"""The faces that draw the text while Atkinson and OpenMono load: ones the machine has, set to run
+as wide.
+
+Both faces are `font-display: swap`, so a page draws in the next face of the stack and again when
+the files come. A system's own face runs narrower or wider, every paragraph wraps elsewhere, and
+all that stands below them moves by hundreds of pixels. `size-adjust` gives a stand-in the average
+width of the face it stands for, at each weight by itself, since Atkinson widens with weight and
+Arial has only two; the overrides give it the same line box, so a line that holds both faces is no
+taller before than after.
+
+Arial is on macOS, iOS and Windows. Linux has Liberation Sans, drawn to Arial's widths, and Android
+Roboto, within 0.6% of them at the two weights that name it. Consolas is what `--font-mono` comes
+to on Windows, 0.55em a character; the other systems' monospace is within a hundredth of OpenMono's
+0.6em already, so where Consolas is missing the stack goes on to theirs.
+"""
+
+import os
+
+from fontTools.ttLib import TTFont
+
+import atkinson
+import openmono
+from common import FONTS, SOURCES, format_range, write_css
+
+FILE = "standins.css"
+
+
+def local(*names):
+    return ", ".join(f'local("{name}")' for name in names)
+
+
+# weight, style, which of Arial's widths, and the faces by their full names.
+SANS = [
+    (400, "normal", "regular", ["Arial", "Liberation Sans", "Roboto", "Roboto-Regular"]),
+    (500, "normal", "regular", ["Arial", "Liberation Sans", "Roboto Medium", "Roboto-Medium"]),
+    (600, "normal", "bold", ["Arial Bold", "Liberation Sans Bold"]),
+    (700, "normal", "bold", ["Arial Bold", "Liberation Sans Bold"]),
+    (400, "italic", "regular", ["Arial Italic", "Liberation Sans Italic", "Roboto Italic", "Roboto-Italic"]),
+    (500, "italic", "regular", ["Arial Italic", "Liberation Sans Italic", "Roboto Medium Italic", "Roboto-MediumItalic"]),
+    (600, "italic", "bold", ["Arial Bold Italic", "Liberation Sans Bold Italic"]),
+    (700, "italic", "bold", ["Arial Bold Italic", "Liberation Sans Bold Italic"]),
+]
+MONO = [
+    (400, "normal", ["Consolas"]),
+    (700, "normal", ["Consolas Bold"]),
+    (400, "italic", ["Consolas Italic"]),
+    (700, "italic", ["Consolas Bold Italic"]),
+]
+
+
+def average(width):
+    """A character's width in running English, from the width of each."""
+    letters = SOURCES["standIns"]["letters"]
+    return sum(width(ch) * n for ch, n in letters.items()) / sum(letters.values())
+
+
+def rule(name, family, src, weight, style, size, line, unicode_range):
+    """line: the ascent, descent and gap to have, in em; the browser scales each by size-adjust."""
+    ascent, descent, gap = (f"{100 * part / size:.2f}%" for part in line)
+    return "\n".join([
+        f"/* {name}-{weight}-{style} */",
+        "@font-face {",
+        f'  font-family: "{family} Fallback";',
+        f"  src: {local(*src)};",
+        f"  font-weight: {weight};",
+        f"  font-style: {style};",
+        f"  size-adjust: {100 * size:.2f}%;",
+        f"  ascent-override: {ascent};",
+        f"  descent-override: {descent};",
+        f"  line-gap-override: {gap};",
+        # No more than the face itself draws: Arial has Greek and Cyrillic too, which are Noto's.
+        f"  unicode-range: {unicode_range};",
+        "}",
+    ]) + "\n"
+
+
+def line_box(font, size=1.0):
+    """The ascent, descent and gap a browser gives a face with USE_TYPO_METRICS set, in em."""
+    os2, em = font["OS/2"], font["head"].unitsPerEm
+    assert os2.fsSelection & 1 << 7
+    return [size * part / em for part in (os2.sTypoAscender, -os2.sTypoDescender, os2.sTypoLineGap)]
+
+
+def build():
+    arial = SOURCES["standIns"]["arial"]
+    rules = []
+    for weight, style, cut, names in SANS:
+        font = TTFont(os.path.join(FONTS, atkinson.SLUG, f"latin-{style}.woff2"))
+        glyphs, cmap, em = font.getGlyphSet(location={"wght": weight}), font.getBestCmap(), font["head"].unitsPerEm
+        ours = atkinson.SIZE * average(lambda ch: glyphs[cmap[ord(ch)]].width / em)
+        theirs = average(lambda ch: arial[cut][ord(ch) - 0x20] / arial["unitsPerEm"])
+        rules.append(rule(
+            "atkinson", atkinson.FAMILY, names, weight, style, ours / theirs,
+            line_box(font, atkinson.SIZE), format_range(set(cmap)),
+        ))
+        print(f"stand-in {weight} {style}: {100 * ours / theirs:.2f}%")
+    consolas = SOURCES["standIns"]["consolas"]
+    mono = TTFont(os.path.join(FONTS, "openmono/OpenMono-Regular-latin.woff2"))
+    cell = mono["hmtx"][mono.getBestCmap()[ord("a")]][0] / mono["head"].unitsPerEm
+    for weight, style, names in MONO:
+        rules.append(rule(
+            "openmono", openmono.FAMILY, names, weight, style, cell / (consolas["advance"] / consolas["unitsPerEm"]),
+            line_box(mono), SOURCES["fontsourceRanges"]["latin"],
+        ))
+    write_css(
+        os.path.join(FONTS, FILE),
+        "/* Generated by `pnpm fonts` (scripts/fonts/standins.py). Do not edit. */\n",
+        rules,
+    )

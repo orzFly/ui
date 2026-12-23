@@ -41,96 +41,96 @@ colors:
   tag-gray: "#5f5f5e"
 typography:
   title:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.9375rem"
     fontWeight: 500
     lineHeight: "1.375rem"
   body:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: "1.25rem"
   body-medium:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.8125rem"
     fontWeight: 500
     lineHeight: "1.25rem"
   body-sm:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: "1.125rem"
   module-title:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: "1.125rem"
   block-name:
-    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontFamily: "OpenMono, OpenMono Fallback, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: "1.125rem"
   label:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.6875rem"
     fontWeight: 500
     lineHeight: "1rem"
   data:
-    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontFamily: "OpenMono, OpenMono Fallback, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
     fontSize: "0.75rem"
     fontWeight: 400
   display:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "2.25rem"
     fontWeight: 600
     lineHeight: "2.5rem"
     letterSpacing: "-0.025em"
   display-wide:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "3rem"
     fontWeight: 600
     lineHeight: 1
     letterSpacing: "-0.025em"
   heading-1:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "1.875rem"
     fontWeight: 600
     lineHeight: "2.25rem"
     letterSpacing: "-0.025em"
   heading-1-wide:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "2.25rem"
     fontWeight: 600
     lineHeight: "2.5rem"
     letterSpacing: "-0.025em"
   heading-2:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "1.5rem"
     fontWeight: 600
     lineHeight: "2rem"
     letterSpacing: "-0.025em"
   heading-3:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "1.125rem"
     fontWeight: 600
     lineHeight: "1.75rem"
   prose-lg:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "1.125rem"
     fontWeight: 400
     lineHeight: "1.75rem"
   prose:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: "1.5rem"
   prose-sm:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: "1.25rem"
   prose-xs:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: "1rem"

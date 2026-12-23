@@ -83,10 +83,12 @@ describe("theme.css, the faces", () => {
   it("starts every stack from the UI face", () => {
     const tokens = block("@theme static");
     expect(tokens.get("--font-ui-face")).toMatch(
-      /^"Atkinson Hyperlegible Next UI", "Noto Sans Variable"/,
+      /^"Atkinson Hyperlegible Next UI", "Atkinson Hyperlegible Next UI Fallback", "Noto Sans Variable"$/,
     );
     expect(tokens.get("--font-ui")).toMatch(/^var\(--font-ui-face\), /);
-    expect(tokens.get("--font-mono")).toMatch(/^"OpenMono", /);
+    expect(tokens.get("--font-mono")).toMatch(
+      /^"OpenMono", "OpenMono Fallback", /,
+    );
   });
 
   it.each([
