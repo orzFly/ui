@@ -218,6 +218,78 @@ describe("the offer to compare", () => {
   });
 });
 
+describe("files embedded as images", () => {
+  const isImage = (url: string) => !/\.(ts|md|pdf)$/.test(url);
+  const TS = "![a](/files/retry.ts)";
+  const MD = "![b](/files/notes.md)";
+  const files = (doc: string, test: typeof isImage | undefined = isImage) => {
+    const { container } = render(
+      <MarkdownEditor initialValue={doc} isImage={test} />,
+    );
+    return container;
+  };
+
+  it("get no arrow, on either side of an image or on both", () => {
+    for (const doc of [`${TS} → ${MD}`, `${TS} → ${B}`, `${A} → ${MD}`]) {
+      expect(arrows(files(doc)), doc).toEqual([]);
+    }
+    expect(arrows(files(`${A} → ${B}`))).toEqual(["→"]);
+  });
+
+  it("get no offer, pasted or already there", () => {
+    const cases: Array<[string, string]> = [
+      [`${TS}\n\n`, MD],
+      [`${A}\n\n`, MD],
+      [`${TS}\n\n`, B],
+      [`${A} `, MD],
+      ["", `${TS}\n\n${MD}`],
+      ["", `${A} ${MD}`],
+    ];
+    for (const [doc, pasted] of cases) {
+      const root = files(doc);
+      insert(root, cmView(root).state.doc.length, pasted);
+      expect(offer(root), JSON.stringify([doc, pasted])).toBeNull();
+    }
+    const root = files(`${A}\n\n`);
+    insert(root, cmView(root).state.doc.length, B);
+    expect(offer(root)).not.toBeNull();
+  });
+
+  it("are images to an editor told nothing", () => {
+    const { container } = render(
+      <MarkdownEditor initialValue={`${TS} → ${MD}`} />,
+    );
+    expect(arrows(container)).toEqual(["→"]);
+  });
+
+  it("follow a test that changes", () => {
+    const view = render(
+      <MarkdownEditor initialValue={`${TS} → ${MD}`} isImage={() => true} />,
+    );
+    expect(arrows(view.container)).toEqual(["→"]);
+    view.rerender(
+      <MarkdownEditor initialValue={`${TS} → ${MD}`} isImage={isImage} />,
+    );
+    expect(arrows(view.container)).toEqual([]);
+  });
+
+  it("are told by their own type while staged, whatever the test says", () => {
+    const embedAll = { isImage: () => true };
+    const drop = (...dropped: File[]) => {
+      const mounted = mountStaging({ staging: embedAll });
+      dropFiles(mounted, ...dropped);
+      return offer(mounted.root)?.textContent;
+    };
+    const png = new File(["bytes"], "a.png", { type: "image/png" });
+    const untyped = new File(["bytes"], "b.avif");
+    const ts = new File(["bytes"], "retry.ts", { type: "video/mp2t" });
+    const md = new File(["bytes"], "notes.md");
+    expect(drop(png, untyped)).toBe("Compare");
+    expect(drop(ts, md)).toBeUndefined();
+    expect(drop(png, md)).toBeUndefined();
+  });
+});
+
 describe("which images just put in count", () => {
   const png = (name: string) =>
     new File(["bytes"], name, { type: "image/png" });

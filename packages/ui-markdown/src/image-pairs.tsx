@@ -1,8 +1,9 @@
 import "#base/markdown.css";
 import "#look/markdown.css";
 import { slotOf } from "@orz/ui/names";
-import type { Dimensions } from "@orz/ui-content";
+import { type Dimensions, isImageFile } from "@orz/ui-content";
 import {
+  AttachmentLink,
   type ComparePair,
   DeletedAttachmentMark,
   type FileSource,
@@ -55,8 +56,41 @@ type Image = { src: string; alt: string };
 type Side =
   | { state: "drawn"; file: FileSource }
   | { state: "pending"; file: FileSource }
+  /** The lookup found no image: a link to the file it is. */
+  | { state: "file"; file: FileSource }
   | { state: "missing"; name: string }
   | { state: "deleted"; name: string };
+
+/** A name that ends in an extension, and so says what its file is. */
+const EXTENSION = /\.[a-z0-9]+$/i;
+
+/** Whether a file's name and type leave open what it is: no extension, and no type but a generic one. */
+function saysNoKind(file: FileSource): boolean {
+  // The type's own answer: a generic one lets the name decide.
+  return !EXTENSION.test(file.name) && isImageFile({ ...file, name: "x.png" });
+}
+
+/**
+ * The test `imagePairs` puts to each address of a pair, for the same options: false for one
+ * `resolve` turns into text or a file that is no image, which is then drawn as anywhere else in a
+ * document. An address `resolve` leaves alone is an image, as Markdown writes it, and so is a file
+ * whose name and type say nothing of its kind while there is a `useSource` to say it later. It is
+ * what `@orz/ui-codemirror`'s `MarkdownEditor` takes as `isImage`, so the editor marks and offers
+ * the pairs the reader gets.
+ */
+export function pairableImage({
+  resolve,
+  useSource,
+}: ImagePairsOptions = {}): (src: string) => boolean {
+  return (src) => {
+    const source = resolve?.(src) ?? null;
+    if (source === null) return true;
+    if (source.kind !== "file") return false;
+    return (
+      isImageFile(source) || (useSource !== undefined && saysNoKind(source))
+    );
+  };
+}
 
 /**
  * Draws a paragraph that is exactly two images with an arrow between them, `![v1](a.png) →
@@ -65,9 +99,14 @@ type Side =
  * click on either picture opens the pair in the viewer, paging through every comparison below
  * the provider, in document order. Anywhere else in a sentence, the images stay images.
  *
+ * Two files that are not both images are no pair (`pairableImage`): the paragraph is left to the
+ * plugins beside this one, `markdownEmbeds` for one, arrow and all. `resolve` alone decides it, so
+ * an answer arriving never turns the paragraph from one into the other.
+ *
  * With `useSource`, a side waits for its lookup under its tag as a `PendingAttachmentMark`, which
  * fades in only once the wait is long enough to notice, then draws the file the app found, or
- * fails with a `MissingAttachmentMark` or a `DeletedAttachmentMark`. The tags are the alts' and
+ * fails with a `MissingAttachmentMark` or a `DeletedAttachmentMark`, or is an `AttachmentLink`
+ * when the file turns out to be no image. The tags are the alts' and
  * `resolve`'s names alone, so they hold still when the answer comes.
  *
  * A side whose file has `dimensions` holds its box from the start, and with both the modes and the
@@ -200,6 +239,13 @@ export function imagePairs({
                 <PendingAttachmentMark file={drawn.file} />
               ) : null,
           };
+        case "file":
+          return {
+            label,
+            size: null,
+            failed: true,
+            content: <AttachmentLink file={drawn.file} />,
+          };
         case "missing":
           return {
             label,
@@ -268,7 +314,9 @@ export function imagePairs({
 
   return {
     name: "image-pairs",
-    rehypePlugins: [rehypeImagePairs],
+    rehypePlugins: [
+      [rehypeImagePairs, { isImage: pairableImage({ resolve, useSource }) }],
+    ],
     components: {
       img: function PairedImage({ Next, node, ...props }) {
         if (!isPairImage(node) || node === undefined) {
@@ -342,14 +390,14 @@ function sideOf(
       return { state: "missing", name: resolved.name };
     case "deleted":
       return { state: "deleted", name: look.source.name };
-    case "found":
+    case "found": {
+      // Text has no address of its own; the file it was resolved from does.
+      const file = look.source.kind === "file" ? look.source : resolved;
       return {
-        state: "drawn",
-        file:
-          look.source.kind === "file"
-            ? withUrl(look.source, image)
-            : addressFile(image),
+        state: look.source === file && isImageFile(file) ? "drawn" : "file",
+        file: withUrl(file, image),
       };
+    }
   }
 }
 
@@ -357,7 +405,7 @@ type SideSize = { size: Dimensions | null; loading: boolean; failed: boolean };
 
 /** How large to draw a side, from what the app knows of its file and what its `<img>` reported. */
 function sizeOf(side: Side, report: Report | undefined): SideSize {
-  if (side.state === "missing" || side.state === "deleted") {
+  if (side.state !== "drawn" && side.state !== "pending") {
     return { size: null, loading: false, failed: true };
   }
   const known = side.file.dimensions ?? null;

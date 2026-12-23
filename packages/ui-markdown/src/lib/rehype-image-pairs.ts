@@ -76,6 +76,15 @@ function inlineRunLength(li: Element): number {
   return index === -1 ? li.children.length : index;
 }
 
+export type RehypeImagePairsOptions = {
+  /**
+   * Whether an address is an image's. Markdown writes any embedded file as an
+   * image, so two of them with an arrow between are a pair only when both are.
+   * Every address when left out.
+   */
+  isImage?: (src: string) => boolean;
+};
+
 /**
  * Folds each pair into its second image alone, carrying the first's address,
  * alt and source offset, so an `img` override draws the comparison and the
@@ -83,7 +92,11 @@ function inlineRunLength(li: Element): number {
  * source-line stamp and any class a later pass puts on it. The `<img>` keeps
  * its own position.
  */
-export function rehypeImagePairs() {
+export function rehypeImagePairs({
+  isImage = () => true,
+}: RehypeImagePairsOptions = {}) {
+  const isImageElement = (img: Element) =>
+    isImage(String(img.properties.src ?? ""));
   const visit = (parent: Root | Element): void => {
     for (const child of parent.children) {
       if (child.type !== "element") continue;
@@ -94,7 +107,11 @@ export function rehypeImagePairs() {
             ? inlineRunLength(child)
             : 0;
       const pair = run === 0 ? null : imagePairOf(child.children.slice(0, run));
-      if (pair !== null) {
+      if (
+        pair !== null &&
+        isImageElement(pair.before) &&
+        isImageElement(pair.after)
+      ) {
         const { before, after } = pair;
         after.properties.dataImagePair = "";
         after.properties.dataPairBeforeSrc = String(

@@ -20,7 +20,7 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 
-import { stagedKeys } from "../lib/staged-keys.ts";
+import { stagedEntry, stagedKeys } from "../lib/staged-keys.ts";
 import {
   caretToolbar,
   createToolbarDom,
@@ -75,6 +75,36 @@ function textBetween(
   return text + state.sliceDoc(at, to);
 }
 
+const isImageFacet = Facet.define<
+  (url: string) => boolean,
+  ((url: string) => boolean) | undefined
+>({ combine: (values) => values[0] });
+
+const IMAGE_NAME = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i;
+
+/** Whether a file is an image: by its type, or by its name where the browser knows no type for it. */
+function isImageFile(file: File): boolean {
+  return (
+    file.type.startsWith("image/") ||
+    (file.type === "" && IMAGE_NAME.test(file.name))
+  );
+}
+
+/**
+ * Whether what an image node embeds is an image, Markdown writing any other
+ * file the same way: a staged file by its own type, and an address by the
+ * editor's `isImage`.
+ */
+function embedsImage(state: EditorState, image: SyntaxNode): boolean {
+  const url = urlOf(state, image);
+  const key = url.startsWith("staged:") ? url.slice("staged:".length) : null;
+  if (key !== null && state.facet(stagedKeys)(key)) {
+    const staged = state.facet(stagedEntry)(key);
+    return staged === undefined || isImageFile(staged.file);
+  }
+  return state.facet(isImageFacet)?.(url) ?? true;
+}
+
 /**
  * The rule, over the editor's syntax tree: exactly two images, an arrow
  * (`→` or `->`) between them and nothing else, which may run across soft
@@ -96,6 +126,7 @@ export function pairInParagraph(
   if (!ARROW.test(textBetween(state, paragraph, before.to, after.from))) {
     return null;
   }
+  if (!embedsImage(state, before) || !embedsImage(state, after)) return null;
   const between = state.sliceDoc(before.to, after.from);
   const offset = between.search(/→|->/);
   const length = between.startsWith("→", offset) ? 1 : 2;
@@ -145,6 +176,8 @@ const arrowPlugin = ViewPlugin.fromClass(
       if (
         update.docChanged ||
         update.viewportChanged ||
+        update.startState.facet(isImageFacet) !==
+          update.state.facet(isImageFacet) ||
         syntaxTree(update.startState) !== syntaxTree(update.state)
       ) {
         this.decorations = arrows(update.view);
@@ -168,7 +201,7 @@ function loneImage(state: EditorState, paragraph: SyntaxNode) {
     return null;
   if (textBetween(state, paragraph, image.to, paragraph.to).trim() !== "")
     return null;
-  return image;
+  return embedsImage(state, image) ? image : null;
 }
 
 /** The two images a paragraph holds when it holds them and only whitespace. */
@@ -193,6 +226,7 @@ function twoImages(
   ) {
     return null;
   }
+  if (!embedsImage(state, first) || !embedsImage(state, second)) return null;
   return [first, second];
 }
 
@@ -457,11 +491,21 @@ const pairTheme = EditorView.theme({
  * `offers` narrows which of the images just put in count, every one when it
  * is left out; the image beside them may be any image. The arrow marks every
  * pair whichever images count.
+ *
+ * `isImage` says whether an address is an image's, for an app whose Markdown
+ * embeds other files as images too: a pair with one of those in it gets no
+ * arrow and no offer. Give it the renderer's own test, which is
+ * `pairableImage` of `@orz/ui-markdown`. Every address is an image when it is
+ * left out; a staged file goes by its own type either way.
  */
 export function imagePairs(
-  options: { offers?: ImagePairOffers } = {},
+  options: {
+    offers?: ImagePairOffers;
+    isImage?: (url: string) => boolean;
+  } = {},
 ): Extension {
   return [
+    options.isImage === undefined ? [] : isImageFacet.of(options.isImage),
     options.offers === undefined ? [] : offersFacet.of(options.offers),
     offerField,
     arrowPlugin,

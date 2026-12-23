@@ -99,6 +99,9 @@ between them, `![v1](before.png) → ![v2](after.png)` (or `->`). Register `imag
 same resolver as `markdownEmbeds`, its `useSource` included, and that paragraph is one
 `MediaCompare`, tagged by the two alts, or Before and After where an alt is only the file's name.
 A file that `resolve` or `useSource` gives `dimensions` has its side laid out before it loads.
+Only two images are compared. With another file on either side, a source file or a PDF, both are
+drawn as they would be on their own, with the arrow between them: `markdownEmbeds` draws them, so
+have `resolve` name each file, or give its type.
 Anywhere else, in a sentence or with a third image, the images stay images: the author chose the
 pair, so never pair images for them. Under an `AttachmentViewerProvider` a click opens the pair in the viewer, paging through
 every comparison below the provider in reading order, the rest of the page's as well as the

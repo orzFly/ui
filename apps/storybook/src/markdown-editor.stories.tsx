@@ -5,7 +5,7 @@ import {
 } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
-import { file as fixture } from "@orz/fixtures/files.ts";
+import { file as fixture, resolve } from "@orz/fixtures/files.ts";
 import {
   TASK_LABEL_COLORS,
   TASK_LABELS,
@@ -56,6 +56,7 @@ import {
   stagedFileDrag,
   useStagedFiles,
 } from "@orz/ui-codemirror/hooks/use-staged-files";
+import { pairableImage } from "@orz/ui-markdown";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   BotIcon,
@@ -245,6 +246,7 @@ const meta = {
   argTypes: {
     extensions: { control: false },
     staging: { control: false },
+    isImage: { control: false },
     imagePairOffers: {
       control: "inline-radio",
       options: [undefined, "staged"],
@@ -562,6 +564,29 @@ export const ImagePairOffers: Story = {
     });
     return <MarkdownEditor {...args} staging={staging.editor} />;
   },
+};
+
+const IS_IMAGE = `import { MarkdownEditor } from "@orz/ui-codemirror/components/markdown-editor";
+import { imagePairs, markdownEmbeds, pairableImage } from "@orz/ui-markdown";
+
+// The resolver the text is read with says which addresses are images.
+const plugins = [imagePairs({ resolve }), markdownEmbeds({ resolve })];
+const isImage = pairableImage({ resolve });
+
+<MarkdownEditor isImage={isImage} />`;
+
+/**
+ * `isImage` says which addresses are images, where the app's Markdown embeds other files as images
+ * too. The two pictures' arrow is green and the two source files' is not, as neither is shown as a
+ * comparison, and nothing offers to join them.
+ */
+export const IsImage: Story = {
+  args: {
+    isImage: pairableImage({ resolve }),
+    initialValue:
+      "![before](files/settings-before.svg) → ![after](files/settings-after.svg)\n\n![before](files/pause.diff) → ![after](files/fetch-task.ts)\n",
+  },
+  parameters: { docs: { source: { code: IS_IMAGE, language: "tsx" } } },
 };
 
 const people = new WeakMap<CompletionOption, TaskPerson>();

@@ -143,7 +143,11 @@ After a paste or a drop that lands one image beside another lone image, a toolba
 to join them with an arrow (Mod-. reaches it). `imagePairOffers` narrows which of the images just
 put in count, every one by default: `"staged"` for only the files `staging` took, or a function
 that is handed each image's position and address. The arrow marks every pair whichever count.
-`imagePairs({ offers })` from `extensions/image-pairs` is all of that, for an editor of your own;
+Markdown writes any embedded file as an image, so an app that draws other files than images that
+way passes `isImage(url)`, and a pair with one of those in it gets no arrow and no offer:
+`pairableImage` from `@orz/ui-markdown`, given the app's resolver, is the reader's own test. Left
+out, every address is an image; a staged file goes by its own type.
+`imagePairs({ offers, isImage })` from `extensions/image-pairs` is all of that, for an editor of your own;
 its `"staged"` counts the keys `stagedTokenAtoms` knows, and its toolbar wears
 `extensions/editor-toolbar`, as the paste toolbar does.
 
