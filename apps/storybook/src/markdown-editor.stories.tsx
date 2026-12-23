@@ -522,9 +522,10 @@ export const QuoteToggle: Story = {
 /**
  * Two images with `→` or `->` between them, alone in a paragraph, get a green
  * arrow: a renderer that knows the convention shows them as one comparison.
- * Copy `![after](/after.png)` and paste it on the empty last line, and a
- * toolbar above it offers to join it to the image above (Mod-. reaches it).
- * Built into every MarkdownEditor.
+ * Copy `![after](/after.png)` and paste it on the empty last line, and the
+ * paste's toolbar ends with an offer to join it to the image above (Mod-.
+ * reaches the toolbar); drop it there, or a screenshot, and the offer is a
+ * toolbar of its own. Built into every MarkdownEditor.
  */
 export const ImagePairs: Story = {
   args: {
@@ -544,8 +545,8 @@ const staging = useStagedFiles({ upload: (file) => uploadFile(file) });
 /**
  * `imagePairOffers="staged"` offers to join only a file the editor staged. Paste or drop a
  * screenshot on the empty last line and the toolbar offers to compare it with the image above;
- * paste `![after](/after.png)` there as text and nothing is offered. The first line's arrow stays
- * green: every pair is marked, whichever images count.
+ * paste `![after](/after.png)` there as text and the paste's toolbar has no such offer. The first
+ * line's arrow stays green: every pair is marked, whichever images count.
  */
 export const ImagePairOffers: Story = {
   args: {

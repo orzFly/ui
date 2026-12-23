@@ -9,8 +9,11 @@
 
 @layer orz.base {
   .orz-editor-toolbar {
+    row-gap: 0.25rem;
     @variant touch {
       min-height: var(--spacing-touch, 36px);
+      /* Rows as far apart as the hit areas are tall, a button being drawn 22px of it. */
+      row-gap: calc(var(--spacing-touch, 36px) - 22px);
     }
   }
 

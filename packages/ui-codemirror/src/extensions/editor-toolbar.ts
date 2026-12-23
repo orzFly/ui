@@ -38,8 +38,16 @@ export const toolbarTheme = EditorView.theme({
     boxShadow: "var(--shadow-overlay)",
     fontFamily: "var(--font-ui)",
     display: "flex",
+    // A row too long for a phone breaks between buttons, never inside one.
+    // Its width is its own, not what its place leaves: CodeMirror places it
+    // by the width it measures.
+    flexWrap: "wrap",
+    whiteSpace: "nowrap",
+    width: "max-content",
+    maxWidth: "100%",
     alignItems: "center",
-    gap: "0.25rem",
+    // Between rows it is the base file's: a finger needs more.
+    columnGap: "0.25rem",
     padding: "0.125rem",
     fontSize: "var(--text-ui-sm)",
   },

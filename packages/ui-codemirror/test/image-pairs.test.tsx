@@ -10,7 +10,7 @@ import {
 import type { PastedImage } from "../src/extensions/image-pairs.ts";
 import { cleanupInAct, cmPressKey, cmView } from "./cm.ts";
 import { IMAGE_PAIR_CASES } from "./image-pair-cases.ts";
-import { dropFiles, mountStaging, pasteFiles } from "./staging.tsx";
+import { dropFiles, mountStaging, pasteFiles, textPaste } from "./staging.tsx";
 
 afterEach(cleanupInAct);
 
@@ -144,23 +144,6 @@ describe("the offer to compare", () => {
     expect(offer(root)?.textContent).toBe("Compare with the image above");
   });
 
-  it("stands aside while the paste's own options are up", () => {
-    const { root, cm } = editor(`${A}\n\n`);
-    const data = new DataTransfer();
-    data.setData("text/plain", `${B}\nand a second line`);
-    const event = new ClipboardEvent("paste", {
-      clipboardData: data,
-      bubbles: true,
-      cancelable: true,
-    });
-    act(() => {
-      cm().dispatch({ selection: { anchor: cm().state.doc.length } });
-      cm().contentDOM.dispatchEvent(event);
-    });
-    expect(root.querySelector(".cm-paste-options")).not.toBeNull();
-    expect(offer(root)).toBeNull();
-  });
-
   it("goes away on the next edit or caret move", () => {
     const typed = editor(`${A}\n\n`);
     insert(typed.root, typed.cm().state.doc.length, B);
@@ -215,6 +198,142 @@ describe("the offer to compare", () => {
         partPx(button, side, { touch: true, pseudo: "::after" }),
         side,
       ).toBe(36);
+  });
+});
+
+describe("the offer among the paste options", () => {
+  /** An editor holding `doc`, with `text` pasted at its end by a paste event. */
+  function pasted(
+    doc: string,
+    text: string,
+    props: Partial<MarkdownEditorProps> = {},
+  ) {
+    const view = render(<MarkdownEditor initialValue={doc} {...props} />);
+    const root = view.container;
+    const cm = () => cmView(root);
+    act(() => {
+      cm().dispatch({ selection: { anchor: doc.length } });
+      cm().contentDOM.dispatchEvent(textPaste(text));
+    });
+    return { root, cm };
+  }
+
+  /** The buttons of each toolbar on screen. */
+  const toolbars = (root: ParentNode) =>
+    [...root.querySelectorAll("[role=toolbar]")].map((bar) =>
+      [...bar.querySelectorAll("button")]
+        .filter((b) => !b.hidden)
+        .map((b) => b.textContent),
+    );
+
+  const press = (root: ParentNode, name: string) => {
+    const button = [...root.querySelectorAll("button")].find(
+      (b) => b.textContent === name,
+    );
+    if (button === undefined) throw new Error(`no ${name} button`);
+    act(() => button.click());
+  };
+
+  const FORMS = ["Plain text", "Escaped", "Quote"];
+  const ABOVE = "Compare with the image above";
+
+  it("is the last button of the one toolbar, and joins the two", () => {
+    const { root, cm } = pasted(`${A}\n\n`, B);
+    expect(toolbars(root)).toEqual([[...FORMS, ABOVE]]);
+    press(root, ABOVE);
+    expect(cm().state.doc.toString()).toBe(`${A} → ${B}`);
+    expect(cm().state.selection.main.head).toBe(`${A} → ${B}`.length);
+    expect(toolbars(root)).toEqual([]);
+    act(() => {
+      undo(cm());
+    });
+    expect(cm().state.doc.toString()).toBe(`${A}\n\n${B}`);
+  });
+
+  it("offers for an image on the first one's line, and for two at once", () => {
+    expect(toolbars(pasted(`${A} `, B).root)).toEqual([
+      [...FORMS, "Compare with the image before"],
+    ]);
+    const two = pasted("", `${A}\n\n${B}`);
+    expect(toolbars(two.root)).toEqual([[...FORMS, "Compare"]]);
+    press(two.root, "Compare");
+    expect(two.cm().state.doc.toString()).toBe(`${A} → ${B}`);
+  });
+
+  it("is there only in the forms that leave an image beside the other", () => {
+    const { root } = pasted(`${A}\n\n`, B);
+    press(root, "Escaped");
+    expect(toolbars(root)).toEqual([FORMS]);
+    press(root, "Plain text");
+    expect(toolbars(root)).toEqual([[...FORMS, ABOVE]]);
+    press(root, "Quote");
+    expect(toolbars(root)).toEqual([FORMS]);
+    press(root, "Quote");
+    expect(toolbars(root)).toEqual([[...FORMS, ABOVE]]);
+  });
+
+  it("is left out where the paste is no lone image, or no image that counts", () => {
+    expect(toolbars(pasted(`${A}\n\n`, `${B}\nand more`).root)).toEqual([
+      FORMS,
+    ]);
+    expect(toolbars(pasted("Words.\n\n", B).root)).toEqual([FORMS]);
+    expect(
+      toolbars(pasted(`${A}\n\n`, B, { imagePairOffers: "staged" }).root),
+    ).toEqual([FORMS]);
+    expect(
+      toolbars(pasted(`${A}\n\n`, B, { isImage: () => false }).root),
+    ).toEqual([FORMS]);
+  });
+
+  it("goes with the paste options, on one Escape or an edit, and stays with them", () => {
+    const { root, cm } = pasted(`${A}\n\n`, B);
+    act(() => {
+      cm().dispatch({ selection: { anchor: `${A}\n\n![`.length } });
+    });
+    expect(toolbars(root)).toEqual([[...FORMS, ABOVE]]);
+    act(() => {
+      cmPressKey(root, "Escape");
+    });
+    expect(toolbars(root)).toEqual([]);
+
+    const typed = pasted(`${A}\n\n`, B);
+    act(() => {
+      typed.cm().dispatch({ changes: { from: 0, insert: "x" } });
+    });
+    expect(toolbars(typed.root)).toEqual([]);
+
+    const moved = pasted(`${A}\n\n`, B);
+    act(() => {
+      moved.cm().dispatch({ selection: { anchor: 0 } });
+    });
+    expect(toolbars(moved.root)).toEqual([]);
+  });
+
+  it("is one arrow key from where Mod-. lands", () => {
+    const { root } = pasted(`${A}\n\n`, B);
+    act(() => {
+      cmPressKey(root, ".", { ctrlKey: true });
+    });
+    expect(document.activeElement?.textContent).toBe("Plain text");
+    act(() => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }),
+      );
+    });
+    expect(document.activeElement?.textContent).toBe(ABOVE);
+    // The focus that moved into the toolbar has not taken the offer away.
+    expect(toolbars(root)).toEqual([[...FORMS, ABOVE]]);
+  });
+
+  it("is a toolbar of its own where the paste has no options", () => {
+    const mounted = mountStaging({ initialValue: `${A}\n\n` });
+    act(() => {
+      mounted.cm().dispatch({
+        selection: { anchor: mounted.cm().state.doc.length },
+      });
+    });
+    pasteFiles(mounted, new File(["b"], "shot.png", { type: "image/png" }));
+    expect(toolbars(mounted.root)).toEqual([[ABOVE]]);
   });
 });
 

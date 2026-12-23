@@ -3,6 +3,7 @@ import { syntaxTree } from "@codemirror/language";
 import {
   type EditorState,
   type Extension,
+  Facet,
   Prec,
   StateEffect,
   StateField,
@@ -96,6 +97,24 @@ const liveField = StateField.define<Live | null>({
 /** Whether the paste toolbar is up, for another toolbar to stand aside. */
 export function pasteOptionsShown(state: EditorState): boolean {
   return (state.field(liveField, false) ?? null) !== null;
+}
+
+/** What another extension offers to do with a paste, as a button at the end of the paste toolbar. */
+export type PasteOffer = { label: string; run: (view: EditorView) => void };
+
+/**
+ * Asked while the paste toolbar is up, for an extension with an offer of its
+ * own about the same paste: two toolbars at one caret would cover each other.
+ */
+export const pasteOffer =
+  Facet.define<(state: EditorState) => PasteOffer | null>();
+
+function offerIn(state: EditorState): PasteOffer | null {
+  for (const read of state.facet(pasteOffer)) {
+    const offer = read(state);
+    if (offer !== null) return offer;
+  }
+  return null;
 }
 
 function hasOptions(pasted: Pasted): boolean {
@@ -398,6 +417,11 @@ function createToolbar(view: EditorView): TooltipView {
   forms.append(plain, escaped, markdown);
   const quote = button("Quote");
   quote.dataset.quote = "";
+  const offered = button("");
+  offered.dataset.offer = "";
+  const offers = document.createElement("div");
+  offers.className = "cm-paste-offer";
+  offers.append(offered);
   dom.append(forms, quote);
 
   const sync = () => {
@@ -415,6 +439,12 @@ function createToolbar(view: EditorView): TooltipView {
       );
     }
     quote.setAttribute("aria-pressed", String(live.quote));
+    const offer = offerIn(view.state);
+    if (offer === null) offers.remove();
+    else {
+      offered.textContent = offer.label;
+      dom.append(offers);
+    }
     // One tab stop for the whole toolbar, as a toolbar is meant to have.
     const visible = visibleButtons(dom);
     const active =
@@ -433,6 +463,8 @@ function createToolbar(view: EditorView): TooltipView {
     if (!live) return;
     if (target.dataset.form !== undefined) {
       rewrite(view, { form: target.dataset.form as Form });
+    } else if (target.dataset.offer !== undefined) {
+      offerIn(view.state)?.run(view);
     } else {
       rewrite(view, { quote: !live.quote });
     }
@@ -447,6 +479,16 @@ const formsTheme = EditorView.theme({
     paddingRight: "0.25rem",
     marginRight: "0.125rem",
     borderRight: "1px solid var(--border)",
+  },
+  // The line before the offer stands in the gap, so a row of its own, on a
+  // phone, starts with none: there it falls outside the toolbar.
+  ".cm-paste-options": { overflowX: "clip" },
+  ".cm-paste-options [data-quote]:not(:last-child)": { marginRight: "0.25rem" },
+  ".cm-paste-offer": {
+    display: "flex",
+    marginLeft: "-0.25rem",
+    paddingLeft: "calc(0.25rem - 1px)",
+    borderLeft: "1px solid var(--border)",
   },
   ".cm-paste-forms[hidden]": { display: "none" },
 });

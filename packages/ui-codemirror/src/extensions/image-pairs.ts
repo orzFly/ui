@@ -28,7 +28,7 @@ import {
   toolbarTheme,
   wireToolbar,
 } from "./editor-toolbar.ts";
-import { pasteOptionsShown } from "./paste-as.ts";
+import { pasteOffer, pasteOptionsShown } from "./paste-as.ts";
 import { stagedTokenRanges } from "./staged-tokens.ts";
 
 /**
@@ -190,7 +190,10 @@ const arrowPlugin = ViewPlugin.fromClass(
 /** The join on offer: replace `from`–`to` with an arrow; the toolbar sits at `end`. */
 type Offer = { from: number; to: number; label: string; end: number };
 
-const setOffer = StateEffect.define<Offer | null>();
+/** An offer on screen: a button of the paste options when they are up, else a toolbar of its own. */
+type Shown = Offer & { inPasteOptions: boolean };
+
+const setOffer = StateEffect.define<null>();
 
 /** The image a paragraph holds when it holds nothing else, or null. */
 function loneImage(state: EditorState, paragraph: SyntaxNode) {
@@ -372,7 +375,7 @@ function offerFor(
   return null;
 }
 
-const offerField = StateField.define<Offer | null>({
+const offerField = StateField.define<Shown | null>({
   create: () => null,
   update(value, tr) {
     for (const effect of tr.effects) {
@@ -382,26 +385,38 @@ const offerField = StateField.define<Offer | null>({
       tr.docChanged &&
       (tr.isUserEvent("input.paste") || tr.isUserEvent("input.drop"))
     ) {
-      // A paste whose own options are up already has a toolbar at the
-      // caret; two would cover each other.
-      if (pasteOptionsShown(tr.state)) return null;
       const ranges: Array<{ from: number; to: number }> = [];
       tr.changes.iterChangedRanges((_fa, _ta, from, to) => {
         if (to > from) ranges.push({ from, to });
       });
-      return ranges.length === 0 ? null : offerFor(tr.state, ranges);
+      const offer = ranges.length === 0 ? null : offerFor(tr.state, ranges);
+      return offer && { ...offer, inPasteOptions: pasteOptionsShown(tr.state) };
     }
-    if (value === null) return null;
-    // As the paste options do: any other edit or caret move and the images
-    // are no longer the ones just put in.
-    if (tr.docChanged || tr.selection) return null;
-    return value;
+    // Any other edit and the images are no longer the ones just put in.
+    if (value === null || tr.docChanged) return null;
+    // A caret move ends an offer of its own; one among the paste options
+    // stays as long as they do, or the row would change under the pointer.
+    if (value.inPasteOptions) return pasteOptionsShown(tr.state) ? value : null;
+    return tr.selection ? null : value;
   },
-  provide: (field) =>
+  provide: (field) => [
     showTooltip.from(field, (offer) =>
-      offer === null ? null : caretToolbar(offer.end, createOfferToolbar),
+      offer === null || offer.inPasteOptions
+        ? null
+        : caretToolbar(offer.end, createOfferToolbar),
     ),
+    pasteOffer.of((state) => {
+      const offer = state.field(field);
+      return offer?.inPasteOptions ? { label: offer.label, run: join } : null;
+    }),
+  ],
 });
+
+/** The offer whose own toolbar is up, or null. */
+function ownOffer(state: EditorState): Offer | null {
+  const offer = state.field(offerField, false) ?? null;
+  return offer === null || offer.inPasteOptions ? null : offer;
+}
 
 /**
  * Where the caret goes after the image ending at `end`: past the space a
@@ -438,9 +453,7 @@ function dismiss(view: EditorView) {
   // Focus moves arrive in the middle of DOM work CodeMirror may itself be
   // doing; dispatching from inside it would throw.
   queueMicrotask(() => {
-    if (view.state.field(offerField, false)) {
-      view.dispatch({ effects: setOffer.of(null) });
-    }
+    if (ownOffer(view.state)) view.dispatch({ effects: setOffer.of(null) });
   });
 }
 
@@ -486,7 +499,9 @@ const pairTheme = EditorView.theme({
  * paste or a drop that puts one image in beside another image alone in its
  * paragraph (or two images at once), a toolbar above the caret offers to
  * join them with an arrow. Mod-. reaches it, Escape dismisses it, and the
- * next edit or caret move takes it away. `MarkdownEditor` carries it.
+ * next edit or caret move takes it away. A paste with options of its own
+ * (`pasteAs`) has the offer as the last button of theirs, and it goes when
+ * they do. `MarkdownEditor` carries it.
  *
  * `offers` narrows which of the images just put in count, every one when it
  * is left out; the image beside them may be any image. The arrow marks every
@@ -518,7 +533,7 @@ export function imagePairs(
           // editor's cancel.
           key: "Escape",
           run: (view) => {
-            if (!view.state.field(offerField, false)) return false;
+            if (ownOffer(view.state) === null) return false;
             view.dispatch({ effects: setOffer.of(null) });
             return true;
           },
@@ -529,7 +544,7 @@ export function imagePairs(
       {
         key: "Mod-.",
         run: (view) => {
-          if (!view.state.field(offerField, false)) return false;
+          if (ownOffer(view.state) === null) return false;
           toolbarOf(view)?.querySelector<HTMLElement>("button")?.focus();
           return true;
         },

@@ -341,6 +341,20 @@ describe("paste toolbar", () => {
     expect(shown.map((tip) => tip?.above)).toEqual([true]);
   });
 
+  it("ends with the offer to compare a page's image with the one above", () => {
+    const view = render(<MarkdownEditor />);
+    place(view.container, "![a](/a.png)\n\n");
+    paste(view.container, {
+      "text/html": '<img src="https://example.com/b.png" alt="b">',
+    });
+    expect(visible(view.container)).toEqual([
+      "Plain text",
+      "Markdown",
+      "Quote",
+      "Compare with the image above",
+    ]);
+  });
+
   // The theme reaches no variant, so the part's CSS carries what a finger needs.
   it("is a strip a finger can tap: the touch spacing tall, each button its hit area", () => {
     const view = render(<MarkdownEditor />);

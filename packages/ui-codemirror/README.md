@@ -139,10 +139,12 @@ leaves it stays open while the list is.
 
 Two images with `→` or `->` between them, alone in a paragraph, are an image pair, which a
 renderer that knows the convention shows as one comparison; the editor colours the arrow green.
-After a paste or a drop that lands one image beside another lone image, a toolbar under it offers
-to join them with an arrow (Mod-. reaches it). `imagePairOffers` narrows which of the images just
-put in count, every one by default: `"staged"` for only the files `staging` took, or a function
-that is handed each image's position and address. The arrow marks every pair whichever count.
+After a paste or a drop that lands one image beside another lone image, a toolbar above the caret
+offers to join them with an arrow (Mod-. reaches it). A paste that brings the paste toolbar, as a
+line of image Markdown does, has the offer as that toolbar's last button.
+`imagePairOffers` narrows which of the images just put in count, every one by default: `"staged"`
+for only the files `staging` took, or a function that is handed each image's position and address.
+The arrow marks every pair whichever count.
 Markdown writes any embedded file as an image, so an app that draws other files than images that
 way passes `isImage(url)`, and a pair with one of those in it gets no arrow and no offer:
 `pairableImage` from `@orz/ui-markdown`, given the app's resolver, is the reader's own test. Left
