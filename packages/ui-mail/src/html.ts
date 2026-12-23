@@ -27,6 +27,12 @@ export const FRAME_URL = "about:srcdoc";
 /** An href that names a place in the message, as written or as rewritten here. */
 const IN_MESSAGE = /^\s*(?:about:srcdoc)?#/i;
 
+/**
+ * Stand-ins for the app's page: a message has no address of its own, so the frame completes a
+ * relative one with the page's. Both schemes, as `http:/other.html` is relative to an `http` page.
+ */
+const PAGES = ["http://page.invalid/", "https://page.invalid/"];
+
 const MATHML = "http://www.w3.org/1998/Math/MathML";
 
 /** How often a message may turn out to hold more to take out or rewrite on being read again. */
@@ -91,22 +97,58 @@ function removeUngoverned(doc: Document): boolean {
   return elements.length + srcsets.length > 0;
 }
 
-/** What a link's attributes are to be: one that leaves takes a tab, one within the message stays. */
-function linkAttributes(link: Element): Record<string, string | null> {
+function urlOf(address: string, base?: string): URL | null {
+  try {
+    return new URL(address, base);
+  } catch {
+    return null;
+  }
+}
+
+/** Whether an address leads into the app, whose page completes it. */
+const leansOnPage = (address: string) =>
+  PAGES.some((page) => urlOf(address, page)?.hostname === "page.invalid");
+
+/** Whether the message says itself what its relative addresses are relative to. */
+function hasBase(doc: Document): boolean {
+  // The first counts, whether or not it can be used.
+  const base = [...doc.querySelectorAll("base[href]")].find(
+    (el) => el instanceof HTMLBaseElement,
+  );
+  const href = base?.getAttribute("href") ?? "";
+  const protocol = urlOf(href, PAGES[0])?.protocol;
+  // A browser takes none that it cannot read or that is of these schemes.
+  if (!protocol || /^(?:data|javascript):$/.test(protocol)) return false;
+  return !leansOnPage(href);
+}
+
+/**
+ * What a link's attributes are to be: one that leaves takes a tab, one within the message stays,
+ * and one that says too little to lead anywhere is no link.
+ */
+function linkAttributes(
+  link: Element,
+  based: boolean,
+): Record<string, string | null> {
   // An SVG link may have either, and `href` wins.
   const href = link.getAttribute("href") ?? link.getAttribute("xlink:href");
-  if (href === null || !IN_MESSAGE.test(href)) return NEW_TAB;
-  return {
-    href: FRAME_URL + href.slice(href.indexOf("#")),
-    "xlink:href": null,
-    target: "_self",
-  };
+  if (href === null) return NEW_TAB;
+  if (IN_MESSAGE.test(href)) {
+    return {
+      href: FRAME_URL + href.slice(href.indexOf("#")),
+      "xlink:href": null,
+      target: "_self",
+    };
+  }
+  if (based || !leansOnPage(href)) return NEW_TAB;
+  // `https:/example.com` is whole, but not to a page of the same scheme until written out.
+  return { ...NEW_TAB, href: urlOf(href)?.href ?? null, "xlink:href": null };
 }
 
 /**
  * Keeps every link from taking the frame elsewhere, and says whether there was any to change: it
- * opens in a tab of its own, or goes to a place in the message. The rest that could, a form or a
- * `meta` refresh, the sandbox refuses.
+ * opens in a tab of its own, goes to a place in the message, or is only its text. The rest that
+ * could, a form or a `meta` refresh, the sandbox refuses.
  */
 function governLinks(doc: Document): boolean {
   let changed = false;
@@ -120,8 +162,9 @@ function governLinks(doc: Document): boolean {
   for (const el of doc.querySelectorAll("math[href], math [href]")) {
     if (el.namespaceURI === MATHML) set(el, "href", null);
   }
+  const based = hasBase(doc);
   for (const link of doc.querySelectorAll("a, area")) {
-    for (const [name, value] of Object.entries(linkAttributes(link))) {
+    for (const [name, value] of Object.entries(linkAttributes(link, based))) {
       set(link, name, value);
     }
   }
@@ -163,9 +206,9 @@ function openHead(doc: Document) {
 
 /**
  * Readies an HTML body for a sandboxed `srcdoc`: `cid:` references point at the parts' blob URLs,
- * links open in a new tab or go to their place in the message, and the head opens with the content
- * policy, so the frame loads only what the message carries. `DOMParser` runs no script and fetches
- * nothing while it reads.
+ * links open in a new tab, go to their place in the message or, leading nowhere, are text, and the
+ * head opens with the content policy, so the frame loads only what the message carries. `DOMParser`
+ * runs no script and fetches nothing while it reads.
  */
 export function prepareHtml(
   html: string,

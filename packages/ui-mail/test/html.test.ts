@@ -39,7 +39,7 @@ describe("prepareHtml", () => {
 
   it("opens every link in a new tab without an opener or a referrer", () => {
     const { srcdoc } = prepareHtml(
-      '<a href="https://example.com/a">a</a><a href="/b" target="_self">b</a>',
+      '<a href="https://example.com/a">a</a><a href="https://example.com/b" target="_self">b</a>',
       CIDS,
     );
     for (const a of read(srcdoc).querySelectorAll("a")) {
@@ -90,7 +90,7 @@ describe("prepareHtml", () => {
     },
   );
 
-  it.each(["about:srcdoc", "about:srcdoc?q#here", "other.html#here", ""])(
+  it.each(["about:srcdoc", "about:srcdoc?q#here"])(
     "opens a new tab for what only looks like one: '%s'",
     (href) => {
       const { srcdoc } = prepareHtml(`<a href="${href}">x</a>`, CIDS);
@@ -99,6 +99,78 @@ describe("prepareHtml", () => {
       expect(link?.getAttribute("target")).toBe("_blank");
     },
   );
+
+  // Each of these opened a page of the app's: the frame completes an address with the app's own.
+  it.each([
+    '<a href="other.html">x</a>',
+    '<a href="other.html#here" target="_self">x</a>',
+    '<a href="/path">x</a>',
+    '<a href="?q=1">x</a>',
+    '<a href="www.example.com">x</a>',
+    '<a href="">x</a>',
+    '<a href=" \n ">x</a>',
+    '<map name="m"><area shape="default" href="other.html"></map>',
+    '<svg><a href="other.html"><text>x</text></a></svg>',
+    '<svg><a xlink:href="other.html"><text>x</text></a></svg>',
+    // A browser follows `href`, so the link never led to the other.
+    '<svg><a href="other.html" xlink:href="https://example.com/"><text>x</text></a></svg>',
+    '<base target="_top"><a href="other.html">x</a>',
+    // Bases the app's page completes too, or no browser takes; only the first one counts.
+    '<base href="/x/"><a href="other.html">x</a>',
+    '<base href=""><base href="https://example.com/"><a href="other.html">x</a>',
+    '<base href="http:/example.com/"><a href="other.html">x</a>',
+    '<base href="https://exa<mple.com/"><a href="other.html">x</a>',
+    '<base href="data:text/html,x"><a href="other.html">x</a>',
+    '<base href="javascript:0"><a href="other.html">x</a>',
+    '<svg><base href="https://example.com/" /></svg><a href="other.html">x</a>',
+  ])("leaves a link that leads nowhere as its text: %s", (html) => {
+    const { srcdoc } = prepareHtml(html, CIDS);
+    const link = read(srcdoc).querySelector("a, area");
+    expect(link?.hasAttribute("href")).toBe(false);
+    expect(link?.hasAttribute("xlink:href")).toBe(false);
+    if (link?.localName === "a") expect(link.textContent).toBe("x");
+  });
+
+  it.each([
+    "https://example.com/a?b=c d#e",
+    "HTTP://example.com",
+    "//example.com/a",
+    "mailto:alice@example.com?subject=a b",
+    "tel:+1555",
+    "https://exa<mple.com/",
+  ])("leaves an address the app's page has no part in as it is: %s", (href) => {
+    const { srcdoc } = prepareHtml(`<a href="${href}">x</a>`, CIDS);
+    const link = read(srcdoc).querySelector("a");
+    expect(link?.getAttribute("href")).toBe(href);
+    expect(link?.getAttribute("target")).toBe("_blank");
+  });
+
+  it.each([
+    '<base href="https://example.com/m/"><a href="other.html">x</a>',
+    '<base href="//example.com/m/"><a href="other.html">x</a>',
+    '<base target="_top"><base href="https://example.com/m/"><a href="other.html">x</a>',
+    '<a href="other.html">x</a><base href="https://example.com/m/">',
+  ])("leaves a relative link to the message's own base: %s", (html) => {
+    const link = read(prepareHtml(html, CIDS).srcdoc).querySelector("a");
+    expect(link?.getAttribute("href")).toBe("other.html");
+    expect(link?.getAttribute("target")).toBe("_blank");
+  });
+
+  // To a page of the same scheme, each is a path of the page's own site.
+  it.each([
+    ['<a href="https:/example.com/a">x</a>', "https://example.com/a"],
+    ['<a href="http:example.com">x</a>', "http://example.com/"],
+    [
+      '<svg><a xlink:href="https:/example.com/"><rect /></a></svg>',
+      "https://example.com/",
+    ],
+  ])("writes out an address short of its slashes: %s", (html, href) => {
+    const { srcdoc } = prepareHtml(html, CIDS);
+    const link = read(srcdoc).querySelector("a");
+    expect(link?.getAttribute("href")).toBe(href);
+    expect(link?.hasAttribute("xlink:href")).toBe(false);
+    expect(link?.getAttribute("target")).toBe("_blank");
+  });
 
   // The link stays in the frame, so an address given it later would take the frame there.
   it.each([
@@ -280,6 +352,15 @@ describe("prepareHtml", () => {
         "_self",
         "_self",
       ]);
+    });
+
+    it("has the ones that lead nowhere left as text", () => {
+      reveal();
+      const { srcdoc } = prepareHtml(hide(2, '⟦area href="other.html"⟧'), CIDS);
+      vi.unstubAllGlobals();
+      const doc = read(srcdoc);
+      expect(doc.querySelectorAll("area")).toHaveLength(2);
+      expect(doc.querySelector("area[href]")).toBeNull();
     });
 
     it("is shown as its text when it goes on hiding more", () => {

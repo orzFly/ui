@@ -120,12 +120,13 @@ refuse, so a message's `<link>`s, frames, `<template>`s and `srcset`s are taken 
 of its links' hosts is turned off: opening a message tells no one that it was opened. Links open in
 a new tab, without a referrer, an image map's and an SVG's among them, and nothing in a message
 takes the frame itself to another page: a form does not submit, and a link in MathML, which no
-browser opens in a new tab, is only its text. A link to a place in the message (`#contents`, by
-`id` or by an anchor's `name`) scrolls whatever the message sits in to that place, and the focus
-goes with it; one that names no place does nothing. It adds nothing to the page's history, except
-in WebKit, which lets no page listen inside such a frame: there the reader's Back undoes the jump
-first. The frame stays white under a dark theme, as mail is
-written for a white page.
+browser opens in a new tab, is only its text. So is one that leads nowhere, `other.html` or an empty
+`href` in a message without a `<base>`: a browser would complete it with the address of the app's
+own page. A link to a place in the message (`#contents`, by `id` or by an anchor's `name`) scrolls
+whatever the message sits in to that place, and the focus goes with it; one that names no place does
+nothing. It adds nothing to the page's history, except in WebKit, which lets no page listen inside
+such a frame: there the reader's Back undoes the jump first. The frame stays white under a dark
+theme, as mail is written for a white page.
 
 ## Entry points
 
