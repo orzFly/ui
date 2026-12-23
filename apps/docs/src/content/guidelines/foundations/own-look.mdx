@@ -52,9 +52,14 @@ draws all of a component's parts. The plugin knows the looks of every `@orz/*` p
 `package.json` leads to, so any of them goes in the list. It resolves the component's import of
 its look to an empty module, in the dev server and the build alike, so the stylesheet never
 reaches your bundle. Another bundler does the same with the condition `orz-unstyled-<look>`, or
-`orz-unstyled` for every look. A page that loads the stylesheets itself, rather than through the
-components' imports, takes the files it keeps from `@orz/ui/css/`, and from the same path in
-each other package of the table: `all.css` holds every look's base and look.
+`orz-unstyled` for every look. Leave `@orz/ui/styles.css` out of an app that turns a look off, and
+the `styles.css` of the other packages with it: they hold every look, and bring the ones you
+turned off back.
+
+A page that loads its stylesheets itself, rather than through the components' imports, starts from
+`@orz/ui/page.css` and takes the files it keeps from `@orz/ui/css/`, and from the same path in each
+other package of the table: a look's `button.base.css` and `button.css`, or only the first. With
+every look on, `styles.css` is `page.css` and all of them.
 
 What stays is the part's base, which is how it is reached rather than how it looks: its height
 at each size, an icon size's square, and on a coarse pointer a field's height for any variant
@@ -101,6 +106,20 @@ still places and tweaks a part as it does over the default look. Draw each value
 and each state on the part itself, `.orz-button:hover`, as the default look does. Read the
 theme's tokens, so the skin follows the user's theme; a token not in `contract.json` may be
 missing from the page.
+
+A few of the default looks also colour what you put inside a part, over a colour you gave it there:
+everything in a menu's highlighted row takes the highlight's words, a segment's icon its intent, and
+a `HighlightedInput`'s words go clear while an input method composes. Those rules are in
+`@layer utilities`, as your own colours are, and go with their look. A skin that wants the same
+writes them there too:
+
+```css
+@layer utilities {
+  .orz-dropdown-menu-item[data-highlighted] b {
+    color: var(--accent-foreground);
+  }
+}
+```
 
 <DoDont>
   <Do>
@@ -161,6 +180,9 @@ document.querySelectorAll(sel("orz-button-group"));
 element.classList.contains(cls("orz-button--variant-ghost"));
 readPart(element, "button"); // { variant: "ghost", size: "sm" }
 ```
+
+Find a part by its class, not by its `data-slot`. The attribute names each part in the dev server
+and in tests; a production build writes none, unless `hash: false` keeps it with the readable names.
 
 `readPart` reads a part's variant, size and intent off its classes, as a test or a script needs
 them: a `Button` writes them in no attribute. `partClass("button", { variant: "ghost" })` gives

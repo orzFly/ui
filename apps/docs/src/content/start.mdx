@@ -24,11 +24,11 @@ app imports them too: the themes below come from `@orz/themes`, and a query box'
 
 ```css
 @import "tailwindcss";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 ```
 
-`styles.css` brings the baseline tokens, the base layer, `tw-animate-css` and shadcn's Tailwind
-variants, and registers the package's own files with Tailwind, so you add no `@source` line for it.
+`tailwind.css` brings the baseline tokens, the page's own rules, `tw-animate-css` and shadcn's
+Tailwind variants. An app without Tailwind imports [another file](#without-tailwind) in its place.
 
 A component brings the stylesheet of its own look, so your bundle carries the look of the
 components you use, drawn in cascade layers that come before your utilities. Add the plugin from
@@ -58,7 +58,7 @@ your first stylesheet, or in a `<style>` first in `<head>` (`layerStatement()` f
 @layer properties, theme, base, orz.tokens, orz.base, orz.default, orz.context, components, utilities;
 ```
 
-`styles.css` loads no fonts. Its faces are a separate import, with their own install line
+`tailwind.css` loads no fonts. Its faces are a separate import, with their own install line
 above:
 
 ```css
@@ -72,6 +72,23 @@ everything.
 
 A surface that shares its document with someone else's UI imports `@orz/ui/theme.css` instead: the
 tokens and variants, with nothing that styles the page around it.
+
+### Without Tailwind
+
+The components need no Tailwind. An app without it imports one file of plain CSS, and keeps the
+plugin:
+
+```css
+@import "@orz/ui/page.css";
+```
+
+`page.css` holds what `tailwind.css` does and what Tailwind itself would bring, the order of the
+layers and a reset, so a component is drawn the same on either.
+
+A page that links its stylesheets itself, where no bundler takes each component's own, imports
+`@orz/ui/styles.css`, which is `page.css` and every look, and the `styles.css` of each other
+`@orz/ui-*` package it uses. An app whose bundler takes them leaves `styles.css` out: it would load
+every look, the ones the plugin turned off included.
 
 ## Theme
 
