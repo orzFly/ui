@@ -188,6 +188,37 @@ fallback that is neither a contract token nor declared in the files it was given
 any problem, so it can stand in CI. The plugin checks the names, though not the `var()`s, in
 every stylesheet the dev server or the build takes in, and stops on a problem.
 
+## A whole skin
+
+The [Releases](/demos/releases/?look=drafting) and [Tasks](/demos/tasks/?look=drafting) demos
+draw in a skin of their own as well: switch their bar to Drafting, and the same page is a
+technical drawing, its masthead the title block along the foot. Code then lists
+[the looks it turns off](/demos/releases/?look=drafting&source=drafting/unstyled.ts), the build
+that does it and the skin's stylesheets. It draws most of `@orz/ui` and leaves the viewers, the
+log, the diff and the JSON, in their default look. A skin that size meets what one button does
+not:
+
+- **Turn a look off, and all its parts are yours, wherever they stand.** A look is its
+  component's everywhere: with `toolbar` off, the search box in a JSON viewer's bar is a
+  toolbar's too, and stands bare until the skin draws it. Go through each screen for parts the
+  skin leaves out, the menus, the dialogs and the empty and failed states with it.
+- **A skin beats what a look left on does to a part of yours.** A viewer draws the toolbar in
+  its lid smaller than one on a page, in the library's own layers, which your `components` layer
+  comes after. Hand the property back, starting from the part that is yours:
+  `.orz-toolbar.orz-frame-bar { padding: revert-layer; }` leaves the padding to the viewer, in
+  every state it draws. Mind `display` most, as a viewer hides a key it has no room for with it.
+- **Draw on `::before`, and leave `::after` alone.** On a coarse pointer a part's `::after` is
+  its hit area, larger than the part and clear. Painted, it shows as a block the size of a
+  finger; given a size, it stops taking the tap. Two looks keep their `::before` for the base as
+  well, `ansi-view` and `attachment-list`.
+- **`order` moves what is drawn, not what is read.** The Drafting masthead stands last on the
+  screen and first in the page, so Tab and a screen reader still come to it first. That is fine
+  for a page's head, which is where a reader expects to start. Do not move anything this way
+  whose place in the order matters to using it.
+- **Share the theme's tokens with the looks you leave on.** The skin takes its corners, its type
+  sizes and its colours from the theme, so a drawn part beside a default one has the same radius
+  and changes with the same theme.
+
 ## In a CSS Module
 
 A CSS Module gives its classes names of its own, `.orz-button` among them. Write a part's class

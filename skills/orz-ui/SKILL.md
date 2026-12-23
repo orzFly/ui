@@ -105,6 +105,9 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   its touch hit area and room. `@orz/ui/contract.json` lists the parts, their values, the look
   that draws each and the tokens a skin may read. Your own look has a table of every look and its
   package; another package's looks go in the same list, and its `contract.json` is its own.
+- In a skin, draw on a part's `::before`, never its `::after`, which is its hit area on touch.
+  Where a look left on fits one of the skin's parts to itself (a toolbar in a viewer's lid),
+  give the property back: `.orz-toolbar.orz-frame-bar { padding: revert-layer; }`.
 - Select a part only by its classes, never `[class*="orz-…"]`. Check a skin with
   `npx orzui skin lint <file.css>…`.
 - Production builds rename the classes in CSS, never in JS. In a script, take names from
