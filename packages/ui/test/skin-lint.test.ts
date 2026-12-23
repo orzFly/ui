@@ -8,6 +8,7 @@ import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { contractData } from "../scripts/contract-data.ts";
 import { skinLint } from "../src/cli/skin-lint.ts";
 import type { ContractInput } from "../src/vite/contracts.ts";
+import type { PartPseudos } from "../src/vite/pseudos.ts";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const CLI = fileURLToPath(new URL("../src/cli/orzui.ts", import.meta.url));
@@ -176,6 +177,131 @@ describe("orzui skin lint", () => {
       "own-slot.css:1:1",
       "own-slot.css:2:5",
     ]);
+  });
+
+  describe("on a pseudo-element a base file draws", () => {
+    const touch = { use: "hit-area", pointer: "coarse" } as const;
+    const always = { use: "hit-area", pointer: "any" } as const;
+    beforeAll(() => {
+      writeFileSync(
+        join(DIR, "pseudos.json"),
+        JSON.stringify(
+          contractData(
+            UI,
+            undefined,
+            new Map<string, PartPseudos>([
+              ["button", { "::after": touch }],
+              ["toggle", { "::after": touch }],
+              ["slider-thumb", { "::after": always }],
+              [
+                "nav-list-group-toggle",
+                { "::after": { ...touch, when: ":not([data-icon-only])" } },
+              ],
+              [
+                "media-marker",
+                { "::after": { ...always, when: "[data-draggable]" } },
+              ],
+              ["kbd", { "::before": { use: "text", pointer: "any" } }],
+            ]),
+          ),
+        ),
+      );
+    });
+    // In this process: a Node of its own for each case would take most of the file's time.
+    const lintPseudos = (...rules: string[]) => {
+      const file = join(DIR, "hit.css");
+      writeFileSync(file, `${rules.join("\n")}\n`);
+      let out = "";
+      let err = "";
+      const code = skinLint(["--contract", join(DIR, "pseudos.json"), file], {
+        out: (text) => {
+          out += text.replaceAll(`${DIR}/`, "");
+        },
+        err: (text) => {
+          err += text;
+        },
+      });
+      return { code, out, err };
+    };
+
+    it("reports what makes a hit area show, once a rule, and what to do instead", () => {
+      const run = lintPseudos(
+        '.orz-button::after { content: ""; width: 6px; background: red; border: 1px solid red }',
+        ".mine :is(.orz-button--variant-ghost, .orz-toggle):hover:after { box-shadow: 0 0 1px red }",
+        '.orz-button { &:hover { &::after { content: "→" } } }',
+        ".orz-slider-thumb { &::after { @media (pointer: fine) { background: red } } }",
+        '.orz-kbd::before { color: red; content: "" }',
+      );
+      expect(run.code).toBe(1);
+      expect(run.out).toBe(
+        [
+          "hit.css:1:47 orz: background, border on .orz-button::after shows a hit area, which its base draws clear and on touch the size of a finger; draw on ::before, or in @media (pointer: fine)",
+          "hit.css:2:66 orz: box-shadow on .orz-button::after, .orz-toggle::after shows a hit area, which its base draws clear and on touch the size of a finger; draw on ::before, or in @media (pointer: fine)",
+          "hit.css:3:36 orz: content on .orz-button::after shows a hit area, which its base draws clear and on touch the size of a finger; draw on ::before, or in @media (pointer: fine)",
+          "hit.css:4:57 orz: background on .orz-slider-thumb::after shows a hit area, which its base draws clear; draw on ::before",
+          "hit.css:5:32 orz: content on .orz-kbd::before replaces the text its base writes there",
+          "",
+        ].join("\n"),
+      );
+    });
+
+    it.each([
+      [
+        "what moves it, sizes it or shapes the pointer over it",
+        '.orz-button::after { content: ""; inset: -4px; min-width: 3rem; border-radius: 4px; cursor: grab }',
+      ],
+      [
+        "what clears it, or takes it away",
+        ".orz-button::after { background: none; border: 0; outline: none } .orz-toggle::after { content: none }",
+      ],
+      [
+        "the other pseudo-element, or a part without one",
+        ".orz-button::before, .orz-badge::after { background: red }",
+      ],
+      [
+        "another element, though it stands in the part",
+        ".orz-button > span::after, .mine:not(.orz-button)::after { background: red }",
+      ],
+      [
+        "a rule for a fine pointer, where it is there on touch alone",
+        "@media (hover: hover) and (pointer: fine) { .orz-button::after { background: red } } @media not (pointer: coarse) { .orz-button { &::after { background: red } } }",
+      ],
+      [
+        "the element its base leaves out",
+        ".orz-nav-list-group-toggle[data-icon-only]::after, .orz-media-marker:not([data-draggable])::after { background: red }",
+      ],
+      [
+        "a colour for the text a base writes",
+        ".orz-kbd::before { color: red; background: blue }",
+      ],
+    ])("leaves %s", (_, css) => {
+      expect(lintPseudos(css)).toEqual({ code: 0, out: "", err: "" });
+    });
+
+    it.each([
+      ["(pointer: fine), print"],
+      ["not (pointer: fine)"],
+      ["(pointer: fine) or (hover: hover)"],
+      ["(hover: hover)"],
+    ])("reports a rule in @media %s, which a finger can meet", (query) => {
+      expect(
+        lintPseudos(
+          `@media ${query} { .orz-button::after { background: red } }`,
+        ).code,
+      ).toBe(1);
+    });
+
+    it("refuses a contract.json whose list it cannot read", () => {
+      const contract = contractData(UI);
+      Object.assign(contract.parts.button ?? {}, {
+        pseudos: { "::after": "clear" },
+      });
+      writeFileSync(join(DIR, "odd-pseudos.json"), JSON.stringify(contract));
+      writeFileSync(join(DIR, "hit.css"), ".orz-button { color: red }\n");
+      expect(
+        orzui("skin", "lint", "--contract", "odd-pseudos.json", "hit.css").code,
+      ).toBe(2);
+    });
   });
 
   it("reports a var() with no fallback that neither the contract nor the skin declares", () => {

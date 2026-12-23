@@ -320,8 +320,10 @@ In `@orz/ui`, and in every package but for the above:
   file's opening comment saying why. A base's own size, share of a row or scrolling that holds only
   on some `display` (a height on a link, a `flex: 1` in a row, a list scrolling in a column) takes
   that `display` into the base with it, or it does nothing with the look off
-  (`look-off.test.tsx`). A property is set in one of the two files, never both: the
-  look's later layer would beat the base's exceptions.
+  (`look-off.test.tsx`). A property is set in one of the two files, never both: the look's later
+  layer would beat the base's exceptions. A `::before` or `::after` a base file gives `content` is
+  the base's own: `contract.json` lists it under the part, as `pseudos`, worked out from the
+  compiled file (`src/vite/pseudos.ts`), and `orzui skin lint` keeps a skin from painting it.
 - A token one look reads and nothing else does (no other look, no app or sibling package, not
   `theme.css`) is the look's own: its default is declared in the base file, in
   `@layer orz.tokens` on `:root, [data-orz-theme-root]:where([data-theme])`, and leaves

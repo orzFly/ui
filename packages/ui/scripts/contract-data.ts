@@ -1,5 +1,5 @@
 // What a package's dist/contract.json holds: the parts, the class of each and of each value of
-// its dimensions and the look that draws it; the looks, the parts each draws, its files and its
+// its dimensions, the look that draws it and what its base draws on its pseudo-elements; the looks, the parts each draws, its files and its
 // own tokens; every name's short name; and the tokens a skin may read, which are @orz/ui's.
 // Worked out from its src/contract.ts and theme.css, for build-css.ts to write and for the tests of
 // what reads it.
@@ -16,6 +16,7 @@ import {
   partsIn,
 } from "../src/names/shape.ts";
 import type { ContractInput } from "../src/vite/contracts.ts";
+import type { PartPseudos } from "../src/vite/pseudos.ts";
 
 const THEME = fileURLToPath(new URL("../theme.css", import.meta.url));
 
@@ -31,6 +32,8 @@ export interface ContractJson {
         string,
         { default?: string; values: Record<string, string> }
       >;
+      /** The `::before` and `::after` its base file draws, a hit area above all, which a skin leaves to it. */
+      pseudos?: PartPseudos;
     }
   >;
   looks: Record<
@@ -76,18 +79,21 @@ export function themeTokens(css = readFileSync(THEME, "utf8")): string[] {
 }
 
 /**
- * A contract as dist/contract.json holds it. `lookTokens` gives each look's own tokens, read
- * from its compiled base file by build-css.ts; a look not in it has none.
+ * A contract as dist/contract.json holds it. `lookTokens` gives each look's own tokens, and
+ * `pseudos` what is drawn on each part's pseudo-elements, both read from the compiled base files by
+ * build-css.ts; a look or a part not in them has none.
  */
 export function contractData(
   contract: ContractInput,
   lookTokens: ReadonlyMap<string, Record<string, string>> = new Map(),
+  pseudos: ReadonlyMap<string, PartPseudos> = new Map(),
 ): ContractJson {
   const { CONTRACT, LOOKS } = contract;
   // theme.css is @orz/ui's, and so are the tokens every look reads.
   const own = contract.package === "@orz/ui";
   const parts: ContractJson["parts"] = {};
   for (const part of Object.keys(CONTRACT)) {
+    const drawn = pseudos.get(part);
     parts[part] = {
       class: partClassName(part),
       look: lookIn(contract, part),
@@ -107,6 +113,7 @@ export function contractData(
           ],
         ),
       ),
+      ...(drawn === undefined ? {} : { pseudos: drawn }),
     };
   }
   const looks: ContractJson["looks"] = {};

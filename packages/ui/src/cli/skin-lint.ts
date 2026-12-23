@@ -11,12 +11,14 @@ import {
   mergeContracts,
   readContract,
 } from "../vite/contracts.ts";
+import { pseudoProblems } from "../vite/pseudos.ts";
 
 export const SKIN_LINT_USAGE = `Usage: orzui skin lint [--contract <path>]… <file.css>…
 
 Checks a skin's stylesheets against the contracts of the app's @orz/* packages: each orz- class it
-names, each class it reads by its text, each part it finds by data-slot, each var() it reads
-without a fallback. Exits 1 on a problem, 2 when the arguments are wrong or a file does not parse.
+names, each class it reads by its text, each part it finds by data-slot, each hit area it paints
+(a part's ::before or ::after that its base file draws), each var() it reads without a fallback.
+Exits 1 on a problem, 2 when the arguments are wrong or a file does not parse.
 
   --contract <path>  A contract.json to check against, in place of the default ones: the one this
                      @orz/ui ships, and those of the other @orz/* packages that a package.json
@@ -184,6 +186,7 @@ export function skinLint(
     try {
       problems = [
         ...nameProblems(root, contract),
+        ...pseudoProblems(root, contract.pseudos),
         ...varProblems(root, contract.tokens, declared),
       ];
     } catch (error) {

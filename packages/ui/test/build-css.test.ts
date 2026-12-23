@@ -8,11 +8,18 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import postcss from "postcss";
 import { afterAll, describe, expect, it } from "vitest";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
-import { buildLooks, compileLooks, LAYERS } from "../scripts/build-css.ts";
+import {
+  buildLooks,
+  compileLooks,
+  LAYERS,
+  shippedPseudos,
+} from "../scripts/build-css.ts";
 import { contractData, themeTokens } from "../scripts/contract-data.ts";
 import type { ContractInput } from "../src/vite/contracts.ts";
+import { basePseudos } from "../src/vite/pseudos.ts";
 import * as gauge from "./fixtures/contract/contract.ts";
 
 const LOOKS = join(import.meta.dirname, "fixtures/looks");
@@ -34,6 +41,68 @@ describe("a look's own tokens", async () => {
       "stray.css: var(--x) has no fallback and is neither a contract token, declared in the file, nor a registered --tw-* property",
       "stray.css: var(--y) has no fallback and is neither a contract token, declared in the file, nor a registered --tw-* property",
     ]);
+  });
+});
+
+describe("the pseudo-elements a base file draws", () => {
+  const base = (css: string) =>
+    Object.fromEntries(basePseudos([postcss.parse(css)]));
+
+  it("are read from what every package ships, by part", async () => {
+    const drawn = new Map(
+      (
+        await Promise.all(CONTRACTS.map(({ dir }) => shippedPseudos(dir)))
+      ).flatMap((each) => [...each]),
+    );
+    const touch = { use: "hit-area", pointer: "coarse" };
+    const always = { use: "hit-area", pointer: "any" };
+    expect(drawn.get("button")).toEqual({ "::after": touch });
+    // Both parts of a rule on two; a selector that is an `:is()` of them too.
+    for (const part of ["tab-nav-link", "tab-nav-overflow-trigger"])
+      expect(drawn.get(part)).toEqual({ "::after": touch });
+    for (const part of ["checkbox", "checkbox-mark"])
+      expect(drawn.get(part)).toEqual({ "::after": touch });
+    // Larger on touch, there under a mouse as well.
+    expect(drawn.get("slider-thumb")).toEqual({ "::after": always });
+    expect(drawn.get("attachment-list-toggle")).toEqual({ "::before": always });
+    expect(drawn.get("nav-list-group-toggle")).toEqual({
+      "::after": { ...touch, when: ":not([data-icon-only])" },
+    });
+    expect(drawn.get("compare-swipe-grip")).toEqual({
+      "::after": { ...always, when: "[data-draggable]" },
+    });
+    expect(drawn.get("ansi-view-gutter")).toEqual({
+      "::before": { use: "text", pointer: "any" },
+    });
+    // Its base places the ::after its look draws a hairline on.
+    expect(drawn.has("avatar")).toBe(false);
+    // Every part is one its package names, so contract.json leaves none of them out.
+    const parts = new Set(
+      CONTRACTS.flatMap((each) => Object.keys(each.CONTRACT)),
+    );
+    expect([...drawn.keys()].filter((part) => !parts.has(part))).toEqual([]);
+  });
+
+  it("take the wider of two rules, and the element the pseudo-element is of", () => {
+    expect(
+      base(`
+        @media (pointer: coarse) { .orz-dial[data-on]::after { content: "" } }
+        .orz-dial::after { content: ""; }
+        .orz-panel .orz-knob > span::after { content: "" }
+        .orz-lamp::after { inset: 0 }
+      `),
+    ).toEqual({ dial: { "::after": { use: "hit-area", pointer: "any" } } });
+  });
+
+  it("stand under their part in contract.json", () => {
+    const pseudos = { "::after": { use: "hit-area", pointer: "any" } } as const;
+    const { parts } = contractData(
+      UI,
+      undefined,
+      new Map([["button", pseudos]]),
+    );
+    expect(parts.button?.pseudos).toEqual(pseudos);
+    expect(parts.badge).not.toHaveProperty("pseudos");
   });
 });
 

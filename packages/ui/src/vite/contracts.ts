@@ -9,6 +9,7 @@ import { CONTRACT, LOOK_OF, LOOKS } from "../contract.ts";
 import { shortName } from "../names/hash.ts";
 import { type ContractModule, namesIn } from "../names/shape.ts";
 import { type NameContract, nameContract } from "./check.ts";
+import type { BasePseudo, PartPseudos } from "./pseudos.ts";
 
 /** A contract as its module exports it, and the package it is of. */
 export interface ContractInput extends ContractModule {
@@ -23,12 +24,15 @@ export interface PackageContract {
   readonly looks: readonly string[];
   /** The tokens a skin may read, each look's own among them. A module gives none: theme.css and the base files hold them. */
   readonly tokens: readonly string[];
+  /** What the base files draw on the parts' pseudo-elements, by part; none from a module, or from a contract.json written before it listed them. */
+  readonly pseudos: ReadonlyMap<string, PartPseudos>;
 }
 
 /** Several packages' contracts as one. */
 export interface MergedContract extends NameContract {
   readonly looks: readonly string[];
   readonly tokens: ReadonlySet<string>;
+  readonly pseudos: ReadonlyMap<string, PartPseudos>;
 }
 
 const UI = "@orz/ui";
@@ -44,6 +48,7 @@ function fromModule(contract: ContractInput): PackageContract {
     names: shortNames(namesIn(contract.CONTRACT)),
     looks: contract.LOOKS,
     tokens: [],
+    pseudos: new Map(),
   };
 }
 
@@ -63,9 +68,29 @@ function lookTokens(looks: Record<string, unknown>): string[] | null {
   return found;
 }
 
+const isBasePseudo = (value: unknown): value is BasePseudo =>
+  isRecord(value) &&
+  (value.use === "hit-area" || value.use === "text") &&
+  (value.pointer === "any" || value.pointer === "coarse") &&
+  (value.when === undefined || typeof value.when === "string");
+
+/** Each part's `pseudos`, or null when one is not contract.json's. */
+function partPseudos(parts: unknown): Map<string, PartPseudos> | null {
+  const found = new Map<string, PartPseudos>();
+  if (!isRecord(parts)) return found;
+  for (const [part, value] of Object.entries(parts)) {
+    if (!isRecord(value) || value.pseudos === undefined) continue;
+    const { pseudos } = value;
+    if (!isRecord(pseudos) || !Object.values(pseudos).every(isBasePseudo))
+      return null;
+    found.set(part, pseudos);
+  }
+  return found;
+}
+
 function fromJson(data: unknown): PackageContract | null {
   if (!isRecord(data)) return null;
-  const { package: name, names, looks, tokens } = data;
+  const { package: name, names, looks, tokens, parts } = data;
   if (
     typeof name !== "string" ||
     !isRecord(names) ||
@@ -76,12 +101,14 @@ function fromJson(data: unknown): PackageContract | null {
     return null;
   }
   const own = lookTokens(looks);
-  if (own === null) return null;
+  const pseudos = partPseudos(parts);
+  if (own === null || pseudos === null) return null;
   return {
     package: name,
     names: shortNames(Object.keys(names)),
     looks: Object.keys(looks),
     tokens: [...tokens, ...own],
+    pseudos,
   };
 }
 
@@ -295,5 +322,6 @@ export function mergeContracts(
     ),
     looks: [...drawers.keys()],
     tokens: new Set(contracts.flatMap((contract) => contract.tokens)),
+    pseudos: new Map(contracts.flatMap((contract) => [...contract.pseudos])),
   };
 }

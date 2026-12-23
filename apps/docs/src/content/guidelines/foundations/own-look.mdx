@@ -216,13 +216,14 @@ project it is run in has installed, and writes each
 problem as `file:line:column` and what is wrong: a class under `orz-` no contract holds,
 with the nearest name when one is close; a class read by its text, which a production
 build breaks; a part found by its `data-slot`, which a production build leaves out; a class of
-your own a short name would collide with; and a `var()` without a fallback that is neither a
-contract token nor declared in the files it was given. It fails on any problem, so it can stand
-in CI. It checks for a default build, whatever `hash` your plugin sets.
+your own a short name would collide with; a [hit area](#a-whole-skin) painted; and a `var()`
+without a fallback that is neither a contract token nor declared in the files it was given. It
+fails on any problem, so it can stand in CI. It checks for a default build, whatever `hash` your
+plugin sets.
 
-The plugin checks the names, though not the `var()`s, in every stylesheet the dev server or the
-build takes in, and stops on a problem. It looks for `data-slot` in a build alone, where it has
-seen every slot your own modules write.
+The plugin checks the names, though not the `var()`s or the hit areas, in every stylesheet the
+dev server or the build takes in, and stops on a problem. It looks for `data-slot` in a build
+alone, where it has seen every slot your own modules write.
 
 ## A whole skin
 
@@ -245,8 +246,11 @@ not:
   every state it draws. Mind `display` most, as a viewer hides a key it has no room for with it.
 - **Draw on `::before`, and leave `::after` alone.** On a coarse pointer a part's `::after` is
   its hit area, larger than the part and clear. Painted, it shows as a block the size of a
-  finger; given a size, it stops taking the tap. Two looks keep their `::before` for the base as
-  well, `ansi-view` and `attachment-list`.
+  finger; made smaller, it misses the tap. Two looks keep their `::before` for the base as well,
+  `ansi-view` and `attachment-list`. `contract.json` lists each under its part, as `pseudos`, and
+  [`orzui skin lint`](#checking-a-skin) reports a rule that paints one. A rule that moves or
+  enlarges it, or rounds it, is fine, and so is one in `@media (pointer: fine)` where only touch
+  has the hit area.
 - **`order` moves what is drawn, not what is read.** The Drafting masthead stands last on the
   screen and first in the page, so Tab and a screen reader still come to it first. That is fine
   for a page's head, which is where a reader expects to start. Do not move anything this way

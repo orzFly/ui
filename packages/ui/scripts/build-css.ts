@@ -25,7 +25,9 @@
 //
 // A look's own token, one no other look and nothing outside the look reads, is declared in its
 // base file rather than theme.css, in `@layer orz.tokens` on `:root` and each theme root (the
-// selector `OWN_TOKENS` names), and contract.json lists it under the look with its default.
+// selector `OWN_TOKENS` names), and contract.json lists it under the look with its default. What a
+// base file draws on a part's `::before` or `::after`, its hit area on touch above all, contract.json
+// lists under the part, for `orzui skin lint` to keep a skin off.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,6 +43,7 @@ import {
 } from "../src/vite/check.ts";
 import type { ContractInput } from "../src/vite/contracts.ts";
 import { layerStatement } from "../src/vite/index.ts";
+import { basePseudos, type PartPseudos } from "../src/vite/pseudos.ts";
 import { contractData, themeTokens } from "./contract-data.ts";
 import { BUILT_CSS, PAGE_CSS } from "./css-outputs.ts";
 
@@ -364,6 +367,8 @@ export interface CompiledLooks {
   compiled: Map<string, Compiled>;
   /** Each look's own tokens, by look, for every look with a base file. */
   tokens: Map<string, Record<string, string>>;
+  /** What the base files draw on each part's pseudo-elements. */
+  pseudos: Map<string, PartPseudos>;
   /** Each var() that nothing answers, as the build reports it. */
   problems: string[];
   properties: Map<string, string>;
@@ -416,7 +421,31 @@ export async function compileLooks(
       );
     }
   }
-  return { compiled, tokens: own, problems, properties, fallbacks };
+  const pseudos = basePseudos(
+    [...compiled]
+      .filter(([file]) => file.endsWith(".base.css"))
+      .map(([, { css }]) => postcss.parse(css)),
+  );
+  return { compiled, tokens: own, pseudos, problems, properties, fallbacks };
+}
+
+/**
+ * What the base files of the package in `dir`, from the repository's root, draw on its parts'
+ * pseudo-elements, as its contract.json lists it, compiling only the files that draw one.
+ */
+export async function shippedPseudos(
+  dir: string,
+): Promise<Map<string, PartPseudos>> {
+  const source = join(ROOT, dir, "src/css");
+  const files = readdirSync(source).filter(
+    (file) =>
+      file.endsWith(".base.css") &&
+      /::?(?:before|after)\b/.test(readFileSync(join(source, file), "utf8")),
+  );
+  const compiled = await Promise.all(
+    files.map((file) => compileCss(join(source, file))),
+  );
+  return basePseudos(compiled.map(({ css }) => postcss.parse(css)));
 }
 
 /** Each `orz-` class a compiled file's selectors name that `contract` does not hold, once each. */
@@ -469,7 +498,7 @@ export async function buildLooks(
   if (contract === undefined)
     throw new Error(`${manifest.name} has no contract in scripts/contracts.ts`);
   const source = join(dir, "src/css");
-  const { compiled, tokens, problems, properties, fallbacks } =
+  const { compiled, tokens, pseudos, problems, properties, fallbacks } =
     await compileLooks(source, new Set(themeTokens()), from);
 
   const dependencies = orzDependencies(manifest);
@@ -531,7 +560,7 @@ export async function buildLooks(
   }
   writeFileSync(
     join(dir, "dist/contract.json"),
-    `${JSON.stringify(contractData(contract, tokens), null, 2)}\n`,
+    `${JSON.stringify(contractData(contract, tokens, pseudos), null, 2)}\n`,
   );
   return [...compiled.keys(), ...BUILT_CSS, ...(own ? PAGE_CSS : [])];
 }

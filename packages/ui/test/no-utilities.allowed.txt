@@ -102,3 +102,5 @@ resize src/hooks/viewport-chrome.ts: word: an event's name
 hidden src/lib/other-window.ts: word: an input's `type` compared; an inline `overflow`
 absolute src/lib/wrap-hang.ts: word: `WRAP_MARKER`'s inline `position`
 absolute src/vite/index.ts: word: rolldown's `external`
+hit-area src/vite/contracts.ts: word: what contract.json says a part's pseudo-element is for
+hit-area src/vite/pseudos.ts: word: what contract.json says a part's pseudo-element is for

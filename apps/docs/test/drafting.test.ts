@@ -1,6 +1,7 @@
-// The Drafting skin (drafting/): held to the contracts it is written against, to what a skin
-// leaves to the base files, and to the theme. Whether it draws every look it turns off is for
-// its build to say (drafting/coverage.ts); the check itself is tested here.
+// @vitest-environment node
+// The Drafting skin (drafting/): held to the contracts it is written against, by orzui skin lint,
+// and to the theme. Whether it draws every look it turns off is for its build to say
+// (drafting/coverage.ts); the check itself is tested here.
 import {
   mkdtempSync,
   readdirSync,
@@ -9,9 +10,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import postcss, { type AnyNode, type Declaration, type Rule } from "postcss";
+import postcss, { type AnyNode, type Declaration } from "postcss";
 import selectorParser from "postcss-selector-parser";
 import { describe, expect, it } from "vitest";
+import { shippedPseudos } from "../../../packages/ui/scripts/build-css.ts";
 import { contractData } from "../../../packages/ui/scripts/contract-data.ts";
 import { skinLint } from "../../../packages/ui/src/cli/skin-lint.ts";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
@@ -45,12 +47,18 @@ const declarations = (read: (decl: Declaration) => boolean) =>
   });
 
 describe("the Drafting skin", () => {
-  it("passes orzui skin lint", () => {
+  it("passes orzui skin lint", async () => {
     const dir = mkdtempSync(join(ROOT, "node_modules/.cache-drafting-"));
     try {
+      const pseudos = await Promise.all(
+        CONTRACTS.map((contract) => shippedPseudos(contract.dir)),
+      );
       const contracts = CONTRACTS.flatMap((contract, i) => {
         const file = join(dir, `${i}.json`);
-        writeFileSync(file, JSON.stringify(contractData(contract)));
+        writeFileSync(
+          file,
+          JSON.stringify(contractData(contract, undefined, pseudos[i])),
+        );
         return ["--contract", file];
       });
       let said = "";
@@ -66,47 +74,6 @@ describe("the Drafting skin", () => {
     } finally {
       rmSync(dir, { recursive: true });
     }
-  });
-
-  // On touch the hit area of a control is its ::after, which its base file draws: painted, it
-  // would show as a block the size of a finger, and sized, it would stop taking the tap.
-  it("draws nothing on a ::after a base file uses", () => {
-    const partsWithAfter = (rule: Rule) => {
-      let selector = rule.selector;
-      for (
-        let parent = rule.parent;
-        parent;
-        parent = parent.parent as typeof parent
-      )
-        if (parent.type === "rule")
-          selector = selector.replaceAll("&", (parent as Rule).selector);
-      return selectorParser()
-        .astSync(selector)
-        .nodes.filter((each) => /::?after\b/.test(String(each)))
-        .flatMap((each) => landsOn(each, partNamed));
-    };
-    const used = new Set<string>();
-    for (const { dir } of CONTRACTS) {
-      const css = join(ROOT, dir, "src/css");
-      for (const file of readdirSync(css))
-        if (file.endsWith(".base.css"))
-          postcss
-            .parse(readFileSync(join(css, file), "utf8"))
-            .walkRules((rule) => {
-              for (const part of partsWithAfter(rule)) used.add(part);
-            });
-    }
-    expect(used.size).toBeGreaterThan(20);
-    expect(
-      sheets.flatMap(({ file, root }) => {
-        const found: string[] = [];
-        root.walkRules((rule) => {
-          if (partsWithAfter(rule).some((part) => used.has(part)))
-            found.push(`${at(file, rule)} ${rule.selector}`);
-        });
-        return found;
-      }),
-    ).toEqual([]);
   });
 
   it("takes every colour from the theme and every size of type from its scale", () => {
