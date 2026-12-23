@@ -4,13 +4,10 @@ import {
   type InboxThread,
 } from "@orz/fixtures/inbox.ts";
 import { Badge } from "@orz/ui/components/badge";
-import {
-  FilterMenu,
-  MatchedText,
-  matchText,
-} from "@orz/ui/components/filter-menu";
+import { FilterMenu } from "@orz/ui/components/filter-menu";
 import { Frame } from "@orz/ui/components/frame";
 import { List, ListItem, ListItemSelect } from "@orz/ui/components/list";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import { SelectionBar } from "@orz/ui/components/selection-bar";
 import {
   ToolbarButton,

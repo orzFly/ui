@@ -1,0 +1,69 @@
+/* What a player keeps with its look turned off: the picture as wide as its frame, the button over it
+   that starts it, and the two of them and the bar sharing the screen once the frame fills it.
+
+   The button covers the picture and centres its disc, and the disc its mark: both are boxes with a
+   size only as grids, so the display and the centring are here with the sizes.
+
+   Full screen, the frame is a column: the bar keeps its height and the picture takes the rest. It
+   is in orz.context, as a frame's look sets its display.
+
+   In a viewer the picture is no taller than what the bar, 2.25rem, leaves of the pane, until it
+   fills the screen. Outside one
+   there is no pane, and it has no cap: a length no picture reaches, since `none` has no place in a
+   sum. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-media-screen {
+    position: relative;
+  }
+  .orz-video-player:fullscreen > .orz-media-screen {
+    min-height: 0;
+    flex: 1;
+  }
+
+  .orz-media-player-video {
+    display: block;
+    width: 100%;
+    object-fit: contain;
+  }
+  .orz-attachment-viewer-video .orz-media-player-video {
+    max-height: calc(
+      var(--attachment-pane-height, calc(infinity * 1px)) -
+      2.25rem
+    );
+  }
+  .orz-video-player:fullscreen .orz-media-player-video {
+    height: 100%;
+    max-height: none;
+  }
+
+  .orz-media-player-start {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+  .orz-media-player-start-disc {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+}
+
+@layer orz.context {
+  .orz-frame.orz-video-player:fullscreen {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* An icon's own size, over the rule of a row or a button that sizes any icon in it, which weighs
+     one class in this layer. */
+  svg.orz-media-player-start-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}

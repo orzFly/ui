@@ -8,13 +8,10 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
 } from "@orz/ui/components/dropdown-menu";
-import {
-  FilterMenu,
-  MatchedText,
-  matchText,
-} from "@orz/ui/components/filter-menu";
+import { FilterMenu } from "@orz/ui/components/filter-menu";
 import { Frame, FrameBar } from "@orz/ui/components/frame";
 import { Kbd } from "@orz/ui/components/kbd";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import {
   SegmentedControl,
   SegmentedControlCount,

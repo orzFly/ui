@@ -599,15 +599,21 @@ describe("package READMEs", () => {
 
   it("caps the code views and the viewer's pane at the heights the READMEs write", () => {
     const [card = ""] = captured(
-      read("packages/ui-code/src/content.tsx"),
-      /return "max-h-\[(\d+vh)\] overflow-auto";/,
+      read("packages/ui-code/src/css/code-block.base.css"),
+      /\.orz-code-block-box--fit-flow \{\s*max-height: (\d+vh);/,
     );
-    const patch = read("packages/ui-code/src/patch-view.tsx");
-    const [flow = ""] = captured(patch, /flow: "max-h-\[(\d+vh)\]/);
-    const [patchPane = ""] = captured(patch, /pane: "max-h-\[calc\((\d+vh)-/);
+    const patch = read("packages/ui-code/src/css/patch-view.base.css");
+    const [flow = ""] = captured(
+      patch,
+      /\.orz-patch-view--fit-flow \{\s*max-height: (\d+vh);/,
+    );
+    const [patchPane = ""] = captured(
+      patch,
+      /\.orz-patch-view--fit-pane \{\s*max-height: calc\((\d+vh) -/,
+    );
     const [pane = ""] = captured(
-      read("packages/ui-content/src/attachment/viewer.tsx"),
-      /\[--attachment-pane-height:(\d+vh)\]/,
+      read("packages/ui-content/src/css/attachment-viewer.base.css"),
+      /--attachment-pane-height: (\d+vh);/,
     );
     expect(patchPane).toBe(pane);
     const code = read("packages/ui-code/README.md");

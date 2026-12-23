@@ -1,0 +1,55 @@
+/* A code block's strip, its tag and its Copy: one element in two forms, picked by CSS alone, so the
+   server and the client draw the same thing and nothing moves once the page hydrates. The frame
+   round it is Frame's look; `fence-frame` draws nothing itself and is what the strip is read from.
+
+   Where the pointer hovers it is a chip over the block's corner, brought up by hover or focus, so a
+   block at rest costs no height and covers nothing. Its ground is a popover's rather than the
+   block's own: on dark it stands a step above the code it floats over, and its key steps from it.
+   It is brought up by the frame's state with the strip as the subject, never through a mark on the
+   frame, whose `:is(… *)` restyled the whole block wherever the pointer crossed one. The hover is
+   asked of the device as well as of the pointer the page is set to: on a page set to a mouse on a
+   phone, a tap would leave the chip up. Its shadow is named by the token: the `shadow-menu` utility,
+   as the band's own, reads variables it does not register, and no other rule of this package would.
+
+   Elsewhere nothing would ever bring it up, so it is the band every headed block has (`frame-band`,
+   shared with Frame's lid), its key stepped from it, with the marker a chip has no room for. Either
+   way it is not printed. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/frame.css";
+
+@layer orz.default {
+  .orz-fence-tools {
+    @apply flex items-center text-muted-foreground select-none print:hidden;
+    @variant can-hover {
+      @apply absolute top-1 right-1 z-10 w-fit gap-0.5 rounded-control border border-border bg-popover p-px opacity-0 shadow-(--shadow-menu) transition-opacity duration-150 ease-out [--card:var(--popover)] motion-reduce:transition-none;
+      :where(.orz-fence-frame):focus-within & {
+        @apply opacity-100;
+      }
+      @media (hover: hover) {
+        :where(.orz-fence-frame):hover & {
+          @apply opacity-100;
+        }
+      }
+    }
+    @variant no-hover {
+      @apply gap-2 frame-band border-b py-0.5 pr-1 pl-2;
+    }
+  }
+
+  .orz-fence-lang {
+    @apply flex-1 truncate font-mono can-hover:flex-none can-hover:px-1.5 can-hover:text-ui-2xs;
+  }
+}
+
+@layer orz.context {
+  .orz-fence-tools > * {
+    @variant no-hover {
+      --card: var(--frame-band);
+    }
+  }
+  .orz-fence-tools > .orz-module-marker {
+    @apply can-hover:hidden;
+  }
+}

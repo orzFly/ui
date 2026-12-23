@@ -22,7 +22,7 @@ import {
 
 type Fonts = Pick<DiagramOptions, "fontFamily" | "fontFamilyMono">;
 
-/** The least share of its natural width a diagram is shrunk to in a column (`.mermaid-diagram`). */
+/** The least share of its natural width a diagram is shrunk to in a column (css/mermaid.base.css). */
 const MIN_SCALE = 0.75;
 /** A column's width is taken in these steps, so a few pixels either way lay nothing out again. */
 const STEP = 40;
@@ -107,7 +107,7 @@ function sameImages(
 
 /**
  * `source` drawn in the fonts in effect on `probe`; null until the first drawing is back. The
- * colours are CSS variables (styles.css), so a new theme repaints it as it stands. The fonts are
+ * colours are CSS variables (css/mermaid.css), so a new theme repaints it as it stands. The fonts are
  * read again on a theme change, and it is drawn again when they differ then, or when a web font
  * arrives, or when the `MermaidImageProvider` above answers otherwise for one of its images.
  *

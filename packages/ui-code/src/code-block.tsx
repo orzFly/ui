@@ -1,6 +1,7 @@
+import "#base/code-block.css";
+import "#look/code-block.css";
 import { CopyButton } from "@orz/ui/components/copy-button";
 import { isApplePlatform } from "@orz/ui/lib/platform";
-import { cn } from "@orz/ui/lib/utils";
 import {
   DEFAULT_SYNTAX,
   type SyntaxSlots,
@@ -30,6 +31,7 @@ import {
   type CodeWorkerFactory,
   useCodeWorkerFactory,
 } from "./code-worker.tsx";
+import { cls, partClass } from "./names.ts";
 import { useNear } from "./near.ts";
 import { STAND_IN_LINES, useServed } from "./stand-in.ts";
 import {
@@ -315,7 +317,7 @@ export const PIERRE_THEME = DEFAULT_SYNTAX;
 /**
  * "system" makes pierre inject no color-scheme pin of its own; the actual
  * scheme is forced from the outer tree by the `diffs-container` rules in
- * this package's styles.css, which follow the app theme (T-36). Options objects that
+ * css/code-block.base.css, which follow the app theme (T-36). Options objects that
  * captured this value at module scope stay correct for the same reason.
  */
 export const PIERRE_THEME_TYPE = "system" as const;
@@ -378,9 +380,14 @@ export function usePierreSyntaxTheme(): SyntaxTheme | null {
   return loaded ? theme : null;
 }
 
-// A markdown document, which a fence sits inside, draws its `pre` and `code` in a grey box,
-// padded and in smaller type, that pierre never draws; each class here beats it.
-const PLAIN_PRE = "m-0 rounded-none bg-transparent p-0 [font:inherit]";
+const BLOCK = partClass("code-block");
+const BODY = partClass("code-block-body");
+const COPY = partClass("code-block-copy");
+const VIEW = partClass("code-block-view");
+const PLAIN = partClass("code-block-plain");
+const PLAIN_NUMBERS = partClass("code-block-plain-numbers");
+const PLAIN_TEXT = partClass("code-block-plain-text");
+const PLAIN_CODE = partClass("code-block-plain-code");
 
 // A block per line carries the line's own hang. The newlines stay in the text
 // between the blocks, so it copies and reads as written.
@@ -406,49 +413,45 @@ function wrappedLines(contents: string): ReactNode {
 /**
  * The code, unhighlighted, drawn as pierre draws it: what every code surface
  * shows until pierre has drawn, and for good when it cannot. Anything else
- * jumps when the highlighting arrives (UI-227). So, as pierre: its 8px layout
- * margin, left unpainted, then its background (`diffs-container`'s, in
- * styles.css) with 8px above and below the lines; the page's monospace, which
- * styles.css hands pierre too, at 13px on 20px lines with tabs two wide, or
- * what pierre's `--diffs-*` properties make them;
- * 1ch either side of a line. A snippet wraps, hanging each line's continuation
- * rows as pierre does; a file scrolls sideways beside its line numbers, which
- * take pierre's gutter: 2ch before, at least 3ch wide, 1ch and its 2px rule
- * after, in the muted foreground styles.css hands pierre.
+ * jumps when the highlighting arrives (UI-227), so it is laid out as pierre
+ * lays it out (css/code-block.base.css), hanging a wrapped line's continuation
+ * rows as pierre does. A file's line numbers are as wide as its last one.
  */
 export function PlainCodeFallback({
   contents,
   lineNumbers = false,
+  total,
   className,
 }: {
   contents: string;
   lineNumbers?: boolean;
+  /** How many lines the file has, where `contents` is only its start. */
+  total?: number;
   /** The view's own: it caps the height, around the margin as pierre's root does. */
   className?: string;
 }) {
   const count = lineNumbers ? contents.split("\n").length : 0;
   return (
     <div className={className}>
-      <div className="my-2 flex bg-background pt-2 font-mono text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [tab-size:var(--diffs-tab-size,2)]">
+      <div data-slot="code-block-plain" className={PLAIN}>
         {lineNumbers && (
           <pre
+            data-slot="code-block-plain-numbers"
             aria-hidden
-            className={cn(
-              PLAIN_PRE,
-              "box-content min-w-[var(--diffs-min-number-column-width,3ch)] shrink-0 border-r-2 border-transparent pr-[1ch] pl-[2ch] text-right text-muted-foreground select-none",
-            )}
+            className={PLAIN_NUMBERS}
+            // pierre's stylesheet reads 3ch, which it then sets to the digits
+            // of the file's last number, drawn or not.
+            style={{
+              minWidth: `var(--diffs-min-number-column-width, ${String(total ?? count).length}ch)`,
+            }}
           >
             {Array.from({ length: count }, (_, index) => index + 1).join("\n")}
           </pre>
         )}
         <pre
-          className={cn(
-            PLAIN_PRE,
-            "min-w-0 flex-1",
-            lineNumbers
-              ? "overflow-x-auto overflow-y-hidden px-[1ch] [scrollbar-width:thin]"
-              : "wrap-anywhere pb-2 whitespace-pre-wrap",
-          )}
+          data-slot="code-block-plain-text"
+          data-numbered={lineNumbers ? "" : undefined}
+          className={PLAIN_TEXT}
           // The room under the last line is where a scroll bar goes, as it is
           // pierre's, so a line too long for the box makes it no taller.
           style={
@@ -457,7 +460,7 @@ export function PlainCodeFallback({
               : undefined
           }
         >
-          <code className={PLAIN_PRE}>
+          <code data-slot="code-block-plain-code" className={PLAIN_CODE}>
             {lineNumbers ? contents : wrappedLines(contents)}
           </code>
         </pre>
@@ -466,9 +469,22 @@ export function PlainCodeFallback({
   );
 }
 
-/** Whether a view's classes cap its height, `max-h-96` or `md:h-full`: they are Tailwind's. */
+/** Parts whose look caps the height of the view they are on, at every `fit`. */
+const CAPS = new Set<string>([
+  cls("orz-code-block-box"),
+  cls("orz-patch-view"),
+]);
+
+/**
+ * Whether a view's classes cap its height: a part of this package's that does, or a caller's
+ * `max-h-96` or `md:h-full`, which are Tailwind's.
+ */
 function capsHeight(className: string | undefined): boolean {
-  return className !== undefined && /(^|[\s:])(max-)?h-/.test(className);
+  if (className === undefined) return false;
+  return (
+    /(^|[\s:])(max-)?h-/.test(className) ||
+    className.split(/\s+/).some((name) => CAPS.has(name))
+  );
 }
 
 /**
@@ -504,10 +520,15 @@ export function LoadingCodeFallback({
     }
     return end === -1 ? contents : contents.slice(0, end);
   }, [contents, cut]);
+  const total = useMemo(
+    () => (lineNumbers ? contents.split("\n").length : undefined),
+    [contents, lineNumbers],
+  );
   return (
     <PlainCodeFallback
       contents={drawn}
       lineNumbers={lineNumbers}
+      total={total}
       className={className}
     />
   );
@@ -687,16 +708,11 @@ const COMMIT_MESSAGE_CSS = `
 
 /**
  * px; the header rows `PatchFiles` callers draw must be exactly
- * `var(--patch-header-height)` tall, which is this with a pointer.
+ * `var(--patch-header-height)` tall, which is this with a pointer. The box they
+ * hand it says so (css/patch-view.base.css): pierre reserves the height without
+ * measuring, so PatchFiles reads it back off that.
  */
 const PATCH_HEADER_HEIGHT = 36;
-// On touch a header row is the touch spacing tall: the box the diffs scroll in
-// clips a shorter row's controls at its top and bottom, and the row pinned
-// to its top. Literal, for Tailwind to find; pierre reserves the height
-// without measuring, so PatchFiles reads it back off its box.
-export const PATCH_HEADER_ROOM =
-  "[--patch-header-height:36px] touch:[--patch-header-height:var(--spacing-touch)]";
-
 function patchOptions(
   theme: SyntaxTheme,
   headerHeight: number,
@@ -958,7 +974,7 @@ function NearCodeView({
     [onceFree],
   );
   return (
-    <div ref={nearRef} className="relative">
+    <div ref={nearRef} data-slot="code-block-view" className={VIEW}>
       {!ready && (
         <LoadingCodeFallback
           contents={contents}
@@ -1103,13 +1119,11 @@ export function CodeBlock({
   // On touch Copy keeps the rest of its hit area inside the block, for
   // whatever frame the block is set in, which may clip.
   return (
-    <div data-slot="code-block" className="flex">
-      <div className="min-w-0 flex-1">{block}</div>
-      <CopyButton
-        text={contents}
-        size="sm"
-        className="m-1 shrink-0 text-muted-foreground hover:text-foreground touch:m-hit-field touch:hit-area"
-      />
+    <div data-slot="code-block" className={BLOCK}>
+      <div data-slot="code-block-body" className={BODY}>
+        {block}
+      </div>
+      <CopyButton text={contents} size="sm" className={COPY} />
     </div>
   );
 }
@@ -1256,7 +1270,7 @@ export function PatchFiles({
   text: string;
   /**
    * Shows until the diffs are drawn, which is not before the reader is near:
-   * as tall as they will be, given `className` and `PATCH_HEADER_ROOM`.
+   * as tall as they will be, given `className`.
    */
   standIn?: ReactNode;
   className: string;
@@ -1361,7 +1375,7 @@ export function PatchFiles({
     return <PlainCodeFallback contents={text} className={className} />;
   return (
     <CodeViewBoundary contents={text} className={className}>
-      <div ref={nearRef} className="relative">
+      <div ref={nearRef} data-slot="code-block-view" className={VIEW}>
         {!ready && standIn}
         {near && patches !== null && (
           <div style={ready ? undefined : MOUNTING}>
@@ -1369,7 +1383,7 @@ export function PatchFiles({
               ref={viewRef}
               items={items}
               options={options}
-              className={cn(PATCH_HEADER_ROOM, className)}
+              className={className}
               containerRef={containerRef}
               renderCustomHeader={renderHeader}
             />

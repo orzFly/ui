@@ -1,3 +1,4 @@
+import { frameBarClass } from "@orz/ui/components/frame";
 import { ToolbarButton } from "@orz/ui/components/toolbar";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
 import { readPart } from "@orz/ui/names";
@@ -25,9 +26,6 @@ const TEXT = "const a = 1;\nconst b = 2;";
 const slot = (root: Element, name: string) =>
   root.querySelector(`[data-slot=${name}]`);
 
-const classes = (el: Element | null | undefined) =>
-  el?.className.split(/\s+/) ?? [];
-
 /** The lucide glyph an element draws, read off its own class. */
 const glyph = (el: Element | null | undefined) =>
   [...(el?.querySelector("svg")?.classList ?? [])].find(
@@ -54,46 +52,77 @@ describe("FenceFrame", () => {
     );
     const tools = slot(container, "fence-tools");
     expect(slot(tools as Element, "fence-lang")?.textContent).toBe("ts");
-    expect(classes(slot(tools as Element, "fence-lang"))).toContain(
-      "font-mono",
-    );
-    const strip = classes(tools);
-    expect(strip).toEqual(
-      expect.arrayContaining([
-        "select-none",
-        "text-muted-foreground",
-        // Where hover brings it up, a chip over the corner that costs the
-        // block no height at rest.
-        "can-hover:absolute",
-        "can-hover:opacity-0",
-        "can-hover:bg-popover",
-        "can-hover:shadow-menu",
-        "can-hover:[@media(hover:hover)]:[:where([data-slot=fence-frame]):hover_&]:opacity-100",
-        "can-hover:[:where([data-slot=fence-frame]):focus-within_&]:opacity-100",
-        // Elsewhere nothing would, so it is the band a header is.
-        "no-hover:border-b",
-        "no-hover:border-border",
-        "no-hover:bg-key",
-        "no-hover:shadow-lid",
-        "no-hover:touch:min-h-touch",
-        // Copy steps its key from the band it stands on, as a header's
-        // commands do; calc() takes no `+` without the spaces around it.
-        "no-hover:[--content-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))]",
-        "no-hover:*:[--card:var(--content-band)]",
-      ]),
-    );
-    // Neither form is the default, so neither leaks into the other.
-    expect(tools?.className).not.toMatch(/(^|\s)(absolute|opacity-0|bg-key)\b/);
-    // The marker shows in the header form only.
-    expect(classes(slot(tools as Element, "module-marker"))).toContain(
-      "can-hover:hidden",
-    );
     const copy = screen.getByRole("button", { name: "Copy" });
     // Copy takes the strip's colour, as it takes a header's.
-    expect(copy.className).not.toMatch(/(^|\s)text-muted-foreground\b/);
+    expect(partCascaded(copy, "color")).toBeUndefined();
     // The strip is no bar: Copy keeps its size.
     expect(readPart(copy, "button")?.size).toBe("icon-xs");
     expect(slot(container, "content-header")).toBeNull();
+  });
+
+  describe("its strip", () => {
+    const draw = () => {
+      const { container } = render(
+        <FenceFrame text={TEXT} lang="ts">
+          <pre>{TEXT}</pre>
+        </FenceFrame>,
+      );
+      const tools = slot(container, "fence-tools") as Element;
+      return { frame: slot(container, "fence-frame") as Element, tools };
+    };
+
+    it("is a chip over the corner where the pointer hovers, up only while the block is hovered or holds the focus", () => {
+      const { frame, tools } = draw();
+      expect(partCascaded(tools, "position")).toBe("absolute");
+      expect(partCascaded(tools, "background-color")).toBe("var(--popover)");
+      expect(partCascaded(tools, "--card")).toBe("var(--popover)");
+      expect(partCascaded(tools, "min-height")).toBeUndefined();
+      const marker = slot(tools, "module-marker") as Element;
+      expect(partCascaded(marker, "display")).toBe("none");
+      expect(partCascaded(tools, "opacity")).toBe("0");
+      frame.setAttribute("data-hover", "");
+      expect(partCascaded(tools, "opacity")).toBe("1");
+      frame.removeAttribute("data-hover");
+      frame.setAttribute("data-focus-within", "");
+      expect(partCascaded(tools, "opacity")).toBe("1");
+    });
+
+    it("is the band a header is where nothing hovers, a hit area tall", () => {
+      const { tools } = draw();
+      const band = document.createElement("div");
+      band.className = frameBarClass("top");
+      const touch = { touch: true };
+      for (const property of [
+        "background-color",
+        "border-bottom-width",
+        "border-bottom-color",
+        "box-shadow",
+        "font-size",
+        "color",
+        "--frame-band",
+      ])
+        expect(partCascaded(tools, property, touch), property).toBe(
+          partCascaded(band, property, touch),
+        );
+      expect(partCascaded(tools, "position", touch)).toBeUndefined();
+      expect(partCascaded(tools, "opacity", touch)).toBeUndefined();
+      expect(partCascaded(tools, "min-height", touch)).toBe(
+        "var(--spacing-touch, 36px)",
+      );
+      const marker = slot(tools, "module-marker") as Element;
+      expect(partCascaded(marker, "display", touch)).not.toBe("none");
+      // Copy steps its key from the band it stands on, as a header's commands do.
+      const copy = tools.querySelector("button") as Element;
+      expect(partCascaded(copy, "--card", touch)).toBe("var(--frame-band)");
+    });
+
+    it("sets its tag in the code's face, and is not printed", () => {
+      const { tools } = draw();
+      expect(
+        partCascaded(slot(tools, "fence-lang") as Element, "font-family"),
+      ).toMatch(/^var\(--font-mono\b/);
+      expect(partCascaded(tools, "display", { print: true })).toBe("none");
+    });
   });
 
   it("names an untagged block `text`", () => {
@@ -414,9 +443,11 @@ describe("FenceFrame", () => {
     );
     // A hit area tall, in either strip; the buttons' own room keeps them in
     // from the side.
-    expect(classes(slot(container, "fence-tools"))).toContain(
-      "no-hover:touch:min-h-touch",
-    );
+    expect(
+      partCascaded(slot(container, "fence-tools") as Element, "min-height", {
+        touch: true,
+      }),
+    ).toBe("var(--spacing-touch, 36px)");
     const head = slot(container, "content-header");
     if (head === null) throw new Error("no header");
     expect(partCascaded(head, "min-height", { touch: true })).toBe(

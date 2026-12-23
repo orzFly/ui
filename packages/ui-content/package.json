@@ -253,6 +253,102 @@
       },
       "@orz/source": "./src/css/zoom-canvas.base.css",
       "default": "./dist/css/zoom-canvas.base.css"
+    },
+    "#look/attachment-list.css": {
+      "orz-unstyled-attachment-list": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/attachment-list.css",
+      "default": "./dist/css/attachment-list.css"
+    },
+    "#base/attachment-list.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/attachment-list.base.css",
+      "default": "./dist/css/attachment-list.base.css"
+    },
+    "#look/attachment-viewer.css": {
+      "orz-unstyled-attachment-viewer": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/attachment-viewer.css",
+      "default": "./dist/css/attachment-viewer.css"
+    },
+    "#base/attachment-viewer.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/attachment-viewer.base.css",
+      "default": "./dist/css/attachment-viewer.base.css"
+    },
+    "#look/media-player.css": {
+      "orz-unstyled-media-player": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/media-player.css",
+      "default": "./dist/css/media-player.css"
+    },
+    "#base/media-player.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/media-player.base.css",
+      "default": "./dist/css/media-player.base.css"
+    },
+    "#look/media-compare.css": {
+      "orz-unstyled-media-compare": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/media-compare.css",
+      "default": "./dist/css/media-compare.css"
+    },
+    "#base/media-compare.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/media-compare.base.css",
+      "default": "./dist/css/media-compare.base.css"
     }
   },
   "files": [

@@ -1,3 +1,5 @@
+import "#base/ansi-view.css";
+import "#look/ansi-view.css";
 import { Badge } from "@orz/ui/components/badge";
 import { BUTTON_IN_FIELD, Button } from "@orz/ui/components/button";
 import {
@@ -8,7 +10,7 @@ import {
 } from "@orz/ui/components/dropdown-menu";
 import { InfoPopover } from "@orz/ui/components/info-popover";
 import { CommandTooltip, useToolbar } from "@orz/ui/components/toolbar";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import {
   CaseSensitiveIcon,
   ChevronDownIcon,
@@ -25,6 +27,7 @@ import {
   type ReactNode,
   useRef,
 } from "react";
+import { partClass } from "../names.ts";
 import type { LevelCounts } from "../parse/level-tracker.ts";
 import { LEVELS, type LogLevel } from "../parse/levels.ts";
 import { MATCH_CAP } from "./search.ts";
@@ -35,21 +38,6 @@ export type LevelKey = LogLevel | "other";
 export const LEVEL_KEYS: readonly LevelKey[] = [...LEVELS, "other"];
 
 const formatCount = (n: number) => n.toLocaleString("en-US");
-
-/** The search box's height at its bar's size, as a `ToolbarSearch`'s own field takes it. */
-const BOX_HEIGHT = {
-  xs: "h-control-xs",
-  sm: "h-control-sm",
-  default: "h-control",
-} as const;
-
-// In an `xs` box the buttons are as tall as its inside, which `icon-xs`
-// buttons, as tall as the box, would overflow. On touch the box is a field's
-// own height, and they are `xs` ones inside it, as in any field
-// (`BUTTON_IN_FIELD`): written again under touch here, where this size, in
-// the buttons' classes, would win over it.
-const IN_XS_BOX =
-  "size-[calc(var(--spacing-control-xs)-2px)] touch:size-control-xs";
 
 /**
  * The filter after a click on the chip of `key`: a click toggles it, a
@@ -76,44 +64,39 @@ export interface LevelChipsProps {
   counts: LevelCounts;
   hidden: ReadonlySet<LevelKey>;
   onChange: (hidden: Set<LevelKey>) => void;
-  className?: string;
 }
 
 /**
  * A toggle chip per level that occurs, with its line count, then what a chip's face cannot show
  * (Shift+click) behind an `InfoPopover`.
  */
-export function LevelChips({
-  counts,
-  hidden,
-  onChange,
-  className,
-}: LevelChipsProps) {
+export function LevelChips({ counts, hidden, onChange }: LevelChipsProps) {
   const present = LEVEL_KEYS.filter((key) => counts[key] > 0);
   const onClick = (key: LevelKey) => (event: MouseEvent) =>
     onChange(toggleLevel(hidden, key, event.shiftKey, present));
   return (
-    <div className={cn("flex flex-wrap gap-1", className)}>
+    <div data-slot="ansi-view-chips" className={partClass("ansi-view-chips")}>
       {present.map((key) => (
         <Button
           key={key}
           size="xs"
           variant="ghost"
           aria-pressed={!hidden.has(key)}
-          // styles.css gives [data-level] its --log-level, which colours the dot.
+          // The look gives it the level's colour by this, which its dot takes.
           data-level={key === "other" ? undefined : key}
-          // On touch a chip keeps its size, as a Toggle does, where a button
-          // is a field's height, and the rest of the touch spacing above and
-          // below it, so the lines of chips that wrap share no tap.
-          className="rounded-chip font-mono text-muted-foreground line-through opacity-60 hover:text-foreground touch:my-hit-xs touch:h-control-xs aria-pressed:text-foreground aria-pressed:no-underline aria-pressed:opacity-100"
+          className={partClass("ansi-view-chip")}
           onClick={onClick(key)}
         >
           <span
             aria-hidden
-            className="size-2 rounded-full bg-[var(--log-level,var(--color-muted-foreground))]"
+            data-slot="ansi-view-chip-dot"
+            className={partClass("ansi-view-chip-dot")}
           />
           {key === "other" ? "Other" : key.toUpperCase()}{" "}
-          <span className="text-muted-foreground">
+          <span
+            data-slot="ansi-view-chip-count"
+            className={partClass("ansi-view-chip-count")}
+          >
             {formatCount(counts[key])}
           </span>
         </Button>
@@ -158,17 +141,19 @@ export interface SearchBoxProps {
   onLeave: () => void;
 }
 
+// Each of them is a field's own button: `xs` on touch, whatever its bar's size.
+const IN_BOX = clsx(BUTTON_IN_FIELD, partClass("ansi-view-search-button"));
+const MODE = clsx(IN_BOX, partClass("ansi-view-search-mode"));
+
 function Toggle({
   label,
   pressed,
   onPressed,
-  className,
   children,
 }: {
   label: string;
   pressed: boolean;
   onPressed: (on: boolean) => void;
-  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -178,7 +163,7 @@ function Toggle({
         variant="ghost"
         aria-label={label}
         aria-pressed={pressed}
-        className={className}
+        className={MODE}
         onClick={() => onPressed(!pressed)}
       >
         {children}
@@ -216,33 +201,32 @@ export function SearchBox({
   const invalid = counter.error !== null && query !== "";
   const field = useRef<HTMLInputElement>(null);
   const toolbar = useToolbar();
-  const size = toolbar?.size ?? "default";
-  const inBox = cn(BUTTON_IN_FIELD, size === "xs" && IN_XS_BOX);
   // Holding a phone's bar, the box is as wide as the screen and no wider:
   // the modes, set once a search, give their room to the query and go into
   // one menu, while the steps a search is gone through stay at hand.
   const gathered = !!toolbar?.searchTakeover && !!toolbar.coarsePointer;
   const modesOn = [caseSensitive, regex, onlyMatching].filter(Boolean).length;
-  const mode = cn(inBox, gathered && "hidden");
   return (
     <div
       data-slot="ansi-search"
-      // The input and its buttons sit in one sunken field. Its icons, the
-      // glass's and the buttons', move down to the well's lit middle, below
-      // the box's; the words stay on the line their height gives them.
-      className={cn(
-        "flex w-full min-w-0 items-center gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-field pl-1.5 shadow-sunken has-[input:focus-visible]:focus-ring touch:h-field-touch [&_svg]:translate-y-(--sunken-centre)",
-        BOX_HEIGHT[size],
-      )}
+      data-filled={query !== "" ? "" : undefined}
+      data-gathered={gathered ? "" : undefined}
+      data-invalid={invalid ? "" : undefined}
+      className={partClass("ansi-search")}
     >
       <SearchIcon
         aria-hidden
-        className="size-3 shrink-0 text-muted-foreground"
+        data-slot="ansi-view-search-glass"
+        className={partClass("ansi-view-search-glass")}
       />
       {/* The clear button lies over the field's end, so it takes none of
           the room the query is read in. */}
-      <div className="relative flex min-w-0 flex-auto items-center">
+      <div
+        data-slot="ansi-view-search-field"
+        className={partClass("ansi-view-search-field")}
+      >
         <input
+          data-slot="ansi-view-search-input"
           ref={field}
           type="search"
           aria-label="Search log"
@@ -251,17 +235,7 @@ export function SearchBox({
           value={query}
           onChange={(event) => onQuery(event.target.value)}
           onKeyDown={onKeyDown}
-          // The browser's own placeholder, the text at half strength, reads
-          // below 4.5:1 on a title bar's field; a field's muted grey does
-          // not. Its own clear button would be drawn in the browser's
-          // colours, or not at all; the box draws the library's, as
-          // ToolbarSearch does. Under a finger a field's 16px, which iOS
-          // Safari needs not to zoom the page on focus; with a mouse the
-          // bar's own size, which 16px would overfill in an `xs` box.
-          className={cn(
-            "h-full w-36 min-w-0 flex-auto bg-transparent px-1 font-mono text-foreground outline-none placeholder:text-muted-foreground aria-invalid:text-destructive touch:text-base [&::-webkit-search-cancel-button]:hidden",
-            query !== "" && "pe-5",
-          )}
+          className={partClass("ansi-view-search-input")}
         />
         {query !== "" && (
           <CommandTooltip enabled text="Clear">
@@ -269,7 +243,7 @@ export function SearchBox({
               size="icon-xs"
               variant="ghost"
               aria-label="Clear"
-              className={cn(inBox, "absolute end-0 mx-0")}
+              className={clsx(IN_BOX, partClass("ansi-view-search-clear"))}
               // The field keeps the focus, and the keyboard with it.
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
@@ -283,11 +257,9 @@ export function SearchBox({
         )}
       </div>
       <span
+        data-slot="ansi-view-search-count"
         aria-live="polite"
-        className={cn(
-          "shrink-0 text-right text-muted-foreground tabular-nums",
-          invalid && "text-destructive",
-        )}
+        className={partClass("ansi-view-search-count")}
       >
         {counterLabel(query, counter)}
       </span>
@@ -296,7 +268,7 @@ export function SearchBox({
           size="icon-xs"
           variant="ghost"
           aria-label="Previous match"
-          className={inBox}
+          className={IN_BOX}
           onClick={() => onStep(true)}
         >
           <ChevronUpIcon />
@@ -307,7 +279,7 @@ export function SearchBox({
           size="icon-xs"
           variant="ghost"
           aria-label="Next match"
-          className={inBox}
+          className={IN_BOX}
           onClick={() => onStep(false)}
         >
           <ChevronDownIcon />
@@ -317,23 +289,16 @@ export function SearchBox({
         label="Match case"
         pressed={caseSensitive}
         onPressed={onCaseSensitive}
-        className={mode}
       >
         <CaseSensitiveIcon />
       </Toggle>
-      <Toggle
-        label="Regular expression"
-        pressed={regex}
-        onPressed={onRegex}
-        className={mode}
-      >
+      <Toggle label="Regular expression" pressed={regex} onPressed={onRegex}>
         <RegexIcon />
       </Toggle>
       <Toggle
         label="Only matching lines"
         pressed={onlyMatching}
         onPressed={onOnlyMatching}
-        className={mode}
       >
         <ListFilterIcon />
       </Toggle>
@@ -349,18 +314,15 @@ export function SearchBox({
                     ? `Search options (${modesOn} on)`
                     : "Search options"
                 }
-                // Beside a count it is as wide as it holds, as the ⋯ is.
-                className={cn(
-                  inBox,
-                  modesOn > 0 && "mx-0 w-auto gap-[3px] px-1 touch:w-auto",
-                )}
+                data-counted={modesOn > 0 ? "" : undefined}
+                className={clsx(IN_BOX, partClass("ansi-view-search-options"))}
               >
                 <SlidersHorizontalIcon />
                 {modesOn > 0 && (
                   <Badge
                     variant="marker"
                     aria-hidden
-                    className="h-4 min-w-4 px-1 py-0 leading-none tabular-nums"
+                    className={partClass("ansi-view-search-options-count")}
                   >
                     {modesOn}
                   </Badge>

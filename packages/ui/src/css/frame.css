@@ -30,9 +30,8 @@
    stepped from the frame's card, ruled off from what lies between them in the frame's hairline,
    a row tall, and on touch as tall as a hit area, since the frame clips. What stands on the band
    steps its own keys from the band rather than the card, so a command under the pointer still
-   rises out of it; a ghost command takes the band's muted colour until hovered. The spaces in
-   the band's calc() are written as underscores: a calc() whose + has no space round it is
-   invalid, and the band would draw no colour at all.
+   rises out of it; a ghost command takes the band's muted colour until hovered. The band is
+   `frame-band`, which a strip of another package's draws as well (shared/frame.css).
 
    A bar in an intent (its own frame's, which FrameBar passes it, never an ancestor's) is the
    status colour's tint, its keys stepped from it, ruled off in the frame's edge, and its words,
@@ -51,6 +50,7 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/frame.css";
 
 @layer orz.default {
   :where(.orz-frame) {
@@ -105,7 +105,7 @@
   }
 
   .orz-frame-bar {
-    @apply min-h-row border-border bg-key text-ui-sm text-muted-foreground shadow-lid select-none [--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] touch:min-h-touch;
+    @apply min-h-row frame-band touch:min-h-touch;
   }
   .orz-frame-bar--side-top {
     @apply border-b;

@@ -3,8 +3,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
 } from "@orz/ui/components/dropdown-menu";
-import { MatchedText } from "@orz/ui/components/filter-menu";
 import { Input } from "@orz/ui/components/input";
+import { MatchedText } from "@orz/ui/components/matched-text";
 import {
   Tree,
   TreeCount,

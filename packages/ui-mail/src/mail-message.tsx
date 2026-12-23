@@ -1,5 +1,7 @@
+import "#base/mail-message.css";
+import "#look/mail-message.css";
 import { LoadFailure } from "@orz/ui/components/load-failure";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import {
   type ReactNode,
   useCallback,
@@ -9,6 +11,7 @@ import {
 } from "react";
 import { loadPostalMime } from "./load-postal-mime.ts";
 import { MailView } from "./mail-view.tsx";
+import { partClass } from "./names.ts";
 import { type MailData, parseMail } from "./parse.ts";
 
 export type MailRaw = ArrayBuffer | Uint8Array | string;
@@ -83,7 +86,10 @@ export function useParsedMail(raw: MailRaw): Parsed {
 
 export function MailReading({ className }: { className?: string }) {
   return (
-    <p className={cn("text-muted-foreground text-ui", className)}>
+    <p
+      data-slot="mail-message-reading"
+      className={clsx(partClass("mail-message-reading"), className)}
+    >
       Reading message…
     </p>
   );
@@ -100,9 +106,22 @@ export function MailError({
   children?: ReactNode;
 }) {
   return (
-    <div className={cn("flex flex-col gap-1 text-ui", className)}>
-      <p className="font-medium">Couldn't read this message.</p>
-      <p className="text-muted-foreground">{error.message}</p>
+    <div
+      data-slot="mail-message-error"
+      className={clsx(partClass("mail-message-error"), className)}
+    >
+      <p
+        data-slot="mail-message-error-title"
+        className={partClass("mail-message-error-title")}
+      >
+        Couldn't read this message.
+      </p>
+      <p
+        data-slot="mail-message-error-detail"
+        className={partClass("mail-message-error-detail")}
+      >
+        {error.message}
+      </p>
       {children}
     </div>
   );

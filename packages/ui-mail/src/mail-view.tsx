@@ -1,8 +1,9 @@
+import "#base/mail-message.css";
+import "#look/mail-message.css";
 import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@orz/ui/components/segmented-control";
-import { cn } from "@orz/ui/lib/utils";
 import {
   ContentTitleBarControls,
   type ContentTitleBarSlot,
@@ -11,10 +12,12 @@ import {
   AttachmentList,
   AttachmentViewerProvider,
 } from "@orz/ui-content/attachment";
+import { clsx } from "clsx";
 import { type ReactNode, useMemo, useState } from "react";
 import { prepareHtml } from "./html.ts";
 import { HtmlBody, PlainBody } from "./mail-body.tsx";
 import { MailHeader } from "./mail-header.tsx";
+import { partClass } from "./names.ts";
 import type { MailData } from "./parse.ts";
 import { useMailFiles } from "./parts.ts";
 
@@ -79,7 +82,12 @@ export function MailView({
     body = <PlainBody text={mail.text ?? ""} flowed={mail.flowed} />;
   } else {
     body = (
-      <p className="text-muted-foreground text-ui">This message has no text.</p>
+      <p
+        data-slot="mail-message-no-text"
+        className={partClass("mail-message-no-text")}
+      >
+        This message has no text.
+      </p>
     );
   }
 
@@ -87,11 +95,19 @@ export function MailView({
     // Its own viewer: an attachment opens over the message, and closing it
     // comes back here, even when the message is itself open in a viewer.
     <AttachmentViewerProvider>
-      <article className={cn("flex min-w-0 flex-col gap-4", className)}>
+      <article
+        data-slot="mail-message"
+        className={clsx(partClass("mail-message"), className)}
+      >
         <MailHeader mail={mail} />
         {formatSwitch &&
           (controlsTarget === undefined ? (
-            <div className="-mb-2 flex justify-end">{formatSwitch}</div>
+            <div
+              data-slot="mail-message-format"
+              className={partClass("mail-message-format")}
+            >
+              {formatSwitch}
+            </div>
           ) : (
             <ContentTitleBarControls slot={controlsTarget}>
               {formatSwitch}

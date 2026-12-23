@@ -1,12 +1,15 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { drawnIconSize } from "../../../ui/test/icon-size.ts";
 import {
   closeWindows,
   openWindow,
   ownRealm,
   renderThere,
 } from "../../../ui/test/other-window.tsx";
+import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import { AudioPlayer, VideoPlayer } from "../../src/attachment/index.ts";
+import { partClass } from "../../src/names.ts";
 
 /** The element whose whole text is `text`, though its parts are spans of their own. */
 const wholeText = (text: string) => (_: string, el: Element | null) =>
@@ -86,7 +89,9 @@ describe("VideoPlayer", () => {
     const frame = document.querySelector<HTMLElement>(
       '[data-slot="video-player"]',
     );
-    expect(frame?.classList).toContain("bg-black");
+    expect(partCascaded(frame as Element, "background-color")).toBe(
+      drawn("frame", "bg-black", "background-color"),
+    );
   });
 
   it("follows play and pause", () => {
@@ -358,7 +363,65 @@ describe("VideoPlayer", () => {
     );
     // With no picture there is nothing to stand on black, and muted text on
     // black would barely read.
-    expect(frame?.classList).not.toContain("bg-black");
+    expect(partCascaded(frame as Element, "background-color")).toBe(
+      drawn("frame", "bg-card", "background-color"),
+    );
+  });
+});
+
+describe("a video's look", () => {
+  const at = (slot: string) =>
+    document.querySelector(`[data-slot=${slot}]`) as HTMLElement;
+
+  // As the cascade's reader spells :fullscreen.
+  function draw(fullscreen: boolean) {
+    const { container } = render(
+      <VideoPlayer src="clip.webm" title="clip.webm" />,
+    );
+    if (fullscreen)
+      container.firstElementChild?.setAttribute("data-fullscreen", "");
+  }
+
+  it("fills the screen as a column, the picture taking what the bar leaves, with no edge", () => {
+    draw(true);
+    const frame = at("video-player");
+    expect(partCascaded(frame, "display")).toBe("flex");
+    expect(partCascaded(frame, "flex-direction")).toBe("column");
+    expect(partCascaded(frame, "border-radius")).toBe(
+      drawn("frame", "rounded-none", "border-radius"),
+    );
+    expect(partCascaded(frame, "--tw-ring-shadow")).toBe(
+      drawn("frame", "ring-0", "--tw-ring-shadow"),
+    );
+    expect(partCascaded(at("media-screen"), "flex")).toBe("1");
+    expect(partCascaded(at("media-screen"), "min-height")).toBe("0");
+    expect(partCascaded(media(), "height")).toBe("100%");
+    // The viewer's cap, a pane's height, would leave a band under it.
+    at("video-player").classList.add(
+      ...partClass("attachment-viewer-video").split(" "),
+    );
+    expect(partCascaded(media(), "max-height")).toBe("none");
+  });
+
+  it("is a frame at its picture's height otherwise", () => {
+    draw(false);
+    expect(partCascaded(at("video-player"), "display")).toBe("flow-root");
+    expect(partCascaded(at("media-screen"), "flex")).toBeUndefined();
+    expect(partCascaded(media(), "height")).toBeUndefined();
+    expect(partCascaded(media(), "width")).toBe("100%");
+    expect(partCascaded(media(), "max-height")).toBeUndefined();
+  });
+
+  it("covers the picture with the button that starts it, its disc in the middle", () => {
+    draw(false);
+    const start = at("media-player-start");
+    expect(partCascaded(start, "position")).toBe("absolute");
+    expect(partCascaded(start, "place-items")).toBe("center");
+    expect(partCascaded(at("media-player-start-disc"), "width")).toBe("3.5rem");
+    expect(partCascaded(at("media-player-start-disc"), "color")).toBe(
+      drawn("media-player-start-disc", "text-black", "color"),
+    );
+    expect(drawnIconSize(at("media-player-start-icon"))).toBe("size-6");
   });
 });
 
@@ -374,7 +437,7 @@ describe("AudioPlayer", () => {
       />,
     );
     expect(media().tagName).toBe("AUDIO");
-    expect(media().className).toMatch(/\bhidden\b/);
+    expect(media().hidden).toBe(true);
     expect(screen.getByText("tone.ogg")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
@@ -382,6 +445,11 @@ describe("AudioPlayer", () => {
       screen.queryByRole("button", { name: "Picture in picture" }),
     ).toBeNull();
     expect(screenArea()).toBeNull();
+    // With no picture over it, the bar has nothing to be ruled off from.
+    const bar = document.querySelector("[data-slot=media-controls]");
+    expect(partCascaded(bar as Element, "border-top-width")).toBe(
+      drawn("media-controls", "border-t-0", "border-top-width"),
+    );
   });
 
   it("takes the keys from its bar", () => {

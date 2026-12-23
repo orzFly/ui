@@ -4,9 +4,8 @@ import {
   FilterMenu,
   type FilterMenuRowState,
   type FilterMenuSection,
-  MatchedText,
-  matchText,
 } from "@orz/ui/components/filter-menu";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -337,7 +336,8 @@ const REVIEWERS: FilterMenuSection<Place>[] = [
   },
 ];
 
-const STAYING_OPEN_SOURCE = `import { FilterMenu, MatchedText } from "@orz/ui/components/filter-menu";
+const STAYING_OPEN_SOURCE = `import { FilterMenu } from "@orz/ui/components/filter-menu";
+import { MatchedText } from "@orz/ui/components/matched-text";
 import { SelectButton } from "@orz/ui/components/select";
 
 <FilterMenu
@@ -364,7 +364,8 @@ import { SelectButton } from "@orz/ui/components/select";
   <SelectButton>{label}</SelectButton>
 </FilterMenu>`;
 
-const LINKS_SOURCE = `import { FilterMenu, MatchedText } from "@orz/ui/components/filter-menu";
+const LINKS_SOURCE = `import { FilterMenu } from "@orz/ui/components/filter-menu";
+import { MatchedText } from "@orz/ui/components/matched-text";
 import { SelectButton } from "@orz/ui/components/select";
 
 <FilterMenu

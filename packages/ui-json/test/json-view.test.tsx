@@ -25,6 +25,7 @@ import { buttonCascaded } from "../../ui/test/button-css.ts";
 import { ownRealm } from "../../ui/test/other-window.tsx";
 import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import { JsonView } from "../src/json-view.tsx";
+import { sel } from "../src/names.ts";
 import { parseJson } from "../src/parse.ts";
 import { ROW_BUDGET } from "../src/tree.ts";
 import type { JsonSelection } from "../src/types.ts";
@@ -294,29 +295,40 @@ describe("JsonView menu", () => {
     });
     // Its own margins, which the selection's frame is built from, replace
     // the room an icon button keeps on both sides on touch.
-    const classes = button.className.split(/\s+/);
-    expect(classes).toEqual(
-      expect.arrayContaining([
-        "touch:mr-hit-field",
-        "touch:right-hit-field",
-        "touch:before:bg-inherit",
-      ]),
-    );
-    for (const side of ["margin-left", "margin-right"])
-      for (const touch of [false, true]) {
-        expect(
-          buttonCascaded(button, side, { touch, utilities: false }),
-          side,
-        ).toBe("var(--hit-room)");
-        expect(buttonCascaded(button, side, { touch }), side).not.toBe(
-          "var(--hit-room)",
-        );
-      }
     const box = tree().querySelector("[role=treeitem]")?.parentElement;
-    expect(box?.className).toContain("touch:[--json-slot:");
+    if (!box) throw new Error("the tree has no rows");
+    const hit = partCascaded(box, "--json-hit", { touch: true }) ?? "";
+    expect(hit).toContain("--spacing-hit-field");
+    expect(partCascaded(box, "--json-slot", { touch: true })).toContain(
+      "var(--json-hit)",
+    );
+    expect(partCascaded(box, "--json-end", { touch: true })).toBe(
+      "var(--json-hit)",
+    );
+    expect(partCascaded(box, "--json-hit")).toBe("0px");
+    expect(partCascaded(box, "--json-end")).toBe(
+      "calc(var(--spacing, .25rem) / 2)",
+    );
+    for (const touch of [false, true])
+      for (const [property, held] of [
+        ["right", "var(--json-hit)"],
+        ["margin-right", "var(--json-end)"],
+        ["margin-left", "0"],
+      ] as const)
+        expect(buttonCascaded(button, property, { touch }), property).toBe(
+          held,
+        );
+    expect(
+      partCascaded(button, "background-color", {
+        touch: true,
+        pseudo: "::before",
+      }),
+    ).toBe("inherit");
     // The toolbar's buttons keep their own room at its start.
     const toolbar = screen.getByRole("toolbar");
-    expect(toolbar.className.split(/\s+/)).not.toContain("touch:pl-hit-sm");
+    expect(partCascaded(toolbar, "padding-left", { touch: true })).toBe(
+      partCascaded(toolbar, "padding-left"),
+    );
     for (const tool of within(toolbar).getAllByRole("button")) {
       for (const side of ["margin-left", "margin-right"])
         expect(buttonCascaded(tool, side, { touch: true }), side).toBe(
@@ -399,7 +411,7 @@ loop: &loop [1, *loop]
   const items = () =>
     screen.getAllByRole("menuitem").map((item) => item.textContent);
   const mark = (path: string) =>
-    rowOf(path)?.querySelector("[data-mark]")?.textContent;
+    rowOf(path)?.querySelector(sel("orz-json-view-mark"))?.textContent;
 
   it("draws anchors, tags and aliases before the value", () => {
     render(<JsonView document={pipeline()} defaultExpandDepth={1} />);
@@ -632,8 +644,8 @@ describe("JsonView in a bar of the caller's", () => {
     const root = container.querySelector<HTMLElement>("[data-slot=json-view]");
     if (root === null) throw new Error("no json view");
     expect(readPart(root, "frame")).toBeNull();
-    expect(root.classList).not.toContain("ring-1");
-    expect(root.classList).not.toContain("rounded-frame");
+    expect(partCascaded(root, "--tw-ring-shadow")).toBeUndefined();
+    expect(partCascaded(root, "border-radius")).toBeUndefined();
     expect(root.hasAttribute("data-variant")).toBe(false);
   });
 
@@ -728,7 +740,7 @@ describe("JsonView props", () => {
         wrap
       />,
     );
-    expect(part("$.model", "key").hasAttribute("data-in-selection")).toBe(true);
+    expect(rowOf("$.model")?.getAttribute("data-selected")).toBe("key");
     expect(
       screen
         .getByRole("button", { name: "Wrap lines" })
@@ -741,9 +753,7 @@ describe("JsonView props", () => {
         wrap={false}
       />,
     );
-    expect(part("$.model", "key").hasAttribute("data-in-selection")).toBe(
-      false,
-    );
+    expect(rowOf("$.model")?.getAttribute("data-selected")).toBe("value");
   });
 
   it("starts over on a new value, its levels opened again", () => {

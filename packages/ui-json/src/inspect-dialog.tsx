@@ -1,4 +1,6 @@
 // Ported from PicoTera (BSD-3-Clause); see NOTICE.
+import "#base/json-view.css";
+import "#look/json-view.css";
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
 import { CopyButton } from "@orz/ui/components/copy-button";
@@ -8,7 +10,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@orz/ui/components/dialog";
-import { cn } from "@orz/ui/lib/utils";
 import { ContentFrame } from "@orz/ui-content/attachment";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { BracesIcon, DownloadIcon, TextIcon, WrapTextIcon } from "lucide-react";
@@ -21,10 +22,10 @@ import {
   useState,
 } from "react";
 import type { JsonViewLabels } from "./labels.ts";
+import { cls, partClass } from "./names.ts";
 import {
   formatChars,
   isContainer,
-  type JsonKind,
   kindOf,
   parseJsonText,
   prettyJsonOf,
@@ -37,14 +38,7 @@ import {
  */
 const SEGMENT_SIZE = 2000;
 
-const VALUE_CLASS: Record<JsonKind, string> = {
-  string: "text-warning",
-  number: "text-success",
-  boolean: "text-primary",
-  null: "text-muted-foreground",
-  object: "text-muted-foreground",
-  array: "text-muted-foreground",
-};
+const LINE = partClass("json-view-inspect-line");
 
 /** A string split on its newlines, then into fixed-size segments. */
 export function segmentsOf(text: string): string[] {
@@ -131,27 +125,25 @@ function TextSegments({ text, wrap }: { text: string; wrap: boolean }) {
   }, [wrap, segments, charWidth]);
   // The same plate as the tree a container shows in its place.
   return (
-    <ContentFrame className="flex min-h-0 flex-1 flex-col">
+    <ContentFrame className={cls("orz-json-view-inspect-plate")}>
       <div
         ref={scroller}
         data-slot="json-inspect-text"
-        className="min-h-0 flex-1 overflow-auto py-1 font-mono text-data text-foreground [contain:content] select-text"
+        data-wrap={wrap || undefined}
+        className={partClass("json-inspect-text")}
       >
         <div
-          className="relative w-full"
+          data-slot="json-view-inspect-lines"
+          className={partClass("json-view-inspect-lines")}
           style={{ height: virtualizer.getTotalSize(), width }}
         >
           {virtualizer.getVirtualItems().map((item) => (
             <div
               key={item.key}
               ref={wrap ? virtualizer.measureElement : undefined}
+              data-slot="json-view-inspect-line"
               data-index={item.index}
-              className={cn(
-                "absolute top-0 left-0 min-h-lh px-3 leading-[1.5]",
-                wrap
-                  ? "w-full break-all whitespace-pre-wrap"
-                  : "whitespace-pre",
-              )}
+              className={LINE}
               style={{ transform: `translateY(${item.start}px)` }}
             >
               {segments[item.index]}
@@ -239,33 +231,39 @@ function InspectContent({
   const showTree = container || parsed !== null;
 
   return (
-    <DialogContent
-      data-slot="json-inspect"
-      className="h-[min(82dvh,55rem)] sm:max-w-5xl"
-    >
-      <div className="flex min-w-0 flex-col gap-1.5 pr-8">
-        <DialogTitle className="flex-wrap">
+    <DialogContent data-slot="json-inspect" className={cls("orz-json-inspect")}>
+      <div
+        data-slot="json-view-inspect-head"
+        className={partClass("json-view-inspect-head")}
+      >
+        <DialogTitle className={cls("orz-json-view-inspect-title")}>
           {labels.inspectTitle}
           <Badge
             variant="outline"
-            className="font-normal text-muted-foreground"
+            className={cls("orz-json-view-inspect-kind")}
           >
             {kind}
           </Badge>
           {(isText || container) && (
-            <span className="font-normal font-mono text-muted-foreground text-ui-xs tabular-nums">
+            <span
+              data-slot="json-view-inspect-size"
+              className={partClass("json-view-inspect-size")}
+            >
               {isText ? labels.chars(formatChars(size)) : labels.items(size)}
             </span>
           )}
         </DialogTitle>
         <DialogDescription
-          className="truncate font-mono text-data text-foreground"
+          className={cls("orz-json-view-inspect-path")}
           title={path}
         >
           {path}
         </DialogDescription>
       </div>
-      <div className="-my-2 flex flex-wrap items-center gap-1">
+      <div
+        data-slot="json-view-inspect-tools"
+        className={partClass("json-view-inspect-tools")}
+      >
         <CopyButton
           text={() => (isText ? text : rawTextOf(value))}
           size="sm"
@@ -322,20 +320,32 @@ function InspectContent({
           </Button>
         )}
         {parseFailed && (
-          <span role="status" className="px-1 text-destructive text-ui-sm">
+          <span
+            role="status"
+            data-slot="json-view-inspect-error"
+            className={partClass("json-view-inspect-error")}
+          >
             {labels.notJson}
           </span>
         )}
       </div>
       {showTree ? (
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div
+          data-slot="json-view-inspect-tree"
+          className={partClass("json-view-inspect-tree")}
+        >
           {renderTree(container ? value : parsed?.value)}
         </div>
       ) : isText ? (
         <TextSegments text={text} wrap={wrap} />
       ) : (
-        <ContentFrame className="min-h-0 flex-1 overflow-auto p-3 font-mono text-data select-text">
-          <span className={VALUE_CLASS[kind]}>{String(value)}</span>
+        <ContentFrame className={cls("orz-json-view-inspect-scalar")}>
+          <span
+            data-slot="json-view-inspect-value"
+            className={partClass("json-view-inspect-value", { kind })}
+          >
+            {String(value)}
+          </span>
         </ContentFrame>
       )}
     </DialogContent>

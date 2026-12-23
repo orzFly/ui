@@ -3,7 +3,6 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import {
   FilterMenu,
   type FilterMenuRow,
-  MatchedText,
 } from "../src/components/filter-menu.tsx";
 import { cls, partClass, readPart } from "../src/names/index.ts";
 import { drawnIconSize } from "./icon-size.ts";
@@ -417,18 +416,5 @@ describe("FilterMenu's other parts", () => {
     ) as Element;
     expect(glass.getAttribute("class")).not.toMatch(/(^|\s)size-/);
     expect(drawnIconSize(glass)).toBe("size-4");
-  });
-
-  it("marks a match in bold and underlined, in the words' own colour", () => {
-    render(<MatchedText text="Pineapple" query="apple" />);
-    const mark = document.querySelector("mark") as Element;
-    expect(readPart(mark, "filter-menu-match")).toEqual({});
-    expect(mark.textContent).toBe("apple");
-    expect(partCascaded(mark, "font-weight")).toBe("600");
-    expect(partCascaded(mark, "text-decoration-line")).toBe("underline");
-    expect(partCascaded(mark, "color")).toBe("inherit");
-    expect(partCascaded(mark, "background-color")).toBe(
-      drawn("filter-menu-match", "bg-transparent", "background-color"),
-    );
   });
 });

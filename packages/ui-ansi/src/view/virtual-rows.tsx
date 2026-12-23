@@ -1,3 +1,5 @@
+import "#base/ansi-view.css";
+import "#look/ansi-view.css";
 import {
   clampTopRow,
   type ScrollGeometry,
@@ -17,6 +19,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { partClass } from "../names.ts";
 
 /** Rows mounted beyond each edge of the viewport. */
 export const OVERSCAN = 20;
@@ -44,7 +47,9 @@ export interface VirtualRowsProps<L> {
   carryRow: (row: number, from: L, to: L) => number;
   /** Empty space above the first row and below the last, in px. */
   padding?: number;
-  /** Merged into the spacer's style, e.g. a background drawn along the rows. */
+  /** Rules the gutter off from the text, where `style` says (`--ansi-view-rule`). */
+  ruled?: boolean;
+  /** Merged into the spacer's style. */
   style?: CSSProperties;
   handle?: RefObject<VirtualRowsHandle | null>;
 }
@@ -83,6 +88,7 @@ export function VirtualRows<L>({
   layout,
   carryRow,
   padding = 0,
+  ruled,
   style,
   handle,
 }: VirtualRowsProps<L>) {
@@ -221,7 +227,9 @@ export function VirtualRows<L>({
   }
   return (
     <div
-      className="relative min-w-full"
+      data-slot="ansi-view-rows"
+      data-ruled={ruled ? "" : undefined}
+      className={partClass("ansi-view-rows")}
       style={{
         ...style,
         height: geometry.spacerHeight + 2 * padding,
@@ -231,7 +239,8 @@ export function VirtualRows<L>({
       }}
     >
       <div
-        className="absolute top-0 left-0 w-full"
+        data-slot="ansi-view-window"
+        className={partClass("ansi-view-window")}
         style={{ transform: `translateY(${offset}px)` }}
       >
         {rows}

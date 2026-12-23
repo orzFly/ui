@@ -5,6 +5,7 @@ import {
   type FileSource,
   imageContent,
 } from "@orz/ui-content/attachment";
+import { sel as selContent } from "@orz/ui-content/names";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useSyncExternalStore } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -419,7 +420,9 @@ describe("an image pair", () => {
       (el) => el.textContent,
     );
   const side = (root: ParentNode, which: "before" | "after") =>
-    root.querySelector(`[data-side="${which}"]`) as HTMLElement;
+    root.querySelector(
+      selContent(`orz-compare-cell--side-${which}`),
+    ) as HTMLElement;
 
   it("is tagged and waits, unfailed, while looked up", () => {
     const { useSource } = lookup();

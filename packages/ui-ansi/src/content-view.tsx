@@ -1,5 +1,6 @@
+import "#base/ansi-view.css";
+import "#look/ansi-view.css";
 import { Button } from "@orz/ui/components/button";
-import { cn } from "@orz/ui/lib/utils";
 import {
   ContentFallback,
   ContentLoading,
@@ -31,8 +32,10 @@ import {
   useViewerImage,
   useViewHref,
 } from "@orz/ui-content/attachment";
+import { clsx } from "clsx";
 import { FileTerminalIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { partClass } from "./names.ts";
 import { ANSI_PREVIEW_MAX_BYTES } from "./preview-limit.ts";
 import { AnsiView, type AnsiViewLent } from "./view/ansi-view.tsx";
 
@@ -123,8 +126,8 @@ function OwnFile({
       href={open === undefined ? undefined : href}
       text={text}
       maxHeight={placement === "document" ? DOCUMENT_MAX_HEIGHT : undefined}
-      className={cn(
-        placement === "viewer" && "h-(--attachment-pane-height)",
+      className={clsx(
+        placement === "viewer" && partClass("ansi-view-pane"),
         className,
       )}
     />
@@ -228,9 +231,10 @@ function LentFile({
     <>
       {controls}
       <div
+        data-slot="ansi-view-pane"
         data-content-flush=""
-        className={cn(
-          placement === "viewer" && "h-(--attachment-pane-height)",
+        className={clsx(
+          placement === "viewer" && partClass("ansi-view-pane"),
           className,
         )}
       >
@@ -256,7 +260,6 @@ function LentFile({
             />
           )}
           frame={false}
-          className={cn(placement === "viewer" && "h-full")}
         />
       </div>
     </>
@@ -310,7 +313,7 @@ function Fence({
         </ContentHeader>
         {/* The fade over the cut ends on the terminal's ground, not the
             card's. */}
-        <ContentCollapseBody className="[--background:var(--terminal-background)]">
+        <ContentCollapseBody className={partClass("ansi-view-fence")}>
           <AnsiView
             chrome="pane"
             levels={levels}
@@ -346,9 +349,10 @@ function Inline({
   // Lent a bar (the viewer's title bar), the surface names and frames it.
   return (
     <div
+      data-slot="ansi-view-pane"
       data-content-flush=""
-      className={cn(
-        placement === "viewer" && "h-(--attachment-pane-height)",
+      className={clsx(
+        placement === "viewer" && partClass("ansi-view-pane"),
         className,
       )}
     >
@@ -360,7 +364,6 @@ function Inline({
           <Lend slot={titleBar} parts={parts} lent={lent} />
         )}
         frame={false}
-        className={cn(placement === "viewer" && "h-full")}
       />
     </div>
   );

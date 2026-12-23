@@ -23,12 +23,16 @@ pnpm add @orz/ui-asciinema @orz/query @orz/themes @orz/ui @orz/ui-content lucide
 ```css
 @import "tailwindcss";
 @import "@orz/ui/styles.css";
-@import "@orz/ui-asciinema/styles.css";
 ```
 
-Import it after `@orz/ui/styles.css`. It brings asciinema-player's own stylesheet, imported into the
-`components` layer, and the overrides that let the frame own the corners, the play overlay and the
-fullscreen layout. Like `@orz/ui`'s stylesheet, it registers `@source "./dist"` on its own.
+The recording brings its own look, as `@orz/ui`'s components do, and asciinema-player's own stylesheet
+with it, so there is no stylesheet of this package's to import: `styles.css` holds no rule. All of it
+is drawn in cascade layers that come before the app's own classes, so a class passed through
+`className`, and any rule of the app's for a part (`.orz-cast-screen`) or for what the player draws
+(`.ap-*`), wins over it. The exception is what the player's own stylesheet marks `!important`, the
+clear ground of its text (`.ap-term-text`): in a layer, that beats even an important rule of the app's.
+`orz({ unstyled: ["asciinema-player"] })` from `@orz/ui/vite` turns the look off and leaves the player's
+stylesheet and the boxes its terminal is fitted to.
 
 ## `asciinemaContent`
 
@@ -91,7 +95,7 @@ player's own keys work: space, `,` and `.` to step, the arrows to seek, `0`–`9
 The terminal's foreground, background and 16 ANSI colours come from the terminal slot
 (`useTerminalTheme()`), converted to `#rrggbb` first, since the player reads nothing else: an oklch
 custom theme plays in its own colours. The cursor and selection tokens have no counterpart in the
-player. A palette embedded in a recording is ignored unless `useEmbeddedTheme` is set.
+player; the look fills a selection with the terminal's own. A palette embedded in a recording is ignored unless `useEmbeddedTheme` is set.
 
 asciinema-player reads its palette, speed and fit only when it is created. A new terminal theme, a
 new speed, a new `fit` and entering or leaving fullscreen, which fits both ways, therefore build the
@@ -119,4 +123,7 @@ Apache-2.0.
 | Import | Contents |
 |---|---|
 | `@orz/ui-asciinema` | `asciinemaContent`, `CAST_MAX_BYTES`, `AsciinemaPlayer`, `scanCast`, `playerThemeVars` |
-| `@orz/ui-asciinema/styles.css` | asciinema-player's stylesheet, the frame's overrides and the terminal's selection |
+| `@orz/ui-asciinema/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
+| `@orz/ui-asciinema/css/<name>` | `all.css`, `asciinema-player.base.css`, `asciinema-player.css`, `properties.css` |
+| `@orz/ui-asciinema/contract.json` | its parts, their classes and short names, and the look that draws each |
+| `@orz/ui-asciinema/styles.css` | has the app's Tailwind read the package's shipped JS |

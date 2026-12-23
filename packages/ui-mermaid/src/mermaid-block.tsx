@@ -1,3 +1,5 @@
+import "#base/mermaid.css";
+import "#look/mermaid.css";
 import { FenceFrame } from "@orz/ui-code";
 import { type ContentSource, useContentView } from "@orz/ui-content";
 import {
@@ -9,7 +11,10 @@ import { WorkflowIcon } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { ColumnDiagram, ErrorLine } from "./diagram-parts.tsx";
 import { diagramType } from "./lib/diagram-type.ts";
+import { partClass } from "./names.ts";
 import { ColumnWidth, useDiagram } from "./use-diagram.ts";
+
+const SOURCE = partClass("mermaid-source");
 
 /**
  * Mermaid source drawn as its diagram (T-523), in a code block's frame (`FenceFrame`) headed by
@@ -64,7 +69,7 @@ export function MermaidBlock({
   const showSource = view === "source";
   const drawn = diagram !== null && !showSource;
   const sourceShown = sourceView ?? (
-    <pre className="m-0 overflow-x-auto rounded-none bg-transparent p-3">
+    <pre data-slot="mermaid-source" className={SOURCE}>
       <code>{source}</code>
     </pre>
   );
@@ -109,16 +114,12 @@ export function MermaidBlock({
       <div ref={probe}>
         {result?.ok === false && <ErrorLine error={result.error} />}
         {drawn ? (
-          <ColumnDiagram
-            svg={diagram.svg}
-            width={diagram.width}
-            className="p-4"
-          />
+          <ColumnDiagram svg={diagram.svg} width={diagram.width} padded />
         ) : (
           sourceShown
         )}
       </div>
-      {/* Less the diagram's own p-4. */}
+      {/* Less the room `padded` gives the diagram, 1rem a side. */}
       <ColumnWidth of={probe} inset={32} onWidth={setColumn} />
     </FenceFrame>
   );

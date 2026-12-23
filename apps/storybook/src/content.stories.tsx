@@ -1,4 +1,4 @@
-import { BROKEN_PICTURE, file, PATCHES } from "@orz/fixtures/files.ts";
+import { BROKEN_PICTURE, file, PATCHES, tile } from "@orz/fixtures/files.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import { Frame } from "@orz/ui/components/frame";
 import { codeContent } from "@orz/ui-code";
@@ -9,11 +9,14 @@ import {
   type ContentRenderer,
   ContentRenderers,
   type ContentSource,
+  ContentTitleBar,
   useContentDepth,
   useContentDisplayOf,
   useContentMaxDepth,
+  useContentTitleBarSlot,
 } from "@orz/ui-content";
 import {
+  AttachmentViewerProvider,
   attachmentCard,
   audioContent,
   ContentTextGate,
@@ -25,6 +28,7 @@ import {
 } from "@orz/ui-content/attachment";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { expect, waitFor } from "storybook/test";
 import {
   withPaneHeight,
   withRenderers,
@@ -694,4 +698,70 @@ export const Matrix: Story = {
       <ContentTextGate file={HELD} placement="viewer" refuse />
     </div>
   ),
+};
+
+const PICTURE = tile("a picture.svg", "#9db8dc", 40, 30);
+const PAGE = file("demo.html");
+const PAPER = file("paper.pdf");
+const CLIP = file("clip.webm");
+const UNPLAYABLE: FileSource = {
+  kind: "file",
+  name: "clip.avi",
+  mime: "video/x-msvideo",
+  url: "data:video/x-msvideo;base64,AAAA",
+};
+
+/**
+ * What the media renderers draw, for the computed-style probe. In a document under a viewer: a
+ * picture that links to it, a page in its card and a video still looked up. In a viewer of the
+ * app's own: a picture, a page and a PDF each in an edge, a video that cannot play, one that can
+ * and a sound; then the page and the PDF lent a title bar, where the pane is their edge.
+ */
+export const MatrixMedia: Story = {
+  tags: ["edge", "!autodocs"],
+  decorators: [
+    withPaneHeight("8rem"),
+    withRenderers(CARD, IMAGE, HTML, PDF, VIDEO, AUDIO),
+  ],
+  render: function Render(args) {
+    const page = useContentTitleBarSlot();
+    const paper = useContentTitleBarSlot();
+    return (
+      <div className="grid gap-4">
+        <AttachmentViewerProvider>
+          <Content {...args} source={PICTURE} placement="document" />
+          <Content {...args} source={PAGE} placement="document" />
+          <Content
+            {...args}
+            source={{ ...CLIP, pending: true }}
+            placement="document"
+          />
+        </AttachmentViewerProvider>
+        <Content {...args} source={PICTURE} placement="viewer" />
+        <Content {...args} source={PAGE} placement="viewer" />
+        <Content {...args} source={PAPER} placement="viewer" />
+        <Content {...args} source={UNPLAYABLE} placement="viewer" />
+        <Content {...args} source={CLIP} placement="viewer" />
+        <Content {...args} source={file("tone.ogg")} placement="viewer" />
+        <ContentTitleBar source={PAGE} slot={page}>
+          <Content {...args} source={PAGE} placement="viewer" />
+        </ContentTitleBar>
+        <ContentTitleBar source={PAPER} slot={paper}>
+          <Content {...args} source={PAPER} placement="viewer" />
+        </ContentTitleBar>
+      </div>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByText("This browser can't play this file.");
+    await waitFor(() => {
+      const drawn = (selector: string) =>
+        canvasElement.querySelectorAll(selector).length;
+      expect(drawn("iframe")).toBe(5);
+      expect(drawn('[data-slot="audio-player"]')).toBe(1);
+      expect(canvasElement.querySelector("video")?.readyState).toBeGreaterThan(
+        0,
+      );
+    });
+  },
 };

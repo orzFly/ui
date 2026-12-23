@@ -48,6 +48,7 @@ import {
   useContentTitleBar,
   useContentView,
 } from "../../src/index.ts";
+import { readPart } from "../../src/names.ts";
 import { file, stubText } from "./fixtures.tsx";
 
 vi.mock("@orz/ui/lib/clipboard", () => ({ writeClipboard: vi.fn() }));
@@ -207,11 +208,10 @@ describe("AttachmentViewer body", () => {
       "[data-slot=dialog-body]",
     );
     if (pane === null) throw new Error("no pane");
-    // The pane's own `m-0 p-0` over the body's room on every side; a flush
-    // view's own sit behind `has-`, which this one is not.
+    // The pane's own over the body's room on every side.
     for (const side of ["top", "right", "bottom", "left"]) {
       expect(partDeclaration(pane, `margin-${side}`)?.layer, side).toBe(
-        "utilities",
+        "orz.context",
       );
       expect(partCascaded(pane, `margin-${side}`), side).toBe(
         drawn("dialog-body", "m-0", `margin-${side}`),
@@ -220,6 +220,75 @@ describe("AttachmentViewer body", () => {
         drawn("dialog-body", "p-0", `padding-${side}`),
       );
     }
+  });
+
+  it("is as wide as a page, and fills the window once maximized", () => {
+    body(file("notes.txt", { size: 10 }));
+    const size = () => {
+      // A copy: happy-dom keeps a selector's match after an attribute changes.
+      const copy = screen.getByRole("dialog").cloneNode(true) as HTMLElement;
+      document.body.append(copy);
+      const pane = copy.querySelector("[data-slot=dialog-body]") as Element;
+      const read = {
+        width: partCascaded(copy, "max-width", { width: "sm" }),
+        height: partCascaded(copy, "height"),
+        top: partCascaded(copy, "top"),
+        shift: partCascaded(copy, "--tw-translate-y"),
+        corner: partDeclaration(copy, "border-radius")?.layer,
+        pane: partCascaded(pane, "--attachment-pane-height"),
+        cap: partCascaded(pane, "max-height"),
+      };
+      copy.remove();
+      return read;
+    };
+    expect(size()).toEqual({
+      width: "64rem",
+      height: undefined,
+      top: "50%",
+      shift: "calc(calc(1 / 2 * 100%) * -1)",
+      corner: "orz.default",
+      pane: "75vh",
+      cap: "75vh",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Maximize" }));
+    expect(size()).toEqual({
+      width: "none",
+      height: "100%",
+      top: "0",
+      shift: "0px",
+      corner: "orz.context",
+      pane: "100%",
+      cap: "none",
+    });
+  });
+
+  it("runs a view that fills its pane out to the dialog's edges, and lets it scroll itself", () => {
+    const flush: ContentRenderer = {
+      name: "flush",
+      accepts: () => true,
+      Component: () => <div data-content-flush="" />,
+    };
+    render(
+      <ContentRenderers renderers={[flush]}>
+        <AttachmentViewer
+          state={{ items: [file("a.bin")], index: 0 }}
+          onNavigate={() => {}}
+          onClose={() => {}}
+        />
+      </ContentRenderers>,
+    );
+    const pane = document.querySelector("[data-slot=dialog-body]") as Element;
+    expect(partCascaded(pane, "overflow")).toBe("hidden");
+    // Less the rule under it.
+    expect(partCascaded(pane, "--attachment-pane-height")).toBe(
+      "calc(75vh - 1px)",
+    );
+    expect(partCascaded(pane, "margin-left")).toBe(
+      drawn("dialog-body", "-mx-4", "margin-left"),
+    );
+    expect(partCascaded(pane, "border-bottom-width")).toBe(
+      drawn("dialog-body", "border-b", "border-bottom-width"),
+    );
   });
 
   it("asks before drawing an over-cap text file, then draws it", () => {
@@ -304,7 +373,9 @@ describe("AttachmentViewer body", () => {
   it("names a file in monospace and marks it by its kind", () => {
     body(file("fix.patch", { mime: "text/x-patch", size: 10 }));
     const bar = screen.getByRole("toolbar", { name: "fix.patch" });
-    expect(within(bar).getByText("fix.patch").className).toContain("font-mono");
+    expect(
+      partCascaded(within(bar).getByText("fix.patch"), "font-family"),
+    ).toBe(drawn("attachment-viewer-title", "font-mono", "font-family"));
     expect(
       bar
         .querySelector("[data-slot=module-marker] svg")
@@ -917,6 +988,8 @@ describe("AttachmentViewer, lending its bars", () => {
 
   const status = () =>
     document.querySelector<HTMLElement>("[data-slot=viewer-status]");
+  const dot = () =>
+    partCascaded(status() as Element, "--tw-content", { pseudo: "::before" });
   const separators = () =>
     screen
       .getByRole("toolbar", { name: /\.(rep|txt)$/ })
@@ -932,13 +1005,13 @@ describe("AttachmentViewer, lending its bars", () => {
     );
     expect(screen.getByText("application/octet-stream · 4 B")).toBeTruthy();
     expect(status()?.textContent).toBe("0x10 · 4 bytes");
-    expect(status()?.className).toContain("before:content-['_·_']");
+    expect(dot()).toBe('" · "');
   });
 
   it("draws no dot before a report with no type or size", () => {
     render(<Lending items={[file("dump.rep")]} />);
     expect(status()?.textContent).toBe("0x10 · 4 bytes");
-    expect(status()?.className).not.toContain("before:");
+    expect(dot()).toBeUndefined();
   });
 
   it("leaves the footer as it was while nothing is reported", () => {
@@ -946,7 +1019,7 @@ describe("AttachmentViewer, lending its bars", () => {
       <Lending items={[file("a.txt", { mime: "text/plain", size: 10 })]} />,
     );
     expect(status()?.childNodes).toHaveLength(0);
-    expect(status()?.className).toContain("empty:hidden");
+    expect(partCascaded(status() as Element, "display")).toBe("none");
   });
 
   it("parts the item's own commands from the viewer's by a rule, whenever it has any", async () => {
@@ -1069,7 +1142,9 @@ describe("AttachmentViewer, inline text", () => {
     inline(extra);
     const title = screen.getByRole("heading");
     expect(title.textContent).toBe(name);
-    expect(within(title).getByText(name).className).toContain("font-mono");
+    expect(partCascaded(within(title).getByText(name), "font-family")).toBe(
+      drawn("attachment-viewer-title", "font-mono", "font-family"),
+    );
   });
 
   it("marks the item by its tag's kind", () => {
@@ -1130,9 +1205,10 @@ describe("AttachmentViewer footer", () => {
         }}
       />,
     );
-    expect(
-      screen.getByRole("link", { name: "Download v1" }).className,
-    ).toContain("touch:hit-area");
+    const action = screen.getByRole("link", { name: "Download v1" });
+    const HIT = { touch: true, pseudo: "::after" } as const;
+    expect(px(partCascaded(action, "min-height", HIT) as string)).toBe(36);
+    expect(partCascaded(action, "position", HIT)).toBe("absolute");
     // The title bar has no Download of its own for a pair: the footer says
     // which side each acts on.
     expect(screen.queryByRole("link", { name: "Download" })).toBeNull();
@@ -1191,7 +1267,11 @@ describe("AttachmentViewer, a comparison's side alone", () => {
       layers.length > 0
         ? layers.filter((layer) => !layer.hasAttribute("inert"))
         : panes
-    ).map((element) => element.dataset.side);
+    ).map(
+      (element) =>
+        readPart(element, layers.length > 0 ? "compare-layer" : "compare-pane")
+          ?.side,
+    );
   };
 
   function Openers() {

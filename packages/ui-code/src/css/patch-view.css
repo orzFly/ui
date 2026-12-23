@@ -1,0 +1,167 @@
+/* A patch's look: a row above each commit's message and each file's diff, the counts, the menu of
+   files, and the rows that stand in for the diffs until pierre has drawn them.
+
+   A row that folds its file starts closer in, its button having room of its own.
+   That button is Button's, muted: Button draws an expanded one pressed, as for an open menu, but
+   this one is expanded whenever its file's diff shows, so only the pointer and a press draw it. The
+   states are asked as `not-hover`, not `:not(:hover)`: a tap on a phone leaves `:hover` stuck, and
+   each open file would look pressed.
+
+   The counts take the theme's diff colours mixed toward the ink, so small text stays legible. In a
+   row of the menu that is lit they take the row's ink, as every other word in it does. A path in
+   that menu gives up its directories, never the file's own name.
+
+   A row that stands in takes pierre's own shares of the change's colour, in the line and beside its
+   number, over the palette's colours for a change; pierre takes the syntax theme's, which only it
+   knows. The lines a patch leaves out are on a ground a step darker, or lighter on dark. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-patch-view-header {
+    @apply gap-2 px-3 text-ui;
+  }
+  .orz-patch-view-header[data-foldable] {
+    @apply pl-1.5;
+  }
+  .orz-patch-view-commit-icon {
+    @apply text-muted-foreground;
+  }
+  .orz-patch-view-series {
+    @apply rounded-chip border px-1.5 text-ui-2xs leading-4 text-muted-foreground tabular-nums;
+  }
+  .orz-patch-view-subject {
+    @apply font-medium;
+  }
+  .orz-patch-view-byline {
+    @apply ml-auto text-ui-sm text-muted-foreground;
+  }
+  .orz-patch-view-hash {
+    @apply ml-2 font-mono;
+  }
+  .orz-patch-view-file-name {
+    @apply font-mono text-ui-sm;
+  }
+  .orz-patch-view-file-end {
+    @apply ml-auto flex items-center gap-2;
+  }
+
+  .orz-patch-view-menu-path {
+    @apply flex font-mono text-ui-sm;
+  }
+  .orz-patch-view-menu-directory {
+    @apply truncate text-muted-foreground;
+  }
+
+  /* 4px between the two, where the space they are written with is a whole cell. */
+  .orz-patch-view-counts {
+    @apply font-mono text-ui-sm tabular-nums;
+    word-spacing: calc(--spacing(1) - 1ch);
+  }
+  .orz-patch-view-added {
+    color: color-mix(in oklab, var(--foreground) 75%, var(--diff-addition));
+  }
+  .orz-patch-view-deleted {
+    color: color-mix(in oklab, var(--foreground) 75%, var(--diff-deletion));
+  }
+
+  .orz-patch-view-note {
+    @apply m-0 mb-2 text-ui-sm text-muted-foreground;
+  }
+
+  .orz-patch-view-stand-in-list {
+    @apply text-foreground;
+  }
+  .orz-patch-view-stand-in-item {
+    @apply bg-background;
+  }
+  .orz-patch-view-stand-in-number {
+    @apply text-muted-foreground;
+  }
+  .orz-patch-view-stand-in-end {
+    @apply text-muted-foreground;
+  }
+  .orz-patch-view-stand-in-line--kind-addition,
+  .orz-patch-view-stand-in-end--kind-addition {
+    background-color: color-mix(
+      in lab,
+      var(--background) 88%,
+      var(--diff-addition)
+    );
+    @variant dark {
+      background-color: color-mix(
+        in lab,
+        var(--background) 80%,
+        var(--diff-addition)
+      );
+    }
+  }
+  .orz-patch-view-stand-in-number--kind-addition {
+    border-left-color: var(--diff-addition);
+    color: var(--diff-addition);
+    background-color: color-mix(
+      in lab,
+      var(--background) 91%,
+      var(--diff-addition)
+    );
+    @variant dark {
+      background-color: color-mix(
+        in lab,
+        var(--background) 85%,
+        var(--diff-addition)
+      );
+    }
+  }
+  .orz-patch-view-stand-in-line--kind-deletion,
+  .orz-patch-view-stand-in-end--kind-deletion {
+    background-color: color-mix(
+      in lab,
+      var(--background) 88%,
+      var(--diff-deletion)
+    );
+    @variant dark {
+      background-color: color-mix(
+        in lab,
+        var(--background) 80%,
+        var(--diff-deletion)
+      );
+    }
+  }
+  .orz-patch-view-stand-in-number--kind-deletion {
+    border-left-color: var(--diff-deletion);
+    color: var(--diff-deletion);
+    background-color: color-mix(
+      in lab,
+      var(--background) 91%,
+      var(--diff-deletion)
+    );
+    @variant dark {
+      background-color: color-mix(
+        in lab,
+        var(--background) 85%,
+        var(--diff-deletion)
+      );
+    }
+  }
+  .orz-patch-view-stand-in-gap {
+    @apply text-muted-foreground;
+  }
+  .orz-patch-view-stand-in-gap-text {
+    @apply flex items-center truncate rounded-control;
+    background-color: color-mix(in lab, var(--background) 96%, black);
+    @variant dark {
+      background-color: color-mix(in lab, var(--background) 85%, white);
+    }
+  }
+}
+
+@layer orz.context {
+  .orz-patch-view-fold {
+    @apply text-muted-foreground hover:text-foreground aria-expanded:not-hover:border-transparent aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground aria-expanded:not-hover:not-active:shadow-none;
+  }
+
+  .orz-patch-view-menu-item {
+    @apply justify-between gap-3;
+  }
+}

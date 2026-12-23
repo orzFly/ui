@@ -1,0 +1,45 @@
+/* The video and audio players: a Frame round a picture or none, over the shared control bar.
+
+   A video stands on black, whatever its shape leaves of the frame; one the browser cannot play
+   (`data-failed`) has no picture, and its message reads on the frame's own ground, where muted
+   words hold their contrast. The message is a paragraph and says it has no margin, as a document it
+   stands in gives every paragraph one. A sound has no picture for its bar to be ruled off from.
+   Filling the screen, the frame has no edge; the rule names the frame's class and both players', to
+   win over a ModuleGrid's as well, which draws a seam round the frames in it.
+
+   The play disc is light on any frame of the video, its triangle set a hair to the right, where a
+   triangle looks centred. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-media-error {
+    @apply m-0 px-3 py-4 text-center text-muted-foreground text-ui;
+  }
+  .orz-media-screen {
+    @apply outline-none focus-visible:focus-ring-inset;
+  }
+
+  .orz-media-player-start {
+    @apply cursor-pointer bg-black/40 outline-none;
+  }
+  .orz-media-player-start-disc {
+    @apply rounded-full bg-white/85 text-black shadow-md;
+  }
+  .orz-media-player-start-icon {
+    @apply translate-x-0.5 fill-current;
+  }
+}
+
+@layer orz.context {
+  .orz-video-player:not([data-failed]) {
+    @apply bg-black;
+  }
+  .orz-audio-player > .orz-media-controls {
+    @apply border-t-0;
+  }
+  .orz-frame:is(.orz-video-player, .orz-audio-player):fullscreen {
+    @apply rounded-none shadow-none ring-0;
+  }
+}

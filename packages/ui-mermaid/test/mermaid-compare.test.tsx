@@ -1,5 +1,6 @@
 import { writeClipboard } from "@orz/ui/lib/clipboard";
 import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
+import { sel as contentSel, readPart } from "@orz/ui-content/names";
 import {
   act,
   fireEvent,
@@ -11,6 +12,7 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MermaidCompare } from "../src/mermaid-compare.tsx";
+import { sel } from "../src/names.ts";
 import type { DiagramOptions, DiagramResult } from "../src/render.ts";
 
 // The code views stand in for themselves: what is asserted is which one is
@@ -24,6 +26,10 @@ vi.mock("@orz/ui-code", async (importOriginal) => ({
     <pre data-testid="fence-diff">{`${before}\n---\n${after}`}</pre>
   ),
 }));
+
+/** The cell of one side of a comparison, its label and its picture. */
+const cell = (which: "before" | "after") =>
+  contentSel(`orz-compare-cell--side-${which}`);
 
 // The renderer is the seam, answering by source: each case picks the drawings
 // and errors it needs. Nothing is loaded, so the comparison reads no model and
@@ -66,7 +72,7 @@ function mount(node: ReactNode = <MermaidCompare before={OLD} after={NEW} />) {
 }
 
 const drawn = (container: HTMLElement) =>
-  container.querySelectorAll(".mermaid-drawing svg");
+  container.querySelectorAll(`${sel("orz-mermaid-drawing")} svg`);
 
 describe("MermaidCompare", () => {
   it("draws both versions side by side, with no mode control", async () => {
@@ -157,13 +163,15 @@ describe("MermaidCompare", () => {
     results.set(OLD, { ok: false, error: PARSE_ERROR });
     const container = mount();
     await waitFor(() => expect(drawn(container)).toHaveLength(1));
-    const old = container.querySelector('[data-side="before"]') as HTMLElement;
+    const old = container.querySelector(cell("before")) as HTMLElement;
     expect(
       within(old).getByText("Parse error on line 2: Expecting 'SQE', got 'PS'"),
     ).toBeTruthy();
     expect(within(old).getByTestId("code").textContent).toBe(OLD);
     expect(
-      container.querySelector('[data-side="after"] .mermaid-drawing svg'),
+      container.querySelector(
+        `${cell("after")} ${sel("orz-mermaid-drawing")} svg`,
+      ),
     ).not.toBeNull();
   });
 
@@ -212,14 +220,14 @@ describe("MermaidCompare", () => {
       <MermaidCompare before={before} after={`${before}\n  a --> c`} />,
     );
     await waitFor(() => expect(drawn(container)).toHaveLength(2));
-    const after = container.querySelector('[data-side="after"]') as Element;
+    const after = container.querySelector(cell("after")) as Element;
     expect(
       [...after.querySelectorAll("g.pele-edge[data-change=added]")].map((g) =>
         g.getAttribute("data-id"),
       ),
     ).toEqual(["L_a_c_0"]);
     expect(
-      container.querySelectorAll('[data-side="before"] [data-change]'),
+      container.querySelectorAll(`${cell("before")} [data-change]`),
     ).toHaveLength(0);
   });
 
@@ -235,10 +243,12 @@ describe("MermaidCompare", () => {
   review -- request changes --> open`;
     /** Each side's drawing as `[width, height]` off its SVG. */
     const shapes = (root: Element) =>
-      [...root.querySelectorAll(".mermaid-drawing svg")].map((svg) => [
-        Number(svg.getAttribute("width")),
-        Number(svg.getAttribute("height")),
-      ]);
+      [...root.querySelectorAll(`${sel("orz-mermaid-drawing")} svg`)].map(
+        (svg) => [
+          Number(svg.getAttribute("width")),
+          Number(svg.getAttribute("height")),
+        ],
+      );
 
     beforeEach(async () => {
       const actual =
@@ -274,7 +284,7 @@ describe("MermaidCompare", () => {
       ).toEqual(sides.map(([width, height]) => `${width}×${height}`));
       expect(
         container.querySelector(
-          '[data-side="after"] g.pele-node[data-id="queue"][data-change=added]',
+          `${cell("after")} g.pele-node[data-id="queue"][data-change=added]`,
         ),
       ).not.toBeNull();
     });
@@ -330,9 +340,8 @@ describe("MermaidCompare", () => {
           "clientWidth",
           "get",
         ).mockImplementation(function (this: HTMLElement) {
-          return this.matches('[data-slot="compare-cell"]:not([data-side])')
-            ? 976
-            : 482;
+          const part = readPart(this, "compare-cell");
+          return part !== null && part.side === undefined ? 976 : 482;
         });
         vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
           600,
@@ -340,7 +349,7 @@ describe("MermaidCompare", () => {
       });
       const label = (root: ParentNode, which: "before" | "after") =>
         root.querySelector<HTMLElement>(
-          `[data-slot="compare-label"][data-side="${which}"]`,
+          contentSel(`orz-compare-label--side-${which}`),
         ) as HTMLElement;
 
       it("lays both out again to the whole column", async () => {
@@ -388,7 +397,7 @@ describe("MermaidCompare", () => {
             ...dialog.querySelectorAll<HTMLElement>(
               '[data-slot="compare-layer"]:not([inert])',
             ),
-          ].map((layer) => layer.dataset.side),
+          ].map((layer) => readPart(layer, "compare-layer")?.side),
         ).toEqual(["after"]);
         expect(label(dialog, "after").getAttribute("aria-pressed")).toBe(
           "true",
@@ -430,7 +439,7 @@ describe("MermaidCompare", () => {
     expect(within(dialog).getByRole("heading").textContent).toBe("flow.mmd");
     expect(
       dialog.querySelectorAll(
-        '[data-slot="compare-drawing"] .mermaid-drawing svg',
+        `[data-slot="compare-drawing"] ${sel("orz-mermaid-drawing")} svg`,
       ),
     ).toHaveLength(2);
     // Side by side is a drawing's only mode.

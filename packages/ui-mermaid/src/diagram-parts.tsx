@@ -1,23 +1,32 @@
-import { cn } from "@orz/ui/lib/utils";
+import "#base/mermaid.css";
+import "#look/mermaid.css";
 import type { CSSProperties } from "react";
+import { partClass } from "./names.ts";
 import { errorSummary } from "./render.ts";
+
+const DIAGRAM = partClass("mermaid-diagram");
+const DRAWING = partClass("mermaid-drawing");
+const ERROR = partClass("mermaid-error");
 
 /**
  * A diagram in a document's column: it shrinks with the column down to 75% of its natural
- * `width`, then scrolls sideways (`.mermaid-diagram` in styles.css).
+ * `width`, then scrolls sideways.
  */
 export function ColumnDiagram({
   svg,
   width,
-  className,
+  padded = false,
 }: {
   svg: string;
   width: number;
-  className?: string;
+  /** Room round it, which `ColumnWidth` takes off the column it is laid out to. */
+  padded?: boolean;
 }) {
   return (
     <div
-      className={cn("mermaid-diagram overflow-x-auto", className)}
+      data-slot="mermaid-diagram"
+      data-padded={padded ? "" : undefined}
+      className={DIAGRAM}
       style={{ "--diagram-width": `${width}px` } as CSSProperties}
       // pele's own output: it escapes every label, filters links and styles,
       // and writes no script, handler or HTML tag.
@@ -35,14 +44,17 @@ export function ColumnDiagram({
  */
 export function DiagramDrawing({
   svg,
-  className,
+  fill = false,
 }: {
   svg: string;
-  className?: string;
+  /** Fills its box both ways, where the box has a height of its own. */
+  fill?: boolean;
 }) {
   return (
     <span
-      className={cn("mermaid-drawing block", className)}
+      data-slot="mermaid-drawing"
+      data-fill={fill ? "" : undefined}
+      className={DRAWING}
       // pele's own output: it escapes every label, filters links and styles,
       // and writes no script, handler or HTML tag. The colours a comparison
       // adds are styles and rects set here.
@@ -56,21 +68,9 @@ export function DiagramDrawing({
  * The parser's complaint, cut to where it failed and what it got there, above the source. It
  * wraps rather than truncates: what it got comes last, after a long list of what was expected.
  */
-export function ErrorLine({
-  error,
-  className,
-}: {
-  error: string;
-  className?: string;
-}) {
+export function ErrorLine({ error }: { error: string }) {
   return (
-    <p
-      className={cn(
-        "break-words border-b px-3 py-1 text-destructive text-ui-sm",
-        className,
-      )}
-      title={error}
-    >
+    <p data-slot="mermaid-error" className={ERROR} title={error}>
       {errorSummary(error)}
     </p>
   );

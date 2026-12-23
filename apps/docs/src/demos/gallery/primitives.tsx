@@ -73,6 +73,7 @@ import {
 import { LinkChip } from "@orz/ui/components/link-chip";
 import { List, ListItem } from "@orz/ui/components/list";
 import { Masthead } from "@orz/ui/components/masthead";
+import { MatchedText } from "@orz/ui/components/matched-text";
 import { Meter } from "@orz/ui/components/meter";
 import {
   NavList,
@@ -785,6 +786,16 @@ function MastheadBody() {
   );
 }
 
+function MatchedTextBody() {
+  return (
+    <div className="grid gap-1 text-ui">
+      {["Crème brûlée", "Ice cream", "Sour cream"].map((name) => (
+        <MatchedText key={name} text={name} query="cre" />
+      ))}
+    </div>
+  );
+}
+
 function MeterBody() {
   return (
     <div className="grid w-full gap-1.5 text-ui">
@@ -1366,6 +1377,7 @@ export const PRIMITIVES: Tile[] = [
   { title: `${P}/LinkChip`, Body: LinkChipBody },
   { title: `${P}/List`, fit: "flush", Body: ListBody },
   { title: `${P}/Masthead`, fit: "flush", Body: MastheadBody },
+  { title: `${P}/MatchedText`, Body: MatchedTextBody },
   { title: `${P}/Meter`, Body: MeterBody },
   { title: `${P}/NavList`, fit: "flush", Body: NavListBody },
   { title: `${P}/NumberInput`, Body: NumberInputBody },

@@ -85,6 +85,6 @@ describe("the charts rendered on the server", () => {
       <Sparkline aria-label="Sign-ins a day" data={days} value="signIns" />,
     );
     expect(html).toContain('role="img"');
-    expect(html).toMatch(/<path d="M0,100L50,0"/);
+    expect(html).toMatch(/<path [^>]*d="M0,100L50,0"/);
   });
 });

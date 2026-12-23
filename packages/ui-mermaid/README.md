@@ -22,13 +22,15 @@ pnpm add @orz/ui-mermaid @orz/query @orz/themes @orz/ui @orz/ui-code @orz/ui-con
 ```css
 @import "tailwindcss";
 @import "@orz/ui/styles.css";
-@import "@orz/ui-mermaid/styles.css";
 ```
 
-Import it after `@orz/ui/styles.css`. It holds the diagram's fit rule: a diagram shrinks to its
-column down to 75% of its natural width, then scrolls, and is never enlarged. It also gives pele's
-colour variables the theme's tokens (see Theme). Like `@orz/ui`'s stylesheet, it registers
-`@source "./dist"` on its own.
+A diagram brings its own look with it, in cascade layers under the app's own utilities, so there is
+no stylesheet of this package's to import: `styles.css` holds no rule. The look, `mermaid`, gives
+pele's colour variables the theme's tokens (see Theme). `orz({ unstyled: ["mermaid"] })` from
+`@orz/ui/vite` turns it off: a diagram keeps the page's ink and grounds, takes pele's own colours for
+data, and still shrinks to its column down to 75% of its natural width, then scrolls, and is never
+enlarged. The parts it draws are
+in `contract.json`, and `@orz/ui-mermaid/names` gives their classes to a selector written in JS.
 
 ## `mermaidContent`
 
@@ -162,8 +164,8 @@ makes a request.
 
 ## Theme
 
-pele paints a diagram through CSS variables (`--pele-fg`, `--pele-surface` …), and `styles.css`
-sets them on the package's wrappers from the theme tokens where the diagram sits: text, edges and
+pele paints a diagram through CSS variables (`--pele-fg`, `--pele-surface` …), and its look sets
+them on the package's wrappers from the theme tokens where the diagram sits: text, edges and
 messages in `--foreground`, boxes on `--muted` edged in `--input`, a gantt's bars and a chart's
 series in `--chart-1` to `--chart-5`, corners in `--radius-control`.
 Every `@orz/ui` theme gets its own colours with no table to maintain, and a new theme,
@@ -193,4 +195,7 @@ diagram).
 | Import | Contents |
 |---|---|
 | `@orz/ui-mermaid` | `mermaidContent`, `MermaidBlock`, `MermaidCompare`, `MermaidImageProvider`, `MermaidImageResolver` |
-| `@orz/ui-mermaid/styles.css` | the `.mermaid-diagram` fit rule, the `.mermaid-drawing` one a box sizes, and pele's colours from the theme |
+| `@orz/ui-mermaid/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
+| `@orz/ui-mermaid/css/<name>` | `all.css`, `mermaid.base.css`, `mermaid.css`, `properties.css` |
+| `@orz/ui-mermaid/contract.json` | its parts, their classes and short names, and the look that draws each |
+| `@orz/ui-mermaid/styles.css` | `@source "./dist"` |

@@ -6,12 +6,9 @@ import {
 import { Button } from "@orz/ui/components/button";
 import { Card } from "@orz/ui/components/card";
 import { EmptyState } from "@orz/ui/components/empty-state";
-import {
-  FilterMenu,
-  MatchedText,
-  matchText,
-} from "@orz/ui/components/filter-menu";
+import { FilterMenu } from "@orz/ui/components/filter-menu";
 import { LoadMoreFooter } from "@orz/ui/components/load-more";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import {
   Table,
   TableBody,

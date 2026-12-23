@@ -1,4 +1,7 @@
+import "#base/ansi-view.css";
+import "#look/ansi-view.css";
 import { type CSSProperties, memo, type ReactNode } from "react";
+import { partClass } from "../names.ts";
 import {
   LEVEL_INHERITED,
   type LevelMatch,
@@ -34,6 +37,12 @@ export interface AnsiRowProps {
   /** The line does not follow the previous shown line. */
   gap?: boolean;
 }
+
+// Worked out once, as a view draws each of them thousands of times over.
+const ROW = partClass("ansi-view-row");
+const GUTTER = partClass("ansi-view-gutter");
+const RUN = partClass("ansi-view-run");
+const LINK = `${RUN} ${partClass("ansi-link")}`;
 
 /** Cells between the gutter's rule and the text. */
 export const GUTTER_TEXT_GAP = 1;
@@ -156,12 +165,12 @@ export const AnsiRow = memo(function AnsiRow({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="ansi-link"
+          className={LINK}
         >
           {chunk}
         </a>
       ) : (
-        <span key={start} {...attrs}>
+        <span key={start} {...attrs} className={RUN}>
           {chunk}
         </span>
       ),
@@ -175,7 +184,7 @@ export const AnsiRow = memo(function AnsiRow({
       data-inherited={levelName && level & LEVEL_INHERITED ? "" : undefined}
       data-coloured={coloured ? "" : undefined}
       data-gap={gap && from === 0 ? "" : undefined}
-      className="relative flex h-(--ansi-row-height) leading-(--ansi-row-height) whitespace-pre"
+      className={ROW}
     >
       {gutterDigits > 0 && (
         // The number is a pseudo-element, so it is never selected or copied.
@@ -183,7 +192,7 @@ export const AnsiRow = memo(function AnsiRow({
           aria-hidden
           data-gutter=""
           data-n={from === 0 ? lineIndex + 1 : undefined}
-          className="shrink-0 pr-[1ch] text-right text-ansi-bright-black select-none before:content-[attr(data-n)]"
+          className={GUTTER}
           style={{
             width: `${gutterCells(gutterDigits) - GUTTER_TEXT_GAP}ch`,
             marginRight: `${GUTTER_TEXT_GAP}ch`,

@@ -19,6 +19,8 @@ import {
   openWindow,
   renderThere,
 } from "../../../ui/test/other-window.tsx";
+import { drawn, partCascaded, partPx } from "../../../ui/test/part-css.ts";
+import { readPart } from "../../src/names.ts";
 import { stripAnsi } from "../../src/parse/parser.ts";
 import { AnsiView, type AnsiViewLent } from "../../src/view/ansi-view.tsx";
 
@@ -108,8 +110,9 @@ describe("AnsiView runs", () => {
     const inv = styleOf(spanWithText(container, "inv"));
     expect(inv).toContain("var(--terminal-background)");
     expect(inv).toContain("var(--terminal-foreground)");
-    // happy-dom drops color-mix() from a style; run-style.test.ts covers it.
-    expect(styleOf(spanWithText(container, "dim"))).not.toContain("opacity");
+    const dim = styleOf(spanWithText(container, "dim"));
+    expect(dim).toContain("color-mix(in oklab, var(--terminal-foreground)");
+    expect(dim).not.toContain("opacity");
     expect(styleOf(spanWithText(container, "hid"))).toContain("transparent");
   });
 
@@ -282,11 +285,10 @@ describe("AnsiView virtualisation", () => {
     );
     const scroller = screen.getByRole("region");
     expect(scroller.style.height).toBe("100vh");
-    expect(scroller.className).toContain("overflow-y-hidden");
+    expect(partCascaded(scroller, "overflow")).toBe("auto hidden");
     fireEvent.click(screen.getByRole("button", { name: /^Show all/ }));
     expect(scroller.style.height).toBe("70vh");
-    expect(scroller.className).toContain("overflow-auto");
-    expect(scroller.className).not.toContain("overflow-y-hidden");
+    expect(partCascaded(scroller, "overflow")).toBe("auto");
   });
 
   it("keeps a height it was given in a cut block", () => {
@@ -300,7 +302,7 @@ describe("AnsiView virtualisation", () => {
     );
     const scroller = screen.getByRole("region");
     expect(scroller.style.height).toBe("400px");
-    expect(scroller.className).toContain("overflow-auto");
+    expect(partCascaded(scroller, "overflow")).toBe("auto");
   });
 
   it("moves the window when scrolled", () => {
@@ -591,9 +593,11 @@ describe("AnsiView gutter never reaches copied text", () => {
       for (const g of container.querySelectorAll("[data-gutter]")) {
         expect(g.childNodes).toHaveLength(0);
         expect(g.getAttribute("aria-hidden")).toBe("true");
-        expect(g.className).toContain("select-none");
-        expect(g.className).toContain("text-ansi-bright-black");
+        expect(g.classList).toContain("orz-ansi-view-gutter");
       }
+      const gutter = container.querySelector("[data-gutter]") as Element;
+      expect(partCascaded(gutter, "user-select")).toBe("none");
+      expect(partCascaded(gutter, "color")).toBe("var(--ansi-bright-black)");
       // A whole-view selection's DOM text equals the model's lines.
       const drawn = rows(container as HTMLElement)
         .map((r) => textOf(r).textContent)
@@ -722,8 +726,10 @@ describe("AnsiView chrome details", () => {
       <AnsiView chrome="pane" text="x" toolbar={(parts) => parts} />,
     );
     const root = container.firstElementChild as HTMLElement;
-    expect(root.className).toContain("ansi-view");
-    expect(root.className).toContain("font-mono");
+    expect(readPart(root, "ansi-view")).not.toBeNull();
+    expect(partCascaded(root, "font-family")).toBe(
+      drawn("ansi-view", "font-mono", "font-family"),
+    );
     expect(
       screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")),
     ).toEqual(["Wrap lines"]);
@@ -742,12 +748,18 @@ describe("AnsiView chrome details", () => {
     );
     const root = container.firstElementChild as HTMLElement;
     expect(root.dataset.slot).toBe("content-frame");
-    expect(root.className).toContain("ansi-view");
-    expect(root.classList).toContain("bg-terminal-background");
+    expect(readPart(root, "ansi-view")).not.toBeNull();
+    // Over the frame's own ground.
+    expect(partCascaded(root, "background-color")).toBe(
+      "var(--terminal-background)",
+    );
+    expect(partCascaded(root, "display")).toBe("flex");
     const header = screen.getByRole("toolbar", { name: "build.log" });
     expect(header.dataset.slot).toBe("content-header");
     // The view's data size is not the bar's.
-    expect(header.className).toContain("font-ui");
+    expect(partCascaded(header, "font-family")).toBe(
+      drawn("ansi-view-header", "font-ui", "font-family"),
+    );
     expect(header.querySelector("svg.lucide-file-terminal")).not.toBeNull();
   });
 
@@ -838,8 +850,10 @@ describe("AnsiView chrome details", () => {
     (chrome) => {
       const { container } = render(<AnsiView chrome={chrome} text="x" />);
       const root = container.firstElementChild as HTMLElement;
-      expect(root.className).toContain("text-data");
-      expect(root.className).toContain("leading-4.5");
+      expect(partCascaded(root, "font-size")).toBe(
+        drawn("ansi-view", "text-data", "font-size"),
+      );
+      expect(partPx(root, "line-height")).toBe(18);
     },
   );
 
@@ -847,20 +861,38 @@ describe("AnsiView chrome details", () => {
     const { container } = render(
       <AnsiView chrome="pane" text="x" className="text-ui" />,
     );
-    const classes = (container.firstElementChild as HTMLElement).className;
-    expect(classes).toContain("text-ui");
-    expect(classes).not.toContain("text-data");
-    expect(classes).not.toContain("leading-4.5");
+    const root = container.firstElementChild as HTMLElement;
+    for (const property of ["font-size", "line-height"])
+      expect(partCascaded(root, property), property).toBe(
+        drawn("ansi-view", "text-ui", property),
+      );
+    // The size's own line is what the class gives, no other: the look leaves nothing it reads.
+    expect(partCascaded(root, "--tw-leading")).toBeUndefined();
   });
 
   it("search box draws a field's edge and rings while its input has focus", () => {
-    render(<AnsiView chrome="file" filename="a.log" text="x" />);
-    const box = screen
-      .getByRole("searchbox", { name: "Search log" })
-      .closest("[data-slot=ansi-search]") as HTMLElement;
-    expect(box.className).toContain("border-input");
+    // `data-focus-visible` stands in for the keyboard's focus here. A box is read once, as
+    // happy-dom keeps what a `:has()` matched when an element inside it changes.
+    const boxWithFocusOn = (role: string, name: string) => {
+      const { container, unmount } = render(
+        <AnsiView chrome="file" filename="a.log" text="x" />,
+      );
+      const box = container.querySelector("[data-slot=ansi-search]") as Element;
+      within(box as HTMLElement)
+        .getByRole(role, { name })
+        .setAttribute("data-focus-visible", "");
+      const read = ["outline-width", "border-color"].map((property) =>
+        partCascaded(box, property),
+      );
+      unmount();
+      return read;
+    };
+    expect(boxWithFocusOn("searchbox", "Search log")).toEqual([
+      drawn("ansi-search", "focus-ring", "outline-width"),
+      "var(--input)",
+    ]);
     // Not focus-within: a toggle inside rings itself.
-    expect(box.className).toContain("has-[input:focus-visible]:focus-ring");
+    expect(boxWithFocusOn("button", "Match case")[0]).toBeUndefined();
   });
 
   it("file without downloadUrl has no Download link", () => {

@@ -243,8 +243,8 @@ export type InternalClasses = Record<keyof typeof INTERNAL, string>;
 
 /**
  * Where an `INTERNAL` part's classes are read: `["css", look, classes]`, the classes that draw an
- * element carrying those of a part that has joined the contract (`partClasses`); or
- * `["utility", name]`, a look shared by several parts (`utilityClasses`).
+ * element carrying those of a part (`partClasses`); or `["utility", name]`, a look shared by
+ * several parts (`utilityClasses`).
  */
 type InternalSource =
   | readonly ["css", look: string, classes: readonly string[]]

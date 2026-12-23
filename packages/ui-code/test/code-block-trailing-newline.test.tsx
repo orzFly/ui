@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CodeBlock, PlainCodeFallback } from "../src/code-block.tsx";
+import { CodeBlock, LoadingCodeFallback } from "../src/code-block.tsx";
 
 // What pierre was handed; it never reports a render, so the block stays on
 // its plain stand-in unless it starts out ready.
@@ -66,11 +66,26 @@ describe("a newline at the end", () => {
 });
 
 describe("the plain stand-in's line numbers", () => {
-  it("are in the muted foreground, as pierre's are", () => {
+  // Measured in Chromium against pierre's: at least 3ch wide, a file of nine lines moved 16px as
+  // its colours landed, and one past the 500 lines drawn moved the other way.
+  it.each([
+    [9, "1ch"],
+    [50, "2ch"],
+    [1500, "4ch"],
+  ])("are as wide as the last of %i, drawn or not", (lines, width) => {
     const { container } = render(
-      <PlainCodeFallback contents={"a\nb"} lineNumbers />,
+      <LoadingCodeFallback
+        contents={Array(lines).fill("a").join("\n")}
+        lineNumbers
+        className="max-h-96"
+      />,
     );
     const numbers = container.querySelector("pre[aria-hidden]");
-    expect(numbers?.className).toContain("text-muted-foreground");
+    expect(numbers?.textContent?.split("\n")).toHaveLength(
+      Math.min(lines, 500),
+    );
+    expect(numbers?.getAttribute("style")).toContain(
+      `var(--diffs-min-number-column-width, ${width})`,
+    );
   });
 });

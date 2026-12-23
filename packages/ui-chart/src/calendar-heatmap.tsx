@@ -1,9 +1,14 @@
+import "#base/chart.css";
+import "#look/chart.css";
+import "#base/calendar-heatmap.css";
+import "#look/calendar-heatmap.css";
 import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
 import {
   formatTimestamp,
   useTimestampOptions,
 } from "@orz/ui/components/timestamp";
-import { cn, mergeRefs } from "@orz/ui/lib/utils";
+import { mergeRefs } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import * as React from "react";
 import {
   calendarGrid,
@@ -19,6 +24,7 @@ import { ReadoutBox } from "./lib/readout.tsx";
 import { DataTable, LiveRegion } from "./lib/table.tsx";
 import type { Weekday } from "./lib/time-ticks.ts";
 import type { Named, RootProps, SeriesColor } from "./lib/types.ts";
+import { partClass } from "./names.ts";
 
 export type { ChartColor, SeriesColor } from "./lib/types.ts";
 
@@ -70,17 +76,10 @@ export const CELL_MAX_REM = 1.125;
 /** The weekdays' column: their short names, and the room between them and the cells. */
 const LABELS_REM = 2.5;
 
-/**
- * Each level's colour: the series colour mixed into the surface. Written out whole, as Tailwind
- * finds classes only so.
- */
-const SHADE_CLASS: Record<number, string> = {
-  30: "bg-[color-mix(in_oklab,var(--series)_30%,var(--chart-surface))]",
-  55: "bg-[color-mix(in_oklab,var(--series)_55%,var(--chart-surface))]",
-  80: "bg-[color-mix(in_oklab,var(--series)_80%,var(--chart-surface))]",
-  100: "bg-(--series)",
-};
-const EMPTY_CELL = "border border-border forced-color-adjust-none";
+// Drawn once a day, or a week: worked out once.
+const CELL = partClass("calendar-heatmap-cell");
+const WEEKDAY = partClass("calendar-heatmap-weekday");
+const MONTH = partClass("calendar-heatmap-month");
 
 const at = (date: string) => `${date}T00:00:00Z`;
 
@@ -256,12 +255,9 @@ export function CalendarHeatmap({
       aria-label={ariaLabel}
       aria-labelledby={labelledBy}
       aria-busy={loading || undefined}
+      data-faded={loading && drawn ? "" : undefined}
       {...props}
-      className={cn(
-        "relative grid gap-2 text-ui-xs [--chart-surface:var(--background)]",
-        loading && drawn && "opacity-50",
-        className,
-      )}
+      className={clsx(partClass("calendar-heatmap"), className)}
       style={{ "--series": fill, ...style } as React.CSSProperties}
     >
       <div>
@@ -270,13 +266,14 @@ export function CalendarHeatmap({
             may be wider than what shows, and its weekdays' column would cover a ring inside. */}
         <div
           ref={scrollerRef}
+          data-slot="calendar-heatmap-scroller"
           role="img"
           tabIndex={drawn ? 0 : undefined}
           aria-label={ariaLabel}
           aria-labelledby={labelledBy}
           aria-describedby={liveId}
           data-reading={via ?? undefined}
-          className="flex flex-row-reverse overflow-x-auto outline-none focus-visible:focus-ring"
+          className={partClass("calendar-heatmap-scroller")}
           // As wide as the weekdays and a whole number of the narrowest weeks: scrolled to its
           // end, the earliest week in sight starts clear of the weekdays, where a week cut by
           // them would show a sliver beside their names.
@@ -308,19 +305,28 @@ export function CalendarHeatmap({
         >
           {!drawn ? (
             <div
-              className="relative mr-auto shrink-0"
+              data-slot="calendar-heatmap-year"
+              className={partClass("calendar-heatmap-year")}
               style={{
                 width: `clamp(${width(CELL_MIN_REM)}, 100%, ${width(CELL_MAX_REM)})`,
                 height: `calc(1lh + ${YEAR_ROWS} * (${CELL_MIN_REM}rem + 2px))`,
               }}
             >
               {loading ? (
-                <DelayedSkeleton aria-hidden className="absolute inset-0">
-                  <Skeleton className="size-full" />
+                <DelayedSkeleton
+                  aria-hidden
+                  className={partClass("calendar-heatmap-placeholder")}
+                >
+                  <Skeleton
+                    className={partClass("calendar-heatmap-placeholder-block")}
+                  />
                 </DelayedSkeleton>
               ) : (
                 empty !== undefined && (
-                  <div className="absolute inset-0 grid place-items-center text-center text-muted-foreground">
+                  <div
+                    data-slot="chart-empty"
+                    className={partClass("chart-empty")}
+                  >
                     {empty}
                   </div>
                 )
@@ -329,7 +335,8 @@ export function CalendarHeatmap({
           ) : (
             <div
               ref={gridRef}
-              className="mr-auto grid shrink-0 gap-0.5 select-none"
+              data-slot="calendar-heatmap-grid"
+              className={partClass("calendar-heatmap-grid")}
               style={{
                 gridTemplateColumns: `${LABELS_REM}rem repeat(${weeks}, minmax(0, 1fr))`,
                 gridTemplateRows: "1lh repeat(7, auto)",
@@ -370,8 +377,9 @@ export function CalendarHeatmap({
                     // biome-ignore lint/suspicious/noArrayIndexKey: a row's place is its identity
                     key={row}
                     aria-hidden
+                    data-slot="calendar-heatmap-weekday"
                     data-weekdays={row === 0 ? "" : undefined}
-                    className="sticky left-0 z-1 flex items-center bg-(--chart-surface) pr-3.5 leading-none text-muted-foreground"
+                    className={WEEKDAY}
                     style={{ gridColumn: 1, gridRow: row + 1 }}
                   >
                     {named ? nameOf(named.weekday) : ""}
@@ -382,8 +390,9 @@ export function CalendarHeatmap({
                 <span
                   key={month.date}
                   aria-hidden
+                  data-slot="calendar-heatmap-month"
                   data-month=""
-                  className="whitespace-nowrap text-muted-foreground"
+                  className={MONTH}
                   style={{
                     gridColumn: `${month.column + 2} / span 3`,
                     gridRow: 1,
@@ -402,12 +411,8 @@ export function CalendarHeatmap({
                     aria-hidden
                     data-index={i}
                     data-active={read ? (via ?? "app") : undefined}
-                    className={cn(
-                      "aspect-square rounded-[min(var(--radius-chip),2px)] forced-color-adjust-none",
-                      level === 0 && EMPTY_CELL,
-                      level > 0 && SHADE_CLASS[shadeOf(level, levels)],
-                      "data-active:outline-2 data-active:outline-foreground",
-                    )}
+                    data-shade={level < 0 ? undefined : shadeOf(level, levels)}
+                    className={CELL}
                     style={{
                       gridColumn: (cell?.column ?? 0) + 2,
                       gridRow: (cell?.row ?? 0) + 2,
@@ -421,18 +426,22 @@ export function CalendarHeatmap({
       </div>
       <ul
         data-slot="chart-legend"
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground"
+        className={clsx(
+          partClass("chart-legend"),
+          partClass("calendar-heatmap-legend"),
+        )}
       >
         {legend.map((range) => (
-          <li key={range.level} className="flex items-center gap-1">
+          <li
+            key={range.level}
+            data-slot="calendar-heatmap-legend-item"
+            className={partClass("calendar-heatmap-legend-item")}
+          >
             <span
               aria-hidden
-              className={cn(
-                "size-2.5 rounded-[min(var(--radius-chip),2px)] forced-color-adjust-none",
-                range.level === 0
-                  ? EMPTY_CELL
-                  : SHADE_CLASS[shadeOf(range.level, levels)],
-              )}
+              data-slot="calendar-heatmap-legend-mark"
+              data-shade={shadeOf(range.level, levels)}
+              className={partClass("calendar-heatmap-legend-mark")}
             />
             {range.from === range.to
               ? plainNumber(range.to)
@@ -443,7 +452,7 @@ export function CalendarHeatmap({
       {index !== null && data[index] !== undefined && (
         <ReadoutBox
           ref={readoutRef}
-          className="whitespace-nowrap"
+          className={partClass("calendar-heatmap-readout")}
           style={{
             left: placed?.left ?? 0,
             top: placed?.top ?? 0,
@@ -451,8 +460,16 @@ export function CalendarHeatmap({
             visibility: placed ? undefined : "hidden",
           }}
         >
-          <span className="text-muted-foreground">{when(data[index])}</span>{" "}
-          <span className="font-semibold tabular-nums">
+          <span
+            data-slot="chart-readout-when"
+            className={partClass("chart-readout-when")}
+          >
+            {when(data[index])}
+          </span>{" "}
+          <span
+            data-slot="chart-readout-value"
+            className={partClass("chart-readout-value")}
+          >
             {text(data[index])}
           </span>
         </ReadoutBox>

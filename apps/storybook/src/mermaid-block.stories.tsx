@@ -1,17 +1,22 @@
-import { file } from "@orz/fixtures/files.ts";
+import { file, textFile } from "@orz/fixtures/files.ts";
 import { Frame } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
 import { Label } from "@orz/ui/components/label";
 import { Switch } from "@orz/ui/components/switch";
 import { codeContent } from "@orz/ui-code";
+import { Content } from "@orz/ui-content";
+import { attachmentCard } from "@orz/ui-content/attachment";
 import {
   MermaidBlock,
+  MermaidCompare,
   MermaidImageProvider,
   mermaidContent,
 } from "@orz/ui-mermaid";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { expect, fireEvent, waitFor } from "storybook/test";
 import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
+import { drawn } from "./drawn.ts";
 
 const FLOWCHART = `flowchart LR
   request[Request] --> auth{Signed in?}
@@ -256,4 +261,82 @@ export const ParseError: Story = {
   tags: ["edge", "!autodocs"],
   decorators: [withWidth("max-w-3xl")],
   args: { source: BROKEN },
+};
+
+const STEP = `flowchart LR
+  one[One] --> two[Two]`;
+const STEP_FILE = textFile("step.mmd", "text/plain", STEP);
+const BROKEN_FILE = textFile("broken.mmd", "text/plain", BROKEN);
+const none = () => null;
+
+/** Waits for `count` diagrams in the page, the viewer's included. */
+const diagrams = (root: HTMLElement, count: number) =>
+  waitFor(
+    () =>
+      expect(
+        root.ownerDocument.querySelectorAll(
+          ':is([data-slot="mermaid-diagram"], [data-slot="mermaid-drawing"]) > svg',
+        ),
+      ).toHaveLength(count),
+    { timeout: 20_000 },
+  );
+
+/**
+ * A diagram, one whose picture is left out, and a source that does not parse, over itself; the
+ * first and the last as files in a card; and a comparison whose older side does not parse.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { source: STEP },
+  decorators: [
+    withWidth("max-w-3xl"),
+    withRenderers(attachmentCard(), mermaidContent, codeContent),
+  ],
+  render: (args) => (
+    <div className="flex flex-col gap-4">
+      <MermaidBlock {...args} />
+      <MermaidImageProvider resolve={none}>
+        <MermaidBlock
+          {...args}
+          source={`flowchart LR
+  source@{ img: "${LOGO}", label: "Source", w: 64, h: 64 } --> build[Build]`}
+        />
+      </MermaidImageProvider>
+      <MermaidBlock {...args} source={BROKEN} />
+      <Content source={STEP_FILE} placement="document" />
+      <Content source={BROKEN_FILE} placement="document" />
+      <MermaidCompare before={BROKEN} after={STEP} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await diagrams(canvasElement, 4);
+    await drawn(canvasElement, 2);
+  },
+};
+
+/** The viewer open on a diagram, drawn as large as the zoom makes it. */
+export const MatrixViewer: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { source: STEP },
+  decorators: [
+    withWidth("max-w-3xl"),
+    withViewer(),
+    withRenderers(mermaidContent, codeContent),
+  ],
+  parameters: { docs: { story: { inline: false } } },
+  play: async ({ canvas, canvasElement }) => {
+    await diagrams(canvasElement, 1);
+    fireEvent.click(await canvas.findByRole("button", { name: /viewer/i }));
+    await diagrams(canvasElement, 2);
+  },
+};
+
+/** The viewer open on a source that does not parse: the complaint, over the source. */
+export const MatrixViewerFailed: Story = {
+  ...MatrixViewer,
+  args: { source: BROKEN },
+  play: async ({ canvas, canvasElement }) => {
+    fireEvent.click(await canvas.findByRole("button", { name: /viewer/i }));
+    await drawn(canvasElement.ownerDocument, 1);
+  },
 };

@@ -1,6 +1,9 @@
+import "#base/media-player.css";
+import "#look/media-player.css";
 import { MediaControls } from "@orz/ui/components/media-controls";
 import { documentOf, isElement } from "@orz/ui/lib/other-window";
-import { cn } from "@orz/ui/lib/utils";
+import { sel } from "@orz/ui/names";
+import { clsx } from "clsx";
 import { Play } from "lucide-react";
 import {
   type KeyboardEvent,
@@ -11,6 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { partClass } from "../names.ts";
 import { ContentFrame } from "./content-frame.tsx";
 import { useMedia } from "./use-media.ts";
 
@@ -58,17 +62,13 @@ const SLIDER_KEYS = new Set([
 ]);
 const BUTTON_KEYS = new Set([" ", "Enter"]);
 
+// The ⋯ menu and the speed list by their surfaces too: on a phone each is a
+// sheet, whose title bar and its Close sit outside the menu or the list.
+const OWN_KEYS = `input, textarea, [role=combobox], [role=listbox], [role=option], [role=menu], ${sel("orz-dropdown-menu-content")}, ${sel("orz-select-content")}`;
+
 function ownsKey(target: EventTarget, key: string): boolean {
   if (!isElement(target)) return false;
-  // The ⋯ menu and the speed list by their surfaces too: on a phone each is a
-  // sheet, whose title bar and its Close sit outside the menu or the list.
-  if (
-    target.closest(
-      "input, textarea, [role=combobox], [role=listbox], [role=option], [role=menu], [data-slot=dropdown-menu-content], [data-slot=select-content]",
-    ) !== null
-  ) {
-    return true;
-  }
+  if (target.closest(OWN_KEYS) !== null) return true;
   if (target.closest("[role=slider]") !== null) return SLIDER_KEYS.has(key);
   if (target.closest("button") !== null) return BUTTON_KEYS.has(key);
   return false;
@@ -162,10 +162,7 @@ function MediaFrame({
   if (media.failed && onError !== undefined) return null;
 
   const unplayable = (
-    <p
-      data-slot="media-error"
-      className="px-3 py-4 text-center text-muted-foreground text-ui"
-    >
+    <p data-slot="media-error" className={partClass("media-error")}>
       {UNPLAYABLE}
     </p>
   );
@@ -198,25 +195,19 @@ function MediaFrame({
           ? { active: media.pip, onToggle: actions.togglePip }
           : undefined
       }
-      className={cn(!video && "border-t-0")}
     />
   );
 
   return (
     // A block in a document as any other is, and the keys reach it from the
-    // controls and the picture inside, which carry the roles. A video's
-    // picture stands on black; a video it cannot play has no picture, and its
-    // message reads on the frame's own ground, where muted text holds its
-    // contrast.
-    // Filling the screen, the frame has no edge.
+    // controls and the picture inside, which carry the roles.
     <ContentFrame
       ref={frameRef}
       data-slot={video ? "video-player" : "audio-player"}
+      data-failed={media.failed ? "" : undefined}
       title={title}
-      className={cn(
-        "[&:fullscreen]:rounded-none [&:fullscreen]:shadow-none [&:fullscreen]:ring-0",
-        video && !media.failed && "bg-black",
-        fullscreen && "flex flex-col",
+      className={clsx(
+        partClass(video ? "video-player" : "audio-player"),
         className,
       )}
       onKeyDown={onKeyDown}
@@ -228,10 +219,7 @@ function MediaFrame({
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the picture is where the keyboard shortcuts start, as a native video's is
           tabIndex={0}
           aria-label={title}
-          className={cn(
-            "relative outline-none focus-visible:focus-ring-inset",
-            fullscreen && "min-h-0 flex-1",
-          )}
+          className={partClass("media-screen")}
         >
           {media.failed ? (
             unplayable
@@ -239,6 +227,7 @@ function MediaFrame({
             <>
               {/* biome-ignore lint/a11y/useMediaCaption: an uploaded file carries no caption track to offer */}
               <video
+                data-slot="media-player-video"
                 ref={setElement}
                 src={src}
                 // A page of embeds must not download every file.
@@ -246,23 +235,27 @@ function MediaFrame({
                 playsInline
                 autoPlay={autoPlay}
                 loop={loop}
-                className={cn(
-                  "block w-full object-contain",
-                  fullscreen && "h-full",
-                )}
+                className={partClass("media-player-video")}
                 onClick={actions.toggle}
               />
               {!media.started && element !== null && (
                 <button
                   type="button"
+                  data-slot="media-player-start"
                   aria-label="Play video"
                   // The bar's play button is the keyboard's way in.
                   tabIndex={-1}
-                  className="absolute inset-0 grid cursor-pointer place-items-center bg-black/40 outline-none"
+                  className={partClass("media-player-start")}
                   onClick={actions.toggle}
                 >
-                  <span className="grid size-14 place-items-center rounded-full bg-white/85 text-black shadow-md">
-                    <Play className="size-6 translate-x-0.5 fill-current" />
+                  <span
+                    data-slot="media-player-start-disc"
+                    className={partClass("media-player-start-disc")}
+                  >
+                    <Play
+                      data-slot="media-player-start-icon"
+                      className={partClass("media-player-start-icon")}
+                    />
                   </span>
                 </button>
               )}
@@ -278,7 +271,7 @@ function MediaFrame({
           autoPlay={autoPlay}
           loop={loop}
           aria-label={title}
-          className="hidden"
+          hidden
         />
       )}
       {!video && media.failed ? unplayable : controls}

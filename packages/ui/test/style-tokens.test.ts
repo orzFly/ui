@@ -161,19 +161,73 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "the icon over a preview held back in the viewer is a picture, not a control",
   },
   {
-    file: "ui-content/src/attachment/media-player.tsx",
+    file: "ui-code/src/css/patch-view.base.css",
+    utility: "height: 2rem",
+    reason:
+      "the row a patch leaves lines out by, as tall as pierre draws it: a line of text, not a control",
+  },
+  {
+    file: "ui-content/src/css/attachment-viewer.base.css",
+    utility: "width: 2rem",
+    reason:
+      "the icon over a file with no preview in the viewer is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/css/attachment-viewer.base.css",
+    utility: "height: 2rem",
+    reason:
+      "the icon over a file with no preview in the viewer is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/css/media-player.base.css",
+    utility: "width: 1.5rem",
+    reason:
+      "the play mark on the disc over a video is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/css/media-player.base.css",
+    utility: "height: 1.5rem",
+    reason:
+      "the play mark on the disc over a video is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/css/media-player.css",
     utility: "shadow-md",
     reason:
       "the play disc sits on a frame of the video, which the tokens do not draw and which may be as light as the disc",
   },
   {
-    file: "ui-content/src/attachment/compare-canvas.tsx",
+    file: "ui-content/src/css/media-compare.css",
     utility: "shadow-[0_0_0_1px_rgb(0_0_0/0.65)]",
     reason:
       "the crosshair's dark ring keeps it visible on any picture; it is its drawing, not depth",
   },
   {
-    file: "ui-content/src/compare/media-compare.tsx",
+    file: "ui-content/src/css/media-compare.base.css",
+    utility: "width: 1.75rem",
+    reason:
+      "swipe's grip on the page shows where the split is; the whole stage is the slider",
+  },
+  {
+    file: "ui-content/src/css/media-compare.base.css",
+    utility: "height: 1.75rem",
+    reason:
+      "swipe's grip on the page shows where the split is; the whole stage is the slider",
+  },
+  {
+    file: "ui-content/src/css/media-compare.base.css",
+    utility: "width: 2rem",
+    reason:
+      "swipe's grip in the viewer is a handle on the split, its target 52px round it under any pointer",
+  },
+  {
+    file: "ui-content/src/css/media-compare.base.css",
+    utility: "height: 2rem",
+    reason:
+      "swipe's grip in the viewer is a handle on the split, its target 52px round it under any pointer",
+  },
+  {
+    file: "ui-content/src/css/media-compare.css",
     utility:
       "shadow-[0_0_0_1px_color-mix(in_oklab,var(--background)_70%,transparent)]",
     reason:
@@ -221,15 +275,27 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "a toolbar's row before it is measured, cut off at a field's height on touch unless the bar sets its own cap",
   },
   {
-    file: "ui-ansi/src/view/toolbar.tsx",
-    utility: "touch:size-control-xs",
+    file: "ui-ansi/src/css/ansi-view.base.css",
+    utility: "height: var(--spacing-control-xs, 1.375rem)",
     reason:
-      "an xs log search's buttons, given BUTTON_IN_FIELD's touch size again over their own smaller one",
+      "a log's level chip, which keeps its size as a Toggle does, and an xs log search's buttons, a field's own on touch again over their own smaller size",
   },
   {
-    file: "ui-ansi/src/view/toolbar.tsx",
-    utility: "touch:h-control-xs",
-    reason: "a log's level chip, which keeps its size as a Toggle does",
+    file: "ui-ansi/src/css/ansi-view.base.css",
+    utility: "width: var(--spacing-control-xs, 1.375rem)",
+    reason: "the same search's buttons, square",
+  },
+  {
+    file: "ui-asciinema/src/css/asciinema-player.base.css",
+    utility: "width: 1.5rem",
+    reason:
+      "the play mark over a recording that has not started is a picture, not a control",
+  },
+  {
+    file: "ui-asciinema/src/css/asciinema-player.base.css",
+    utility: "height: 1.5rem",
+    reason:
+      "the play mark over a recording that has not started is a picture, not a control",
   },
 ];
 

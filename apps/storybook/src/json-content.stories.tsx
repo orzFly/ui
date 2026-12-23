@@ -3,12 +3,17 @@ import { textFile } from "@orz/fixtures/files.ts";
 import requestJson5 from "@orz/fixtures/json/agent-request.json5?raw";
 import pipelineYaml from "@orz/fixtures/yaml/pipeline.yaml?raw";
 import { codeContent } from "@orz/ui-code";
-import { Content } from "@orz/ui-content";
+import {
+  Content,
+  ContentTitleBar,
+  useContentTitleBarSlot,
+} from "@orz/ui-content";
 import { attachmentCard, type FileSource } from "@orz/ui-content/attachment";
 import { jsonContent } from "@orz/ui-json/content";
 import { tomlContent } from "@orz/ui-json/toml/content";
 import { yamlContent } from "@orz/ui-json/yaml/content";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
 import {
   withPaneHeight,
   withRenderers,
@@ -120,6 +125,27 @@ export const ParseError: Story = {
       '{\n  "model": "model-large",\n  "stream": true,\n}\n',
     ),
   },
+};
+
+/** The same in a surface that lends a bar, as the viewer does: the error and the text share the pane. */
+export const MatrixParseError: Story = {
+  tags: ["edge", "!autodocs"],
+  args: ParseError.args,
+  render: function Render({ source }) {
+    const slot = useContentTitleBarSlot();
+    return (
+      <ContentTitleBar source={source} slot={slot}>
+        <Content source={source} placement="viewer" />
+      </ContentTitleBar>
+    );
+  },
+  // The highlighter arrives after the text, and draws the code in an element of its own.
+  play: ({ canvasElement }) =>
+    waitFor(
+      () =>
+        expect(canvasElement.querySelector("diffs-container")).not.toBeNull(),
+      { timeout: 20_000 },
+    ),
 };
 
 export const Toml: Story = {

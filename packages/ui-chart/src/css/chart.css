@@ -1,0 +1,172 @@
+/* What the charts share: the plot, the legend, the readout and the marks, in a series' colour.
+
+   A series' colour reaches a mark as `--series`, and the ground the chart lies on as
+   `--chart-surface`, both set on an element above it, so a theme repaints a chart with no render;
+   a mark outside any chart falls back to the first series on the page's ground. A mark that shows
+   a series' colour keeps it in forced colours, where the system's own would make every series one.
+
+   The svg recharts draws takes the arrow keys, and the ring from the keyboard alone. recharts gives
+   it no class of ours, so its rule starts from the plot.
+
+   A bar's far corners are the chip's radius held to 2px, cut by a clip: its near end is straight,
+   and a stack's segment on another (`data-on-another`) leaves 2px of the surface under it. A bucket
+   still counting (`data-partial`) is an outline, its box set in by half the stroke, which the clip
+   lets out again; its hatch is the element's own `fill`, an attribute, which any `fill` here would
+   beat. Below 0 (`data-down`) the far end is the foot, and no gap is left.
+
+   An area under a line is the colour at 14%, and half that while counting. One of a stack is
+   opaque, parted from the next by an edge in the surface.
+
+   In a document the legend is a list with no list's marker or margins. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-chart-plot {
+    @apply select-none;
+  }
+  .orz-chart-plot .recharts-surface {
+    outline: none;
+    &:focus-visible {
+      @apply focus-ring;
+    }
+  }
+
+  .orz-chart-empty {
+    @apply text-center text-muted-foreground;
+  }
+
+  .orz-chart-legend {
+    @apply m-0 list-none gap-x-4 gap-y-1 p-0 text-muted-foreground;
+  }
+  .orz-chart-legend-item {
+    @apply m-0 flex items-center gap-1.5;
+  }
+  .orz-chart-legend-mark {
+    background-color: var(--series, var(--chart-1));
+    forced-color-adjust: none;
+  }
+  .orz-chart-legend-mark--mark-square {
+    @apply rounded-[min(var(--radius-chip),1px)];
+  }
+
+  .orz-chart-readout {
+    @apply rounded-overlay border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-(--shadow-overlay);
+  }
+  .orz-chart-readout-when {
+    @apply text-muted-foreground;
+  }
+  .orz-chart-readout-rows {
+    @apply mt-0.5 items-center gap-x-2;
+  }
+  .orz-chart-readout-name {
+    @apply truncate;
+  }
+  .orz-chart-readout-value {
+    @apply font-semibold tabular-nums;
+  }
+  .orz-chart-readout-rows > .orz-chart-readout-value {
+    @apply text-right;
+  }
+
+  .orz-chart-tick {
+    @apply fill-muted-foreground tabular-nums;
+  }
+  .orz-chart-grid-line {
+    @apply stroke-border/60;
+    shape-rendering: crispEdges;
+  }
+  .orz-chart-grid-line[data-zero] {
+    @apply stroke-border;
+  }
+
+  :is(.orz-chart-band-cue, .orz-chart-row-cue) {
+    @apply fill-accent;
+  }
+  .orz-chart-band-stub {
+    @apply fill-foreground forced-color-adjust-none;
+  }
+  .orz-chart-line-cue {
+    @apply stroke-foreground/45;
+  }
+  .orz-chart-dot {
+    fill: var(--series, var(--chart-1));
+    stroke: var(--chart-surface, var(--background));
+    stroke-width: 2px;
+    forced-color-adjust: none;
+  }
+
+  .orz-chart-hatch {
+    @apply opacity-45;
+    fill: var(--series, var(--chart-1));
+    forced-color-adjust: none;
+  }
+
+  .orz-chart-bar {
+    --bar-corner: min(var(--radius-chip), 2px);
+    clip-path: none;
+    forced-color-adjust: none;
+  }
+  .orz-chart-bar:not([data-partial]) {
+    fill: var(--series, var(--chart-1));
+  }
+  .orz-chart-bar[data-partial] {
+    stroke: var(--series, var(--chart-1));
+    stroke-width: 1.5px;
+  }
+  .orz-chart-bar[data-top] {
+    clip-path: inset(0 round var(--bar-corner) var(--bar-corner) 0 0);
+  }
+  .orz-chart-bar[data-top][data-partial] {
+    clip-path: inset(-1px round var(--bar-corner) var(--bar-corner) 0 0);
+  }
+  .orz-chart-bar[data-on-another] {
+    clip-path: inset(0 0 2px 0);
+  }
+  .orz-chart-bar[data-on-another][data-partial] {
+    clip-path: inset(-1px -1px 1.25px -1px);
+  }
+  .orz-chart-bar[data-on-another][data-top] {
+    clip-path: inset(0 0 2px 0 round var(--bar-corner) var(--bar-corner) 0 0);
+  }
+  .orz-chart-bar[data-on-another][data-top][data-partial] {
+    clip-path: inset(
+      -1px -1px 1.25px -1px round var(--bar-corner) var(--bar-corner) 0 0
+    );
+  }
+  .orz-chart-bar[data-down][data-top] {
+    clip-path: inset(0 round 0 0 var(--bar-corner) var(--bar-corner));
+  }
+  .orz-chart-bar[data-down][data-top][data-partial] {
+    clip-path: inset(-1px round 0 0 var(--bar-corner) var(--bar-corner));
+  }
+
+  .orz-chart-area {
+    fill: var(--series, var(--chart-1));
+    fill-opacity: 0.14;
+    forced-color-adjust: none;
+  }
+  .orz-chart-area[data-partial] {
+    fill-opacity: 0.07;
+  }
+  .orz-chart-area[data-stacked] {
+    fill-opacity: 1;
+    stroke: var(--chart-surface, var(--background));
+    stroke-width: 1.5px;
+    stroke-linejoin: round;
+  }
+  .orz-chart-area[data-stacked][data-partial] {
+    @apply opacity-50;
+  }
+  .orz-chart-line {
+    fill: none;
+    stroke: var(--series, var(--chart-1));
+    stroke-width: 2px;
+    stroke-linejoin: round;
+    forced-color-adjust: none;
+  }
+  .orz-chart-line[data-partial] {
+    stroke-dasharray: 3 3;
+  }
+}

@@ -3,6 +3,7 @@ import {
   AttachmentViewerProvider,
   imageContent,
 } from "@orz/ui-content/attachment";
+import { readPart, sel as selContent } from "@orz/ui-content/names";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { IMAGE_PAIR_CASES } from "../../ui-codemirror/test/image-pair-cases.ts";
@@ -203,7 +204,9 @@ describe("imagePairs({ resolve })", () => {
       </Markdown>,
     );
     expect(
-      container.querySelector('[data-side="before"] [data-attachment-deleted]'),
+      container.querySelector(
+        `${selContent("orz-compare-cell--side-before")} [data-attachment-deleted]`,
+      ),
     ).not.toBeNull();
     expect(container.querySelectorAll("img")).toHaveLength(1);
   });
@@ -315,7 +318,7 @@ describe("imagePairs in the viewer", () => {
     load(container);
     fireEvent.click(
       container.querySelector(
-        '[data-slot="compare-label"][data-side="after"]',
+        selContent("orz-compare-label--side-after"),
       ) as HTMLElement,
     );
     fireEvent.click(
@@ -329,7 +332,7 @@ describe("imagePairs in the viewer", () => {
         ...dialog.querySelectorAll<HTMLElement>(
           '[data-slot="compare-layer"]:not([inert])',
         ),
-      ].map((layer) => layer.dataset.side),
+      ].map((layer) => readPart(layer, "compare-layer")?.side),
     ).toEqual(["after"]);
   });
 

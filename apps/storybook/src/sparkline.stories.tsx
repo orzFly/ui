@@ -6,6 +6,13 @@ import {
 import { Sparkline } from "@orz/ui-chart/sparkline";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+/** A value of none, one not known, and two still counting, the first of them not known. */
+const MATRIX_DAYS = [3, 0, null, 2, 5, null, 4].map((signIns, i) => ({
+  start: signInDays[i]?.start ?? "",
+  partial: i > 4,
+  signIns,
+}));
+
 const meta = {
   title: "ui-chart/Sparkline",
   component: Sparkline,
@@ -53,5 +60,29 @@ export const InFigures: Story = {
         </span>
       </DescriptionItem>
     </DescriptionList>
+  ),
+};
+
+/**
+ * Every part once, for a computed-style probe: a line and bars, each with a value of none, one not
+ * known and one still counting, and a line whose last stretch is still counting.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid justify-items-start gap-4">
+      <Sparkline {...args} aria-label="A line" data={signInDays} />
+      <Sparkline
+        {...args}
+        aria-label="A line with a gap"
+        data={MATRIX_DAYS as typeof signInDays}
+      />
+      <Sparkline
+        {...args}
+        aria-label="Bars"
+        mark="bar"
+        data={MATRIX_DAYS as typeof signInDays}
+      />
+    </div>
   ),
 };

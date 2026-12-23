@@ -1,0 +1,98 @@
+/* What a diagram keeps with its look turned off (`orz({ unstyled })`): its size, what scrolls where
+   it does not fit, and the page's ink and grounds. pele's own are fixed for a light page, all of
+   them: on a dark one its lines would be drawn in black. The place of a picture the app left out is an
+   empty frame for the same reason, as an svg fills a shape in black unless told not to.
+
+   A diagram in a column shrinks with it, but never below 75% of its natural width
+   (`--diagram-width`): past that its labels stop being readable, so it scrolls instead (T-523). It is
+   never enlarged. The room round it (`data-padded`) is here and not the look's, as the diagram is
+   laid out to the column less that (`ColumnWidth`). A drawing the box around it sizes, a comparison's
+   side or the viewer's zoom, is as wide as that and as tall as it follows; one that has to fill its
+   box both ways says so (`data-fill`). The svg is pele's: it carries its natural width as an
+   attribute, which every rule beats, and no inline size (render.ts asks it not to). The 75% is a
+   `min-width`, as an app's own `svg { max-width: 100% }`, in no layer, beats every rule here, and
+   only a `min-width` holds against a `max-width`.
+
+   In the viewer, `mermaid-canvas` makes no box, so the canvas fills the pane as a child of it. Where
+   the source does not parse there is none: the complaint stays in sight over the source, which
+   scrolls in what it leaves of the pane's height, the code view's own cap lifted so there is one
+   scroller. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-mermaid-diagram,
+  .orz-mermaid-drawing {
+    --pele-bg: var(--background);
+    --pele-fg: var(--foreground);
+    --pele-muted: var(--muted-foreground);
+    /* Edges and messages darker than the boxes they join: pele's arrowheads
+       are one size, so the line's colour is what lifts an edge off a
+       lifeline or a frame. */
+    --pele-line: var(--foreground);
+    --pele-surface: var(--muted);
+    --pele-surface-alt: color-mix(
+      in oklab,
+      var(--muted) 50%,
+      var(--background)
+    );
+    /* The field border, held to 3:1 on the page by every theme, where
+       --border is a hairline that is not. */
+    --pele-border: var(--input);
+  }
+
+  .orz-mermaid-diagram {
+    overflow-x: auto;
+  }
+  .orz-mermaid-diagram[data-padded] {
+    padding: 1rem;
+  }
+  .orz-mermaid-diagram > svg {
+    display: block;
+    width: min(var(--diagram-width, 100%), 100%);
+    min-width: calc(var(--diagram-width, 100%) * 0.75);
+    max-width: none;
+    height: auto;
+  }
+
+  .orz-mermaid-drawing {
+    display: block;
+  }
+  .orz-mermaid-drawing[data-fill] {
+    width: 100%;
+    height: 100%;
+  }
+  .orz-mermaid-drawing > svg {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+  }
+
+  .orz-mermaid-image-place {
+    fill: none;
+    stroke: var(--pele-border);
+  }
+
+  .orz-mermaid-source {
+    overflow-x: auto;
+  }
+
+  .orz-mermaid-canvas {
+    display: contents;
+  }
+  .orz-mermaid-failed {
+    display: flex;
+    flex-direction: column;
+    max-height: var(--attachment-pane-height, none);
+  }
+  .orz-mermaid-failed > .orz-mermaid-error {
+    flex-shrink: 0;
+  }
+  .orz-mermaid-failed-source {
+    --attachment-pane-height: none;
+    min-height: 0;
+    overflow: auto;
+  }
+}

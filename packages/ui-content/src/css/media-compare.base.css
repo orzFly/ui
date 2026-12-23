@@ -1,0 +1,314 @@
+/* What a comparison keeps with its look turned off: all that makes two pictures one. On the page the
+   two stand in a stage, in the viewer in a canvas, a layer each; the rules for what a mode does to
+   the layers name both.
+
+   In swipe both layers are cut at `--cut`, the layer and not the picture in it: cutting only the
+   newer would let the older show through its transparent pixels, and two pictures of different
+   sizes cut by their own boxes would be cut in two places. In difference the newer is blended with
+   what is under it, inside a stage or an overlay that is a stacking context of its own, so nothing
+   of the page is blended too. `data-mode` is the mode the reader chose, which holds while one side
+   is shown alone (`data-solo`), so every one of these rules leaves that out; the side not shown is
+   inert, and unseen. While a picture is still on its way (`data-waiting`) neither shows, as one
+   without the other would read as a change.
+
+   A picture fills the box its size gives it, whatever a document's rule for pictures: the two
+   are drawn at one scale. A size class on a picture of the app's own still wins. A box whose picture is not there keeps its room and its shape
+   (`data-state`), and a picture that failed is as tall as it (`--compare-picture-height`, which the
+   box says and the picture reads: a rule over the state that named the picture by its tag would
+   restyle every picture under whatever else carries the attribute).
+
+   Swipe's slider is a range input. On the page it covers the stage, unseen, its thumb a hair wide,
+   so the cut goes where the pointer lands; the two thumbs are in rules of their own, as a browser
+   drops a list naming one it does not know. In the viewer it is only for the keyboard, and the grip
+   is dragged (`data-draggable`): a 32px handle that takes a press 10px round it, and every touch.
+   The stage lets a finger scroll the page up and down; the canvas takes every touch itself. Nothing
+   in either can be selected, or a drag that starts on a drawing's words would be the browser's.
+
+   The canvas is no taller than its pane (`--attachment-pane-height`) unless it fills a maximized
+   viewer (`data-maximized`); outside one the fallback has to be `none`, as useZoomPan reads the
+   computed value for a canvas with no height to stop at. A picture in it is laid out at its natural
+   size from the top left and moved by an inline transform; until that is worked out (no
+   `data-zoom`) it is not shown.
+
+   Under a side shown alone the row of labels sticks to its scroller's foot, a pixel past it, by
+   which it is told it is stuck. A label may shrink for a long tag; on a Toggle that rule weighs
+   nothing, so the toggle's least width on touch stands. Which form of a mode's name shows is here:
+   both at once would read "Side by side2-up". */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-media-compare {
+    container-type: inline-size;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .orz-compare-cell:is(
+    .orz-compare-cell--side-before,
+    .orz-compare-cell--side-after
+  ) {
+    min-width: 0;
+  }
+
+  :is(.orz-compare-box, .orz-compare-picture) {
+    --compare-picture-height: auto;
+  }
+  :is(.orz-compare-box, .orz-compare-picture) > :is(img, svg) {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: var(--compare-picture-height);
+  }
+  .orz-compare-cell > .orz-compare-box {
+    position: relative;
+    display: block;
+    max-width: 100%;
+  }
+  .orz-compare-cell > button.orz-compare-box {
+    width: 100%;
+  }
+  .orz-compare-box[data-state] {
+    isolation: isolate;
+    min-height: 0;
+  }
+  .orz-compare-box[data-state="failed"] {
+    --compare-picture-height: 100%;
+  }
+  .orz-compare-stage > .orz-compare-box {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+  }
+
+  .orz-compare-stage {
+    position: relative;
+    touch-action: pan-y;
+  }
+  .orz-compare-picture {
+    position: absolute;
+    top: 0;
+  }
+
+  .orz-compare-canvas {
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .orz-compare-canvas:not([data-maximized]) {
+    max-height: var(--attachment-pane-height, none);
+    min-height: 6rem;
+  }
+  .orz-compare-canvas[data-maximized] {
+    height: 100%;
+  }
+  .orz-compare-canvas-failed-image {
+    max-height: calc(var(--attachment-pane-height, calc(infinity * 1px)) / 2);
+  }
+  .orz-compare-canvas-failed[data-maximized]
+    > .orz-compare-canvas-failed-image {
+    max-height: 50%;
+  }
+  .orz-compare-pane {
+    position: absolute;
+    overflow: hidden;
+  }
+  .orz-compare-overlay {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .orz-compare-checker {
+    position: absolute;
+  }
+  .orz-compare-drawing,
+  .orz-compare-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    transform-origin: 0 0;
+  }
+  .orz-compare-drawing {
+    overflow: clip;
+  }
+  .orz-compare-canvas:not([data-zoom]) .orz-compare-drawing,
+  .orz-compare-canvas:not([data-zoom]) .orz-compare-image {
+    visibility: hidden;
+  }
+
+  .orz-compare-layer {
+    position: absolute;
+    inset: 0;
+  }
+  .orz-compare-stage > .orz-compare-layer {
+    pointer-events: none;
+  }
+  .orz-compare-stage[data-waiting] > .orz-compare-layer,
+  .orz-compare-layer[inert] {
+    opacity: 0;
+  }
+  :is(.orz-compare-stage, .orz-compare-canvas)[data-mode="swipe"]:not(
+      [data-solo]
+    )
+    .orz-compare-layer--side-before {
+    clip-path: inset(0 calc(100% - var(--cut, 50%)) 0 0);
+  }
+  :is(.orz-compare-stage, .orz-compare-canvas)[data-mode="swipe"]:not(
+      [data-solo]
+    )
+    .orz-compare-layer--side-after {
+    clip-path: inset(0 0 0 var(--cut, 50%));
+  }
+  :is(.orz-compare-stage, .orz-compare-canvas)[data-mode="diff"]:not(
+      [data-solo]
+    )
+    .orz-compare-layer--side-after {
+    mix-blend-mode: difference;
+  }
+  .orz-compare-stage[data-mode="diff"]:not([data-solo]):not([data-waiting]),
+  .orz-compare-canvas[data-mode="diff"]:not([data-solo])
+    > .orz-compare-overlay {
+    isolation: isolate;
+  }
+
+  .orz-compare-swipe {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: transparent;
+    opacity: 0;
+    &::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 1px;
+      height: 100%;
+    }
+  }
+  .orz-compare-swipe::-moz-range-thumb {
+    width: 1px;
+    border-width: 0;
+  }
+  .orz-compare-canvas-swipe,
+  .orz-compare-label-action {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+  .orz-compare-swipe-handle {
+    pointer-events: none;
+    position: absolute;
+    inset-block: 0;
+    left: var(--cut, 50%);
+    z-index: 2;
+    width: 0.125rem;
+    margin-left: -1px;
+  }
+  .orz-compare-canvas > .orz-compare-swipe-handle {
+    z-index: 4;
+  }
+  .orz-compare-swipe-grip {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1.75rem;
+    height: 1.75rem;
+    translate: -50% -50%;
+  }
+  .orz-compare-swipe-grip[data-draggable] {
+    width: 2rem;
+    height: 2rem;
+    pointer-events: auto;
+    touch-action: none;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -0.625rem;
+    }
+  }
+  .orz-compare-crosshair {
+    pointer-events: none;
+    position: absolute;
+    z-index: 3;
+    width: 21px;
+    height: 21px;
+    margin: -0.625rem;
+  }
+
+  .orz-compare-foot {
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-compare-foot[data-solo] {
+    position: sticky;
+    bottom: -1px;
+    z-index: 4;
+  }
+
+  :where(.orz-compare-label) {
+    min-width: 0;
+  }
+  .orz-toggle:where(.orz-compare-label) {
+    max-width: 100%;
+  }
+  /* Cut at 18 characters whatever the label is, a Toggle as tall as one line or words in a line. */
+  .orz-compare-label-name {
+    display: inline-block;
+    min-width: 0;
+    max-width: 18ch;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .orz-compare-label-size {
+    flex: none;
+  }
+  /* A span, which has a size only as a box of its own. */
+  .orz-compare-tick {
+    display: inline-block;
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+
+  .orz-compare-modes {
+    flex-shrink: 0;
+  }
+  .orz-compare-mode-short {
+    display: none;
+  }
+  @container (width < 26rem) {
+    .orz-compare-mode-name {
+      display: none;
+    }
+    .orz-compare-mode-short {
+      display: inline;
+    }
+  }
+  .orz-compare-bar-box {
+    container-type: inline-size;
+  }
+}
+
+@layer orz.context {
+  /* The grip's own icon, over the rule of a row or a button that sizes any icon in it, which weighs
+     one class in this layer. */
+  .orz-compare-swipe-grip > svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}

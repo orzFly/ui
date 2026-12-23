@@ -2,11 +2,19 @@ import { TimestampProvider } from "@orz/ui/components/timestamp";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { partCascaded } from "../../ui/test/part-css.ts";
 import {
   type CalendarDay,
   CalendarHeatmap,
   type CalendarHeatmapProps,
 } from "../src/calendar-heatmap.tsx";
+import { SHADES } from "../src/lib/levels.ts";
+
+/** A share of the series' colour in the ground, as the look writes it. */
+const mixed = (share: number) =>
+  share === 100
+    ? "var(--series, var(--chart-1))"
+    : `color-mix(in oklab, var(--series, var(--chart-1)) ${share}%, var(--chart-surface))`;
 
 const NOW = "2026-12-01T13:50:00Z";
 
@@ -71,13 +79,29 @@ describe("CalendarHeatmap", () => {
 
   it("draws each day at its level, a day of none hollow and one not known as nothing", () => {
     const { container } = draw();
-    const classOf = (i: number) =>
-      cell(container, i).getAttribute("class") ?? "";
-    expect(classOf(0)).toContain("var(--series)_30%");
-    expect(classOf(6)).toContain("bg-(--series)");
-    expect(classOf(8)).toContain("border-border");
-    expect(classOf(10)).not.toContain("bg-");
-    expect(classOf(10)).not.toContain("border-border");
+    const drawnAs = (i: number) => [
+      cell(container, i).dataset.shade,
+      partCascaded(cell(container, i), "background-color"),
+      partCascaded(cell(container, i), "border-width"),
+    ];
+    expect(drawnAs(0)).toEqual(["30", mixed(30), undefined]);
+    expect(drawnAs(6)).toEqual(["100", mixed(100), undefined]);
+    expect(drawnAs(8)).toEqual(["0", undefined, "1px"]);
+    expect(drawnAs(10)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("draws each of the shares a level can take, in a cell as in the legend", () => {
+    const { container } = draw();
+    const mark = container.querySelector<HTMLElement>(
+      ".orz-calendar-heatmap-legend-mark",
+    );
+    for (const el of [cell(container, 0), mark as HTMLElement])
+      for (const share of SHADES) {
+        el.dataset.shade = String(share);
+        expect(partCascaded(el, "background-color"), `${share}`).toBe(
+          mixed(share),
+        );
+      }
   });
 
   it("writes each level's range in the legend, under the cells", () => {
@@ -90,7 +114,11 @@ describe("CalendarHeatmap", () => {
 
   it("names Monday, Wednesday and Friday, and the months over their first weeks", () => {
     const { container } = draw({ data: days(Array(70).fill(2)) });
-    const weekdays = [...container.querySelectorAll<HTMLElement>(".sticky")]
+    const weekdays = [
+      ...container.querySelectorAll<HTMLElement>(
+        ".orz-calendar-heatmap-weekday",
+      ),
+    ]
       .map((span) => span.textContent)
       .filter(Boolean);
     expect(weekdays).toEqual(["Mon", "Wed", "Fri"]);

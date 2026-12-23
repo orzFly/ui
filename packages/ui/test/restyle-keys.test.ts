@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   type CompiledRule,
@@ -53,7 +53,6 @@ const SET_ONCE: Record<string, string> = {
   role: "a part's role, set as it is drawn",
   type: "a control's type, set as it is drawn",
   tabindex: "whether a part takes the focus, set as it is drawn",
-  "data-orz-cast": "a player's own mark, set as it is drawn",
   "data-header-follow":
     "an element an app marks as it draws it, to read the viewport chrome variables; never toggled",
   "data-vv-follow":
@@ -77,6 +76,7 @@ const toggled = (rule: CompiledRule) =>
   unkeyedStates(rule.selector).filter((state) => !(state in SET_ONCE));
 
 let rules: CompiledRule[];
+const read: string[] = [];
 beforeAll(async () => {
   const classes = new Set<string>();
   for (const pkg of readdirSync(PACKAGES)) {
@@ -86,20 +86,23 @@ beforeAll(async () => {
     } catch {
       continue;
     }
-    for (const file of sources(src))
+    for (const file of sources(src)) {
+      read.push(relative(PACKAGES, file));
       for (const each of sourceClasses(readFileSync(file, "utf8")))
         if (/[:[]/.test(each)) classes.add(each);
+    }
   }
   rules = utilityRules(await compiledCss([...classes]));
 });
 
 describe("restyle on a state's toggle (UI-508)", () => {
-  it("compiles every package's classes", () => {
-    // Only that the sources were read: each module that joins the contract takes its classes out
-    // of them, 497 rules once ui-content's shared pieces and ui-codemirror had (UI-535).
-    expect(rules.length).toBeGreaterThan(30);
-    // A package outside @orz/ui, read too.
-    expect(rules.some((rule) => rule.selector.includes("json-row"))).toBe(true);
+  // Every part draws from its own CSS since UI-535, so hardly a class is left to compile: what
+  // this and the next case hold is a class someone writes from here on.
+  it("reads every package's sources", () => {
+    const packages = new Set(read.map((file) => file.split("/")[0]));
+    expect(packages.size).toBeGreaterThan(10);
+    expect(read).toContain("ui/src/components/button.tsx");
+    expect(read).toContain("ui-json/src/json-row.tsx");
   });
 
   it("reads no state a page toggles through a subject Chromium cannot key", () => {
@@ -127,7 +130,7 @@ describe("restyle on a state's toggle (UI-508)", () => {
         if (!known.has(rule.selector))
           seen.set(`${pkg}/styles.css: ${rule.selector}`, rule);
     }
-    // theme.css's own, 20 of them: a package's stylesheet loses its rules as it joins the contract.
+    // theme.css's own, 20 of them: no other package's stylesheet has a rule left (UI-535).
     expect(base.length).toBeGreaterThan(10);
     const unkeyed = [...seen]
       .filter(([, rule]) => toggled(rule).length > 0)

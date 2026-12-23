@@ -1,3 +1,5 @@
+import "#base/code-block.css";
+import "#look/code-block.css";
 import {
   type ContentProps,
   type ContentRenderer,
@@ -18,10 +20,17 @@ import {
 } from "./fence-frame.tsx";
 import { type FileSource, FileText } from "./file-text.tsx";
 import { highlightName } from "./highlight-name.ts";
+import { partClass } from "./names.ts";
 
 function accepts(source: ContentSource): boolean {
   return source.kind === "inline" || isTextFile(source) || isMailFile(source);
 }
+
+const BOX = {
+  flow: partClass("code-block-box", { fit: "flow" }),
+  pane: partClass("code-block-box", { fit: "pane" }),
+  clipped: partClass("code-block-box", { fit: "clipped" }),
+} as const;
 
 /** The box a file's code view is drawn in, which it virtualizes against. */
 function fileBox(
@@ -29,16 +38,9 @@ function fileBox(
   collapse: { expanded: boolean } | null,
 ): string {
   // The viewer's pane hands down the height it may fill.
-  if (placement === "viewer") {
-    return "max-h-(--attachment-pane-height) overflow-auto";
-  }
-  // Cut by the card's collapse, which shows the rest: one screen, so the
-  // view lays out no more, never scrolled down, but a long line still
-  // scrolls sideways.
-  if (collapse !== null && !collapse.expanded) {
-    return "max-h-screen overflow-y-hidden overflow-x-auto";
-  }
-  return "max-h-[70vh] overflow-auto";
+  if (placement === "viewer") return BOX.pane;
+  // Cut by the card's collapse, which shows the rest.
+  return collapse !== null && !collapse.expanded ? BOX.clipped : BOX.flow;
 }
 
 function CodeFile({
@@ -110,11 +112,7 @@ function InlineCode({
       // Lent a bar, the block is the surface's whole body rather than a
       // figure in a document, so it fills the box the surface gives it.
       capClassName={
-        lent
-          ? placement === "viewer"
-            ? "max-h-(--attachment-pane-height) overflow-auto"
-            : "max-h-[70vh] overflow-auto"
-          : undefined
+        lent ? (placement === "viewer" ? BOX.pane : BOX.flow) : undefined
       }
     />
   );

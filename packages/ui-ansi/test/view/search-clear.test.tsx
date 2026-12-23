@@ -1,6 +1,7 @@
 import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { partCascaded, partPx } from "../../../ui/test/part-css.ts";
 import { stubToolbarLayout } from "../../../ui/test/stub-toolbar-layout.ts";
 import { AnsiView } from "../../src/view/ansi-view.tsx";
 import { LOG_SAMPLE } from "../parse/log-sample.ts";
@@ -27,7 +28,6 @@ function renderLog(pointer: "fine" | "coarse", width = 1000) {
 const field = () =>
   screen.getByRole("searchbox", { name: "Search log" }) as HTMLInputElement;
 const button = (name: string) => screen.queryByRole("button", { name });
-const classesOf = (el: Element) => el.className.split(/\s+/);
 
 function type(query: string) {
   fireEvent.change(field(), { target: { value: query } });
@@ -59,13 +59,15 @@ describe("the log search's clear button", () => {
   it("replaces the browser's own, and is laid over the field, taking none of its room", async () => {
     renderLog("fine");
     await settle();
-    expect(field().className).toContain(
-      "[&::-webkit-search-cancel-button]:hidden",
-    );
+    expect(
+      partCascaded(field(), "display", {
+        pseudo: "::-webkit-search-cancel-button",
+      }),
+    ).toBe("none");
     type("error");
-    expect(classesOf(screen.getByRole("button", { name: "Clear" }))).toContain(
-      "absolute",
-    );
+    const clear = screen.getByRole("button", { name: "Clear" });
+    expect(partCascaded(clear, "position")).toBe("absolute");
+    expect(partCascaded(clear, "margin-left", { touch: true })).toBe("0");
   });
 
   it("is drawn inside the field's border, as the steps are", async () => {
@@ -75,9 +77,8 @@ describe("the log search's clear button", () => {
     for (const name of ["Clear", "Previous match", "Next match"]) {
       const button = screen.getByRole("button", { name });
       expect(readPart(button, "field-button")).not.toBeNull();
-      const classes = classesOf(button);
-      expect(classes).toContain("size-[calc(var(--spacing-control-xs)-2px)]");
-      expect(classes).toContain("touch:size-control-xs");
+      expect(partPx(button, "height")).toBe(20);
+      expect(partPx(button, "height", { touch: true })).toBe(22);
     }
   });
 });

@@ -19,8 +19,8 @@ import {
 import {
   FilterMenu,
   type FilterMenuSection,
-  matchText,
 } from "../src/components/filter-menu.tsx";
+import { matchText } from "../src/components/matched-text.tsx";
 import { roundedEdgePadding } from "../src/lib/collision-padding.ts";
 import { cls } from "../src/names/index.ts";
 import { closeWindows, openWindow, renderThere } from "./other-window.tsx";

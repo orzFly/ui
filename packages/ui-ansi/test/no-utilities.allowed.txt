@@ -1,0 +1,14 @@
+# Each word of a string in src/ that Tailwind compiles to a utility and that never reaches a class
+# attribute (test/no-utilities.test.ts): `<class> <file>: word: <what it is>`.
+
+block src/content.tsx: word: the renderer's `display`
+filter src/view/toolbar.tsx: word: in the filter's explanation
+hidden src/parse/styles.ts: word: a style's name
+inline src/content.tsx: word: a source's `kind`
+italic src/parse/styles.ts: word: a style's name
+italic src/view/run-style.ts: word: an inline `font-style`
+line-through src/view/run-style.ts: word: an inline `text-decoration-line`
+outline src/content-view.tsx: word: Button's `variant`
+overline src/parse/styles.ts: word: a style's name
+overline src/view/run-style.ts: word: an inline `text-decoration-line`
+underline src/view/run-style.ts: word: an inline `text-decoration-line`

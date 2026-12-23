@@ -2,10 +2,9 @@ import { TASKS, type Task } from "@orz/fixtures/tasks.ts";
 import {
   FilterMenu,
   type FilterMenuSection,
-  MatchedText,
-  matchText,
 } from "@orz/ui/components/filter-menu";
 import { Label } from "@orz/ui/components/label";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import { SelectButton } from "@orz/ui/components/select";
 import { useState } from "react";
 

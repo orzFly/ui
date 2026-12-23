@@ -1,4 +1,7 @@
+import "#base/chart.css";
+import "#look/chart.css";
 import type * as React from "react";
+import { partClass } from "../names.ts";
 import { BAR_GAP, barWidth } from "./bar-shape.tsx";
 import type { RowGeometry } from "./geometry.tsx";
 
@@ -26,20 +29,24 @@ export function BandCue({
   const w = barWidth(band);
   const zero = Math.round(geometry.y(0));
   return (
-    <g aria-hidden className="pointer-events-none">
+    <g data-slot="chart-layer" aria-hidden className={partClass("chart-layer")}>
       <rect
+        data-slot="chart-band-cue"
+        // Under its look's colour; without one, a black column would cover the plot.
+        fill="none"
         x={left}
         y={plot.y}
         width={band}
         height={plot.height}
-        className="fill-accent"
+        className={partClass("chart-band-cue")}
       />
       <rect
+        data-slot="chart-band-stub"
         x={middle - w / 2}
         y={zero}
         width={w}
         height={BAR_GAP}
-        className="fill-foreground forced-color-adjust-none"
+        className={partClass("chart-band-stub")}
       />
     </g>
   );
@@ -59,13 +66,14 @@ export function LineCue({
   if (middle === undefined) return null;
   const x = Math.round(middle) + 0.5;
   return (
-    <g aria-hidden className="pointer-events-none">
+    <g data-slot="chart-layer" aria-hidden className={partClass("chart-layer")}>
       <line
+        data-slot="chart-line-cue"
         x1={x}
         x2={x}
         y1={plot.y}
         y2={plot.y + plot.height}
-        className="stroke-foreground/45"
+        className={partClass("chart-line-cue")}
       />
     </g>
   );
@@ -83,15 +91,17 @@ export function ActiveDot({
 }) {
   return (
     <g
+      data-slot="chart-layer"
       aria-hidden
-      className="pointer-events-none"
+      className={partClass("chart-layer")}
       style={{ "--series": color } as React.CSSProperties}
     >
       <circle
+        data-slot="chart-dot"
         cx={x}
         cy={y}
         r={5}
-        className="fill-(--series) stroke-(--chart-surface) [stroke-width:2px] forced-color-adjust-none"
+        className={partClass("chart-dot")}
       />
     </g>
   );
@@ -113,12 +123,15 @@ export function RowCue({
 }) {
   return (
     <rect
+      data-slot="chart-row-cue"
+      // As the band's is.
+      fill="none"
       aria-hidden
       x={0.5}
       y={Math.round(top) + 0.5}
       width={Math.max(0, right - 1)}
       height={Math.max(0, Math.round(height) - 1)}
-      className="pointer-events-none fill-accent"
+      className={partClass("chart-row-cue")}
     />
   );
 }

@@ -6,7 +6,7 @@ import { Pane } from "@orz/ui/components/pane";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { logContent } from "@orz/ui-ansi";
 import { asciinemaContent } from "@orz/ui-asciinema";
-import { codeContent, patchContent } from "@orz/ui-code";
+import { codeContent, PatchCounts, patchContent } from "@orz/ui-code";
 import { ContentRenderers } from "@orz/ui-content";
 import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
 import { hexContent } from "@orz/ui-hex/content";
@@ -213,9 +213,8 @@ function PullRequestNav({
           </TabNavLink>
         ))}
       </TabNav>
-      <p className="ml-auto self-center font-mono text-ui-sm tabular-nums max-sm:hidden">
-        <span className="diff-addition-text">+{STATS.plus}</span>{" "}
-        <span className="diff-deletion-text">−{STATS.minus}</span>
+      <p className="ml-auto self-center max-sm:hidden">
+        <PatchCounts plus={STATS.plus} minus={STATS.minus} />
       </p>
     </div>
   );

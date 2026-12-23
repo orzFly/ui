@@ -51,7 +51,18 @@ import {
 } from "@orz/ui/components/table";
 import { TextLink } from "@orz/ui/components/text-link";
 import { cls } from "@orz/ui/names";
-import { type ContentRenderer, ContentRenderers } from "@orz/ui-content";
+import {
+  Content,
+  type ContentRenderer,
+  ContentRenderers,
+} from "@orz/ui-content";
+import {
+  AttachmentList,
+  AttachmentViewerProvider,
+  imageContent,
+} from "@orz/ui-content/attachment";
+import { MediaCompare } from "@orz/ui-content/compare";
+import { cls as clsContent } from "@orz/ui-content/names";
 import { render } from "@testing-library/react";
 import { Fragment, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
@@ -397,8 +408,17 @@ const REDRAWN = [
  * Each `@orz/ui` component whose markup, or the element its `asChild` is written for, is a tag a
  * document styles. Every link leaves the site, for the arrow. The headings given as `asChild` are
  * an `h2`, which a document draws the most on. A Board, a Tree and a QueryBox draw their rows from
- * data and a layout that is not here, so theirs are the parts on the tags they stand on.
+ * data and a layout that is not here, so theirs are the parts on the tags they stand on, as are
+ * the messages of a player and of a file it cannot play. `@orz/ui-content`'s come after.
  */
+const PICTURE = {
+  kind: "file",
+  name: "a.png",
+  mime: "image/png",
+  url: "https://example.com/a.png",
+} as const;
+const PICTURES = [imageContent()];
+
 const ON_A_TAG: Record<string, ReactNode> = {
   Avatar: (
     <Avatar asChild aria-label="alice">
@@ -634,6 +654,29 @@ const ON_A_TAG: Record<string, ReactNode> = {
     </TabNav>
   ),
   TextLink: <TextLink href="/a">a</TextLink>,
+  AttachmentList: (
+    <AttachmentList
+      thumbnails
+      items={[
+        { ...PICTURE, key: 1 },
+        { ...PICTURE, key: 2, name: "b.zip", mime: "application/zip" },
+        { ...PICTURE, key: 3, name: "c.zip", mime: "application/zip" },
+      ]}
+    />
+  ),
+  "a picture's link": (
+    <ContentRenderers renderers={PICTURES}>
+      <AttachmentViewerProvider>
+        <Content source={PICTURE} placement="document" />
+      </AttachmentViewerProvider>
+    </ContentRenderers>
+  ),
+  "a player's message": (
+    <>
+      <p className={clsContent("orz-media-error")}>a</p>
+      <p className={clsContent("orz-attachment-viewer-unplayable")}>b</p>
+    </>
+  ),
   Tree: (
     <div className={cls("orz-tree-row")}>
       <a
@@ -710,6 +753,32 @@ describe("a component on a tag the document styles", () => {
       expect(inside).toEqual(outside);
     },
   );
+
+  // A document holds a picture to its column and to its own shape; a comparison draws both of its
+  // own at one scale.
+  it("fills a comparison's boxes with its pictures, as outside one", () => {
+    const side = (label: string) => ({
+      label,
+      size: { width: 720, height: 400 },
+      content: <img src={`/${label}.png`} alt={label} />,
+    });
+    const compare = (mode: "2up" | "swipe") => (
+      <MediaCompare before={side("a")} after={side("b")} mode={mode} />
+    );
+    const at = drawnIn(
+      { sides: compare("2up"), stage: compare("swipe") },
+      "[a](#sides) [a](#stage) ![c](/c.png)",
+    );
+    expect(partCascaded(at('img[alt="c"]'), "max-width")).toBe("100%");
+    for (const box of ["box", "picture"]) {
+      const img = at(`[data-slot=compare-${box}] > img`);
+      expect(partCascaded(img, "width"), box).toBe("100%");
+      expect(partCascaded(img, "max-width"), box).toBe("none");
+      expect(partCascaded(img, "height"), box).toBe(
+        "var(--compare-picture-height)",
+      );
+    }
+  });
 
   // The offset is a document's too, and shows only once a line is drawn.
   it("draws its own underline under the pointer, no nearer the words than elsewhere", () => {

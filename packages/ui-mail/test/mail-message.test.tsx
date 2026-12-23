@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import { MailMessage } from "../src/index.ts";
 
 /** Whether postal-mime's chunk arrives, fails, or is still on its way. */
@@ -155,8 +156,8 @@ describe("MailMessage", () => {
       name: "https://example.com/series",
     });
     expect(link.getAttribute("target")).toBe("_blank");
-    expect(screen.getByText("> quoted").className).toContain(
-      "text-muted-foreground",
+    expect(partCascaded(screen.getByText("> quoted"), "color")).toBe(
+      drawn("card", "text-muted-foreground", "color"),
     );
 
     fireEvent.click(screen.getByRole("button", { name: "HTML" }));

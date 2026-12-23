@@ -18,7 +18,40 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./names": {
+      "@orz/source": "./src/names.ts",
+      "types": "./dist/names.d.ts",
+      "default": "./dist/names.js"
+    },
+    "./css/*": "./dist/css/*",
+    "./contract.json": "./dist/contract.json",
     "./styles.css": "./styles.css"
+  },
+  "imports": {
+    "#look/asciinema-player.css": {
+      "orz-unstyled-asciinema-player": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/asciinema-player.css",
+      "default": "./dist/css/asciinema-player.css"
+    },
+    "#base/asciinema-player.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/asciinema-player.base.css",
+      "default": "./dist/css/asciinema-player.base.css"
+    }
   },
   "files": [
     "dist",
@@ -28,7 +61,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node ../ui/scripts/build-css.ts .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -39,7 +72,8 @@
     "react": "^19"
   },
   "dependencies": {
-    "asciinema-player": "^3.17.0"
+    "asciinema-player": "^3.17.0",
+    "clsx": "^2.1.1"
   },
   "devDependencies": {
     "@orz/themes": "workspace:*",
@@ -54,6 +88,8 @@
     "radix-ui": "^1.6.7",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "tailwindcss": "^4.3.3",
+    "vite": "^8.3.4",
     "vitest": "^5.0.5"
   }
 }

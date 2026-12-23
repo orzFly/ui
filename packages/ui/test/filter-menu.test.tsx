@@ -12,9 +12,8 @@ import {
   type FilterMenuHandle,
   type FilterMenuSection,
   type FilterMenuSelectEvent,
-  MatchedText,
-  matchText,
 } from "../src/components/filter-menu.tsx";
+import { MatchedText, matchText } from "../src/components/matched-text.tsx";
 import { POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { partCascaded } from "./part-css.ts";
 
@@ -152,26 +151,6 @@ function stubResizeObserver() {
     act(() => watching.get(target)?.([], {} as ResizeObserver));
   return { resize, disconnected };
 }
-
-describe("matchText", () => {
-  it("folds case and diacritics, and maps the range back", () => {
-    expect(matchText("Frappé Latte", "FRAPPE")).toEqual({ start: 0, end: 6 });
-    expect(matchText("Café", "fe")).toEqual({ start: 2, end: 4 });
-    // A decomposed é: the mark stays inside the range.
-    expect(matchText("Café!", "e")).toEqual({ start: 3, end: 5 });
-    expect(matchText("Apple", "x")).toBeNull();
-    expect(matchText("Apple", "")).toEqual({ start: 0, end: 0 });
-    // Σ at a word's end lowers to ς, a lone one to σ.
-    expect(matchText("ΟΔΟΣ", "ΟΔΟΣ")).toEqual({ start: 0, end: 4 });
-    expect(matchText("ΟΔΟΣ", "ος")).toEqual({ start: 2, end: 4 });
-  });
-
-  it("marks the match in MatchedText", () => {
-    const { container } = render(<MatchedText text="Frappé" query="ppe" />);
-    expect(container.querySelector("mark")?.textContent).toBe("ppé");
-    expect(container.textContent).toBe("Frappé");
-  });
-});
 
 describe("FilterMenu", () => {
   it("opens focused in the filter box, wired as a combobox over labelled groups", () => {

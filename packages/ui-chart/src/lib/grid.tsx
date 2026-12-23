@@ -1,4 +1,7 @@
+import "#base/chart.css";
+import "#look/chart.css";
 import { usePlotArea, useYAxisScale } from "recharts";
+import { partClass } from "../names.ts";
 import { pickTicks } from "./pick-ticks.ts";
 import type { TimeTick } from "./time-ticks.ts";
 
@@ -25,9 +28,10 @@ export function TimeAxis({
   if (!plot) return null;
   const kept = pickTicks(ticks, plot.width, (tick) => measure(text(tick)));
   return (
-    <g aria-hidden className="pointer-events-none">
+    <g data-slot="chart-layer" aria-hidden className={partClass("chart-layer")}>
       {kept.map((tick) => (
         <text
+          data-slot="chart-tick"
           key={tick.value}
           x={plot.x + tick.at * plot.width}
           y={plot.y + plot.height + 3}
@@ -39,7 +43,7 @@ export function TimeAxis({
                 ? "end"
                 : "middle"
           }
-          className="fill-muted-foreground tabular-nums"
+          className={partClass("chart-tick")}
         >
           {text(tick)}
         </text>
@@ -65,29 +69,28 @@ export function GridLines({
   // On the pixel's middle, so a 1px line is one pixel and not two half-lit ones.
   const at = (tick: number) => Math.round(y(tick) ?? 0) - 0.5;
   return (
-    <g aria-hidden className="pointer-events-none">
+    <g data-slot="chart-layer" aria-hidden className={partClass("chart-layer")}>
       {ticks.map((tick) => (
         <line
+          data-slot="chart-grid-line"
           key={tick}
           x1={plot.x}
           x2={plot.x + plot.width}
           y1={at(tick)}
           y2={at(tick)}
-          className={
-            tick === 0
-              ? "stroke-border [shape-rendering:crispEdges]"
-              : "stroke-border/60 [shape-rendering:crispEdges]"
-          }
+          data-zero={tick === 0 ? "" : undefined}
+          className={partClass("chart-grid-line")}
         />
       ))}
       {ticks.map((tick) => (
         <text
+          data-slot="chart-tick"
           key={tick}
           x={plot.x - LABEL_GAP}
           y={at(tick)}
           dy="0.35em"
           textAnchor="end"
-          className="fill-muted-foreground tabular-nums"
+          className={partClass("chart-tick")}
         >
           {label(tick)}
         </text>

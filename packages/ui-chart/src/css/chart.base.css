@@ -1,0 +1,86 @@
+/* What every chart keeps with its look turned off: where things stand, and what makes them read.
+
+   The plot is what the readout, the empty words and the placeholder are placed in, and on touch a
+   finger that moves down it scrolls the page, where one that moves across reads the chart. What is
+   drawn over the marks takes no pointer, or the reading would end under its own cue; nor do the
+   empty words over a plot. Those words stand in the middle: at the start of a heatmap's year, which
+   opens scrolled to its end, nobody would see them. The legend runs on in lines, as a column of its
+   series would take the plot's height. The readout is as wide as its words, up to 16rem and never wider than
+   the chart.
+
+   A series' mark is a span, which has no size inline; a line's is a line and any other's a square.
+   The readout keeps its three columns, a mark, a name and a value: in a line one after another,
+   the series would run together.
+
+   The table of every value and the words said as the reading moves are for a screen reader alone,
+   whatever skin the chart wears. The table's box is what is hidden, as a table is never smaller than
+   its rows, and the page would scroll to its end. The table says it is one: a document lays its own
+   out as a block, which takes what a table is from it. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-chart-plot {
+    position: relative;
+    touch-action: pan-y;
+  }
+
+  .orz-chart-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+  .orz-chart-plot > .orz-chart-empty {
+    pointer-events: none;
+  }
+
+  .orz-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .orz-chart-legend-mark {
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .orz-chart-legend-mark--mark-line {
+    width: 0.75rem;
+    height: 0.125rem;
+  }
+  .orz-chart-legend-mark--mark-square {
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+
+  .orz-chart-readout {
+    pointer-events: none;
+    position: absolute;
+    z-index: 10;
+    width: max-content;
+    max-width: min(16rem, 100%);
+  }
+  .orz-chart-readout-rows {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  :is(.orz-chart-layer, .orz-chart-row-cue) {
+    pointer-events: none;
+  }
+
+  :is(.orz-chart-table, .orz-chart-live) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+  .orz-chart-table > table {
+    display: table;
+  }
+}

@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import {
   CategoryChart,
   type CategoryChartProps,
@@ -153,11 +154,16 @@ describe("CategoryChart", () => {
   it("reads a row under a pointer: the accent across it, its name in the ink, no readout", async () => {
     const { container } = await draw();
     point(container, 2);
-    expect(container.querySelector("rect.fill-accent")).not.toBeNull();
+    const cue = container.querySelector("rect.orz-chart-row-cue") as Element;
+    expect(partCascaded(cue, "fill")).toBe(
+      drawn("chart-row-cue", "fill-accent", "fill"),
+    );
     const admin = [...container.querySelectorAll("svg text")].find(
       (text) => text.textContent === "Admin",
     );
-    expect(admin?.getAttribute("class")).toContain("fill-foreground");
+    expect(partCascaded(admin as Element, "fill")).toBe(
+      drawn("category-chart-name", "fill-foreground", "fill"),
+    );
     expect(container.querySelector("[data-slot=chart-readout]")).toBeNull();
     expect(live(container)).toBe("Admin: 2");
   });

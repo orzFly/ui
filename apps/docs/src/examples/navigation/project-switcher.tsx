@@ -1,11 +1,8 @@
 import { Banner } from "@orz/ui/components/banner";
 import { Button } from "@orz/ui/components/button";
-import {
-  FilterMenu,
-  MatchedText,
-  matchText,
-} from "@orz/ui/components/filter-menu";
+import { FilterMenu } from "@orz/ui/components/filter-menu";
 import { Frame } from "@orz/ui/components/frame";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { ChevronsUpDownIcon } from "lucide-react";

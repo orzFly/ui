@@ -9,11 +9,17 @@ import {
 } from "@orz/fixtures/json/large.ts";
 import manifestsYaml from "@orz/fixtures/yaml/manifests.yaml?raw";
 import pipelineYaml from "@orz/fixtures/yaml/pipeline.yaml?raw";
-import { agentTraceSummary, JsonView, parseJson } from "@orz/ui-json";
+import {
+  agentTraceSummary,
+  type JsonDocument,
+  type JsonSummary,
+  JsonView,
+  parseJson,
+} from "@orz/ui-json";
 import { parseToml } from "@orz/ui-json/toml";
 import { parseYaml } from "@orz/ui-json/yaml";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { fireEvent, fn, within } from "storybook/test";
 import { argsUpdater } from "./args.ts";
 import { withHeight, withWidth } from "./decorators.tsx";
 
@@ -28,8 +34,12 @@ const SAMPLE = {
   metadata: REQUEST.metadata,
 };
 
-const PARSED = parseJson(requestJson5, { dialect: "json5" });
-const DOCUMENT = PARSED.ok ? PARSED.document : { value: null };
+const json5Document = (text: string): JsonDocument => {
+  const parsed = parseJson(text, { dialect: "json5" });
+  return parsed.ok ? parsed.document : { value: null };
+};
+
+const DOCUMENT = json5Document(requestJson5);
 
 const JSON5_COMMENTS = `import { JsonView, parseJson } from "@orz/ui-json";
 
@@ -334,4 +344,319 @@ export const TomlScatteredTable: Story = {
   parameters: {
     docs: { source: { code: TOML, language: "tsx" } },
   },
+};
+
+/** A document as the props of a view, in place of the `value` its `args` hold. */
+const shown = (document: JsonDocument) => ({ document, value: undefined });
+
+const MATRIX = {
+  kinds: json5Document(`// above the root
+{
+  "text": "short", // after a value
+  "cut": "${"cut ".repeat(41).trim()}",
+  "count": 3,
+  "on": true,
+  "none": null,
+  "list": [{ "in": 1 }, [2, 3], {}, []],
+  // after the last
+}`),
+  marks: await yamlDocument(
+    "anchored: &x\n  in: 1\nalias: *x\ntagged: !!binary aGk=\n",
+  ),
+  members: json5Document(`{
+  "before": 0,
+  "first": 1,
+  // inside the range
+  "open": { "in": 2 },
+  "last": 3,
+  "after": 4,
+}`),
+  wrapped: json5Document(`{
+  // a comment of enough words to run onto a second line where the view is this narrow
+  "prose": "A string of enough words to run onto a second line where the view is this narrow.", // trails it
+  "picked": "Another string of enough words to run onto a second line, and this one is selected.",
+  "pair": [1, 2],
+}`),
+};
+
+/** What `summary` reads from a member of `SUMMARISED`, by its `is`. */
+const SUMMARIES: Record<string, JsonSummary> = {
+  call: {
+    tags: [
+      { key: "tool", text: "tool", emphasis: true },
+      { key: "cached", text: "cached" },
+    ],
+    name: "Bash",
+    args: [
+      { kind: "punct", text: "(" },
+      { kind: "key", text: "command=" },
+      { kind: "value", text: '"ls -la"' },
+      { kind: "punct", text: ", " },
+      { kind: "name", text: "dry" },
+      { kind: "punct", text: ")" },
+    ],
+    text: null,
+  },
+  said: {
+    tags: [{ key: "role", text: "user" }],
+    name: null,
+    args: null,
+    text: "List the files in the folder",
+  },
+  named: { tags: [], name: "a name of its own", args: null, text: null },
+  inked: {
+    tags: [{ key: "a", text: "an emphasised tag", emphasis: true }],
+    name: null,
+    args: null,
+    text: null,
+  },
+  muted: {
+    tags: [{ key: "a", text: "a plain tag" }],
+    name: null,
+    args: null,
+    text: null,
+  },
+};
+const SUMMARISED = {
+  call: { is: "call" },
+  said: { is: "said" },
+  named: { is: "named" },
+  inked: { is: "inked" },
+  muted: { is: "muted" },
+  bare: { is: "bare" },
+};
+const summaryOf = (record: Record<string, unknown>) =>
+  SUMMARIES[String(record.is)] ?? null;
+
+const LONG_KEY = "a key that is longer than half of the view it stands in";
+const BUCKETS = Array.from({ length: 1001 }, () => 0);
+// Together past the rows a view opens at once.
+const TOO_MANY = Object.fromEntries(
+  Array.from({ length: 21 }, (_, i) => [
+    `list${i}`,
+    Array.from({ length: 1000 }, () => i),
+  ]),
+);
+
+/**
+ * Each thing a row draws and each state it is in, once, in small views without a header: every
+ * kind of value, comment, mark and summary, each selection, wrapped and not, and buckets. Then a
+ * search's marks and count, the warning strip, and a filled view without a frame. The view with a
+ * key selected holds the focus, so its row is ringed.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: { value: undefined, defaultExpandDepth: 2 },
+  render: (args) => {
+    const bare = { ...args, toolbar: () => null };
+    return (
+      <div className="grid grid-cols-2 items-start gap-4">
+        <JsonView
+          {...bare}
+          {...shown(MATRIX.kinds)}
+          labels={{ toolbar: "Kinds" }}
+        />
+        <JsonView
+          {...bare}
+          {...shown(MATRIX.wrapped)}
+          labels={{ toolbar: "Wrapped" }}
+          defaultWrap
+          defaultSelection={{ type: "value", path: "$.picked" }}
+        />
+        <JsonView
+          {...bare}
+          {...shown({ value: SUMMARISED })}
+          labels={{ toolbar: "Summaries" }}
+          defaultExpandDepth={1}
+          summary={summaryOf}
+        />
+        <JsonView
+          {...bare}
+          {...shown({ value: SUMMARISED })}
+          labels={{ toolbar: "Wrapped summaries" }}
+          defaultExpandDepth={1}
+          summary={summaryOf}
+          defaultWrap
+          defaultSelection={{
+            type: "members",
+            anchor: "$.call",
+            focus: "$.said",
+          }}
+        />
+        <JsonView
+          {...bare}
+          {...shown(MATRIX.members)}
+          labels={{ toolbar: "Members selected" }}
+          defaultSelection={{
+            type: "members",
+            anchor: "$.first",
+            focus: "$.last",
+          }}
+        />
+        <JsonView
+          {...bare}
+          {...shown({ value: { held: { a: 1, b: [2] }, next: 3 } })}
+          labels={{ toolbar: "Value selected" }}
+          defaultSelection={{ type: "value", path: "$.held" }}
+        />
+        <JsonView
+          {...bare}
+          {...shown({ value: { picked: "a key", next: 4 } })}
+          labels={{ toolbar: "Key selected" }}
+          defaultSelection={{ type: "key", path: "$.picked" }}
+        />
+        <JsonView
+          {...bare}
+          {...shown({ value: { [LONG_KEY]: "a value" } })}
+          labels={{ toolbar: "Wrapped key" }}
+          defaultWrap
+          defaultSelection={{ type: "key", path: `$["${LONG_KEY}"]` }}
+        />
+        <JsonView
+          {...bare}
+          {...shown({ value: BUCKETS })}
+          labels={{ toolbar: "Buckets selected" }}
+          maxHeight={44}
+          defaultSelection={{ type: "value", path: "$" }}
+        />
+        <JsonView
+          {...bare}
+          {...shown({ value: BUCKETS })}
+          labels={{ toolbar: "Wrapped buckets" }}
+          maxHeight={44}
+          defaultWrap
+        />
+        <JsonView
+          {...bare}
+          {...shown(MATRIX.marks)}
+          labels={{ toolbar: "Marks" }}
+          defaultExpandDepth={1}
+        />
+        <div className="h-20">
+          <JsonView
+            {...bare}
+            {...shown({ value: { filled: true } })}
+            labels={{ toolbar: "Filled" }}
+            fill
+            frame={false}
+          />
+        </div>
+        <JsonView
+          {...args}
+          {...shown({ value: { alpha: "final", other: 5 } })}
+          labels={{ toolbar: "Searched" }}
+          className="col-span-2"
+        />
+        <JsonView
+          {...args}
+          {...shown({ value: TOO_MANY })}
+          labels={{ toolbar: "Past the budget" }}
+          defaultExpandDepth={1}
+          maxHeight={44}
+        />
+      </div>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    const buttons = canvas.getAllByRole("button", { name: "Expand all" });
+    await userEvent.click(buttons.at(-1) as HTMLElement);
+    await canvas.findByRole("button", { name: "Dismiss" });
+    const [search] = canvas.getAllByRole("searchbox");
+    await userEvent.type(search as HTMLElement, "al");
+    await canvas.findByText("1 match");
+    canvas.getByRole("tree", { name: "Key selected" }).focus();
+  },
+};
+
+/** The ⋯ of the keyboard's row with its menu open. */
+export const MatrixMenu: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: {
+    value: { picked: "a key", next: 1 },
+    defaultSelection: { type: "key", path: "$.picked" },
+    toolbar: () => null,
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Actions for $.picked" }),
+    );
+    await within(canvasElement.ownerDocument.body).findByRole("menu");
+  },
+};
+
+/** The ⋯ of a selection, which stands in for its rows', with its menu open. */
+export const MatrixSelectionMenu: Story = {
+  ...MatrixMenu,
+  args: {
+    ...MatrixMenu.args,
+    defaultSelection: { type: "value", path: "$.picked" },
+  },
+};
+
+/** The menu a right-click opens, where it landed. */
+export const MatrixPointMenu: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: { value: { picked: "a key", next: 1 }, toolbar: () => null },
+  play: async ({ canvas, canvasElement }) => {
+    await fireEvent.contextMenu(canvas.getByText("picked"), {
+      clientX: 160,
+      clientY: 60,
+    });
+    await within(canvasElement.ownerDocument.body).findByRole("menu");
+  },
+};
+
+const BROKEN = `[1, 2,
+  "${"a line of text long enough to wrap in the dialog, ".repeat(4).trim()}"`;
+
+/** Opens the view's Inspect dialog and presses `press` in it. */
+const inspect =
+  (press?: string): Story["play"] =>
+  async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Inspect document" }),
+    );
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole(
+      "dialog",
+    );
+    if (press !== undefined) {
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: press }),
+      );
+    }
+  };
+
+/** Inspect on a string: its text wrapped, and that it is no JSON, which Parse as JSON found. */
+export const MatrixInspectText: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: { value: BROKEN },
+  play: inspect("Parse as JSON"),
+};
+
+/** The same text with its lines as they are, below the `sm` breakpoint. */
+export const MatrixInspectLinesOnAPhone: Story = {
+  ...MatrixInspectText,
+  globals: {
+    pointer: "coarse",
+    viewport: { value: "mobile2", isRotated: false },
+  },
+  play: inspect("Wrap lines"),
+};
+
+/** Inspect on a number. */
+export const MatrixInspectScalar: Story = {
+  ...MatrixInspectText,
+  args: { value: 42 },
+  play: inspect(),
+};
+
+/** Inspect on an object: a tree of its own, which fills the dialog. */
+export const MatrixInspectTree: Story = {
+  ...MatrixInspectText,
+  args: { value: { inside: [1] }, defaultExpandDepth: 1 },
+  play: inspect(),
 };

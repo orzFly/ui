@@ -1,5 +1,5 @@
 import pngDataUrl from "@orz/fixtures/attachment/gradient.png?inline";
-import { dataUrlBytes, file, servedApart } from "@orz/fixtures/files.ts";
+import { dataUrlBytes, file, servedApart, tile } from "@orz/fixtures/files.ts";
 import { ENCODED_EML_BYTES } from "@orz/fixtures/mail.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import { Button } from "@orz/ui/components/button";
@@ -9,10 +9,12 @@ import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
 import {
   type AttachmentItem,
   AttachmentList,
+  type AttachmentListProps,
 } from "@orz/ui-content/attachment";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DownloadIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
+import { fireEvent } from "storybook/test";
 import { argsUpdater } from "./args.ts";
 import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
 
@@ -181,11 +183,16 @@ const [deleting, setDeleting] = useState<AttachmentItem[]>([]);
 
 /**
  * `selectable`: hover a row and its icon gives way to a checkbox. Shift-click selects a range,
- * a drag down the boxes selects every row it crosses, and the paperclip selects them all. The
- * header then counts them and holds `selectionActions`, here a delete that asks first.
+ * a drag down the boxes selects every row it crosses, and the box in the header selects them all.
+ * A selected row carries a bar down its leading edge, as a `List`'s picked row does; the header
+ * counts them and holds `selectionActions`, here a delete that asks first.
  */
 export const Selectable: Story = {
-  args: { items: LISTED.slice(0, 6), selectable: true, selected: [] },
+  args: {
+    items: LISTED.slice(0, 6),
+    selectable: true,
+    selected: ["demo.html", "paper.pdf"],
+  },
   parameters: {
     docs: { source: { code: SELECTABLE_SNIPPET, language: "tsx" } },
   },
@@ -370,5 +377,137 @@ export const CardLinkedTo: Story = {
         />
       </div>
     );
+  },
+};
+
+/** A file of the matrix below, listed under a name of its own: by itself, no size, time or address. */
+const named = (
+  name: string,
+  known: Partial<AttachmentItem> = {},
+): AttachmentItem => ({ kind: "file", key: name, name, ...known });
+const pictured = (name: string): AttachmentItem => ({
+  ...tile(name, "#9db8dc", 40, 30),
+  key: name,
+});
+const command = (name: string, disabled = false) => (
+  <ToolbarButton disabled={disabled}>
+    <DownloadIcon />
+    <ToolbarLabel>{name}</ToolbarLabel>
+  </ToolbarButton>
+);
+
+const FORMS: (AttachmentListProps & { title: string })[] = [
+  {
+    title: "Rows",
+    items: [
+      {
+        ...pictured("a link.svg"),
+        createdAt: "2026-09-01T09:15:00Z",
+      },
+      named("a button.txt", { size: 2048, load: async () => "text" }),
+      named("no more than a name.zip"),
+    ],
+    listActions: () => (
+      <ToolbarButton size="default">
+        <DownloadIcon />
+        Download the rows
+      </ToolbarButton>
+    ),
+    actions: (item) => (
+      <Button variant="ghost" size="icon-xs" aria-label={`delete ${item.name}`}>
+        <Trash2Icon />
+      </Button>
+    ),
+  },
+  ...["Folded", "Unfolded"].map((title) => ({
+    title,
+    items: Array.from({ length: 8 }, (_, i) => named(`${title} ${i + 1}`)),
+  })),
+  {
+    title: "Thumbnails alone",
+    items: [pictured("alone.svg")],
+    thumbnails: true,
+  },
+  ...[
+    { of: "some", selected: ["some 1.zip", "some 1.svg"] },
+    { of: "none", selected: [] },
+  ].map(({ of, selected }) => ({
+    title: `Files, ${of} selected`,
+    selected,
+    items: [
+      named(`${of} 1.zip`),
+      named(`${of} 2.zip`),
+      pictured(`${of} 1.svg`),
+      pictured(`${of} 2.svg`),
+    ],
+    thumbnails: true,
+    selectable: true,
+    listActions: () => command("Download these"),
+    selectionActions: () => command("Download the selected"),
+  })),
+  {
+    title: "A closed card",
+    variant: "card",
+    items: [named("first.zip"), named("second.zip")],
+    listActions: () => (
+      <>
+        {command("Download the card")}
+        {command("Archive the card", true)}
+      </>
+    ),
+  },
+  {
+    title: "An open card",
+    variant: "card",
+    defaultOpen: true,
+    items: [named("in a card.zip")],
+  },
+  ...[
+    { of: "one", selected: ["one 1.zip"] },
+    { of: "neither", selected: [] },
+  ].map(({ of, selected }) => ({
+    title: `A card, ${of} selected`,
+    selected,
+    variant: "card" as const,
+    defaultOpen: true,
+    items: [named(`${of} 1.zip`), named(`${of} 2.zip`)],
+    selectable: true,
+    listActions: () => command("Archive these"),
+    selectionActions: () => command("Archive the selected"),
+  })),
+];
+
+/**
+ * Each form of the list, for the computed-style probe: rows that link, that open the viewer and
+ * that do neither, a list folded and unfolded, thumbnails, a selection of some and of none, and a
+ * card closed, open and selecting.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-4">
+      {FORMS.map((form) => (
+        <AttachmentList key={form.title} {...args} {...form} />
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const [, second] = canvas.getAllByTestId("attachment-fold-toggle");
+    if (second) fireEvent.click(second);
+    // A card's header is ringed while its toggle has the keyboard's focus.
+    canvas
+      .getByRole("button", { name: /^A closed card/ })
+      .focus({ preventScroll: true });
+  },
+};
+
+/** On a phone a row leaves out its time. */
+export const MatrixPhone: Story = {
+  tags: ["edge", "!autodocs"],
+  globals: { viewport: { value: "mobile2", isRotated: false } },
+  args: {
+    items: [
+      { ...pictured("on a phone.svg"), createdAt: "2026-09-01T09:15:00Z" },
+    ],
   },
 };

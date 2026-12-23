@@ -1,8 +1,11 @@
-import { cn } from "@orz/ui/lib/utils";
+import "#base/sparkline.css";
+import "#look/sparkline.css";
+import { clsx } from "clsx";
 import type * as React from "react";
-import { seriesColor } from "./lib/color.ts";
+import { seriesColor, UNDRAWN_LINE } from "./lib/color.ts";
 import { fieldValue } from "./lib/rows.ts";
 import type { NumericKeys, SeriesColor } from "./lib/types.ts";
+import { partClass } from "./names.ts";
 import type { TimeChartRow } from "./time-chart.tsx";
 
 export type { ChartColor, SeriesColor } from "./lib/types.ts";
@@ -21,10 +24,6 @@ export type SparklineProps<Row extends TimeChartRow> = Omit<
   /** Default `1`. */
   color?: SeriesColor;
 };
-
-/** The 45° hatch inside a bar still counting, as `TimeChart` draws one: the colour at 45%. */
-const HATCH =
-  "repeating-linear-gradient(135deg, color-mix(in oklab, var(--series) 45%, transparent) 0 1px, transparent 1px 3px)";
 
 /**
  * A trend beside a figure: a line from the least value to the most, or bars from 0, with no axis
@@ -50,30 +49,26 @@ export function Sparkline<Row extends TimeChartRow>({
     "data-slot": "sparkline",
     role: "img",
     "aria-label": label,
-    className: cn(
-      "relative inline-block h-[1lh] w-16 shrink-0 align-middle",
-      className,
-    ),
+    className: clsx(partClass("sparkline"), className),
     style: { "--series": fill, ...style } as React.CSSProperties,
   };
   if (mark === "bar") {
     const top = Math.max(0, ...known) || 1;
     return (
       <span {...root}>
-        <span aria-hidden className="absolute inset-0 flex items-end gap-px">
+        <span
+          aria-hidden
+          data-slot="sparkline-bars"
+          className={partClass("sparkline-bars")}
+        >
           {values.map((each, i) => (
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: a row's place is its identity
               key={i}
-              data-partial={data[i]?.partial || undefined}
-              className={cn(
-                "flex-1 rounded-t-[min(var(--radius-chip),1px)] forced-color-adjust-none",
-                each === null
-                  ? ""
-                  : data[i]?.partial
-                    ? "border border-b-0 border-(--series)"
-                    : "bg-(--series)",
-              )}
+              data-slot="sparkline-bar"
+              // A value not known draws nothing, and an outline would draw its edge.
+              data-partial={each !== null && data[i]?.partial ? "" : undefined}
+              className={partClass("sparkline-bar")}
               style={{
                 height:
                   each === null
@@ -81,7 +76,6 @@ export function Sparkline<Row extends TimeChartRow>({
                     : each <= 0
                       ? "1px"
                       : `${(each / top) * 100}%`,
-                backgroundImage: data[i]?.partial ? HATCH : undefined,
               }}
             />
           ))}
@@ -110,25 +104,32 @@ export function Sparkline<Row extends TimeChartRow>({
     <span {...root}>
       <svg
         aria-hidden
-        className="absolute inset-0 size-full overflow-visible"
+        data-slot="sparkline-plot"
+        className={partClass("sparkline-plot")}
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
       >
         <path
+          data-slot="sparkline-line"
           d={solid.join("")}
-          className="fill-none stroke-(--series) [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.5px] [vector-effect:non-scaling-stroke] forced-color-adjust-none"
+          {...UNDRAWN_LINE}
+          className={partClass("sparkline-line")}
         />
         {dashed.length > 0 && (
           <path
+            data-slot="sparkline-line"
             d={dashed.join("")}
-            className="fill-none stroke-(--series) [stroke-dasharray:2_2] [stroke-width:1.5px] [vector-effect:non-scaling-stroke] forced-color-adjust-none"
+            {...UNDRAWN_LINE}
+            data-partial=""
+            className={partClass("sparkline-line")}
           />
         )}
       </svg>
       {last !== null && last !== undefined && (
         <span
           aria-hidden
-          className="absolute size-1.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-(--series) forced-color-adjust-none"
+          data-slot="sparkline-dot"
+          className={partClass("sparkline-dot")}
           style={{ left: `${x(lastIndex)}%`, bottom: `${100 - y(last)}%` }}
         />
       )}

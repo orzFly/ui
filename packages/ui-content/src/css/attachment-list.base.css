@@ -1,0 +1,136 @@
+/* What a list of files keeps with its look turned off: a row as tall as a finger on touch, sizes
+   and commands that keep their width beside a name, a thumbnail's box with the picture held inside
+   it, and the icons' sizes. Cutting a name to one line is the look's: only its row, a flex line,
+   gives the name a width to be cut at, and without one it has to wrap.
+
+   A card's header is one press, whatever of it is touched: the toggle's `::before` lies over the
+   whole of it, the bar of commands above that lets every press through (`pointer-events`), and
+   takes only those on its controls. A command that is disabled is one of them, or a press on it
+   would fall through and open the card: a Button's look takes the pointer off one, so the rule
+   that gives it back is in orz.context, over any look. The bar fills the header there too, over
+   SelectionBar's own rule, which keeps it from shrinking. The names a closed card shows grow from
+   nothing, as the bar works out from that how short they may get. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-attachment-list-lid > .orz-attachment-list-clip {
+    flex-shrink: 0;
+  }
+  .orz-attachment-list-actions {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .orz-attachment-list-fold {
+    width: 100%;
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-attachment-list-row {
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-attachment-list-select {
+    flex-shrink: 0;
+  }
+  .orz-attachment-list-link {
+    min-width: 0;
+    flex: 1;
+  }
+  .orz-attachment-list-icon {
+    flex-shrink: 0;
+  }
+  .orz-attachment-list-size {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .orz-attachment-list-time {
+    flex-shrink: 0;
+  }
+
+  .orz-attachment-list-thumbnail {
+    width: 10rem;
+    min-width: 0;
+  }
+  .orz-attachment-list-thumbnail-link {
+    min-width: 0;
+  }
+  /* A span, which has a height only as a box of its own. */
+  .orz-attachment-list-picture {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 6rem;
+  }
+  .orz-attachment-list-image {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .orz-attachment-list-thumbnail-download {
+    margin-left: auto;
+  }
+
+  .orz-attachment-list-card-header {
+    position: relative;
+  }
+  .orz-attachment-list-toggle {
+    flex-shrink: 0;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+  }
+  .orz-attachment-list-toggle-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+  .orz-attachment-list-card-bar {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .orz-attachment-list-card-title,
+  .orz-attachment-list-card-bar .orz-attachment-list-count {
+    flex-shrink: 0;
+  }
+  .orz-attachment-list-names {
+    flex: 1 1 0px;
+  }
+}
+
+@layer orz.context {
+  .orz-toolbar.orz-attachment-list-card-bar {
+    flex: 1;
+  }
+  .orz-attachment-list-card-bar
+    :is(a, button, input, label, select, textarea, [tabindex]) {
+    pointer-events: auto;
+  }
+
+  /* An icon's own size, over the rule of a row or a button that sizes any icon in it, which weighs
+     one class in this layer. */
+  svg.orz-attachment-list-clip,
+  .orz-attachment-list-fold > svg,
+  .orz-attachment-list-thumbnail-download > svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  svg.orz-attachment-list-icon,
+  svg.orz-attachment-list-chevron {
+    width: 1rem;
+    height: 1rem;
+  }
+}

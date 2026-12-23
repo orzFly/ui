@@ -10,13 +10,10 @@ import {
   DescriptionItem,
   DescriptionList,
 } from "@orz/ui/components/description-list";
-import {
-  FilterMenu,
-  MatchedText,
-  matchText,
-} from "@orz/ui/components/filter-menu";
+import { FilterMenu } from "@orz/ui/components/filter-menu";
 import { GroupHeading } from "@orz/ui/components/group-heading";
 import { LinkChip } from "@orz/ui/components/link-chip";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import {
   Select,
   SelectContent,

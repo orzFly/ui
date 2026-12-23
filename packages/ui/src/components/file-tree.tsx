@@ -20,7 +20,7 @@ import {
 } from "../lib/file-tree.ts";
 import { ancestorsOf, type TreeMoveTarget } from "../lib/tree-rows.ts";
 import { cls, partClass } from "../names/index.ts";
-import { MatchedText } from "./filter-menu.tsx";
+import { MatchedText } from "./matched-text.tsx";
 import type {
   TreeHandle,
   TreeLabels,

@@ -3,11 +3,8 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@orz/ui/components/dropdown-menu";
-import {
-  FilterMenu,
-  MatchedText,
-  matchText,
-} from "@orz/ui/components/filter-menu";
+import { FilterMenu } from "@orz/ui/components/filter-menu";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import {
   SegmentedControl,
   SegmentedControlItem,

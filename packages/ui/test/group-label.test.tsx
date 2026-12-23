@@ -24,8 +24,7 @@ const TYPE = ["font-size", "line-height", "font-weight", "color"] as const;
 
 /**
  * The type of each, without where it sits (padding): from its look where it is a part's or
- * inside one, the caller's classes on it included, and from its classes where it is in none,
- * as a list not in the contract yet still draws its own.
+ * inside one, the caller's classes on it included, and from its classes where it is in none.
  */
 const type = (el: HTMLElement) =>
   Object.fromEntries(

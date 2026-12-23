@@ -4,8 +4,8 @@ import { Button } from "@orz/ui/components/button";
 import {
   FilterMenu,
   type FilterMenuSection,
-  MatchedText,
 } from "@orz/ui/components/filter-menu";
+import { MatchedText } from "@orz/ui/components/matched-text";
 import { ChevronDownIcon } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import {

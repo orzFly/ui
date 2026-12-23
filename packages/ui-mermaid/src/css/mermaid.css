@@ -1,0 +1,71 @@
+/* A diagram's look. pele paints through its own variables, so the diagram takes the tokens of the
+   place it sits in and a new theme repaints it without a render. Its ink and its grounds are in the
+   base file; here are the theme's colours for data and for what went wrong, and its corners and
+   weights. They are set on the package's own wrappers: a `.pele` an app draws itself is left alone.
+   The fonts are in neither: they are handed to pele as it measures, and a second word on them could
+   draw in a font the layout was not measured in.
+
+   Where a picture the app left out would be, the frame is dashed, since a node's own box is solid.
+
+   A source that does not parse has the parser's complaint over it, ruled off from it; in a
+   comparison's side, which has no edge to rule from, it stands in the side's own room. The source as
+   written, where no code view was given for it, takes back what a page gives a `pre` and a `code`: a
+   markdown document pads them on a ground of their own. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-mermaid-diagram,
+  .orz-mermaid-drawing {
+    /* pele draws only a gantt's task bars in it: chart data, never the
+       accent that marks where you are or what you can do. */
+    --pele-accent: var(--chart-1);
+    --pele-critical: var(--destructive);
+    --pele-error: var(--destructive);
+    --pele-radius: var(--radius-control);
+    /* The library's bold is semibold. */
+    --pele-title-weight: 600;
+    --pele-heading-weight: 600;
+    --pele-bold-weight: 600;
+    --pele-series-1: var(--chart-1);
+    --pele-series-2: var(--chart-2);
+    --pele-series-3: var(--chart-3);
+    --pele-series-4: var(--chart-4);
+    --pele-series-5: var(--chart-5);
+    /* Themes hold five chart colours; three more are the first three taken
+       toward the ink, so they part from them in lightness in every theme. */
+    --pele-series-6: color-mix(in oklab, var(--chart-1) 60%, var(--foreground));
+    --pele-series-7: color-mix(in oklab, var(--chart-2) 60%, var(--foreground));
+    --pele-series-8: color-mix(in oklab, var(--chart-3) 60%, var(--foreground));
+  }
+
+  .orz-mermaid-image-place {
+    stroke-dasharray: 4 3;
+    rx: var(--pele-radius);
+  }
+
+  .orz-mermaid-error {
+    @apply m-0 border-b px-3 py-1 text-ui-sm break-words text-destructive;
+  }
+
+  .orz-mermaid-source {
+    @apply m-0 rounded-none bg-transparent p-3;
+    line-height: inherit;
+  }
+  .orz-mermaid-source > code {
+    @apply rounded-none bg-transparent p-0;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  .orz-mermaid-side-failed {
+    @apply grid gap-1.5 p-3;
+  }
+}
+
+@layer orz.context {
+  .orz-mermaid-side-failed > .orz-mermaid-error {
+    @apply border-b-0 px-0;
+  }
+}

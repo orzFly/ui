@@ -1,5 +1,12 @@
+import { Button } from "@orz/ui/components/button";
+import { NavList, NavListItem, NavListLink } from "@orz/ui/components/nav-list";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@orz/ui/components/segmented-control";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { partCascaded } from "../../ui/test/part-css.ts";
 import { Sparkline } from "../src/sparkline.tsx";
 
 type Day = { start: number; end: number; partial?: boolean; n: number | null };
@@ -43,15 +50,46 @@ describe("Sparkline", () => {
     expect(Math.min(...ys)).toBe(0);
   });
 
+  // Each of these sizes any svg in it as an icon.
+  it("fills its box in a control or a row that sizes its icons", () => {
+    const line = (
+      <Sparkline aria-label="Sign-ins" data={days([4, 8, 6, 5])} value="n" />
+    );
+    const { container } = render(
+      <>
+        <Button>{line}</Button>
+        <Button size="xs">{line}</Button>
+        <NavList aria-label="Places">
+          <NavListItem>
+            <NavListLink href="#a">{line}</NavListLink>
+          </NavListItem>
+        </NavList>
+        <SegmentedControl defaultValue="a" aria-label="Range">
+          <SegmentedControlItem value="a">{line}</SegmentedControlItem>
+        </SegmentedControl>
+      </>,
+    );
+    const plots = [...container.querySelectorAll("svg.orz-sparkline-plot")];
+    expect(plots).toHaveLength(4);
+    for (const plot of plots)
+      expect([
+        partCascaded(plot, "width"),
+        partCascaded(plot, "height"),
+      ]).toEqual(["100%", "100%"]);
+  });
+
   it("dashes the stretch into a row still counting, and ends in a dot", () => {
     const { container } = render(
       <Sparkline aria-label="Sign-ins" data={days([4, 8, 6, 5])} value="n" />,
     );
     const [solid, dashed] = [...container.querySelectorAll("path")];
     expect(points(solid?.getAttribute("d"))).toHaveLength(4);
-    expect(dashed?.getAttribute("class")).toContain("dasharray");
+    expect(partCascaded(solid as Element, "stroke-dasharray")).toBeUndefined();
+    expect(partCascaded(solid as Element, "stroke-linecap")).toBe("round");
+    expect(partCascaded(dashed as Element, "stroke-dasharray")).toBe("2 2");
+    expect(partCascaded(dashed as Element, "stroke-linecap")).toBeUndefined();
     expect(points(dashed?.getAttribute("d"))).toHaveLength(2);
-    const dot = container.querySelector<HTMLElement>("span.rounded-full");
+    const dot = container.querySelector<HTMLElement>(".orz-sparkline-dot");
     expect(dot?.style.left).toBe("100%");
   });
 
@@ -93,9 +131,28 @@ describe("Sparkline", () => {
       "0px",
       "100%",
     ]);
-    expect(bars[2]?.getAttribute("class")).not.toContain("bg-(--series)");
-    expect(bars[3]?.dataset.partial).toBe("true");
-    expect(bars[3]?.getAttribute("class")).toContain("border-(--series)");
+    const edge = (bar?: Element) => partCascaded(bar as Element, "border");
+    expect(edge(bars[1])).toBeUndefined();
+    expect(partCascaded(bars[1] as Element, "background-color")).toBe(
+      "var(--series, var(--chart-1))",
+    );
+    expect(edge(bars[3])).toBe("1px solid var(--series, var(--chart-1))");
+    expect(
+      partCascaded(bars[3] as Element, "background-color"),
+    ).toBeUndefined();
+  });
+
+  it("draws nothing for a value not known in a row still counting, not its outline's edge", () => {
+    const { container } = render(
+      <Sparkline
+        aria-label="Sign-ins"
+        data={days([4, null])}
+        value="n"
+        mark="bar"
+      />,
+    );
+    const last = container.querySelector(".orz-sparkline-bar:last-child");
+    expect(partCascaded(last as Element, "border")).toBeUndefined();
   });
 
   it("draws in the series colour asked for", () => {

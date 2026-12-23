@@ -3,15 +3,25 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderDiagram } from "../src/render.ts";
 
-const CSS = readFileSync(join(import.meta.dirname, "../styles.css"), "utf8");
+// The ink and the grounds, which stay with the look off, and what the look adds.
+const FILES = ["mermaid.base.css", "mermaid.css"].map((file) =>
+  readFileSync(join(import.meta.dirname, "../src/css", file), "utf8"),
+);
 
 /** The `--pele-*` variables the package's wrappers set. */
 function mapped(): Set<string> {
-  const block = /\.mermaid-diagram,\s*\.mermaid-drawing\s*\{([^}]*)\}/.exec(
-    CSS,
-  )?.[1];
-  if (block === undefined) throw new Error("no mapping block in styles.css");
-  return new Set([...block.matchAll(/(--pele-[\w-]+)\s*:/g)].map((m) => m[1]));
+  return new Set(
+    FILES.flatMap((css) => {
+      const block =
+        /\.orz-mermaid-diagram,\s*\.orz-mermaid-drawing\s*\{([^}]*)\}/.exec(
+          css,
+        )?.[1];
+      if (block === undefined) throw new Error("a file with no mapping block");
+      return [...block.matchAll(/(--pele-[\w-]+)\s*:/g)].map(
+        (m) => m[1] as string,
+      );
+    }),
+  );
 }
 
 // Handed to pele as it measures, so the drawing's fonts are the measured ones;
@@ -60,7 +70,7 @@ const SOURCES = {
   Card "1" --> "*" Comment`,
 };
 
-describe("styles.css", () => {
+describe("the diagram's css", () => {
   it.each(Object.entries(SOURCES))(
     "sets every variable pele paints a %s with",
     async (_type, source) => {

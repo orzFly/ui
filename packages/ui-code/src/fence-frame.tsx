@@ -1,5 +1,6 @@
+import "#base/fence-frame.css";
+import "#look/fence-frame.css";
 import { ModuleMarker } from "@orz/ui/components/card";
-import { cn } from "@orz/ui/lib/utils";
 import {
   ContentCollapse,
   ContentCollapseBody,
@@ -11,7 +12,9 @@ import {
   ContentOpen,
   iconFor,
 } from "@orz/ui-content/attachment";
+import { clsx } from "clsx";
 import { createContext, type ReactNode, useContext } from "react";
+import { partClass } from "./names.ts";
 
 /** Lines past which a code block in a document is cut at the shared cap, behind Show all. */
 export const FENCE_COLLAPSE_LINES = 30;
@@ -31,22 +34,9 @@ function tagOf(lang: string | undefined): string {
   return lang === undefined || lang === "" ? "text" : lang;
 }
 
-// One element in two forms, picked by CSS alone so the server and the client
-// draw the same thing and nothing moves once it hydrates. Where the pointer
-// hovers it is a chip over the block's corner, brought up by hover or focus,
-// so a block at rest costs no height and covers nothing. Elsewhere nothing
-// would ever bring it up, so it is the header band every headed block has,
-// drawn as ContentHeader draws it.
-const STRIP =
-  "flex items-center text-muted-foreground select-none print:hidden";
-const STRIP_HEADER =
-  "no-hover:min-h-row no-hover:gap-2 no-hover:border-b no-hover:border-border no-hover:bg-key no-hover:py-0.5 no-hover:pr-1 no-hover:pl-2 no-hover:text-ui-sm no-hover:shadow-lid no-hover:[--content-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] no-hover:*:[--card:var(--content-band)] no-hover:touch:min-h-touch";
-// bg-popover rather than the block's own ground: on dark it stands a step
-// above the code it floats over. It reads the block's hover and focus by the
-// frame's slot, never `group-…/fence:`, whose `.part:is(… *)` restyled the
-// whole block wherever the pointer crossed one.
-const STRIP_CHIP =
-  "can-hover:absolute can-hover:top-1 can-hover:right-1 can-hover:z-10 can-hover:w-fit can-hover:gap-0.5 can-hover:rounded-control can-hover:border can-hover:border-border can-hover:bg-popover can-hover:p-px can-hover:shadow-menu can-hover:[--card:var(--popover)] can-hover:opacity-0 can-hover:transition-opacity can-hover:duration-150 can-hover:ease-out can-hover:motion-reduce:transition-none can-hover:[:where([data-slot=fence-frame]):focus-within_&]:opacity-100 can-hover:[@media(hover:hover)]:[:where([data-slot=fence-frame]):hover_&]:opacity-100";
+const FRAME = partClass("fence-frame");
+const TOOLS = partClass("fence-tools");
+const LANG = partClass("fence-lang");
 
 /**
  * The strip of a block whose one command is Copy. It is no `Toolbar`: with one command there is
@@ -55,15 +45,9 @@ const STRIP_CHIP =
 function FenceStrip({ text, lang }: { text: string; lang?: string }) {
   const Icon = iconFor({ inline: { lang } });
   return (
-    <div
-      data-slot="fence-tools"
-      className={cn(STRIP, STRIP_HEADER, STRIP_CHIP)}
-    >
-      <ModuleMarker icon={<Icon />} className="can-hover:hidden" />
-      <span
-        data-slot="fence-lang"
-        className="min-w-0 flex-1 truncate font-mono can-hover:flex-none can-hover:px-1.5 can-hover:text-ui-2xs"
-      >
+    <div data-slot="fence-tools" className={TOOLS}>
+      <ModuleMarker icon={<Icon />} />
+      <span data-slot="fence-lang" className={LANG}>
         {tagOf(lang)}
       </span>
       <ContentCopy text={text} />
@@ -140,10 +124,7 @@ export function FenceFrame({
     onOpen !== undefined;
   const Marker = iconFor({ inline: { lang, title } });
   return (
-    <ContentFrame
-      data-slot="fence-frame"
-      className={cn("group/fence", className)}
-    >
+    <ContentFrame data-slot="fence-frame" className={clsx(FRAME, className)}>
       <ContentCollapse
         collapse={collapsible}
         onOpen={openOnCut}

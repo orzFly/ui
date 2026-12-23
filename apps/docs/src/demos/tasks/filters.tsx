@@ -3,9 +3,8 @@ import { Badge } from "@orz/ui/components/badge";
 import {
   FilterMenu,
   type FilterMenuSection,
-  MatchedText,
-  matchText,
 } from "@orz/ui/components/filter-menu";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import { ToolbarButton, ToolbarMenuButton } from "@orz/ui/components/toolbar";
 import { type ReactNode, useState } from "react";
 import {

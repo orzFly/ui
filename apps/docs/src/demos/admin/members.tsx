@@ -18,11 +18,8 @@ import {
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
 import { EmptyState } from "@orz/ui/components/empty-state";
-import {
-  FilterMenu,
-  MatchedText,
-  matchText,
-} from "@orz/ui/components/filter-menu";
+import { FilterMenu } from "@orz/ui/components/filter-menu";
+import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import {
   Table,
   TableBody,

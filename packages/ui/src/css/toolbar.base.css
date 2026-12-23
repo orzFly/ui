@@ -12,7 +12,9 @@
    taller sets `--toolbar-row-cap` itself. A group, an item, a label and the ⋯'s marks keep their
    width; a `flex` item (`data-flex`) and a spacer take the room left from nothing, the flex
    item's rule weighing one attribute more so its shrink wins; an item's text cuts itself short
-   on one line, as the bar measures what it holds back. The bar itself clips what reaches past
+   on one line, as the bar measures what it holds back. That holds for the text as a flex item
+   alone, so an item is a flex line here too: as a block it takes the item's whole width whatever
+   it holds, the bar's two measurements of it never agree, and React stops the page for looping. The bar itself clips what reaches past
    it across, or scrolls when even what is pinned to it does not fit (`data-scrollable`); a bar
    as wide as its parts (`data-fit`) stands in a shell the full width, which the bar measures
    instead. The ⋯'s own place in the row (ToolbarOverflow) lays out as its trigger alone.
@@ -94,6 +96,7 @@
   }
 
   .orz-toolbar-item {
+    display: flex;
     flex-shrink: 0;
   }
   .orz-toolbar-item[data-flex] {

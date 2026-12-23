@@ -1,4 +1,4 @@
-import { readPart } from "@orz/ui/names";
+import { readPart as readUiPart } from "@orz/ui/names";
 import {
   act,
   cleanup,
@@ -20,6 +20,7 @@ import {
   type MediaCompareProps,
 } from "../../src/compare/index.ts";
 import { STACKED_BELOW_REM } from "../../src/compare/media-compare.tsx";
+import { readPart, sel } from "../../src/names.ts";
 
 // happy-dom never fires `load`, so these hand the sizes over directly.
 const side = (
@@ -129,7 +130,7 @@ describe("MediaCompare", () => {
     renderCompare({ mode: "onion" });
     expect(screen.getByRole("slider", { name: "Opacity of v5" })).toBeTruthy();
     const layer = document.querySelector<HTMLElement>(
-      '[data-slot="compare-layer"][data-side="after"]',
+      sel("orz-compare-layer--side-after"),
     );
     expect(layer?.style.opacity).toBe("0.5");
   });
@@ -139,7 +140,7 @@ describe("MediaCompare", () => {
     fireEvent.click(mode("Onion skin"));
     drag(screen.getByRole("slider", { name: "Opacity of v5" }), 50, 20);
     const layer = document.querySelector<HTMLElement>(
-      '[data-slot="compare-layer"][data-side="after"]',
+      sel("orz-compare-layer--side-after"),
     );
     expect(layer?.style.opacity).toBe("0.2");
   });
@@ -214,7 +215,7 @@ describe("MediaCompare", () => {
     const { container } = renderCompare({ title: "settings.svg" });
     const frame = container.firstElementChild as HTMLElement;
     expect(frame.dataset.slot).toBe("media-compare");
-    expect(readPart(frame, "frame")).toEqual({});
+    expect(readUiPart(frame, "frame")).toEqual({});
     for (const [property, from] of [
       ["border-radius", "rounded-frame"],
       ["--tw-ring-shadow", "ring-1"],
@@ -329,13 +330,15 @@ describe("MediaCompare", () => {
     ]);
   });
 
-  // The class has to be a literal for Tailwind to see it; the viewer stacks
-  // a drawing at the constant.
+  // The query has to be a literal in a stylesheet; the viewer stacks a drawing at the constant.
   it("stacks the sides at the width the viewer stacks a drawing at", () => {
     renderCompare();
-    expect(slot("compare-sides")?.className.split(" ")).toContain(
-      `@max-[${STACKED_BELOW_REM}rem]:grid-cols-1`,
-    );
+    const columns = (rem: number) =>
+      partCascaded(slot("compare-sides") as Element, "grid-template-columns", {
+        container: { "": rem },
+      });
+    expect(columns(STACKED_BELOW_REM)).toBe("repeat(2, minmax(0, 1fr))");
+    expect(columns(STACKED_BELOW_REM - 0.1)).toBe("repeat(1, minmax(0, 1fr))");
   });
 
   it("lines the overlay's sides up at the top centre when asked", () => {
@@ -346,7 +349,7 @@ describe("MediaCompare", () => {
       after: side("v5", { width: 800, height: 300 }),
     });
     const box = document.querySelector<HTMLElement>(
-      '[data-side="before"] > :first-child',
+      `${sel("orz-compare-layer--side-before")} > :first-child`,
     );
     expect(box?.style.left).toBe("25%");
     expect(box?.style.width).toBe("50%");
@@ -354,6 +357,19 @@ describe("MediaCompare", () => {
 });
 
 describe("CompareLabel", () => {
+  it("has a line as tall as its words, and leaves a caller's text size its own", () => {
+    render(
+      <CompareLabel
+        which="before"
+        side={side("v1", SAME)}
+        other={side("v2", SAME)}
+      />,
+    );
+    const label = slot("compare-label") as Element;
+    expect(partCascaded(label, "line-height")).toBe("1");
+    expect(partCascaded(label, "--tw-leading")).toBeUndefined();
+  });
+
   it("is a toggle given onSoloChange, named for what it shows alone", () => {
     const onSoloChange = vi.fn();
     const { rerender } = render(
@@ -366,7 +382,7 @@ describe("CompareLabel", () => {
     );
     const key = screen.getByRole("button", { name: "Show only v1 720×400" });
     expect(key.dataset.slot).toBe("compare-label");
-    expect(key.dataset.side).toBe("before");
+    expect(readPart(key, "compare-label")?.side).toBe("before");
     expect(key.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(key);
     expect(onSoloChange).toHaveBeenCalledWith(true);
@@ -394,7 +410,7 @@ describe("CompareLabel", () => {
       />,
     );
     const size = screen.getByText("720×400");
-    expect(size.className.split(/\s+/)).not.toContain("text-muted-foreground");
+    expect(partCascaded(size, "color")).toBeUndefined();
   });
 
   it("is text, as before, without onSoloChange", () => {
@@ -408,8 +424,8 @@ describe("CompareLabel", () => {
     expect(screen.queryByRole("button")).toBeNull();
     const label = slot("compare-label");
     expect(label?.tagName).toBe("SPAN");
-    expect(screen.getByText("720×400").className.split(/\s+/)).toContain(
-      "text-muted-foreground",
+    expect(partCascaded(screen.getByText("720×400"), "color")).toBe(
+      drawn("compare-label-size", "text-muted-foreground", "color"),
     );
   });
 });
@@ -557,20 +573,99 @@ describe("MediaCompare modes", () => {
       screen.queryByRole("button", { name: "Open in the viewer" }),
     ).toBeNull();
   });
+
+  it("cuts both layers at the split, and blends the newer on black in difference", () => {
+    const drawnIn = (mode: CompareMode) => {
+      const { unmount } = renderCompare({ mode });
+      const stage = slot("compare-stage") as Element;
+      const read = {
+        cut: (["before", "after"] as const).map((which) =>
+          layerDraws(which, "clip-path"),
+        ),
+        blend: layerDraws("after", "mix-blend-mode"),
+        isolation: partCascaded(stage, "isolation"),
+        ground: partCascaded(stage, "background-color"),
+        checker: /conic-gradient/.test(
+          partCascaded(stage, "background-image") ?? "",
+        ),
+        picture: partCascaded(
+          slot("compare-picture") as Element,
+          "background-color",
+        ),
+      };
+      unmount();
+      return read;
+    };
+    expect(drawnIn("swipe")).toEqual({
+      cut: [
+        "inset(0 calc(100% - var(--cut, 50%)) 0 0)",
+        "inset(0 0 0 var(--cut, 50%))",
+      ],
+      blend: undefined,
+      isolation: undefined,
+      ground: undefined,
+      checker: true,
+      picture: undefined,
+    });
+    expect(drawnIn("diff")).toEqual({
+      cut: [undefined, undefined],
+      blend: "difference",
+      isolation: "isolate",
+      ground: "#000",
+      checker: false,
+      picture: "#fff",
+    });
+  });
+
+  it("fills each box with its picture, as tall as the box where it failed", () => {
+    const height = (failed: boolean) => {
+      const { unmount } = renderCompare({ before: side("v2", SAME, failed) });
+      const img = screen.getByAltText("v2");
+      expect(partCascaded(img, "width")).toBe("100%");
+      expect(partCascaded(img, "max-width")).toBe("none");
+      const read = partCascaded(
+        img.parentElement as Element,
+        "--compare-picture-height",
+      );
+      expect(partCascaded(img, "height")).toBe("var(--compare-picture-height)");
+      unmount();
+      return read;
+    };
+    expect(height(false)).toBe("auto");
+    expect(height(true)).toBe("100%");
+  });
+
+  it("draws the same hairline round a picture that opens as round one that does not", () => {
+    const edges = () => {
+      const box = slot("compare-box") as HTMLElement;
+      return ["style", "width", "color", "offset"].map((what) =>
+        partCascaded(box, `outline-${what}`),
+      );
+    };
+    const { unmount } = renderCompare();
+    const plain = edges();
+    expect(plain).not.toContain(undefined);
+    unmount();
+    renderCompare({ onOpen: vi.fn() });
+    expect(slot("compare-box")?.tagName).toBe("BUTTON");
+    expect(edges()).toEqual(plain);
+  });
 });
 
 const labelOf = (which: "before" | "after", scope: ParentNode = document) =>
-  scope.querySelector<HTMLElement>(
-    `[data-slot="compare-label"][data-side="${which}"]`,
-  ) ??
+  scope.querySelector<HTMLElement>(sel(`orz-compare-label--side-${which}`)) ??
   (() => {
     throw new Error(`no ${which} label`);
   })();
 
 const layerOf = (which: "before" | "after") =>
-  document.querySelector<HTMLElement>(
-    `[data-slot="compare-layer"][data-side="${which}"]`,
-  );
+  document.querySelector<HTMLElement>(sel(`orz-compare-layer--side-${which}`));
+
+/** What the cascade gives a layer, or the colour of the strip along a stage's top. */
+const layerDraws = (which: "before" | "after", property: string) =>
+  partCascaded(layerOf(which) as Element, property);
+const strip = (at: Element | null) =>
+  partCascaded(at as Element, "background-color", { pseudo: "::before" });
 
 const rect = (top: number) =>
   DOMRect.fromRect({ x: 0, y: top, width: 100, height: 100 });
@@ -606,10 +701,10 @@ describe("MediaCompare solo", () => {
     expect(slot("compare-sides")).toBeNull();
     expect(layerOf("before")?.getAttribute("aria-hidden")).toBe("true");
     expect(layerOf("before")?.hasAttribute("inert")).toBe(true);
-    expect(layerOf("before")?.classList.contains("opacity-0")).toBe(true);
+    expect(layerDraws("before", "opacity")).toBe("0");
     expect(layerOf("after")?.hasAttribute("aria-hidden")).toBe(false);
     expect(layerOf("after")?.hasAttribute("inert")).toBe(false);
-    expect(stage?.classList.contains("before:bg-(--diff-addition)")).toBe(true);
+    expect(strip(stage)).toBe("var(--diff-addition)");
     expect(labelOf("after").getAttribute("aria-pressed")).toBe("true");
     expect(labelOf("before").getAttribute("aria-pressed")).toBe("false");
     expect(mode("Side by side").getAttribute("aria-pressed")).toBe("true");
@@ -633,7 +728,7 @@ describe("MediaCompare solo", () => {
     expect(layerOf("after")?.hasAttribute("inert")).toBe(true);
     expect(labelOf("before").getAttribute("aria-pressed")).toBe("true");
     expect(labelOf("after").getAttribute("aria-pressed")).toBe("false");
-    expect(stage?.classList.contains("before:bg-(--diff-deletion)")).toBe(true);
+    expect(strip(stage?.cloneNode() as Element)).toBe("var(--diff-deletion)");
   });
 
   it("draws nothing of swipe while alone, and keeps its split for after", () => {
@@ -646,7 +741,7 @@ describe("MediaCompare solo", () => {
     const stage = slot("compare-stage");
     expect(stage?.querySelector('input[type="range"]')).toBeNull();
     expect(stage?.querySelector(".lucide-chevrons-left-right")).toBeNull();
-    expect(layerOf("before")?.className).not.toContain("clip-path");
+    expect(layerDraws("before", "clip-path")).toBeUndefined();
     fireEvent.click(labelOf("after"));
     expect(screen.getByRole<HTMLInputElement>("slider", swipe).value).toBe(
       "30",
@@ -663,10 +758,10 @@ describe("MediaCompare solo", () => {
     renderCompare({ mode: "diff" });
     fireEvent.click(labelOf("before"));
     expect(screen.queryByText("Unchanged pixels are black.")).toBeNull();
-    expect(slot("compare-stage")?.classList.contains("bg-black")).toBe(false);
-    expect(layerOf("after")?.classList.contains("mix-blend-difference")).toBe(
-      false,
-    );
+    expect(
+      partCascaded(slot("compare-stage") as Element, "background-color"),
+    ).toBeUndefined();
+    expect(layerDraws("after", "mix-blend-mode")).toBeUndefined();
   });
 
   it("ends the solo at any mode pressed, the one held down included", () => {
@@ -771,13 +866,13 @@ describe("MediaCompare solo", () => {
     expect(partCascaded(frame, "overflow")).not.toBe(
       drawn("frame", "overflow-hidden", "overflow"),
     );
-    expect(labelOf("after").parentElement?.classList.contains("sticky")).toBe(
-      false,
-    );
+    expect(
+      partCascaded(labelOf("after").parentElement as Element, "position"),
+    ).toBeUndefined();
     expect(observers).toHaveLength(0);
     fireEvent.click(labelOf("after"));
     const row = labelOf("after").parentElement as HTMLElement;
-    expect(row.classList.contains("sticky")).toBe(true);
+    expect(partCascaded(row, "position")).toBe("sticky");
     const observer = observers.at(-1);
     expect(observer?.options?.root).toBeNull();
     expect(observer?.options?.threshold).toEqual([0, 1]);
@@ -809,7 +904,11 @@ describe("MediaCompare solo", () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
       function (this: HTMLElement) {
         if (this.matches('[data-slot="compare-stage"]')) return rect(40);
-        if (this.matches('[data-side="after"] > [data-slot="compare-box"]'))
+        if (
+          this.matches(
+            `${sel("orz-compare-cell--side-after")} > ${sel("orz-compare-box")}`,
+          )
+        )
           return rect(800);
         return rect(0);
       },
@@ -863,7 +962,7 @@ describe("a side whose picture is on its way", () => {
   const skeletons = () => document.querySelectorAll("[data-slot=skeleton]");
   const box = (which: "before" | "after") =>
     document.querySelector<HTMLElement>(
-      `[data-side=${which}] > [data-slot=compare-box]`,
+      `${sel(`orz-compare-cell--side-${which}`)} > ${sel("orz-compare-box")}`,
     );
 
   it("holds its box under a skeleton, and offers every mode", () => {
@@ -884,7 +983,7 @@ describe("a side whose picture is on its way", () => {
           ...document.querySelectorAll<HTMLElement>(
             "[data-slot=compare-layer]",
           ),
-        ].map((layer) => layer.classList.contains("opacity-0"));
+        ].map((layer) => partCascaded(layer, "opacity") === "0");
       const { rerender } = renderCompare({
         mode: chosen,
         after: { ...side("v5", TALL), loading: true },

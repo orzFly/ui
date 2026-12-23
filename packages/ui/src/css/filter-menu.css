@@ -179,10 +179,6 @@
   .orz-filter-menu-placeholder-line {
     @apply flex items-center;
   }
-
-  .orz-filter-menu-match {
-    @apply bg-transparent font-semibold text-inherit underline decoration-primary/60 underline-offset-2;
-  }
 }
 
 @layer orz.context {

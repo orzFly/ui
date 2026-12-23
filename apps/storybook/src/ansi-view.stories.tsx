@@ -1,7 +1,13 @@
 import { largeLog, link } from "@orz/fixtures/logs.ts";
+import { Toolbar } from "@orz/ui/components/toolbar";
 import { AnsiView, type LevelMatch, type LogLevel } from "@orz/ui-ansi";
+import {
+  ContentCollapse,
+  ContentCollapseBody,
+  ContentFrame,
+} from "@orz/ui-content/attachment";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { fireEvent, fn } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
 
 const E = "\x1b[";
@@ -102,6 +108,30 @@ const lvlPrefix: LevelDetector = (text) => {
 
 const LARGE = largeLog(200_000);
 
+/** Each level, a line that inherits one, one without any, and lines that bring their own colours. */
+const MATRIX_LEVELS = [
+  "09:14:01 FATAL disk is gone",
+  "09:14:02 ERROR request failed",
+  "    at load (handler.ts:88)",
+  "09:14:03 WARN  slow query",
+  "09:14:04 INFO  ready",
+  "09:14:05 DEBUG loaded 42 keys",
+  "09:14:06 TRACE tick",
+  "09:14:07 INFO  after what is hidden",
+  `09:14:08 WARN  ${E}32mits own green${E}0m`,
+  `09:14:09 DEBUG ${E}33mits own yellow${E}0m`,
+  `09:14:10 ${E}2mERROR${E}0m a dim level word`,
+].join("\n");
+
+/** Each way a run is drawn: the palettes, a ground, inverse, hidden, weight, underlines, a link. */
+const MATRIX_RUNS = [
+  "plain words",
+  `${E}31mred${E}0m ${E}38;5;208morange${E}0m ${E}38;2;255;105;180mpink${E}0m ${E}2mdim${E}0m ${E}2;32mdim green${E}0m`,
+  `${E}44m a ground ${E}0m ${E}7m inverse ${E}0m ${E}8mhidden${E}0m ${E}1mbold${E}0m ${E}3mitalic${E}0m`,
+  `${E}4mone${E}0m ${E}4:2mtwo${E}0m ${E}4:3mcurly${E}0m ${E}4:4mdotted${E}0m ${E}4:5mdashed${E}0m ${E}4;58;5;9mred line${E}0m ${E}9mstruck${E}0m`,
+  link("https://example.com/docs", "a link"),
+].join("\n");
+
 /**
  * Text with ANSI escapes drawn in the theme's terminal colours: palette 0–15 follow the theme,
  * 256-colour and 24-bit stay absolute. `levels` detects each line's log level, colours rows by it
@@ -190,4 +220,132 @@ export const LargeLog: Story = {
     maxHeight: "32rem",
   },
   argTypes: { text: { control: false } },
+};
+
+/**
+ * Every part once, for a computed-style probe: each level with a match in its word, a level let
+ * go and the gap it leaves, each way a run is drawn with the match at one on a ground, a pattern
+ * that does not parse, the parts in a bar of each size, and panes with and without a frame.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: { text: MATRIX_LEVELS, chrome: "file" },
+  render: (args) => (
+    <div className="grid gap-4">
+      <AnsiView {...args} levels filename="levels.log" downloadUrl="#" />
+      <AnsiView {...args} text={MATRIX_RUNS} filename="runs.ansi" />
+      <AnsiView {...args} text="one line" filename="invalid.ansi" />
+      <AnsiView
+        {...args}
+        levels
+        filename="xs.log"
+        toolbar={(parts) => (
+          <Toolbar size="xs" aria-label="xs">
+            {parts}
+          </Toolbar>
+        )}
+      />
+      <AnsiView
+        {...args}
+        levels
+        text="09:14:01 INFO  sm"
+        filename="sm.log"
+        toolbar={(parts) => (
+          <Toolbar size="sm" aria-label="sm">
+            {parts}
+          </Toolbar>
+        )}
+      />
+      <AnsiView
+        {...args}
+        levels
+        text="09:14:01 INFO  default"
+        filename="default.log"
+        toolbar={(parts) => <Toolbar aria-label="default">{parts}</Toolbar>}
+      />
+      <AnsiView {...args} chrome="pane" text={MATRIX_RUNS} filename="Framed" />
+      <AnsiView
+        {...args}
+        chrome="pane"
+        levels
+        wrap
+        frame={false}
+        filename="Bare"
+        className="max-w-48"
+      />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const [levels, runs, invalid] = canvas.getAllByRole("searchbox", {
+      name: "Search log",
+    });
+    const [trace] = canvas.getAllByRole("button", { name: /^TRACE/ });
+    const [regex] = canvas
+      .getAllByRole("button", { name: "Regular expression" })
+      .slice(2);
+    const [next] = canvas.getAllByRole("button", { name: "Next match" });
+    if (!levels || !runs || !invalid || !trace || !regex || !next)
+      throw new Error("a part the play works on is missing");
+    // Bare events on the buttons, which show a tooltip under a pointer.
+    fireEvent.click(trace);
+    await userEvent.type(levels, "a");
+    await canvas.findByText(/^1 \/ \d+$/);
+    fireEvent.click(next);
+    await canvas.findByText(/^2 \/ \d+$/);
+    await userEvent.type(runs, "ground");
+    await canvas.findByText("1 / 1");
+    fireEvent.click(regex);
+    await userEvent.type(invalid, "(");
+    await canvas.findByText("Invalid regex");
+  },
+};
+
+/**
+ * A log long enough to be virtual in a block that is cut: it takes a screen and scrolls sideways
+ * alone.
+ */
+export const MatrixCut: Story = {
+  tags: ["edge", "!autodocs"],
+  args: {
+    text: Array.from({ length: 5001 }, (_, i) => `line ${i + 1}`).join("\n"),
+    frame: false,
+  },
+  decorators: [
+    (Story) => (
+      <ContentFrame>
+        <ContentCollapse collapse lines={5001}>
+          <ContentCollapseBody>
+            <Story />
+          </ContentCollapseBody>
+        </ContentCollapse>
+      </ContentFrame>
+    ),
+  ],
+};
+
+/** The search on a phone, open, a mode on: its modes gathered into one menu with their count. */
+export const MatrixSearchOnAPhone: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { text: MATRIX_RUNS, chrome: "file", filename: "phone.ansi" },
+  decorators: [
+    (Story) => (
+      <div data-pointer="coarse" style={{ width: 260 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Search log" }),
+    );
+    await userEvent.type(
+      await canvas.findByRole("searchbox", { name: "Search log" }),
+      "a",
+    );
+    // Out of sight in the box, as the menu holds the modes, so it has no name to find it by.
+    fireEvent.click(canvas.getByLabelText("Match case"));
+    await canvas.findByRole("button", { name: "Search options (1 on)" });
+    await canvas.findByText(/^\d+ \/ \d+$/);
+  },
 };

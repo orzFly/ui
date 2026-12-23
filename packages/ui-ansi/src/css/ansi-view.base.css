@@ -1,0 +1,181 @@
+/* What a terminal view keeps with its look turned off: the column that gives its rows what the bars
+   leave of a bounded height, the scroller, and the grid the text stands on.
+
+   The column is written in `orz.context`, unlike the rest: a file's root is a Frame as well, whose
+   own `display` is its look's, a later layer than this one, and without the column a log filling
+   a viewer's pane would be cut off rather than scroll.
+
+   A row is as tall as the one the view measured (`--ansi-row-height`), since the virtual list
+   counts rows of that height, and keeps its spaces. The number is a pseudo-element, never
+   selected or copied, and the cell after it is counted in the gutter's width (`gutterCells`). Cut
+   by a block around it (`data-cut`), a long view scrolls only sideways: down is the block's bar
+   to show.
+
+   On touch the strip of chips is as tall as a hit area, since the frame clips; a chip keeps its
+   size there, as a Toggle does, where a button is a field's height, with the rest of the touch
+   spacing above and below it, so the lines of chips that wrap share no tap.
+
+   The search is one box as tall as its bar's fields, its parts in a row across it. In an `xs` bar
+   its buttons are as tall as its inside, which `icon-xs` ones, as tall as the box, would
+   overflow; on touch the box is a field's own height and they are `xs` ones inside it, as in any
+   field. The one that clears it lies over the end of the words. Gathered (`data-gathered`), its
+   modes are in the menu and not in the box; beside a count, the menu's button is as wide as it
+   holds. The browser's own clear button never shows: the box draws one.
+
+   In a viewer the view fills the pane. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  :is(.orz-ansi-lid, .orz-ansi-view-head) {
+    flex-shrink: 0;
+  }
+  .orz-ansi-view-strip {
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-ansi-view-count {
+    flex-shrink: 0;
+  }
+  .orz-button.orz-ansi-view-chip {
+    @variant touch {
+      height: var(--spacing-control-xs, 1.375rem);
+      margin-block: var(
+        --spacing-hit-xs,
+        calc(
+          (var(--spacing-touch, 36px) - var(--spacing-control-xs, 1.375rem)) /
+          2
+        )
+      );
+    }
+  }
+  .orz-ansi-view-chip-dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+
+  .orz-ansi-view-scroller {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+  .orz-ansi-view-scroller[data-cut] {
+    overflow: auto hidden;
+  }
+  .orz-ansi-view-rows {
+    position: relative;
+    min-width: 100%;
+  }
+  .orz-ansi-view-window {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+  .orz-ansi-view-row {
+    position: relative;
+    display: flex;
+    height: var(--ansi-row-height, 1.125rem);
+    line-height: var(--ansi-row-height, 1.125rem);
+    white-space: pre;
+  }
+  .orz-ansi-view-gutter {
+    flex-shrink: 0;
+    padding-right: 1ch;
+    -webkit-user-select: none;
+    user-select: none;
+    &::before {
+      content: attr(data-n);
+    }
+  }
+
+  .orz-ansi-search {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    height: var(--spacing-control, 1.75rem);
+  }
+  :where(.orz-toolbar--size-sm) .orz-ansi-search {
+    height: var(--spacing-control-sm, 1.5rem);
+  }
+  :where(.orz-toolbar--size-xs) .orz-ansi-search {
+    height: var(--spacing-control-xs, 1.375rem);
+  }
+  /* After the sizes, which it weighs the same as: on touch each of them is a field's height. */
+  .orz-ansi-search {
+    @variant touch {
+      height: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+    }
+  }
+  .orz-ansi-view-search-field {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+  }
+  .orz-ansi-view-search-input {
+    flex: 1 1 auto;
+    width: 9rem;
+    min-width: 0;
+    height: 100%;
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+  .orz-ansi-view-search-count {
+    flex-shrink: 0;
+  }
+  .orz-toolbar--size-xs .orz-ansi-view-search-button {
+    width: calc(var(--spacing-control-xs, 1.375rem) - 2px);
+    height: calc(var(--spacing-control-xs, 1.375rem) - 2px);
+    @variant touch {
+      width: var(--spacing-control-xs, 1.375rem);
+      height: var(--spacing-control-xs, 1.375rem);
+    }
+  }
+  .orz-button.orz-ansi-view-search-clear {
+    position: absolute;
+    inset-inline-end: 0;
+    margin-inline: 0;
+  }
+  /* Named with the button's class it weighs more than the `xs` size above. */
+  .orz-button.orz-ansi-view-search-options[data-counted] {
+    width: auto;
+    margin-inline: 0;
+  }
+  .orz-badge.orz-ansi-view-search-options-count {
+    min-width: 1rem;
+    height: 1rem;
+  }
+
+  .orz-ansi-view-pane {
+    height: var(--attachment-pane-height, auto);
+  }
+  .orz-ansi-view-pane > .orz-ansi-view {
+    height: 100%;
+  }
+}
+
+@layer orz.context {
+  .orz-ansi-view {
+    display: flex;
+    flex-direction: column;
+  }
+  .orz-ansi-search[data-gathered] .orz-ansi-view-search-mode {
+    display: none;
+  }
+  svg.orz-ansi-view-search-glass {
+    flex-shrink: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+}

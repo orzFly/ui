@@ -17,9 +17,9 @@ import { contrastRatio, formatColor, parseColor } from "../../lib/color.ts";
 import { partClass } from "../../names/index.ts";
 import { BUTTON_IN_FIELD, Button } from "../button.tsx";
 import { ColorPickerPopover } from "../color-picker.tsx";
-import { MatchedText, matchText } from "../filter-menu.tsx";
 import { Input } from "../input.tsx";
 import { Label } from "../label.tsx";
+import { MatchedText, matchText } from "../matched-text.tsx";
 import { Switch } from "../switch.tsx";
 import {
   type DraftAction,

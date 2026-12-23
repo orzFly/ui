@@ -1,4 +1,7 @@
+import "#base/chart.css";
+import "#look/chart.css";
 import type * as React from "react";
+import { partClass } from "../names.ts";
 
 /**
  * The 45° hatch inside a bucket still counting: the series colour at 45%. Its colour is
@@ -15,9 +18,10 @@ export function Hatch({ id, color }: { id: string; color: string }) {
       style={{ "--series": color } as React.CSSProperties}
     >
       <rect
+        data-slot="chart-hatch"
         width={1.5}
         height={4}
-        className="fill-(--series) opacity-45 forced-color-adjust-none"
+        className={partClass("chart-hatch")}
       />
     </pattern>
   );

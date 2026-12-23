@@ -1,0 +1,59 @@
+/* What a calendar heatmap keeps with its look turned off: a grid of weeks that scrolls.
+
+   The scroller runs backwards, and so starts at its end: the latest weeks show first, with no
+   script. What is in it keeps to the left all the same where it is narrower. The weekdays stay in
+   sight as the weeks go by under them.
+
+   The 2px between the cells is counted in the heatmap's widths (`width()` and the scroller's own, in
+   calendar-heatmap.tsx), so it stays here with the grid it is of, and the cells are square. A year
+   with no days keeps its height, inline, and the placeholder, on DelayedSkeleton's and Skeleton's
+   looks, fills it. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-calendar-heatmap {
+    position: relative;
+  }
+
+  .orz-calendar-heatmap-scroller {
+    display: flex;
+    flex-direction: row-reverse;
+    overflow-x: auto;
+  }
+  :is(.orz-calendar-heatmap-year, .orz-calendar-heatmap-grid) {
+    flex-shrink: 0;
+    margin-right: auto;
+  }
+  .orz-calendar-heatmap-year {
+    position: relative;
+  }
+  .orz-calendar-heatmap-placeholder {
+    position: absolute;
+    inset: 0;
+  }
+  .orz-calendar-heatmap-placeholder-block {
+    width: 100%;
+    height: 100%;
+  }
+
+  .orz-calendar-heatmap-grid {
+    display: grid;
+    gap: 2px;
+  }
+  .orz-calendar-heatmap-weekday {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+  .orz-calendar-heatmap-cell {
+    aspect-ratio: 1;
+  }
+
+  .orz-calendar-heatmap-legend-mark {
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+}
