@@ -17,7 +17,7 @@
        rules inside an object. */
     --ds-border: 2px solid var(--ds-ink);
     --ds-object: 1.5px solid var(--ds-ink);
-    --ds-edge-ink: color-mix(in oklab, var(--foreground) 60%, transparent);
+    --ds-edge-ink: color-mix(in oklab, var(--foreground) 66%, transparent);
     --ds-edge: 1px solid var(--ds-edge-ink);
     --ds-rule-ink: color-mix(in oklab, var(--foreground) 30%, transparent);
     --ds-rule: 1px solid var(--ds-rule-ink);
@@ -69,6 +69,23 @@
       transparent 21px 24px,
       var(--ds-blue) 24px 26px,
       transparent 26px 29px
+    );
+
+    /* One half of a dimension, 13px tall: the extension line, the arrowhead, and the line in to
+       the figure. The other half is the same, turned round. */
+    --ds-dimension-end: polygon(
+      0 0,
+      1px 0,
+      1px 6px,
+      9px 3px,
+      9px 6px,
+      100% 6px,
+      100% 7px,
+      9px 7px,
+      9px 10px,
+      1px 7px,
+      1px 100%,
+      0 100%
     );
 
     /* What a sheet laid over the drawing casts: a hard edge offset down and right. */

@@ -5,8 +5,10 @@
 @import "@orz/ui/fonts.css";
 @import "./skin/tokens.css";
 @import "./skin/page.css";
+@import "./skin/status.css";
 @import "./skin/panes.css";
 @import "./skin/nav.css";
+@import "./skin/keys.css";
 
 @source "../src/demos/*.tsx";
 @source "../src/demos/releases";

@@ -5,6 +5,8 @@
     position: relative;
     height: 100dvh;
     padding: 16px;
+    /* The sheet is the window: what stands past its edge is a part held out of sight. */
+    overflow: clip;
     font-size: var(--text-ui);
     line-height: var(--text-ui--line-height);
     color: var(--ds-ink);

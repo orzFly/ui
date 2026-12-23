@@ -1,0 +1,34 @@
+/* A status in words. Green and amber are pale in some palettes, so what is written in one takes
+   the colour's ink instead: ink mixed in, and its lightness held to the bounds the theme keeps
+   for words on a tint. Every part that has a status is named here once; what each does with the
+   colour (`--ds-status`) and the ink is with the part. */
+@layer components {
+  :is(
+    .orz-button--intent-success,
+    .orz-segmented-control-item--intent-success
+  ) {
+    --ds-status: var(--success);
+  }
+  :is(
+    .orz-button--intent-warning,
+    .orz-segmented-control-item--intent-warning
+  ) {
+    --ds-status: var(--warning);
+  }
+  :is(
+    .orz-button--intent-danger,
+    .orz-button--variant-destructive,
+    .orz-segmented-control-item--intent-danger
+  ) {
+    --ds-status: var(--destructive);
+  }
+
+  /* Worked out on each part, as a value taken from the page's root would be the root's. */
+  :is(.orz-button, .orz-segmented-control-item) {
+    --ds-status-ink: oklch(
+      from
+        color-mix(in oklab, var(--ds-status, var(--ds-ink)), var(--ds-ink) 35%)
+        clamp(var(--tint-ink-least), l, var(--tint-ink-most)) c h
+    );
+  }
+}

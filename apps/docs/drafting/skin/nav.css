@@ -25,8 +25,7 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    min-height: 32px;
-    padding: 0 12px;
+    padding: 6px 12px;
     border-bottom: var(--ds-hair);
     font-size: var(--text-ui);
     font-weight: 520;

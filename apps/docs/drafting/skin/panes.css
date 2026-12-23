@@ -21,11 +21,13 @@
   .orz-pane--edge-end {
     border-inline-end: var(--ds-border);
   }
-  /* Two views side by side, neither given an edge. */
-  .orz-pane-group
-    > .orz-pane--edge-none:not(.orz-pane--variant-statusbar)
-    + .orz-pane--edge-none:not(.orz-pane--variant-statusbar) {
-    border-inline-start: var(--ds-border);
+  /* Two views side by side, neither given an edge. On a phone one of them is the screen. */
+  @media (width >= 48rem) {
+    .orz-pane-group
+      > .orz-pane--edge-none:not(.orz-pane--variant-statusbar)
+      + .orz-pane--edge-none:not(.orz-pane--variant-statusbar) {
+      border-inline-start: var(--ds-border);
+    }
   }
   .orz-pane--variant-sidebar {
     color: var(--sidebar-foreground);
@@ -110,18 +112,7 @@
   }
 
   /* A centre line: where one view is divided. */
-  .orz-separator--orientation-horizontal:not([data-label]),
-  .orz-separator-line {
+  .orz-separator--orientation-horizontal:not([data-label]) {
     background: var(--ds-centre-x);
-  }
-  .orz-separator--orientation-vertical:not([data-label]) {
-    background: var(--ds-rule-ink);
-  }
-  .orz-separator[data-label] {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: var(--text-ui-sm);
-    color: var(--muted-foreground);
   }
 }

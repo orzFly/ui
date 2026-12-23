@@ -117,11 +117,12 @@ describe("the Drafting skin", () => {
   });
 
   it("takes every colour from the theme and every size of type from its scale", () => {
+    // `in oklab` names the space a mix is worked out in, `--tag-blue` a token, and a colour
+    // worked out `from` another is that one's.
     expect(
       declarations(({ value }) =>
         /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(?:white|black|gr[ae]y|red|blue)\b/i.test(
-          // `in oklab` names the space a mix is worked out in, and `--tag-blue` a token.
-          value.replace(/\bin oklab\b|--[\w-]+/g, ""),
+          value.replace(/\bin oklab\b|--[\w-]+|\boklch\(\s*from\b/g, ""),
         ),
       ),
     ).toEqual([]);
@@ -129,7 +130,9 @@ describe("the Drafting skin", () => {
       declarations(
         ({ prop, value }) =>
           (prop === "font-size" &&
-            !/^(?:var\(--text-[\w-]+\)|inherit)$/.test(value)) ||
+            !/^(?:var\(--(?:text-[\w-]+|ds-field-text)\)|inherit|revert-layer)$/.test(
+              value,
+            )) ||
           (prop === "font" && value !== "inherit"),
       ),
     ).toEqual([]);

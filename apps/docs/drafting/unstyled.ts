@@ -3,9 +3,15 @@
  * its own: the log, the diff, the JSON and what else shows a file.
  */
 export const UNSTYLED = [
+  "button",
   "masthead",
   "nav-list",
   "pane",
+  "segmented-control",
+  "selection-bar",
   "separator",
+  "split-button",
   "tab-nav",
+  "toggle",
+  "toolbar",
 ] as const;
