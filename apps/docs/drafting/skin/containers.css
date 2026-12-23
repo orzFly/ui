@@ -3,6 +3,9 @@
 @layer components {
   /* A view's sheets, one behind the other: the current one's tab opens onto its panel, over the
      line the rest stand on. */
+  .orz-tabs {
+    /* Only a pane's here, and the base has all of it: a column, the strip straight on its panel. */
+  }
   .orz-tabs-strip {
     align-items: flex-end;
     border-bottom: var(--ds-object);

@@ -244,8 +244,12 @@
     font-weight: 500;
     color: var(--ds-quiet);
   }
-  .orz-toolbar-menu > .orz-toolbar-menu-chevron {
+  .orz-toolbar-menu > .orz-toolbar-menu-chevron,
+  .orz-segmented-control-chevron {
     color: var(--ds-quiet);
+  }
+  .orz-toolbar-button {
+    /* The button it is. Its own state, on in a group that takes a choice, is on neither page. */
   }
   .orz-toolbar-separator {
     align-self: center;
