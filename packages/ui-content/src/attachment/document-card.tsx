@@ -21,6 +21,12 @@ import { fileIcon } from "./icon.ts";
 
 const BODY = partClass("document-card-body");
 
+/**
+ * What a card's body will be once it has come: `"cut"`, longer than the card shows, or `"view"`, a
+ * view as tall as the cut that scrolls in itself.
+ */
+export type DocumentCardWait = "cut" | "view";
+
 export type DocumentCardProps = {
   name: string;
   /** Default: `fileIcon({ name })`. */
@@ -66,6 +72,12 @@ export type DocumentCardProps = {
    * rest in place names it.
    */
   lines?: number;
+  /**
+   * What the body will be, where that is known before it has come: while it holds a
+   * `ContentLoading`, the card is as tall as it will be with that. Without it the wait is as tall
+   * as its three lines.
+   */
+  wait?: DocumentCardWait;
   className?: string;
   children: ReactNode;
 };
@@ -90,6 +102,7 @@ export function DocumentCard({
   onExpand,
   onOpenName,
   lines,
+  wait,
   className,
   children,
 }: DocumentCardProps) {
@@ -137,7 +150,7 @@ export function DocumentCard({
           {lent && <ContentTitleBarOutlet slot={slot} part="copy" />}
         </ContentHeader>
         <ContentCollapseBody>
-          <div data-slot="document-card-body" className={BODY}>
+          <div data-slot="document-card-body" data-wait={wait} className={BODY}>
             {lent ? (
               <ContentTitleBar source={titleBarFor} slot={slot}>
                 {children}

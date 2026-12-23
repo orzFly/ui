@@ -35,6 +35,8 @@ type ContentSource =
       downloadUrl?: string; // where Download saves it from; default `url`
       rawUrl?: string; // where the page's own scripts fetch its bytes; default `url`
       load?: (signal: AbortSignal) => Promise<string>; // the text, for renderers that need it
+      text?: string; // the text itself, where the app has it: drawn in the first frame
+      long?: boolean; // whether a card will cut the text, where the app knows; default by `size`
       deleted?: boolean; // links and embeds draw it struck through, as deleted
       key?: string | number; // the app's own key: what `group` finds it by, one file across copies
       pending?: boolean; // the app is still looking it up: draw the wait, load nothing
@@ -87,6 +89,13 @@ address it was written with. A renderer draws it as it draws a file whose conten
 way, and loads nothing for it: `useSourceText` reports it loading, an image is a
 `PendingAttachmentMark`, or its place where `dimensions` gives its size, a player is its header over `ContentLoading`. The viewer does not open it,
 and a link to it goes to its `url` as written.
+
+What stands below a file moves when the file comes, unless its place was held. An image's is, by
+its `dimensions`. A text's is where the card can tell how tall it will be: a page or a JSON, YAML
+or TOML tree is as tall as the card's cut, and a text of `LONG_TEXT_BYTES` (4 KiB) or more is cut.
+Where the app knows better it says `long`: a message, whose size is mostly its headers and
+attachments, waits as three lines without it, as a short text does. With `text`, an app that has
+the text already leaves no wait at all, in a page rendered on a server too.
 
 ## Registering and drawing
 
@@ -779,7 +788,7 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   is long enough to notice. `link={false}` draws it as a `span`, for a picture already inside a
   link.
 - **`<DocumentCard name icon? meta? headerActions? titleBarFor? href? downloadUrl? onExpand?
-  onOpenName? lines?>`** is the frame `attachmentCard` draws, for anything else that wants it: a
+  onOpenName? lines? wait?>`** is the frame `attachmentCard` draws, for anything else that wants it: a
   `ContentHeader` with the name, a muted note, then the renderer's lent controls, extra actions,
   Download, ⤢ ("Open in the viewer") and Copy, in that order, around a body cut as every long
   block is. With `href` the name is a link to it, and ⤢ the same link; a plain click on either
@@ -788,7 +797,9 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   `{ view }`, the view the body reports (`useContentView`), for the viewer to open on; without it
   the card draws
   no ⤢, and the bar shows the rest in place, naming the body's `lines` when it is given them.
-  `onOpenName` opens from the name alone, for a card with nothing drawn to show bigger.
+  `onOpenName` opens from the name alone, for a card with nothing drawn to show bigger. `wait`
+  says what is coming, a body that will be cut (`"cut"`) or a `"view"` as tall as the cut: while
+  the body is a `ContentLoading`, the card is as tall as it will be with that.
   `headerActions` are toolbar parts themselves (`ToolbarButton`, `ToolbarItem`), wrapped in
   nothing, so they go into the header's `⋯` with the card's own; a small piece that never moves,
   such as a version's badge, may stand as it is. With `titleBarFor`, it lends a slot in the header
@@ -845,9 +856,9 @@ name, set in monospace unless `mono={false}`, and "Comparison" where nothing nam
 calls an untitled pair. The modes stand on the header and, short of room, fold to a dropdown of
 the chosen one, then go into its `⋯`. Each side's label is a toggle showing that side alone, in
 any mode, until it is pressed again or a mode is chosen (`solo`, `onSoloChange`). A side's `size`
-lays it out, and with both sides' the overlay modes can be chosen; an app that knows it before the
-picture arrives gives it with `loading`, which holds the side's box under a skeleton, and one that
-failed keeps the box its `size` gave it. `actions` are
+lays it out, and with both sides' each box has its height before its picture has come, a plain
+`<img>` included, and the overlay modes can be chosen; `loading` draws a skeleton in the box
+meanwhile, and one that failed keeps the box its `size` gave it. `actions` are
 the comparison's own commands after the modes, and `onOpen` adds ⤢ and makes each side's picture
 open the viewer, on the side shown alone if there is one. `CompareModeProvider` switches every
 comparison below it together.

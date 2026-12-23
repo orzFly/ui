@@ -100,7 +100,8 @@ const CUT = drawn(
 );
 const MEASURING = drawn(
   "content-collapse-box",
-  "max-h-[min(624px,75vh)]",
+  // The cut and its bar.
+  "max-h-[calc(min(416px,50vh)+var(--spacing-row,1.75rem))]",
   "max-height",
 );
 /** The lucide glyph the bar draws, read off its own class, as icon.test.tsx does. */
@@ -311,7 +312,7 @@ describe("ContentCollapse", () => {
     expect(partCascaded(cut, "overflow", print)).toBe("visible");
   });
 
-  it("holds a body to 1.5 times the cut until it is measured, as a server sends it", () => {
+  it("holds a body to the cut and its bar until it is measured, as a server sends it", () => {
     const host = document.createElement("div");
     host.innerHTML = renderToString(
       <ContentCollapse collapse="measure">
@@ -329,6 +330,18 @@ describe("ContentCollapse", () => {
       "none",
     );
     host.remove();
+  });
+
+  it("cuts a body that grows long before the frame it grew in is painted", () => {
+    height = 100;
+    draw({ collapse: "measure" });
+    expect(bar()).toBeNull();
+    height = 1000;
+    // Outside act(), as in a browser: React's own next task would come after the paint.
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
+    for (const tell of observers) tell();
+    expect(bar()).not.toBeNull();
+    expect(cutAt()).toBe(CUT);
   });
 
   it("draws the bar a row tall, a hit area tall on touch", () => {

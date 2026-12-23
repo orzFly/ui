@@ -1,5 +1,20 @@
-/* A document's card keeps nothing with its look turned off: its frame, its header and its cut are
+/* A document's card keeps one thing with its look turned off: the height of a wait whose end is
+   known (`data-wait`). A view as tall as the cut stands at the cut, a text that will be cut at the
+   cut and its bar, both of them content-collapse.base.css's. Its frame, its header and its cut are
    those components' own, and the room round its body is how it is drawn. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-document-card-body[data-wait]:has(.orz-content-loading) {
+    box-sizing: border-box;
+    min-height: min(416px, 50vh);
+  }
+  .orz-document-card-body[data-wait="cut"]:has(.orz-content-loading) {
+    min-height: calc(min(416px, 50vh) + var(--spacing-row, 1.75rem));
+    @variant touch {
+      min-height: calc(min(416px, 50vh) + var(--spacing-touch, 36px));
+    }
+  }
+}

@@ -9,18 +9,22 @@ import {
 import {
   formatSize,
   isHtmlFile,
+  isJsonFile,
   isMailFile,
   isMarkdownFile,
   isMermaidFile,
   isPatchFile,
   isTextEmbed,
+  isTomlFile,
+  isYamlFile,
+  LONG_TEXT_BYTES,
   textPreviewGate,
 } from "../file-kind.ts";
 import { downloadUrlOf } from "../file-url.ts";
 import { useContentDepth, useContentMaxDepth } from "../registry.tsx";
 import { useContentTitleBar } from "../title-bar.tsx";
 import type { ContentProps, ContentRenderer } from "../types.ts";
-import { DocumentCard } from "./document-card.tsx";
+import { DocumentCard, type DocumentCardWait } from "./document-card.tsx";
 import { AttachmentLink } from "./link.tsx";
 import { TextGatePanel, TextGateScopeProvider } from "./text-gate.tsx";
 import {
@@ -60,6 +64,23 @@ function linePerLine(file: FileSource): boolean {
     !isHtmlFile(file) &&
     !isMailFile(file)
   );
+}
+
+/**
+ * What the card will hold once the file has come, where that is known while it waits: a view that
+ * keeps to the cut's height by itself (a page in its frame, a tree in its box), or a text it cuts.
+ */
+function waitOf(file: FileSource): DocumentCardWait | undefined {
+  if (isHtmlFile(file)) return "view";
+  const long =
+    file.long ??
+    (!isMailFile(file) &&
+      !isMermaidFile(file) &&
+      (file.size ?? 0) >= LONG_TEXT_BYTES);
+  if (!long) return undefined;
+  return isJsonFile(file) || isYamlFile(file) || isTomlFile(file)
+    ? "view"
+    : "cut";
 }
 
 const noSubscribe = () => () => {};
@@ -145,6 +166,7 @@ export function attachmentCard(
           name={source.name}
           href={href}
           downloadUrl={downloadUrlOf(source)}
+          wait={waitOf(source)}
           className={className}
         >
           <Next source={source} placement="document" />
@@ -205,6 +227,7 @@ export function attachmentCard(
             : undefined
         }
         lines={lines}
+        wait={waitOf(source)}
         className={className}
       >
         <TextGateScopeProvider value={scope}>
