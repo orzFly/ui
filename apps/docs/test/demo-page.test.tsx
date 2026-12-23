@@ -120,3 +120,78 @@ it("leads a demo's bar with the way down to it, the demos in its menu", async ()
       .map((row) => row.getAttribute("href")),
   ).toEqual(["/demos/mail/"]);
 });
+
+// happy-dom loads no page into a frame, and logs that it did not.
+async function open(route: string, drafting: boolean) {
+  history.replaceState(null, "", route);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () =>
+    root.render(
+      <Router initial={route.replace(/\?.*/, "")}>
+        <DemoPage drafting={drafting}>
+          <p>The demo</p>
+        </DemoPage>
+      </Router>,
+    ),
+  );
+  unmount = () => {
+    act(() => root.unmount());
+    host.remove();
+    history.replaceState(null, "", "/");
+  };
+  const segment = (name: string) =>
+    [...host.querySelectorAll<HTMLElement>("[aria-label=Look] button")].find(
+      (each) => each.textContent === name,
+    );
+  return { host, segment, frame: () => host.querySelector("iframe") };
+}
+
+it("offers the skin only on a demo it draws", async () => {
+  const { host, frame } = await open("/demos/mail/?look=drafting", false);
+  expect(host.querySelector("[aria-label=Look]")).toBeNull();
+  // The address alone does not bring it either.
+  expect(frame()).toBeNull();
+  expect(host.textContent).toContain("The demo");
+});
+
+it("switches a demo to the skin and back, the place in the address kept", async () => {
+  const place = "release=web@v5.11.1&q=env:prod";
+  const { host, segment, frame } = await open(
+    `/demos/releases/?${place}`,
+    true,
+  );
+  expect(frame()).toBeNull();
+  await act(async () => segment("Drafting")?.click());
+  const query = () => new URLSearchParams(location.search);
+  expect(query().get("look")).toBe("drafting");
+  expect(query().get("release")).toBe("web@v5.11.1");
+  expect(host.textContent).not.toContain("The demo");
+  const src = new URL(frame()?.getAttribute("src") ?? "", "http://site");
+  expect(src.pathname).toBe("/drafting/demos/releases/");
+  expect(Object.fromEntries(src.searchParams)).toEqual({
+    release: "web@v5.11.1",
+    q: "env:prod",
+  });
+  // Where the reader went in the frame comes back with them.
+  Object.defineProperty(frame(), "contentWindow", {
+    value: { location: { search: "?release=api@v2.48.0" } },
+  });
+  await act(async () => segment("Default")?.click());
+  expect(location.search).toBe("?release=api@v2.48.0");
+  expect(frame()).toBeNull();
+  expect(host.textContent).toContain("The demo");
+});
+
+it("keeps the bar's controls one size with the look's switch among them", async () => {
+  const { host } = await open("/demos/releases/", true);
+  const bar = host
+    .querySelector("[role=tablist]")
+    ?.closest("[data-slot=tabs-strip]")?.parentElement;
+  const controls = [...(bar?.querySelectorAll(CONTROLS) ?? [])].filter(
+    (el) => !el.closest("[inert]") && !el.parentElement?.closest(CONTROLS),
+  );
+  expect(controls.length).toBeGreaterThanOrEqual(4);
+  expect(new Set(controls.map(heightOf))).toEqual(new Set(["control-sm"]));
+});

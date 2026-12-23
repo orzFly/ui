@@ -43,6 +43,22 @@ describe("demo source", () => {
     ).toEqual(["../demo-state.ts", "../viewer-history.ts"]);
   });
 
+  it("puts the skin's files first where it draws the demo, the looks it turns off on top", async () => {
+    const files = await loadDemoFiles("releases", "drafting");
+    const names = files
+      .filter(({ group }) => group === "skin")
+      .map(({ name }) => name);
+    expect(names.slice(0, 2)).toEqual([
+      "drafting/unstyled.ts",
+      "drafting/vite.config.ts",
+    ]);
+    expect(names).toContain("drafting/skin/tokens.css");
+    expect(files.slice(0, names.length).map(({ name }) => name)).toEqual(names);
+    expect(files[names.length]?.name).toBe("releases.tsx");
+    const plain = await loadDemoFiles("releases");
+    expect(plain.some(({ group }) => group === "skin")).toBe(false);
+  });
+
   // A reader who meets `import … from "../x.ts"` in the Code view finds x.ts there too; only
   // what lies outside src/demos/ (the site's `ClientOnly`, `hrefOf`) is left out.
   it.each(pages)(

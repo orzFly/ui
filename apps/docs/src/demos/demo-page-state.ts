@@ -43,15 +43,26 @@ export function setAboutOpen(open: boolean): void {
 }
 
 const SOURCE = "source";
-const SOURCE_CHANGE = "orz-docs:demo-source";
+const LOOK = "look";
+/** Fired on `window` when this module changes the address; `replaceState` fires nothing itself. */
+const CHANGE = "orz-docs:demo-page";
 
-function subscribeSource(listener: () => void) {
+function subscribeAddress(listener: () => void) {
   addEventListener("popstate", listener);
-  addEventListener(SOURCE_CHANGE, listener);
+  addEventListener(CHANGE, listener);
   return () => {
     removeEventListener("popstate", listener);
-    removeEventListener(SOURCE_CHANGE, listener);
+    removeEventListener(CHANGE, listener);
   };
+}
+
+/** A query may hold `/` and `@` as they are; `?source=@orz/fixtures/inbox.ts` reads as the import. */
+const readable = (search: string) =>
+  search.replace(/%2F/gi, "/").replace(/%40/g, "@");
+
+function replaceAddress(href: string) {
+  history.replaceState(history.state, "", href);
+  dispatchEvent(new Event(CHANGE));
 }
 
 const readSource = () => new URLSearchParams(location.search).get(SOURCE);
@@ -61,7 +72,7 @@ const readSource = () => new URLSearchParams(location.search).get(SOURCE);
  * while the demo itself shows, and on the server, which prerenders the demo.
  */
 export function useSourceParam(): string | null {
-  return useSyncExternalStore(subscribeSource, readSource, () => null);
+  return useSyncExternalStore(subscribeAddress, readSource, () => null);
 }
 
 /** The URL showing `name` in the Code view, or the demo where null; the demo's own parameters stay. */
@@ -69,9 +80,7 @@ export function sourceHref(name: string | null): string {
   const url = new URL(location.href);
   if (name === null) url.searchParams.delete(SOURCE);
   else url.searchParams.set(SOURCE, name);
-  // A query may hold `/` and `@` as they are; `?source=@orz/fixtures/inbox.ts` reads as the import.
-  const search = url.search.replace(/%2F/gi, "/").replace(/%40/g, "@");
-  return url.pathname + search + url.hash;
+  return url.pathname + readable(url.search) + url.hash;
 }
 
 /**
@@ -79,6 +88,47 @@ export function sourceHref(name: string | null): string {
  * stepping through the files looked at.
  */
 export function setSourceParam(name: string | null): void {
-  history.replaceState(history.state, "", sourceHref(name));
-  dispatchEvent(new Event(SOURCE_CHANGE));
+  replaceAddress(sourceHref(name));
+}
+
+/** The look a demo is drawn in: the site's own, or the skin in drafting/. */
+export type DemoLookParam = "drafting" | null;
+
+const readLook = (): DemoLookParam =>
+  new URLSearchParams(location.search).get(LOOK) === "drafting"
+    ? "drafting"
+    : null;
+
+/** The look the address asks for as `?look=drafting`; the site's own on the server. */
+export function useLookParam(): DemoLookParam {
+  return useSyncExternalStore(subscribeAddress, readLook, () => null);
+}
+
+/** A query without what the demo page itself keeps there: the demo's own place. */
+export function withoutPageParams(search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete(SOURCE);
+  params.delete(LOOK);
+  const rest = params.toString();
+  return rest === "" ? "" : readable(`?${rest}`);
+}
+
+/**
+ * Switches the look, in place as `setSourceParam` does. The demo's place in the address stays, or
+ * becomes the one in `place`, the query of the side being left.
+ */
+export function setLookParam(
+  look: DemoLookParam,
+  place: string = location.search,
+): void {
+  const params = new URLSearchParams(withoutPageParams(place));
+  if (look !== null) params.set(LOOK, look);
+  const source = readSource();
+  if (source !== null) params.set(SOURCE, source);
+  const search = params.toString();
+  replaceAddress(
+    location.pathname +
+      (search === "" ? "" : readable(`?${search}`)) +
+      location.hash,
+  );
 }

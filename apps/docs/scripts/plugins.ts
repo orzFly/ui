@@ -370,12 +370,14 @@ __registerExampleSource(${name}, __exampleSource, ${JSON.stringify(id.slice(EXAM
           missing:
             "No Storybook build: run `pnpm --filter @orz/storybook build`, or `pnpm --filter @orz/storybook dev` for its own server.",
         });
-        serveBuilt(server, {
-          path: "drafting/",
-          dir: DRAFTING,
-          missing:
-            "No build of the Drafting skin: run `pnpm --filter @orz/docs build:drafting`, or `pnpm --filter @orz/docs dev:drafting` for its own server.",
-        });
+        // Not all of drafting/: the skin's sources are under it too, which the Code view reads.
+        for (const part of ["demos/", "assets/"])
+          serveBuilt(server, {
+            path: `drafting/${part}`,
+            dir: join(DRAFTING, part),
+            missing:
+              "No build of the Drafting skin: run `pnpm --filter @orz/docs build:drafting`, or `pnpm --filter @orz/docs dev:drafting` for its own server.",
+          });
         serveSearch(server);
         serveAgents(server);
         return () => serveRendered(server);
