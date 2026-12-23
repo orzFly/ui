@@ -185,12 +185,14 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
 
 ## Look
 
-The library has one look, drawn by `@orz/ui/styles.css`, each component's look and each
-package's own stylesheet; a theme changes its colours, never its shapes. It is a default: an app
-turns a component's look off (`orz({ unstyled })` from `@orz/ui/vite`) and draws its own against
+The library has one look, drawn by `@orz/ui/styles.css` and each component's look, and by no
+other package's `styles.css`; a theme changes its colours, never its shapes. It is a default: an
+app turns a component's look off (`orz({ unstyled })` from `@orz/ui/vite`) and draws its own against
 the contract, `src/contract.ts`, which names each part, the values of its dimensions and the
-look that draws it, and ships as `contract.json`. Components join the contract a family at a
-time; one not in it yet still draws with Tailwind classes through `cn`.
+look that draws it, and ships as `contract.json`. Every component of the packages is in one, and
+a new one is from its first commit: no package's source holds a Tailwind class, but for the few
+`@orz/ui` keeps until UI-538 (the `held:` lines of `test/no-utilities.allowed.txt`), and each
+package's `no-utilities.test.ts` fails on one.
 
 A package beside `@orz/ui` joins with a contract of its own, in the same shape, and
 `scripts/contracts.ts` lists them all: the CSS build, the look imports, the workspace apps'
@@ -263,20 +265,15 @@ In `@orz/ui`, and in every package but for the above:
   `orz.context`, and wins by layer, never by weight or file order: a button in a group is the
   button's look, in `button.css`. A look two values draw together (a variant in an intent)
   weighs as one class, `:where()` round the pair, so the variant's own states still win over it.
-- A rule about part P, wherever it was written (another component's `in-data-[slot=c]:` or
-  `[&_[data-slot=p]]:`, a `[data-slot=p]` rule in `theme.css` or `styles.css`), moves into P's
-  file in `orz.context` when P joins, its selector starting from the container's part class; a
-  container not in the contract yet takes its part class first and the rest of its look in its
-  own batch. A rule a joined component writes about a part not yet joined, or that reads such a
-  part's slot or attribute, stays a Tailwind class after `partClass` until that part joins. A
-  container's rule for any child (`[&>*]:`, `[&_svg]:`) is the container's, in its file in
+- A rule about part P is in P's file in `orz.context`, whatever container it is for, its selector
+  starting from the container's part class: never in the container's own file, nor in `theme.css`
+  or `styles.css`. A container's rule for any child (`[&>*]:`, `[&_svg]:`) is the container's, in its file in
   `orz.context`; two `orz.context` rules from two files on one element settle by a `:where()`
   round the weaker, never by file order.
 - An attached part, a family's class on another family's element (`orz-toolbar-button` on a
   Button), is written in its own family's file in `orz.context`, which beats the host's look in
   every state as a caller's class does: a property it sets that the host changes in a state is
-  written for that state too. While its host is not in the contract, its classes still go to the
-  host through `className` as Tailwind, and the part class with them, until the host joins.
+  written for that state too.
 - A container that sizes whatever icon stands in it weighs one class
   (`.orz-x :where(svg:not([class*="size-"]))`), and an icon's own size more, both in
   `orz.context`: the svg set straight in a part (`.orz-badge > svg`), or one that is a part
@@ -287,8 +284,7 @@ In `@orz/ui`, and in every package but for the above:
   container, or a part with an icon of its own, takes its line there.
 - A class list several looks share (the menu sheet, a row's icons, a group label) is an `@utility`
   in `src/css/shared/`, which each part's file `@reference`s and `@apply`s; it has no part class
-  or file of its own, and `build-css.ts` compiles only `src/css/` itself. While a module not in
-  the contract still reads the constant, the two stay equal (`test/shared-looks.test.ts`).
+  or file of its own, and `build-css.ts` compiles only `src/css/` itself.
 - What stays with the look off (the box, the sizes, and on touch the hit area and the room
   beside it) is `src/css/<look>.base.css`, in `orz.base`: plain declarations under
   `@variant touch`, not `@apply`, each token read with its `theme.css` value as the fallback, so

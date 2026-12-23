@@ -52,7 +52,7 @@ function sources(dir: string): string[] {
   });
 }
 
-/** The parts' own CSS, where a part whose look has joined the contract asks. */
+/** The parts' own CSS. */
 const LOOKS = join(import.meta.dirname, "../src/css");
 const looks = readdirSync(LOOKS)
   .filter((name) => name.endsWith(".css"))

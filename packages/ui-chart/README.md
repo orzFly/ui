@@ -18,12 +18,11 @@ pnpm add @orz/ui-chart @orz/query @orz/themes @orz/ui lucide-react radix-ui reac
 ```css
 @import "tailwindcss";
 @import "@orz/ui/styles.css";
-@import "@orz/ui-chart/styles.css";
 ```
 
-The charts bring their own look, as `@orz/ui`'s components do; the stylesheet only has the app's
-Tailwind read the package's shipped JS. There is a look a chart, and `chart`, which holds what they
-share: the plot, the legend, the readout and the marks. All of them are drawn in cascade layers that
+The charts bring their own look, as `@orz/ui`'s components do, so there is no stylesheet of this
+package's to import: `styles.css` holds no rule. There is a look a chart, and `chart`, which holds what
+they share: the plot, the legend, the readout and the marks. All of them are drawn in cascade layers that
 come before the app's own classes, so a class passed through `className`, and any rule of the app's
 for a part (`.orz-chart-bar`), wins over them in every state. `orz({ unstyled: ["chart"] })` from
 `@orz/ui/vite` turns one off and leaves the boxes, so a chart is still laid out, read and scrolled.

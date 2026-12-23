@@ -23,11 +23,10 @@ pnpm add @orz/ui-asciinema @orz/query @orz/themes @orz/ui @orz/ui-content lucide
 ```css
 @import "tailwindcss";
 @import "@orz/ui/styles.css";
-@import "@orz/ui-asciinema/styles.css";
 ```
 
 The recording brings its own look, as `@orz/ui`'s components do, and asciinema-player's own stylesheet
-with it; this one only has the app's Tailwind read the package's shipped JS. All of it is drawn in
+with it, so there is no stylesheet of this package's to import: `styles.css` holds no rule. All of it is drawn in
 cascade layers that come before the app's own classes, so a class passed through `className`, and any
 rule of the app's for a part (`.orz-cast-screen`) or for what the player draws (`.ap-*`), wins over it.
 `orz({ unstyled: ["asciinema-player"] })` from `@orz/ui/vite` turns the look off and leaves the player's

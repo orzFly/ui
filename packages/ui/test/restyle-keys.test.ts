@@ -130,7 +130,7 @@ describe("restyle on a state's toggle (UI-508)", () => {
         if (!known.has(rule.selector))
           seen.set(`${pkg}/styles.css: ${rule.selector}`, rule);
     }
-    // theme.css's own, 20 of them: a package's stylesheet loses its rules as it joins the contract.
+    // theme.css's own, 20 of them: no other package's stylesheet has a rule left (UI-535).
     expect(base.length).toBeGreaterThan(10);
     const unkeyed = [...seen]
       .filter(([, rule]) => toggled(rule).length > 0)
