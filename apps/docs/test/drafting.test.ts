@@ -11,15 +11,13 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import postcss, { type AnyNode, type Declaration } from "postcss";
-import selectorParser from "postcss-selector-parser";
 import { describe, expect, it } from "vitest";
 import { shippedPseudos } from "../../../packages/ui/scripts/build-css.ts";
 import { contractData } from "../../../packages/ui/scripts/contract-data.ts";
+import { handedDown } from "../../../packages/ui/scripts/handed-down.ts";
 import { skinLint } from "../../../packages/ui/src/cli/skin-lint.ts";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { coverageProblems } from "../drafting/coverage.ts";
-import { UNSTYLED } from "../drafting/unstyled.ts";
-import { handedDown, handedDownIn, landings } from "../scripts/handed-down.ts";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const SKIN = join(import.meta.dirname, "../drafting/skin");
@@ -44,7 +42,8 @@ const declarations = (read: (decl: Declaration) => boolean) =>
   });
 
 describe("the Drafting skin", () => {
-  it("passes orzui skin lint", async () => {
+  /** What orzui skin lint says of the skin's files as `edit` leaves them. */
+  async function lint(edit = (css: string) => css) {
     const dir = mkdtempSync(join(ROOT, "node_modules/.cache-drafting-"));
     try {
       const pseudos = await Promise.all(
@@ -52,77 +51,57 @@ describe("the Drafting skin", () => {
       );
       const contracts = CONTRACTS.flatMap((contract, i) => {
         const file = join(dir, `${i}.json`);
-        writeFileSync(
-          file,
-          JSON.stringify(contractData(contract, undefined, pseudos[i])),
-        );
+        const data = contractData(contract, {
+          pseudos: pseudos[i],
+          handedDown: handedDown(),
+        });
+        writeFileSync(file, JSON.stringify(data));
         return ["--contract", file];
+      });
+      const files = sheets.map(({ file, path }) => {
+        writeFileSync(join(dir, file), edit(readFileSync(path, "utf8")));
+        return join(dir, file);
       });
       let said = "";
       const say = (text: string) => {
-        said += text;
+        said += text.replaceAll(`${dir}/`, "");
       };
-      const code = await skinLint(
-        [...contracts, ...sheets.map(({ path }) => path)],
-        {
-          out: say,
-          err: say,
-        },
-      );
-      expect(said).toBe("");
-      expect(code).toBe(0);
+      const code = await skinLint([...contracts, ...files], {
+        out: say,
+        err: say,
+      });
+      return { code, said };
     } finally {
       rmSync(dir, { recursive: true });
     }
+  }
+
+  it("passes orzui skin lint, which finds every ground it fills handed down", async () => {
+    expect(await lint()).toEqual({ code: 0, said: "" });
   });
 
-  it("hands down what the looks it turns off do, wherever it fills the same part", () => {
-    // The bar is the sheet's own paper, which the pane group round it hands down.
-    const onPaper = [".orz-masthead"];
-    const rules = sheets.flatMap(({ root }) => {
-      const found: { on: string[]; fills: boolean }[] = [];
-      root.walkRules((rule) => {
-        found.push({
-          on: selectorParser()
-            .astSync(rule.selector)
-            .nodes.flatMap((selector) =>
-              landings(selector).map(({ on }) => on),
-            ),
-          fills: rule.some(
-            (node) =>
-              node.type === "decl" &&
-              /^background(?:-color)?$/.test(node.prop) &&
-              !/^(?:none|transparent|revert-layer)$/.test(node.value),
-          ),
-        });
-      });
-      return found;
-    });
-    const skin = postcss.parse(
-      sheets.map(({ root }) => root.toString()).join("\n"),
+  it("is told by it of each part it would fill without", async () => {
+    const { code, said } = await lint((css) =>
+      css.replace(/^ *--background:.*\n/gm, ""),
     );
-    const asked: string[] = [];
-    const missing: string[] = [];
-    for (const { look, on, tokens } of handedDown()) {
-      if (!(UNSTYLED as readonly string[]).includes(look)) continue;
-      const contract = CONTRACTS.find(({ LOOKS }) => LOOKS.includes(look));
-      if (!contract) throw new Error(`${look} is in no contract`);
-      const given = handedDownIn(skin, contract, look);
-      for (const part of on) {
-        if (onPaper.includes(part)) continue;
-        if (!rules.some((rule) => rule.fills && rule.on.includes(part)))
-          continue;
-        asked.push(part);
-        const set = given.flatMap((row) =>
-          row.on.includes(part) ? row.tokens : [],
-        );
-        for (const token of tokens)
-          if (!set.includes(token)) missing.push(`${part} ${token}`);
-      }
-    }
-    expect(missing).toEqual([]);
-    expect(asked).toContain(".orz-pane-group");
-    expect(asked).toContain(".orz-dialog-content");
+    expect(code).toBe(0);
+    expect(
+      [...said.matchAll(/^ {2}\S+\.css:\d+:\d+ (.*?): --background/gm)]
+        .flatMap(([, parts = ""]) => parts.split(", "))
+        .sort(),
+    ).toEqual([
+      ".orz-dialog-content",
+      ".orz-dropdown-menu-content",
+      ".orz-dropdown-menu-sub-content",
+      ".orz-hover-card-content",
+      ".orz-masthead",
+      ".orz-pane--variant-sidebar",
+      ".orz-pane-group",
+      ".orz-popover-content",
+      ".orz-query-box--panel-float .orz-query-box-panel",
+      ".orz-select-content",
+      ".orz-sheet-content",
+    ]);
   });
 
   it("takes every colour from the theme and every size of type from its scale", () => {

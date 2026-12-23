@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { contractData } from "../scripts/contract-data.ts";
+import { handedDown } from "../scripts/handed-down.ts";
 import { skinLint } from "../src/cli/skin-lint.ts";
 import type { ContractInput } from "../src/vite/contracts.ts";
 import type { PartPseudos } from "../src/vite/pseudos.ts";
@@ -23,7 +24,9 @@ const ALPHA: ContractInput = {
 /** ui-alpha's contract.json, its look having a token of its own. */
 const alphaJson = () =>
   JSON.stringify(
-    contractData(ALPHA, new Map([["alpha-list", { "--alpha-gap": "3px" }]])),
+    contractData(ALPHA, {
+      tokens: new Map([["alpha-list", { "--alpha-gap": "3px" }]]),
+    }),
   );
 
 // Each case starts Node, some four times over, which on a busy machine outlasts the default.
@@ -186,10 +189,8 @@ describe("orzui skin lint", () => {
       writeFileSync(
         join(DIR, "pseudos.json"),
         JSON.stringify(
-          contractData(
-            UI,
-            undefined,
-            new Map<string, PartPseudos>([
+          contractData(UI, {
+            pseudos: new Map<string, PartPseudos>([
               ["button", { "::after": touch }],
               ["toggle", { "::after": touch }],
               ["slider-thumb", { "::after": always }],
@@ -203,7 +204,7 @@ describe("orzui skin lint", () => {
               ],
               ["kbd", { "::before": { use: "text", pointer: "any" } }],
             ]),
-          ),
+          }),
         ),
       );
     });
@@ -351,12 +352,9 @@ describe("orzui skin lint", () => {
       writeFileSync(
         join(DIR, "off.json"),
         JSON.stringify(
-          contractData(
-            UI,
-            undefined,
-            undefined,
-            new Set(parts.filter((part) => !nothing.has(part))),
-          ),
+          contractData(UI, {
+            drawn: new Set(parts.filter((part) => !nothing.has(part))),
+          }),
         ),
       );
       writeFileSync(
@@ -481,6 +479,78 @@ describe("orzui skin lint", () => {
     });
   });
 
+  describe("on a part filled without its ground handed down", () => {
+    const HEAD =
+      "\nParts filled without handing the colour down: what stands in one draws on the ground round it. Set the token to the fill, or to `inherit` where the two are one colour:\n";
+    const run = async (css: string, contract = "grounds.json") => {
+      const file = join(DIR, "ground.css");
+      writeFileSync(file, css);
+      let out = "";
+      let err = "";
+      const code = await skinLint(["--contract", join(DIR, contract), file], {
+        out: (text) => {
+          out += text.replaceAll(`${DIR}/`, "");
+        },
+        err: (text) => {
+          err += text;
+        },
+      });
+      return { code, out, err };
+    };
+    beforeAll(() => {
+      writeFileSync(
+        join(DIR, "grounds.json"),
+        JSON.stringify(contractData(UI, { handedDown: handedDown() })),
+      );
+    });
+
+    it("names it at the fill, with the other tokens its look sets there, and passes", async () => {
+      expect(
+        await run(
+          [
+            ":is(.orz-card, .orz-dialog-content) { background: var(--card) }",
+            ".orz-pane--variant-sidebar { background: var(--sidebar) }",
+            ".orz-masthead { color: red; background: var(--card) }",
+            ".orz-popover-content { --background: var(--popover); background: var(--popover) }",
+            "",
+          ].join("\n"),
+        ),
+      ).toEqual({
+        code: 0,
+        out: `${HEAD}${[
+          "  ground.css:1:39 .orz-card, .orz-dialog-content: --background",
+          "  ground.css:2:30 .orz-pane--variant-sidebar: --background (its look sets --accent, --accent-foreground too)",
+          "  ground.css:3:29 .orz-masthead: --background (its look sets 29 more too)",
+        ].join("\n")}\n`,
+        err: "",
+      });
+    });
+
+    it("still fails on a problem, the reminder after it", async () => {
+      const { code, out } = await run(
+        ".orz-card { background: var(--crad) }\n",
+      );
+      expect(code).toBe(1);
+      expect(out).toMatch(/^ground\.css:1:25 var\(--crad\) has no fallback/);
+      expect(
+        out.endsWith(`${HEAD}  ground.css:1:13 .orz-card: --background\n`),
+      ).toBe(true);
+    });
+
+    it("says nothing by a contract.json written before it listed them, and refuses an odd list", async () => {
+      const css = ".orz-card { background: var(--card) }\n";
+      expect(await run(css, "contract.json")).toEqual({
+        code: 0,
+        out: "",
+        err: "",
+      });
+      const odd = contractData(UI);
+      Object.assign(odd.looks.card ?? {}, { handsDown: ["--background"] });
+      writeFileSync(join(DIR, "odd-grounds.json"), JSON.stringify(odd));
+      expect((await run(css, "odd-grounds.json")).code).toBe(2);
+    });
+  });
+
   it("reports a var() with no fallback that neither the contract nor the skin declares", () => {
     const run = lint({
       "vars.css": [
@@ -507,7 +577,9 @@ describe("orzui skin lint", () => {
   it("takes a look's own token for a contract token", () => {
     writeFileSync(
       join(DIR, "own-tokens.json"),
-      JSON.stringify(contractData(UI, new Map([["button", { "--x": "3px" }]]))),
+      JSON.stringify(
+        contractData(UI, { tokens: new Map([["button", { "--x": "3px" }]]) }),
+      ),
     );
     writeFileSync(
       join(DIR, "own.css"),

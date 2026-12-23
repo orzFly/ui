@@ -28,7 +28,9 @@
 // selector `OWN_TOKENS` names), and contract.json lists it under the look with its default. What a
 // base file draws on a part's `::before` or `::after`, its hit area on touch above all, contract.json
 // lists under the part, for `orzui skin lint` to keep a skin off. A part no rule of the compiled
-// looks lands on is `undrawn` there, so the lint names it to no skin that leaves it out.
+// looks lands on is `undrawn` there, so the lint names it to no skin that leaves it out. What a look
+// hands down to what its parts hold is listed under it (handed-down.ts), for the lint to remind a skin
+// that fills the same part.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,6 +50,7 @@ import { basePseudos, type PartPseudos } from "../src/vite/pseudos.ts";
 import { partsDrawn } from "../src/vite/selectors.ts";
 import { contractData, themeTokens } from "./contract-data.ts";
 import { BUILT_CSS, PAGE_CSS } from "./css-outputs.ts";
+import { handedDown } from "./handed-down.ts";
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = join(PACKAGE, "../..");
@@ -515,8 +518,8 @@ export async function buildLooks(
   if (contract === undefined)
     throw new Error(`${manifest.name} has no contract in scripts/contracts.ts`);
   const source = join(dir, "src/css");
-  const { compiled, tokens, pseudos, drawn, problems, properties, fallbacks } =
-    await compileLooks(source, new Set(themeTokens()), from);
+  const looks = await compileLooks(source, new Set(themeTokens()), from);
+  const { compiled, problems, properties, fallbacks } = looks;
 
   const dependencies = orzDependencies(manifest);
   const allowed = contracts.filter(
@@ -575,9 +578,13 @@ export async function buildLooks(
     writeFileSync(join(dist, page), pages.page);
     writeFileSync(join(dist, tokenFile), pages.tokens);
   }
+  const data = contractData(contract, {
+    ...looks,
+    handedDown: handedDown([{ ...contract, dir: resolve(dir) }], contracts),
+  });
   writeFileSync(
     join(dir, "dist/contract.json"),
-    `${JSON.stringify(contractData(contract, tokens, pseudos, drawn), null, 2)}\n`,
+    `${JSON.stringify(data, null, 2)}\n`,
   );
   return [...compiled.keys(), ...BUILT_CSS, ...(own ? PAGE_CSS : [])];
 }

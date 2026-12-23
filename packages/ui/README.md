@@ -133,11 +133,12 @@ library's own layers in their order.
 `orzui skin lint [--config <path> | --unstyled <looks>] [--contract <path>]… <file.css>…`, the
 package's command, checks a skin the same way, and also each `var()` it reads without a fallback and
 each hit area it paints, a `::before` or `::after` the part's base draws clear, against the contracts it finds as the
-plugin does, or those `--contract` gives; it exits non-zero on a problem. Told which looks are off, by
-the app's Vite config or a list, it also names their parts that no file has a rule for, which does
-not fail it. `@orz/ui/css/<name>` are the compiled files: each component's look, `<look>.css`, and
-`<look>.base.css`, `properties.css` with the `@property` rules they read, and `all.css` with
-every look and its base, which `styles.css` imports.
+plugin does, or those `--contract` gives; it exits non-zero on a problem. It also names each part the
+skin fills without setting the token its look hands the fill's colour down as (`--background`), so a
+viewer inside would draw on the page's; and, told which looks are off, by the app's Vite config or a
+list, their parts that no file has a rule for. Neither fails it. `@orz/ui/css/<name>` are the
+compiled files: each component's look, `<look>.css`, and `<look>.base.css`, `properties.css` with the
+`@property` rules they read, and `all.css` with every look and its base, which `styles.css` imports.
 
 ## Theme
 
@@ -808,7 +809,7 @@ import { MediaControls } from "@orz/ui/components/media-controls";
 | `@orz/ui/fonts.css` | Atkinson Hyperlegible Next, Noto Sans and OpenMono, the faces `--font-ui` and `--font-mono` name first |
 | `@orz/ui/theme.css` | the tokens (the `default` theme) and custom variants, for Tailwind, without the page's own rules |
 | `@orz/ui/css/<name>` | `all.css`, `avatar.base.css`, `avatar.css`, `badge.base.css`, `badge.css`, `banner.base.css`, `banner.css`, `board.base.css`, `board.css`, `breadcrumb.base.css`, `breadcrumb.css`, `button.base.css`, `button.css`, `card.base.css`, `card.css`, `checkbox.base.css`, `checkbox.css`, `color-picker.base.css`, `color-picker.css`, `copy-button.base.css`, `copy-button.css`, `description-list.base.css`, `description-list.css`, `dialog.base.css`, `dialog.css`, `dropdown-menu.base.css`, `dropdown-menu.css`, `empty-state.base.css`, `empty-state.css`, `field.base.css`, `field.css`, `file-drop.base.css`, `file-drop.css`, `file-tree.base.css`, `file-tree.css`, `filter-menu.base.css`, `filter-menu.css`, `frame.base.css`, `frame.css`, `group-heading.base.css`, `group-heading.css`, `highlighted-input.base.css`, `highlighted-input.css`, `hover-card.base.css`, `hover-card.css`, `info-popover.base.css`, `info-popover.css`, `inline-code.base.css`, `inline-code.css`, `input.base.css`, `input.css`, `kbd.base.css`, `kbd.css`, `label.base.css`, `label.css`, `layers.css`, `link-card.base.css`, `link-card.css`, `link-chip.base.css`, `link-chip.css`, `list.base.css`, `list.css`, `load-failure.base.css`, `load-failure.css`, `load-more.base.css`, `load-more.css`, `masthead.base.css`, `masthead.css`, `matched-text.base.css`, `matched-text.css`, `media-controls.base.css`, `media-controls.css`, `menu-sheet.base.css`, `menu-sheet.css`, `meter.base.css`, `meter.css`, `modal-page.base.css`, `modal-page.css`, `nav-list.base.css`, `nav-list.css`, `number-input.base.css`, `number-input.css`, `page.css`, `pane.base.css`, `pane.css`, `password-input.base.css`, `password-input.css`, `popover.base.css`, `popover.css`, `preview-card.base.css`, `preview-card.css`, `properties.css`, `query-box.base.css`, `query-box.css`, `query-highlight.base.css`, `query-highlight.css`, `radio-group.base.css`, `radio-group.css`, `reorder.base.css`, `reorder.css`, `save-bar.base.css`, `save-bar.css`, `search-input.base.css`, `search-input.css`, `segmented-control.base.css`, `segmented-control.css`, `select.base.css`, `select.css`, `selection-action.base.css`, `selection-action.css`, `selection-bar.base.css`, `selection-bar.css`, `separator.base.css`, `separator.css`, `sheet.base.css`, `sheet.css`, `skeleton.base.css`, `skeleton.css`, `slider.base.css`, `slider.css`, `sonner.base.css`, `sonner.css`, `split-button.base.css`, `split-button.css`, `sticky-title.base.css`, `sticky-title.css`, `switch.base.css`, `switch.css`, `tab-nav.base.css`, `tab-nav.css`, `table.base.css`, `table.css`, `tabs.base.css`, `tabs.css`, `text-link.base.css`, `text-link.css`, `textarea.base.css`, `textarea.css`, `theme-editor.base.css`, `theme-editor.css`, `theme-menu.base.css`, `theme-menu.css`, `timestamp.base.css`, `timestamp.css`, `toggle.base.css`, `toggle.css`, `tokens.css`, `toolbar.base.css`, `toolbar.css`, `tooltip.base.css`, `tooltip.css`, `tree.base.css`, `tree.css`, `window.base.css`, `window.css` |
-| `@orz/ui/contract.json` | the parts, their classes and short names, the pseudo-elements their bases draw, the parts their looks draw nothing on, and the tokens a skin may read |
+| `@orz/ui/contract.json` | the parts, their classes and short names, the pseudo-elements their bases draw, the parts their looks draw nothing on, the tokens their looks hand down, and the tokens a skin may read |
 
 `UnsavedChangesDialog` only renders the prompt, and the blocker belongs to your router. Its JSDoc
 shows the TanStack Router wiring. Register the work that can be lost with `useDirtySource()` from

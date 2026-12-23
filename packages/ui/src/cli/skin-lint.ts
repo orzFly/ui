@@ -14,6 +14,7 @@ import {
   readContract,
   unknownLook,
 } from "../vite/contracts.ts";
+import { keptGrounds } from "../vite/grounds.ts";
 import type { OrzApi, OrzOptions } from "../vite/index.ts";
 import { pseudoProblems } from "../vite/pseudos.ts";
 import { partsDrawn } from "../vite/selectors.ts";
@@ -25,8 +26,10 @@ names, each class it reads by its text, each part it finds by data-slot, each hi
 (a part's ::before or ::after that its base file draws), each var() it reads without a fallback.
 Exits 1 on a problem, 2 when the arguments are wrong or a file does not parse.
 
-Told which looks are off, it also names the parts of those that no file has a rule for. That is a
-reminder and never fails: give it every stylesheet of the skin.
+It also names each part a file fills whose look hands the fill's colour down as a token
+(--background) that the file does not set: a part inside, left in its default look, draws on the
+ground that token names. Told which looks are off, it names the parts of those that no file has a
+rule for. Both are reminders and never fail: give it every stylesheet of the skin.
 
   --config <path>    The app's Vite config, which is run to read what its orz() is given: the looks
                      that are off (unstyled), contracts, and hash.
@@ -136,6 +139,45 @@ function partsLeftOut(
     if (parts.length > 0) left.set(look, parts);
   }
   return left;
+}
+
+/** How many tokens a line lists; a masthead's look sets every colour there is. */
+const LISTED = 3;
+
+/** A line for each fill in `sheets` whose part's ground is not handed down, naming every part it fills. */
+function keptLines(
+  sheets: readonly Sheet[],
+  handsDown: MergedContract["handsDown"],
+): string[] {
+  const kept = keptGrounds(
+    sheets.map(({ root }) => root),
+    handsDown,
+  );
+  return sheets.flatMap(({ file, root }) => {
+    const lines = new Map<
+      string,
+      { offset: number; at: string; on: string[]; sets: string }
+    >();
+    for (const { decl, on, token, others } of kept) {
+      if (decl.root() !== root) continue;
+      const { offset = 0, line = 1, column = 1 } = decl.source?.start ?? {};
+      const also =
+        others.length > LISTED ? `${others.length} more` : others.join(", ");
+      const sets = `${token}${also && ` (its look sets ${also} too)`}`;
+      const same = lines.get(offset + sets);
+      if (same) same.on.push(on);
+      else
+        lines.set(offset + sets, {
+          offset,
+          at: `${file}:${line}:${column}`,
+          on: [on],
+          sets,
+        });
+    }
+    return [...lines.values()]
+      .sort((a, b) => a.offset - b.offset)
+      .map(({ at, on, sets }) => `${at} ${on.join(", ")}: ${sets}`);
+  });
 }
 
 /** Runs `orzui skin lint` on its arguments, and gives the exit code. */
@@ -298,6 +340,14 @@ export async function skinLint(
       io.out(`${file}:${at?.line ?? 1}:${at?.col ?? 1} ${message}\n`);
     }
     found += problems.length;
+  }
+
+  const kept = keptLines(sheets, contract.handsDown);
+  if (kept.length > 0) {
+    io.out(
+      "\nParts filled without handing the colour down: what stands in one draws on the ground round it. Set the token to the fill, or to `inherit` where the two are one colour:\n",
+    );
+    for (const line of kept) io.out(`  ${line}\n`);
   }
 
   const left = partsLeftOut(sheets, contract, off);

@@ -1,7 +1,7 @@
 // What a package's dist/contract.json holds: the parts, the class of each and of each value of
 // its dimensions, the look that draws it or draws nothing on it, and what its base draws on its
-// pseudo-elements; the looks, the parts each draws, its files and its own tokens; every name's
-// short name; and the tokens a skin may read, which are @orz/ui's.
+// pseudo-elements; the looks, the parts each draws, its files, its own tokens and what it hands down
+// to what its parts hold; every name's short name; and the tokens a skin may read, which are @orz/ui's.
 // Worked out from its src/contract.ts, theme.css and the compiled looks, for build-css.ts to write
 // and for the tests of what reads it.
 import { readFileSync } from "node:fs";
@@ -17,6 +17,7 @@ import {
   partsIn,
 } from "../src/names/shape.ts";
 import type { ContractInput } from "../src/vite/contracts.ts";
+import type { HandedDown, HandsDown } from "../src/vite/grounds.ts";
 import type { PartPseudos } from "../src/vite/pseudos.ts";
 
 const THEME = fileURLToPath(new URL("../theme.css", import.meta.url));
@@ -46,6 +47,8 @@ export interface ContractJson {
       files: { base: string; look: string };
       /** The look's own tokens and their defaults, declared in its base file. */
       tokens: Record<string, string>;
+      /** The tokens it sets again for what its parts hold, a surface's fill as their ground above all: a skin sets them once the look is off. */
+      handsDown?: HandsDown[];
     }
   >;
   names: Record<string, string>;
@@ -81,24 +84,29 @@ export function themeTokens(css = readFileSync(THEME, "utf8")): string[] {
   return [...tokens].sort();
 }
 
-/**
- * A contract as dist/contract.json holds it. `lookTokens` gives each look's own tokens, and
- * `pseudos` what is drawn on each part's pseudo-elements, both read from the compiled base files by
- * build-css.ts; a look or a part not in them has none. `drawn` is the parts a rule of the compiled
- * looks lands on: every other is marked `undrawn`, and none is without it.
- */
+/** What build-css.ts reads of a package's stylesheets for its contract.json: a look or a part not in one of these has none. */
+export interface SheetFacts {
+  /** Each look's own tokens, from its base file. */
+  tokens?: ReadonlyMap<string, Record<string, string>>;
+  /** What the base files draw on each part's pseudo-elements. */
+  pseudos?: ReadonlyMap<string, PartPseudos>;
+  /** The parts a rule of the looks lands on: every other is marked `undrawn`, and none is without this. */
+  drawn?: ReadonlySet<string>;
+  /** What the looks hand down. */
+  handedDown?: readonly HandedDown[];
+}
+
+/** A contract as dist/contract.json holds it. */
 export function contractData(
   contract: ContractInput,
-  lookTokens: ReadonlyMap<string, Record<string, string>> = new Map(),
-  pseudos: ReadonlyMap<string, PartPseudos> = new Map(),
-  drawn?: ReadonlySet<string>,
+  { tokens, pseudos, drawn, handedDown = [] }: SheetFacts = {},
 ): ContractJson {
   const { CONTRACT, LOOKS } = contract;
   // theme.css is @orz/ui's, and so are the tokens every look reads.
   const own = contract.package === "@orz/ui";
   const parts: ContractJson["parts"] = {};
   for (const part of Object.keys(CONTRACT)) {
-    const base = pseudos.get(part);
+    const base = pseudos?.get(part);
     parts[part] = {
       class: partClassName(part),
       look: lookIn(contract, part),
@@ -124,10 +132,14 @@ export function contractData(
   }
   const looks: ContractJson["looks"] = {};
   for (const look of LOOKS) {
+    const handsDown = handedDown.flatMap(({ look: of, ...row }) =>
+      of === look ? row : [],
+    );
     looks[look] = {
       parts: partsIn(contract, look),
       files: { base: `css/${look}.base.css`, look: `css/${look}.css` },
-      tokens: { ...lookTokens.get(look) },
+      tokens: { ...tokens?.get(look) },
+      ...(handsDown.length === 0 ? {} : { handsDown }),
     };
   }
   return {

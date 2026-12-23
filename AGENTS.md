@@ -339,9 +339,11 @@ In `@orz/ui`, and in every package but for the above:
   `putAway(el)` (`part-css.ts`).
 - A look that fills a surface hands its colour down as `--background`, the ground what stands on it
   is drawn on (a band hands `--card`, which a key steps from), beside the fill and in the look, never
-  the base: only what paints the surface knows its colour, so a skin sets it itself. "Your own look"
-  lists what each look hands down, worked out from `src/css/` (`apps/docs/scripts/handed-down.ts`);
-  `handed-down.test.ts` lists the looks that set a token again only to draw themselves.
+  the base: only what paints the surface knows its colour, so a skin sets it itself. What each look
+  hands down is worked out from `src/css/` (`packages/ui/scripts/handed-down.ts`), for the table in
+  "Your own look" and for `contract.json`, by which `orzui skin lint` reminds a skin that fills the same
+  part without (`src/vite/grounds.ts`); `handed-down.test.ts` holds the lint to the looks themselves,
+  and lists those that set a token again only to draw themselves.
 - A token one look reads and nothing else does (no other look, no app or sibling package, not
   `theme.css`) is the look's own: its default is declared in the base file, in
   `@layer orz.tokens` on `:root, [data-orz-theme-root]:where([data-theme])`, and leaves

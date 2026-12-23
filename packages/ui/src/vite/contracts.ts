@@ -9,6 +9,7 @@ import { CONTRACT, LOOK_OF, LOOKS } from "../contract.ts";
 import { shortName } from "../names/hash.ts";
 import { type ContractModule, namesIn, partsIn } from "../names/shape.ts";
 import { type NameContract, nameContract } from "./check.ts";
+import type { HandsDown } from "./grounds.ts";
 import type { BasePseudo, PartPseudos } from "./pseudos.ts";
 
 /** A contract as its module exports it, and the package it is of. */
@@ -29,6 +30,8 @@ export interface PackageContract {
   readonly tokens: readonly string[];
   /** What the base files draw on the parts' pseudo-elements, by part; none from a module, or from a contract.json written before it listed them. */
   readonly pseudos: ReadonlyMap<string, PartPseudos>;
+  /** What the looks hand down to what their parts hold; none from a module, or from a contract.json written before it listed them. */
+  readonly handsDown: readonly HandsDown[];
 }
 
 /** Several packages' contracts as one. */
@@ -37,6 +40,7 @@ export interface MergedContract extends NameContract {
   readonly undrawn: ReadonlySet<string>;
   readonly tokens: ReadonlySet<string>;
   readonly pseudos: ReadonlyMap<string, PartPseudos>;
+  readonly handsDown: readonly HandsDown[];
 }
 
 const UI = "@orz/ui";
@@ -57,6 +61,7 @@ export function fromModule(contract: ContractInput): PackageContract {
     undrawn: [],
     tokens: [],
     pseudos: new Map(),
+    handsDown: [],
   };
 }
 
@@ -66,19 +71,28 @@ const isStrings = (value: unknown): value is string[] =>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
-/** The looks, each with its parts, and the tokens they declare as their own; null when `looks` is not contract.json's. */
-function readLooks(
-  looks: Record<string, unknown>,
-): { parts: Map<string, string[]>; tokens: string[] } | null {
+const isHandsDown = (value: unknown): value is HandsDown =>
+  isRecord(value) && isStrings(value.on) && isStrings(value.tokens);
+
+/** The looks, each with its parts, the tokens they declare as their own, and what they hand down; null when `looks` is not contract.json's. */
+function readLooks(looks: Record<string, unknown>): {
+  parts: Map<string, string[]>;
+  tokens: string[];
+  handsDown: HandsDown[];
+} | null {
   const parts = new Map<string, string[]>();
   const tokens: string[] = [];
+  const handsDown: HandsDown[] = [];
   for (const [name, look] of Object.entries(looks)) {
     if (!isRecord(look) || !isRecord(look.tokens) || !isStrings(look.parts))
       return null;
+    const rows = look.handsDown ?? [];
+    if (!Array.isArray(rows) || !rows.every(isHandsDown)) return null;
     parts.set(name, look.parts);
     tokens.push(...Object.keys(look.tokens));
+    handsDown.push(...rows);
   }
-  return { parts, tokens };
+  return { parts, tokens, handsDown };
 }
 
 const isBasePseudo = (value: unknown): value is BasePseudo =>
@@ -126,6 +140,7 @@ function fromJson(data: unknown): PackageContract | null {
     ),
     tokens: [...tokens, ...read.tokens],
     pseudos,
+    handsDown: read.handsDown,
   };
 }
 
@@ -341,6 +356,7 @@ export function mergeContracts(
     undrawn: new Set(contracts.flatMap((contract) => contract.undrawn)),
     tokens: new Set(contracts.flatMap((contract) => contract.tokens)),
     pseudos: new Map(contracts.flatMap((contract) => [...contract.pseudos])),
+    handsDown: contracts.flatMap((contract) => contract.handsDown),
   };
 }
 

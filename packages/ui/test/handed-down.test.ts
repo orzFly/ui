@@ -1,31 +1,60 @@
 // @vitest-environment node
-// The table of what each look hands down (scripts/handed-down.ts), which "Your own look" shows.
+// What each look hands down (scripts/handed-down.ts), which contract.json and "Your own look" list.
 import { join } from "node:path";
 import postcss from "postcss";
 import { expect, it } from "vitest";
-import { compileCss } from "../../../packages/ui/scripts/build-css.ts";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
+import { compileCss } from "../scripts/build-css.ts";
 import {
+  contractClasses,
   handedDown,
   handedDownIn,
   isSurface,
   resetTokens,
 } from "../scripts/handed-down.ts";
+import { GROUNDS, type HandedDown, keptGrounds } from "../src/vite/grounds.ts";
 
 const ROOT = join(import.meta.dirname, "../../..");
 
-it("reads from the looks' sources what they compile to", async () => {
-  const compiled = [];
-  for (const contract of CONTRACTS)
-    for (const look of [...contract.LOOKS].sort()) {
-      const file = join(ROOT, contract.dir, `src/css/${look}.css`);
-      const { css } = await compileCss(file);
-      compiled.push({
-        look,
-        rows: handedDownIn(postcss.parse(css), contract, look),
-      });
-    }
-  expect(resetTokens()).toEqual(compiled);
+const known = contractClasses();
+const compiled: { look: string; rows: HandedDown[]; css: string }[] = [];
+for (const contract of CONTRACTS)
+  for (const look of [...contract.LOOKS].sort()) {
+    const file = join(ROOT, contract.dir, `src/css/${look}.css`);
+    const { css } = await compileCss(file);
+    const rows = handedDownIn(postcss.parse(css), contract, look, known);
+    compiled.push({ look, rows, css });
+  }
+
+it("reads from the looks' sources what they compile to", () => {
+  expect(resetTokens()).toEqual(
+    compiled.map(({ look, rows }) => ({ look, rows })),
+  );
+});
+
+// The default looks are a whole skin that hands every ground down, so `orzui skin lint` has nothing
+// to remind it of; with its grounds out, it has each to.
+it("holds what the lint asks of a skin to what the looks do themselves", () => {
+  const roots = compiled.map(({ css }) => postcss.parse(css));
+  expect(keptGrounds(roots, handedDown())).toEqual([]);
+
+  for (const root of roots)
+    root.walkDecls(/^--(?:background|card)$/, (decl) => {
+      decl.remove();
+    });
+  const asked = keptGrounds(roots, handedDown()).map(({ on }) => on);
+  expect(
+    handedDown()
+      .filter(({ tokens: [token = ""] }) => GROUNDS.includes(token))
+      .flatMap(({ on }) => on)
+      .filter((on) => !asked.some((each) => each.startsWith(on))),
+  ).toEqual([
+    // Handed down where the look paints no `background`: the dialog's own ground, and what sonner
+    // and the terminal paint from variables of their own.
+    ".orz-dialog-title-bar",
+    ".orz-sonner-toast",
+    ".orz-ansi-view-fence",
+  ]);
 });
 
 it("names the part a token is set on, with the value it is set for", () => {

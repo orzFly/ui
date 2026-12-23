@@ -139,7 +139,7 @@ its default look draws the page's colour in the middle of your pane:
 
 It goes with the look, rather than staying in the base, as only the skin knows what it fills with. These
 are the looks that hand something down. Turn one off, and set the same tokens where you fill the same
-part, from your own colours:
+part, from your own colours. [The lint](#the-ground-it-keeps) names the parts you fill without:
 
 <HandedDown />
 
@@ -271,6 +271,25 @@ either: words for a screen reader, a box round other parts, a mark on another pa
 Without Vite, list the looks: `--unstyled card,toolbar`, or `--unstyled true` for all.
 
 The config's `contracts` and `hash` count as well.
+
+### The ground it keeps
+
+Where a file fills a part whose look [hands its ground down](#the-ground-it-hands-down), and none
+sets that token there, the lint names the part at its fill, and what else its look sets:
+
+```text
+Parts filled without handing the colour down: what stands in one draws on the ground round it. Set the token to the fill, or to `inherit` where the two are one colour:
+  src/skin/panes.css:12:5 .orz-pane-group: --background
+  src/skin/panes.css:20:5 .orz-pane--variant-sidebar: --background (its look sets --accent, --accent-foreground too)
+```
+
+It is a reminder too, and does not fail the check. A fill of `var(--background)` needs no token, by that
+name or by one your skin gives the page's colour, and neither does one for a moment, as `:hover` is.
+The lint cannot tell what stands round a part. For one in the colour of the surface it stands on, as a
+masthead in a pane group of the same white, write `--background: inherit`: that changes nothing and
+says it is meant. It reads `background` and `background-color`, not a fill Tailwind's `@apply` brings in.
+
+`contract.json` lists the tokens under each look, as `handsDown`.
 
 ### What the plugin checks
 

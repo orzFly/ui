@@ -14,7 +14,7 @@ declare module "virtual:orz-looks" {
 }
 
 declare module "virtual:orz-handed-down" {
-  const rows: import("../scripts/handed-down.ts").HandedDown[];
+  const rows: import("../../../packages/ui/src/vite/grounds.ts").HandedDown[];
   export default rows;
 }
 

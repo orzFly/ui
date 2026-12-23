@@ -1,10 +1,17 @@
 // The pseudo-elements of the parts that their base files draw, and what a skin may not draw there.
 // Most are hit areas: clear, larger than the part, and on many parts there for touch alone, so one
 // a skin paints looks right under a mouse and shows as a block the size of a finger on a phone.
-import type { AtRule, Container, Declaration, Root, Rule } from "postcss";
+import type { Declaration, Root, Rule } from "postcss";
 import selectorParser from "postcss-selector-parser";
 import type { Problem } from "./check.ts";
-import { compoundsOf, flatSelector, partOf } from "./selectors.ts";
+import {
+  atRulesOver,
+  compoundsOf,
+  flatSelector,
+  nearestRule,
+  type Subject,
+  subjectsOf,
+} from "./selectors.ts";
 
 export type PseudoName = "::before" | "::after";
 
@@ -20,45 +27,14 @@ export interface BasePseudo {
 
 export type PartPseudos = { readonly [P in PseudoName]?: BasePseudo };
 
-/** One element a rule on a pseudo-element is about: its parts, and what else its selector asks of it. */
-interface Subject {
-  parts: readonly string[];
-  conditions: readonly string[];
-}
-
-const NOTHING: Subject = { parts: [], conditions: [] };
-
 const PSEUDO_RE = /::?(?:before|after)\b/i;
 // The page's pointer, forced under a `data-pointer`: theme.css's `touch` variant writes it on the part.
 const FORCED_POINTER_RE = /\[data-pointer\]/;
 
-/** The elements `selector` may select, one for each choice an `:is()` or `:where()` gives. */
-function subjectsOf(selector: selectorParser.Selector): Subject[] {
-  let subjects = [NOTHING];
-  for (const node of compoundsOf(selector)[0]) {
-    if (node.type === "pseudo") {
-      const text = node.toString();
-      if (PSEUDO_RE.test(node.value) || FORCED_POINTER_RE.test(text)) continue;
-    }
-    if (node.type === "pseudo" && /^:(?:is|where)$/.test(node.value)) {
-      const choices = node.nodes.flatMap(subjectsOf);
-      subjects = subjects.flatMap(({ parts, conditions }) =>
-        choices.map((choice) => ({
-          parts: [...parts, ...choice.parts],
-          conditions: [...conditions, ...choice.conditions],
-        })),
-      );
-      continue;
-    }
-    const part = node.type === "class" ? partOf(node.value) : undefined;
-    subjects = subjects.map(({ parts, conditions }) =>
-      part === undefined
-        ? { parts, conditions: [...conditions, node.toString().trim()] }
-        : { parts: [...parts, part], conditions },
-    );
-  }
-  return subjects;
-}
+/** What says which pseudo-element, or under which pointer, rather than which element. */
+const apart = (node: selectorParser.Node) =>
+  node.type === "pseudo" &&
+  (PSEUDO_RE.test(node.value) || FORCED_POINTER_RE.test(node.toString()));
 
 /** Each part's pseudo-element a rule is about. */
 function pseudosOf(rule: Rule): (Subject & { name: PseudoName })[] {
@@ -73,26 +49,11 @@ function pseudosOf(rule: Rule): (Subject & { name: PseudoName })[] {
       if (pseudo === undefined) return [];
       const name =
         `::${pseudo.value?.replaceAll(":", "").toLowerCase()}` as PseudoName;
-      return subjectsOf(selector).map((subject) => ({ ...subject, name }));
+      return subjectsOf(compoundsOf(selector)[0], apart).map((subject) => ({
+        ...subject,
+        name,
+      }));
     });
-}
-
-function atRulesOver(node: Declaration | Rule): AtRule[] {
-  const found: AtRule[] = [];
-  for (
-    let above = node.parent as Container | undefined;
-    above && above.type !== "root";
-    above = above.parent as Container | undefined
-  )
-    if (above.type === "atrule") found.push(above as unknown as AtRule);
-  return found;
-}
-
-/** The rule a declaration is in, whatever at-rules stand between. */
-function nearestRule(decl: Declaration): Rule | undefined {
-  let above = decl.parent as Container | undefined;
-  while (above && above.type !== "rule") above = above.parent as Container;
-  return above as Rule | undefined;
 }
 
 const EMPTY_RE = /^(["'])\1(?:\s*\/.*)?$/;

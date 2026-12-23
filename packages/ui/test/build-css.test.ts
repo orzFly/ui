@@ -18,6 +18,7 @@ import {
   shippedPseudos,
 } from "../scripts/build-css.ts";
 import { contractData, themeTokens } from "../scripts/contract-data.ts";
+import { handedDown } from "../scripts/handed-down.ts";
 import type { ContractInput } from "../src/vite/contracts.ts";
 import { basePseudos } from "../src/vite/pseudos.ts";
 import * as gauge from "./fixtures/contract/contract.ts";
@@ -96,11 +97,9 @@ describe("the pseudo-elements a base file draws", () => {
 
   it("stand under their part in contract.json", () => {
     const pseudos = { "::after": { use: "hit-area", pointer: "any" } } as const;
-    const { parts } = contractData(
-      UI,
-      undefined,
-      new Map([["button", pseudos]]),
-    );
+    const { parts } = contractData(UI, {
+      pseudos: new Map([["button", pseudos]]),
+    });
     expect(parts.button?.pseudos).toEqual(pseudos);
     expect(parts.badge).not.toHaveProperty("pseudos");
   });
@@ -114,14 +113,11 @@ describe("the parts a look draws nothing on", async () => {
   });
 
   it("are marked in contract.json, and none is where the looks were not read", () => {
-    const { parts } = contractData(
-      UI,
-      undefined,
-      undefined,
-      new Set(
+    const { parts } = contractData(UI, {
+      drawn: new Set(
         Object.keys(UI.CONTRACT).filter((part) => part !== "board-status"),
       ),
-    );
+    });
     expect(parts["board-status"]?.undrawn).toBe(true);
     expect(parts.board).not.toHaveProperty("undrawn");
     expect(contractData(UI).parts["board-status"]).not.toHaveProperty(
@@ -132,10 +128,9 @@ describe("the parts a look draws nothing on", async () => {
 
 describe("contract.json's looks", () => {
   it("list each look's parts, files and own tokens", () => {
-    const looks = contractData(
-      UI,
-      new Map([["button", { "--x": "3px" }]]),
-    ).looks;
+    const { looks } = contractData(UI, {
+      tokens: new Map([["button", { "--x": "3px" }]]),
+    });
     expect(looks.button).toEqual({
       parts: ["button", "field-button"],
       files: { base: "css/button.base.css", look: "css/button.css" },
@@ -147,6 +142,18 @@ describe("contract.json's looks", () => {
       "split-button-action",
       "split-button-trigger",
     ]);
+  });
+
+  it("list what a surface hands down, and nothing under a look that is none", () => {
+    const { looks } = contractData(UI, { handedDown: handedDown() });
+    expect(looks.pane?.handsDown).toEqual([
+      {
+        on: [".orz-pane--variant-sidebar"],
+        tokens: ["--background", "--accent", "--accent-foreground"],
+      },
+      { on: [".orz-pane-group"], tokens: ["--background"] },
+    ]);
+    expect(looks.button).not.toHaveProperty("handsDown");
   });
 });
 
@@ -209,6 +216,8 @@ describe("a sibling package's looks", () => {
         @layer orz.base { .orz-gauge { height: 1rem; } }`,
       "gauge.css": `@layer orz.default { .orz-gauge--tone-loud { padding: var(--gauge-gap); color: var(--primary); } }
         @layer orz.context { .orz-gauge :where(.orz-button) { margin: 0; } }`,
+      "dial.css":
+        "@layer orz.default { .orz-dial { --background: var(--card); background: var(--card); } }",
     });
     await buildLooks(dir, contracts, dir);
 
@@ -245,7 +254,11 @@ describe("a sibling package's looks", () => {
           parts: ["gauge", "gauge-mark"],
           tokens: { "--gauge-gap": "2px" },
         },
-        dial: { parts: ["dial"], tokens: {} },
+        dial: {
+          parts: ["dial"],
+          tokens: {},
+          handsDown: [{ on: [".orz-dial"], tokens: ["--background"] }],
+        },
       },
     });
     expect(Object.keys(contract.names)).toHaveLength(7);

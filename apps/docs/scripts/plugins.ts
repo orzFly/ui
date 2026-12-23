@@ -2,6 +2,7 @@ import { createReadStream, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin, ViteDevServer } from "vite";
+import { handedDown } from "../../../packages/ui/scripts/handed-down.ts";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { installs, installText, workspaces } from "../../../scripts/install.ts";
 import { siteUrl } from "../../../scripts/site.ts";
@@ -19,7 +20,6 @@ import {
   STORIES,
   styleTokens,
 } from "./data.ts";
-import { handedDown } from "./handed-down.ts";
 import { fillTemplate } from "./html.ts";
 import { llmsFull, llmsIndex, navOrder, SKILLS } from "./llms.ts";
 import { pageMarkdown } from "./markdown.ts";

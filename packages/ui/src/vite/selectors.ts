@@ -1,5 +1,5 @@
 // What a stylesheet's selector says of the parts: which element it selects, and which parts that is.
-import type { Container, Rule } from "postcss";
+import type { AtRule, Container, Declaration, Rule } from "postcss";
 import selectorParser from "postcss-selector-parser";
 import { scopeLists } from "./check.ts";
 
@@ -37,6 +37,75 @@ export function landsOn(
     if (parts.length > 0) return parts;
   }
   return [];
+}
+
+/** One element a compound selects: the parts it is, and what else the compound asks of it. */
+export interface Subject {
+  parts: readonly string[];
+  /** The contract's classes it is asked for, `orz-pane--variant-sidebar`. */
+  classes: readonly string[];
+  /** The rest, as written: `:hover`, `[data-open]`, `.mine`. */
+  conditions: readonly string[];
+}
+
+const NOTHING: Subject = { parts: [], classes: [], conditions: [] };
+
+/** The elements `compound` may select, one for each choice an `:is()` or `:where()` gives, but for what a node in `apart` asks. */
+export function subjectsOf(
+  compound: readonly selectorParser.Node[],
+  apart: (node: selectorParser.Node) => boolean = () => false,
+): Subject[] {
+  let subjects = [NOTHING];
+  for (const node of compound) {
+    if (apart(node)) continue;
+    if (node.type === "pseudo" && /^:(?:is|where)$/.test(node.value)) {
+      const choices = node.nodes.flatMap((inner) =>
+        subjectsOf(compoundsOf(inner)[0], apart),
+      );
+      subjects = subjects.flatMap(({ parts, classes, conditions }) =>
+        choices.map((choice) => ({
+          parts: [...parts, ...choice.parts],
+          classes: [...classes, ...choice.classes],
+          conditions: [...conditions, ...choice.conditions],
+        })),
+      );
+      continue;
+    }
+    const part = node.type === "class" ? partOf(node.value) : undefined;
+    subjects = subjects.map(({ parts, classes, conditions }) =>
+      part === undefined
+        ? {
+            parts,
+            classes,
+            conditions: [...conditions, node.toString().trim()],
+          }
+        : {
+            parts: [...parts, part],
+            classes: [...classes, String(node.value)],
+            conditions,
+          },
+    );
+  }
+  return subjects;
+}
+
+/** The at-rules a node stands in, the nearest first. */
+export function atRulesOver(node: Declaration | Rule): AtRule[] {
+  const found: AtRule[] = [];
+  for (
+    let above = node.parent as Container | undefined;
+    above && above.type !== "root";
+    above = above.parent as Container | undefined
+  )
+    if (above.type === "atrule") found.push(above as unknown as AtRule);
+  return found;
+}
+
+/** The rule a declaration is in, whatever at-rules stand between. */
+export function nearestRule(decl: Declaration): Rule | undefined {
+  let above = decl.parent as Container | undefined;
+  while (above && above.type !== "rule") above = above.parent as Container;
+  return above as Rule | undefined;
 }
 
 /** A rule's selector with the rule it is nested in written into it, or the element its `@scope` starts at. */

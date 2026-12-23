@@ -119,8 +119,9 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   look lists what each look hands down.
 - Select a part only by its classes, never `[class*="orz-…"]`. Check a skin with
   `npx orzui skin lint --config vite.config.ts <file.css>…`, given all its files: it fails on a
-  mistake, and names the parts of the looks turned off that the skin has no rule for. Draw those the
-  app shows.
+  mistake, and names the parts of the looks turned off that the skin has no rule for, and the parts it
+  fills without handing the colour down. Draw the first where the app shows them. For the second set
+  the token it names to the fill, or to `inherit` where the part is the colour of what it stands on.
 - Production builds rename the classes in CSS, never in JS. In a script, take names from
   `@orz/ui/names`: `sel("orz-button")`, `cls(…)`, and `readPart(el, "button")` for a button's
   variant, size and intent, which no attribute carries. The parts of another package

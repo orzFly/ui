@@ -53,6 +53,8 @@
 
   .orz-masthead {
     order: 2;
+    /* The sheet's own paper, which the pane group round it hands down. */
+    --background: inherit;
     min-height: 50px;
     /* It is a phone's last row now, where the home indicator lies. */
     padding-bottom: env(safe-area-inset-bottom);
