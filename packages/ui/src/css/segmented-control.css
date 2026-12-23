@@ -18,9 +18,10 @@
    stays grey, its icon in the colour; chosen, it is held in the colour's tint, edged further into
    the colour than a secondary button is, its words the colour's ink. The intent's rule comes after
    the chosen key's grey and weighs as much, so it wins there. The icon is the caller's, with
-   nothing a rule over the key's state could name but its type, so the key at rest sets
-   `--segment-rest`, and a rule held as a class on the key colours the icon under a container
-   query on it (segmented-control.tsx).
+   nothing a rule over the key's state could name but its type, which would reach every svg under
+   any element whose `aria-pressed` changed: so the key at rest sets `--segment-rest`, and a rule
+   under a container query on it colours the icon. It is in `@layer utilities`, over a colour the
+   caller wrote on the icon.
 
    A count after a key's words is a toolbar's count (shared/toolbar.css, `toolbar-count`); in a
    menu's row, where the collapsed run and the ⋯ carry it, it goes to the row's end, as a
@@ -120,5 +121,13 @@
 
   .orz-segmented-control-count {
     @apply in-[.orz-dropdown-menu-item,.orz-dropdown-menu-checkbox-item,.orz-dropdown-menu-radio-item]:ml-auto;
+  }
+}
+
+@layer utilities {
+  @container style(--segment-rest: 1) {
+    .orz-segmented-control-item.orz-segmented-control-item svg {
+      color: var(--primary);
+    }
   }
 }

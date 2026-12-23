@@ -73,20 +73,6 @@ const OpenContext = createContext<
 const holdsWindow = (menu: React.ContextType<typeof OpenContext>) =>
   menu?.elsewhere && menu.modal ? "" : undefined;
 
-// The highlight's text colour reaches everything in a row, the caller's icons
-// and words included. A rule over the state that named everything in it
-// (`data-highlighted:**:`) would restyle everything under any element that
-// toggles the state, so the look sets --menu-item-lit on a lit row, and this
-// rule under a container query on it colours what is inside, at the weight
-// the old rule had (`&&&`). It stays a class rather than a rule of the look's,
-// which would lose to the caller's own colours inside the row (a muted count,
-// a word in a tag's ink) that the highlight's colour is there to replace.
-const HELD_LIT =
-  "[@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground";
-// A check item's box keeps a Checkbox's own colours on the fill.
-const HELD_LIT_BESIDE_MARK =
-  "[@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:not-[.orz-checkbox-mark]:not-in-[.orz-checkbox-mark]:text-accent-foreground";
-
 /** From `DropdownMenuSub` to its trigger and content. */
 interface SubContextValue {
   open: boolean;
@@ -721,7 +707,6 @@ function DropdownMenuItem({
       data-inset={inset}
       className={clsx(
         partClass("dropdown-menu-item", { variant, intent: tone }),
-        HELD_LIT,
         className,
       )}
       onClick={(event) => {
@@ -775,7 +760,6 @@ function DropdownMenuCheckboxItem({
       data-slot="dropdown-menu-checkbox-item"
       className={clsx(
         partClass("dropdown-menu-checkbox-item", { intent }),
-        HELD_LIT_BESIDE_MARK,
         className,
       )}
       checked={checked}
@@ -825,7 +809,6 @@ function DropdownMenuRadioItem({
       className={clsx(
         partClass("dropdown-menu-radio-item", { intent }),
         MARK_ROOM,
-        HELD_LIT,
         className,
       )}
       {...props}
@@ -991,11 +974,7 @@ function DropdownMenuSubTrigger({
       ref={triggerRef}
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
-      className={clsx(
-        partClass("dropdown-menu-sub-trigger"),
-        HELD_LIT,
-        className,
-      )}
+      className={clsx(partClass("dropdown-menu-sub-trigger"), className)}
       {...props}
       disabled={disabled}
       // Only while it filters: Radix spreads these props after its own

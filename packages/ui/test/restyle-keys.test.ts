@@ -48,6 +48,8 @@ const SET_ONCE: Record<string, string> = {
     "set by a toolbar on its own root while a search holds the bar, to hide every other part of its row: the restyle of the row is what it is for",
   "data-in-toolbar":
     "whether a SegmentedControl stands on a toolbar's bar, from the toolbar around it, set as it is drawn",
+  "data-composing":
+    "set by a HighlightedInput on its mirror while an input method composes, to clear the colour of every span in it: the restyle of those spans is what it is for",
   class: "a part's classes, set as it is drawn",
   dir: "the writing direction, set once",
   role: "a part's role, set as it is drawn",

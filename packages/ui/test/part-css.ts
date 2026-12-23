@@ -20,12 +20,14 @@ import {
 // element read, compiled as an app's Tailwind compiles them. The
 // page orders the layers properties, theme, base, orz.tokens, orz.base, orz.default, orz.context,
 // components, utilities, so a caller's utility wins over every orz rule whatever either weighs:
-// the layer decides first, as a browser's cascade does.
+// the layer decides first, as a browser's cascade does. The few rules a look writes in
+// `utilities` itself (a lit menu row's ink over what a caller put in it) meet the caller's there,
+// by weight and then by order, the caller's later.
 
 const CSS = join(import.meta.dirname, "../src/css");
 const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 
-/** Weakest first. The caller's utilities come last of all. */
+/** Weakest first. A caller's utilities are in the last, after the looks' own rules there. */
 const LAYERS = [
   "orz.tokens",
   "orz.base",
@@ -627,7 +629,7 @@ function inState<T>(part: Element, looks: PartLooks, read: () => T): T {
 }
 
 export interface Won extends Declaration {
-  /** `orz.tokens`, `orz.base`, `orz.default`, `orz.context`, or `utilities` for the caller's classes. */
+  /** `orz.tokens`, `orz.base`, `orz.default`, `orz.context`, or `utilities`: a caller's class, or a look's rule over one. */
   layer: string;
   selector: string;
   weight: Weight;

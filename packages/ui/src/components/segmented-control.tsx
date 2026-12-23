@@ -34,14 +34,6 @@ import {
 /** A status colour a segment carries: `success`, `warning`, or `danger`. */
 type SegmentIntent = NonNullable<PartState<"segmented-control-item">["intent"]>;
 
-// An intent segment's icon takes the colour at rest. The icon is the caller's, with nothing a rule
-// over the segment's state could name but its type, which reached every svg under any element
-// whose `aria-pressed` changed: the look sets --segment-rest on a segment at rest, and this rule
-// under a container query on it colours the icon, at the weight the old rule had (`&&`). It stays
-// a class rather than a rule of the look's, which would lose to a colour class on the icon itself.
-const HELD_REST_ICON =
-  "[@container_style(--segment-rest:1)]:[&&_svg]:text-primary";
-
 /** A run's menu as a toolbar draws it: its items, and whether they are disabled. */
 interface RunMenu {
   items: React.ReactNode;
@@ -463,7 +455,6 @@ function SegmentedControlItem({
       // A segment with an intent is a verdict, and held in its colour's tint.
       className={clsx(
         partClass("segmented-control-item", { intent }),
-        intent && HELD_REST_ICON,
         className,
       )}
     >

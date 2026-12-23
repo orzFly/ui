@@ -54,9 +54,7 @@ describe("Badge", () => {
     expect(readPart(badge, "badge")?.variant).toBe("marker");
     expect(badge.dataset.color).toBe("red");
     expect(badge.style.getPropertyValue("--tag-ink")).toBe("var(--tag-red)");
-    // Its ink, important while the menu rows that recolour what is in them are utilities.
-    expect(badge.classList).toContain("text-(color:--tag-ink)!");
-    const ink = partCascaded(badge, "color", { utilities: false });
+    const ink = partCascaded(badge, "color");
     expect(ink).toBe(
       value("text-(color:--tag-ink,var(--primary))", "color", {
         attributes: { "data-color": "red" },

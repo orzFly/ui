@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { join } from "node:path";
+import postcss from "postcss";
 import { describe, expect, it } from "vitest";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
+import { compiledLooks } from "./compile-looks.ts";
 import {
   allowedIn,
   readWords,
@@ -8,12 +11,10 @@ import {
   type Words,
 } from "./no-utilities.ts";
 
-// A part draws from its look. A utility written in src/ reaches an app only while the app's
-// Tailwind scans @orz/ui's dist/ (styles.css's `@source "./dist"`), which UI-538 drops. So each
-// word of src/'s strings that Tailwind compiles is listed in no-utilities.allowed.txt: a class an
-// element still takes from the app's build (`held`, each given a home before the scan goes), or
-// a word that only happens to be a utility's name (`word`: an event's "resize", a computed
-// "absolute").
+// A part draws from its look, and no app's Tailwind scans @orz/ui, so a utility written in src/
+// draws nothing. Each word of src/'s strings that Tailwind compiles is therefore listed in
+// no-utilities.allowed.txt as one that only happens to be a utility's name (an event's "resize",
+// a computed "absolute").
 
 const PACKAGE = join(import.meta.dirname, "..");
 /** Defines `cn`, which sibling packages and apps still merge their own class lists with. */
@@ -21,7 +22,6 @@ const UTILS = "src/lib/utils.ts";
 
 const { found, stale, untraced, cn } = await utilitiesIn(PACKAGE);
 const lines = allowedIn(PACKAGE);
-const held = lines.filter((line) => line.why.startsWith("held: ")).length;
 
 describe("Tailwind utilities in @orz/ui's source", () => {
   it("are read from values and from the keys a class list is joined from, never from a comment, a type or an import path", () => {
@@ -81,16 +81,57 @@ describe("Tailwind utilities in @orz/ui's source", () => {
     expect(stale).toEqual([]);
   });
 
-  it(`are each held or a word, the ${held} held classes first: UI-538 gives each a home`, () => {
-    let pastHeld = false;
-    const wrong = lines.flatMap((line) => {
-      const kind = /^(held|word): \S/.exec(line.why)?.[1];
-      if (kind === "word") pastHeld = true;
-      return kind && !(kind === "held" && pastHeld)
-        ? []
-        : [`${line.at}: ${line.text}`];
+  it("are each a word that only happens to be a utility's name", () => {
+    expect(
+      lines
+        .filter((line) => !/^word: \S/.test(line.why))
+        .map((line) => `${line.at}: ${line.text}`),
+    ).toEqual([]);
+  });
+});
+
+/** The looks that colour what a caller put inside a part, over the caller's own colour there. */
+const OVER_A_CALLER = [
+  "dropdown-menu.css",
+  "highlighted-input.css",
+  "segmented-control.css",
+  "select.css",
+];
+
+describe("A look's rule among the app's utilities", () => {
+  const looks = compiledLooks(CONTRACTS.map((contract) => contract.package));
+  const rules = [...looks].flatMap(([look, css]) => {
+    const found: { file: string; selector: string; sets: string[] }[] = [];
+    postcss.parse(css).walkAtRules("layer", (layer) => {
+      if (layer.params !== "utilities") return;
+      layer.walkRules((rule) => {
+        const sets: string[] = [];
+        rule.walkDecls((decl) => {
+          sets.push(decl.prop);
+        });
+        for (const selector of rule.selectors)
+          found.push({ file: look.file, selector, sets });
+      });
     });
-    expect(wrong).toEqual([]);
+    return found;
+  });
+
+  it("is only of the four that colour what a caller put inside a part", () => {
+    expect([...new Set(rules.map((rule) => rule.file))].sort()).toEqual(
+      OVER_A_CALLER,
+    );
+  });
+
+  it("sets a colour, and never on a part itself", () => {
+    for (const { file, selector, sets } of rules) {
+      expect(sets, `${file}: ${selector}`).toEqual(["color"]);
+      // The last compound, what stands in its `:not()` left out.
+      const subject = selector
+        .replace(/:not\(.*\)$/, "")
+        .split(/\s+/)
+        .at(-1);
+      expect(subject, `${file}: ${selector}`).not.toMatch(/\.orz-/);
+    }
   });
 });
 

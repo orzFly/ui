@@ -9,11 +9,6 @@ import { partClass } from "../names/index.ts";
 /** Where the caret is: an offset in the string. */
 export type CaretPosition = { caret: number };
 
-// While an input method composes, the mirror keeps only its backgrounds. Each of the caller's
-// spans sets its own colour with a utility, which a look's rule loses to whatever it weighs, so
-// this reaches into them as a utility too, and stays one.
-const HELD_COMPOSING = "[&_span]:text-transparent";
-
 /**
  * A one-line input that shows its own text through a mirror layer, so the
  * text can be coloured while the input keeps being an input (T-262).
@@ -112,11 +107,8 @@ export function HighlightedInput({
       <div
         aria-hidden
         data-slot="highlighted-input-mirror"
-        className={clsx(
-          partClass("highlighted-input-mirror"),
-          composing && HELD_COMPOSING,
-          padding,
-        )}
+        data-composing={composing ? "" : undefined}
+        className={clsx(partClass("highlighted-input-mirror"), padding)}
       >
         <div
           data-slot="highlighted-input-clip"

@@ -1,8 +1,7 @@
 // What a package's test/no-utilities.test.ts reads: each word of its src/'s strings, and each key
 // of an object a class list joins (`clsx({ hidden })`), that Tailwind compiles. A part draws from
-// its look, so such a word reaches an element only while the app's Tailwind scans the package's
-// dist/, which UI-538 drops. Comments, types and import paths are not read: none reaches an
-// element.
+// its look, and no app's Tailwind scans a package, so such a word on an element draws nothing.
+// Comments, types and import paths are not read: none reaches an element.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile } from "@tailwindcss/node";
