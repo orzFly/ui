@@ -5,6 +5,7 @@
 export const UNSTYLED = [
   "avatar",
   "badge",
+  "board",
   "button",
   "card",
   "checkbox",

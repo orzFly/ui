@@ -13,6 +13,7 @@
 @import "./skin/fields.css";
 @import "./skin/overlays.css";
 @import "./skin/containers.css";
+@import "./skin/board.css";
 @import "./skin/viewers.css";
 
 @source "../src/demos/*.tsx";

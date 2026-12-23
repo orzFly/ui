@@ -1,0 +1,228 @@
+/* The board: columns side by side on the construction grid, a centre line between them, and each
+   card an object standing on it. A column's count is a dimension across its head. */
+@layer components {
+  .orz-board {
+    display: flex;
+    scroll-snap-type: x mandatory;
+    background: var(--ds-grid), var(--ds-paper);
+  }
+  .orz-board:is([data-dragging], [data-sweeping]) {
+    scroll-snap-type: none;
+  }
+  @media (width >= 48rem) {
+    .orz-board {
+      scroll-snap-type: none;
+    }
+  }
+  .orz-board-column {
+    display: flex;
+    flex-direction: column;
+    scroll-snap-align: start;
+  }
+  .orz-board-column + .orz-board-column {
+    background: var(--ds-centre-y) 0 0 / 1px 100% no-repeat;
+  }
+  .orz-board-column[data-folded][data-target] {
+    background: var(--ds-wash);
+    box-shadow: inset 0 0 0 2px var(--ds-blue);
+  }
+
+  .orz-board-column-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 12px 8px;
+    border-bottom: var(--ds-object);
+    background: var(--ds-paper);
+  }
+  .orz-board-column-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    font-size: var(--text-ui-xs);
+    font-weight: 700;
+    line-height: var(--text-ui-xs--line-height);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ds-ink);
+  }
+  .orz-board-column[data-color] .orz-board-column-title::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    background: var(--board-column-color, transparent);
+  }
+  .orz-board-column-count {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-ui-xs);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ds-blue);
+  }
+  .orz-board-column-count::before,
+  .orz-board-column-count::after {
+    content: "";
+    flex: 1;
+    height: 13px;
+    background: var(--ds-blue);
+    clip-path: var(--ds-dimension-end);
+  }
+  .orz-board-column-count::after {
+    scale: -1 1;
+  }
+  .orz-board-column-fold {
+    color: var(--muted-foreground);
+  }
+  .orz-board[data-dragging] .orz-board-column-fold {
+    pointer-events: none;
+  }
+
+  /* Folded, a column is its heading on its side, all of it the button that opens it again. */
+  .orz-board-column[data-folded] .orz-board-column-header {
+    padding: 6px 0 0;
+    border-bottom: 0;
+    background: none;
+    writing-mode: vertical-rl;
+  }
+  .orz-board-column[data-folded] .orz-board-column-count {
+    flex: none;
+  }
+  .orz-board-column[data-folded] .orz-board-column-count::before,
+  .orz-board-column[data-folded] .orz-board-column-count::after {
+    content: none;
+  }
+  .orz-board-column[data-folded] .orz-board-column-fold {
+    position: static;
+    order: -1;
+    contain: none;
+  }
+  .orz-board-column[data-folded] .orz-board-column-fold::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .orz-board-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 12px 10px;
+    list-style: none;
+  }
+  .orz-board-column-empty {
+    font-size: var(--text-ui-sm);
+    color: var(--muted-foreground);
+  }
+  .orz-board-cards[data-open] .orz-board-column-empty {
+    display: none;
+  }
+
+  .orz-board-card {
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px 6px;
+    border: 1.5px solid color-mix(in oklab, var(--ds-ink) 82%, transparent);
+    border-radius: var(--radius-control);
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+    background: var(--ds-paper);
+    cursor: default;
+  }
+  .orz-board-card:hover {
+    border-color: var(--ds-ink);
+    box-shadow: 0 3px 0 -1px var(--ds-rule-ink);
+  }
+  .orz-board-card[data-current] {
+    outline: var(--ds-focus);
+    outline-offset: 3px;
+  }
+  /* Picked: grips at its corners and edges, as a drawing program holds an object. */
+  .orz-board-card[data-selected="true"] {
+    background: var(--selection);
+  }
+  .orz-board-card[data-selected="true"]::before {
+    --ds-grip: linear-gradient(var(--ds-blue), var(--ds-blue));
+    content: "";
+    position: absolute;
+    inset: -5px;
+    background:
+      var(--ds-grip) 0 0 / 7px 7px no-repeat,
+      var(--ds-grip) 50% 0 / 7px 7px no-repeat,
+      var(--ds-grip) 100% 0 / 7px 7px no-repeat,
+      var(--ds-grip) 0 50% / 7px 7px no-repeat,
+      var(--ds-grip) 100% 50% / 7px 7px no-repeat,
+      var(--ds-grip) 0 100% / 7px 7px no-repeat,
+      var(--ds-grip) 50% 100% / 7px 7px no-repeat,
+      var(--ds-grip) 100% 100% / 7px 7px no-repeat;
+    pointer-events: none;
+  }
+  .orz-board-card-link {
+    font-weight: 600;
+    text-decoration: none;
+    text-underline-offset: 3px;
+    color: inherit;
+    outline: none;
+  }
+  .orz-board-card-link:hover {
+    text-decoration: underline;
+  }
+  .orz-board-card:has(.orz-board-card-link:focus-visible) {
+    outline: var(--ds-focus);
+    outline-offset: 2px;
+  }
+  .orz-board-card-select {
+    display: inline-flex;
+  }
+  .orz-board-card-select .orz-checkbox:not([data-state="checked"], :hover) {
+    border-color: var(--ds-edge-ink);
+  }
+  .orz-board-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* A card held lies over the drawing, and a phantom line stands where it would go. */
+  .orz-board[data-dragging],
+  .orz-board[data-dragging] .orz-board-card-link {
+    cursor: grabbing;
+  }
+  .orz-board[data-dragging] .orz-board-column {
+    cursor: auto;
+  }
+  .orz-board-card[data-held] {
+    box-shadow: 8px 8px 0 var(--ds-rule-ink);
+  }
+  .orz-board-placeholder {
+    background:
+      var(--ds-phantom-x) 0 0 / 100% 1.5px no-repeat,
+      var(--ds-phantom-x) 0 100% / 100% 1.5px no-repeat,
+      var(--ds-phantom-y) 0 0 / 1.5px 100% no-repeat,
+      var(--ds-phantom-y) 100% 0 / 1.5px 100% no-repeat;
+    cursor: grabbing;
+  }
+  .orz-board-ghost-count {
+    display: grid;
+    place-items: center;
+    padding-inline: 6px;
+    border-radius: 50%;
+    font-size: var(--text-ui-xs);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ds-paper);
+    background: var(--ds-blue);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .orz-board-card[data-shifting],
+    .orz-board-ghost[data-settling] {
+      transition: transform 150ms ease-out;
+    }
+  }
+}
