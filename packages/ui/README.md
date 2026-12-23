@@ -29,34 +29,34 @@ imports them as well: the themes it hands the theme store, and the schema a `Que
 
 ```css
 @import "tailwindcss";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 ```
 
-`styles.css` brings the baseline tokens, the base layer, `tw-animate-css` and shadcn's
-Tailwind variants. It also registers `@source "./dist"` on its own, so Tailwind finds the classes
-used inside the package without any `@source` line from you.
+An app imports one stylesheet, whichever fits how it is built:
 
-If you keep your own copy of the tokens and do not import `styles.css`, point Tailwind at the
-package yourself:
+| The app | Imports | Which holds |
+|---|---|---|
+| uses Tailwind | `@orz/ui/tailwind.css` | the tokens, `tw-animate-css`, shadcn's Tailwind variants and the page's own rules |
+| does without Tailwind, its bundler taking each component's stylesheet | `@orz/ui/page.css` | the layer order, a reset, the tokens and the page's own rules, as plain CSS |
+| loads its stylesheets itself, and not through the components' imports | `@orz/ui/styles.css`, and that of each other `@orz/ui-*` package it uses | `page.css` and every look |
+| draws inside someone else's page | `@orz/ui/theme.css` with Tailwind, `@orz/ui/tokens.css` without | the tokens, and nothing that styles the page around it |
 
-```css
-@source "../node_modules/@orz/ui/dist";
-```
+A component imports the stylesheet of its own look, so an app on `tailwind.css` or `page.css` has
+the look of every component it uses, and Tailwind has nothing of the package's to scan. Such an app
+does not import `styles.css` as well: that brings every look into the bundle, and those `unstyled`
+turned off come back.
 
-`styles.css` is `theme.css` plus the page-level rules: the base layer (`* { border-color }`,
-`body` colours, `html` font), the overlayscrollbars theme, `revealBlock`'s `.anchor-flash` and
-`@source "./dist"`. A surface that
-shares a document with someone else's UI, and must not restyle it, imports
-`@orz/ui/theme.css` instead: the tokens, `.dark`, `tw-animate-css`, shadcn's variants and the
-placing of the library's own menus (a phone's sheet on the bottom edge, its scrim), nothing
-global. `theme.css` carries no `@source`, so that surface names the files Tailwind scans itself.
+The page's own rules belong to no component: the border and outline colours of `*`, the colours of
+`body`, the font of `html`, the scroll bars, the overlayscrollbars theme and `revealBlock`'s
+`.anchor-flash`. The reset in `page.css` is Tailwind's, which every look is drawn on. A surface on
+`tokens.css` has no reset and resets its own root, or its buttons show the browser's own fill.
 
 `theme.css` also declares the style tokens every component draws its shape from: control and row
 heights (`--spacing-control`), corners (`--radius-control`, `--radius-surface`), shadows, text
 sizes, fonts, the focus ring and overlay motion. Its shadows are mixed from the page's `--background`, so they take the theme's hue.
 
 `--font-ui` and `--font-mono` name Atkinson Hyperlegible Next and OpenMono first, then the
-system's faces. `styles.css` loads neither; to draw them, import `fonts.css` beside `styles.css`,
+system's faces. No other stylesheet loads them; to draw them, import `fonts.css` as well,
 and install the optional fontsource package from the install block above for the scripts
 Atkinson does not draw:
 
@@ -79,10 +79,10 @@ sets `--font-ui` and `--font-mono` and skips `fonts.css`, and then bundles none 
 The font files are under the SIL Open Font License 1.1, whose texts sit beside them in `fonts/`.
 
 `useOverlayScrollbars` needs the library's own stylesheet, which you import yourself, before or
-after `styles.css`: `@import "overlayscrollbars/overlayscrollbars.css";`. Its bars wear the
-`os-theme-orz` theme from `styles.css`. A container that resizes them keeps that theme and adds a
+after `tailwind.css` or `page.css`: `@import "overlayscrollbars/overlayscrollbars.css";`. Its bars wear the
+`os-theme-orz` theme from that file. A container that resizes them keeps that theme and adds a
 class of its own in `scrollbars.theme` (`"os-theme-orz wide"`), then sets its `--os-*` sizes on
-`.os-scrollbar.wide`, below `styles.css`. `.wide` alone loses to the theme, which is written with
+`.os-scrollbar.wide`, below that file. `.wide` alone loses to the theme, which is written with
 two classes so that the library's `.os-scrollbar` cannot reset it.
 
 ### Parts, layers and the Vite plugin
@@ -108,7 +108,9 @@ turns a look off by its name (`unstyled: ["button"]`, or `true` for every look) 
 component's import of it to an empty module, and in `vite build` gives every class a short name,
 the same in the components and in the app's CSS, writing the map to `.vite/orz-class-map.json`
 in the build (`hash: false` keeps the readable names). It renames nothing in JavaScript, so a
-script takes a name from `@orz/ui/names`. It goes by the contracts of every `@orz/*` package the
+script takes a name from `@orz/ui/names`. That build also leaves out the `data-slot` each part
+carries in development and in tests, which `hash: false` keeps as well: a script finds a part by
+its class, `sel("orz-button")`. It goes by the contracts of every `@orz/*` package the
 app's package.json leads to, each package's own `contract.json`; `contracts` gives one outright.
 It fails on a stylesheet that names an `orz-` class no contract holds, reads one by its text (`[class*="orz-…"]`), or, in a hashed build, uses
 a short name for a class of its own. Where Vite does not write the page's HTML, or without Vite,
@@ -119,7 +121,7 @@ library's own layers in their order.
 way and also each `var()` it reads without a fallback, against the contracts it finds as the
 plugin does, or those `--contract` gives; it exits non-zero on a problem. `@orz/ui/css/<name>` are the compiled files: each component's look, `<look>.css`, and
 `<look>.base.css`, `properties.css` with the `@property` rules they read, and `all.css` with
-every look and its base for a page that loads them itself.
+every look and its base, which `styles.css` imports.
 
 ## Theme
 
@@ -783,10 +785,13 @@ import { MediaControls } from "@orz/ui/components/media-controls";
 | `@orz/ui/names` | `cls`, `sel`, `partClass`, `readPart`: the class names the components carry, as the build spells them (readable, or short in a hashed build); `namesOf`: the same four for another contract's parts; `slotOf`, `setSlot`: a part's `data-slot`, which a hashed build leaves out |
 | `@orz/ui/vite` | `orz`, `layerStatement`, `OrzOptions`: the Vite plugin that orders the layers, turns a part's look off and gives the classes short names in a build |
 | `@orz/ui/theme` | `createThemeStore`, `ThemeProvider`, `useTheme`, `useTerminalTheme`, `useThemeSlots`, `syntaxSlots`, `DEFAULT_SYNTAX`, `themePaintGuardScript`, `themePaintCookieStyle`, `normalizePref`, `parseStoredPref`, types (the theme data types re-exported from `@orz/themes`) |
-| `@orz/ui/styles.css` | baseline tokens (the `default` theme), base layer |
+| `@orz/ui/tailwind.css` | for an app on Tailwind: `theme.css` and the page's own rules |
+| `@orz/ui/page.css` | for an app without Tailwind: the layer order, a reset, the tokens and the page's own rules, as plain CSS |
+| `@orz/ui/styles.css` | for a page that loads its stylesheets itself: `page.css` and every look |
+| `@orz/ui/tokens.css` | the tokens alone (the `default` theme), as plain CSS |
 | `@orz/ui/fonts.css` | Atkinson Hyperlegible Next, Noto Sans and OpenMono, the faces `--font-ui` and `--font-mono` name first |
-| `@orz/ui/theme.css` | baseline tokens and custom variants, without the base layer or @source |
-| `@orz/ui/css/<name>` | `all.css`, `avatar.base.css`, `avatar.css`, `badge.base.css`, `badge.css`, `banner.base.css`, `banner.css`, `board.base.css`, `board.css`, `breadcrumb.base.css`, `breadcrumb.css`, `button.base.css`, `button.css`, `card.base.css`, `card.css`, `checkbox.base.css`, `checkbox.css`, `color-picker.base.css`, `color-picker.css`, `copy-button.base.css`, `copy-button.css`, `description-list.base.css`, `description-list.css`, `dialog.base.css`, `dialog.css`, `dropdown-menu.base.css`, `dropdown-menu.css`, `empty-state.base.css`, `empty-state.css`, `field.base.css`, `field.css`, `file-drop.base.css`, `file-drop.css`, `file-tree.base.css`, `file-tree.css`, `filter-menu.base.css`, `filter-menu.css`, `frame.base.css`, `frame.css`, `group-heading.base.css`, `group-heading.css`, `highlighted-input.base.css`, `highlighted-input.css`, `hover-card.base.css`, `hover-card.css`, `info-popover.base.css`, `info-popover.css`, `inline-code.base.css`, `inline-code.css`, `input.base.css`, `input.css`, `kbd.base.css`, `kbd.css`, `label.base.css`, `label.css`, `layers.css`, `link-card.base.css`, `link-card.css`, `link-chip.base.css`, `link-chip.css`, `list.base.css`, `list.css`, `load-failure.base.css`, `load-failure.css`, `load-more.base.css`, `load-more.css`, `masthead.base.css`, `masthead.css`, `matched-text.base.css`, `matched-text.css`, `media-controls.base.css`, `media-controls.css`, `menu-sheet.base.css`, `menu-sheet.css`, `meter.base.css`, `meter.css`, `modal-page.base.css`, `modal-page.css`, `nav-list.base.css`, `nav-list.css`, `number-input.base.css`, `number-input.css`, `pane.base.css`, `pane.css`, `password-input.base.css`, `password-input.css`, `popover.base.css`, `popover.css`, `preview-card.base.css`, `preview-card.css`, `properties.css`, `query-box.base.css`, `query-box.css`, `query-highlight.base.css`, `query-highlight.css`, `radio-group.base.css`, `radio-group.css`, `reorder.base.css`, `reorder.css`, `save-bar.base.css`, `save-bar.css`, `search-input.base.css`, `search-input.css`, `segmented-control.base.css`, `segmented-control.css`, `select.base.css`, `select.css`, `selection-action.base.css`, `selection-action.css`, `selection-bar.base.css`, `selection-bar.css`, `separator.base.css`, `separator.css`, `sheet.base.css`, `sheet.css`, `skeleton.base.css`, `skeleton.css`, `slider.base.css`, `slider.css`, `sonner.base.css`, `sonner.css`, `split-button.base.css`, `split-button.css`, `sticky-title.base.css`, `sticky-title.css`, `switch.base.css`, `switch.css`, `tab-nav.base.css`, `tab-nav.css`, `table.base.css`, `table.css`, `tabs.base.css`, `tabs.css`, `text-link.base.css`, `text-link.css`, `textarea.base.css`, `textarea.css`, `theme-editor.base.css`, `theme-editor.css`, `theme-menu.base.css`, `theme-menu.css`, `timestamp.base.css`, `timestamp.css`, `toggle.base.css`, `toggle.css`, `toolbar.base.css`, `toolbar.css`, `tooltip.base.css`, `tooltip.css`, `tree.base.css`, `tree.css`, `window.base.css`, `window.css` |
+| `@orz/ui/theme.css` | the tokens (the `default` theme) and custom variants, for Tailwind, without the page's own rules |
+| `@orz/ui/css/<name>` | `all.css`, `avatar.base.css`, `avatar.css`, `badge.base.css`, `badge.css`, `banner.base.css`, `banner.css`, `board.base.css`, `board.css`, `breadcrumb.base.css`, `breadcrumb.css`, `button.base.css`, `button.css`, `card.base.css`, `card.css`, `checkbox.base.css`, `checkbox.css`, `color-picker.base.css`, `color-picker.css`, `copy-button.base.css`, `copy-button.css`, `description-list.base.css`, `description-list.css`, `dialog.base.css`, `dialog.css`, `dropdown-menu.base.css`, `dropdown-menu.css`, `empty-state.base.css`, `empty-state.css`, `field.base.css`, `field.css`, `file-drop.base.css`, `file-drop.css`, `file-tree.base.css`, `file-tree.css`, `filter-menu.base.css`, `filter-menu.css`, `frame.base.css`, `frame.css`, `group-heading.base.css`, `group-heading.css`, `highlighted-input.base.css`, `highlighted-input.css`, `hover-card.base.css`, `hover-card.css`, `info-popover.base.css`, `info-popover.css`, `inline-code.base.css`, `inline-code.css`, `input.base.css`, `input.css`, `kbd.base.css`, `kbd.css`, `label.base.css`, `label.css`, `layers.css`, `link-card.base.css`, `link-card.css`, `link-chip.base.css`, `link-chip.css`, `list.base.css`, `list.css`, `load-failure.base.css`, `load-failure.css`, `load-more.base.css`, `load-more.css`, `masthead.base.css`, `masthead.css`, `matched-text.base.css`, `matched-text.css`, `media-controls.base.css`, `media-controls.css`, `menu-sheet.base.css`, `menu-sheet.css`, `meter.base.css`, `meter.css`, `modal-page.base.css`, `modal-page.css`, `nav-list.base.css`, `nav-list.css`, `number-input.base.css`, `number-input.css`, `page.css`, `pane.base.css`, `pane.css`, `password-input.base.css`, `password-input.css`, `popover.base.css`, `popover.css`, `preview-card.base.css`, `preview-card.css`, `properties.css`, `query-box.base.css`, `query-box.css`, `query-highlight.base.css`, `query-highlight.css`, `radio-group.base.css`, `radio-group.css`, `reorder.base.css`, `reorder.css`, `save-bar.base.css`, `save-bar.css`, `search-input.base.css`, `search-input.css`, `segmented-control.base.css`, `segmented-control.css`, `select.base.css`, `select.css`, `selection-action.base.css`, `selection-action.css`, `selection-bar.base.css`, `selection-bar.css`, `separator.base.css`, `separator.css`, `sheet.base.css`, `sheet.css`, `skeleton.base.css`, `skeleton.css`, `slider.base.css`, `slider.css`, `sonner.base.css`, `sonner.css`, `split-button.base.css`, `split-button.css`, `sticky-title.base.css`, `sticky-title.css`, `switch.base.css`, `switch.css`, `tab-nav.base.css`, `tab-nav.css`, `table.base.css`, `table.css`, `tabs.base.css`, `tabs.css`, `text-link.base.css`, `text-link.css`, `textarea.base.css`, `textarea.css`, `theme-editor.base.css`, `theme-editor.css`, `theme-menu.base.css`, `theme-menu.css`, `timestamp.base.css`, `timestamp.css`, `toggle.base.css`, `toggle.css`, `tokens.css`, `toolbar.base.css`, `toolbar.css`, `tooltip.base.css`, `tooltip.css`, `tree.base.css`, `tree.css`, `window.base.css`, `window.css` |
 | `@orz/ui/contract.json` | the parts, their classes and short names, and the tokens a skin may read |
 
 `UnsavedChangesDialog` only renders the prompt, and the blocker belongs to your router. Its JSDoc

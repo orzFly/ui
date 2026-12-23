@@ -12,7 +12,7 @@ describe("Label", () => {
   });
 
   // A caller's text size brings the line its scale gives it: the label's own tight line holds
-  // no --tw-leading for it to read, as tailwind-merge dropped leading-none for it before.
+  // no --tw-leading for it to read.
   it("takes the line a caller's own text size brings", () => {
     render(<Label className="text-ui-sm">Base theme</Label>);
     const label = screen.getByText("Base theme");

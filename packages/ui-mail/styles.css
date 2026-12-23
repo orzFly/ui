@@ -1,4 +1,3 @@
-/* Tailwind resolves an imported file's @source against that file, so a
-   consumer importing this stylesheet scans the classes in the package's
-   shipped JS without writing an @source of its own. */
-@source "./dist";
+/* Every look of the package, for a page that loads its stylesheets itself. An app whose bundler
+   takes each component's stylesheet with the component imports nothing from here. */
+@import "./dist/css/all.css";

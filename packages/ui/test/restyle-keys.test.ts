@@ -114,26 +114,21 @@ describe("restyle on a state's toggle (UI-508)", () => {
     expect(unkeyed).toEqual([]);
   });
 
-  // A part a package does not render itself, CodeMirror's say, is drawn by that package's own
-  // stylesheet, to the same rule.
-  it("nor does a package's own stylesheet", async () => {
+  // theme.css and the page's own rules. Every part's is in a look, read below, and no sibling's
+  // styles.css holds a rule (page-css.test.ts).
+  it("nor does the page's own stylesheet", async () => {
     const own = (css: string) => utilityRules(css, { layers: true });
-    // theme.css, which every compile here holds, then each package's own.
+    // theme.css, which every compile here holds.
     const base = own(await compiledCss([]));
     const seen = new Map<string, CompiledRule>(
       base.map((rule) => [`theme.css: ${rule.selector}`, rule]),
     );
     const known = new Set(base.map((rule) => rule.selector));
-    for (const pkg of readdirSync(PACKAGES)) {
-      const sheet = join(PACKAGES, pkg, "styles.css");
-      if (!statSync(join(PACKAGES, pkg)).isDirectory() || !existsSync(sheet))
-        continue;
-      for (const rule of own(await compiledCss([], [`../${pkg}/styles.css`])))
-        if (!known.has(rule.selector))
-          seen.set(`${pkg}/styles.css: ${rule.selector}`, rule);
-    }
-    // theme.css's own, 20 of them: no other package's stylesheet has a rule left (UI-535).
+    for (const rule of own(await compiledCss([], ["./tailwind.css"])))
+      if (!known.has(rule.selector))
+        seen.set(`tailwind.css: ${rule.selector}`, rule);
     expect(base.length).toBeGreaterThan(10);
+    expect(seen.size).toBeGreaterThan(base.length);
     const unkeyed = [...seen]
       .filter(([, rule]) => toggled(rule).length > 0)
       .map(([where]) => where);

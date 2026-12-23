@@ -21,11 +21,12 @@ pnpm add @orz/ui-mermaid @orz/query @orz/themes @orz/ui @orz/ui-code @orz/ui-con
 
 ```css
 @import "tailwindcss";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 ```
 
 A diagram brings its own look with it, in cascade layers under the app's own utilities, so there is
-no stylesheet of this package's to import: `styles.css` holds no rule. The look, `mermaid`, gives
+no stylesheet of this package's to import. A page
+that loads its stylesheets itself imports `styles.css`. The look, `mermaid`, gives
 pele's colour variables the theme's tokens (see Theme). `orz({ unstyled: ["mermaid"] })` from
 `@orz/ui/vite` turns it off: a diagram keeps the page's ink and grounds, takes pele's own colours for
 data, and still shrinks to its column down to 75% of its natural width, then scrolls, and is never
@@ -198,4 +199,4 @@ diagram).
 | `@orz/ui-mermaid/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-mermaid/css/<name>` | `all.css`, `mermaid.base.css`, `mermaid.css`, `properties.css` |
 | `@orz/ui-mermaid/contract.json` | its parts, their classes and short names, and the look that draws each |
-| `@orz/ui-mermaid/styles.css` | `@source "./dist"` |
+| `@orz/ui-mermaid/styles.css` | every look of the package, for a page that loads its stylesheets itself |

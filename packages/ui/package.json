@@ -47,7 +47,10 @@
     },
     "./css/*": "./dist/css/*",
     "./contract.json": "./dist/contract.json",
+    "./tailwind.css": "./tailwind.css",
+    "./page.css": "./dist/css/page.css",
     "./styles.css": "./styles.css",
+    "./tokens.css": "./dist/css/tokens.css",
     "./fonts.css": "./fonts.css",
     "./theme.css": "./theme.css"
   },
@@ -1868,6 +1871,7 @@
   },
   "files": [
     "dist",
+    "tailwind.css",
     "styles.css",
     "fonts.css",
     "fonts",

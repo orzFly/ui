@@ -25,11 +25,12 @@ pnpm add yaml
 
 ```css
 @import "tailwindcss";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 ```
 
 The view brings its own look, as `@orz/ui`'s components do, so there is no stylesheet of this package's
-to import: `styles.css` holds no rule. The look is `json-view`, its menus and its Inspect dialog among
+to import. A page
+that loads its stylesheets itself imports `styles.css`. The look is `json-view`, its menus and its Inspect dialog among
 it. It is drawn in cascade layers that come before the app's own classes, so a class passed through
 `className`, and any rule of the app's for a part (`.orz-json-row`), wins over it in every state.
 `orz({ unstyled: ["json-view"] })` from `@orz/ui/vite` turns it off and leaves the rows their height,
@@ -129,7 +130,7 @@ the reason and a Retry that fetches it again.
 | `@orz/ui-json/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-json/css/<name>` | `all.css`, `json-view.base.css`, `json-view.css`, `properties.css` |
 | `@orz/ui-json/contract.json` | its parts, their classes and short names, and the look that draws each |
-| `@orz/ui-json/styles.css` | has the app's Tailwind read the package's shipped JS |
+| `@orz/ui-json/styles.css` | every look of the package, for a page that loads its stylesheets itself |
 
 ## Licence
 

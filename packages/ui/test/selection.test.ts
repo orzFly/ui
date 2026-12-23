@@ -15,13 +15,14 @@ const read = (file: string) =>
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/\s+/g, " ");
 
-/** Every stylesheet the packages ship: each one's styles.css and its looks, and @orz/ui's theme. */
+/** Every stylesheet the packages ship: each one's styles.css and its looks, and @orz/ui's tailwind.css and theme. */
 const SHEETS = [
   ...readdirSync(PACKAGES)
     .flatMap((dir) => {
       const looks = join(PACKAGES, dir, "src/css");
       return [
         join(PACKAGES, dir, "styles.css"),
+        join(PACKAGES, dir, "tailwind.css"),
         ...(existsSync(looks) ? readdirSync(looks) : [])
           .filter((file) => file.endsWith(".css"))
           .map((file) => join(looks, file)),

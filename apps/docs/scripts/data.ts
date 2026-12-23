@@ -591,9 +591,9 @@ const LENGTHS = {
   /** `--radius`, the default palette's corner, in rem. */
   radius: ["theme.css", /--radius: (\d*\.?\d+)rem;/],
   /** The auto-hiding header settling in or out, in ms. */
-  headerSettle: ["styles.css", /transition: top (\d+)ms/],
+  headerSettle: ["tailwind.css", /transition: top (\d+)ms/],
   /** `revealBlock`'s tint, in s. */
-  anchorFlash: ["styles.css", /animation: anchor-flash (\d+(?:\.\d+)?)s/],
+  anchorFlash: ["tailwind.css", /animation: anchor-flash (\d+(?:\.\d+)?)s/],
   /** tw-animate-css's `animate-in` and `animate-out` without a `duration-*`, in s. */
   animateDefault: [
     "node_modules/tw-animate-css/dist/tw-animate.css",

@@ -65,9 +65,10 @@ describe("the os-theme-orz theme", () => {
   const library = read(
     "node_modules/overlayscrollbars/styles/overlayscrollbars.css",
   );
-  // styles.css as a whole is Tailwind source, which happy-dom does not parse.
+  // tailwind.css as a whole is Tailwind source, which happy-dom does not parse.
   const theme =
-    read("styles.css").match(/^[^\n{]*os-theme-orz[^{]*\{[^}]*\}/m)?.[0] ?? "";
+    read("tailwind.css").match(/^[^\n{]*os-theme-orz[^{]*\{[^}]*\}/m)?.[0] ??
+    "";
   const size = theme.match(/--os-size:\s*([^;]+);/)?.[1];
 
   afterEach(() => {
@@ -98,23 +99,26 @@ describe("the os-theme-orz theme", () => {
 
   // overlayscrollbars.css resets every --os-* on .os-scrollbar, the element
   // the theme class lands on, and an app imports it on its own; imported
-  // after styles.css, it drew the bar 0px wide (UI-247).
+  // after tailwind.css, it drew the bar 0px wide (UI-247).
   it.each([
     ["before", [library, theme]],
     ["after", [theme, library]],
-  ])("sizes the bar with overlayscrollbars.css %s styles.css", (_, sheets) => {
-    expect(size).toBeDefined();
-    const bar = verticalBar(sheets);
-    expect(bar.getPropertyValue("--os-size")).toBe(size);
-    expect(bar.width).toBe(size);
-  });
+  ])(
+    "sizes the bar with overlayscrollbars.css %s tailwind.css",
+    (_, sheets) => {
+      expect(size).toBeDefined();
+      const bar = verticalBar(sheets);
+      expect(bar.getPropertyValue("--os-size")).toBe(size);
+      expect(bar.width).toBe(size);
+    },
+  );
 
   const WIDE = { scrollbars: { theme: "os-theme-orz wide" } } as const;
 
   it.each([
     [".wide", size],
     [".os-scrollbar.wide", "12px"],
-  ])("%s below styles.css draws the bar %s wide", (selector, width) => {
+  ])("%s below tailwind.css draws the bar %s wide", (selector, width) => {
     const css = `${selector} { --os-size: 12px; }`;
     expect(verticalBar([library, theme, css], WIDE).width).toBe(width);
   });

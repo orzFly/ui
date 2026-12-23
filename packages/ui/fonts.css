@@ -2,7 +2,7 @@
    Atkinson Hyperlegible Next UI for Latin, the library's own build of
    Atkinson with the Latin it lacks filled in from Noto Sans; Noto Sans for
    Greek, Cyrillic, Devanagari and Vietnamese; OpenMono for monospace, every
-   symbol one cell wide. Kept out of styles.css so an app with its own fonts
+   symbol one cell wide. Kept out of the other stylesheets so an app with its own fonts
    bundles none of these files. Each subset's file loads only when a page
    draws its characters, and until the Latin one is there a face the machine
    has, set to run as wide, stands in for it. */

@@ -23,11 +23,12 @@ dependency of any size, about 30 KB gzipped; it is why this is a package of its 
 
 ```css
 @import "tailwindcss";
-@import "@orz/ui/styles.css";
+@import "@orz/ui/tailwind.css";
 ```
 
 A message brings its own look, as `@orz/ui`'s components do, so there is no stylesheet of this
-package's to import: `styles.css` holds no rule. The look is `mail-message`. It is drawn in cascade
+package's to import. A page
+that loads its stylesheets itself imports `styles.css`. The look is `mail-message`. It is drawn in cascade
 layers that come before the app's own classes, so a class passed through `className`, and any rule of
 the app's for a part (`.orz-mail-message-subject`), wins over it in every state.
 `orz({ unstyled: ["mail-message"] })` from `@orz/ui/vite` turns it off. An HTML body's document is the
@@ -138,4 +139,4 @@ theme, as mail is written for a white page.
 | `@orz/ui-mail/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-mail/css/<name>` | `all.css`, `mail-message.base.css`, `mail-message.css`, `properties.css` |
 | `@orz/ui-mail/contract.json` | its parts, their classes and short names, and the look that draws each |
-| `@orz/ui-mail/styles.css` | has the app's Tailwind read the package's shipped JS |
+| `@orz/ui-mail/styles.css` | every look of the package, for a page that loads its stylesheets itself |

@@ -206,7 +206,7 @@ describe("a segment's intent", () => {
       "var(--destructive)",
     );
     // Chosen, in the colour's tint, edged further into it, its words the colour's ink: not the
-    // grey held key, whose fill and edge tailwind-merge dropped for these.
+    // grey held key.
     expect(partCascaded(approve, "background-color")).toBe(
       chosen("aria-pressed:bg-tint-chosen", "background-color"),
     );
