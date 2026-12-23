@@ -199,8 +199,9 @@ toggle beside it, or ←, closes it, so going to a folder never hides what is in
 
 Mark the place on screen with `current`: the tree opens the way to it, and the keyboard starts
 there. An app that holds the open branches itself starts them from `ancestorsOf`, so the first
-frame already shows the place. When a filter leaves no row, the tree draws nothing; show an
-`EmptyState` in its place.
+frame already shows the place. When a filter leaves no row, the tree draws nothing: show an
+`EmptyState` there, and keep the tree mounted beside it. It holds the branches the reader has
+opened, and the focus when the last row went because the reader renamed it.
 
 A long tree mounts only the rows near the screen, so the browser's find in page cannot reach the
 rest: give it a filter box. Give a deep one, a file tree above all, a scroller of its own and

@@ -56,28 +56,27 @@ export function RepositoryFiles() {
               ? "1 file matches"
               : `${matches} files match`}
         </p>
-        {needle !== "" && matches === 0 ? (
+        {needle !== "" && matches === 0 && (
           <EmptyState icon={SearchIcon} title="No files match" />
-        ) : (
-          <FileTree
-            aria-label="Files"
-            paths={PATHS}
-            status={STATUS}
-            current={current}
-            query={query}
-          >
-            {(file) => (
-              <FileTreeItem
-                href={`#${file.path}`}
-                onClick={(event) => {
-                  if (!isPlainClick(event)) return;
-                  event.preventDefault();
-                  setCurrent(file.path);
-                }}
-              />
-            )}
-          </FileTree>
         )}
+        <FileTree
+          aria-label="Files"
+          paths={PATHS}
+          status={STATUS}
+          current={current}
+          query={query}
+        >
+          {(file) => (
+            <FileTreeItem
+              href={`#${file.path}`}
+              onClick={(event) => {
+                if (!isPlainClick(event)) return;
+                event.preventDefault();
+                setCurrent(file.path);
+              }}
+            />
+          )}
+        </FileTree>
       </nav>
     </div>
   );

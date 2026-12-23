@@ -394,7 +394,7 @@ export function Repository() {
                     </SelectionBar>
                   )}
                   <div className="min-h-0 flex-1 overflow-y-auto pb-2">
-                    {needle !== "" && matches === 0 && mode === "hide" ? (
+                    {needle !== "" && matches === 0 && mode === "hide" && (
                       <EmptyState
                         icon={SearchXIcon}
                         title="No files match"
@@ -402,96 +402,85 @@ export function Repository() {
                       >
                         No path in {PROJECT} holds “{query.trim()}”.
                       </EmptyState>
-                    ) : (
-                      <FileTree
-                        aria-label="Files"
-                        paths={work.paths}
-                        status={work.status}
-                        current={path === "" ? undefined : path}
-                        query={query}
-                        filterMode={mode}
-                        stickyBranches
-                        selectable
-                        selected={selected}
-                        onSelectedChange={setSelected}
-                        onShownChange={setShown}
-                        onRename={rename}
-                        onMove={move}
-                        menu={(_, actions) => (
-                          <>
-                            {actions.select && (
-                              <DropdownMenuItem onSelect={actions.select}>
-                                Select
-                                <DropdownMenuShortcut>
-                                  Space
-                                </DropdownMenuShortcut>
-                              </DropdownMenuItem>
-                            )}
-                            {actions.deselect && (
-                              <DropdownMenuItem onSelect={actions.deselect}>
-                                Deselect
-                                <DropdownMenuShortcut>
-                                  Space
-                                </DropdownMenuShortcut>
-                              </DropdownMenuItem>
-                            )}
-                            {actions.clearSelection && (
-                              <DropdownMenuItem
-                                onSelect={actions.clearSelection}
-                              >
-                                Clear selection
-                              </DropdownMenuItem>
-                            )}
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              disabled={!actions.rename}
-                              onSelect={actions.rename}
-                            >
-                              Rename
-                              <DropdownMenuShortcut>F2</DropdownMenuShortcut>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              disabled={!actions.cut}
-                              onSelect={actions.cut}
-                            >
-                              {actions.items.length > 1
-                                ? `Cut ${actions.items.length} items`
-                                : "Cut"}
-                              <DropdownMenuShortcut>
-                                Ctrl+X
-                              </DropdownMenuShortcut>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              disabled={!actions.paste}
-                              onSelect={actions.paste}
-                            >
-                              Paste
-                              <DropdownMenuShortcut>
-                                Ctrl+V
-                              </DropdownMenuShortcut>
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onSelect={() =>
-                                remove(actions.items.map((item) => item.id))
-                              }
-                            >
-                              {actions.items.length > 1
-                                ? `Delete ${actions.items.length} items`
-                                : "Delete"}
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                      >
-                        {(file) => (
-                          <FileTreeItem
-                            href={`#${file.path}`}
-                            onClick={(event) => go(event, file.path)}
-                          />
-                        )}
-                      </FileTree>
                     )}
+                    <FileTree
+                      aria-label="Files"
+                      paths={work.paths}
+                      status={work.status}
+                      current={path === "" ? undefined : path}
+                      query={query}
+                      filterMode={mode}
+                      stickyBranches
+                      selectable
+                      selected={selected}
+                      onSelectedChange={setSelected}
+                      onShownChange={setShown}
+                      onRename={rename}
+                      onMove={move}
+                      menu={(_, actions) => (
+                        <>
+                          {actions.select && (
+                            <DropdownMenuItem onSelect={actions.select}>
+                              Select
+                              <DropdownMenuShortcut>Space</DropdownMenuShortcut>
+                            </DropdownMenuItem>
+                          )}
+                          {actions.deselect && (
+                            <DropdownMenuItem onSelect={actions.deselect}>
+                              Deselect
+                              <DropdownMenuShortcut>Space</DropdownMenuShortcut>
+                            </DropdownMenuItem>
+                          )}
+                          {actions.clearSelection && (
+                            <DropdownMenuItem onSelect={actions.clearSelection}>
+                              Clear selection
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            disabled={!actions.rename}
+                            onSelect={actions.rename}
+                          >
+                            Rename
+                            <DropdownMenuShortcut>F2</DropdownMenuShortcut>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={!actions.cut}
+                            onSelect={actions.cut}
+                          >
+                            {actions.items.length > 1
+                              ? `Cut ${actions.items.length} items`
+                              : "Cut"}
+                            <DropdownMenuShortcut>Ctrl+X</DropdownMenuShortcut>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={!actions.paste}
+                            onSelect={actions.paste}
+                          >
+                            Paste
+                            <DropdownMenuShortcut>Ctrl+V</DropdownMenuShortcut>
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onSelect={() =>
+                              remove(actions.items.map((item) => item.id))
+                            }
+                          >
+                            {actions.items.length > 1
+                              ? `Delete ${actions.items.length} items`
+                              : "Delete"}
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    >
+                      {(file) => (
+                        <FileTreeItem
+                          href={`#${file.path}`}
+                          onClick={(event) => go(event, file.path)}
+                        />
+                      )}
+                    </FileTree>
                   </div>
                 </nav>
               </div>

@@ -152,6 +152,54 @@ function nodeOf<T extends TreeNode<T>>(
   return undefined;
 }
 
+/** What a tree holds and shows of it. */
+interface Shown<T> {
+  items: readonly T[];
+  rows: readonly TreeAnyRow<T>[];
+  /** Each row's place among `rows`, by its id. */
+  indexOf: ReadonlyMap<string, number>;
+}
+
+/**
+ * The row in sight that the focus on `id` goes to as the tree turns from `was` into `now`,
+ * `came` holding the new ids by the old. The row itself; or the branch it is in, where that is
+ * closed or new to it; or, left out by the filter where it stands, the row that takes its place,
+ * the next below or else the nearest above. Null when no row is in sight, undefined when the
+ * items no longer hold the row.
+ */
+function rowFor<T extends TreeNode<T>>(
+  id: string,
+  was: Shown<T>,
+  now: Shown<T>,
+  came: ReadonlyMap<string, string>,
+): string | null | undefined {
+  const newId = (old: string) => came.get(old) ?? old;
+  const inSight = (old: string) => now.indexOf.has(newId(old));
+  if (inSight(id)) return newId(id);
+  const before = ancestorsOf(was.items, id);
+  const above = ancestorsOf(now.items, newId(id));
+  if (!above) {
+    // Under a branch with a new id a row may have one too, which the app
+    // was not asked for.
+    const branch = before?.findLast((up) => came.has(up));
+    return branch === undefined ? undefined : rowFor(branch, was, now, came);
+  }
+  const branch = above.findLast((up) => now.indexOf.has(up));
+  if (branch !== undefined) {
+    const row = now.rows[now.indexOf.get(branch) ?? -1];
+    const closed = row?.kind === "item" && !row.expanded;
+    if (closed || !before?.some((up) => newId(up) === branch)) return branch;
+  }
+  const at = was.indexOf.get(id) ?? -1;
+  const stays = (row: TreeAnyRow<T>) =>
+    row.kind === "item" && inSight(row.item.id);
+  const next =
+    was.rows.slice(at + 1).find(stays) ??
+    was.rows.slice(0, Math.max(at, 0)).findLast(stays) ??
+    now.rows.find((row) => row.kind === "item");
+  return next?.kind === "item" ? newId(next.item.id) : null;
+}
+
 /**
  * Where the scroller's viewport lies over the rows, read from the rectangles
  * each time rather than kept as an offset, so content above the tree growing
@@ -331,6 +379,8 @@ function useTreeViewport(
  * stays the browser's. `onRename` may return the row's new id and `onMove` the moved rows', which
  * the focus and the selection follow, once `items` hold them: at once, or when the app's server
  * has answered. Until then the row keeps both under its old id, and for good if the app refuses.
+ * A row whose new name the filter leaves out gives the focus to the row that takes its place, or
+ * to the tree itself, while it stays mounted, when no row is left.
  *
  * `selectable` lets the reader select several rows, held in `selected` with `onSelectedChange`
  * or seeded by `defaultSelected`, in the order they show. A checkbox stands in for a row's icon
@@ -612,19 +662,22 @@ function Tree<T extends TreeNode<T>>({
   if (menuFor !== undefined && !indexOf.has(menuFor)) setMenuFor(undefined);
 
   // Whether the row the keyboard is on has the focus: itself, its rename
-  // field, or its menu, drawn outside the tree. New items may take the row
-  // away and leave the focus nowhere, so it is read ahead of their commit.
-  const itemsBefore = React.useRef(items);
+  // field, or its menu, drawn outside the tree; or the tree, for a row of
+  // which none is left. New rows may leave the row out and the focus nowhere,
+  // so it is read ahead of their commit.
+  const showing: Shown<T> = { items, rows, indexOf };
+  const was = React.useRef(showing);
   const holdsFocus = () => {
     const tree = root.current;
     const active = documentOf(tree).activeElement;
     if (!tree || !active || focusId === undefined) return false;
+    if (active === tree) return was.current.rows.length === 0;
     if (!tree.contains(active))
       return hasFocus && active !== active.ownerDocument.body;
     const row = elements.get(focusId)?.closest(sel("orz-tree-row"));
     return row?.contains(active) === true;
   };
-  const heldFocus = itemsBefore.current !== items && holdsFocus();
+  const heldFocus = was.current.rows !== rows && holdsFocus();
 
   const itemOf = (id: string) => {
     const row = rows[indexOf.get(id) ?? -1];
@@ -773,6 +826,18 @@ function Tree<T extends TreeNode<T>>({
     commitFocus();
   };
 
+  // `at` is what rowFor gives for the row now under `id`. With no row in
+  // sight the tree itself takes the focus, so it is still in reach of the
+  // app's keys and goes on to a row when one comes.
+  const land = (at: string | null, id: string, quiet: boolean) => {
+    if (at !== null) {
+      moveFocus(at, quiet);
+      return;
+    }
+    setFocusId(id);
+    root.current?.focus({ preventScroll: true });
+  };
+
   const setOpen = (id: string, open: boolean) => {
     if (shown.has(id) === open) return;
     const next = new Set(shown);
@@ -834,7 +899,7 @@ function Tree<T extends TreeNode<T>>({
     const el = elements.get(next.id);
     if (!el) return;
     el.focus({ preventScroll: true });
-    if (!next.quiet || itemsBefore.current !== items)
+    if (!next.quiet || was.current.items !== items)
       reveal(next.id, "nearest", true);
   });
 
@@ -877,34 +942,19 @@ function Tree<T extends TreeNode<T>>({
     setRenaming(id);
   });
 
-  // The row in sight for `id` of the items `before`: the row itself, under
-  // its new id if it has one, or the closed branch it is in now.
-  const rowFor = (
-    id: string,
-    before: readonly T[],
-    came: ReadonlyMap<string, string>,
-  ): string | undefined => {
-    const to = came.get(id) ?? id;
-    const above = ancestorsOf(items, to);
-    if (above) return [...above, to].findLast((up) => indexOf.has(up));
-    // Under a branch with a new id a row may have one too, which the app
-    // was not asked for.
-    const branch = ancestorsOf(before, id)?.findLast((up) => came.has(up));
-    return branch === undefined ? undefined : rowFor(branch, before, came);
-  };
-
   // Ahead of the pruning effect, which would otherwise drop the old ids
   // in the same commit.
   React.useLayoutEffect(() => {
-    const before = itemsBefore.current;
-    itemsBefore.current = items;
+    const before = was.current;
+    was.current = showing;
     const next = renamed.current;
     const given = next?.selection;
-    if (before === items && !given) return;
+    const news = before.items !== items || given !== undefined;
+    if (before.rows === rows && !news) return;
     if (next) next.selection = undefined;
     const holds = (id: string) => nodeOf(items, id) !== undefined;
     const came = new Map<string, string>();
-    if (next) {
+    if (next && news) {
       // An app that shows a change before its server has answered takes it
       // back when the server refuses.
       for (const [to, id] of next.back)
@@ -929,10 +979,14 @@ function Tree<T extends TreeNode<T>>({
     if (focusId !== undefined) {
       const { activeElement: active, body } = documentOf(root.current);
       const row = elements.get(focusId);
-      if (heldFocus && (!active || active === body || active === row)) {
-        const at = rowFor(focusId, before, came);
+      const nowhere =
+        !active || active === body || active === row || active === root.current;
+      if (heldFocus && nowhere) {
+        let at = rowFor(focusId, before, showing, came);
+        // Held by the tree for a row now gone, the focus goes to any that came.
+        if (at === undefined && active === root.current) at = tabStop ?? null;
         if (at !== undefined && (at !== focusId || active !== row))
-          moveFocus(at, !came.has(focusId));
+          land(at, came.get(focusId) ?? focusId, !came.has(focusId));
       } else if (came.has(focusId)) setFocusId(came.get(focusId));
     }
 
@@ -966,7 +1020,28 @@ function Tree<T extends TreeNode<T>>({
     return came;
   };
 
-  // The focus goes back to the row at once, under the id it still has.
+  // Puts the focus, or the tab stop alone, on row `from` once the app has
+  // been asked to give the rows `ids` the ids `to`: at once, under the id the
+  // row still has where the new items are yet to come.
+  const settle = (
+    from: string,
+    ids: readonly string[],
+    to: readonly string[],
+    focus: boolean,
+    quiet: boolean,
+  ) => {
+    if (!awaitIds(ids, to)) {
+      if (focus) moveFocus(from, quiet);
+      else setFocusId(from);
+      return;
+    }
+    const came = new Map(ids.map((id, i) => [id, to[i] ?? id]));
+    const id = came.get(from) ?? from;
+    const at = rowFor(from, showing, latest.current, came);
+    if (focus) land(at === undefined ? id : at, id, false);
+    else setFocusId(at ?? id);
+  };
+
   const finishRename = (
     id: string,
     name: string | undefined,
@@ -976,10 +1051,7 @@ function Tree<T extends TreeNode<T>>({
     const item = itemOf(id);
     const next =
       item && name !== undefined ? onRename?.(item, name) : undefined;
-    const to = typeof next === "string" ? next : id;
-    const at = awaitIds([id], [to]) ? to : id;
-    if (focus) moveFocus(at);
-    else setFocusId(at);
+    settle(id, [id], [typeof next === "string" ? next : id], focus, false);
   };
 
   // `from` is the row the focus follows: where the drag started, or the
@@ -989,10 +1061,7 @@ function Tree<T extends TreeNode<T>>({
     const next = onMove?.(group, target);
     const ids = group.map((item) => item.id);
     const to = Array.isArray(next) ? (next as readonly string[]) : ids;
-    const came = awaitIds(ids, to);
-    const at = (came ? to[ids.indexOf(from)] : undefined) ?? from;
-    if (focused) moveFocus(at, !came);
-    else setFocusId(at);
+    settle(from, ids, to, focused, true);
   };
 
   const paste = (overId: string, from: string) => {
@@ -1058,19 +1127,17 @@ function Tree<T extends TreeNode<T>>({
   };
 
   const latest = React.useRef({
-    items,
+    ...showing,
     expanded,
     commit,
-    indexOf,
     reveal,
     startRename,
     setOpen,
   });
   latest.current = {
-    items,
+    ...showing,
     expanded,
     commit,
-    indexOf,
     reveal,
     startRename,
     setOpen,
@@ -1915,6 +1982,7 @@ function Tree<T extends TreeNode<T>>({
       data-virtual={virtual ? "" : undefined}
       data-selecting={shownSelection.size > 0 ? "" : undefined}
       aria-multiselectable={selectable || undefined}
+      tabIndex={rows.length === 0 ? -1 : undefined}
       className={clsx(partClass("tree"), className)}
       onFocus={handleFocus}
       onBlur={handleBlur}
