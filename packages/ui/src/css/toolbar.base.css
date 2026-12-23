@@ -7,9 +7,10 @@
    or parts that shrank would be measured at widths they never end at. The row is a flex line, and
    the containing block of the parts held out of sight in it for the ⋯ menu. Before the bar is
    measured (a prerendered page, `data-measured` not yet set), what does not fit wraps onto a
-   second line, cut off at a control's height, rather than show half a button; a bar whose `xs`
-   controls are shorter caps it there, on touch at a field's height, and one that holds something
-   taller sets `--toolbar-row-cap` itself. A group, an item, a label and the ⋯'s marks keep their
+   second line, cut off at a control's height, rather than show half a button; a bar whose `sm` or
+   `xs` controls are shorter caps it there, on touch at a field's height, an `xs` one that holds
+   an `sm` button (a form's foot) at that, and one that holds something taller sets
+   `--toolbar-row-cap` itself. A group, an item, a label and the ⋯'s marks keep their
    width; a `flex` item (`data-flex`) and a spacer take the room left from nothing, the flex
    item's rule weighing one attribute more so its shrink wins; an item's text cuts itself short
    on one line, as the bar measures what it holds back. The bar itself clips what reaches past
@@ -46,13 +47,19 @@
     width: fit-content;
     max-width: 100%;
   }
-  /* Before the bar is measured, a second line starts one gap past an `xs` control; on touch,
-     where every control is a field's height, one gap past that, the touch cap after the other
-     and as heavy. */
+  /* Before the bar is measured, a second line starts one gap past a control; on touch, where
+     every control is a field's height, one gap past that, the touch cap after the others and as
+     heavy. */
   .orz-toolbar--size-xs {
     --toolbar-row-cap: var(--spacing-control-xs, 1.375rem);
   }
-  .orz-toolbar--size-xs {
+  :is(
+    .orz-toolbar--size-sm,
+    .orz-toolbar--size-xs:where(:has(.orz-button--size-sm))
+  ) {
+    --toolbar-row-cap: var(--spacing-control-sm, 1.5rem);
+  }
+  :is(.orz-toolbar--size-sm, .orz-toolbar--size-xs) {
     @variant touch {
       --toolbar-row-cap: var(
         --spacing-field-touch,

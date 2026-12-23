@@ -11,6 +11,7 @@ import {
   SquareTerminalIcon,
   SunIcon,
 } from "lucide-react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../src/components/button.tsx";
 import {
@@ -988,6 +989,12 @@ describe("ThemeMenu: variants", () => {
 });
 
 describe("ThemeMenu: trigger", () => {
+  it("is drawn by a server, which has no media query to ask", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    expect(renderToString(<ThemeMenu />)).toContain("<button");
+    vi.unstubAllGlobals();
+  });
+
   const custom = vi.fn(
     ({ Icon, label }: { Icon: LucideIcon; label: string }) => (
       <button type="button" aria-label={label} data-custom="">

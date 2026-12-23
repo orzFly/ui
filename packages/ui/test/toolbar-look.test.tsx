@@ -268,9 +268,9 @@ describe("Toolbar's look", () => {
             "overflow",
           ].concat(
             root.hasAttribute("data-fit") ? ["width", "max-width"] : [],
-            readPart(root, "toolbar")?.size === "xs"
-              ? ["--toolbar-row-cap"]
-              : [],
+            readPart(root, "toolbar")?.size === "default"
+              ? []
+              : ["--toolbar-row-cap"],
           ),
         ),
       );

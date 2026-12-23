@@ -31,7 +31,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useMediaQuery } from "../hooks/use-media-query.ts";
 import { cls, partClass } from "../names/index.ts";
 import {
   type ThemeMode,
@@ -110,6 +109,14 @@ const DWELL_MS = 500;
 // menu's own header and back keeps the preview.
 const LEAVE_MS = 300;
 const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+/** Asked as a preview is worked out, never while rendering: a server draws the menu too. */
+function systemScheme(): ColorScheme {
+  const dark =
+    typeof window.matchMedia !== "function" ||
+    window.matchMedia(DARK_QUERY).matches;
+  return dark ? "dark" : "light";
+}
 const FOLLOW_LABEL = "Same as UI";
 const CUSTOMIZE_LABEL = "Custom themes…";
 const AMOLED_LABEL = "Use AMOLED";
@@ -307,7 +314,6 @@ export function ThemeMenu({
   const slots = useThemeSlots();
   const ui = useTheme();
   const terminal = useTerminalTheme();
-  const systemDark = useMediaQuery(DARK_QUERY);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const menu = useRef<FilterMenuHandle>(null);
@@ -384,7 +390,7 @@ export function ThemeMenu({
             current,
             theme,
             (row.variant as Variant).id,
-            systemDark ? "dark" : "light",
+            systemScheme(),
           );
     return { [slot]: next?.side ? { ...pick, mode: next.side } : pick };
   };
