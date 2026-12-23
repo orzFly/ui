@@ -33,7 +33,136 @@
       "types": "./dist/sparkline.d.ts",
       "default": "./dist/sparkline.js"
     },
+    "./names": {
+      "@orz/source": "./src/names.ts",
+      "types": "./dist/names.d.ts",
+      "default": "./dist/names.js"
+    },
+    "./css/*": "./dist/css/*",
+    "./contract.json": "./dist/contract.json",
     "./styles.css": "./styles.css"
+  },
+  "imports": {
+    "#look/chart.css": {
+      "orz-unstyled-chart": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/chart.css",
+      "default": "./dist/css/chart.css"
+    },
+    "#base/chart.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/chart.base.css",
+      "default": "./dist/css/chart.base.css"
+    },
+    "#look/time-chart.css": {
+      "orz-unstyled-time-chart": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/time-chart.css",
+      "default": "./dist/css/time-chart.css"
+    },
+    "#base/time-chart.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/time-chart.base.css",
+      "default": "./dist/css/time-chart.base.css"
+    },
+    "#look/category-chart.css": {
+      "orz-unstyled-category-chart": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/category-chart.css",
+      "default": "./dist/css/category-chart.css"
+    },
+    "#base/category-chart.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/category-chart.base.css",
+      "default": "./dist/css/category-chart.base.css"
+    },
+    "#look/calendar-heatmap.css": {
+      "orz-unstyled-calendar-heatmap": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/calendar-heatmap.css",
+      "default": "./dist/css/calendar-heatmap.css"
+    },
+    "#base/calendar-heatmap.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/calendar-heatmap.base.css",
+      "default": "./dist/css/calendar-heatmap.base.css"
+    },
+    "#look/sparkline.css": {
+      "orz-unstyled-sparkline": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/sparkline.css",
+      "default": "./dist/css/sparkline.css"
+    },
+    "#base/sparkline.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/sparkline.base.css",
+      "default": "./dist/css/sparkline.base.css"
+    }
   },
   "files": [
     "dist",
@@ -43,7 +172,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node ../ui/scripts/build-css.ts .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -53,6 +182,7 @@
     "react-dom": "^19"
   },
   "dependencies": {
+    "clsx": "^2.1.1",
     "react-is": "^19",
     "recharts": "^3.11.3"
   },
@@ -68,6 +198,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "sonner": "^2.0.8",
+    "tailwindcss": "^4.3.3",
     "vite": "^8.3.4",
     "vitest": "^5.0.5"
   }

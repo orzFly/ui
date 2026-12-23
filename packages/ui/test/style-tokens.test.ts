@@ -275,15 +275,27 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "a toolbar's row before it is measured, cut off at a field's height on touch unless the bar sets its own cap",
   },
   {
-    file: "ui-ansi/src/view/toolbar.tsx",
-    utility: "touch:size-control-xs",
+    file: "ui-ansi/src/css/ansi-view.base.css",
+    utility: "height: var(--spacing-control-xs, 1.375rem)",
     reason:
-      "an xs log search's buttons, given BUTTON_IN_FIELD's touch size again over their own smaller one",
+      "a log's level chip, which keeps its size as a Toggle does, and an xs log search's buttons, a field's own on touch again over their own smaller size",
   },
   {
-    file: "ui-ansi/src/view/toolbar.tsx",
-    utility: "touch:h-control-xs",
-    reason: "a log's level chip, which keeps its size as a Toggle does",
+    file: "ui-ansi/src/css/ansi-view.base.css",
+    utility: "width: var(--spacing-control-xs, 1.375rem)",
+    reason: "the same search's buttons, square",
+  },
+  {
+    file: "ui-asciinema/src/css/asciinema-player.base.css",
+    utility: "width: 1.5rem",
+    reason:
+      "the play mark over a recording that has not started is a picture, not a control",
+  },
+  {
+    file: "ui-asciinema/src/css/asciinema-player.base.css",
+    utility: "height: 1.5rem",
+    reason:
+      "the play mark over a recording that has not started is a picture, not a control",
   },
 ];
 

@@ -1,7 +1,9 @@
+import broken from "@orz/fixtures/asciinema/broken.cast?raw";
 import session from "@orz/fixtures/asciinema/session.cast?raw";
 import sessionV3 from "@orz/fixtures/asciinema/session-v3.cast?raw";
 import { AsciinemaPlayer } from "@orz/ui-asciinema";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fireEvent, waitFor } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
 
 /**
@@ -40,4 +42,40 @@ export const NoMarkers: Story = {
  */
 export const FitBoth: Story = {
   args: { fit: "both", className: "max-h-72" },
+};
+
+/**
+ * Every part once, for a computed-style probe: the poster at each fit, a recording paused at its
+ * second marker, so its play button is gone, and one that does not scan.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-4">
+      <AsciinemaPlayer {...args} />
+      <AsciinemaPlayer {...args} fit="both" className="max-h-72" />
+      <AsciinemaPlayer {...args} fit="both" className="max-h-72" />
+      <AsciinemaPlayer {...args} cast={broken} />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    // The player comes by a dynamic import, and draws its poster once its fonts are measured.
+    await waitFor(
+      () => {
+        expect(canvasElement.querySelectorAll(".ap-term-text")).toHaveLength(3);
+        expect(
+          canvas.getAllByRole("button", { name: "Play recording" }),
+        ).toHaveLength(3);
+      },
+      { timeout: 20_000 },
+    );
+    const marker = canvas.getAllByRole("button", { name: /^tests at / }).at(-1);
+    if (!marker) throw new Error("the cast has no second marker");
+    fireEvent.click(marker);
+    await waitFor(() =>
+      expect(
+        canvas.getAllByRole("button", { name: "Play recording" }),
+      ).toHaveLength(2),
+    );
+  },
 };

@@ -1,0 +1,70 @@
+/* A recording's look: a block in a document as any other is, on the terminal's own ground, and
+   without an edge while it fills the screen. In a ModuleGrid a frame is square and draws its seam,
+   so the rule for the full screen names the frame too, to weigh as much and more.
+
+   The frame draws the corners, so the player's own are square. Fitted both ways, or filling the
+   screen, the terminal stands in the middle of the ground left over.
+
+   A terminal's selection is its palette's fill under text that keeps its colours, as a log's is:
+   `currentColor` is the selected element's own.
+
+   Until it plays, a button covers the last frame, a disc in the terminal's ink on a wash of its
+   ground; it takes no ring, the bar's own button being the keyboard's way in. Where no player came
+   (`data-failed`), the failure stands on the page's ground rather than the terminal's, which its
+   colours are not drawn for.
+
+   What a cast that does not scan says is a paragraph, which in a document has no paragraph's
+   margins here. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-asciinema-player .ap-player {
+    border-radius: 0;
+  }
+  :is(.orz-asciinema-player--fit-both, .orz-asciinema-player:fullscreen)
+    .ap-wrapper {
+    @apply items-center;
+  }
+  .orz-asciinema-player ::selection {
+    background: var(--terminal-selection);
+    color: currentColor;
+  }
+
+  .orz-asciinema-player-placeholder {
+    @apply grid place-items-center text-ui text-terminal-foreground;
+  }
+  .orz-asciinema-player-placeholder[data-failed] {
+    @apply bg-background text-foreground;
+  }
+
+  .orz-asciinema-player-play {
+    @apply cursor-pointer bg-terminal-background/40 outline-none;
+  }
+  .orz-asciinema-player-play-disc {
+    @apply rounded-full bg-terminal-foreground/85 text-terminal-background;
+  }
+  .orz-asciinema-player-play-icon {
+    @apply translate-x-0.5 fill-current;
+  }
+
+  .orz-asciinema-player-error {
+    @apply m-0 text-ui text-destructive;
+  }
+  .orz-asciinema-player-note {
+    @apply m-0 text-ui-sm text-muted-foreground;
+  }
+}
+
+@layer orz.context {
+  .orz-asciinema-player {
+    @apply bg-terminal-background;
+  }
+  .orz-frame.orz-asciinema-player:fullscreen {
+    @apply rounded-none shadow-none ring-0;
+  }
+  .orz-asciinema-player-failure {
+    @apply p-4;
+  }
+}

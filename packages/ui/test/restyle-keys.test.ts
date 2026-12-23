@@ -53,7 +53,6 @@ const SET_ONCE: Record<string, string> = {
   role: "a part's role, set as it is drawn",
   type: "a control's type, set as it is drawn",
   tabindex: "whether a part takes the focus, set as it is drawn",
-  "data-orz-cast": "a player's own mark, set as it is drawn",
   "data-header-follow":
     "an element an app marks as it draws it, to read the viewport chrome variables; never toggled",
   "data-vv-follow":
@@ -97,11 +96,12 @@ beforeAll(async () => {
 });
 
 describe("restyle on a state's toggle (UI-508)", () => {
-  it("compiles every package's classes", () => {
-    // Only that the sources were read: each module that joins the contract takes its classes out
-    // of them, 497 rules once ui-content's shared pieces and ui-codemirror had (UI-535).
-    expect(rules.length).toBeGreaterThan(30);
-    // A package outside @orz/ui, read too, whether or not it has a class left.
+  // Every part draws from its own CSS since UI-535, so hardly a class is left to compile: what
+  // this and the next case hold is a class someone writes from here on.
+  it("reads every package's sources", () => {
+    const packages = new Set(read.map((file) => file.split("/")[0]));
+    expect(packages.size).toBeGreaterThan(10);
+    expect(read).toContain("ui/src/components/button.tsx");
     expect(read).toContain("ui-json/src/json-row.tsx");
   });
 

@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import { asciinemaContent, CAST_MAX_BYTES } from "../src/content.tsx";
+import { readPart } from "../src/names.ts";
 
 beforeAll(() => preloadRenderers([asciinemaContent]));
 
@@ -135,7 +136,9 @@ describe("asciinemaContent", () => {
     expect((await screen.findByTestId("next")).textContent).toBe(
       "session.cast",
     );
-    expect(screen.getByText("Line 2: not an event")).toBeTruthy();
+    const why = screen.getByText("Line 2: not an event");
+    // A paragraph with none of a document's margins under the link it explains.
+    expect(partCascaded(why, "margin-top")).toBe("0");
     expect(screen.queryByTestId("player")).toBeNull();
   });
 
@@ -244,7 +247,10 @@ describe("asciinemaContent", () => {
     );
     const player = await screen.findByTestId("player");
     expect(player.dataset.fit).toBe("both");
-    expect(player.classList).toContain("max-h-(--attachment-pane-height)");
+    expect(readPart(player, "asciinema-player-pane")).not.toBeNull();
+    expect(partCascaded(player, "max-height")).toBe(
+      "var(--attachment-pane-height, none)",
+    );
   });
 
   it("draws no header under a bar a surface lends it", async () => {

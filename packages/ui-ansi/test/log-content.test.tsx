@@ -30,7 +30,9 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { partCascaded } from "../../ui/test/part-css.ts";
 import { ANSI_PREVIEW_MAX_BYTES, logContent } from "../src/content.tsx";
+import { readPart } from "../src/names.ts";
 import type { AnsiViewLent } from "../src/view/ansi-view.tsx";
 
 beforeAll(() => preloadRenderers([logContent]));
@@ -251,7 +253,7 @@ describe("file", () => {
     expect(view.dataset.chrome).toBe("file");
     expect(view.dataset.levels).toBe("true");
     expect(view.dataset.filename).toBe("server.log");
-    expect(view.className).toContain("h-(--attachment-pane-height)");
+    expect(readPart(view, "ansi-view-pane")).not.toBeNull();
     expect(view.textContent).toBe("ERROR down");
     // Already the viewer's content: no way to it.
     expect(view.dataset.opens).toBe("false");
@@ -507,8 +509,11 @@ describe("a file lent a bar", () => {
       </ContentRenderers>,
     );
     const view = await screen.findByTestId("ansi-view");
-    expect(view.className).toBe("h-full");
-    expect(view.parentElement?.className).toBe("h-(--attachment-pane-height)");
+    const pane = view.parentElement as HTMLElement;
+    expect(readPart(pane, "ansi-view-pane")).not.toBeNull();
+    // The view itself is stood in for here: its root is the part the pane gives its height to.
+    view.className = "orz-ansi-view";
+    expect(partCascaded(view, "height")).toBe("100%");
     expect(view.parentElement?.hasAttribute("data-content-flush")).toBe(true);
   });
 
@@ -536,7 +541,9 @@ describe("a file lent a bar", () => {
     const view = screen.getByTestId("ansi-view");
     expect(view.dataset.chrome).toBe("pane");
     expect(view.dataset.frame).toBe("false");
-    expect(view.className).toBe("h-full");
+    expect(
+      readPart(view.parentElement as HTMLElement, "ansi-view-pane"),
+    ).not.toBeNull();
     expect(view.parentElement?.hasAttribute("data-content-flush")).toBe(true);
     expect(document.querySelector("[data-slot=content-header]")).toBeNull();
     const bar = screen.getByRole("toolbar", { name: "Title bar" });

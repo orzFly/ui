@@ -57,3 +57,9 @@ export function seriesColors(
   }
   return series.map((each, index) => seriesColor(each.color, index));
 }
+
+/**
+ * A line as it is with its look turned off: one in the ink, where SVG would fill what it goes
+ * round. Attributes, the weakest there is, so any rule for the part is over them.
+ */
+export const UNDRAWN_LINE = { fill: "none", stroke: "currentColor" } as const;

@@ -1,0 +1,41 @@
+/* A category chart's look: its type, and a bar in the series' colour with the far corners at the
+   chip's radius held to 2px. A name is muted until its row is read (`data-read`).
+
+   The names' and the values' columns are as wide as category-chart.tsx measures them: the names in
+   the chart's own font, the values in it at 600, which is the weight set here.
+
+   The placeholder's rows are parted as recharts parts the bars, by 28% (`ROW_GAP`). */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-category-chart {
+    @apply text-ui-xs;
+  }
+  .orz-category-chart[data-faded] {
+    @apply opacity-50;
+  }
+
+  .orz-category-chart-name {
+    @apply fill-muted-foreground;
+  }
+  .orz-category-chart-name[data-read] {
+    @apply fill-foreground;
+  }
+  .orz-category-chart-bar {
+    --bar-corner: min(var(--radius-chip), 2px);
+    clip-path: inset(0 round 0 var(--bar-corner) var(--bar-corner) 0);
+    fill: var(--series, var(--chart-1));
+    forced-color-adjust: none;
+  }
+  .orz-category-chart-value {
+    @apply fill-foreground font-semibold tabular-nums;
+  }
+}
+
+@layer orz.context {
+  .orz-category-chart-placeholder {
+    @apply gap-[28%] py-[2%];
+  }
+}
