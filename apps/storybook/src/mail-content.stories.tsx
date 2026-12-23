@@ -7,7 +7,12 @@ import {
   AttachmentList,
 } from "@orz/ui-content/attachment";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
+import {
+  withPaneHeight,
+  withRenderers,
+  withViewer,
+  withWidth,
+} from "./decorators.tsx";
 import { registrationSnippet } from "./snippets.ts";
 
 const MESSAGE: AttachmentItem = {
@@ -88,4 +93,12 @@ export const EmlFileCard: Story = {
       },
     },
   },
+};
+
+/** The message as the viewer's pane holds it, scrolling inside its height. */
+export const MatrixPane: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { items: [MESSAGE] },
+  render: () => <Content source={MESSAGE} placement="viewer" />,
+  decorators: [withPaneHeight("12rem")],
 };

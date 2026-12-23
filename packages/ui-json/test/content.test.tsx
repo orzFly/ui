@@ -25,6 +25,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { partCascaded } from "../../ui/test/part-css.ts";
 import { jsonContent } from "../src/content.tsx";
 import { tomlContent } from "../src/toml-content.tsx";
 import type { JsonDocument } from "../src/types.ts";
@@ -270,9 +271,12 @@ describe("jsonContent lent a title bar", () => {
     const code = await screen.findByTestId("code");
     const root = code.parentElement;
     expect(root?.hasAttribute("data-content-flush")).toBe(true);
-    expect(root?.className).toContain("h-(--attachment-pane-height)");
-    expect(code.className).toContain("flex-1");
-    expect(code.className).toContain("[--attachment-pane-height:100cqh]");
+    if (!root) throw new Error("the code has no parent");
+    expect(partCascaded(root, "height")).toBe(
+      "var(--attachment-pane-height, auto)",
+    );
+    expect(partCascaded(code, "flex-grow")).toBe("1");
+    expect(partCascaded(code, "--attachment-pane-height")).toBe("100cqh");
   });
 
   it("draws the code under the reason as it did where none is lent", async () => {

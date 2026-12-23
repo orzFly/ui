@@ -1,0 +1,12 @@
+# Each word of a string in src/ that Tailwind compiles to a utility and that never reaches a class
+# attribute (test/no-utilities.test.ts): `<class> <file>: word: <what it is>`.
+
+block src/content.tsx: word: the renderer's `display`
+block src/toml-content.tsx: word: the renderer's `display`
+block src/yaml-content.tsx: word: the renderer's `display`
+block src/json-row.tsx: word: a piece of the selection, in `data-selected`
+block src/tool-format.ts: word: a content part's kind in an LLM's message
+block src/yaml-reader.ts: word: a YAML node's style
+outline src/document-shell.tsx: word: Button's `variant`
+outline src/inspect-dialog.tsx: word: Badge's `variant`
+outline src/json-row.tsx: word: Badge's `variant`

@@ -16,8 +16,8 @@ pnpm add @orz/ui-mail @orz/query @orz/themes @orz/ui @orz/ui-content lucide-reac
 <!-- /generated -->
 
 MIME parsing is [postal-mime](https://github.com/postalsys/postal-mime)'s, the one runtime
-dependency, about 30 KB gzipped; it is why this is a package of its own. `@orz/ui-content` is a peer
-dependency so that the app and every content package share one registry.
+dependency of any size, about 30 KB gzipped; it is why this is a package of its own.
+`@orz/ui-content` is a peer dependency so that the app and every content package share one registry.
 
 ## CSS
 
@@ -28,8 +28,12 @@ dependency so that the app and every content package share one registry.
 @import "@orz/ui-mail/styles.css";
 ```
 
-It holds no rules of its own; like `@orz/ui`'s stylesheet it registers `@source "./dist"`, so the
-package's classes are generated without an `@source` in the app.
+A message brings its own look, as `@orz/ui`'s components do; the stylesheet only has the app's
+Tailwind read the package's shipped JS. The look is `mail-message`. It is drawn in cascade layers that
+come before the app's own classes, so a class passed through `className`, and any rule of the app's for
+a part (`.orz-mail-message-subject`), wins over it in every state.
+`orz({ unstyled: ["mail-message"] })` from `@orz/ui/vite` turns it off. An HTML body's document is the
+sender's: no rule of the page's, orz's or the app's, reaches into its frame.
 
 ## `emlContent`
 
@@ -132,4 +136,7 @@ written for a white page.
 | Import | Contents |
 |---|---|
 | `@orz/ui-mail` | `MailMessage`, `MailMessageProps`, `emlContent`, `MAIL_PREVIEW_MAX_BYTES`, `parseMail`, `MailData`, `MailPart`, `MailAddress` |
-| `@orz/ui-mail/styles.css` | the `@source` for the package's classes |
+| `@orz/ui-mail/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
+| `@orz/ui-mail/css/<name>` | `all.css`, `mail-message.base.css`, `mail-message.css`, `properties.css` |
+| `@orz/ui-mail/contract.json` | its parts, their classes and short names, and the look that draws each |
+| `@orz/ui-mail/styles.css` | has the app's Tailwind read the package's shipped JS |

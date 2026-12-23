@@ -1,7 +1,13 @@
-import { cn } from "@orz/ui/lib/utils";
+import "#base/mail-message.css";
+import "#look/mail-message.css";
 import { ImageOffIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { followInMessage } from "./in-message.ts";
+import { partClass } from "./names.ts";
+
+// What a line holds, thousands of them in a long thread: none is worked out as one is drawn.
+const QUOTED = partClass("mail-message-quoted");
+const LINK = partClass("mail-message-link");
 
 const URL_PATTERN = /https?:\/\/[^\s<>"')\]]*[^\s<>"')\].,;:!?]/g;
 
@@ -17,7 +23,7 @@ function linkify(line: string): ReactNode[] {
         href={match[0]}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-primary underline underline-offset-2"
+        className={LINK}
       >
         {match[0]}
       </a>,
@@ -34,7 +40,7 @@ function Lines({ text }: { text: string }) {
     <span
       // biome-ignore lint/suspicious/noArrayIndexKey: lines have no identity of their own, and never reorder
       key={i}
-      className={cn(line.startsWith(">") && "text-muted-foreground")}
+      className={line.startsWith(">") ? QUOTED : undefined}
     >
       {linkify(line)}
       {i < lines.length - 1 && "\n"}
@@ -49,18 +55,25 @@ function Lines({ text }: { text: string }) {
 export function PlainBody({ text, flowed }: { text: string; flowed: boolean }) {
   if (flowed) {
     return (
-      <div className="whitespace-pre-wrap break-words font-mono text-ui-sm">
+      <div
+        data-slot="mail-message-flowed"
+        className={partClass("mail-message-flowed")}
+      >
         <Lines text={text} />
       </div>
     );
   }
   return (
-    <div className="rounded-frame ring-1 ring-border">
+    <div
+      data-slot="mail-message-plain"
+      className={partClass("mail-message-plain")}
+    >
       <section
         aria-label="Message text"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls sideways takes focus so the keyboard can scroll it
         tabIndex={0}
-        className="overflow-x-auto whitespace-pre p-3 font-mono text-ui-sm outline-none focus-visible:focus-ring-inset"
+        data-slot="mail-message-plain-text"
+        className={partClass("mail-message-plain-text")}
       >
         <Lines text={text} />
       </section>
@@ -119,16 +132,26 @@ export function HtmlBody({
   }, [loaded]);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div
+      data-slot="mail-message-html"
+      className={partClass("mail-message-html")}
+    >
       {remote && (
-        <p className="flex items-center gap-1.5 text-muted-foreground text-ui-sm">
-          <ImageOffIcon className="size-3.5 shrink-0" />
+        <p
+          data-slot="mail-message-remote-note"
+          className={partClass("mail-message-remote-note")}
+        >
+          <ImageOffIcon
+            data-slot="mail-message-remote-icon"
+            className={partClass("mail-message-remote-icon")}
+          />
           Remote images and styles in this message aren't loaded.
         </p>
       )}
       <div
         ref={wellRef}
-        className="overflow-hidden rounded-frame bg-white ring-1 ring-border"
+        data-slot="mail-message-html-well"
+        className={partClass("mail-message-html-well")}
       >
         {/* No allow-scripts, so the message runs nothing, and with that
             allow-same-origin only lets this page read the frame's height.
@@ -141,7 +164,8 @@ export function HtmlBody({
           sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
           srcDoc={srcdoc}
           onLoad={() => setLoaded((n) => n + 1)}
-          className="block min-h-24 w-full bg-white"
+          data-slot="mail-message-html-frame"
+          className={partClass("mail-message-html-frame")}
           style={height === null ? undefined : { height }}
         />
       </div>

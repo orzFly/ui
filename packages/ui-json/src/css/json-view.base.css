@@ -1,0 +1,426 @@
+/* What a JsonView keeps with its look turned off (`orz({ unstyled })`): its rows' height and
+   where they and what is in them stand. Plain declarations, not @apply, every token read with its
+   theme.css value as a fallback.
+
+   The tree is windowed: it draws the rows on screen and places each by its `top`, worked out from
+   a row's height, which a row of its own that never shows measures (`json-view-probe`). So a row
+   is exactly that tall, on touch the touch spacing, and the tree scrolls within a height: the
+   `maxHeight` written on it, or in a filled view what its header leaves. So the view's column stays
+   with the look off, in orz.context, as a Frame's own `display` would win over it here. The tree
+   says 100% as well, which the column makes no use of, for a skin that lays the view out another
+   way: with nothing to bound it, it would draw every row it has. It holds its layout and its paint to itself
+   (`contain`), `fixed` boxes too, which is why what a right-click's menu is placed against stands
+   in the body. The scrolled text of Inspect is windowed the same way, a line's place worked out
+   from its size and its line's height, so both are here.
+
+   A row is laid out in columns, its indent ending in its chevron, its content and the ⋯'s room,
+   each in the middle of its line, whatever it is painted with: `display` and the alignment are
+   here for that. Its parts are placed by the tree's own stacking context, so a row is placed by
+   `top` and never a transform: the selection's edge is on 1 and its fill on 2 (json-view.css),
+   text and controls on 3 here, and the keyboard's ring on 4. A press on a row selects a token,
+   never text.
+
+   Wrapped (`data-wrap` on the tree), a row is as tall as its lines. On touch those keep the dense
+   line's height, with a band above the first and below the last (`--json-band`) that makes a
+   one-line row the touch row's height, its line in the middle as an unwrapped row's. The band is
+   margin on what sits on a line, so a selected key's frame stays round its text, and padding
+   inside the value's box, so the selection's fill covers it.
+
+   Every row's content leaves room for its ⋯: the button and its margins (`--json-slot`), which
+   the selection's fill reaches over. On touch its end margin (`--json-end`) is the rest of its hit
+   area (`--json-hit`), which the view would clip where the ⋯ is held to its right edge; so it is
+   held as far in from the edge. Its margins replace the room an icon button keeps on both sides on
+   touch: the selection's frame is built from them, and its only neighbour is its own row, a target
+   wider than the touch spacing. The rule for its place names the Button it is on as well, which
+   sets its own in this layer too.
+
+   A ⋯ on the last line of what it stands beside, a wrapped row's own and the selection's, is held
+   to the view's bottom edge while that runs past it. Its margins (`--json-lead`) make it as tall
+   as a line, on touch the touch row's height: a wrapped row is as tall as its lines rather than
+   the button, and a held ⋯ rises no higher than the first line, so a row barely in view shows no ⋯
+   ahead of its text. The box the selection's ⋯ stands in spans the selection and puts it in the
+   corner of the part in view, taking no press itself.
+
+   A text that is no tree keeps the reason above it, and shares the pane with it where the pane
+   has a height (`data-fill`): the reason keeps its own and the text takes the rest. It is handed
+   that rest as the pane's height, as a container's, since its cap is a percentage of nothing
+   through the wrappers between. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-json-view {
+    min-width: 0;
+  }
+  .orz-json-view[data-fill] {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .orz-json-view-tree {
+    position: relative;
+    min-height: 0;
+    flex: none;
+    overflow: auto;
+    overscroll-behavior: contain;
+    contain: content;
+  }
+  .orz-json-view[data-fill] > .orz-json-view-tree {
+    max-height: 100%;
+    flex: 1;
+  }
+
+  .orz-json-view-probe {
+    position: absolute;
+    visibility: hidden;
+    width: 0;
+    height: var(--spacing-row-dense, 1.375rem);
+    pointer-events: none;
+    @variant touch {
+      height: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-json-view-rows {
+    position: relative;
+    width: 100%;
+    --json-hit: 0px;
+    --json-end: calc(var(--spacing, 0.25rem) / 2);
+    --json-lead: calc(
+      (
+        var(--spacing-row-dense, 1.375rem) -
+        var(--spacing-control-xs, 1.375rem)
+      ) /
+      2
+    );
+    --json-slot: calc(
+      var(--spacing-control-xs, 1.375rem) +
+      var(--spacing, 0.25rem)
+    );
+    --json-band: 0px;
+  }
+  /* A rule of its own: nested under touch in the rule above, biome reads the same variables
+     as declared twice in one block (noDuplicateCustomProperties). */
+  .orz-json-view-rows {
+    @variant touch {
+      --json-hit: var(
+        --spacing-hit-field,
+        calc(
+          (
+            var(--spacing-touch, 36px) -
+            max(var(--spacing-control, 1.75rem), 2rem)
+          ) /
+          2
+        )
+      );
+      --json-end: var(--json-hit);
+      --json-lead: var(--json-hit);
+      --json-slot: calc(
+        var(--spacing-field-touch, max(var(--spacing-control, 1.75rem), 2rem)) +
+        var(--spacing, 0.25rem) /
+        2 +
+        var(--json-hit)
+      );
+      --json-band: calc(
+        (var(--spacing-touch, 36px) - var(--spacing-row-dense, 1.375rem)) /
+        2
+      );
+    }
+  }
+
+  .orz-json-view-matches {
+    white-space: nowrap;
+  }
+
+  .orz-json-row {
+    position: absolute;
+    left: 0;
+    display: flex;
+    align-items: center;
+    width: max-content;
+    min-width: 100%;
+    height: var(--spacing-row-dense, 1.375rem);
+    white-space: nowrap;
+    user-select: none;
+    @variant touch {
+      height: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-json-view-tree[data-wrap] .orz-json-row {
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: var(--spacing-row-dense, 1.375rem);
+    line-height: var(--spacing-row-dense, 1.375rem);
+    white-space: normal;
+  }
+
+  .orz-json-view-content {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    align-self: stretch;
+  }
+  .orz-json-view-value-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    min-width: 0;
+    flex: 1;
+  }
+  .orz-json-view-tree[data-wrap] .orz-json-view-content {
+    align-items: flex-start;
+    min-width: 0;
+    flex: 1;
+  }
+  .orz-json-view-tree[data-wrap] .orz-json-view-value-box {
+    align-items: flex-start;
+  }
+
+  .orz-json-view-gutter {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    align-self: stretch;
+    justify-content: flex-end;
+  }
+  .orz-json-view-chevron {
+    position: relative;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 0.875rem;
+    height: var(--spacing-row-dense, 1.375rem);
+    flex: none;
+    @variant touch {
+      height: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-json-view-key {
+    position: relative;
+    flex: none;
+  }
+  .orz-json-view-key-text,
+  .orz-json-view-colon,
+  .orz-json-view-index,
+  .orz-json-view-value,
+  .orz-json-view-range,
+  .orz-json-view-trailing,
+  .orz-json-view-comment {
+    position: relative;
+    z-index: 3;
+  }
+  .orz-json-view-colon,
+  .orz-json-view-index,
+  .orz-json-view-trailing {
+    flex: none;
+  }
+
+  /* Wrapped: what breaks across lines, and what is cut at one. */
+  .orz-json-view-tree[data-wrap] .orz-json-view-value,
+  .orz-json-view-tree[data-wrap] .orz-json-view-range,
+  .orz-json-view-tree[data-wrap] .orz-json-view-comment {
+    min-width: 0;
+    flex: 1;
+  }
+  .orz-json-view-tree[data-wrap] .orz-json-view-trailing {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .orz-json-view-tree[data-wrap] .orz-json-view-key {
+    max-width: 50%;
+  }
+  .orz-json-view-tree[data-wrap] .orz-json-view-key,
+  .orz-json-view-tree[data-wrap] .orz-json-view-value,
+  .orz-json-view-tree[data-wrap] .orz-json-view-trailing,
+  .orz-json-view-tree[data-wrap] .orz-json-view-comment {
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .orz-json-view-tree[data-wrap] .orz-json-view-value--kind-object,
+  .orz-json-view-tree[data-wrap] .orz-json-view-value--kind-array,
+  .orz-json-view-tree[data-wrap] .orz-json-view-range {
+    overflow: hidden;
+    white-space: nowrap;
+    word-break: normal;
+  }
+  .orz-json-view-tree[data-wrap] .orz-json-view-key,
+  .orz-json-view-tree[data-wrap] .orz-json-view-colon,
+  .orz-json-view-tree[data-wrap] .orz-json-view-index,
+  .orz-json-view-tree[data-wrap] .orz-json-view-comment {
+    margin-block: var(--json-band);
+  }
+  .orz-json-view-tree[data-wrap] .orz-json-view-value-box {
+    padding-block: var(--json-band);
+  }
+
+  .orz-json-view-menu-room {
+    width: var(--spacing-control-xs, 1.375rem);
+    flex: none;
+    margin-right: var(--json-end);
+    margin-left: calc(var(--spacing, 0.25rem) / 2);
+    @variant touch {
+      width: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+    }
+  }
+
+  .orz-button.orz-json-row-menu {
+    position: sticky;
+    right: var(--json-hit);
+    z-index: 3;
+    flex: none;
+    align-self: center;
+    margin-right: var(--json-end);
+    margin-left: calc(var(--spacing, 0.25rem) / 2);
+  }
+  .orz-json-selection-menu > .orz-json-row-menu,
+  .orz-json-view-tree[data-wrap] .orz-json-row-menu {
+    bottom: var(--json-hit);
+    margin-block: var(--json-lead);
+  }
+  .orz-json-view-tree[data-wrap] .orz-json-row > .orz-json-row-menu {
+    align-self: flex-end;
+  }
+  .orz-json-selection-menu {
+    position: absolute;
+    left: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+  .orz-json-selection-menu > .orz-button.orz-json-row-menu {
+    align-self: auto;
+    margin-left: 0;
+    pointer-events: auto;
+  }
+  /* Over the button's border box: an absolute box starts inside the border. */
+  .orz-json-view-menu-anchor {
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+  }
+  .orz-json-point-menu-anchor {
+    position: fixed;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  /* Wider than the ⋯ it opens at, whose width a menu takes: heavier than the menu's own rule. */
+  .orz-dropdown-menu-content.orz-json-view-menu:not([data-form="sheet"]) {
+    width: auto;
+    min-width: 14rem;
+  }
+
+  .orz-json-warning {
+    flex: none;
+  }
+  .orz-json-view-warning-text {
+    flex: 1;
+  }
+  /* On touch the dismiss button keeps the rest of the touch spacing above and below too: the
+     strip stands right under the toolbar's search field. */
+  .orz-json-view-warning-dismiss {
+    @variant touch {
+      margin-block: var(
+        --spacing-hit-field,
+        calc(
+          (
+            var(--spacing-touch, 36px) -
+            max(var(--spacing-control, 1.75rem), 2rem)
+          ) /
+          2
+        )
+      );
+    }
+  }
+
+  .orz-json-view-as-text[data-fill] {
+    display: flex;
+    flex-direction: column;
+    height: var(--attachment-pane-height, auto);
+  }
+  .orz-json-view-rest {
+    min-height: 0;
+    flex: 1;
+    container-type: size;
+    --attachment-pane-height: 100cqh;
+  }
+
+  .orz-dialog-content.orz-json-inspect {
+    height: min(82dvh, 55rem);
+    @variant sm {
+      max-width: 64rem;
+    }
+  }
+  .orz-json-view-inspect-head {
+    min-width: 0;
+  }
+  .orz-json-view-inspect-plate,
+  .orz-json-view-inspect-scalar {
+    min-height: 0;
+    flex: 1;
+  }
+  .orz-json-view-inspect-tree {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+  .orz-json-inspect-text {
+    min-height: 0;
+    max-height: 100%;
+    flex: 1;
+    overflow: auto;
+    contain: content;
+    font-size: var(--text-data, 0.75rem);
+    user-select: text;
+  }
+  .orz-json-view-inspect-lines {
+    position: relative;
+    width: 100%;
+  }
+  .orz-json-view-inspect-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    min-height: 1lh;
+    line-height: 1.5;
+    white-space: pre;
+  }
+  .orz-json-inspect-text[data-wrap] .orz-json-view-inspect-line {
+    width: 100%;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+}
+
+/* The view's column, over the Frame's own `display`. */
+@layer orz.context {
+  .orz-json-view {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* The chevron's own size, over the rule of a container that sizes any icon in it, which weighs one
+   class in this layer: `svg.` makes it heavier. In the base file, so it stays with the look turned
+   off. */
+@layer orz.context {
+  svg.orz-json-view-chevron-icon {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+}

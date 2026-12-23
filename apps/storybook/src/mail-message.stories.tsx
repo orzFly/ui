@@ -88,3 +88,93 @@ export const NoBody: Story = {
     raw: "From: alice <noreply@example.com>\r\nSubject: Empty\r\n\r\n",
   },
 };
+
+const message = (...lines: string[]) => lines.join("\r\n");
+
+const MATRIX = {
+  // Every header Details lists, and both bodies.
+  both: message(
+    "From: alice <noreply@example.com>",
+    "To: dev@lists.example.com",
+    "Cc: bot-one <bot-one@example.com>",
+    "Reply-To: newcomer <newcomer@example.com>",
+    "Subject: Both bodies",
+    "Date: Tue, 20 Oct 2026 16:04:27 +0000",
+    "Message-ID: <both-1@example.com>",
+    "In-Reply-To: <before-1@example.com>",
+    "References: <first-1@example.com> <before-1@example.com>",
+    'Content-Type: multipart/alternative; boundary="alt"',
+    "",
+    "--alt",
+    "Content-Type: text/plain; charset=utf-8",
+    "",
+    "Plain, as sent: https://app.example/builds/317 is a link.",
+    "> A quoted line.",
+    "--alt",
+    "Content-Type: text/html; charset=utf-8",
+    "",
+    "<p>The HTML body.</p>",
+    "--alt--",
+    "",
+  ),
+  html: message(
+    "From: bot-one <bot-one@example.com>",
+    "To: alice <noreply@example.com>",
+    "Subject: HTML alone",
+    "Date: Tue, 20 Oct 2026 16:20:11 +0000",
+    "Content-Type: text/html; charset=utf-8",
+    "",
+    '<p>An image from elsewhere: <img src="https://example.com/pixel.gif" alt=""></p>',
+    "",
+  ),
+  flowed: message(
+    "From: newcomer <newcomer@example.com>",
+    "To: alice <noreply@example.com>",
+    "Subject: Flowed",
+    "Date: Wed, 21 Oct 2026 08:12:05 +0200",
+    "Content-Type: text/plain; charset=utf-8; format=flowed",
+    "",
+    "> A quoted line.",
+    "A line of enough words to wrap in the column this is shown in, to https://app.example/tasks/42.",
+    "",
+  ),
+  bare: message(
+    "From: noreply@example.com",
+    "Date: some day last week",
+    "",
+    "",
+  ),
+  malformed: "A note saved with the wrong extension.\n",
+};
+
+/**
+ * Each part a message draws, once: every header under Details, a plain body as sent and a flowed
+ * one, an HTML body with an image left out, a message without a subject, a name or a body, and
+ * text that is no message.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <div className="grid items-start gap-6 sm:grid-cols-2">
+      {Object.entries(MATRIX).map(([name, raw]) => (
+        <MailMessage {...args} key={name} raw={raw} />
+      ))}
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByRole("heading", { name: "Both bodies" });
+    const [details] = canvas.getAllByRole("button", { name: "Details" });
+    await userEvent.click(details as HTMLElement);
+    await canvas.findByText("<both-1@example.com>");
+  },
+};
+
+/** The matrix below the `sm` breakpoint, where a date takes a line of its own. */
+export const MatrixOnAPhone: Story = {
+  ...Matrix,
+  globals: {
+    pointer: "coarse",
+    viewport: { value: "mobile2", isRotated: false },
+  },
+};

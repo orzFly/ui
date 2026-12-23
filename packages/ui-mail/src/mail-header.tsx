@@ -1,7 +1,10 @@
+import "#base/mail-message.css";
+import "#look/mail-message.css";
 import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
 import { Button } from "@orz/ui/components/button";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Fragment, type ReactNode, useId, useState } from "react";
+import { cls, partClass } from "./names.ts";
 import type { MailAddress, MailData } from "./parse.ts";
 
 /** Recipients the summary line names before it counts the rest. */
@@ -48,8 +51,17 @@ function Field({
 }) {
   return (
     <>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className={mono ? "break-all font-mono" : "break-words"}>
+      <dt
+        data-slot="mail-message-details-term"
+        className={partClass("mail-message-details-term")}
+      >
+        {label}
+      </dt>
+      <dd
+        data-mono={mono || undefined}
+        data-slot="mail-message-details-value"
+        className={partClass("mail-message-details-value")}
+      >
         {children}
       </dd>
     </>
@@ -72,27 +84,56 @@ export function MailHeader({ mail }: { mail: MailData }) {
   const detailsId = useId();
   const summary = recipientSummary(mail);
   return (
-    <header className="flex flex-col gap-2">
-      <h2 className="text-balance font-semibold text-heading-3">
+    <header
+      data-slot="mail-message-header"
+      className={partClass("mail-message-header")}
+    >
+      <h2
+        data-slot="mail-message-subject"
+        className={partClass("mail-message-subject")}
+      >
         {mail.subject || (
-          <span className="text-muted-foreground">(no subject)</span>
+          <span
+            data-slot="mail-message-no-subject"
+            className={partClass("mail-message-no-subject")}
+          >
+            (no subject)
+          </span>
         )}
       </h2>
-      <div className="flex items-start gap-2.5">
+      <div
+        data-slot="mail-message-byline"
+        className={partClass("mail-message-byline")}
+      >
         {mail.from !== undefined && (
           <Avatar aria-hidden>
             <AvatarFallback>{initial(mail.from)}</AvatarFallback>
           </Avatar>
         )}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex flex-wrap items-baseline gap-x-2 text-ui">
+        <div
+          data-slot="mail-message-byline-text"
+          className={partClass("mail-message-byline-text")}
+        >
+          <div
+            data-slot="mail-message-sender-line"
+            className={partClass("mail-message-sender-line")}
+          >
             {mail.from !== undefined && (
-              <span className="min-w-0 truncate">
-                <span className="font-medium">
+              <span
+                data-slot="mail-message-sender"
+                className={partClass("mail-message-sender")}
+              >
+                <span
+                  data-slot="mail-message-sender-name"
+                  className={partClass("mail-message-sender-name")}
+                >
                   {mail.from.name || mail.from.address}
                 </span>
                 {mail.from.name && (
-                  <span className="text-muted-foreground text-ui-sm">
+                  <span
+                    data-slot="mail-message-sender-address"
+                    className={partClass("mail-message-sender-address")}
+                  >
                     {" "}
                     &lt;{mail.from.address}&gt;
                   </span>
@@ -102,7 +143,10 @@ export function MailHeader({ mail }: { mail: MailData }) {
             {/* Under the name on a narrow screen, where both on one line
                 would cut the address. */}
             {(mail.date ?? mail.dateHeader) !== undefined && (
-              <span className="shrink-0 basis-full text-muted-foreground text-ui-sm tabular-nums sm:ml-auto sm:basis-auto">
+              <span
+                data-slot="mail-message-date"
+                className={partClass("mail-message-date")}
+              >
                 {mail.date !== undefined ? (
                   <time dateTime={mail.date} title={mail.dateHeader}>
                     {DATE_FORMAT.format(new Date(mail.date))}
@@ -113,14 +157,22 @@ export function MailHeader({ mail }: { mail: MailData }) {
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2 text-muted-foreground text-ui-sm">
+          <div
+            data-slot="mail-message-recipients-line"
+            className={partClass("mail-message-recipients-line")}
+          >
             {summary !== null && (
-              <span className="min-w-0 truncate">{summary}</span>
+              <span
+                data-slot="mail-message-recipients"
+                className={partClass("mail-message-recipients")}
+              >
+                {summary}
+              </span>
             )}
             <Button
               variant="ghost"
               size="xs"
-              className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
+              className={cls("orz-mail-message-details-toggle")}
               aria-expanded={open}
               aria-controls={detailsId}
               onClick={() => setOpen((v) => !v)}
@@ -134,7 +186,8 @@ export function MailHeader({ mail }: { mail: MailData }) {
       {open && (
         <dl
           id={detailsId}
-          className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-0.5 rounded-frame bg-muted/40 p-3 text-ui-sm ring-1 ring-border"
+          data-slot="mail-message-details"
+          className={partClass("mail-message-details")}
         >
           {mail.from !== undefined && (
             <Field label="From">{fullName(mail.from)}</Field>

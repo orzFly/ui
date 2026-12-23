@@ -1,5 +1,7 @@
 // Ported from PicoTera (BSD-3-Clause); see NOTICE.
 
+import "#base/json-view.css";
+import "#look/json-view.css";
 import {
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -15,13 +17,13 @@ import {
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import { isElement } from "@orz/ui/lib/other-window";
 import { useLayoutRead } from "@orz/ui/lib/read-layout";
-import { cn } from "@orz/ui/lib/utils";
 import {
   ContentCopy,
   ContentFrame,
   ContentHeader,
 } from "@orz/ui-content/attachment";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
+import { clsx } from "clsx";
 import {
   BracesIcon,
   ChevronsDownUpIcon,
@@ -59,9 +61,9 @@ import {
   PointMenu,
   RowMenu,
   SelectionMenu,
-  SLOT_ROOM,
 } from "./json-row.tsx";
 import { DEFAULT_LABELS, type JsonViewLabels } from "./labels.ts";
+import { cls, partClass, sel } from "./names.ts";
 import {
   anchorOf,
   bucketHolding,
@@ -274,7 +276,8 @@ function RowProbe({ onHeight }: { onHeight: (height: number) => void }) {
     <div
       ref={probe}
       aria-hidden
-      className="pointer-events-none invisible absolute h-row-dense w-0 touch:h-touch"
+      data-slot="json-view-probe"
+      className={partClass("json-view-probe")}
     />
   );
 }
@@ -818,7 +821,7 @@ function JsonViewBody({
     const subtree = onBucket ? bucket : node?.expandable ? node : undefined;
     return (
       <>
-        <DropdownMenuLabel className="truncate font-mono font-normal">
+        <DropdownMenuLabel className={cls("orz-json-view-menu-label")}>
           {header}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -1016,7 +1019,7 @@ function JsonViewBody({
 
   const rowAt = (target: EventTarget | null) => {
     if (!isElement(target)) return null;
-    if (target.closest("[data-slot=json-row-menu]")) return null;
+    if (target.closest(sel("orz-json-row-menu"))) return null;
     const el = target.closest<HTMLElement>("[data-row]");
     if (!el) return null;
     const at = Number(el.dataset.index);
@@ -1457,7 +1460,8 @@ function JsonViewBody({
         >
           <span
             role="status"
-            className="px-1 font-mono text-muted-foreground text-ui-xs tabular-nums whitespace-nowrap"
+            data-slot="json-view-matches"
+            className={partClass("json-view-matches")}
           >
             {matches}
           </span>
@@ -1529,10 +1533,8 @@ function JsonViewBody({
           focusIndex !== undefined ? `${baseId}-${focusIndex}` : undefined
         }
         data-slot="json-view-tree"
-        className={cn(
-          "group/json relative min-h-0 overflow-auto overscroll-contain py-0.5 outline-none [contain:content]",
-          fill ? "flex-1" : "flex-none",
-        )}
+        data-wrap={wrap || undefined}
+        className={partClass("json-view-tree")}
         style={fill ? undefined : { maxHeight }}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
@@ -1556,7 +1558,8 @@ function JsonViewBody({
         >
           <div
             ref={rowsBox}
-            className={cn("relative w-full", SLOT_ROOM)}
+            data-slot="json-view-rows"
+            className={partClass("json-view-rows")}
             style={
               {
                 height: virtualizer.getTotalSize(),
@@ -1565,7 +1568,7 @@ function JsonViewBody({
                 "--json-sel-right":
                   selectionRight === null
                     ? undefined
-                    : `calc(${selectionRight}px + var(--spacing) * 1.5)`,
+                    : `calc(${selectionRight}px + var(--spacing, 0.25rem) * 1.5)`,
               } as CSSProperties
             }
           >
@@ -1653,22 +1656,17 @@ function JsonViewBody({
     </>
   );
 
-  const root = cn(
-    "flex min-w-0 flex-col text-foreground",
-    fill && "h-full min-h-0",
-    className,
-  );
+  const root = {
+    "data-slot": "json-view",
+    "data-fill": fill || undefined,
+    className: clsx(partClass("json-view"), className),
+  };
   // It keeps its own height rather than joining a document's cut: it is a
   // tool the reader browses, not text read through.
   return frame ? (
-    <ContentFrame data-slot="json-view" className={root}>
-      {content}
-    </ContentFrame>
+    <ContentFrame {...root}>{content}</ContentFrame>
   ) : (
-    <div
-      data-slot="json-view"
-      className={cn("overflow-hidden bg-background", root)}
-    >
+    <div {...root} data-frame="none">
       {content}
     </div>
   );
