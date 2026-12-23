@@ -21,6 +21,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { AsServed } from "./as-served.tsx";
 import { Code } from "./code.tsx";
 import { exampleSource } from "./example-source.ts";
 import { ClientOnly } from "./hydrated.tsx";
@@ -89,8 +90,9 @@ export function useOverlaysFollow(
  * the sizes of either pointer on the preview, and on the overlays it opens, through
  * `data-pointer`; Auto follows the device.
  *
- * `clientOnly` keeps an example that reads the theme store or `matchMedia`
- * while it renders out of the prerendered page, which cannot know either.
+ * `clientOnly` is for an example that reads the theme store or `matchMedia` while it renders, which
+ * the server knows nothing of: the page is prerendered with the example as it is in the default
+ * theme, so it has its height from the start, and the reader's own takes its place once hydrated.
  * `ground` lays the preview on the page's ground rather than the frame's card,
  * for an example whose modules stand on the ground in an app.
  */
@@ -162,7 +164,13 @@ export function Example({
             )}
           >
             {clientOnly ? (
-              <ClientOnly fallback={<div className="min-h-9" />}>
+              <ClientOnly
+                fallback={
+                  <AsServed>
+                    <Component />
+                  </AsServed>
+                }
+              >
                 <Component />
               </ClientOnly>
             ) : (
