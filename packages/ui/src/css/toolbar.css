@@ -69,7 +69,7 @@
     @apply flex items-center gap-[inherit];
   }
   .orz-toolbar-item {
-    @apply flex items-center;
+    @apply items-center;
   }
   .orz-toolbar-item-text {
     @apply text-ellipsis;

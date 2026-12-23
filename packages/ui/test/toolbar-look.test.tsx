@@ -139,7 +139,11 @@ describe("Toolbar's look", () => {
       "orz.base",
     );
     expect(partCascaded(slot("toolbar-row"), "position")).toBe("relative");
-    expect(partCascaded(slot("toolbar-item"), "display")).toBe("flex");
+    // As a block, with the look off, the bar never settled on what its text holds back.
+    expect(partDeclaration(slot("toolbar-item"), "display")).toMatchObject({
+      value: "flex",
+      layer: "orz.base",
+    });
   });
 
   // The solver measures each part at the width it keeps, so how they shrink and grow is the
