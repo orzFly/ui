@@ -28,7 +28,7 @@ import { EDGE_PX, edgeScrollBy } from "../lib/edge-scroll.ts";
 import { isNode } from "../lib/other-window.ts";
 import { tagInkOf } from "../lib/tag-color.ts";
 import { mergeRefs } from "../lib/utils.ts";
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, sel } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
 import {
@@ -132,8 +132,7 @@ const FRAME_SLACK_MS = 1;
 const FRAME_MS = 1000 / 60;
 
 // The box's room around it as well as the box: a press there sweeps, never drags.
-const NO_DRAG =
-  "button, input, select, textarea, label, [role=checkbox], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [data-slot=board-card-select], [data-board-no-drag]";
+const NO_DRAG = `button, input, select, textarea, label, [role=checkbox], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], ${sel("orz-board-card-select")}, [data-board-no-drag]`;
 
 const KEYS: Record<string, BoardStep> = {
   ArrowLeft: "left",
@@ -340,7 +339,7 @@ class Engine {
     if (card?.name) return card.name;
     // A folded column draws no card to read it from.
     if (!card && this.carry?.id === id) return this.carry.name;
-    const link = card?.el.querySelector("[data-slot=board-card-link]");
+    const link = card?.el.querySelector(sel("orz-board-card-link"));
     return (link ?? card?.el)?.textContent?.trim() ?? id;
   }
 
@@ -391,7 +390,7 @@ class Engine {
     if (column?.name) return column.name;
     return (
       column?.el
-        .querySelector("[data-slot=board-column-title]")
+        .querySelector(sel("orz-board-column-title"))
         ?.textContent?.trim() ?? id
     );
   }
@@ -807,9 +806,7 @@ class Engine {
    */
   private opened(column: string, next: string | undefined) {
     const list = this.lists.get(column);
-    const slot = list?.querySelector<HTMLElement>(
-      "[data-slot=board-placeholder]",
-    );
+    const slot = list?.querySelector<HTMLElement>(sel("orz-board-placeholder"));
     const card = next === undefined ? undefined : this.cards.get(next)?.el;
     if (slot && card)
       return (
@@ -922,9 +919,7 @@ class Engine {
     const drag = this.drag;
     const list = drag && this.lists.get(drag.to.column);
     if (!drag || !list) return;
-    const slot = list.querySelector<HTMLElement>(
-      "[data-slot=board-placeholder]",
-    );
+    const slot = list.querySelector<HTMLElement>(sel("orz-board-placeholder"));
     const by = slot ? offView(list, slot) : undefined;
     // A column the app lays out scrolls itself, to the place's row; one not drawn is out of view.
     const reveal = this.reveal.get(drag.to.column);
@@ -1045,7 +1040,7 @@ class Engine {
       if (reveal) this.showPlace("instant");
       const slot =
         strip ??
-        this.root?.querySelector<HTMLElement>("[data-slot=board-placeholder]");
+        this.root?.querySelector<HTMLElement>(sel("orz-board-placeholder"));
       const r = slot?.getBoundingClientRect();
       // A stack still whole, its move yet to show, has its grabbed card's share of the place.
       let into: Box | undefined = r && !strip ? this.share(drag, r) : r;
@@ -1130,7 +1125,7 @@ class Engine {
           whole = false;
           if (this.unfold(drag)) {
             const at = this.root
-              ?.querySelector<HTMLElement>("[data-slot=board-placeholder]")
+              ?.querySelector<HTMLElement>(sel("orz-board-placeholder"))
               ?.getBoundingClientRect();
             if (
               at &&
@@ -1215,12 +1210,12 @@ class Engine {
     if (on) copy.setAttribute("data-selected", "true");
     else copy.removeAttribute("data-selected");
     const check = copy.querySelector(
-      "[data-slot=board-card-select] [role=checkbox]",
+      `${sel("orz-board-card-select")} [role=checkbox]`,
     );
     const shows =
       drag.touch || selected.length > 0 || copy.hasAttribute("data-hovered");
     if (!shows || !check) return;
-    const mark = "[data-slot=checkbox-indicator]";
+    const mark = sel("orz-checkbox-indicator");
     if ((check.getAttribute("data-state") === "checked") !== on) {
       check.setAttribute("data-state", on ? "checked" : "unchecked");
       check.setAttribute("aria-checked", String(on));
@@ -1554,7 +1549,7 @@ class Engine {
 /** Puts the focus on a card's link, and the card in view. */
 function focusCard(card: HTMLElement) {
   const target =
-    card.querySelector<HTMLElement>("[data-slot=board-card-link]") ?? card;
+    card.querySelector<HTMLElement>(sel("orz-board-card-link")) ?? card;
   target.focus({ preventScroll: false });
   target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 }

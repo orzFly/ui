@@ -1,4 +1,5 @@
 import { isElement, isNode, windowOf } from "../../lib/other-window.ts";
+import { sel } from "../../names/index.ts";
 
 /** What a mounted `FileDrop` gives the store, read afresh at every event. */
 export interface ZoneOptions {
@@ -44,7 +45,7 @@ interface Dropped {
   directory: boolean;
 }
 
-const SLOT = '[data-slot="file-drop"]';
+const DROP = sel("orz-file-drop");
 
 // While a drag is in the window the browser fires dragover every few hundred
 // milliseconds, even when the pointer rests. A cancelled drag (Esc) that
@@ -101,7 +102,7 @@ export function isEditable(target: EventTarget | null): boolean {
  * answers for.
  */
 function zoneAt(room: Room, target: EventTarget | null) {
-  const element = elementOf(target)?.closest(SLOT);
+  const element = elementOf(target)?.closest(DROP);
   if (!element) return null;
   return { element, zone: room.zones.get(element) };
 }

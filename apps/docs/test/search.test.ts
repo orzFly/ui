@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { afterAll, describe, expect, it } from "vitest";
+import { shortName } from "../../../packages/ui/src/names/hash.ts";
 import { fillTemplate } from "../scripts/html.ts";
 import { closeSearch, searchFiles } from "../scripts/search.ts";
 import { render } from "../src/entry-server.tsx";
@@ -173,8 +174,9 @@ describe("the search index", () => {
   );
 
   /** The words Pagefind keeps of a page, from its fragment: gzipped JSON behind a signature. */
-  const indexedText = async (route: string) => {
-    const html = fillTemplate(template, await render(route));
+  const indexedText = async (route: string) =>
+    indexed(route, fillTemplate(template, await render(route)));
+  const indexed = async (route: string, html: string) => {
     const files = await searchFiles([{ route, html }]);
     const fragment = files.find(({ path }) => path.startsWith("fragment/"));
     if (!fragment) throw new Error(`no fragment for ${route}`);
@@ -182,6 +184,23 @@ describe("the search index", () => {
     return (JSON.parse(text.slice(text.indexOf("{"))) as { content: string })
       .content;
   };
+
+  // `dev` names a part readably and a build in short; both are read the same.
+  it("leaves a code block's strips out, however the build spells their parts", async () => {
+    const block = (spell: (name: string) => string) =>
+      `<html><body><article data-pagefind-body><h1>Forms</h1><div class="x ${spell("orz-fence-tools")}">Fencewords</div><div class="${spell("orz-content-header")}">Headerwords</div><pre>const kept = 1;</pre><button class="${spell("orz-content-collapse-bar")}">Barwords</button></article></body></html>`;
+    for (const spell of [(name: string) => name, shortName]) {
+      const text = await indexed("/forms/", block(spell));
+      expect(text).toContain("const kept = 1;");
+      expect(text).not.toMatch(/Fencewords|Headerwords|Barwords/);
+    }
+    expect(
+      await indexed(
+        "/forms/",
+        block((name) => `not-${name}`),
+      ),
+    ).toContain("Fencewords");
+  });
 
   it("takes a Do or a Don't by its caption, not by the controls on its stage", async () => {
     const text = await indexedText("/guidelines/patterns/destructive-actions/");

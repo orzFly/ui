@@ -33,6 +33,7 @@ import { TooltipProvider } from "@orz/ui/components/tooltip";
 import { usePagedAppend } from "@orz/ui/hooks/use-paged-append";
 import { useSelection } from "@orz/ui/hooks/use-selection";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
+import { sel } from "@orz/ui/names";
 import {
   KanbanIcon,
   ListIcon,
@@ -220,7 +221,7 @@ export function Tasks() {
       .map((id) => root.querySelector<HTMLElement>(`[data-task="${id}"] a`))
       .find((each) => each !== null);
     const target =
-      link ?? root.querySelector<HTMLElement>("[data-slot=empty-state]");
+      link ?? root.querySelector<HTMLElement>(sel("orz-empty-state"));
     target?.focus({ preventScroll: true });
   };
   // After the commit that shows the change. Focus that is still somewhere is the user's, and stays.

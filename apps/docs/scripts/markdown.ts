@@ -13,6 +13,7 @@ import rehypeRemark from "rehype-remark";
 import remarkGfm from "remark-gfm";
 import remarkStringify from "remark-stringify";
 import { unified } from "unified";
+import { partSpellings } from "./part-names.ts";
 
 const EXAMPLES = fileURLToPath(new URL("../src/examples/", import.meta.url));
 
@@ -179,7 +180,7 @@ function card(link: Element): ElementContent[] | undefined {
   const parts = link.children.filter(
     (child): child is Element =>
       child.type === "element" &&
-      child.properties.dataSlot !== "link-card-label" &&
+      !hasPart(child, "orz-link-card-label") &&
       textOf(child).trim() !== "",
   );
   const [name, ...rest] = parts;
@@ -188,6 +189,15 @@ function card(link: Element): ElementContent[] | undefined {
     { ...link, children: name.children },
     text(`: ${rest.map(wordsOf).join(" ")}`),
   ];
+}
+
+/** Whether an element carries a part's class, readable or short. */
+function hasPart(node: Element, name: string): boolean {
+  const classes = node.properties.className;
+  return (
+    Array.isArray(classes) &&
+    partSpellings(name).some((spelling) => classes.includes(spelling))
+  );
 }
 
 /** A part's words, with parts set side by side and nothing between them (badges) listed. */

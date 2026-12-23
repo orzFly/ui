@@ -23,11 +23,6 @@ const ALIAS: Partial<Record<string, BadgeIntent>> = {
   destructive: "danger",
 };
 
-// A menu's and a select's rows recolour every descendant on highlight with a utility
-// (`HELD_LIT` in dropdown-menu.tsx and select.tsx), which a look's rule loses to: a tag's ink
-// stays an important utility until they no longer do.
-const HELD_INK = "text-(color:--tag-ink)!";
-
 /**
  * A badge's classes, for an element drawn as one that is not a `Badge`: the
  * part's class and one per look and intent, then `className`. An old status
@@ -119,11 +114,7 @@ function Badge({
     <Comp
       data-slot="badge"
       data-color={ink === undefined ? undefined : named ? color : "value"}
-      className={clsx(
-        badgeVariants({ variant, intent }),
-        variant === "marker" && ink !== undefined && HELD_INK,
-        className,
-      )}
+      className={clsx(badgeVariants({ variant, intent }), className)}
       style={
         ink === undefined
           ? style

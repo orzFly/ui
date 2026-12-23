@@ -1,24 +1,11 @@
 # Each word of a string in src/ that Tailwind compiles to a utility, one line for the class and
 # each file that writes it (test/no-utilities.test.ts):
 #
-#   <class> <file>: held: <why>    a class an element takes from the app's build
 #   <class> <file>: word: <what>   a string that only happens to be a utility's name
 #
-# A word listed for one file lets nothing through in another. The file is relative to
+# None reaches a class attribute: no app's Tailwind scans @orz/ui, so one there would draw
+# nothing. A word listed for one file lets nothing through in another. The file is relative to
 # packages/ui and carries no line, so an edit elsewhere in it leaves the line standing.
-#
-# held: an app's Tailwind generates these only while @orz/ui's styles.css scans dist/. UI-538
-# drops that scan once no held line is left: each first gets a home in its look, or is
-# rewritten.
-
-text-(color:--tag-ink)! src/components/badge.tsx: held: HELD_INK, a marker's ink over a lit menu row's ink on everything in it
-[@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:not-[.orz-checkbox-mark]:not-in-[.orz-checkbox-mark]:text-accent-foreground src/components/dropdown-menu.tsx: held: HELD_LIT_BESIDE_MARK, HELD_LIT sparing the check mark
-[@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground src/components/dropdown-menu.tsx: held: HELD_LIT, a lit row's ink over a caller's colours inside it
-[&_span]:text-transparent src/components/highlighted-input.tsx: held: HELD_COMPOSING, a caller's coloured spans go clear while text is composed
-[@container_style(--segment-rest:1)]:[&&_svg]:text-primary src/components/segmented-control.tsx: held: HELD_REST_ICON, an intent segment's icon at rest
-[@container_style(--select-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground src/components/select.tsx: held: HELD_LIT, a lit item's ink over a caller's colours inside it
-
-# word: a string that never reaches a class attribute, and only happens to be a utility's name.
 
 relative src/components/board.tsx: word: the drag copy's inline `position`
 absolute src/components/color-picker.tsx: word: a `ColorSurface`

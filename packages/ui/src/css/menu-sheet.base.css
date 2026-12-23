@@ -1,6 +1,13 @@
 /* What a sheet's title bar keeps with its look turned off: the touch spacing's height, which its
    buttons are tapped in, and a title that takes the rest of the bar and may shrink, so a long
-   one never pushes the close button off. */
+   one never pushes the close button off.
+
+   And where any sheet stands (shared/menu-sheet.css): the wrapper Radix places a menu, a popover
+   or a select in, which carries no class of the library's and is found by what it holds, pinned
+   to the bottom edge over the inline position floating-ui writes on it, above the on-screen
+   keyboard (menu-sheet/room.ts). Visible even inside a menu hidden while its submenu's sheet
+   stands in for it. floating-ui's will-change on a high-density screen would make the wrapper
+   the box its scrim fills. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -12,5 +19,14 @@
   .orz-menu-sheet-title {
     min-width: 0;
     flex: 1;
+  }
+  [data-radix-popper-content-wrapper]:has(> [data-form="sheet"]) {
+    /* biome-ignore-start lint/complexity/noImportantStyles: Radix's popper wrapper sets these inline, so only !important overrides them */
+    transform: none !important;
+    will-change: auto !important;
+    inset: auto 0 var(--menu-sheet-bottom, 0px) 0 !important;
+    min-width: 0 !important;
+    visibility: visible !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: Radix's popper wrapper sets these inline, so only !important overrides them */
   }
 }

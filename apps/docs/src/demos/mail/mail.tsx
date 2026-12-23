@@ -26,6 +26,7 @@ import { useVisualViewportInsets } from "@orz/ui/hooks/viewport-chrome";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { cn } from "@orz/ui/lib/utils";
+import { sel } from "@orz/ui/names";
 import { codeContent } from "@orz/ui-code";
 import { ContentRenderers } from "@orz/ui-content";
 import {
@@ -718,7 +719,7 @@ export function Mail() {
     if (id !== undefined) focusRow(id);
     else {
       listScroll.current
-        ?.querySelector<HTMLElement>("[data-slot=empty-state]")
+        ?.querySelector<HTMLElement>(sel("orz-empty-state"))
         ?.focus({ preventScroll: true });
     }
   };

@@ -1,8 +1,7 @@
 // What a package's test/no-utilities.test.ts reads: each word of its src/'s strings, and each key
 // of an object a class list joins (`clsx({ hidden })`), that Tailwind compiles. A part draws from
-// its look, so such a word reaches an element only while the app's Tailwind scans the package's
-// dist/, which UI-538 drops. Comments, types and import paths are not read: none reaches an
-// element.
+// its look, and no app's Tailwind scans a package, so such a word on an element draws nothing.
+// Comments, types and import paths are not read: none reaches an element.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile } from "@tailwindcss/node";
@@ -280,18 +279,24 @@ export async function utilitiesIn(packageDir: string): Promise<Utilities> {
   return { found, stale, untraced, cn };
 }
 
+// `dataSlot` is the attribute's name in a hast tree, which a script reads a page's HTML into.
 const SLOT_READ =
-  /\[data-slot|getAttribute\(\s*["']data-slot|\bdataset\.slot\b/;
+  /\[data-slot|getAttribute\(\s*["']data-slot|\bdataset\.slot\b|\bdataSlot\b/;
 
-/** Each line of a package's src/, its CSS included, and of its styles.css that finds an element by `data-slot`. */
-export function slotReadsIn(packageDir: string): string[] {
-  const files = readdirSync(join(packageDir, "src"), {
-    recursive: true,
-    encoding: "utf8",
-  })
-    .filter((file) => /\.(tsx?|css)$/.test(file))
-    .map((file) => `src/${file.replaceAll("\\", "/")}`);
-  if (existsSync(join(packageDir, "styles.css"))) files.push("styles.css");
+/**
+ * Each line of a package's or an app's `dirs`, CSS included, and of the stylesheets at its root
+ * that finds an element by `data-slot`, which a production build does not write.
+ */
+export function slotReadsIn(
+  packageDir: string,
+  dirs: readonly string[] = ["src"],
+): string[] {
+  const files = dirs.flatMap((dir) =>
+    readdirSync(join(packageDir, dir), { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.(tsx?|css)$/.test(file))
+      .map((file) => `${dir}/${file.replaceAll("\\", "/")}`),
+  );
+  files.push(...readdirSync(packageDir).filter((file) => /\.css$/.test(file)));
   return files.sort().flatMap((file) =>
     readFileSync(join(packageDir, file), "utf8")
       .split("\n")

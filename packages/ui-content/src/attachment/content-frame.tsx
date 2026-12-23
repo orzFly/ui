@@ -8,6 +8,7 @@ import {
   ToolbarItemText,
   ToolbarSpacer,
 } from "@orz/ui/components/toolbar";
+import { clsx } from "clsx";
 import * as React from "react";
 import { partClass } from "../names.ts";
 
@@ -80,7 +81,7 @@ export function ContentHeader({
       data-slot="content-header"
       aria-labelledby={named ? nameId : undefined}
       aria-label={named ? undefined : label}
-      className={className}
+      className={clsx(partClass("content-header"), className)}
     >
       {/* With no words to cut, the item is as wide as its marker, which the
           bar then counts, and the room after it is a spacer's: a flexible

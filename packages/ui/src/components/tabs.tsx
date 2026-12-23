@@ -56,7 +56,11 @@ class TabsStore extends TabNavStore {
   strip: HTMLElement | null = null;
 
   constructor() {
-    super({ words: WORDS, full: "--tabs-full", least: "--tabs-least" });
+    super({
+      words: cls("orz-tabs-trigger-text"),
+      full: "--tabs-full",
+      least: "--tabs-least",
+    });
   }
 
   protected override box(): HTMLElement | null {

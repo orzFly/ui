@@ -209,7 +209,7 @@ function SelectContent({
   const form = useContext(SelectFormContext);
   const sheet = form?.sheet ?? false;
   // Aligned to the item, Radix lays the list over the field; a sheet is
-  // placed by theme.css over the popper's place instead.
+  // placed by menu-sheet.base.css over the popper's place instead.
   const position = sheet ? "popper" : positionProp;
   const titleId = useId();
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
@@ -294,15 +294,6 @@ function SelectLabel({
   );
 }
 
-// The focus's text colour reaches what is inside an item, the caller's words and icons included,
-// through --select-item-lit, as a DropdownMenuItem's highlight does through --menu-item-lit
-// (dropdown-menu.tsx): the look sets it on the focused item, and this rule under a container
-// query on it colours what is inside. It stays a class rather than a rule of the look's, which
-// would lose to the caller's own colours inside the item that the focus's colour is there to
-// replace.
-const HELD_LIT =
-  "[@container_style(--select-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground";
-
 function SelectItem({
   className,
   children,
@@ -311,7 +302,7 @@ function SelectItem({
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
-      className={clsx(partClass("select-item"), HELD_LIT, className)}
+      className={clsx(partClass("select-item"), className)}
       {...props}
     >
       <span
