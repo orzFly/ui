@@ -1,7 +1,8 @@
 import type { ContentSource } from "@orz/ui-content";
 import type { FileResolver } from "@orz/ui-markdown";
 import { useEffect, useState } from "react";
-import { FILES } from "./files.ts";
+import appendixText from "./attachment/appendix.md?raw";
+import { FILES, hydratedResolver } from "./files.ts";
 
 /**
  * How long the lookup takes: past the half second a placeholder waits before it fades in, so the
@@ -44,12 +45,44 @@ export function useSlowLookup(
     return () => clearTimeout(timer);
   }, []);
   if (!answered) return undefined;
+  return answerTo(href, source, FILES[addressOf(href)?.name ?? ""]);
+}
+
+/** What the lookup says of an address whose name is `file`'s, or no file's. */
+function answerTo(
+  href: string,
+  source: ContentSource,
+  file: ContentSource | undefined,
+): ContentSource | null {
   const address = addressOf(href);
   if (address === null) return source;
-  const file = FILES[address.name];
-  if (file === undefined || address.as === "missing") return null;
+  if (file?.kind !== "file" || address.as === "missing") return null;
   return address.as === "deleted" ? { ...file, deleted: true } : file;
 }
+
+const served = hydratedResolver(
+  {
+    ...FILES,
+    "appendix.md": { ...FILES["appendix.md"], text: appendixText },
+  } as typeof FILES,
+  (href) => addressOf(href)?.name,
+);
+
+/** The same answers with no wait, for a page that opens on them, one rendered on a server too. */
+function useKnownLookup(
+  href: string,
+  source: ContentSource,
+): ContentSource | null {
+  const known = served.resolve(href) ?? undefined;
+  const file = served.useSource?.(href, known ?? source);
+  return answerTo(href, source, known && (file ?? undefined));
+}
+
+/** `SLOW_LOOKUP`'s resolver, its answers there from the first frame. */
+export const KNOWN_LOOKUP: FileResolver = {
+  resolve: resolveAddress,
+  useSource: useKnownLookup,
+};
 
 /** One resolver for the three file plugins, its lookup slow enough to watch. */
 export const SLOW_LOOKUP: FileResolver = {

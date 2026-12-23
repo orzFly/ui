@@ -141,7 +141,10 @@ function ParsedMail({
   controlsTarget: ContentTitleBarSlot | undefined;
 }) {
   const parsed = useParsedMail(raw);
-  if (parsed.status === "reading") return <MailReading />;
+  if (parsed.status === "reading") {
+    // In a card, one wait with the one for the message itself.
+    return placement === "document" ? <ContentLoading /> : <MailReading />;
+  }
   if (parsed.status === "unavailable") {
     // Alone in the pane, so centred in it. With nothing to download the
     // fallback is only the name, which the viewer's title already shows.

@@ -3,9 +3,10 @@
    cut), which takes a hidden overflow, not a clip.
 
    Cut (`data-cut`), the body is 20 lines of a code view's 20px and its 8px above and below, or
-   half the screen where that is shorter: `CAP_PX` in content-collapse.tsx is the same number. While
-   it is first measured (`data-measuring`) it is held to 1.5 times that, the height up to which it
-   would be drawn whole. Printed, all of it is drawn, in a rule that repeats both states so it
+   half the screen where that is shorter: `CAP_PX` in content-collapse.tsx is the same number. Until
+   it is measured (`data-measuring`), as a server sends it, it is held to the cut and its bar
+   together: a long body, which most past that height are, then stands as tall as it will. One
+   that proves to be drawn whole, up to 1.5 times the cut, grows. Printed, all of it is drawn, in a rule that repeats both states so it
    weighs what they do and comes after them.
 
    The root is the fade's containing block only while there is a fade: always on, it would become
@@ -23,8 +24,11 @@
   }
 
   .orz-content-collapse-box[data-measuring] {
-    max-height: min(624px, 75vh);
+    max-height: calc(min(416px, 50vh) + var(--spacing-row, 1.75rem));
     overflow: hidden;
+    @variant touch {
+      max-height: calc(min(416px, 50vh) + var(--spacing-touch, 36px));
+    }
   }
   .orz-content-collapse-box[data-cut] {
     max-height: min(416px, 50vh);

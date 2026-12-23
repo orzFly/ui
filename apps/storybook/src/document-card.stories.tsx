@@ -2,7 +2,7 @@ import { textFile } from "@orz/fixtures/files.ts";
 import { Badge } from "@orz/ui/components/badge";
 import { ToolbarButton } from "@orz/ui/components/toolbar";
 import { codeContent } from "@orz/ui-code";
-import { Content } from "@orz/ui-content";
+import { Content, ContentLoading } from "@orz/ui-content";
 import { DocumentCard } from "@orz/ui-content/attachment";
 import { markdownContent } from "@orz/ui-markdown";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -53,6 +53,14 @@ export const Playground: Story = {};
  */
 export const Overflowing: Story = {
   args: { children: <>{LINES}</> },
+};
+
+/**
+ * While its body is a `ContentLoading`, a card told what is coming is as tall as it will be with
+ * it: cut, or a view that keeps to the cut's height. `attachmentCard` tells it from the file.
+ */
+export const Waiting: Story = {
+  args: { wait: "cut", children: <ContentLoading /> },
 };
 
 /**

@@ -48,6 +48,18 @@ export type ContentSource =
        */
       load?: (signal: AbortSignal) => Promise<string>;
       /**
+       * The text itself, where the app has it already: a renderer draws it in its first frame, one
+       * rendered on a server included, and neither calls `load` nor fetches anything.
+       */
+      text?: string;
+      /**
+       * Whether a card will cut the text, where the app knows: while it is on its way, the card is
+       * then as tall as it will be, and nothing below moves when it comes. Default: whether `size`
+       * is `LONG_TEXT_BYTES` or more, except for a message, whose size is mostly headers and
+       * attachments, and a diagram, whose drawing its source does not tell.
+       */
+      long?: boolean;
+      /**
        * The file was deleted. Links and embeds of it draw it struck through, as deleted, instead
        * of a link to nothing or a broken image.
        */

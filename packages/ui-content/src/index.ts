@@ -19,6 +19,7 @@ export {
   isTomlFile,
   isVideoFile,
   isYamlFile,
+  LONG_TEXT_BYTES,
   TEXT_PREVIEW_HARD_MAX_BYTES,
   TEXT_PREVIEW_MAX_BYTES,
   type TextPreviewLimits,

@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useState,
 } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import {
@@ -354,6 +355,30 @@ describe("useSourceText", () => {
     render(<Text source={inline("now")} />);
     expect(latest?.status).toBe("ready");
     expect(latest?.text).toBe("now");
+  });
+
+  it("returns a file's own text at once, on a server too, and asks for nothing", () => {
+    const load = vi.fn(async () => "loaded");
+    const fetched = vi.fn();
+    vi.stubGlobal("fetch", fetched);
+    const known: ContentSource = {
+      kind: "file",
+      name: "a.md",
+      url: "/a.md",
+      load,
+      text: "known",
+    };
+    renderToString(<Text source={known} />);
+    expect(latest).toMatchObject({ status: "ready", text: "known" });
+    const { rerender } = render(<Text source={known} />);
+    expect(latest).toMatchObject({ status: "ready", text: "known" });
+    rerender(<Text source={{ ...known, text: "" }} />);
+    expect(latest).toMatchObject({ status: "ready", text: "" });
+    // Still being looked up, the file is not read, whatever is known of it.
+    rerender(<Text source={{ ...known, pending: true }} />);
+    expect(latest?.status).toBe("loading");
+    expect(load).not.toHaveBeenCalled();
+    expect(fetched).not.toHaveBeenCalled();
   });
 
   it("uses load, and reports loading until it settles", async () => {

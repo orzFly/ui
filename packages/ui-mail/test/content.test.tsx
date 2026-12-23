@@ -342,6 +342,22 @@ describe("emlContent in a card", () => {
       .filter((el) => !el.closest("[data-toolbar-internal], [inert]"))
       .map((el) => el.getAttribute("aria-label") ?? el.textContent);
 
+  it("waits in a card under one placeholder, for its bytes and then for its reading", async () => {
+    const { container } = drawCard(eml({ size: MULTI.length }));
+    const seen = new Set<string>();
+    for (let i = 0; i < 200 && !container.querySelector("article"); i++) {
+      seen.add(
+        container.querySelector("[data-slot=content-loading]") === null
+          ? (container.querySelector("[data-slot=document-card-body]")
+              ?.textContent ?? "")
+          : "placeholder",
+      );
+      await act(() => new Promise((done) => setTimeout(done, 5)));
+    }
+    expect(container.querySelector("article")).not.toBeNull();
+    expect([...seen]).toEqual(["placeholder"]);
+  });
+
   it("is drawn in a card as the message, its format switch and Source in the header", async () => {
     const { container } = drawCard(eml({ size: MULTI.length }));
     expect((await screen.findByRole("heading")).textContent).toBe("Hello");

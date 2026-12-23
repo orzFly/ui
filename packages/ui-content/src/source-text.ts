@@ -41,7 +41,7 @@ async function fetchText(url: string, signal: AbortSignal): Promise<string> {
 }
 
 /**
- * The text of a source. Inline text is ready at once. A file calls `load` when it has one and
+ * The text of a source. Inline text is ready at once, and so is a file's `text`. Any other file calls `load` when it has one and
  * fetches its `rawUrl`, else its `url`, otherwise (`rawUrlOf`), and the load is aborted on unmount
  * and when the source changes.
  *
@@ -58,12 +58,14 @@ export function useSourceText(source: ContentSource): SourceText {
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const file = source.kind === "file" ? source : undefined;
+  const known =
+    source.kind === "inline" || !source.pending ? source.text : undefined;
   const latestLoad = useRef(file?.load);
   latestLoad.current = file?.load;
 
   const raw = file === undefined ? undefined : rawUrlOf(file);
   const key: Key | undefined =
-    file === undefined || file.pending
+    file === undefined || file.pending || known !== undefined
       ? undefined
       : {
           name: file.name,
@@ -123,9 +125,7 @@ export function useSourceText(source: ContentSource): SourceText {
     return () => controller.abort();
   }, [name, url, keyLoad, attempt]);
 
-  if (source.kind === "inline") {
-    return { status: "ready", text: source.text, retry };
-  }
+  if (known !== undefined) return { status: "ready", text: known, retry };
   // A result settled for an earlier key is stale: report loading until this key's load settles,
   // rather than the previous file's text for one render.
   if (

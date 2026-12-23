@@ -32,7 +32,11 @@ export {
   ContentHeader,
   type ContentHeaderProps,
 } from "./content-frame.tsx";
-export { DocumentCard, type DocumentCardProps } from "./document-card.tsx";
+export {
+  DocumentCard,
+  type DocumentCardProps,
+  type DocumentCardWait,
+} from "./document-card.tsx";
 export { fileIcon, type IconSubject, iconFor, iconForLang } from "./icon.ts";
 export {
   DEFAULT_IMAGE_LOOK,

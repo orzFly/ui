@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { partClass } from "../names.ts";
 import { useViewerImage } from "./viewer-image.ts";
 
@@ -176,8 +177,12 @@ export function ContentCollapseBody({
     if (!measures || el === null) return;
     const check = () => setTall(el.offsetHeight > threshold());
     window.addEventListener("resize", check);
+    // Before the frame is painted: a body that has just arrived, its text or its picture, would
+    // else show at its whole height for one, and all that stands below it with it.
     const observer =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => flushSync(check));
     observer?.observe(el);
     return () => {
       window.removeEventListener("resize", check);

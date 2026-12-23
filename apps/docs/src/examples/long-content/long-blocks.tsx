@@ -45,13 +45,17 @@ and tag again; never move a tag that has been pushed.
 const PLUGINS = [
   markdownEmbeds(
     hydratedResolver({
-      "runbook.md": textFile("runbook.md", "text/markdown", RUNBOOK),
+      // Its text is here already, so it is drawn with the page.
+      "runbook.md": {
+        ...textFile("runbook.md", "text/markdown", RUNBOOK),
+        text: RUNBOOK,
+      },
       "demo.html": textFile("demo.html", "text/html", pageText),
-      "cover-letter.eml": textFile(
-        "cover-letter.eml",
-        "message/rfc822",
-        SERIES_EML,
-      ),
+      // A message is read in the browser alone: its card waits at the height it will have.
+      "cover-letter.eml": {
+        ...textFile("cover-letter.eml", "message/rfc822", SERIES_EML),
+        long: true,
+      },
     }),
   ),
 ];

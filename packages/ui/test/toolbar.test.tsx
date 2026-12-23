@@ -17,6 +17,7 @@ import {
   onTestFinished,
   vi,
 } from "vitest";
+import { Button } from "../src/components/button.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -2293,14 +2294,20 @@ describe("Toolbar size xs, pane and ToolbarFocusable", () => {
     expect(sizeOf(trigger())).toBe("icon-xs");
   });
 
-  it("caps a prerendered xs bar's row at an xs control, unless the caller sets the cap", () => {
-    const bar = (className?: string) =>
+  it("caps a prerendered bar's row at its own controls' height, unless the caller sets the cap", () => {
+    const bar = (
+      className?: string,
+      size: "xs" | "sm" | "default" = "xs",
+      control = (
+        <ToolbarButton aria-label="Archive">
+          <Icon />
+        </ToolbarButton>
+      ),
+    ) =>
       prerendered(
         renderToString(
-          <Toolbar aria-label="Header" size="xs" className={className}>
-            <ToolbarButton aria-label="Archive">
-              <Icon />
-            </ToolbarButton>
+          <Toolbar aria-label="Header" size={size} className={className}>
+            {control}
           </Toolbar>,
         ),
       ).querySelector("[data-slot=toolbar]") as Element;
@@ -2313,20 +2320,25 @@ describe("Toolbar size xs, pane and ToolbarFocusable", () => {
     expect(partCascaded(xs, "--toolbar-row-cap", { touch: true })).toMatch(
       /^var\(--spacing-field-touch\b/,
     );
-    // A bar of another size leaves the row at a control's height.
+    // An `sm` bar, and an `xs` one with an `sm` button in it, as a form's foot has.
+    const foot = bar(
+      undefined,
+      "xs",
+      <ToolbarItem>
+        <Button size="sm">Save</Button>
+      </ToolbarItem>,
+    );
+    for (const sm of [bar(undefined, "sm"), foot]) {
+      expect(partCascaded(sm, "--toolbar-row-cap")).toMatch(
+        /^var\(--spacing-control-sm\b/,
+      );
+      expect(partCascaded(sm, "--toolbar-row-cap", { touch: true })).toMatch(
+        /^var\(--spacing-field-touch\b/,
+      );
+    }
+    // The default size leaves the row at a control's height.
     expect(
-      partCascaded(
-        prerendered(
-          renderToString(
-            <Toolbar aria-label="Header" size="sm">
-              <ToolbarButton aria-label="Archive">
-                <Icon />
-              </ToolbarButton>
-            </Toolbar>,
-          ),
-        ).querySelector("[data-slot=toolbar]") as Element,
-        "--toolbar-row-cap",
-      ),
+      partCascaded(bar(undefined, "default"), "--toolbar-row-cap"),
     ).toBeUndefined();
     // The caller's own cap, a class, wins over the bar's on any pointer.
     const own = bar("[--toolbar-row-cap:2rem]");

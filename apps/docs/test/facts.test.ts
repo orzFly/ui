@@ -14,6 +14,7 @@ import { ANSI_PREVIEW_MAX_BYTES } from "@orz/ui-ansi";
 import { CAST_MAX_BYTES } from "@orz/ui-asciinema";
 import { LARGE_DIFF_LINES } from "@orz/ui-code";
 import {
+  LONG_TEXT_BYTES,
   TEXT_PREVIEW_HARD_MAX_BYTES,
   TEXT_PREVIEW_MAX_BYTES,
 } from "@orz/ui-content";
@@ -411,6 +412,7 @@ describe("package READMEs", () => {
   );
   const limits: Record<string, number> = {
     ANSI_PREVIEW_MAX_BYTES,
+    LONG_TEXT_BYTES,
     CAST_MAX_BYTES,
     HEX_PREVIEW_MAX_BYTES,
     LARGE_DIFF_LINES,
@@ -555,14 +557,13 @@ describe("package READMEs", () => {
       "packages/ui-content/src/attachment/content-collapse.tsx",
     );
     const base = read("packages/ui-content/src/css/content-collapse.base.css");
-    const heights = (state: string) =>
-      captured(
-        base,
-        new RegExp(
-          `\\.orz-content-collapse-box\\[${state}\\] \\{ max-height: min\\((\\d+)px, (\\d+)vh\\);`,
-        ),
-      );
-    const [px = "", vh = ""] = heights("data-cut");
+    const flat = (path: string) => read(path).replace(/\s+/g, " ");
+    const body = flat("packages/ui-content/src/css/content-collapse.base.css");
+    const card = flat("packages/ui-content/src/css/document-card.base.css");
+    const [px = "", vh = ""] = captured(
+      base,
+      /\.orz-content-collapse-box\[data-cut\] \{ max-height: min\((\d+)px, (\d+)vh\);/,
+    );
     expect(captured(source, /const CAP_PX = (\d+);/)).toEqual([px]);
     // "or half the screen"
     expect(vh).toBe("50");
@@ -573,10 +574,21 @@ describe("package READMEs", () => {
         /return ([\d.]+) \* Math\.min\(CAP_PX, window\.innerHeight \/ 2\)/,
       ),
     ).toEqual(["1.5"]);
-    expect(heights("data-measuring").map(Number)).toEqual([
-      1.5 * Number(px),
-      1.5 * Number(vh),
-    ]);
+    // Unmeasured, a body is as tall as one that is cut, with its bar; so is the wait for one. A
+    // view that keeps to the cut by itself waits at the cut alone.
+    const cut = `min(${px}px, ${vh}vh)`;
+    for (const [row, on] of [
+      ["var(--spacing-row, 1.75rem)", ""],
+      ["var(--spacing-touch, 36px)", "@variant touch { "],
+    ]) {
+      expect(body).toContain(`${on}max-height: calc(${cut} + ${row});`);
+      expect(card).toContain(`${on}min-height: calc(${cut} + ${row});`);
+    }
+    expect(card).toContain(`min-height: ${cut};`);
+    // "from 4 KB"
+    expect(
+      read("apps/docs/src/content/guidelines/patterns/long-content.mdx"),
+    ).toContain(`from ${LONG_TEXT_BYTES / 1024} KB`);
     // pierre's lines: 20px, with 8px above and below them.
     const lines = (Number(px) - 2 * 8) / 20;
     for (const [path, pattern] of [

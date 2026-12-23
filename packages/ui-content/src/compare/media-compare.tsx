@@ -452,7 +452,8 @@ function SideBySide({
             ...(align === "center" ? { marginInline: "auto" } : {}),
           }
         : {}),
-      ...(held && side.size !== null
+      // Before the picture comes too: it may be a plain <img>, which has no height until then.
+      ...((held || widest !== null) && side.size !== null
         ? { aspectRatio: `${side.size.width} / ${side.size.height}` }
         : {}),
     };

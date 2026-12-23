@@ -969,10 +969,21 @@ describe("a side whose picture is on its way", () => {
     renderCompare({ after: { ...side("v5", TALL), loading: true } });
     expect(box("after")?.style.aspectRatio).toBe("720 / 460");
     expect(box("after")?.querySelector("[data-slot=skeleton]")).not.toBeNull();
-    expect(box("before")?.style.aspectRatio).toBe("");
     expect(skeletons()).toHaveLength(1);
     expect(mode("Swipe").disabled).toBe(false);
     expect(mode("Difference").disabled).toBe(false);
+  });
+
+  it("holds the box of a plain <img> too, once both sizes are known", () => {
+    const { rerender } = renderCompare({ after: side("v5", TALL) });
+    expect(box("before")?.style.aspectRatio).toBe("720 / 400");
+    expect(box("after")?.style.aspectRatio).toBe("720 / 460");
+    expect(skeletons()).toHaveLength(0);
+    // Its share of the width waits on the other's, and its height with it.
+    rerender(
+      <MediaCompare before={side("v2", SAME)} after={side("v5", null)} />,
+    );
+    expect(box("before")?.style.aspectRatio).toBe("");
   });
 
   it.each(["swipe", "onion", "diff"] as const)(

@@ -105,6 +105,63 @@ describe("attachmentCard", () => {
     ).toBe("Download");
   });
 
+  it.each([
+    // What is drawn in a view as tall as the cut, whatever its size.
+    ["page.html", { size: 200 }, "view"],
+    ["data.json", { size: 9000 }, "view"],
+    ["guide.md", { size: 4096 }, "cut"],
+    ["guide.md", { size: 4095 }, undefined],
+    // What the app says goes before what the size does.
+    ["guide.md", { size: 200, long: true }, "cut"],
+    ["guide.md", { size: 9000, long: false }, undefined],
+    // A size that tells nothing of the height.
+    ["letter.eml", { size: 90_000 }, undefined],
+    ["letter.eml", { size: 90_000, long: true }, "cut"],
+    ["flow.mmd", { size: 9000 }, undefined],
+    // While the app looks the file up, too.
+    ["guide.md", { size: 9000, pending: true }, "cut"],
+  ] as const)(
+    "waits for %s (%o) as tall as it will be: %s",
+    (name, extra, wait) => {
+      const waiting: ContentRenderer = {
+        name: "waiting",
+        accepts: (source) => source.kind === "file",
+        Component: () => <ContentLoading />,
+      };
+      const { container, rerender } = render(
+        <ContentRenderers renderers={[attachmentCard(), waiting]}>
+          <Content source={file(name, extra)} placement="document" />
+        </ContentRenderers>,
+      );
+      const body = () =>
+        container.querySelector("[data-slot=document-card-body]") as Element;
+      const least = (touch = false) =>
+        partCascaded(body(), "min-height", { touch });
+      const cut = "min(416px, 50vh)";
+      expect(least()).toBe(
+        wait === undefined
+          ? undefined
+          : wait === "view"
+            ? cut
+            : `calc(${cut} + var(--spacing-row, 1.75rem))`,
+      );
+      if (wait === "cut")
+        expect(least(true)).toBe(`calc(${cut} + var(--spacing-touch, 36px))`);
+      // Drawn, it is as tall as it is.
+      rerender(
+        <ContentRenderers
+          renderers={[
+            attachmentCard(),
+            { ...waiting, Component: () => <p>drawn</p> },
+          ]}
+        >
+          <Content source={file(name, extra)} placement="document" />
+        </ContentRenderers>,
+      );
+      expect(least()).toBeUndefined();
+    },
+  );
+
   it("names the file by a link to it, whose plain click opens the viewer", () => {
     const { container } = render(
       <ContentRenderers renderers={RENDERERS}>

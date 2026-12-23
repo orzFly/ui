@@ -302,6 +302,12 @@ export const TEXT_PREVIEW_MAX_BYTES = 1024 * 1024;
  */
 export const TEXT_PREVIEW_HARD_MAX_BYTES = 10 * 1024 * 1024;
 
+/**
+ * From this size on a text file is taken to be longer than a card shows. Set in a document's 16px,
+ * the widest a line of prose is read, 4 KiB runs to twice a card's cut, and code to more.
+ */
+export const LONG_TEXT_BYTES = 4 * 1024;
+
 export type TextPreviewLimits = {
   /** Previews on its own up to this. Default `TEXT_PREVIEW_MAX_BYTES`. */
   max?: number;
