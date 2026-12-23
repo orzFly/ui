@@ -2,8 +2,10 @@ import {
   ENCODING_SAMPLES,
   reportCopy,
   SAMPLE_PNG,
+  SILENT_SOURCE,
   syntheticBytes,
   syntheticSource,
+  UNREADABLE_SOURCE,
 } from "@orz/fixtures/hex.ts";
 import { Button } from "@orz/ui/components/button";
 import { Input } from "@orz/ui/components/input";
@@ -16,12 +18,25 @@ import {
 } from "@orz/ui-hex";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fn } from "storybook/test";
+import { expect, fireEvent, fn, within } from "storybook/test";
 import { argsUpdater } from "./args.ts";
 import { withHeight } from "./decorators.tsx";
 
 const PNG = bytesSource(SAMPLE_PNG);
 const EMPTY = new Uint8Array(0);
+
+// 00 is a zero byte, 0A and 0D are controls, FE and FF no ASCII character.
+const KINDS = bytesSource(
+  Uint8Array.of(
+    ...[0x00, 0x0a, 0x41, 0xff],
+    ...[0x00, 0x42, 0x0d, 0x43],
+    ...[0xfe, 0x44, 0x00, 0x45],
+  ),
+);
+const ONE_ROW = bytesSource(Uint8Array.of(0x0a, 0x4f, 0x4b, 0x00));
+const SHORT_ROW = bytesSource(Uint8Array.of(0x4f, 0x4b, 0x0a, 0x00, 0x4f));
+// Two three-byte characters in rows of four: one within its row, one whose first byte ends a row.
+const WIDE_GLYPHS = bytesSource(new TextEncoder().encode("a世ABC界DE"));
 
 const PLAYGROUND = `import { bytesSource, HexView } from "@orz/ui-hex";
 import "@orz/ui-hex/styles.css";
@@ -270,5 +285,124 @@ export const ReadErrors: Story = {
         onEncodingChange={(encoding) => updateArgs({ encoding })}
       />
     );
+  },
+};
+
+/**
+ * Each thing a view draws, once, in rows of four bytes: a range in either pane, glyphs of several
+ * bytes, bytes on their way and bytes that failed, each handle, no frame, and each part left out.
+ * The play opens the last view's encoding menu on a name that finds one row by its alias, then
+ * rests a pointer on an unselected zero byte and on a glyph with one of its bytes selected.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  // Without the meta's encoding each view keeps one of its own.
+  args: { rows: 1, columns: 4, groupSize: 2, encoding: undefined },
+  render: (args) => (
+    <div className="flex flex-wrap items-start gap-4">
+      <HexView
+        {...args}
+        aria-label="Hex selection"
+        source={KINDS}
+        rows={3}
+        defaultSelection={{ anchor: 1, focus: 9, pane: "hex" }}
+      />
+      <HexView
+        {...args}
+        aria-label="Glyphs"
+        source={WIDE_GLYPHS}
+        rows={3}
+        defaultEncoding="utf-8"
+        defaultSelection={{ anchor: 1, focus: 1, pane: "text" }}
+      />
+      <HexView
+        {...args}
+        aria-label="Text selection"
+        source={ONE_ROW}
+        defaultSelection={{ anchor: 1, focus: 2, pane: "text" }}
+      />
+      <HexView
+        {...args}
+        aria-label="Short last row"
+        source={SHORT_ROW}
+        rows={2}
+        showAddresses={false}
+        showEncodingPicker={false}
+      />
+      <HexView {...args} aria-label="Loading" source={SILENT_SOURCE} />
+      <HexView
+        {...args}
+        aria-label="Hex pane alone"
+        source={ONE_ROW}
+        showColumnLabels={false}
+        showText={false}
+        showStatusBar={false}
+      />
+      <HexView
+        {...args}
+        aria-label="Fitted columns, both handles"
+        source={ONE_ROW}
+        columns="auto"
+        maxColumns={4}
+        resizable
+      />
+      <HexView
+        {...args}
+        aria-label="Horizontal handle"
+        source={ONE_ROW}
+        resizable="horizontal"
+      />
+      <HexView
+        {...args}
+        aria-label="Vertical handle"
+        source={ONE_ROW}
+        resizable="vertical"
+      />
+      <div className="h-28 w-80">
+        <HexView
+          {...args}
+          aria-label="No frame"
+          source={ONE_ROW}
+          rows={undefined}
+          frame={false}
+        />
+      </div>
+      <div className="w-80">
+        <HexView
+          {...args}
+          aria-label="No frame, fitted columns"
+          source={ONE_ROW}
+          columns="auto"
+          maxColumns={4}
+          frame={false}
+        />
+      </div>
+      <HexView {...args} aria-label="Failed" source={UNREADABLE_SOURCE} />
+    </div>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const view = (name: string) => canvas.getByRole("application", { name });
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      within(view("Failed")).getByRole("button", {
+        name: "Text encoding: ASCII",
+      }),
+    );
+    await userEvent.type(
+      await body.findByRole("combobox", { name: "Filter encodings" }),
+      "sjis",
+    );
+    // The count comes once the typing has rested; the menu changes no more after it.
+    await body.findByText("1 result");
+    // Last, and as a bare event: a pointer that moves away takes its hover along.
+    for (const [name, offset] of [
+      ["Hex selection", 0],
+      ["Glyphs", 2],
+    ] as const) {
+      const cell = view(name).querySelector(`[data-offset="${offset}"]`);
+      if (cell) await fireEvent.pointerMove(cell);
+      expect(cell).toHaveAttribute("data-hover");
+    }
   },
 };

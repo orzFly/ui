@@ -1,0 +1,269 @@
+/* What a hex view keeps with its look turned off: the grid. A dump is read by its columns, so
+   bytes stay in them, glyphs over their bytes and rows at the height the view counts in, and what
+   is painted on that grid is the look's (hex.css). So more is here than a size and a place:
+   - the face, its tabular figures and the row's line height: a hex cell is as wide as its digits,
+     so another face pulls the columns apart, and `columns="auto"` measures one cell and takes the
+     rest to be as wide. The font's size is the look's, but for a control code's two letters,
+     which are stacked in one row and at the text's own size run over the rows round it;
+   - `display` on the view, a row, a cell and a glyph, and the header's labels' `contents`, without
+     which they are one box and every column is off;
+   - a cell's inline padding, which the width of a cell without digits is worked out from, and a
+     text cell's centring.
+   `user-select` and `touch-action` are here as a drag selects bytes, not text, and
+   `content-visibility` as it is speed, not looks.
+
+   The component reads `--hex-row-height` and `--hex-header-height` in the scroller's inline
+   height, and measures both through the two probes.
+
+   The --hex-* defaults, here and in hex.css, are declared on the view itself, so what they read
+   (`--primary`, the `--background` a card hands down) resolves against whichever theme sits above
+   it; an override therefore has to target .orz-hex itself, not an ancestor. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-hex {
+    --hex-font: var(
+      --font-mono,
+      ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      Consolas,
+      monospace
+    );
+    --hex-row-height: var(--spacing-row-dense, 1.375rem);
+    /* Not documented as tokens: cell geometry the panes and header share. */
+    --hex-cell-pad: 0.25rem;
+    --hex-group-gap: 0.6rem;
+    --hex-text-cell: 1.6ch;
+    --hex-header-height: var(--hex-row-height);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    font-family: var(--hex-font);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--hex-row-height);
+    user-select: none;
+    touch-action: pan-x pan-y;
+  }
+  /* The column labels' row is a row tall with a pointer. On touch it is as tall as the encoding
+     picker's hit area, which the scroller it heads would clip, and the status bar as tall as the
+     typing mode's, which the frame would. */
+  .orz-hex {
+    @variant touch {
+      --hex-header-height: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-hex[data-fill] {
+    height: 100%;
+  }
+  /* As wide as the most columns need, so that a narrower width is the limit the columns are
+     fitted to. */
+  .orz-hex[data-columns-auto] {
+    width: var(--hex-auto-width, max-content);
+  }
+  .orz-hex:is(
+    .orz-hex--resizable-both,
+    .orz-hex--resizable-horizontal,
+    .orz-hex--resizable-vertical
+  ) {
+    min-width: 10rem;
+    min-height: 6rem;
+  }
+  .orz-hex--resizable-both {
+    resize: both;
+  }
+  .orz-hex--resizable-horizontal {
+    resize: horizontal;
+  }
+  .orz-hex--resizable-vertical {
+    resize: vertical;
+  }
+  /* In a surface that frames it already: the surface's whole width, whatever its columns need. */
+  .orz-hex[data-frame="none"],
+  .orz-hex[data-frame="none"][data-columns-auto] {
+    width: 100%;
+  }
+
+  .orz-hex-measure {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* One element carries both classes, and the order gives it the header's height. */
+  .orz-hex-probe {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+    width: 0;
+    height: var(--hex-row-height);
+  }
+  .orz-hex-header-probe {
+    height: var(--hex-header-height);
+  }
+
+  .orz-hex-scroller {
+    position: relative;
+    overflow: auto;
+    overscroll-behavior: contain;
+    /* Firefox leaves a vertical scrollbar that appears after layout out of the max-content width,
+       so the rows overflow by its width; a reserved gutter is counted up front. */
+    scrollbar-gutter: stable;
+  }
+  .orz-hex[data-fill] .orz-hex-scroller {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .orz-hex-spacer {
+    position: relative;
+    /* As wide as the scroller's room at least, whatever the look pads it with (hex.css). */
+    box-sizing: content-box;
+    width: max-content;
+    min-width: 100%;
+  }
+  /* Every byte is an element or two, so a view out of sight leaves its rows without a style or a
+     layout: 60 views of eight rows took a page a second and a half to lay out. The spacer's height
+     is set, and its width is not the view's where the column labels, as wide as the rows, or the
+     fitted width hold that. */
+  .orz-hex-header ~ .orz-hex-spacer,
+  .orz-hex[data-columns-auto] .orz-hex-spacer {
+    content-visibility: auto;
+  }
+  /* Pinned under the header while the spacer scrolls: the scroll position only picks the top row,
+     so the view moves by whole rows. */
+  .orz-hex-layer {
+    position: sticky;
+  }
+
+  .orz-hex-row {
+    display: flex;
+    height: var(--hex-row-height);
+    white-space: pre;
+  }
+  .orz-hex-header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+  .orz-hex-row.orz-hex-header {
+    height: var(--hex-header-height);
+  }
+  /* Wraps the aria-hidden column labels without joining the header's flex row, so the picker
+     beside them stays reachable. */
+  .orz-hex-header-labels {
+    display: contents;
+  }
+
+  .orz-hex-addr {
+    flex: none;
+    box-sizing: content-box;
+    min-width: 4ch;
+  }
+  .orz-hex-pane-gap {
+    flex: none;
+    width: 1rem;
+  }
+  .orz-hex-text-label {
+    flex: none;
+    min-width: 0;
+  }
+
+  /* The picker's trigger gives way to the column it heads, and its label with it. */
+  .orz-hex-encoding {
+    max-width: 100%;
+  }
+  .orz-hex-encoding-value,
+  .orz-hex-encoding-label {
+    min-width: 0;
+  }
+  .orz-hex-encoding-alias {
+    flex-shrink: 0;
+  }
+
+  /* Cells have no margins: the contour depends on neighbours touching. */
+  .orz-hex-cell {
+    --cell-pad: var(--hex-cell-pad);
+    --cell-pad-end: var(--cell-pad);
+    position: relative;
+    display: block;
+    flex: none;
+    height: var(--hex-row-height);
+  }
+  .orz-hex-text-cell {
+    --cell-pad: 0;
+    width: var(--hex-text-cell);
+    text-align: center;
+  }
+  .orz-hex-cell[data-group-end] {
+    --cell-pad-end: var(--hex-group-gap);
+  }
+
+  .orz-hex-cell-content {
+    position: relative;
+    z-index: 1;
+    display: block;
+    box-sizing: border-box;
+    height: 100%;
+    padding-inline: var(--cell-pad) var(--cell-pad-end);
+  }
+  /* Hex cells take their width from their digits, so a cell with none has to reserve two, or a
+     short last row pulls its text pane left. A text cell is left out: it has a width, and its
+     unitless `--cell-pad` would make this one invalid. */
+  .orz-hex-cell[data-append][data-pane="hex"] .orz-hex-cell-content,
+  .orz-hex-cell[data-empty]:not(.orz-hex-text-cell) .orz-hex-cell-content {
+    width: calc(2ch + var(--cell-pad) + var(--cell-pad-end));
+  }
+  /* Two stacked letters, drawn as text: no monospace webfont covers the U+2400 control pictures,
+     and a fallback glyph would break the grid. */
+  .orz-hex-control {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    align-content: center;
+    font-size: 0.55em;
+    line-height: 1;
+  }
+
+  /* Above every cell's fill, so a neighbour's selection or hover cannot cover the part of the
+     glyph over it; hit-testing still lands on the cells beneath. */
+  .orz-hex-glyph {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--hex-glyph-span, 1) * 100%);
+    pointer-events: none;
+    white-space: pre;
+  }
+  .orz-hex-glyph > span {
+    transform: scaleX(var(--hex-glyph-squeeze, 1));
+  }
+
+  .orz-hex-status {
+    flex: none;
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+
+  /* Spoken, never shown. */
+  .orz-hex-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

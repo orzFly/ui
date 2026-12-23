@@ -219,6 +219,22 @@ contracts of the `@orz/*` packages it installed. What holds for the others and n
   into the look of the part that holds it, its selector starting from that part's class.
   CodeMirror's themes stay in JS, in no layer, so a look reaches one through a custom property
   the theme reads.
+- A look whose rules name tags (`markdown`'s `h2`, `table`, `code`) reaches whatever an app or a
+  plugin puts among them. Such a rule goes in `orz.base` and weighs less than one class, the
+  part in `:where()` (`:where(.orz-markdown) h2`), in either of the look's files, so a
+  component's class beats it from its own base file on. The file says what `unstyled` turns off:
+  sizes and overflow in `<look>.base.css`, the rest in `<look>.css`.
+- A component in a document draws as it does anywhere else, and only a value its own look sets
+  beats the document's. So a part on a tag a document styles (`a`, `p`, `h1` to `h6`, `ul`, `ol`,
+  `li`, `table`, `pre`, `code`), or on one its `asChild` is written for, sets what it would
+  otherwise leave to the browser's reset: `m-0` on a block, `list-none p-0` as well on a list,
+  `no-underline` on a link, `border-b-0 pb-0` and its own type on a heading. Where another part
+  may be the same element, or the element has no part class, that rule weighs less than a class
+  (`li:where(.orz-list-item)`, `:where(.orz-nav-list) > li`). A link that is a row, a card or a
+  control is named in `markdown.css`'s arrow rule too, as no look resets an `::after`. A part
+  portaled out of the document is not in it, and a Table leaves the gap below it to the document,
+  whose tables a plugin draws with it. `ui-markdown/test/markdown-look.test.tsx` draws each
+  such component inside a document and outside one: a new one takes its line there.
 
 In `@orz/ui`, and in every package but for the above:
 

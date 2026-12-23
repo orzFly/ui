@@ -1,0 +1,56 @@
+/* What a long block keeps with its look turned off: the cut itself. It is a size, and what shows
+   the rest in place works by the cut box scrolling (Tab, find in page or an anchor reaches past the
+   cut), which takes a hidden overflow, not a clip.
+
+   Cut (`data-cut`), the body is 20 lines of a code view's 20px and its 8px above and below, or
+   half the screen where that is shorter: `CAP_PX` in content-collapse.tsx is the same number. While
+   it is first measured (`data-measuring`) it is held to 1.5 times that, the height up to which it
+   would be drawn whole. Printed, all of it is drawn, in a rule that repeats both states so it
+   weighs what they do and comes after them.
+
+   The root is the fade's containing block only while there is a fade: always on, it would become
+   the containing block of whatever the content places against something further out. The fade takes
+   no press, so what it lies over does. The bar is as wide as the block, and as tall as a row, on
+   touch as a hit area: Frame's look says the same of a strip along its foot, and this stands in
+   for it where that is off. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-content-collapse[data-cut] {
+    position: relative;
+  }
+
+  .orz-content-collapse-box[data-measuring] {
+    max-height: min(624px, 75vh);
+    overflow: hidden;
+  }
+  .orz-content-collapse-box[data-cut] {
+    max-height: min(416px, 50vh);
+    overflow: hidden;
+  }
+  @media print {
+    .orz-content-collapse-box[data-measuring],
+    .orz-content-collapse-box[data-cut] {
+      max-height: none;
+      overflow: visible;
+    }
+  }
+
+  .orz-content-collapse-fade {
+    pointer-events: none;
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 3rem;
+  }
+
+  .orz-content-collapse-bar {
+    width: 100%;
+    min-height: var(--spacing-row, 1.75rem);
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+}

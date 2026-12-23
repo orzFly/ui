@@ -1,0 +1,36 @@
+/* A toolbar at the caret (the paste options, the offer to pair two images, a staged file's) as a
+   finger needs it, look or no look: the strip the touch spacing tall, as a toolbar pane is, and
+   each button at least that wide and with that much hit area round the size it is drawn, a
+   transparent ::after, as a Button has (@orz/ui's button.base.css). How it is drawn is a
+   CodeMirror theme's (editor-toolbar.ts, `toolbarTheme`), which can reach no `touch` variant. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-editor-toolbar {
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-editor-toolbar-button {
+    position: relative;
+    @variant touch {
+      contain: layout;
+      min-width: var(--spacing-touch, 36px);
+      vertical-align: middle;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+      }
+    }
+  }
+}

@@ -106,7 +106,7 @@ describe("PreviewCard", () => {
     ).toBeUndefined();
     expect(
       partCascaded(link, "text-decoration-line", { hover: true, touch: true }),
-    ).toBeUndefined();
+    ).toBe("none");
     // The picture is drawn at the frame's width, its own proportions, as a block.
     const img = picture.querySelector("img");
     if (!img) throw new Error("no img");

@@ -15,6 +15,7 @@ import {
 } from "@orz/ui-content/attachment";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { partCascaded } from "../../ui/test/part-css.ts";
 import { MARKDOWN_RENDER_MAX_CHARS, markdownContent } from "../src/index.ts";
 
 vi.mock("@orz/ui/lib/clipboard", () => ({ writeClipboard: vi.fn() }));
@@ -139,11 +140,15 @@ describe("markdownContent's source toggle", () => {
     const note = screen.getByText("Too large to render automatically.");
     const root = note.parentElement;
     expect(root?.hasAttribute("data-content-flush")).toBe(true);
-    expect(root?.style.height).toContain("var(--attachment-pane-height)");
+    expect(partCascaded(root as Element, "height")).toBe(
+      "var(--attachment-pane-height, 100%)",
+    );
+    expect(partCascaded(note, "flex-shrink")).toBe("0");
     // The code is handed what the note leaves, as the pane's height.
     const code = screen.getByTestId("source").parentElement;
     expect(code?.parentElement).toBe(root);
-    expect(code?.style.getPropertyValue("--attachment-pane-height")).toBe(
+    expect(partCascaded(code as Element, "flex-grow")).toBe("1");
+    expect(partCascaded(code as Element, "--attachment-pane-height")).toBe(
       "100cqh",
     );
   });

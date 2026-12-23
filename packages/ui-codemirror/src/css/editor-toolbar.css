@@ -1,0 +1,6 @@
+/* A toolbar at the caret has no look here: its colours, its corners and its padding are the
+   CodeMirror theme's (editor-toolbar.ts, `toolbarTheme`), in no layer, which goes wherever the
+   extension does. Only what a finger needs of it is CSS, in editor-toolbar.base.css. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";

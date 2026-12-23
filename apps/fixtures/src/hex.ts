@@ -114,6 +114,18 @@ export function syntheticSource({
   };
 }
 
+/** Four bytes that never come: what reads them goes on waiting. */
+export const SILENT_SOURCE: ByteSource = {
+  size: 4,
+  read: () => new Promise(() => {}),
+};
+
+/** Four bytes every read of which fails. */
+export const UNREADABLE_SOURCE: ByteSource = {
+  size: 4,
+  read: () => Promise.reject(new Error("These bytes are unreadable")),
+};
+
 /** Toasts how a paste went: the editor's `onPaste`. */
 export function reportPaste(result: HexPasteResult) {
   if (result.ok) {

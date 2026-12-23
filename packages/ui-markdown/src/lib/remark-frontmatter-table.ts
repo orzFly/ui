@@ -1,6 +1,7 @@
 import type { Text as HastText } from "hast";
 import type { Data, Parent, Root, RootContent, Text } from "mdast";
 import type { Plugin } from "unified";
+import { cls } from "../names.ts";
 
 /** mdast's own position type, without pulling in `unist` as a dependency. */
 type Position = NonNullable<Text["position"]>;
@@ -285,7 +286,10 @@ function tableOf(
     type: "frontmatter",
     data: {
       hName: "table",
-      hProperties: { className: ["markdown-frontmatter"] },
+      hProperties: {
+        className: [cls("orz-markdown-frontmatter")],
+        "data-slot": "markdown-frontmatter",
+      },
     } satisfies HastData,
     children: [body],
     // The whole block, both fences included: that is the range a wholly-new

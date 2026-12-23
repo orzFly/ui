@@ -1,0 +1,12 @@
+/* A picture's place draws nothing of its own while it waits, the skeleton being its look, nor once
+   the picture is there. One whose picture failed is framed, so the room it keeps reads as a
+   picture's: an outline, drawn inside its edge, which takes no room. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-image-place[data-state="failed"] {
+    @apply rounded-item outline-1 outline-border -outline-offset-1;
+  }
+}

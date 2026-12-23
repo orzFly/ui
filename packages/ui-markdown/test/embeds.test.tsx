@@ -16,6 +16,11 @@ import {
   markdownContent,
   markdownEmbeds,
 } from "../src/index.ts";
+import { sel } from "../src/names.ts";
+
+const BODY = sel("orz-markdown");
+const PARAGRAPH = sel("orz-markdown-paragraph");
+const EMBED = sel("orz-markdown-embed");
 
 /** In-memory documents, addressed as `files/<name>`: react-markdown refuses a `file:` URL. */
 const FILES: Record<string, string> = {
@@ -51,14 +56,14 @@ const RENDERERS = [markdownContent()];
 const settle = () => act(async () => {});
 
 describe("an embedded markdown file", () => {
-  it("renders as a nested .markdown-body with the host's plugins", async () => {
+  it("renders as a nested .orz-markdown with the host's plugins", async () => {
     const { container } = render(
       <ContentRenderers renderers={RENDERERS}>
         <Markdown plugins={PLUGINS}>{"![outer](files/outer.md)"}</Markdown>
       </ContentRenderers>,
     );
     await settle();
-    const nested = container.querySelector(".markdown-body .markdown-body");
+    const nested = container.querySelector(`${BODY} ${BODY}`);
     expect(nested?.textContent).toContain("Outer body.");
     expect(nested?.querySelector("p[data-marked]")?.textContent).toBe(
       "Outer body.",
@@ -84,7 +89,7 @@ describe("an embedded markdown file", () => {
     expect(
       [...container.querySelectorAll("p[data-own]")].map((p) => p.textContent),
     ).toEqual(["Host body."]);
-    const nested = container.querySelector(".markdown-body .markdown-body");
+    const nested = container.querySelector(`${BODY} ${BODY}`);
     expect(nested?.querySelector("p[data-marked]")?.textContent).toBe(
       "Outer body.",
     );
@@ -108,8 +113,7 @@ describe("an embedded markdown file", () => {
     );
     const { container, rerender } = render(tree([...PLUGINS, counting, own()]));
     await settle();
-    const text = () =>
-      container.querySelector(".markdown-body .markdown-body p")?.firstChild;
+    const text = () => container.querySelector(`${BODY} ${BODY} p`)?.firstChild;
     const before = text();
     expect(parses).toBe(1);
     rerender(tree([...PLUGINS, counting, own()]));
@@ -158,7 +162,7 @@ describe("an embedded markdown file", () => {
       </ContentRenderers>,
     );
     await settle();
-    expect(container.querySelectorAll(".markdown-body")).toHaveLength(2);
+    expect(container.querySelectorAll(BODY)).toHaveLength(2);
     expect(container.textContent).not.toContain("Inner body.");
     const link = container.querySelector("a[href='/files/inner.md']");
     expect(link?.textContent).toBe("inner.md");
@@ -246,16 +250,14 @@ describe("paragraphs carrying embeds", () => {
     ),
   };
 
-  it("turns a paragraph with a block embed into div.markdown-paragraph", () => {
+  it("turns a paragraph with a block embed into div.orz-markdown-paragraph", () => {
     const { container } = render(
       <ContentRenderers renderers={RENDERERS}>
         <Markdown plugins={PLUGINS}>{"See ![outer](files/outer.md)"}</Markdown>
       </ContentRenderers>,
     );
-    const host = container.querySelector(".markdown-body");
-    expect(
-      host?.querySelector(":scope > div.markdown-paragraph"),
-    ).not.toBeNull();
+    const host = container.querySelector(BODY);
+    expect(host?.querySelector(`:scope > div${PARAGRAPH}`)).not.toBeNull();
     expect(host?.querySelector(":scope > p")).toBeNull();
   });
 
@@ -266,12 +268,10 @@ describe("paragraphs carrying embeds", () => {
       </ContentRenderers>,
     );
     await settle();
-    const box = container.querySelector(
-      ".markdown-paragraph > div.markdown-embed",
+    const box = container.querySelector(`${PARAGRAPH} > div${EMBED}`);
+    expect(box?.querySelector(`:scope > ${BODY}`)?.textContent).toContain(
+      "Outer body.",
     );
-    expect(
-      box?.querySelector(":scope > .markdown-body")?.textContent,
-    ).toContain("Outer body.");
   });
 
   it("keeps a <p> around an inline embed", () => {
@@ -283,8 +283,8 @@ describe("paragraphs carrying embeds", () => {
     expect(container.querySelector("p > span[data-chip]")?.textContent).toBe(
       "a.chip",
     );
-    expect(container.querySelector(".markdown-paragraph")).toBeNull();
-    expect(container.querySelector(".markdown-embed")).toBeNull();
+    expect(container.querySelector(PARAGRAPH)).toBeNull();
+    expect(container.querySelector(EMBED)).toBeNull();
   });
 
   it("draws a deleted file as the deleted mark, inside a <p>", () => {
@@ -303,7 +303,7 @@ describe("paragraphs carrying embeds", () => {
     );
     const mark = container.querySelector("p > [data-attachment-deleted]");
     expect(mark?.textContent).toBe("outer.mddeleted");
-    expect(container.querySelector(".markdown-paragraph")).toBeNull();
+    expect(container.querySelector(PARAGRAPH)).toBeNull();
   });
 
   it("keeps a <p> when nothing registered accepts the embed, and links the file (UI-298)", () => {
@@ -360,8 +360,8 @@ describe("a block embed with no room for a block", () => {
     const link = container.querySelector(selector);
     expect(link?.getAttribute("href")).toBe("/files/outer.md");
     expect(link?.textContent).toBe("outer.md");
-    expect(container.querySelector(".markdown-embed")).toBeNull();
-    expect(container.querySelector(".markdown-paragraph")).toBeNull();
+    expect(container.querySelector(EMBED)).toBeNull();
+    expect(container.querySelector(PARAGRAPH)).toBeNull();
   });
 
   it("is the chip with no link of its own inside a link", () => {
@@ -370,14 +370,14 @@ describe("a block embed with no room for a block", () => {
     expect(links).toHaveLength(1);
     expect(links[0]?.getAttribute("href")).toBe("https://example.com/");
     expect(links[0]?.querySelector("span")?.textContent).toBe("outer.md");
-    expect(container.querySelector(".markdown-embed")).toBeNull();
+    expect(container.querySelector(EMBED)).toBeNull();
     expect(container.querySelector("p div")).toBeNull();
   });
 
   it("still embeds in a table cell, which may hold a block", async () => {
     const container = draw("| a |\n| - |\n| ![outer](files/outer.md) |");
     await settle();
-    const box = container.querySelector("td > div.markdown-embed");
+    const box = container.querySelector(`td > div${EMBED}`);
     expect(box?.textContent).toContain("Outer body.");
   });
 });
@@ -457,18 +457,10 @@ describe("a block embed a later plugin's pass puts in (UI-437)", () => {
   };
 
   it.each([
-    [
-      "a paragraph",
-      "Read @@ here.",
-      "div.markdown-paragraph > .markdown-embed",
-    ],
-    ["a tight list item", "- Read @@ here", "li > .markdown-embed"],
-    ["a table cell", "| a |\n| - |\n| Read @@ |", "td > .markdown-embed"],
-    [
-      "a table's heading cell",
-      "| Read @@ |\n| - |\n| a |",
-      "th > .markdown-embed",
-    ],
+    ["a paragraph", "Read @@ here.", `div${PARAGRAPH} > ${EMBED}`],
+    ["a tight list item", "- Read @@ here", `li > ${EMBED}`],
+    ["a table cell", "| a |\n| - |\n| Read @@ |", `td > ${EMBED}`],
+    ["a table's heading cell", "| Read @@ |\n| - |\n| a |", `th > ${EMBED}`],
   ])("is drawn as a block in %s", async (_, markdown, selector) => {
     const container = draw(markdown, inserts);
     await settle();
@@ -483,7 +475,7 @@ describe("a block embed a later plugin's pass puts in (UI-437)", () => {
     expect(container.querySelector("em > a")?.getAttribute("href")).toBe(
       "/files/outer.md",
     );
-    expect(container.querySelector(".markdown-embed")).toBeNull();
+    expect(container.querySelector(EMBED)).toBeNull();
   });
 
   it("is the chip with no link of its own inside a link", () => {
@@ -491,7 +483,7 @@ describe("a block embed a later plugin's pass puts in (UI-437)", () => {
     const links = container.querySelectorAll("a");
     expect(links).toHaveLength(1);
     expect(links[0]?.querySelector("span")?.textContent).toBe("outer.md");
-    expect(container.querySelector(".markdown-embed")).toBeNull();
+    expect(container.querySelector(EMBED)).toBeNull();
   });
 
   it("is a link to the file once a pass moves it out of its paragraph", () => {
@@ -499,7 +491,7 @@ describe("a block embed a later plugin's pass puts in (UI-437)", () => {
     expect(container.querySelector("p > em > a")?.getAttribute("href")).toBe(
       "/files/outer.md",
     );
-    expect(container.querySelector(".markdown-embed")).toBeNull();
+    expect(container.querySelector(EMBED)).toBeNull();
   });
 });
 
@@ -522,29 +514,29 @@ describe("a block embed under breaks (UI-233)", () => {
     ).container;
   /** Breaks in the element itself, not in a document it embeds. */
   const ownBreaks = (container: HTMLElement, selector: string) =>
-    container.querySelectorAll(`.markdown-body > ${selector} > br`).length;
+    container.querySelectorAll(`${BODY} > ${selector} > br`).length;
 
   it("leaves no break between two embeds on consecutive lines", () => {
     const container = draw(
       "![outer](files/outer.md)\n![inner](files/inner.md)",
     );
-    expect(ownBreaks(container, ".markdown-paragraph")).toBe(0);
+    expect(ownBreaks(container, PARAGRAPH)).toBe(0);
   });
 
   it("leaves no break between an embed and the text under it", () => {
     const container = draw("![outer](files/outer.md)\nafter");
-    expect(ownBreaks(container, ".markdown-paragraph")).toBe(0);
+    expect(ownBreaks(container, PARAGRAPH)).toBe(0);
     expect(container.textContent).toContain("after");
   });
 
   it("keeps the break between text and the embed under it", () => {
     const container = draw("before\n![outer](files/outer.md)");
-    expect(ownBreaks(container, ".markdown-paragraph")).toBe(1);
+    expect(ownBreaks(container, PARAGRAPH)).toBe(1);
   });
 
   it("keeps a hard break the author wrote after an embed", () => {
     const container = draw("![outer](files/outer.md)  \nafter");
-    expect(ownBreaks(container, ".markdown-paragraph")).toBe(1);
+    expect(ownBreaks(container, PARAGRAPH)).toBe(1);
   });
 
   it("does the same in a tight list item", () => {
@@ -563,7 +555,7 @@ describe("a block embed under breaks (UI-233)", () => {
     const container = draw("before\nafter\n\n![lines](files/lines.md)");
     await settle();
     expect(ownBreaks(container, "p")).toBe(1);
-    const nested = container.querySelector(".markdown-body .markdown-body p");
+    const nested = container.querySelector(`${BODY} ${BODY} p`);
     expect(nested?.textContent).toBe(FILES["lines.md"]);
     expect(nested?.querySelector("br")).toBeNull();
   });
@@ -610,8 +602,7 @@ describe("images that do not resolve", () => {
     );
     await settle();
     expect(
-      container.querySelector(".markdown-body .markdown-body.added")
-        ?.textContent,
+      container.querySelector(`${BODY} ${BODY}.added`)?.textContent,
     ).toContain("Deepest body.");
   });
 });
@@ -639,9 +630,7 @@ describe("loading", () => {
     expect(container.querySelector("a")).toBeNull();
     await act(async () => settle("Arrived."));
     expect(container.querySelector("[data-slot=content-loading]")).toBeNull();
-    expect(container.querySelector(".markdown-body")?.textContent).toBe(
-      "Arrived.",
-    );
+    expect(container.querySelector(BODY)?.textContent).toBe("Arrived.");
   });
 
   it("offers Retry after a failed load, and renders once it succeeds", async () => {
@@ -665,9 +654,7 @@ describe("loading", () => {
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Retry" })),
     );
-    expect(container.querySelector(".markdown-body")?.textContent).toBe(
-      "Recovered.",
-    );
+    expect(container.querySelector(BODY)?.textContent).toBe("Recovered.");
   });
 });
 

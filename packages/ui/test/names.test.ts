@@ -39,16 +39,26 @@ describe("shortName", () => {
   });
 });
 
-/** Every combination of a part's values, each dimension without a default also left out. */
+/**
+ * Every value of a part's dimensions beside every value of each other one, the rest at their
+ * defaults, and each dimension without a default also left out. Not every combination: a Pane has
+ * 31,104, seconds of work, and a dimension's class can only be mistaken for one other's.
+ */
 function combinations(part: PartName): Record<string, string | undefined>[] {
-  let out: Record<string, string | undefined>[] = [{}];
-  for (const [dimension, { values, default: fallback }] of dimensionsOf(part)) {
-    const choices = fallback === undefined ? [undefined, ...values] : values;
-    out = out.flatMap((combo) =>
-      choices.map((value) => ({ ...combo, [dimension]: value })),
-    );
-  }
-  return out;
+  const each = dimensionsOf(part).map(
+    ([dimension, { values, default: fallback }]) =>
+      (fallback === undefined ? [undefined, ...values] : values).map(
+        (value) => ({ [dimension]: value }),
+      ),
+  );
+  if (each.length < 2) return each[0] ?? [{}];
+  return each.flatMap((one, i) =>
+    each
+      .slice(i + 1)
+      .flatMap((other) =>
+        one.flatMap((a) => other.map((b) => ({ ...a, ...b }))),
+      ),
+  );
 }
 
 describe.each([
@@ -88,7 +98,7 @@ describe.each([
   });
 
   it.each(Object.keys(CONTRACT) as PartName[])(
-    "read back every combination of %s's values",
+    "read back every pair of %s's values",
     (part) => {
       for (const combo of combinations(part)) {
         const el = element(names.partClass(part, combo as never));

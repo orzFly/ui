@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { highlightingFor, syntaxTree } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
 import { type DecorationSet, EditorView } from "@codemirror/view";
 import { getStyleTags } from "@lezer/highlight";
 import { defaultTheme, type TextMateTheme } from "@orz/themes";
 import { afterEach, describe, expect, it } from "vitest";
+import { type PartLooks, partCascaded } from "../../ui/test/part-css.ts";
 import {
   jsonColourStyle,
   jsonMarks,
@@ -14,6 +13,7 @@ import {
 import { JSON_COLOURS, JSON_SCOPES } from "../src/lib/json-colour-table.ts";
 import { syntaxTheme } from "../src/lib/syntax-theme.ts";
 import { tokenColour } from "../src/lib/text-mate.ts";
+import { partClass } from "../src/names.ts";
 
 const stateOf = (doc: string, extensions: Extension = []) =>
   EditorState.create({ doc, extensions: [jsonSupport, extensions] });
@@ -179,24 +179,34 @@ describe("the editor's colours", () => {
   });
 });
 
-// The type is set in styles.css, which no class reaches: iOS zooms into a
-// focused field under 16px, so under a finger it keeps the shell's.
+// The look sets the type and CodeEditor's theme reads it (code-editor.test.tsx):
+// iOS zooms into a focused field under 16px, so under a finger it keeps the
+// shell's.
 describe("code's type", () => {
-  const css = readFileSync(join(import.meta.dirname, "../styles.css"), "utf8")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\s+/g, " ");
-  // The editor's, and its stand-in's, which holds the editor's place until
-  // the view mounts.
-  const code = ':is(.cm-editor, [data-slot="code-editor-stand-in"]).cm-code';
+  /** What the look gives `property` of the root this language marks, in a CodeEditor. */
+  function given(property: string, looks: PartLooks) {
+    const host = document.createElement("div");
+    host.className = partClass("code-editor");
+    const view = new EditorView({ parent: host, extensions: [jsonSupport] });
+    const value = partCascaded(view.dom, property, looks);
+    view.destroy();
+    return value;
+  }
+
   it("is 13px on 20px lines from md, and the shell's size under a finger", () => {
-    const md = css.indexOf(
-      `${code} { font-family: var(--font-mono); @variant md { font-size: var(--diffs-font-size, 13px); --orz-cm-leading: var(--diffs-line-height, 20px); } }`,
-    );
-    const touch = css.indexOf(
-      `${code} { @variant touch { font-size: inherit; --orz-cm-leading: 1.5; } }`,
-    );
-    expect(md).toBeGreaterThan(0);
-    // After md, which the forced touch branch weighs no more than.
-    expect(touch).toBeGreaterThan(md);
+    const type = (looks: PartLooks) =>
+      ["--orz-cm-font", "--orz-cm-size", "--orz-cm-leading"].map((property) =>
+        given(property, looks),
+      );
+    const mono = "var(--font-mono)";
+    expect(type({})).toEqual([mono, undefined, undefined]);
+    expect(type({ wide: true })).toEqual([
+      mono,
+      "var(--diffs-font-size, 13px)",
+      "var(--diffs-line-height, 20px)",
+    ]);
+    // At md and up too, which the forced touch branch weighs no more than.
+    for (const wide of [false, true])
+      expect(type({ wide, touch: true })).toEqual([mono, "initial", "1.5"]);
   });
 });

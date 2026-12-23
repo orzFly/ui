@@ -1,0 +1,35 @@
+/* The list of an editor's keys as it is drawn by default: a small table, a row a key, its caps in
+   the first column and what pressing them does in the second. Each cap is a Kbd.
+
+   The popover opens beside its button rather than at the end of the page, so where the button
+   stands in a markdown document the list does too, and the document's rules for a table's tags
+   (@orz/ui-markdown's markdown.css, in `orz.base`) draw it as one of the document's tables. So it
+   states what it would otherwise leave to the page: no box round a cell, no ground under a key or
+   a row, no margin under it, and a table's own width. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-editor-shortcuts-help-table {
+    @apply mb-0 table w-auto max-w-none overflow-x-visible text-ui-sm;
+  }
+  .orz-editor-shortcuts-help-table tr {
+    @apply bg-transparent;
+  }
+  .orz-editor-shortcuts-help-keys {
+    @apply border-0 bg-transparent py-1 pr-4 pl-0 text-left font-normal whitespace-nowrap;
+  }
+  .orz-editor-shortcuts-help-caps {
+    @apply inline-flex gap-1;
+  }
+  .orz-editor-shortcuts-help-text {
+    @apply border-0 px-0 py-1;
+  }
+}
+
+@layer orz.context {
+  .orz-popover-content.orz-editor-shortcuts-help-content {
+    @apply p-2;
+  }
+}

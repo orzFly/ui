@@ -1,5 +1,11 @@
+import "#base/content.css";
+import "#look/content.css";
 import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
+import { partClass } from "./names.ts";
+
+const LOADING = partClass("content-loading");
+const LINE = partClass("content-loading-line");
 
 /**
  * What a renderer draws while a file's contents are on their way: three lines of `Skeleton` in a
@@ -14,11 +20,11 @@ export function ContentLoading({ className }: { className?: string }) {
     <DelayedSkeleton
       data-slot="content-loading"
       aria-hidden
-      className={cn("grid gap-2 py-0.5", className)}
+      className={clsx(LOADING, className)}
     >
-      <Skeleton className="h-3 w-11/12" />
-      <Skeleton className="h-3 w-4/5" />
-      <Skeleton className="h-3 w-3/5" />
+      <Skeleton className={LINE} />
+      <Skeleton className={LINE} />
+      <Skeleton className={LINE} />
     </DelayedSkeleton>
   );
 }

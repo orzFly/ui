@@ -6,7 +6,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import postcss from "postcss";
-import { RESERVED_PREFIXES } from "../src/contract.ts";
 import { shortName } from "../src/names/hash.ts";
 import {
   dimensionsIn,
@@ -45,7 +44,6 @@ export interface ContractJson {
   >;
   names: Record<string, string>;
   tokens: string[];
-  reserved: string[];
 }
 
 /**
@@ -128,6 +126,5 @@ export function contractData(
       namesIn(CONTRACT).map((name) => [name, shortName(name)]),
     ),
     tokens: own ? themeTokens() : [],
-    reserved: own ? [...RESERVED_PREFIXES] : [],
   };
 }

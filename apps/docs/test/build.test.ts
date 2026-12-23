@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { skillText } from "../../../scripts/readme.ts";
 import { siteUrl } from "../../../scripts/site.ts";
 import { buildSite } from "../scripts/build.ts";
+import { classesIn, draws, selectorsIn } from "../scripts/html.ts";
 import { navOrder, SKILL_PATH } from "../scripts/llms.ts";
 import { closeSearch, searchFiles } from "../scripts/search.ts";
 import { demoPages, PUBLIC_DEMOS, wallShots } from "../scripts/wall.ts";
@@ -78,6 +79,27 @@ describe("a build under /ui/", () => {
         expect(url, `${page}: ${url}`).toMatch(/^\/ui\//);
       }
     }
+  });
+
+  // A part's look comes with the module that draws the part: unlinked, the page would stand
+  // without it until its scripts had run.
+  it("links on every page the stylesheets that draw on it", () => {
+    const sheets = filesUnder(join(dist, "assets"))
+      .filter((file) => file.endsWith(".css"))
+      .map((file) => ({
+        href: `/ui/assets/${relative(join(dist, "assets"), file)}`,
+        selectors: selectorsIn(readFileSync(file, "utf8")),
+      }));
+    expect(sheets.length).toBeGreaterThan(20);
+    const missing = routes.flatMap((route) => {
+      const html = readFileSync(join(dist, route, "index.html"), "utf8");
+      const drawn = classesIn(html);
+      return sheets
+        .filter(({ href }) => !html.includes(`href="${href}"`))
+        .filter(({ selectors }) => draws(selectors, drawn))
+        .map(({ href }) => `${route}: ${href}`);
+    });
+    expect(missing).toEqual([]);
   });
 
   it("names the site's icon on every page, a file under /ui/", () => {

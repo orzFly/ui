@@ -1,3 +1,5 @@
+import "#base/markdown.css";
+import "#look/markdown.css";
 import type { Dimensions } from "@orz/ui-content";
 import {
   type ComparePair,
@@ -12,12 +14,14 @@ import {
   DEFAULT_COMPARE_LABELS,
   MediaCompare,
 } from "@orz/ui-content/compare";
+import { clsx } from "clsx";
 import { type SyntheticEvent, useCallback, useRef, useState } from "react";
 import {
   isPairImage,
   pairLabel,
   rehypeImagePairs,
 } from "./lib/rehype-image-pairs.ts";
+import { partClass } from "./names.ts";
 import type { MarkdownPlugin } from "./plugin.ts";
 import {
   asResolved,
@@ -26,6 +30,9 @@ import {
   lookupOf,
   type SourceLookup,
 } from "./resolver.ts";
+
+const PARAGRAPH = partClass("markdown-paragraph");
+const PAIR = partClass("markdown-image-pair");
 
 export type ImagePairsOptions = {
   /**
@@ -225,7 +232,7 @@ export function imagePairs({
     };
 
     return (
-      <div ref={anchor} className="contents">
+      <div ref={anchor} data-slot="markdown-image-pair" className={PAIR}>
         <MediaCompare
           before={side(
             labels.before,
@@ -284,12 +291,9 @@ export function imagePairs({
         const { children, className, ...rest } = props;
         return (
           <div
+            data-slot="markdown-paragraph"
             {...rest}
-            className={
-              className
-                ? `markdown-paragraph ${className}`
-                : "markdown-paragraph"
-            }
+            className={clsx(PARAGRAPH, className)}
           >
             {children}
           </div>

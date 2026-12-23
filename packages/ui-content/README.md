@@ -9,19 +9,16 @@ which renderers exist.
 
 <!-- generated:install by scripts/readme.ts: run `pnpm fmt` after changing a peer -->
 ```bash
-pnpm add @orz/ui-content react
-# only for @orz/ui-content, @orz/ui-content/attachment, @orz/ui-content/compare:
-pnpm add @orz/query @orz/themes @orz/ui lucide-react radix-ui react-dom sonner
-# only for @orz/ui-content/attachment:
-pnpm add react-dom
+pnpm add @orz/ui-content @orz/query @orz/themes @orz/ui lucide-react radix-ui react react-dom \
+  sonner
 ```
 <!-- /generated -->
 
-The registry needs only React. The title bar's Copy, which `ContentTitleBarOutlet` draws, is
-`@orz/ui`'s `CopyButton` on a toolbar button, so the root entry takes the peers the install line
-lists for it, and `@orz/ui`'s stylesheet where that Copy is drawn. Its fallbacks are a plain
-`<pre>` and a plain link, styled by whatever typography surrounds them. Attachment viewing, under
-`@orz/ui-content/attachment`, needs `react-dom` as well; see [Attachments](#attachments).
+`@orz/ui` draws what the registry shows itself: the lines while a renderer or its file is on the
+way, the Retry of one that did not arrive, and the title bar's Copy, which `ContentTitleBarOutlet`
+draws. So every entry point takes it, and its stylesheet. The registry's fallbacks are a plain
+`<pre>` and a plain link, styled by whatever typography surrounds them. Attachment viewing is under
+`@orz/ui-content/attachment`; see [Attachments](#attachments).
 
 ## The contract
 
@@ -409,8 +406,7 @@ package draws the same file as the same kind.
 
 `@orz/ui-content/attachment` draws files: renderers for images, HTML, PDF, video and audio, a frame
 for text files embedded in a document, one viewer dialog, and the links and lists that open it. It
-needs `@orz/ui`, `lucide-react` and `react-dom` as well, the optional peers [Install](#install)
-lists for it, and `@orz/ui-content`'s stylesheet after `@orz/ui`'s:
+needs `@orz/ui-content`'s stylesheet after `@orz/ui`'s:
 
 ```css
 @import "tailwindcss";
@@ -863,4 +859,7 @@ comparison below it together.
 | `@orz/ui-content` | `Content`, `ContentRenderers`, `ContentFallback`, the `useContent…` hooks, `ContentTitleBar`, `useContentTitleBar`, `ContentStatusBar`, `useContentStatusBar`, `useContentView`, `useSourceText`, the file-kind predicates, `formatSize`, `textPreviewGate` and its limits, types |
 | `@orz/ui-content/attachment` | the attachment renderers, viewer, `AttachmentViewerScope`, links, cards and icons, the parts a block in a document is built from, `ImagePlace` for a renderer that draws an image, and `ZoomCanvas` for one that zooms in the viewer |
 | `@orz/ui-content/compare` | `MediaCompare`, its labels, mode control and swipe handle, `CompareModeProvider`, `useCompareMode` |
+| `@orz/ui-content/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
+| `@orz/ui-content/css/<name>` | `all.css`, `attachment-link.base.css`, `attachment-link.css`, `attachment-mark.base.css`, `attachment-mark.css`, `content-collapse.base.css`, `content-collapse.css`, `content-frame.base.css`, `content-frame.css`, `content-text-gate.base.css`, `content-text-gate.css`, `content.base.css`, `content.css`, `document-card.base.css`, `document-card.css`, `image-place.base.css`, `image-place.css`, `properties.css`, `zoom-canvas.base.css`, `zoom-canvas.css` |
+| `@orz/ui-content/contract.json` | its parts, their classes and short names, and the look that draws each |
 | `@orz/ui-content/styles.css` | `@source "./dist"` |

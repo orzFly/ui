@@ -11,7 +11,7 @@
 
 @layer orz.default {
   .orz-avatar {
-    @apply flex shrink-0 select-none after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten;
+    @apply flex shrink-0 no-underline select-none after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten;
   }
   .orz-avatar--shape-circle {
     @apply rounded-full after:rounded-full;

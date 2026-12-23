@@ -22,7 +22,7 @@ type Story = StoryObj<typeof meta>;
 
 /** The story in the middle of a sentence, where a wrapping chip goes. */
 const withSentence: Decorator = (Story) => (
-  <p className="markdown-body">
+  <p className="text-prose-sm leading-prose-sm">
     This waits on <Story />, which the viewer needs before it can open a second
     file beside the first.
   </p>
@@ -34,10 +34,10 @@ export const Playground: Story = {};
 export const InText: Story = {
   decorators: [withWidth("max-w-xl")],
   render: (args) => (
-    <div className="markdown-body flex flex-col gap-3">
+    <div className="flex flex-col gap-3 text-prose-sm leading-prose-sm">
       {[false, true].map((boxed) => (
         <div key={String(boxed)}>
-          <h3>
+          <h3 className="font-semibold text-heading-3">
             {boxed ? "Boxed" : "Plain"} in a heading:{" "}
             <LinkChip href="#" icon={CircleDotIcon} boxed={boxed}>
               Issue 7
@@ -106,7 +106,7 @@ export const Matrix: Story = {
   tags: ["edge", "!autodocs"],
   decorators: [withWidth("max-w-xl")],
   render: (args) => (
-    <div className="markdown-body flex flex-col gap-2">
+    <div className="flex flex-col gap-2 text-prose-sm leading-prose-sm">
       {[false, true].flatMap((boxed) =>
         [false, true].flatMap((wrap) =>
           [true, false].map((icon) => (

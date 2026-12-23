@@ -29,6 +29,9 @@
     @apply -mb-px items-stretch self-stretch border-b;
   }
 
+  .orz-tab-nav-link {
+    @apply no-underline;
+  }
   .orz-tab-nav-link,
   .orz-tab-nav-overflow-trigger {
     @apply inline-flex items-center gap-1.5 px-3 text-ui font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring data-current:text-foreground data-current:tab-line-cue data-current:tab-word-cue;

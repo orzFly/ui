@@ -28,7 +28,7 @@
 //   2. a helper that returns a part's classes, `buttonVariants({ className })`;
 //   3. a descendant variant in any class list that names a part, `[&_[data-slot=p]]:…`;
 //   4. a rule of a workspace stylesheet that names a part (`[data-slot=p]`, `.orz-p`) outside
-//      orz's layers and the layers before them (ui-markdown's `@layer components`);
+//      orz's layers and the layers before them (an app's `@layer components`);
 //   5. a part attached to another, `cls("orz-q")` in the className handed to a component that
 //      draws part p: q's rules are the caller's declarations against p's.
 //

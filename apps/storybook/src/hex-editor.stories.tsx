@@ -2,6 +2,7 @@ import {
   reportCopy,
   reportPaste,
   SAMPLE_PNG,
+  SILENT_SOURCE,
   syntheticSource,
 } from "@orz/fixtures/hex.ts";
 import { Input } from "@orz/ui/components/input";
@@ -93,6 +94,14 @@ const WITH_INSPECTOR = `const [selection, setSelection] = useState<HexSelection 
 
 <HexEditor document={doc} selection={selection} onSelectionChange={setSelection} />
 <HexInspector source={doc} selection={selection} />`;
+
+/** Where the caret can stand in three bytes and the cell after them. */
+const CARETS: Record<string, HexSelection> = {
+  "first digit": { anchor: 1, focus: 1, pane: "hex", nibble: 0 },
+  "second digit": { anchor: 1, focus: 1, pane: "hex", nibble: 1 },
+  "text pane": { anchor: 1, focus: 1, pane: "text" },
+  "after the last byte": { anchor: 3, focus: 3, pane: "hex", nibble: 0 },
+};
 
 // `document` is required, yet it cannot be an arg: each story needs its own
 // instance, and a copied plain object would fail the editor's brand checks.
@@ -288,6 +297,55 @@ export const LargePaged: Story = {
     );
     return (
       <HexEditor {...args} document={doc} aria-label="4 GiB paged editor" />
+    );
+  },
+};
+
+/**
+ * The caret in each place it can stand, in either typing mode, over one document with a typed 00
+ * and a typed 41 around a byte left alone; then a document of a locked size, and an edit among
+ * bytes still on their way.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: { rows: 1, columns: 4, groupSize: 2, showEncodingPicker: false },
+  render: function Render(args) {
+    const { edited, locked, waiting } = useMemo(() => {
+      const edited = createHexDocument(
+        bytesSource(Uint8Array.of(0x30, 0x42, 0x31)),
+      );
+      edited.overwrite(0, Uint8Array.of(0x00));
+      edited.overwrite(2, Uint8Array.of(0x41));
+      const waiting = createHexDocument(SILENT_SOURCE, { resizable: false });
+      waiting.overwrite(1, Uint8Array.of(0x41));
+      const locked = createHexDocument(
+        bytesSource(Uint8Array.of(0x4f, 0x4b, 0x0a, 0x00)),
+        { resizable: false },
+      );
+      return { edited, locked, waiting };
+    }, []);
+    return (
+      <div className="flex flex-wrap items-start gap-4">
+        {(["overwrite", "insert"] as const).flatMap((mode) =>
+          Object.entries(CARETS).map(([place, selection]) => (
+            <HexEditor
+              {...args}
+              key={`${mode} ${place}`}
+              aria-label={`${mode}, ${place}`}
+              document={edited}
+              defaultMode={mode}
+              defaultSelection={selection}
+            />
+          )),
+        )}
+        <HexEditor {...args} aria-label="locked size" document={locked} />
+        <HexEditor
+          {...args}
+          aria-label="edited while loading"
+          document={waiting}
+        />
+      </div>
     );
   },
 };

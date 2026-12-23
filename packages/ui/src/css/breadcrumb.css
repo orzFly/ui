@@ -43,7 +43,7 @@
 
 @layer orz.default {
   .orz-breadcrumb-list {
-    @apply items-center;
+    @apply m-0 list-none items-center p-0;
   }
   .orz-breadcrumb-list[data-flush] {
     @apply -ms-1.5;
@@ -51,7 +51,7 @@
 
   .orz-breadcrumb-overflow,
   .orz-breadcrumb-item {
-    @apply flex items-center;
+    @apply m-0 flex items-center;
   }
 
   .orz-breadcrumb-text,
@@ -62,7 +62,7 @@
     @apply font-medium text-muted-foreground;
   }
   .orz-breadcrumb-page {
-    @apply font-semibold text-foreground;
+    @apply m-0 border-b-0 pb-0 font-semibold text-foreground;
   }
   .orz-breadcrumb--size-xs .orz-breadcrumb-text,
   .orz-breadcrumb--size-xs .orz-breadcrumb-page,

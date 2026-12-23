@@ -1,0 +1,5 @@
+/* A hex inspector keeps nothing with its look turned off: it is a heading, a list of names and
+   values and a switch, which read in the order they stand. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";

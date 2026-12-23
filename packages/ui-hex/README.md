@@ -28,10 +28,14 @@ the app's radix copy.
 @import "@orz/ui-hex/styles.css";
 ```
 
-Import it after `@orz/ui/styles.css`. The stylesheet registers the package's shipped JS with
-Tailwind, for the touch hit areas of the header's and the status bar's buttons; the rest is plain
-CSS, scoped under `.orz-hex` and `.orz-hex-inspector`, and every colour in it is derived from the theme tokens through these
-variables:
+The components bring their own look, as `@orz/ui`'s do; the stylesheet only has the app's Tailwind
+read the package's shipped JS. There are two looks: `hex`, which the view and the editor share, and
+`hex-inspector`. Both are drawn in cascade layers that come before the app's own classes, so a class
+passed through `className`, and any rule of the app's for a part (`.orz-hex-cell`), wins over them in
+every state. `orz({ unstyled: ["hex"] })` from `@orz/ui/vite` turns one off and leaves the grid, so a
+dump is still read by its columns.
+
+Every colour is derived from the theme tokens through these variables:
 
 | Variable | Default |
 |---|---|
@@ -46,15 +50,19 @@ variables:
 | `--hex-faded` | `color-mix(in oklch, var(--muted-foreground) 70%, transparent)` |
 | `--hex-modified` | `var(--destructive)` |
 
-The defaults are declared on `.orz-hex` and `.orz-hex-inspector` themselves, so they resolve
-against whichever theme is active above them. To override one, target those elements:
+The defaults are declared on `.orz-hex` itself, so they resolve against whichever theme is active
+above it, and `--hex-font`, the only one the inspector reads, on `.orz-hex-inspector` as well. To
+override one, target those elements, not one around them:
 
 ```css
-.my-dump :is(.orz-hex, .orz-hex-inspector) {
+.my-dump .orz-hex {
   --hex-row-height: 1.5rem;
   --hex-hover: var(--secondary);
 }
 ```
+
+A skin of your own that reads one gives it a fallback, `var(--hex-edge, var(--primary))`: the colours
+go with the look when it is turned off.
 
 The strong pair (`--hex-fill`, `--hex-edge`) marks the selection in the pane it was made in while
 the view has focus; the twin pair marks it in the other pane, and in both once focus leaves.
@@ -63,7 +71,7 @@ and hover draw over it as usual.
 
 ### Font
 
-The stylesheet loads no font. Any monospace font works. Control codes are drawn as two small
+The package loads no font. Any monospace font works. Control codes are drawn as two small
 stacked letters (`NU`, `LF`, `CR`, …) rather than the U+2400 control pictures, so the grid stays
 aligned in fonts that lack them, which is every webfont subset on fontsource. To use JetBrains Mono:
 
@@ -72,7 +80,6 @@ import "@fontsource-variable/jetbrains-mono";
 ```
 
 ```css
-/* after the @orz/ui-hex/styles.css import */
 .orz-hex,
 .orz-hex-inspector {
   --hex-font: "JetBrains Mono Variable", monospace;
@@ -216,9 +223,8 @@ narrower container scrolls it sideways. With `columns="auto"` it takes the width
 and shows the widest of `maxColumns` and the powers of two below it, down to 4, that fits the width
 it gets, so a narrow container or a narrow drag of the handle gets 8 or 4 columns instead of a
 scrollbar; below 4 it scrolls. A resize keeps the byte at the start of the top row in the top row.
-To cap the width in pixels rather than columns, put the view in a container with a `max-width`: the
-stylesheet is unlayered, so its `max-width: 100%` on `.orz-hex` wins over a Tailwind class passed
-through `className`.
+To cap the width in pixels rather than columns, pass a `max-w-*` class through `className`, or put
+the view in a container with a `max-width`.
 
 `resizable` lets the user drag the view's size. A dragged height adds rows beyond `rows`, and a
 dragged width overrides the content width, so a fixed `columns` scrolls or leaves space beside the
@@ -589,4 +595,7 @@ or `overwrite` itself, because the `paste` event carries no modifier keys.
 |---|---|
 | `@orz/ui-hex` | `HexView`, `HexEditor`, `HexInspector`, `createHexDocument`, `useHexDocumentState`, `HEX_ENCODINGS`, `bytesSource`, `blobSource`, `parseHexText`, `clipboardBytes`, `hexDigits`, `HEX_BYTES_TYPE`, `copyText`, `copyRange`, `hexByte`, `formatAddress`, `formatOffset`, `formatSize`, `addressDigits`, `MAX_COPY_BYTES`, types |
 | `@orz/ui-hex/content` | `hexContent`, `HEX_PREVIEW_MAX_BYTES` |
-| `@orz/ui-hex/styles.css` | the view, editor and inspector styles |
+| `@orz/ui-hex/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
+| `@orz/ui-hex/css/<name>` | `all.css`, `hex-inspector.base.css`, `hex-inspector.css`, `hex.base.css`, `hex.css`, `properties.css` |
+| `@orz/ui-hex/contract.json` | its parts, their classes and short names, and the look that draws each |
+| `@orz/ui-hex/styles.css` | has the app's Tailwind read the package's shipped JS |

@@ -464,7 +464,7 @@ helpers from it directly.
 | Import | Contents |
 |---|---|
 | `@orz/ui/components/highlighted-input` | `HighlightedInput`: a one-line input whose text is painted by a mirror layer underneath, so it can be coloured while selection, undo, autofill and IME composition stay native |
-| `@orz/ui/components/query-highlight` | `highlightQuery(text, parts, schema, providers)`: the spans `HighlightedInput` paints, with keys, punctuation and values coloured by verdict |
+| `@orz/ui/components/query-highlight` | `highlightQuery(text, parts, schema, providers)`: the spans `HighlightedInput` paints, with keys, punctuation and values coloured by verdict; `highlightCommand` for a command line; `highlightMark(kind, verdict)`: the class and attributes that make an element of your own look as a key or a value does |
 | `@orz/ui/hooks/use-query-completion` | `useQueryCompletion({ schema, value, caret, providers, enabled })`: key and value completions at the caret; a `search` provider is asked after 150 ms of quiet, and its answers are cached per prefix |
 | `@orz/ui/hooks/use-query-history` | `useQueryHistory({ storageKey, scope })`: past queries in localStorage, one bucket per scope, following other tabs; `record` a query where a search really ran |
 | `@orz/ui/components/query-box` | `QueryBox`: the above as a combobox, with its own rows of past queries (`history`, from `useQueryHistory`) and the app's rows (jumps, words it finishes) as `RowSource`s |

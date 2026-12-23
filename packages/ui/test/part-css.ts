@@ -156,6 +156,17 @@ function longhands(property: string, value: string): [string, string][] {
       [property, value],
       [`border-${LOGICAL_CORNER[`${corner[1]}-${corner[2]}`]}-radius`, value],
     ];
+  // A stylesheet's own `text-decoration: underline` meets a look's `no-underline`, which Tailwind
+  // writes as the line alone.
+  if (property === "text-decoration") {
+    const line = words(value).filter((each) =>
+      /^(none|underline|overline|line-through|inherit)$/.test(each),
+    );
+    return [
+      [property, value],
+      ["text-decoration-line", line.join(" ") || "none"],
+    ];
+  }
   // Tailwind writes `flex-1` as `flex: 1`, which a browser cascades as its three longhands
   // against a `shrink-0`; kept whole beside them too.
   if (property === "flex") return [[property, value], ...flexLonghands(value)];
