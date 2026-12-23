@@ -28,7 +28,8 @@
    row does; the row that keeps the room places it, a submenu's trigger too (a breadcrumb's folder
    the path goes through), which nothing else positions. A filter box's field is a large
    control's height, a field's on touch, and takes the rest of the box's line; its list takes the
-   rest of the submenu's height and scrolls. Its status is spoken, never shown: a screen reader's
+   rest of the submenu's height and scrolls, which takes a submenu that is a column: in the flow
+   the rows past its cap would be cut off, with nothing to scroll them. Its status is spoken, never shown: a screen reader's
    only, which is what it is for. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
@@ -74,7 +75,9 @@
     overflow-x: hidden;
     overflow-y: auto;
     &[data-filtering] {
+      display: flex;
       max-height: min(24rem, calc(100dvh - 1rem));
+      flex-direction: column;
       overflow: hidden;
     }
   }

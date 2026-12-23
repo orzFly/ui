@@ -370,6 +370,22 @@ function Filtering({ rows }: { rows: string[] }) {
 }
 
 describe("A filtering submenu", () => {
+  // The rows take the height the box leaves and scroll there, which takes a column: in the flow
+  // the submenu's cap cut the rows past it off, and nothing scrolled to them.
+  it("keeps its rows scrolling under the box with the look off", async () => {
+    render(<Filtering rows={["Atlas"]} />);
+    await act(async () => {});
+    const sub = slot("dropdown-menu-sub-content");
+    for (const [property, value] of [
+      ["display", "flex"],
+      ["flex-direction", "column"],
+    ] as const) {
+      const won = partDeclaration(sub, property);
+      expect(won?.value, property).toBe(value);
+      expect(won?.layer, property).toBe("orz.base");
+    }
+  });
+
   it("holds its box over a list that scrolls", async () => {
     render(<Filtering rows={["Atlas", "Borealis"]} />);
     await act(async () => {});

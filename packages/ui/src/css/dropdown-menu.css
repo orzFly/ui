@@ -55,7 +55,7 @@
     @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground shadow-overlay ring-1 ring-border duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom);
   }
   .orz-dropdown-menu-sub-content:not([data-form="sheet"])[data-filtering] {
-    @apply flex flex-col p-0;
+    @apply p-0;
   }
 
   .orz-dropdown-menu-content[data-form="sheet"],
