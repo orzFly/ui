@@ -8,6 +8,9 @@
     --ds-ink: var(--foreground);
     --ds-paper: var(--card);
     --ds-blue: var(--tag-blue);
+    /* A field's name, what is not the current one. The theme's quiet colour with some ink in it,
+       as small bold letters in the bare one fall short of 4.5:1 in the palest palette. */
+    --ds-quiet: color-mix(in oklab, var(--muted-foreground) 75%, var(--ds-ink));
     /* A quiet ground on the paper: a header row, a status line. */
     --ds-shade: color-mix(in oklab, var(--muted) 70%, var(--card));
     /* The blue layer's own ground: the current row, a highlighted choice. */

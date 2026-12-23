@@ -28,7 +28,7 @@
     line-height: var(--text-ui-xs--line-height);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
     user-select: none;
   }
   /* Words that are read rather than a field's name: a setting's, and the choice that a radio, a
@@ -86,7 +86,7 @@
     .orz-number-input-field,
     .orz-highlighted-input-field
   )::placeholder {
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
 
   :is(
@@ -158,7 +158,7 @@
     flex: 1;
     align-items: center;
     justify-content: center;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
     background: var(--ds-paper);
   }
   .orz-number-input-step:enabled:hover {
@@ -218,7 +218,7 @@
   }
   .orz-select-icon {
     flex: none;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-select-trigger:is(:hover, [aria-expanded="true"]) .orz-select-icon {
     color: inherit;
@@ -260,7 +260,7 @@
     line-height: var(--text-ui-xs--line-height);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-select-item {
     display: flex;
@@ -295,7 +295,7 @@
     align-items: center;
     justify-content: center;
     padding-block: 4px;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
     background: var(--popover);
     cursor: default;
   }
@@ -452,7 +452,7 @@
   }
   .orz-query-box-leading {
     display: flex;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   :where(.orz-query-box-leading) :where(svg) {
     width: 14px;
@@ -473,7 +473,7 @@
   }
   /* The title block is the sheet's foot, so the panel opens up from it. The box measures its room
      downwards and writes that on the panel as a greatest height, which is too short here once a
-     search that left one row finds more: a least height outranks it. */
+     search that left one row finds more: a least height outranks it (UI-571). */
   .orz-masthead .orz-query-box--panel-float > .orz-query-box-panel {
     top: auto;
     bottom: calc(100% + 6px);
@@ -507,7 +507,7 @@
   }
   .orz-query-box-option-icon,
   .orz-query-box-option-hint {
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-query-box-option[aria-selected="true"]
     :is(.orz-query-box-option-icon, .orz-query-box-option-hint) {
@@ -534,7 +534,7 @@
     padding: 6px 8px;
     font-size: var(--text-ui);
     line-height: var(--text-ui--line-height);
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-query-status:only-child {
     padding-block: 16px;
@@ -544,7 +544,7 @@
   /* A small key in a row, which reaches into the row's padding so the row grows no taller. */
   .orz-query-history-row .orz-query-history-remove {
     margin-block: -4px;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-query-history-row .orz-query-history-remove:hover {
     color: var(--ds-ink);

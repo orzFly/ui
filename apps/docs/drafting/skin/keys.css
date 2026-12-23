@@ -107,7 +107,7 @@
   }
   .orz-button:is(:disabled, [aria-disabled="true"]) {
     border: 1px dashed var(--ds-rule-ink);
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
     background: transparent;
     box-shadow: none;
     pointer-events: none;
@@ -248,10 +248,10 @@
   }
   .orz-toolbar-menu[data-valued] > .orz-toolbar-label {
     font-weight: 500;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-toolbar-menu > .orz-toolbar-menu-chevron {
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-toolbar-separator {
     align-self: center;
@@ -283,7 +283,7 @@
     gap: 6px;
   }
   .orz-toolbar-overflow-value:not([data-active]) {
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
 
   /* A search on a bar: a field whose glass and clear button lie over its two ends. The middle of
@@ -292,7 +292,7 @@
     --sunken-centre: 0px;
   }
   .orz-toolbar-search-glass {
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-toolbar-search-input {
     width: 100%;

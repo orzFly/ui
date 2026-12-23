@@ -43,7 +43,7 @@
     font-size: var(--text-ui-xs);
     font-weight: 700;
     line-height: 16px;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .page::before {
     content: "1 2 3 4 5 6 7 8";

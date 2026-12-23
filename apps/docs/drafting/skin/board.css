@@ -77,7 +77,7 @@
     scale: -1 1;
   }
   .orz-board-column-fold {
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-board[data-dragging] .orz-board-column-fold {
     pointer-events: none;
@@ -118,7 +118,7 @@
   }
   .orz-board-column-empty {
     font-size: var(--text-ui-sm);
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-board-cards[data-open] .orz-board-column-empty {
     display: none;
@@ -145,6 +145,8 @@
   }
   /* Picked: grips at its corners and edges, as a drawing program holds an object. */
   .orz-board-card[data-selected="true"] {
+    /* The app's own quiet words are drawn for the paper, and fade on this. */
+    --muted-foreground: var(--ds-ink);
     background: var(--selection);
   }
   .orz-board-card[data-selected="true"]::before {

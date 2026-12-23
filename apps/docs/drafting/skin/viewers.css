@@ -44,9 +44,9 @@
     font-size: revert-layer;
   }
 
-  /* What a viewer hides by its room or its pointer. The player's speed and its picture key show
-     by saying nothing of `display`, so there they are plain buttons, and what they hold is laid
-     out without a flex line. */
+  /* What a viewer hides by its room, which this skin's own `display` would show again (UI-573).
+     The player's speed shows by saying nothing of `display`, so there it is a plain button, and
+     what it holds is laid out without a flex line. */
   .orz-button:is(.orz-media-more, .orz-media-volume-trigger),
   .orz-select-trigger.orz-media-controls-speed {
     display: revert-layer;

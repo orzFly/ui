@@ -18,7 +18,7 @@
     text-align: justify;
     text-align-last: justify;
     text-transform: uppercase;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
 
   .orz-nav-list-link {
@@ -36,7 +36,7 @@
     flex: none;
     width: 15px;
     height: 15px;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-nav-list-link:hover {
     color: var(--sidebar-accent-foreground);
@@ -78,9 +78,6 @@
     letter-spacing: 0.1em;
     text-overflow: ellipsis;
     text-transform: uppercase;
-    color: var(--muted-foreground);
-  }
-  .orz-nav-list-group-toggle:hover .orz-nav-list-group-toggle-text {
     color: var(--ds-ink);
   }
   .orz-nav-list-group-toggle-box {

@@ -42,8 +42,8 @@
   }
 
   /* On a phone a menu lies along the foot of the screen. The base leaves the column to the look,
-     and the rows scroll only as an item of one: without it those past the foot are out of reach.
-     The other three borders keep the rows clear of the screen's own insets. */
+     and the rows scroll only as an item of one: without it those past the foot are out of reach
+     (UI-572). The other three borders keep the rows clear of the screen's own insets. */
   :is(
     .orz-dropdown-menu-content,
     .orz-dropdown-menu-sub-content,
@@ -134,7 +134,7 @@
       .orz-dropdown-menu-sub-trigger
     )
     > :where(svg) {
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-dropdown-menu-sub-trigger-icon {
     margin-inline-start: auto;
@@ -213,7 +213,7 @@
     line-height: var(--text-ui-xs--line-height);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   /* A name over an address is read as it is written, not the name of what follows. */
   .orz-dropdown-menu-label:has(> * + *) {
@@ -231,7 +231,7 @@
     padding-inline-start: 12px;
     font-size: var(--text-ui-xs);
     font-weight: 600;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
 
   /* The filter over a FilterMenu's list. The field has no box of its own: the rule under it is the
@@ -249,7 +249,7 @@
   }
   .orz-dropdown-menu-filter-icon {
     flex: none;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-dropdown-menu-filter-input {
     padding: 0;
@@ -260,7 +260,7 @@
     outline: none;
   }
   .orz-dropdown-menu-filter-input::placeholder {
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-filter-menu-list {
     padding: 4px;
@@ -269,7 +269,7 @@
   .orz-filter-menu-empty {
     padding: 16px 8px;
     text-align: center;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
 
   /* A FilterMenu's surface is a popover whose list scrolls under its box. Its base has no height
@@ -381,7 +381,7 @@
   .orz-dialog-description,
   .orz-sheet-description {
     margin: 0;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   /* Out to the frame, so the scrollbar stands on it and a focus outline has room on every side. */
   .orz-dialog-body {

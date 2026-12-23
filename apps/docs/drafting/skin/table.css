@@ -45,7 +45,7 @@
     text-transform: uppercase;
     vertical-align: middle;
     white-space: nowrap;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
     background: var(--ds-shade);
   }
   /* At a fractional scale the cells part by a hair, and the rows scrolling under the header would
@@ -174,7 +174,7 @@
   }
   .orz-checkbox:disabled {
     border: 1px dashed var(--ds-edge-ink);
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
     background: transparent;
   }
   .orz-checkbox:focus-visible {
@@ -365,7 +365,7 @@
     line-height: var(--text-ui-xs--line-height);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-description-list--variant-facts .orz-description-list-term {
     display: flex;

@@ -41,7 +41,7 @@
     border-bottom: var(--ds-object);
     font-size: var(--text-ui-sm);
     line-height: var(--text-ui-sm--line-height);
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
     background: var(--ds-shade);
   }
 
@@ -71,7 +71,7 @@
     line-height: 1;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   .orz-tab-nav-link,
   .orz-tab-nav-overflow-trigger {
@@ -82,7 +82,7 @@
     font-size: var(--text-ui);
     font-weight: 550;
     text-decoration: none;
-    color: var(--muted-foreground);
+    color: var(--ds-quiet);
   }
   :is(.orz-tab-nav-link, .orz-tab-nav-overflow-trigger):is(
     :hover,
