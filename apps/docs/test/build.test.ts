@@ -104,6 +104,18 @@ describe("a build under /ui/", () => {
     expect(missing).toEqual([]);
   });
 
+  // The skin's build (drafting/), which the demo pages show in a frame: the demo is what a search
+  // should find, not the frame.
+  it("builds the Drafting skin's two pages, and keeps them out of search engines", () => {
+    for (const demo of ["releases", "tasks"]) {
+      const html = readFileSync(
+        join(dist, "drafting/demos", demo, "index.html"),
+        "utf8",
+      );
+      expect(html, demo).toContain('<meta name="robots" content="noindex" />');
+    }
+  });
+
   it("names the site's icon on every page, a file under /ui/", () => {
     // Without the link the browser asks for /favicon.ico at the host's root,
     // which on GitHub Pages is not the site's.

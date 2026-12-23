@@ -90,9 +90,9 @@ function load(loaders: Loaders, path: string): Promise<string> {
 }
 
 /**
- * The skin's files where it draws the demo, then the demo's own, then the files directly in `src/demos/` they import, then the text fixtures
- * all of these import. What a demo imports from further out (`ClientOnly`, `hrefOf`) is the
- * site's, and is left out.
+ * The skin's files where it draws the demo, then the demo's own, then the files directly in
+ * `src/demos/` they import, then the text fixtures all of these import. What a demo imports from
+ * further out (`ClientOnly`, `hrefOf`) is the site's, and is left out.
  */
 export async function loadDemoFiles(
   dir: string,
