@@ -334,7 +334,11 @@ export function ToolbarSearch({
         }
         onBlur={(event) => {
           const to = event.relatedTarget;
-          if (isNode(to) && event.currentTarget.contains(to)) return;
+          if (isNode(to)) {
+            if (event.currentTarget.contains(to)) return;
+            // Put elsewhere, the focus is no longer the icon's to take.
+            focusIcon.current = false;
+          }
           // A menu or popover a part of the field opened stands outside it,
           // and takes the focus: the field keeps its room until it closes.
           if (event.currentTarget.querySelector('[aria-expanded="true"]'))

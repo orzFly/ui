@@ -251,6 +251,50 @@ describe("Tree", () => {
     });
   });
 
+  describe("moved to the row that has the focus", () => {
+    const focused = () => document.activeElement as HTMLElement;
+    const type = (...keys: string[]) => {
+      for (const k of keys) key(focused(), k);
+    };
+    const ctrl = (k: string) =>
+      fireEvent.keyDown(focused(), { key: k, ctrlKey: true });
+    const moves: Array<[string, string, () => void]> = [
+      ["by a second letter of its name", "readme", () => type("r", "e")],
+      ["by End on the last row", "readme", () => type("End", "End")],
+      ["by Home on the first", "src 2", () => type("Home")],
+      [
+        "by a paste onto it",
+        "lazy",
+        () => {
+          type("End");
+          ctrl("x");
+          type("ArrowUp");
+          ctrl("v");
+        },
+      ],
+    ];
+
+    it.each(moves)("%s, takes it back from nothing later", (_, name, move) => {
+      render(
+        <>
+          {renderTree({ onRename: vi.fn(), onMove: vi.fn() })}
+          <input aria-label="Elsewhere" />
+        </>,
+      );
+      act(() => item("src 2").focus());
+      move();
+      expect(focused()).toBe(item(name));
+      type("F2");
+      const field = screen.getByRole("textbox", { name: /^Rename/ });
+      expect(focused()).toBe(field);
+      key(field, "Escape");
+      move();
+      const elsewhere = screen.getByRole("textbox", { name: "Elsewhere" });
+      act(() => elsewhere.focus());
+      expect(focused()).toBe(elsewhere);
+    });
+  });
+
   it("opens and closes a grouping node on a click and on Enter", () => {
     render(renderTree());
     fireEvent.click(item("archive"));
@@ -1088,6 +1132,48 @@ describe("Tree, renamed", () => {
     );
     expect(field()).toBeNull();
     expect(document.activeElement).toBe(item("readme"));
+  });
+
+  it.each([
+    ["Enter", "readme"],
+    ["Escape", "readme"],
+    ["Enter", "notes"],
+  ])(
+    "gives the focus back on %s to the row that had it, named %s",
+    (end, name) => {
+      render(renderTree({ onRename: vi.fn() }));
+      act(() => item("readme").focus());
+      key(item("readme"), "F2");
+      fireEvent.change(field() as HTMLInputElement, {
+        target: { value: name },
+      });
+      key(field() as HTMLInputElement, end);
+      expect(field()).toBeNull();
+      expect(document.activeElement).toBe(item("readme"));
+    },
+  );
+
+  it("gives the focus to a row whose new id comes later, unless the reader has moved on", () => {
+    for (const moved of [false, true]) {
+      const tree = (items: Node[]) => (
+        <>
+          {renderTree({ items, onRename: () => "notes" })}
+          <input aria-label="Elsewhere" />
+        </>
+      );
+      const { rerender, unmount } = render(tree(ITEMS));
+      act(() => item("readme").focus());
+      key(item("readme"), "F2");
+      fireEvent.change(field() as HTMLInputElement, {
+        target: { value: "notes" },
+      });
+      key(field() as HTMLInputElement, "Enter");
+      const elsewhere = screen.getByRole("textbox", { name: "Elsewhere" });
+      if (moved) act(() => elsewhere.focus());
+      rerender(tree([...ITEMS.slice(0, -1), n("notes")]));
+      expect(document.activeElement).toBe(moved ? elsewhere : item("notes"));
+      unmount();
+    }
   });
 
   it("puts the name back on Escape, which goes no further", () => {

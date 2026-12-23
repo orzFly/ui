@@ -8,7 +8,7 @@ import * as React from "react";
 import { useSweepSelect } from "../hooks/use-sweep-select.ts";
 import { edgeScrollBy, scrollerEdges, scrollerOf } from "../lib/edge-scroll.ts";
 import { isPlainPress } from "../lib/link.ts";
-import { isElement, isNode } from "../lib/other-window.ts";
+import { documentOf, isElement, isNode } from "../lib/other-window.ts";
 import {
   ancestorsOf,
   matchAncestors,
@@ -536,8 +536,11 @@ function Tree<T extends TreeNode<T>>({
 
   const [focusId, setFocusId] = React.useState<string>();
   const elements = React.useRef(new Map<string, HTMLElement>()).current;
-  // Focus waits for the commit that renders the row it moves to.
+  // Focus waits for the commit that renders the row it moves to, one asked
+  // for with it: moving to the row that already has it changes no state, and
+  // left for a later commit it would take the focus from whatever holds it.
   const pendingFocus = React.useRef<string>(undefined);
+  const [, commitFocus] = React.useReducer((count: number) => count + 1, 0);
   // A scroll waits for the commit that opens the way to its row.
   const pendingReveal = React.useRef<{
     id: string;
@@ -742,9 +745,21 @@ function Tree<T extends TreeNode<T>>({
   const focusInTree = () =>
     [...elements.values()].some((el) => el === el.ownerDocument.activeElement);
 
+  // On neither the tree nor the body, which has it once a focused row goes.
+  const focusElsewhere = () => {
+    const owner = documentOf(root.current);
+    const active = owner.activeElement;
+    return (
+      active !== null &&
+      active !== owner.body &&
+      !root.current?.contains(active)
+    );
+  };
+
   const moveFocus = (id: string) => {
     setFocusId(id);
     pendingFocus.current = id;
+    commitFocus();
   };
 
   const setOpen = (id: string, open: boolean) => {
@@ -757,8 +772,8 @@ function Tree<T extends TreeNode<T>>({
       // stays in reach on the branch itself.
       const at = focusId ?? tabStop;
       if (at !== undefined && ancestorsOf(items, at)?.includes(id)) {
-        setFocusId(id);
-        if (focusInTree()) pendingFocus.current = id;
+        if (focusInTree()) moveFocus(id);
+        else setFocusId(id);
       }
     }
     change(next);
@@ -851,7 +866,8 @@ function Tree<T extends TreeNode<T>>({
   });
 
   // The focus, kept in the tree only if it was there, goes where the row
-  // went: under its new id, or its own.
+  // went: under its new id, or its own. The new id may come long after, and
+  // a reader who has moved on by then keeps the focus where they put it.
   const followTo = (id: string, focus: boolean) => {
     follow.current = { id, focus, items };
   };
@@ -861,7 +877,7 @@ function Tree<T extends TreeNode<T>>({
     if (!next) return;
     if (indexOf.has(next.id)) {
       follow.current = undefined;
-      if (next.focus) moveFocus(next.id);
+      if (next.focus && !focusElsewhere()) moveFocus(next.id);
       else setFocusId(next.id);
     } else if (next.items !== items) {
       follow.current = undefined;

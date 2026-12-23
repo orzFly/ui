@@ -1001,6 +1001,35 @@ describe("ToolbarSearch", () => {
     expect(document.activeElement).toBe(input);
   });
 
+  it("closed where it has room, takes no focus as the bar narrows later", async () => {
+    render(
+      <>
+        <Search />
+        <input aria-label="Elsewhere" />
+      </>,
+    );
+    await settle();
+    await layout.resize(120);
+    fireEvent.click(screen.getByRole("button", { name: "Search issues" }));
+    await settle();
+    await settle();
+    await layout.resize(1000);
+    const input = screen.getByRole("searchbox", { name: "Search issues" });
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(input, { key: "Escape" });
+    await settle();
+    expect(document.activeElement).toBe(input);
+    const elsewhere = screen.getByRole("textbox", { name: "Elsewhere" });
+    act(() => elsewhere.focus());
+    await layout.resize(120);
+    expect(
+      document
+        .querySelector("[data-slot=toolbar-search]")
+        ?.hasAttribute("data-collapsed"),
+    ).toBe(true);
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
   it("never turns into its icon with a query", async () => {
     render(<Search initial="bug" />);
     await settle();
