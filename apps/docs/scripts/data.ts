@@ -496,6 +496,8 @@ export function partClasses(
         let here = matched;
         let under = variants;
         let condition = unread;
+        // What a look writes among an app's utilities colours what stands inside a part.
+        if (prelude === "@layer utilities") continue;
         if (prelude.startsWith("@layer")) {
           // A layer holds rules, whatever it is named.
         } else if (prelude.startsWith("@variant "))

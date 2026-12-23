@@ -10,6 +10,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@orz/ui/components/tooltip";
+import { sel } from "@orz/ui/names";
 import { ArchiveIcon, Trash2Icon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -45,7 +46,7 @@ export function DeleteWithUndo() {
     const row = rows[Math.min(kept.row, rows.length - 1)];
     const target = row
       ? row.querySelector<HTMLElement>(`[data-action=${kept.action}]`)
-      : inboxList.current.querySelector<HTMLElement>("[data-slot=empty-state]");
+      : inboxList.current.querySelector<HTMLElement>(sel("orz-empty-state"));
     target?.focus();
   });
   const fileAs = (id: string, folder: Folder) =>

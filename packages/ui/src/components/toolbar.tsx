@@ -11,7 +11,7 @@ import {
 } from "radix-ui";
 import * as React from "react";
 
-import { cls, partClass } from "../names/index.ts";
+import { cls, partClass, sel } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import {
   DropdownMenu,
@@ -182,10 +182,7 @@ function Toolbar({
   React.useLayoutEffect(() => {
     // Read from the document, not the context, which reaches into a surface
     // a part opens, where a toolbar of its own is fine.
-    if (
-      !dev() ||
-      !store.pane?.parentElement?.closest("[data-slot=toolbar-row]")
-    )
+    if (!dev() || !store.pane?.parentElement?.closest(sel("orz-toolbar-row")))
       return;
     console.warn(
       "Toolbar: it stands in another toolbar's row, so it draws a second bar, a second Tab stop and a second ⋯. Give its parts to the outer toolbar directly (a SelectionBar's `idle` or `children`).",
@@ -1355,7 +1352,7 @@ function keepWidth(
   el: HTMLElement,
   chars: number,
 ): { keep: number; bare: number } {
-  const text = el.querySelector<HTMLElement>("[data-slot=toolbar-item-text]");
+  const text = el.querySelector<HTMLElement>(sel("orz-toolbar-item-text"));
   if (!text) return { keep: 0, bare: 0 };
   const style = getComputedStyle(el);
   // Laid out by its content: its children grow into nothing, so each is as

@@ -733,7 +733,7 @@ export function QueryBox<R, C = never>({
     if (hl === NONE) return;
     const row = documentOf(list.current).getElementById(`${listId}-${hl}`);
     const before = row?.previousElementSibling;
-    if (before?.getAttribute("data-slot") === "query-group-heading") {
+    if (before?.classList.contains(cls("orz-query-group-heading"))) {
       before.scrollIntoView?.({ block: "nearest" });
     }
     row?.scrollIntoView?.({ block: "nearest" });

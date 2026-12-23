@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import * as pagefind from "pagefind";
+import { partSpellings } from "./part-names.ts";
 
 /** A prerendered page and its route. */
 export interface IndexedPage {
@@ -13,7 +14,11 @@ export interface IndexedPage {
  * `data-pagefind-ignore`: the tag, the name and the cut bar's words work the block and answer
  * no search, where the code they frame may.
  */
-const BLOCK_STRIPS = ["fence-tools", "content-header", "content-collapse-bar"];
+const BLOCK_STRIPS = [
+  "orz-fence-tools",
+  "orz-content-header",
+  "orz-content-collapse-bar",
+];
 
 /**
  * The files of a Pagefind index of the pages, each a path within pagefind/
@@ -24,7 +29,9 @@ const BLOCK_STRIPS = ["fence-tools", "content-header", "content-collapse-bar"];
  */
 export async function searchFiles(pages: Iterable<IndexedPage>) {
   const { index, errors } = await pagefind.createIndex({
-    excludeSelectors: BLOCK_STRIPS.map((slot) => `[data-slot="${slot}"]`),
+    excludeSelectors: BLOCK_STRIPS.flatMap(partSpellings).map(
+      (name) => `.${name}`,
+    ),
   });
   if (!index) throw new Error(`pagefind: ${errors.join("; ")}`);
   for (const { route, html } of pages) {

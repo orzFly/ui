@@ -10,7 +10,7 @@ import * as React from "react";
 import { isElement } from "../lib/other-window.ts";
 import { cls, type PartState, partClass } from "../names/index.ts";
 import type { BreadcrumbView } from "./breadcrumb/solve.ts";
-import { BreadcrumbStore, WORDS } from "./breadcrumb/store.ts";
+import { BreadcrumbStore } from "./breadcrumb/store.ts";
 import { Button } from "./button.tsx";
 import { ChoiceMark, MARK_ROOM, MarkPlace } from "./dropdown-menu/mark.tsx";
 import {
@@ -301,7 +301,7 @@ function words(
   squeeze: boolean,
 ): React.ReactNode {
   const own = (node: React.ReactNode) =>
-    ownWords(node, squeeze, WORDS, partClass("breadcrumb-words"));
+    ownWords(node, squeeze, "breadcrumb-words", partClass("breadcrumb-words"));
   if (
     asChild &&
     React.isValidElement<{ children?: React.ReactNode }>(children)

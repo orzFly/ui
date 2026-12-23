@@ -7,6 +7,7 @@ import { compiledLooks } from "./compile-looks.ts";
 import {
   allowedIn,
   readWords,
+  slotReadsIn,
   utilitiesIn,
   type Words,
 } from "./no-utilities.ts";
@@ -132,6 +133,12 @@ describe("A look's rule among the app's utilities", () => {
         .at(-1);
       expect(subject, `${file}: ${selector}`).not.toMatch(/\.orz-/);
     }
+  });
+});
+
+describe("data-slot", () => {
+  it("finds no element, in src or in a stylesheet at the package's root", () => {
+    expect(slotReadsIn(PACKAGE)).toEqual([]);
   });
 });
 
