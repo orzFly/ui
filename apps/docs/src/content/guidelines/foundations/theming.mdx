@@ -156,6 +156,24 @@ the stylesheet that loads last draws both. Tailwind's `prefix()` sets yours apar
 @import "@orz/ui/embed.css";
 ```
 
+**Build that stylesheet apart from the host's.** Where the host is an app of your own, load the two side
+by side, and `@import` neither this one nor `theme.css` into the host's. One Tailwind build has one set
+of theme keys, and `theme.css` sets those shadcn sets, `--color-card` and `--radius-lg` among them: the
+host's own `bg-card` and `rounded-lg` would draw the library's colour and corner. Imported before the
+host's theme, it still sets the keys that one leaves out, the font first of all.
+
+Where one build is all you have, import `tokens.css` and `embed.css` there instead, which hold no theme
+key, and put the [order of the layers](/start/#css) first on the page, as `orz()` does:
+
+```css
+@import "tailwindcss";
+@import "@orz/ui/tokens.css";
+@import "@orz/ui/embed.css";
+```
+
+The host's classes then draw as they did, and are all the surface has. It writes a library colour by its
+variable, `bg-(--orz-card)`, and has no `text-ui`, `h-control` or `touch:`.
+
 ## On each platform
 
 - **Pointer.** The menu sits in the top bar, at the trailing edge, as on this site.

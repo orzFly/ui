@@ -57,7 +57,9 @@ variables and nothing else, on `:root`, each named `--orz-*`, so none is a host'
 (`--background`, `--radius`). The surface takes its own colour scheme, edges, selection colours and
 `lang` fonts from being a root of its own, the element its store is given as `root` (see below), and
 has none of the four without one. Tailwind classes of its own take Tailwind's `prefix()`, as a host
-may have a `bg-card` too, and a layer after the library's.
+may have a `bg-card` too, and a layer after the library's. They are built apart from the host's: in the
+host's own Tailwind build, `theme.css` gives the host's `bg-card` and `rounded-lg` the library's values.
+`tokens.css` holds no theme key, and may go there.
 
 `embed.css` keeps the host's rules out of the surface. A host's rule in no `@layer`, as Bootstrap and
 Tailwind 3 write theirs, beats every look, which is in one: `button { padding: 0 }` takes the padding of

@@ -105,7 +105,9 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 - A widget or an extension on someone else's page imports `@orz/ui/theme.css` instead, or
   `@orz/ui/tokens.css` without Tailwind, with `@orz/ui/embed.css` beside either, and gives its theme
   store its own element as `root`. It loads its stylesheets after the host's, and its own Tailwind
-  classes take a `prefix()` and a layer after `orz` (Theming, **A surface on someone else's page**).
+  classes take a `prefix()` and a layer after `orz`. Never import `theme.css` into the host's own
+  Tailwind stylesheet: the host's `bg-card` and `rounded-lg` would draw the library's values; where
+  there is one build, `tokens.css` goes there (Theming, **A surface on someone else's page**).
 - In a Vite app, add `orz()` from `@orz/ui/vite` to the plugins. It writes the layer order first
   in `<head>` and gives the components' classes short names in a production build. Without Vite,
   write `layerStatement()`'s `@layer …;` first in the first stylesheet.
