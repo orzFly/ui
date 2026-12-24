@@ -13,8 +13,8 @@
    A contrast theme paints every fill away: the slot and the cap are outlined there, the run takes the
    theme's own highlight, and the cap its button's colour, or the slot would show through it.
 
-   Context, in orz.context: in a player's bar (MediaControls), a groove itself, the slot is a switch's
-   on dark, as one groove cut into another would not show there. */
+   Context, in orz.context: in a player's bar (MediaControls), a groove itself, the slot is
+   lighter on dark, as one groove cut into another would not show there. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";

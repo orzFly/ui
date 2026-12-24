@@ -2,6 +2,10 @@
    places the knob a pixel in from inside a 1px edge; there is no edge, so the groove is padded by
    that pixel instead, and the knob stands 2px off its end either way.
 
+   Off, on light its floor is darker than any layer it is cut into. No one colour is that on dark:
+   the layers run from the shell, darker than a groove, to a popover far lighter. So there it is a pit
+   as an empty box to tick is, the field's floor in the full edge colour, which takes that pixel.
+
    On dark the primary is nearly white, and so is the knob: the groove filled with it is taken
    part of the way back to its floor, or the two would read as one shape. There the knob sinks
    while pressed; `translate` holds its place along the groove, so the press is a `transform`. */
@@ -12,20 +16,29 @@
 
 @layer orz.default {
   .orz-switch {
+    --orz-switch-off: color-mix(
+      in oklab,
+      var(--orz-color-groove),
+      var(--orz-input) 45%
+    );
     --orz-switch-on: var(--orz-primary);
     --orz-switch-knob: var(--orz-card);
-    @apply contrast-edge inline-flex shrink-0 cursor-pointer items-center rounded-full bg-[color-mix(in_oklab,var(--orz-color-groove),var(--orz-input)_45%)] px-px shadow-pressed outline-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-(--orz-switch-on) dark:shadow-sunken;
-    transition: background-color var(--orz-duration-state);
+    @apply contrast-edge inline-flex shrink-0 cursor-pointer items-center rounded-full bg-(--orz-switch-off) px-px shadow-pressed outline-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-(--orz-switch-on) dark:shadow-sunken;
+    transition:
+      background-color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state);
   }
 
   .orz-switch {
     @variant dark {
+      --orz-switch-off: var(--orz-color-field);
       --orz-switch-on: color-mix(
         in oklab,
         var(--orz-primary) 63%,
         var(--orz-color-groove)
       );
       --orz-switch-knob: oklch(from var(--orz-foreground) calc(l + 0.035) c h);
+      @apply inset-ring inset-ring-input data-[state=checked]:inset-ring-0;
     }
   }
 
