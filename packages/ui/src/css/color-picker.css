@@ -109,15 +109,15 @@
   .orz-color-picker-chip[data-gamut="srgb"],
   .orz-color-picker-chip[data-contrast="aaa"],
   .orz-color-picker-chip[data-contrast="aa"] {
-    @apply border-success/60 text-success;
+    @apply border-success/60 text-success-ink;
   }
   .orz-color-picker-chip[data-gamut="p3"],
   .orz-color-picker-chip[data-contrast="aa-large"] {
-    @apply border-warning/70 text-warning;
+    @apply border-warning/70 text-warning-ink;
   }
   .orz-color-picker-chip[data-gamut="out"],
   .orz-color-picker-chip[data-contrast="fails"] {
-    @apply border-destructive/70 text-destructive;
+    @apply border-destructive/70 text-destructive-ink;
   }
   .orz-color-picker-map {
     @apply ml-auto underline underline-offset-2 disabled:opacity-50;

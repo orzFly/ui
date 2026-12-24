@@ -12,7 +12,7 @@
 
 @layer orz.default {
   .orz-sonner-toast {
-    @apply rounded-overlay border [--orz-background:var(--orz-popover)];
+    @apply rounded-overlay border [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
 
   .orz-sonner-loading-icon {

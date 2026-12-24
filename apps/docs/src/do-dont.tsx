@@ -74,7 +74,9 @@ export function Do(props: {
   ground?: boolean;
   children: ReactNode;
 }) {
-  return <Verdict label="Do" Icon={CheckIcon} tone="text-success" {...props} />;
+  return (
+    <Verdict label="Do" Icon={CheckIcon} tone="text-success-ink" {...props} />
+  );
 }
 
 /** What not to do, and why; `show` and `ground` as on `Do`. */
@@ -84,6 +86,11 @@ export function Dont(props: {
   children: ReactNode;
 }) {
   return (
-    <Verdict label="Don't" Icon={XIcon} tone="text-destructive" {...props} />
+    <Verdict
+      label="Don't"
+      Icon={XIcon}
+      tone="text-destructive-ink"
+      {...props}
+    />
   );
 }

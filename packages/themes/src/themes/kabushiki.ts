@@ -3,7 +3,6 @@ import { layered } from "../layers.ts";
 import { markerOf } from "../marker.ts";
 import { rgbOf } from "../rgb.ts";
 import { pierreLightSyntax } from "../syntax.ts";
-import { tagColorsOf } from "../tag.ts";
 import type {
   ColorScheme,
   Palette,
@@ -244,25 +243,17 @@ function lightOf(dye: Dye): Palette {
     },
     "light",
   );
-  const tokens: Tokens = {
-    ...laid,
-    marker: markerOf(laid),
-    ...tagColorsOf(laid, "light"),
-  };
+  const tokens: Tokens = { ...laid, marker: markerOf(laid) };
   return { tokens, terminal: terminalOf("light", n.card, n.ink) };
 }
 
 // oklch() throughout, so amoled() can derive the AMOLED variant.
 function darkOf(dye: Dye): Palette {
   const n = neutralsOf(dye, "dark");
-  const laid = layered(
+  const tokens: Tokens = layered(
     { ...namedOf(dye, "dark", n, n.page), background: n.page },
     "dark",
   );
-  const tokens: Tokens = {
-    ...laid,
-    ...tagColorsOf(laid, "dark"),
-  };
   return { tokens, terminal: terminalOf("dark", n.page, n.ink) };
 }
 

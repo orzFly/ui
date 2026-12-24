@@ -1,13 +1,17 @@
-import type { Lab } from "./rgb.ts";
+import { type Lab, labOf, type Rgb, srgb } from "./rgb.ts";
 import { labOfLch, labOfValue, lchOf, mixOklab } from "./tag.ts";
 import type { ColorScheme, Tokens } from "./types.ts";
 
-/** The surfaces words and marks land on: the five layers, and what theme.css mixes from them. */
+/**
+ * The surfaces words and marks land on: the five layers, a block that is pressed
+ * (`raised`), and what theme.css mixes from them.
+ */
 export const SURFACE_NAMES = [
   "shell",
   "paper",
   "groove",
   "block",
+  "raised",
   "float",
   "field",
   "hover",
@@ -30,8 +34,8 @@ export type SurfaceTokens = Pick<
 
 /**
  * Every surface of a side, in the shares theme.css mixes them by
- * (`--orz-color-groove`, `-field`, `-card-hover`, `-chosen`, and `-highlight` over
- * a popover), which packages/ui/test/surfaces.test.ts holds the two to.
+ * (`--orz-color-groove`, `-raised`, `-field`, `-card-hover`, `-chosen`, and
+ * `-highlight` over a popover), which packages/ui/test/surfaces.test.ts holds the two to.
  */
 export function surfacesOf(
   tokens: SurfaceTokens,
@@ -48,13 +52,19 @@ export function surfacesOf(
     paper,
     groove: dark ? muted : mixOklab(muted, ink, 0.035),
     block,
+    raised: dark ? mixOklab(block, ink, 0.025) : block,
     float,
     field: dark ? mixOklab(muted, paper, 0.32) : mixOklab(block, muted, 0.7),
     hover: dark ? mixOklab(block, ink, 0.05) : mixOklab(block, muted, 0.7),
     chosen: dark
       ? mixOklab(block, labOfValue(tokens.selection), 0.82)
       : mixOklab(block, ink, 0.075),
-    lit: mixOklab(float, ink, dark ? 0.06 : 0.08),
+    // Laid thin, which a browser blends in sRGB rather than in OKLab.
+    lit: labOf(
+      srgb(float).map((v, i) =>
+        Math.round(v + (srgb(ink)[i] - v) * (dark ? 0.06 : 0.08)),
+      ) as Rgb,
+    ),
   };
 }
 

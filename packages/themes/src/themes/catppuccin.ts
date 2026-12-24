@@ -2,7 +2,6 @@ import { amoled } from "../amoled.ts";
 import { grayOf } from "../color.ts";
 import { layered } from "../layers.ts";
 import { markerOf } from "../marker.ts";
-import { tagColorsOf } from "../tag.ts";
 import type {
   ColorScheme,
   Palette,
@@ -289,11 +288,7 @@ function paletteOf(
   };
   // It names no selected-text fill, so that is Mauve rather than the style guide's
   // Overlay 2, which on Latte all but vanishes into Surface 0, the muted fill.
-  const laid = layered(own, scheme);
-  const tokens: Tokens = {
-    ...laid,
-    ...tagColorsOf(laid, scheme),
-  };
+  const tokens: Tokens = layered(own, scheme);
   // Cursor Rosewater and selection Overlay 2 at 30%, per
   // https://github.com/catppuccin/catppuccin/blob/main/docs/style-guide.md
   const terminal: TerminalTokens = {

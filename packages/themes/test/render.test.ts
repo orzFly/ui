@@ -72,7 +72,7 @@ describe("inksOf", () => {
     // The red a dark button is filled with is 3.76:1 on a menu.
     expect(dark.destructive).toBe("oklch(0.7 0.17 22)");
     expect(inks["destructive-ink"]).toMatch(/^oklch\(0\.75 [\d.]+ 22\)$/);
-    expect(inks["muted-foreground-raised"]).toBe("oklch(0.77 0.01 286)");
+    expect(inks["muted-foreground-raised"]).toBe("oklch(0.775 0.01 286)");
     expect(renderDeclarations(dark, "dark")).toContain(
       `--orz-destructive-ink: ${inks["destructive-ink"]};`,
     );

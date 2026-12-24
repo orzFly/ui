@@ -113,6 +113,7 @@ describe("the surfaces the themes' words are held to", () => {
         ["paper", "var(--orz-background)"],
         ["groove", "var(--orz-color-groove)"],
         ["block", "var(--orz-card)"],
+        ["raised", "var(--orz-color-raised)"],
         ["float", "var(--orz-popover)"],
         ["field", "var(--orz-color-field)"],
         ["hover", "var(--orz-color-card-hover)"],
@@ -127,7 +128,7 @@ describe("the surfaces the themes' words are held to", () => {
       expect(
         off(over(highlight.lab, highlight.alpha, on.float), on.lit),
         `${name} lit`,
-      ).toBeLessThanOrEqual(3);
+      ).toBeLessThanOrEqual(1);
     }
   });
 

@@ -31,7 +31,7 @@ export function CiRunPanel() {
           <CardTitle className="flex min-w-0 items-center gap-2">
             <CircleXIcon
               aria-label="failed"
-              className="size-4 shrink-0 text-destructive"
+              className="size-4 shrink-0 text-destructive-ink"
             />
             <span className="truncate">
               {CI_RUN.workflow} #{CI_RUN.id}
@@ -60,12 +60,12 @@ export function CiRunPanel() {
                     {job.status === "failed" ? (
                       <CircleXIcon
                         aria-label="failed"
-                        className="size-4 shrink-0 text-destructive"
+                        className="size-4 shrink-0 text-destructive-ink"
                       />
                     ) : (
                       <CircleCheckIcon
                         aria-label="passed"
-                        className="size-4 shrink-0 text-success"
+                        className="size-4 shrink-0 text-success-ink"
                       />
                     )}
                     <span className="min-w-0 flex-1 truncate">{job.name}</span>

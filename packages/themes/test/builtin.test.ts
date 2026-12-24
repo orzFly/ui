@@ -202,9 +202,10 @@ describe("the port from @orz/ui's styles.css", () => {
     "gruvbox-light": ["muted-foreground"],
     "gruvbox-dark": ["muted-foreground", "destructive", "chart-4"],
     dracula: ["muted-foreground", "destructive", "ring"],
-    nord: ["foreground", "destructive", "chart-4"],
+    nord: ["foreground", "muted-foreground", "destructive", "chart-4"],
+    "tokyo-night": ["muted-foreground"],
     "one-dark": ["foreground", "muted-foreground", "ring"],
-    monokai: ["destructive"],
+    monokai: ["muted-foreground", "destructive"],
   };
   // Added after the port, so the scraped fixture has no value for them.
   const ADDED = [

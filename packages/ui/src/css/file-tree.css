@@ -44,13 +44,13 @@
   .orz-file-status-mark--status-added,
   .orz-file-status-mark--status-renamed,
   .orz-file-status-mark--status-untracked {
-    @apply text-success;
+    @apply text-success-ink;
   }
   .orz-file-status-mark--status-modified {
-    @apply text-warning;
+    @apply text-warning-ink;
   }
   .orz-file-status-mark--status-deleted {
-    @apply text-destructive;
+    @apply text-destructive-ink;
   }
 
   .orz-file-tree-status-dot {
@@ -58,7 +58,7 @@
   }
 
   .orz-file-tree-separator {
-    @apply text-muted-foreground/70;
+    @apply text-muted-foreground;
   }
 
   .orz-file-tree-item[data-file-status="ignored"]:not([data-current])
@@ -74,15 +74,15 @@
     > .orz-file-tree-label,
   .orz-file-tree-item[data-file-status="untracked"]:where(:not([data-current]))
     > .orz-file-tree-label {
-    @apply text-success;
+    @apply text-success-ink;
   }
   .orz-file-tree-item[data-file-status="modified"]:where(:not([data-current]))
     > .orz-file-tree-label {
-    @apply text-warning;
+    @apply text-warning-ink;
   }
   .orz-file-tree-item[data-file-status="deleted"]:where(:not([data-current]))
     > .orz-file-tree-label {
-    @apply text-destructive;
+    @apply text-destructive-ink;
   }
   .orz-file-tree-item[data-file-status="ignored"]:where(:not([data-current]))
     > .orz-file-tree-label {

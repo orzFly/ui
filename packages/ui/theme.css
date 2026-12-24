@@ -1059,13 +1059,17 @@
       color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent);
     --orz-shadow-lift: 0 1px 2px
       color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent);
-    --orz-share-tint: 18%;
-    --orz-share-tint-hover: 24%;
+    /* Thinner than on light, and the words on it lighter, as a dark block
+       leaves them less room. */
+    --orz-share-tint: 14%;
+    --orz-share-tint-hover: 18%;
     --orz-share-tint-held: 10%;
-    --orz-share-tint-chosen: 26%;
-    /* Less, as thin ink shows more on a dark ground. */
+    --orz-share-tint-chosen: 20%;
+    /* Less, as thin ink shows more on a dark ground, and more of it in a chip's
+       words, for the quiet ones of a picked or a highlighted row. */
     --orz-share-code: 4%;
-    --orz-tint-ink-least: 0.86;
+    --orz-share-code-ink: 60%;
+    --orz-tint-ink-least: 0.94;
     --orz-tint-ink-most: 1;
     --orz-step-primary-hover: 0.045;
     --orz-step-primary-held: -0.09;
@@ -1343,11 +1347,16 @@
   );
   /* Words reversed out of the primary when what stands in for it brings no
      foreground of its own: a button's intent puts a status colour there,
-     on which primary-foreground may not read. White on a face darker than
-     0.6 of lightness, near black on a lighter one; every built-in status
-     colour parts from it by 4.5:1 or more. */
-  --color-reversed: oklch(
-    from var(--orz-primary) clamp(0.2, (0.6 - l) * 1000, 1) 0 0
+     on which primary-foreground may not read. White on a face whose relative
+     luminance (xyz's y) is under 0.30, near black on one over it: where the
+     two read alike in our own comparison, which four people took. By WCAG's
+     ratio the words would turn at 0.2, so white here can read as low as 3:1.
+     @orz/themes' reversedOn works out the same. */
+  --color-reversed: color(
+    from var(--orz-primary) xyz-d65
+      calc(0.9505 * clamp(0.008, (0.3 - y) * 10000, 1))
+      clamp(0.008, (0.3 - y) * 10000, 1)
+      calc(1.089 * clamp(0.008, (0.3 - y) * 10000, 1))
   );
   /* A frame or a card in an intent (`Frame`, `Card`), drawn from the status
      colour it sets as --orz-intent by the primary's own mixes: its edge, the
@@ -1376,8 +1385,11 @@
     from color-mix(in oklab, var(--orz-intent), var(--orz-foreground) 35%)
       clamp(var(--orz-tint-ink-least), l, var(--orz-tint-ink-most)) c h
   );
-  --color-intent-reversed: oklch(
-    from var(--orz-intent) clamp(0.2, (0.6 - l) * 1000, 1) 0 0
+  --color-intent-reversed: color(
+    from var(--orz-intent) xyz-d65
+      calc(0.9505 * clamp(0.008, (0.3 - y) * 10000, 1))
+      clamp(0.008, (0.3 - y) * 10000, 1)
+      calc(1.089 * clamp(0.008, (0.3 - y) * 10000, 1))
   );
   /* A code span's chip, and its words. An opaque grey sits lighter than a
      tinted row and darker than a dark one; the ink laid thin over whatever
@@ -1619,7 +1631,7 @@
   --orz-sidebar-ring: oklch(0.82 0.004 286);
   --orz-ground-c: 0.004;
   --orz-ground-h: 286;
-  --orz-muted-foreground-raised: oklch(0.77 0.01 286);
+  --orz-muted-foreground-raised: oklch(0.775 0.01 286);
   --orz-destructive-ink: oklch(0.75 0.15 22);
   --orz-success-ink: oklch(0.74 0.15 150);
   --orz-warning-ink: oklch(0.8 0.14 75);

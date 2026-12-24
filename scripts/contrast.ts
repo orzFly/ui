@@ -58,6 +58,7 @@ const READ: readonly SurfaceName[] = [
   "paper",
   "groove",
   "block",
+  "raised",
   "field",
 ];
 

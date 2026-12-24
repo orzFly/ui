@@ -34,12 +34,12 @@ export function ThemedChecks() {
                   {job.status === "failed" ? (
                     <CircleXIcon
                       aria-label="failed"
-                      className="size-4 shrink-0 text-destructive"
+                      className="size-4 shrink-0 text-destructive-ink"
                     />
                   ) : (
                     <CircleCheckIcon
                       aria-label="passed"
-                      className="size-4 shrink-0 text-success"
+                      className="size-4 shrink-0 text-success-ink"
                     />
                   )}
                   <span className="flex-1">{job.name}</span>

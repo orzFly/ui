@@ -62,7 +62,7 @@
     .orz-card--intent-warning,
     .orz-card--intent-danger
   ) {
-    @apply border-intent-edge bg-intent-wash [--orz-background:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-wash),var(--orz-card))];
+    @apply border-intent-edge bg-intent-wash [--orz-background:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-wash),var(--orz-card))] [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
 
   .orz-module-grid {

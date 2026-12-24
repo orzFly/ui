@@ -52,7 +52,7 @@
   }
 
   .orz-query-box--panel-float > .orz-query-box-panel {
-    @apply mt-1 rounded-overlay border bg-popover p-1 shadow-overlay [--orz-background:var(--orz-popover)];
+    @apply mt-1 rounded-overlay border bg-popover p-1 shadow-overlay [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
   .orz-query-box--panel-inline > .orz-query-box-panel {
     @apply mt-2;

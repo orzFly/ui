@@ -52,7 +52,7 @@
   }
 
   .orz-chart-readout {
-    @apply rounded-overlay border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-(--orz-shadow-overlay);
+    @apply rounded-overlay border bg-popover px-2.5 py-1.5 text-popover-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-(--orz-shadow-overlay);
   }
   .orz-chart-readout-when {
     @apply text-muted-foreground;

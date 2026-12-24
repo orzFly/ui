@@ -35,6 +35,7 @@ export const toolbarTheme = EditorView.theme({
     borderRadius: "min(var(--orz-radius-overlay), 0.5rem)",
     backgroundColor: "var(--orz-popover)",
     color: "var(--orz-popover-foreground)",
+    "--orz-muted-foreground": "var(--orz-muted-foreground-raised)",
     boxShadow: "var(--orz-shadow-overlay)",
     fontFamily: "var(--orz-font-ui)",
     display: "flex",

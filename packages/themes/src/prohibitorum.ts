@@ -17,7 +17,6 @@ import { contrastOf, mixOf } from "./color.ts";
 import { layered } from "./layers.ts";
 import { markerOf } from "./marker.ts";
 import { textMateTheme } from "./syntax.ts";
-import { tagColorsOf } from "./tag.ts";
 import type {
   ColorScheme,
   Palette,
@@ -174,11 +173,7 @@ function paletteOf(
     "sidebar-border": p.border,
     "sidebar-ring": p["sidebar-ring"],
   };
-  const laid = layered(own, scheme);
-  const tokens: Tokens = {
-    ...laid,
-    ...tagColorsOf(laid, scheme),
-  };
+  const tokens: Tokens = layered(own, scheme);
   return {
     tokens,
     terminal: terminalOf(p, scheme, side.ansi),

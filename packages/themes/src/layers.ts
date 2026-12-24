@@ -11,6 +11,7 @@ import {
   onFill,
   TAG_COLORS,
   type TagTokenName,
+  tagColorsOf,
 } from "./tag.ts";
 import type { ColorScheme, TokenName, Tokens } from "./types.ts";
 
@@ -52,6 +53,7 @@ type Settled =
 /** What `layered` gives on either side. */
 type EitherLayer =
   | Settled
+  | TagTokenName
   | (typeof FOLLOWS_INK)[number]
   | "sidebar"
   | "background"
@@ -187,7 +189,8 @@ type Layered<Own, Layer extends TokenName> = Omit<Own, Layer> &
  * What is drawn on the layers is then held to them: the ink, the quiet words,
  * the tags, the focus ring and the charts each step in lightness, their hue
  * kept, until they read on every layer they land on, and stay as the theme has
- * them where they do already. The selected-text fill steps off the layers
+ * them where they do already. A tag's colour the theme does not name is worked
+ * out from the layers (`tagColorsOf`). The selected-text fill steps off them
  * (`selectionOf`), from the theme's own where it names one.
  */
 export function layered<Own extends LightGrounds>(
@@ -234,14 +237,17 @@ export function layered(
   const on = surfacesOf({ ...grounds, foreground, selection }, scheme);
   const mark = (value: string, floors: readonly Lab[]) =>
     settled(value, scheme, reads(MARK, floors));
+  const ground = dark ? on.groove : on.block;
+  const derived = tagColorsOf({ ...grounds, foreground }, scheme);
   const tags = Object.fromEntries(
-    TAG_COLORS.flatMap((color) => {
+    TAG_COLORS.map((color) => {
       const name = `tag-${color}` as const;
       const value = own[name];
-      if (value === undefined) return [];
-      const ground = dark ? on.groove : on.block;
       const holds = (lab: Lab) => onFill(lab, ground, scheme) >= TEXT;
-      return [[name, settled(value, scheme, holds)]];
+      return [
+        name,
+        value === undefined ? derived[name] : settled(value, scheme, holds),
+      ];
     }),
   );
 
@@ -267,6 +273,7 @@ export function layered(
         on.paper,
         on.groove,
         on.block,
+        on.raised,
         on.field,
         ...tinted,
       ]),

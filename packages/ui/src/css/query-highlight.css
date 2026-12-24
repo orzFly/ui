@@ -42,6 +42,6 @@
     @apply underline decoration-dotted decoration-[1.5px] underline-offset-3;
   }
   .orz-query-highlight-value[data-verdict="invalid"] {
-    @apply text-warning underline decoration-wavy;
+    @apply text-warning-ink underline decoration-wavy;
   }
 }

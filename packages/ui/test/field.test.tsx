@@ -253,7 +253,7 @@ describe("Field", () => {
       drawn("field-description", "text-muted-foreground", "color"),
     );
     expect(partCascaded(error, "color")).toBe(
-      drawn("field-error", "text-destructive", "color"),
+      drawn("field-error", "text-destructive-ink", "color"),
     );
     for (const line of [hint, error])
       expect(partCascaded(line, "font-size")).toBe(

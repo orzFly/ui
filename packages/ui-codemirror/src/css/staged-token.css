@@ -24,7 +24,7 @@
     @apply -my-[2px] inline-block max-w-full cursor-default overflow-x-clip rounded-[min(var(--orz-radius-chip),6px)] border bg-muted/40 px-[0.3em] py-px align-baseline leading-[1.2] text-ellipsis whitespace-nowrap;
   }
   .orz-staged-token[data-state="failed"]:not([data-selected]) {
-    @apply border-destructive bg-destructive/10 text-[color-mix(in_oklab,var(--orz-destructive),var(--orz-foreground)_65%)] dark:bg-destructive/20;
+    @apply border-destructive bg-destructive/10 text-[color-mix(in_oklab,var(--orz-destructive-ink),var(--orz-foreground)_65%)] dark:bg-destructive/12;
   }
   .orz-staged-token[data-selected] {
     @apply border-transparent bg-selection text-selection-foreground;
@@ -47,7 +47,7 @@
     @apply mr-[0.24em];
   }
   .orz-staged-token:not([data-selected]) .orz-staged-token-alert {
-    @apply text-destructive;
+    @apply text-destructive-ink;
   }
   .orz-staged-token-thumbnail {
     @apply mt-[0.1em] rounded-[min(var(--orz-radius-chip),2px)] align-top outline-1 -outline-offset-1 outline-border;

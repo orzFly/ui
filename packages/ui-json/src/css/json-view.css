@@ -116,11 +116,11 @@
   }
   .orz-json-view-value--kind-string,
   .orz-json-view-inspect-value--kind-string {
-    @apply text-warning;
+    @apply text-warning-ink;
   }
   .orz-json-view-value--kind-number,
   .orz-json-view-inspect-value--kind-number {
-    @apply text-success;
+    @apply text-success-ink;
   }
   .orz-json-view-value--kind-boolean,
   .orz-json-view-inspect-value--kind-boolean {
@@ -201,7 +201,7 @@
   }
 
   .orz-json-warning {
-    @apply flex items-start gap-2 border-b border-warning/40 bg-warning/8 py-0.5 pr-1 pl-2 text-ui-sm text-warning data-plain:py-1 data-plain:pr-2;
+    @apply flex items-start gap-2 border-b border-warning/40 bg-warning/8 py-0.5 pr-1 pl-2 text-ui-sm text-warning-ink data-plain:py-1 data-plain:pr-2;
   }
   .orz-json-view-as-text > .orz-json-warning {
     @apply border-b-0;
@@ -220,7 +220,7 @@
     @apply -my-2 flex flex-wrap items-center gap-1;
   }
   .orz-json-view-inspect-error {
-    @apply px-1 text-ui-sm text-destructive;
+    @apply px-1 text-ui-sm text-destructive-ink;
   }
   .orz-json-inspect-text {
     @apply py-1 font-mono text-foreground;

@@ -286,7 +286,9 @@ describe("the look", () => {
       );
 
     // Invalid: the warning colour, a wave under it, and no tint.
-    expect(partCascaded(invalid, "color")).toBe(want("text-warning", "color"));
+    expect(partCascaded(invalid, "color")).toBe(
+      want("text-warning-ink", "color"),
+    );
     expect(partCascaded(invalid, "text-decoration-line")).toBe(
       want("underline", "text-decoration-line"),
     );

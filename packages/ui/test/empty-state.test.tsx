@@ -46,7 +46,7 @@ describe("EmptyState", () => {
     );
     for (const el of [icon, title])
       expect(partCascaded(el, "color")).toBe(
-        drawn("empty-state-icon", "text-destructive", "color"),
+        drawn("empty-state-icon", "text-destructive-ink", "color"),
       );
   });
 

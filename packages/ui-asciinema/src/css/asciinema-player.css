@@ -50,7 +50,7 @@
   }
 
   .orz-asciinema-player-error {
-    @apply m-0 text-ui text-destructive;
+    @apply m-0 text-ui text-destructive-ink;
   }
   .orz-asciinema-player-note {
     @apply m-0 text-ui-sm text-muted-foreground;

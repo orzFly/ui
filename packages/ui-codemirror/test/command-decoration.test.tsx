@@ -208,8 +208,8 @@ describe("commandDecoration", () => {
       ["/assign", true, null, "var(--orz-primary)"],
       ["@me", false, "special", "var(--orz-foreground)"],
       ["/assign", true, null, "var(--orz-primary)"],
-      ["nobody", false, "invalid", "var(--orz-warning)"],
-      ["/reopen", false, "invalid", "var(--orz-warning)"],
+      ["nobody", false, "invalid", "var(--orz-warning-ink)"],
+      ["/reopen", false, "invalid", "var(--orz-warning-ink)"],
       ["/reopen", true, null, "var(--orz-primary)"],
     ]);
   });

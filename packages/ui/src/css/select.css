@@ -43,7 +43,7 @@
     @apply [--orz-background:var(--orz-popover)];
   }
   .orz-select-content:not([data-form="sheet"]) {
-    @apply origin-[var(--radix-select-content-transform-origin,center)] rounded-overlay bg-popover text-popover-foreground shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
+    @apply origin-[var(--radix-select-content-transform-origin,center)] rounded-overlay bg-popover text-popover-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
   }
   /* As heavy as the motion's rules, after them. */
   .orz-select-content--position-item-aligned:not([data-form="sheet"]) {

@@ -39,12 +39,8 @@
     --orz-hex-twin-edge: var(--orz-muted-foreground);
     --orz-hex-hover: var(--orz-accent);
     --orz-hex-label: var(--orz-muted-foreground);
-    --orz-hex-faded: color-mix(
-      in oklch,
-      var(--orz-muted-foreground) 70%,
-      transparent
-    );
-    --orz-hex-modified: var(--orz-destructive);
+    --orz-hex-faded: var(--orz-muted-foreground);
+    --orz-hex-modified: var(--orz-destructive-ink);
     @apply rounded-frame border border-border bg-background text-card-foreground;
     font-size: var(--orz-text-data);
     outline: none;
@@ -183,7 +179,7 @@
     color: var(--orz-hex-faded);
   }
   .orz-hex-cell[data-state="error"] {
-    @apply text-destructive;
+    @apply text-destructive-ink;
   }
 
   /* HexEditor's. */
