@@ -43,18 +43,17 @@ function Button({
   ...props
 }: React.ComponentProps<"button"> & {
   /**
-   * The look: `default` filled in the primary colour, `secondary` a tint of
-   * it, edged in it, `outline` a plain key, `ghost` bare until hovered,
-   * `link` as underlined text. `destructive` is `secondary` in the `danger`
-   * intent.
+   * The look: `default` a block filled in the primary colour, `secondary` a
+   * block in the card's, `outline` a rim with nothing in it, `ghost` bare
+   * until hovered, `link` as underlined text. `destructive` is `default` in
+   * the `danger` intent.
    */
   variant?: ButtonVariant | null;
   /**
    * A status colour in place of the primary: `success`, `warning`, or
    * `danger` (the palette's destructive). `default` is filled with it, its
-   * words reversed out of it; `secondary` is its tint; `outline` and
-   * `ghost` keep their own look, the icon in the colour and the words in
-   * its ink; `link` is written in it.
+   * words reversed out of it; every other look keeps its own face, its words
+   * and its icon in the colour.
    */
   intent?: ButtonIntent | null;
   /**

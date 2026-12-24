@@ -152,7 +152,11 @@ export function contrastRows(
     pairs.map(([foreground, surface]) => {
       const under = rgbOf(
         surface === "tag-fill"
-          ? tagFill(tokens[foreground], tokens.background, scheme)
+          ? tagFill(
+              tokens[foreground],
+              scheme === "dark" ? tokens.muted : tokens.background,
+              scheme,
+            )
           : tokens[surface],
       );
       return {

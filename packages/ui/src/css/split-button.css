@@ -1,38 +1,36 @@
 /* SplitButton's default look: its root (`button-group`) sets its two halves side by side, each
-   as tall as the other. How a button sits in a group, its faces joined at the control radius and
-   an icon button's room taken off, is the button's look (button.css, button.base.css) and goes
-   off with it.
+   as tall as the other: one block cut in two, the cut a sliver of what lies under it. How an icon
+   button's room is taken off in a group is the button's look (button.base.css) and goes off with
+   it.
 
    The halves are Buttons that carry a part of this look besides their own
    (`split-button-action`, `split-button-trigger`), so their rules are the context's, and win
    over the Button's look in every state. The side where the two meet is square, and the one
-   focused stands over the other, so its ring is drawn whole. An outline's two borders overlap
-   into one; any other variant parts its halves by a line in their own text colour at a fifth of
-   it, 6px short of the top and the foot. Each weighs the group's class besides its own: more than
-   button.css's corner rule for a group, which weighs one class (`:where()` round the group), so
-   the square side wins at every size. */
+   focused stands over the other, so its ring is drawn whole. An outline is a rim, and two rims
+   side by side would be a double line: its halves have no cut and share one. Held, the action sinks
+   where it stands: dropped a pixel, as a Button of its own is, it would break the pair's edges.
+   Each rule weighs the group's class besides its own. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 
 @layer orz.default {
   .orz-button-group {
-    @apply inline-flex items-stretch;
+    @apply inline-flex items-stretch gap-px;
+  }
+  .orz-button-group--variant-outline {
+    @apply gap-0;
   }
 }
 
 @layer orz.context {
   .orz-button-group .orz-split-button-action {
-    @apply rounded-e-none focus-visible:z-10;
+    @apply rounded-e-none focus-visible:z-10 active:translate-y-0;
   }
   .orz-button-group .orz-split-button-trigger {
     @apply rounded-s-none focus-visible:z-10;
   }
   .orz-button-group--variant-outline .orz-split-button-trigger {
     @apply -ms-px;
-  }
-  .orz-button-group:not(.orz-button-group--variant-outline)
-    .orz-split-button-trigger {
-    @apply before:pointer-events-none before:absolute before:inset-y-1.5 before:start-0 before:w-px before:bg-current before:opacity-20;
   }
 }

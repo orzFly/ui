@@ -1,9 +1,9 @@
-/* Checkbox's default look: a box in the field's fill, edged in the input colour and sunk into the
-   page as a field is, at most a 4px corner where the theme's control corner is rounder. Checked
-   or partly checked, it is the primary itself, edge and all, its mark in the primary's
-   foreground: the check, or the dash while partly checked. Invalid, its edge and a ring are the
-   destructive colour. A CheckboxMark is the same box, drawn and not operated, in the state it is
-   given.
+/* Checkbox's default look: a small pit in the field's fill, with the full edge colour round it, as
+   its rim is all there is to find it by, and darker still under the pointer. Checked or partly
+   checked, it is a flat chip of the primary, its mark in the primary's foreground: the check, or
+   the dash while partly checked. Invalid, its rim is the destructive colour, and checked, with no
+   rim to colour, the chip itself is. A CheckboxMark is the same box, drawn and not operated, in the
+   state it is given.
 
    Inline-level, as Radix expects: inside a form it adds a hidden input after the box and pulls it
    back by its own width, which lands on the box only when the two share a line. After a
@@ -22,14 +22,33 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   :is(.orz-checkbox, .orz-checkbox-mark) {
-    @apply inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[min(var(--orz-radius-control),4px)] border border-input bg-field shadow-sunken transition-colors outline-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground;
+    @apply contrast-edge inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[min(var(--orz-radius-chip),4px)] bg-field inset-ring inset-ring-input shadow-sunken outline-none enabled:data-[state=unchecked]:hover:bg-card enabled:data-[state=unchecked]:hover:inset-ring-[1.5px] enabled:data-[state=unchecked]:hover:inset-ring-foreground focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50;
+    transition:
+      background-color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state);
+  }
+  .orz-checkbox[aria-invalid="true"] {
+    --orz-primary: var(--orz-destructive);
+    --orz-primary-foreground: --theme(--color-reversed inline);
+    @apply bg-[color-mix(in_oklab,var(--orz-color-field),var(--orz-destructive)_6%)] inset-ring-[1.5px] inset-ring-destructive enabled:data-[state=unchecked]:hover:inset-ring-destructive;
+  }
+  :is(.orz-checkbox, .orz-checkbox-mark):is(
+    [data-state="checked"],
+    [data-state="indeterminate"]
+  ) {
+    @apply bg-primary text-primary-foreground inset-ring-0 shadow-none;
   }
 
   .orz-checkbox-indicator {
     @apply grid place-content-center text-current;
+  }
+  /* Drawn at 14px, the icon's own stroke is a hairline. */
+  :is(.orz-checkbox-check-icon, .orz-checkbox-indeterminate-icon) {
+    @apply stroke-[3.25];
   }
 
   .orz-select-slot {
@@ -58,14 +77,13 @@
 }
 
 @layer orz.context {
-  /* On the highlight's fill of a FilterMenu row or a DropdownMenuCheckboxItem the empty box's
-     input-coloured edge falls under 3:1 in most palettes; the row's text colour holds it. The
-     row's text colour reaches all but the box, which keeps its own colours on the fill
-     (dropdown-menu.tsx). Read from the row's class, never `group-…/option:`. */
+  /* In a row pressed whole, a FilterMenu's or a DropdownMenuCheckboxItem, the box takes no pointer,
+     so the lit row brings its empty box the rim the pointer would. Read from the row's class,
+     never `group-…/option:`. */
   :where(
     .orz-filter-menu-row,
     .orz-dropdown-menu-checkbox-item
   )[data-highlighted] .orz-checkbox-mark[data-state="unchecked"] {
-    @apply border-foreground;
+    @apply inset-ring-[1.5px] inset-ring-foreground;
   }
 }

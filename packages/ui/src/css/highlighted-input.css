@@ -1,12 +1,15 @@
-/* HighlightedInput's default look. The frame draws what Input draws on itself, the well, and the
-   input's own states, focused, invalid and disabled, as the input is transparent and fading it
-   would fade nothing the mirror paints. The mirror paints the coloured text; the field over it
-   has no fill and no text colour, only its caret and its selection, whose fill covers the
-   mirror and whose text colour draws the selected text over it, as any selection on the page is
-   drawn. While an input method is composing (`data-composing` on the field and the mirror) the
-   field's own text shows, as the browser draws the candidate an input method has not committed
-   yet inside it, and the mirror keeps only its backgrounds: each of the caller's spans sets its
-   own colour with a utility, so the rule that clears them is in `@layer orz-over`, over those.
+/* HighlightedInput's default look. The frame draws what Input draws on itself, the fields' well
+   (shared/field.css) and the input's own states, focused, invalid and disabled, as the input is
+   transparent and a colour on it would reach nothing the mirror paints. The mirror paints the
+   coloured text; the field over it has no fill and no text colour, only its caret and its
+   selection, whose fill covers the mirror and whose text colour draws the selected text over it, as
+   any selection on the page is drawn. While an input method is composing (`data-composing` on the
+   field and the mirror) the field's own text shows, as the browser draws the candidate an input
+   method has not committed yet inside it, and the mirror keeps only its backgrounds: each of the
+   caller's spans sets its own colour with a utility, so the rule that clears them is in
+   `@layer orz-over`, over those. Those spans keep their colours while the field is disabled too, so
+   the mirror fades whole, from the full ink: faded from the frame's quiet one, the words between
+   them would all but go.
 
    The mirror and the field are set alike, in one rule: their padding and their type are what
    decide where a glyph lands, and one pixel of drift puts the caret beside the character it
@@ -14,15 +17,33 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/field.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-highlighted-input {
-    @apply rounded-control border border-input bg-field shadow-sunken transition-colors focus-within:focus-ring has-aria-invalid:border-destructive has-aria-invalid:ring-1 has-aria-invalid:ring-destructive has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-input/10 has-[input:disabled]:opacity-50 dark:has-[input:disabled]:bg-input/40;
+    @apply field-well;
+    &:focus-within {
+      @apply field-typing;
+    }
+    &:has(input[aria-invalid="true"]) {
+      @apply field-invalid;
+    }
+    &:has(input:disabled) {
+      @apply field-off;
+    }
+    &:has(input:disabled[aria-invalid="true"]) {
+      @apply field-off-invalid;
+    }
   }
 
   .orz-highlighted-input-mirror,
   .orz-highlighted-input-field {
     @apply px-2.5 py-1 text-base md:text-ui touch:text-base;
+  }
+  :where(.orz-highlighted-input):has(input:disabled)
+    .orz-highlighted-input-mirror {
+    @apply text-foreground opacity-60;
   }
 
   .orz-highlighted-input-field {

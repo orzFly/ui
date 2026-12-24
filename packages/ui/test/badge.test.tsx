@@ -32,16 +32,20 @@ const drawsOf = (text: string, property: string, looks: PartQuery = {}) =>
   partCascaded(screen.getByText(text), property, looks);
 
 describe("Badge", () => {
-  it("draws marker in the module marker's colours", () => {
+  it("draws a marker in the accent on the theme's marker tint", () => {
     render(<Badge variant="marker">3</Badge>);
     const badge = screen.getByText("3");
     expect(readPart(badge, "badge")?.variant).toBe("marker");
-    for (const [classes, property] of [
-      ["bg-marker", "background-color"],
-      ["text-primary", "color"],
-      ["border-primary/35", "border-color"],
-    ])
-      expect(drawsOf("3", property), classes).toBe(value(classes, property));
+    expect(drawsOf("3", "--orz-badge-ink")).toBe(
+      "var(--orz-tag-ink, var(--orz-primary))",
+    );
+    expect(drawsOf("3", "color")).toBe(
+      value("text-(--orz-badge-ink)", "color"),
+    );
+    expect(drawsOf("3", "background-color")).toBe(
+      value("bg-marker", "background-color"),
+    );
+    expect(badge.style.getPropertyValue("--orz-tag-ink")).toBe("");
   });
 
   it("draws a named tag colour from the theme's token", () => {
@@ -56,24 +60,13 @@ describe("Badge", () => {
     expect(badge.style.getPropertyValue("--orz-tag-ink")).toBe(
       "var(--orz-tag-red)",
     );
-    const ink = partCascaded(badge, "color");
-    expect(ink).toBe(
-      value("text-(color:--orz-tag-ink,var(--orz-primary))", "color", {
-        attributes: { "data-color": "red" },
-      }),
-    );
-    expect(drawsOf("bug", "border-color")).toBe(
-      value(
-        "border-(color:--orz-tag-ink,var(--orz-primary))/35",
-        "border-color",
-      ),
-    );
-    expect(drawsOf("bug", "background-color")).not.toBe(
-      value("bg-marker", "background-color"),
+    expect(drawsOf("bug", "color")).toBe(
+      value("text-(--orz-badge-ink)", "color"),
     );
   });
 
-  it("mixes its fill into the page by the theme's tag fill share", () => {
+  // The theme solves a tag's ink against this fill, so the two shares are one number.
+  it("fills with the theme's tag fill share, over what is under it on light, in the groove on dark", () => {
     render(
       <Badge variant="marker" color="blue">
         docs
@@ -82,7 +75,7 @@ describe("Badge", () => {
     const fill = drawsOf("docs", "background-color");
     expect(fill).toBe(
       value(
-        `bg-[color-mix(in_oklab,var(--orz-tag-ink,var(--orz-primary))_${TAG_FILL.light * 100}%,var(--orz-background))]`,
+        `bg-[color-mix(in_oklab,var(--orz-badge-ink)_${TAG_FILL.light * 100}%,transparent)]`,
         "background-color",
       ),
     );
@@ -90,7 +83,7 @@ describe("Badge", () => {
     // The dark fill sits under the dark scheme's container query, which the cascade here never
     // holds: it is read from the look as written.
     expect(BADGE_CSS).toContain(
-      `dark:bg-[color-mix(in_oklab,var(--orz-tag-ink,var(--orz-primary))_${TAG_FILL.dark * 100}%,var(--orz-background))]`,
+      `dark:bg-[color-mix(in_oklab,var(--orz-badge-ink)_${TAG_FILL.dark * 100}%,var(--orz-color-groove))]`,
     );
   });
 
@@ -147,9 +140,9 @@ describe("Badge", () => {
     );
     for (const dot of ["dot", "plain dot"])
       for (const [classes, property] of [
-        ["before:size-1.5", "width"],
+        ["before:size-[7px]", "width"],
         ["before:whitespace-pre", "white-space"],
-        ["before:leading-1.5", "line-height"],
+        ["before:leading-[7px]", "line-height"],
         ["before:content-['_']", "content"],
       ])
         expect(
@@ -182,23 +175,14 @@ describe("Badge", () => {
       expect(drawsOf(text, "line-height"), text).toBe("inherit");
     }
     const dot = { pseudo: "::before" } as const;
-    for (const text of ["named", "value", "exact"])
+    for (const text of ["named", "value", "exact", "plain"])
       expect(drawsOf(text, "background-color", dot), text).toBe(
-        value(
-          "before:bg-(color:--orz-tag-ink,var(--orz-primary))",
-          "background-color",
-          {
-            ...dot,
-            attributes: { "data-color": "value" },
-          },
-        ),
+        value("before:bg-(--orz-badge-ink)", "background-color", dot),
       );
-    expect(drawsOf("plain", "background-color", dot)).toBe(
-      value("before:bg-primary", "background-color", dot),
-    );
   });
 
-  it("edges an invalid badge in the destructive colour, a tag's ink included", () => {
+  // A dot's words are among an item's own, with no room for a rim: they take the colour.
+  it("rims an invalid badge in the destructive colour, and writes an invalid dot in it", () => {
     render(
       <>
         <Badge variant="marker" color="red" aria-invalid>
@@ -207,12 +191,21 @@ describe("Badge", () => {
         <Badge variant="outline" aria-invalid>
           plain
         </Badge>
+        <Badge variant="dot" color="blue" aria-invalid>
+          dotted
+        </Badge>
       </>,
     );
-    for (const text of ["inked", "plain"])
-      expect(drawsOf(text, "border-color"), text).toBe(
-        value("border-destructive", "border-color"),
+    const rim = "--tw-inset-ring-shadow";
+    for (const text of ["inked", "plain"]) {
+      expect(drawsOf(text, rim), text).toBe(value("inset-ring-[1.5px]", rim));
+      expect(drawsOf(text, "--tw-inset-ring-color"), text).toBe(
+        value("inset-ring-destructive", "--tw-inset-ring-color"),
       );
+    }
+    expect(drawsOf("dotted", rim)).toBe(value("inset-ring-0", rim));
+    expect(drawsOf("dotted", "color")).toBe(value("text-destructive", "color"));
+    expect(drawsOf("dotted", "--orz-badge-ink")).toBe("var(--orz-destructive)");
   });
 
   it("draws an exact colour value as it is", () => {
@@ -264,6 +257,28 @@ describe("Badge", () => {
 });
 
 describe("Badge intent", () => {
+  // Something waits for the reader: the one status filled whole.
+  it("fills warning whole, its words reversed out of it, and tints the others", () => {
+    render(
+      <>
+        <Badge intent="success">Passed</Badge>
+        <Badge intent="warning">Needs answer</Badge>
+        <Badge intent="danger">Failed</Badge>
+      </>,
+    );
+    for (const [text, fill, ink] of [
+      ["Passed", "bg-success/12", "text-success"],
+      ["Needs answer", "bg-warning", "text-reversed"],
+      ["Failed", "bg-destructive/12", "text-destructive"],
+    ] as const) {
+      expect(drawsOf(text, "background-color"), text).toBe(
+        value(fill, "background-color"),
+      );
+      expect(drawsOf(text, "color"), text).toBe(value(ink, "color"));
+    }
+    expect(drawsOf("Needs answer", "--orz-primary")).toBe("var(--orz-warning)");
+  });
+
   // The three status variants are the intents' old names, drawn alike.
   const ALIAS = {
     success: "success",
@@ -284,12 +299,7 @@ describe("Badge intent", () => {
       );
       const now = screen.getByText("new");
       const before = screen.getByText("old");
-      for (const property of [
-        "background-color",
-        "color",
-        "border-color",
-        "outline-color",
-      ]) {
+      for (const property of ["background-color", "color", "outline-color"]) {
         for (const looks of [{}, { hover: true }, { focusVisible: true }])
           expect(
             partCascaded(now, property, looks),
@@ -342,7 +352,7 @@ describe("Badge intent", () => {
   });
 
   it("takes an intent with the default variant alone", () => {
-    // @ts-expect-error: an intent is drawn as a tint, which only the default variant gives way to.
+    // @ts-expect-error: an intent draws the badge itself, which only the default variant gives way to.
     render(<Badge variant="outline" intent="danger" />);
   });
 });

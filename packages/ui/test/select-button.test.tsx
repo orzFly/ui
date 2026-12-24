@@ -22,9 +22,9 @@ const DRAWN = [
   "padding-right",
   "padding-left",
   "border-radius",
-  "border-color",
+  "--tw-inset-ring-color",
   "background-color",
-  "box-shadow",
+  "--tw-shadow",
   "color",
   "font-size",
   "contain",
@@ -88,7 +88,7 @@ describe("SelectButton", () => {
 
   // From its look and its base alone: no container round a trigger sizes svgs with a utility
   // any more, so the ▾ holds no size class of its own.
-  it("draws its ▾ at 16px, as a SelectTrigger does", () => {
+  it("draws its ▾ at 14px, as a SelectTrigger does", () => {
     /** The size its ▾ draws at, which holds no size class of its own. */
     const chevron = (trigger: Element | null) => {
       const icon = trigger?.querySelector("[data-slot=select-icon]");
@@ -107,11 +107,11 @@ describe("SelectButton", () => {
       </Select>,
     );
     expect(chevron(document.querySelector("[data-slot=select-trigger]"))).toBe(
-      "size-4",
+      "size-3.5",
     );
     unmount();
     render(<SelectButton>Alice</SelectButton>);
-    expect(chevron(screen.getByRole("button"))).toBe("size-4");
+    expect(chevron(screen.getByRole("button"))).toBe("size-3.5");
   });
 
   it("shows its placeholder, muted, while it holds no value", () => {

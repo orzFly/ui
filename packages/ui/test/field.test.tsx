@@ -257,7 +257,7 @@ describe("Field", () => {
     );
     for (const line of [hint, error])
       expect(partCascaded(line, "font-size")).toBe(
-        drawn("field-description", "text-ui", "font-size"),
+        drawn("field-description", "text-ui-sm", "font-size"),
       );
   });
 });

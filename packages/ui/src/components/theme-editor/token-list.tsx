@@ -80,11 +80,14 @@ export function TokenList(props: TokenListProps) {
       if (against !== "tag-fill") {
         return { against: values[against], label: against };
       }
-      const ground = parseColor(values.background);
+      // A dark side's tag is filled into the groove, whatever holds it.
+      const ground = parseColor(
+        scheme === "dark" ? values.muted : values.background,
+      );
       if (ground === null) return undefined;
-      const page = formatColor(ground.color, "hex", { alpha: false });
+      const under = formatColor(ground.color, "hex", { alpha: false });
       return {
-        against: (color) => tagFill(color, page, scheme),
+        against: (color) => tagFill(color, under, scheme),
         label: "its fill",
       };
     };

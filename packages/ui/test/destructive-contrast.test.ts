@@ -127,7 +127,7 @@ const MIX =
  * Prohibitorum (src/prohibitorum.ts there), whose Matcha foreground
  * pulls the label toward the tint. On Catppuccin's light side "default" is
  * Latte and "mocha-gray" is Latte Gray. The destructive button is the
- * secondary in the danger intent, which test/intent-contrast.test.ts measures.
+ * primary in the danger intent, which test/intent-contrast.test.ts measures.
  */
 const EXEMPT: Record<string, Record<string, number>> = {
   "menu warning": {
@@ -145,24 +145,6 @@ const EXEMPT: Record<string, Record<string, number>> = {
     "catppuccin light default focus": 2.12,
     "catppuccin light mocha-gray rest": 2.31,
     "catppuccin light mocha-gray focus": 2.13,
-  },
-  "badge success": {
-    "catppuccin light default@0.2": 4.21,
-    "catppuccin light mocha-gray@0.2": 4.19,
-    "catppuccin dark frappe@0.3": 3.97,
-    "catppuccin dark frappe-gray@0.3": 3.92,
-    "prohibitorum light matcha@0.2": 4.45,
-    "prohibitorum dark matcha@0.3": 4.16,
-  },
-  "badge warning": {
-    "catppuccin light default@0.1": 4.27,
-    "catppuccin light default@0.2": 3.94,
-    "catppuccin light mocha-gray@0.1": 4.3,
-    "catppuccin light mocha-gray@0.2": 3.95,
-    "catppuccin dark frappe@0.3": 3.97,
-    "catppuccin dark frappe-gray@0.3": 3.91,
-    "prohibitorum light matcha@0.2": 4.38,
-    "prohibitorum dark matcha@0.3": 4.09,
   },
 };
 
@@ -265,32 +247,49 @@ describe.each([
   });
 });
 
-// Badge's success and warning variants copy the destructive recipe on their
-// own tokens, so each is measured on its own.
-describe.each(["success", "warning"] as const)(
-  "badge %s variant contrast",
-  (status) => {
-    const mixed = new RegExp(
-      `text-\\[color-mix\\(in_oklab,var\\(--orz-${status}\\),var\\(--orz-foreground\\)_(\\d+)%\\)\\]`,
-    ).exec(BADGE);
+// A badge's success and danger are tints of the status colour, their words the colour itself. The
+// warning is filled whole, its words reversed out of it, as a primary button in the intent is
+// (test/intent-contrast.test.ts).
+describe("badge tint contrast", () => {
+  const TINTED = [
+    ["success", "success"],
+    ["danger", "destructive"],
+  ] as const;
+  const shares = (colour: string) =>
+    [`bg-${colour}`, `[a]:hover:bg-${colour}`].map((name) =>
+      Number(
+        new RegExp(` ${name.replace(/[[\]]/g, "\\$&")}/(\\d+)[ ;]`).exec(
+          BADGE,
+        )?.[1],
+      ),
+    );
 
-    it("mixes --orz-foreground into the label", () => {
-      expect(mixed).not.toBeNull();
-    });
+  it("draws what this test measures", () => {
+    for (const [intent, colour] of TINTED) {
+      expect(shares(colour), intent).toEqual([
+        expect.any(Number),
+        expect.any(Number),
+      ]);
+      expect(shares(colour).some(Number.isNaN), intent).toBe(false);
+      expect(BADGE).toMatch(
+        new RegExp(
+          `badge--intent-${intent} \\{\\s*@apply [^;]*text-${colour} `,
+        ),
+      );
+    }
+  });
 
-    it("clears AA in every palette and variant, on its resting and hover tints", () => {
-      const share = Number(mixed?.[1]) / 100;
-      const rows = PALETTES.flatMap(({ name, scheme, tokens }) => {
-        const colour = oklab(tokens[status]);
-        const label = srgb(mix(colour, oklab(tokens.foreground), share));
+  it("clears AA in every palette and variant, on its resting and hover tints", () => {
+    const rows = TINTED.flatMap(([intent, status]) =>
+      PALETTES.flatMap(({ name, tokens }) => {
+        const colour = srgb(oklab(tokens[status]));
         const page = srgb(oklab(tokens.background));
-        const tints = scheme === "dark" ? [0.2, 0.3] : [0.1, 0.2];
-        return tints.map((alpha) => ({
-          name: `${name}@${alpha}`,
-          ratio: contrast(label, over(srgb(colour), page, alpha)),
+        return shares(status).map((share) => ({
+          name: `${name} ${intent}@${share}`,
+          ratio: contrast(colour, over(colour, page, share / 100)),
         }));
-      });
-      expect(failures(`badge ${status}`, rows, AA)).toEqual([]);
-    });
-  },
-);
+      }),
+    );
+    expect(failures("badge", rows, AA)).toEqual([]);
+  });
+});

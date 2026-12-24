@@ -1,14 +1,29 @@
-/* SearchInput's default look: Input's well, with the magnifier on its leading edge, the field, and
-   on its trailing edge inside the border the button that empties it. The magnifier sits on the
-   well, and the button fills the well's inside, so only its icon moves; both move down to the
-   well's lit middle (`--orz-sunken-centre`), which sits below the box's. */
+/* SearchInput's default look: a groove rather than a field's well, with no rim, as it narrows what
+   is under it and keeps no value: the magnifier at its head, the field, and at its end the button
+   that empties it. Its states are the fields' own (shared/field.css). The magnifier stands in the
+   groove, and the button fills its inside, so only the button's icon moves; both move down to the
+   groove's lit middle (`--orz-sunken-centre`), which sits below the box's. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/field.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-search-input {
-    @apply flex items-center rounded-control border border-input bg-field ps-2.5 pe-0.5 text-base shadow-sunken transition-colors has-[input:focus-visible]:focus-ring has-aria-invalid:border-destructive has-aria-invalid:ring-1 has-aria-invalid:ring-destructive has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-input/10 has-[input:disabled]:opacity-50 md:text-ui dark:has-[input:disabled]:bg-input/40 touch:text-base;
+    @apply field-well flex items-center bg-groove ps-[9px] pe-[3px] text-base inset-ring-transparent shadow-groove hover:inset-ring-transparent md:text-ui touch:text-base;
+    &:has(input:focus-visible) {
+      @apply field-typing;
+    }
+    &:has(input[aria-invalid="true"]) {
+      @apply field-invalid;
+    }
+    &:has(input:disabled) {
+      @apply field-off;
+    }
+    &:has(input:disabled[aria-invalid="true"]) {
+      @apply field-off-invalid;
+    }
   }
 
   .orz-search-input-icon {
@@ -16,7 +31,7 @@
   }
 
   .orz-search-input-field {
-    @apply flex-1 bg-transparent py-1 ps-2 pe-1 outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed;
+    @apply flex-1 bg-transparent py-1 ps-[7px] pe-1 outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed;
   }
 }
 

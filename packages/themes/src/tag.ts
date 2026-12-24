@@ -40,10 +40,13 @@ export const TAG_HUES: Readonly<Record<Chromatic, number>> = {
 
 const RING = Object.entries(TAG_HUES) as [Chromatic, number][];
 
-/** The share of a tag's colour in its fill, mixed into `background` in OKLab. */
+/**
+ * The share of a tag's colour in its fill: laid over whatever the tag stands on on a light side,
+ * mixed into the groove (`muted`) in OKLab on a dark one. `@orz/ui`'s badge draws these shares.
+ */
 export const TAG_FILL: Readonly<Record<ColorScheme, number>> = {
-  light: 0.16,
-  dark: 0.24,
+  light: 0.11,
+  dark: 0.18,
 };
 
 /** The share of a board column's colour in its lane, mixed into the lane's ground in OKLab. */
@@ -149,13 +152,16 @@ function gamutChroma(lightness: number, hue: number, cap: number): number {
   return low / 1e3;
 }
 
-/** The fill a tag of colour `ink` is drawn on, as `#rrggbb`. */
+/**
+ * The fill a tag of colour `ink` is drawn on, as `#rrggbb`. `ground` is what the fill is mixed
+ * into: what the tag stands on, on a light side, and the side's `muted` on a dark one.
+ */
 export function tagFill(
   ink: string,
-  background: string,
+  ground: string,
   scheme: ColorScheme,
 ): string {
-  return hex(srgb(fillOf(labOfValue(ink), labOfValue(background), scheme)));
+  return hex(srgb(fillOf(labOfValue(ink), labOfValue(ground), scheme)));
 }
 
 function fillOf(ink: Lab, ground: Lab, scheme: ColorScheme): Lab {

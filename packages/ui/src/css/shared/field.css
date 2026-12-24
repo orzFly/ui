@@ -1,0 +1,46 @@
+/* A look the fields share, @utilities a part's file @references and @applies, so whatever takes a
+   value reads as one kind of thing, a text, a password, a number, a query: a shallow well with a
+   rim round it, which is what finds it on the page. They have no part class and no file of their
+   own: build-css.ts compiles only src/css/ itself, and each look that applies them carries them
+   expanded. Each part applies one under the state it is for, its own or that of the field inside
+   it, in the order they stand in here, as the later of two that hold wins.
+
+   What the well fills with while it is typed in is a value on the field, not a `dark:` class,
+   which weighs more than a state does and would lie over the ones after it. */
+@utility field-well {
+  --orz-field-typing: var(--orz-card);
+  @apply contrast-edge rounded-control bg-field text-foreground inset-ring inset-ring-field-edge shadow-sunken hover:inset-ring-input;
+  transition:
+    background-color var(--orz-duration-state),
+    box-shadow var(--orz-duration-state);
+  @variant dark {
+    --orz-field-typing: var(--orz-color-groove);
+  }
+}
+
+/* The focus ring lies on the rim, so the two draw one edge. */
+@utility field-typing {
+  background-color: var(--orz-field-typing);
+  outline-style: var(--orz-focus-style);
+  outline-width: var(--orz-focus-width);
+  outline-offset: -1px;
+  outline-color: var(--orz-ring);
+}
+
+@utility field-invalid {
+  background-color: color-mix(
+    in oklab,
+    var(--orz-field-typing),
+    var(--orz-destructive) 6%
+  );
+  @apply inset-ring-[1.5px] inset-ring-destructive shadow-none;
+}
+
+/* Filled in: a flat patch with a faint rim, its words quiet. */
+@utility field-off {
+  @apply cursor-not-allowed bg-tone-1 text-muted-foreground inset-ring-hairline shadow-none;
+}
+
+@utility field-off-invalid {
+  @apply inset-ring-destructive/45;
+}

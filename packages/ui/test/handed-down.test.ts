@@ -88,10 +88,16 @@ it("leaves out the looks that set a token to draw themselves", () => {
       rows.length > 0 && !isSurface(rows) ? look : [],
     ),
   ).toEqual([
+    // A warning's words are reversed out of its colour, as they are out of a primary.
+    "badge",
     // An intent, or the destructive variant, is a key drawn in another primary.
     "button",
+    // An invalid box, once ticked, is a chip of the destructive colour.
+    "checkbox",
     // An intent fills the bar.
     "meter",
+    // As a box is.
+    "radio-group",
     // An intent colours the chosen segment.
     "segmented-control",
     // An item's name on a lid with an intent, in the lid's ink.

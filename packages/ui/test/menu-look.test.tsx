@@ -214,11 +214,7 @@ describe("DropdownMenu's rows", () => {
           layer: "orz-over",
         });
       expect(color(`${row} tag`), `${row} tag`).toMatchObject({
-        value: drawn(
-          "badge",
-          "text-(color:--orz-tag-ink,var(--orz-primary))",
-          "color",
-        ),
+        value: drawn("badge", "text-(--orz-badge-ink)", "color"),
         layer: "orz.default",
       });
     }
@@ -553,7 +549,7 @@ describe("Select", () => {
     );
     // A tag keeps its ink.
     expect(partCascaded(screen.getByTestId("tag"), "color")).toBe(
-      drawn("badge", "text-(color:--orz-tag-ink,var(--orz-primary))", "color"),
+      drawn("badge", "text-(--orz-badge-ink)", "color"),
     );
   });
 

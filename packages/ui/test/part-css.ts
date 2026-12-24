@@ -514,6 +514,8 @@ function holds(condition: string, looks: PartLooks, el: Element): boolean {
     return looks.reduce === true;
   if (c === "@media (prefers-reduced-motion: no-preference)")
     return looks.reduce !== true;
+  // A contrast theme, which every colour a test reads is drawn without.
+  if (c === "@media (forced-colors: active)") return false;
   if (c === "@starting-style") return looks.starting === true;
   if (c === "@supports (color: color-mix(in lab, red, red))") return true;
   // A blur behind, which every browser here has.

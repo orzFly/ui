@@ -61,8 +61,6 @@
     }
   }
   .orz-select-icon {
-    width: 1rem;
-    height: 1rem;
     pointer-events: none;
   }
 
@@ -134,5 +132,14 @@
 
   :is(.orz-select-scroll-up-button, .orz-select-scroll-down-button) {
     z-index: 10;
+  }
+}
+
+/* The ▾'s own size, over the trigger's rule for any icon in it, which weighs one class in this
+   layer: `svg.` makes it heavier. In the base file, so it stays with the look turned off. */
+@layer orz.context {
+  svg.orz-select-icon {
+    width: 0.875rem;
+    height: 0.875rem;
   }
 }
