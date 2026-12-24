@@ -64,6 +64,7 @@ export type {
   ResolvedPalette,
   ResolvedTerminal,
   ResolveOptions,
+  Skin,
   SyntaxRoles,
   TerminalPalette,
   TerminalTheme,

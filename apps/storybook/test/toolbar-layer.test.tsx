@@ -38,16 +38,6 @@ function zIndexOf(popup: Element): number {
   return Number([...values][0]);
 }
 
-/** The child of `layer` that holds `el`: the wrapper a popup's portal put there. */
-function placeIn(layer: HTMLElement, el: Element): Element {
-  let at = el;
-  while (at.parentElement !== layer) {
-    if (at.parentElement === null) throw new Error("outside the layer");
-    at = at.parentElement;
-  }
-  return at;
-}
-
 it("portals every popup the toolbar's menu opens into the layer, each after the one it opened from", async () => {
   const { host, layer, trigger } = mountToolbar();
   const opened: string[] = [];
@@ -77,13 +67,13 @@ it("portals every popup the toolbar's menu opens into the layer, each after the 
     // The island's base rules reach it.
     expect(popup.closest(SCOPE), name ?? undefined).toBe(layer);
     if (from !== null) {
-      // At one z-index, the later one is drawn over the earlier.
-      const order = [...layer.children];
+      // At one z-index, the later one in the document is drawn over the earlier: neither the layer
+      // nor the element a ThemeMenu holds its popups in stacks one apart from another.
       const over = zIndexOf(popup) - zIndexOf(from);
+      const isLater =
+        from.compareDocumentPosition(popup) & Node.DOCUMENT_POSITION_FOLLOWING;
       expect(
-        over ||
-          order.indexOf(placeIn(layer, popup)) -
-            order.indexOf(placeIn(layer, from)),
+        over || (isLater ? 1 : -1),
         `${name} is drawn over the popup it opened from`,
       ).toBeGreaterThan(0);
     }

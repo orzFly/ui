@@ -87,6 +87,48 @@ export const dusk: CustomTerminalTheme = {
 
 export const nordTerminal = nord.dark?.terminal as TerminalTokens;
 
+/**
+ * The stylesheets of skins, each here, or not coming, when the test says: happy-dom loads none, and
+ * answers each `<link>` as it is added.
+ */
+export function stubSkinSheets() {
+  const { settings } = (
+    window as unknown as {
+      happyDOM: { settings: { handleDisabledFileLoadingAsSuccess: boolean } };
+    }
+  ).happyDOM;
+  // Its other answer is an error in the console.
+  settings.handleDisabledFileLoadingAsSuccess = true;
+  const told = new WeakSet<Event>();
+  const hold = (event: Event) => {
+    if (event.target instanceof HTMLLinkElement && !told.has(event))
+      event.stopImmediatePropagation();
+  };
+  document.addEventListener("load", hold, true);
+  const links = () => [
+    ...document.head.querySelectorAll<HTMLLinkElement>("link[data-orz-skin]"),
+  ];
+  const settle = (href: string, type: "load" | "error") => {
+    const link = links().find((each) => each.getAttribute("href") === href);
+    if (!link) throw new Error(`no stylesheet ${href} is on its way`);
+    if (type === "load")
+      Object.defineProperty(link, "sheet", {
+        value: { cssRules: [] },
+        configurable: true,
+      });
+    const event = new Event(type);
+    told.add(event);
+    link.dispatchEvent(event);
+  };
+  return {
+    /** The addresses the page asked for, in document order. */
+    asked: () => links().map((link) => link.getAttribute("href")),
+    arrive: (href: string) => settle(href, "load"),
+    fail: (href: string) => settle(href, "error"),
+    restore: () => document.removeEventListener("load", hold, true),
+  };
+}
+
 export const html = document.documentElement;
 const stores: ThemeStore[] = [];
 
@@ -112,8 +154,9 @@ export function resetThemeEnvironment() {
     delete html.dataset.theme;
     delete html.dataset.variant;
     delete html.dataset.terminalTheme;
+    delete html.dataset.skin;
     html.classList.remove("dark");
-    for (const el of document.head.querySelectorAll("style")) el.remove();
+    for (const el of document.head.querySelectorAll("style, link")) el.remove();
   });
   afterEach(() => {
     for (const s of stores.splice(0)) s.dispose();

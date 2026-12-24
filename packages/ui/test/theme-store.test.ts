@@ -281,6 +281,7 @@ describe("createThemeStore", () => {
       variant: "default",
       amoled: false,
       pick: { theme: "dracula", mode: "dark" },
+      skin: null,
     });
     expect(html.dataset.theme).toBe("dracula");
     expect(html.dataset.variant).toBeUndefined();

@@ -5,10 +5,10 @@ import { SKIN_LINT_USAGE, skinLint } from "./skin-lint.ts";
 const USAGE = `Usage: orzui <command> [options]
 
 Commands:
-  skin lint [--config <path> | --unstyled <looks>] [--contract <path>]… <file.css>…
-      Check a skin's stylesheets against the contracts of the app's @orz/* packages, and name
-      the parts it leaves out of the looks that are off, and those it fills without handing
-      the colour down.
+  skin lint [--config <path> | --unstyled <looks>] [--contract <path>]… [<file.css>…]
+      Check a skin's stylesheets, or each skin a Vite config names, against the contracts of
+      the app's @orz/* packages, and name the parts it leaves out of the looks that are off,
+      and those it fills without handing the colour down.
 
 Run orzui <command> --help for a command's own usage.
 `;

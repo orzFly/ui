@@ -108,6 +108,21 @@ describe("resolvePalette", () => {
     expect(resolvePalette(night, "dark")).not.toHaveProperty("syntax");
   });
 
+  it("gives a side's skin whatever the variant, AMOLED or not, and omits an absent one", () => {
+    const retro = { name: "retro", href: "/retro.css" };
+    const skinned: Theme = {
+      ...duo,
+      dark: { ...(duo.dark as Palette), skin: retro },
+    };
+    expect(resolvePalette(skinned, "dark")?.skin).toEqual(retro);
+    expect(resolvePalette(skinned, "dark", "dim")?.skin).toEqual(retro);
+    for (const variant of [undefined, "soft"])
+      expect(
+        resolvePalette(skinned, "dark", variant, { amoled: true })?.skin,
+      ).toEqual(retro);
+    expect(resolvePalette(skinned, "light")).not.toHaveProperty("skin");
+  });
+
   it("never hands back the palette's own objects", () => {
     const resolved = resolvePalette(duo, "light");
     expect(resolved?.tokens).not.toBe(duo.light?.tokens);

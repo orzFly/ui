@@ -36,6 +36,11 @@ describe("builtinThemes", () => {
     }
   });
 
+  it("brings no skin: the library has the default look alone", () => {
+    for (const { theme, scheme, palette } of palettes)
+      expect(palette, `${theme.id} ${scheme}`).not.toHaveProperty("skin");
+  });
+
   it("sets every UI token to an oklch() or hex value, and nothing else", () => {
     for (const { theme, scheme, palette } of palettes) {
       const where = `${theme.id} ${scheme}`;

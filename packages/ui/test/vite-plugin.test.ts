@@ -14,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { compile } from "@tailwindcss/node";
 import {
   build,
+  createServer,
   defaultClientConditions,
   defaultServerConditions,
   optimizeDeps,
@@ -157,6 +158,7 @@ function transformCss(
   code: string,
   command: "build" | "serve",
   plugins: Plugin[] = orz(),
+  id = "/app.css",
 ): unknown {
   const plugin = plugins.find(({ name }) => name === "orz:css");
   const hook = plugin?.transform as {
@@ -164,13 +166,13 @@ function transformCss(
   };
   return hook.handler.call(
     {
-      environment: { config: { command } },
+      environment: { config: { command, root: "/" } },
       error(message: string): never {
         throw new Error(message);
       },
     },
     code,
-    "/app.css",
+    id,
   );
 }
 
@@ -1254,6 +1256,334 @@ describe("the dev server's dependency optimizer", () => {
       });
       expect(code).toContain("ready = true");
       expect(code).not.toContain("button.css");
+    },
+    SLOW,
+  );
+});
+
+describe("a skin a theme brings", () => {
+  const KIT: ContractInput = {
+    package: "fake-orz",
+    CONTRACT: { "fake-key": {}, "fake-note": {} },
+    LOOKS: ["fake-key", "fake-note"],
+    LOOK_OF: {},
+  };
+  const look = (name: string, layer: string, order = 0) =>
+    `@layer ${layer} { .orz-${name} { order: ${order} } }\n`;
+  const SKIN = {
+    "retro/skin.css": '@import "./keys.css";\n:root { --retro: 1 }\n',
+    "retro/keys.css":
+      "@layer components { .orz-fake-key { order: 5 } .mine { order: 6 } }\n",
+  };
+  const FILES = {
+    // Laid out as a built package is, each module bringing its own stylesheets.
+    "node_modules/fake-orz/package.json": JSON.stringify({
+      name: "fake-orz",
+      version: "1.0.0",
+      type: "module",
+      exports: { ".": "./index.js", "./all.css": "./dist/css/all.css" },
+    }),
+    "node_modules/fake-orz/index.js": [
+      ...["fake-key", "fake-note"].flatMap((name) => [
+        `import "./dist/css/${name}.base.css";`,
+        `import "./dist/css/${name}.css";`,
+      ]),
+      "export const ready = true;\n",
+    ].join("\n"),
+    "node_modules/fake-orz/dist/css/fake-key.base.css": look(
+      "fake-key",
+      "orz.context",
+      1,
+    ),
+    "node_modules/fake-orz/dist/css/fake-key.css": look(
+      "fake-key",
+      "orz.default",
+      2,
+    ),
+    "node_modules/fake-orz/dist/css/fake-note.base.css": look(
+      "fake-note",
+      "orz.base",
+      3,
+    ),
+    "node_modules/fake-orz/dist/css/fake-note.css": look(
+      "fake-note",
+      "orz.default",
+      4,
+    ),
+    "node_modules/fake-orz/dist/css/all.css":
+      '@import "./fake-key.css";\n@import "./fake-note.css";\n',
+    ...SKIN,
+  };
+  const IMPORTS = [
+    'import { ready } from "fake-orz";',
+    'import href from "./retro/skin.css?url";',
+    "console.log(ready, href);",
+  ].join("\n");
+  const retro = { unstyled: ["fake-key"], css: "retro/skin.css" };
+  const OPTIONS: OrzOptions = {
+    contracts: [KIT],
+    hash: false,
+    skins: { retro },
+  };
+  const appWithSkin = (
+    name: string,
+    more: Record<string, string> = {},
+    imports = IMPORTS,
+  ) => app(name, "", { ...FILES, ...more }, imports);
+
+  const resolving = (name: string, skins: OrzOptions["skins"]) =>
+    resolveConfig(
+      {
+        root: fixture(name, SKIN),
+        configFile: false,
+        logLevel: "silent",
+        plugins: [orz({ skins })],
+      },
+      "build",
+    );
+
+  it.each([
+    [
+      "a look there is none of",
+      { retro: { unstyled: ["buton"], css: "retro/skin.css" } },
+      `orz: unknown look "buton" in skins.retro.unstyled (looks: ${[...LOOKS].sort().join(", ")})`,
+    ],
+    [
+      "a name no selector can hold as it is",
+      { "retro desk": { unstyled: true, css: "retro/skin.css" } },
+      'orz: skins has a skin named "retro desk"; use letters, digits, - and _',
+    ],
+    [
+      "no name, which a root without a skin has",
+      { "": { unstyled: true, css: "retro/skin.css" } },
+      'orz: skins has a skin named ""; use letters, digits, - and _',
+    ],
+    [
+      "a stylesheet that is not there",
+      { retro: { unstyled: true, css: "src/retro/skin.css" } },
+      "orz: skins.retro.css: no file at src/retro/skin.css",
+    ],
+  ])("stops the config on %s", async (_, skins, message) => {
+    await expect(resolving("skin-config", skins)).rejects.toThrow(message);
+  });
+
+  it("takes its stylesheet's absolute path as well", async () => {
+    const dir = fixture("skin-absolute", SKIN);
+    await expect(
+      resolving("skin-config", {
+        retro: { unstyled: false, css: join(dir, "retro/skin.css") },
+      }),
+    ).resolves.toBeDefined();
+  });
+
+  it(
+    "gates the looks it turns off, and scopes its own file, which it leaves apart from the page's",
+    async () => {
+      const out = await buildApp(appWithSkin("skin-build"), OPTIONS);
+      const inside =
+        ":where([data-skin=retro] *):not(:where([data-skin=retro] [data-skin]:not([data-skin=retro]) *))";
+      for (const rule of [
+        "@layer orz.context{.orz-fake-key{order:1}}",
+        `.orz-fake-key:not(${inside}){order:2}`,
+        ".orz-fake-note{order:3}",
+        ".orz-fake-note{order:4}",
+      ])
+        expect(out.css).toContain(rule);
+
+      const file = out.cssFiles.find((name) => name.startsWith("skin-"));
+      expect(out.js).toContain(`/assets/${file}`);
+      expect(out.html).not.toContain(file);
+      const skin = readFileSync(
+        join(FIXTURES, "skin-build/dist/assets", file ?? ""),
+        "utf8",
+      );
+      // The minifier folds the statement into the layers that follow it, in its order.
+      expect(skin).toMatch(
+        /^@layer properties,theme,base,orz\.tokens,orz\.base,orz\.default,orz\.context;@layer components\{.*\}@layer utilities,orz-over;/,
+      );
+      expect(skin).toContain("[data-skin=retro]{--retro:1}");
+      expect(skin).toContain(`.orz-fake-key${inside}{order:5}`);
+      expect(skin).toContain(`.mine${inside}{order:6}`);
+    },
+    SLOW,
+  );
+
+  it(
+    "gives its file the names of a hashed build",
+    async () => {
+      const { css } = await buildApp(appWithSkin("skin-hashed"), {
+        ...OPTIONS,
+        hash: true,
+      });
+      expect(css).toContain(`.${shortName("orz-fake-key")}:where([data-skin`);
+      expect(css).not.toContain("orz-fake");
+    },
+    SLOW,
+  );
+
+  it("turns every look off with unstyled: true, and none with false", () => {
+    const dir = fixture("skin-all", FILES);
+    const file = join(dir, "node_modules/fake-orz/dist/css/fake-note.css");
+    const read = (unstyled: boolean) =>
+      transformCss(
+        look("fake-note", "orz.default"),
+        "serve",
+        orz({ ...OPTIONS, skins: { retro: { ...retro, unstyled } } }),
+        file,
+      );
+    expect(read(true)).toMatchObject({
+      code: expect.stringContaining(".orz-fake-note:not("),
+    });
+    expect(read(false)).toBe(null);
+  });
+
+  it.each([
+    [
+      "orz, w",
+      /^@layer orz\.tokens, orz\.base, orz\.default, orz\.context, w, orz-over;\n/,
+    ],
+    [false, /^@layer components \{/],
+  ] satisfies [string | false, RegExp][])(
+    "opens its file with the page's layer order, and none of another's: layers %j",
+    async (layers, start) => {
+      const dir = fixture("skin-layers", FILES);
+      const plugins = orz({ ...OPTIONS, layers });
+      await resolveConfig(
+        { root: dir, configFile: false, logLevel: "silent", plugins },
+        "serve",
+      );
+      const out = transformCss(
+        "@layer components { .mine { color: blue } }",
+        "serve",
+        plugins,
+        join(dir, "retro/skin.css"),
+      ) as { code: string };
+      expect(out.code).toMatch(start);
+      expect(out.code.split("\n")[0]).not.toMatch(
+        /\b(?:base|utilities)\b(?<!orz\.base)/,
+      );
+    },
+  );
+
+  it(
+    "fails the build on a stylesheet that has the looks in one file",
+    async () => {
+      await expect(
+        buildApp(
+          appWithSkin("skin-all-css", {
+            "app.css": '@import "fake-orz/all.css";\n',
+          }),
+          OPTIONS,
+        ),
+      ).rejects.toThrow(
+        "orz: app.css holds the default looks in one file, so a skin cannot turn any off; take styles.css and all.css out and let each component bring its own",
+      );
+    },
+    SLOW,
+  );
+
+  it("says so on the dev server too, and only where there is a skin", () => {
+    const css = look("fake-key", "orz.default");
+    expect(() => transformCss(css, "serve", orz(OPTIONS))).toThrow(
+      "orz: app.css holds the default looks in one file",
+    );
+    expect(transformCss(css, "serve", orz({ contracts: [KIT] }))).toBe(null);
+  });
+
+  it(
+    "fails the build where no script loads its file, which @import puts on every theme",
+    async () => {
+      await expect(
+        buildApp(
+          appWithSkin(
+            "skin-imported",
+            { "app.css": '@import "./retro/skin.css";\n' },
+            'import "fake-orz";',
+          ),
+          OPTIONS,
+        ),
+      ).rejects.toThrow(
+        "orz: skins.retro.css (retro/skin.css) was loaded by no script; import it from one, not with @import, or its rules draw on every theme",
+      );
+    },
+    SLOW,
+  );
+
+  it(
+    "changes nothing in an app that names none",
+    async () => {
+      const files = (dir: string) =>
+        Object.fromEntries(
+          readdirSync(join(dir, "dist"), { recursive: true })
+            .map(String)
+            .filter((file) => /\.(?:css|html|js|json)$/.test(file))
+            .sort()
+            .map((file) => [
+              file,
+              readFileSync(join(dir, "dist", file), "utf8"),
+            ]),
+        );
+      const built = async (options: OrzOptions) => {
+        const dir = appWithSkin("skin-none", {
+          "app.css": '@import "fake-orz/all.css";\n',
+        });
+        await buildApp(dir, options);
+        return files(dir);
+      };
+      const without = await built({ contracts: [KIT] });
+      expect(Object.keys(without).length).toBeGreaterThan(3);
+      expect(await built({ contracts: [KIT], skins: {} })).toEqual(without);
+    },
+    SLOW,
+  );
+
+  it(
+    "is on the dev server as in the build, through the prebundled package too",
+    async () => {
+      const dir = appWithSkin("skin-dev");
+      const server = await createServer({
+        root: dir,
+        configFile: false,
+        logLevel: "silent",
+        cacheDir: join(dir, ".vite"),
+        server: { middlewareMode: true, ws: false },
+        appType: "custom",
+        plugins: [orz(OPTIONS)],
+        optimizeDeps: { include: ["fake-orz"], noDiscovery: true },
+      });
+      try {
+        const { client } = server.environments;
+        await client.depsOptimizer?.init();
+        await client.depsOptimizer?.scanProcessing;
+        const read = async (url: string) =>
+          (await client.transformRequest(url))?.code ?? "";
+        const bundled = readFileSync(
+          join(dir, ".vite/deps/fake-orz.js"),
+          "utf8",
+        );
+        expect(bundled).toMatch(
+          /^import "[^"]*\/fake-orz\/dist\/css\/fake-key\.css";$/m,
+        );
+        const css = "/node_modules/fake-orz/dist/css";
+        expect(await read(`${css}/fake-key.css`)).toContain(
+          ".orz-fake-key:not(:where(",
+        );
+        expect(await read(`${css}/fake-key.base.css`)).toContain(
+          ".orz-fake-key {",
+        );
+        expect(await read(`${css}/fake-note.css`)).toContain(
+          ".orz-fake-note {",
+        );
+        // What a `<link>` to the address `skin.css?url` gives is answered with.
+        expect(await read("/retro/skin.css?direct")).toMatch(
+          /^@layer properties[^;]*;[\s\S]*\.orz-fake-key:where\([\s\S]*\[data-skin="retro"\] \{ --retro: 1 \}/,
+        );
+        expect(await read("/retro/skin.css?url")).toContain(
+          '"/retro/skin.css"',
+        );
+      } finally {
+        await server.close();
+      }
     },
     SLOW,
   );

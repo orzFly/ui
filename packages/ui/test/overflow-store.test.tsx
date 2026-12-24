@@ -276,6 +276,25 @@ describe("OverflowStore", () => {
     expect(store.result.overflow).toHaveLength(3);
   });
 
+  it.each(["data-pointer", "data-skin"])(
+    "measures again when %s changes around it, which may resize no part",
+    async (attribute) => {
+      const store = new TestStore();
+      renderRow(store);
+      await settle();
+      await layout.resize(140);
+      expect(folded("Delta")).toBe(false);
+      // Wider by what no observer of its box reports, as a margin is.
+      part("Alpha").setAttribute("data-test-width", "60");
+      await settle();
+      expect(folded("Delta")).toBe(false);
+      document.body.setAttribute(attribute, "");
+      await settle();
+      document.body.removeAttribute(attribute);
+      expect(folded("Delta")).toBe(true);
+    },
+  );
+
   it("hands the focus to the ⋯ when the part holding it folds", async () => {
     const store = new TestStore();
     renderRow(store);

@@ -72,7 +72,7 @@ export function themePaintCookieStyle(
 }
 
 /** Inside a `<script>`, so `<` is escaped: a key holding `</script>` would end it. */
-function literal(value: string): string {
+function literal(value: string | Readonly<Record<string, string>>): string {
   return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
@@ -80,18 +80,33 @@ function literal(value: string): string {
  * An inline script for `<head>` that paints the persisted theme before the
  * bundle loads, so a dark-theme reload never flashes white. It replays the
  * declarations the store cached under `paintKey`, so neither it nor the page
- * needs a theme list; the store adopts the `<style>` it inserts.
+ * needs a theme list; the store adopts the `<style>` it inserts. A theme's skin
+ * comes with it: the first frame waits for its stylesheet as for the page's own,
+ * where this is a plain inline script the page is parsed with.
  */
 export function themePaintGuardScript({
   storageKey,
   paintKey = `${storageKey}-paint`,
+  skins = {},
 }: {
   storageKey: string;
   paintKey?: string;
+  /** Each skin's stylesheet in this build, by name. Absent, the guard takes the address the store last loaded, which a deploy may have removed. */
+  skins?: Readonly<Record<string, string>>;
 }): string {
   return `(() => {
   try {
     const root = document.documentElement;
+    // Of all that adds a stylesheet from here, only a written one holds the
+    // first frame in every browser. Writing clears the page, or does nothing,
+    // unless the parser stands at this very script: then it is the last element.
+    const script = document.currentScript;
+    const all = document.getElementsByTagName("*");
+    const parsing =
+      document.readyState === "loading" &&
+      script &&
+      !script.src &&
+      all[all.length - 1] === script;
     const raw = localStorage.getItem(${literal(paintKey)});
     if (!raw) {
       // Written by the store before it cached declarations; it rewrites the
@@ -118,6 +133,35 @@ export function themePaintGuardScript({
     };
     const ui = pick(cache.ui);
     const terminal = pick(cache.terminal);
+    const skin = ui && cache.ui.skins && cache.ui.skins[ui.scheme];
+    if (skin) {
+      const { name } = skin;
+      const built = ${literal(skins)};
+      const href = Object.hasOwn(built, name) ? built[name] : skin.href;
+      if (href) {
+        let link;
+        if (parsing) {
+          const text = (value) =>
+            String(value).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
+          document.write(
+            '<link rel="stylesheet" data-orz-skin="' + text(name) + '" href="' + text(href) + '">',
+          );
+          link = document.querySelector("link[data-orz-skin]");
+        } else {
+          link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.setAttribute("data-orz-skin", name);
+          link.href = href;
+          document.head.append(link);
+        }
+        // Its parts would be drawn by nobody. The store, once it is here, tries again.
+        link.addEventListener("error", () => {
+          link.remove();
+          if (root.dataset.skin === name) delete root.dataset.skin;
+        });
+      }
+      root.dataset.skin = name;
+    }
     const style = document.createElement("style");
     style.setAttribute("data-orz-theme", "");
     // Doubled because a stylesheet <link> parsed after this script would

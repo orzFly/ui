@@ -4,6 +4,7 @@ import {
   type CustomTheme,
   type TerminalTheme,
   type TerminalTokens,
+  type Theme,
 } from "@orz/themes";
 import { Banner } from "@orz/ui/components/banner";
 import { Button } from "@orz/ui/components/button";
@@ -34,21 +35,23 @@ import {
 
 /**
  * A wrapper with a theme store of its own on it, wearing `pref` whatever the page around it
- * wears; inside, a menu set to its store picks its look. Rendered empty until the store exists,
- * since the store needs the element.
+ * wears; inside, a menu set to its store picks its look, from `themes`, which stay the first it is
+ * given. Rendered empty until the store exists, since the store needs the element.
  */
 export function OwnRoot({
   pref,
+  themes = builtinThemes,
   className,
   children,
 }: {
   pref: ThemePref;
+  themes?: readonly Theme[];
   className?: string;
   children: ReactNode;
 }) {
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const [store, setStore] = useState<ThemeStore | null>(null);
-  const initial = useRef(pref);
+  const initial = useRef({ pref, themes });
   // A layout effect, so the box's first paint is already in its look.
   useLayoutEffect(() => {
     if (root === null) return;
@@ -57,9 +60,9 @@ export function OwnRoot({
       persistPref: false,
       persistCustomThemes: false,
       root,
-      themes: builtinThemes,
+      themes: initial.current.themes,
     });
-    own.setPref(initial.current);
+    own.setPref(initial.current.pref);
     setStore(own);
     return () => own.dispose();
   }, [root]);

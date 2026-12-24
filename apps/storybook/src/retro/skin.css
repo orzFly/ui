@@ -1,0 +1,344 @@
+/* Retro, a theme's own look, as an app writes one: it draws the five looks its line in
+   .storybook/skins.ts turns off, and the rest stay the library's. Every edge is a thick line of the
+   theme's ink with a hard drop under it and no corner is round. Its keys are larger and a menu's rows
+   taller than the default look's, so a page that changes to it moves. No selector says when it is on:
+   the plugin adds that to each. */
+@layer components {
+  :root {
+    --retro-line: 2px solid var(--orz-foreground);
+    --retro-drop: 3px 3px 0
+      color-mix(in oklab, var(--orz-foreground) 40%, transparent);
+    --retro-focus: 3px solid var(--orz-ring);
+    --retro-field-text: var(--orz-text-ui);
+  }
+  /* 16px, or a phone zooms in on the field. */
+  @media (pointer: coarse) {
+    :root {
+      --retro-field-text: var(--orz-text-prose);
+    }
+  }
+
+  .orz-button {
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding-inline: 12px;
+    border: 2px solid transparent;
+    font-size: var(--orz-text-ui);
+    font-weight: 700;
+    color: inherit;
+    background: transparent;
+    user-select: none;
+    outline: none;
+  }
+  .orz-button :where(svg) {
+    flex: none;
+    pointer-events: none;
+  }
+  .orz-button :where(svg:not([class*="size-"])) {
+    width: 16px;
+    height: 16px;
+  }
+  :is(.orz-button--size-sm, .orz-button--size-xs) {
+    padding-inline: 8px;
+    font-size: var(--orz-text-ui-sm);
+  }
+  :is(
+    .orz-button--size-icon,
+    .orz-button--size-icon-xs,
+    .orz-button--size-icon-sm,
+    .orz-button--size-icon-lg
+  ) {
+    padding: 0;
+  }
+  .orz-button--size-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .orz-button:where(
+    .orz-button--variant-default,
+    .orz-button--variant-outline,
+    .orz-button--variant-secondary,
+    .orz-button--variant-destructive
+  ) {
+    border: var(--retro-line);
+    color: var(--orz-card-foreground);
+    background: var(--orz-card);
+    box-shadow: var(--retro-drop);
+  }
+  .orz-button--variant-default {
+    color: var(--orz-primary-foreground);
+    background: var(--orz-primary);
+  }
+  .orz-button--variant-secondary {
+    color: var(--orz-secondary-foreground);
+    background: var(--orz-secondary);
+  }
+  .orz-button--variant-destructive,
+  .orz-button--intent-danger {
+    color: var(--orz-destructive);
+  }
+  .orz-button--intent-success {
+    color: var(--orz-success);
+  }
+  .orz-button--intent-warning {
+    color: var(--orz-warning);
+  }
+  .orz-button--variant-link {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .orz-button:not(.orz-button--variant-link):hover,
+  .orz-button--variant-ghost[aria-expanded="true"] {
+    border-color: var(--orz-foreground);
+  }
+  .orz-button:not(
+    .orz-button--variant-ghost,
+    .orz-button--variant-link
+  ):active {
+    box-shadow: none;
+    translate: 2px 2px;
+  }
+  .orz-button:focus-visible {
+    outline: var(--retro-focus);
+    outline-offset: 2px;
+  }
+  .orz-button:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  /* In a field's well, whose own line is enough. */
+  .orz-field-button {
+    box-shadow: none;
+  }
+
+  .orz-input {
+    padding-inline: 10px;
+    border: var(--retro-line);
+    font-size: var(--retro-field-text);
+    color: var(--orz-card-foreground);
+    background: var(--orz-card);
+    outline: none;
+  }
+  .orz-input::placeholder {
+    color: var(--orz-muted-foreground);
+    opacity: 1;
+  }
+  .orz-input[data-flush] {
+    padding-inline: 0;
+    border: 0;
+    background: transparent;
+  }
+  .orz-input[aria-invalid="true"] {
+    border-color: var(--orz-destructive);
+  }
+  .orz-input:not([data-flush]):focus-visible {
+    outline: var(--retro-focus);
+    outline-offset: 1px;
+  }
+  .orz-input:disabled {
+    opacity: 0.5;
+  }
+
+  .orz-segmented-control {
+    display: grid;
+    grid-auto-flow: column;
+  }
+  .orz-segmented-control[data-with-menu] {
+    grid-template-columns: repeat(var(--orz-segments, 1), auto) min-content;
+  }
+  .orz-segmented-control-items {
+    display: contents;
+  }
+  .orz-segmented-control[data-collapsed] > .orz-segmented-control-items {
+    display: grid;
+    grid-auto-flow: column;
+  }
+  .orz-segmented-control-item,
+  .orz-segmented-control-menu {
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding-inline: 10px;
+    border: var(--retro-line);
+    font-size: var(--orz-text-ui-sm);
+    font-weight: 700;
+    color: var(--orz-card-foreground);
+    background: var(--orz-card);
+    outline: none;
+  }
+  .orz-segmented-control-menu {
+    padding-inline: 6px;
+  }
+  :is(.orz-segmented-control-item, .orz-segmented-control-menu):not(
+    :first-child
+  ) {
+    margin-inline-start: -2px;
+  }
+  :is(.orz-segmented-control-item, .orz-segmented-control-menu) :where(svg) {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+  :is(.orz-segmented-control-item, .orz-segmented-control-menu):enabled:hover {
+    background: var(--orz-accent);
+  }
+  .orz-segmented-control-item:enabled[aria-pressed="true"],
+  .orz-segmented-control-menu[data-state="open"] {
+    color: var(--orz-background);
+    background: var(--orz-foreground);
+  }
+  :is(.orz-segmented-control-item, .orz-segmented-control-menu):focus-visible {
+    outline: var(--retro-focus);
+    outline-offset: 2px;
+  }
+  :is(.orz-segmented-control-item, .orz-segmented-control-menu):disabled {
+    opacity: 0.5;
+  }
+  .orz-segmented-control-count {
+    font-size: var(--orz-text-ui-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  .orz-segmented-control-chevron {
+    color: inherit;
+  }
+
+  .orz-popover-content {
+    --orz-background: var(--orz-popover);
+    color: var(--orz-popover-foreground);
+    background: var(--orz-popover);
+    outline: none;
+  }
+  .orz-popover-content:not([data-form="sheet"]) {
+    padding: 12px;
+    border: var(--retro-line);
+    box-shadow: var(--retro-drop);
+  }
+  /* On a phone it lies along the foot of the screen, its borders there the screen's own insets. */
+  .orz-popover-content[data-form="sheet"] {
+    border: 0 solid transparent;
+    border-top: var(--retro-line);
+    border-right-width: env(safe-area-inset-right);
+    border-bottom-width: env(safe-area-inset-bottom);
+    border-left-width: env(safe-area-inset-left);
+  }
+
+  .orz-filter-menu-content.orz-filter-menu-content,
+  .orz-filter-menu-submenu-content.orz-filter-menu-submenu-content {
+    display: flex;
+    flex-direction: column;
+    max-height: min(
+      24rem,
+      var(--radix-popover-content-available-height, 100dvh)
+    );
+    padding: 0;
+    overflow: hidden;
+  }
+  .orz-filter-menu-header {
+    display: flex;
+    flex-direction: column;
+  }
+  .orz-filter-menu-list {
+    padding: 4px;
+    outline: none;
+  }
+  .orz-filter-menu-label {
+    padding: 10px 8px 4px;
+    font-size: var(--orz-text-ui-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--orz-muted-foreground);
+  }
+  .orz-filter-menu-empty {
+    padding: 16px 8px;
+    font-size: var(--orz-text-ui);
+    text-align: center;
+    color: var(--orz-muted-foreground);
+  }
+
+  /* A tall row, with room after its words for its check and, where rows open, for the key. */
+  .orz-filter-menu-row,
+  .orz-filter-menu-placeholder {
+    gap: 8px;
+    align-items: center;
+    min-height: 2.375rem;
+    padding: 4px 2rem 4px 8px;
+    font-size: var(--orz-text-ui);
+    cursor: default;
+    user-select: none;
+  }
+  .orz-filter-menu-list--selection-multiple .orz-filter-menu-row {
+    padding-inline-end: 8px;
+  }
+  .orz-filter-menu-list[data-gutter] .orz-filter-menu-row {
+    padding-inline-end: 3.875rem;
+  }
+  @media (pointer: coarse) {
+    .orz-filter-menu-list[data-gutter] .orz-filter-menu-row {
+      padding-inline-end: 4.5rem;
+    }
+  }
+  .orz-filter-menu-row[aria-level="2"] {
+    padding-inline-start: 32px;
+  }
+  .orz-filter-menu-list .orz-filter-menu-row[data-split] {
+    padding: 0;
+  }
+  .orz-filter-menu-submenu-action {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    align-self: stretch;
+    padding: 4px 1.75rem 4px 8px;
+  }
+  .orz-filter-menu-submenu-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+  }
+  .orz-filter-menu-submenu-trigger:hover {
+    background: var(--orz-accent);
+  }
+  .orz-filter-menu-submenu-divider {
+    background: var(--orz-border);
+  }
+  .orz-filter-menu-row[aria-expanded="true"] .orz-filter-menu-group-chevron {
+    rotate: 180deg;
+  }
+  .orz-filter-menu-row :where(svg) {
+    flex: none;
+    pointer-events: none;
+  }
+  .orz-filter-menu-row
+    :where(
+      svg:not([class*="size-"], .orz-button *, .orz-theme-menu-scheme-mark *)
+    ) {
+    width: 16px;
+    height: 16px;
+  }
+  .orz-filter-menu-check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .orz-filter-menu-row:not([data-split])[data-highlighted],
+  .orz-filter-menu-row[data-highlighted] .orz-filter-menu-submenu-action {
+    color: var(--orz-accent-foreground);
+    background: var(--orz-accent);
+    box-shadow: inset 0 0 0 2px var(--orz-foreground);
+  }
+  .orz-filter-menu-row[data-disabled] {
+    opacity: 0.5;
+  }
+  .orz-filter-menu-placeholder-line {
+    display: flex;
+    align-items: center;
+  }
+  .orz-filter-menu-placeholder-bar {
+    width: 50%;
+    height: 12px;
+  }
+}

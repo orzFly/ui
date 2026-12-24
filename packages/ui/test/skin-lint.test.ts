@@ -320,11 +320,12 @@ describe("orzui skin lint", () => {
       new URL("../src/vite/index.ts", import.meta.url),
     );
     const skin = join(DIR, "off.css");
-    const run = async (...args: string[]) => {
+    const run = (...args: string[]) => runBare(...args, skin);
+    const runBare = async (...args: string[]) => {
       let out = "";
       let err = "";
       const code = await skinLint(
-        [...args, skin],
+        args,
         {
           out: (text) => {
             out += text.replaceAll(`${DIR}/`, "");
@@ -476,6 +477,114 @@ describe("orzui skin lint", () => {
       const { code, err } = await run("--config=missing.config.ts");
       expect(code).toBe(2);
       expect(err).toMatch(/^orzui: cannot read missing\.config\.ts: /);
+    });
+
+    describe("by the skins of a Vite config", () => {
+      const SKINS = join(DIR, "skinned/src");
+      const skins = (name: string, options: string) =>
+        config(
+          name,
+          `export default { root: "skinned", plugins: [orz(${options})] };`,
+        );
+      beforeAll(() => {
+        mkdirSync(join(SKINS, "parts"), { recursive: true });
+        const files = {
+          "retro.css": [
+            '@import url("https://fonts.example/a.css");',
+            '@import "tailwindcss" source(none);',
+            '@import "./parts/kbd.css" layer(components);',
+            "@import url(parts/tokens.css);",
+            ".orz-label { padding: var(--retro-pad) }",
+          ],
+          "parts/kbd.css": [
+            // Back round to the file that brought it, which is read once.
+            '@import "../retro.css";',
+            ".orz-kbd { color: red }",
+          ],
+          "parts/tokens.css": [":root { --retro-pad: 1px }"],
+          "plain.css": [".orz-card { color: red }", ".orz-labl { color: red }"],
+        };
+        for (const [file, lines] of Object.entries(files))
+          writeFileSync(join(SKINS, file), `${lines.join("\n")}\n`);
+      });
+
+      it("checks one with the files it imports, for the looks off under it", async () => {
+        const file = skins(
+          "one.config.ts",
+          '{ skins: { retro: { unstyled: ["label", "kbd"], css: "src/retro.css" } } }',
+        );
+        expect(await runBare("--config", file)).toEqual({
+          code: 0,
+          out: "",
+          err: "",
+        });
+        // The looks off for every theme are the skin's to draw too.
+        const more = skins(
+          "more-off.config.ts",
+          '{ unstyled: ["badge"], skins: { retro: { unstyled: ["kbd"], css: "src/retro.css" } } }',
+        );
+        expect(await runBare("--config", more)).toEqual({
+          code: 0,
+          out: `${HEAD}  badge: .orz-badge\n`,
+          err: "",
+        });
+      });
+
+      it("checks each of several apart, under its name, and fails when one does", async () => {
+        const file = skins(
+          "two.config.ts",
+          `{ skins: {
+            retro: { unstyled: ["label"], css: "src/retro.css" },
+            plain: { unstyled: ["kbd"], css: ${JSON.stringify(join(SKINS, "plain.css"))} },
+          } }`,
+        );
+        const { code, out, err } = await runBare("--config", file);
+        expect({ code, err }).toEqual({ code: 1, err: "" });
+        expect(out).toMatch(
+          /^retro\nplain\nskinned\/src\/plain\.css:2:1 orz: \.orz-labl is in no contract/,
+        );
+        expect(out.endsWith(`${HEAD}  kbd: .orz-kbd\n`)).toBe(true);
+      });
+
+      it("leaves them where files are given", async () => {
+        const file = skins(
+          "files.config.ts",
+          '{ unstyled: ["label"], skins: { retro: { unstyled: true, css: "src/none.css" } } }',
+        );
+        expect(await run("--config", file)).toEqual({
+          code: 0,
+          out: `${HEAD}  label: .orz-label\n`,
+          err: "",
+        });
+      });
+
+      it("exits 2 where there are none, one names a look there is none of, or a file is missing", async () => {
+        const none = await runBare("--config", skins("none.config.ts", "{}"));
+        expect(none.code).toBe(2);
+        expect(none.err).toContain("Usage: orzui skin lint");
+        const typo = await runBare(
+          "--config",
+          skins(
+            "typo.config.ts",
+            '{ skins: { retro: { unstyled: ["lable"], css: "src/retro.css" } } }',
+          ),
+        );
+        expect(typo.code).toBe(2);
+        expect(typo.err).toMatch(
+          /^orz: unknown look "lable" in skins\.retro\.unstyled \(looks: /,
+        );
+        const gone = await runBare(
+          "--config",
+          skins(
+            "gone.config.ts",
+            '{ skins: { retro: { unstyled: true, css: "src/none.css" } } }',
+          ),
+        );
+        expect(gone.code).toBe(2);
+        expect(gone.err).toMatch(
+          /^orzui: cannot read skinned\/src\/none\.css: ENOENT/,
+        );
+      });
     });
   });
 
@@ -770,14 +879,14 @@ describe("orzui", () => {
       expect(run.code).toBe(2);
       expect(run.out).toBe("");
       expect(run.err).toContain("Usage: orzui <command>");
-      expect(run.err).toContain("[--contract <path>]… <file.css>");
+      expect(run.err).toContain("[--contract <path>]… [<file.css>…]");
     }
   });
 
   it("prints its usage and exits 0 for --help", () => {
     const run = orzui("--help");
     expect(run.code).toBe(0);
-    expect(run.out).toContain("[--contract <path>]… <file.css>");
+    expect(run.out).toContain("[--contract <path>]… [<file.css>…]");
     const lintHelp = orzui("skin", "lint", "--help");
     expect(lintHelp.code).toBe(0);
     expect(lintHelp.out).toContain("Usage: orzui skin lint");

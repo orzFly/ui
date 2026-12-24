@@ -86,6 +86,7 @@ function composeSide(
     terminal,
   };
   if (resolved.syntax !== undefined) palette.syntax = resolved.syntax;
+  if (resolved.skin !== undefined) palette.skin = resolved.skin;
   return palette;
 }
 

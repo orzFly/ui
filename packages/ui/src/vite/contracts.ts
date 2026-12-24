@@ -37,6 +37,8 @@ export interface PackageContract {
 /** Several packages' contracts as one. */
 export interface MergedContract extends NameContract {
   readonly looks: ReadonlyMap<string, readonly string[]>;
+  /** The package each look is of. */
+  readonly lookOwners: ReadonlyMap<string, string>;
   readonly undrawn: ReadonlySet<string>;
   readonly tokens: ReadonlySet<string>;
   readonly pseudos: ReadonlyMap<string, PartPseudos>;
@@ -321,7 +323,7 @@ export function mergeContracts(
   const names = new Map<string, string>();
   const owners = new Map<string, string>();
   const shorts = new Map<string, string>();
-  const drawers = new Map<string, string>();
+  const lookOwners = new Map<string, string>();
   for (const contract of contracts) {
     for (const [name, short] of contract.names) {
       const owner = owners.get(name);
@@ -339,12 +341,12 @@ export function mergeContracts(
       shorts.set(short, name);
     }
     for (const look of contract.looks.keys()) {
-      const owner = drawers.get(look);
+      const owner = lookOwners.get(look);
       if (owner !== undefined)
         throw new Error(
           `orz: ${owner} and ${contract.package} both have a look ${look}`,
         );
-      drawers.set(look, contract.package);
+      lookOwners.set(look, contract.package);
     }
   }
   return {
@@ -353,6 +355,7 @@ export function mergeContracts(
       contracts.map((contract) => contract.package),
     ),
     looks: new Map(contracts.flatMap((contract) => [...contract.looks])),
+    lookOwners,
     undrawn: new Set(contracts.flatMap((contract) => contract.undrawn)),
     tokens: new Set(contracts.flatMap((contract) => contract.tokens)),
     pseudos: new Map(contracts.flatMap((contract) => [...contract.pseudos])),
@@ -360,6 +363,10 @@ export function mergeContracts(
   };
 }
 
-/** What to say of a look in `unstyled` that none of the contracts has. */
-export const unknownLook = (look: string, { looks }: MergedContract): string =>
-  `orz: unknown look "${look}" in unstyled (looks: ${[...looks.keys()].sort().join(", ")})`;
+/** What to say of a look in `unstyled`, or a skin's, that none of the contracts has. */
+export const unknownLook = (
+  look: string,
+  { looks }: MergedContract,
+  where = "unstyled",
+): string =>
+  `orz: unknown look "${look}" in ${where} (looks: ${[...looks.keys()].sort().join(", ")})`;
