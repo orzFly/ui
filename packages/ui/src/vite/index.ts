@@ -1,12 +1,13 @@
 // @orz/ui's side of an app's Vite build, for every `@orz/*` package the app has. It runs in Node
 // from the app's config, so it reads the contracts and the hash directly, never `#names`, whose
 // conditions are the app's to set.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
   defaultClientConditions,
   defaultServerConditions,
   type EnvironmentOptions,
+  normalizePath,
   type Plugin,
   type ResolvedConfig,
   type Rolldown,
@@ -22,18 +23,34 @@ import {
 } from "./contracts.ts";
 import { cssPass } from "./css-pass.ts";
 import { OWN_SLOT_RE, ownSlots } from "./own-slots.ts";
+import {
+  gateLook,
+  holdsLooks,
+  lookFile,
+  SKIN_NAME_RE,
+  scopeSkin,
+} from "./skins.ts";
 
 export type { ContractInput } from "./contracts.ts";
 
 export interface OrzOptions {
   /** Looks whose default is off, by name (`"dialog"`, `"json-view"`), of any contract the app has; `true` for all. Their base files stay. */
   unstyled?: boolean | readonly (LookName | (string & {}))[];
+  /** Looks of an app's own that a theme brings (`skin` in its data), by name: which default looks each turns off while it shows, and its stylesheet. */
+  skins?: Readonly<Record<string, OrzSkin>>;
   /** Short names in `vite build`. The dev server and tests always keep readable names. */
   hash?: boolean; // default true
   /** The page's layer order, `orz` standing for orz's four layers, with `orz-over` put last; `false` injects nothing. */
   layers?: string | false; // default "properties, theme, base, orz, components, utilities"
   /** Contracts given outright, besides those of the `@orz/*` packages the app's package.json reaches. One of an installed package stands in for the package's own. */
   contracts?: readonly ContractInput[];
+}
+
+export interface OrzSkin {
+  /** As `unstyled` beside it, for as long as the skin shows. */
+  unstyled: boolean | readonly (LookName | (string & {}))[];
+  /** Its stylesheet, from Vite's root. A module of its own: imported from a script, never by `@import`. */
+  css: string;
 }
 
 /** What `orzui skin lint --config` reads off the plugin named `orz`: the options it was given. */
@@ -137,6 +154,24 @@ function optimizerResolve(
   };
 }
 
+/** The names of the skins that turn a look off while they show. */
+const skinsWithout = (
+  look: string,
+  skins: readonly (readonly [string, OrzSkin])[],
+) =>
+  skins
+    .filter(
+      ([, { unstyled }]) =>
+        unstyled === true || (unstyled !== false && unstyled.includes(look)),
+    )
+    .map(([name]) => name);
+
+const inOneFile = (file: string) =>
+  `orz: ${file} holds the default looks in one file, so a skin cannot turn any off; take styles.css and all.css out and let each component bring its own`;
+
+const notLoaded = (name: string, css: string) =>
+  `orz: skins.${name}.css (${css}) was loaded by no script; import it from one, not with @import, or its rules draw on every theme`;
+
 export function orz(options: OrzOptions = {}): Plugin[] {
   const {
     unstyled = false,
@@ -156,6 +191,11 @@ export function orz(options: OrzOptions = {}): Plugin[] {
     merged ?? mergeContracts(appContracts(undefined, contracts));
   const hashes = (command: "build" | "serve") =>
     hash !== false && command === "build";
+  const skins = Object.entries(options.skins ?? {});
+  /** Each skin's stylesheet, by its path as Vite may spell it, and the skins it is of. */
+  const skinFiles = new Map<string, string[]>();
+  // Kept from one build to the next, as `slotsRead` is.
+  const skinsLoaded = new Set<string>();
   let resolved: ResolvedConfig | undefined;
   // Kept from one build to the next: a watching build transforms only the modules that changed.
   const slotsRead = new Map<string, SlotRead[]>();
@@ -177,6 +217,23 @@ export function orz(options: OrzOptions = {}): Plugin[] {
         merged = mergeContracts(appContracts(root, contracts));
         for (const look of looks) {
           if (!merged.looks.has(look)) this.error(unknownLook(look, merged));
+        }
+        skinFiles.clear();
+        for (const [name, { unstyled, css }] of skins) {
+          if (!SKIN_NAME_RE.test(name))
+            this.error(
+              `orz: skins has a skin named "${name}"; use letters, digits, - and _`,
+            );
+          for (const look of typeof unstyled === "boolean" ? [] : unstyled)
+            if (!merged.looks.has(look))
+              this.error(unknownLook(look, merged, `skins.${name}.unstyled`));
+          const file = resolve(root, css);
+          if (!existsSync(file))
+            this.error(`orz: skins.${name}.css: no file at ${css}`);
+          for (const path of new Set([file, realpathSync(file)])) {
+            const id = normalizePath(path);
+            skinFiles.set(id, [...(skinFiles.get(id) ?? []), name]);
+          }
         }
       },
       // Client and server take the same conditions, or the server renders the readable names
@@ -256,11 +313,31 @@ export function orz(options: OrzOptions = {}): Plugin[] {
           },
         },
         handler(code, id) {
-          const { command, consumer } = this.environment.config;
+          const { command, consumer, root } = this.environment.config;
           const pass = cssPass(code, contract(), hashes(command));
           if (pass.problems.length > 0) this.error(pass.problems.join("\n"));
           if (consumer === "client") slotsRead.set(id, pass.slots);
-          return pass.code === null ? null : { code: pass.code, map: null };
+          let out = pass.code;
+          if (skins.length > 0) {
+            const file = normalizePath(id.split("?")[0] ?? id);
+            const look = lookFile(file, contract().lookOwners);
+            if (look === null && holdsLooks(code))
+              this.error(inOneFile(relative(root, file)));
+            const own = skinFiles.get(file);
+            const off =
+              look === null || look.base ? [] : skinsWithout(look.look, skins);
+            if (own !== undefined) {
+              if (consumer === "client") skinsLoaded.add(file);
+              out = scopeSkin(
+                out ?? code,
+                own,
+                layers === false ? null : layerStatement(layers),
+              );
+            } else if (off.length > 0) {
+              out = gateLook(out ?? code, off);
+            }
+          }
+          return out === null ? null : { code: out, map: null };
         },
       },
     },
@@ -285,6 +362,26 @@ export function orz(options: OrzOptions = {}): Plugin[] {
             if (![...slotsWritten].some(finds))
               problems.add(`${relative(root, id)}: ${selector}\n  ${message}`);
         if (problems.size > 0) this.error([...problems].join("\n"));
+      },
+    },
+    {
+      // Inlined into another stylesheet by `@import`, a skin's file is no module, and nothing above
+      // sees which of the rules there are its own.
+      name: "orz:skins",
+      apply: "build",
+      buildEnd(error) {
+        if (
+          error !== undefined ||
+          this.environment.config.consumer !== "client"
+        )
+          return;
+        const loaded = new Set(
+          [...skinsLoaded].flatMap((file) => skinFiles.get(file) ?? []),
+        );
+        const problems = skins
+          .filter(([name]) => !loaded.has(name))
+          .map(([name, { css }]) => notLoaded(name, css));
+        if (problems.length > 0) this.error(problems.join("\n"));
       },
     },
   ];
