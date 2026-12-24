@@ -34,7 +34,8 @@ export function RevokeToken() {
                     </span>
                   </div>
                   <Button
-                    variant="destructive"
+                    variant="outline"
+                    intent="danger"
                     aria-label={`Revoke ${token.name}`}
                     onClick={() => {
                       setRevoking(token);

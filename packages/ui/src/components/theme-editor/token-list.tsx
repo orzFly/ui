@@ -83,9 +83,9 @@ export function TokenList(props: TokenListProps) {
       // What a palette's tags are solved against: a dark side's groove, a light one's card.
       const ground = parseColor(scheme === "dark" ? values.muted : values.card);
       if (ground === null) return undefined;
-      const page = formatColor(ground.color, "hex", { alpha: false });
+      const under = formatColor(ground.color, "hex", { alpha: false });
       return {
-        against: (color) => tagFill(color, page, scheme),
+        against: (color) => tagFill(color, under, scheme),
         label: "its fill",
       };
     };

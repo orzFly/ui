@@ -39,7 +39,8 @@ export function ButtonSizes() {
             <PlayIcon data-icon="inline-start" /> Recording
           </Button>
           <Button
-            variant="destructive"
+            variant="outline"
+            intent="danger"
             size="sm"
             aria-label={`Revoke ${TOKEN.name}`}
           >

@@ -58,7 +58,11 @@ function expectCount(count: Element | null, part: PartName) {
     expect(partCascaded(count, property), property).toBe(
       drawn(part, from, property),
     );
-  const pressed = count.closest("[aria-pressed=true], [data-state=on]");
+  // A pressed command is sunk, and its count takes its words' colour there; a chosen segment is a
+  // block, on which a muted one still reads.
+  const pressed =
+    part === "toolbar-count" &&
+    count.closest("[aria-pressed=true], [data-state=on]");
   expect(partCascaded(count, "color")).toBe(
     pressed ? "inherit" : drawn(part, "text-muted-foreground", "color"),
   );
@@ -144,7 +148,7 @@ describe("SegmentedControlCount", () => {
     );
   }
 
-  it("is read with the segment's words, muted until its segment is pressed", () => {
+  it("is read with the segment's words, muted beside them, chosen or not", () => {
     render(<State />);
     const open = screen.getByRole("button", { name: "Open 12" });
     expect(open.getAttribute("aria-pressed")).toBe("true");
@@ -152,7 +156,6 @@ describe("SegmentedControlCount", () => {
       open.querySelector("[data-slot=segmented-control-count]"),
       "segmented-control-count",
     );
-    // Not pressed, muted.
     const closed = screen.getByRole("button", { name: "Closed 340" });
     expect(closed.getAttribute("aria-pressed")).toBe("false");
     expectCount(

@@ -2,10 +2,9 @@
    size, and on touch a field's height, as every key is there, so it lines up with the buttons and
    fields beside it; its least height is the same, so a column short of room (a menu's header over
    its list) does not squeeze it to its words' height. On touch each key has its hit area, and is
-   at least the touch spacing wide: the keys join, so room beside one would part them, and one
-   holding only an icon would share a tap. The chosen key, or the menu's while its menu is open,
-   stands over its neighbours, and a focused key over every other, so its edge and ring are drawn
-   whole. A key's words stay on one line, with its icon: wrapped, a run is narrower than its
+   at least the touch spacing wide: the keys stand all but against each other, so one holding only
+   an icon would share a tap. The chosen key, or the menu's while its menu is open, stands over its
+   neighbours, and a focused key over every other, so its lift and ring are drawn whole. A key's words stay on one line, with its icon: wrapped, a run is narrower than its
    words, and a toolbar would read it as fitting rather than fold it into a dropdown, and an icon
    over them would push them out of the run's height. That is how a finger and a toolbar reach the
    run rather than how it looks, and an app's own skin needs it as much. Plain declarations, not
@@ -22,6 +21,17 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+
+/* The segmented control look's own token: the corner of the groove its keys lie in, a control's and
+   the room round a key past its 1px ring, so a key's corner comes to a small block's. Declared here
+   rather than in theme.css, as nothing but this look reads it; a theme root takes it afresh, as it
+   takes theme.css's tokens. */
+@layer orz.tokens {
+  :root,
+  [data-orz-theme-root]:where([data-theme]) {
+    --orz-radius-segments: calc(var(--orz-radius-control) + 2px);
+  }
+}
 
 @layer orz.base {
   .orz-segmented-control--size-xs:not([data-collapsed]),

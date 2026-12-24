@@ -286,7 +286,8 @@ export function TaskDetails({
             Copy link
           </CopyButton>
           <Button
-            variant="destructive"
+            variant="outline"
+            intent="danger"
             className="ml-auto"
             onClick={actions.onDelete}
           >

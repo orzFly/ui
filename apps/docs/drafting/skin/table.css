@@ -290,6 +290,24 @@
   .orz-avatar--shape-circle {
     border-radius: 50%;
   }
+  /* An agent's is a hexagon, a bolt's head: its line is the shape in ink under a paper face. */
+  .orz-avatar--shape-hexagon {
+    isolation: isolate;
+    border: 0;
+    background: none;
+  }
+  .orz-avatar--shape-hexagon::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--ds-edge-ink);
+    mask: var(--orz-avatar-hexagon) center / 100% 100% no-repeat;
+  }
+  .orz-avatar--shape-hexagon :is(.orz-avatar-image, .orz-avatar-fallback) {
+    background: var(--ds-paper);
+    mask: var(--orz-avatar-hexagon-face) center / 100% 100% no-repeat;
+  }
   .orz-avatar:focus-visible {
     outline: var(--ds-focus);
     outline-offset: 2px;

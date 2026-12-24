@@ -181,7 +181,7 @@ it("every look states orz's four layers, and none where the fifth goes", () => {
     [...compiled.values()].filter(({ css }) =>
       css.includes("@layer orz-over {"),
     ),
-  ).toHaveLength(4);
+  ).toHaveLength(3);
 });
 
 describe("page.css", () => {

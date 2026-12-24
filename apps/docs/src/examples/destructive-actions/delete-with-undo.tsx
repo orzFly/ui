@@ -133,7 +133,8 @@ export function DeleteWithUndo() {
               : conversations(trash.length).toLowerCase()}
           </span>
           <Button
-            variant="destructive"
+            variant="outline"
+            intent="danger"
             size="sm"
             disabled={trash.length === 0}
             onClick={() => {

@@ -396,7 +396,10 @@ function SegmentedControl({
                 tabIndex={-1}
               >
                 {current?.label}
-                <ChevronDownIcon />
+                {/* The dropdown's own chevron, so the button measured is as wide as the one drawn. */}
+                <ChevronDownIcon
+                  className={cls("orz-segmented-control-chevron")}
+                />
               </Button>
             </span>
           )}
@@ -421,8 +424,8 @@ function SegmentedControlItem({
   /**
    * A status colour for a choice that carries a verdict (approve, request
    * changes, reject): `success`, `warning`, or `danger` (the palette's
-   * destructive). Its icon takes the colour; chosen, the segment is held in
-   * the colour's tint rather than grey.
+   * destructive). Its icon takes the colour; chosen, its words do too, on a
+   * block with a breath of it.
    */
   intent?: SegmentIntent;
 }) {
@@ -452,7 +455,6 @@ function SegmentedControlItem({
         onClick?.(event);
         if (!event.defaultPrevented) context.onPress(value);
       }}
-      // A segment with an intent is a verdict, and held in its colour's tint.
       className={clsx(
         partClass("segmented-control-item", { intent }),
         className,
@@ -490,7 +492,7 @@ function SegmentedControlCount({
 }
 
 /**
- * A menu at the end of a SegmentedControl's run: a key joined to the segments, holding a setting
+ * A menu at the end of a SegmentedControl's run: a key beside the segments, holding a setting
  * that changes one of the choices rather than being one (Use AMOLED beside Auto / Light / Dark).
  * It is no choice itself; its key is held while its menu is open. Name it with `aria-label`; its
  * children are DropdownMenu items. In a Toolbar, collapsed to a dropdown or in the ⋯, its items

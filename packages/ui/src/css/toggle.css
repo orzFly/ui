@@ -1,8 +1,7 @@
-/* Toggle's default look: a key at rest, as an outline button is, raised, in the chip's corner and
-   the small text, a step lighter under the pointer and sunk while held. While on (`aria-pressed`)
-   it stays down as a held button does, its edge darkened, and grey: the primary's tint would
-   read as the view's primary action. Tailwind writes aria-* after hover: and active:, so one
-   that is on stays held under the pointer.
+/* Toggle's default look: a small block, in the chip's corner and the small text, a step quieter
+   than the page's ink until the pointer is on it. While on (`aria-pressed`) it stays sunk as a
+   held button does. Tailwind writes aria-* after hover: and active:, so one that is on stays sunk
+   under the pointer. Disabled, it fades whole, so on and off still read apart.
 
    Its icons are as large as its small text and take no pointer. They are any svg in it, so the
    rules about them are the context's, and weigh one class (`:where()`): a part inside the toggle
@@ -10,10 +9,16 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-toggle {
-    @apply items-center justify-center gap-1 rounded-chip border border-key-edge bg-key px-2 text-ui-sm shadow-raised outline-none transition-colors hover:bg-key-hover focus-visible:focus-ring active:bg-key-held active:shadow-pressed disabled:opacity-50 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:text-foreground aria-pressed:shadow-pressed;
+    @apply contrast-edge items-center justify-center gap-1 rounded-chip bg-raised px-2 text-ui-sm font-medium text-[color-mix(in_oklab,var(--orz-foreground),var(--orz-muted-foreground)_60%)] shadow-raised outline-none hover:bg-raised-hover hover:text-foreground hover:shadow-raised-hover focus-visible:focus-ring active:translate-y-(--orz-translate-press) active:bg-pressed active:text-foreground active:shadow-pressed disabled:opacity-50 aria-pressed:bg-pressed aria-pressed:text-foreground aria-pressed:shadow-pressed;
+    transition:
+      background-color var(--orz-duration-state),
+      color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state),
+      translate var(--orz-duration-press);
   }
 }
 
@@ -23,5 +28,9 @@
   }
   .orz-toggle :where(svg:not([class*="size-"])) {
     @apply size-3.5;
+  }
+  /* A count in it is one of its words: a badge's own quiet ink would be a second. */
+  .orz-toggle .orz-badge--variant-secondary {
+    @apply text-[inherit];
   }
 }

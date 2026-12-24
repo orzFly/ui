@@ -50,12 +50,14 @@ describe("MarkdownEditor plain", () => {
     const field = box(render(<MarkdownEditor plain />).container);
     expect(partCascaded(field, "min-height")).toBe("0");
     expect(partCascaded(field, "overflow")).toBe("auto");
-    expect(partCascaded(field, "border-color")).toBe("var(--orz-input)");
+    const rim = "--tw-inset-ring-shadow";
+    expect(partCascaded(field, rim)).toMatch(/^inset 0 0 0 1px /);
     const document = box(
       render(<MarkdownEditor plain variant="document" />).container,
     );
     expect(partCascaded(document, "min-height")).toBe("0");
-    expect(partCascaded(document, "border-color")).toBe("#0000");
+    expect(partCascaded(document, rim)).toMatch(/^inset 0 0 0 0px? /);
+    expect(partCascaded(document, "--tw-shadow")).toBe("0 0 #0000");
     expect(partCascaded(document, "background-color")).toBe("#0000");
     expect(partCascaded(document, "border-top-left-radius")).toBe("0");
     // The caret alone: the ring the Textarea draws in focus has no width.

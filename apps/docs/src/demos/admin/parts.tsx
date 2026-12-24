@@ -86,7 +86,12 @@ export function PersonAvatar({
   className?: string;
 }) {
   return (
-    <Avatar size={size} aria-hidden className={className}>
+    <Avatar
+      size={size}
+      shape={PEOPLE[login]?.agent ? "hexagon" : "circle"}
+      aria-hidden
+      className={className}
+    >
       <AvatarFallback>{login.slice(0, 1).toUpperCase()}</AvatarFallback>
     </Avatar>
   );

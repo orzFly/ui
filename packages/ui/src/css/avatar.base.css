@@ -1,10 +1,29 @@
 /* What an avatar keeps with its look turned off: its box at each size and how its parts are
    placed in it, the image filling it, the fallback and its letters laid over it out of flow,
    the badge at its corner, and what sizes it where a part that holds it says so. A skin draws
-   the picture's frame and fill on a box that is already the right size. */
+   the picture's frame and fill on a box that is already the right size.
+
+   A hexagon stands on its point, so it is as wide as its size and 9/8 of that tall. It takes back
+   by its margin what it is taller by, so a table's rows stand one height whether a person's or an
+   agent's. Its shape is a mask, `--orz-avatar-hexagon`, whose stroke rounds the corners;
+   `--orz-avatar-hexagon-face` is the same shape a 24th of its width in, for the face inside a rim.
+   They are two pictures of one size rather than one drawn at two: a browser rounds each mask's own
+   box to the pixel, and on half a pixel one inside the other stood off centre, its rim thick on one
+   side and gone on the other. A skin of an app's own cuts its shapes with them. In a box of any
+   other proportion the shape keeps its own, centred. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+
+/* The avatar look's own tokens. Declared here rather than in theme.css, as nothing but the avatar's
+   look reads them; a theme root takes them afresh, as it takes theme.css's tokens. */
+@layer orz.tokens {
+  :root,
+  [data-orz-theme-root]:where([data-theme]) {
+    --orz-avatar-hexagon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 27'%3E%3Cpath d='M12 2 21.96 7.75v11.5L12 25 2.04 19.25V7.75z' stroke='%23000' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --orz-avatar-hexagon-face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 27'%3E%3Cpath d='M12 2 21.96 7.75v11.5L12 25 2.04 19.25V7.75z' stroke='%23000' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
 
 @layer orz.base {
   .orz-avatar {
@@ -23,6 +42,21 @@
   .orz-avatar--size-sm {
     width: 1.5rem;
     height: 1.5rem;
+  }
+
+  .orz-avatar--shape-hexagon {
+    &.orz-avatar--size-default {
+      height: 2.25rem;
+      margin-block: -0.125rem;
+    }
+    &.orz-avatar--size-lg {
+      height: 2.8125rem;
+      margin-block: -0.15625rem;
+    }
+    &.orz-avatar--size-sm {
+      height: 1.6875rem;
+      margin-block: -0.09375rem;
+    }
   }
 
   .orz-avatar-image {
@@ -86,7 +120,7 @@
      it, however deep the app wrapped it, so a person's row stands as tall as any other value's.
      One wearing an AvatarBadge (an agent's) stands a step larger in a query box, let past the
      line by a pixel each way so its row is no taller, its badge at the size that holds an icon,
-     as in a completion row. */
+     as in a completion row. A hexagon is as tall as either there, and 8/9 of it wide. */
   :is(.orz-select-trigger, .orz-select-button, .orz-query-value-leading)
   .orz-avatar {
     width: 1.125rem;
@@ -95,6 +129,15 @@
   .orz-query-value-leading .orz-avatar:has(.orz-avatar-badge) {
     width: 1.25rem;
     height: 1.25rem;
+  }
+  :is(.orz-select-trigger, .orz-select-button, .orz-query-value-leading)
+    .orz-avatar.orz-avatar--shape-hexagon {
+    width: 1rem;
+    margin-block: 0;
+  }
+  .orz-query-value-leading
+    .orz-avatar.orz-avatar--shape-hexagon:has(.orz-avatar-badge) {
+    width: 1.1111rem;
   }
   .orz-query-value-leading .orz-avatar-badge {
     width: 0.625rem;

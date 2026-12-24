@@ -39,7 +39,7 @@
       "primary-hover": {
         "role": "primary",
         "displayName": "Graphite Hover",
-        "canonical": "oklch(from var(--orz-primary) calc(l + 0.09) c h)",
+        "canonical": "color-mix(in oklab, var(--orz-primary), var(--orz-card) 14%)",
         "dark": "oklch(from var(--orz-primary) calc(l + 0.045) c h)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
@@ -55,8 +55,8 @@
       "primary-held": {
         "role": "primary",
         "displayName": "Graphite Held",
-        "canonical": "oklch(from var(--orz-primary) calc(l - 0.04) c h)",
-        "dark": "oklch(from var(--orz-primary) calc(l - 0.09) c h)",
+        "canonical": "oklab(from var(--orz-primary) calc(l * 0.888) calc(a * 0.888) calc(b * 0.888))",
+        "dark": "oklab(from var(--orz-primary) calc(l * 0.888) calc(a * 0.888) calc(b * 0.888))",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -639,41 +639,41 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one main action: the primary face, its words reversed out of it in the primary's foreground; raised, sinking in place when held.",
+      "description": "The one main action: a solid block of the primary, its words reversed out of it; held, it sinks a pixel and is shaded with its own colour.",
       "html": "<button class=\"ds-btn-primary\">Save</button>",
-      "css": ".ds-btn-primary { background: var(--orz-primary, #3c3c39); color: var(--orz-primary-foreground, #fff); height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 2px; font: 500 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 16%, transparent); transition: all 150ms; cursor: pointer; } .ds-btn-primary:hover { background: oklch(from var(--orz-primary, #3c3c39) calc(l + 0.05) c h); } .ds-btn-primary:focus-visible { outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: 2px; } .ds-btn-primary:active { background: oklch(from var(--orz-primary, #3c3c39) calc(l - 0.05) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 28%, transparent); }"
+      "css": ".ds-btn-primary { height: 30px; padding: 0 12px; border: 0; border-radius: 7px; font: 500 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; transition: background-color 120ms, box-shadow 120ms, color 120ms, translate 80ms; font-weight: 600; background: var(--orz-primary, #3c3c39); color: var(--orz-primary-foreground, #fff); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--orz-primary-foreground, #fff) 22%, transparent), 0 1px 0 oklab(from var(--orz-primary, #3c3c39) calc(l * 0.653) calc(a * 0.653) calc(b * 0.653)), 0 3px 5px -1px color-mix(in oklab, var(--orz-foreground, #161615) 21%, transparent); } .ds-btn-primary:hover { background: color-mix(in oklab, var(--orz-primary, #3c3c39), var(--orz-card, #fff) 14%); } .ds-btn-primary:focus-visible { outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: 2px; } .ds-btn-primary:active { translate: 0 1px; background: oklab(from var(--orz-primary, #3c3c39) calc(l * 0.888) calc(a * 0.888) calc(b * 0.888)); box-shadow: inset 0 2.5px 4px -1px oklab(from var(--orz-primary, #3c3c39) calc(l * 0.38) calc(a * 0.38) calc(b * 0.38) / 72%), inset 0 1px 1px oklab(from var(--orz-primary, #3c3c39) calc(l * 0.38) calc(a * 0.38) calc(b * 0.38) / 36%); }"
     },
     {
       "name": "Outline Button",
       "kind": "button",
       "refersTo": "button-outline",
-      "description": "A grey key edged in the field edge: raised, stepping darker under the pointer and sinking when held.",
+      "description": "A rim in the field's edge with nothing in it; the ink laid thin under the pointer, and a dip while held.",
       "html": "<button class=\"ds-btn-outline\">Cancel</button>",
-      "css": ".ds-btn-outline { background: oklch(from var(--orz-card, #fff) calc(l - 0.04) c h); color: var(--orz-foreground, #161615); height: 28px; padding: 0 10px; border: 1px solid var(--orz-input, #8a8a83); border-radius: 2px; font: 500 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 16%, transparent); cursor: pointer; } .ds-btn-outline:hover { background: oklch(from var(--orz-card, #fff) calc(l - 0.07) c h); } .ds-btn-outline:focus-visible { outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: 2px; } .ds-btn-outline:active { background: oklch(from var(--orz-card, #fff) calc(l - 0.15) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 28%, transparent); }"
+      "css": ".ds-btn-outline { height: 30px; padding: 0 12px; border: 0; border-radius: 7px; font: 500 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; transition: background-color 120ms, box-shadow 120ms, color 120ms, translate 80ms; background: transparent; color: var(--orz-foreground, #161615); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orz-border, #dcdcd6), var(--orz-input, #8a8a83) 57%); } .ds-btn-outline:hover { background: color-mix(in oklab, var(--orz-foreground, #161615) 4.5%, transparent); } .ds-btn-outline:focus-visible { outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: 2px; } .ds-btn-outline:active { translate: 0 1px; background: color-mix(in oklab, var(--orz-foreground, #161615) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orz-border, #dcdcd6), var(--orz-input, #8a8a83) 57%), inset 0 2px 2.5px -1px color-mix(in oklab, var(--orz-foreground, #161615) 24%, transparent), inset 0 0 1px color-mix(in oklab, var(--orz-foreground, #161615) 12%, transparent); }"
     },
     {
       "name": "Ghost Button",
       "kind": "button",
       "refersTo": "button-ghost-hover",
-      "description": "Bare at rest, in the ink around it; under the pointer a grey key, raised, and held down it sinks. On (aria-pressed), it is the held key at rest and under the pointer.",
+      "description": "Bare at rest, a step quieter than the ink around it; under the pointer a patch of ink laid thin, and held down it sinks. On (aria-pressed), it stays sunk.",
       "html": "<button class=\"ds-btn-ghost\" aria-pressed=\"false\">Wrap lines</button><button class=\"ds-btn-ghost\" aria-pressed=\"true\">Source</button>",
-      "css": ".ds-btn-ghost { background: transparent; color: inherit; height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 2px; font: 500 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; cursor: pointer; } .ds-btn-ghost:hover { background: oklch(from var(--orz-card, #fff) calc(l - 0.04) c h); border-color: var(--orz-input, #8a8a83); color: var(--orz-foreground, #161615); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 16%, transparent); } .ds-btn-ghost:active, .ds-btn-ghost[aria-pressed=true] { background: oklch(from var(--orz-card, #fff) calc(l - 0.15) c h); border-color: oklch(from var(--orz-input, #8a8a83) calc(l - 0.22) c h); color: var(--orz-foreground, #161615); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 28%, transparent); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: 2px; }"
+      "css": ".ds-btn-ghost { height: 30px; padding: 0 12px; border: 0; border-radius: 7px; font: 500 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; transition: background-color 120ms, box-shadow 120ms, color 120ms, translate 80ms; padding: 0 10px; background: transparent; color: color-mix(in oklab, currentColor, var(--orz-muted-foreground, #5b5b57) 60%); } .ds-btn-ghost:hover { background: color-mix(in oklab, var(--orz-foreground, #161615) 8%, transparent); color: var(--orz-foreground, #161615); } .ds-btn-ghost:active { translate: 0 1px; } .ds-btn-ghost:active, .ds-btn-ghost[aria-pressed=true] { background: color-mix(in oklab, var(--orz-foreground, #161615) 13%, transparent); color: var(--orz-foreground, #161615); box-shadow: inset 0 2px 2.5px -1px color-mix(in oklab, var(--orz-foreground, #161615) 24%, transparent), inset 0 0 1px color-mix(in oklab, var(--orz-foreground, #161615) 12%, transparent); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: 2px; }"
     },
     {
       "name": "Segmented Control",
       "kind": "custom",
       "refersTo": "segment-chosen",
-      "description": "Joined grey keys with no track; the chosen one held down with its own edge stepped and no hover. In a button's sizes, as tall as a button of its size.",
+      "description": "A groove with its choices lying in it, the chosen one a raised block. In a button's sizes, as tall as a button of its size.",
       "html": "<div class=\"ds-seg\"><button class=\"ds-seg-item\" aria-pressed=\"true\">Hex</button><button class=\"ds-seg-item\" aria-pressed=\"false\">Text</button><button class=\"ds-seg-item\" aria-pressed=\"false\">Both</button></div>",
-      "css": ".ds-seg { display: inline-grid; grid-auto-flow: column; height: 28px; } .ds-seg-item { position: relative; padding: 0 10px; border: 1px solid var(--orz-input, #8a8a83); border-radius: 0; background: oklch(from var(--orz-card, #fff) calc(l - 0.04) c h); color: var(--orz-foreground, #161615); font: 400 12px/18px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 16%, transparent); cursor: pointer; } .ds-seg-item:not(:first-child) { margin-inline-start: -1px; } .ds-seg-item:first-child { border-radius: 2px 0 0 2px; } .ds-seg-item:last-child { border-radius: 0 2px 2px 0; } .ds-seg-item[aria-pressed=false]:hover { background: oklch(from var(--orz-card, #fff) calc(l - 0.07) c h); } .ds-seg-item[aria-pressed=true] { z-index: 1; background: oklch(from var(--orz-card, #fff) calc(l - 0.15) c h); border-color: oklch(from var(--orz-input, #8a8a83) calc(l - 0.22) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 28%, transparent); } .ds-seg-item:focus-visible { z-index: 2; outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: 2px; }"
+      "css": ".ds-seg { display: inline-grid; grid-auto-flow: column; gap: 2px; height: 30px; box-sizing: border-box; padding: 3px; border-radius: 9px; background: color-mix(in oklab, var(--orz-muted, #efefec), var(--orz-foreground, #161615) 3.5%); box-shadow: inset 0 2px 3px -1px color-mix(in oklab, var(--orz-foreground, #161615) 17%, transparent), inset 0 0 2px color-mix(in oklab, var(--orz-foreground, #161615) 8%, transparent), 0 1px 0 var(--orz-card, #fff); } .ds-seg-item { padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--orz-muted-foreground, #5b5b57); font: 500 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; transition: background-color 120ms, box-shadow 120ms, color 120ms, translate 80ms; } .ds-seg-item:hover { color: var(--orz-foreground, #161615); } .ds-seg-item[aria-pressed=false]:active { translate: 0 1px; background: color-mix(in oklab, var(--orz-foreground, #161615) 13%, transparent); color: var(--orz-foreground, #161615); box-shadow: inset 0 2px 2.5px -1px color-mix(in oklab, var(--orz-foreground, #161615) 24%, transparent), inset 0 0 1px color-mix(in oklab, var(--orz-foreground, #161615) 12%, transparent); } .ds-seg-item[aria-pressed=true] { background: var(--orz-card, #fff); color: var(--orz-foreground, #161615); font-weight: 600; box-shadow: 0 0 0 1px color-mix(in oklab, var(--orz-foreground, #161615) 8%, transparent), 0 1px 0 1px color-mix(in oklab, var(--orz-foreground, #161615) 10%, transparent), 0 3px 5px -2px color-mix(in oklab, var(--orz-foreground, #161615) 13%, transparent); } .ds-seg-item:focus-visible { outline: 2px solid var(--orz-ring, #3c3c39); }"
     },
     {
       "name": "Switch",
       "kind": "custom",
       "refersTo": "switch-on",
-      "description": "A sunken field, white as an input is, edged in the field edge, with a raised key knob; on, the track and its edge are the primary.",
+      "description": "A round groove in the field edge's grey with a round knob in the card's colour sliding in it; on, the groove is the primary.",
       "html": "<button class=\"ds-switch\" role=\"switch\" aria-checked=\"true\"><span class=\"ds-switch-knob\"></span></button> <button class=\"ds-switch\" role=\"switch\" aria-checked=\"false\"><span class=\"ds-switch-knob\"></span></button>",
-      "css": ".ds-switch { position: relative; display: inline-flex; align-items: center; width: 36px; height: 20px; padding: 0; border: 1px solid var(--orz-input, #8a8a83); border-radius: 2px; background: var(--orz-card, #fff); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 16%, transparent), 0 1px 0 color-mix(in oklab, #fff 85%, transparent); cursor: pointer; } .ds-switch[aria-checked=true] { border-color: var(--orz-primary, #3c3c39); background: var(--orz-primary, #3c3c39); } .ds-switch-knob { display: block; width: 16px; height: 16px; border: 1px solid var(--orz-input, #8a8a83); border-radius: 0; background: oklch(from var(--orz-card, #fff) calc(l - 0.04) c h); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 16%, transparent); filter: drop-shadow(0 1px 1.5px color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 40%, transparent)); transform: translateX(1px); transition: transform 150ms; } .ds-switch[aria-checked=true] .ds-switch-knob { transform: translateX(calc(100% + 1px)); } .ds-switch:focus-visible { outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: 2px; }"
+      "css": ".ds-switch { display: inline-flex; align-items: center; box-sizing: border-box; width: 36px; height: 20px; padding: 0 2px; border: 0; border-radius: 10px; background: color-mix(in oklab, color-mix(in oklab, var(--orz-muted, #efefec), var(--orz-foreground, #161615) 3.5%), var(--orz-input, #8a8a83) 45%); box-shadow: inset 0 2px 2.5px -1px color-mix(in oklab, var(--orz-foreground, #161615) 24%, transparent), inset 0 0 1px color-mix(in oklab, var(--orz-foreground, #161615) 12%, transparent); cursor: pointer; transition: background-color 120ms; } .ds-switch[aria-checked=true] { background: var(--orz-primary, #3c3c39); } .ds-switch-knob { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--orz-card, #fff); box-shadow: 0 1px 2px color-mix(in oklab, var(--orz-foreground, #161615) 45%, transparent); transition: transform 160ms cubic-bezier(0.3, 1.4, 0.5, 1); } .ds-switch[aria-checked=true] .ds-switch-knob { transform: translateX(16px); } .ds-switch:focus-visible { outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: 2px; }"
     },
     {
       "name": "Meter",
@@ -687,17 +687,17 @@
       "name": "Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "A text field: a white sunken well in the field edge; 16px text under touch.",
+      "description": "A text field: a shallow well with a thin rim; typed in, it takes the card's colour inside the focus ring. 16px text under touch.",
       "html": "<input class=\"ds-input\" placeholder=\"Filter\">",
-      "css": ".ds-input { height: 28px; padding: 4px 10px; border: 1px solid var(--orz-input, #8a8a83); border-radius: 2px; background: var(--orz-card, #fff); color: var(--orz-foreground, #161615); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 16%, transparent), 0 1px 0 color-mix(in oklab, #fff 85%, transparent); font: 400 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; } .ds-input::placeholder { color: var(--orz-muted-foreground, #5b5b57); } .ds-input:focus-visible { outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: 2px; }"
+      "css": ".ds-input { box-sizing: border-box; height: 30px; padding: 4px 10px; border: 0; border-radius: 7px; background: color-mix(in oklab, var(--orz-card, #fff), var(--orz-muted, #efefec) 70%); color: var(--orz-foreground, #161615); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orz-border, #dcdcd6), var(--orz-input, #8a8a83) 57%), inset 0 2px 3px color-mix(in oklab, var(--orz-foreground, #161615) 9%, transparent); font: 400 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; } .ds-input::placeholder { color: var(--orz-muted-foreground, #5b5b57); } .ds-input:hover { box-shadow: inset 0 0 0 1px var(--orz-input, #8a8a83), inset 0 2px 3px color-mix(in oklab, var(--orz-foreground, #161615) 9%, transparent); } .ds-input:focus-visible { background: var(--orz-card, #fff); outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: -1px; }"
     },
     {
       "name": "PasswordInput",
       "kind": "input",
       "refersTo": "password-input",
-      "description": "A password field: the input's sunken well with a ghost eye button inside its trailing edge, held down while the password shows.",
+      "description": "A password field: the input's well with a ghost eye button inside its trailing edge, sunk while the password shows.",
       "html": "<div class=\"ds-password\"><input class=\"ds-password-field\" type=\"password\" value=\"hunter22\" aria-label=\"Password\"><button class=\"ds-password-toggle\" type=\"button\" aria-label=\"Show password\" aria-pressed=\"false\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg></button></div>",
-      "css": ".ds-password { display: flex; align-items: center; width: 220px; height: 28px; padding-inline-end: 2px; border: 1px solid var(--orz-input, #8a8a83); border-radius: 2px; background: var(--orz-card, #fff); color: var(--orz-foreground, #161615); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 16%, transparent), 0 1px 0 color-mix(in oklab, #fff 85%, transparent); font: 400 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; } .ds-password:has(input:focus-visible) { outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: 2px; } .ds-password-field { flex: 1; min-width: 0; height: 100%; padding: 4px 4px 4px 10px; border: 0; background: transparent; color: inherit; font: inherit; outline: none; } .ds-password-toggle { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid transparent; border-radius: 2px; background: transparent; color: inherit; cursor: pointer; } .ds-password-toggle svg { transform: translateY(1px); } .ds-password-toggle:hover { background: oklch(from var(--orz-card, #fff) calc(l - 0.04) c h); border-color: var(--orz-input, #8a8a83); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 16%, transparent); } .ds-password-toggle:active, .ds-password-toggle[aria-pressed=true] { background: oklch(from var(--orz-card, #fff) calc(l - 0.15) c h); border-color: oklch(from var(--orz-input, #8a8a83) calc(l - 0.22) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 28%, transparent); } .ds-password-toggle:focus-visible { outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: 2px; }"
+      "css": ".ds-password { display: flex; align-items: center; box-sizing: border-box; width: 220px; height: 30px; padding-inline-end: 3px; border: 0; border-radius: 7px; background: color-mix(in oklab, var(--orz-card, #fff), var(--orz-muted, #efefec) 70%); color: var(--orz-foreground, #161615); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orz-border, #dcdcd6), var(--orz-input, #8a8a83) 57%), inset 0 2px 3px color-mix(in oklab, var(--orz-foreground, #161615) 9%, transparent); font: 400 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; } .ds-password:has(input:focus-visible) { background: var(--orz-card, #fff); outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: -1px; } .ds-password-field { flex: 1; min-width: 0; height: 100%; padding: 4px 4px 4px 10px; border: 0; background: transparent; color: inherit; font: inherit; outline: none; } .ds-password-toggle { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--orz-muted-foreground, #5b5b57); } .ds-password-toggle svg { transform: translateY(1px); } .ds-password-toggle:hover { background: color-mix(in oklab, var(--orz-foreground, #161615) 8%, transparent); color: var(--orz-foreground, #161615); } .ds-password-toggle:active, .ds-password-toggle[aria-pressed=true] { background: color-mix(in oklab, var(--orz-foreground, #161615) 13%, transparent); color: var(--orz-foreground, #161615); box-shadow: inset 0 2px 2.5px -1px color-mix(in oklab, var(--orz-foreground, #161615) 24%, transparent), inset 0 0 1px color-mix(in oklab, var(--orz-foreground, #161615) 12%, transparent); } .ds-password-toggle:focus-visible { outline: 2px solid var(--orz-ring, #3c3c39); outline-offset: 2px; }"
     },
     {
       "name": "Module Card",
@@ -751,9 +751,9 @@
       "name": "Badge",
       "kind": "chip",
       "refersTo": "badge",
-      "description": "A 20px count or status chip.",
+      "description": "A 20px pill for a count or a state, with no edge.",
       "html": "<span class=\"ds-badge\">12</span>",
-      "css": ".ds-badge { display: inline-flex; align-items: center; height: 20px; padding: 2px 8px; border-radius: 2px; background: var(--orz-primary, #3c3c39); color: var(--orz-primary-foreground, #fff); font: 500 11px/16px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; }"
+      "css": ".ds-badge { display: inline-flex; align-items: center; box-sizing: border-box; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--orz-primary, #3c3c39); color: var(--orz-primary-foreground, #fff); font: 600 11.5px/16px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; }"
     },
     {
       "name": "Marker badge",
@@ -761,15 +761,15 @@
       "refersTo": "badge-marker",
       "description": "Primary on the marker tint, for what the user has set that is in force: the count on a toolbar's ⋯.",
       "html": "<span class=\"ds-badge-marker\">2</span>",
-      "css": ".ds-badge-marker { display: inline-flex; align-items: center; justify-content: center; height: 16px; min-width: 16px; padding: 0 4px; border: 1px solid color-mix(in oklab, var(--orz-primary, #3c3c39) 35%, transparent); border-radius: 2px; background: var(--orz-marker, #d5d5d3); color: var(--orz-primary, #3c3c39); font: 500 11px/1 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; }"
+      "css": ".ds-badge-marker { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 16px; min-width: 16px; padding: 0 4px; border-radius: 5px; background: var(--orz-marker, #d5d5d3); color: var(--orz-primary, #3c3c39); font: 500 11.5px/1 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; }"
     },
     {
       "name": "Tag",
       "kind": "chip",
       "refersTo": "badge-marker",
-      "description": "A marker badge in a tag's colour: the name in the colour on its own fill, edged in 35% of it.",
+      "description": "A marker badge in a tag's colour: the name in the colour on an opaque fill of it, 11% in the card, or 18% in the groove on dark.",
       "html": "<span class=\"ds-tag\" style=\"--orz-tag-ink: var(--orz-tag-blue, #005ab3)\">docs</span>",
-      "css": ".ds-tag { display: inline-flex; align-items: center; height: 20px; padding: 2px 8px; border: 1px solid color-mix(in oklab, var(--orz-tag-ink) 35%, transparent); border-radius: 2px; background: color-mix(in oklab, var(--orz-tag-ink) 16%, var(--orz-background, #fff)); color: var(--orz-tag-ink); font: 500 11px/16px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; }"
+      "css": ".ds-tag { display: inline-flex; align-items: center; box-sizing: border-box; height: 20px; padding: 0 6px; border-radius: 5px; background: color-mix(in oklab, var(--orz-tag-ink) 11%, var(--orz-card, #fff)); color: var(--orz-tag-ink); font: 500 11.5px/16px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; }"
     }
   ],
   "narrative": {
@@ -798,17 +798,22 @@
       },
       {
         "name": "The Plain Key Rule",
-        "body": "A toggle, a chosen segment, an outline button and a select are blocks in the card's colour, never the primary's tint: a tint there would read as the secondary button, an action. A segment with an intent is a verdict, held in its colour's tint.",
+        "body": "A secondary button, a toggle, a chosen segment and a select are blocks in the card's colour, never the primary's tint: what is pressed says so by standing up, and the primary is kept for the one main action. A chosen segment with an intent is a verdict, its block with a breath (9%) of its colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Waiting Alone Rule",
+        "body": "A status colour is never filled in to say how something stands, but for `warning` on a badge: it is the one state that asks the reader for something. What passed or failed is over, and is a tint.",
         "section": "colors"
       },
       {
         "name": "The Held Floors Rule",
-        "body": "Every built-in palette passes the table in `scripts/contrast.ts`, by WCAG 2's ratio, on every surface the look draws a thing on: ink 6:1, the library's own, so it never reads as the quiet ink; quiet and status words, a tag's name on its own fill, a marker badge's count and the primary button's words 4.5:1; the focus ring, the ring round the open row and a chart's series 3:1. `layered()` steps what a palette names until it holds, hue kept, so none is let off for being as published. The words on a button filled in a status's colour are held to 3:1, the library's own: they turn from white to near black at a relative luminance of 0.30, from a comparison of our own that four people took. A field's edge is held to nothing: it is a thin line by choice.",
+        "body": "Every built-in palette passes the table in `scripts/contrast.ts`, by WCAG 2's ratio, on every surface the look draws a thing on: ink 6:1, the library's own, so it never reads as the quiet ink; quiet and status words, a tag's name on its own fill, a marker badge's count and the primary button's words 4.5:1; the focus ring, the ring round the open row and a chart's series 3:1. `layered()` steps what a palette names until it holds, hue kept, so none is let off for being as published. The words on a button, or a warning badge, filled in a status's colour are held to 3:1, the library's own: they turn from white to near black at a relative luminance of 0.30, from a comparison of our own that four people took. A field's edge is held to nothing: it is a thin line by choice.",
         "section": "colors"
       },
       {
         "name": "The Eleven Pixel Floor Rule",
-        "body": "No UI text below 11px (`text-ui-xs`, `-2xs` and `-3xs` all resolve to 0.71875rem). An avatar's initials are its picture rather than text: they shrink to fit what of it shows.",
+        "body": "No UI text below 11px (`text-ui-xs`, `-2xs` and `-3xs` all resolve to 0.71875rem). An avatar's initials are its picture rather than text: 44% of its width, and no smaller than the floor until the box itself is.",
         "section": "typography"
       },
       {
@@ -861,7 +866,9 @@
     "donts": [
       "**Don't** use primary as a decorative fill or on anything that is not the current place, an action, something on, or a `marker` badge for what the user has set.",
       "**Don't** tint what is on: a tint of a hue-less primary is one more grey beside off.",
-      "**Don't** tint a toggle, a segment, a select or an outline button with the primary.",
+      "**Don't** tint a secondary button, a toggle, a segment or a select with the primary.",
+      "**Don't** fill a badge with a status colour, but for `warning`, which waits for the reader.",
+      "**Don't** put a filled red button on a page or in a row: it is the answer inside the question that asks first.",
       "**Don't** move a pressed control further than its 1px, or anything round it.",
       "**Don't** round what is tiled, a pane in a group or a card in a grid, nor give a part inside a round box the box's own corner: it takes that less the room between them.",
       "**Don't** set a gap or a margin between tiled regions, or a shadow under a card or a pane: they meet on one seam, and only a block that is pressed or picked up, and what floats, casts a shadow.",

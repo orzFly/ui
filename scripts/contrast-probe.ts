@@ -16,7 +16,7 @@
 // page stacks there, an ancestor or not, each laid over the next with its own transparency. What
 // stands on a picture or a gradient has no one ground, and is counted and left out. WCAG 2's
 // ratio is held to contrast.ts's floors: 4.5:1 for words, 3:1 for large ones, for an icon and for
-// the words on a button filled in a status's colour. Left out: what is disabled, as WCAG leaves
+// the words on a fill of a status's colour. Left out: what is disabled, as WCAG leaves
 // it, or faded as out of use for now (DORMANT), what is not on screen, and a tag in the `exact`
 // colour someone picked. Code and a terminal's
 // output are drawn in the colours of their own theme: --code reads them too, and switches the
@@ -61,7 +61,7 @@ const TALLEST = 6000;
 
 /** Words on a fill whose floor is the library's own. */
 const FILLED =
-  ".orz-button--variant-default:is(.orz-button--intent-success, .orz-button--intent-warning, .orz-button--intent-danger)";
+  ".orz-button--variant-default:is(.orz-button--intent-success, .orz-button--intent-warning, .orz-button--intent-danger), .orz-button--variant-destructive, .orz-badge--intent-warning";
 /** Drawn in a syntax's or a terminal's own colours. */
 const CODE =
   "[data-code], [data-line], .cm-line, .shiki, .orz-ansi-view, .ap-player, .orz-asciinema-player";

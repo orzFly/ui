@@ -32,31 +32,66 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The colour of the line drawn inside a box's edge. */
+const RIM = "--tw-inset-ring-color";
+
 describe("Checkbox", () => {
   it.each([
     ["checked", true],
     ["partly checked", "indeterminate"],
-  ] as const)("fills the box with the primary while %s", (_, checked) => {
+  ] as const)("is a flat chip of the primary while %s", (_, checked) => {
     render(<Checkbox checked={checked} aria-label="Pick" />);
     const box = screen.getByRole("checkbox");
     for (const [classes, property] of [
       ["bg-primary", "background-color"],
-      ["border-primary", "border-color"],
+      ["inset-ring-0", "--tw-inset-ring-shadow"],
+      ["shadow-none", "--tw-shadow"],
       ["text-primary-foreground", "color"],
+    ])
+      for (const hover of [false, true])
+        expect(partCascaded(box, property, { hover }), classes).toBe(
+          drawn("checkbox", classes, property),
+        );
+  });
+
+  it("draws the empty box as a pit in the field's fill, its rim darker under the pointer", () => {
+    render(<Checkbox aria-label="Pick" />);
+    const box = screen.getByRole("checkbox");
+    for (const [classes, property] of [
+      ["bg-field", "background-color"],
+      ["inset-ring-input", RIM],
+      ["shadow-sunken", "--tw-shadow"],
     ])
       expect(partCascaded(box, property), classes).toBe(
         drawn("checkbox", classes, property),
       );
+    expect(partCascaded(box, RIM, { hover: true })).toBe(
+      drawn("checkbox", "inset-ring-foreground", RIM),
+    );
   });
 
-  it("draws the empty box in the field's fill, edged in the input colour", () => {
-    render(<Checkbox aria-label="Pick" />);
-    const box = screen.getByRole("checkbox");
-    expect(partCascaded(box, "background-color")).toBe(
-      drawn("checkbox", "bg-field", "background-color"),
+  // Checked, it has no rim to colour, so the chip itself says it.
+  it("says invalid by its rim while empty, and by the chip while checked", () => {
+    render(
+      <>
+        <Checkbox aria-label="Empty" aria-invalid />
+        <Checkbox aria-label="Checked" aria-invalid checked />
+      </>,
     );
-    expect(partCascaded(box, "border-color")).toBe(
-      drawn("checkbox", "border-input", "border-color"),
+    const empty = screen.getByRole("checkbox", { name: "Empty" });
+    for (const hover of [false, true])
+      expect(partCascaded(empty, RIM, { hover })).toBe(
+        drawn("checkbox", "inset-ring-destructive", RIM),
+      );
+    const checked = screen.getByRole("checkbox", { name: "Checked" });
+    expect(partCascaded(checked, "background-color")).toBe(
+      drawn("checkbox", "bg-primary", "background-color"),
+    );
+    expect(partCascaded(checked, "--orz-primary")).toBe(
+      "var(--orz-destructive)",
+    );
+    expect(partCascaded(checked, "--orz-primary-foreground")).toBe(
+      drawn("checkbox", "text-reversed", "color"),
     );
   });
 
@@ -110,7 +145,7 @@ describe("CheckboxMark", () => {
   });
 
   it.each(["orz-filter-menu-row", "orz-dropdown-menu-checkbox-item"] as const)(
-    "edges the empty box in the row's text colour on a lit %s",
+    "brings the empty box the rim the pointer would on a lit %s",
     (row) => {
       const { container } = render(
         <>
@@ -129,14 +164,14 @@ describe("CheckboxMark", () => {
         "[data-slot=checkbox-mark]",
       );
       if (!lit || !litChecked || !unlit) throw new Error("no marks");
-      expect(partCascaded(lit, "border-color")).toBe(
-        drawn("checkbox-mark", "border-foreground", "border-color"),
+      expect(partCascaded(lit, RIM)).toBe(
+        drawn("checkbox-mark", "inset-ring-foreground", RIM),
       );
-      expect(partCascaded(litChecked, "border-color")).toBe(
-        drawn("checkbox-mark", "border-primary", "border-color"),
+      expect(partCascaded(litChecked, "--tw-inset-ring-shadow")).toBe(
+        drawn("checkbox-mark", "inset-ring-0", "--tw-inset-ring-shadow"),
       );
-      expect(partCascaded(unlit, "border-color")).toBe(
-        drawn("checkbox-mark", "border-input", "border-color"),
+      expect(partCascaded(unlit, RIM)).toBe(
+        drawn("checkbox-mark", "inset-ring-input", RIM),
       );
     },
   );
@@ -191,14 +226,14 @@ describe("RadioGroupItem", () => {
     const other = screen.getByRole("radio", { name: "B" });
     for (const [classes, property] of [
       ["bg-primary", "background-color"],
-      ["border-primary", "border-color"],
+      ["inset-ring-0", "--tw-inset-ring-shadow"],
     ])
       expect(partCascaded(chosen, property), classes).toBe(
         drawn("radio-group-item", classes, property),
       );
     for (const [classes, property] of [
       ["bg-field", "background-color"],
-      ["border-input", "border-color"],
+      ["inset-ring-input", RIM],
     ])
       expect(partCascaded(other, property), classes).toBe(
         drawn("radio-group-item", classes, property),

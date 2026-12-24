@@ -1,17 +1,19 @@
-/* Kbd's default look: a key to press as a keycap, in the muted fill and the mono face. In a tooltip
-   it takes the chip's corner. */
+/* Kbd's default look: a key to press as a key cap, the smallest block there is, in the mono face.
+   In a tooltip, whose face is dark on a light page, a white cap would be the loudest thing in it:
+   there it is a lighter patch of the face. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-kbd {
-    @apply inline-flex items-center justify-center rounded-[min(var(--orz-radius-control),4px)] border bg-muted px-1 font-mono text-ui-xs text-muted-foreground;
+    @apply contrast-edge inline-flex items-center justify-center rounded-[min(var(--orz-radius-chip),4px)] bg-card px-[5px] font-mono text-ui-xs text-(--orz-muted-foreground-raised) shadow-raised dark:bg-card-hover;
   }
 }
 
 @layer orz.context {
   .orz-tooltip-content .orz-kbd {
-    @apply rounded-[min(var(--orz-radius-chip),6px)];
+    @apply bg-[color-mix(in_oklab,currentColor_18%,transparent)] text-[inherit] shadow-none;
   }
 }

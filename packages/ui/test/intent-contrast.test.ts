@@ -1,18 +1,13 @@
-import { type ColorScheme, groundOf, inksOf, type Tokens } from "@orz/themes";
-import { render } from "@testing-library/react";
-import { createElement } from "react";
+import { type ColorScheme, inksOf, type Tokens } from "@orz/themes";
 import { describe, expect, it } from "vitest";
 import { reversedOn } from "../../themes/src/reversed.ts";
+import { surfacesOf } from "../../themes/src/surfaces.ts";
 import { resolvedPalettes as PALETTES } from "../../themes/test/palettes.ts";
 import {
   type ButtonIntent,
   type ButtonVariant,
   buttonVariants,
 } from "../src/components/button.tsx";
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from "../src/components/segmented-control.tsx";
 import { type PartName, partClass } from "../src/names/index.ts";
 import { buttonCascaded } from "./button-css.ts";
 import { type DrawnQuery, drawnBy } from "./drawn-by.ts";
@@ -24,14 +19,14 @@ import {
   lch,
   mix,
   oklab,
+  over,
+  read,
   scalar,
   token,
 } from "./theme-colour.ts";
 
 /** WCAG AA for normal-size text, which every button and segment label is. */
 const AA = 4.5;
-/** WCAG 1.4.11's floor for a graphical object such as a button's icon. */
-const NON_TEXT = 3;
 /** The library's own for the words on a filled button, which follow our own comparison instead. */
 const FILLED = 3;
 
@@ -63,8 +58,6 @@ function scalars(scheme: string) {
     wash: get("share-wash"),
     inkLeast: get("tint-ink-least"),
     inkMost: get("tint-ink-most"),
-    key: get("step-key"),
-    keyHover: get("step-key-hover"),
   };
 }
 
@@ -91,15 +84,8 @@ function looks(tokens: Tokens, scheme: ColorScheme, colour: string) {
   const s = scalars(scheme);
   const card = oklab(tokens.card);
   const own = oklab(colour);
-  const { c: cardC, h: cardH } = lch(card);
-  const ground = groundOf(tokens);
-  const keyC =
-    ground["ground-c"] === "initial" ? cardC : Number(ground["ground-c"]);
-  const keyH =
-    ground["ground-h"] === "initial" ? cardH : Number(ground["ground-h"]);
   const ink = lch(mix(own, oklab(tokens.foreground), 0.65));
   const tint = (share: number) => mix(own, card, share);
-  const key = (step: number) => lab(card[0] + step, keyC, keyH);
   return {
     colour: own,
     card,
@@ -112,7 +98,9 @@ function looks(tokens: Tokens, scheme: ColorScheme, colour: string) {
       chosen: tint(s.tintChosen),
     },
     wash: tint(s.wash),
-    keys: { rest: key(s.key), hover: key(s.keyHover) },
+    // What a secondary button and a toggle are filled with, at rest and, on dark, under the pointer.
+    raised: surfacesOf(tokens, scheme).raised,
+    lifted: oklab(tokens.popover),
   };
 }
 
@@ -154,47 +142,48 @@ const HOVER = { hover: true };
 const HELD = { active: true };
 const OPEN = { attributes: { "aria-expanded": "true" } };
 
-/** The tint, held and under the pointer, that the secondary button draws whatever its intent. */
-const TINT: Look[] = [
-  ["border-color", "border-tint-edge"],
-  ["background-color", "bg-tint"],
-  ["color", "text-tint-ink"],
-  ["--tw-shadow", "shadow-raised"],
-  ["background-color", "hover:bg-tint-hover", HOVER],
-  ["background-color", "active:bg-tint-held", HELD],
-];
-
-/** The ink an outline or a ghost key's words take in an intent, its icon in the colour's own. */
-const KEY_INK: Look[] = [
-  ["color", "text-tint-ink"],
-  ["color", "hover:text-tint-ink", HOVER],
-  ["color", "aria-expanded:text-tint-ink", OPEN],
-  ["color", "[&_svg]:text-(--orz-button-ink)", { inside: "svg" }],
+/**
+ * The words of a button with no colour of its own in its face, in an intent. One with no face at all
+ * steps them toward the page's ink in a state (`lit`).
+ */
+const inks = (status: (typeof STATUSES)[number], lit = false): Look[] => {
+  const words = `text-(--orz-button-ink${lit ? "-lit" : ""})`;
+  return [
+    ["--orz-button-ink", `[--orz-button-ink:var(--orz-${status}-ink)]`],
+    ["color", "text-(--orz-button-ink)"],
+    ["color", `hover:${words}`, HOVER],
+    ["color", `active:${words}`, HELD],
+    ["color", `aria-expanded:${words}`, OPEN],
+  ];
+};
+/** A face filled with the colour, its words reversed out of it. */
+const SOLID: Look[] = [
+  ["background-color", "bg-primary"],
+  ["color", "text-primary-foreground"],
 ];
 
 const BUTTON_LOOKS: [ButtonVariant, ButtonIntent | undefined, Look[]][] = [
-  ["secondary", undefined, TINT],
   [
     "destructive",
     undefined,
-    [["--orz-primary", "[--orz-primary:var(--orz-destructive)]"], ...TINT],
+    [["--orz-primary", "[--orz-primary:var(--orz-destructive)]"], ...SOLID],
   ],
   ...STATUSES.flatMap((status): [ButtonVariant, ButtonIntent, Look[]][] => {
     const intent = INTENT_OF[status];
-    const primary: Look = [
-      "--orz-primary",
-      `[--orz-primary:var(--orz-${status})]`,
-    ];
-    const ink: Look = [
-      "--orz-button-ink",
-      `[--orz-button-ink:var(--orz-${status}-ink)]`,
-    ];
     return [
-      ["secondary", intent, [primary, ...TINT]],
-      ["default", intent, [primary, ["color", "text-reversed"]]],
-      ["outline", intent, [primary, ink, ...KEY_INK]],
-      ["ghost", intent, [primary, ink, ...KEY_INK]],
-      ["link", intent, [ink, ["color", "text-(--orz-button-ink)"]]],
+      [
+        "default",
+        intent,
+        [["--orz-primary", `[--orz-primary:var(--orz-${status})]`], ...SOLID],
+      ],
+      [
+        "secondary",
+        intent,
+        [["background-color", "bg-raised"], ...inks(status)],
+      ],
+      ["outline", intent, inks(status, true)],
+      ["ghost", intent, inks(status, true)],
+      ["link", intent, inks(status)],
     ];
   }),
 ];
@@ -207,73 +196,31 @@ describe("intent and tint looks", () => {
     for (const [variant, intent, checks] of BUTTON_LOOKS) {
       const button = buttonOf(variant, intent);
       for (const [property, classes, query = {}] of checks) {
-        const { inside, attributes, ...state } = query;
-        const target = inside ? button.querySelector(inside) : button;
+        const { attributes, ...state } = query;
         for (const [name, value] of Object.entries(attributes ?? {}))
           button.setAttribute(name, value);
         expect(
-          target && buttonCascaded(target, property, state),
+          buttonCascaded(button, property, state),
           `${variant} ${intent ?? ""} ${classes}`,
         ).toBe(drawnBy(classes, property, query));
         for (const name of Object.keys(attributes ?? {}))
           button.removeAttribute(name);
       }
+      // The icon has no colour of its own, so what holds for the words holds for it.
+      const icon = button.querySelector("svg") as Element;
+      expect(
+        buttonCascaded(icon, "color"),
+        `${variant} ${intent ?? ""}`,
+      ).toBeUndefined();
       button.remove();
     }
-    // A segment's intent stands the status colour in for the primary; chosen, it is held in
-    // the colour's tint, edged and inked as these rows measure, and at rest its icon is in the
-    // colour's ink.
-    const { container, unmount } = render(
-      createElement(
-        SegmentedControl,
-        { "aria-label": "Verdict" },
-        STATUSES.map((status) =>
-          createElement(
-            SegmentedControlItem,
-            { key: status, value: status, intent: INTENT_OF[status] },
-            createElement("svg", { "aria-hidden": true }),
-            status,
-          ),
-        ),
-      ),
-    );
-    const segments = container.querySelectorAll(
-      "[data-slot=segmented-control-item]",
-    );
-    expect(segments).toHaveLength(STATUSES.length);
-    for (const [i, status] of STATUSES.entries()) {
-      const segment = segments[i];
-      const icon = segment?.querySelector("svg");
-      if (!segment || !icon) throw new Error(`no ${status} segment`);
-      expect(partCascaded(segment, "--orz-primary"), status).toBe(
-        `var(--orz-${status})`,
+    for (const status of STATUSES) {
+      const button = buttonOf("default", INTENT_OF[status]);
+      expect(buttonCascaded(button, "--orz-primary-foreground"), status).toBe(
+        drawnBy("text-reversed", "color"),
       );
-      expect(partCascaded(segment, "--orz-segment-ink"), status).toBe(
-        `var(--orz-${status}-ink)`,
-      );
-      expect(partCascaded(icon, "color"), status).toBe(
-        "var(--orz-segment-ink)",
-      );
-      const chosen = document.createElement("button");
-      chosen.className = partClass("segmented-control-item", {
-        intent: INTENT_OF[status],
-      });
-      chosen.setAttribute("aria-pressed", "true");
-      document.body.append(chosen);
-      for (const [property, classes] of [
-        ["border-color", "aria-pressed:border-tint-held-edge"],
-        ["background-color", "aria-pressed:bg-tint-chosen"],
-        ["color", "aria-pressed:text-tint-ink"],
-      ])
-        expect(partCascaded(chosen, property), `${status} ${classes}`).toBe(
-          drawn("segmented-control-item", classes, property, {
-            tag: "button",
-            attributes: { "aria-pressed": "true" },
-          }),
-        );
-      chosen.remove();
+      button.remove();
     }
-    unmount();
   });
 
   // A frame's and a card's intent draw from `--orz-intent`, which they set
@@ -370,39 +317,45 @@ describe("intent and tint looks", () => {
     expect(under(rows, FILLED)).toEqual([]);
   });
 
-  it("hold a key's words in a status colour's ink to AA, on the card and on a key", () => {
-    const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
-      STATUSES.flatMap((status) => {
-        const look = looks(tokens, scheme, tokens[status]);
-        return [
-          ["card", look.card],
-          ["key", look.keys.rest],
-          ["hover", look.keys.hover],
-        ].map(([where, ground]) => ({
-          name: `${name} ${status} ${where}`,
-          ratio: contrast(look.ink, ground as Lab),
-        }));
-      }),
-    );
-    expect(under(rows, AA)).toEqual([]);
-  });
-
-  it("keep a key's icon in the status colour's ink above 3:1", () => {
+  it("hold words in a status colour to AA, on the card and on a raised face", () => {
     const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
       STATUSES.flatMap((status) => {
         const look = looks(tokens, scheme, tokens[status]);
         const ink = oklab(inksOf(tokens, scheme)[`${status}-ink`]);
         return [
           ["card", look.card],
-          ["key", look.keys.rest],
-          ["hover", look.keys.hover],
+          ["raised", look.raised],
+          ["lifted", look.lifted],
         ].map(([where, ground]) => ({
           name: `${name} ${status} ${where}`,
           ratio: contrast(ink, ground as Lab),
         }));
       }),
     );
-    expect(under(rows, NON_TEXT)).toEqual([]);
+    expect(under(rows, AA)).toEqual([]);
+  });
+
+  // An outline or a ghost button has no face: under the pointer its colour is washed over whatever
+  // layer it stands on.
+  it("hold the words of a washed button to AA on every layer", () => {
+    const css = read("../src/css/button.css").replace(/\s+/g, " ");
+    const [wash, step] = [
+      /--orz-button-wash: color-mix\(in oklab, var\(--orz-primary\) (\d+)%, transparent\)/,
+      /--orz-button-ink-lit: color-mix\( in oklab, var\(--orz-button-ink\), var\(--orz-foreground\) (\d+)% \)/,
+    ].map((share) => Number(share.exec(css)?.[1]) / 100);
+    expect([wash, step].some(Number.isNaN)).toBe(false);
+    const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
+      STATUSES.flatMap((status) => {
+        const ink = oklab(inksOf(tokens, scheme)[`${status}-ink`]);
+        const words = mix(oklab(tokens.foreground), ink, step);
+        const on = surfacesOf(tokens, scheme);
+        return (["shell", "paper", "block", "float"] as const).map((where) => ({
+          name: `${name} ${status} ${where}`,
+          ratio: contrast(words, over(oklab(tokens[status]), wash, on[where])),
+        }));
+      }),
+    );
+    expect(under(rows, AA)).toEqual([]);
   });
 });
 
