@@ -619,6 +619,10 @@
     --color-warning: --theme(--color-warning inline);
     --color-success: --theme(--color-success inline);
     --color-destructive: --theme(--color-destructive inline);
+    --color-primary-ink: --theme(--color-primary-ink inline);
+    --color-warning-ink: --theme(--color-warning-ink inline);
+    --color-success-ink: --theme(--color-success-ink inline);
+    --color-destructive-ink: --theme(--color-destructive-ink inline);
     --color-accent-foreground: --theme(--color-accent-foreground inline);
     --color-accent: --theme(--color-accent inline);
     --color-muted-foreground: --theme(--color-muted-foreground inline);
@@ -1056,17 +1060,21 @@
       color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent);
     --orz-shadow-lift: 0 1px 2px
       color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent);
-    --orz-share-tint: 18%;
-    --orz-share-tint-hover: 24%;
+    /* Thinner than on light, and the words on it lighter, as a dark block
+       leaves them less room. */
+    --orz-share-tint: 14%;
+    --orz-share-tint-hover: 18%;
     --orz-share-tint-held: 10%;
-    --orz-share-tint-chosen: 26%;
-    /* Less, as thin ink shows more on a dark ground. */
+    --orz-share-tint-chosen: 20%;
+    /* Less, as thin ink shows more on a dark ground, and more of it in a chip's
+       words, for the quiet ones of a picked or a highlighted row. */
     --orz-share-code: 4%;
-    --orz-tint-ink-least: 0.86;
+    --orz-share-code-ink: 60%;
+    --orz-tint-ink-least: 0.94;
     --orz-tint-ink-most: 1;
     --orz-step-primary-hover: 0.045;
     --orz-step-primary-held: -0.09;
-    --orz-step-key: 0.016;
+    --orz-step-key: 0.012;
     --orz-step-key-hover: 0.058;
     --orz-step-key-held: -0.076;
     --orz-step-well: -0.104;
@@ -1340,11 +1348,16 @@
   );
   /* Words reversed out of the primary when what stands in for it brings no
      foreground of its own: a button's intent puts a status colour there,
-     on which primary-foreground may not read. White on a face darker than
-     0.6 of lightness, near black on a lighter one; every built-in status
-     colour parts from it by 4.5:1 or more. */
-  --color-reversed: oklch(
-    from var(--orz-primary) clamp(0.2, (0.6 - l) * 1000, 1) 0 0
+     on which primary-foreground may not read. White on a face whose relative
+     luminance (xyz's y) is under 0.30, near black on one over it: where the
+     two read alike in our own comparison, which four people took. By WCAG's
+     ratio the words would turn at 0.2, so white here can read as low as 3:1.
+     @orz/themes' reversedOn works out the same. */
+  --color-reversed: color(
+    from var(--orz-primary) xyz-d65
+      calc(0.9505 * clamp(0.008, (0.3 - y) * 10000, 1))
+      clamp(0.008, (0.3 - y) * 10000, 1)
+      calc(1.089 * clamp(0.008, (0.3 - y) * 10000, 1))
   );
   /* A frame or a card in an intent (`Frame`, `Card`), drawn from the status
      colour it sets as --orz-intent by the primary's own mixes: its edge, the
@@ -1373,8 +1386,11 @@
     from color-mix(in oklab, var(--orz-intent), var(--orz-foreground) 35%)
       clamp(var(--orz-tint-ink-least), l, var(--orz-tint-ink-most)) c h
   );
-  --color-intent-reversed: oklch(
-    from var(--orz-intent) clamp(0.2, (0.6 - l) * 1000, 1) 0 0
+  --color-intent-reversed: color(
+    from var(--orz-intent) xyz-d65
+      calc(0.9505 * clamp(0.008, (0.3 - y) * 10000, 1))
+      clamp(0.008, (0.3 - y) * 10000, 1)
+      calc(1.089 * clamp(0.008, (0.3 - y) * 10000, 1))
   );
   /* A code span's chip, and its words. An opaque grey sits lighter than a
      tinted row and darker than a dark one; the ink laid thin over whatever
@@ -1424,6 +1440,13 @@
   --color-warning: var(--orz-warning);
   --color-success: var(--orz-success);
   --color-destructive: var(--orz-destructive);
+  /* The primary's or a status's colour as words: the token itself fills a
+     button as the theme publishes it, and this is it stepped until it reads as
+     text. */
+  --color-primary-ink: var(--orz-primary-ink);
+  --color-warning-ink: var(--orz-warning-ink);
+  --color-success-ink: var(--orz-success-ink);
+  --color-destructive-ink: var(--orz-destructive-ink);
   --color-accent-foreground: var(--orz-accent-foreground);
   --color-accent: var(--orz-accent);
   --color-muted-foreground: var(--orz-muted-foreground);
@@ -1498,7 +1521,7 @@
   --orz-input: #8a8a83;
   --orz-ring: #3c3c39;
   --orz-marker: #d5d5d3;
-  --orz-selection: #d8e0ef;
+  --orz-selection: #d6deed;
   --orz-selection-foreground: #161615;
   --orz-chart-1: #2f6fd0;
   --orz-chart-2: #1f8a4c;
@@ -1528,6 +1551,15 @@
      writes beside the tokens. */
   --orz-ground-c: 0.001;
   --orz-ground-h: 106.48;
+  /* The words that read where a token's own colour does not, which CSS cannot
+     measure: what @orz/themes' inksOf works out, written beside the tokens as
+     well. What is raised off the page, a popover, a hovered or a picked row,
+     hands its quiet words down as --orz-muted-foreground. */
+  --orz-muted-foreground-raised: #5b5b57;
+  --orz-primary-ink: #3c3c39;
+  --orz-destructive-ink: #c00e2c;
+  --orz-success-ink: #116e37;
+  --orz-warning-ink: #8a5200;
   /* The terminal and ANSI-escape surfaces: VS Code Light+ / Dark+ defaults,
      on the card a log or a recording is read in, and this palette's own
      foreground. */
@@ -1576,8 +1608,8 @@
   --orz-border: oklch(0.354 0.004 286);
   --orz-input: oklch(0.53 0.004 286);
   --orz-ring: oklch(0.82 0.004 286);
-  --orz-marker: oklch(0.363 0.004 286);
-  --orz-selection: oklch(0.358 0.044 266.75);
+  --orz-marker: #404042;
+  --orz-selection: #3b455e;
   --orz-selection-foreground: oklch(0.94 0.003 286);
   --orz-chart-1: oklch(0.72 0.12 255);
   --orz-chart-2: oklch(0.72 0.15 150);
@@ -1603,6 +1635,11 @@
   --orz-sidebar-ring: oklch(0.82 0.004 286);
   --orz-ground-c: 0.004;
   --orz-ground-h: 286;
+  --orz-muted-foreground-raised: oklch(0.775 0.01 286);
+  --orz-primary-ink: oklch(0.82 0.004 286);
+  --orz-destructive-ink: oklch(0.75 0.15 22);
+  --orz-success-ink: oklch(0.74 0.15 150);
+  --orz-warning-ink: oklch(0.8 0.14 75);
   --orz-terminal-background: #0f0f11;
   --orz-terminal-foreground: #ebebed;
   --orz-terminal-cursor: #ebebed;

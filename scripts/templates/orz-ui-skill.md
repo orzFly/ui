@@ -85,7 +85,9 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   reading `Newest`); the sheet's title and a screen reader use it.
 - Every variable of the library's is named `--orz-*` (`var(--orz-card)`), and the class that draws it
   is not: `bg-card`, `text-ui`, `rounded-control`. An app's own variables take any other name.
-- Never pass sizes for touch, and never write a colour: use the theme's tokens. A tag's colour is
+- Never pass sizes for touch, and never write a colour: use the theme's tokens. A word or an icon in a
+  status's colour is `text-destructive-ink`, `text-success-ink` or `text-warning-ink`, and a link in the
+  primary `text-primary-ink`; the bare `destructive` and `primary` fill and edge. A tag's colour is
   the exception that is data: a name from `TAG_COLORS`, `autoTagColor(id)` for a tag with none, or
   the value the user stored, passed to `Badge variant="marker"` (or `"dot"`, the colour in a dot
   alone, before a name set as the text around it) as `color`.
@@ -107,6 +109,9 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   or an `@source` for an `@orz` package to an app whose bundler takes the components' stylesheets:
   they load every look, the ones turned off included. `styles.css` is for a page that links its
   stylesheets itself.
+- Put `themePaintGuardScript()` from `@orz/ui/theme` in an inline `<script>` in `<head>`, with the
+  theme store's own `storageKey` and `themes`. Without it a page in a dark theme flashes white as it
+  opens, and without `themes` it does on a first visit (Theming, **Setting it up**).
 - A widget or an extension on someone else's page imports `@orz/ui/theme.css` instead, or
   `@orz/ui/tokens.css` without Tailwind, with `@orz/ui/embed.css` beside either, and gives its theme
   store its own element as `root`. It loads its stylesheets after the host's, and its own Tailwind

@@ -47,32 +47,39 @@ follows.
 
 - **Text: 4.5:1** against what it sits on
   ([SC 1.4.3](https://www.w3.org/TR/WCAG22/#contrast-minimum)). Large text, 24px or 18.66px bold
-  and up, needs 3:1. A tag's name is held to 4.5:1 on its own fill, in each of its colours.
-- **Edges and states: 3:1** — the edge that shows where a field is, the focus ring, the 2px bar that
+  and up, needs 3:1. A tag's name is held to 4.5:1 on its own fill, in each of its colours, and so is
+  a marker badge's count. Text in `foreground` is held higher, to 6:1, so that it never reads as the
+  quiet text beside it.
+- **States and marks: 3:1** — the focus ring, the ring round the open row or card, the 2px bar that
   marks a highlighted or open row and the 3px one that marks a picked one in a list box or a table, the
-  edge across the current tab and the edge of a toggle
-  held down while it is on, a [chart's series](/guidelines/patterns/charts/#colour), the thumb of a switch, an icon that carries meaning
-  on its own ([SC 1.4.11](https://www.w3.org/TR/WCAG22/#non-text-contrast)). A fill alone is never the state:
-  a row's highlight measures barely over 1:1 against the list around it. A marker badge's
-  count is held to 4.5:1 on its fill, as text is.
+  edge across the current tab, a [chart's series](/guidelines/patterns/charts/#colour), an icon that
+  carries meaning on its own ([SC 1.4.11](https://www.w3.org/TR/WCAG22/#non-text-contrast)). A fill
+  alone is never the state: a row's highlight measures barely over 1:1 against the list around it.
+- **A field's edge is held to no ratio.** A field is a groove cut into what holds it, with a label
+  over it, and the line round it is drawn thin on purpose. An app whose users need the line itself
+  sets `--orz-color-field-edge` to a colour that holds 3:1 in its themes.
 - **Disabled controls are exempt.** They are drawn at half opacity on purpose; do not use the same
   look for anything a reader is meant to read.
 - **Colour reads from the tokens, never a hard-coded value.** A token is held to these numbers in
-  every built-in theme but the ones used as published; a hex code is held to them in the one theme
+  every built-in theme, on every surface it is drawn on; a hex code is held to them in the one theme
   it was picked in.
 - **Never colour alone** ([SC 1.4.1](https://www.w3.org/TR/WCAG22/#use-of-color)). An invalid field
   is red *and* says what is wrong; a diff line is green *and* starts with `+`; a failed run is red
   *and* has a failed icon.
 
-Catppuccin and Prohibitorum keep their published values, so a few of
-their pairs fall below these numbers. A few other themes keep a file tree's status colours on a
-hovered row's accent or in a sidebar, where the letter beside each says the status too. These are
-all of them, measured from the palettes:
+One kind of text falls below them: the words on a button filled in a status's colour. They are
+white or near black, whichever reads better on the fill, and the ratio is a poor judge of that on a
+red or a green of middling lightness, where it picks black and people pick white. We made a
+comparison of our own, the same colour under both, and four people took it. White reads better until
+the fill's relative luminance reaches 0.30, where the ratio would turn at 0.2, so on some fills the
+words are white and miss 4.5:1; none falls under 3:1. The primary button's words are the theme's
+own, and keep 4.5:1. These are all that miss it, measured from the palettes:
 
 <BelowFloor />
 
-A row here is a gap in that palette, not a licence to copy it. A custom theme is held to the same
-numbers, and the theme editor shows each token's ratio against the surface it is drawn on.
+If you have to meet AA to the letter, give the action the `secondary` look, whose words keep 4.5:1 on its
+tint. A custom theme is not adjusted for you; the theme editor shows each token's ratio against the
+surface it is drawn on.
 
 ## Focus
 

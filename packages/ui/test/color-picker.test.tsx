@@ -919,9 +919,9 @@ describe("ColorPicker disabled", () => {
 describe("ColorPicker look", () => {
   const TOUCH = { touch: true } as const;
   const TONES = {
-    success: "border-success/60 text-success",
-    warning: "border-warning/70 text-warning",
-    destructive: "border-destructive/70 text-destructive",
+    success: "border-success/60 text-success-ink",
+    warning: "border-warning/70 text-warning-ink",
+    destructive: "border-destructive/70 text-destructive-ink",
   } as const;
 
   function expectTone(chip: Element, tone: keyof typeof TONES) {

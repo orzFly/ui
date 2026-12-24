@@ -68,17 +68,19 @@ export function rgbOf(value: string): Rgb {
   return srgb(oklab(value));
 }
 
-/** WCAG 2.x relative luminance and the (L1+0.05)/(L2+0.05) ratio. */
+/** WCAG 2.x relative luminance. */
+export function luminanceOf(rgb: Rgb): number {
+  const [r, g, b] = rgb.map((v) => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG 2.x contrast: the (L1+0.05)/(L2+0.05) ratio. */
 export function contrast(x: Rgb, y: Rgb): number {
-  const luminance = (c: Rgb) => {
-    const [r, g, b] = c.map((v) => {
-      const s = v / 255;
-      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const a = luminance(x);
-  const b = luminance(y);
+  const a = luminanceOf(x);
+  const b = luminanceOf(y);
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 

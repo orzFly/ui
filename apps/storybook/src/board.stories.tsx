@@ -72,7 +72,7 @@ const CHECKS: Record<Checks, { icon: ReactNode; label: string }> = {
     label: "Checks passing",
   },
   failing: {
-    icon: <CircleXIcon className="size-4 text-destructive" />,
+    icon: <CircleXIcon className="size-4 text-destructive-ink" />,
     label: "Checks failing",
   },
   running: {

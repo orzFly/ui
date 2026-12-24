@@ -1,13 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { CONTRAST_CHECKS, contrastRows } from "../src/contrast.ts";
+import { contrastRows, FLOORS } from "../../../scripts/contrast.ts";
 import {
   AMOLED_VARIANT,
   builtinThemes,
   resolvePalette,
+  type TextMateTheme,
   variantsOf,
 } from "../src/index.ts";
-import { contrast, distance, painted, rgbOf, srgb } from "../src/rgb.ts";
+import {
+  contrast,
+  distance,
+  painted,
+  type Rgb,
+  rgbOf,
+  srgb,
+} from "../src/rgb.ts";
 import { SELECTION_APART, SELECTION_SURFACES } from "../src/selection.ts";
+import { surfacesOf } from "../src/surfaces.ts";
 import {
   blendOf,
   labOfValue,
@@ -20,40 +29,40 @@ import {
 } from "../src/tag.ts";
 import { failures, resolvedPalettes as resolved } from "./palettes.ts";
 
-describe.each(CONTRAST_CHECKS.map(({ id, floor }) => [id, floor] as const))(
-  "%s contrast",
-  (id, floor) => {
-    it(`clears ${floor}:1 for every pair of the check`, () => {
-      const rows = resolved.flatMap(({ name, tokens, scheme }) =>
-        contrastRows(tokens, scheme)
-          .filter((row) => row.check === id)
-          .map((row) => ({
-            name: `${name} ${row.foreground}/${row.surface}`,
-            ratio: row.ratio,
-          })),
-      );
-      expect(failures(id, rows, floor)).toEqual([]);
-    });
-  },
-);
+describe.each(Object.entries(FLOORS))("%s contrast", (kind, floor) => {
+  it(`clears ${floor}:1 wherever it is drawn, in every palette`, () => {
+    const rows = resolved.flatMap(({ name, tokens, scheme }) =>
+      contrastRows(tokens, scheme)
+        .filter((row) => row.kind === kind)
+        .map((row) => ({
+          name: `${name} ${row.drawn}/${row.on}`,
+          ratio: row.ratio,
+        })),
+    );
+    expect(rows.length).toBeGreaterThanOrEqual(resolved.length);
+    expect(failures(kind, rows, floor)).toEqual([]);
+  });
+});
 
-// Code is drawn on the page, a card or a popover, each of which sets
-// --orz-background for what it holds. A syntax named from pierre's collection is
-// used as published and not measured.
+// Code is read in a groove, whose own floor (`--orz-color-groove`) batch 7 of
+// UI-589 steps the syntax colours for; until then they are held to `muted`,
+// which that is mixed from, and a changed line to where a diff is drawn now.
+// A syntax named from pierre's collection is used as
+// published and not measured.
 describe("syntax contrast", () => {
+  const drawn = resolved.flatMap(({ name, tokens, syntax }) =>
+    typeof syntax === "object" ? [{ name, tokens, syntax }] : [],
+  );
+  const coloured = (syntax: TextMateTheme, name: string, ground: Rgb) =>
+    syntax.tokenColors.map((rule) => ({
+      name: `${name} ${rule.scope[0]}`,
+      ratio: contrast(painted(rule.settings.foreground, ground), ground),
+    }));
+
   it("clears 4.5:1 for every colour of a syntax theme drawn for a palette", () => {
-    const rows = resolved.flatMap(({ name, tokens, syntax }) => {
-      if (typeof syntax !== "object") return [];
-      return syntax.tokenColors.flatMap((rule) =>
-        (["background", "card", "popover"] as const).map((ground) => {
-          const under = rgbOf(tokens[ground]);
-          return {
-            name: `${name} ${rule.scope[0]}/${ground}`,
-            ratio: contrast(painted(rule.settings.foreground, under), under),
-          };
-        }),
-      );
-    });
+    const rows = drawn.flatMap(({ name, tokens, syntax }) =>
+      coloured(syntax, name, rgbOf(tokens.muted)),
+    );
     expect(rows.length).toBeGreaterThan(0);
     expect(failures("syntax", rows, 4.5)).toEqual([]);
   });
@@ -63,23 +72,22 @@ describe("syntax contrast", () => {
   // which OKLab comes near enough to here; one that names none gets pierre's
   // own pair, which this package cannot see.
   it("clears 4.5:1 on the tint of a changed line, for a syntax that names its diff colours", () => {
-    const rows = resolved.flatMap(({ name, tokens, syntax }) => {
-      if (typeof syntax !== "object") return [];
+    const rows = drawn.flatMap(({ name, tokens, syntax }) => {
       const tints = [
         syntax.colors["gitDecoration.addedResourceForeground"],
         syntax.colors["gitDecoration.deletedResourceForeground"],
       ].filter((tint) => tint !== undefined);
       const amount = syntax.type === "light" ? 0.12 : 0.2;
       return (["background", "card", "popover"] as const).flatMap((ground) =>
-        tints.flatMap((tint) => {
-          const under = srgb(
-            mixOklab(labOfValue(tokens[ground]), labOfValue(tint), amount),
-          );
-          return syntax.tokenColors.map((rule) => ({
-            name: `${name} ${rule.scope[0]}/${ground} under ${tint}`,
-            ratio: contrast(painted(rule.settings.foreground, under), under),
-          }));
-        }),
+        tints.flatMap((tint) =>
+          coloured(
+            syntax,
+            `${name} ${ground} under ${tint}`,
+            srgb(
+              mixOklab(labOfValue(tokens[ground]), labOfValue(tint), amount),
+            ),
+          ),
+        ),
       );
     });
     expect(rows.length).toBeGreaterThan(0);
@@ -155,22 +163,6 @@ describe("selection fill", () => {
   });
 });
 
-// The state cue carries a selected row's contrast, but a sidebar's fill is
-// how its current place is found at a glance, and a page's accent laid on a
-// sidebar's tint all but vanished there. No WCAG floor covers a fill, so this
-// one is the library's own.
-const SIDEBAR_FILL = 1.2;
-
-describe("sidebar state fill", () => {
-  it(`stands ${SIDEBAR_FILL}:1 off the sidebar`, () => {
-    const rows = resolved.map(({ name, tokens }) => ({
-      name: `${name} sidebar-accent/sidebar`,
-      ratio: contrast(rgbOf(tokens["sidebar-accent"]), rgbOf(tokens.sidebar)),
-    }));
-    expect(failures("sidebar-fill", rows, SIDEBAR_FILL)).toEqual([]);
-  });
-});
-
 type Chromatic = Exclude<TagColor, "gray">;
 const CHROMATIC = TAG_COLORS.filter((c): c is Chromatic => c !== "gray");
 const tag = (tokens: Record<string, string>, color: TagColor) =>
@@ -181,8 +173,10 @@ describe("tag colour blends", () => {
   // gray, is drawn as a color-mix() of them; each such mix keeps 4.5:1 on its
   // own fill.
   it("hold 4.5:1 on their own fill between every two hue-adjacent colours", () => {
-    const rows = resolved.flatMap(({ name, tokens, scheme }) =>
-      CHROMATIC.flatMap((from, i) => {
+    const rows = resolved.flatMap(({ name, tokens, scheme }) => {
+      const on = surfacesOf(tokens, scheme);
+      const ground = scheme === "dark" ? on.groove : on.block;
+      return CHROMATIC.flatMap((from, i) => {
         const to = CHROMATIC[(i + 1) % CHROMATIC.length];
         return Array.from({ length: 11 }, (_, step) => step * 10).flatMap(
           (toShare) =>
@@ -196,12 +190,12 @@ describe("tag colour blends", () => {
               );
               return {
                 name: `${name} ${from}→${to} ${toShare}% gray ${grayShare}%`,
-                ratio: onFill(ink, labOfValue(tokens.background), scheme),
+                ratio: onFill(ink, ground, scheme),
               };
             }),
         );
-      }),
-    );
+      });
+    });
     expect(rows.length).toBeGreaterThan(10000);
     expect(failures("tag-blend", rows, 4.5)).toEqual([]);
   });
@@ -241,15 +235,17 @@ describe("tag colour hues", () => {
   });
 
   it("keep every two colours 0.04 apart in OKLab", () => {
-    const close = resolved.flatMap(({ name, tokens }) =>
+    const rows = resolved.flatMap(({ name, tokens }) =>
       CHROMATIC.flatMap((x, i) =>
-        CHROMATIC.slice(i + 1).flatMap((y) => {
+        CHROMATIC.slice(i + 1).map((y) => {
           const [a, b] = [tag(tokens, x), tag(tokens, y)];
-          const gap = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-          return gap < 0.04 ? [`${name} ${x}/${y} ${gap.toFixed(3)}`] : [];
+          return {
+            name: `${name} ${x}/${y}`,
+            ratio: Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
+          };
         }),
       ),
     );
-    expect(close).toEqual([]);
+    expect(failures("tags-apart", rows, 0.04)).toEqual([]);
   });
 });

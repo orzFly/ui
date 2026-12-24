@@ -292,7 +292,7 @@ describe("TokenList rows", () => {
     expect(low.textContent).toBe("2.84:1");
     expect(low.hasAttribute("data-low")).toBe(true);
     expect(partCascaded(low, "color")).toBe(
-      drawn("theme-editor-pair-ratio", "text-warning", "color"),
+      drawn("theme-editor-pair-ratio", "text-warning-ink", "color"),
     );
   });
 });
@@ -387,7 +387,7 @@ describe("TokenList tags", () => {
   it("measures a tag colour against its own fill", () => {
     const light = {
       base: { theme: "solarized" },
-      tokens: { background: "#ffffff", "tag-red": "#c03030" },
+      tokens: { card: "#ffffff", "tag-red": "#c03030" },
     };
     render(<Harness initial={{ ...based, light }} />);
     // Open already: it holds an override.

@@ -187,7 +187,9 @@ describe("SegmentedControl's size", () => {
       );
       expect(partCascaded(chevron, "color")).toBe(
         intent
-          ? drawnBy("[&_svg]:text-primary", "color", { inside: "svg" })
+          ? drawnBy("[&_svg]:text-(--orz-button-ink)", "color", {
+              inside: "svg",
+            })
           : drawn(
               "segmented-control-chevron",
               "text-muted-foreground",

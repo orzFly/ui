@@ -2,7 +2,7 @@ import { amoled } from "../amoled.ts";
 import { layered } from "../layers.ts";
 import { markerOf } from "../marker.ts";
 import { pierreLightSyntax } from "../syntax.ts";
-import type { Palette, Theme, Variant } from "../types.ts";
+import type { Palette, Theme, Tokens, Variant } from "../types.ts";
 
 const lightPalette: Palette = {
   tokens: layered(
@@ -15,9 +15,7 @@ const lightPalette: Palette = {
       // shade to show on it, and colour left to status and tags.
       foreground: "#161615",
       card: "#ffffff",
-      "card-foreground": "#161615",
       popover: "#ffffff",
-      "popover-foreground": "#161615",
       primary: "#3c3c39",
       "primary-foreground": "#ffffff",
       muted: "#efefec",
@@ -30,7 +28,6 @@ const lightPalette: Palette = {
       ring: "#3c3c39",
       marker: "#d5d5d3",
       selection: "#d8e0ef",
-      "selection-foreground": "#161615",
       "chart-1": "#2f6fd0",
       "chart-2": "#1f8a4c",
       "chart-3": "#b46a00",
@@ -86,8 +83,6 @@ const darkOwn = {
   // throughout, so amoled() can derive the AMOLED variant.
   background: "oklch(0.17 0.004 286)",
   foreground: "oklch(0.94 0.003 286)",
-  "card-foreground": "oklch(0.94 0.003 286)",
-  "popover-foreground": "oklch(0.94 0.003 286)",
   primary: "oklch(0.82 0.004 286)",
   "primary-foreground": "oklch(0.19 0.004 286)",
   "muted-foreground": "oklch(0.72 0.01 286)",
@@ -98,7 +93,6 @@ const darkOwn = {
   input: "oklch(0.53 0.004 286)",
   ring: "oklch(0.82 0.004 286)",
   selection: "oklch(0.358 0.044 266.75)",
-  "selection-foreground": "oklch(0.94 0.003 286)",
   "chart-1": "oklch(0.72 0.12 255)",
   "chart-2": "oklch(0.72 0.15 150)",
   "chart-3": "oklch(0.78 0.14 75)",
@@ -198,21 +192,22 @@ const ACCENTS: Record<string, { label: string; light: string; dark: string }> =
 // layer it always is.
 function accents(
   scheme: "light" | "dark",
-  marker: (primary: string) => string,
+  layer: (primary: string) => Pick<Tokens, "ring" | "sidebar-ring" | "marker">,
 ): Record<string, Variant> {
   return Object.fromEntries(
     Object.entries(ACCENTS).map(([id, accent]) => {
       const primary = accent[scheme];
+      const { ring, "sidebar-ring": sidebarRing, marker } = layer(primary);
       return [
         id,
         {
           label: accent.label,
           tokens: {
             primary,
-            ring: primary,
+            ring,
             "sidebar-primary": primary,
-            "sidebar-ring": primary,
-            marker: marker(primary),
+            "sidebar-ring": sidebarRing,
+            marker,
           },
         },
       ];
@@ -227,16 +222,24 @@ export const defaultTheme: Theme = {
   light: {
     ...lightPalette,
     syntax: pierreLightSyntax("orz-default-light", lightPalette.tokens),
-    variants: accents("light", (primary) =>
-      markerOf({ ...lightPalette.tokens, primary }),
-    ),
+    variants: accents("light", (primary) => {
+      const tokens = {
+        ...lightPalette.tokens,
+        primary,
+        ring: primary,
+        "sidebar-ring": primary,
+      };
+      return { ...layered(tokens, "light"), marker: markerOf(tokens) };
+    }),
   },
   dark: {
     ...darkPalette,
     variants: {
-      ...accents(
-        "dark",
-        (primary) => layered({ ...darkOwn, primary }, "dark").marker,
+      ...accents("dark", (primary) =>
+        layered(
+          { ...darkOwn, primary, ring: primary, "sidebar-ring": primary },
+          "dark",
+        ),
       ),
       amoled: amoled(darkPalette),
     },

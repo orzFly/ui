@@ -68,9 +68,9 @@ export function LogTab({ release }: { release: Release }) {
         {jobs.map((each) => (
           <SegmentedControlItem key={each.id} value={each.id}>
             {each.status === "passed" ? (
-              <CircleCheckIcon className="text-success" />
+              <CircleCheckIcon className="text-success-ink" />
             ) : (
-              <CircleXIcon className="text-destructive" />
+              <CircleXIcon className="text-destructive-ink" />
             )}
             {each.name}
           </SegmentedControlItem>

@@ -44,7 +44,7 @@
     @apply rounded-full bg-foreground/55 outline-none hover:bg-foreground focus-visible:focus-ring;
   }
   .orz-media-controls-marker-time {
-    @apply tabular-nums opacity-70;
+    @apply tabular-nums opacity-80;
   }
 
   .orz-media-volume {

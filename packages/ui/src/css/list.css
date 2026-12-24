@@ -58,10 +58,10 @@
     @apply outline-none focus-visible:focus-ring-inset;
   }
   .orz-list-item--variant-listbox {
-    @apply transition-colors hover:bg-highlight/60 data-current:bg-highlight data-current:text-foreground data-current:state-cue data-highlighted:bg-highlight data-highlighted:text-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue;
+    @apply transition-colors hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-current:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-highlighted:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] hover:bg-highlight/60 data-current:bg-highlight data-current:text-foreground data-current:state-cue data-highlighted:bg-highlight data-highlighted:text-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue;
   }
   .orz-list-item--variant-menu {
-    @apply rounded-item transition-colors hover:bg-highlight hover:state-cue focus-visible:bg-highlight focus-visible:state-cue;
+    @apply rounded-item transition-colors hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] focus-visible:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] hover:bg-highlight hover:state-cue focus-visible:bg-highlight focus-visible:state-cue;
   }
   .orz-list-item:where(
     .orz-list-item--variant-collection.orz-list-item--orientation-vertical

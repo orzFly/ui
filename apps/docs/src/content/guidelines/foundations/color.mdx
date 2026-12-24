@@ -132,10 +132,9 @@ colours, as a terminal does.
 
 `border` separates; `input` outlines a field; `ring` draws focus. `input` is the darker of the two
 lines: it is the edge an empty field, an unchecked checkbox and a switch's off track are found by,
-so it keeps 3:1 against the page, a card and a popover, where `border` only has to be seen beside
-what it divides. The themes used as published keep their own edges, a few of them lighter;
-[Accessibility](/guidelines/content/accessibility/#contrast) lists them, and its contrast table
-measures the theme you are in. Outline a control you build in `input`, and divide in `border`. The base layer
+where `border` only has to be seen beside what it divides. Neither is held to a ratio, as a field is
+told by its groove and its label as well; `ring` keeps 3:1 on every surface
+([Accessibility](/guidelines/content/accessibility/#contrast)). Outline a control you build in `input`, and divide in `border`. The base layer
 gives every element `border-border`, so a bare `border` class is already the right colour. A line
 is the quietest way to separate two things, and space is quieter still: prefer a gap to a rule
 where the grouping reads without one.
@@ -164,7 +163,13 @@ where the grouping reads without one.
   `warning` is for what wants the reader before it can go on: a question waiting on their answer,
   or what still works but needs a look, such as stale data, a value that passes only for large text
   or an input the app guessed at. Like `destructive`, each is drawn as text, an icon or a border,
-  or as a tint of itself (`Badge intent="success"`). A frame or a card in an `intent` is edged in
+  or as a tint of itself (`Badge intent="success"`).
+- **Write in the ink, fill with the colour.** Text and icons take `text-destructive-ink`,
+  `text-success-ink` or `text-warning-ink`; a fill or a border takes the colour itself, `bg-destructive/10`
+  or `border-warning`. The ink is the same colour, stepped in lightness until it reads on every surface,
+  a popover included, where the colour a theme picks to fill a button with often does not. The primary
+  has one too: a link in it is `text-primary-ink`.
+- A frame or a card in an `intent` is edged in
   it, its lid or header takes the tint and what it holds a fainter wash, under words in the
   colour's ink ([Surfaces](/guidelines/foundations/surfaces/)). The one solid fill of a status colour is a
   button's whose `intent` makes a verdict the action its view is for, as
@@ -253,9 +258,9 @@ what they stand on by the ring and the short shadow round them. Under the pointe
 and held down it sinks and goes a shade darker, so a theme of your own needs nothing more for them.
 
 A token takes an opacity: `bg-primary/10`, `bg-destructive/20`. That is how a tint stays in the
-theme. Text on a tint of its own colour is where contrast fails first, so a component that sets
-`destructive` text on a `destructive` tint mixes the foreground in,
-`text-[color-mix(in_oklab,var(--orz-destructive),var(--orz-foreground)_65%)]`, as `Badge` does; a button in a
+theme. Text on a tint of its own colour is where contrast fails first. On a faint one
+(`bg-destructive/10`) write in the colour's ink, `text-destructive-ink`; on a deeper one mix the foreground in,
+`text-[color-mix(in_oklab,var(--orz-destructive-ink),var(--orz-foreground)_65%)]`, as `Badge` does. A button in a
 status colour writes its words in that colour's `text-tint-ink`, which holds 4.5:1 on its tint and
 on a key in every built-in palette.
 
@@ -276,11 +281,17 @@ knows two schemes where the user has many themes.
 ## Contrast
 
 Text needs 4.5:1 against what it sits on, and 3:1 for large text, 24px or 18.7px bold
-([WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)). A control's
-outline, a focus ring and an icon that carries meaning need 3:1
+([WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)). A focus ring, a
+mark that says a state and an icon that carries meaning need 3:1
 ([WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)). The pairs above
-show the ratio in the theme you are in; a pair marked **under 4.5** holds secondary text only in
-that theme, so keep what matters in the surface's own foreground.
+show the ratio in the theme you are in. A built-in theme is held to these on every surface the
+components draw; [Accessibility](/guidelines/content/accessibility/#contrast) has the numbers, and
+the one kind of text that is let off.
+
+What lies higher than the page, a popover, a row under the pointer or a picked one, is lighter on a
+dark theme, and leaves quiet text less room. The components hand `--orz-muted-foreground` down there as
+`var(--orz-muted-foreground-raised)`, a step lighter, so `text-muted-foreground` reads on them without a
+word from you. On a raised surface of your own, set the same.
 
 ## Terminal colours
 

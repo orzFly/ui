@@ -192,7 +192,7 @@ function MergeBox({ onJob }: { onJob(id: string): void }) {
       className="ml-11 gap-0 py-0"
     >
       <header className="flex flex-wrap items-start gap-3 p-3">
-        <CircleXIcon className="mt-0.5 size-5 shrink-0 text-destructive" />
+        <CircleXIcon className="mt-0.5 size-5 shrink-0 text-destructive-ink" />
         <div className="min-w-0 flex-1">
           <h3 id="merge-status" className="font-semibold">
             Some checks were not successful
@@ -301,7 +301,7 @@ function CommentForm({
             </ClientOnly>
           </CardContent>
           <CardFooter className="justify-end gap-3">
-            <p role="status" className="text-destructive text-ui-sm">
+            <p role="status" className="text-destructive-ink text-ui-sm">
               {missing && "Write a comment first."}
             </p>
             <Button type="submit" size="sm">

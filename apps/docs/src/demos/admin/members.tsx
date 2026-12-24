@@ -323,7 +323,7 @@ function People() {
                       <Person login={member.login} />
                       {/* Where the Two-step column gives way, an Off still shows. */}
                       {!member.twoStep && (
-                        <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-warning @2xl:hidden">
+                        <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-warning-ink @2xl:hidden">
                           <ShieldOffIcon className="size-4" aria-hidden />
                           Off
                           <span className="sr-only">: two-step sign-in</span>

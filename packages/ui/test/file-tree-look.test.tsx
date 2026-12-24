@@ -74,11 +74,11 @@ const colour = (
 
 /** Each row with a status, as its path, its name and the colour its name takes. */
 const NAMES: [path: string, name: string, colour: string][] = [
-  ["src/added.ts", "added.ts, Added", "text-success"],
-  ["src/modified.ts", "modified.ts, Modified", "text-warning"],
-  ["src/deleted.ts", "deleted.ts, Deleted", "text-destructive"],
-  ["src/renamed.ts", "renamed.ts, Renamed", "text-success"],
-  ["src/untracked.ts", "untracked.ts, Untracked", "text-success"],
+  ["src/added.ts", "added.ts, Added", "text-success-ink"],
+  ["src/modified.ts", "modified.ts, Modified", "text-warning-ink"],
+  ["src/deleted.ts", "deleted.ts, Deleted", "text-destructive-ink"],
+  ["src/renamed.ts", "renamed.ts, Renamed", "text-success-ink"],
+  ["src/untracked.ts", "untracked.ts, Untracked", "text-success-ink"],
   ["dist/", "dist, Ignored", "text-muted-foreground"],
   ["dist/bundle.zip", "bundle.zip, Ignored", "text-muted-foreground"],
 ];
@@ -175,7 +175,7 @@ describe("FileTree's look", () => {
       drawn("file-tree-label", "line-through", "text-decoration-line"),
     );
     expect(partCascaded(labelOf(item("modified.ts, Modified")), "color")).toBe(
-      colour("file-tree-label", "text-warning"),
+      colour("file-tree-label", "text-warning-ink"),
     );
     const ignored = item("dist, Ignored");
     expect(partCascaded(labelOf(ignored), "opacity")).toBe(
@@ -267,7 +267,7 @@ describe("FileTree's look", () => {
       const copy = labelOf(data.image as Element);
       expect(copy.textContent).toBe("modified.ts");
       expect(partCascaded(copy, "color")).toBe(
-        colour("file-tree-label", "text-warning"),
+        colour("file-tree-label", "text-warning-ink"),
       );
     } finally {
       fireDrag("dragEnd", item("modified.ts, Modified"), data);
@@ -290,14 +290,14 @@ describe("FileTree's look", () => {
     }
   });
 
-  it("parts a merged row's folders with a fainter slash", () => {
+  it("parts a merged row's folders with a quiet slash", () => {
     files();
     const separator = item(".github / workflows").querySelector(
       "[data-slot=file-tree-separator]",
     ) as Element;
     expect(readPart(separator, "file-tree-separator")).not.toBeNull();
     expect(partCascaded(separator, "color")).toBe(
-      drawn("file-tree-separator", "text-muted-foreground/70", "color"),
+      drawn("file-tree-separator", "text-muted-foreground", "color"),
     );
   });
 
@@ -413,11 +413,11 @@ describe("FileTree's look", () => {
 
 describe("FileStatusMark's look", () => {
   const STATUSES: [FileRowStatus, string | undefined][] = [
-    ["added", "text-success"],
-    ["modified", "text-warning"],
-    ["deleted", "text-destructive"],
-    ["renamed", "text-success"],
-    ["untracked", "text-success"],
+    ["added", "text-success-ink"],
+    ["modified", "text-warning-ink"],
+    ["deleted", "text-destructive-ink"],
+    ["renamed", "text-success-ink"],
+    ["untracked", "text-success-ink"],
     ["ignored", undefined],
     ["changes", undefined],
   ];

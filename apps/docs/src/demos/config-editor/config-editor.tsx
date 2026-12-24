@@ -283,7 +283,7 @@ export function ConfigEditor() {
                 <button
                   type="button"
                   onClick={showProblem}
-                  className="flex items-center gap-1.5 self-stretch text-left text-destructive hover:underline touch:min-h-touch"
+                  className="flex items-center gap-1.5 self-stretch text-left text-destructive-ink hover:underline touch:min-h-touch"
                 >
                   <CircleAlertIcon className="size-3.5 shrink-0" />
                   Line {problem.line}: {problem.message}
@@ -320,7 +320,7 @@ export function ConfigEditor() {
           </DialogBody>
           <DialogFooter className="items-center">
             {problem !== null && (
-              <p className="mr-auto text-destructive text-ui-sm">
+              <p className="mr-auto text-destructive-ink text-ui-sm">
                 Line {problem.line}: {problem.message}
               </p>
             )}

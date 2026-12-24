@@ -86,13 +86,14 @@
       --orz-shadow-row: inset 0 1px 0
         color-mix(in oklab, var(--orz-foreground) 3%, transparent);
     }
-    @apply has-aria-expanded:[--orz-table-row:var(--orz-color-card-hover)];
+    @apply has-aria-expanded:[--orz-table-row:var(--orz-color-card-hover)] has-aria-expanded:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
   .orz-table--variant-data .orz-table-row {
-    @apply hover:[--orz-table-row:var(--orz-color-card-hover)];
+    @apply hover:[--orz-table-row:var(--orz-color-card-hover)] hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
   .orz-table .orz-table-row[data-state="selected"] {
     --orz-table-row: var(--orz-color-chosen);
+    --orz-muted-foreground: var(--orz-muted-foreground-raised);
   }
   .orz-table-row[aria-current="true"]::after {
     content: "";
@@ -233,6 +234,7 @@
 @layer orz.context {
   .orz-table .orz-reorder-item[data-lifted] {
     --orz-table-row: var(--orz-popover);
+    --orz-muted-foreground: var(--orz-muted-foreground-raised);
     --orz-radius-row-top: var(--orz-radius-control);
     --orz-radius-row-end: var(--orz-radius-control);
   }

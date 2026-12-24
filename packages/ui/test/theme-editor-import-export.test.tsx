@@ -157,12 +157,12 @@ describe("ThemeEditor: import", () => {
     paste(mixedFile());
     await waitFor(() => expect(rows()).toHaveLength(4));
     const looks: Record<string, string> = {
-      ok: "bg-success/10 text-[color-mix(in_oklab,var(--orz-success),var(--orz-foreground)_65%)]",
+      ok: "bg-success/10 text-[color-mix(in_oklab,var(--orz-success-ink),var(--orz-foreground)_65%)]",
       renamed: "bg-sky-500/15 text-sky-800",
       adjusted:
-        "bg-warning/10 text-[color-mix(in_oklab,var(--orz-warning),var(--orz-foreground)_65%)]",
+        "bg-warning/10 text-[color-mix(in_oklab,var(--orz-warning-ink),var(--orz-foreground)_65%)]",
       rejected:
-        "bg-destructive/10 text-[color-mix(in_oklab,var(--orz-destructive),var(--orz-foreground)_65%)]",
+        "bg-destructive/10 text-[color-mix(in_oklab,var(--orz-destructive-ink),var(--orz-foreground)_65%)]",
     };
     const seen = new Set<string>();
     for (const row of rows()) {

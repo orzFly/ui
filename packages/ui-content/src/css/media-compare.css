@@ -161,7 +161,7 @@
     @apply text-muted-foreground;
   }
   .orz-compare-label-changed {
-    @apply rounded-[min(var(--orz-radius-chip),3px)] px-0.5 text-inherit;
+    @apply rounded-[min(var(--orz-radius-chip),3px)] px-0.5 text-foreground;
   }
   .orz-compare-label--side-before .orz-compare-label-changed {
     @apply bg-[color-mix(in_oklab,var(--orz-diff-deletion)_18%,transparent)];

@@ -165,7 +165,7 @@
   }
 
   .orz-board-card {
-    @apply contrast-edge cursor-default flex-col gap-2 rounded-control bg-card p-2.5 text-ui text-card-foreground shadow-raised transition-[box-shadow,background-color,opacity] duration-(--orz-duration-state) hover:shadow-raised-hover dark:hover:bg-card-hover has-[.orz-board-card-link:focus-visible]:focus-ring data-current:outline-2 data-current:outline-offset-2 data-current:outline-current-ring data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:rotate-[2.4deg] data-held:bg-popover data-held:shadow-overlay data-lifted:transition-[rotate,box-shadow,background-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:rotate-0 motion-reduce:data-lifted:transition-none data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none;
+    @apply contrast-edge cursor-default flex-col gap-2 rounded-control bg-card p-2.5 text-ui text-card-foreground shadow-raised transition-[box-shadow,background-color,opacity] duration-(--orz-duration-state) hover:shadow-raised-hover dark:hover:bg-card-hover hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] has-[.orz-board-card-link:focus-visible]:focus-ring data-current:outline-2 data-current:outline-offset-2 data-current:outline-current-ring data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:rotate-[2.4deg] data-held:bg-popover data-held:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-held:shadow-overlay data-lifted:transition-[rotate,box-shadow,background-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:rotate-0 motion-reduce:data-lifted:transition-none data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none;
   }
   .orz-board-card[data-selected="true"]:not([data-held]) {
     --orz-board-card-rim: color-mix(
@@ -180,7 +180,7 @@
     @variant dark {
       box-shadow: var(--orz-shadow-raised);
     }
-    @apply bg-chosen;
+    @apply bg-chosen [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
   .orz-board-card[data-selected="true"][data-held] {
     @apply bg-chosen;

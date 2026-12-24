@@ -178,7 +178,7 @@ export function Compose({
               {error && (
                 <p
                   id="compose-to-error"
-                  className="px-3 pb-2 text-destructive text-ui-sm"
+                  className="px-3 pb-2 text-destructive-ink text-ui-sm"
                 >
                   {error}
                 </p>

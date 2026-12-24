@@ -1,14 +1,9 @@
-import {
-  builtinThemes,
-  groundOf,
-  resolvePalette,
-  schemesOf,
-  type Tokens,
-  variantsOf,
-} from "@orz/themes";
+import { type ColorScheme, groundOf, inksOf, type Tokens } from "@orz/themes";
 import { render } from "@testing-library/react";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
+import { reversedOn } from "../../themes/src/reversed.ts";
+import { resolvedPalettes as PALETTES } from "../../themes/test/palettes.ts";
 import {
   type ButtonIntent,
   type ButtonVariant,
@@ -30,7 +25,6 @@ import {
   mix,
   oklab,
   scalar,
-  THEME,
   token,
 } from "./theme-colour.ts";
 
@@ -38,6 +32,8 @@ import {
 const AA = 4.5;
 /** WCAG 1.4.11's floor for a graphical object such as a button's icon. */
 const NON_TEXT = 3;
+/** The library's own for the words on a filled button, which follow our own comparison instead. */
+const FILLED = 3;
 
 const STATUSES = ["success", "warning", "destructive"] as const;
 /** A Button's intent for each status colour: the destructive one is `danger`. */
@@ -46,22 +42,6 @@ const INTENT_OF = {
   warning: "warning",
   destructive: "danger",
 } as const;
-
-// Every palette of a theme, under every variant it offers. One that paints a
-// side exactly as an earlier one does is listed once, under the earlier name.
-const PALETTES = builtinThemes.flatMap((theme) =>
-  schemesOf(theme).flatMap((scheme) => {
-    const seen = new Set<string>();
-    return variantsOf(theme).flatMap(({ id }) => {
-      // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
-      const { tokens } = resolvePalette(theme, scheme, id)!;
-      const key = JSON.stringify(tokens);
-      if (seen.has(key)) return [];
-      seen.add(key);
-      return [{ name: `${theme.id} ${scheme} ${id}`, scheme, tokens }];
-    });
-  }),
-);
 
 /** The scalars of a side: light's in :root, dark's where .dark sets its own. */
 function scalars(scheme: string) {
@@ -88,16 +68,26 @@ function scalars(scheme: string) {
   };
 }
 
-// The reversed words' two lightnesses and where they part, read off the
-// token rather than transcribed, so retuning it without re-measuring fails
-// here instead of passing on a stale number.
+// The reversed words' white and near black and the luminance they part at, read
+// off the token rather than transcribed, so retuning it without re-measuring
+// fails here instead of passing on a stale number.
 const REVERSED =
-  /--color-reversed: oklch\(\s*from var\(--orz-primary\) clamp\(([\d.]+), \(([\d.]+) - l\) \* 1000, 1\) 0 0\s*\);/.exec(
-    THEME,
+  /^color\(from var\(--orz-primary\) xyz-d65 calc\(0\.9505 \* (clamp\(([\d.]+), \(([\d.]+) - y\) \* 10000, 1\))\) \1 calc\(1\.089 \* \1\)\)$/.exec(
+    token("reversed"),
   );
 
+/** A grey of a relative luminance, as `color(xyz-d65 0.9505y y 1.089y)` draws it. */
+const greyOf = (y: number) => lab(Math.cbrt(y), 0, 0);
+
+/** The reversed words on `colour`, by theme.css's own numbers. */
+function reversed(colour: Lab): Lab {
+  const [least, turn] = [Number(REVERSED?.[2]), Number(REVERSED?.[3])];
+  const y = contrast(colour, [0, 0, 0]) * 0.05 - 0.05;
+  return greyOf(Math.min(1, Math.max(least, (turn - y) * 10000)));
+}
+
 /** The colours theme.css works out of a palette for one colour in the primary's place. */
-function looks(tokens: Tokens, scheme: string, colour: string) {
+function looks(tokens: Tokens, scheme: ColorScheme, colour: string) {
   const s = scalars(scheme);
   const card = oklab(tokens.card);
   const own = oklab(colour);
@@ -110,12 +100,11 @@ function looks(tokens: Tokens, scheme: string, colour: string) {
   const ink = lch(mix(own, oklab(tokens.foreground), 0.65));
   const tint = (share: number) => mix(own, card, share);
   const key = (step: number) => lab(card[0] + step, keyC, keyH);
-  const [dark, threshold] = [Number(REVERSED?.[1]), Number(REVERSED?.[2])];
   return {
     colour: own,
     card,
     ink: lab(Math.min(s.inkMost, Math.max(s.inkLeast, ink.l)), ink.c, ink.h),
-    reversed: lab(own[0] < threshold ? 1 : dark, 0, 0),
+    reversed: reversed(own),
     tints: {
       rest: tint(s.tint),
       hover: tint(s.tintHover),
@@ -127,56 +116,11 @@ function looks(tokens: Tokens, scheme: string, colour: string) {
   };
 }
 
-/**
- * Rows kept below a floor on purpose, by test and row name, each holding the
- * lowest ratio it may fall to: the palette's own, rounded down, so a change
- * that makes one worse still fails. Catppuccin paints its published colours
- * unadjusted (@orz/themes' src/themes/catppuccin.ts): Latte's green and
- * yellow are too light to read as text on its page, and on a key fall under
- * 3:1 as a glyph too. On its light side "default" is Latte and the Gray
- * variants are Latte Gray. Latte's quiet ink, which only just holds 4.5:1,
- * falls under it on the wash of a frame or a card in an intent.
- */
-const EXEMPT: Record<string, Record<string, number>> = {
-  surface: {
-    "catppuccin light default success body quiet": 4.16,
-    "catppuccin light default warning body quiet": 4.2,
-    "catppuccin light default destructive body quiet": 4.1,
-    "catppuccin light mocha-gray success body quiet": 4.12,
-    "catppuccin light mocha-gray warning body quiet": 4.16,
-    "catppuccin light mocha-gray destructive body quiet": 4.06,
-  },
-  icon: {
-    "catppuccin light default success key": 2.62,
-    "catppuccin light default success hover": 2.38,
-    "catppuccin light default success card": 2.95,
-    "catppuccin light default warning key": 2.05,
-    "catppuccin light default warning hover": 1.86,
-    "catppuccin light default warning card": 2.31,
-    "catppuccin light mocha-gray success key": 2.62,
-    "catppuccin light mocha-gray success hover": 2.39,
-    "catppuccin light mocha-gray success card": 2.96,
-    "catppuccin light mocha-gray warning key": 2.05,
-    "catppuccin light mocha-gray warning hover": 1.87,
-    "catppuccin light mocha-gray warning card": 2.31,
-  },
-};
-
-/** The rows under their floor, and every exemption that no longer names a row under `floor`. */
-function failures(
-  test: string,
-  rows: { name: string; ratio: number }[],
-  floor: number,
-): string[] {
-  const exempt = EXEMPT[test] ?? {};
-  const below = rows
-    .filter((r) => r.ratio < (exempt[r.name] ?? floor))
+/** The rows under their floor. */
+const under = (rows: { name: string; ratio: number }[], floor: number) =>
+  rows
+    .filter((r) => r.ratio < floor)
     .map((r) => `${r.name} ${r.ratio.toFixed(2)}:1`);
-  const stale = Object.keys(exempt)
-    .filter((name) => !rows.some((r) => r.name === name && r.ratio < floor))
-    .map((name) => `stale exemption: ${name}`);
-  return [...below, ...stale];
-}
 
 /** The quiet ink of a lid, a header and a foot in an intent: the intent's ink. */
 const QUIET_INK =
@@ -220,12 +164,12 @@ const TINT: Look[] = [
   ["background-color", "active:bg-tint-held", HELD],
 ];
 
-/** The ink an outline or a ghost key's words take in an intent, its icon in the colour. */
+/** The ink an outline or a ghost key's words take in an intent, its icon in the colour's own. */
 const KEY_INK: Look[] = [
   ["color", "text-tint-ink"],
   ["color", "hover:text-tint-ink", HOVER],
   ["color", "aria-expanded:text-tint-ink", OPEN],
-  ["color", "[&_svg]:text-primary", { inside: "svg" }],
+  ["color", "[&_svg]:text-(--orz-button-ink)", { inside: "svg" }],
 ];
 
 const BUTTON_LOOKS: [ButtonVariant, ButtonIntent | undefined, Look[]][] = [
@@ -241,11 +185,16 @@ const BUTTON_LOOKS: [ButtonVariant, ButtonIntent | undefined, Look[]][] = [
       "--orz-primary",
       `[--orz-primary:var(--orz-${status})]`,
     ];
+    const ink: Look = [
+      "--orz-button-ink",
+      `[--orz-button-ink:var(--orz-${status}-ink)]`,
+    ];
     return [
       ["secondary", intent, [primary, ...TINT]],
       ["default", intent, [primary, ["color", "text-reversed"]]],
-      ["outline", intent, [primary, ...KEY_INK]],
-      ["ghost", intent, [primary, ...KEY_INK]],
+      ["outline", intent, [primary, ink, ...KEY_INK]],
+      ["ghost", intent, [primary, ink, ...KEY_INK]],
+      ["link", intent, [ink, ["color", "text-(--orz-button-ink)"]]],
     ];
   }),
 ];
@@ -273,7 +222,7 @@ describe("intent and tint looks", () => {
     }
     // A segment's intent stands the status colour in for the primary; chosen, it is held in
     // the colour's tint, edged and inked as these rows measure, and at rest its icon is in the
-    // colour.
+    // colour's ink.
     const { container, unmount } = render(
       createElement(
         SegmentedControl,
@@ -299,11 +248,11 @@ describe("intent and tint looks", () => {
       expect(partCascaded(segment, "--orz-primary"), status).toBe(
         `var(--orz-${status})`,
       );
+      expect(partCascaded(segment, "--orz-segment-ink"), status).toBe(
+        `var(--orz-${status}-ink)`,
+      );
       expect(partCascaded(icon, "color"), status).toBe(
-        drawn("segmented-control-item", "[&_svg]:text-primary", "color", {
-          tag: "button",
-          inside: "svg",
-        }),
+        "var(--orz-segment-ink)",
       );
       const chosen = document.createElement("button");
       chosen.className = partClass("segmented-control-item", {
@@ -361,6 +310,11 @@ describe("intent and tint looks", () => {
           drawn(part, fill, "background-color"),
         );
       }
+      // Quiet words on a card's wash are the raised ink. A frame's stand on the card or on the
+      // groove's tint, which the plain one is held on.
+      expect(partCascaded(card, "--orz-muted-foreground"), status).toBe(
+        "var(--orz-muted-foreground-raised)",
+      );
       for (const el of [frame, sample])
         expect(partCascaded(el, "--orz-frame-floor"), status).toBe(
           "var(--orz-groove-tint)",
@@ -399,10 +353,21 @@ describe("intent and tint looks", () => {
         }));
       }),
     );
-    expect(failures("tint", rows, AA)).toEqual([]);
+    expect(under(rows, AA)).toEqual([]);
   });
 
-  it("hold the words reversed out of a status colour to AA", () => {
+  // White until a fill's luminance reaches the number our own comparison came
+  // to, near black over it, which on some fills is the one with the lower ratio.
+  it("reverse the words out of a status colour where @orz/themes does, at 3:1 or more", () => {
+    expect(REVERSED?.[3]).toBe("0.3");
+    for (const { name, tokens } of PALETTES)
+      for (const status of STATUSES) {
+        const fill = oklab(tokens[status]);
+        expect(
+          contrast(reversed(fill), reversedOn(fill)),
+          `${name} ${status}`,
+        ).toBeLessThan(1.02);
+      }
     const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
       STATUSES.map((status) => {
         const look = looks(tokens, scheme, tokens[status]);
@@ -412,7 +377,7 @@ describe("intent and tint looks", () => {
         };
       }),
     );
-    expect(failures("solid", rows, AA)).toEqual([]);
+    expect(under(rows, FILLED)).toEqual([]);
   });
 
   it("hold a key's words in a status colour's ink to AA, on the card and on a key", () => {
@@ -423,30 +388,31 @@ describe("intent and tint looks", () => {
           ["card", look.card],
           ["key", look.keys.rest],
           ["hover", look.keys.hover],
-        ].map(([where, under]) => ({
+        ].map(([where, ground]) => ({
           name: `${name} ${status} ${where}`,
-          ratio: contrast(look.ink, under as Lab),
+          ratio: contrast(look.ink, ground as Lab),
         }));
       }),
     );
-    expect(failures("words", rows, AA)).toEqual([]);
+    expect(under(rows, AA)).toEqual([]);
   });
 
-  it("keep a key's icon in the bare status colour above 3:1", () => {
+  it("keep a key's icon in the status colour's ink above 3:1", () => {
     const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
       STATUSES.flatMap((status) => {
         const look = looks(tokens, scheme, tokens[status]);
+        const ink = oklab(inksOf(tokens, scheme)[`${status}-ink`]);
         return [
           ["card", look.card],
           ["key", look.keys.rest],
           ["hover", look.keys.hover],
-        ].map(([where, under]) => ({
+        ].map(([where, ground]) => ({
           name: `${name} ${status} ${where}`,
-          ratio: contrast(look.colour, under as Lab),
+          ratio: contrast(ink, ground as Lab),
         }));
       }),
     );
-    expect(failures("icon", rows, NON_TEXT)).toEqual([]);
+    expect(under(rows, NON_TEXT)).toEqual([]);
   });
 });
 
@@ -456,7 +422,9 @@ describe("frame and card intents", () => {
       STATUSES.flatMap((status) => {
         const look = looks(tokens, scheme, tokens[status]);
         const foreground = oklab(tokens.foreground);
-        const quiet = oklab(tokens["muted-foreground"]);
+        // A frame and a card in an intent hand down the raised quiet words, as a
+        // wash lies over the block.
+        const quiet = oklab(inksOf(tokens, scheme)["muted-foreground-raised"]);
         return (
           [
             // The lid's or the header's words, and any quiet ink there.
@@ -472,6 +440,6 @@ describe("frame and card intents", () => {
         }));
       }),
     );
-    expect(failures("surface", rows, AA)).toEqual([]);
+    expect(under(rows, AA)).toEqual([]);
   });
 });

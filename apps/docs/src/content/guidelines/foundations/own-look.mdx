@@ -114,7 +114,7 @@ missing from the page. Each starts with `--orz-`, which Tailwind's classes leave
 A few of the default looks also colour what you put inside a part, over a colour you gave it there:
 everything in a menu's highlighted row takes the highlight's words, a segment's icon its intent, and
 a `HighlightedInput`'s words go clear while an input method composes. Those rules are in
-`@layer orz-over`, which comes after your utilities, and go with their look. `text-destructive!` keeps
+`@layer orz-over`, which comes after your utilities, and go with their look. `text-destructive-ink!` keeps
 a colour through them. A skin that wants the same writes its own rules among your utilities:
 
 ```css
@@ -146,6 +146,10 @@ are the looks that hand something down. Turn one off, and set the same tokens wh
 part, from your own colours. [The lint](#the-ground-it-keeps) names the parts you fill without:
 
 <HandedDown />
+
+What you fill higher than a card, a menu, a popover, a row under the pointer or a picked one, is lighter
+on a dark theme, and the page's quiet words fall short on it. Hand down the ones raised for it as well:
+`--orz-muted-foreground: var(--orz-muted-foreground-raised)`.
 
 `--orz-card` is the ground a key steps its own colour from. For the highlighted row of a menu or a list,
 fill with `--orz-color-highlight`: it is the ink laid thin, and shows on any ground. `--orz-accent` is a
@@ -370,8 +374,8 @@ or preview of the theme tries again.
 On a reload the [paint guard](/guidelines/foundations/theming/#setting-it-up) puts the skin back with
 the theme, and the first frame waits for its stylesheet. It uses the address the store last loaded,
 which a deploy may have removed. A server that renders `<head>` can pass the address of the current
-build: `themePaintGuardScript({ storageKey, skins: { retro: href } })`. A page that runs no inline
-script draws its first frame in the default look.
+build: `themePaintGuardScript({ storageKey, themes, skins: { retro: href } })`. A page that runs no
+inline script draws its first frame in the default look.
 
 ### When only the colours change
 

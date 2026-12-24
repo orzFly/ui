@@ -5,7 +5,8 @@
    halves apart.
 
    `block-rest` is every such place: a wash of ink under the pointer, a dip while it is held, its
-   words with it (`--orz-translate-press`), and the ease between them. `block-current` is the one
+   words with it (`--orz-translate-press`), and the ease between them. A count on the wash takes the
+   quiet ink of what is raised. `block-current` is the one
    the reader is on, a block standing in the strip or the column; held, it keeps its ring and dips.
    On dark a held block whose lift is gone would be the row's one bright spot, so it takes the
    dip's own dark there. It is a block by its shadow, so it applies shared/contrast-edge.css, which
@@ -16,7 +17,7 @@
     color var(--orz-duration-state),
     box-shadow var(--orz-duration-state),
     translate var(--orz-duration-press);
-  @apply outline-none hover:bg-tone-2 hover:text-foreground active:translate-y-(--orz-translate-press) active:bg-pressed active:text-foreground active:shadow-pressed;
+  @apply outline-none hover:bg-tone-2 hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] hover:text-foreground active:translate-y-(--orz-translate-press) active:bg-pressed active:text-foreground active:shadow-pressed;
 }
 @utility block-current {
   @apply contrast-edge bg-card text-foreground font-semibold shadow-raised hover:bg-card active:shadow-raised-held dark:active:bg-pressed;

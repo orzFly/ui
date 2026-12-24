@@ -164,7 +164,7 @@ describe("the mirror layer", () => {
     ]);
     const [key, punct, value] = mirror("harness:codex").children;
     expect(partCascaded(key as Element, "color")).toBe(
-      drawn("query-highlight-key", "text-primary", "color"),
+      drawn("query-highlight-key", "text-primary-ink", "color"),
     );
     expect(partCascaded(punct as Element, "color")).toBe(
       drawn("query-highlight-punct", "text-muted-foreground", "color"),
@@ -286,7 +286,9 @@ describe("the look", () => {
       );
 
     // Invalid: the warning colour, a wave under it, and no tint.
-    expect(partCascaded(invalid, "color")).toBe(want("text-warning", "color"));
+    expect(partCascaded(invalid, "color")).toBe(
+      want("text-warning-ink", "color"),
+    );
     expect(partCascaded(invalid, "text-decoration-line")).toBe(
       want("underline", "text-decoration-line"),
     );

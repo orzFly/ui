@@ -50,10 +50,13 @@ describe("EmptyState", () => {
     expect(partCascaded(icon, "width")).toBe(
       drawn("empty-state-icon", "size-5", "width"),
     );
-    for (const el of [icon, title])
-      expect(partCascaded(el, "color")).toBe(
-        drawn("empty-state-icon", "text-destructive", "color"),
-      );
+    expect(partCascaded(icon, "color")).toBe(
+      drawn("empty-state-icon", "text-destructive-ink", "color"),
+    );
+    // The colour's own ink is held on the page, not on a floor of the same colour.
+    expect(partCascaded(title, "color")).toBe(
+      drawn("empty-state-title", "text-intent-ink", "color"),
+    );
   });
 
   it("draws an element as given", () => {
