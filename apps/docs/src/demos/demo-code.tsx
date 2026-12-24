@@ -163,7 +163,7 @@ export function DemoCode({
                         <SelectLabel>{prefix.slice(0, -1)}</SelectLabel>
                         {members.map((each) => (
                           <SelectItem key={each.name} value={each.name}>
-                            {pathOf(dir, each).slice(prefix.length)}
+                            {pathOf(dir, each).replace(prefix, "")}
                           </SelectItem>
                         ))}
                       </SelectGroup>

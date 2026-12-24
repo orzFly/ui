@@ -97,11 +97,9 @@
 
     /* What a sheet laid over the drawing casts: a hard edge offset down and right. */
     --ds-lift: 4px 4px 0 var(--ds-hair-ink);
-  }
 
-  /* The parts left to their default looks take the sheet's rule for their edges, or a viewer's
-     frame fades between the drawn boxes round it, and focus in the blue too. */
-  body {
+    /* The parts left to their default looks take the sheet's rule for their edges, or a viewer's
+       frame fades between the drawn boxes round it, and focus in the blue too. */
     --orz-border: var(--ds-rule-ink);
     --orz-ring: var(--ds-blue);
   }

@@ -16,6 +16,10 @@ export const SIZES_STORAGE_KEY = "orz-docs-sizes";
  */
 const POINTER = { pointer: "fine", touch: "coarse" } as const;
 
+/** The pointer `sizes` forces, `data-pointer`'s value; the device's own under Auto. */
+export const pointerOf = (sizes: Sizes) =>
+  sizes === "auto" ? undefined : POINTER[sizes];
+
 const listeners = new Set<() => void>();
 /** The choice when storage refuses it (a private window): it lasts for this page only. */
 let fallback: Sizes = "auto";
@@ -33,8 +37,9 @@ function read(): Sizes {
 
 function paint(sizes: Sizes) {
   const root = document.documentElement;
-  if (sizes === "auto") root.removeAttribute("data-pointer");
-  else root.setAttribute("data-pointer", POINTER[sizes]);
+  const pointer = pointerOf(sizes);
+  if (pointer === undefined) root.removeAttribute("data-pointer");
+  else root.setAttribute("data-pointer", pointer);
 }
 
 function subscribe(listener: () => void) {

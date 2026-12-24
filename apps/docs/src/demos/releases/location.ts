@@ -8,6 +8,8 @@ const PAGE = hrefOf("/demos/releases/", import.meta.env.BASE_URL);
 
 /** Fired on `window` when this module changes the URL; `pushState` fires nothing itself. */
 const CHANGE = "orz-docs:releases";
+/** Fired by the page round the console when it changes its own part of the URL, `?look=` say. */
+const PAGE_CHANGE = "orz-docs:demo-page";
 
 export type Section = "releases" | "services" | "incidents";
 
@@ -30,13 +32,24 @@ export const HOME: Place = { section: "releases", view: "all", q: "" };
 const encode = (value: string) =>
   encodeURIComponent(value).replace(/%40/g, "@").replace(/%3A/g, ":");
 
-/** The demo page's address for `place`, whichever page the console is drawn on. */
-export function placeHref(place: Place): string {
+/** The parameters of `search` that name no place, which the page round the console keeps there. */
+function othersIn(search: string): string {
+  const params = new URLSearchParams(search);
+  for (const name of ["release", "section", "view", "q"]) params.delete(name);
+  return params.toString();
+}
+
+/**
+ * The demo page's address for `place`, whichever page the console is drawn on. `others` stay in it
+ * as they are.
+ */
+export function placeHref(place: Place, others = ""): string {
   const parts: string[] = [];
   if (place.release) parts.push(`release=${encode(place.release)}`);
   if (place.section !== "releases") parts.push(`section=${place.section}`);
   if (place.view !== "all") parts.push(`view=${place.view}`);
   if (place.q !== "") parts.push(`q=${encode(place.q)}`);
+  if (others !== "") parts.push(others);
   return parts.length === 0 ? PAGE : `${PAGE}?${parts.join("&")}`;
 }
 
@@ -55,11 +68,10 @@ function parse(search: string): Place {
 }
 
 function subscribe(onChange: () => void) {
-  addEventListener("popstate", onChange);
-  addEventListener(CHANGE, onChange);
+  const events = ["popstate", CHANGE, PAGE_CHANGE];
+  for (const event of events) addEventListener(event, onChange);
   return () => {
-    removeEventListener("popstate", onChange);
-    removeEventListener(CHANGE, onChange);
+    for (const event of events) removeEventListener(event, onChange);
   };
 }
 
@@ -85,7 +97,7 @@ export function useReleasesPlace(embedded: boolean) {
         setOwn(next);
         return;
       }
-      const href = placeHref(next);
+      const href = placeHref(next, othersIn(location.search));
       // A link to where the reader already is adds no second step for Back.
       if (href === location.pathname + location.search) return;
       history.pushState(null, "", href);
@@ -93,9 +105,9 @@ export function useReleasesPlace(embedded: boolean) {
     },
     [embedded],
   );
-  return {
-    place: embedded ? own : fromAddress,
-    hrefOf: placeHref,
-    go,
-  };
+  const hrefOf = useCallback(
+    (to: Place) => placeHref(to, othersIn(search)),
+    [search],
+  );
+  return { place: embedded ? own : fromAddress, hrefOf, go };
 }

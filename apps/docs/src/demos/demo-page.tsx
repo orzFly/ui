@@ -31,6 +31,7 @@ import {
   MinimizeIcon,
 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { DraftingLook } from "../../drafting/drafting-look.tsx";
 import { SiteBreadcrumb } from "../crumbs.tsx";
 import {
   type Pointer,
@@ -41,6 +42,7 @@ import type { PageMeta } from "../page.ts";
 import { loadedPage, pages } from "../pages.ts";
 import { BASE, Link, useRouter } from "../router.tsx";
 import { storybookHref } from "../routes.ts";
+import { pointerOf, useSizes } from "../site-sizes.ts";
 import { DemoCode } from "./demo-code.tsx";
 import {
   setAboutOpen,
@@ -51,10 +53,12 @@ import {
   useSourceParam,
 } from "./demo-page-state.ts";
 import { firstFileName } from "./demo-source.ts";
-import { DraftingFrame } from "./drafting-frame.tsx";
 
 /** The Storybook pages a demo's files use, worked out from their imports. */
 const apiOf = (route: string) => demoApis[demoDir(route)] ?? [];
+
+/** Back to the look the skin's demo is still in. */
+const leaveSkin = () => setLookParam(null);
 
 /** `/demos/mail/` is the demo in `src/demos/mail/`. */
 export const demoDir = (route: string) => route.split("/").at(-2) ?? "";
@@ -82,9 +86,9 @@ export function DemoPage({
   const source = useSourceParam();
   const asked = useLookParam();
   const look = drafting ? asked : null;
-  const frame = useRef<HTMLIFrameElement>(null);
   const aboutOpen = useAboutOpen();
   const [pointer, setPointer] = useState<Pointer>();
+  const sizes = useSizes();
   const preview = useRef<HTMLDivElement>(null);
   useOverlaysFollow(preview, pointer);
   const fullScreen = useFullScreen();
@@ -139,15 +143,9 @@ export function DemoPage({
             <SegmentedControl
               aria-label="Look"
               value={look ?? "default"}
-              onValueChange={(value) => {
-                if (value === "drafting") setLookParam("drafting");
-                // Back to where the reader got to in the frame, which goes with it.
-                else
-                  setLookParam(
-                    null,
-                    frame.current?.contentWindow?.location.search,
-                  );
-              }}
+              onValueChange={(value) =>
+                setLookParam(value === "drafting" ? value : null)
+              }
             >
               <SegmentedControlItem value="default">
                 Default
@@ -230,13 +228,14 @@ export function DemoPage({
             data-demo-preview
             className="h-full overflow-auto"
           >
-            {look === "drafting" ? (
-              <DraftingFrame
-                dir={dir}
-                title={`${meta?.title} in the Drafting skin`}
-                pointer={pointer}
-                frame={frame}
-              />
+            {drafting ? (
+              <DraftingLook
+                on={look === "drafting"}
+                pointer={pointer ?? pointerOf(sizes)}
+                onFail={leaveSkin}
+              >
+                {children}
+              </DraftingLook>
             ) : (
               children
             )}

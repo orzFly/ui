@@ -48,9 +48,10 @@ describe("demo source", () => {
     const names = files
       .filter(({ group }) => group === "skin")
       .map(({ name }) => name);
-    expect(names.slice(0, 2)).toEqual([
+    expect(names.slice(0, 3)).toEqual([
       "drafting/unstyled.ts",
-      "drafting/vite.config.ts",
+      "drafting/drafting-look.tsx",
+      "vite.config.ts",
     ]);
     expect(names).toContain("drafting/skin/tokens.css");
     expect(files.slice(0, names.length).map(({ name }) => name)).toEqual(names);

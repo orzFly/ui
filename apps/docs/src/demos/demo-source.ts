@@ -6,7 +6,7 @@ export interface DemoFile {
   /**
    * Its key in `?source=`: the path under the demo's directory, a shared file's path from there
    * (`../demo-state.ts`), the fixture's import path, or a file of the skin from the app's root
-   * (`drafting/skin/keys.css`).
+   * (`drafting/skin/keys.css`, `vite.config.ts`).
    */
   name: string;
   group: "skin" | "demo" | "shared" | "fixtures";
@@ -33,11 +33,13 @@ const FIXTURE_FILES: Loaders = import.meta.glob<string>(
 const FIXTURES_DIR = "../../../fixtures/src/";
 const FIXTURES = "@orz/fixtures/";
 
-// What the Drafting skin is: the looks it turns off, the build that does it, and its stylesheets.
+// What the Drafting skin is: the looks it turns off, the box that wears it, the config that names
+// both, and its stylesheets.
 const SKIN_FILES: Loaders = import.meta.glob<string>(
   [
     "../../drafting/unstyled.ts",
-    "../../drafting/vite.config.ts",
+    "../../drafting/drafting-look.tsx",
+    "../../vite.config.ts",
     "../../drafting/skin/*.css",
   ],
   { query: "?raw", import: "default" },
@@ -61,7 +63,11 @@ export function demoFileNames(dir: string): string[] {
 
 /** The skin's files, the looks it turns off first. */
 export function skinFileNames(): string[] {
-  const order = ["drafting/unstyled.ts", "drafting/vite.config.ts"];
+  const order = [
+    "drafting/unstyled.ts",
+    "drafting/drafting-look.tsx",
+    "vite.config.ts",
+  ];
   const names = Object.keys(SKIN_FILES)
     .map((path) => path.slice(SKIN_ROOT.length))
     .sort((a, b) => a.localeCompare(b));

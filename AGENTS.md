@@ -388,6 +388,12 @@ In `@orz/ui`, and in every package but for the above:
   `--module`, `--slot` or `--selector` picks and their descendants down to the next slot, at
   rest, hovered, held and focused, under both pointers and both modes, which a screenshot never
   catches; `--module button` reads every button the recipe draws.
+- A theme may bring a skin (`orz({ skins })`, a side's `skin`), and the Vite plugin then turns a look
+  off by its file, `<look>.css`, whatever layers its rules are in: it puts a condition on `data-skin`
+  on each outermost rule (`src/vite/skins.ts`). So a look's file holds no rule whose subject is `html`,
+  `body` or `:root`, which the condition cannot turn off in a root of its own (`skins.test.ts`).
+- Code that measures parts again when `data-pointer` changes does so for `data-skin` too: a skin
+  changes sizes and margins, and a margin is no resize an observer reports.
 - A caller's class beats a part's look in every state, so one that sets a property the part
   changes in a state takes that state's look away. `scripts/state-shadow.ts` lists each such
   pair in the workspace's sources and stylesheets; each is written back at the caller (the
@@ -443,15 +449,16 @@ file per route.
   and lays itself out in the box `DemoPage` gives it, the window below the site header; it draws
   no card or border of its own.
 - `apps/docs/drafting/` draws two of the demos, Releases and Tasks, in a skin of an app's own, for
-  readers who turn looks off: a Vite build of its own over the demos' sources, as `unstyled` is for
-  a whole build, which `pnpm build` writes into the site's `drafting/`, `DemoPage drafting` shows in
-  a frame, and `pnpm --filter @orz/docs dev:drafting` serves alone (`build:drafting` for the site's
-  dev server to serve). It is an example, not a second default look: the look a change needs goes
-  into the package. The skin (`skin/*.css`) and the looks it turns off (`unstyled.ts`) change
-  together: the build (`coverage.ts`) fails on a look turned off and not drawn, and on one drawn
-  and not turned off. It reads looks, not parts, so a change to the parts a component draws, or a
-  part added to a look it turns off, is looked over on these two pages in Drafting;
-  `orzui skin lint --config` names the parts the skin has no rule for.
+  readers who turn looks off. The site's `orz({ skins })` names it, and `DemoPage drafting` puts
+  the demo in `DraftingLook`, which loads the skin and writes `data-skin` on the demo's box and on
+  the element its overlays portal into, so switching keeps what the reader did in the demo. The skin
+  has no theme of its own: the box keeps the page's colours. It is an example, not a second default
+  look: the look a change needs goes into the package. The skin (`skin/*.css`, which `index.css`
+  imports) and the looks it turns off (`unstyled.ts`) change together: `drafting.test.ts` fails on a
+  look turned off and not drawn, and on one drawn and not turned off. It reads looks, not parts, so a
+  change to the parts a component draws, or a part added to a look it turns off, is looked over on
+  these two pages in Drafting; `orzui skin lint --config vite.config.ts`, run in `apps/docs`, names
+  the parts the skin has no rule for. The skin sizes its frame from the box, never the window.
 - `/demos/` shows each demo as a picture of its preview, in the look its `meta.look` names, kept
   in `public/demos/`: a new demo sets `look` and commits the pictures
   `pnpm --filter @orz/docs wall <name>` takes from the dev server, and so does a change to a

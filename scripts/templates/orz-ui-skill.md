@@ -122,6 +122,12 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   its touch hit area and room. `@orz/ui/contract.json` lists the parts, their values, the look
   that draws each and the tokens a skin may read. Your own look has a table of every look and its
   package; another package's looks go in the same list, and its `contract.json` is its own.
+- To give one theme a look of its own, write its skin with no prefix on the selectors, name it in
+  `orz({ skins: { retro: { unstyled: ["button"], css: "src/retro/skin.css" } } })`, and give the theme's
+  `light` and `dark` `skin: { name: "retro", href }`, `href` from `./skin.css?url`. The two names must be
+  the same, or picking the theme changes only the colours. Never `@import` that stylesheet, and never
+  select by `[data-theme="…"]` to change shapes. The theme store loads the stylesheet and changes the
+  colours and the look together (Your own look, **A look for one theme**).
 - In a skin, draw on a part's `::before`, never its `::after`, which is its hit area on touch;
   `contract.json` lists a part's `pseudos`, and `orzui skin lint` reports one painted.
   Where a look left on fits one of the skin's parts to itself (a toolbar in a viewer's lid),
@@ -132,7 +138,8 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 - Select a part only by its classes, never `[class*="orz-…"]`. Check a skin with
   `npx orzui skin lint --config vite.config.ts <file.css>…`, given all its files: it fails on a
   mistake, and names the parts of the looks turned off that the skin has no rule for, and the parts it
-  fills without handing the colour down. Draw the first where the app shows them. For the second set
+  fills without handing the colour down. Without a file it checks each skin in the config's `skins`. Draw
+  the first where the app shows them. For the second set
   the token it names to the fill, or to `inherit` where the part is the colour of what it stands on.
 - Production builds rename the classes in CSS, never in JS. In a script, take names from
   `@orz/ui/names`: `sel("orz-button")`, `cls(…)`, and `readPart(el, "button")` for a button's

@@ -25,7 +25,6 @@ await buildSite({
   base: "/",
   outDir: join(CACHE, "site"),
   storybook: false,
-  drafting: false,
   packageDir: join(CACHE, "package"),
 });
 

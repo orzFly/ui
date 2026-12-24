@@ -1,7 +1,6 @@
 // @vitest-environment node
-// The Drafting skin (drafting/): held to the contracts it is written against, by orzui skin lint,
-// and to the theme. Whether it draws every look it turns off is for its build to say
-// (drafting/coverage.ts); the check itself is tested here.
+// The Drafting skin (drafting/): held to the looks it turns off, to the contracts it is written
+// against, by orzui skin lint, and to the theme.
 import {
   mkdtempSync,
   readdirSync,
@@ -11,13 +10,19 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import postcss, { type AnyNode, type Declaration } from "postcss";
+import selectorParser from "postcss-selector-parser";
 import { describe, expect, it } from "vitest";
 import { shippedPseudos } from "../../../packages/ui/scripts/build-css.ts";
 import { contractData } from "../../../packages/ui/scripts/contract-data.ts";
 import { handedDown } from "../../../packages/ui/scripts/handed-down.ts";
 import { skinLint } from "../../../packages/ui/src/cli/skin-lint.ts";
+import { lookIn } from "../../../packages/ui/src/names/shape.ts";
+import {
+  flatSelector,
+  landsOn,
+} from "../../../packages/ui/src/vite/selectors.ts";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
-import { coverageProblems } from "../drafting/coverage.ts";
+import { UNSTYLED } from "../drafting/unstyled.ts";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const SKIN = join(import.meta.dirname, "../drafting/skin");
@@ -41,7 +46,56 @@ const declarations = (read: (decl: Declaration) => boolean) =>
     return found;
   });
 
+describe("the looks the Drafting skin turns off", () => {
+  const lookOf = new Map(
+    CONTRACTS.flatMap((contract) =>
+      Object.keys(contract.CONTRACT).map((part): [string, string] => [
+        part,
+        lookIn(contract, part),
+      ]),
+    ),
+  );
+  const off = new Set<string>(UNSTYLED);
+  /** Where each rule on a part stands, and the looks of the parts it lands on. */
+  const drawn = sheets.flatMap(({ file, root }) => {
+    const found: { at: string; looks: string[] }[] = [];
+    root.walkRules((rule) => {
+      for (const each of selectorParser().astSync(flatSelector(rule)).nodes) {
+        const looks = landsOn(each).map((part) => lookOf.get(part) ?? part);
+        if (looks.length > 0)
+          found.push({ at: `${at(file, rule)} ${each}`.trim(), looks });
+      }
+    });
+    return found;
+  });
+
+  it("are each drawn by it, or their parts would stand bare", () => {
+    const looks = new Set(drawn.flatMap((each) => each.looks));
+    expect(UNSTYLED.filter((look) => !looks.has(look))).toEqual([]);
+  });
+
+  it("are all it draws, or a part would be drawn twice", () => {
+    // An element of two parts is the skin's to draw where one of them is.
+    expect(
+      drawn
+        .filter(({ looks }) => !looks.some((look) => off.has(look)))
+        .map((each) => each.at),
+    ).toEqual([]);
+  });
+});
+
 describe("the Drafting skin", () => {
+  it("is every stylesheet beside index.css, each imported by it once", () => {
+    const index = sheets.find(({ file }) => file === "index.css");
+    const imported: string[] = [];
+    index?.root.walkAtRules("import", ({ params }) => {
+      imported.push(params.replace(/^"\.\/|"$/g, ""));
+    });
+    expect(imported.sort()).toEqual(
+      sheets.map(({ file }) => file).filter((file) => file !== "index.css"),
+    );
+  });
+
   /** What orzui skin lint says of the skin's files as `edit` leaves them. */
   async function lint(edit = (css: string) => css) {
     const dir = mkdtempSync(join(ROOT, "node_modules/.cache-drafting-"));
@@ -124,58 +178,5 @@ describe("the Drafting skin", () => {
           (prop === "font" && value !== "inherit"),
       ),
     ).toEqual([]);
-  });
-});
-
-describe("what a skin's build checks", () => {
-  const right = {
-    unstyled: ["toolbar", "button"],
-    lookOf: new Map([
-      ["toolbar", "toolbar"],
-      ["toolbar-search", "toolbar"],
-      ["button", "button"],
-      ["frame-bar", "frame"],
-      ["hex-encoding", "hex"],
-    ]),
-    loaded: new Set(["toolbar", "button", "frame", "hex"]),
-    skin: [
-      { at: "keys.css:1", parts: ["toolbar-search"] },
-      { at: "keys.css:2", parts: ["button"] },
-      // The page's own frame.
-      { at: "page.css:1", parts: [] },
-    ],
-    defaults: new Set(["frame", "hex"]),
-  };
-
-  it("passes a skin that draws what it turns off", () => {
-    expect(coverageProblems(right)).toEqual([]);
-  });
-
-  it("takes a part whose look is on where the element is also one whose look is off", () => {
-    const skin = [
-      ...right.skin,
-      { at: "viewers.css:3", parts: ["toolbar", "frame-bar"] },
-    ];
-    expect(coverageProblems({ ...right, skin })).toEqual([]);
-  });
-
-  it("names each problem, all at once", () => {
-    expect(
-      coverageProblems({
-        ...right,
-        unstyled: ["toolbar", "button", "slider"],
-        skin: [
-          { at: "keys.css:1", parts: ["toolbar-search"] },
-          { at: "keys.css:41", parts: ["hex-encoding"] },
-        ],
-        defaults: new Set(["toolbar", "hex"]),
-      }),
-    ).toEqual([
-      'drafting: keys.css:41 draws "hex-encoding", but the "hex" look is on; turn it off, or start from a part whose look is off',
-      'drafting: the output draws "toolbar" in orz.default, though its look is off; a stylesheet brings the default looks back',
-      'drafting: "button" is off and the skin draws none of its parts; draw it, or take it out of unstyled.ts',
-      'drafting: unstyled.ts lists "slider", which no page loads',
-      'drafting: "slider" is off and the skin draws none of its parts; draw it, or take it out of unstyled.ts',
-    ]);
   });
 });

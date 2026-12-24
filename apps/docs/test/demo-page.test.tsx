@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 
 import { readPart } from "@orz/ui/names";
-import { act } from "react";
+import { act, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { DemoPage } from "../src/demos/demo-page.tsx";
 import { pages } from "../src/pages.ts";
 import { Router } from "../src/router.tsx";
+import { setSizes } from "../src/site-sizes.ts";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -121,7 +122,55 @@ it("leads a demo's bar with the way down to it, the demos in its menu", async ()
   ).toEqual(["/demos/mail/"]);
 });
 
-// happy-dom loads no page into a frame, and logs that it did not.
+// Vitest gives a stylesheet no address.
+vi.mock("../drafting/skin/index.css?url", () => ({
+  default: "/drafting/skin/index.css",
+}));
+
+/** Unmounted, or mounted anew, a demo loses what the reader did in it. */
+let mounts = 0;
+function Demo() {
+  useEffect(() => {
+    mounts++;
+  }, []);
+  return (
+    <p>
+      The demo <input aria-label="Draft" />
+    </p>
+  );
+}
+
+const skinLink = () =>
+  document.head.querySelector<HTMLLinkElement>(
+    'link[href*="drafting/skin/index.css"]',
+  );
+/**
+ * Has the skin's stylesheet come, or not, when the test says: happy-dom loads none, and answers a
+ * `<link>` as it is added. It stays for the tests after, as it stays on the page.
+ */
+let settle: (type: "load" | "error") => Promise<void>;
+beforeAll(() => {
+  const { settings } = (
+    window as unknown as {
+      happyDOM: { settings: { handleDisabledFileLoadingAsSuccess: boolean } };
+    }
+  ).happyDOM;
+  // Its other answer is an error in the console.
+  settings.handleDisabledFileLoadingAsSuccess = true;
+  let told: Event | undefined;
+  const hold = (event: Event) => {
+    if (event.target instanceof HTMLLinkElement && event !== told)
+      event.stopImmediatePropagation();
+  };
+  document.addEventListener("load", hold, true);
+  settle = (type) =>
+    act(async () => {
+      told = new Event(type);
+      skinLink()?.dispatchEvent(told);
+    });
+  return () => document.removeEventListener("load", hold, true);
+});
+
 async function open(route: string, drafting: boolean) {
   history.replaceState(null, "", route);
   const host = document.createElement("div");
@@ -131,7 +180,7 @@ async function open(route: string, drafting: boolean) {
     root.render(
       <Router initial={route.replace(/\?.*/, "")}>
         <DemoPage drafting={drafting}>
-          <p>The demo</p>
+          <Demo />
         </DemoPage>
       </Router>,
     ),
@@ -145,43 +194,82 @@ async function open(route: string, drafting: boolean) {
     [...host.querySelectorAll<HTMLElement>("[aria-label=Look] button")].find(
       (each) => each.textContent === name,
     );
-  return { host, segment, frame: () => host.querySelector("iframe") };
+  /** The skin on the demo, and on what portals out of it. */
+  const worn = () => [
+    host
+      .querySelector("[data-demo-preview] > div")
+      ?.getAttribute("data-skin") ?? null,
+    ...[...document.querySelectorAll("body > [data-skin]")].map((each) =>
+      each.getAttribute("data-skin"),
+    ),
+  ];
+  return { host, segment, worn };
 }
 
 it("offers the skin only on a demo it draws", async () => {
-  const { host, frame } = await open("/demos/mail/?look=drafting", false);
+  const { host, worn } = await open("/demos/mail/?look=drafting", false);
   expect(host.querySelector("[aria-label=Look]")).toBeNull();
   // The address alone does not bring it either.
-  expect(frame()).toBeNull();
+  expect(worn()).toEqual([null]);
   expect(host.textContent).toContain("The demo");
 });
 
-it("switches a demo to the skin and back, the place in the address kept", async () => {
-  const place = "release=web@v5.11.1&q=env:prod";
-  const { host, segment, frame } = await open(
-    `/demos/releases/?${place}`,
+it("stays in the default look until the skin's stylesheet is here, and goes back to it when none comes", async () => {
+  const { segment, worn } = await open("/demos/tasks/?look=drafting", true);
+  // Until then nothing would draw the parts whose looks are off.
+  expect(worn()).toEqual([null]);
+  await settle("error");
+  expect(worn()).toEqual([null]);
+  expect(location.search).toBe("");
+  expect(segment("Default")?.getAttribute("aria-pressed")).toBe("true");
+  expect(skinLink()).toBeNull();
+  // The next switch asks for it again.
+  await act(async () => segment("Drafting")?.click());
+  expect(worn()).toEqual([null]);
+  await settle("load");
+  expect(worn()).toEqual(["drafting", "drafting"]);
+});
+
+it("switches a demo to the skin and back in place, what the reader did in it and the address kept", async () => {
+  mounts = 0;
+  const { host, segment, worn } = await open(
+    "/demos/releases/?release=web@v5.11.1&q=env:prod",
     true,
   );
-  expect(frame()).toBeNull();
+  const draft = host.querySelector<HTMLInputElement>("[aria-label=Draft]");
+  if (!draft) throw new Error("no draft");
+  draft.value = "not saved";
+  const query = () => Object.fromEntries(new URLSearchParams(location.search));
+  const place = { release: "web@v5.11.1", q: "env:prod" };
   await act(async () => segment("Drafting")?.click());
-  const query = () => new URLSearchParams(location.search);
-  expect(query().get("look")).toBe("drafting");
-  expect(query().get("release")).toBe("web@v5.11.1");
-  expect(host.textContent).not.toContain("The demo");
-  const src = new URL(frame()?.getAttribute("src") ?? "", "http://site");
-  expect(src.pathname).toBe("/drafting/demos/releases/");
-  expect(Object.fromEntries(src.searchParams)).toEqual({
-    release: "web@v5.11.1",
-    q: "env:prod",
-  });
-  // Where the reader went in the frame comes back with them.
-  Object.defineProperty(frame(), "contentWindow", {
-    value: { location: { search: "?release=api@v2.48.0" } },
-  });
+  expect(query()).toEqual({ ...place, look: "drafting" });
+  expect(worn()).toEqual(["drafting", "drafting"]);
   await act(async () => segment("Default")?.click());
-  expect(location.search).toBe("?release=api@v2.48.0");
-  expect(frame()).toBeNull();
-  expect(host.textContent).toContain("The demo");
+  expect(query()).toEqual(place);
+  expect(worn()).toEqual([null]);
+  expect(host.querySelector("[aria-label=Draft]")).toBe(draft);
+  expect(draft.value).toBe("not saved");
+  expect(mounts).toBe(1);
+});
+
+it("forces the page's pointer, or the site's, on the skin's box and on what portals out of it", async () => {
+  setSizes("touch");
+  try {
+    const { host } = await open("/demos/tasks/?look=drafting", true);
+    const pointers = () =>
+      [
+        host.querySelector("[data-demo-preview] > div"),
+        document.querySelector("body > [data-skin]"),
+      ].map((each) => each?.getAttribute("data-pointer"));
+    expect(pointers()).toEqual(["coarse", "coarse"]);
+    const pointer = [...host.querySelectorAll("button")].find(
+      (each) => each.textContent === "Pointer",
+    );
+    await act(async () => pointer?.click());
+    expect(pointers()).toEqual(["fine", "fine"]);
+  } finally {
+    setSizes("auto");
+  }
 });
 
 it("keeps the bar's controls one size with the look's switch among them", async () => {

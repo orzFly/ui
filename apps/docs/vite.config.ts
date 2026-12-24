@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import { defaultServerConditions, defineConfig } from "vite";
 import { orz } from "../../packages/ui/src/vite/index.ts";
 import { CONTRACTS } from "../../scripts/contracts.ts";
+import { UNSTYLED } from "./drafting/unstyled.ts";
 import { onSource } from "./scripts/on-source.ts";
 import { docsPlugins } from "./scripts/plugins.ts";
 import { remarkFenceMeta } from "./scripts/remark-fence-meta.ts";
@@ -28,7 +29,13 @@ export default defineConfig({
     // By relative path, as Vite bundles the config: it runs on @orz/ui's source, with no build.
     // The contracts are given from source too: a package's own is in its dist/, which a fresh
     // clone has not built.
-    orz({ contracts: CONTRACTS }),
+    orz({
+      contracts: CONTRACTS,
+      // Two of the demos in a look of an app's own (drafting/drafting-look.tsx).
+      skins: {
+        drafting: { unstyled: UNSTYLED, css: "drafting/skin/index.css" },
+      },
+    }),
   ],
   ...onSource,
   // The prerender renders the same source the browser runs.

@@ -94,12 +94,14 @@ export function themePaintGuardScript({
   /** Each skin's stylesheet in this build, by name. Absent, the guard takes the address the store last loaded, which a deploy may have removed. */
   skins?: Readonly<Record<string, string>>;
 }): string {
+  // `parsing`: of all that adds a stylesheet from a script, only a written one holds the first
+  // frame in every browser. Writing clears the page, or does nothing, unless the parser stands at
+  // this very script, which is then the last element there is.
+  // On `error` the skin comes off, or its parts would be drawn by nobody; the store, once it is
+  // here, tries again.
   return `(() => {
   try {
     const root = document.documentElement;
-    // Of all that adds a stylesheet from here, only a written one holds the
-    // first frame in every browser. Writing clears the page, or does nothing,
-    // unless the parser stands at this very script: then it is the last element.
     const script = document.currentScript;
     const all = document.getElementsByTagName("*");
     const parsing =
@@ -154,7 +156,6 @@ export function themePaintGuardScript({
           link.href = href;
           document.head.append(link);
         }
-        // Its parts would be drawn by nobody. The store, once it is here, tries again.
         link.addEventListener("error", () => {
           link.remove();
           if (root.dataset.skin === name) delete root.dataset.skin;

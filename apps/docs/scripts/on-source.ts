@@ -1,5 +1,4 @@
-// What a Vite config needs to run the packages' source: the site's, and the Drafting skin's
-// (drafting/), which builds two of the site's demos over again.
+// What the site's Vite config needs to run the packages' source.
 import { defaultClientConditions, type UserConfig } from "vite";
 
 export const onSource = {
