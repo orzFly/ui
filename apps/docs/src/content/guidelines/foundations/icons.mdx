@@ -12,6 +12,7 @@ export const meta = {
   ],
 };
 
+import { AvatarShapes } from "../../../examples/icons/avatar-shapes.tsx";
 import { IconSizes } from "../../../examples/icons/icon-sizes.tsx";
 import { ThreadToolbar } from "../../../examples/icons/thread-toolbar.tsx";
 import { button, icon, same } from "../../../sizes.ts";
@@ -89,6 +90,13 @@ keeps its size when the bar hides the command's words.
 
 ## Avatars
 
+The shape says what kind of thing it is before the letters are read. A person is a circle. An agent,
+a bot or a script that acts under a name of its own, takes `shape="hexagon"`, so a reader sees at a
+glance which of a thread's voices are people. A mark that is neither, a project or an organisation,
+takes `shape="square"`.
+
+<Example of={AvatarShapes} />
+
 An avatar is a person's icon, and follows the same rules. Put one beside the name where people scan
 a column of who: a conversation's authors, the reviewers of a pull request, an assignee column, a
 menu of people. The face is found before the word is read. There the name says who it is, so the
@@ -97,11 +105,11 @@ where the person is one fact in a line of text ("alice committed 2 hours ago"), 
 is the same person. An avatar never stands in for the name: one shown alone, in a stack or a
 narrow column, carries the name as its `aria-label`, and on a pointer a tooltip as well. The label
 makes it an image of that name, whose initials and badge go unread, so a badge that means something,
-such as a bot's mark, is said in the label too.
-A mark that is not a person, a project or an organisation, takes `shape="square"`. A `SelectTrigger`
-and a `QueryBox`'s value rows draw an avatar at their line's height on their own. Elsewhere, where
+such as who is online, is said in the label too, and so is what the shape says: "claude-agent, agent".
+
+A `SelectTrigger` and a `QueryBox`'s value rows draw an avatar at their line's height on their own. Elsewhere, where
 none of the three sizes fits the line it sits in, size the `Avatar` with a `className` and leave
-out `size`, whose `sm` and `lg` outrank the class: its initials shrink to fit the box.
+out `size`, whose `sm` and `lg` outrank the class: its initials follow the box.
 
 ## On each platform
 

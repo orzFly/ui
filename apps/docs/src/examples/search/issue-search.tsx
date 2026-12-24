@@ -1,3 +1,4 @@
+import { isAgent } from "@orz/fixtures/agents.ts";
 import {
   type LabelOption,
   type MemberOption,
@@ -37,7 +38,7 @@ function drawValue({
     const { login } = option as MemberOption;
     return {
       leading: (
-        <Avatar size="sm">
+        <Avatar size="sm" shape={isAgent(login) ? "hexagon" : "circle"}>
           <AvatarFallback>{login.slice(0, 1).toUpperCase()}</AvatarFallback>
         </Avatar>
       ),

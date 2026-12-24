@@ -1,3 +1,4 @@
+import { isAgent } from "@orz/fixtures/agents.ts";
 import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
 import { Skeleton } from "@orz/ui/components/skeleton";
 import { isPlainClick } from "@orz/ui/lib/link";
@@ -37,7 +38,11 @@ export function UserAvatar({
   size?: "sm" | "default";
 }) {
   return (
-    <Avatar size={size} aria-hidden>
+    <Avatar
+      size={size}
+      shape={isAgent(login) ? "hexagon" : "circle"}
+      aria-hidden
+    >
       <AvatarFallback>{login.slice(0, 1).toUpperCase()}</AvatarFallback>
     </Avatar>
   );

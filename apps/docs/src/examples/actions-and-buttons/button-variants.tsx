@@ -9,13 +9,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@orz/ui/components/tooltip";
-import {
-  ArchiveIcon,
-  CircleXIcon,
-  KeyRoundIcon,
-  MailIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { ArchiveIcon, CircleXIcon, MailIcon, Trash2Icon } from "lucide-react";
 
 const [token] = TOKENS;
 
@@ -35,6 +29,14 @@ export function ButtonVariants() {
           </span>
           <Button variant="outline">Discard changes</Button>
           <Button>Save profile</Button>
+        </div>
+        <Separator />
+        <div className="flex flex-wrap items-center justify-end gap-2 py-4 touch:gap-y-[calc(2*var(--orz-spacing-hit))]">
+          <span className="mr-auto font-mono text-muted-foreground text-ui-sm">
+            default, secondary
+          </span>
+          <Button variant="secondary">Save draft</Button>
+          <Button>Publish</Button>
         </div>
         <Separator />
         <div className="flex items-center gap-0.5 py-4">
@@ -57,17 +59,11 @@ export function ButtonVariants() {
           <span className="font-mono text-muted-foreground text-ui-sm">
             destructive
           </span>
-          <KeyRoundIcon className="ml-auto size-4 shrink-0 text-muted-foreground" />
-          <span className="truncate font-medium font-mono text-ui">
-            {token?.name}
+          <span className="ml-auto min-w-0 truncate text-ui">
+            Revoke <span className="font-mono">{token?.name}</span>?
           </span>
-          <Button
-            variant="destructive"
-            size="sm"
-            aria-label={`Revoke ${token?.name}`}
-          >
-            Revoke…
-          </Button>
+          <Button variant="outline">Cancel</Button>
+          <Button variant="destructive">Revoke</Button>
         </div>
         <Separator />
         <div className="flex items-center gap-2 pt-4 text-ui">

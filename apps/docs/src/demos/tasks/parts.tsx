@@ -1,3 +1,4 @@
+import { isAgent } from "@orz/fixtures/agents.ts";
 import type { TaskStatus } from "@orz/fixtures/tasks.ts";
 import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
 import { Button } from "@orz/ui/components/button";
@@ -46,7 +47,11 @@ export function PersonAvatar({
   size?: "sm" | "default" | "lg";
 }) {
   return (
-    <Avatar size={size} aria-hidden>
+    <Avatar
+      size={size}
+      shape={isAgent(login) ? "hexagon" : "circle"}
+      aria-hidden
+    >
       <AvatarFallback>{login.slice(0, 1).toUpperCase()}</AvatarFallback>
     </Avatar>
   );

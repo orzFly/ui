@@ -661,7 +661,8 @@ export function TokensSection({
                     </span>
                   </div>
                   <Button
-                    variant="destructive"
+                    variant="outline"
+                    intent="danger"
                     size="sm"
                     aria-label={`Revoke ${token.name}`}
                     onClick={() => {

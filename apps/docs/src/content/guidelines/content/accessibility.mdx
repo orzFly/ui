@@ -93,8 +93,10 @@ numbers, and the theme editor shows each token's ratio against the surface it is
 - **Drawn apart from the control** ([SC 2.4.13](https://www.w3.org/TR/WCAG22/#focus-appearance)):
   the ring is a 2px `ring` outline 2px off the control's edge, so the page shows between the two
   and the ring is measured against the page, never against a filled button that may share its
-  colour. A destructive `Button` draws it in `destructive`. Being an `outline`, not a shadow, it
-  still shows in Windows' contrast themes, which drop shadows.
+  colour. A field draws it on its rim, so the two make one edge. Being an `outline`, not a shadow, it
+  still shows in Windows' contrast themes, which drop shadows. A control whose own edge is in its
+  shadow, a button, a field, a box to tick, takes a border there; give what you draw yourself one
+  under `@media (forced-colors: active)`.
 - **Not hidden** ([SC 2.4.11](https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum), new in 2.2):
   a sticky header, a toolbar or the on-screen keyboard never covers the focused element entirely.
   Give a scroller with a sticky header `scroll-padding-top` of the header's height, so Tab lands

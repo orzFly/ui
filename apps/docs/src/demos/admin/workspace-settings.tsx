@@ -292,7 +292,11 @@ function DangerZone() {
             <Button variant="outline" onClick={() => setAsking("transfer")}>
               Transfer ownership…
             </Button>
-            <Button variant="destructive" onClick={() => setAsking("delete")}>
+            <Button
+              variant="outline"
+              intent="danger"
+              onClick={() => setAsking("delete")}
+            >
               Delete workspace…
             </Button>
           </div>
