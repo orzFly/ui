@@ -75,7 +75,11 @@ describe("a build under /ui/", () => {
     const pages = filesUnder(dist).filter((file) => file.endsWith(".html"));
     expect(pages.length).toBeGreaterThan(routes.length);
     for (const page of pages) {
-      const html = readFileSync(page, "utf8");
+      // An inline script's text is no markup: the paint guard's holds the link it writes for a skin.
+      const html = readFileSync(page, "utf8").replace(
+        /(<script\b[^>]*>)[\s\S]*?<\/script>/g,
+        "$1",
+      );
       for (const [, url = ""] of html.matchAll(/\s(?:href|src)="([^"]*)"/g)) {
         if (/^(?:[a-z]+:|#|\/\/)/.test(url)) continue;
         expect(url, `${page}: ${url}`).toMatch(/^\/ui\//);
