@@ -245,13 +245,14 @@ function solve(
  * The nine tag colours of a palette that names none. Each chromatic colour
  * keeps its `TAG_HUES` hue and takes as much chroma as the scheme's cap and
  * sRGB allow; `gray` takes the foreground's hue and at most a trace of its
- * chroma. The lightness starts mid-way and steps away from the page until
+ * chroma. The lightness starts mid-way and steps away from the ground, the page
+ * on a light side and the groove (`muted`) on a dark one, until
  * the colour reads at 4.65:1 on its own fill, which leaves room for a colour
  * value blended toward gray, and further while it blends with a neighbour
  * under 4.5:1.
  */
 export function tagColorsOf(
-  tokens: Pick<Tokens, "background" | "foreground">,
+  tokens: Pick<Tokens, "background" | "muted" | "foreground">,
   scheme: ColorScheme,
 ): Record<TagTokenName, string> {
   const [, chroma, hue] = lchOf(labOfValue(tokens.foreground));
@@ -262,7 +263,9 @@ export function tagColorsOf(
   return solve(
     { ...TAG_HUES, gray: hue },
     caps,
-    labOfValue(tokens.background),
+    // A dark side's page is a good deal lighter than its groove: solved against
+    // it, a red and an orange are pushed so pale that they read as one.
+    labOfValue(scheme === "dark" ? tokens.muted : tokens.background),
     scheme,
   );
 }

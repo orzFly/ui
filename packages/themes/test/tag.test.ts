@@ -21,16 +21,16 @@ describe("tagColorsOf", () => {
   const dark = defaultTheme.dark!.tokens;
 
   it.each([
-    ["light", light],
-    ["dark", dark],
-  ] as [ColorScheme, Tokens][])(
+    ["light", light, light.background],
+    ["dark", dark, dark.muted],
+  ] as [ColorScheme, Tokens, string][])(
     "holds each colour at 4.65:1 on its own fill, at its own hue, on the %s side",
-    (scheme, tokens) => {
+    (scheme, tokens, ground) => {
       const tags = tagColorsOf(tokens, scheme);
       expect(Object.keys(tags)).toEqual(TAG_COLORS.map((c) => `tag-${c}`));
       for (const color of TAG_COLORS) {
         const ink = tags[`tag-${color}`];
-        const fill = tagFill(ink, tokens.background, scheme);
+        const fill = tagFill(ink, ground, scheme);
         expect(contrast(rgbOf(ink), rgbOf(fill)), color).toBeGreaterThanOrEqual(
           4.65,
         );
@@ -42,6 +42,14 @@ describe("tagColorsOf", () => {
       }
     },
   );
+
+  it("goes no lighter for a dark side's page than its groove asks", () => {
+    // Solved against the page, which is lighter, a red and an orange turn pale
+    // enough to read as one.
+    expect(
+      tagColorsOf({ ...dark, background: "oklch(0.4 0.004 286)" }, "dark"),
+    ).toEqual(tagColorsOf(dark, "dark"));
+  });
 
   it("darkens on a light page and lightens on a dark one", () => {
     const lightness = (value: string) => oklab(value)[0];
@@ -62,11 +70,15 @@ describe("tagColorsOf", () => {
 
   it("reads a background written as hex or as oklch()", () => {
     const hex = tagColorsOf(
-      { background: "#ffffff", foreground: "#000000" },
+      { background: "#ffffff", muted: "#eeeeee", foreground: "#000000" },
       "light",
     );
     const oklch = tagColorsOf(
-      { background: "oklch(1 0 0)", foreground: "oklch(0 0 0)" },
+      {
+        background: "oklch(1 0 0)",
+        muted: "oklch(0.95 0 0)",
+        foreground: "oklch(0 0 0)",
+      },
       "light",
     );
     expect(oklch).toEqual(hex);
