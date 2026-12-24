@@ -48,6 +48,7 @@ import {
 } from "../theme/picks.ts";
 import { Button, buttonVariants } from "./button.tsx";
 import { DropdownMenuCheckboxItem } from "./dropdown-menu.tsx";
+import { PageSkinContext } from "./filter-menu/hold-skin.ts";
 import {
   FilterMenu,
   type FilterMenuHandle,
@@ -329,7 +330,7 @@ export function ThemeMenu({
   // menu never clears another's.
   const previewing = useRef(false);
 
-  const { pref, setPref, preview } = ui;
+  const { pref, setPref, preview, prepare } = ui;
   const themes: readonly TerminalTheme[] =
     slot === "ui" ? ui.themes : terminal.themes;
   // The composed custom themes lead the list. Only that run counts: a stored
@@ -394,6 +395,12 @@ export function ThemeMenu({
     return { [slot]: next?.side ? { ...pick, mode: next.side } : pick };
   };
 
+  /** Loads what `next` would show, ahead of the wait before it does: a theme's skin. */
+  const ready = (next: Target | null) => {
+    const asked = previewOf(next);
+    if (asked !== null) prepare(asked);
+  };
+
   /** Back to the commit with no preview pending, so the next waits its dwell again. */
   const goIdle = () => {
     cancelTimers();
@@ -416,6 +423,7 @@ export function ThemeMenu({
     leaving.current = null;
     if (target.current && keyOf(target.current) === keyOf(next)) return;
     target.current = next;
+    ready(next);
     if (phase.current === "previewing") {
       later(SETTLE_MS, () => show(previewOf(next)));
       return;
@@ -442,6 +450,7 @@ export function ThemeMenu({
       phase.current = "previewing";
       const next = row && { row };
       target.current = next;
+      ready(next);
       later(SETTLE_MS, () => show(previewOf(next)));
       return;
     }
@@ -815,37 +824,42 @@ export function ThemeMenu({
   const label = slot === "ui" ? "Theme" : "Terminal theme";
 
   return (
-    <FilterMenu<Row>
-      ref={menu}
-      open={open}
-      onOpenChange={onOpenChange}
-      query={query}
-      onQueryChange={setQuery}
-      sections={sections}
-      renderRow={renderRow}
-      selectedId={selectedId}
-      onHighlight={onHighlight}
-      onSelect={onSelect}
-      getSubmenu={getSubmenu}
-      submenus="inline"
-      selectedSubmenuId={
-        following ? undefined : subId(current.theme, committedVariant)
-      }
-      header={modes}
-      placeholder={slot === "ui" ? "Filter themes…" : "Filter terminal themes…"}
-      inputLabel={slot === "ui" ? "Filter themes" : "Filter terminal themes"}
-      listLabel={slot === "ui" ? "Themes" : "Terminal themes"}
-      empty={(q) => `No themes match "${q}"`}
-      align="end"
-      className={cls("orz-theme-menu-content")}
-    >
-      {trigger ? (
-        trigger({ Icon, label })
-      ) : (
-        <Button variant="ghost" size="icon" aria-label={label} title={label}>
-          <Icon />
-        </Button>
-      )}
-    </FilterMenu>
+    // A terminal theme changes no look.
+    <PageSkinContext value={slot === "ui" ? ui.skin : undefined}>
+      <FilterMenu<Row>
+        ref={menu}
+        open={open}
+        onOpenChange={onOpenChange}
+        query={query}
+        onQueryChange={setQuery}
+        sections={sections}
+        renderRow={renderRow}
+        selectedId={selectedId}
+        onHighlight={onHighlight}
+        onSelect={onSelect}
+        getSubmenu={getSubmenu}
+        submenus="inline"
+        selectedSubmenuId={
+          following ? undefined : subId(current.theme, committedVariant)
+        }
+        header={modes}
+        placeholder={
+          slot === "ui" ? "Filter themes…" : "Filter terminal themes…"
+        }
+        inputLabel={slot === "ui" ? "Filter themes" : "Filter terminal themes"}
+        listLabel={slot === "ui" ? "Themes" : "Terminal themes"}
+        empty={(q) => `No themes match "${q}"`}
+        align="end"
+        className={cls("orz-theme-menu-content")}
+      >
+        {trigger ? (
+          trigger({ Icon, label })
+        ) : (
+          <Button variant="ghost" size="icon" aria-label={label} title={label}>
+            <Icon />
+          </Button>
+        )}
+      </FilterMenu>
+    </PageSkinContext>
   );
 }

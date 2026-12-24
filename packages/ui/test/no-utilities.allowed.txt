@@ -7,6 +7,7 @@
 # nothing. A word listed for one file lets nothing through in another. The file is relative to
 # packages/ui and carries no line, so an edit elsewhere in it leaves the line standing.
 
+relative src/cli/skin-lint.ts: word: in the command's usage, a path
 relative src/components/board.tsx: word: the drag copy's inline `position`
 absolute src/components/color-picker.tsx: word: a `ColorSurface`
 hidden src/components/color-picker.tsx: word: an inline `visibility`
@@ -22,6 +23,7 @@ ease-out src/components/filter-menu.tsx: word: an inline `transition`'s easing
 inline src/components/filter-menu.tsx: word: `submenus` compared
 resize src/components/filter-menu.tsx: word: an event's name
 transform src/components/filter-menu.tsx: word: an inline `transition`'s property
+contents src/components/filter-menu/hold-skin.ts: word: an inline `display`
 list-item src/components/list.tsx: word: a part's name
 outline src/components/load-failure.tsx: word: Button's `variant`
 outline src/components/load-more.tsx: word: Button's `variant`

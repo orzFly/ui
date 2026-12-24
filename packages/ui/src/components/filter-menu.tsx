@@ -34,6 +34,7 @@ import {
   isNode,
   windowOf,
 } from "../lib/other-window.ts";
+import { PortalContainerContext } from "../lib/portal-container.ts";
 import { cls, partClass, slotOf } from "../names/index.ts";
 import { CheckboxMark } from "./checkbox/mark.tsx";
 import {
@@ -43,6 +44,7 @@ import {
 } from "./dropdown-menu/filter-box.tsx";
 import { FilterStatus, resultCount } from "./dropdown-menu/filter-status.tsx";
 import { DropdownMenuItem } from "./dropdown-menu.tsx";
+import { useHeldSkin } from "./filter-menu/hold-skin.ts";
 import { nameOf, SheetFormContext, useSheetForm } from "./menu-sheet/form.ts";
 import { markHandoff } from "./menu-sheet/handoff.ts";
 import { MenuSheetTitleBar } from "./menu-sheet/title-bar.tsx";
@@ -385,6 +387,25 @@ function Mark({ children }: { children: ReactNode }) {
   );
 }
 
+/** What the menu's surface, and all that opens from it, is told: its form, and where it portals. */
+function SurfaceContexts({
+  sheet,
+  container,
+  children,
+}: {
+  sheet: boolean;
+  container: HTMLElement | null;
+  children: ReactNode;
+}) {
+  return (
+    <PortalContainerContext value={container}>
+      <SheetFormContext.Provider value={sheet}>
+        {children}
+      </SheetFormContext.Provider>
+    </PortalContainerContext>
+  );
+}
+
 /**
  * A popover with a filter box over a list, the combobox pattern: focus stays
  * in the box, so typing always filters, and the arrow keys walk a highlight
@@ -569,6 +590,11 @@ export function FilterMenu<R extends FilterMenuRow>({
   const form = useSheetForm(open, trigger);
   const sheet = form.sheet;
 
+  // Under a ThemeMenu, the look it opened in, and the place: the skin its rows
+  // preview may move the trigger across the page.
+  const still = useHeldSkin(open, surface, trigger);
+  const stoodAt = useRef<DOMRect | null>(null);
+
   // A pick re-lays the bar out, or the caller's row, and moves the trigger
   // or the ⋯; the surface stands where it was while the pointer is on it or
   // near it, so no row slides out from under the pointer, and slides over to
@@ -597,12 +623,19 @@ export function FilterMenu<R extends FilterMenuRow>({
       get contextElement() {
         return anchorOf() ?? undefined;
       },
-      getBoundingClientRect: () =>
-        (open ? pin : null) ??
-        anchorOf()?.getBoundingClientRect() ??
-        new DOMRect(),
+      getBoundingClientRect: () => {
+        // Read last before the page changed its look: floating-ui asks as the
+        // menu opens and on every scroll and resize.
+        if (still.moved && stoodAt.current) return stoodAt.current;
+        const at =
+          (open ? pin : null) ??
+          anchorOf()?.getBoundingClientRect() ??
+          new DOMRect();
+        stoodAt.current = at;
+        return at;
+      },
     }),
-    [open, pin, anchorOf],
+    [open, pin, anchorOf, still.moved],
   );
   const wasPinned = useRef(false);
   useLayoutEffect(() => {
@@ -1997,7 +2030,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           wraps the trigger in an anchor of its own only without one, and
           swapping the wrapper in and out remounts the trigger. */}
       <PopoverAnchor virtualRef={{ current: placed }} />
-      <SheetFormContext.Provider value={sheet}>
+      <SurfaceContexts sheet={sheet} container={still.container}>
         <PopoverContent
           ref={contentRef}
           align={align}
@@ -2182,7 +2215,7 @@ export function FilterMenu<R extends FilterMenuRow>({
             </Popover>
           )}
         </PopoverContent>
-      </SheetFormContext.Provider>
+      </SurfaceContexts>
     </Popover>
   );
 }
