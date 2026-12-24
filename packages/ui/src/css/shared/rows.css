@@ -65,10 +65,11 @@
 }
 
 /* An icon set straight in such a row is quieter than the words it stands before. The mark at its end
-   and what a part in it draws are not: they stand a level down, in the row's ink. Applied in
-   `orz.context`, as `row-icons` is. */
+   and what a part in it draws are not: they stand a level down, in the row's ink. A contrast theme
+   leaves an svg the colour set on it, which its own ground may swallow, so there the icon takes the
+   words'. Applied in `orz.context`, as `row-icons` is. */
 @utility menu-row-icons {
-  @apply row-icons [&>svg]:text-muted-foreground;
+  @apply row-icons [&>svg]:text-muted-foreground forced-colors:[&>svg]:text-[inherit];
 }
 
 /* A lit row's ink on everything in it, the caller's icons and words included, as a lit row in a

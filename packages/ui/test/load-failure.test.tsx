@@ -7,7 +7,7 @@ import {
 } from "../src/components/load-failure.tsx";
 import { readPart } from "../src/names/index.ts";
 import { buttonCascaded, buttonPx, px } from "./button-css.ts";
-import { partCascaded } from "./part-css.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 
 describe("LoadFailure", () => {
   it("retries exactly once per click", () => {
@@ -64,6 +64,10 @@ describe("LoadFailure", () => {
       />,
     );
     const status = screen.getByRole("status");
+    // The UI's own size, whatever the words round it are.
+    expect(partCascaded(status, "font-size")).toBe(
+      drawn("load-failure", "text-ui", "font-size"),
+    );
     expect(partCascaded(status, "align-items")).toBe("baseline");
     expect(partCascaded(status, "align-items", { touch: true })).toBe("center");
     // Its hit area: on touch a ::after of at least the touch spacing each way, and its layout

@@ -50,7 +50,14 @@ export function inksOf(
       settled(
         tokens[name],
         scheme,
-        reads(TEXT, [on.shell, on.paper, on.block, on.float, ...more]),
+        reads(TEXT, [
+          on.shell,
+          on.paper,
+          on.groove,
+          on.block,
+          on.float,
+          ...more,
+        ]),
       );
     const status = (name: "destructive" | "success" | "warning") =>
       written(name, mixOklab(on.block, labOfValue(tokens[name]), TINT));
@@ -60,7 +67,7 @@ export function inksOf(
         scheme,
         reads(TEXT, [on.float, on.hover, on.chosen, on.lit]),
       ),
-      // A link and a search's keyword are read in a lit and a picked row too.
+      // A link and a query's keyword are read in a lit and a picked row too.
       "primary-ink": written("primary", on.hover, on.chosen, on.lit),
       "destructive-ink": status("destructive"),
       "success-ink": status("success"),

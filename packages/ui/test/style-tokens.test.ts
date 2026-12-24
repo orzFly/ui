@@ -125,7 +125,14 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   },
   {
     file: "ui/src/css/color-picker.css",
-    utility: "shadow-[0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.3)]",
+    utility: "box-shadow: var(--orz-color-picker-shade)",
+    reason:
+      "a groove's shade, deeper than one's own, as it lies over a colour rather than on a groove's floor",
+  },
+  {
+    file: "ui/src/css/color-picker.css",
+    utility:
+      "box-shadow: 0 0 0 1px color-mix(in oklab, var(--orz-color-picker-dark) 46%, transparent), 0 1px 3px color-mix(in oklab, var(--orz-color-picker-dark) 46%, transparent), inset 0 0 0 1px color-mix(in oklab, var(--orz-color-picker-dark) 30%, transparent)",
     reason:
       "the thumb's dark rings keep it visible on any colour; they are its drawing, not depth",
   },

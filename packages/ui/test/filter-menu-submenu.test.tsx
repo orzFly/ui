@@ -24,7 +24,7 @@ import { matchText } from "../src/components/matched-text.tsx";
 import { roundedEdgePadding } from "../src/lib/collision-padding.ts";
 import { cls } from "../src/names/index.ts";
 import { closeWindows, openWindow, renderThere } from "./other-window.tsx";
-import { drawn, partCascaded } from "./part-css.ts";
+import { partCascaded } from "./part-css.ts";
 
 /** What a pick under single selection carries. */
 const PICKED = expect.objectContaining({ selected: true });
@@ -590,9 +590,7 @@ describe("FilterMenu submenus", () => {
     expect(onSelect).toHaveBeenCalledWith(ROWS[2], PICKED);
   });
 
-  it("lights only a split row's left half, the one that picks the row", () => {
-    const fill = (el: Element) => partCascaded(el, "background-color");
-    const lit = drawn("filter-menu-row", "bg-highlight", "background-color");
+  it("keeps a split row's content and its check in its left half, the one that picks the row", () => {
     const view = render(<Harness selectedId="apple" />);
     const box = open();
     key(box, "ArrowDown");
@@ -600,13 +598,11 @@ describe("FilterMenu submenus", () => {
     const apple = screen.getByRole("option", { name: "Apple" });
     expect(apple.hasAttribute("data-highlighted")).toBe(true);
     expect(apple.hasAttribute("data-split")).toBe(true);
-    expect(fill(apple)).toBeUndefined();
     const action = apple.querySelector(
       '[data-slot="filter-menu-submenu-action"]',
     ) as HTMLElement;
-    expect(fill(action)).toBe(lit);
     expect(apple.dataset.slot).toBe("filter-menu-row");
-    // The row's content and its check sit in that half; the chevron does not.
+    // The chevron is the other half.
     expect(action.textContent).toBe("Apple");
     expect(action.querySelector("svg")).not.toBeNull();
     expect(
@@ -615,7 +611,7 @@ describe("FilterMenu submenus", () => {
       ),
     ).toBe(false);
     view.unmount();
-    // A row with no submenu lights whole: here the highlight rests on it.
+    // A row with no submenu has no halves: here the highlight rests on it.
     render(<Harness selectedId="pear" />);
     open();
     const pear = screen.getByRole("option", { name: "Pear" });
@@ -624,7 +620,6 @@ describe("FilterMenu submenus", () => {
     expect(
       pear.querySelector('[data-slot="filter-menu-submenu-action"]'),
     ).toBeNull();
-    expect(fill(pear)).toBe(lit);
   });
 
   it("opens the submenu of a row the highlight rests on once the pointer hovers it", () => {
@@ -746,30 +741,28 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
   it("gives the chevron a hover look of its own, which the default leaves alone", () => {
     const fill = (el: Element, hover = false) =>
       partCascaded(el, "background-color", { hover });
-    const keyFill = (classes: string) =>
-      drawn("filter-menu-submenu-trigger", classes, "background-color");
     const byClick = render(<Harness openSubmenuOn="click" />);
     open();
     expect(fill(chevron("Apple"))).toBeUndefined();
-    expect(fill(chevron("Apple"), true)).toBe(keyFill("bg-key-hover"));
+    expect(fill(chevron("Apple"), true)).toBe("var(--orz-menu-row-lit)");
     // As tall as its row, as wide as it on touch.
     expect(partCascaded(chevron("Apple"), "align-self")).toBe("stretch");
     expect(partCascaded(chevron("Apple"), "margin-top")).toBeUndefined();
     expect(partCascaded(chevron("Apple"), "width", { touch: true })).toMatch(
       /^var\(--orz-spacing-touch\b/,
     );
-    // Held while its submenu is open, the pointer's look over it while the pointer is on it.
+    // Held while its submenu is open, the pointer on it or not.
     fireEvent.click(chevron("Apple"));
     expect(
       screen
         .getByRole("option", { name: "Apple" })
         .getAttribute("aria-expanded"),
     ).toBe("true");
-    expect(fill(chevron("Apple"))).toBe(keyFill("bg-key-held"));
+    for (const hover of [false, true])
+      expect(fill(chevron("Apple"), hover)).toBe("var(--orz-menu-row-held)");
     expect(partCascaded(chevron("Apple"), "--tw-shadow")).toBe(
       "var(--orz-shadow-pressed)",
     );
-    expect(fill(chevron("Apple"), true)).toBe(keyFill("bg-key-hover"));
     byClick.unmount();
     render(<Harness />);
     open();

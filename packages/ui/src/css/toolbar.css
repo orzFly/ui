@@ -135,6 +135,10 @@
   .orz-toolbar-menu[data-valued] > .orz-toolbar-label {
     @apply text-muted-foreground;
   }
+  /* Open, the button is held down, a deeper ground than quiet words are set for. */
+  .orz-toolbar-menu[data-valued][aria-expanded="true"] > .orz-toolbar-label {
+    @apply text-[color-mix(in_oklab,var(--orz-muted-foreground),var(--orz-foreground)_35%)];
+  }
   .orz-toolbar-menu:not(.orz-button--intent-success):not(
       .orz-button--intent-warning
     ):not(.orz-button--intent-danger)

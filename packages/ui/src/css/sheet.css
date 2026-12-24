@@ -1,10 +1,16 @@
-/* Sheet's default look: a surface in the popover's colours and shadowed, with an edge where it
-   meets the page, which slides in from its side as it fades in, and slides back out. The
-   overlay fades with it; a dim one (`overlay="dim"`) also shades the page, while a clear one draws
-   nothing and still catches the outside click, so the page behind stays visible without becoming
-   interactive. A part inside that paints the ground it
-   sits on paints the sheet's, as it does a card's: the content hands its fill down as
-   `--orz-background`.
+/* Sheet's default look: what floats, come in from an edge of the window and still held by it, so it
+   is square there and round at its two free corners, as a menu's sheet on a phone is. Its shadow is
+   its only edge, but in a contrast theme, which drops shadows and draws the side it is seen by. It
+   slides in from its side as it fades in, and slides back out faster. The overlay fades with it; a dim
+   one (`overlay="dim"`) also shades the page, while a clear one draws nothing and still catches the
+   outside click, so the page behind stays visible without becoming interactive. A part inside that
+   paints the ground it sits on paints the sheet's, as it does a card's: the content hands its fill
+   down as `--orz-background`. The motion is the keyframes', and nothing transitions: their duration
+   would ease every other property too, a resize while open first of all.
+
+   Its title, its body and its footer are a dialog's, with the room between them and no rule. The
+   sheet has no padding of its own, as a caller may lay a list to its edges, so each part brings the
+   room round it; a body with no footer after it leaves the sheet's own at its foot.
 
    The body has room above and below for a focus ring round a field at its first or last line,
    which the scroller would clip. Padding only, not Dialog's negative margin: a sheet has no
@@ -13,8 +19,8 @@
    padding replaces it.
 
    Every child of the content but the body keeps its height, as in a dialog, a rule for whatever
-   the caller puts there, in orz.context. The X (`sheet-close`, on a Button) sits in the
-   content's top corner; on touch its own margin sets it in from the edge, as Dialog's does. An
+   the caller puts there, in orz.context. The X (`sheet-close`, on a Button) stands where a dialog's
+   does, on the middle of the title's line whatever height a pointer or a finger gives it. An
    attached part, it is placed in orz.context, which wins over the Button's own position in every
    state; with this look off, it stands in the column after the content. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
@@ -30,39 +36,42 @@
   }
 
   .orz-sheet-content {
-    @apply gap-4 bg-popover [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)] text-ui text-popover-foreground shadow-overlay outline-none transition duration-(--orz-duration-sheet) ease-in-out data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0;
+    @apply gap-2 bg-popover [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)] text-ui text-popover-foreground shadow-overlay outline-none transition-none duration-(--orz-duration-sheet) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-[calc(var(--orz-duration-sheet)*0.75)];
   }
   .orz-sheet-content--side-top {
-    @apply border-b data-open:slide-in-from-top-sheet data-closed:slide-out-to-top-sheet;
+    @apply rounded-b-overlay data-open:slide-in-from-top-sheet data-closed:slide-out-to-top-sheet forced-colors:border-b;
   }
   .orz-sheet-content--side-right {
-    @apply border-l data-open:slide-in-from-right-sheet data-closed:slide-out-to-right-sheet;
+    @apply rounded-l-overlay data-open:slide-in-from-right-sheet data-closed:slide-out-to-right-sheet forced-colors:border-l;
   }
   .orz-sheet-content--side-bottom {
-    @apply border-t data-open:slide-in-from-bottom-sheet data-closed:slide-out-to-bottom-sheet;
+    @apply rounded-t-overlay data-open:slide-in-from-bottom-sheet data-closed:slide-out-to-bottom-sheet forced-colors:border-t;
   }
   .orz-sheet-content--side-left {
-    @apply border-r data-open:slide-in-from-left-sheet data-closed:slide-out-to-left-sheet;
+    @apply rounded-r-overlay data-open:slide-in-from-left-sheet data-closed:slide-out-to-left-sheet forced-colors:border-r;
   }
 
   .orz-sheet-header {
-    @apply flex flex-col gap-0.5 p-4;
+    @apply flex flex-col gap-1 px-5 pt-5 pb-1.5;
   }
 
   .orz-sheet-body {
-    @apply px-4 py-1;
+    @apply px-5 py-1;
+  }
+  .orz-sheet-body:not(:has(~ .orz-sheet-footer)) {
+    @apply pb-5;
   }
 
   .orz-sheet-footer {
-    @apply flex flex-col gap-2 p-4;
+    @apply flex flex-col gap-2 px-5 pt-1.5 pb-4;
   }
 
   .orz-sheet-title {
-    @apply flex items-center gap-2 font-heading text-title font-semibold text-foreground;
+    @apply flex items-center gap-2 pr-8 font-heading text-title font-semibold text-foreground;
   }
 
   .orz-sheet-description {
-    @apply text-ui text-muted-foreground;
+    @apply text-ui text-pretty text-muted-foreground;
   }
 }
 
@@ -72,6 +81,33 @@
   }
 
   .orz-sheet-close {
-    @apply absolute top-3 right-3 touch:right-0;
+    @apply absolute top-[19px] right-4 touch:right-3;
+    /* Half the field's touch height above the middle, written out: it is no variable an app's page
+       is sure to have. */
+    @variant touch {
+      top: calc(
+        31px -
+        var(
+          --orz-spacing-field-touch,
+          max(var(--orz-spacing-control, 1.875rem), 2rem)
+        ) /
+        2
+      );
+    }
+  }
+  /* The theme editor's head is closer, a title and its list's keys in a lip of groove: the X is on
+     the middle of that title's line. */
+  .orz-theme-editor > .orz-sheet-close {
+    @apply top-[11px] right-3 touch:right-2;
+    @variant touch {
+      top: calc(
+        23px -
+        var(
+          --orz-spacing-field-touch,
+          max(var(--orz-spacing-control, 1.875rem), 2rem)
+        ) /
+        2
+      );
+    }
   }
 }

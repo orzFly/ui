@@ -66,7 +66,7 @@ export function SettingsSheet({
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="gap-0">
+      <SheetContent side="right">
         <SheetHeader>
           <SheetTitle>Settings</SheetTitle>
           <SheetDescription className="sr-only">
@@ -74,8 +74,7 @@ export function SettingsSheet({
             theme
           </SheetDescription>
         </SheetHeader>
-        <Separator />
-        <SheetBody className="grid content-start gap-5 p-4">
+        <SheetBody className="grid content-start gap-5">
           <section className="grid gap-2">
             <GroupHeading asChild>
               <Heading offset={1}>Promotion order</Heading>

@@ -14,6 +14,7 @@ const EDGED: [look: string, parts: string[]][] = [
   ["badge", ["badge"]],
   ["button", ["button"]],
   ["checkbox", ["checkbox", "checkbox-mark"]],
+  ["color-picker", ["color-picker-chip"]],
   ["dialog", ["dialog-content"]],
   [
     "dropdown-menu",
@@ -23,19 +24,38 @@ const EDGED: [look: string, parts: string[]][] = [
       "dropdown-menu-filter-box",
     ],
   ],
+  ["file-drop", ["file-drop-highlight"]],
   ["highlighted-input", ["highlighted-input"]],
   ["hover-card", ["hover-card-content"]],
   ["input", ["input"]],
   ["kbd", ["kbd"]],
+  ["media-controls", ["media-controls"]],
+  ["meter", ["meter"]],
   ["number-input", ["number-input"]],
   ["password-input", ["password-input"]],
   ["popover", ["popover-content"]],
+  ["query-box", ["query-box-panel", "highlighted-input"]],
   ["radio-group", ["radio-group-item", "radio-group-indicator"]],
   ["search-input", ["search-input"]],
   ["segmented-control", ["segmented-control", "segmented-control-item"]],
   ["select", ["select-trigger", "select-button", "select-content"]],
+  ["skeleton", ["skeleton"]],
+  ["slider", ["slider-track", "slider-thumb"]],
   ["switch", ["switch", "switch-thumb"]],
   ["textarea", ["textarea"]],
+  [
+    "theme-editor",
+    [
+      "theme-editor-body",
+      "theme-editor-deleted",
+      "theme-editor-import-kind",
+      "theme-editor-import-list",
+      "theme-editor-import-status",
+      "theme-editor-mode",
+      "theme-editor-mode-option",
+      "theme-editor-notice",
+    ],
+  ],
   ["toggle", ["toggle"]],
   ["tooltip", ["tooltip-content"]],
 ];
@@ -59,6 +79,9 @@ describe("in a contrast theme", () => {
   // Every fill goes there too, so the row the pointer or the keys are on would be as any other.
   it.each([
     ["dropdown-menu", "dropdown-menu-item"],
+    ["filter-menu", "filter-menu-row"],
+    ["filter-menu", "filter-menu-submenu-action"],
+    ["query-box", "query-box-option"],
     ["select", "select-item"],
   ])("a lit row of %s's is outlined", (look, part) => {
     expect(
@@ -66,6 +89,45 @@ describe("in a contrast theme", () => {
         ({ conditions, declarations, selector }) =>
           conditions.some((each) => each.includes("forced-colors: active")) &&
           declarations.outline === "1px solid" &&
+          new RegExp(`\\.orz-${part}(?![\\w-])`).test(selector),
+      ),
+    ).toBe(true);
+  });
+
+  // A fill that is the value itself takes a colour of the theme's own, which it leaves.
+  it.each([
+    ["slider", "slider-range", "highlight"],
+    ["meter", "meter-fill", "highlight"],
+    ["media-controls", "media-marker", "canvastext"],
+    // Its letters are set in the ink of marked text there, whatever their look says.
+    ["matched-text", "matched-text-mark", "mark"],
+  ])("%s fills %s in a colour of the theme's", (look, part, colour) => {
+    expect(
+      rulesOf(LOOKS.get(`${look}.css`) ?? "").some(
+        ({ conditions, declarations, selector }) =>
+          conditions.some((each) => each.includes("forced-colors: active")) &&
+          declarations["background-color"]?.toLowerCase() === colour &&
+          new RegExp(`\\.orz-${part}(?![\\w-])`).test(selector),
+      ),
+    ).toBe(true);
+  });
+
+  // A colour that is the content is left as it is: a swatch, the picker's area and bars.
+  it.each([
+    ["color-picker", "color-picker-area"],
+    ["color-picker", "color-picker-slider"],
+    ["color-picker", "color-picker-compare"],
+    ["color-picker", "color-picker-swatch"],
+    ["color-picker", "color-picker-trigger-swatch"],
+    ["theme-editor", "theme-editor-swatch"],
+    ["theme-editor", "theme-editor-pair-preview"],
+    ["theme-menu", "theme-menu-swatch-scheme"],
+    ["theme-menu", "theme-menu-terminal-swatch"],
+  ])("%s keeps the colours of %s", (look, part) => {
+    expect(
+      rulesOf(LOOKS.get(`${look}.css`) ?? "").some(
+        ({ declarations, selector }) =>
+          declarations["forced-color-adjust"] === "none" &&
           new RegExp(`\\.orz-${part}(?![\\w-])`).test(selector),
       ),
     ).toBe(true);

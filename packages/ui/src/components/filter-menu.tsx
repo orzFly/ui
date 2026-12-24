@@ -471,6 +471,9 @@ export function FilterMenu<R extends FilterMenuRow>({
   const [openState, setOpenState] = useState(defaultOpen);
   const open = openProp ?? openState;
   const [highlight, setHighlightId] = useState<string | null>(null);
+  // The keys put the highlight where it is, or typing did, rather than the pointer: its row is then
+  // ringed (`data-from-keyboard`), until the pointer moves onto one.
+  const [keyed, setKeyed] = useState(false);
   // Non-null while the highlight is inside the highlighted row's submenu.
   const [subHighlight, setSubHighlight] = useState<string | null>(null);
   // A submenu opens for a highlight the user moved, not for one resting on
@@ -541,6 +544,8 @@ export function FilterMenu<R extends FilterMenuRow>({
    */
   const mode = useRef<"rest" | "hit" | "user">("rest");
   const interactedOutside = useRef(false);
+  // What the trigger last heard, a key or a press, for the opening that follows it.
+  const openedByKey = useRef(false);
   const openRef = useRef<(next: boolean) => void>(() => {});
   // Mounted: open, or fading out after closing.
   const [surface, setSurface] = useState(false);
@@ -756,6 +761,7 @@ export function FilterMenu<R extends FilterMenuRow>({
   const onHighlightRef = useRef(onHighlight);
   onHighlightRef.current = onHighlight;
   const report = useCallback((row: R | null, by: HighlightBy) => {
+    if (by !== "reset") setKeyed(by === "keys");
     const id = row?.id ?? null;
     if (reported.current === id) return;
     reported.current = id;
@@ -840,6 +846,8 @@ export function FilterMenu<R extends FilterMenuRow>({
     setExpanded(null);
     if (!open) report(null, "reset");
     else {
+      setKeyed(openedByKey.current);
+      openedByKey.current = false;
       // Only on opening: closing groups the user opened would fold the list
       // up while it fades out.
       setGroups(null);
@@ -1427,6 +1435,8 @@ export function FilterMenu<R extends FilterMenuRow>({
         return;
     }
     event.preventDefault();
+    // With nowhere to go, the highlight is the keys' all the same.
+    setKeyed(true);
     if (!next) return;
     if (inSubmenu) moveIntoSubmenu(next, "keys");
     else move(next, "keys");
@@ -1512,8 +1522,12 @@ export function FilterMenu<R extends FilterMenuRow>({
     <PopoverTrigger
       asChild
       ref={trigger}
+      onPointerDown={() => {
+        openedByKey.current = false;
+      }}
       // What a select's trigger does; a popover's opens on click alone.
       onKeyDown={(event) => {
+        openedByKey.current = true;
         if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
         event.preventDefault();
         setOpen(true);
@@ -1658,9 +1672,13 @@ export function FilterMenu<R extends FilterMenuRow>({
               : undefined
         }
         data-highlighted={highlighted ? "" : undefined}
+        // Not while its submenu has the keys, whose row is ringed instead.
+        data-from-keyboard={
+          highlighted && keyed && subIndex < 0 && !inSubBox ? "" : undefined
+        }
         data-selected={selected ? "" : undefined}
         data-disabled={row.disabled ? "" : undefined}
-        // Two halves rather than one cell: only the action half lights up.
+        // Two halves rather than one cell, which the look may light apart.
         data-split={split ? "" : undefined}
         className={partClass("filter-menu-row")}
         onPointerMove={(event) => {
@@ -1671,7 +1689,8 @@ export function FilterMenu<R extends FilterMenuRow>({
           // A highlight resting here (the committed row, the first hit)
           // still takes the hover, so its submenu opens; and back on the
           // parent from its submenu's box, the keys come back too.
-          if (highlighted && moved && subIndex < 0 && !subKeys) return;
+          if (highlighted && moved && !keyed && subIndex < 0 && !subKeys)
+            return;
           if (inGrace(event)) return;
           clearGrace();
           move(row, "pointer");
@@ -1974,12 +1993,13 @@ export function FilterMenu<R extends FilterMenuRow>({
               aria-checked={checkedOf(pick)}
               aria-disabled={row.disabled || undefined}
               data-highlighted={highlighted ? "" : undefined}
+              data-from-keyboard={highlighted && keyed ? "" : undefined}
               data-selected={selected ? "" : undefined}
               data-disabled={row.disabled ? "" : undefined}
               className={partClass("filter-menu-row")}
               onPointerMove={(event) => {
                 if (sheet && event.pointerType !== "mouse") return;
-                if (!row.disabled && !highlighted) {
+                if (!row.disabled && (!highlighted || keyed)) {
                   moveIntoSubmenu(row, "pointer");
                 }
               }}

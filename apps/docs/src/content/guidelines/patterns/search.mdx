@@ -109,7 +109,8 @@ Draw a value in the panel as the app draws it everywhere else, so it is known at
 as its chip, a status as its pill, a person with their avatar. Put what each is drawn from on the
 provider's options (a label's colour, a person's login) and draw it in `renderValue`. A mark such
 as an avatar takes the icon's place and leaves the words where every row's words start; a chip
-takes the value's text; the hint still follows. Keep the value's name in the row either way: it is
+takes the value's text; the hint still follows. A value you draw nothing for is words in the UI's own
+face, as the rest of the query is. Keep the value's name in the row either way: it is
 what a screen reader reads and what the reader matched by typing.
 
 Type `label:` or `assignee:` in the example at the top. The schema already offers `@me`; the

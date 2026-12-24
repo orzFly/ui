@@ -97,6 +97,8 @@ it("leaves out the looks that set a token to draw themselves", () => {
     "button",
     // An invalid box, once ticked, is a chip of the destructive colour.
     "checkbox",
+    // On dark a lit row, the lightest ground there is, hands the ink down for its quiet parts.
+    "filter-menu",
     "link-card",
     "list",
     // An intent fills the bar.

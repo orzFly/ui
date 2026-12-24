@@ -1,13 +1,14 @@
 /* The query's colours, as highlightQuery and highlightCommand draw a query or a command line in
    spans: behind a QueryBox's input, in its history's rows, and wherever an app paints a query (the
-   docs site's search box). A filter's key, or a command's name, is in the primary. The
+   docs site's search box). A filter's key, or a command's name, is in the primary's ink. The
    punctuation, a negating `-`, the `:` and each `,`, whatever trails the last value, and in shell
-   mode the quotes and backslashes inside a value's span, is muted.
+   mode the quotes and backslashes inside a value's span, is muted; those stand on the value's tint,
+   which takes some of a quiet word's contrast, so they are a third of the way to the ink.
 
    A value is drawn by its verdict (`data-verdict`, worked out from the schema and the app's
    providers as the query is read, so an attribute): valid, special or unknown in the foreground
-   on a 12% tint of the primary, cornered as an item is, 3px at most; invalid in the warning
-   colour, underlined with a wave, untinted. Unknown, a value whose provider has not answered yet,
+   on a 10% tint of the primary, cornered as a chip is, 3px at most; invalid in the warning's
+   ink, underlined with a wave, untinted. Unknown, a value whose provider has not answered yet,
    paints as valid: flashing every value amber and back as the list arrives is worse than being
    briefly quiet. A special value (`@me`, `none`) is a valid one that stands for something the
    app resolves, so it keeps the valid tint and adds an abbreviation's dotted underline, 1.5px
@@ -35,13 +36,17 @@
     @apply text-muted-foreground;
   }
 
+  .orz-query-highlight-value .orz-query-highlight-punct {
+    @apply text-[color-mix(in_oklab,var(--orz-muted-foreground),var(--orz-foreground)_35%)];
+  }
+
   .orz-query-highlight-value:not([data-verdict="invalid"]) {
-    @apply rounded-[min(var(--orz-radius-item),3px)] bg-primary/12 text-foreground;
+    @apply rounded-[min(var(--orz-radius-chip),3px)] bg-primary/10 text-foreground;
   }
   .orz-query-highlight-value[data-verdict="special"] {
     @apply underline decoration-dotted decoration-[1.5px] underline-offset-3;
   }
   .orz-query-highlight-value[data-verdict="invalid"] {
-    @apply text-warning-ink underline decoration-wavy;
+    @apply text-warning-ink underline decoration-wavy decoration-1 underline-offset-2;
   }
 }

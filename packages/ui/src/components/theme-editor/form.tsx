@@ -339,7 +339,9 @@ function NameField({
       data-slot={slotOf("theme-editor-field")}
       className={partClass("theme-editor-field")}
     >
-      <Label htmlFor={nameId}>Name</Label>
+      <Label htmlFor={nameId} className={partClass("theme-editor-field-label")}>
+        Name
+      </Label>
       <Input
         id={nameId}
         value={draft.label}
