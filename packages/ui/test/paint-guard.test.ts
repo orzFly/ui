@@ -1,4 +1,11 @@
-import { builtinThemes, dracula, type TerminalTheme } from "@orz/themes";
+import {
+  builtinThemes,
+  dracula,
+  type Palette,
+  type Skin,
+  type TerminalTheme,
+  type Theme,
+} from "@orz/themes";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createThemeStore,
@@ -6,6 +13,7 @@ import {
   type ThemeStoreOptions,
   themePaintGuardScript,
 } from "../src/theme/index.ts";
+import { stubSkinSheets } from "./theme-helpers.ts";
 
 const html = document.documentElement;
 
@@ -42,8 +50,10 @@ function reset() {
   delete html.dataset.theme;
   delete html.dataset.variant;
   delete html.dataset.terminalTheme;
+  delete html.dataset.skin;
   html.classList.remove("dark");
-  for (const el of document.head.querySelectorAll("style")) el.remove();
+  for (const el of document.querySelectorAll("style, link, script"))
+    el.remove();
 }
 
 beforeEach(reset);
@@ -262,6 +272,178 @@ describe("themePaintGuardScript", () => {
     reset();
     new Function(themePaintGuardScript(options))();
     expect(html.dataset.theme).toBe("nord");
+  });
+
+  describe("with a skin cached", () => {
+    let sheets: ReturnType<typeof stubSkinSheets>;
+    beforeEach(() => {
+      sheets = stubSkinSheets();
+      stubOsDark(false);
+    });
+    afterEach(() => {
+      sheets.restore();
+      vi.restoreAllMocks();
+    });
+
+    const HREF = "/assets/retro-1.css";
+    /** Caches a pick of a theme whose light side wears `skin`, and clears the page of it. */
+    function cache(skin: Skin | undefined, mode: "light" | "system" = "light") {
+      const retro: Theme = {
+        ...builtinThemes[0],
+        id: "retro",
+        light: {
+          ...(builtinThemes[0].light as Palette),
+          ...(skin && { skin }),
+        },
+        dark: builtinThemes[0].dark as Palette,
+      };
+      const writer = createThemeStore({
+        storageKey: "app-theme",
+        themes: [...builtinThemes, retro],
+      });
+      writer.setPref({ ui: { theme: "retro", mode } });
+      writer.dispose();
+      reset();
+    }
+
+    type Options = Omit<
+      Parameters<typeof themePaintGuardScript>[0],
+      "storageKey"
+    >;
+    const run = (options: Options = {}) =>
+      new Function(
+        themePaintGuardScript({ storageKey: "app-theme", ...options }),
+      )();
+    /** Runs it as the page's own inline script, where the parser stands at it: nothing comes after. */
+    function runInline(options: Options = {}, script = inlineScript()) {
+      vi.spyOn(document, "currentScript", "get").mockReturnValue(script);
+      vi.spyOn(document, "readyState", "get").mockReturnValue("loading");
+      const write = vi
+        .spyOn(document, "write")
+        .mockImplementation((markup) =>
+          document.head.insertAdjacentHTML("beforeend", markup),
+        );
+      run(options);
+      return write;
+    }
+    function inlineScript(): HTMLScriptElement {
+      const script = document.createElement("script");
+      document.body.append(script);
+      return script;
+    }
+
+    it("dresses the page, and writes the stylesheet into it, which holds the first frame", () => {
+      cache({ name: "retro", href: HREF });
+      const write = runInline();
+      expect(html.dataset.skin).toBe("retro");
+      expect(html.dataset.theme).toBe("retro");
+      expect(write).toHaveBeenCalledOnce();
+      expect(sheets.asked()).toEqual([HREF]);
+      const link = document.head.querySelector("link");
+      expect(link?.rel).toBe("stylesheet");
+      expect(link?.getAttribute("data-orz-skin")).toBe("retro");
+    });
+
+    it("writes an address and a name as they are, whatever they hold", () => {
+      const href = `/a?b=1&amp;c='"><script>x</script>`;
+      const name = `re"tro`;
+      cache({ name, href });
+      runInline();
+      expect(document.querySelectorAll("head > *")).toHaveLength(2);
+      expect(sheets.asked()).toEqual([href]);
+      expect(
+        document.head.querySelector("link")?.getAttribute("data-orz-skin"),
+      ).toBe(name);
+      expect(html.dataset.skin).toBe(name);
+    });
+
+    // There `document.write` clears the page, or is ignored.
+    it.each([
+      ["a module, or once the page is parsed", () => null],
+      [
+        "a script of another file",
+        () => {
+          const script = inlineScript();
+          script.setAttribute("src", "/guard.js");
+          return script;
+        },
+      ],
+      [
+        "a script another added, the parser past it",
+        () => {
+          const script = document.createElement("script");
+          document.head.append(script);
+          return script;
+        },
+      ],
+    ])("adds the stylesheet itself when it runs in %s", (_, script) => {
+      cache({ name: "retro", href: HREF });
+      const write = runInline({}, script() as HTMLScriptElement);
+      expect(write).not.toHaveBeenCalled();
+      expect(sheets.asked()).toEqual([HREF]);
+      expect(html.dataset.skin).toBe("retro");
+    });
+
+    it("adds none for a skin the page has already", () => {
+      cache({ name: "retro" });
+      const write = runInline();
+      expect(html.dataset.skin).toBe("retro");
+      expect(write).not.toHaveBeenCalled();
+      expect(sheets.asked()).toEqual([]);
+    });
+
+    it("takes this build's address over the one cached by the last", () => {
+      cache({ name: "retro", href: HREF });
+      runInline({ skins: { retro: "/assets/retro-2.css" } });
+      expect(sheets.asked()).toEqual(["/assets/retro-2.css"]);
+      cache({ name: "constructor", href: HREF });
+      runInline({ skins: { retro: "/assets/retro-2.css" } });
+      expect(sheets.asked()).toEqual([HREF]);
+    });
+
+    it("dresses only the side that has one", () => {
+      cache({ name: "retro", href: HREF }, "system");
+      stubOsDark(true);
+      runInline();
+      expect(html.hasAttribute("data-skin")).toBe(false);
+      expect(sheets.asked()).toEqual([]);
+    });
+
+    it("leaves the page in the default look when the stylesheet does not come", () => {
+      cache({ name: "retro", href: HREF });
+      runInline();
+      sheets.fail(HREF);
+      expect(html.hasAttribute("data-skin")).toBe(false);
+      expect(html.dataset.theme).toBe("retro");
+      // Out of the way of the store's own try.
+      expect(sheets.asked()).toEqual([]);
+    });
+
+    it("leaves a skin picked since alone when its own does not come", () => {
+      cache({ name: "retro", href: HREF });
+      runInline();
+      html.dataset.skin = "other";
+      sheets.fail(HREF);
+      expect(html.dataset.skin).toBe("other");
+    });
+
+    it("does as it did for a cache without one", () => {
+      cache(undefined);
+      const write = runInline();
+      expect(html.dataset.theme).toBe("retro");
+      expect(html.hasAttribute("data-skin")).toBe(false);
+      expect(write).not.toHaveBeenCalled();
+      expect(document.querySelectorAll("head > *")).toHaveLength(1);
+    });
+
+    it("cannot be closed early by an address holding </script>", () => {
+      expect(
+        themePaintGuardScript({
+          storageKey: "app-theme",
+          skins: { retro: "</script><b>" },
+        }),
+      ).not.toContain("</script>");
+    });
   });
 
   it("cannot be closed early by a key holding </script>", () => {
