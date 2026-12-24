@@ -54,6 +54,7 @@ const FALLBACK_RESOLVED: ResolvedTheme = {
   variant: "default",
   amoled: false,
   pick: FALLBACK_PICK,
+  skin: null,
 };
 const FALLBACK_TERMINAL: ResolvedTerminalTheme = {
   following: true,
@@ -97,8 +98,8 @@ function useCustomThemeControls(
 /**
  * The provider's UI theme, as shown (a preview included); `pref` is the
  * committed pick. Outside a provider it answers the default theme under
- * system, light, and ignores `setPref`, `preview` and `setCustomThemes`, so a
- * primitive rendered on its own still renders.
+ * system, light, and ignores `setPref`, `preview`, `prepare` and
+ * `setCustomThemes`, so a primitive rendered on its own still renders.
  */
 export function useTheme(): {
   pref: ThemePref;
@@ -110,6 +111,10 @@ export function useTheme(): {
   amoled: boolean;
   /** The pick on screen: `pref.ui`, or a preview's. */
   pick: ThemePick;
+  /** The skin on screen; null for the default look. */
+  skin: string | null;
+  /** `ThemeStore.prepare`. */
+  prepare: (next: ThemePreview) => void;
   setPref: (next: ThemePref) => void;
 } & CustomThemeControls {
   const store = useContext(ThemeContext);
@@ -135,6 +140,8 @@ export function useTheme(): {
     variant: resolved.variant,
     amoled: resolved.amoled,
     pick: resolved.pick,
+    skin: resolved.skin,
+    prepare: store?.prepare ?? noop,
     setPref: store?.setPref ?? noop,
   };
 }

@@ -1,4 +1,4 @@
-import { builtinThemes } from "@orz/themes";
+import { builtinThemes, dracula, type Palette, type Theme } from "@orz/themes";
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
@@ -35,6 +35,27 @@ describe("useTheme and useTerminalTheme: preview and custom themes", () => {
         hook.setCustomThemes([sunrise]);
       }).not.toThrow();
     }
+    expect(ui.skin).toBeNull();
+    expect(() =>
+      ui.prepare({ ui: { theme: "dracula", mode: "dark" } }),
+    ).not.toThrow();
+  });
+
+  it("gives the skin on screen, and the store's prepare, inside one", () => {
+    stubDarkQuery(false);
+    const retro: Theme = {
+      ...dracula,
+      id: "retro",
+      dark: { ...(dracula.dark as Palette), skin: { name: "retro" } },
+    };
+    const themes = store({ themes: [...builtinThemes, retro] });
+    const { result } = renderHook(() => useTheme(), {
+      wrapper: within(themes),
+    });
+    expect(result.current.skin).toBeNull();
+    expect(result.current.prepare).toBe(themes.prepare);
+    act(() => result.current.setPref({ ui: { theme: "retro", mode: "dark" } }));
+    expect(result.current.skin).toBe("retro");
   });
 
   it("reaches the store's preview, list and setter inside one", () => {
