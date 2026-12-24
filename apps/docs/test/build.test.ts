@@ -107,6 +107,14 @@ describe("a build under /ui/", () => {
     expect(missing).toEqual([]);
   });
 
+  // The prerender's build works the address out for itself, and ships no stylesheet of its own.
+  it("asks for the Drafting skin by the stylesheet the client's build wrote", () => {
+    const html = readFileSync(join(dist, "demos/releases/index.html"), "utf8");
+    const [, url = ""] = /href="([^"]*)" data-drafting/.exec(html) ?? [];
+    expect(url).toMatch(/^\/ui\/assets\/[^/]+\.css$/);
+    expect(existsSync(join(dist, url.slice("/ui/".length))), url).toBe(true);
+  });
+
   it("names the site's icon on every page, a file under /ui/", () => {
     // Without the link the browser asks for /favicon.ico at the host's root,
     // which on GitHub Pages is not the site's.

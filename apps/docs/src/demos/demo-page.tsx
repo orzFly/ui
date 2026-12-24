@@ -44,6 +44,7 @@ import { BASE, Link, useRouter } from "../router.tsx";
 import { storybookHref } from "../routes.ts";
 import { pointerOf, useSizes } from "../site-sizes.ts";
 import { DemoCode } from "./demo-code.tsx";
+import { WearSkin } from "./demo-page-first-frame.tsx";
 import {
   setAboutOpen,
   setLookParam,
@@ -147,10 +148,19 @@ export function DemoPage({
                 setLookParam(value === "drafting" ? value : null)
               }
             >
-              <SegmentedControlItem value="default">
+              {/* A page opened in the skin has its segment pressed before React is here. */}
+              <SegmentedControlItem
+                value="default"
+                data-look-segment="default"
+                suppressHydrationWarning
+              >
                 Default
               </SegmentedControlItem>
-              <SegmentedControlItem value="drafting">
+              <SegmentedControlItem
+                value="drafting"
+                data-look-segment="drafting"
+                suppressHydrationWarning
+              >
                 Drafting
               </SegmentedControlItem>
             </SegmentedControl>
@@ -234,6 +244,7 @@ export function DemoPage({
                 pointer={pointer ?? pointerOf(sizes)}
                 onFail={leaveSkin}
               >
+                <WearSkin />
                 {children}
               </DraftingLook>
             ) : (

@@ -5,6 +5,7 @@ import { prerender } from "react-dom/static";
 import type { RenderedPage } from "../scripts/html.ts";
 import { App } from "./app.tsx";
 import { StaticMarkup } from "./as-served.tsx";
+import { askForSkin, wearSkin } from "./demos/demo-page-first-frame.tsx";
 import { headOf } from "./head.ts";
 import { loadPage, pages } from "./pages.ts";
 import { BASE, Router } from "./router.tsx";
@@ -45,9 +46,13 @@ export async function render(pathname: string): Promise<RenderedPage> {
     { progressiveChunkSize: Number.POSITIVE_INFINITY },
   );
   const html = await new Response(prelude).text();
+  const head = headOf(page?.meta, BASE, route);
   return {
     status: page ? 200 : 404,
-    head: headOf(page?.meta, BASE, route),
+    // On the pages that put the skin on, and no other.
+    head: html.includes(wearSkin)
+      ? `${head}\n    <script>${askForSkin}</script>`
+      : head,
     html,
   };
 }

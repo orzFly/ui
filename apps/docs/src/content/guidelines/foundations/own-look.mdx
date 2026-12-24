@@ -391,6 +391,9 @@ empty `data-skin` shows it in the default look. The store has no part in this, s
 
 - Use an element that only wraps. The element itself is drawn as what stands around it.
 - Load the stylesheet first, and write the attribute once it is there.
+- A prerendered page that may open in the skin needs both before its first frame, or it is drawn in
+  the default look until its scripts have run. Write the stylesheet's `<link>` from an inline script
+  in `<head>`, and the attribute from one that stands first in the element.
 - Give the overlays an element with the same attribute at the end of `<body>`, through
   `PortalContainerContext` from `@orz/ui/lib/portal-container`.
 
