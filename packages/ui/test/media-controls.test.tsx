@@ -166,6 +166,8 @@ describe("MediaControls' groove", () => {
       drawn("media-controls", "shadow-none", "--tw-shadow"),
     );
     expect(partCascaded(bar(), "border-top-left-radius")).toBe("0");
+    // Held to a height, the frame takes it off the picture: a squeezed bar's focus ring is clipped.
+    expect(partCascaded(bar(), "flex-shrink")).toBe("0");
     expect(partCascaded(bar(), "padding-top")).toBe(
       drawn("media-controls", "pt-lip", "padding-top"),
     );
