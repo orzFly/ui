@@ -69,7 +69,10 @@ export function selectorsIn(css: string): selectorParser.Selector[] {
   return found;
 }
 
-/** Whether every class `selector` asks for is among `drawn`: of an `:is()` list one entry is enough, and a `:not()` asks for none. */
+/**
+ * Whether every class `selector` asks for is among `drawn`: of an `:is()` list one entry is enough,
+ * and a `:not()` asks for none. A skin's rules ask for a `data-skin`, which no page is served with.
+ */
 function canMatch(
   selector: selectorParser.Selector,
   drawn: ReadonlySet<string>,
@@ -77,9 +80,11 @@ function canMatch(
   return selector.nodes.every((node) =>
     node.type === "class"
       ? drawn.has(node.value)
-      : node.type === "pseudo" && /^:(is|where|has)$/.test(node.value)
-        ? node.nodes.some((each) => canMatch(each, drawn))
-        : true,
+      : node.type === "attribute" && node.attribute === "data-skin"
+        ? false
+        : node.type === "pseudo" && /^:(is|where|has)$/.test(node.value)
+          ? node.nodes.some((each) => canMatch(each, drawn))
+          : true,
   );
 }
 

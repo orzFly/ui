@@ -3,6 +3,7 @@ import type { Manifest } from "vite";
 import { describe, expect, it } from "vitest";
 import {
   chunksOf,
+  draws,
   fillTemplate,
   fontPreloads,
   selectorsIn,
@@ -46,7 +47,21 @@ const read = (file: string) => {
 };
 const shared = chunksOf(manifest, "index.html");
 
+/** A look a skin turns off, then the skin's own rule, as the Vite plugin writes both. */
+const IN =
+  ":where([data-skin=mine] *):not(:where([data-skin=mine] [data-skin]:not([data-skin=mine]) *))";
+
 describe("a prerendered page's styles", () => {
+  it("draw what a skin turns off, and nothing of the skin, which no page is served in", () => {
+    const drawn = new Set(["XXfZR"]);
+    const reads = (css: string) => draws(selectorsIn(css), drawn);
+    expect(reads(`.XXfZR:not(${IN}):hover{gap:0}`)).toBe(true);
+    expect(reads(`.XXfZR${IN}{gap:0}`)).toBe(false);
+    expect(reads("[data-skin=mine][data-pointer=coarse] .XXfZR{gap:0}")).toBe(
+      false,
+    );
+  });
+
   it("are those of its own chunks, without what index.html links already", () => {
     expect(
       stylesOf(manifest, { file: "page.mdx", html: "" }, shared, read),

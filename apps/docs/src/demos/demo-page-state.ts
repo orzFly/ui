@@ -44,7 +44,10 @@ export function setAboutOpen(open: boolean): void {
 
 const SOURCE = "source";
 const LOOK = "look";
-/** Fired on `window` when this module changes the address; `replaceState` fires nothing itself. */
+/**
+ * Fired on `window` when this module changes the address; `replaceState` fires nothing itself. A demo
+ * whose links carry the rest of the address listens for it by name (releases/location.ts).
+ */
 const CHANGE = "orz-docs:demo-page";
 
 function subscribeAddress(listener: () => void) {
@@ -56,9 +59,9 @@ function subscribeAddress(listener: () => void) {
   };
 }
 
-/** A query may hold `/` and `@` as they are; `?source=@orz/fixtures/inbox.ts` reads as the import. */
+/** A query may hold `/`, `@` and `:` as they are; `?source=@orz/fixtures/inbox.ts` reads as the import. */
 const readable = (search: string) =>
-  search.replace(/%2F/gi, "/").replace(/%40/g, "@");
+  search.replace(/%2F/gi, "/").replace(/%40/g, "@").replace(/%3A/gi, ":");
 
 function replaceAddress(href: string) {
   history.replaceState(history.state, "", href);
@@ -104,31 +107,10 @@ export function useLookParam(): DemoLookParam {
   return useSyncExternalStore(subscribeAddress, readLook, () => null);
 }
 
-/** A query without what the demo page itself keeps there: the demo's own place. */
-export function withoutPageParams(search: string): string {
-  const params = new URLSearchParams(search);
-  params.delete(SOURCE);
-  params.delete(LOOK);
-  const rest = params.toString();
-  return rest === "" ? "" : readable(`?${rest}`);
-}
-
-/**
- * Switches the look, in place as `setSourceParam` does. The demo's place in the address stays, or
- * becomes the one in `place`, the query of the side being left.
- */
-export function setLookParam(
-  look: DemoLookParam,
-  place: string = location.search,
-): void {
-  const params = new URLSearchParams(withoutPageParams(place));
-  if (look !== null) params.set(LOOK, look);
-  const source = readSource();
-  if (source !== null) params.set(SOURCE, source);
-  const search = params.toString();
-  replaceAddress(
-    location.pathname +
-      (search === "" ? "" : readable(`?${search}`)) +
-      location.hash,
-  );
+/** Switches the look, in place as `setSourceParam` does; the demo's place in the address stays. */
+export function setLookParam(look: DemoLookParam): void {
+  const url = new URL(location.href);
+  if (look === null) url.searchParams.delete(LOOK);
+  else url.searchParams.set(LOOK, look);
+  replaceAddress(url.pathname + readable(url.search) + url.hash);
 }

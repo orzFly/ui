@@ -6,9 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:drafting": "vite --config drafting/vite.config.ts",
     "build": "node scripts/build.ts && node scripts/wall.ts --site dist",
-    "build:drafting": "vite build --config drafting/vite.config.ts",
     "build:package": "node scripts/build-package.ts",
     "wall": "node scripts/wall.ts",
     "preview": "vite preview",

@@ -1,11 +1,10 @@
-/* The sheet's own border, which no part of orz draws: the frame main.tsx puts round the app, its
-   zones lettered along the top and down the side as a drawing's are. */
+/* The sheet's own border, which no part of orz draws: the frame drafting-look.tsx puts round the
+   app, its zones lettered along the top and down the side as a drawing's are. */
 @layer components {
   .page {
     position: relative;
-    height: 100dvh;
     padding: 16px;
-    /* The sheet is the window: what stands past its edge is a part held out of sight. */
+    /* The sheet is the box it is given: what stands past its edge is a part held out of sight. */
     overflow: clip;
     font-size: var(--orz-text-ui);
     line-height: var(--orz-text-ui--line-height);
@@ -54,19 +53,21 @@
     text-align-last: justify;
   }
   .page::after {
-    content: "A\A B\A C\A D\A E";
-    inset: 16px auto auto 0;
+    content: "A B C D E";
+    /* Half a zone in from either end here too, and the letters stood one under another. */
+    inset: calc((100% - 32px) / 10 + 16px - 0.5em) auto auto 0;
+    height: calc((100% - 32px) * 0.8 + 1em);
     width: 16px;
-    line-height: calc((100dvh - 32px) / 5);
-    text-align: center;
-    white-space: pre;
+    writing-mode: vertical-lr;
+    text-orientation: upright;
+    text-align: justify;
+    text-align-last: justify;
   }
 
   /* A phone's screen is the sheet trimmed to its border. */
   @media (width < 48rem) {
     .page {
-      padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
-        env(safe-area-inset-left);
+      padding: 0;
       background: var(--orz-background);
     }
     .page::before,

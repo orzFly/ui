@@ -22,6 +22,7 @@ import { toCsv } from "../src/demos/admin/csv.ts";
 import { LATENCY_MS as ADMIN_LATENCY_MS } from "../src/demos/admin/state.ts";
 import { BinaryInspector } from "../src/demos/binary-inspector/binary-inspector.tsx";
 import { ConfigEditor } from "../src/demos/config-editor/config-editor.tsx";
+import { setLookParam } from "../src/demos/demo-page-state.ts";
 import { Gallery } from "../src/demos/gallery/gallery.tsx";
 import { Mail } from "../src/demos/mail/mail.tsx";
 import { LATENCY_MS, PAGE_SIZE } from "../src/demos/mail/mailbox.ts";
@@ -2035,6 +2036,21 @@ describe("releases", () => {
         await new Promise((resolve) => setTimeout(resolve, 50));
       });
       expect(detailTitle(container)).toBe(at(FIRST_OPEN).title);
+    });
+
+    it("keeps what else the page has in the address, in its links as well", async () => {
+      history.replaceState(null, "", "/demos/releases/?look=drafting");
+      const container = await draw(Releases, WIDTHS.desktop);
+      const link = () => titleLink(container, "worker@v1.9.3");
+      expect(link()?.getAttribute("href")).toMatch(
+        /\?release=worker@v1\.9\.3&look=drafting$/,
+      );
+      await click(link());
+      expect(location.search).toBe("?release=worker@v1.9.3&look=drafting");
+      await act(async () => setLookParam(null));
+      expect(link()?.getAttribute("href")).toMatch(
+        /\?release=worker@v1\.9\.3$/,
+      );
     });
 
     it("keeps its place to itself when embedded, its links still the demo page's", async () => {
