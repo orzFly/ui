@@ -2,7 +2,7 @@
 // turned off, to the contracts of the @orz/* packages the app has, before a production build
 // renames what the skin names.
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import postcss, { type CssSyntaxError, type Root } from "postcss";
 import { nameProblems, type Problem } from "../vite/check.ts";
@@ -15,11 +15,11 @@ import {
   unknownLook,
 } from "../vite/contracts.ts";
 import { keptGrounds } from "../vite/grounds.ts";
-import type { OrzApi, OrzOptions } from "../vite/index.ts";
+import type { OrzApi, OrzOptions, OrzSkin } from "../vite/index.ts";
 import { pseudoProblems } from "../vite/pseudos.ts";
 import { partsDrawn } from "../vite/selectors.ts";
 
-export const SKIN_LINT_USAGE = `Usage: orzui skin lint [--config <path> | --unstyled <looks>] [--contract <path>]… <file.css>…
+export const SKIN_LINT_USAGE = `Usage: orzui skin lint [--config <path> | --unstyled <looks>] [--contract <path>]… [<file.css>…]
 
 Checks a skin's stylesheets against the contracts of the app's @orz/* packages: each orz- class it
 names, each class it reads by its text, each part it finds by data-slot, each hit area it paints
@@ -31,8 +31,11 @@ It also names each part a file fills whose look hands the fill's colour down as 
 ground that token names. Told which looks are off, it names the parts of those that no file has a
 rule for. Both are reminders and never fail: give it every stylesheet of the skin.
 
+Given --config and no file, it checks each skin the config names (orz()'s skins) by itself: its
+stylesheet and those it imports by a relative path, for the looks off under it.
+
   --config <path>    The app's Vite config, which is run to read what its orz() is given: the looks
-                     that are off (unstyled), contracts, and hash.
+                     that are off (unstyled), the skins, contracts, and hash.
   --unstyled <looks> The looks that are off, "button,toolbar", or "true" for all, in place of
                      --config's, or in an app without Vite.
   --contract <path>  A contract.json to check against, in place of the default ones: the one this
@@ -220,14 +223,14 @@ export async function skinLint(
       files.push(arg);
     }
   }
-  if (files.length === 0) {
+  const configPath = given["--config"].at(-1);
+  if (files.length === 0 && configPath === undefined) {
     io.err(SKIN_LINT_USAGE);
     return 2;
   }
 
   let config: OrzOptions = {};
   let { cwd } = defaults;
-  const configPath = given["--config"].at(-1);
   if (configPath !== undefined) {
     try {
       const { options, root } = await readConfig(resolve(cwd, configPath));
@@ -237,6 +240,11 @@ export async function skinLint(
       io.err(`orzui: cannot read ${configPath}: ${(error as Error).message}\n`);
       return 2;
     }
+  }
+  const skins = Object.entries(config.skins ?? {});
+  if (files.length === 0 && skins.length === 0) {
+    io.err(SKIN_LINT_USAGE);
+    return 2;
   }
 
   const contractPaths = given["--contract"];
@@ -278,25 +286,89 @@ export async function skinLint(
     given["--unstyled"].length === 0
       ? (config.unstyled ?? false)
       : named.includes("true") || named.filter((look) => look !== "");
-  const off =
-    typeof unstyled === "boolean"
-      ? unstyled
-        ? [...contract.looks.keys()]
-        : []
-      : unstyled;
-  for (const look of off)
-    if (!contract.looks.has(look)) {
-      io.err(`${unknownLook(look, contract)}\n`);
-      return 2;
-    }
+  /** The looks a list names, or null, said why, where one is none. */
+  const looksOf = (
+    list: OrzSkin["unstyled"],
+    where?: string,
+  ): readonly string[] | null => {
+    if (typeof list === "boolean")
+      return list ? [...contract.looks.keys()] : [];
+    const unknown = list.find((look) => !contract.looks.has(look));
+    if (unknown === undefined) return list;
+    io.err(`${unknownLook(unknown, contract, where)}\n`);
+    return null;
+  };
+  const off = looksOf(unstyled);
+  if (off === null) return 2;
+  const check = (paths: readonly NamedFile[], off: ReadonlySet<string>) =>
+    checkSkin(paths, off, contract, config.hash !== false, io);
+  if (files.length > 0)
+    return check(
+      files.map((file) => ({ file, path: file })),
+      new Set(off),
+    );
 
+  let code = 0;
+  for (const [name, skin] of skins) {
+    const more = looksOf(skin.unstyled, `skins.${name}.unstyled`);
+    if (more === null) return 2;
+    if (skins.length > 1) io.out(`${name}\n`);
+    const paths = withImports(resolve(cwd, skin.css));
+    code = Math.max(
+      code,
+      check(
+        paths.map((path) => ({ file: relative(defaults.cwd, path), path })),
+        new Set([...off, ...more]),
+      ),
+    );
+  }
+  return code;
+}
+
+/** A stylesheet by its path, and by what the output calls it. */
+interface NamedFile {
+  file: string;
+  path: string;
+}
+
+const IMPORT_RE = /^\s*(?:url\(\s*)?["']?([^"')\s]+)/i;
+
+/** A stylesheet and those it brings by a relative path, theirs too, each once and after what it imports. */
+function withImports(path: string, seen = new Set<string>()): string[] {
+  seen.add(path);
+  const found: string[] = [];
+  let css: string;
+  try {
+    css = readFileSync(path, "utf8");
+  } catch {
+    return [path]; // Reading it to check it says why.
+  }
+  // Read by its text, as a file that does not parse is reported where it is checked.
+  for (const [, params] of css.matchAll(/@import\s+([^;]+);/gi)) {
+    const [, target = ""] = IMPORT_RE.exec(params) ?? [];
+    const next = resolve(dirname(path), target);
+    // A name alone may be a file beside this one or a package's, and the build looks for both.
+    if (!/^\.\.?\//.test(target) && !existsSync(next)) continue;
+    if (!seen.has(next)) found.push(...withImports(next, seen));
+  }
+  return [...found, path];
+}
+
+/** Checks the stylesheets of one skin, `off` the looks that are off under it, and gives the exit code. */
+function checkSkin(
+  files: readonly NamedFile[],
+  off: ReadonlySet<string>,
+  contract: MergedContract,
+  hash: boolean,
+  io: Io,
+): number {
   const sheets: Sheet[] = [];
   let unreadable = false;
-  for (const file of files) {
+  for (const { file, path } of files) {
     try {
       sheets.push({
         file,
-        root: postcss.parse(readFileSync(file, "utf8"), { from: file }),
+        root: postcss.parse(readFileSync(path, "utf8"), { from: path }),
       });
     } catch (error) {
       unreadable = true;
@@ -326,7 +398,7 @@ export async function skinLint(
     let problems: Problem[];
     try {
       problems = [
-        ...nameProblems(root, contract, config.hash !== false),
+        ...nameProblems(root, contract, hash),
         ...pseudoProblems(root, contract.pseudos),
         ...varProblems(root, contract.tokens, declared),
       ];
