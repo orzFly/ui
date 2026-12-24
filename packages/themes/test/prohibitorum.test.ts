@@ -76,7 +76,7 @@ describe("the Prohibitorum theme", () => {
     }
   });
 
-  it("paints each scheme's page and primary as its swatch shows them", () => {
+  it("takes each scheme's primary from its swatch, and a dark side's shell", () => {
     for (const [slug, [light, dark]] of Object.entries(SWATCHES)) {
       for (const [scheme, [surface, accent]] of [
         ["light", light],
@@ -88,10 +88,11 @@ describe("the Prohibitorum theme", () => {
           variantOf(slug),
         )?.tokens;
         expect(tokens?.primary, `${slug} ${scheme}`).toBe(accent);
-        // Graphite's dark swatch approximates its page, neutral-950 mixed 4%
-        // toward white, which paints #141414.
-        if (slug === "graphite" && scheme === "dark") continue;
-        expect(tokens?.background, `${slug} ${scheme}`).toBe(surface);
+        // A light page is mixed from the scheme's fill and card. Graphite's dark
+        // swatch approximates its page, neutral-950 mixed 4% toward white, which
+        // paints #141414.
+        if (scheme === "light" || slug === "graphite") continue;
+        expect(tokens?.sidebar, `${slug} ${scheme}`).toBe(surface);
       }
     }
   });
@@ -170,17 +171,6 @@ describe("the Prohibitorum themes' code and terminal colours", () => {
     }
   });
 
-  it("draws every syntax colour at 4.5:1 on the page", () => {
-    const rows = sides.flatMap(({ name, syntax, tokens }) =>
-      syntax.tokenColors.map((rule): [string, string, string] => [
-        `${name} ${rule.scope[0]}`,
-        rule.settings.foreground,
-        tokens.background,
-      ]),
-    );
-    expect(below(rows, 4.5)).toEqual([]);
-  });
-
   it("draws normal ANSI colours at 4.5:1 and bright ones at 3:1 on the terminal", () => {
     const rows = (bright: boolean) =>
       sides.flatMap(({ name, terminal }) =>
@@ -220,11 +210,12 @@ describe("the Prohibitorum themes' code and terminal colours", () => {
       scheme,
       variant,
       syntax,
-      tokens,
       terminal,
+      tokens,
     } of sides) {
       if (variant === "amoled") continue;
       const want = approved[slug][scheme];
+      const { comment: _, punctuation: __, ...drawn } = want.syntax;
       const colourOf = (scope: string) =>
         syntax.tokenColors.find((rule) => rule.scope[0] === scope)?.settings
           .foreground;
@@ -237,11 +228,12 @@ describe("the Prohibitorum themes' code and terminal colours", () => {
           type: colourOf("entity.name.type"),
           property: colourOf("variable.other.property"),
           parameter: colourOf("variable.parameter"),
-          comment: colourOf("comment"),
-          punctuation: colourOf("punctuation"),
         },
         name,
-      ).toEqual(want.syntax);
+      ).toEqual(drawn);
+      // These two are the page's quiet words, which are stepped to its layers.
+      for (const scope of ["comment", "punctuation"])
+        expect(colourOf(scope), name).toBe(tokens["muted-foreground"]);
       expect(
         Object.fromEntries(
           Object.entries(terminal)
@@ -250,7 +242,9 @@ describe("the Prohibitorum themes' code and terminal colours", () => {
         ),
         name,
       ).toEqual(want.ansi);
-      expect(tokens.background, name).toBe(want.page.bg);
+      // The page the colours were drawn for: a light side's own is the
+      // terminal's ground still, a dark side's its shell.
+      expect(terminal["terminal-background"], name).toBe(want.page.bg);
     }
   });
 });

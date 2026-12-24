@@ -77,8 +77,8 @@ part in it the bar's `size`, so a row of commands, with a segmented control amon
   **Revoke…** on each token. A single action for the whole view is default size and stands apart.
 - On a pointer, a row's secondary actions can wait in a `DropdownMenu` behind a `⋯` button; they
   are not hidden until hover, which leaves keyboard and touch users nothing to press.
-- Dense is not cramped: rows keep `gap-2` between their parts and a {px("h-row")}px row height with
-  a mouse, so a misclick lands on the right row.
+- Dense is not cramped: rows keep `gap-2` between their parts and a {same(px("h-row"), px(button()))}px row height with
+  a mouse, a button's own, so a misclick lands on the right row and a button in one never opens it up.
 
 <Example of={ThreadRows} />
 

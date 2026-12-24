@@ -1,10 +1,8 @@
 import { amoled } from "../amoled.ts";
-import { oklchOf } from "../color.ts";
+import { layered } from "../layers.ts";
 import { markerOf } from "../marker.ts";
-import { contrast, rgbOf } from "../rgb.ts";
-import { selectionOf } from "../selection.ts";
+import { rgbOf } from "../rgb.ts";
 import { pierreLightSyntax } from "../syntax.ts";
-import { tagColorsOf } from "../tag.ts";
 import type {
   ColorScheme,
   Palette,
@@ -16,9 +14,8 @@ import type {
 
 /*
  * A Japanese company's portal: a grey page with white cards, crisp rules,
- * ink like #333, a cream highlight on the current row, and the company's
- * colour on the primary and the sidebar. The neutrals lean a trace toward
- * that colour's hue, so each dye carries its own page.
+ * ink like #333, and the company's colour on the primary. The neutrals lean a
+ * trace toward that colour's hue, so each dye carries its own page.
  *
  * Each dye is a traditional colour, its value from the Japanese traditional
  * colour lists (和色大辞典, colordic.org): on light the primary is that value,
@@ -80,51 +77,27 @@ const DYES: Record<string, Dye> = {
   },
 };
 
-/** Lightness and chroma of each neutral; the hue is the dye's. */
-const NEUTRALS: Record<
-  ColorScheme,
-  Record<
-    | "page"
-    | "card"
-    | "popover"
-    | "ink"
-    | "quiet"
-    | "quietInk"
-    | "rule"
-    | "field"
-    | "sidebar",
-    [number, number]
-  >
-> = {
+/**
+ * Lightness and chroma of each neutral a side names, for `layered` to build its
+ * layers from; the hue is the dye's.
+ */
+const NEUTRALS = {
   light: {
-    page: [0.955, 0.006],
     card: [1, 0],
-    popover: [1, 0],
+    groove: [0.955, 0.006],
     ink: [0.27, 0.01],
-    quiet: [0.955, 0.006],
     quietInk: [0.47, 0.012],
     rule: [0.84, 0.008],
     field: [0.62, 0.012],
-    sidebar: [0.962, 0.02],
   },
   dark: {
     page: [0.18, 0.01],
-    card: [0.18, 0.01],
-    popover: [0.21, 0.012],
     ink: [0.94, 0.008],
-    quiet: [0.225, 0.012],
     quietInk: [0.74, 0.016],
     rule: [0.42, 0.016],
     field: [0.55, 0.018],
-    sidebar: [0.225, 0.012],
   },
-};
-
-/** The current row's highlight: a portal's cream marker, on dark a dim amber. */
-const HIGHLIGHT: Record<ColorScheme, string> = {
-  light: "oklch(0.965 0.05 95)",
-  dark: "oklch(0.31 0.035 85)",
-};
+} satisfies Record<ColorScheme, Record<string, [number, number]>>;
 
 /** Tessera's status colours, the diff's, and the charts', which carry no dye. */
 const FIXED: Record<
@@ -225,91 +198,88 @@ const hex = (value: string) =>
     .map((v) => v.toString(16).padStart(2, "0"))
     .join("")}`;
 
-/**
- * The current place on the sidebar: the sidebar stepped in lightness (deeper
- * on light, lighter on dark) only until it stands 1.2:1 off it, the floor
- * test/contrast.test.ts holds, so status text keeps 4.5:1 on it.
- */
-function sidebarAccent(scheme: ColorScheme, hue: number): string {
-  const [lightness] = NEUTRALS[scheme].sidebar;
-  const chroma = scheme === "light" ? 0.04 : 0.03;
-  const step = scheme === "light" ? -0.002 : 0.002;
-  const sidebar = rgbOf(ok(lightness, NEUTRALS[scheme].sidebar[1], hue));
-  for (let i = 1; i <= 200; i++) {
-    const fill = ok(
-      Math.round((lightness + i * step) * 1e3) / 1e3,
-      chroma,
-      hue,
-    );
-    if (contrast(rgbOf(fill), sidebar) >= 1.2) return fill;
-  }
-  throw new Error(`kabushiki: no ${scheme} sidebar accent at hue ${hue}`);
-}
-
-function paletteOf(dye: Dye, scheme: ColorScheme): Palette {
-  const n = Object.fromEntries(
+/** Each neutral of a side, in the dye's hue. */
+function neutralsOf<S extends ColorScheme>(dye: Dye, scheme: S) {
+  return Object.fromEntries(
     Object.entries(NEUTRALS[scheme]).map(([role, [l, c]]) => [
       role,
       ok(l, c, dye.hue),
     ]),
-  ) as Record<keyof (typeof NEUTRALS)["light"], string>;
+  ) as Record<keyof (typeof NEUTRALS)[S], string>;
+}
+
+/** The colours a side names whichever scheme it is. */
+function namedOf(
+  dye: Dye,
+  scheme: ColorScheme,
+  n: Record<"ink" | "quietInk" | "rule" | "field", string>,
+  reversed: string,
+) {
   const primary = dye[scheme];
-  const tokens = {
+  return {
     ...FIXED[scheme],
-    background: n.page,
     foreground: n.ink,
-    card: n.card,
-    "card-foreground": n.ink,
-    popover: n.popover,
-    "popover-foreground": n.ink,
     primary,
-    "primary-foreground": scheme === "light" ? "#ffffff" : n.page,
-    secondary: n.quiet,
-    "secondary-foreground": n.ink,
-    muted: n.quiet,
+    "primary-foreground": reversed,
     "muted-foreground": n.quietInk,
-    accent: HIGHLIGHT[scheme],
-    "accent-foreground": n.ink,
     border: n.rule,
     input: n.field,
     ring: primary,
-    "selection-foreground": n.ink,
-    sidebar: n.sidebar,
-    "sidebar-foreground": n.ink,
     "sidebar-primary": primary,
-    "sidebar-primary-foreground": scheme === "light" ? "#ffffff" : n.page,
-    "sidebar-accent": sidebarAccent(scheme, dye.hue),
-    "sidebar-accent-foreground": n.ink,
-    "sidebar-border": n.rule,
+    "sidebar-primary-foreground": reversed,
     "sidebar-ring": primary,
-  } as Tokens;
-  // oklch() throughout the dark side, so amoled() can derive the AMOLED variant.
-  const dark = (value: string) => (scheme === "dark" ? oklchOf(value) : value);
-  tokens.marker = dark(markerOf(tokens));
-  tokens.selection = dark(selectionOf(tokens));
-  Object.assign(tokens, tagColorsOf(tokens, scheme));
-  const ground = scheme === "light" ? n.card : n.page;
-  return {
-    tokens,
-    terminal: {
-      "terminal-background": hex(ground),
-      "terminal-foreground": hex(n.ink),
-      "terminal-cursor": hex(n.ink),
-      ...ANSI[scheme],
+  };
+}
+
+function lightOf(dye: Dye): Palette {
+  const n = neutralsOf(dye, "light");
+  const laid = layered(
+    {
+      ...namedOf(dye, "light", n, "#ffffff"),
+      card: n.card,
+      popover: n.card,
+      muted: n.groove,
+      "sidebar-border": n.rule,
     },
+    "light",
+  );
+  const tokens: Tokens = { ...laid, marker: markerOf(laid) };
+  return { tokens, terminal: terminalOf("light", n.card, n.ink) };
+}
+
+// oklch() throughout, so amoled() can derive the AMOLED variant.
+function darkOf(dye: Dye): Palette {
+  const n = neutralsOf(dye, "dark");
+  const tokens: Tokens = layered(
+    { ...namedOf(dye, "dark", n, n.page), background: n.page },
+    "dark",
+  );
+  return { tokens, terminal: terminalOf("dark", n.page, n.ink) };
+}
+
+function terminalOf(
+  scheme: ColorScheme,
+  ground: string,
+  ink: string,
+): TerminalTokens {
+  return {
+    "terminal-background": hex(ground),
+    "terminal-foreground": hex(ink),
+    "terminal-cursor": hex(ink),
+    ...ANSI[scheme],
   };
 }
 
 const { kon, ...others } = DYES;
-const variants = (scheme: ColorScheme): Record<string, Variant> =>
+const variants = (paletteOf: (dye: Dye) => Palette): Record<string, Variant> =>
   Object.fromEntries(
     Object.entries(others).map(([id, dye]) => {
-      const { tokens, terminal } = paletteOf(dye, scheme);
+      const { tokens, terminal } = paletteOf(dye);
       return [id, { label: dye.label, tokens, terminal }];
     }),
   );
-const lightPalette = paletteOf(kon, "light");
-const darkPalette = paletteOf(kon, "dark");
+const lightPalette = lightOf(kon);
+const darkPalette = darkOf(kon);
 
 export const kabushiki: Theme = {
   id: "kabushiki",
@@ -318,10 +288,10 @@ export const kabushiki: Theme = {
   light: {
     ...lightPalette,
     syntax: pierreLightSyntax("orz-kabushiki-light", lightPalette.tokens),
-    variants: variants("light"),
+    variants: variants(lightOf),
   },
   dark: {
     ...darkPalette,
-    variants: { ...variants("dark"), amoled: amoled(darkPalette) },
+    variants: { ...variants(darkOf), amoled: amoled(darkPalette) },
   },
 };

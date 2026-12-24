@@ -54,7 +54,7 @@ const wrapToggle: ContentRenderer = {
           </ContentTitleBarControls>
         )}
         {text.status === "error" ? (
-          <div className="flex items-center gap-2 text-destructive text-ui">
+          <div className="flex items-center gap-2 text-destructive-ink text-ui">
             {text.error.message}
             <Button size="xs" variant="outline" onClick={text.retry}>
               Retry

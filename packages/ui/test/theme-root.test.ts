@@ -102,11 +102,13 @@ describe("theme.css, a root of its own", () => {
   });
 
   it("works out the depth tokens again on the root, before .dark does", () => {
-    const depth = THEME.indexOf(`:root, ${ROOT} { --orz-shadow-tint:`);
+    const depth = THEME.indexOf(
+      `:root, ${ROOT} { --orz-ground: var(--orz-background);`,
+    );
     expect(depth).toBeGreaterThan(0);
-    expect(
-      THEME.indexOf(".dark { --orz-shadow-raised:", depth),
-    ).toBeGreaterThan(depth);
+    expect(THEME.indexOf(".dark { --orz-color-groove:", depth)).toBeGreaterThan(
+      depth,
+    );
   });
 
   it("draws the root as <body> is, from its own tokens, under a class", () => {

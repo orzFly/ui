@@ -123,7 +123,7 @@
     @apply bg-foreground shadow-[0_0_0_1px_color-mix(in_oklab,var(--orz-background)_70%,transparent)];
   }
   .orz-compare-swipe-grip {
-    @apply grid place-items-center rounded-full bg-foreground text-background shadow-menu;
+    @apply grid place-items-center rounded-full bg-foreground text-background shadow-overlay;
   }
   .orz-compare-swipe-grip[data-draggable] {
     @apply cursor-ew-resize after:rounded-full;
@@ -161,7 +161,7 @@
     @apply text-muted-foreground;
   }
   .orz-compare-label-changed {
-    @apply rounded-[min(var(--orz-radius-chip),3px)] px-0.5 text-inherit;
+    @apply rounded-[min(var(--orz-radius-chip),3px)] px-0.5 text-foreground;
   }
   .orz-compare-label--side-before .orz-compare-label-changed {
     @apply bg-[color-mix(in_oklab,var(--orz-diff-deletion)_18%,transparent)];

@@ -55,9 +55,9 @@ export function RunSummary() {
                 <TableCell>
                   <span className="flex items-center gap-1.5">
                     {job.status === "failed" ? (
-                      <CircleXIcon className="size-4 text-destructive" />
+                      <CircleXIcon className="size-4 text-destructive-ink" />
                     ) : (
-                      <CircleCheckIcon className="size-4 text-success" />
+                      <CircleCheckIcon className="size-4 text-success-ink" />
                     )}
                     {job.status === "failed" ? "Failed" : "Passed"}
                   </span>

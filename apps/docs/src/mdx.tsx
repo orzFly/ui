@@ -299,7 +299,7 @@ function Names({ of }: { of: readonly string[] }) {
   ));
 }
 
-/** The most tokens a row of `HandedDown` lists; a masthead's are every colour there is. */
+/** The most tokens a row of `HandedDown` lists, as a look may set any number. */
 const LISTED = 4;
 
 /** The tokens each look sets for what stands in its parts, which a skin sets once the look is off. */

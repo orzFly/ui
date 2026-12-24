@@ -30,7 +30,7 @@
   }
 
   .orz-sheet-content {
-    @apply gap-4 bg-popover [--orz-background:var(--orz-popover)] text-ui text-popover-foreground shadow-overlay outline-none transition duration-(--orz-duration-sheet) ease-in-out data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0;
+    @apply gap-4 bg-popover [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)] text-ui text-popover-foreground shadow-overlay outline-none transition duration-(--orz-duration-sheet) ease-in-out data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0;
   }
   .orz-sheet-content--side-top {
     @apply border-b data-open:slide-in-from-top-sheet data-closed:slide-out-to-top-sheet;

@@ -7,11 +7,7 @@
    A flush one (`data-flush`) has no frame and no inline padding, for a field whose row draws its
    edge (a composer's To and Subject). It weighs as the field's own class, `:where()` round the
    attribute, as the classes it replaced did: a disabled one still takes the disabled fill,
-   which weighs more.
-
-   On a masthead its edge is a step over the bar, so the well reads as cut into it; the bar's
-   colour is the masthead's own (theme.css, `masthead-band`), and the page's stands in only
-   outside one, where this never matches. */
+   which weighs more. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -22,13 +18,5 @@
   }
   .orz-input:where([data-flush]) {
     @apply border-0 bg-transparent px-0 shadow-none dark:bg-transparent;
-  }
-}
-
-@layer orz.context {
-  .orz-masthead .orz-input {
-    --orz-input: oklch(
-      from var(--orz-masthead-band, var(--orz-background)) calc(l + 0.1) c h
-    );
   }
 }

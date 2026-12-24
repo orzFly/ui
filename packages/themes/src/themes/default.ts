@@ -1,62 +1,54 @@
 import { amoled } from "../amoled.ts";
+import { layered } from "../layers.ts";
 import { markerOf } from "../marker.ts";
 import { pierreLightSyntax } from "../syntax.ts";
-import type { Palette, Theme, Variant } from "../types.ts";
+import type { Palette, Theme, Tokens, Variant } from "../types.ts";
 
 const lightPalette: Palette = {
-  tokens: {
-    // Projection of @pierre/diffs 1.3.5 / @shikijs/themes 4.4.3: gitDecoration → terminal ANSI → Pierre's light/dark fallback.
-    "diff-addition": "#18a46c",
-    "diff-deletion": "#d52c36",
-    // Neutral: white cards a step above a grey page, near-black ink, a
-    // graphite primary light enough for a raised control's highlight and
-    // shade to show on it, and colour left to status and tags.
-    background: "#f4f4f2",
-    foreground: "#161615",
-    card: "#ffffff",
-    "card-foreground": "#161615",
-    popover: "#ffffff",
-    "popover-foreground": "#161615",
-    primary: "#3c3c39",
-    "primary-foreground": "#ffffff",
-    secondary: "#efefec",
-    "secondary-foreground": "#161615",
-    muted: "#efefec",
-    "muted-foreground": "#5b5b57",
-    accent: "#eaeae6",
-    "accent-foreground": "#161615",
-    destructive: "#c00e2c",
-    success: "#116e37",
-    warning: "#8a5200",
-    border: "#dcdcd6",
-    input: "#8a8a83",
-    ring: "#3c3c39",
-    marker: "#d5d5d3",
-    selection: "#d8e0ef",
-    "selection-foreground": "#161615",
-    "chart-1": "#2f6fd0",
-    "chart-2": "#1f8a4c",
-    "chart-3": "#b46a00",
-    "chart-4": "#b03a96",
-    "chart-5": "#0d8585",
-    "tag-red": "oklch(0.505 0.16 25)",
-    "tag-orange": "oklch(0.495 0.126 55)",
-    "tag-yellow": "oklch(0.485 0.103 88)",
-    "tag-green": "oklch(0.465 0.14 148)",
-    "tag-teal": "oklch(0.455 0.083 190)",
-    "tag-blue": "oklch(0.475 0.16 255)",
-    "tag-purple": "oklch(0.5 0.16 300)",
-    "tag-pink": "oklch(0.505 0.16 350)",
-    "tag-gray": "oklch(0.485 0.002 106.576)",
-    sidebar: "#fafaf8",
-    "sidebar-foreground": "#161615",
-    "sidebar-primary": "#3c3c39",
-    "sidebar-primary-foreground": "#ffffff",
-    "sidebar-accent": "#e3e3de",
-    "sidebar-accent-foreground": "#161615",
-    "sidebar-border": "#dcdcd6",
-    "sidebar-ring": "#3c3c39",
-  },
+  tokens: layered(
+    {
+      // Projection of @pierre/diffs 1.3.5 / @shikijs/themes 4.4.3: gitDecoration → terminal ANSI → Pierre's light/dark fallback.
+      "diff-addition": "#18a46c",
+      "diff-deletion": "#d52c36",
+      // Neutral: white cards a step above a grey page, near-black ink, a
+      // graphite primary light enough for a raised control's highlight and
+      // shade to show on it, and colour left to status and tags.
+      foreground: "#161615",
+      card: "#ffffff",
+      popover: "#ffffff",
+      primary: "#3c3c39",
+      "primary-foreground": "#ffffff",
+      muted: "#efefec",
+      "muted-foreground": "#5b5b57",
+      destructive: "#c00e2c",
+      success: "#116e37",
+      warning: "#8a5200",
+      border: "#dcdcd6",
+      input: "#8a8a83",
+      ring: "#3c3c39",
+      marker: "#d5d5d3",
+      selection: "#d8e0ef",
+      "chart-1": "#2f6fd0",
+      "chart-2": "#1f8a4c",
+      "chart-3": "#b46a00",
+      "chart-4": "#b03a96",
+      "chart-5": "#0d8585",
+      "tag-red": "oklch(0.505 0.16 25)",
+      "tag-orange": "oklch(0.495 0.126 55)",
+      "tag-yellow": "oklch(0.485 0.103 88)",
+      "tag-green": "oklch(0.465 0.14 148)",
+      "tag-teal": "oklch(0.455 0.083 190)",
+      "tag-blue": "oklch(0.475 0.16 255)",
+      "tag-purple": "oklch(0.5 0.16 300)",
+      "tag-pink": "oklch(0.505 0.16 350)",
+      "tag-gray": "oklch(0.485 0.002 106.576)",
+      "sidebar-primary": "#3c3c39",
+      "sidebar-primary-foreground": "#ffffff",
+      "sidebar-border": "#dcdcd6",
+      "sidebar-ring": "#3c3c39",
+    },
+    "light",
+  ),
   terminal: {
     // VS Code Light+ terminal defaults, https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts
     // Cursor falls back to the foreground and selection to editor.selectionBackground's default, as in VS Code: https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/browser/xterm/xtermTerminal.ts
@@ -83,60 +75,45 @@ const lightPalette: Palette = {
   },
 };
 
+const darkOwn = {
+  "diff-addition": "#07c480",
+  "diff-deletion": "#ff2e3f",
+  // The light side's roles from a near-black ground up, and a light graphite
+  // primary, a step under the ink as the light side's is a step over it. oklch
+  // throughout, so amoled() can derive the AMOLED variant.
+  background: "oklch(0.17 0.004 286)",
+  foreground: "oklch(0.94 0.003 286)",
+  primary: "oklch(0.82 0.004 286)",
+  "primary-foreground": "oklch(0.19 0.004 286)",
+  "muted-foreground": "oklch(0.72 0.01 286)",
+  destructive: "oklch(0.7 0.17 22)",
+  success: "oklch(0.74 0.15 150)",
+  warning: "oklch(0.8 0.14 75)",
+  border: "oklch(0.31 0.004 286)",
+  input: "oklch(0.53 0.004 286)",
+  ring: "oklch(0.82 0.004 286)",
+  selection: "oklch(0.358 0.044 266.75)",
+  "chart-1": "oklch(0.72 0.12 255)",
+  "chart-2": "oklch(0.72 0.15 150)",
+  "chart-3": "oklch(0.78 0.14 75)",
+  "chart-4": "oklch(0.7 0.16 330)",
+  "chart-5": "oklch(0.74 0.12 195)",
+  "tag-red": "oklch(0.72 0.13 25)",
+  "tag-orange": "oklch(0.72 0.13 55)",
+  "tag-yellow": "oklch(0.72 0.13 88)",
+  "tag-green": "oklch(0.72 0.13 148)",
+  "tag-teal": "oklch(0.72 0.124 190)",
+  "tag-blue": "oklch(0.72 0.13 255)",
+  "tag-purple": "oklch(0.72 0.13 300)",
+  "tag-pink": "oklch(0.72 0.13 350)",
+  "tag-gray": "oklch(0.72 0.003 286)",
+  "sidebar-primary": "oklch(0.82 0.004 286)",
+  "sidebar-primary-foreground": "oklch(0.19 0.004 286)",
+  "sidebar-ring": "oklch(0.82 0.004 286)",
+};
+
 const darkPalette: Palette = {
-  tokens: {
-    "diff-addition": "#07c480",
-    "diff-deletion": "#ff2e3f",
-    // The light side's roles on a near-black page, cards a step lighter and
-    // primary a light graphite, a step under the ink as the light side's is
-    // a step over it. oklch throughout, so amoled() can derive the
-    // AMOLED variant.
-    background: "oklch(0.17 0.004 286)",
-    foreground: "oklch(0.94 0.003 286)",
-    card: "oklch(0.215 0.004 286)",
-    "card-foreground": "oklch(0.94 0.003 286)",
-    popover: "oklch(0.23 0.004 286)",
-    "popover-foreground": "oklch(0.94 0.003 286)",
-    primary: "oklch(0.82 0.004 286)",
-    "primary-foreground": "oklch(0.19 0.004 286)",
-    secondary: "oklch(0.25 0.004 286)",
-    "secondary-foreground": "oklch(0.94 0.003 286)",
-    muted: "oklch(0.25 0.004 286)",
-    "muted-foreground": "oklch(0.72 0.01 286)",
-    accent: "oklch(0.285 0.004 286)",
-    "accent-foreground": "oklch(0.94 0.003 286)",
-    destructive: "oklch(0.7 0.17 22)",
-    success: "oklch(0.74 0.15 150)",
-    warning: "oklch(0.8 0.14 75)",
-    border: "oklch(0.31 0.004 286)",
-    input: "oklch(0.53 0.004 286)",
-    ring: "oklch(0.82 0.004 286)",
-    marker: "oklch(0.349 0.003 286.221)",
-    selection: "oklch(0.358 0.044 266.75)",
-    "selection-foreground": "oklch(0.94 0.003 286)",
-    "chart-1": "oklch(0.72 0.12 255)",
-    "chart-2": "oklch(0.72 0.15 150)",
-    "chart-3": "oklch(0.78 0.14 75)",
-    "chart-4": "oklch(0.7 0.16 330)",
-    "chart-5": "oklch(0.74 0.12 195)",
-    "tag-red": "oklch(0.72 0.13 25)",
-    "tag-orange": "oklch(0.72 0.13 55)",
-    "tag-yellow": "oklch(0.72 0.13 88)",
-    "tag-green": "oklch(0.72 0.13 148)",
-    "tag-teal": "oklch(0.72 0.124 190)",
-    "tag-blue": "oklch(0.72 0.13 255)",
-    "tag-purple": "oklch(0.72 0.13 300)",
-    "tag-pink": "oklch(0.72 0.13 350)",
-    "tag-gray": "oklch(0.72 0.003 286)",
-    sidebar: "oklch(0.19 0.004 286)",
-    "sidebar-foreground": "oklch(0.94 0.003 286)",
-    "sidebar-primary": "oklch(0.82 0.004 286)",
-    "sidebar-primary-foreground": "oklch(0.19 0.004 286)",
-    "sidebar-accent": "oklch(0.28 0.004 286)",
-    "sidebar-accent-foreground": "oklch(0.94 0.003 286)",
-    "sidebar-border": "oklch(0.31 0.004 286)",
-    "sidebar-ring": "oklch(0.82 0.004 286)",
-  },
+  tokens: layered(darkOwn, "dark"),
   terminal: {
     // VS Code Dark+ terminal defaults, https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts
     // Cursor falls back to the foreground and selection to editor.selectionBackground's default, as in VS Code: https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/browser/xterm/xtermTerminal.ts
@@ -210,25 +187,27 @@ const ACCENTS: Record<string, { label: string; light: string; dark: string }> =
     },
   };
 
-// The marker square follows the accent, worked out as for a palette that
-// names none, so a marker badge's count holds 4.5:1 on it.
+// The marker square follows the accent: on light worked out as for a palette
+// that names none, so a marker badge's count holds 4.5:1 on it, on dark the
+// layer it always is.
 function accents(
-  palette: Palette,
   scheme: "light" | "dark",
+  layer: (primary: string) => Pick<Tokens, "ring" | "sidebar-ring" | "marker">,
 ): Record<string, Variant> {
   return Object.fromEntries(
     Object.entries(ACCENTS).map(([id, accent]) => {
       const primary = accent[scheme];
+      const { ring, "sidebar-ring": sidebarRing, marker } = layer(primary);
       return [
         id,
         {
           label: accent.label,
           tokens: {
             primary,
-            ring: primary,
+            ring,
             "sidebar-primary": primary,
-            "sidebar-ring": primary,
-            marker: markerOf({ ...palette.tokens, primary }),
+            "sidebar-ring": sidebarRing,
+            marker,
           },
         },
       ];
@@ -243,12 +222,25 @@ export const defaultTheme: Theme = {
   light: {
     ...lightPalette,
     syntax: pierreLightSyntax("orz-default-light", lightPalette.tokens),
-    variants: accents(lightPalette, "light"),
+    variants: accents("light", (primary) => {
+      const tokens = {
+        ...lightPalette.tokens,
+        primary,
+        ring: primary,
+        "sidebar-ring": primary,
+      };
+      return { ...layered(tokens, "light"), marker: markerOf(tokens) };
+    }),
   },
   dark: {
     ...darkPalette,
     variants: {
-      ...accents(darkPalette, "dark"),
+      ...accents("dark", (primary) =>
+        layered(
+          { ...darkOwn, primary, ring: primary, "sidebar-ring": primary },
+          "dark",
+        ),
+      ),
       amoled: amoled(darkPalette),
     },
   },

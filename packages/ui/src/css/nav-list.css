@@ -66,7 +66,7 @@
     .orz-nav-list-link:not(
       :where(.orz-nav-list--variant-rows) :where(.orz-nav-list--variant-rail) *
     ) {
-    @apply items-center gap-2 px-3 text-left text-ui text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset data-current:bg-tint data-current:font-medium data-current:text-tint-ink data-current:state-cue;
+    @apply items-center gap-2 px-3 text-left text-ui text-muted-foreground transition-colors outline-none select-none hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-current:[--orz-muted-foreground:currentColor] hover:bg-highlight hover:text-foreground focus-visible:focus-ring-inset data-current:bg-tint data-current:font-medium data-current:text-tint-ink data-current:state-cue;
   }
   :where(.orz-nav-list--variant-rail)
     .orz-nav-list-link:not(
@@ -97,7 +97,7 @@
     @apply outline-none;
   }
   .orz-nav-list-group-toggle[data-icon-only] {
-    @apply flex shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset;
+    @apply flex shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-highlight hover:text-foreground focus-visible:focus-ring-inset;
   }
   .orz-nav-list-group-toggle:not([data-icon-only]) {
     @apply -mx-3 flex flex-1 items-center gap-2 pl-3 text-left focus-visible:focus-ring;
@@ -136,7 +136,7 @@
     )
     .orz-nav-list-group-row
     .orz-nav-list-link {
-    @apply font-medium text-tint-ink state-cue;
+    @apply font-medium text-tint-ink [--orz-muted-foreground:currentColor] state-cue;
   }
   :where(.orz-nav-list-group)[data-state="closed"]:has(
       .orz-nav-list-group-content [aria-current]

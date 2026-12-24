@@ -1,8 +1,10 @@
 /* Drafting: the app is one drawing sheet. Ink, the theme's foreground, draws what is there. A blue
    layer over it, the theme's `--orz-tag-blue`, draws only measurement and state: a count, the current
    row, what is picked, the focus. No colour is written here, only mixed from the theme's tokens,
-   so every palette and either mode carries the skin, and the radii and the sizes of type are the
-   theme's too, so a part left to its default look sits beside a drawn one. */
+   so every palette and either mode carries the skin. The corners, the heights and the smallest type
+   are the sheet's own, as its lines are laid out to them, and set here one by one: the page has worked
+   each of them out before the sheet sets anything, so a `--orz-radius` of its own would reach none. A
+   part left to its default look takes them too, and sits beside a drawn one. */
 @layer components {
   :root {
     --ds-ink: var(--orz-foreground);
@@ -102,6 +104,35 @@
        frame fades between the drawn boxes round it, and focus in the blue too. */
     --orz-border: var(--ds-rule-ink);
     --orz-ring: var(--ds-blue);
+
+    --orz-radius-control: 0.125rem;
+    --orz-radius-item: 0;
+    --orz-radius-frame: 0.125rem;
+    --orz-radius-surface: 0;
+    --orz-radius-overlay: 0.125rem;
+    --orz-radius-chip: 0.125rem;
+
+    --orz-spacing-control: 1.75rem;
+    --orz-spacing-control-lg: 2rem;
+    --orz-spacing-row: 1.75rem;
+    /* What each leaves of a finger's room, by theme.css's own sums. */
+    --orz-spacing-hit: calc(
+      (var(--orz-spacing-touch) - var(--orz-spacing-control)) /
+      2
+    );
+    --orz-spacing-hit-lg: calc(
+      (var(--orz-spacing-touch) - var(--orz-spacing-control-lg)) /
+      2
+    );
+    --orz-spacing-field-touch: max(var(--orz-spacing-control), 2rem);
+    --orz-spacing-hit-field: calc(
+      (var(--orz-spacing-touch) - var(--orz-spacing-field-touch)) /
+      2
+    );
+
+    --orz-text-ui-xs: 0.6875rem;
+    --orz-text-ui-2xs: 0.6875rem;
+    --orz-text-ui-3xs: 0.6875rem;
   }
 
   /* What a finger changes and a base file leaves to the look: a field's text is 16px, or a phone

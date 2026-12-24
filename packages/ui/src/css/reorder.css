@@ -54,7 +54,7 @@
 /* A row's lifted and sliding looks, over its host's. */
 @layer orz.context {
   .orz-reorder-item[data-lifted] {
-    @apply bg-popover text-popover-foreground shadow-menu ring-1 ring-border;
+    @apply bg-popover text-popover-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-overlay ring-1 ring-border;
   }
   .orz-reorder-item[data-shifting] {
     @apply transition-transform duration-150 ease-out motion-reduce:transition-none;

@@ -12,10 +12,10 @@
     @apply flex flex-wrap items-baseline gap-x-2 gap-y-1 touch:items-center;
   }
   .orz-load-failure {
-    @apply text-destructive;
+    @apply text-destructive-ink;
   }
   .orz-refresh-failure {
-    @apply text-warning;
+    @apply text-warning-ink;
   }
   .orz-load-failure--size-xs,
   .orz-refresh-failure--size-xs {

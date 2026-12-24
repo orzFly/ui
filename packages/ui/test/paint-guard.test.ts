@@ -1,6 +1,8 @@
 import {
   builtinThemes,
   dracula,
+  INK_NAMES,
+  inksOf,
   type Palette,
   type Skin,
   type TerminalTheme,
@@ -204,6 +206,34 @@ describe("themePaintGuardScript", () => {
     new Function(themePaintGuardScript(options))();
     expect(ruleText()).toContain("--orz-terminal-background");
     expect(ruleText()).not.toContain("background-color");
+  });
+
+  // The tokens alone would leave these four at the default theme's, theme.css's own.
+  it("paints the words worked out beside the tokens, from the cache and on a first visit", () => {
+    const tokens = (dracula.dark as Palette).tokens;
+    const inks = Object.fromEntries(
+      Object.entries(inksOf(tokens, "dark")).map(([name, value]) => [
+        `--orz-${name}`,
+        value,
+      ]),
+    );
+    expect(Object.keys(inks)).toEqual(INK_NAMES.map((name) => `--orz-${name}`));
+    expect(inks["--orz-destructive-ink"]).not.toBe(tokens.destructive);
+
+    const { guard, store } = paintBoth(
+      ui,
+      { ui: { theme: "dracula", mode: "dark" } },
+      false,
+    );
+    expect(store.values).toMatchObject(inks);
+    expect(guard.values).toMatchObject(inks);
+
+    reset();
+    localStorage.clear();
+    new Function(
+      themePaintGuardScript({ storageKey: "app-theme", themes: [dracula] }),
+    )();
+    expect(snapshot().values).toMatchObject(inks);
   });
 
   it("picks the side from the OS only when both are cached", () => {

@@ -263,14 +263,14 @@ describe("DESIGN.md colours", () => {
   const PALETTE: Record<string, string> = {
     primary: "primary",
     "primary-foreground": "primary-foreground",
-    canvas: "background",
+    shell: "sidebar",
+    paper: "background",
     surface: "card",
     ink: "foreground",
     "quiet-fill": "muted",
     "quiet-ink": "muted-foreground",
     "state-fill": "accent",
-    sidebar: "sidebar",
-    "sidebar-state-fill": "sidebar-accent",
+    "shell-state-fill": "sidebar-accent",
     rule: "border",
     "field-edge": "input",
     "marker-tint": "marker",
@@ -297,11 +297,9 @@ describe("DESIGN.md colours", () => {
     "key",
     "key-hover",
     "key-held",
-    "key-held-edge",
     "well",
     "code",
-    "masthead",
-    "masthead-foreground",
+    "groove",
   ];
 
   it("writes each palette colour as the default palette's light side, in hex", () => {

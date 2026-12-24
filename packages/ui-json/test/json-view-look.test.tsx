@@ -32,6 +32,10 @@ beforeEach(() => {
 
 type Part = Parameters<typeof cls>[0];
 
+/** The highlight mixed into the ground: a selection's fill covers what is under it. */
+const LIT =
+  "color-mix(in oklab,var(--orz-background),var(--orz-foreground) 8%)";
+
 const value = {
   text: "short",
   count: 3,
@@ -121,7 +125,7 @@ describe("a row's ⋯", () => {
       `${sel("orz-json-selection-menu")} > ${sel("orz-json-row-menu")}`,
     );
     expect(read(more, "visibility")).toBeUndefined();
-    expect(read(more, "background-color")).toBe("var(--orz-accent)");
+    expect(read(more, "background-color")).toBe(LIT);
     expect(read(more, "background-color", { hover: true })).toBe(
       drawn("button", "bg-key", "background-color"),
     );
@@ -142,7 +146,7 @@ describe("a selection", () => {
     expect(row("$.text").getAttribute("data-selected")).toBe("block");
     const piece = at("$.text", "orz-json-view-content");
     expect(read(piece, "border-left-color", before)).toBe("var(--orz-primary)");
-    expect(read(piece, "background-color", after)).toBe("var(--orz-accent)");
+    expect(read(piece, "background-color", after)).toBe(LIT);
     for (const side of [before, after]) {
       expect(read(piece, "left", side)).toBe(
         "calc(var(--orz-json-sel-left, 0px) - 1px)",
@@ -172,7 +176,7 @@ describe("a selection", () => {
     expect(row("$.count").getAttribute("data-selected")).toBe("value");
     const box = at("$.count", "orz-json-view-value-box");
     expect(read(box, "left", before)).toBe("-1px");
-    expect(read(box, "background-color", after)).toBe("var(--orz-accent)");
+    expect(read(box, "background-color", after)).toBe(LIT);
     expect(read(row("$.count"), "background-color", { hover: true })).toBe(
       drawn("card", "bg-muted/70", "background-color"),
     );
@@ -202,9 +206,9 @@ describe("a row", () => {
   it("colours each kind of value", () => {
     const { in: at } = view();
     for (const [path, kind, token] of [
-      ["$.text", "string", "--orz-warning"],
-      ["$.count", "number", "--orz-success"],
-      ["$.on", "boolean", "--orz-primary"],
+      ["$.text", "string", "--orz-warning-ink"],
+      ["$.count", "number", "--orz-success-ink"],
+      ["$.on", "boolean", "--orz-primary-ink"],
       ["$.none", "null", "--orz-muted-foreground"],
       ["$.closed", "object", "--orz-muted-foreground"],
       ["$.list", "array", "--orz-muted-foreground"],

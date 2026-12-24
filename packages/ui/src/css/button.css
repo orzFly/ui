@@ -23,11 +23,9 @@
      could not stand apart from the page in every palette. Held, every key goes darker, as
      anything pressed does, and an outline key takes the held step. One that stays down, open on
      its menu, also steps its edge toward the words, so it reads apart from the primary; a press
-     that lets go at once keeps its edge. Its focus ring always stands outside it: a masthead
-     draws rings inside the control, and there this key's face is the bar's words, which the
-     ring, taken from them, barely parts from. */
+     that lets go at once keeps its edge. */
   .orz-button--variant-default {
-    @apply bg-primary text-primary-foreground shadow-raised-solid hover:bg-primary-hover focus-visible:outline-offset-2 active:not-aria-[haspopup]:translate-y-(--orz-translate-press) active:bg-primary-held active:shadow-pressed aria-expanded:bg-primary-held aria-expanded:shadow-pressed;
+    @apply bg-primary text-primary-foreground shadow-raised-solid hover:bg-primary-hover active:not-aria-[haspopup]:translate-y-(--orz-translate-press) active:bg-primary-held active:shadow-pressed aria-expanded:bg-primary-held aria-expanded:shadow-pressed;
   }
   .orz-button--variant-outline {
     @apply border-key-edge bg-key shadow-raised hover:bg-key-hover hover:text-foreground active:not-aria-[haspopup]:translate-y-(--orz-translate-press) active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed;
@@ -46,6 +44,7 @@
   }
   .orz-button--variant-destructive {
     --orz-primary: var(--orz-destructive);
+    --orz-button-ink: var(--orz-destructive-ink);
   }
   /* A ghost button is bare until the pointer comes to it, then a key as an outline button is,
      and held down it sinks as one does. Tailwind writes aria-* after hover:, so one open on its
@@ -55,7 +54,7 @@
     @apply hover:border-key-edge hover:bg-key hover:text-foreground hover:shadow-raised active:not-aria-[haspopup]:translate-y-(--orz-translate-press) active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed;
   }
   .orz-button--variant-link {
-    @apply text-primary underline-offset-4 hover:underline;
+    @apply text-primary-ink underline-offset-4 hover:underline;
   }
 
   /* A smaller part caps the control radius rather than taking a token of its own, so it follows
@@ -80,16 +79,20 @@
   }
 
   /* An intent stands a status colour in for the primary, so every look that draws in the
-     primary draws in it instead: solid, the tint, a link. The tint and the key's steps are
-     worked out on the button itself, so they follow it. */
+     primary draws in it instead: solid, the tint. The tint and the key's steps are worked out
+     on the button itself, so they follow it. A link's words and a key's icon are written in the
+     colour, not filled with it, so they take its ink, which reads. */
   .orz-button--intent-success {
     --orz-primary: var(--orz-success);
+    --orz-button-ink: var(--orz-success-ink);
   }
   .orz-button--intent-warning {
     --orz-primary: var(--orz-warning);
+    --orz-button-ink: var(--orz-warning-ink);
   }
   .orz-button--intent-danger {
     --orz-primary: var(--orz-destructive);
+    --orz-button-ink: var(--orz-destructive-ink);
   }
 
   /* A status colour brings no foreground of its own, and the primary's may not read on it
@@ -103,8 +106,8 @@
     @apply text-reversed;
   }
   /* Neither key draws the primary, so neither draws the intent's colour as a fill: an outline
-     key stays grey, a bare one bare. Its icon takes the colour, and its words the colour's ink,
-     the tint's words, which read on a key where the colour itself falls short. */
+     key stays grey, a bare one bare. Its icon takes the colour's own ink, and its words the
+     tint's, which read under the pointer as well. */
   .orz-button:where(
     .orz-button--variant-outline,
     .orz-button--variant-ghost
@@ -113,7 +116,14 @@
     .orz-button--intent-warning,
     .orz-button--intent-danger
   ) {
-    @apply text-tint-ink hover:text-tint-ink aria-expanded:text-tint-ink [&_svg]:text-primary;
+    @apply text-tint-ink hover:text-tint-ink aria-expanded:text-tint-ink [&_svg]:text-(--orz-button-ink);
+  }
+  .orz-button--variant-link:where(
+    .orz-button--intent-success,
+    .orz-button--intent-warning,
+    .orz-button--intent-danger
+  ) {
+    @apply text-(--orz-button-ink);
   }
 
   .orz-button {

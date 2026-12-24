@@ -178,7 +178,7 @@ export const completionRowClass = {
  *
  * The list and its rows are drawn as a menu's are (`DropdownMenu`, a
  * `QueryBox`'s suggestions): the list inset from its frame, rows at the row
- * token's height and the item radius, and the picked row in the accent fill
+ * token's height and the item radius, and the picked row in the highlight fill
  * with the state cue, a fill alone being barely off the popover in a light
  * palette. What only a coarse pointer changes comes from the editor's shell
  * (`code-editor.base.css`), as no `touch` variant reaches a theme.
@@ -197,6 +197,7 @@ export const completionTheme = EditorView.theme({
     borderRadius: "min(var(--orz-radius-overlay), 0.5rem)",
     backgroundColor: "var(--orz-popover)",
     color: "var(--orz-popover-foreground)",
+    "--orz-muted-foreground": "var(--orz-muted-foreground-raised)",
     boxShadow: "var(--orz-shadow-overlay)",
     overflow: "hidden",
     fontFamily: "var(--orz-font-ui)",
@@ -230,8 +231,8 @@ export const completionTheme = EditorView.theme({
     lineHeight: "var(--orz-text-ui--line-height)",
   },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
-    backgroundColor: "var(--orz-accent)",
-    color: "var(--orz-accent-foreground)",
+    backgroundColor: "var(--orz-color-highlight)",
+    color: "var(--orz-foreground)",
     backgroundImage: "var(--orz-state-cue)",
     backgroundPosition: "left center",
     backgroundSize: "2px 50%",
@@ -243,7 +244,7 @@ export const completionTheme = EditorView.theme({
     ".cm-tooltip.cm-tooltip-autocomplete > ul > li:not([aria-selected]):hover":
       {
         backgroundColor:
-          "color-mix(in oklab, var(--orz-accent) 60%, transparent)",
+          "color-mix(in oklab, var(--orz-color-highlight) 60%, transparent)",
       },
   },
   // Code a size down, as a QueryBox's suggestions set it: monospace at the

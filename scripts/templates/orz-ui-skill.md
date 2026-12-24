@@ -48,7 +48,7 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   one sheet, and a `Masthead` heads the window. A `Card` stands on the page's ground, in a
   `ModuleGrid`, never on another card, a pane or a dialog. Inside those go rows (`List`,
   `Table`), links as tiles (`LinkCard variant="tile"`) and blocks in frames; a `LinkCard` drawn
-  as a card is for the ground (Surfaces). A `Board` fills a pane, and its cards are keys raised
+  as a card is for the ground (Surfaces). A `Board` fills a pane, and its cards are blocks raised
   in its lanes; a column wears its stage's colour (`color`, as a tag's) and folds to a strip
   (`folded`). Tabs that are one block
   among others are `Tabs variant="framed"`; tabs that switch everything a pane shows are
@@ -84,7 +84,9 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   reading `Newest`); the sheet's title and a screen reader use it.
 - Every variable of the library's is named `--orz-*` (`var(--orz-card)`), and the class that draws it
   is not: `bg-card`, `text-ui`, `rounded-control`. An app's own variables take any other name.
-- Never pass sizes for touch, and never write a colour: use the theme's tokens. A tag's colour is
+- Never pass sizes for touch, and never write a colour: use the theme's tokens. A word or an icon in a
+  status's colour is `text-destructive-ink`, `text-success-ink` or `text-warning-ink`, and a link in the
+  primary `text-primary-ink`; the bare `destructive` and `primary` fill and edge. A tag's colour is
   the exception that is data: a name from `TAG_COLORS`, `autoTagColor(id)` for a tag with none, or
   the value the user stored, passed to `Badge variant="marker"` (or `"dot"`, the colour in a dot
   alone, before a name set as the text around it) as `color`.

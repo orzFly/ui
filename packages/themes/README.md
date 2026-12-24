@@ -35,11 +35,18 @@ const theme: Theme = {
   terminal's own background, foreground, cursor and selection and the 16 ANSI colours, as
   `#rrggbb` or `#rrggbbaa`, because terminal sources publish hex and xterm.js does not parse
   `oklch()`.
+- A page is built of five layers: a shell (`sidebar`), the paper on it (`background`), the groove cut
+  into the paper (`muted`), the block standing in a groove (`card`) and what floats (`popover`). A
+  built-in theme names only the colours that are its own, and the rest are mixed from them in OKLab,
+  in the same shares for each: on a light side the groove, the block, the rule and the ink, on a dark
+  one the ink and one ground, its darkest, which is the shell. The fill of a highlight (`accent`,
+  `secondary`, `sidebar-accent`) is a share of the ink too, so no theme has a highlight colour of its
+  own. A palette written whole, an app's own theme or a custom one made from scratch, is drawn as it is.
 - `syntax` is the shiki theme `@orz/ui-code` highlights with: the name of one in pierre's bundled
   collection, or a `TextMateTheme` object drawn for the palette, which `@orz/ui-code` registers
   under its `name`. `textMateTheme()` builds one from a page and a few role colours. Without
   `syntax`, code uses pierre's own colours. A theme object drawn for a built-in palette holds
-  every colour to 4.5:1 on the page, cards and popovers code sits on, save a few
+  every colour to 4.5:1 on `muted`, which a code block's groove is mixed from, save a few
   `test/palettes.ts` lists; the library's own light palettes, on which pierre-light's colours fall
   short of that, draw pierre-light's own rules with each colour darkened, its hue kept, until it
   holds there and on a diff's changed lines.
@@ -98,29 +105,29 @@ Every dark side can be shown in AMOLED.
 Catppuccin has one light flavour and three dark ones, so its light side is always Latte and its
 variants pick the dark flavour: Mocha (the default), Frappé and Macchiato, then each again as Gray,
 where every background and text colour is the neutral grey of the same OKLab lightness, Latte
-included. It paints the published palette with no value adjusted, so a few of its pairs sit below
-the contrast floors the tests hold every other theme to; `test/palettes.ts` lists them.
+included. Its colours are the published ones, as every theme's are, but where one has to step to read.
 
 Prohibitorum's variants are the colour schemes of [Prohibitorum](https://github.com/TundraWork/Prohibitorum)'s
 console, in its order: Graphite (the default), Nord, Sand and Matcha, then Sakura, Lavender, Lagoon
 and Citrus, each repainting both sides; as with Catppuccin's Mocha, only Graphite's dark side
 declares its AMOLED form. They paint its colours as the browser resolves them, so Citrus's yellow primary is a fill
-too light to read as text and Graphite keeps a light sidebar ring; the tests list both. The one
-value adjusted is the sidebar's accent, which Prohibitorum draws at 1.0–1.1:1 against the sidebar:
-it moves in lightness only, deeper on a light side and lighter on a dark one, until a current place
-stands 1.2:1 off the sidebar as it does in every other theme. Prohibitorum draws a field's edge with its border, so `input` is the border mixed toward
+too light to read as text. The layers are
+mixed from its colours as every theme's are, in place of its own page, sidebar and accent. Prohibitorum
+draws a field's edge with its border, so `input` is the border mixed toward
 the foreground until it clears 3:1. Prohibitorum has no code or terminal colours, so each
 scheme carries its own syntax theme and ANSI colours, drawn for its page; Matcha, Nord and
 Lavender, whose pages are Everforest's, Nord's and Catppuccin's, take that family's accents.
-Every syntax colour clears 4.5:1 on the page, each normal ANSI colour 4.5:1 and each bright one
+Each normal ANSI colour clears 4.5:1 on the terminal and each bright one
 3:1. `src/prohibitorum.ts` holds the mapping and what it derives.
 
-Kabushiki dresses the page as a Japanese company's portal: a grey page with white cards, crisp
-rules, and a cream highlight on the current row. Each variant's primary is a traditional colour at
+Kabushiki dresses the page as a Japanese company's portal: a grey page with white cards and crisp
+rules. Each variant's primary is a traditional colour at
 its value in the [和色大辞典](https://www.colordic.org/w) list, save Kaki, darkened to read as text,
 and the neutrals lean a trace toward its hue.
 
-To add a theme, write a module in `src/themes/` and add it to `builtinThemes` in `src/builtin.ts`
+To add a theme, write a module in `src/themes/`, its tokens through `layered()` (`src/layers.ts`), whose
+types say which colours a side names, each as its source publishes it: `layered()` mixes the layers
+from them and steps a word or a mark that falls short on one, its hue kept. Then add it to `builtinThemes` in `src/builtin.ts`
 and to the exports in `src/index.ts`. The tests check every palette's tokens, its contrast, its
 syntax theme and its JSON round trip.
 
@@ -140,12 +147,16 @@ syntax theme and its JSON round trip.
   hue, which `@orz/ui`'s keys and wells take while stepping their lightness from the card, so a
   palette with a white card and a tinted page draws its keys in the page's hue. A page with no hue,
   or one written in a form other than hex or `oklch()`, gives `initial`, and the keys keep the
-  card's own.
+  card's own. Then come the words of `inksOf(tokens, scheme)`: `--orz-primary-ink`, `--orz-destructive-ink`,
+  `--orz-success-ink` and `--orz-warning-ink`, the primary and a status's colour stepped in lightness
+  until each reads at 4.5:1 as text on every layer, a status on its own tint as well, where the token
+  itself fills a button as the theme publishes it; and `--orz-muted-foreground-raised`, the quiet words of a popover and of a
+  hovered or picked row. Each is the token itself where that reads already.
 - `amoled(palette)` derives the AMOLED form of a dark palette, from `oklch()` and `#rrggbb` values.
-  The panels (`background`, `card`, `popover`, `sidebar`) drop by the background's lightness, so the
-  background becomes pure black and the rest stay near it. Highlights, fills and opaque borders
-  (`accent`, `muted`, `secondary`, `border`, `marker`, …) keep their contrast with the background
-  instead, and the sidebar's with the sidebar as well, so a hovered row or a menu highlight reads as
+  The page becomes pure black, and with it what lies under it, the shell round it and the groove cut
+  into it. What stands on it (`card`, `popover`), its highlights, fills and opaque borders
+  (`accent`, `secondary`, `border`, `marker`, …) keep their contrast with it
+  instead, and the sidebar's with the sidebar as well, so a card or a hovered row reads as
   clearly on black as on the dark palette. Every token keeps its hue and chroma. Text, primary,
   chart, tag, diff and ring tokens, and values carrying alpha, stay as they are, and the terminal
   background becomes `#000000`. `resolvePalette` calls it for a side that declares no form of its
@@ -170,38 +181,32 @@ syntax theme and its JSON round trip.
   lightness until it stands `SELECTION_APART` (an OKLab distance) off the page, a card, a popover,
   `muted` and the sidebar, as far as `foreground` on it keeps 4.5:1. A custom side saved before
   `selection` existed gets it this way, with `foreground` as its `selection-foreground`.
-- `tagColorsOf({ background, foreground }, scheme)` is the nine tag colours (`tag-red` …
+- `tagColorsOf({ card, muted, foreground }, scheme)` is the nine tag colours (`tag-red` …
   `tag-gray`) for a palette that names none. Every palette uses the same hues, `TAG_HUES`, so a
   `blue` tag is blue under every theme; the palette decides lightness and chroma. Each colour steps
-  away from the page until its text reads at 4.65:1 on its own fill, which `tagFill(ink, background,
-  scheme)` mixes from the colour and the page by the scheme's `TAG_FILL` share; `gray` takes the
+  away from the block (`card`), on a dark side from the groove (`muted`), until its text reads at 4.65:1 on its
+  own fill, which `tagFill(ink, ground, scheme)` mixes from the colour and that ground by the scheme's
+  `TAG_FILL` share; `gray` takes the
   foreground's hue and at most a trace of its chroma. A custom side saved before the tag colours
   existed gets them this way. `TAG_COLORS` lists the names in order, and `tagBlend(hue, chroma)`
   says where any other colour falls among them: between two hue-adjacent names, then part of the way
   toward `gray`.
 - `xtermTheme(terminal)` maps terminal tokens onto xterm.js's `ITheme` field names:
   `terminal.options.theme = xtermTheme(tokens)`.
-- `contrastRows(tokens, scheme)`, from `@orz/themes/contrast`, measures a palette against
-  `CONTRAST_CHECKS`: the token pairs this package's tests hold every built-in theme to, each with
-  its WCAG floor (4.5:1 for text, selected text, a marker badge's text and a tag's text on its
-  own fill, 3:1 for a field's edge, a focus ring, the bar on a highlighted row, the current tab's edge
-  and a chart's series). `scheme` picks the share of a tag's colour in its fill, a surface written
-  `tag-fill`. A row carries the pair, its ratio and its floor, so a theme editor or a test of your
-  own palette can list what falls short.
 
 ## Entry points
 
 | Import | Contents |
 |---|---|
-| `@orz/themes` | `builtinThemes`, each built-in theme, the functions above but `contrastRows`, `TOKEN_NAMES`, `TERMINAL_TOKEN_NAMES`, `LATE_TOKEN_NAMES`, `DEFAULT_VARIANT`, types |
-| `@orz/themes/contrast` | `contrastRows`, `CONTRAST_CHECKS`, `ContrastCheck`, `ContrastRow`, `ContrastSurface` |
+| `@orz/themes` | `builtinThemes`, each built-in theme, the functions above, `INK_NAMES`, `TOKEN_NAMES`, `TERMINAL_TOKEN_NAMES`, `LATE_TOKEN_NAMES`, `DEFAULT_VARIANT`, types |
 | `@orz/themes/themes/<name>` | `afterglow`, `catppuccin`, `default`, `dracula`, `github`, `gruvbox`, `kabushiki`, `monokai`, `nord`, `one-dark`, `picotera`, `prohibitorum`, `solarized`, `tokyo-night`, `vs`, `warm-ink` |
 
 ## Sources
 
 The UI tokens were ported from `@orz/ui`'s earlier stylesheet. The terminal tokens come from each
 theme's upstream terminal palette; `terminal-background` and `terminal-foreground` are the
-palette's own background and foreground, so a terminal sits on the page's surface. Where upstream
+background and foreground the theme publishes, so a terminal sits on the page, on a dark side a step
+under it. Where upstream
 sets no cursor, the cursor is the foreground (Monokai takes its editor cursor, `#f8f8f0`), and
 where it sets no selection, the selection is VS Code's fallback.
 

@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
+  defaultTheme,
   GROUND_NAMES,
   groundOf,
+  INK_NAMES,
+  inksOf,
   renderDeclarations,
   renderTerminalDeclarations,
+  resolvePalette,
   TERMINAL_TOKEN_NAMES,
   TOKEN_NAMES,
 } from "../src/index.ts";
 import { terminal, tokens } from "./fixtures.ts";
 
 describe("renderDeclarations", () => {
-  it("leads with color-scheme, then every UI token in TOKEN_NAMES order, then the ground", () => {
+  it("leads with color-scheme, then every UI token in TOKEN_NAMES order, then the ground and the inks", () => {
     const text = renderDeclarations(
       tokens(0.5, { background: "oklch(0.1 0.02 80)" }),
       "dark",
@@ -20,7 +24,7 @@ describe("renderDeclarations", () => {
       true,
     );
     expect(names).toEqual(
-      [...TOKEN_NAMES, ...GROUND_NAMES].map((n) => `--orz-${n}`),
+      [...TOKEN_NAMES, ...GROUND_NAMES, ...INK_NAMES].map((n) => `--orz-${n}`),
     );
     expect(text).toContain("--orz-background: oklch(0.1 0.02 80);");
     expect(text).toContain("--orz-ground-c: 0.02; --orz-ground-h: 80;");
@@ -57,6 +61,38 @@ describe("groundOf", () => {
     expect(groundOf({ background: "oklch(0 0 0)" })).toEqual(unset);
     expect(groundOf({ background: "#f1f1f1" })).toEqual(unset);
     expect(groundOf({ background: "rgb(240 240 230)" })).toEqual(unset);
+  });
+});
+
+describe("inksOf", () => {
+  const dark = resolvePalette(defaultTheme, "dark")?.tokens ?? tokens(0.5);
+
+  it("steps a status and the raised quiet words until they read, hue and all", () => {
+    const inks = inksOf(dark, "dark");
+    // The red a dark button is filled with is 3.76:1 on a menu.
+    expect(dark.destructive).toBe("oklch(0.7 0.17 22)");
+    expect(inks["destructive-ink"]).toMatch(/^oklch\(0\.75 [\d.]+ 22\)$/);
+    expect(inks["muted-foreground-raised"]).toBe("oklch(0.775 0.01 286)");
+    expect(renderDeclarations(dark, "dark")).toContain(
+      `--orz-destructive-ink: ${inks["destructive-ink"]};`,
+    );
+  });
+
+  it("leaves a colour that reads as it is", () => {
+    const light = resolvePalette(defaultTheme, "light")?.tokens ?? tokens(0.5);
+    const inks = inksOf(light, "light");
+    expect(inks["muted-foreground-raised"]).toBe(light["muted-foreground"]);
+    expect(inks["success-ink"]).toBe(light.success);
+  });
+
+  it("gives the tokens themselves where one is in a form it cannot read", () => {
+    expect(inksOf({ ...dark, popover: "rgb(60 60 63)" }, "dark")).toEqual({
+      "muted-foreground-raised": dark["muted-foreground"],
+      "primary-ink": dark.primary,
+      "destructive-ink": dark.destructive,
+      "success-ink": dark.success,
+      "warning-ink": dark.warning,
+    });
   });
 });
 

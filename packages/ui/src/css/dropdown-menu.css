@@ -18,7 +18,7 @@
 
    A row is a line of the UI's text with its icons, a 16px square each where an icon sets no
    size of its own (shared/rows.css, `row-icons`). Highlighted (`data-highlighted`, or a
-   submenu's trigger focused or open), it takes the accent's fill and words and the state cue.
+   submenu's trigger focused or open), it takes the highlight's fill, the full ink and the state cue.
    The highlight's text colour reaches everything in the row, the caller's icons and words
    included, as a row in a menu reads as one: the state sets `--orz-menu-item-lit`, and `lit-ink`
    (shared/rows.css) under a container query on it colours what is inside. A rule over the state
@@ -26,10 +26,9 @@
    element that toggles the state.
 
    A row in an intent (`--intent-success`, `-warning`, `-danger`, the palette's destructive) is
-   written and drawn in its status colour: the words mix in 65% of the foreground, as Button's
-   tinted words do, as the bare destructive on its highlight tint measured 3.44-4.47:1 in 19 of
-   38 palettes; highlighted, the fill is the colour's tint and the words stay mixed. Its icons
-   keep the bare colour, which clears the 3:1 an icon needs (test/destructive-contrast.test.ts
+   written and drawn in its status colour: its icons in the colour's ink, which is held to 4.5:1
+   on the menu, and its words in that ink with 65% of the foreground mixed in, as the ink alone
+   falls short on the tint a highlighted row is filled with (test/destructive-contrast.test.ts
    measures both for each colour). The intents come after the plain highlight, which they replace
    at its weight. A destructive item is the danger intent, which the component writes for it.
 
@@ -50,10 +49,10 @@
   }
 
   .orz-dropdown-menu-content:not([data-form="sheet"]) {
-    @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground shadow-menu ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
+    @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
   }
   .orz-dropdown-menu-sub-content:not([data-form="sheet"]) {
-    @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
+    @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
   }
   .orz-dropdown-menu-sub-content:not([data-form="sheet"])[data-filtering] {
     @apply p-0;
@@ -91,7 +90,7 @@
     .orz-dropdown-menu-checkbox-item,
     .orz-dropdown-menu-radio-item
   ) {
-    @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue;
+    @apply data-highlighted:bg-highlight data-highlighted:text-foreground data-highlighted:state-cue;
   }
   :is(
     .orz-dropdown-menu-item,
@@ -111,7 +110,7 @@
     @apply [--orz-menu-item-lit:1];
   }
   .orz-dropdown-menu-sub-trigger {
-    @apply focus:bg-accent focus:text-accent-foreground focus:state-cue focus:[--orz-menu-item-lit:1] data-open:bg-accent data-open:text-accent-foreground data-open:state-cue;
+    @apply focus:bg-highlight focus:text-foreground focus:state-cue focus:[--orz-menu-item-lit:1] data-open:bg-highlight data-open:text-foreground data-open:state-cue;
   }
   .orz-dropdown-menu-sub-trigger-icon {
     @apply ml-auto;
@@ -130,21 +129,21 @@
     .orz-dropdown-menu-checkbox-item--intent-success,
     .orz-dropdown-menu-radio-item--intent-success
   ) {
-    @apply [--orz-item-intent:var(--orz-success)];
+    @apply [--orz-item-intent:var(--orz-success)] [--orz-item-ink:var(--orz-success-ink)];
   }
   :is(
     .orz-dropdown-menu-item--intent-warning,
     .orz-dropdown-menu-checkbox-item--intent-warning,
     .orz-dropdown-menu-radio-item--intent-warning
   ) {
-    @apply [--orz-item-intent:var(--orz-warning)];
+    @apply [--orz-item-intent:var(--orz-warning)] [--orz-item-ink:var(--orz-warning-ink)];
   }
   :is(
     .orz-dropdown-menu-item--intent-danger,
     .orz-dropdown-menu-checkbox-item--intent-danger,
     .orz-dropdown-menu-radio-item--intent-danger
   ) {
-    @apply [--orz-item-intent:var(--orz-destructive)];
+    @apply [--orz-item-intent:var(--orz-destructive)] [--orz-item-ink:var(--orz-destructive-ink)];
   }
   :is(
     .orz-dropdown-menu-item--intent-success,
@@ -157,7 +156,7 @@
     .orz-dropdown-menu-radio-item--intent-warning,
     .orz-dropdown-menu-radio-item--intent-danger
   ) {
-    @apply text-[color-mix(in_oklab,var(--orz-item-intent),var(--orz-foreground)_65%)] data-highlighted:bg-(--orz-item-intent)/10 data-highlighted:text-[color-mix(in_oklab,var(--orz-item-intent),var(--orz-foreground)_65%)] dark:data-highlighted:bg-(--orz-item-intent)/20;
+    @apply text-[color-mix(in_oklab,var(--orz-item-ink),var(--orz-foreground)_65%)] data-highlighted:bg-(--orz-item-intent)/10 data-highlighted:text-[color-mix(in_oklab,var(--orz-item-ink),var(--orz-foreground)_65%)];
   }
 
   .orz-dropdown-menu-mark-place {
@@ -177,7 +176,7 @@
   }
   :where(.orz-dropdown-menu-item)[data-highlighted]
     .orz-dropdown-menu-shortcut {
-    @apply text-accent-foreground;
+    @apply text-foreground;
   }
 
   .orz-dropdown-menu-filter-box {
@@ -203,7 +202,7 @@
   ) {
     @apply row-icons;
   }
-  /* An icon a row in an intent holds, in the bare colour. */
+  /* An icon a row in an intent holds, in the colour's ink. */
   :is(
     .orz-dropdown-menu-item--intent-success,
     .orz-dropdown-menu-item--intent-warning,
@@ -215,7 +214,7 @@
     .orz-dropdown-menu-radio-item--intent-warning,
     .orz-dropdown-menu-radio-item--intent-danger
   ) {
-    @apply [&>svg]:text-(--orz-item-intent);
+    @apply [&>svg]:text-(--orz-item-ink);
   }
 
   .orz-dropdown-menu-mark-room {

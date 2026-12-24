@@ -104,7 +104,7 @@ function NewTaskForm({
           aria-describedby={error ? "new-task-title-error" : undefined}
         />
         {error && (
-          <p id="new-task-title-error" className="text-destructive text-ui">
+          <p id="new-task-title-error" className="text-destructive-ink text-ui">
             Give the task a title.
           </p>
         )}

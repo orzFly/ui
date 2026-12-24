@@ -101,7 +101,8 @@ export function lchOf([lightness, a, b]: Lab): Lab {
   return [lightness, Math.hypot(a, b), hue];
 }
 
-function labOfLch([lightness, chroma, hue]: Lab): Lab {
+/** Back from {@link lchOf}. */
+export function labOfLch([lightness, chroma, hue]: Lab): Lab {
   return [
     lightness,
     chroma * Math.cos(radians(hue)),
@@ -135,7 +136,11 @@ const inGamut = (lab: Lab) =>
   linearSrgb(lab).every((v) => v >= -1e-4 && v <= 1 + 1e-4);
 
 /** The most chroma, in thousandths and up to `cap`, this lightness and hue hold inside sRGB. */
-function gamutChroma(lightness: number, hue: number, cap: number): number {
+export function gamutChroma(
+  lightness: number,
+  hue: number,
+  cap: number,
+): number {
   const fits = (thousandths: number) =>
     inGamut(labOfLch([lightness, thousandths / 1e3, hue]));
   let low = 0;
@@ -245,13 +250,14 @@ function solve(
  * The nine tag colours of a palette that names none. Each chromatic colour
  * keeps its `TAG_HUES` hue and takes as much chroma as the scheme's cap and
  * sRGB allow; `gray` takes the foreground's hue and at most a trace of its
- * chroma. The lightness starts mid-way and steps away from the page until
+ * chroma. The lightness starts mid-way and steps away from the ground, a card on
+ * a light side and the groove (`muted`) on a dark one, until
  * the colour reads at 4.65:1 on its own fill, which leaves room for a colour
  * value blended toward gray, and further while it blends with a neighbour
  * under 4.5:1.
  */
 export function tagColorsOf(
-  tokens: Pick<Tokens, "background" | "foreground">,
+  tokens: Pick<Tokens, "card" | "muted" | "foreground">,
   scheme: ColorScheme,
 ): Record<TagTokenName, string> {
   const [, chroma, hue] = lchOf(labOfValue(tokens.foreground));
@@ -262,7 +268,9 @@ export function tagColorsOf(
   return solve(
     { ...TAG_HUES, gray: hue },
     caps,
-    labOfValue(tokens.background),
+    // A dark side's page is a good deal lighter than its groove: solved against
+    // it, a red and an orange are pushed so pale that they read as one.
+    labOfValue(scheme === "dark" ? tokens.muted : tokens.card),
     scheme,
   );
 }

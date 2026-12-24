@@ -72,7 +72,7 @@
     @variant touch {
       --orz-toolbar-row-cap: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
     }
   }
@@ -90,7 +90,10 @@
     flex-wrap: nowrap;
   }
   .orz-toolbar-row:not([data-measured]) {
-    max-height: var(--orz-toolbar-row-cap, var(--orz-spacing-control, 1.75rem));
+    max-height: var(
+      --orz-toolbar-row-cap,
+      var(--orz-spacing-control, 1.875rem)
+    );
     flex-wrap: wrap;
     overflow: hidden;
     @variant touch {
@@ -98,7 +101,7 @@
         --orz-toolbar-row-cap,
         var(
           --orz-spacing-field-touch,
-          max(var(--orz-spacing-control, 1.75rem), 2rem)
+          max(var(--orz-spacing-control, 1.875rem), 2rem)
         )
       );
     }

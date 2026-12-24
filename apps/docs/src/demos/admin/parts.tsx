@@ -115,11 +115,11 @@ export function Person({ login }: { login: string }) {
 export function TwoStep({ on }: { on: boolean }) {
   return on ? (
     <span className="flex items-center gap-1.5">
-      <ShieldCheckIcon className="size-4 text-success" aria-hidden />
+      <ShieldCheckIcon className="size-4 text-success-ink" aria-hidden />
       On
     </span>
   ) : (
-    <span className="flex items-center gap-1.5 text-warning">
+    <span className="flex items-center gap-1.5 text-warning-ink">
       <ShieldOffIcon className="size-4" aria-hidden />
       Off
     </span>

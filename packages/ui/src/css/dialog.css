@@ -55,7 +55,7 @@
   }
 
   .orz-dialog-content {
-    @apply gap-4 rounded-surface bg-popover p-4 text-ui [--orz-background:var(--orz-popover)] text-popover-foreground shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
+    @apply gap-4 rounded-surface bg-popover p-4 text-ui [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)] text-popover-foreground shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
   }
 
   .orz-dialog-header {
@@ -111,7 +111,7 @@
         calc(
           (
             var(--orz-spacing-touch, 36px) -
-            max(var(--orz-spacing-control, 1.75rem), 2rem)
+            max(var(--orz-spacing-control, 1.875rem), 2rem)
           ) /
           2
         )

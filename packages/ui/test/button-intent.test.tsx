@@ -95,7 +95,9 @@ describe("a button's intent", () => {
     // biome-ignore lint/style/noNonNullAssertion: the button holds an svg
     const icon = button.querySelector("svg")!;
     expect(buttonCascaded(icon, "color")).toBe(
-      drawnBy("[&_svg]:text-primary", "color", { inside: "svg" }),
+      drawnBy("[&_svg]:text-(--orz-button-ink)", "color", {
+        inside: "svg",
+      }),
     );
   });
 
@@ -223,7 +225,7 @@ describe("a segment's intent", () => {
     expect(partCascaded(approve, "color")).toBe(
       chosen("aria-pressed:text-tint-ink", "color"),
     );
-    // At rest a segment with an intent stays a grey key, its icon in the colour; chosen, its
+    // At rest a segment with an intent stays a grey key, its icon in the colour's ink; chosen, its
     // icon takes the words' ink.
     expect(partCascaded(segment("Reject"), "--orz-segment-rest")).toBe(
       drawn(
@@ -236,10 +238,7 @@ describe("a segment's intent", () => {
     // Over a colour the caller wrote on the icon.
     icon("Reject").setAttribute("class", "[&&]:text-muted-foreground");
     expect(partDeclaration(icon("Reject"), "color")).toMatchObject({
-      value: drawn("segmented-control-item", "[&_svg]:text-primary", "color", {
-        tag: "button",
-        inside: "svg",
-      }),
+      value: "var(--orz-segment-ink)",
       layer: "orz-over",
     });
     expect(partCascaded(approve, "--orz-segment-rest")).toBeUndefined();

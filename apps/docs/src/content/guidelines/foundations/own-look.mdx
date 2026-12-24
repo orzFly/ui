@@ -114,13 +114,13 @@ missing from the page. Each starts with `--orz-`, which Tailwind's classes leave
 A few of the default looks also colour what you put inside a part, over a colour you gave it there:
 everything in a menu's highlighted row takes the highlight's words, a segment's icon its intent, and
 a `HighlightedInput`'s words go clear while an input method composes. Those rules are in
-`@layer orz-over`, which comes after your utilities, and go with their look. `text-destructive!` keeps
+`@layer orz-over`, which comes after your utilities, and go with their look. `text-destructive-ink!` keeps
 a colour through them. A skin that wants the same writes its own rules among your utilities:
 
 ```css
 @layer utilities {
   .orz-dropdown-menu-item[data-highlighted] b {
-    color: var(--orz-accent-foreground);
+    color: var(--orz-foreground);
   }
 }
 ```
@@ -147,9 +147,13 @@ part, from your own colours. [The lint](#the-ground-it-keeps) names the parts yo
 
 <HandedDown />
 
-`--orz-card` is the ground a key steps its own colour from, and `--orz-accent` the fill of a
-highlighted row. A masthead hands down every colour, worked out for a deep bar; one you fill with the
-card's colour needs only `--orz-background`.
+What you fill higher than a card, a menu, a popover, a row under the pointer or a picked one, is lighter
+on a dark theme, and the page's quiet words fall short on it. Hand down the ones raised for it as well:
+`--orz-muted-foreground: var(--orz-muted-foreground-raised)`.
+
+`--orz-card` is the ground a key steps its own colour from. For the highlighted row of a menu or a list,
+fill with `--orz-color-highlight`: it is the ink laid thin, and shows on any ground. `--orz-accent` is a
+solid colour, and on a dark theme all but the same as a menu's own.
 
 <DoDont>
   <Do>
@@ -394,6 +398,9 @@ empty `data-skin` shows it in the default look. The store has no part in this, s
 - A prerendered page that may open in the skin needs both before its first frame, or it is drawn in
   the default look until its scripts have run. Write the stylesheet's `<link>` from an inline script
   in `<head>`, and the attribute from one that stands first in the element.
+- Set a corner or a size of the skin's own by its own name, `--orz-radius-control`, and each one that
+  follows from it. The page has worked them out from `--orz-radius` already, and the element inherits
+  the results.
 - Give the overlays an element with the same attribute at the end of `<body>`, through
   `PortalContainerContext` from `@orz/ui/lib/portal-container`.
 

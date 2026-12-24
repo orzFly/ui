@@ -143,7 +143,7 @@ describe("attachmentCard", () => {
           ? undefined
           : wait === "view"
             ? cut
-            : `calc(${cut} + var(--orz-spacing-row, 1.75rem))`,
+            : `calc(${cut} + var(--orz-spacing-row, 1.875rem))`,
       );
       if (wait === "cut")
         expect(least(true)).toBe(

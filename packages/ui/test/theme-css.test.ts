@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  type ColorScheme,
   defaultTheme,
   groundOf,
+  inksOf,
   type Palette,
   TERMINAL_TOKEN_NAMES,
   TOKEN_NAMES,
@@ -26,10 +28,12 @@ function tokensOf(selector: string): Record<string, string> {
 
 function expected(
   palette: Palette | undefined,
+  scheme: ColorScheme,
 ): Record<string, string | undefined> {
   return {
     ...Object.fromEntries(TOKEN_NAMES.map((n) => [n, palette?.tokens[n]])),
     ...(palette && groundOf(palette.tokens)),
+    ...(palette && inksOf(palette.tokens, scheme)),
     ...Object.fromEntries(
       TERMINAL_TOKEN_NAMES.map((n) => [n, palette?.terminal[n]]),
     ),
@@ -40,14 +44,14 @@ describe("theme.css baseline", () => {
   // The baseline is what a primitive paints with outside any store, so it
   // must be the default theme exactly, or the first paint and the store's
   // disagree.
-  it("is the default theme's light palette in :root, its ground and terminal tokens included", () => {
+  it("is the default theme's light palette in :root, its ground, inks and terminal tokens included", () => {
     const { radius, ...root } = tokensOf(":root");
     expect(radius).toBeDefined();
-    expect(root).toEqual(expected(defaultTheme.light));
+    expect(root).toEqual(expected(defaultTheme.light, "light"));
   });
 
   it("is the default theme's dark palette in .dark", () => {
-    expect(tokensOf(".dark")).toEqual(expected(defaultTheme.dark));
+    expect(tokensOf(".dark")).toEqual(expected(defaultTheme.dark, "dark"));
   });
 
   it("has no per-theme blocks left; themes paint from data", () => {

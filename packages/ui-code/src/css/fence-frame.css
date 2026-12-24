@@ -8,7 +8,7 @@
    It is brought up by the frame's state with the strip as the subject, never through a mark on the
    frame, whose `:is(… *)` restyled the whole block wherever the pointer crossed one. The hover is
    asked of the device as well as of the pointer the page is set to: on a page set to a mouse on a
-   phone, a tap would leave the chip up. Its shadow is named by the token: the `shadow-menu` utility,
+   phone, a tap would leave the chip up. Its shadow is named by the token: the `shadow-overlay` utility,
    as the band's own, reads variables it does not register, and no other rule of this package would.
 
    Elsewhere nothing would ever bring it up, so it is the band every headed block has (`frame-band`,
@@ -25,7 +25,7 @@
   .orz-fence-tools {
     @apply flex items-center text-muted-foreground select-none;
     @variant can-hover {
-      @apply absolute top-1 right-1 z-10 w-fit gap-0.5 rounded-control border border-border bg-popover p-px opacity-0 shadow-(--orz-shadow-menu) transition-opacity duration-150 ease-out [--orz-card:var(--orz-popover)] motion-reduce:transition-none;
+      @apply absolute top-1 right-1 z-10 w-fit gap-0.5 rounded-control border border-border bg-popover p-px [--orz-muted-foreground:var(--orz-muted-foreground-raised)] opacity-0 shadow-(--orz-shadow-overlay) transition-opacity duration-150 ease-out [--orz-card:var(--orz-popover)] motion-reduce:transition-none;
       :where(.orz-fence-frame):focus-within & {
         @apply opacity-100;
       }

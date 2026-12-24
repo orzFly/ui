@@ -36,6 +36,29 @@ A merge box like the pull request demo's, its card in the `danger` intent. Nothi
 colour: the card, the failed check and the passed ones all read a token. Pick another theme from the top bar and the box follows, as does
 every swatch on this page, values and contrast included.
 
+## The layers
+
+**A page is five layers, and a part is drawn as one of them.** The shell lies lowest, behind the
+window's bar and its sidebar. The paper lies on it: the page, what is read and worked on. Grooves are
+cut into the paper, blocks stand in a groove or on the paper, and menus and dialogs float over all of
+it.
+
+| Layer | Class |
+|---|---|
+| Shell | `bg-sidebar` |
+| Paper | `bg-background` |
+| Groove | `bg-groove` with `shadow-groove` |
+| Block | `bg-card`, or `bg-raised` with `shadow-raised` for one that is pressed |
+| What floats | `bg-popover` with `shadow-overlay` |
+
+A built-in theme names only a few of these colours, and the rest are mixed from them in the same
+shares under every theme, so the layers part as clearly in one as in another.
+
+For a fill that says a state rather than a layer, lay the ink thin: `bg-tone-1` at rest, `bg-tone-2`
+under the pointer, `bg-tone-3` held, and `bg-highlight` for the row of a menu or a list the reader is
+on. It steps whatever it lies on. A solid grey is lost on the layer that has the same one, as
+`bg-accent` is in a menu on a dark theme.
+
 ## Surfaces and their text
 
 Each surface comes with the foreground meant for text on it. Put text on a surface in that
@@ -62,15 +85,15 @@ the contrast of the pair in the theme you are looking at.
 | A secondary line, a timestamp, a hint | — | `text-muted-foreground` |
 | A card, a panel set off from the page | `bg-card` | `text-card-foreground` |
 | A menu, popover, dialog or sheet | `bg-popover` | `text-popover-foreground` |
-| A well, a quiet fill | `bg-muted` | `text-muted-foreground` or `text-foreground` |
+| A quiet fill | `bg-muted` | `text-muted-foreground` or `text-foreground` |
 | A name from code in a sentence: an `InlineCode` | `bg-code`, the ink laid thin over whatever it sits on | `text-code-ink`, the line's own colour with a little ink |
-| A sidebar set beside the rest on one sheet, as an app's is below `md` | `bg-sidebar` | `text-sidebar-foreground` |
+| The shell: a `Masthead`, a sidebar | `bg-sidebar` | `text-sidebar-foreground` |
 | The one main action in view | `bg-primary` | `text-primary-foreground` |
 | What the primary marks as on: a box ticked, a radio chosen, a switch on, a slider's run | `bg-primary` | `text-primary-foreground` |
 | What the primary marks as current: a nav's current place | `bg-tint`, the primary's tint | `text-tint-ink` |
 | A second action beside it: a `secondary` button | `bg-tint`, edged in `border-tint-edge` | `text-tint-ink` |
-| A key: an outline button, a select, a toggle, a chosen segment | `bg-key`, edged in `border-key-edge` | `text-foreground` |
-| A hovered, highlighted or open row, with a `state-cue` bar down its leading edge | `bg-accent` | `text-accent-foreground` |
+| A block that is pressed: an outline button, a select, a toggle | `bg-raised`, `bg-raised-hover` under the pointer | `text-foreground` |
+| A hovered, highlighted or open row, with a `state-cue` bar down its leading edge | `bg-highlight` | `text-foreground` |
 | A picked row of a list box, a table or an attachment list: no fill, a `pick-cue` bar of the primary on its leading edge | — | `text-foreground` |
 | Something the user has set that is in force: a `Badge variant="marker"` | `bg-marker` | `text-primary` |
 
@@ -83,7 +106,7 @@ fill.
 
 The Mail demo in miniature, on the surfaces in the table: the folders on the app's ground with no
 fill of their own (on `sidebar` below `md`, where the app is one sheet), **Compose** on `primary`,
-the current folder in the primary's tint, the open conversation on `accent`, names and dates on the
+the current folder in the primary's tint, the open conversation on `highlight`, names and dates on the
 page's `foreground` and `muted-foreground`, a code span in `bg-code`, and **More actions** opening
 on `popover`. The merge box above is the card. On a phone the folders hide, as they do in the demo.
 
@@ -109,10 +132,9 @@ colours, as a terminal does.
 
 `border` separates; `input` outlines a field; `ring` draws focus. `input` is the darker of the two
 lines: it is the edge an empty field, an unchecked checkbox and a switch's off track are found by,
-so it keeps 3:1 against the page, a card and a popover, where `border` only has to be seen beside
-what it divides. The themes used as published keep their own edges, a few of them lighter;
-[Accessibility](/guidelines/content/accessibility/#contrast) lists them, and its contrast table
-measures the theme you are in. Outline a control you build in `input`, and divide in `border`. The base layer
+where `border` only has to be seen beside what it divides. Neither is held to a ratio, as a field is
+told by its groove and its label as well; `ring` keeps 3:1 on every surface
+([Accessibility](/guidelines/content/accessibility/#contrast)). Outline a control you build in `input`, and divide in `border`. The base layer
 gives every element `border-border`, so a bare `border` class is already the right colour. A line
 is the quietest way to separate two things, and space is quieter still: prefer a gap to a rule
 where the grouping reads without one.
@@ -141,7 +163,13 @@ where the grouping reads without one.
   `warning` is for what wants the reader before it can go on: a question waiting on their answer,
   or what still works but needs a look, such as stale data, a value that passes only for large text
   or an input the app guessed at. Like `destructive`, each is drawn as text, an icon or a border,
-  or as a tint of itself (`Badge intent="success"`). A frame or a card in an `intent` is edged in
+  or as a tint of itself (`Badge intent="success"`).
+- **Write in the ink, fill with the colour.** Text and icons take `text-destructive-ink`,
+  `text-success-ink` or `text-warning-ink`; a fill or a border takes the colour itself, `bg-destructive/10`
+  or `border-warning`. The ink is the same colour, stepped in lightness until it reads on every surface,
+  a popover included, where the colour a theme picks to fill a button with often does not. The primary
+  has one too: a link in it is `text-primary-ink`.
+- A frame or a card in an `intent` is edged in
   it, its lid or header takes the tint and what it holds a fainter wash, under words in the
   colour's ink ([Surfaces](/guidelines/foundations/surfaces/)). The one solid fill of a status colour is a
   button's whose `intent` makes a verdict the action its view is for, as
@@ -219,21 +247,20 @@ words in `text-tint-ink`, the primary held dark enough on light, and light enoug
 on the tint in every palette.
 
 The `secondary` button is the one tint that is pressed. It is edged in the primary
-(`border-tint-edge`), which ranks it between the solid primary and a grey key, and it steps as a key
+(`border-tint-edge`), which ranks it between the solid primary and a plain key, and it steps as a key
 does: more of the primary under the pointer (`bg-tint-hover`), more again held down
 (`bg-tint-held`; on dark, back toward the card). A button's or a segment's `intent` stands a status
 colour in for the primary, and every one of these looks follows it: the solid, the tint, its edge
 and its ink.
 
-The grey keys, from an outline button to a chosen segment, are not quite grey: each is a step of
-lightness from the card, in the page's own hue. A palette whose cards are white and whose page is
-cream draws cream keys, which sit in the page rather than on it. The theme store writes the page's
-chroma and hue beside the tokens for them, so a theme of your own needs nothing more.
+The plain keys, from an outline button to a segment, are blocks in the card's own colour, told from
+what they stand on by the ring and the short shadow round them. Under the pointer one rises a little,
+and held down it sinks and goes a shade darker, so a theme of your own needs nothing more for them.
 
 A token takes an opacity: `bg-primary/10`, `bg-destructive/20`. That is how a tint stays in the
-theme. Text on a tint of its own colour is where contrast fails first, so a component that sets
-`destructive` text on a `destructive` tint mixes the foreground in,
-`text-[color-mix(in_oklab,var(--orz-destructive),var(--orz-foreground)_65%)]`, as `Badge` does; a button in a
+theme. Text on a tint of its own colour is where contrast fails first. On a faint one
+(`bg-destructive/10`) write in the colour's ink, `text-destructive-ink`; on a deeper one mix the foreground in,
+`text-[color-mix(in_oklab,var(--orz-destructive-ink),var(--orz-foreground)_65%)]`, as `Badge` does. A button in a
 status colour writes its words in that colour's `text-tint-ink`, which holds 4.5:1 on its tint and
 on a key in every built-in palette.
 
@@ -254,11 +281,17 @@ knows two schemes where the user has many themes.
 ## Contrast
 
 Text needs 4.5:1 against what it sits on, and 3:1 for large text, 24px or 18.7px bold
-([WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)). A control's
-outline, a focus ring and an icon that carries meaning need 3:1
+([WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)). A focus ring, a
+mark that says a state and an icon that carries meaning need 3:1
 ([WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)). The pairs above
-show the ratio in the theme you are in; a pair marked **under 4.5** holds secondary text only in
-that theme, so keep what matters in the surface's own foreground.
+show the ratio in the theme you are in. A built-in theme is held to these on every surface the
+components draw; [Accessibility](/guidelines/content/accessibility/#contrast) has the numbers, and
+the one kind of text that is let off.
+
+What lies higher than the page, a popover, a row under the pointer or a picked one, is lighter on a
+dark theme, and leaves quiet text less room. The components hand `--orz-muted-foreground` down there as
+`var(--orz-muted-foreground-raised)`, a step lighter, so `text-muted-foreground` reads on them without a
+word from you. On a raised surface of your own, set the same.
 
 ## Terminal colours
 

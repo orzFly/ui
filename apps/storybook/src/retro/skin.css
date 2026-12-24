@@ -76,13 +76,13 @@
   }
   .orz-button--variant-destructive,
   .orz-button--intent-danger {
-    color: var(--orz-destructive);
+    color: var(--orz-destructive-ink);
   }
   .orz-button--intent-success {
-    color: var(--orz-success);
+    color: var(--orz-success-ink);
   }
   .orz-button--intent-warning {
-    color: var(--orz-warning);
+    color: var(--orz-warning-ink);
   }
   .orz-button--variant-link {
     text-decoration: underline;
@@ -300,7 +300,7 @@
     align-self: stretch;
   }
   .orz-filter-menu-submenu-trigger:hover {
-    background: var(--orz-accent);
+    background: var(--orz-color-highlight);
   }
   .orz-filter-menu-submenu-divider {
     background: var(--orz-border);
@@ -326,8 +326,8 @@
   }
   .orz-filter-menu-row:not([data-split])[data-highlighted],
   .orz-filter-menu-row[data-highlighted] .orz-filter-menu-submenu-action {
-    color: var(--orz-accent-foreground);
-    background: var(--orz-accent);
+    color: var(--orz-foreground);
+    background: var(--orz-color-highlight);
     box-shadow: inset 0 0 0 2px var(--orz-foreground);
   }
   .orz-filter-menu-row[data-disabled] {

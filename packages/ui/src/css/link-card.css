@@ -1,6 +1,6 @@
 /* LinkCard's default look: a link to another place that says what is there, drawn as where it
    stands. A card on the page's ground stands flat in its hairline, as every card does; under the
-   pointer its edge steps toward the words and it takes the state fill. A tile inside a surface
+   pointer its edge steps toward the words and it takes a hovered card's fill. A tile inside a surface
    has no edge: its quiet fill steps as a key's does under the pointer, from the quiet fill rather
    than the card, since the state fill sits a shade off the quiet fill and barely showed, and its
    title takes the underline a link takes. A row is one ruled line of a list of pages, its
@@ -16,7 +16,8 @@
    variant's own fill and hover, so the mark holds under the pointer too.
 
    The label's arrow is the label's own size, set apart from its word. In a ModuleGrid a card
-   loses its edge for the seam it draws round itself, as a card there does. */
+   loses its edge for the seam it draws round itself, and its corners with a tile's, as a card there
+   does. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -27,7 +28,7 @@
   }
 
   .orz-link-card--variant-card {
-    @apply gap-1 rounded-surface border bg-card px-4 py-3 hover:border-input hover:bg-accent;
+    @apply gap-1 rounded-surface border bg-card px-4 py-3 hover:border-input hover:bg-card-hover hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
   /* Its own transition, in place of the root's: its colours alone, and quicker. */
   .orz-link-card--variant-card {
@@ -46,7 +47,7 @@
   }
 
   .orz-link-card--variant-row {
-    @apply gap-x-6 gap-y-0.5 border-b px-2 py-2 hover:bg-accent sm:grid-cols-[11rem_1fr];
+    @apply gap-x-6 gap-y-0.5 border-b px-2 py-2 hover:bg-highlight hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] sm:grid-cols-[11rem_1fr];
   }
   li:first-child > .orz-link-card--variant-row {
     @apply border-t;
@@ -72,7 +73,7 @@
   }
 
   .orz-link-card[aria-current="true"] {
-    @apply bg-tint text-tint-ink state-cue hover:bg-tint;
+    @apply bg-tint text-tint-ink [--orz-muted-foreground:currentColor] state-cue hover:bg-tint;
   }
 
   .orz-link-card-title {
@@ -114,6 +115,9 @@
     @apply size-3.5 shrink-0;
   }
 
+  .orz-module-grid > .orz-link-card {
+    @apply rounded-none;
+  }
   .orz-module-grid > .orz-link-card--variant-card {
     @apply border-0 shadow-seam;
   }

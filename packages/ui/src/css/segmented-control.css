@@ -15,7 +15,7 @@
    that sizes its own icon, a badge's, still does.
 
    A key's intent stands a status colour in for the primary, as a Button's does. At rest the key
-   stays grey, its icon in the colour; chosen, it is held in the colour's tint, edged further into
+   stays grey, its icon in the colour's ink; chosen, it is held in the colour's tint, edged further into
    the colour than a secondary button is, its words the colour's ink. The intent's rule comes after
    the chosen key's grey and weighs as much, so it wins there. The icon is the caller's, with
    nothing a rule over the key's state could name but its type, which would reach every svg under
@@ -70,12 +70,15 @@
 
   .orz-segmented-control-item--intent-success {
     --orz-primary: var(--orz-success);
+    --orz-segment-ink: var(--orz-success-ink);
   }
   .orz-segmented-control-item--intent-warning {
     --orz-primary: var(--orz-warning);
+    --orz-segment-ink: var(--orz-warning-ink);
   }
   .orz-segmented-control-item--intent-danger {
     --orz-primary: var(--orz-destructive);
+    --orz-segment-ink: var(--orz-destructive-ink);
   }
   .orz-segmented-control-item:where(
     .orz-segmented-control-item--intent-success,
@@ -127,7 +130,7 @@
 @layer orz-over {
   @container style(--orz-segment-rest: 1) {
     .orz-segmented-control-item.orz-segmented-control-item svg {
-      color: var(--orz-primary);
+      color: var(--orz-segment-ink);
     }
   }
 }

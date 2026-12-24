@@ -3,7 +3,7 @@
    row's height. A link's words are the UI's size, medium, quiet until the pointer is on it, 6px
    from its icon and 12px in from its edges. The current one is in the foreground and pressed onto
    the rule (`tab-line-cue`), or underlined under its words (`tab-word-cue`) on a bar with no rule
-   to press on, which a masthead's tokens pick (theme.css, `on-masthead`). The ⋯ is drawn as a
+   to press on, which a masthead's tokens pick (masthead.css). The ⋯ is drawn as a
    link is, in the foreground too while its menu is open. Words cut short end in an ellipsis. The
    row's box and what its layout measures are tab-nav.base.css's.
 

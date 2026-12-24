@@ -102,7 +102,7 @@
     align-items: center;
     width: 100%;
     min-width: 0;
-    height: var(--orz-spacing-control, 1.75rem);
+    height: var(--orz-spacing-control, 1.875rem);
   }
   :where(.orz-toolbar--size-sm) .orz-ansi-search {
     height: var(--orz-spacing-control-sm, 1.5rem);
@@ -115,7 +115,7 @@
     @variant touch {
       height: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
     }
   }

@@ -27,7 +27,7 @@
   }
 
   .orz-content-collapse-box[data-measuring] {
-    max-height: calc(min(416px, 50vh) + var(--orz-spacing-row, 1.75rem));
+    max-height: calc(min(416px, 50vh) + var(--orz-spacing-row, 1.875rem));
     overflow: hidden;
     @variant touch {
       max-height: calc(min(416px, 50vh) + var(--orz-spacing-touch, 36px));
@@ -55,7 +55,7 @@
 
   .orz-content-collapse-bar {
     width: 100%;
-    min-height: var(--orz-spacing-row, 1.75rem);
+    min-height: var(--orz-spacing-row, 1.875rem);
     @variant touch {
       min-height: var(--orz-spacing-touch, 36px);
     }

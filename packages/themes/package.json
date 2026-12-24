@@ -16,11 +16,6 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./contrast": {
-      "@orz/source": "./src/contrast.ts",
-      "types": "./dist/contrast.d.ts",
-      "default": "./dist/contrast.js"
-    },
     "./themes/*": {
       "@orz/source": "./src/themes/*.ts",
       "types": "./dist/themes/*.d.ts",

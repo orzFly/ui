@@ -665,7 +665,7 @@ describe("a staged file's chip", () => {
     expect(wearsSelection(chipIn(cm))).toBe(false);
     expect(draws(chipIn(cm), "border-color")).toBe("var(--orz-destructive)");
     expect(draws(part(chipIn(cm), "alert"), "color")).toBe(
-      "var(--orz-destructive)",
+      "var(--orz-destructive-ink)",
     );
     act(() => {
       cm.dispatch({ selection: { anchor: 0, head: doc.length } });

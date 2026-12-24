@@ -4,8 +4,8 @@
    tree.base.css's.
 
    A row is a line of the UI's text in the muted colour, its fill easing; under the pointer it
-   takes the accent's fill and words. The current row (`data-current`) takes the accent at a
-   medium weight and the state cue; a selected row (`data-selected`), one not current, a primary
+   takes the highlight's fill and the full ink. The current row (`data-current`) takes them at a
+   medium weight, with the state cue; a selected row (`data-selected`), one not current, a primary
    wash, deeper under the pointer, its words the foreground's. Focused from the keyboard, a row
    draws the ring inside its edge, the rename field drawing its own over it; a pinned copy over
    its focused row draws the ring the row cannot (`data-focus-visible`). The ancestors' guides
@@ -94,7 +94,7 @@
     @apply items-stretch text-ui select-none;
   }
   .orz-tree-row:not([data-loading]) {
-    @apply text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground has-focus-visible:not-data-renaming:focus-ring-inset data-focus-visible:focus-ring-inset data-current:bg-accent data-current:font-medium data-current:text-accent-foreground data-current:state-cue data-selected:not-data-current:bg-[color-mix(in_oklab,var(--orz-primary)_14%,var(--orz-background))] data-selected:not-data-current:text-foreground data-selected:not-data-current:hover:bg-[color-mix(in_oklab,var(--orz-primary)_20%,var(--orz-background))] data-drop-inside:bg-primary/5 data-drop-target:bg-[color-mix(in_oklab,var(--orz-primary)_12%,var(--orz-background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary before:content-none data-drop-before:before:content-[''] before:pointer-events-none before:absolute before:-top-[3px] data-drop-edge:before:top-0 before:right-0 before:left-[calc(var(--orz-tree-inset,0.5rem)+(var(--orz-tree-level,1)-1)*var(--orz-tree-step,1rem)+var(--orz-tree-toggle,1.25rem))] before:z-10 before:h-1.5 before:bg-no-repeat before:bg-position-[left_center,center] before:bg-size-[6px_6px,100%_2px] data-drop-before:before:bg-[image:linear-gradient(var(--orz-primary),var(--orz-primary)),linear-gradient(var(--orz-primary),var(--orz-primary))] after:content-none data-drop-after:after:content-[''] after:pointer-events-none after:absolute after:-bottom-[3px] data-drop-edge:after:bottom-0 after:right-0 after:left-[calc(var(--orz-tree-inset,0.5rem)+(var(--orz-tree-level,1)-1)*var(--orz-tree-step,1rem)+var(--orz-tree-toggle,1.25rem))] after:z-10 after:h-1.5 after:bg-no-repeat after:bg-position-[left_center,center] after:bg-size-[6px_6px,100%_2px] data-drop-after:after:bg-[image:linear-gradient(var(--orz-primary),var(--orz-primary)),linear-gradient(var(--orz-primary),var(--orz-primary))];
+    @apply text-muted-foreground transition-colors hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-current:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-selected:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-drop-target:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] hover:bg-highlight hover:text-foreground has-focus-visible:not-data-renaming:focus-ring-inset data-focus-visible:focus-ring-inset data-current:bg-highlight data-current:font-medium data-current:text-foreground data-current:state-cue data-selected:not-data-current:bg-[color-mix(in_oklab,var(--orz-primary)_14%,var(--orz-background))] data-selected:not-data-current:text-foreground data-selected:not-data-current:hover:bg-[color-mix(in_oklab,var(--orz-primary)_20%,var(--orz-background))] data-drop-inside:bg-primary/5 data-drop-target:bg-[color-mix(in_oklab,var(--orz-primary)_12%,var(--orz-background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary before:content-none data-drop-before:before:content-[''] before:pointer-events-none before:absolute before:-top-[3px] data-drop-edge:before:top-0 before:right-0 before:left-[calc(var(--orz-tree-inset,0.5rem)+(var(--orz-tree-level,1)-1)*var(--orz-tree-step,1rem)+var(--orz-tree-toggle,1.25rem))] before:z-10 before:h-1.5 before:bg-no-repeat before:bg-position-[left_center,center] before:bg-size-[6px_6px,100%_2px] data-drop-before:before:bg-[image:linear-gradient(var(--orz-primary),var(--orz-primary)),linear-gradient(var(--orz-primary),var(--orz-primary))] after:content-none data-drop-after:after:content-[''] after:pointer-events-none after:absolute after:-bottom-[3px] data-drop-edge:after:bottom-0 after:right-0 after:left-[calc(var(--orz-tree-inset,0.5rem)+(var(--orz-tree-level,1)-1)*var(--orz-tree-step,1rem)+var(--orz-tree-toggle,1.25rem))] after:z-10 after:h-1.5 after:bg-no-repeat after:bg-position-[left_center,center] after:bg-size-[6px_6px,100%_2px] data-drop-after:after:bg-[image:linear-gradient(var(--orz-primary),var(--orz-primary)),linear-gradient(var(--orz-primary),var(--orz-primary))];
   }
   .orz-tree-row[data-loading] {
     @apply data-drop-inside:bg-primary/5;
@@ -207,7 +207,7 @@
     @apply h-control-xs bg-background px-1 text-ui select-text [--orz-focus-offset:0px] aria-invalid:ring-0 md:text-ui touch:h-field-touch touch:text-base;
   }
   .orz-tree-rename-popover {
-    @apply w-auto max-w-72 border-destructive bg-background px-2 py-1.5 text-ui-sm text-destructive;
+    @apply w-auto max-w-72 border-destructive bg-background px-2 py-1.5 text-ui-sm text-destructive-ink;
   }
 
   .orz-tree-row-menu {
