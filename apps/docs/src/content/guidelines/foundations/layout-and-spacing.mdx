@@ -94,7 +94,7 @@ beside the `⋯` ([Toolbars](/guidelines/patterns/toolbars/)).
 
 **A page of modules lays them out in a `ModuleGrid`, which tiles them: no gap between them and
 none round the region, which runs to the edges of its box, and one hairline where two meet; the
-page writes no spacing of its own between modules.** Each `Card` is square and flat, the grid draws
+page writes no spacing of its own between modules.** Each `Card` lies flat, its corners square here, the grid draws
 its rule as the seam, and the page's ground shows only where a stack runs short of its neighbour.
 
 <Example of={ModuleRegion} ground />
@@ -182,11 +182,13 @@ not lay out by pointer: the components already make room on a coarse pointer by 
 
 `--orz-radius` is the theme's corner, {radius}px by default, and the `rounded-*` steps scale from it:
 `rounded-lg` is `--orz-radius` itself, `rounded-md` and `rounded-sm` are smaller, `rounded-xl` and up
-are larger. Use the steps rather than pixel values, so a theme that squares its corners squares
-yours too. A box inside a rounded box takes a smaller step than its parent, so the two curves stay
-concentric. The components round to `--orz-radius` too: a menu or a popover, a viewer's frame, a
-control and a chip; a pane, a card and a dialog are square, as the regions of a window meet on a
-hairline, and so are a row, a tab and a block inside a part.
+are larger. Use the steps rather than pixel values, so a look that squares its corners squares
+yours too. The components have a step each for what they are: `rounded-control` and `rounded-item` for a
+control, a row or a tab, `rounded-chip`, a little less, for a chip, and `rounded-surface` and
+`rounded-overlay`, a good deal more, for what holds them, a card, a dialog or a menu. **A box inside a
+rounded box takes the parent's corner less the room between the two**, so the curves stay concentric:
+`rounded-surface` with `p-lip` round blocks of `rounded-item` is that sum already. Regions that are tiled,
+panes in a `PaneGroup` and cards in a `ModuleGrid`, are square.
 
 ## On each platform
 
