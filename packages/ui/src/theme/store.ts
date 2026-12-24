@@ -9,13 +9,19 @@ import {
   renderTerminalDeclarations,
   resolvePalette,
   resolveTerminal,
-  type Skin,
   type TerminalTheme,
   type TerminalTokens,
   type Theme,
   type Tokens,
 } from "@orz/themes";
 import { parseCustomThemes } from "./custom.ts";
+import {
+  optionsOf,
+  type PaintCache,
+  type PaintSide,
+  paintCacheOf,
+  schemesFor,
+} from "./paint-cache.ts";
 import type { PaintCookie } from "./paint-guard.ts";
 import {
   fitPick,
@@ -161,22 +167,6 @@ export interface ThemeStore {
   dispose(): void;
 }
 
-/** One side of the paint cache: the declarations each scheme would write. */
-interface PaintSide {
-  theme: string;
-  variant?: string;
-  /** Read back by a store that does not persist its pref; the paint guard reads only the sides. */
-  amoled?: true;
-  light?: string;
-  dark?: string;
-  /** What the paint guard dresses each scheme in. */
-  skins?: Partial<Record<ColorScheme, Skin>>;
-}
-interface PaintCache {
-  ui?: PaintSide;
-  terminal?: PaintSide;
-}
-
 function slot<T extends { id: string }>(
   list: readonly T[] | undefined,
   name: string,
@@ -186,14 +176,6 @@ function slot<T extends { id: string }>(
   const seen = new Set<string>();
   return list.filter((t) => !seen.has(t.id) && seen.add(t.id) !== undefined);
 }
-
-/** The schemes a pick can show: both under system on a two-palette theme. */
-function schemesFor(pick: ThemePick): ColorScheme[] {
-  return pick.mode === "system" ? ["light", "dark"] : [pick.mode];
-}
-
-/** How the pick shows a side, for `resolvePalette` and `resolveTerminal`. */
-const optionsOf = (pick: ThemePick) => ({ amoled: pick.amoled === true });
 
 /** A pick and the theme it names (or carries), fitted to each other. */
 interface Shown<T extends TerminalTheme> {
@@ -492,52 +474,6 @@ export function createThemeStore({
     if (!sameTerminal(terminal, nextTerminal)) terminal = nextTerminal;
   }
 
-  function paintCache(): PaintCache {
-    const cache: PaintCache = {};
-    if (pref.ui && themes) {
-      const ui = pref.ui;
-      const theme = themes.find((t) => t.id === ui.theme) as Theme;
-      const side: PaintSide = { theme: ui.theme };
-      if (ui.variant) side.variant = ui.variant;
-      if (ui.amoled) side.amoled = true;
-      for (const scheme of schemesFor(ui)) {
-        const palette = resolvePalette(
-          theme,
-          scheme,
-          ui.variant,
-          optionsOf(ui),
-        );
-        if (palette === null) continue;
-        side[scheme] =
-          `${renderDeclarations(palette.tokens, scheme)} ${renderTerminalDeclarations(palette.terminal)}`;
-        if (palette.skin !== undefined)
-          side.skins = { ...side.skins, [scheme]: palette.skin };
-      }
-      cache.ui = side;
-    }
-    if (pref.terminal && terminalThemes) {
-      const pick = pref.terminal;
-      const theme = terminalThemes.find(
-        (t) => t.id === pick.theme,
-      ) as TerminalTheme;
-      const side: PaintSide = { theme: pick.theme };
-      if (pick.variant) side.variant = pick.variant;
-      if (pick.amoled) side.amoled = true;
-      for (const scheme of schemesFor(pick)) {
-        const own = resolveTerminal(
-          theme,
-          scheme,
-          pick.variant,
-          optionsOf(pick),
-        );
-        if (own !== null)
-          side[scheme] = renderTerminalDeclarations(own.terminal);
-      }
-      cache.terminal = side;
-    }
-    return cache;
-  }
-
   let style: HTMLStyleElement | null = null;
   function styleElement(): HTMLStyleElement {
     if (style?.isConnected) return style;
@@ -625,7 +561,10 @@ export function createThemeStore({
     // shown meanwhile would overwrite it, and flash on the next load.
     if (awaiting()) return;
     try {
-      localStorage.setItem(paintKey, JSON.stringify(paintCache()));
+      localStorage.setItem(
+        paintKey,
+        JSON.stringify(paintCacheOf(pref, slots())),
+      );
     } catch {
       // the next load just paints late
     }

@@ -102,6 +102,9 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   or an `@source` for an `@orz` package to an app whose bundler takes the components' stylesheets:
   they load every look, the ones turned off included. `styles.css` is for a page that links its
   stylesheets itself.
+- Put `themePaintGuardScript()` from `@orz/ui/theme` in an inline `<script>` in `<head>`, with the
+  theme store's own `storageKey` and `themes`. Without it a page in a dark theme flashes white as it
+  opens, and without `themes` it does on a first visit (Theming, **Setting it up**).
 - A widget or an extension on someone else's page imports `@orz/ui/theme.css` instead, or
   `@orz/ui/tokens.css` without Tailwind, with `@orz/ui/embed.css` beside either, and gives its theme
   store its own element as `root`. It loads its stylesheets after the host's, and its own Tailwind

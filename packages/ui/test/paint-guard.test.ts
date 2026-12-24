@@ -256,11 +256,153 @@ describe("themePaintGuardScript", () => {
     expect(localStorage.getItem("app-theme-paint")).toBe(now);
   });
 
-  it("paints nothing with neither a cache nor a kind", () => {
-    stubOsDark(true);
-    new Function(themePaintGuardScript({ storageKey: "app-theme" }))();
-    expect(html.classList.contains("dark")).toBe(false);
-    expect(document.head.querySelector("style")).toBeNull();
+  describe("without a cache", () => {
+    /** The default theme's two sides, each a theme of its own. */
+    const day: Theme = {
+      id: "day",
+      label: "Day",
+      light: builtinThemes[0].light as Palette,
+    };
+    const night: Theme = {
+      id: "night",
+      label: "Night",
+      dark: builtinThemes[0].dark as Palette,
+    };
+    const solarized = builtinThemes.find(({ id }) => id === "solarized");
+    const lists: [string, Partial<ThemeStoreOptions>][] = [
+      ["the default theme", ui],
+      ["another theme", { themes: [solarized as Theme, ...builtinThemes] }],
+      ["a dark theme alone", { themes: [dracula] }],
+      ["a theme with a light side alone", { themes: [day] }],
+      ["a UI slot and a terminal's", both],
+      ["a terminal slot alone", terminalOnly],
+    ];
+
+    /**
+     * Paints a page nobody has picked a theme on, once with the guard and once with the store;
+     * `cache` is what stands where the store keeps its own.
+     */
+    function paintFirst(
+      slots: Partial<ThemeStoreOptions>,
+      osDark: boolean,
+      cache?: string,
+    ) {
+      const options = { storageKey: "app-theme", ...slots };
+      localStorage.clear();
+      if (cache !== undefined) localStorage.setItem("app-theme-paint", cache);
+      reset();
+      stubOsDark(osDark);
+      new Function(themePaintGuardScript(options))();
+      const guard = snapshot();
+      createThemeStore(options).dispose();
+      const rules = document.querySelectorAll("style").length;
+      const adopted = snapshot();
+      reset();
+      createThemeStore(options).dispose();
+      return { guard, store: snapshot(), adopted, rules };
+    }
+
+    /** What theme.css says of a side, which theme-css.test.ts holds to the default theme. */
+    function stylesheet(dark: boolean) {
+      reset();
+      createThemeStore({
+        storageKey: "baseline",
+        themes: [dark ? night : day],
+      }).dispose();
+      return snapshot().values;
+    }
+
+    it.each(lists)("paints what the store will, given %s first", (_, slots) => {
+      for (const os of [false, true]) {
+        const { guard, store, adopted, rules } = paintFirst(slots, os);
+        const values = slots.themes
+          ? { ...stylesheet(guard.dark), ...guard.values }
+          : guard.values;
+        expect({ ...guard, values }, `OS dark: ${os}`).toEqual(store);
+        expect(adopted).toEqual(store);
+        expect(rules).toBe(1);
+      }
+    });
+
+    it.each(lists)(
+      "does so where storage is off, given %s first",
+      (_, slots) => {
+        const kept = paintFirst(slots, true);
+        const denied = () => {
+          throw new DOMException("denied", "SecurityError");
+        };
+        vi.stubGlobal("localStorage", {
+          getItem: denied,
+          setItem: denied,
+          clear() {},
+        });
+        const { guard, store } = paintFirst(slots, true);
+        expect(guard).toEqual(kept.guard);
+        expect(store).toEqual(kept.store);
+      },
+    );
+
+    it("says of the default theme only what a page needs ahead of its stylesheet", () => {
+      const { guard } = paintFirst(ui, true);
+      expect(guard).toMatchObject({ dark: true, theme: "default" });
+      expect(Object.keys(guard.values)).toEqual([
+        "color-scheme",
+        "--orz-background",
+      ]);
+    });
+
+    it("paints it over a cache it cannot read", () => {
+      const { guard } = paintFirst(ui, true, "{");
+      expect(guard).toMatchObject({ dark: true, theme: "default" });
+    });
+
+    // A pick kept by a version that cached no declarations: which theme it names is known, its
+    // colours are not, and the first theme's would be the wrong ones.
+    it.each([
+      ["light", { "app-theme": "light", "app-theme-kind": "light" }],
+      ["JSON", { "app-theme": '{"ui":{"theme":"nord","mode":"dark"}}' }],
+    ])("leaves the page of a reader whose %s pick has no cache", (_, kept) => {
+      for (const [key, value] of Object.entries(kept))
+        localStorage.setItem(key, value);
+      stubOsDark(true);
+      new Function(themePaintGuardScript({ storageKey: "app-theme", ...ui }))();
+      expect(html.classList.contains("dark")).toBe(false);
+      expect(document.head.querySelector("style")).toBeNull();
+    });
+
+    it("paints nothing without the store's lists either", () => {
+      stubOsDark(true);
+      new Function(themePaintGuardScript({ storageKey: "app-theme" }))();
+      expect(html.classList.contains("dark")).toBe(false);
+      expect(document.head.querySelector("style")).toBeNull();
+    });
+
+    it("dresses the page in the first theme's skin, on the side that has one", () => {
+      const sheets = stubSkinSheets();
+      try {
+        const skin = { name: "retro", href: "/assets/retro-1.css" };
+        const retro: Theme = {
+          ...builtinThemes[0],
+          id: "retro",
+          dark: { ...(builtinThemes[0].dark as Palette), skin },
+        };
+        const script = themePaintGuardScript({
+          storageKey: "app-theme",
+          themes: [retro],
+        });
+        stubOsDark(false);
+        new Function(script)();
+        expect(html.hasAttribute("data-skin")).toBe(false);
+        expect(sheets.asked()).toEqual([]);
+        reset();
+        stubOsDark(true);
+        new Function(script)();
+        expect(html.dataset.skin).toBe("retro");
+        expect(sheets.asked()).toEqual([skin.href]);
+      } finally {
+        sheets.restore();
+      }
+    });
   });
 
   it("reads the paint key it was given", () => {

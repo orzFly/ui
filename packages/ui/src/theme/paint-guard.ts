@@ -1,4 +1,11 @@
-import type { ColorScheme } from "@orz/themes";
+import {
+  type ColorScheme,
+  defaultTheme,
+  type TerminalTheme,
+  type Theme,
+} from "@orz/themes";
+import { type PaintCache, paintCacheOf } from "./paint-cache.ts";
+import { normalizePref, type ThemeSlots } from "./pref.ts";
 
 /**
  * The guard's own: the canvas has the theme's background before the
@@ -72,31 +79,73 @@ export function themePaintCookieStyle(
 }
 
 /** Inside a `<script>`, so `<` is escaped: a key holding `</script>` would end it. */
-function literal(value: string | Readonly<Record<string, string>>): string {
+function literal(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
+const declarationsOf = (text = "") =>
+  (text.match(/[^;]+;/g) ?? []).map((each) => each.trim());
+
+/**
+ * What the store shows a reader who never picked, as it would cache it. A UI side leaves out what
+ * theme.css says of that side already, the default theme's own, but for the two a page is drawn
+ * with before its stylesheet is here: most apps lead with that theme, and every page carries this.
+ */
+function firstPaint(slots: ThemeSlots): PaintCache | null {
+  const first = paintCacheOf(normalizePref({}, slots), slots);
+  const { ui, terminal } = first;
+  if (ui === undefined) return terminal === undefined ? null : first;
+  const baseline = paintCacheOf(
+    { ui: { theme: defaultTheme.id, mode: "system" } },
+    { themes: [defaultTheme] },
+  ).ui;
+  for (const scheme of ["light", "dark"] as const) {
+    if (ui[scheme] === undefined) continue;
+    const said = new Set(declarationsOf(baseline?.[scheme]));
+    ui[scheme] = declarationsOf(ui[scheme])
+      .filter(
+        (each) =>
+          /^(?:color-scheme|--orz-background):/.test(each) || !said.has(each),
+      )
+      .join(" ");
+  }
+  return first;
 }
 
 /**
  * An inline script for `<head>` that paints the persisted theme before the
  * bundle loads, so a dark-theme reload never flashes white. It replays the
  * declarations the store cached under `paintKey`, so neither it nor the page
- * needs a theme list; the store adopts the `<style>` it inserts. A theme's skin
- * comes with it: the first frame waits for its stylesheet as for the page's own,
- * where this is a plain inline script the page is parsed with.
+ * needs the list it was picked from; the store adopts the `<style>` it inserts. A
+ * theme's skin comes with it: the first frame waits for its stylesheet as for the
+ * page's own, where this is a plain inline script the page is parsed with.
+ *
+ * A reader without a cache, on a first visit or where storage is off, is shown what the
+ * store will show them, the first theme by the system's side, where the guard is given
+ * the store's lists. Without them it cannot know, and leaves the page as the stylesheet
+ * has it, light, until the store is up.
  */
 export function themePaintGuardScript({
   storageKey,
   paintKey = `${storageKey}-paint`,
+  themes,
+  terminalThemes,
   skins = {},
 }: {
   storageKey: string;
   paintKey?: string;
+  /** The store's list for its UI slot. Only its first theme goes into the script. */
+  themes?: readonly Theme[];
+  /** The store's list for its terminal slot, read only without `themes`: beside a UI slot, a terminal nobody picked follows it. */
+  terminalThemes?: readonly TerminalTheme[];
   /** Each skin's stylesheet in this build, by name. Absent, the guard takes the address the store last loaded, which a deploy may have removed. */
   skins?: Readonly<Record<string, string>>;
 }): string {
   // `parsing`: of all that adds a stylesheet from a script, only a written one holds the first
   // frame in every browser. Writing clears the page, or does nothing, unless the parser stands at
   // this very script, which is then the last element there is.
+  // `kind`: a pick without a cache was kept by a store that did not cache its declarations yet.
+  // This one caches them as it is created, so such a page is painted late once.
   // On `error` the skin comes off, or its parts would be drawn by nobody; the store, once it is
   // here, tries again.
   return `(() => {
@@ -109,15 +158,24 @@ export function themePaintGuardScript({
       script &&
       !script.src &&
       all[all.length - 1] === script;
-    const raw = localStorage.getItem(${literal(paintKey)});
-    if (!raw) {
-      // Written by the store before it cached declarations; it rewrites the
-      // cache on creation, so this path runs once.
-      if (localStorage.getItem(${literal(`${storageKey}-kind`)}) === "dark")
-        root.classList.add("dark");
-      return;
+    const read = (key) => {
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    };
+    let cache = null;
+    try {
+      cache = JSON.parse(read(${literal(paintKey)}));
+    } catch {}
+    if (!cache) {
+      const kind = read(${literal(`${storageKey}-kind`)});
+      if (kind === "dark") root.classList.add("dark");
+      if (kind !== null || read(${literal(storageKey)}) !== null) return;
+      cache = ${literal(firstPaint({ themes, terminalThemes }))};
+      if (!cache) return;
     }
-    const cache = JSON.parse(raw);
     const pick = (side) => {
       if (!side) return null;
       const scheme =
