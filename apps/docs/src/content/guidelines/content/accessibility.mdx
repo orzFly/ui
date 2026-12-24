@@ -50,11 +50,13 @@ follows.
   and up, needs 3:1. A tag's name is held to 4.5:1 on its own fill, in each of its colours, and so is
   a marker badge's count. Text in `foreground` is held higher, to 6:1, so that it never reads as the
   quiet text beside it.
-- **States and marks: 3:1** — the focus ring, the ring round the open row or card, the 2px bar that
+- **States and marks: 3:1** — the focus ring, which a menu's item has while the keys are on it, the
+  ring round the open row or card, the 2px bar that
   marks a highlighted or open row and the 3px one that marks a picked one in a list box or a table, the
   edge across the current tab, a [chart's series](/guidelines/patterns/charts/#colour), an icon that
   carries meaning on its own ([SC 1.4.11](https://www.w3.org/TR/WCAG22/#non-text-contrast)). A fill
-  alone is never the state: a row's highlight measures barely over 1:1 against the list around it.
+  alone is never the state: a row's highlight measures barely over 1:1 against the list around it. The
+  one exception is the item of a menu under the pointer, as the pointer says where it is.
 - **A field's edge is held to no ratio.** A field is a groove cut into what holds it, with a label
   over it, and the line round it is drawn thin on purpose. An app whose users need the line itself
   sets `--orz-color-field-edge` to a colour that holds 3:1 in its themes.
