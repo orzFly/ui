@@ -237,7 +237,7 @@ function MobileNav({
         <div className="px-2">
           <SheetSearch inputRef={searchRef} onPick={() => onOpenChange(false)}>
             <nav aria-label="Site" className="mt-2">
-              <NavList>
+              <NavList className="px-0">
                 {sections.map((node) => (
                   <NavListItem key={node.route}>
                     {node.children.length === 0 ? (
@@ -310,7 +310,7 @@ export function Sidebar({ section }: { section: NavNode }) {
     <Pane
       variant="sidebar"
       asChild
-      className="sticky top-(--site-header) hidden h-[calc(100dvh-var(--site-header))] w-60 shrink-0 flex-col pr-2 pl-[max(0.5rem,env(safe-area-inset-left))] md:flex"
+      className="sticky top-(--site-header) hidden h-[calc(100dvh-var(--site-header))] w-60 shrink-0 flex-col pl-[max(0px,env(safe-area-inset-left)_-_0.5rem)] md:flex"
     >
       <aside>
         <div className="flex min-h-0 flex-1 flex-col">
