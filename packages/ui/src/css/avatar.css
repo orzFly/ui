@@ -1,23 +1,41 @@
-/* Avatar's default look: a picture of a person, or of a mark that is not one, square rather than
-   round, edged by a hairline laid over it (::after) that the picture darkens into on a light
-   page and lightens on a dark one. The fallback is the person's letters on the muted fill, at
-   the fallback's text size at most and brought down to 9/16 of a box too short for it; in a
-   group the part the next avatar covers is end padding, so the fill still runs under it, but
-   fitWidth measures only what shows. A group overlaps its avatars by a step and rings each in
-   the page, so one stands off the next. */
+/* Avatar's default look: who did it, told by the shape. A person is a round chip of the primary,
+   their letters reversed out of it; an agent is a hexagon, a pale face with a rim round it; a
+   square stands for something that is neither, and is quiet. A hairline laid over the picture
+   (::after) ends a pale one on pale paper.
+
+   The letters are sized by the box, 44% of its width, at least the smallest text, and never more
+   than 9/16 of a box too short for that. In a group the part the next avatar covers is end
+   padding, so the fill still runs under it, but fitWidth measures only what shows. A group
+   overlaps its avatars by a step and cuts each out of the last by a ring of the ground they stand
+   on.
+
+   A hexagon is cut by a mask (`--orz-avatar-hexagon`, in the base file), so nothing that follows a
+   corner follows it: a rim is the shape in the rim's colour (::before) under the picture or the
+   letters, which are cut to the same shape a little way in, and a group's ring is the shape in the
+   ground's colour, 2px larger, under both (::after). The avatar itself is not cut, or its badge
+   would lose the part that stands out of it. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-avatar {
-    @apply flex shrink-0 no-underline select-none after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten;
+    @apply flex shrink-0 no-underline select-none after:pointer-events-none;
   }
   .orz-avatar--shape-circle {
-    @apply rounded-full after:rounded-full;
+    @apply rounded-full after:rounded-full after:contrast-edge after:inset-ring after:inset-ring-tone-2;
   }
   .orz-avatar--shape-square {
-    @apply rounded-item after:rounded-item;
+    @apply rounded-[min(var(--orz-radius-item),6px)] after:rounded-[inherit] after:contrast-edge after:inset-ring after:inset-ring-tone-2;
+  }
+  .orz-avatar--shape-hexagon {
+    @apply isolate;
+    &::before {
+      content: "";
+      @apply absolute inset-0 -z-1 bg-[color-mix(in_oklab,var(--orz-card),var(--orz-foreground)_52%)];
+      mask: var(--orz-avatar-hexagon) center / 100% 100% no-repeat;
+    }
   }
 
   .orz-avatar-image {
@@ -25,27 +43,33 @@
   }
 
   .orz-avatar-fallback {
-    @apply rounded-[inherit] bg-muted pr-(--orz-avatar-covered,0px) text-ui text-muted-foreground;
+    @apply rounded-[inherit] bg-primary pr-(--orz-avatar-covered,0px) text-ui font-semibold text-primary-foreground;
   }
-  .orz-avatar--size-sm .orz-avatar-fallback {
-    @apply text-ui-sm;
+  .orz-avatar--shape-square .orz-avatar-fallback {
+    @apply bg-[color-mix(in_oklab,var(--orz-card),var(--orz-foreground)_12%)] text-foreground;
+  }
+  .orz-avatar--shape-hexagon .orz-avatar-fallback {
+    @apply bg-[color-mix(in_oklab,var(--orz-card),var(--orz-foreground)_6%)] text-foreground dark:bg-background;
+  }
+  .orz-avatar--shape-hexagon :is(.orz-avatar-image, .orz-avatar-fallback) {
+    mask: var(--orz-avatar-hexagon-face) center / 100% 100% no-repeat;
   }
   .orz-avatar-fallback-glyph {
-    @apply text-[length:min(1em,56.25cqh)] whitespace-nowrap;
+    @apply text-[length:min(max(44cqw,var(--orz-text-ui-xs)),56.25cqh)] leading-none whitespace-nowrap;
   }
 
   .orz-avatar-badge {
-    @apply inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground bg-blend-color ring-2 ring-background select-none;
+    @apply inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background select-none;
   }
 
   /* An avatar loses the overlap and the next one's 2px ring; its fallback keeps its letters out
      of that part. */
   .orz-avatar-group {
-    @apply flex [--orz-avatar-group-overlap:--spacing(1)];
+    @apply flex items-center [--orz-avatar-group-overlap:--spacing(1)];
   }
 
   .orz-avatar-group-count {
-    @apply flex shrink-0 items-center justify-center rounded-full bg-muted text-ui text-muted-foreground ring-2 ring-background;
+    @apply flex shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--orz-background),var(--orz-foreground)_8%)] text-ui-sm font-semibold text-muted-foreground tabular-nums ring-2 ring-background;
   }
 }
 
@@ -54,7 +78,15 @@
     @apply -space-x-(--orz-avatar-group-overlap);
   }
   .orz-avatar-group > .orz-avatar {
-    @apply ring-2 ring-background not-last:[--orz-avatar-covered:calc(var(--orz-avatar-group-overlap)+2px)];
+    @apply not-last:[--orz-avatar-covered:calc(var(--orz-avatar-group-overlap)+2px)];
+  }
+  .orz-avatar-group > .orz-avatar:not(.orz-avatar--shape-hexagon) {
+    @apply ring-2 ring-background;
+  }
+  .orz-avatar-group > .orz-avatar--shape-hexagon::after {
+    content: "";
+    @apply -inset-0.5 -z-2 bg-background;
+    mask: var(--orz-avatar-hexagon) center / 100% 100% no-repeat;
   }
 
   /* An icon in a badge is the badge's own size, over what holds the avatar. */
@@ -69,10 +101,10 @@
     @apply [&>svg]:size-4;
   }
   .orz-avatar-group:has(.orz-avatar--size-lg) .orz-avatar-group-count {
-    @apply [&>svg]:size-5;
+    @apply text-ui [&>svg]:size-5;
   }
   .orz-avatar-group:has(.orz-avatar--size-sm) .orz-avatar-group-count {
-    @apply [&>svg]:size-3;
+    @apply text-ui-xs [&>svg]:size-3;
   }
 
   /* A query box's value mark shows a badge's icon at any size, at the size that holds one. */

@@ -60,7 +60,7 @@ export const CONTRACT = {
   "field-button": {},
   avatar: {
     size: { values: ["default", "sm", "lg"], default: "default" },
-    shape: { values: ["circle", "square"], default: "circle" },
+    shape: { values: ["circle", "square", "hexagon"], default: "circle" },
   },
   "avatar-image": {},
   "avatar-fallback": {},
