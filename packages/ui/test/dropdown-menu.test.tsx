@@ -93,6 +93,83 @@ describe("DropdownMenuTrigger on touch", () => {
   });
 });
 
+// Radix's rows take a release whose press began elsewhere, which is how a press
+// on the trigger is dragged to a row.
+describe("The press that opens a DropdownMenu", () => {
+  /** The trigger's place on the screen, which a sheet from the foot of a phone's covers. */
+  const AT = { left: 340, top: 800, right: 380, bottom: 840 };
+  const ON_TRIGGER = { clientX: 352, clientY: 818 };
+
+  function openByMouse(box: typeof AT = AT) {
+    const chosen = vi.fn();
+    const view = render(
+      <DropdownMenu>
+        <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem onSelect={chosen}>Rename</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const trigger = view.getByRole("button", { name: "Actions" });
+    trigger.getBoundingClientRect = () =>
+      new DOMRect(
+        box.left,
+        box.top,
+        box.right - box.left,
+        box.bottom - box.top,
+      );
+    fireEvent.pointerDown(trigger, {
+      button: 0,
+      pointerType: "mouse",
+      ...ON_TRIGGER,
+    });
+    return { view, chosen, row: view.getByRole("menuitem") };
+  }
+
+  it("chooses nothing let go where it began, over a row that covers the trigger", () => {
+    const { view, chosen, row } = openByMouse();
+    fireEvent.pointerUp(row, { pointerType: "mouse", ...ON_TRIGGER });
+    expect(chosen).not.toHaveBeenCalled();
+    expect(view.queryByRole("menu")).not.toBeNull();
+  });
+
+  it("chooses nothing let go beside an anchor with no size of its own", () => {
+    const { chosen, row } = openByMouse({
+      left: 350,
+      top: 815,
+      right: 350,
+      bottom: 815,
+    });
+    fireEvent.pointerUp(row, { pointerType: "mouse", ...ON_TRIGGER });
+    expect(chosen).not.toHaveBeenCalled();
+  });
+
+  it("chooses the row it is dragged to", () => {
+    const { chosen, row } = openByMouse();
+    fireEvent.pointerUp(row, {
+      pointerType: "mouse",
+      clientX: 352,
+      clientY: 760,
+    });
+    expect(chosen).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a later press to the row", () => {
+    const { chosen, row } = openByMouse();
+    fireEvent.pointerUp(document.body, {
+      pointerType: "mouse",
+      ...ON_TRIGGER,
+    });
+    // Pressed on a label, let go on the row where the trigger was.
+    fireEvent.pointerDown(document.body, {
+      pointerType: "mouse",
+      ...ON_TRIGGER,
+    });
+    fireEvent.pointerUp(row, { pointerType: "mouse", ...ON_TRIGGER });
+    expect(chosen).toHaveBeenCalledTimes(1);
+  });
+});
+
 // A browser gives a disabled button a mouse's pointerdown, and Radix opens
 // on it unless the trigger's own prop says disabled.
 describe("DropdownMenuTrigger disabled by its element", () => {

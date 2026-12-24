@@ -38,6 +38,7 @@ import {
 import { FilterStatus, resultCount } from "./dropdown-menu/filter-status.tsx";
 import { ChoiceMark, MARK_ROOM, MarkPlace } from "./dropdown-menu/mark.tsx";
 import { ItemsOffContext } from "./dropdown-menu/off.ts";
+import { useOpeningPress } from "./dropdown-menu/opening-press.ts";
 import { nameOf, type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
@@ -564,6 +565,7 @@ function DropdownMenuContent({
   const surfaceRef = useComposedRef(ref, setSurface);
   useMenuSheetRoom(surface, sheet);
   useOverlayReturn(surface);
+  useOpeningPress(menu?.open ?? false, surface, menu?.triggerRef);
   const closeAutoFocus = (event: Event, content: EventTarget | null) => {
     onCloseAutoFocus?.(event);
     if (event.defaultPrevented) return;
