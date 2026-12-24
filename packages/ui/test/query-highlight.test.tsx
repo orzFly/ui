@@ -164,7 +164,7 @@ describe("the mirror layer", () => {
     ]);
     const [key, punct, value] = mirror("harness:codex").children;
     expect(partCascaded(key as Element, "color")).toBe(
-      drawn("query-highlight-key", "text-primary", "color"),
+      drawn("query-highlight-key", "text-primary-ink", "color"),
     );
     expect(partCascaded(punct as Element, "color")).toBe(
       drawn("query-highlight-punct", "text-muted-foreground", "color"),

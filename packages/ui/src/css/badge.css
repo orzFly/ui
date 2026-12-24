@@ -53,7 +53,7 @@
     @apply hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50;
   }
   .orz-badge--variant-link {
-    @apply text-primary underline-offset-4 hover:underline;
+    @apply text-primary-ink underline-offset-4 hover:underline;
   }
 
   .orz-badge--intent-success {

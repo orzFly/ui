@@ -27,6 +27,7 @@ export const FLOORS = {
   ink: 6,
   quiet: WCAG_TEXT,
   status: WCAG_TEXT,
+  link: WCAG_TEXT,
   tag: WCAG_TEXT,
   marker: WCAG_TEXT,
   selected: WCAG_TEXT,
@@ -104,6 +105,15 @@ export function contrastRows(
   over("ink", "popover-foreground", tokens["popover-foreground"], ["float"]);
   over("quiet", "muted-foreground", tokens["muted-foreground"], READ);
   over("quiet", "muted-foreground-raised", inks["muted-foreground-raised"], [
+    "float",
+    "hover",
+    "chosen",
+    "lit",
+  ]);
+  over("link", "primary-ink", inks["primary-ink"], [
+    "shell",
+    "paper",
+    "block",
     "float",
     "hover",
     "chosen",

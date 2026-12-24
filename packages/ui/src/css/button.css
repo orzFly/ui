@@ -54,7 +54,7 @@
     @apply hover:border-key-edge hover:bg-key hover:text-foreground hover:shadow-raised active:not-aria-[haspopup]:translate-y-(--orz-translate-press) active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed;
   }
   .orz-button--variant-link {
-    @apply text-primary underline-offset-4 hover:underline;
+    @apply text-primary-ink underline-offset-4 hover:underline;
   }
 
   /* A smaller part caps the control radius rather than taking a token of its own, so it follows

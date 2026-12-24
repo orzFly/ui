@@ -13,7 +13,7 @@ function tags(text: string) {
   return text.split(/(#[\p{L}\p{N}_-]+)/u).map((piece, i) =>
     piece.startsWith("#") ? (
       // biome-ignore lint/suspicious/noArrayIndexKey: the pieces are positional
-      <span key={i} className="text-primary">
+      <span key={i} className="text-primary-ink">
         {piece}
       </span>
     ) : (

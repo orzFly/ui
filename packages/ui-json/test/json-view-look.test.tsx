@@ -208,7 +208,7 @@ describe("a row", () => {
     for (const [path, kind, token] of [
       ["$.text", "string", "--orz-warning-ink"],
       ["$.count", "number", "--orz-success-ink"],
-      ["$.on", "boolean", "--orz-primary"],
+      ["$.on", "boolean", "--orz-primary-ink"],
       ["$.none", "null", "--orz-muted-foreground"],
       ["$.closed", "object", "--orz-muted-foreground"],
       ["$.list", "array", "--orz-muted-foreground"],

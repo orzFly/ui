@@ -619,6 +619,7 @@
     --color-warning: --theme(--color-warning inline);
     --color-success: --theme(--color-success inline);
     --color-destructive: --theme(--color-destructive inline);
+    --color-primary-ink: --theme(--color-primary-ink inline);
     --color-warning-ink: --theme(--color-warning-ink inline);
     --color-success-ink: --theme(--color-success-ink inline);
     --color-destructive-ink: --theme(--color-destructive-ink inline);
@@ -1439,8 +1440,10 @@
   --color-warning: var(--orz-warning);
   --color-success: var(--orz-success);
   --color-destructive: var(--orz-destructive);
-  /* A status's colour as words: the token itself fills a button as the theme
-     publishes it, and this is it stepped until it reads as text. */
+  /* The primary's or a status's colour as words: the token itself fills a
+     button as the theme publishes it, and this is it stepped until it reads as
+     text. */
+  --color-primary-ink: var(--orz-primary-ink);
   --color-warning-ink: var(--orz-warning-ink);
   --color-success-ink: var(--orz-success-ink);
   --color-destructive-ink: var(--orz-destructive-ink);
@@ -1553,6 +1556,7 @@
      well. What is raised off the page, a popover, a hovered or a picked row,
      hands its quiet words down as --orz-muted-foreground. */
   --orz-muted-foreground-raised: #5b5b57;
+  --orz-primary-ink: #3c3c39;
   --orz-destructive-ink: #c00e2c;
   --orz-success-ink: #116e37;
   --orz-warning-ink: #8a5200;
@@ -1632,6 +1636,7 @@
   --orz-ground-c: 0.004;
   --orz-ground-h: 286;
   --orz-muted-foreground-raised: oklch(0.775 0.01 286);
+  --orz-primary-ink: oklch(0.82 0.004 286);
   --orz-destructive-ink: oklch(0.75 0.15 22);
   --orz-success-ink: oklch(0.74 0.15 150);
   --orz-warning-ink: oklch(0.8 0.14 75);

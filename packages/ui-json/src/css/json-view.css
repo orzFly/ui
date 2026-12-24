@@ -94,7 +94,7 @@
   }
 
   .orz-json-view-key {
-    @apply text-primary;
+    @apply text-primary-ink;
   }
   .orz-json-view-colon,
   .orz-json-view-index,
@@ -124,7 +124,7 @@
   }
   .orz-json-view-value--kind-boolean,
   .orz-json-view-inspect-value--kind-boolean {
-    @apply text-primary;
+    @apply text-primary-ink;
   }
   .orz-json-view-value--kind-null,
   .orz-json-view-value--kind-object,

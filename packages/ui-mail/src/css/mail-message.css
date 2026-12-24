@@ -105,7 +105,7 @@
     @apply text-muted-foreground;
   }
   .orz-mail-message-link {
-    @apply text-primary underline underline-offset-2 after:content-none;
+    @apply text-primary-ink underline underline-offset-2 after:content-none;
   }
   .orz-mail-message-html {
     @apply flex flex-col gap-2;

@@ -359,7 +359,8 @@ In `@orz/ui`, and in every package but for the above:
   "Your own look" and for `contract.json`, by which `orzui skin lint` reminds a skin that fills the same
   part without (`src/vite/grounds.ts`); `handed-down.test.ts` holds the lint to the looks themselves,
   and lists those that set a token again only to draw themselves.
-- A word or an icon in a status's colour is drawn in its ink, `text-destructive-ink`; the token itself fills and edges. What lies higher than a card, an overlay, a row lit or picked, hands its quiet words
+- A word or an icon in a status's colour or the primary is drawn in its ink, `text-destructive-ink`,
+  `text-primary-ink`; the token itself fills and edges. What lies higher than a card, an overlay, a row lit or picked, hands its quiet words
   down as `--orz-muted-foreground: var(--orz-muted-foreground-raised)`, beside its fill. Both are worked
   out by `inksOf` (`@orz/themes`), which the store writes beside the tokens, as CSS cannot measure a ratio.
 - The floors the look is held to are one table, `scripts/contrast.ts`, by WCAG 2's ratio and no other

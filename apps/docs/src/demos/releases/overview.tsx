@@ -94,7 +94,7 @@ function gateText(text: string) {
     .split(/(\s+|&&|\|\||[<>]=?|==|\d[\d.]*%?|[a-z_][a-z0-9_]*)/)
     .map((piece, i) => {
       const className = /^[a-z_]/.test(piece)
-        ? "text-primary"
+        ? "text-primary-ink"
         : /^(&&|\|\||[<>]=?|==)$/.test(piece)
           ? "text-muted-foreground"
           : undefined;

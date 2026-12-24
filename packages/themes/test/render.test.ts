@@ -88,6 +88,7 @@ describe("inksOf", () => {
   it("gives the tokens themselves where one is in a form it cannot read", () => {
     expect(inksOf({ ...dark, popover: "rgb(60 60 63)" }, "dark")).toEqual({
       "muted-foreground-raised": dark["muted-foreground"],
+      "primary-ink": dark.primary,
       "destructive-ink": dark.destructive,
       "success-ink": dark.success,
       "warning-ink": dark.warning,
