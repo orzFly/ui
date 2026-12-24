@@ -251,7 +251,7 @@ export function Gallery() {
                   <EmptyState
                     icon={SearchXIcon}
                     title="No components match"
-                    className="py-16"
+                    className="m-3"
                     action={
                       <Button
                         variant="outline"

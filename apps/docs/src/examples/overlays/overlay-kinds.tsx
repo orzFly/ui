@@ -182,7 +182,7 @@ export function OverlayKinds() {
         </Panel>
         <Panel title="Access tokens">
           {revoked ? (
-            <EmptyState title="No access tokens" className="p-1">
+            <EmptyState title="No access tokens">
               Scripts and bots that need one get it from the command line.
             </EmptyState>
           ) : (

@@ -42,9 +42,9 @@ export function ServicesSection({
     <Table fill>
       <TableHeader>
         <TableRow>
-          <TableHead className="pl-3">Service</TableHead>
+          <TableHead>Service</TableHead>
           <TableHead>Address</TableHead>
-          <TableHead className="w-full pr-3">Running</TableHead>
+          <TableHead className="w-full">Running</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -52,7 +52,7 @@ export function ServicesSection({
           const latest = releases.find((each) => each.service === service);
           return (
             <TableRow key={service}>
-              <TableCell className="pl-3">
+              <TableCell>
                 <TableRowLink asChild>
                   <PlaceLink to={searchFor(`service:${service}`)}>
                     {service}
@@ -62,7 +62,7 @@ export function ServicesSection({
               <TableCell className="text-muted-foreground">
                 {service}.app.example
               </TableCell>
-              <TableCell className="pr-3">
+              <TableCell>
                 {service === UNREACHABLE ? (
                   <LoadFailure
                     message={`Couldn't reach ${service}'s status page.`}
@@ -134,19 +134,19 @@ export function IncidentsSection({
     <Table fill>
       <TableHeader>
         <TableRow>
-          <TableHead className="w-full pl-3">Incident</TableHead>
+          <TableHead className="w-full">Incident</TableHead>
           <TableHead>Service</TableHead>
-          <TableHead className="pr-3">Opened</TableHead>
+          <TableHead>Opened</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {open.map((incident) => (
           <TableRow key={incident.id}>
-            <TableCell className="pl-3 font-medium">{incident.title}</TableCell>
+            <TableCell className="font-medium">{incident.title}</TableCell>
             <TableCell>
               <ServiceBadge service={incident.service} />
             </TableCell>
-            <TableCell className="pr-3 text-muted-foreground">
+            <TableCell className="text-muted-foreground">
               <Timestamp value={incident.opened} format="relative" />
             </TableCell>
           </TableRow>

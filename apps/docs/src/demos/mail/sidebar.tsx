@@ -134,14 +134,14 @@ export function Sidebar({
   onKeys,
 }: SidebarProps) {
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 p-3">
-      <p className="flex items-center gap-2 px-1 font-semibold">
+    <div className="flex h-full min-h-0 flex-col gap-3 py-3">
+      <p className="flex items-center gap-2 px-4 font-semibold">
         <span className="grid size-7 place-content-center rounded-md bg-primary text-primary-foreground">
           <MailIcon className="size-4" />
         </span>
         Mail
       </p>
-      <Button onClick={onCompose} className="justify-start">
+      <Button onClick={onCompose} className="mx-2 justify-start">
         <SquarePenIcon />
         Compose
       </Button>
@@ -190,7 +190,7 @@ export function Sidebar({
           </NavListGroup>
         </nav>
       </div>
-      <div className="flex items-center gap-2 border-t pt-3">
+      <div className="mx-3 flex items-center gap-2 border-t pt-3">
         <Avatar size="sm" aria-hidden>
           <AvatarFallback>Y</AvatarFallback>
         </Avatar>
@@ -232,7 +232,7 @@ export function Rail({
         <TooltipContent side="right">Compose</TooltipContent>
       </Tooltip>
       <nav aria-label="Folders" className="mt-2">
-        <NavList className="gap-1">
+        <NavList className="gap-1 px-0">
           {PLACES.map(({ query: place, title, Icon }) => (
             <NavListItem key={place}>
               <Tooltip>

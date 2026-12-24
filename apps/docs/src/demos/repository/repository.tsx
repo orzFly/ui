@@ -398,7 +398,7 @@ export function Repository() {
                       <EmptyState
                         icon={SearchXIcon}
                         title="No files match"
-                        className="px-4 py-8"
+                        className="m-2"
                       >
                         No path in {PROJECT} holds “{query.trim()}”.
                       </EmptyState>
@@ -567,13 +567,11 @@ function Place({
       </Toolbar>
       <Pane className="min-h-0 flex-1 overflow-y-auto">
         {!known ? (
-          <EmptyState
-            icon={FileXIcon}
-            title="Not in this repository"
-            className="h-full content-center p-8"
-          >
-            No file or folder of {PROJECT} is at “{path}”.
-          </EmptyState>
+          <div className="grid h-full place-content-center p-8">
+            <EmptyState icon={FileXIcon} title="Not in this repository">
+              No file or folder of {PROJECT} is at “{path}”.
+            </EmptyState>
+          </div>
         ) : children ? (
           <Listing path={path} items={children} rowStatus={rowStatus} />
         ) : view === "changes" && image ? (
@@ -583,13 +581,11 @@ function Place({
             <Viewed source={changeFile(first)} />
           </ClientOnly>
         ) : status === "deleted" ? (
-          <EmptyState
-            icon={FileXIcon}
-            title="Deleted in the working tree"
-            className="h-full content-center p-8"
-          >
-            The file is gone from disk; git still has its last commit.
-          </EmptyState>
+          <div className="grid h-full place-content-center p-8">
+            <EmptyState icon={FileXIcon} title="Deleted in the working tree">
+              The file is gone from disk; git still has its last commit.
+            </EmptyState>
+          </div>
         ) : (
           <ClientOnly fallback={<Skeleton className="m-4 h-40" />}>
             <Viewed source={repositoryFile(first)} />
@@ -737,13 +733,11 @@ function Listing({
 }) {
   if (items.length === 0) {
     return (
-      <EmptyState
-        icon={FolderIcon}
-        title="An empty folder"
-        className="h-full content-center p-8"
-      >
-        Nothing is in {path.slice(0, -1)} yet.
-      </EmptyState>
+      <div className="grid h-full place-content-center p-8">
+        <EmptyState icon={FolderIcon} title="An empty folder">
+          Nothing is in {path.slice(0, -1)} yet.
+        </EmptyState>
+      </div>
     );
   }
   return (

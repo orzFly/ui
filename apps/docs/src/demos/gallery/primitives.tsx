@@ -1126,9 +1126,9 @@ function TableBody_() {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="pl-3">Package</TableHead>
+          <TableHead>Package</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead className="pr-3 text-right">Size</TableHead>
+          <TableHead className="text-right">Size</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -1137,13 +1137,13 @@ function TableBody_() {
             key={row.name}
             data-state={i === 1 ? "selected" : undefined}
           >
-            <TableCell className="pl-3 font-mono">{row.name}</TableCell>
+            <TableCell className="font-mono">{row.name}</TableCell>
             <TableCell>
               <Badge variant={row.status === "Ready" ? "default" : "outline"}>
                 {row.status}
               </Badge>
             </TableCell>
-            <TableCell className="pr-3 text-right tabular-nums">
+            <TableCell className="text-right tabular-nums">
               {row.size}
             </TableCell>
           </TableRow>

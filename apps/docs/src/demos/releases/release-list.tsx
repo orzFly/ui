@@ -420,7 +420,7 @@ function ReleaseRow({
       }}
       className="cursor-default"
     >
-      <TableCell className="pl-3">
+      <TableCell>
         <TableRowSelect aria-label={`Select ${name}`} />
       </TableCell>
       <TableCell
@@ -506,7 +506,7 @@ function SkeletonRows() {
   return Array.from({ length: 12 }, (_, i) => (
     // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
     <TableRow key={i} data-skeleton="">
-      <TableCell className="pl-3">
+      <TableCell>
         <Skeleton className="size-4" />
       </TableCell>
       <TableCell className={WIDE}>
@@ -591,7 +591,7 @@ export function ReleaseTable({
     <Table fill selection={selection}>
       <TableHeader>
         <TableRow>
-          <TableHead className="w-px pl-3">
+          <TableHead className="w-px">
             <span className="sr-only">Selected</span>
           </TableHead>
           <TableHead className={clsx("w-px", WIDE)}>Version</TableHead>

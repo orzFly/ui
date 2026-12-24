@@ -36,7 +36,7 @@ export function IconSizes() {
       <EmptyState
         icon={StarIcon}
         title="Nothing in Starred"
-        className="content-center px-4 py-6"
+        className="content-center"
       >
         Star a conversation to find it here later.
       </EmptyState>

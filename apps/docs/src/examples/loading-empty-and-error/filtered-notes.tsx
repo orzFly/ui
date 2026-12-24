@@ -50,7 +50,7 @@ export function FilteredNotes() {
                 Clear filter
               </Button>
             }
-            className="px-4 py-6"
+            className="m-2"
           >
             Try fewer tags.
           </EmptyState>

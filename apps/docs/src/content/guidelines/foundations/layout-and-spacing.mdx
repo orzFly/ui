@@ -43,6 +43,7 @@ everything:
 | An icon and its label, inside a control | `gap-1.5` | 6px |
 | Controls that act together: a toolbar, a field and its button | `gap-2` | 8px |
 | Modules, and the panes of an app: between two, and round the region they fill | `ModuleGrid`, `PaneGroup` | none: they meet on one hairline |
+| A board's lanes, and round them | `Board` | 10px |
 | The rows of a form, the items of a list with padding of their own | `gap-4` | 16px |
 | Groups: a form's sections, a card's header and body | `gap-6` | 24px |
 | Sections of a page | `gap-8` or more | 32px+ |
@@ -70,7 +71,8 @@ label, which `Button` does by itself.
 
 A long run of rows alike, a mailbox or a group of settings, is where space is not enough: each row
 holds several parts, and a hairline between the rows says which parts go together. A list's rows
-take it from `List`; a group of settings puts a `Separator` between its rows.
+take it from `List`, a table's from `Table`, whose rows are blocks in one groove; a group of settings
+puts a `Separator` between its rows.
 
 Groups that are not rows of one list take a `Separator` when space is not enough between them:
 clusters of buttons in a toolbar, where a gap wide enough to set them apart would scatter the row.
@@ -115,14 +117,14 @@ holds one header.
 ## Panes and frames
 
 A `Pane` is a region of the app's frame rather than a module: panes meet along their edges, and
-from `md` up the `PaneGroup` they sit in tiles them on one hairline, square and flush. A box set among what a
+from `md` up the `PaneGroup` they sit in lays them on the shell as sheets of paper, square and flush,
+one hairline where two meet, and the one beside a sidebar with its corner turned. A box set among what a
 surface holds, a block of code, a file, a set of tabs that is one block among others, is a
 `Frame`, its heading line on its lid and its closing actions on its foot, both toolbars that give
 way as the frame narrows. Tabs that switch everything a pane shows are no box in it:
-`Tabs variant="pane"` runs their strip across the pane under its header, a quiet band the current
-tab is cut out of, and the current panel fills the rest of the pane and scrolls on its own, padded as the pane's content is. A table that
+`Tabs variant="pane"` runs their strip across the pane under its header, and the current panel fills the rest of the pane and scrolls on its own, padded as the pane's content is. A table that
 fills a pane, as the tasks beside the open one's details do in the [Tasks demo](/demos/tasks/),
-takes `fill`: it takes the rest of the pane's height and scrolls inside it, its header staying at
+takes `fill`: its groove runs to the pane's edges, it takes the rest of the pane's height and scrolls inside it, its header staying at
 the top, while the pane's toolbars stay put. What stands on the ground and what goes inside what, cards, panes, frames and the links
 between them, is on [Surfaces](/guidelines/foundations/surfaces/). The pull request demo's
 comments, its checks and its reply box are cards on the ground; every block of code in a document
@@ -188,7 +190,8 @@ control, a row or a tab, `rounded-chip`, a little less, for a chip, and `rounded
 `rounded-overlay`, a good deal more, for what holds them, a card, a dialog or a menu. **A box inside a
 rounded box takes the parent's corner less the room between the two**, so the curves stay concentric:
 `rounded-surface` with `p-lip` round blocks of `rounded-item` is that sum already. Regions that are tiled,
-panes in a `PaneGroup` and cards in a `ModuleGrid`, are square.
+panes in a `PaneGroup` and cards in a `ModuleGrid`, are square, but for the corner a pane turns
+beside a sidebar.
 
 ## On each platform
 

@@ -41,7 +41,7 @@ function NotFound({ titleId }: { titleId: string }) {
               )}
             </Button>
           }
-          className="py-10"
+          className="m-3"
         />
       </Card>
     </>

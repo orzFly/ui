@@ -66,7 +66,7 @@ export function MailSurfaces() {
               Compose
             </Button>
             <nav aria-label="Folders">
-              <NavList>
+              <NavList className="px-0">
                 {FOLDERS.map(({ title, Icon, count }) => (
                   <NavListItem key={title}>
                     <NavListLink current={title === folder} asChild>

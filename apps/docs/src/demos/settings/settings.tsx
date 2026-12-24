@@ -184,7 +184,7 @@ export function Settings() {
         variant="sidebar"
         edge={{ md: "end" }}
         className={clsx(
-          "flex flex-col p-2 max-md:min-h-full md:min-h-0 md:p-3",
+          "flex flex-col py-2 max-md:min-h-full md:min-h-0",
           view.open && "max-md:hidden",
         )}
       >
