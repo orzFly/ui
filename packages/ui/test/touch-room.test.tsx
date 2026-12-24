@@ -479,6 +479,27 @@ describe("room on touch", () => {
     );
   });
 
+  it("stands a lone box on the first line of a prose Table's row, whose padding it keeps", () => {
+    render(
+      <Table variant="prose">
+        <TableBody>
+          <TableRow>
+            <TableCell>
+              <Checkbox aria-label="Select one" />
+            </TableCell>
+            <TableCell>Loaded, nothing there</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    const box = screen.getByRole("checkbox").closest("td") as Element;
+    const words = screen.getByText("Loaded, nothing there");
+    for (const side of ["padding-top", "padding-bottom"])
+      expect(partCascaded(box, side, { touch: true }), side).toBe(
+        partCascaded(words, side, { touch: true }),
+      );
+  });
+
   it("makes a Table row with a checkbox a hit area tall, the box in from the table's edge", () => {
     render(
       <Table>

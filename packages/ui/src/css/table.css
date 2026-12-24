@@ -160,6 +160,11 @@
   ) {
     @apply touch:py-0.5;
   }
+  /* A box alone stands on the first line of a prose row's words, which keep their padding. */
+  .orz-table--variant-prose
+  .orz-table-cell:has(> :is([role="checkbox"], [role="radio"])) {
+    @apply touch:py-2;
+  }
   .orz-table-cell:first-child:has(> :is([role="checkbox"], [role="radio"])) {
     @apply touch:pl-[calc((var(--orz-spacing-touch)-1rem)/2)];
   }
