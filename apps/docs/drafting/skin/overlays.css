@@ -373,7 +373,8 @@
     color: var(--ds-ink);
   }
   /* Clear of the ✕, which lies over the end of the title's line. */
-  .orz-dialog-title:not([data-in-bar]) {
+  .orz-dialog-title:not([data-in-bar]),
+  .orz-sheet-title {
     padding-inline-end: 32px;
   }
   .orz-dialog-description,
@@ -452,6 +453,10 @@
   }
   .orz-sheet-body {
     padding: 4px 16px;
+  }
+  /* With no footer after it, the sheet's own room at its foot. */
+  .orz-sheet-body:not(:has(~ .orz-sheet-footer)) {
+    padding-bottom: 16px;
   }
 }
 

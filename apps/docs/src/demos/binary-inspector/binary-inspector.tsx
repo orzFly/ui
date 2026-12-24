@@ -478,14 +478,14 @@ export function BinaryInspector() {
           </Toolbar>
         </footer>
         <Sheet open={inspecting} onOpenChange={setInspecting}>
-          <SheetContent side="bottom" className="gap-0">
-            <SheetHeader className="pb-0">
+          <SheetContent side="bottom">
+            <SheetHeader>
               <SheetTitle>Inspector</SheetTitle>
               <SheetDescription className="sr-only">
                 The selected bytes read as numbers and text
               </SheetDescription>
             </SheetHeader>
-            <SheetBody className="p-4">{inspector}</SheetBody>
+            <SheetBody>{inspector}</SheetBody>
           </SheetContent>
         </Sheet>
         <ConfirmDialog

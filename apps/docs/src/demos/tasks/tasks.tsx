@@ -557,18 +557,16 @@ export function Tasks() {
           if (!open) closeTask();
         }}
       >
-        <SheetContent side="right" className="gap-0">
+        <SheetContent side="right">
           {task && detailActions && (
             <>
               <SheetHeader>
-                {/* Clear of the close button, which sits over the header's corner. */}
-                <SheetTitle className="pr-8">{task.title}</SheetTitle>
+                <SheetTitle>{task.title}</SheetTitle>
                 <SheetDescription className="font-mono text-ui-sm">
                   {taskKey(task.id)}
                 </SheetDescription>
               </SheetHeader>
-              <Separator />
-              <SheetBody className="flex-1 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+              <SheetBody className="flex-1">
                 <TaskDetails
                   task={task}
                   tasks={tasks}
