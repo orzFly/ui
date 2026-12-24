@@ -505,7 +505,7 @@ function ThreadList({
         </ActionButton>
         {allTrash && (
           <ToolbarButton
-            variant="destructive"
+            intent="danger"
             onClick={() => bulk.onDeleteForever(ids)}
           >
             Delete forever…
