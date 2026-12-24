@@ -14,8 +14,8 @@
    An item's text that is cut short ends in an ellipsis, as a menu button's value does, whose
    padding, taken back by its margin, keeps a glyph's overhang at either end out of the clip. In
    the ⋯ menu a part set away from its default is marked with a dot in its row's colour: after
-   its name, or before its value, quiet until then. A search's field and its magnifier are a
-   field's well and its ink; what is typed is in ink on a bar that rests its commands in quiet
+   its name, or before its value, quiet until then. A search's magnifier is in quiet ink;
+   what is typed is in ink on a bar that rests its commands in quiet
    ink (a dialog's title bar, a block's header). A count after a command's words is the shared
    count (shared/toolbar.css).
 
@@ -41,6 +41,8 @@
    - the ⋯ menu is the shared overflow menu (shared/overflow.css), and a group's heading in it is
      followed by its mark while the group is set away from its default;
    - a count in a menu's row stands at the row's end, as a shortcut does;
+   - a search's field is a groove, as a SearchInput is, since it narrows what is under the bar; on a
+     frame's lid or foot, a groove itself, it stays the field's well, whose rim shows it there;
    - a search's field leaves room for the magnifier, and for the clear button while it shows one;
      at the bar's size, as its commands are, which on touch keeps a field's own height, room and
      16px text. A field's 16px below `md` would overfill an `xs` box, and only a finger needs it:
@@ -164,6 +166,9 @@
     @apply in-[.orz-dropdown-menu-item,.orz-dropdown-menu-checkbox-item,.orz-dropdown-menu-radio-item]:ml-auto;
   }
 
+  :where(.orz-toolbar:not(.orz-frame-bar)) .orz-toolbar-search-input {
+    @apply bg-groove inset-ring-transparent shadow-groove focus-visible:bg-[var(--orz-field-typing,var(--orz-card))];
+  }
   /* Each size's rule weighs a class more than the one before it, so it replaces it. */
   .orz-toolbar-search-input {
     @apply ps-8 text-foreground;

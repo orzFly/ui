@@ -1,10 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "../src/components/dropdown-menu.tsx";
+import { Frame, FrameBar } from "../src/components/frame.tsx";
+import { Input } from "../src/components/input.tsx";
 import { Pane, PaneGroup } from "../src/components/pane.tsx";
 import {
   OverflowLabel,
@@ -681,6 +684,48 @@ describe("ToolbarSearch's look", () => {
       );
     },
   );
+
+  // The words narrow what is under the bar, as a SearchInput's do, so its field is a groove as well;
+  // on a frame's lid, a groove itself, it stays a field, or only its words would show it.
+  it("is a groove on a bar, as a SearchInput is, and a field on a frame's lid", async () => {
+    const field = async (bar: ReactElement) => {
+      const view = render(bar);
+      await settle();
+      const el = screen.getByRole("searchbox");
+      const drawnAs = {
+        fill: partCascaded(el, "background-color"),
+        shadow: partCascaded(el, "--tw-shadow"),
+        rim: partCascaded(el, "--tw-inset-ring-color"),
+        rimUnderPointer: partCascaded(el, "--tw-inset-ring-color", {
+          hover: true,
+        }),
+        typing: partCascaded(el, "background-color", {
+          focusVisible: true,
+        }),
+      };
+      view.unmount();
+      return drawnAs;
+    };
+    const search = <ToolbarSearch label="Search issues" />;
+    const bar = await field(<Toolbar aria-label="Issues">{search}</Toolbar>);
+    const lid = await field(
+      <Frame>
+        <FrameBar aria-label="Issues">{search}</FrameBar>
+      </Frame>,
+    );
+    const plain = await field(<Input type="search" />);
+    expect(lid).toEqual(plain);
+    expect(bar).toEqual({
+      fill: drawn("search-input", "bg-groove", "background-color"),
+      shadow: drawn("search-input", "shadow-groove", "--tw-shadow"),
+      rim: "transparent",
+      rimUnderPointer: "transparent",
+      // The fill any field takes as it is typed in, which the Input's own look sets.
+      typing: expect.stringMatching(/^var\(--orz-field-typing[,)]/),
+    });
+    expect(plain.typing).toBe("var(--orz-field-typing)");
+    expect(bar.fill).not.toBe(plain.fill);
+  });
 
   it.each(SIZES)(
     "places the magnifier on the field's leading edge in a %s bar",
