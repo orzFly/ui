@@ -113,6 +113,7 @@ export function contrastRows(
   over("link", "primary-ink", inks["primary-ink"], [
     "shell",
     "paper",
+    "groove",
     "block",
     "float",
     "hover",
@@ -121,7 +122,13 @@ export function contrastRows(
   ]);
   for (const status of STATUSES) {
     const ink = inks[`${status}-ink`];
-    over("status", `${status}-ink`, ink, ["shell", "paper", "block", "float"]);
+    over("status", `${status}-ink`, ink, [
+      "shell",
+      "paper",
+      "groove",
+      "block",
+      "float",
+    ]);
     const tint = mixOklab(surfaces.block, lab(status), 0.13);
     row(
       "status",
