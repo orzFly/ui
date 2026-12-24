@@ -10,6 +10,7 @@ import { orz } from "../../../packages/ui/src/vite/index.ts";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { guardMemory } from "../../../scripts/memory-guard.ts";
 import { MANAGER_FONTS_AT, managerFonts } from "./manager-fonts.ts";
+import { SKINS } from "./skins.ts";
 import { buildToolbar, VITE_SHARED } from "./toolbar/build.ts";
 
 const fonts = managerFonts();
@@ -69,7 +70,7 @@ const config: Config = {
       plugins: [
         react(),
         tailwindcss(),
-        orz({ contracts: CONTRACTS, hash: false }),
+        orz({ contracts: CONTRACTS, hash: false, skins: SKINS }),
       ],
       resolve: VITE_SHARED,
     });

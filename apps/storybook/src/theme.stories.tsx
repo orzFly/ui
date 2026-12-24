@@ -25,6 +25,7 @@ import {
 } from "@orz/ui/theme";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { NestedAndAlone, RetroPage, RetroRoot } from "./retro/page.tsx";
 
 const USE_THEME = `import { useTheme } from "@orz/ui/theme";
 
@@ -43,6 +44,30 @@ const store = createThemeStore({ storageKey: "app-theme", themes: builtinThemes,
 export function App() {
   return <ThemeProvider store={store}><ThemeMenu />…</ThemeProvider>;
 }`;
+
+const SKIN = `// vite.config.ts: which default looks the skin turns off, and its stylesheet
+orz({
+  skins: {
+    retro: {
+      unstyled: ["button", "popover", "filter-menu", "segmented-control", "input"],
+      css: "src/retro/skin.css",
+    },
+  },
+});
+
+// src/retro/theme.ts: the theme that brings it
+import href from "./skin.css?url";
+
+const skin = { name: "retro", href };
+export const retro: Theme = {
+  id: "retro",
+  label: "Retro",
+  light: { skin, tokens: lightTokens, terminal: lightTerminal },
+  dark: { skin, tokens: darkTokens, terminal: darkTerminal },
+};
+
+// src/themes.ts
+export const store = createThemeStore({ storageKey: "app-theme", themes: [...builtinThemes, retro] });`;
 
 const USE_THEME_SLOTS = `import { useThemeSlots } from "@orz/ui/theme";
 
@@ -229,6 +254,19 @@ export const ThemeProvider: Story = {
   },
 };
 
+/**
+ * A theme with a look of its own: while Retro shows, its stylesheet draws the buttons, fields,
+ * segments and menus, and the library everything else. Pick another in the menu, and Retro again.
+ */
+export const Skin: Story = {
+  parameters: { docs: { source: { code: SKIN, language: "tsx" } } },
+  render: () => (
+    <RetroRoot theme="retro" mode="system">
+      <RetroPage />
+    </RetroRoot>
+  ),
+};
+
 /** Reads `useThemeSlots()` where it is rendered, as a definition-list row. */
 function Slots({ label }: { label: string }) {
   const s = useThemeSlots();
@@ -344,4 +382,24 @@ export const OwnRoots: Story = {
       ))}
     </div>
   ),
+};
+
+const NESTED_SKINS = `// Each root's inside is drawn as its own theme says, whatever it stands in.
+<OwnRoot theme="retro">
+  …
+  <OwnRoot theme="solarized">…</OwnRoot>
+</OwnRoot>`;
+
+/** The default look inside a skin, beside the same root alone: the two draw alike. */
+export const DefaultInSkin: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { source: { code: NESTED_SKINS, language: "tsx" } } },
+  render: () => <NestedAndAlone outer="retro" inner="solarized" />,
+};
+
+/** A skin inside the default look, beside the same root alone: the two draw alike. */
+export const SkinInDefault: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { source: { code: NESTED_SKINS, language: "tsx" } } },
+  render: () => <NestedAndAlone outer="solarized" inner="retro" />,
 };
