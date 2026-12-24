@@ -18,7 +18,8 @@ type IconComponent = React.ComponentType<{
 /**
  * What stands in a list, a pane or a page that has nothing to show: an icon for the place, a
  * title that says what is missing, `children` saying why or what to do, and `action`, the next
- * step as a button. Place it with `className` (the padding around it, its share of the space).
+ * step as a button. It is a groove with nothing in it, with room of its own round the words: place it
+ * with `className` (the margin between it and the edges of what holds it, its share of the space).
  *
  * `icon` takes an icon component, drawn at the state's own size and colour, or an element, drawn
  * as it is. `orientation="horizontal"` sets the icon beside the text and the action at the end of

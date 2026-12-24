@@ -3657,10 +3657,6 @@ describe("Board folded columns under a drag (UI-486)", () => {
 });
 
 describe("Board column colours (UI-485)", () => {
-  /** A background the column's colour is mixed into at the lane's share. */
-  const MIXED =
-    /^color-mix\(in oklab,\s*var\(--orz-board-column-color,\s*var\(--orz-sidebar\)\)\s+var\(--orz-board-tint\),\s*var\(--orz-sidebar\)\)$/;
-
   const column = (
     props: { color?: string; exact?: boolean },
     tint?: BoardTint,
@@ -3683,10 +3679,10 @@ describe("Board column colours (UI-485)", () => {
       readPart(screen.getByRole("group", { name: "Board" }), "board")?.tint,
     ).toBe(tint ?? "column");
     expect(el.hasAttribute("data-tint")).toBe(false);
-    const lane = MIXED.test(partCascaded(el, "background-color") ?? "");
-    const head = MIXED.test(
-      partCascaded(screen.getByTestId("done-header"), "background-color") ?? "",
-    );
+    // The colour is mixed into the floor, the lane's whole or its head's, fading out down it.
+    const floor = "var(--orz-groove-tint)";
+    const lane = partCascaded(el, "background-color") === floor;
+    const head = (partCascaded(el, "background-image") ?? "").includes(floor);
     const look = {
       color: el.getAttribute("data-color"),
       // Which of the two the colour is mixed into.
@@ -3736,9 +3732,8 @@ describe("Board column colours (UI-485)", () => {
     expect(column({ color: "nope" }, "header")).toEqual(none);
   });
 
-  // A coloured lane's band takes its 3px out of the header's height under every pointer, a
-  // strip's too, so the cards stay where they were: the band's rule outweighs the strip's.
-  it("takes the band's 3px out of a coloured header's height, folded or not", () => {
+  // The cards of every lane start on one line, whatever its colour; a strip is as short as it can be.
+  it("keeps a coloured header as tall as any, and a folded one as short", () => {
     const heights = (color?: string, folded = false) => {
       render(
         <Board
@@ -3764,40 +3759,54 @@ describe("Board column colours (UI-485)", () => {
       px("var(--orz-spacing-control-lg)"),
       px("var(--orz-spacing-touch)"),
     ];
-    const banded = lane.map((each) => each - 3);
-    expect(heights()).toEqual(lane);
-    expect(heights("green")).toEqual(banded);
-    expect(heights(undefined, true)).toEqual([0, 0]);
-    expect(heights("green", true)).toEqual(banded);
+    for (const color of [undefined, "green"]) {
+      expect(heights(color)).toEqual(lane);
+      expect(heights(color, true)).toEqual([0, 0]);
+    }
+  });
+
+  // Never by its colour alone where a lane is not tinted: the stake before the title says it too.
+  it("says a lane's colour on a stake before its title", () => {
+    const stake = (color?: string) => {
+      render(
+        <Board columns={[{ id: "done", items: [] }]} onMove={() => {}}>
+          <BoardColumn id="done" color={color}>
+            <BoardColumnHeader>
+              <BoardColumnTitle data-testid="title">Done</BoardColumnTitle>
+            </BoardColumnHeader>
+          </BoardColumn>
+        </Board>,
+      );
+      const read = partCascaded(
+        screen.getByTestId("title"),
+        "background-color",
+        { pseudo: "::before" },
+      );
+      cleanup();
+      return read;
+    };
+    expect(stake("green")).toBe("var(--orz-board-column-color, transparent)");
+    expect(stake()).toBeUndefined();
   });
 
   it("mixes the lane at the shares @orz/themes holds", () => {
-    const source = readFileSync(
-      join(import.meta.dirname, "../src/css/board.css"),
-      "utf8",
-    );
-    const share = (name: string, dark: boolean) => {
-      const match = new RegExp(
-        String.raw`(?:^|\s|")${dark ? "dark:" : ""}\[--orz-board-${name}:(\d+)%\]`,
-      ).exec(source);
+    const read = (file: string) =>
+      readFileSync(join(import.meta.dirname, "../src/css", file), "utf8");
+    // A lane takes `groove-tint` at the shares written there, but under a drag that would drop in it.
+    const share = (scheme: "light" | "dark") => {
+      const [light = "", dark = ""] =
+        read("shared/groove.css").split("@variant dark");
+      const match = /var\(--orz-groove-share, (\d+)%\)/.exec(
+        scheme === "light" ? light : dark,
+      );
       return match ? Number(match[1]) / 100 : undefined;
     };
-    expect({ light: share("tint", false), dark: share("tint", true) }).toEqual(
-      LANE_TINT,
+    expect({ light: share("light"), dark: share("dark") }).toEqual(LANE_TINT);
+    const target = /--orz-groove-share: (\d+)%/g;
+    const targets = [...read("board.css").matchAll(target)].map(
+      ([, percent]) => Number(percent) / 100,
     );
-    expect({
-      light: share("target", false),
-      dark: share("target", true),
-    }).toEqual(LANE_TARGET);
-    // Every mix of a column's colour takes one of the two shares, never a number of its own.
-    const mixes = [
-      ...source.matchAll(
-        /color-mix\(in_oklab,var\(--orz-board-column-color(?:,var\(--orz-sidebar\))?\)_([^,]+),/g,
-      ),
-    ].map((match) => match[1]);
-    expect(mixes.length).toBeGreaterThan(0);
-    expect(new Set(mixes)).toEqual(
-      new Set(["var(--orz-board-tint)", "var(--orz-board-target)"]),
-    );
+    expect(targets).toEqual([LANE_TARGET.light]);
+    expect(LANE_TARGET.dark).toBe(LANE_TARGET.light);
   });
 });

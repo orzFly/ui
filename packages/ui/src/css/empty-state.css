@@ -1,45 +1,62 @@
-/* EmptyState's default look. Vertical, it is a centred column of the icon, the title, the words
-   and the action; horizontal, the icon sits beside the text and the action at the end of the
-   row, for a state among other content. The destructive tone draws the icon and the title in the
-   destructive colour. */
+/* EmptyState's default look: a groove with nothing standing in it, which still shows the plough's
+   lines (`furrows`), kept to its ends so none runs behind the words. Vertical, it is a centred
+   column of the icon, the title, the words and the action; horizontal, the icon sits beside the
+   text and the action at the end of the row, for a state among other content. The destructive tone
+   takes the floor into the destructive colour (`groove-tint`) and draws the icon and the title in
+   it. The floor is the ground it hands down.
+
+   The lines are on a ::before under its content, in a stacking context of its own, so they never
+   fall behind what the state stands on. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
+@reference "./shared/groove.css";
 
 @layer orz.default {
+  .orz-empty-state {
+    @apply contrast-edge relative isolate rounded-surface bg-groove shadow-groove [--orz-background:var(--orz-color-groove)] before:pointer-events-none before:absolute before:inset-px before:-z-1 before:rounded-[inherit] before:furrows before:mask-[radial-gradient(ellipse_52%_90%_at_center,transparent_72%,currentColor)];
+  }
+  .orz-empty-state--tone-destructive {
+    --orz-intent: var(--orz-destructive);
+    @apply groove-tint bg-(--orz-groove-tint) [--orz-background:var(--orz-groove-tint)];
+  }
   .orz-empty-state--orientation-horizontal {
-    @apply flex flex-wrap items-center gap-x-3 gap-y-2;
+    @apply flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5;
   }
   .orz-empty-state--orientation-vertical {
-    @apply grid justify-items-center gap-2 text-center;
+    @apply grid justify-items-center px-5 py-6 text-center;
   }
 
   .orz-empty-state-icon {
     @apply shrink-0 text-muted-foreground;
+  }
+  .orz-empty-state--orientation-vertical .orz-empty-state-icon {
+    @apply mb-2;
   }
   .orz-empty-state--tone-destructive .orz-empty-state-icon {
     @apply text-destructive;
   }
 
   .orz-empty-state--orientation-horizontal .orz-empty-state-body {
-    @apply grid gap-0.5;
+    @apply grid;
   }
   .orz-empty-state--orientation-vertical .orz-empty-state-body {
     @apply contents;
   }
 
   .orz-empty-state-title {
-    @apply m-0 font-medium;
+    @apply m-0 text-ui font-semibold;
   }
-  .orz-empty-state--orientation-horizontal .orz-empty-state-title {
-    @apply text-ui;
+  .orz-empty-state--orientation-vertical .orz-empty-state-title {
+    @apply text-title;
   }
   .orz-empty-state--tone-destructive .orz-empty-state-title {
     @apply text-destructive;
   }
 
   .orz-empty-state-description {
-    @apply m-0 text-ui text-muted-foreground;
+    @apply m-0 text-ui text-pretty text-muted-foreground;
   }
   .orz-empty-state--orientation-horizontal .orz-empty-state-description {
     @apply text-ui-sm;
@@ -49,6 +66,6 @@
     @apply flex gap-2;
   }
   .orz-empty-state--orientation-vertical .orz-empty-state-action {
-    @apply mt-2;
+    @apply mt-3.5;
   }
 }

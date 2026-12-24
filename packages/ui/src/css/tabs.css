@@ -1,36 +1,24 @@
-/* Tabs' default look. A set is a column, its strip over its panels 8px apart; a framed set's
-   strip stands on its frame's lid and a pane set's across the pane, each flush on its panel. The
-   column is drawn here rather than in the base: a framed set is a Frame too (`asChild`), whose
-   look makes it a flow root at no weight, which this one-class rule wins over, as a base rule,
-   in an earlier layer, would not. A pane set's column is the base's: its panel scrolls in it.
-   The strip's words are quiet; a tab's are the UI's size, medium, 12px in from its edges and 6px
-   from its icon, in the foreground under the pointer and while current (`data-current`, which
-   the ⋯ wears too while the current tab is folded into it), its corners and ring the item's.
-   The strip's box and what its layout measures are tabs.base.css's.
+/* Tabs' default look: a strip of words over a panel, the current one a block, the others bare,
+   washed with ink under the pointer (shared/block.css), whatever the strip stands on: the page, a
+   pane, or a frame's lid, where it is a block standing in the frame's groove. No rule runs under
+   the strip and none under the tab, so the tab list's two variants draw alike.
 
-   How the strip and its tabs are drawn is the tab list's variant, the one TabsList draws rather
-   than the one it is asked for: off a frame's lid a strip is always a line. The strip reads it
-   from the list it holds (`:has()`), a tab from the list it stands in, and the ⋯, which stands
-   beside the list, as the list's sibling; a pane's line is the strip's own `data-pane`. So a line
-   of tabs in a pane tab's panel stays a line. The current tab's rules name `[data-current]` in
-   each selector rather than take a `data-current:` variant, which would wrap the list in one
-   `:is()`, as heavy for each selector as for its heaviest.
+   A set is a column, its strip over its panels 8px apart; a framed set's strip stands on its
+   frame's lid and a pane set's across the pane, each flush on its panel. The column is drawn here
+   rather than in the base: a framed set is a Frame too (`asChild`), whose look makes it a flow
+   root at no weight, which this one-class rule wins over, as a base rule, in an earlier layer,
+   would not. A pane set's column is the base's: its panel scrolls in it.
 
-   A line is its rule along the strip's foot, laid a pixel past its box on the rule of the bar it
-   stands at the foot of, the current tab pressed onto it (`tab-line-cue`), or underlined under
-   its words (`tab-word-cue`) on a bar with no rule to press on, which a masthead's tokens pick
-   (masthead.css). A pane's line is the pane's whole row, a quiet band 12px in from
-   the pane's edges whose rule is the only one there: its current tab is also cut out of the band,
-   the panel's ground edged in the hairline at its sides, semibold, over the rule into the panel.
-   A band, which only a frame's lid draws, is the bar's: the current tab is edged in the hairline
-   and semibold, cut out of the bar into the panel below. Each tab keeps its edges' width when it
-   is not current, so none moves.
+   A tab's words are the UI's size, medium, 11px in from its edges and 6px from its icon. The tabs
+   stand 2px apart, a gap the strip measures itself by, so what fits is worked out with it. The ⋯
+   is drawn as a tab is, with less at its sides: it wears the block too while the current tab is
+   folded into it (`data-current`), and stays held while its menu is open, without the sink, as the
+   menu is placed on it. Words cut short (`data-cut`, from `ownWords`) end in an ellipsis. The
+   strip's box and what its layout measures are tabs.base.css's.
 
-   The ⋯ is drawn as a tab is, in the foreground too while its menu is open. Words cut short
-   (`data-cut`, from `ownWords`) end in an ellipsis. A panel's corners and ring are the item's; a
-   framed set's panel runs square to the frame's edges, and a pane set's, flush with the pane's
-   sides, which clip, draws its ring inside and no corners. A panel reads the variant of the set
-   it is in, through any box it is wrapped in, and each rule leaves out the panels of a set of
+   A panel's corners are a block's and its focus ring stands round it; a framed set's panel and a
+   pane set's fill a box that clips, so theirs is drawn inside. A panel reads the variant of the
+   set it is in, through any box it is wrapped in, and each rule leaves out the panels of a set of
    another variant inside its own, so a set nested in a pane's panel keeps its own look. A
    selector cannot name the nearest set: a set inside one of another variant inside one of its
    own (a default set in a pane's panel in a default set's) draws its panels in neither look.
@@ -40,20 +28,18 @@
      OverflowStore's `markRelayout`), so a tab is measured at the width it ends at, nor in the
      strip under a tab or the ⋯ the overflow machinery holds out of the flow (`data-out-of-flow`,
      overflow/util.ts's `outOfFlow`, which takes the part's own transition off on the element);
-   - on a frame's lid a band is the bar's: the strip gives back the bar's padding above and
-     below, so its tabs run from the bar's top to its rule and the current one over the rule
-     into the panel, in the panel's ground; a line there lays its rule on the bar's and draws
-     none of its own;
-   - on a masthead, which has no rule for the line to lie on, the strip and its tabs keep inside
-     the bar and draw no rule of their own: the pixel they reached past the bar's foot, drawn in
-     no colour, would take the clicks meant for the page under the bar;
+   - on a frame's lid a tab is as tall as the room between the lips, so its corners are a small
+     block's;
    - ThemeEditor's palettes run across their lid, so the list fills the strip for its tabs to
      share (theme-editor.css);
-   - the ⋯'s ellipsis is 16px; it is any svg in it, so the rule weighs one class (`:where()`);
+   - an icon in a tab or the ⋯ is 14px, never shrinks and takes no pointer; it is any svg in it,
+     so the rule weighs one class (`:where()`);
    - the ⋯ menu is the shared overflow menu (shared/overflow.css). */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
+@reference "./shared/block.css";
 @reference "./shared/overflow.css";
 
 @layer orz.default {
@@ -70,50 +56,24 @@
   }
 
   .orz-tabs-strip {
-    @apply items-stretch text-muted-foreground;
-  }
-  .orz-tabs-strip:has(> .orz-tabs-list--variant-line) {
-    @apply self-stretch border-b;
-  }
-  .orz-tabs-strip:has(> .orz-tabs-list--variant-line):not([data-pane]) {
-    @apply -mb-px;
+    @apply items-center gap-0.5 text-muted-foreground;
   }
   .orz-tabs-strip[data-pane] {
-    @apply bg-muted px-3;
+    @apply px-3 py-1.5;
   }
-
   .orz-tabs-list {
-    @apply items-stretch;
+    @apply items-center gap-0.5;
   }
 
   .orz-tabs-trigger,
   .orz-tabs-overflow-trigger {
-    @apply -mb-px inline-flex items-center justify-center gap-1.5 rounded-item px-3 text-ui font-medium transition-colors outline-none hover:text-foreground focus-visible:focus-ring disabled:opacity-50 data-current:text-foreground;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-control px-[11px] text-ui font-medium text-muted-foreground block-rest focus-visible:focus-ring disabled:opacity-50 data-current:block-current;
   }
   .orz-tabs-overflow-trigger {
-    @apply aria-expanded:text-foreground;
+    @apply px-[7px] active:translate-y-0 aria-expanded:bg-pressed aria-expanded:text-foreground aria-expanded:shadow-pressed;
   }
-
-  .orz-tabs-list--variant-line .orz-tabs-trigger[data-current],
-  .orz-tabs-list--variant-line ~ .orz-tabs-overflow-trigger[data-current] {
-    /* Square, or the line would bend up at its ends. */
-    @apply rounded-none tab-line-cue tab-word-cue;
-  }
-  .orz-tabs-list--variant-default .orz-tabs-trigger,
-  .orz-tabs-list--variant-default ~ .orz-tabs-overflow-trigger,
-  .orz-tabs-strip[data-pane] .orz-tabs-trigger,
-  .orz-tabs-strip[data-pane] .orz-tabs-overflow-trigger {
-    @apply border-x border-transparent;
-  }
-  .orz-tabs-list--variant-default .orz-tabs-trigger[data-current],
-  .orz-tabs-list--variant-default ~ .orz-tabs-overflow-trigger[data-current],
-  .orz-tabs-strip[data-pane] .orz-tabs-trigger[data-current],
-  .orz-tabs-strip[data-pane] .orz-tabs-overflow-trigger[data-current] {
-    @apply border-border font-semibold;
-  }
-  .orz-tabs-strip[data-pane] .orz-tabs-trigger[data-current],
-  .orz-tabs-strip[data-pane] .orz-tabs-overflow-trigger[data-current] {
-    @apply bg-background;
+  .orz-tabs-overflow-trigger[data-current] {
+    @apply aria-expanded:bg-card aria-expanded:shadow-raised-held dark:aria-expanded:bg-pressed;
   }
 
   .orz-tabs-trigger-text[data-cut] {
@@ -127,13 +87,13 @@
     .orz-tabs-content:not(
       .orz-tabs--variant-default .orz-tabs:not(.orz-tabs--variant-default) *
     ) {
-    @apply rounded-item focus-visible:focus-ring;
+    @apply rounded-control focus-visible:focus-ring;
   }
   .orz-tabs--variant-framed
     .orz-tabs-content:not(
       .orz-tabs--variant-framed .orz-tabs:not(.orz-tabs--variant-framed) *
     ) {
-    @apply rounded-none focus-visible:focus-ring;
+    @apply rounded-frame focus-visible:focus-ring-inset;
   }
   .orz-tabs--variant-pane
     .orz-tabs-content:not(
@@ -151,35 +111,17 @@
     @apply transition-none;
   }
 
-  .orz-frame-bar .orz-tabs-strip:has(> .orz-tabs-list--variant-default) {
-    @apply -my-0.5 self-stretch;
-  }
-  .orz-frame-bar .orz-tabs-strip:has(> .orz-tabs-list--variant-line) {
-    @apply border-b-0;
-  }
-  .orz-frame-bar
-    .orz-tabs-list--variant-default
-    .orz-tabs-trigger[data-current],
-  .orz-frame-bar
-    .orz-tabs-list--variant-default
-    ~ .orz-tabs-overflow-trigger[data-current] {
-    @apply bg-background;
-  }
-
-  .orz-masthead .orz-tabs-strip:has(> .orz-tabs-list--variant-line) {
-    @apply mb-0 border-b-0;
-  }
-  .orz-masthead .orz-tabs-trigger,
-  .orz-masthead .orz-tabs-overflow-trigger {
-    @apply mb-0;
+  .orz-frame-bar :is(.orz-tabs-trigger, .orz-tabs-overflow-trigger) {
+    @apply rounded-chip;
   }
 
   .orz-theme-editor-palettes > .orz-tabs-list {
     @apply flex-1;
   }
 
+  .orz-tabs-trigger :where(svg),
   .orz-tabs-overflow-trigger :where(svg) {
-    @apply size-4;
+    @apply pointer-events-none size-3.5 shrink-0;
   }
 
   .orz-tabs-overflow-content {

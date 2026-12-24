@@ -1,21 +1,28 @@
 /* What a code block's strip keeps with its look turned off: the height of its row, and on touch a
-   finger's, where nothing hovers. The chip over the block's corner is the look's, its place and
-   all: laid over the code with no ground under it, a tag and a button would cover what they stand
-   for, so with the look off the strip is a plain row above the block under any pointer. A coarse
-   pointer that can hover gets the chip, which has no least height, so the finger's row is asked for
-   inside the form it belongs to. On paper it is out of sight and takes no room in either: not
-   undisplayed, which a skin's own `display` would undo. */
+   finger's and the lip under it, as a frame's lid is, where nothing hovers; and that its look's cut
+   corners are placed on it, at no weight, so on paper it still leaves the flow. The chip over the
+   block's corner is the look's, its place and all: laid over the code with no ground under it, a
+   tag and a button would cover what they stand for, so with the look off the strip is a plain row
+   above the block under any pointer. A coarse pointer that can hover gets the chip, which has no
+   least height, so the finger's row is asked for inside the form it belongs to. On paper it is out
+   of sight and takes no room in either: not undisplayed, which a skin's own `display` would undo. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
 @reference "../../../ui/src/css/shared/put-away.css";
 
 @layer orz.base {
+  :where(.orz-fence-tools) {
+    position: relative;
+  }
   .orz-fence-tools {
     @variant no-hover {
       min-height: var(--orz-spacing-row, 1.875rem);
       @variant touch {
-        min-height: var(--orz-spacing-touch, 36px);
+        min-height: calc(
+          var(--orz-spacing-touch, 36px) +
+          var(--orz-spacing-lip, 0.3125rem)
+        );
       }
     }
     @media print {

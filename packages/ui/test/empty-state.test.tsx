@@ -16,7 +16,7 @@ describe("EmptyState", () => {
     if (!icon) throw new Error("no icon");
     for (const property of ["width", "height"])
       expect(partCascaded(icon, property)).toBe(
-        drawn("empty-state-icon", "size-8", property),
+        drawn("empty-state-icon", "size-5.5", property),
       );
   });
 
@@ -38,6 +38,12 @@ describe("EmptyState", () => {
     expect(state.hasAttribute("data-tone")).toBe(false);
     expect(state.hasAttribute("data-orientation")).toBe(false);
     expect(partCascaded(state, "display")).toBe("flex");
+    // The colour is in the floor, a groove's, which it hands down as the ground.
+    expect(partCascaded(state, "--orz-intent")).toBe("var(--orz-destructive)");
+    for (const property of ["background-color", "--orz-background"])
+      expect(partCascaded(state, property), property).toBe(
+        "var(--orz-groove-tint)",
+      );
     const icon = container.querySelector("svg");
     const title = container.querySelector("[data-slot=empty-state-title]");
     if (!icon || !title) throw new Error("no icon or title");

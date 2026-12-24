@@ -63,8 +63,7 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 /**
- * On a masthead, which has no rule to press on: the current link is underlined under its words,
- * in them, and a focused link's ring stands just inside its edge.
+ * On a masthead: the current link is a block on the shell, as it is on the page.
  */
 export const InMasthead: Story = {
   decorators: [withMasthead],

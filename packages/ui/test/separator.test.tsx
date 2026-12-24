@@ -54,7 +54,7 @@ describe("Separator", () => {
     expect(partCascaded(down, "align-self")).toBe("stretch");
     for (const rule of [across, down])
       expect(partCascaded(rule, "background-color")).toBe(
-        drawn("separator", "bg-border", "background-color"),
+        drawn("separator", "bg-hairline", "background-color"),
       );
   });
 
@@ -70,7 +70,7 @@ describe("Separator", () => {
       expect(partCascaded(line, "flex")).toBe("1");
       expect(partCascaded(line, "flex-shrink")).toBe("1");
       expect(partCascaded(line, "background-color")).toBe(
-        drawn("separator", "bg-border", "background-color"),
+        drawn("separator", "bg-hairline", "background-color"),
       );
     }
   });

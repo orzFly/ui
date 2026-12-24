@@ -1,21 +1,56 @@
-/* A groove whose floor takes a status's colour, or a lane's own: a frame's, a board column's, a
-   list's. The colour is in the floor alone; the blocks standing in it keep theirs.
+/* What a groove is drawn with, wherever one is cut: @utilities a part's file @references and
+   @applies. No part class and no file of its own: build-css.ts compiles only src/css/ itself.
 
-   `groove-tint` works the floor out as `--orz-groove-tint`, from the colour the part sets as
-   `--orz-intent`, rather than painting it, as a part may lay it under a gradient or cut its corners
-   out of it as well. On dark the colour is taken down before it is mixed in and the floor's own hue
-   with it, or a bright yellow would raise the floor above the paper. A part @references this file. */
+   `groove-tint` is a floor that takes a status's colour, or a lane's own: a frame's, a board
+   column's, a list's. The colour is in the floor alone; the blocks standing in it keep theirs. It
+   works the floor out as `--orz-groove-tint`, from the colour the part sets as `--orz-intent`,
+   rather than painting it, as a part may lay it under a gradient or cut its corners out of it as
+   well; `--orz-groove-share` is how much of the colour it takes, where a part wants another than
+   the share here. On dark the colour is taken down before it is mixed in and the floor's own hue
+   with it, or a bright yellow would raise the floor above the paper. */
 @utility groove-tint {
   --orz-groove-tint: color-mix(
     in oklab,
-    var(--orz-intent) 12%,
+    var(--orz-intent) var(--orz-groove-share, 12%),
     var(--orz-muted)
   );
   @variant dark {
     --orz-groove-tint: color-mix(
       in oklab,
-      oklch(from var(--orz-intent) calc(l * 0.41) c h) 15%,
+      oklch(from var(--orz-intent) calc(l * 0.41) c h)
+        var(--orz-groove-share, 15%),
       oklch(from var(--orz-muted) l calc(c * 0.55) h)
     );
   }
+}
+
+/* `furrows` are the plough's lines along the floor of a groove with nothing standing in it, an
+   empty lane or an empty state: a dark line and a lit one every 11px, faint enough that words lie
+   over them. A layer of its own, for a ::before: the part places it, and masks it off where its
+   words stand. */
+@utility furrows {
+  --orz-furrow-shade: color-mix(
+    in oklab,
+    var(--orz-foreground) 3%,
+    transparent
+  );
+  --orz-furrow-light: color-mix(in oklab, var(--orz-card) 34%, transparent);
+  @variant dark {
+    --orz-furrow-shade: color-mix(
+      in oklab,
+      var(--orz-shadow-tint) 19%,
+      transparent
+    );
+    --orz-furrow-light: color-mix(
+      in oklab,
+      var(--orz-foreground) 2%,
+      transparent
+    );
+  }
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 9px,
+    var(--orz-furrow-shade) 9px 10px,
+    var(--orz-furrow-light) 10px 11px
+  );
 }

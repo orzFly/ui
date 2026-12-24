@@ -344,7 +344,7 @@ describe("ContentCollapse", () => {
     expect(cutAt()).toBe(CUT);
   });
 
-  it("draws the bar a row tall, a hit area tall on touch", () => {
+  it("draws the bar a row tall, on touch a hit area and the lip over it", () => {
     draw({ collapse: true });
     const foot = bar() as Element;
     expect(readPart(foot, "frame-bar")).toEqual({ side: "bottom" });
@@ -352,7 +352,7 @@ describe("ContentCollapse", () => {
       drawn("frame-bar", "min-h-row", "min-height"),
     );
     expect(partCascaded(foot, "min-height", { touch: true })).toBe(
-      drawn("frame-bar", "touch:min-h-touch", "min-height", { touch: true }),
+      "calc(var(--orz-spacing-touch) + var(--orz-spacing-lip))",
     );
     for (const property of ["outline-width", "outline-offset"])
       expect(
@@ -365,21 +365,16 @@ describe("ContentCollapse", () => {
       );
   });
 
-  it("draws the bar as a lit band at the block's foot, a key under the pointer", () => {
+  it("draws the bar as the groove at the block's foot, a key under the pointer", () => {
     draw({ collapse: true });
     const foot = bar() as Element;
-    for (const [property, from] of [
-      ["border-top-width", "border-t"],
-      ["border-top-color", "border-border"],
-      ["background-color", "bg-key"],
-      ["--tw-shadow", "shadow-lid"],
-    ] as const)
-      expect(partCascaded(foot, property), property).toBe(
-        drawn("frame-bar", from, property),
-      );
-    expect(partCascaded(foot, "background-color")).not.toBe(
-      drawn("frame-bar", "bg-muted", "background-color"),
+    expect(partCascaded(foot, "background-color")).toBe(
+      "var(--orz-frame-floor)",
     );
+    expect(partCascaded(foot, "--orz-frame-floor")).toBe(
+      "var(--orz-color-groove)",
+    );
+    expect(partCascaded(foot, "border-top-width")).toBeUndefined();
     for (const [property, from, looks] of [
       ["background-color", "hover:bg-key-hover", { hover: true }],
       ["background-color", "active:bg-key-held", { hover: true, active: true }],
@@ -392,8 +387,10 @@ describe("ContentCollapse", () => {
     expect(partCascaded(foot.querySelector("svg") as Element, "width")).toBe(
       drawn("content-collapse-bar", "size-3", "width"),
     );
-    // A FrameBar's room above and below is its toolbar's: the bar sets its own.
-    expect(partCascaded(foot, "padding-top")).toBeUndefined();
+    // The lip between it and the block it closes.
+    expect(partCascaded(foot, "padding-top")).toBe(
+      drawn("frame-bar", "p-lip", "padding-top"),
+    );
   });
 
   it("keeps what is past the cut in the document", () => {

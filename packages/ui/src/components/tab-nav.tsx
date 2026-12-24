@@ -26,10 +26,9 @@ import {
 import { ownText, ownWords } from "./tab-nav/words.tsx";
 
 /**
- * A row of links to an app's sections, drawn as a line of tabs: the current one is underlined
- * on the row's rule. Laid flush against the bottom of a ruled header, its rule lands on the
- * header's; on a `Masthead`, which has no rule, it keeps inside the bar. Name it with
- * `aria-label`, as any `nav`.
+ * A row of links to an app's sections, drawn as tabs are: the current one a block, the others bare
+ * words, on the page as on a `Masthead`. It draws nothing under the row, so it stands anywhere in a
+ * header's height. Name it with `aria-label`, as any `nav`.
  *
  * What does not fit goes into a ⋯ at the row's end, from the last link back. The current one
  * stays, cutting its words short down to two letters and an ellipsis, and goes last, when not

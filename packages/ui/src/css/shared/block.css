@@ -1,0 +1,23 @@
+/* A place that is a block while it is the current one, and bare words until then: a tab, a TabNav's
+   link, a NavList's. An @utility each part's file @references and @applies; no part class and no
+   file of its own: build-css.ts compiles only src/css/ itself, and each look that applies it
+   carries it expanded. What marks the current one is the look's own state, so it writes the two
+   halves apart.
+
+   `block-rest` is every such place: a wash of ink under the pointer, a dip while it is held, its
+   words with it (`--orz-translate-press`), and the ease between them. `block-current` is the one
+   the reader is on, a block standing in the strip or the column; held, it keeps its ring and dips.
+   On dark a held block whose lift is gone would be the row's one bright spot, so it takes the
+   dip's own dark there. It is a block by its shadow, so it applies shared/contrast-edge.css, which
+   a look that applies this one @references too. */
+@utility block-rest {
+  transition:
+    background-color var(--orz-duration-state),
+    color var(--orz-duration-state),
+    box-shadow var(--orz-duration-state),
+    translate var(--orz-duration-press);
+  @apply outline-none hover:bg-tone-2 hover:text-foreground active:translate-y-(--orz-translate-press) active:bg-pressed active:text-foreground active:shadow-pressed;
+}
+@utility block-current {
+  @apply contrast-edge bg-card text-foreground font-semibold shadow-raised hover:bg-card active:shadow-raised-held dark:active:bg-pressed;
+}

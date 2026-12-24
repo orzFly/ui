@@ -431,8 +431,8 @@ export const FoldedColumns: Story = {
 };
 
 /**
- * Each column in the colour of its stage, a tag colour the theme draws: a band along its top,
- * and the lane tinted with it. A folded column's strip takes it whole, and a card dragged over
+ * Each column in the colour of its stage, a tag colour the theme draws: a stake before its title,
+ * and the lane's floor tinted with it. A folded column's strip takes it whole, and a card dragged over
  * the strip rings it in the colour.
  */
 export const ColumnColors: Story = {
@@ -441,7 +441,7 @@ export const ColumnColors: Story = {
 
 /**
  * The colour on the header alone, for a board whose cards already carry colours of their own:
- * the band, and the header tinted under it, the cards standing on the lane's ground.
+ * the stake, and the lane's head tinted, fading out over the cards.
  */
 export const HeaderTint: Story = {
   args: {
@@ -474,7 +474,7 @@ export const LongColumns: Story = {
 
 /**
  * Colours drawn as they are given, where a stage must show the very colour someone picked: the
- * band and the tint keep it, and a strip's ring under a drag takes the theme's at its hue, so it
+ * stake and the tint keep it, and a strip's ring under a drag takes the theme's at its hue, so it
  * still stands off the strip. A gray close to the ground fades into it, which `exact` accepts.
  */
 export const ExactColors: Story = {
@@ -839,7 +839,7 @@ export const MatrixDragging: Story = {
 
 /**
  * A card of each board held over a strip, a mouse on each: the coloured strip ringed in its
- * colour and tinted a step deeper, the plain one ringed in the primary's.
+ * colour and tinted a step deeper, the plain one ringed in the focus ring's.
  */
 export const MatrixOverStrip: Story = {
   tags: ["edge", "!autodocs"],

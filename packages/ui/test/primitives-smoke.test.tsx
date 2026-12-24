@@ -606,7 +606,7 @@ describe("ModuleGrid", () => {
       drawn("frame", "border-0", "border-width"),
     );
     expect(partCascaded(screen.getByTestId("warning"), "border-width")).toBe(
-      drawn("frame", "border", "border-width"),
+      drawn("frame", "border-(length:--orz-spacing-lip)", "border-width"),
     );
     // A stack inside another draws no seam of its own round its empty room.
     const stack = screen.getByTestId("stack");

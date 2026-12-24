@@ -20,12 +20,12 @@ type FrameBarSide = PartState<"frame-bar">["side"];
 type FrameIntent = SurfaceIntent;
 
 /**
- * The classes of the band a frame's lid or foot is drawn as, for a strip on a
- * frame that is not a toolbar, such as a full-width button along its foot: a
- * raised grey band, ruled off in the frame's hairline, a row tall and on
- * touch as tall as a hit area. What stands on it steps its own keys from the
- * band. It sets nothing a strip lays itself out by (its display, its
- * padding), which a `FrameBar` takes from its toolbar.
+ * The classes a frame's lid or foot is drawn with, for a strip on a frame that
+ * is not a toolbar, such as a full-width button along its foot: the groove
+ * round the frame's block, wider at that end, a row tall and on touch as tall
+ * as a hit area, with the room between it and the block. It sets nothing a
+ * strip lays itself out by along its line (its display, the padding at its
+ * ends), which a `FrameBar` takes from its toolbar.
  */
 function frameBarClass(side: FrameBarSide = "top"): string {
   // A function of this module rather than `partClass` itself: the file that
@@ -36,9 +36,11 @@ function frameBarClass(side: FrameBarSide = "top"): string {
 /**
  * A box set in the flow of a surface (a card, a pane, a sheet) rather than
  * filling it: a block in a document, a comment, a reply box, a set of tabs
- * with their panels. Its lid and its foot are `FrameBar`s, and what lies
- * between them runs edge to edge. `inset` is a sample shown on its own, such
- * as a preview of an editor's text. With `asChild` it is the caller's element
+ * with their panels. It is one block in a groove; its lid and its foot are
+ * `FrameBar`s, in the groove, and what lies between them runs edge to edge.
+ * `inset` is a sample shown on its own, such as a preview of an editor's text,
+ * on the groove's floor with no block. A class that fills the frame fills its
+ * block. With `asChild` it is the caller's element
  * (an `article`, a `form`), whose own display wins over the frame's. It clips
  * what it holds without being a scroller, so a sticky part inside sticks to
  * the page's; one made resizable with `resize-x` takes `overflow-hidden` too.
@@ -50,12 +52,12 @@ function Frame({
   className,
   ...props
 }: React.ComponentProps<"div"> & {
-  /** A sample shown on its own: a quiet ground, edged and not lifted. */
+  /** A sample shown on its own: the groove alone, the sample on its floor. */
   inset?: boolean;
   /**
-   * How what it holds stands. Its edge, its lid and its foot take the status
-   * colour and what it holds a wash of it; the words on the lid take the
-   * colour's ink and must say the status, which the colour alone does not.
+   * How what it holds stands. The groove takes the status colour, its lid and
+   * its foot with it; the words on the lid take the colour's ink and must say
+   * the status, which the colour alone does not.
    * Its buttons and links keep the theme's colours, and a frame inside it
    * its own.
    */

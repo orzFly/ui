@@ -45,8 +45,16 @@ describe("Masthead", () => {
     expect(bar.className).toBe(`${partClass("masthead")} sticky top-0 h-14`);
   });
 
-  it("underlines the current tab under its words, having no rule to press it on", () => {
-    const { container, getByText } = render(
+  it("hands down a floor for what is cut into it, a step off its own colour", () => {
+    const { container } = render(<Masthead />);
+    const bar = container.firstElementChild as HTMLElement;
+    expect(partCascaded(bar, "--orz-color-groove")).toContain(
+      "var(--orz-sidebar)",
+    );
+  });
+
+  it("draws the current tab on it as anywhere, a block", () => {
+    const { getByText } = render(
       <Masthead>
         <TabNav aria-label="Sections">
           <TabNavLink href="#mail" current>
@@ -55,14 +63,10 @@ describe("Masthead", () => {
         </TabNav>
       </Masthead>,
     );
-    const bar = container.firstElementChild as HTMLElement;
-    expect(partCascaded(bar, "--orz-tab-line-cue")).toBe("none");
-    expect(partCascaded(bar, "--orz-tab-word-cue")).toBe(
-      "linear-gradient(currentColor, currentColor)",
-    );
     const link = getByText("Mail").closest("a") as Element;
-    expect(partCascaded(link, "background-image")).toBe(
-      "var(--orz-tab-word-cue)",
+    expect(partCascaded(link, "background-color")).toBe(
+      drawn("tab-nav-link", "bg-card", "background-color"),
     );
+    expect(partCascaded(link, "background-image")).toBeUndefined();
   });
 });

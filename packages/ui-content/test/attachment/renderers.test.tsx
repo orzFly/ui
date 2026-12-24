@@ -1075,14 +1075,9 @@ describe("video and audio", () => {
     const frame = container.querySelector(`[data-slot="${tag}-player"]`);
     if (frame === null) throw new Error(`no ${tag} player`);
     expect(readPart(frame, "frame")).toEqual({});
-    for (const [property, from] of [
-      ["border-radius", "rounded-frame"],
-      ["--tw-ring-shadow", "ring-1"],
-      ["--tw-ring-color", "ring-border"],
-    ] as const)
-      expect(partCascaded(frame, property), property).toBe(
-        drawn("frame", from, property),
-      );
+    expect(partCascaded(frame, "border-top-width")).toBe(
+      drawn("frame", "border-(length:--orz-spacing-lip)", "border-top-width"),
+    );
     expect(frame.querySelector("[data-slot=content-header]")).not.toBeNull();
   });
 

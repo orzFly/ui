@@ -557,13 +557,15 @@ describe("room on touch", () => {
         tokenPx("spacing-touch")[0],
       );
       // On touch a control stands a field's height, which the row's own
-      // height holds only with no padding above and below it.
+      // height holds with what is left of it above and below.
+      const left =
+        tokenPx("spacing-touch")[0] - tokenPx("spacing-field-touch")[0];
       for (const side of ["padding-top", "padding-bottom"])
-        expect(partPx(cell, side, TOUCH), `${id} ${side}`).toBe(0);
+        expect(partPx(cell, side, TOUCH), `${id} ${side}`).toBe(left / 2);
     }
   });
 
-  it("makes tabs on a frame's bar as tall as the bar, the touch spacing on touch, and leaves the rest as drawn", () => {
+  it("makes a frame's bar the touch spacing tall and its lip, and tabs on it as tall as a command there", () => {
     render(
       <Tabs variant="framed" defaultValue="a">
         <FrameBar aria-label="Views">
@@ -581,11 +583,17 @@ describe("room on touch", () => {
       </Tabs>,
     );
     const bar = screen.getByRole("toolbar", { name: "Views" });
-    expect(partPx(bar, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
-    const framed = screen.getByRole("tab", { name: "Framed" });
-    expect(partPx(framed, "min-height")).toBe(tokenPx("spacing-row")[0]);
-    expect(partPx(framed, "min-height", TOUCH)).toBe(
+    // The frame clips at the bar's top: a hit area is whole above the lip between it and the block.
+    const [touch, lip] = [
       tokenPx("spacing-touch")[0],
+      tokenPx("spacing-lip")[0],
+    ];
+    expect(partPx(bar, "min-height", TOUCH)).toBe(touch + lip);
+    expect(partPx(bar, "padding-bottom", TOUCH)).toBe(lip);
+    const framed = screen.getByRole("tab", { name: "Framed" });
+    expect(partPx(framed, "min-height")).toBe(tokenPx("spacing-control-sm")[0]);
+    expect(partPx(framed, "min-height", TOUCH)).toBe(
+      tokenPx("spacing-field-touch")[0],
     );
     // Only on a bar, which the nested set's strip does not stand on: a control tall at least,
     // under either pointer, with its hit area round it on touch.

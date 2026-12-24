@@ -1,69 +1,167 @@
-/* Frame's default look: a box set in the flow of a surface. Raised, it is the card's own colour,
-   handed to what is drawn inside as the ground (`--orz-background`), in the hairline rule a card is
-   edged in and lifted a hair, so a box reads the same on the page and in a card. Not the key's
-   edge: that is drawn to show where a control is, and round a page of code blocks it outweighed
-   the text. Inset (`data-inset`), a sample shown on its own, it sits lower: a quiet ground with a
-   rule round it, and no lift; it hands down no ground of its own.
+/* Frame's default look: a groove round what it holds, which lies in it as one block, the card's own
+   colour, handed to what is drawn inside as the ground (`--orz-background`). The lid and the foot
+   are not bars on the block but the groove itself, wider at that end, with words and commands cut
+   into it; so a frame needs no rule. Inset (`data-inset`), a sample shown on its own, it is the
+   groove alone: what it holds lies on the floor, a picture in it matted by the lip, and the floor
+   is the ground it hands down.
 
-   It is clipped, so its bars and what runs edge to edge between them keep to its corners; the
-   ring is a shadow, which the clip leaves whole. Clipped rather than hidden, as a Card is: a
-   hidden overflow makes the frame a scroll container that never scrolls, which a sticky part
-   inside (a comparison's row under a side shown alone) sticks to instead of the page, and which
-   a focus could scroll out of place. A clip makes no formatting context of its own, so the frame
-   is a flow root, or a margin inside (a code view's) would fall through its edge. That display
-   weighs nothing: the display of an element a frame is drawn on with `asChild` (a Pane's grid, a
-   tab set's column), or a caller's, wins. A frame the caller resizes (`resize-x`) needs
-   `overflow-hidden` back: a clipped box takes no resize handle.
+   The lip is the frame's border, which a caller's own padding leaves alone. It is transparent, and
+   the groove is drawn under it, so the block stays the element's own background colour, a caller's
+   or another look's (`bg-black`, a player's) too: a strip along each side as wide as the lip, what
+   is left of a square at each of the block's corners, and over them the shade the groove's upper
+   lip throws, which an inset shadow would stop short of, at the border. The colour takes the last
+   layer's clip, a layer with no picture there for that, which keeps the block off the groove; under
+   a bar a corner is the floor whole, or the block's colour would show along the edge the bar is cut
+   at. On dark the block's upper edge catches the light.
 
-   In an intent its rule is the status colour, and what it holds lies on a wash of it, which a
-   raised frame hands down as the ground (a current tab's panel, a fade). The colour is the
-   frame's own `--orz-intent`, never the primary: the primary button, the links and the focus ring
-   inside keep the theme's. A frame inside one keeps its own card colour, so a log in a failed
-   run's frame reads as a plate set into it. Raised and inset are each scoped to their own form,
-   so an inset frame in an intent takes the wash and the edge and none of the raised form's
-   ground.
+   It is clipped, so its bars and what runs edge to edge between them keep to the block's corners,
+   which are the frame's less the lip. Clipped rather than hidden, as a Card is: a hidden overflow
+   makes the frame a scroll container that never scrolls, which a sticky part inside (a comparison's
+   row under a side shown alone) sticks to instead of the page, and which a focus could scroll out
+   of place. A clip makes no formatting context of its own, so the frame is a flow root, or a margin
+   inside (a code view's) would fall through its edge. That display weighs nothing: the display of
+   an element a frame is drawn on with `asChild` (a Pane's grid, a tab set's column), or a caller's,
+   wins, and what an inset frame draws its shade with is written whole, over the line such a Pane
+   may have. A frame the caller resizes (`resize-x`) needs `overflow-hidden` back: a clipped box
+   takes no resize handle.
 
-   In a ModuleGrid a frame is square, and draws its seam round itself as a card there does,
-   keeping a status colour's edge inside it.
+   In an intent it is the groove that takes the status colour (`groove-tint`), as a lane's does, and
+   the block in it keeps the card's. The colour is the frame's own `--orz-intent`, never the
+   primary: the primary button, the links and the focus ring inside keep the theme's. A frame inside
+   one keeps its own groove, so a log in a failed run's frame reads as a plate set into it.
 
-   Its lid and its foot (`frame-bar`, `side` top or bottom) are a raised grey band, a key's colour
-   stepped from the frame's card, ruled off from what lies between them in the frame's hairline,
-   a row tall, and on touch as tall as a hit area, since the frame clips. What stands on the band
-   steps its own keys from the band rather than the card, so a command under the pointer still
-   rises out of it; a ghost command takes the band's muted colour until hovered. The band is
-   `frame-band`, which a strip of another package's draws as well (shared/frame.css).
+   In a ModuleGrid a frame is a tile like any other: square, its block to the seam, with no groove
+   round it but one in an intent, which has the colour to show. Full screen it is the block alone.
 
-   A bar in an intent (its own frame's, which FrameBar passes it, never an ancestor's) is the
-   status colour's tint, its keys stepped from it, ruled off in the frame's edge, and its words,
-   the marker and any quiet ink take the colour's ink, which holds 4.5:1 on the tint in every
-   palette where the grey does not (test/intent-contrast.test.ts). The bar sets the colour as
-   its frame does, so it draws the same wherever it stands. How the parts on it take that ink
-   is theirs: an item's text hands its colour down as the foreground (toolbar.css), and a flat or
-   outline command rests in the foreground (button.css), so the frame lends it no intent.
+   Its lid and its foot (`frame-bar`, `side` top or bottom) are the groove's floor. The lip on their
+   other side is the room there, so the words stand in the middle of the groove, and 2px on the
+   frame's own side keep the ring and the foot of a block standing there clear of the clip; on touch
+   the bar is as tall as a hit area and that room, since the frame clips. Its floor, the room above
+   and below it and the block's corners it cuts are `frame-band`, `frame-lid` and `frame-foot`,
+   which a strip of another package's draws as well (shared/frame.css).
 
-   The bar is an attached part, a FrameBar's on a Toolbar's root, and a strip of another
-   package's on an element of its own (a block's cut bar, a full-width button along its foot):
-   every rule of it is in orz.context, so it wins over the toolbar's look in every state, as the
-   classes it was drawn in did, and its sizes with it. Only a FrameBar's own padding is keyed on
-   the toolbar it is drawn on: a strip of its own sets its own. With this look off, a lid is a
-   toolbar's plain row. */
+   A bar in an intent (its own frame's, which FrameBar passes it, never an ancestor's) stands on the
+   status colour's floor, and its words, the marker and any quiet ink take the colour's ink. The bar
+   sets the colour as its frame does, so it draws the same wherever it stands. How the parts on it
+   take that ink is theirs: an item's text hands its colour down as the foreground (toolbar.css),
+   and a flat or outline command rests in the foreground (button.css), so the frame lends it no
+   intent.
+
+   The bar is an attached part, a FrameBar's on a Toolbar's root, and a strip of another package's
+   on an element of its own (a block's cut bar, a full-width button along its foot): every rule of
+   it is in orz.context, so it wins over the toolbar's look in every state, as the classes it was
+   drawn in did, and its sizes with it. Only the room at a FrameBar's ends is keyed on the toolbar
+   it is drawn on: a strip of its own sets its own. With this look off, a lid is a toolbar's plain
+   row. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 @reference "./shared/frame.css";
+@reference "./shared/groove.css";
 
 @layer orz.default {
   :where(.orz-frame) {
     @apply flow-root;
   }
   .orz-frame {
-    @apply overflow-clip rounded-frame;
+    --orz-frame-floor: var(--orz-color-groove);
+    --orz-frame-lid: transparent;
+    --orz-frame-foot: transparent;
+    border-radius: calc(var(--orz-radius-frame) + var(--orz-spacing-lip));
+    box-shadow: 0 1px 0 var(--orz-color-lip);
+    @apply overflow-clip border-(length:--orz-spacing-lip) border-transparent;
   }
   .orz-frame:not([data-inset]) {
-    @apply bg-card shadow-lift ring-1 ring-border [--orz-background:var(--orz-card)];
+    @variant dark {
+      box-shadow:
+        inset 0 1px 0 var(--orz-color-tone-2),
+        0 1px 0 var(--orz-color-lip);
+    }
+    @apply bg-card [--orz-background:var(--orz-card)];
+    background-image:
+      linear-gradient(var(--orz-color-pressed), transparent 3px),
+      linear-gradient(
+        90deg,
+        var(--orz-frame-floor) var(--orz-spacing-lip),
+        transparent 0 calc(100% - var(--orz-spacing-lip)),
+        var(--orz-frame-floor) 0
+      ),
+      linear-gradient(
+        var(--orz-frame-floor) var(--orz-spacing-lip),
+        transparent 0 calc(100% - var(--orz-spacing-lip)),
+        var(--orz-frame-floor) 0
+      ),
+      radial-gradient(
+        circle at 100% 100%,
+        var(--orz-frame-lid) calc(var(--orz-radius-frame) - 0.5px),
+        var(--orz-frame-floor) var(--orz-radius-frame)
+      ),
+      radial-gradient(
+        circle at 0 100%,
+        var(--orz-frame-lid) calc(var(--orz-radius-frame) - 0.5px),
+        var(--orz-frame-floor) var(--orz-radius-frame)
+      ),
+      radial-gradient(
+        circle at 100% 0,
+        var(--orz-frame-foot) calc(var(--orz-radius-frame) - 0.5px),
+        var(--orz-frame-floor) var(--orz-radius-frame)
+      ),
+      radial-gradient(
+        circle at 0 0,
+        var(--orz-frame-foot) calc(var(--orz-radius-frame) - 0.5px),
+        var(--orz-frame-floor) var(--orz-radius-frame)
+      ),
+      none;
+    background-position:
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      100% 0,
+      0 100%,
+      100% 100%,
+      0 0;
+    background-size:
+      auto,
+      auto,
+      auto,
+      var(--orz-radius-frame) var(--orz-radius-frame),
+      var(--orz-radius-frame) var(--orz-radius-frame),
+      var(--orz-radius-frame) var(--orz-radius-frame),
+      var(--orz-radius-frame) var(--orz-radius-frame),
+      auto;
+    background-origin:
+      border-box, border-box, border-box, padding-box, padding-box, padding-box,
+      padding-box, padding-box;
+    background-clip:
+      border-box, border-box, border-box, border-box, border-box, border-box,
+      border-box, padding-box;
+    background-repeat: no-repeat;
+  }
+  .orz-frame:has(> .orz-frame-bar--side-top) {
+    --orz-frame-lid: var(--orz-frame-floor);
+  }
+  .orz-frame:has(> .orz-frame-bar--side-bottom) {
+    --orz-frame-foot: var(--orz-frame-floor);
   }
   .orz-frame[data-inset] {
-    @apply border bg-muted/40;
+    @apply bg-(--orz-frame-floor) [--orz-background:var(--orz-frame-floor)];
+    background-image: linear-gradient(
+      var(--orz-color-pressed),
+      transparent 3px
+    );
+    background-position: 0 0;
+    background-size: auto;
+    background-origin: border-box;
+    background-repeat: no-repeat;
+  }
+  /* A contrast theme gives a transparent border the words' colour, and this one is a lip wide. */
+  .orz-frame {
+    @apply contrast-edge;
+  }
+  .orz-frame:fullscreen {
+    @apply rounded-none border-0 bg-none shadow-none;
   }
 
   .orz-frame--intent-success {
@@ -79,15 +177,9 @@
     .orz-frame--intent-success,
     .orz-frame--intent-warning,
     .orz-frame--intent-danger
-  ):not([data-inset]) {
-    @apply bg-intent-wash ring-intent-edge [--orz-background:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-wash),var(--orz-card))];
-  }
-  :is(
-    .orz-frame--intent-success,
-    .orz-frame--intent-warning,
-    .orz-frame--intent-danger
-  )[data-inset] {
-    @apply border-intent-edge bg-intent-wash;
+  ) {
+    --orz-frame-floor: var(--orz-groove-tint);
+    @apply groove-tint;
   }
 }
 
@@ -101,17 +193,25 @@
       .orz-frame--intent-warning,
       .orz-frame--intent-danger
     ) {
-    @apply border-0;
+    @apply border-0 bg-none;
+    @media (forced-colors: active) {
+      border-width: 1px;
+    }
   }
 
   .orz-frame-bar {
-    @apply min-h-row frame-band touch:min-h-touch;
+    --orz-frame-floor: var(--orz-color-groove);
+    @apply min-h-row frame-band touch:min-h-[calc(var(--orz-spacing-touch)+var(--orz-spacing-lip))];
+    background-color: var(--orz-frame-floor);
   }
   .orz-frame-bar--side-top {
-    @apply border-b;
+    @apply frame-lid;
   }
   .orz-frame-bar--side-bottom {
-    @apply border-t;
+    @apply frame-foot;
+  }
+  .orz-toolbar.orz-frame-bar {
+    @apply pr-0.5 pl-[9px];
   }
 
   .orz-frame-bar--intent-success {
@@ -123,21 +223,17 @@
   .orz-frame-bar--intent-danger {
     --orz-intent: var(--orz-destructive);
   }
-  /* After the band, which it replaces at the same weight. */
   :is(
     .orz-frame-bar--intent-success,
     .orz-frame-bar--intent-warning,
     .orz-frame-bar--intent-danger
   ) {
-    @apply border-intent-edge bg-intent-tint text-intent-ink [--orz-frame-band:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-tint),var(--orz-card))] [--orz-muted-foreground:oklch(from_color-mix(in_oklab,var(--orz-intent),var(--orz-foreground)_35%)_clamp(var(--orz-tint-ink-least),l,var(--orz-tint-ink-most))_c_h)];
+    --orz-frame-floor: var(--orz-groove-tint);
+    @apply groove-tint text-intent-ink [--orz-muted-foreground:oklch(from_color-mix(in_oklab,var(--orz-intent),var(--orz-foreground)_35%)_clamp(var(--orz-tint-ink-least),l,var(--orz-tint-ink-most))_c_h)];
   }
 
   /* `*:[--orz-card:…]`, written as the child it is about. */
   .orz-frame-bar > * {
     --orz-card: var(--orz-frame-band);
-  }
-
-  .orz-toolbar.orz-frame-bar {
-    @apply py-0.5 pr-1 pl-2;
   }
 }

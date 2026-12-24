@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -329,15 +327,9 @@ describe("Toolbar's row", () => {
 });
 
 describe("Toolbar's toggles", () => {
-  // What `pressed-cue` sets, read off theme.css's utility rather than listed here.
-  const CUE = (() => {
-    const theme = readFileSync(
-      join(import.meta.dirname, "../theme.css"),
-      "utf8",
-    );
-    const body = /@utility pressed-cue \{([^}]*)\}/.exec(theme)?.[1] ?? "";
-    return [...body.matchAll(/^\s*([\w-]+):/gm)].map((m) => m[1] as string);
-  })();
+  /** What a block that stays down draws. */
+  const HELD = "border-transparent bg-pressed text-foreground shadow-pressed";
+  const CUE = ["border-color", "background-color", "color", "--tw-shadow"];
   const STATES: ButtonQuery[] = [{}, { hover: true }, { active: true }];
   const looks = (el: Element) =>
     STATES.map((state) =>
@@ -346,7 +338,7 @@ describe("Toolbar's toggles", () => {
   const cue = () =>
     STATES.map((state) =>
       CUE.map((property) =>
-        drawnBy("data-[state=on]:pressed-cue", property, {
+        drawnBy(HELD, property, {
           ...state,
           attributes: { "data-state": "on" },
         }),
@@ -371,9 +363,6 @@ describe("Toolbar's toggles", () => {
       );
       render(inBar ? <Toolbar aria-label="Format">{group}</Toolbar> : group);
       await settle();
-      expect(CUE).toEqual(
-        expect.arrayContaining(["background-color", "color"]),
-      );
       const on = named("Left");
       expect(on.getAttribute("data-state")).toBe("on");
       expect(readPart(on, "toolbar-button")).not.toBeNull();
@@ -465,9 +454,9 @@ describe("Toolbar's separator", () => {
     const rule = slot("toolbar-separator");
     expect(readPart(rule, "separator")?.orientation).toBe("vertical");
     for (const [property, from] of [
-      ["margin-left", "mx-1"],
-      ["margin-right", "mx-1"],
-      ["height", "h-5"],
+      ["margin-left", "mx-1.5"],
+      ["margin-right", "mx-1.5"],
+      ["height", "h-4.5"],
       ["align-self", "self-center"],
     ] as const) {
       const won = partDeclaration(rule, property);

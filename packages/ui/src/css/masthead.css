@@ -2,20 +2,18 @@
    of its own; what it stands over has one. It fades as a theme changes, and it is opaque, as a page
    scrolling under a translucent bar would tint it.
 
-   The colour is the ground it hands down (`--orz-background`), and its controls are drawn as they
-   are anywhere on the page. It has no rule for a current tab to press on, so until the tabs are
-   blocks of their own the current one is underlined under its words (`tab-word-cue`).
+   The colour is the ground it hands down (`--orz-background`), and what is cut into it is a step
+   off it (shared/shell.css); its controls are drawn as they are anywhere on the page.
 
    A QueryBox's suggestions drop from the bar over the page, inline rather than in a portal; the
    panel hands its own ground down (query-box.css). */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/shell.css";
 
 @layer orz.default {
   .orz-masthead {
-    --orz-tab-line-cue: none;
-    --orz-tab-word-cue: linear-gradient(currentColor, currentColor);
-    @apply bg-sidebar text-sidebar-foreground transition-colors duration-200 ease-out motion-reduce:transition-none [--orz-background:var(--orz-sidebar)];
+    @apply bg-sidebar text-sidebar-foreground transition-colors duration-200 ease-out motion-reduce:transition-none shell-ground;
   }
 }

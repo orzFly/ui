@@ -364,8 +364,8 @@ const SECTIONS = [
 ];
 
 /**
- * `variant="rail"`, for the sections of the page in view beside it: quiet lines off a rule, the
- * one in view taking the state cue over it. Its rows take the size of the text around them.
+ * `variant="rail"`, for the sections of the page in view beside it: quiet lines, the one in view a
+ * block. Its rows take the size of the text around them.
  */
 export const Rail: Story = {
   args: { "aria-label": "On this page", variant: "rail" },

@@ -10,10 +10,10 @@ import { isPlainPress } from "../lib/link.ts";
 import { partClass, slotOf } from "../names/index.ts";
 
 /**
- * How a column of places is drawn. `rows` tiles full rows, the current one in the state fill
- * and cue: an app's folders, a site's pages. `rail` hangs quiet lines off a rule down their
- * leading edge, the current one laying the state cue over the rule: the sections of the page in
- * view, beside the page. A rail's rows take the size of the text around them.
+ * How a column of places is drawn. `rows` sets them in the UI's text, in from the edges of the
+ * sidebar that holds them: an app's folders, a site's pages. `rail` sets quieter ones in the size
+ * of the text around them, with no room of its own at its sides: the sections of the page in view,
+ * beside the page.
  */
 type NavListVariant = PartState<"nav-list">["variant"];
 
@@ -41,10 +41,9 @@ const GroupRowContext = React.createContext<GroupRowContextValue | null>(null);
 
 /**
  * A column of places to go: an app's folders, a settings screen's sections, a document's parts.
- * Rows tile with no gap; the current one takes the primary's tint and the state
- * cue, its words in the primary, or with `variant="rail"` the cue and the words alone, over the
- * rule. Put it in a `nav` named with `aria-label`, and head
- * each group with a `NavListHeading`.
+ * The current one is a block, the others bare words. It keeps its own room from the edges it runs
+ * between, so a sidebar gives it none. Put it in a `nav` named with `aria-label`, and head each
+ * group with a `NavListHeading`.
  */
 function NavList({
   variant = "rows",

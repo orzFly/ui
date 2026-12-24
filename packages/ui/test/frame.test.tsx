@@ -29,16 +29,18 @@ function looks(el: Element, rows: readonly (readonly [string, string])[]) {
     );
 }
 
-/** A raised frame's own fill, edge and lift. */
+/** A raised frame's own block, and the groove round it. */
 const RAISED = [
-  ["border-radius", "rounded-frame"],
   ["background-color", "bg-card"],
-  ["--tw-ring-shadow", "ring-1"],
-  ["--tw-ring-color", "ring-border"],
-  ["--tw-shadow", "shadow-lift"],
   ["--orz-background", "[--orz-background:var(--orz-card)]"],
+  ["border-top-width", "border-(length:--orz-spacing-lip)"],
+  ["border-top-color", "border-transparent"],
 ] as const;
-/** The strip a tab list stands in, which draws its band or its rule. */
+/** The floor of a groove, in the property a frame and its bars paint it from. */
+const FLOOR = "--orz-frame-floor";
+const PLAIN_FLOOR = "var(--orz-color-groove)";
+const TINTED_FLOOR = "var(--orz-groove-tint)";
+/** The strip a tab list stands in. */
 const strip = (list: Element) => list.closest("[data-slot=tabs-strip]");
 
 /** Each property a frame's lid or foot draws, as the classes it was written in draw it. */
@@ -53,28 +55,27 @@ function bars(
     );
 }
 
-/** The band's colour, a key's stepped from the frame's card. */
-const KEY_BAND =
-  "[--orz-frame-band:oklch(from_var(--orz-card)_calc(l_+_var(--orz-step-key))_var(--orz-ground-c,c)_var(--orz-ground-h,h))]";
-
-/** A lid's band: a raised grey band, its words quiet, a row tall. */
+/** A lid: the groove's floor, its words quiet, a row tall, with no rule. */
 const BAND = [
-  ["border-bottom-color", "border-border"],
-  ["background-color", "bg-key"],
   ["font-size", "text-ui-sm"],
   ["color", "text-muted-foreground"],
-  ["--tw-shadow", "shadow-lid"],
   ["user-select", "select-none"],
   ["min-height", "min-h-row"],
-  ["--orz-frame-band", KEY_BAND],
 ] as const;
+function band(el: Element, touch = false) {
+  bars(el, BAND, touch);
+  expect(partCascaded(el, "background-color")).toBe(`var(${FLOOR})`);
+  expect(partCascaded(el, FLOOR)).toBe(PLAIN_FLOOR);
+  for (const side of ["top", "bottom"])
+    expect(partCascaded(el, `border-${side}-width`)).toBeUndefined();
+}
 
 /** The row a bar's parts stand in, the bar's own child. */
 const rowOf = (bar: Element) =>
   bar.querySelector(":scope > [data-slot=toolbar-row]") as Element;
 
 describe("Frame", () => {
-  it("draws the card's colour in the hairline rule, lifted, handing the card down as the ground", () => {
+  it("draws a block in the card's colour in a groove, handing the card down as the ground", () => {
     render(
       <Frame data-testid="frame" className="marked">
         body
@@ -86,6 +87,23 @@ describe("Frame", () => {
     expect(classes(frame)).toContain("marked");
     looks(frame, RAISED);
     expect(frame.hasAttribute("data-inset")).toBe(false);
+    expect(partCascaded(frame, FLOOR)).toBe(PLAIN_FLOOR);
+    // The groove is under the border, the block's own colour kept off it: the clip of the last
+    // layer is the colour's.
+    expect(partCascaded(frame, "background-clip")).toMatch(/, padding-box$/);
+    // Concentric: the block's corners are the frame's less the lip.
+    expect(partCascaded(frame, "border-radius")).toBe(
+      "calc(var(--orz-radius-frame) + var(--orz-spacing-lip))",
+    );
+  });
+
+  // A fill of the caller's, or of another look's drawn on a frame (a player's `bg-black`), is the
+  // block's, and leaves the groove as it is.
+  it("takes a caller's fill as its block's", () => {
+    render(<Frame data-testid="frame" className="bg-foreground" />);
+    const frame = screen.getByTestId("frame");
+    expect(partDeclaration(frame, "background-color")?.layer).toBe("utilities");
+    expect(partCascaded(frame, "background-image")).toContain(`var(${FLOOR})`);
   });
 
   // A hidden overflow would make it a scroll container that never scrolls:
@@ -132,7 +150,7 @@ describe("Frame", () => {
     );
   });
 
-  it("sets an inset sample on a quiet ground, edged and not lifted", () => {
+  it("sets an inset sample on the floor of the groove, with no block", () => {
     render(
       <Frame inset data-testid="frame">
         sample
@@ -140,15 +158,11 @@ describe("Frame", () => {
     );
     const frame = screen.getByTestId("frame");
     expect(frame.hasAttribute("data-inset")).toBe(true);
-    looks(frame, [
-      ["border-radius", "rounded-frame"],
-      ["border-width", "border"],
-      ["background-color", "bg-muted/40"],
-    ]);
-    expect(partCascaded(frame, "--tw-shadow")).toBeUndefined();
-    expect(partCascaded(frame, "--tw-ring-shadow")).toBeUndefined();
-    // A sample hands down no ground of its own.
-    expect(partCascaded(frame, "--orz-background")).toBeUndefined();
+    // The groove alone: what it holds lies on the floor, which it hands down.
+    for (const property of ["background-color", "--orz-background"])
+      expect(partCascaded(frame, property), property).toBe(`var(${FLOOR})`);
+    expect(partCascaded(frame, FLOOR)).toBe(PLAIN_FLOOR);
+    expect(partCascaded(frame, "background-clip")).toBeUndefined();
   });
 
   it("is the caller's element with asChild", () => {
@@ -167,7 +181,7 @@ describe("Frame", () => {
     const article = screen.getByRole("article", { name: "Comment" });
     expect(article.dataset.slot).toBe("frame");
     looks(article, [
-      ["--tw-ring-color", "ring-border"],
+      ["background-color", "bg-card"],
       ["overflow", "overflow-clip"],
       ["display", "flow-root"],
     ]);
@@ -187,7 +201,7 @@ describe("Frame", () => {
 });
 
 describe("FrameBar", () => {
-  it("is an xs toolbar drawn as a lit band, its light inside its box, whose commands step their keys from it", () => {
+  it("is an xs toolbar drawn as the groove itself, whose commands stand on it as blocks of the card's colour", () => {
     render(
       <FrameBar aria-label="Comment">
         <ToolbarButton aria-label="Edit">E</ToolbarButton>
@@ -197,32 +211,48 @@ describe("FrameBar", () => {
     expect(bar.dataset.slot).toBe("frame-bar");
     expect(readPart(bar, "toolbar")?.size).toBe("xs");
     expect(readPart(bar, "frame-bar")).toEqual({ side: "top" });
-    bars(bar, [["border-bottom-width", "border-b"], ...BAND]);
-    bars(bar, [["min-height", "touch:min-h-touch"]], true);
-    // What stands on it steps its keys from the band (`*:[--orz-card:…]`).
+    band(bar);
     expect(partCascaded(rowOf(bar), "--orz-card")).toBe(
       "var(--orz-frame-band)",
     );
+    expect(partCascaded(bar, "--orz-frame-band")).toBe("var(--orz-card)");
   });
 
-  it("works the band out with a valid calc(), spaces round its +", () => {
-    for (const side of ["top", "bottom"] as const) {
+  // The block's corners are cut round where a bar meets it, over whatever it holds.
+  it("keeps the lip between it and the block, whose corners it cuts, on the side it stands on", () => {
+    for (const [side, lip, clear, away] of [
+      ["top", "padding-bottom", "padding-top", "top"],
+      ["bottom", "padding-top", "padding-bottom", "bottom"],
+    ] as const) {
       render(<FrameBar side={side} aria-label={side} />);
       const bar = screen.getByRole("toolbar", { name: side });
-      expect(partCascaded(bar, "--orz-frame-band"), side).toContain(
-        "calc(l + var(--orz-step-key))",
+      expect(readPart(bar, "frame-bar")).toEqual({ side });
+      bars(bar, [
+        [lip, "p-lip"],
+        [clear, "p-0.5"],
+      ]);
+      const corners = { pseudo: "::before" } as const;
+      expect(partCascaded(bar, away, corners), side).toBe("100%");
+      expect(partCascaded(bar, "pointer-events", corners), side).toBe("none");
+      expect(partCascaded(bar, "background-image", corners), side).toContain(
+        `var(${FLOOR},`,
       );
+      // One that scrolls would scroll down to them.
+      bar.setAttribute("data-scrollable", "");
+      expect(partCascaded(bar, "content", corners), side).toBeUndefined();
     }
   });
 
-  it("rules its foot off along its top rather than its foot", () => {
-    render(<FrameBar side="bottom" aria-label="Reply" />);
-    const bar = screen.getByRole("toolbar", { name: "Reply" });
-    expect(readPart(bar, "frame-bar")).toEqual({ side: "bottom" });
-    bars(bar, [["border-top-width", "border-t"]]);
-    expect(partCascaded(bar, "border-bottom-width")).not.toBe(
-      drawn("frame-bar", "border-b", "border-bottom-width"),
-    );
+  it("is placed at no weight, so a strip that sticks still does", () => {
+    render(<FrameBar aria-label="Lid" className="sticky top-0" />);
+    const bar = screen.getByRole("toolbar", { name: "Lid" });
+    expect(partCascaded(bar, "position")).toBe("sticky");
+    bar.classList.remove("sticky");
+    expect(partDeclaration(bar, "position")).toMatchObject({
+      value: "relative",
+      layer: "orz.base",
+      weight: [0, 0, 0],
+    });
   });
 
   it("keeps its part where a caller names its slot", () => {
@@ -230,10 +260,10 @@ describe("FrameBar", () => {
     const bar = screen.getByRole("toolbar", { name: "a.md" });
     expect(bar.dataset.slot).toBe("content-header");
     expect(readPart(bar, "frame-bar")).toEqual({ side: "top" });
-    bars(bar, BAND);
+    band(bar);
   });
 
-  it("is the same band as a strip that is not a toolbar, which keeps its own room", () => {
+  it("is the same strip as one that is not a toolbar, which keeps its own room at its ends", () => {
     render(
       <>
         <FrameBar aria-label="Lid" />
@@ -248,27 +278,25 @@ describe("FrameBar", () => {
     for (const touch of [false, true])
       for (const property of [
         "background-color",
-        "border-top-color",
         "color",
         "font-size",
-        "--tw-shadow",
         "user-select",
         "min-height",
+        FLOOR,
         "--orz-frame-band",
       ])
         expect(partCascaded(cut, property, { touch }), property).toBe(
           partCascaded(bar, property, { touch }),
         );
-    bars(cut, [["border-top-width", "border-t"]]);
-    // A FrameBar's padding is its toolbar's: a strip of its own lays itself out.
+    // The room at a FrameBar's ends is its toolbar's: a strip of its own lays itself out along its
+    // line, and both keep the lip.
     bars(bar, [
-      ["padding-top", "py-0.5"],
-      ["padding-bottom", "py-0.5"],
-      ["padding-right", "pr-1"],
-      ["padding-left", "pl-2"],
+      ["padding-right", "pr-0.5"],
+      ["padding-left", "pl-[9px]"],
     ]);
-    for (const side of ["top", "right", "bottom", "left"])
+    for (const side of ["right", "left"])
       expect(partCascaded(cut, `padding-${side}`), side).toBeUndefined();
+    bars(cut, [["padding-top", "p-lip"]]);
   });
 });
 
@@ -306,15 +334,9 @@ function inIntent(intent: "success" | "warning" | "danger" | undefined) {
   };
 }
 
-/** A lid's or a foot's tint in the frame's status colour, its words in the colour's ink. */
-const TINT = [
-  ["border-top-color", "border-intent-edge"],
-  ["background-color", "bg-intent-tint"],
+/** The words of a lid or a foot in the frame's status colour. */
+const INK = [
   ["color", "text-intent-ink"],
-  [
-    "--orz-frame-band",
-    "[--orz-frame-band:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-tint),var(--orz-card))]",
-  ],
   [
     "--orz-muted-foreground",
     "[--orz-muted-foreground:oklch(from_color-mix(in_oklab,var(--orz-intent),var(--orz-foreground)_35%)_clamp(var(--orz-tint-ink-least),l,var(--orz-tint-ink-most))_c_h)]",
@@ -322,28 +344,17 @@ const TINT = [
 ] as const;
 
 describe("Frame in an intent", () => {
-  it("edges itself in the status colour and lays what it holds on a wash of it, handed down as the ground", () => {
+  it("takes the status colour in its groove, and leaves the block it holds the card's", () => {
     const { frame } = inIntent("warning");
     expect(readPart(frame, "frame")).toEqual({ intent: "warning" });
     looks(frame, [
       ["--orz-intent", "[--orz-intent:var(--orz-warning)]"],
-      ["--tw-ring-shadow", "ring-1"],
-      ["--tw-ring-color", "ring-intent-edge"],
-      ["background-color", "bg-intent-wash"],
-      [
-        "--orz-background",
-        "[--orz-background:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-wash),var(--orz-card))]",
-      ],
-      ["--tw-shadow", "shadow-lift"],
+      ...RAISED,
     ]);
-    for (const [property, from] of [
-      ["--tw-ring-color", "ring-border"],
-      ["background-color", "bg-card"],
-      ["--orz-background", "[--orz-background:var(--orz-card)]"],
-    ] as const)
-      expect(partCascaded(frame, property), property).not.toBe(
-        drawn("frame", from, property),
-      );
+    expect(partCascaded(frame, FLOOR)).toBe(TINTED_FLOOR);
+    expect(partCascaded(frame, "--orz-groove-tint")).toContain(
+      "var(--orz-intent)",
+    );
   });
 
   it("draws danger in the palette's destructive", () => {
@@ -353,20 +364,12 @@ describe("Frame in an intent", () => {
     );
   });
 
-  it("edges an inset sample in it too", () => {
+  it("tints an inset sample's floor, which it hands down", () => {
     render(<Frame inset intent="warning" data-testid="sample" />);
     const sample = screen.getByTestId("sample");
-    looks(sample, [
-      ["border-width", "border"],
-      ["border-color", "border-intent-edge"],
-      ["background-color", "bg-intent-wash"],
-    ]);
-    expect(partCascaded(sample, "background-color")).not.toBe(
-      drawn("frame", "bg-muted/40", "background-color"),
-    );
-    // Nor the raised form's ground or lift.
-    expect(partCascaded(sample, "--orz-background")).toBeUndefined();
-    expect(partCascaded(sample, "--tw-shadow")).toBeUndefined();
+    for (const property of ["background-color", "--orz-background"])
+      expect(partCascaded(sample, property), property).toBe(`var(${FLOOR})`);
+    expect(partCascaded(sample, FLOOR)).toBe(TINTED_FLOOR);
   });
 
   it("draws none of it without one", () => {
@@ -380,7 +383,7 @@ describe("Frame in an intent", () => {
     expect(readPart(foot, "frame-bar")).toEqual({ side: "bottom" });
   });
 
-  it("tints its lid and its foot, their words in the ink, the band stepped from the tint", () => {
+  it("tints its lid and its foot, their words in the ink", () => {
     const { lid, foot } = inIntent("warning");
     for (const bar of [lid, foot]) {
       expect(readPart(bar, "frame-bar")?.intent).toBe("warning");
@@ -388,15 +391,8 @@ describe("Frame in an intent", () => {
       expect(partCascaded(bar, "--orz-intent")).toBe(
         drawn("frame-bar", "[--orz-intent:var(--orz-warning)]", "--orz-intent"),
       );
-      bars(bar, TINT);
-      for (const [property, from] of [
-        ["background-color", "bg-key"],
-        ["color", "text-muted-foreground"],
-        ["--orz-frame-band", KEY_BAND],
-      ] as const)
-        expect(partCascaded(bar, property), property).not.toBe(
-          drawn("frame-bar", from, property),
-        );
+      bars(bar, INK);
+      expect(partCascaded(bar, FLOOR)).toBe(TINTED_FLOOR);
       expect(partCascaded(rowOf(bar), "--orz-card")).toBe(
         "var(--orz-frame-band)",
       );
@@ -469,8 +465,9 @@ describe("Frame in an intent", () => {
     const { inner, innerLid } = inIntent("danger");
     expect(readPart(inner, "frame")).toEqual({});
     looks(inner, RAISED);
+    expect(partCascaded(inner, FLOOR)).toBe(PLAIN_FLOOR);
     expect(readPart(innerLid, "frame-bar")).toEqual({ side: "top" });
-    bars(innerLid, BAND);
+    band(innerLid);
   });
 
   it("takes the intents a card takes, and its bars the frame's", () => {
@@ -485,7 +482,7 @@ describe("Frame in an intent", () => {
     const bar = screen.getByRole("toolbar", { name: "Alone" });
     expect(readPart(bar, "frame-bar")).toEqual({ side: "top" });
     expect(bar.className).not.toContain("intent");
-    bars(bar, BAND);
+    band(bar);
   });
 });
 
@@ -519,7 +516,6 @@ describe("Tabs on a Frame", () => {
     expect(readPart(set, "tabs")?.variant).toBe("framed");
     expect(readPart(set, "frame")).toEqual({});
     looks(set, [
-      ["--tw-ring-color", "ring-border"],
       ["background-color", "bg-card"],
       ["gap", "gap-0"],
     ]);
@@ -529,74 +525,71 @@ describe("Tabs on a Frame", () => {
     expect(partCascaded(set, "flex-direction")).toBe("column");
     const list = screen.getByRole("tablist");
     expect(list.closest(sel("orz-frame-bar"))).not.toBeNull();
-    // On the bar the band is the bar's: the strip stands in it at its full
-    // height, and draws no band, edge or fill of its own.
+    // The strip draws no band, rule or fill of its own.
     expect(readPart(list, "tabs-list")?.variant).toBe("default");
     const band = strip(list) as Element;
-    tabLooks(band, "tabs-strip", [
-      ["margin-top", "-my-0.5"],
-      ["margin-bottom", "-my-0.5"],
-      ["align-self", "self-stretch"],
-    ]);
     for (const property of [
       "border-bottom-width",
       "border-top-width",
       "background-color",
       "box-shadow",
       "border-radius",
+      "margin-bottom",
     ])
       expect(partCascaded(band, property), property).toBeUndefined();
-    // The panel runs square to the frame's edges, its ring drawn round it.
+    // The panel's corners are the block's, and its ring is drawn inside, as the frame clips.
     const panel = screen.getByRole("tabpanel");
     expect(partCascaded(panel, "border-radius")).toBe(
-      drawn("tabs-content", "rounded-none", "border-radius"),
+      drawn("tabs-content", "rounded-frame", "border-radius"),
     );
     expect(partCascaded(panel, "outline-offset", { focusVisible: true })).toBe(
-      drawn("tabs-content", "focus-visible:focus-ring", "outline-offset", {
-        focusVisible: true,
-      }),
+      drawn(
+        "tabs-content",
+        "focus-visible:focus-ring-inset",
+        "outline-offset",
+        {
+          focusVisible: true,
+        },
+      ),
     );
   });
 
-  it("cuts the current tab out of the frame's bar into the panel's ground, in the frame's hairline", () => {
-    render(
-      <Tabs variant="framed" defaultValue="a">
-        <FrameBar aria-label="Views">
-          <TabsList>
-            <TabsTrigger value="a">Current</TabsTrigger>
-            <TabsTrigger value="b">Other</TabsTrigger>
-          </TabsList>
-        </FrameBar>
-      </Tabs>,
-    );
-    expect(readPart(screen.getByRole("tablist"), "tabs-list")?.variant).toBe(
-      "default",
-    );
-    const tab = screen.getByRole("tab", { name: "Current" });
-    expect(tab.hasAttribute("data-current")).toBe(true);
-    tabLooks(tab, "tabs-trigger", [
-      ["border-left-width", "border-x"],
-      ["border-right-width", "border-x"],
-      ["margin-bottom", "-mb-px"],
-      ["border-left-color", "border-border"],
-      ["border-right-color", "border-border"],
-      ["background-color", "bg-background"],
-      ["font-weight", "font-semibold"],
-    ]);
-    expect(partCascaded(tab, "box-shadow")).toBeUndefined();
-    // Each other tab keeps the edges' width, in no colour, so none moves.
-    const other = screen.getByRole("tab", { name: "Other" });
-    tabLooks(other, "tabs-trigger", [
-      ["border-left-width", "border-x"],
-      ["border-left-color", "border-transparent"],
-      ["font-weight", "font-medium"],
-    ]);
-    expect(partCascaded(other, "background-color")).toBeUndefined();
-  });
+  // A block wherever the strip stands, so the list's two variants draw alike.
+  it.each([
+    ["on the lid", "default"],
+    ["on the lid, asked for a line", "line"],
+  ] as const)(
+    "stands the current tab as a block in the groove, %s, its corners a small block's",
+    (_, variant) => {
+      render(
+        <Tabs variant="framed" defaultValue="a">
+          <FrameBar aria-label="Views">
+            <TabsList variant={variant}>
+              <TabsTrigger value="a">Current</TabsTrigger>
+              <TabsTrigger value="b">Other</TabsTrigger>
+            </TabsList>
+          </FrameBar>
+        </Tabs>,
+      );
+      expect(readPart(screen.getByRole("tablist"), "tabs-list")?.variant).toBe(
+        variant,
+      );
+      const tab = screen.getByRole("tab", { name: "Current" });
+      expect(tab.hasAttribute("data-current")).toBe(true);
+      tabLooks(tab, "tabs-trigger", [
+        ["background-color", "bg-card"],
+        ["--tw-shadow", "shadow-raised"],
+        ["font-weight", "font-semibold"],
+        ["border-radius", "rounded-chip"],
+      ]);
+      const other = screen.getByRole("tab", { name: "Other" });
+      tabLooks(other, "tabs-trigger", [["font-weight", "font-medium"]]);
+      for (const property of ["background-color", "box-shadow"])
+        expect(partCascaded(other, property), property).toBeUndefined();
+    },
+  );
 
-  // A band whose current tab is cut out into the page, with no panel under it, reads as a tab
-  // with nothing to show.
-  it("draws a strip off a frame's lid as a line, whatever it asks for", () => {
+  it("draws a strip off a frame's lid as a line, whatever it asks for, and the line with no rule", () => {
     render(
       <Tabs defaultValue="a">
         <TabsList>
@@ -608,48 +601,12 @@ describe("Tabs on a Frame", () => {
     const list = screen.getByRole("tablist");
     expect(readPart(list, "tabs-list")?.variant).toBe("line");
     const line = strip(list) as Element;
-    tabLooks(line, "tabs-strip", [["border-bottom-width", "border-b"]]);
-    expect(partCascaded(line, "background-color")).toBeUndefined();
-    const tab = screen.getByRole("tab");
-    tabLooks(tab, "tabs-trigger", [["box-shadow", "tab-line-cue"]]);
-    expect(partCascaded(tab, "border-left-color")).toBeUndefined();
-  });
-
-  it("leaves a line's tabs underlined, with no band", () => {
-    render(
-      <Tabs defaultValue="a">
-        <TabsList variant="line">
-          <TabsTrigger value="a">A</TabsTrigger>
-        </TabsList>
-      </Tabs>,
-    );
-    const line = strip(screen.getByRole("tablist")) as Element;
-    expect(partCascaded(line, "background-color")).toBeUndefined();
-    const tab = screen.getByRole("tab");
-    tabLooks(tab, "tabs-trigger", [["box-shadow", "tab-line-cue"]]);
-    expect(partCascaded(tab, "border-left-color")).toBeUndefined();
-  });
-
-  it("draws a line on a frame's bar when asked", () => {
-    render(
-      <Tabs variant="framed" defaultValue="a">
-        <FrameBar aria-label="Views">
-          <TabsList variant="line">
-            <TabsTrigger value="a">A</TabsTrigger>
-          </TabsList>
-        </FrameBar>
-      </Tabs>,
-    );
-    const list = screen.getByRole("tablist");
-    expect(readPart(list, "tabs-list")?.variant).toBe("line");
-    const line = strip(list) as Element;
+    for (const property of ["border-bottom-width", "background-color"])
+      expect(partCascaded(line, property), property).toBeUndefined();
     tabLooks(screen.getByRole("tab"), "tabs-trigger", [
-      ["box-shadow", "tab-line-cue"],
-    ]);
-    // It lays its rule on the bar's, and draws none of its own there.
-    tabLooks(line, "tabs-strip", [
-      ["border-bottom-width", "border-b-0"],
-      ["margin-bottom", "-mb-px"],
+      ["background-color", "bg-card"],
+      ["--tw-shadow", "shadow-raised"],
+      ["border-radius", "rounded-control"],
     ]);
   });
 });

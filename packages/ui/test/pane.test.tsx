@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it } from "vitest";
 import { Banner } from "../src/components/banner.tsx";
@@ -26,45 +26,83 @@ const SIDES = ["top", "right", "bottom", "left"];
 const pane = (props: ComponentProps<typeof Pane>) =>
   render(<Pane {...props} />).container.firstElementChild as HTMLElement;
 
-/** A border's width at each width in `widths`, from orz's CSS and the pane's own classes. */
-const edge = (el: Element, side: string, widths: Width[] = WIDTHS) =>
-  widths.map((width) => partCascaded(el, `border-${side}-width`, { width }));
+/**
+ * Where the line a pane is ruled off with lies at each width in `widths`: the edge it runs along,
+ * or none, where it draws nothing.
+ */
+const edge = (el: Element, widths: Width[] = WIDTHS) =>
+  widths.map((width) => {
+    const size = partCascaded(el, "--orz-pane-line", { width });
+    if (size === undefined || size === "0 0") return "none";
+    const at = partCascaded(el, "--orz-pane-line-at", { width }) ?? "";
+    const side = {
+      "center top": "top",
+      "center bottom": "bottom",
+      "var(--orz-pane-start) center": "start",
+      "var(--orz-pane-end) center": "end",
+    }[at];
+    // Short of both corners, one pixel thick.
+    expect(size).toBe(
+      side === "top" || side === "bottom"
+        ? "calc(100% - 18px) 1px"
+        : "1px calc(100% - 18px)",
+    );
+    return side;
+  });
 
-const ON = drawn("pane", "border-b", "border-bottom-width");
-const OFF = drawn("pane", "border-b-0", "border-bottom-width");
 const SIDEBAR = drawn("pane", "bg-sidebar", "background-color");
 const UNFILLED = drawn("pane", "bg-transparent", "background-color");
 
 describe("Pane", () => {
-  it("rules off the edge it is given", () => {
+  it("draws a line along the edge it is given, in its background, so it takes no room", () => {
     const toolbar = pane({ variant: "toolbar", edge: "bottom" });
-    expect(edge(toolbar, "bottom")).toEqual([ON, ON, ON, ON, ON]);
-    expect(edge(toolbar, "top")).toEqual(WIDTHS.map(() => undefined));
-    const plain = pane({});
-    for (const side of SIDES)
-      expect(edge(plain, side), side).toEqual(WIDTHS.map(() => undefined));
+    expect(edge(toolbar)).toEqual(WIDTHS.map(() => "bottom"));
+    expect(partCascaded(toolbar, "background-size")).toBe(
+      "var(--orz-pane-line)",
+    );
+    expect(partCascaded(toolbar, "background-position")).toBe(
+      "var(--orz-pane-line-at)",
+    );
+    expect(partCascaded(toolbar, "border-bottom-width")).toBeUndefined();
+    expect(edge(pane({}))).toEqual(WIDTHS.map(() => "none"));
   });
 
   it("moves its edge from one breakpoint up, taking the earlier one away", () => {
-    const moved = pane({ edge: { initial: "bottom", md: "end" } });
-    expect(edge(moved, "bottom")).toEqual([ON, ON, OFF, OFF, OFF]);
-    expect(edge(moved, "right")).toEqual([undefined, undefined, ON, ON, ON]);
+    expect(edge(pane({ edge: { initial: "bottom", md: "end" } }))).toEqual([
+      "bottom",
+      "bottom",
+      "end",
+      "end",
+      "end",
+    ]);
     // From `sm` alone, which holds below `md`.
-    const early = pane({ edge: { initial: "bottom", sm: "end" } });
-    expect(edge(early, "bottom")).toEqual([ON, OFF, OFF, OFF, OFF]);
-    expect(edge(early, "right")).toEqual([undefined, ON, ON, ON, ON]);
-    // A later step that moves it back draws it again.
-    const back = pane({ edge: { initial: "end", md: "top", xl: "end" } });
-    expect(edge(back, "right")).toEqual([ON, ON, OFF, OFF, ON]);
-    expect(edge(back, "top")).toEqual([undefined, undefined, ON, ON, OFF]);
+    expect(edge(pane({ edge: { initial: "bottom", sm: "end" } }))).toEqual([
+      "bottom",
+      "end",
+      "end",
+      "end",
+      "end",
+    ]);
+    // A later step that moves it back draws it again, and one that takes it away draws none.
+    expect(
+      edge(pane({ edge: { initial: "end", md: "none", xl: "start" } })),
+    ).toEqual(["end", "end", "none", "none", "start"]);
   });
 
   it("draws no edge below the first breakpoint it is given at", () => {
     const late = pane({ edge: { md: "end" } });
     expect(readPart(late, "pane")).toEqual({ "edge-md": "end" });
-    expect(edge(late, "right")).toEqual([undefined, undefined, ON, ON, ON]);
-    for (const side of ["top", "bottom", "left"])
-      expect(edge(late, side), side).toEqual(WIDTHS.map(() => undefined));
+    expect(edge(late)).toEqual(["none", "none", "end", "end", "end"]);
+  });
+
+  // Its variables are its own: a pane in one that is ruled off would draw its line too.
+  it("draws no line for the edge of a pane it stands in", () => {
+    render(
+      <Pane edge="bottom">
+        <Pane data-testid="inner" />
+      </Pane>,
+    );
+    expect(edge(screen.getByTestId("inner"))).toEqual(WIDTHS.map(() => "none"));
   });
 
   it("fills a sidebar only where it stands beside the rest", () => {
@@ -93,14 +131,19 @@ describe("Pane", () => {
       variant: "sidebar",
       edge: { initial: "end", lg: "top" },
     });
-    expect(edge(above, "top")).toEqual([
-      undefined,
-      undefined,
-      undefined,
-      ON,
-      ON,
+    // The shell's colour parts it from what it stands beside; above the rest it is ruled off.
+    expect(
+      WIDTHS.map((width) =>
+        partCascaded(above, "--orz-pane-line-ink", { width }),
+      ),
+    ).toEqual([
+      "transparent",
+      "transparent",
+      "transparent",
+      "var(--orz-color-hairline)",
+      "var(--orz-color-hairline)",
     ]);
-    expect(edge(above, "right")).toEqual([ON, ON, ON, OFF, OFF]);
+    expect(edge(above).slice(3)).toEqual(["top", "top"]);
     // Only a sidebar fills.
     const plain = pane({ edge: "end" });
     expect(partCascaded(plain, "background-color")).toBeUndefined();
@@ -125,6 +168,13 @@ describe("Pane", () => {
       undefined,
       "var(--orz-sidebar-accent-foreground)",
       "var(--orz-sidebar-accent-foreground)",
+      "inherit",
+    ]);
+    expect(at("--orz-background")).toEqual([
+      undefined,
+      undefined,
+      "var(--orz-sidebar)",
+      "var(--orz-sidebar)",
       "inherit",
     ]);
     expect(at("color")).toEqual([
@@ -185,6 +235,9 @@ describe("PaneGroup", () => {
   const group = () =>
     render(<PaneGroup />).container.firstElementChild as HTMLElement;
 
+  /** Which of `tiled`'s regions are sheets of paper: what is read and worked on, and its bars. */
+  const PAPERS = [true, true, false, true, false, false, true, false, false];
+
   const tiled = () => {
     const { container } = render(
       <PaneGroup>
@@ -206,9 +259,9 @@ describe("PaneGroup", () => {
   };
 
   const SEAM = drawn("pane", "shadow-seam", "--tw-shadow");
-  const CARD = drawn("pane", "bg-card", "background-color");
+  const PAPER = drawn("pane", "bg-background", "background-color");
 
-  it("tiles from md up: no gap but the seam's pixel, and no padding", () => {
+  it("is the shell from md up, its regions tiled a seam apart with no padding", () => {
     const el = group();
     expect(partCascaded(el, "gap")).toBeUndefined();
     for (const width of ["md", "lg", "xl"] as const) {
@@ -220,20 +273,15 @@ describe("PaneGroup", () => {
           partCascaded(el, `padding-${side}`, { width }),
           side,
         ).toBeUndefined();
-      // The room the regions leave shows the page's ground, not a block of the rule's colour.
-      expect(partCascaded(el, "background-color", { width })).toBe(
-        drawn("pane-group", "bg-background", "background-color"),
-      );
+      expect(partCascaded(el, "background-color", { width })).toBe(SIDEBAR);
     }
-    // On a phone it is one sheet, on the card.
-    expect(partCascaded(el, "background-color")).toBe(CARD);
-    expect(partCascaded(el, "--orz-background")).toBe("var(--orz-card)");
-    expect(partCascaded(el, "--orz-background", { wide: true })).toBe(
-      "inherit",
-    );
+    // On a phone it is one sheet of paper. Its regions take the page's ground at every width.
+    expect(partCascaded(el, "background-color")).toBe(PAPER);
+    for (const width of WIDTHS)
+      expect(partCascaded(el, "--orz-background", { width })).toBeUndefined();
   });
 
-  it("draws the seam round every region but a window and a masthead, in place of their own edges", () => {
+  it("draws the seam round every sheet of paper, in place of its own edge, and none round what is the shell", () => {
     const children = tiled();
     expect(children).toHaveLength(9);
     const seamed = (looks: PartLooks) =>
@@ -241,64 +289,70 @@ describe("PaneGroup", () => {
         const won = partDeclaration(child, "--tw-shadow", looks);
         return won?.layer === "orz.context" && won.value === SEAM;
       });
-    expect(seamed({ wide: true })).toEqual([
-      true,
-      true,
-      true,
-      true,
-      true,
-      false,
-      true,
-      false,
-      true,
-    ]);
+    expect(seamed({ wide: true })).toEqual(PAPERS);
     expect(seamed({ width: "xl" })).toEqual(seamed({ wide: true }));
     expect(seamed({ width: "sm" })).toEqual(children.map(() => false));
     // Its own edge stands for the seam from md up; below md it is drawn.
     const ruled = children[6];
-    expect(partCascaded(ruled, "border-right-width")).toBe(ON);
-    expect(partCascaded(ruled, "border-right-width", { wide: true })).toBe(
-      drawn("pane", "border-0", "border-right-width"),
+    expect(edge(ruled, [undefined])).toEqual(["end"]);
+    expect(partCascaded(ruled, "background-image", { wide: true })).toBe(
+      "none",
     );
-    // A banner's rule along its foot gives way to the seam; a window keeps its frame.
-    const [window, banner] = [children[5], children[8]];
-    expect(partCascaded(banner, "border-bottom-width", { wide: true })).toBe(
-      drawn("pane", "border-0", "border-bottom-width"),
-    );
-    expect(partCascaded(window, "border-bottom-width", { wide: true })).toBe(
-      drawn("window", "border", "border-bottom-width"),
-    );
+    // A window keeps its frame.
+    expect(
+      partCascaded(children[5], "border-bottom-width", { wide: true }),
+    ).toBe(drawn("window", "border", "border-bottom-width"));
   });
 
-  it("puts each pane and bar on the card, but the sidebar and the status bar, which keep their own fills, and a window", () => {
+  it("lays each pane and bar on the page's own ground, but for the shell's own: a sidebar, a status bar, a banner and a masthead", () => {
     const children = tiled();
     // The toolbar's own slot wins over the Pane it is drawn as, so its
     // variant is what tells it apart.
     expect(children[3].dataset.slot).toBe("toolbar");
     expect(readPart(children[3], "pane")?.variant).toBe("toolbar");
-    const onCard = (looks: PartLooks) =>
+    const onPaper = (looks: PartLooks) =>
       children.map((child) => {
         const won = partDeclaration(child, "background-color", looks);
-        return won?.layer === "orz.context" && won.value === CARD;
+        return won?.layer === "orz.context" && won.value === PAPER;
       });
-    expect(onCard({ wide: true })).toEqual([
-      true,
-      true,
-      false,
-      true,
-      false,
-      false,
-      true,
-      false,
-      false,
-    ]);
-    expect(onCard({})).toEqual(children.map(() => false));
+    expect(onPaper({ wide: true })).toEqual(PAPERS);
+    expect(onPaper({})).toEqual(children.map(() => false));
+    // Whatever a region hands down off a group, a Card its own colour, a sheet is the page's.
     expect(partCascaded(children[0], "--orz-background", { wide: true })).toBe(
-      "var(--orz-card)",
+      "inherit",
     );
-    expect(partCascaded(children[4], "background-color", { wide: true })).toBe(
-      drawn("pane", "bg-muted", "background-color"),
+    // The shell shows through what is the shell.
+    for (const at of [2, 4])
+      expect(
+        partCascaded(children[at], "background-color", { wide: true }),
+      ).toBe(UNFILLED);
+  });
+
+  // The paper meets the shell on two sides there.
+  it("turns the corner of the sheet that follows a sidebar, from md up, and no other's", () => {
+    const { container } = render(
+      <PaneGroup>
+        <Pane variant="sidebar" />
+        <Pane />
+        <Pane />
+        <Pane variant="sidebar" />
+        <Pane variant="statusbar" />
+      </PaneGroup>,
     );
+    const children = [...(container.firstElementChild?.children ?? [])];
+    const corner = (looks: PartLooks) =>
+      children.map((child) =>
+        partCascaded(child, "border-top-left-radius", looks),
+      );
+    const square = drawn("pane", "rounded-none", "border-top-left-radius");
+    expect(corner({ wide: true })).toEqual([
+      square,
+      "var(--orz-radius-paper)",
+      square,
+      square,
+      square,
+    ]);
+    expect(corner({})).toEqual(children.map(() => undefined));
   });
 
   it("clips what each pane holds to its tile, but not a sidebar's, a bar's or a window's", () => {
@@ -327,11 +381,10 @@ describe("PaneGroup", () => {
     ).toEqual(children.map(() => undefined));
   });
 
-  it("fills a sidebar and hands it the sidebar's state fill", () => {
+  it("tells what stands in a sidebar of the shell, and hands it the sidebar's state fill", () => {
     const sidebar = tiled()[2];
     const at = (property: string) =>
       partCascaded(sidebar, property, { wide: true });
-    expect(at("background-color")).toBe(SIDEBAR);
     expect(at("color")).toBe(drawn("pane", "text-sidebar-foreground", "color"));
     expect(at("--orz-accent")).toBe("var(--orz-sidebar-accent)");
     expect(at("--orz-accent-foreground")).toBe(
@@ -344,58 +397,54 @@ describe("PaneGroup", () => {
   });
 
   // Frame's Slot hands the group its look; the group's ground from md up wins over every frame
-  // rule by layer, whatever the frame's weighs, and below md the frame's fill stands.
+  // rule by layer, whatever the frame's weighs, and below md the frame's fill stands. The frame's
+  // ground is not its panes': they are paper, as in any group.
   it.each([
     ["raised", false],
     ["inset", true],
-  ])(
-    "takes the %s frame's fill below md and tiles on its own ground from md up",
-    (_, inset) => {
-      const { container } = render(
-        <Frame inset={inset} asChild>
-          <PaneGroup>
-            <Pane />
-          </PaneGroup>
-        </Frame>,
+  ])("is the %s frame's block, the shell from md up", (_, inset) => {
+    const { container } = render(
+      <Frame inset={inset} asChild>
+        <PaneGroup>
+          <Pane />
+        </PaneGroup>
+      </Frame>,
+    );
+    const el = container.firstElementChild as HTMLElement;
+    expect(readPart(el, "pane-group")).not.toBeNull();
+    expect(readPart(el, "frame")).not.toBeNull();
+    expect(partDeclaration(el, "background-color")?.selector).toMatch(
+      /\.orz-frame/,
+    );
+    expect(partCascaded(el, "--orz-background")).toBe(
+      inset ? "var(--orz-frame-floor)" : "var(--orz-card)",
+    );
+    for (const width of ["md", "lg", "xl"] as const) {
+      expect(partDeclaration(el, "background-color", { width })).toMatchObject({
+        layer: "orz.context",
+        value: SIDEBAR,
+      });
+      expect(partCascaded(el, "--orz-background", { width })).toBe("inherit");
+      expect(partCascaded(el, "gap", { width })).toBe(
+        drawn("pane-group", "gap-px", "gap"),
       );
-      const el = container.firstElementChild as HTMLElement;
-      expect(readPart(el, "pane-group")).not.toBeNull();
-      expect(readPart(el, "frame")).not.toBeNull();
-      expect(partDeclaration(el, "background-color")?.selector).toMatch(
-        /\.orz-frame/,
-      );
-      expect(partCascaded(el, "--orz-background")).toBe("var(--orz-card)");
-      for (const width of ["md", "lg", "xl"] as const) {
-        expect(
-          partDeclaration(el, "background-color", { width }),
-        ).toMatchObject({
-          layer: "orz.context",
-          value: drawn("pane-group", "bg-background", "background-color"),
-        });
-        expect(partCascaded(el, "--orz-background", { width })).toBe("inherit");
-        expect(partCascaded(el, "gap", { width })).toBe(
-          drawn("pane-group", "gap-px", "gap"),
-        );
-      }
-      // What it holds tiles as in any group.
-      expect(
-        partCascaded(el.firstElementChild as Element, "background-color", {
-          wide: true,
-        }),
-      ).toBe(CARD);
-    },
-  );
+    }
+    // What it holds tiles as in any group.
+    expect(
+      partCascaded(el.firstElementChild as Element, "background-color", {
+        wide: true,
+      }),
+    ).toBe(PAPER);
+  });
 });
 
 describe("A status bar", () => {
-  it("is a quiet band along its pane's foot wherever it stands", () => {
+  it("is the shell's foot along its pane's, in quiet small words, wherever it stands", () => {
     const bar = pane({ variant: "statusbar" });
     for (const width of WIDTHS) {
-      expect(partCascaded(bar, "border-top-width", { width })).toBe(
-        drawn("pane", "border-t", "border-top-width"),
-      );
-      expect(partCascaded(bar, "background-color", { width })).toBe(
-        drawn("pane", "bg-muted", "background-color"),
+      expect(partCascaded(bar, "background-color", { width })).toBe(SIDEBAR);
+      expect(partCascaded(bar, "--orz-background", { width })).toBe(
+        "var(--orz-sidebar)",
       );
       expect(partCascaded(bar, "color", { width })).toBe(
         drawn("pane", "text-muted-foreground", "color"),
@@ -404,23 +453,8 @@ describe("A status bar", () => {
         drawn("pane", "text-ui-sm", "font-size"),
       );
     }
-  });
-
-  // Its own rule is taken away with an edge that moves off the top, as the
-  // edge's own would be; an edge that moves elsewhere leaves it.
-  it("keeps its own rule along its top, unless its edge moves off the top", () => {
-    const beside = pane({
-      variant: "statusbar",
-      edge: { initial: "bottom", md: "end" },
-    });
-    expect(edge(beside, "top")).toEqual([ON, ON, ON, ON, ON]);
-    expect(edge(beside, "bottom")).toEqual([ON, ON, OFF, OFF, OFF]);
-    const moved = pane({
-      variant: "statusbar",
-      edge: { initial: "top", md: "bottom" },
-    });
-    expect(edge(moved, "top")).toEqual([ON, ON, OFF, OFF, OFF]);
-    expect(edge(moved, "bottom")).toEqual([undefined, undefined, ON, ON, ON]);
+    // Its colour parts it from what it stands under.
+    expect(edge(bar)).toEqual(WIDTHS.map(() => "none"));
   });
 });
 

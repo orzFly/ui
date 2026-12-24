@@ -70,10 +70,12 @@ describe("SaveBar", () => {
     if (!bar) throw new Error("no save-bar");
     expect(partCascaded(bar, "position")).toBe("sticky");
     expect(partCascaded(bar, "bottom")).toBe("0");
-    expect(partCascaded(bar, "position", { touch: true })).toBe("static");
-    expect(partCascaded(bar, "border-top-width")).toBe(
-      drawn("save-bar", "border-t", "border-top-width"),
+    // Under a finger it stands under the last field; its corners are still placed on it.
+    expect(partCascaded(bar, "position", { touch: true })).toBe("relative");
+    expect(partCascaded(bar, "background-color")).toBe(
+      drawn("save-bar", "bg-groove", "background-color"),
     );
+    expect(partCascaded(bar, "content", { pseudo: "::before" })).toBe('""');
     rerender(
       <form>
         <SaveBar dirty onDiscard={vi.fn()} sticky={false} />
@@ -81,6 +83,9 @@ describe("SaveBar", () => {
     );
     expect(partCascaded(bar, "position")).toBeUndefined();
     expect(partCascaded(bar, "position", { touch: true })).toBeUndefined();
-    expect(partCascaded(bar, "border-top-width")).toBeUndefined();
+    expect(partCascaded(bar, "background-color")).toBeUndefined();
+    expect(
+      partCascaded(bar, "content", { pseudo: "::before" }),
+    ).toBeUndefined();
   });
 });

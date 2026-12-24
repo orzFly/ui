@@ -1,388 +1,271 @@
-/* Pane's default look. Inside a card a pane rules off each edge it meets another at, and fills a
-   sidebar only while it stands beside the rest: a sidebar that fills a phone's screen, or sits
-   above the rest, is no column. A status bar is a quiet band along its pane's foot, its rule its
-   own.
+/* Pane's default look. The window is a shell with sheets of paper laid on it: a sidebar, a status
+   bar and a masthead are the shell itself, and what is read and worked on is a sheet.
 
-   An edge moves with the width. `edge` names the side below every breakpoint and `edge-sm` …
-   `edge-xl` the side from each one up, and a pane carries only the steps it was given, so one
-   given from `md` alone draws nothing below `md`. Each step rules off its side and takes away the
-   sides an earlier step ruled off (`:where()` names the earlier ones and weighs nothing); every
-   edge rule weighs one class and they come in breakpoint order, so the widest step that holds
-   decides. The status bar's own rule comes before them, so a step that moves its edge off the
-   top takes that rule away as well, as it always has. A sidebar fills from a step that stands it
-   beside the rest (start or end), and gives its fill back from a later one that does not; those
-   weigh two classes, the sidebar's and the step's.
+   Between two panes there is a change of ground or a gap, and only where there is neither, a line,
+   drawn as a menu's separator is: short of the corners, so it parts two regions and boxes neither.
+   A background rather than a border, so it takes no room. An edge moves with the width: `edge`
+   names the side below every breakpoint and `edge-sm` … `edge-xl` the side from each one up. What
+   an edge sets is where the line lies, and every step sets it whole, in breakpoint order at one
+   weight, so the widest step that holds decides and none has to undo an earlier one. Each pane
+   sets it afresh, or a pane in a pane would draw its parent's.
 
-   A filled sidebar hands its own accent to what an app draws in it with one: the page's is a
-   block's highlight, and on a sidebar's ground it can measure barely over 1:1. Its fill goes
-   along too, as the ground a tree paints its pinned branches on.
+   A sidebar is the shell while it stands beside the rest (start or end), and needs no line there;
+   above or below it is no column, and a later step that puts it there gives the shell back
+   (shared/shell.css). Those rules weigh two classes, the sidebar's and the step's. A status bar is
+   the shell's foot, along its pane's.
 
-   From md up a group tiles the window: each region it holds meets the next on a hairline, with
-   no gap and no margin, square. Each draws the seam round itself, a pixel from its neighbour's
-   (`shadow-seam`), in place of the edges it rules off inside a card; room the regions leave shows
-   the page's ground. What is read and worked on is a pane on the card; a sidebar, the way
-   around, takes the sidebar's fill and hands its state fill to its rows; a toolbar takes the
-   card, a status bar its own band. A window floats over the group and a masthead heads it, so
-   neither is tiled. A part that paints the ground it sits on (bg-background) paints its pane's.
-   On a phone the group is one sheet, the screen. What the group does to the regions it holds is
-   a rule for whatever it holds, in orz.context, so a region's own classes still win over it.
+   From md up a group tiles the window: the group is the shell, a sidebar and a status bar show it
+   through, and every other region is paper on it, square and flush. Each sheet draws the seam
+   round itself, a pixel from its neighbour's (`shadow-seam`), so two that meet draw it in the same
+   place; the sheet that follows a sidebar turns its corner there. That seam is the edge, so the
+   line a region draws inside a card is not drawn. A window floats over the group and a masthead
+   heads it, so neither is tiled. The paper is the page's ground, whatever the group is in, so a
+   part that paints the ground it sits on (bg-background) paints its sheet's. On a phone the group
+   is one sheet, the screen. What the group does to the regions it holds is a rule for whatever it
+   holds, in orz.context, so a region's own classes still win over it.
 
-   A group drawn as a Frame (`<Frame asChild>`) takes the frame's fill and ground below md, and
-   the group's own from md up, where it tiles: that pair is settled here, in orz.context, which
-   wins over every frame rule in orz.default. */
+   A group drawn as a Frame (`<Frame asChild>`) is the frame's block, the shell from md up: that
+   pair is settled here, in orz.context, which wins over every frame rule in orz.default. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
+@reference "./shared/shell.css";
 
 @layer orz.default {
+  .orz-pane {
+    --orz-pane-line: 0 0;
+    --orz-pane-line-at: 0 0;
+    --orz-pane-line-ink: var(--orz-color-hairline);
+    --orz-pane-start: left;
+    --orz-pane-end: right;
+    background-image: linear-gradient(
+      var(--orz-pane-line-ink),
+      var(--orz-pane-line-ink)
+    );
+    background-position: var(--orz-pane-line-at);
+    background-size: var(--orz-pane-line);
+    @apply bg-no-repeat;
+  }
+  .orz-pane:dir(rtl) {
+    --orz-pane-start: right;
+    --orz-pane-end: left;
+  }
   .orz-pane--variant-statusbar {
-    @apply border-t bg-muted text-muted-foreground text-ui-sm;
+    @apply bg-sidebar text-ui-sm text-muted-foreground shell-ground;
   }
 
   .orz-pane--edge-top {
-    @apply border-t;
+    --orz-pane-line: calc(100% - 18px) 1px;
+    --orz-pane-line-at: center top;
   }
   .orz-pane--edge-bottom {
-    @apply border-b;
+    --orz-pane-line: calc(100% - 18px) 1px;
+    --orz-pane-line-at: center bottom;
   }
   .orz-pane--edge-start {
-    @apply border-s;
+    --orz-pane-line: 1px calc(100% - 18px);
+    --orz-pane-line-at: var(--orz-pane-start) center;
   }
   .orz-pane--edge-end {
-    @apply border-e;
+    --orz-pane-line: 1px calc(100% - 18px);
+    --orz-pane-line-at: var(--orz-pane-end) center;
   }
   .orz-pane--variant-sidebar:is(.orz-pane--edge-start, .orz-pane--edge-end) {
-    @apply bg-sidebar text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-tree-ground:var(--orz-sidebar)];
+    --orz-pane-line-ink: transparent;
+    @apply shell-column shell-ground;
   }
 
   @media (width >= 40rem) {
-    :is(
-        .orz-pane--edge-sm-bottom,
-        .orz-pane--edge-sm-start,
-        .orz-pane--edge-sm-end,
-        .orz-pane--edge-sm-none
-      ):where(.orz-pane--edge-top) {
-      @apply border-t-0;
-    }
-    :is(
-        .orz-pane--edge-sm-top,
-        .orz-pane--edge-sm-start,
-        .orz-pane--edge-sm-end,
-        .orz-pane--edge-sm-none
-      ):where(.orz-pane--edge-bottom) {
-      @apply border-b-0;
-    }
-    :is(
-        .orz-pane--edge-sm-top,
-        .orz-pane--edge-sm-bottom,
-        .orz-pane--edge-sm-end,
-        .orz-pane--edge-sm-none
-      ):where(.orz-pane--edge-start) {
-      @apply border-s-0;
-    }
-    :is(
-        .orz-pane--edge-sm-top,
-        .orz-pane--edge-sm-bottom,
-        .orz-pane--edge-sm-start,
-        .orz-pane--edge-sm-none
-      ):where(.orz-pane--edge-end) {
-      @apply border-e-0;
-    }
     .orz-pane--edge-sm-top {
-      @apply border-t;
+      --orz-pane-line: calc(100% - 18px) 1px;
+      --orz-pane-line-at: center top;
     }
     .orz-pane--edge-sm-bottom {
-      @apply border-b;
+      --orz-pane-line: calc(100% - 18px) 1px;
+      --orz-pane-line-at: center bottom;
     }
     .orz-pane--edge-sm-start {
-      @apply border-s;
+      --orz-pane-line: 1px calc(100% - 18px);
+      --orz-pane-line-at: var(--orz-pane-start) center;
     }
     .orz-pane--edge-sm-end {
-      @apply border-e;
+      --orz-pane-line: 1px calc(100% - 18px);
+      --orz-pane-line-at: var(--orz-pane-end) center;
+    }
+    .orz-pane--edge-sm-none {
+      --orz-pane-line: 0 0;
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-sm-start,
         .orz-pane--edge-sm-end
       ) {
-      @apply bg-sidebar text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-tree-ground:var(--orz-sidebar)];
+      --orz-pane-line-ink: transparent;
+      @apply shell-column shell-ground;
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-sm-top,
         .orz-pane--edge-sm-bottom,
         .orz-pane--edge-sm-none
-      ):where(.orz-pane--edge-start, .orz-pane--edge-end) {
-      @apply bg-transparent text-inherit [--orz-accent:inherit] [--orz-accent-foreground:inherit] [--orz-tree-ground:inherit];
+      ) {
+      --orz-pane-line-ink: var(--orz-color-hairline);
+      @apply shell-column-off;
     }
   }
 
   @media (width >= 48rem) {
-    :is(
-        .orz-pane--edge-md-bottom,
-        .orz-pane--edge-md-start,
-        .orz-pane--edge-md-end,
-        .orz-pane--edge-md-none
-      ):where(.orz-pane--edge-top, .orz-pane--edge-sm-top) {
-      @apply border-t-0;
-    }
-    :is(
-        .orz-pane--edge-md-top,
-        .orz-pane--edge-md-start,
-        .orz-pane--edge-md-end,
-        .orz-pane--edge-md-none
-      ):where(.orz-pane--edge-bottom, .orz-pane--edge-sm-bottom) {
-      @apply border-b-0;
-    }
-    :is(
-        .orz-pane--edge-md-top,
-        .orz-pane--edge-md-bottom,
-        .orz-pane--edge-md-end,
-        .orz-pane--edge-md-none
-      ):where(.orz-pane--edge-start, .orz-pane--edge-sm-start) {
-      @apply border-s-0;
-    }
-    :is(
-        .orz-pane--edge-md-top,
-        .orz-pane--edge-md-bottom,
-        .orz-pane--edge-md-start,
-        .orz-pane--edge-md-none
-      ):where(.orz-pane--edge-end, .orz-pane--edge-sm-end) {
-      @apply border-e-0;
-    }
     .orz-pane--edge-md-top {
-      @apply border-t;
+      --orz-pane-line: calc(100% - 18px) 1px;
+      --orz-pane-line-at: center top;
     }
     .orz-pane--edge-md-bottom {
-      @apply border-b;
+      --orz-pane-line: calc(100% - 18px) 1px;
+      --orz-pane-line-at: center bottom;
     }
     .orz-pane--edge-md-start {
-      @apply border-s;
+      --orz-pane-line: 1px calc(100% - 18px);
+      --orz-pane-line-at: var(--orz-pane-start) center;
     }
     .orz-pane--edge-md-end {
-      @apply border-e;
+      --orz-pane-line: 1px calc(100% - 18px);
+      --orz-pane-line-at: var(--orz-pane-end) center;
+    }
+    .orz-pane--edge-md-none {
+      --orz-pane-line: 0 0;
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-md-start,
         .orz-pane--edge-md-end
       ) {
-      @apply bg-sidebar text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-tree-ground:var(--orz-sidebar)];
+      --orz-pane-line-ink: transparent;
+      @apply shell-column shell-ground;
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-md-top,
         .orz-pane--edge-md-bottom,
         .orz-pane--edge-md-none
-      ):where(
-        .orz-pane--edge-start,
-        .orz-pane--edge-end,
-        .orz-pane--edge-sm-start,
-        .orz-pane--edge-sm-end
       ) {
-      @apply bg-transparent text-inherit [--orz-accent:inherit] [--orz-accent-foreground:inherit] [--orz-tree-ground:inherit];
+      --orz-pane-line-ink: var(--orz-color-hairline);
+      @apply shell-column-off;
     }
   }
 
   @media (width >= 64rem) {
-    :is(
-        .orz-pane--edge-lg-bottom,
-        .orz-pane--edge-lg-start,
-        .orz-pane--edge-lg-end,
-        .orz-pane--edge-lg-none
-      ):where(
-        .orz-pane--edge-top,
-        .orz-pane--edge-sm-top,
-        .orz-pane--edge-md-top
-      ) {
-      @apply border-t-0;
-    }
-    :is(
-        .orz-pane--edge-lg-top,
-        .orz-pane--edge-lg-start,
-        .orz-pane--edge-lg-end,
-        .orz-pane--edge-lg-none
-      ):where(
-        .orz-pane--edge-bottom,
-        .orz-pane--edge-sm-bottom,
-        .orz-pane--edge-md-bottom
-      ) {
-      @apply border-b-0;
-    }
-    :is(
-        .orz-pane--edge-lg-top,
-        .orz-pane--edge-lg-bottom,
-        .orz-pane--edge-lg-end,
-        .orz-pane--edge-lg-none
-      ):where(
-        .orz-pane--edge-start,
-        .orz-pane--edge-sm-start,
-        .orz-pane--edge-md-start
-      ) {
-      @apply border-s-0;
-    }
-    :is(
-        .orz-pane--edge-lg-top,
-        .orz-pane--edge-lg-bottom,
-        .orz-pane--edge-lg-start,
-        .orz-pane--edge-lg-none
-      ):where(
-        .orz-pane--edge-end,
-        .orz-pane--edge-sm-end,
-        .orz-pane--edge-md-end
-      ) {
-      @apply border-e-0;
-    }
     .orz-pane--edge-lg-top {
-      @apply border-t;
+      --orz-pane-line: calc(100% - 18px) 1px;
+      --orz-pane-line-at: center top;
     }
     .orz-pane--edge-lg-bottom {
-      @apply border-b;
+      --orz-pane-line: calc(100% - 18px) 1px;
+      --orz-pane-line-at: center bottom;
     }
     .orz-pane--edge-lg-start {
-      @apply border-s;
+      --orz-pane-line: 1px calc(100% - 18px);
+      --orz-pane-line-at: var(--orz-pane-start) center;
     }
     .orz-pane--edge-lg-end {
-      @apply border-e;
+      --orz-pane-line: 1px calc(100% - 18px);
+      --orz-pane-line-at: var(--orz-pane-end) center;
+    }
+    .orz-pane--edge-lg-none {
+      --orz-pane-line: 0 0;
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-lg-start,
         .orz-pane--edge-lg-end
       ) {
-      @apply bg-sidebar text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-tree-ground:var(--orz-sidebar)];
+      --orz-pane-line-ink: transparent;
+      @apply shell-column shell-ground;
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-lg-top,
         .orz-pane--edge-lg-bottom,
         .orz-pane--edge-lg-none
-      ):where(
-        .orz-pane--edge-start,
-        .orz-pane--edge-end,
-        .orz-pane--edge-sm-start,
-        .orz-pane--edge-sm-end,
-        .orz-pane--edge-md-start,
-        .orz-pane--edge-md-end
       ) {
-      @apply bg-transparent text-inherit [--orz-accent:inherit] [--orz-accent-foreground:inherit] [--orz-tree-ground:inherit];
+      --orz-pane-line-ink: var(--orz-color-hairline);
+      @apply shell-column-off;
     }
   }
 
   @media (width >= 80rem) {
-    :is(
-        .orz-pane--edge-xl-bottom,
-        .orz-pane--edge-xl-start,
-        .orz-pane--edge-xl-end,
-        .orz-pane--edge-xl-none
-      ):where(
-        .orz-pane--edge-top,
-        .orz-pane--edge-sm-top,
-        .orz-pane--edge-md-top,
-        .orz-pane--edge-lg-top
-      ) {
-      @apply border-t-0;
-    }
-    :is(
-        .orz-pane--edge-xl-top,
-        .orz-pane--edge-xl-start,
-        .orz-pane--edge-xl-end,
-        .orz-pane--edge-xl-none
-      ):where(
-        .orz-pane--edge-bottom,
-        .orz-pane--edge-sm-bottom,
-        .orz-pane--edge-md-bottom,
-        .orz-pane--edge-lg-bottom
-      ) {
-      @apply border-b-0;
-    }
-    :is(
-        .orz-pane--edge-xl-top,
-        .orz-pane--edge-xl-bottom,
-        .orz-pane--edge-xl-end,
-        .orz-pane--edge-xl-none
-      ):where(
-        .orz-pane--edge-start,
-        .orz-pane--edge-sm-start,
-        .orz-pane--edge-md-start,
-        .orz-pane--edge-lg-start
-      ) {
-      @apply border-s-0;
-    }
-    :is(
-        .orz-pane--edge-xl-top,
-        .orz-pane--edge-xl-bottom,
-        .orz-pane--edge-xl-start,
-        .orz-pane--edge-xl-none
-      ):where(
-        .orz-pane--edge-end,
-        .orz-pane--edge-sm-end,
-        .orz-pane--edge-md-end,
-        .orz-pane--edge-lg-end
-      ) {
-      @apply border-e-0;
-    }
     .orz-pane--edge-xl-top {
-      @apply border-t;
+      --orz-pane-line: calc(100% - 18px) 1px;
+      --orz-pane-line-at: center top;
     }
     .orz-pane--edge-xl-bottom {
-      @apply border-b;
+      --orz-pane-line: calc(100% - 18px) 1px;
+      --orz-pane-line-at: center bottom;
     }
     .orz-pane--edge-xl-start {
-      @apply border-s;
+      --orz-pane-line: 1px calc(100% - 18px);
+      --orz-pane-line-at: var(--orz-pane-start) center;
     }
     .orz-pane--edge-xl-end {
-      @apply border-e;
+      --orz-pane-line: 1px calc(100% - 18px);
+      --orz-pane-line-at: var(--orz-pane-end) center;
+    }
+    .orz-pane--edge-xl-none {
+      --orz-pane-line: 0 0;
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-xl-start,
         .orz-pane--edge-xl-end
       ) {
-      @apply bg-sidebar text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-tree-ground:var(--orz-sidebar)];
+      --orz-pane-line-ink: transparent;
+      @apply shell-column shell-ground;
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-xl-top,
         .orz-pane--edge-xl-bottom,
         .orz-pane--edge-xl-none
-      ):where(
-        .orz-pane--edge-start,
-        .orz-pane--edge-end,
-        .orz-pane--edge-sm-start,
-        .orz-pane--edge-sm-end,
-        .orz-pane--edge-md-start,
-        .orz-pane--edge-md-end,
-        .orz-pane--edge-lg-start,
-        .orz-pane--edge-lg-end
       ) {
-      @apply bg-transparent text-inherit [--orz-accent:inherit] [--orz-accent-foreground:inherit] [--orz-tree-ground:inherit];
+      --orz-pane-line-ink: var(--orz-color-hairline);
+      @apply shell-column-off;
     }
   }
 
   .orz-pane-group {
-    @apply bg-card text-foreground [--orz-background:var(--orz-card)] md:gap-px md:bg-background md:[--orz-background:inherit];
+    @apply bg-background text-foreground md:gap-px md:bg-sidebar;
   }
 }
 
 @layer orz.context {
   @media (width >= 48rem) {
     .orz-pane-group.orz-frame {
-      @apply bg-background [--orz-background:inherit];
+      @apply bg-sidebar [--orz-background:inherit];
     }
 
     /* Chained `:not()`s, each of which weighs its class; one `:not()` of a list weighs one. */
     .orz-pane-group > :not(.orz-window):not(.orz-masthead) {
-      @apply rounded-none border-0 shadow-seam;
-    }
-    .orz-pane-group
-      > :not(.orz-pane--variant-sidebar):not(.orz-window):not(
-        .orz-masthead
-      ):not(.orz-banner):not(.orz-pane--variant-toolbar):not(
-        .orz-pane--variant-statusbar
-      ) {
-      @apply overflow-clip;
+      @apply rounded-none border-0 bg-none;
     }
     .orz-pane-group
       > :not(.orz-pane--variant-sidebar):not(.orz-window):not(
         .orz-masthead
       ):not(.orz-banner):not(.orz-pane--variant-statusbar) {
-      @apply bg-card [--orz-background:var(--orz-card)];
+      @apply contrast-edge bg-background shadow-seam [--orz-background:inherit];
+    }
+    /* A toolbar's own row clips, and its focus rings reach out of it. */
+    .orz-pane-group
+      > :not(.orz-pane--variant-sidebar):not(.orz-window):not(
+        .orz-masthead
+      ):not(.orz-banner):not(.orz-pane--variant-statusbar):not(
+        .orz-pane--variant-toolbar
+      ) {
+      @apply overflow-clip;
+    }
+    .orz-pane-group
+      > .orz-pane--variant-sidebar
+      + :not(.orz-pane--variant-sidebar):not(.orz-window):not(
+        .orz-masthead
+      ):not(.orz-banner):not(.orz-pane--variant-statusbar) {
+      @apply rounded-ss-(--orz-radius-paper);
     }
     .orz-pane-group > .orz-pane--variant-sidebar {
-      @apply bg-sidebar text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-tree-ground:var(--orz-sidebar)] [--orz-background:var(--orz-sidebar)];
+      @apply shell-column shell-ground bg-transparent;
+    }
+    .orz-pane-group > .orz-pane--variant-statusbar {
+      @apply bg-transparent;
     }
   }
 }

@@ -60,7 +60,7 @@ export const Pending: Story = {
   args: { pending: true },
 };
 
-/** The row of buttons at the end of a short form, with no ground or rule of its own. */
+/** The row of buttons at the end of a short form, with no ground of its own. */
 export const NotSticky: Story = {
   args: { sticky: false, className: "px-3 pb-3" },
 };

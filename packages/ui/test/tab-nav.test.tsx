@@ -70,19 +70,38 @@ async function openMenu() {
 }
 
 describe("TabNav", () => {
-  it("marks the current link on its bar's rule, or under its words where the bar has none (UI-522)", async () => {
+  it("marks the current link as a block, the others bare, with no rule under the row", async () => {
     render(<Sections />);
     await settle();
-    // Both are drawn; a bar's tokens leave one of them nothing to draw (theme.css and
-    // `masthead.css`).
     const current = link("Board");
-    expect(partCascaded(current, "box-shadow")).toBe("var(--orz-tab-line-cue)");
-    expect(partCascaded(current, "background-image")).toBe(
-      "var(--orz-tab-word-cue)",
-    );
+    for (const [property, cls] of [
+      ["background-color", "bg-card"],
+      ["font-weight", "font-semibold"],
+      ["--tw-shadow", "shadow-raised"],
+    ] as const)
+      expect(partCascaded(current, property), property).toBe(
+        drawn("tab-nav-link", cls, property),
+      );
     const other = link("List");
-    expect(partCascaded(other, "box-shadow")).toBeUndefined();
-    expect(partCascaded(other, "background-image")).toBeUndefined();
+    for (const property of ["background-color", "box-shadow"])
+      expect(partCascaded(other, property), property).toBeUndefined();
+    expect(partCascaded(nav(), "border-bottom-width")).toBeUndefined();
+  });
+
+  // What opens the menu is what it is placed on: it dips where it stands.
+  it("sinks a link that is held, and only dips the ⋯", async () => {
+    render(<Sections />);
+    await settle();
+    await layout.resize(120);
+    const held = { active: true } as const;
+    expect(partCascaded(link("List"), "--tw-translate-y", held)).toBe(
+      "var(--orz-translate-press)",
+    );
+    expect(partCascaded(more(), "--tw-translate-y", held)).toBe("0px");
+    for (const el of [link("List"), more()])
+      expect(partCascaded(el, "--tw-shadow", held)).toBe(
+        drawn("tab-nav-link", "shadow-pressed", "--tw-shadow"),
+      );
   });
 
   it("draws a link's words quiet, in the foreground while current or under the pointer, and the ⋯'s while its menu is open", async () => {

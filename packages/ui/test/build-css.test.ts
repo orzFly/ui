@@ -148,10 +148,18 @@ describe("contract.json's looks", () => {
     const { looks } = contractData(UI, { handedDown: handedDown() });
     expect(looks.pane?.handsDown).toEqual([
       {
-        on: [".orz-pane--variant-sidebar"],
-        tokens: ["--orz-background", "--orz-accent", "--orz-accent-foreground"],
+        on: [".orz-pane--variant-statusbar"],
+        tokens: ["--orz-background", "--orz-color-groove"],
       },
-      { on: [".orz-pane-group"], tokens: ["--orz-background"] },
+      {
+        on: [".orz-pane--variant-sidebar"],
+        tokens: [
+          "--orz-background",
+          "--orz-accent",
+          "--orz-accent-foreground",
+          "--orz-color-groove",
+        ],
+      },
     ]);
     expect(looks.button).not.toHaveProperty("handsDown");
   });

@@ -1,7 +1,11 @@
-/* SaveBar's default look: a row of what is unsaved, in quiet small words, then Discard and Save
-   at its end, which wrap when the row is too narrow for them. Sticky (`data-sticky`), it has a
-   ground, the one of the surface it is placed on (`--orz-background`), a rule above it and room
-   round the row; not sticky, it is the row alone, with no ground or rule. */
+/* SaveBar's default look: a row of what is unsaved, in quiet words, then Discard and Save at its
+   end, which wrap when the row is too narrow for them. Not sticky, it is the row alone.
+
+   Sticky (`data-sticky`), it is the groove the fields lie in, open below them: the fields' block
+   ends in round corners over it and scrolls away under its edge. What is left of a square when a
+   corner's round is cut out of it is laid over the block, on a ::before, in the bar's floor. In a
+   frame that floor and the frame's lip are one. Under a finger the bar is not held (save-bar.base.css),
+   and its corners still need a box to be placed on. The floor is the ground it hands down. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -11,10 +15,29 @@
     @apply flex flex-wrap items-center justify-end gap-2;
   }
   .orz-save-bar[data-sticky] {
-    @apply border-t bg-background px-3 py-2;
+    @apply bg-groove pt-2 pr-[7px] pb-lip pl-3 [--orz-background:var(--orz-color-groove)] touch:relative forced-colors:border-t;
+  }
+  .orz-save-bar[data-sticky]::before {
+    content: "";
+    @apply pointer-events-none absolute inset-x-0 bottom-full h-(--orz-radius-frame) bg-no-repeat;
+    background-image:
+      radial-gradient(
+        circle at 100% 0,
+        transparent calc(var(--orz-radius-frame) - 0.5px),
+        var(--orz-color-groove) var(--orz-radius-frame)
+      ),
+      radial-gradient(
+        circle at 0 0,
+        transparent calc(var(--orz-radius-frame) - 0.5px),
+        var(--orz-color-groove) var(--orz-radius-frame)
+      );
+    background-position:
+      0 0,
+      100% 0;
+    background-size: var(--orz-radius-frame) var(--orz-radius-frame);
   }
 
   .orz-save-bar-status {
-    @apply text-ui-sm text-muted-foreground;
+    @apply text-ui text-muted-foreground;
   }
 }

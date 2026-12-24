@@ -1,16 +1,17 @@
-/* Separator's default look: a rule in the border colour. A labelled one (`data-label`) is a row
-   of its two halves, each drawn as the whole rule is, and the word between them, which is what a
-   screen reader hears. */
+/* Separator's default look: the lightest line there is, the ink laid thin, so it parts what stands
+   on a block, the paper or a groove alike. A labelled one (`data-label`) is a row of its two
+   halves, each drawn as the whole rule is, and the word between them, which is what a screen
+   reader hears. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 
 @layer orz.default {
   .orz-separator:not([data-label]) {
-    @apply shrink-0 bg-border;
+    @apply shrink-0 bg-hairline;
   }
   .orz-separator-line {
-    @apply bg-border;
+    @apply bg-hairline;
   }
   .orz-separator[data-label] {
     @apply flex items-center gap-3 text-ui-sm text-muted-foreground;
