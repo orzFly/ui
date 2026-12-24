@@ -432,7 +432,7 @@ describe("Frame in an intent", () => {
     const approve = screen.getByRole("button", { name: "Approve" });
     expect(readPart(approve, "button")?.variant).toBe("ghost");
     expect(buttonCascaded(approve, "color")).toBe(
-      drawn("button", "text-success-ink", "color"),
+      drawn("button", "text-(--orz-button-ink)", "color"),
     );
   });
 

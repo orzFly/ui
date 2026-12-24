@@ -250,7 +250,7 @@ describe("SegmentedControl's size", () => {
       );
       expect(partCascaded(chevron, "color")).toBeUndefined();
       expect(partCascaded(chevron, "opacity")).toBe(
-        drawn("segmented-control-chevron", "opacity-70", "opacity"),
+        drawn("segmented-control-chevron", "opacity-80", "opacity"),
       );
     },
   );

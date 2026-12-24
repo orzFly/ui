@@ -34,6 +34,8 @@
     );
     /* What the pointer lays over a button with no face of its own. */
     --orz-button-wash: var(--orz-color-tone-2);
+    /* And what one is shaded with while it is held. */
+    --orz-button-shade: var(--orz-color-pressed);
     --orz-button-pad: --spacing(3);
     @apply items-center justify-center gap-1.5 rounded-control px-(--orz-button-pad) text-ui font-medium outline-none select-none focus-visible:focus-ring disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
     transition:
@@ -70,13 +72,13 @@
   }
   .orz-button--variant-outline {
     --orz-button-wash: var(--orz-color-tone-1);
-    @apply text-foreground inset-ring inset-ring-field-edge hover:bg-(--orz-button-wash) active:bg-pressed active:shadow-pressed aria-expanded:bg-pressed aria-expanded:shadow-pressed aria-pressed:bg-pressed aria-pressed:shadow-pressed;
+    @apply text-foreground inset-ring inset-ring-field-edge hover:bg-(--orz-button-wash) active:bg-(--orz-button-shade) active:shadow-pressed aria-expanded:bg-(--orz-button-shade) aria-expanded:shadow-pressed aria-pressed:bg-(--orz-button-shade) aria-pressed:shadow-pressed;
   }
   /* A ghost is a step quieter than the words it stands among, whatever ink its bar gives them, and
      takes the page's ink with a face under it. Tailwind writes aria-* after hover: and active:, so
      one open on its menu, or kept on, stays held under the pointer. */
   .orz-button--variant-ghost {
-    @apply text-[color-mix(in_oklab,currentColor,var(--orz-muted-foreground)_60%)] hover:bg-(--orz-button-wash) hover:text-foreground active:bg-pressed active:text-foreground active:shadow-pressed aria-expanded:bg-pressed aria-expanded:text-foreground aria-expanded:shadow-pressed aria-pressed:bg-pressed aria-pressed:text-foreground aria-pressed:shadow-pressed;
+    @apply text-[color-mix(in_oklab,currentColor,var(--orz-muted-foreground)_60%)] hover:bg-(--orz-button-wash) hover:text-foreground active:bg-(--orz-button-shade) active:text-foreground active:shadow-pressed aria-expanded:bg-(--orz-button-shade) aria-expanded:text-foreground aria-expanded:shadow-pressed aria-pressed:bg-(--orz-button-shade) aria-pressed:text-foreground aria-pressed:shadow-pressed;
   }
   /* A link to the page on screen is a block, as the current tab is; held, only its lift goes. */
   .orz-button--variant-ghost[aria-current="page"] {
@@ -131,12 +133,15 @@
      draws in it instead: a solid face and its steps, a link. */
   .orz-button--intent-success {
     --orz-primary: var(--orz-success);
+    --orz-button-ink: var(--orz-success-ink);
   }
   .orz-button--intent-warning {
     --orz-primary: var(--orz-warning);
+    --orz-button-ink: var(--orz-warning-ink);
   }
   :is(.orz-button--intent-danger, .orz-button--variant-destructive) {
     --orz-primary: var(--orz-destructive);
+    --orz-button-ink: var(--orz-destructive-ink);
     --orz-button-held: oklab(
       from var(--orz-primary) calc(l * 0.907) calc(a * 0.907) calc(b * 0.907)
     );
@@ -151,24 +156,45 @@
     .orz-button--variant-destructive
   ) {
     --orz-primary-foreground: --theme(--color-reversed inline);
-    --orz-button-wash: color-mix(in oklab, var(--orz-primary) 10%, transparent);
+    --orz-button-wash: color-mix(in oklab, var(--orz-primary) 8%, transparent);
   }
-  /* No other look is filled, so none is filled with the intent's colour: it is in the words, and
-     the icon beside them, in every state. */
+  /* No other look is filled, so none is filled with the intent's colour: its ink is in the words,
+     and the icon beside them, in every state. */
   :is(
     .orz-button--variant-secondary,
     .orz-button--variant-outline,
     .orz-button--variant-ghost,
     .orz-button--variant-link
+  ):is(
+    .orz-button--intent-success,
+    .orz-button--intent-warning,
+    .orz-button--intent-danger
   ) {
-    &:is(.orz-button--intent-success) {
-      @apply text-success-ink;
-    }
-    &:is(.orz-button--intent-warning) {
-      @apply text-warning-ink;
-    }
-    &:is(.orz-button--intent-danger) {
-      @apply text-destructive-ink;
+    @apply text-(--orz-button-ink);
+  }
+  /* With no face of their own, these two are washed in the colour under the pointer, on any layer: the
+     words go halfway to the page's ink there, or a red on red would not read. Held, one keeps the
+     wash on light, where a grey over it would take the words' room again, and sinks into it. */
+  :is(.orz-button--variant-outline, .orz-button--variant-ghost):is(
+    .orz-button--intent-success,
+    .orz-button--intent-warning,
+    .orz-button--intent-danger
+  ) {
+    --orz-button-ink-lit: color-mix(
+      in oklab,
+      var(--orz-button-ink),
+      var(--orz-foreground) 50%
+    );
+    --orz-button-shade: var(--orz-button-wash);
+    @apply hover:text-(--orz-button-ink-lit) active:text-(--orz-button-ink-lit) aria-expanded:text-(--orz-button-ink-lit) aria-pressed:text-(--orz-button-ink-lit);
+  }
+  :is(.orz-button--variant-outline, .orz-button--variant-ghost):is(
+    .orz-button--intent-success,
+    .orz-button--intent-warning,
+    .orz-button--intent-danger
+  ) {
+    @variant dark {
+      --orz-button-shade: var(--orz-color-pressed);
     }
   }
 

@@ -87,14 +87,20 @@ describe("a button's intent", () => {
       expect(buttonCascaded(button, "background-color")).toBe(
         face && drawnBy(face, "background-color"),
       );
-      const ink = drawnBy("text-success-ink", "color");
-      for (const state of [{}, { hover: true }, { active: true }])
+      // One with no face is washed or shaded in its states, and its words step toward the page's ink.
+      const ink = "var(--orz-button-ink)";
+      const lit = face ? ink : "var(--orz-button-ink-lit)";
+      expect(buttonCascaded(button, "--orz-button-ink")).toBe(
+        "var(--orz-success-ink)",
+      );
+      expect(buttonCascaded(button, "color")).toBe(ink);
+      for (const state of [{ hover: true }, { active: true }])
         expect(
           buttonCascaded(button, "color", state),
           JSON.stringify(state),
-        ).toBe(ink);
+        ).toBe(lit);
       button.setAttribute("aria-expanded", "true");
-      expect(buttonCascaded(button, "color")).toBe(ink);
+      expect(buttonCascaded(button, "color")).toBe(lit);
       // biome-ignore lint/style/noNonNullAssertion: the button holds an svg
       const icon = button.querySelector("svg")!;
       expect(buttonCascaded(icon, "color")).toBeUndefined();

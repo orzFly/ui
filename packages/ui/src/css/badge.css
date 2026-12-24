@@ -7,10 +7,10 @@
 
    A marker is the accent on the theme's marker tint. One with a tag colour (`data-color`) is a tag:
    its name in the tag's ink, `--orz-tag-ink`, which the component sets on it, on a fill of the same
-   ink, 11% of it laid over whatever is under it. On dark the fill is 18% mixed into the groove's
-   floor instead, so the letters keep a little of the darker ground under them even where what holds
-   the tag is raised, chosen or afloat. The two shares are `TAG_FILL` in @orz/themes, which solves
-   the tags' inks against them.
+   ink: 11% of it mixed into the card's colour on light, 18% into the groove's floor on dark. The two
+   shares are `TAG_FILL` in @orz/themes, which solves the tags' inks against them. A status is filled
+   the same way. The fill is opaque: laid thin it would take on the ground of whatever holds the badge,
+   and on a chosen row, or on dark on a popover, leave the letters too little to read on.
 
    A dot is the tag as a small square of its colour before its name, with no fill, for tags
    set among an item's own words, a card's on a board say, where a chip would outweigh the
@@ -38,7 +38,26 @@
     @apply bg-primary text-primary-foreground [a]:hover:bg-[color-mix(in_oklab,var(--orz-primary),var(--orz-card)_14%)];
   }
   .orz-badge--variant-secondary {
-    @apply bg-tone-2 text-muted-foreground [a]:hover:bg-tone-3 [a]:hover:text-foreground;
+    /* Thin, as it has no colour to be told from its ground by, so its words are a step nearer the
+       ink than quiet ones are: a lit row's ground and the fill add up. More of a step on dark, where
+       each layer is lighter than the last. */
+    --orz-badge-fill: var(--orz-color-tone-2);
+    --orz-badge-ink: color-mix(
+      in oklab,
+      var(--orz-muted-foreground),
+      var(--orz-foreground) 25%
+    );
+    @apply bg-(--orz-badge-fill) text-(--orz-badge-ink) [a]:hover:bg-tone-3 [a]:hover:text-foreground;
+  }
+  .orz-badge--variant-secondary {
+    @variant dark {
+      --orz-badge-fill: var(--orz-color-tone-1);
+      --orz-badge-ink: color-mix(
+        in oklab,
+        var(--orz-muted-foreground),
+        var(--orz-foreground) 70%
+      );
+    }
   }
   .orz-badge--variant-outline {
     @apply text-muted-foreground inset-ring inset-ring-field-edge/62 [a]:hover:bg-tone-3 [a]:hover:text-foreground;
@@ -50,13 +69,26 @@
     @apply text-primary-ink decoration-1 underline-offset-[3px] [a]:hover:underline;
   }
   .orz-badge--variant-marker {
-    @apply rounded-chip bg-marker px-1.5 font-medium text-(--orz-badge-ink) [a]:hover:bg-[color-mix(in_oklab,var(--orz-marker),var(--orz-primary)_9%)];
+    @apply rounded-chip bg-marker px-1.5 font-medium text-(--orz-badge-ink) [a]:hover:bg-[color-mix(in_oklab,var(--orz-marker),var(--orz-primary)_9%)] [a]:hover:text-foreground;
     /* On dark the tint is a popover's own colour, and the badge would be its number alone there. */
-    &:not([data-color]) {
+    &:where(:not([data-color], [aria-invalid="true"])) {
       @apply dark:inset-ring dark:inset-ring-tone-2;
     }
     &[data-color] {
-      @apply bg-[color-mix(in_oklab,var(--orz-badge-ink)_11%,transparent)] dark:bg-[color-mix(in_oklab,var(--orz-badge-ink)_18%,var(--orz-color-groove))] [a]:hover:bg-[color-mix(in_oklab,var(--orz-badge-ink)_19%,transparent)];
+      --orz-badge-fill: color-mix(
+        in oklab,
+        var(--orz-badge-ink) 11%,
+        var(--orz-card)
+      );
+    }
+    &[data-color] {
+      @variant dark {
+        --orz-badge-fill: color-mix(
+          in oklab,
+          var(--orz-badge-ink) 18%,
+          var(--orz-color-groove)
+        );
+      }
     }
   }
   .orz-badge--variant-dot {
@@ -81,14 +113,41 @@
   }
 
   .orz-badge--intent-success {
-    @apply bg-success/12 text-success-ink [a]:hover:bg-success/18;
+    --orz-primary: var(--orz-success);
+    --orz-badge-ink: var(--orz-success-ink);
   }
   .orz-badge--intent-warning {
     --orz-primary: var(--orz-warning);
     @apply bg-warning text-reversed [a]:hover:bg-[color-mix(in_oklab,var(--orz-warning),var(--orz-card)_14%)];
   }
   .orz-badge--intent-danger {
-    @apply bg-destructive/12 text-destructive-ink [a]:hover:bg-destructive/18;
+    --orz-primary: var(--orz-destructive);
+    --orz-badge-ink: var(--orz-destructive-ink);
+  }
+  :is(.orz-badge--intent-success, .orz-badge--intent-danger) {
+    --orz-badge-fill: color-mix(
+      in oklab,
+      var(--orz-primary) 12%,
+      var(--orz-card)
+    );
+  }
+  :is(.orz-badge--intent-success, .orz-badge--intent-danger) {
+    @variant dark {
+      --orz-badge-fill: color-mix(
+        in oklab,
+        var(--orz-primary) 18%,
+        var(--orz-color-groove)
+      );
+    }
+  }
+  /* Under the pointer the fill deepens and the words step toward the ink, which keeps them readable
+     on it. */
+  :is(
+    .orz-badge--variant-marker:where([data-color]),
+    .orz-badge--intent-success,
+    .orz-badge--intent-danger
+  ) {
+    @apply bg-(--orz-badge-fill) text-(--orz-badge-ink) [a]:hover:bg-[color-mix(in_oklab,var(--orz-badge-fill),var(--orz-badge-ink)_7%)] [a]:hover:text-[color-mix(in_oklab,var(--orz-badge-ink),var(--orz-foreground)_35%)];
   }
 
   /* An invalid badge's edge, after every look and intent. */

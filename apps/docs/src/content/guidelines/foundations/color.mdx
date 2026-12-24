@@ -255,8 +255,10 @@ status colour in its words and its icon; only a primary button is filled with it
 
 A token takes an opacity: `bg-primary/10`, `bg-destructive/20`. That is how a tint stays in the
 theme. Text on a tint of its own colour is where contrast fails first, so keep the tint thin and
-write in the colour's ink, as `Badge` does: a failed run's fill is `bg-destructive/12` under words in
-`text-destructive-ink`. On a deeper tint mix the foreground in,
+write in the colour's ink: `bg-destructive/10` under words in `text-destructive-ink`. That reads on a
+page and on a card. On a popover, a row under the pointer or a picked one the tint adds to a ground
+that has already moved, and the words fall short: put a `Badge` there, whose fill is opaque and the
+same wherever it stands, or mix the foreground into the words,
 `text-[color-mix(in_oklab,var(--orz-destructive-ink),var(--orz-foreground)_65%)]`.
 
 <DoDont>

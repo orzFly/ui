@@ -767,9 +767,9 @@
       "name": "Tag",
       "kind": "chip",
       "refersTo": "badge-marker",
-      "description": "A marker badge in a tag's colour: the name in the colour on a thin fill of it, 11%, or 18% in the groove on dark.",
+      "description": "A marker badge in a tag's colour: the name in the colour on an opaque fill of it, 11% in the card, or 18% in the groove on dark.",
       "html": "<span class=\"ds-tag\" style=\"--orz-tag-ink: var(--orz-tag-blue, #005ab3)\">docs</span>",
-      "css": ".ds-tag { display: inline-flex; align-items: center; box-sizing: border-box; height: 20px; padding: 0 6px; border-radius: 5px; background: color-mix(in oklab, var(--orz-tag-ink) 11%, transparent); color: var(--orz-tag-ink); font: 500 11.5px/16px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; }"
+      "css": ".ds-tag { display: inline-flex; align-items: center; box-sizing: border-box; height: 20px; padding: 0 6px; border-radius: 5px; background: color-mix(in oklab, var(--orz-tag-ink) 11%, var(--orz-card, #fff)); color: var(--orz-tag-ink); font: 500 11.5px/16px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; }"
     }
   ],
   "narrative": {
@@ -808,7 +808,7 @@
       },
       {
         "name": "The Held Floors Rule",
-        "body": "Every built-in palette passes the table in `scripts/contrast.ts`, by WCAG 2's ratio, on every surface the look draws a thing on: ink 6:1, the library's own, so it never reads as the quiet ink; quiet and status words, a tag's name on its own fill, a marker badge's count and the primary button's words 4.5:1; the focus ring, the ring round the open row and a chart's series 3:1. `layered()` steps what a palette names until it holds, hue kept, so none is let off for being as published. The words on a button filled in a status's colour are held to 3:1, the library's own: they turn from white to near black at a relative luminance of 0.30, from a comparison of our own that four people took. A field's edge is held to nothing: it is a thin line by choice.",
+        "body": "Every built-in palette passes the table in `scripts/contrast.ts`, by WCAG 2's ratio, on every surface the look draws a thing on: ink 6:1, the library's own, so it never reads as the quiet ink; quiet and status words, a tag's name on its own fill, a marker badge's count and the primary button's words 4.5:1; the focus ring, the ring round the open row and a chart's series 3:1. `layered()` steps what a palette names until it holds, hue kept, so none is let off for being as published. The words on a button, or a warning badge, filled in a status's colour are held to 3:1, the library's own: they turn from white to near black at a relative luminance of 0.30, from a comparison of our own that four people took. A field's edge is held to nothing: it is a thin line by choice.",
         "section": "colors"
       },
       {

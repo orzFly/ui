@@ -24,11 +24,11 @@ const SUNK: Record<ButtonVariant, [property: string, classes: string][]> = {
     ["--tw-shadow", "shadow-raised-held"],
   ],
   outline: [
-    ["background-color", "bg-pressed"],
+    ["background-color", "bg-(--orz-button-shade)"],
     ["--tw-shadow", "shadow-pressed"],
   ],
   ghost: [
-    ["background-color", "bg-pressed"],
+    ["background-color", "bg-(--orz-button-shade)"],
     ["color", "text-foreground"],
     ["--tw-shadow", "shadow-pressed"],
   ],

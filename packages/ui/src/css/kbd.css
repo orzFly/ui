@@ -8,7 +8,7 @@
 
 @layer orz.default {
   .orz-kbd {
-    @apply contrast-edge inline-flex items-center justify-center rounded-[min(var(--orz-radius-chip),4px)] bg-card px-[5px] font-mono text-ui-xs text-muted-foreground shadow-raised dark:bg-card-hover;
+    @apply contrast-edge inline-flex items-center justify-center rounded-[min(var(--orz-radius-chip),4px)] bg-card px-[5px] font-mono text-ui-xs text-(--orz-muted-foreground-raised) shadow-raised dark:bg-card-hover;
   }
 }
 

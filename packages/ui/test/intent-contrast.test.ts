@@ -19,6 +19,8 @@ import {
   lch,
   mix,
   oklab,
+  over,
+  read,
   scalar,
   token,
 } from "./theme-colour.ts";
@@ -140,13 +142,20 @@ const HOVER = { hover: true };
 const HELD = { active: true };
 const OPEN = { attributes: { "aria-expanded": "true" } };
 
-/** The words of a button with no colour of its own in its face, in an intent, whatever its state. */
-const inks = (status: (typeof STATUSES)[number]): Look[] => [
-  ["color", `text-${status}-ink`],
-  ["color", `hover:text-${status}-ink`, HOVER],
-  ["color", `active:text-${status}-ink`, HELD],
-  ["color", `aria-expanded:text-${status}-ink`, OPEN],
-];
+/**
+ * The words of a button with no colour of its own in its face, in an intent. One with no face at all
+ * steps them toward the page's ink in a state (`lit`).
+ */
+const inks = (status: (typeof STATUSES)[number], lit = false): Look[] => {
+  const words = `text-(--orz-button-ink${lit ? "-lit" : ""})`;
+  return [
+    ["--orz-button-ink", `[--orz-button-ink:var(--orz-${status}-ink)]`],
+    ["color", "text-(--orz-button-ink)"],
+    ["color", `hover:${words}`, HOVER],
+    ["color", `active:${words}`, HELD],
+    ["color", `aria-expanded:${words}`, OPEN],
+  ];
+};
 /** A face filled with the colour, its words reversed out of it. */
 const SOLID: Look[] = [
   ["background-color", "bg-primary"],
@@ -172,8 +181,8 @@ const BUTTON_LOOKS: [ButtonVariant, ButtonIntent | undefined, Look[]][] = [
         intent,
         [["background-color", "bg-raised"], ...inks(status)],
       ],
-      ["outline", intent, inks(status)],
-      ["ghost", intent, inks(status)],
+      ["outline", intent, inks(status, true)],
+      ["ghost", intent, inks(status, true)],
       ["link", intent, inks(status)],
     ];
   }),
@@ -320,6 +329,29 @@ describe("intent and tint looks", () => {
         ].map(([where, ground]) => ({
           name: `${name} ${status} ${where}`,
           ratio: contrast(ink, ground as Lab),
+        }));
+      }),
+    );
+    expect(under(rows, AA)).toEqual([]);
+  });
+
+  // An outline or a ghost button has no face: under the pointer its colour is washed over whatever
+  // layer it stands on.
+  it("hold the words of a washed button to AA on every layer", () => {
+    const css = read("../src/css/button.css").replace(/\s+/g, " ");
+    const [wash, step] = [
+      /--orz-button-wash: color-mix\(in oklab, var\(--orz-primary\) (\d+)%, transparent\)/,
+      /--orz-button-ink-lit: color-mix\( in oklab, var\(--orz-button-ink\), var\(--orz-foreground\) (\d+)% \)/,
+    ].map((share) => Number(share.exec(css)?.[1]) / 100);
+    expect([wash, step].some(Number.isNaN)).toBe(false);
+    const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
+      STATUSES.flatMap((status) => {
+        const ink = oklab(inksOf(tokens, scheme)[`${status}-ink`]);
+        const words = mix(oklab(tokens.foreground), ink, step);
+        const on = surfacesOf(tokens, scheme);
+        return (["shell", "paper", "block", "float"] as const).map((where) => ({
+          name: `${name} ${status} ${where}`,
+          ratio: contrast(words, over(oklab(tokens[status]), wash, on[where])),
         }));
       }),
     );

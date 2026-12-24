@@ -68,7 +68,6 @@ const EXEMPT: Record<string, Record<string, number>> = {
     "catppuccin dark frappe": 4.09,
     "catppuccin dark macchiato": 4.13,
     "catppuccin dark frappe-gray": 4.06,
-    "catppuccin dark macchiato-gray": 4.12,
     "gruvbox dark default": 4.21,
     "prohibitorum dark nord": 4.11,
     "prohibitorum dark matcha": 4.09,

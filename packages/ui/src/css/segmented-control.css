@@ -166,7 +166,7 @@
   }
 
   .orz-button svg.orz-segmented-control-chevron {
-    @apply size-[13px] opacity-70;
+    @apply size-[13px] opacity-80;
   }
 
   .orz-segmented-control-count {
