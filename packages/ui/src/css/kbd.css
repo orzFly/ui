@@ -1,6 +1,7 @@
 /* Kbd's default look: a key to press as a key cap, the smallest block there is, in the mono face.
    In a tooltip, whose face is dark on a light page, a white cap would be the loudest thing in it:
-   there it is a lighter patch of the face. */
+   there it is a lighter patch of the face, a thinner one on dark, where the face is lighter to start
+   with and the letter on the patch would not read. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -14,6 +15,6 @@
 
 @layer orz.context {
   .orz-tooltip-content .orz-kbd {
-    @apply bg-[color-mix(in_oklab,currentColor_18%,transparent)] text-[inherit] shadow-none;
+    @apply bg-[color-mix(in_oklab,currentColor_18%,transparent)] text-[inherit] shadow-none dark:bg-tone-2;
   }
 }
