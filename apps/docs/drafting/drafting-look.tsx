@@ -7,9 +7,13 @@ import href from "./skin/index.css?url";
 
 let sheet: Promise<void> | undefined;
 
-/** The skin's stylesheet, on the page once and there to stay. One that does not come is asked for again. */
+/**
+ * The skin's stylesheet, on the page once and there to stay: a page opened in the skin came with it
+ * (demo-page-first-frame.tsx). One that does not come is asked for again.
+ */
 const loadSkin = () => {
   sheet ??= new Promise((done, fail) => {
+    if (document.querySelector("link[data-drafting]")) return done();
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = href;
@@ -57,7 +61,13 @@ export function DraftingLook({
   // Before the sheet is here, no rule would draw the parts whose looks are off.
   const skin = on && loaded ? "drafting" : undefined;
   return (
-    <div data-skin={skin} data-pointer={pointer} className="h-full">
+    <div
+      data-skin={skin}
+      data-pointer={pointer}
+      className="h-full"
+      // On a page opened in the skin, it is on the box before React is here.
+      suppressHydrationWarning
+    >
       <PortalContainerContext value={useOverlayRoot(skin, pointer)}>
         <div className="page h-full">{children}</div>
       </PortalContainerContext>

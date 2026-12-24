@@ -43,7 +43,8 @@ export function setAboutOpen(open: boolean): void {
 }
 
 const SOURCE = "source";
-const LOOK = "look";
+/** The address's parameter for the look a demo is drawn in. */
+export const LOOK = "look";
 /**
  * Fired on `window` when this module changes the address; `replaceState` fires nothing itself. A demo
  * whose links carry the rest of the address listens for it by name (releases/location.ts).

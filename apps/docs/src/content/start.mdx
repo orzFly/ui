@@ -120,9 +120,9 @@ createRoot(document.getElementById("root")!).render(
 ```
 
 `<ThemeMenu />` from `@orz/ui/components/theme-menu` is a ready-made picker; the one in this site's
-top bar is it. To keep a reload in a dark theme from flashing white, put
-`themePaintGuardScript({ storageKey: "app-theme" })` in an inline `<script>` in `<head>`, as every
-page of this site does.
+top bar is it. To keep a page in a dark theme from flashing white as it opens, put
+`themePaintGuardScript({ storageKey: "app-theme", themes: builtinThemes })`, the store's own options,
+in an inline `<script>` in `<head>`, as every page of this site does.
 
 ## A first component
 

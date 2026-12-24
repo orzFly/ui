@@ -2,7 +2,7 @@ import { themePaintGuardScript } from "@orz/ui/theme";
 import type { PageMeta } from "./page.ts";
 import { storybookRedirectScript } from "./redirect.ts";
 import { sizesPaintScript } from "./site-sizes.ts";
-import { THEME_STORAGE_KEY } from "./theme-key.ts";
+import { THEMES } from "./themes.ts";
 
 const SITE = "@orz/ui";
 
@@ -33,7 +33,7 @@ export function headOf(
       ? `<link rel="alternate" type="text/markdown" href="${base}${route.slice(1)}index.md" />`
       : "",
     `<script>${storybookRedirectScript(base)}</script>`,
-    `<script>${themePaintGuardScript({ storageKey: THEME_STORAGE_KEY })}</script>`,
+    `<script>${themePaintGuardScript(THEMES)}</script>`,
     `<script>${sizesPaintScript()}</script>`,
   ]
     .filter(Boolean)
