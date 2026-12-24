@@ -592,7 +592,7 @@ describe("FilterMenu submenus", () => {
 
   it("lights only a split row's left half, the one that picks the row", () => {
     const fill = (el: Element) => partCascaded(el, "background-color");
-    const accent = drawn("filter-menu-row", "bg-accent", "background-color");
+    const lit = drawn("filter-menu-row", "bg-highlight", "background-color");
     const view = render(<Harness selectedId="apple" />);
     const box = open();
     key(box, "ArrowDown");
@@ -604,7 +604,7 @@ describe("FilterMenu submenus", () => {
     const action = apple.querySelector(
       '[data-slot="filter-menu-submenu-action"]',
     ) as HTMLElement;
-    expect(fill(action)).toBe(accent);
+    expect(fill(action)).toBe(lit);
     expect(apple.dataset.slot).toBe("filter-menu-row");
     // The row's content and its check sit in that half; the chevron does not.
     expect(action.textContent).toBe("Apple");
@@ -624,7 +624,7 @@ describe("FilterMenu submenus", () => {
     expect(
       pear.querySelector('[data-slot="filter-menu-submenu-action"]'),
     ).toBeNull();
-    expect(fill(pear)).toBe(accent);
+    expect(fill(pear)).toBe(lit);
   });
 
   it("opens the submenu of a row the highlight rests on once the pointer hovers it", () => {
@@ -819,7 +819,7 @@ describe("FilterMenu's frame", () => {
         document.querySelector('[data-slot="dropdown-menu-sub-content"]'),
       ),
     };
-    expect(expected.menu.shadow).toBe("var(--orz-shadow-menu)");
+    expect(expected.menu.shadow).toBe("var(--orz-shadow-overlay)");
     expect(expected.sub.shadow).toBe("var(--orz-shadow-overlay)");
     menus.unmount();
     render(<Harness />);

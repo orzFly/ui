@@ -86,8 +86,7 @@ const slot = (name: string) => {
   return el;
 };
 
-const ACCENT = () =>
-  drawn("dropdown-menu-item", "text-accent-foreground", "color");
+const ACCENT = () => drawn("dropdown-menu-item", "text-foreground", "color");
 
 describe("DropdownMenu's rows", () => {
   it("are each a row of the UI's text, a row tall", () => {
@@ -134,7 +133,7 @@ describe("DropdownMenu's rows", () => {
     );
     const row = slot("dropdown-menu-item");
     expect(partCascaded(row, "background-color")).toBe(
-      drawn("dropdown-menu-item", "bg-accent", "background-color"),
+      drawn("dropdown-menu-item", "bg-highlight", "background-color"),
     );
     expect(partCascaded(row, "color")).toBe(ACCENT());
     expect(partCascaded(row, "background-image")).toBe("var(--orz-state-cue)");
@@ -258,7 +257,7 @@ describe("DropdownMenu's rows", () => {
     );
     const trigger = slot("dropdown-menu-sub-trigger") as HTMLElement;
     expect(partCascaded(trigger, "background-color")).toBe(
-      drawn("dropdown-menu-sub-trigger", "bg-accent", "background-color"),
+      drawn("dropdown-menu-sub-trigger", "bg-highlight", "background-color"),
     );
     act(() => trigger.focus());
     expect(partCascaded(trigger, "--orz-menu-item-lit")).toBe("1");
@@ -545,12 +544,12 @@ describe("Select", () => {
     const item = screen.getByRole("option", { name: /Apple/ });
     act(() => item.focus());
     expect(partCascaded(item, "background-color")).toBe(
-      drawn("select-item", "bg-accent", "background-color"),
+      drawn("select-item", "bg-highlight", "background-color"),
     );
     expect(partCascaded(item, "--orz-select-item-lit")).toBe("1");
     // The focus's words reach the caller's own muted ones.
     expect(partCascaded(screen.getByTestId("word"), "color")).toBe(
-      drawn("select-item", "text-accent-foreground", "color"),
+      drawn("select-item", "text-foreground", "color"),
     );
     // A tag keeps its ink.
     expect(partCascaded(screen.getByTestId("tag"), "color")).toBe(

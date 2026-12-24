@@ -66,6 +66,6 @@
     .orz-filter-menu-row,
     .orz-dropdown-menu-checkbox-item
   )[data-highlighted] .orz-checkbox-mark[data-state="unchecked"] {
-    @apply border-accent-foreground;
+    @apply border-foreground;
   }
 }

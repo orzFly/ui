@@ -13,7 +13,7 @@
 
    A row (`orz-query-box-option`, which an app's own rows wear too, through the option they
    spread) is a line of the UI's text, its icon, words and what follows them 8px apart. The
-   highlighted row (`aria-selected`) takes the accent's fill and words and the state cue, as a
+   highlighted row (`aria-selected`) takes the highlight's fill, the full ink and the state cue, as a
    menu's does. A row's icon is muted; a value is set in monospace, a step smaller; a hint is
    muted, a step smaller; its words, the value and the hint end in an ellipsis when cut short,
    the words taking the room the row leaves. A value row's own mark is centred on the icon's
@@ -66,7 +66,7 @@
     @apply items-center gap-2 rounded-item px-2 py-1.5 text-ui no-underline;
   }
   .orz-query-box-option[aria-selected="true"] {
-    @apply bg-accent text-accent-foreground state-cue;
+    @apply bg-highlight text-foreground state-cue;
   }
 
   .orz-query-box-option-icon {

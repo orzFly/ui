@@ -16,7 +16,8 @@
    A selection is one shape. The row says which piece of it it draws (`data-selected`): `block`,
    a member's row from the members' indent; `value`, a value from where it starts; `key`, a key.
    Each piece draws one box twice: its edge, a primary border, and above every piece's edge its
-   fill, a clear border of the same width with the accent inside. Drawn as borders, the frame
+   fill, a clear border of the same width with the highlight inside, mixed into the ground, as it covers
+   what is under it. Drawn as borders, the frame
    snaps to the device's pixels as every other border does: at a fractional scale a layer 1px
    larger than the fill drew it one pixel wide on some sides and two on others. A box starts 1px
    out from its piece on the left, top and bottom and ends with the ⋯'s room, inside the view, so
@@ -46,7 +47,7 @@
      keyboard's row and the one whose key is selected (`data-shown`), while its menu is open, and
      on every row for touch. The pointer on the row gives it the row's wash, the pointer on the
      ⋯ itself too: that rule outweighs the ⋯'s own `:hover`, so a key's faces show only on touch
-     and while its menu is open. The selection's stands on the accent, always shown. On touch it
+     and while its menu is open. The selection's stands on its fill, always shown. On touch it
      draws its ground over the room beside it as well, so the text it is held over does not show
      there;
    - a cut string's badge, the kind beside Inspect's title and its path are quieter than their
@@ -168,7 +169,7 @@
   .orz-json-row[data-selected="block"] > .orz-json-view-content::after,
   .orz-json-row[data-selected="value"] .orz-json-view-value-box::after,
   .orz-json-row[data-selected="key"] .orz-json-view-key::after {
-    @apply absolute z-2 border border-transparent bg-accent bg-clip-padding content-[''];
+    @apply absolute z-2 border border-transparent bg-[color-mix(in_oklab,var(--orz-background),var(--orz-foreground)_8%)] bg-clip-padding content-[''];
   }
   .orz-json-row[data-selected="block"] > .orz-json-view-content::before,
   .orz-json-row[data-selected="block"] > .orz-json-view-content::after {
@@ -247,7 +248,7 @@
     }
   }
   .orz-json-selection-menu > .orz-json-row-menu {
-    @apply bg-accent hover:bg-key active:bg-key-held aria-expanded:bg-key-held;
+    @apply bg-[color-mix(in_oklab,var(--orz-background),var(--orz-foreground)_8%)] hover:bg-key active:bg-key-held aria-expanded:bg-key-held;
   }
 
   .orz-json-view-cut {

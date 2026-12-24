@@ -214,8 +214,8 @@ describe("QueryBox · its rows", () => {
     expect(lit.getAttribute("aria-selected")).toBe("true");
     expect(other.getAttribute("aria-selected")).toBe("false");
     for (const [property, classes] of [
-      ["background-color", "bg-accent"],
-      ["color", "text-accent-foreground"],
+      ["background-color", "bg-highlight"],
+      ["color", "text-foreground"],
       ["background-image", "state-cue"],
     ]) {
       expect(partCascaded(lit, property), property).toBe(

@@ -11,13 +11,13 @@
 
    A listbox's rows stand flush and are square, so a rule an app draws between them runs straight to
    both edges. The pointer over a row tints it; the open row (`data-current`) and the
-   highlighted one take the accent fill, words and bar that a menu's or a table's highlighted
+   highlighted one take the highlight fill, ink and bar that a menu's or a table's highlighted
    row takes, flush with the rows round it, as a table's current row is. A picked row
    (`data-selected`) takes no fill, only the pick cue's bar, so the open one stands apart among
    picked ones; a row that is open or highlighted as well is drawn as that, its own checkbox
    showing it picked. The open and highlighted rules come after the pointer's at its weight, so
    a row under the pointer keeps its own fill. In a menu the row under the pointer or the
-   keyboard's focus takes the accent fill and the cue. A collection's rows are parted by a rule,
+   keyboard's focus takes the highlight fill and the cue. A collection's rows are parted by a rule,
    across a list down the page and down a list along it.
 
    The heading between groups is set as a menu's or a select's (shared/rows.css,
@@ -58,10 +58,10 @@
     @apply outline-none focus-visible:focus-ring-inset;
   }
   .orz-list-item--variant-listbox {
-    @apply transition-colors hover:bg-accent/60 data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue;
+    @apply transition-colors hover:bg-highlight/60 data-current:bg-highlight data-current:text-foreground data-current:state-cue data-highlighted:bg-highlight data-highlighted:text-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue;
   }
   .orz-list-item--variant-menu {
-    @apply rounded-item transition-colors hover:bg-accent hover:state-cue focus-visible:bg-accent focus-visible:state-cue;
+    @apply rounded-item transition-colors hover:bg-highlight hover:state-cue focus-visible:bg-highlight focus-visible:state-cue;
   }
   .orz-list-item:where(
     .orz-list-item--variant-collection.orz-list-item--orientation-vertical

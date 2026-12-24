@@ -961,7 +961,6 @@
     --orz-step-well: -0.075;
     /* A band along a block's edge, a frame's lid or foot, which is flat. */
     --orz-shadow-lid: 0 0 #0000;
-    --orz-shadow-menu: var(--orz-shadow-overlay);
     --orz-state-cue: linear-gradient(currentColor, currentColor);
     --orz-pressed-cue: var(--orz-shadow-pressed);
     --orz-tab-line-cue: inset 0 -2px 0 0 var(--orz-primary);
@@ -1177,12 +1176,6 @@
    not a block of the rule's colour. */
 @utility shadow-seam {
   --tw-shadow: 0 0 0 1px var(--orz-color-seam);
-  box-shadow:
-    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
-    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-}
-@utility shadow-menu {
-  --tw-shadow: var(--orz-shadow-menu);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);

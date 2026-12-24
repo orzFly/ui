@@ -448,7 +448,6 @@ const SHADOW_TOKENS = [
   "pressed-solid",
   "lift",
   "seam",
-  "menu",
   "overlay",
   "viewport",
 ];
@@ -803,7 +802,7 @@ describe("style tokens", () => {
     ).toBeNull();
     expect(classProblem("rounded-[min(var(--radius-md),8px)]")).not.toBeNull();
     expect(classProblem("shadow-lg")).not.toBeNull();
-    expect(classProblem("shadow-menu")).toBeNull();
+    expect(classProblem("shadow-overlay")).toBeNull();
     expect(classProblem("shadow-(--orz-shadow-pressed)")).toBeNull();
     expect(classProblem("shadow-(--shadow-lg)")).not.toBeNull();
     expect(classProblem("text-[11px]")).not.toBeNull();
