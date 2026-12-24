@@ -1,51 +1,104 @@
+import { markerOf } from "./marker.ts";
 import type { Lab } from "./rgb.ts";
-import { labOfValue, lchOf, mixOklab } from "./tag.ts";
+import { srgb } from "./rgb.ts";
+import { selectionOf } from "./selection.ts";
+import { reads, settled } from "./settle.ts";
+import { surfacesOf, tintedGroove } from "./surfaces.ts";
+import {
+  labOfValue,
+  lchOf,
+  mixOklab,
+  onFill,
+  TAG_COLORS,
+  type TagTokenName,
+  tagColorsOf,
+} from "./tag.ts";
 import type { ColorScheme, TokenName, Tokens } from "./types.ts";
 
-/** What `layered` works out of a light side's own colours. */
-type LightLayer =
+/** The words that are the ink, on whatever surface. */
+const FOLLOWS_INK = [
+  "card-foreground",
+  "popover-foreground",
+  "secondary-foreground",
+  "accent-foreground",
+  "selection-foreground",
+  "sidebar-foreground",
+  "sidebar-accent-foreground",
+] as const satisfies readonly TokenName[];
+
+const CHARTS = [
+  "chart-1",
+  "chart-2",
+  "chart-3",
+  "chart-4",
+  "chart-5",
+] as const satisfies readonly TokenName[];
+
+/** The statuses' colours, which fill a button as the theme names them and are left at that. */
+const STATUSES = [
+  "destructive",
+  "success",
+  "warning",
+] as const satisfies readonly TokenName[];
+
+/** The colours a side names whichever scheme it is, each stepped as far as it has to read. */
+type Settled =
+  | "foreground"
+  | "muted-foreground"
+  | (typeof STATUSES)[number]
+  | "ring"
+  | "sidebar-ring"
+  | (typeof CHARTS)[number];
+
+/** What `layered` gives on either side. */
+type EitherLayer =
+  | Settled
+  | TagTokenName
+  | (typeof FOLLOWS_INK)[number]
   | "sidebar"
   | "background"
   | "secondary"
   | "accent"
   | "sidebar-accent"
-  | FollowsInk;
+  | "selection";
 
-/** What `layered` works out of a dark side's own colours. */
+/** What it gives on a dark side besides. */
 type DarkLayer =
-  | "sidebar"
+  | EitherLayer
   | "muted"
   | "card"
   | "popover"
-  | "secondary"
-  | "accent"
-  | "sidebar-accent"
   | "border"
   | "sidebar-border"
-  | "marker"
-  | FollowsInk;
+  | "marker";
 
-/** The words on a fill that is itself only a shade of the ink. */
-type FollowsInk =
-  | "secondary-foreground"
-  | "accent-foreground"
-  | "sidebar-foreground"
-  | "sidebar-accent-foreground";
+/** The colours a theme may leave to be worked out, or name to have stepped. */
+type Optional = Partial<Pick<Tokens, "selection" | TagTokenName>>;
 
-/** The colours a light side's layers are mixed from. */
+/** The colours a light side is built from. */
 export type LightGrounds = Pick<
   Tokens,
-  "foreground" | "card" | "muted" | "border"
->;
+  Settled | "primary" | "card" | "popover" | "muted" | "border"
+> &
+  Optional;
 
 /**
- * The colours a dark side's layers are mixed from. `background` is the darkest
- * ground the theme names, which `layered` gives to the shell.
+ * The colours a dark side is built from. `background` is the darkest ground
+ * the theme names, which `layered` gives to the shell.
  */
 export type DarkGrounds = Pick<
   Tokens,
-  "background" | "foreground" | "primary" | "border" | "input"
->;
+  Settled | "primary" | "background" | "border" | "input"
+> &
+  Optional;
+
+/** The floors: WCAG AA for text, for a mark, and the library's own for the ink. */
+const TEXT = 4.5;
+const MARK = 3;
+const INK = 6;
+
+/** The share of the ring in the one round a current row, theme.css's `--orz-color-current-ring`. */
+const CURRENT = 0.76;
 
 const round = (v: number) => Number(v.toFixed(3));
 
@@ -57,8 +110,24 @@ function css(lab: Lab): string {
   return `oklch(${round(l)} ${chroma} ${chroma === 0 ? 0 : round(h)})`;
 }
 
-function lightLayers(own: LightGrounds): Record<LightLayer, string> {
-  const ink = labOfValue(own.foreground);
+type Grounds = Pick<
+  Tokens,
+  | "sidebar"
+  | "background"
+  | "muted"
+  | "card"
+  | "popover"
+  | "secondary"
+  | "accent"
+  | "sidebar-accent"
+  | "border"
+  | "sidebar-border"
+>;
+
+function lightGrounds(
+  own: LightGrounds & Partial<Pick<Tokens, "sidebar-border">>,
+  ink: Lab,
+): Grounds {
   const block = labOfValue(own.card);
   const muted = labOfValue(own.muted);
   const shell = mixOklab(muted, labOfValue(own.border), 0.16);
@@ -66,17 +135,18 @@ function lightLayers(own: LightGrounds): Record<LightLayer, string> {
   return {
     sidebar: css(shell),
     background: css(mixOklab(muted, block, 0.64)),
+    muted: own.muted,
+    card: own.card,
+    popover: own.popover,
     secondary: fill,
     accent: fill,
     "sidebar-accent": css(mixOklab(shell, ink, 0.08)),
-    ...followingInk(own),
+    border: own.border,
+    "sidebar-border": own["sidebar-border"] ?? own.border,
   };
 }
 
-function darkLayers(
-  own: DarkGrounds,
-): Record<DarkLayer | "background", string> {
-  const ink = labOfValue(own.foreground);
+function darkGrounds(own: DarkGrounds, ink: Lab): Grounds {
   const shell = labOfValue(own.background);
   const lit = (share: number) => mixOklab(shell, ink, share);
   const block = lit(0.17);
@@ -95,19 +165,6 @@ function darkLayers(
     "sidebar-accent": css(lit(0.08)),
     border,
     "sidebar-border": border,
-    marker: css(mixOklab(block, labOfValue(own.primary), 0.12)),
-    ...followingInk(own),
-  };
-}
-
-function followingInk(
-  own: Pick<Tokens, "foreground">,
-): Record<FollowsInk, string> {
-  return {
-    "secondary-foreground": own.foreground,
-    "accent-foreground": own.foreground,
-    "sidebar-foreground": own.foreground,
-    "sidebar-accent-foreground": own.foreground,
   };
 }
 
@@ -128,25 +185,126 @@ type Layered<Own, Layer extends TokenName> = Omit<Own, Layer> &
  * The fills of a highlighted row (`accent`, `secondary`, `sidebar-accent`) are a
  * share of the ink too, never a colour of their own, and their words are the
  * ink. Every mix is in OKLab.
+ *
+ * What is drawn on the layers is then held to them: the ink, the quiet words,
+ * the tags, the focus ring and the charts each step in lightness, their hue
+ * kept, until they read on every layer they land on, and stay as the theme has
+ * them where they do already. A tag's colour the theme does not name is worked
+ * out from the layers (`tagColorsOf`). The selected-text fill steps off them
+ * (`selectionOf`), from the theme's own where it names one.
  */
 export function layered<Own extends LightGrounds>(
   own: Own,
   scheme: "light",
-): Layered<Own, LightLayer>;
+): Layered<Own, EitherLayer>;
 export function layered<Own extends DarkGrounds>(
   own: Own,
   scheme: "dark",
-): Layered<Own, DarkLayer | "background">;
+): Layered<Own, DarkLayer>;
 export function layered<Own extends LightGrounds & DarkGrounds>(
   own: Own,
   scheme: ColorScheme,
-): Layered<Own, LightLayer>;
+): Layered<Own, EitherLayer>;
 export function layered(
   own: LightGrounds & DarkGrounds,
   scheme: ColorScheme,
 ): Partial<Tokens> {
+  const dark = scheme === "dark";
+  const groundsFor = (ink: string) =>
+    (dark ? darkGrounds : lightGrounds)(own, labOfValue(ink));
+
+  // A dark side's layers are shares of the ink, so an ink that steps lifts the
+  // layers it is read on, by less each time.
+  let foreground = own.foreground;
+  let grounds = groundsFor(foreground);
+  for (;;) {
+    const { sidebar, background, card, popover } = grounds;
+    const next = settled(
+      foreground,
+      scheme,
+      reads(INK, [sidebar, background, card, popover].map(labOfValue)),
+    );
+    if (next === foreground) break;
+    foreground = next;
+    grounds = groundsFor(foreground);
+  }
+
+  // Before the words: a picked row on dark is mixed from it.
+  const selection = selectionOf(
+    { ...grounds, foreground, primary: own.primary },
+    own.selection,
+  );
+  const on = surfacesOf({ ...grounds, foreground, selection }, scheme);
+  const mark = (value: string, floors: readonly Lab[]) =>
+    settled(value, scheme, reads(MARK, floors));
+  const ground = dark ? on.groove : on.block;
+  const derived = tagColorsOf({ ...grounds, foreground }, scheme);
+  const tags = Object.fromEntries(
+    TAG_COLORS.map((color) => {
+      const name = `tag-${color}` as const;
+      const value = own[name];
+      const holds = (lab: Lab) => onFill(lab, ground, scheme) >= TEXT;
+      return [
+        name,
+        value === undefined ? derived[name] : settled(value, scheme, holds),
+      ];
+    }),
+  );
+
+  // A frame, a lane and an empty state in a status's or a tag's colour take it
+  // into their floor, and hold quiet words on it.
+  const tinted = [
+    ...STATUSES.map((status) => own[status]),
+    ...Object.values(tags),
+  ].map((colour) =>
+    tintedGroove(labOfValue(colour), labOfValue(grounds.muted), scheme),
+  );
+
   return {
     ...own,
-    ...(scheme === "light" ? lightLayers(own) : darkLayers(own)),
+    ...grounds,
+    foreground,
+    ...Object.fromEntries(FOLLOWS_INK.map((name) => [name, foreground])),
+    "muted-foreground": settled(
+      own["muted-foreground"],
+      scheme,
+      reads(TEXT, [
+        on.shell,
+        on.paper,
+        on.groove,
+        on.block,
+        on.raised,
+        on.field,
+        ...tinted,
+      ]),
+    ),
+    selection: sameColour(selection, own.selection) ?? selection,
+    ring: settled(
+      own.ring,
+      scheme,
+      (lab) =>
+        reads(MARK, [on.shell, on.paper, on.block, on.float])(lab) &&
+        // Round a current row or card a dark side draws it thinner.
+        (!dark || reads(MARK, [on.block])(mixOklab(on.block, lab, CURRENT))),
+    ),
+    "sidebar-ring": mark(own["sidebar-ring"], [on.shell]),
+    ...Object.fromEntries(
+      CHARTS.map((name) => [name, mark(own[name], [on.paper, on.block])]),
+    ),
+    ...tags,
+    ...(dark && {
+      marker: markerOf({
+        primary: own.primary,
+        muted: grounds.card,
+        background: grounds.background,
+      }),
+    }),
   };
+}
+
+/** `named` where `value` is the same colour in hex, so a value that did not move stays as written. */
+function sameColour(value: string, named: string | undefined) {
+  if (named === undefined) return undefined;
+  const [a, b] = [value, named].map((v) => srgb(labOfValue(v)).join());
+  return a === b ? named : undefined;
 }

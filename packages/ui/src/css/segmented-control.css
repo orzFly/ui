@@ -99,15 +99,15 @@
 
   .orz-segmented-control-item--intent-success {
     --orz-primary: var(--orz-success);
-    @apply aria-pressed:text-success;
+    @apply aria-pressed:text-success-ink;
   }
   .orz-segmented-control-item--intent-warning {
     --orz-primary: var(--orz-warning);
-    @apply aria-pressed:text-warning;
+    @apply aria-pressed:text-warning-ink;
   }
   .orz-segmented-control-item--intent-danger {
     --orz-primary: var(--orz-destructive);
-    @apply aria-pressed:text-destructive;
+    @apply aria-pressed:text-destructive-ink;
   }
   .orz-segmented-control-item:where(
     .orz-segmented-control-item--intent-success,
@@ -156,13 +156,13 @@
     @apply size-3;
   }
   .orz-segmented-control-item--intent-success :where(svg) {
-    @apply text-success;
+    @apply text-success-ink;
   }
   .orz-segmented-control-item--intent-warning :where(svg) {
-    @apply text-warning;
+    @apply text-warning-ink;
   }
   .orz-segmented-control-item--intent-danger :where(svg) {
-    @apply text-destructive;
+    @apply text-destructive-ink;
   }
 
   .orz-button svg.orz-segmented-control-chevron {

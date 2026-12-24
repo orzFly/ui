@@ -1,6 +1,5 @@
 import { amoled } from "../amoled.ts";
 import { layered } from "../layers.ts";
-import { selectionOf } from "../selection.ts";
 import { textMateTheme } from "../syntax.ts";
 import type { Palette, Theme, Tokens } from "../types.ts";
 
@@ -17,8 +16,6 @@ const own = {
   "diff-deletion": "#ac4142",
   background: "oklch(0.248 0 0)",
   foreground: "oklch(0.858 0 0)",
-  "card-foreground": "oklch(0.858 0 0)",
-  "popover-foreground": "oklch(0.858 0 0)",
   primary: "oklch(0.8 0.111 78.25)",
   "primary-foreground": "oklch(0.248 0 0)",
   "muted-foreground": "oklch(0.7 0 0)",
@@ -28,7 +25,7 @@ const own = {
   border: "oklch(0.355 0 0)",
   input: "oklch(0.565 0 0)",
   ring: "oklch(0.8 0.111 78.25)",
-  "selection-foreground": "oklch(0.858 0 0)",
+  selection: "#303030",
   "chart-1": "oklch(0.8 0.111 78.25)",
   "chart-2": "oklch(0.663 0.07 241.7)",
   "chart-3": "oklch(0.76 0.11 121)",
@@ -48,8 +45,7 @@ const own = {
   "sidebar-ring": "oklch(0.8 0.111 78.25)",
 };
 
-const laid = layered(own, "dark");
-const tokens: Tokens = { ...laid, selection: selectionOf(laid, "#303030") };
+const tokens: Tokens = layered(own, "dark");
 
 const darkPalette: Palette = {
   tokens,

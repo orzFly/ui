@@ -55,9 +55,10 @@ shadows part them, until the user lightens `card` in the `ThemeEditor`.
 
 - **Pass the themes you offer.** `createThemeStore({ themes })` takes the list, so the bundle
   carries only those; the first is the default for a new user.
-- **Paint before the first frame.** `themePaintGuardScript({ storageKey })` in an inline
+- **Paint before the first frame.** `themePaintGuardScript({ storageKey, themes })` in an inline
   `<script>` in `<head>` paints the saved theme before the bundle loads, so a reload in a dark theme
-  never flashes white.
+  never flashes white. A first visit has nothing saved: `themes`, the list the store is given, tells
+  the script what the store will show, its first theme on the system's side.
 - **Give a terminal its own slot** with `terminalThemes` when the app shows terminal output, so
   someone who likes a light UI can keep a dark terminal.
 - **Give a theme a skin** when it should change shapes as well as colours. Its `skin` names a look of

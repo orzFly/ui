@@ -74,7 +74,7 @@ it("names the part a token is set on, with the value it is set for", () => {
   expect(of("card")).toEqual([
     [".orz-card", "--orz-background"],
     [
-      ".orz-card--intent-* .orz-card-header, .orz-card--intent-* .orz-card-footer",
+      ".orz-card--intent-*, .orz-card--intent-* .orz-card-header, .orz-card--intent-* .orz-card-footer",
       "--orz-muted-foreground",
     ],
   ]);
@@ -90,20 +90,29 @@ it("leaves out the looks that set a token to draw themselves", () => {
   ).toEqual([
     // A warning's words are reversed out of its colour, as they are out of a primary.
     "badge",
+    // Rows and cards lit or picked, and one lifted, hand down the quiet words raised for them.
+    "board",
     // An intent, or the destructive variant, is a key drawn in another primary.
     "button",
     // An invalid box, once ticked, is a chip of the destructive colour.
     "checkbox",
+    "link-card",
+    "list",
     // An intent fills the bar.
     "meter",
+    "nav-list",
     // As a box is.
     "radio-group",
+    "reorder",
     // An intent colours the chosen segment.
     "segmented-control",
+    "table",
     // An item's name on a lid with an intent, in the lid's ink.
     "toolbar",
     // Where the focus ring of a row's rename field stands, and that a document has none.
     "tree",
+    // Its tooltip is a popover's colour, with nothing drawn on a ground in it.
+    "chart",
     "markdown-editor",
   ]);
 });

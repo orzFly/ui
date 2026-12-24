@@ -1,11 +1,8 @@
-import {
-  builtinThemes,
-  resolvePalette,
-  schemesOf,
-  type Tokens,
-  variantsOf,
-} from "@orz/themes";
+import { type ColorScheme, inksOf, type Tokens } from "@orz/themes";
 import { describe, expect, it } from "vitest";
+import { reversedOn } from "../../themes/src/reversed.ts";
+import { surfacesOf } from "../../themes/src/surfaces.ts";
+import { resolvedPalettes as PALETTES } from "../../themes/test/palettes.ts";
 import {
   type ButtonIntent,
   type ButtonVariant,
@@ -23,12 +20,13 @@ import {
   mix,
   oklab,
   scalar,
-  THEME,
   token,
 } from "./theme-colour.ts";
 
 /** WCAG AA for normal-size text, which every button and segment label is. */
 const AA = 4.5;
+/** The library's own for the words on a filled button, which follow our own comparison instead. */
+const FILLED = 3;
 
 const STATUSES = ["success", "warning", "destructive"] as const;
 /** A Button's intent for each status colour: the destructive one is `danger`. */
@@ -37,22 +35,6 @@ const INTENT_OF = {
   warning: "warning",
   destructive: "danger",
 } as const;
-
-// Every palette of a theme, under every variant it offers. One that paints a
-// side exactly as an earlier one does is listed once, under the earlier name.
-const PALETTES = builtinThemes.flatMap((theme) =>
-  schemesOf(theme).flatMap((scheme) => {
-    const seen = new Set<string>();
-    return variantsOf(theme).flatMap(({ id }) => {
-      // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
-      const { tokens } = resolvePalette(theme, scheme, id)!;
-      const key = JSON.stringify(tokens);
-      if (seen.has(key)) return [];
-      seen.add(key);
-      return [{ name: `${theme.id} ${scheme} ${id}`, scheme, tokens }];
-    });
-  }),
-);
 
 /** The scalars of a side: light's in :root, dark's where .dark sets its own. */
 function scalars(scheme: string) {
@@ -77,35 +59,36 @@ function scalars(scheme: string) {
   };
 }
 
-// The reversed words' two lightnesses and where they part, read off the
-// token rather than transcribed, so retuning it without re-measuring fails
-// here instead of passing on a stale number.
+// The reversed words' white and near black and the luminance they part at, read
+// off the token rather than transcribed, so retuning it without re-measuring
+// fails here instead of passing on a stale number.
 const REVERSED =
-  /--color-reversed: oklch\(\s*from var\(--orz-primary\) clamp\(([\d.]+), \(([\d.]+) - l\) \* 1000, 1\) 0 0\s*\);/.exec(
-    THEME,
+  /^color\(from var\(--orz-primary\) xyz-d65 calc\(0\.9505 \* (clamp\(([\d.]+), \(([\d.]+) - y\) \* 10000, 1\))\) \1 calc\(1\.089 \* \1\)\)$/.exec(
+    token("reversed"),
   );
 
-// A dark side's raised face, read off theme.css too: a share of the foreground in the card.
-const RAISED =
-  Number(
-    /\.dark \{[\s\S]*?--orz-color-raised: color-mix\(\s*in oklab,\s*var\(--orz-card\),\s*var\(--orz-foreground\) ([\d.]+)%\s*\);\s*--orz-color-raised-hover: var\(--orz-popover\);/.exec(
-      THEME,
-    )?.[1],
-  ) / 100;
+/** A grey of a relative luminance, as `color(xyz-d65 0.9505y y 1.089y)` draws it. */
+const greyOf = (y: number) => lab(Math.cbrt(y), 0, 0);
+
+/** The reversed words on `colour`, by theme.css's own numbers. */
+function reversed(colour: Lab): Lab {
+  const [least, turn] = [Number(REVERSED?.[2]), Number(REVERSED?.[3])];
+  const y = contrast(colour, [0, 0, 0]) * 0.05 - 0.05;
+  return greyOf(Math.min(1, Math.max(least, (turn - y) * 10000)));
+}
 
 /** The colours theme.css works out of a palette for one colour in the primary's place. */
-function looks(tokens: Tokens, scheme: string, colour: string) {
+function looks(tokens: Tokens, scheme: ColorScheme, colour: string) {
   const s = scalars(scheme);
   const card = oklab(tokens.card);
   const own = oklab(colour);
   const ink = lch(mix(own, oklab(tokens.foreground), 0.65));
   const tint = (share: number) => mix(own, card, share);
-  const [dark, threshold] = [Number(REVERSED?.[1]), Number(REVERSED?.[2])];
   return {
     colour: own,
     card,
     ink: lab(Math.min(s.inkMost, Math.max(s.inkLeast, ink.l)), ink.c, ink.h),
-    reversed: lab(own[0] < threshold ? 1 : dark, 0, 0),
+    reversed: reversed(own),
     tints: {
       rest: tint(s.tint),
       hover: tint(s.tintHover),
@@ -113,52 +96,17 @@ function looks(tokens: Tokens, scheme: string, colour: string) {
       chosen: tint(s.tintChosen),
     },
     wash: tint(s.wash),
-    // What a secondary button and a toggle are filled with: on light the card itself.
-    raised:
-      scheme === "dark"
-        ? {
-            rest: mix(oklab(tokens.foreground), card, RAISED),
-            hover: oklab(tokens.popover),
-          }
-        : { rest: card, hover: card },
+    // What a secondary button and a toggle are filled with, at rest and, on dark, under the pointer.
+    raised: surfacesOf(tokens, scheme).raised,
+    lifted: oklab(tokens.popover),
   };
 }
 
-/**
- * Rows kept below a floor on purpose, by test and row name, each holding the
- * lowest ratio it may fall to: the palette's own, rounded down, so a change
- * that makes one worse still fails. Catppuccin paints its published colours
- * unadjusted (@orz/themes' src/themes/catppuccin.ts). On its light side
- * "default" is Latte and the Gray variants are Latte Gray. Latte's quiet ink,
- * which only just holds 4.5:1, falls under it on the wash of a frame or a card
- * in an intent.
- */
-const EXEMPT: Record<string, Record<string, number>> = {
-  surface: {
-    "catppuccin light default success body quiet": 4.16,
-    "catppuccin light default warning body quiet": 4.2,
-    "catppuccin light default destructive body quiet": 4.1,
-    "catppuccin light mocha-gray success body quiet": 4.12,
-    "catppuccin light mocha-gray warning body quiet": 4.16,
-    "catppuccin light mocha-gray destructive body quiet": 4.06,
-  },
-};
-
-/** The rows under their floor, and every exemption that no longer names a row under `floor`. */
-function failures(
-  test: string,
-  rows: { name: string; ratio: number }[],
-  floor: number,
-): string[] {
-  const exempt = EXEMPT[test] ?? {};
-  const below = rows
-    .filter((r) => r.ratio < (exempt[r.name] ?? floor))
+/** The rows under their floor. */
+const under = (rows: { name: string; ratio: number }[], floor: number) =>
+  rows
+    .filter((r) => r.ratio < floor)
     .map((r) => `${r.name} ${r.ratio.toFixed(2)}:1`);
-  const stale = Object.keys(exempt)
-    .filter((name) => !rows.some((r) => r.name === name && r.ratio < floor))
-    .map((name) => `stale exemption: ${name}`);
-  return [...below, ...stale];
-}
 
 /** The quiet ink of a lid, a header and a foot in an intent: the intent's ink. */
 const QUIET_INK =
@@ -194,13 +142,13 @@ const OPEN = { attributes: { "aria-expanded": "true" } };
 
 /** The words of a button with no colour of its own in its face, in an intent, whatever its state. */
 const inks = (status: (typeof STATUSES)[number]): Look[] => [
-  ["color", `text-${status}`],
-  ["color", `hover:text-${status}`, HOVER],
-  ["color", `active:text-${status}`, HELD],
-  ["color", `aria-expanded:text-${status}`, OPEN],
+  ["color", `text-${status}-ink`],
+  ["color", `hover:text-${status}-ink`, HOVER],
+  ["color", `active:text-${status}-ink`, HELD],
+  ["color", `aria-expanded:text-${status}-ink`, OPEN],
 ];
 /** A face filled with the colour, its words reversed out of it. */
-const FILLED: Look[] = [
+const SOLID: Look[] = [
   ["background-color", "bg-primary"],
   ["color", "text-primary-foreground"],
 ];
@@ -209,7 +157,7 @@ const BUTTON_LOOKS: [ButtonVariant, ButtonIntent | undefined, Look[]][] = [
   [
     "destructive",
     undefined,
-    [["--orz-primary", "[--orz-primary:var(--orz-destructive)]"], ...FILLED],
+    [["--orz-primary", "[--orz-primary:var(--orz-destructive)]"], ...SOLID],
   ],
   ...STATUSES.flatMap((status): [ButtonVariant, ButtonIntent, Look[]][] => {
     const intent = INTENT_OF[status];
@@ -217,7 +165,7 @@ const BUTTON_LOOKS: [ButtonVariant, ButtonIntent | undefined, Look[]][] = [
       [
         "default",
         intent,
-        [["--orz-primary", `[--orz-primary:var(--orz-${status})]`], ...FILLED],
+        [["--orz-primary", `[--orz-primary:var(--orz-${status})]`], ...SOLID],
       ],
       [
         "secondary",
@@ -226,6 +174,7 @@ const BUTTON_LOOKS: [ButtonVariant, ButtonIntent | undefined, Look[]][] = [
       ],
       ["outline", intent, inks(status)],
       ["ghost", intent, inks(status)],
+      ["link", intent, inks(status)],
     ];
   }),
 ];
@@ -233,7 +182,6 @@ const BUTTON_LOOKS: [ButtonVariant, ButtonIntent | undefined, Look[]][] = [
 describe("intent and tint looks", () => {
   it("draw what this test measures", () => {
     expect(REVERSED).not.toBeNull();
-    expect(RAISED).toBeGreaterThan(0);
     // A Button's look is its own CSS: what it draws is read from there, held
     // to the classes this measures.
     for (const [variant, intent, checks] of BUTTON_LOOKS) {
@@ -297,6 +245,10 @@ describe("intent and tint looks", () => {
         expect(partCascaded(el, "background-color"), `${part} ${status}`).toBe(
           drawn(part, "bg-intent-wash", "background-color"),
         );
+        expect(
+          partCascaded(el, "--orz-muted-foreground"),
+          `${part} ${status}`,
+        ).toBe("var(--orz-muted-foreground-raised)");
       }
       expect(partCascaded(header, "background-color"), status).toBe(
         drawn("card-header", "bg-intent-tint", "background-color"),
@@ -329,10 +281,21 @@ describe("intent and tint looks", () => {
         }));
       }),
     );
-    expect(failures("tint", rows, AA)).toEqual([]);
+    expect(under(rows, AA)).toEqual([]);
   });
 
-  it("hold the words reversed out of a status colour to AA", () => {
+  // White until a fill's luminance reaches the number our own comparison came
+  // to, near black over it, which on some fills is the one with the lower ratio.
+  it("reverse the words out of a status colour where @orz/themes does, at 3:1 or more", () => {
+    expect(REVERSED?.[3]).toBe("0.3");
+    for (const { name, tokens } of PALETTES)
+      for (const status of STATUSES) {
+        const fill = oklab(tokens[status]);
+        expect(
+          contrast(reversed(fill), reversedOn(fill)),
+          `${name} ${status}`,
+        ).toBeLessThan(1.02);
+      }
     const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
       STATUSES.map((status) => {
         const look = looks(tokens, scheme, tokens[status]);
@@ -342,24 +305,25 @@ describe("intent and tint looks", () => {
         };
       }),
     );
-    expect(failures("solid", rows, AA)).toEqual([]);
+    expect(under(rows, FILLED)).toEqual([]);
   });
 
   it("hold words in a status colour to AA, on the card and on a raised face", () => {
     const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
       STATUSES.flatMap((status) => {
         const look = looks(tokens, scheme, tokens[status]);
+        const ink = oklab(inksOf(tokens, scheme)[`${status}-ink`]);
         return [
           ["card", look.card],
-          ["raised", look.raised.rest],
-          ["hover", look.raised.hover],
-        ].map(([where, under]) => ({
+          ["raised", look.raised],
+          ["lifted", look.lifted],
+        ].map(([where, ground]) => ({
           name: `${name} ${status} ${where}`,
-          ratio: contrast(look.colour, under as Lab),
+          ratio: contrast(ink, ground as Lab),
         }));
       }),
     );
-    expect(failures("words", rows, AA)).toEqual([]);
+    expect(under(rows, AA)).toEqual([]);
   });
 });
 
@@ -369,7 +333,9 @@ describe("frame and card intents", () => {
       STATUSES.flatMap((status) => {
         const look = looks(tokens, scheme, tokens[status]);
         const foreground = oklab(tokens.foreground);
-        const quiet = oklab(tokens["muted-foreground"]);
+        // A frame and a card in an intent hand down the raised quiet words, as a
+        // wash lies over the block.
+        const quiet = oklab(inksOf(tokens, scheme)["muted-foreground-raised"]);
         return (
           [
             // The lid's or the header's words, and any quiet ink there.
@@ -385,6 +351,6 @@ describe("frame and card intents", () => {
         }));
       }),
     );
-    expect(failures("surface", rows, AA)).toEqual([]);
+    expect(under(rows, AA)).toEqual([]);
   });
 });

@@ -80,10 +80,8 @@ export function TokenList(props: TokenListProps) {
       if (against !== "tag-fill") {
         return { against: values[against], label: against };
       }
-      // A dark side's tag is filled into the groove, whatever holds it.
-      const ground = parseColor(
-        scheme === "dark" ? values.muted : values.background,
-      );
+      // What a palette's tags are solved against: a dark side's groove, a light one's card.
+      const ground = parseColor(scheme === "dark" ? values.muted : values.card);
       if (ground === null) return undefined;
       const under = formatColor(ground.color, "hex", { alpha: false });
       return {

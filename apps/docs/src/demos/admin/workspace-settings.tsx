@@ -272,7 +272,7 @@ function DangerZone() {
       <CardContent>
         {ws.deletingOn ? (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <span className="font-medium text-destructive">
+            <span className="font-medium text-destructive-ink">
               Deleting on <Timestamp value={ws.deletingOn} format="date" />
             </span>
             <Button

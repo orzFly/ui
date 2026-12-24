@@ -71,7 +71,7 @@
     @apply hover:bg-transparent;
   }
   .orz-table-row[aria-current="true"] {
-    @apply bg-highlight text-foreground hover:bg-highlight;
+    @apply bg-highlight text-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] hover:bg-highlight;
     --orz-table-cue: current;
   }
   .orz-table-row[data-state="selected"]:not([aria-current="true"]) {

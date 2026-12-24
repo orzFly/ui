@@ -13,7 +13,8 @@ import {
   TOKEN_NAMES,
   variantsOf,
 } from "../src/index.ts";
-import { rgbOf } from "../src/rgb.ts";
+import { contrast, labOf, type Rgb, rgbOf } from "../src/rgb.ts";
+import { labOfValue, lchOf } from "../src/tag.ts";
 
 const palettes = builtinThemes.flatMap((theme) =>
   schemesOf(theme).map((scheme) => ({
@@ -70,23 +71,28 @@ describe("builtinThemes", () => {
 
   it("puts the terminal on a ground of the page it sits in, in its foreground", () => {
     for (const { theme, scheme, palette } of palettes) {
-      for (const [terminal, grounds] of [
-        // A dark side's is the darkest ground the theme names, its shell now.
-        ["terminal-background", ["sidebar", "background", "card"]],
-        ["terminal-foreground", ["foreground"]],
-      ] as const) {
-        const got = rgbOf(palette.terminal[terminal]);
-        // Within three steps a channel, too little to see, of any of them: a
-        // log or a recording is read on the page or on a card, and a light
-        // page is mixed, a step or two off the one the theme published.
-        const off = Math.min(
-          ...grounds.map((ui) => {
-            const want = rgbOf(palette.tokens[ui]);
-            return Math.max(...want.map((v, i) => Math.abs(v - got[i])));
-          }),
-        );
-        expect(off, `${theme.id} ${scheme} ${terminal}`).toBeLessThanOrEqual(3);
-      }
+      const where = `${theme.id} ${scheme}`;
+      const ground = rgbOf(palette.terminal["terminal-background"]);
+      const ink = rgbOf(palette.terminal["terminal-foreground"]);
+      const off = (value: string, from: Rgb) =>
+        Math.max(...rgbOf(value).map((v, i) => Math.abs(v - from[i])));
+      // Within three steps a channel, too little to see, of any of them: a
+      // log or a recording is read on the page or on a card, and a light
+      // page is mixed, a step or two off the one the theme published. A dark
+      // side's is the darkest ground the theme names, its shell.
+      const { sidebar, background, card, foreground } = palette.tokens;
+      expect(
+        Math.min(...[sidebar, background, card].map((v) => off(v, ground))),
+        where,
+      ).toBeLessThanOrEqual(3);
+      // The terminal keeps the ink the theme names, which reads there; the
+      // page's may have been stepped on from it, in its own hue.
+      if (off(foreground, ink) <= 3) continue;
+      expect(contrast(ink, ground), where).toBeGreaterThanOrEqual(7);
+      const [, chroma, hue] = lchOf(labOf(ink));
+      const [, , stepped] = lchOf(labOfValue(foreground));
+      if (chroma > 0.015)
+        expect(Math.abs(stepped - hue), where).toBeLessThan(2);
     }
   });
 
@@ -179,9 +185,9 @@ describe("the port from @orz/ui's styles.css", () => {
     expect(Object.keys(PORTED).sort()).toEqual(Object.keys(legacy).sort());
   });
 
-  // Darkened or lightened after the port to clear AA as text or 3:1 as a
-  // focus ring; contrast.test.ts holds them instead. The fixture stays as
-  // scraped.
+  // Darkened or lightened after the port, by hand or by layered(), to clear AA
+  // as text or 3:1 as a focus ring or a series; contrast.test.ts holds them
+  // instead. The fixture stays as scraped.
   const RETUNED: Record<string, string[]> = {
     "pico-light": ["destructive"],
     "solarized-light": [
@@ -191,12 +197,15 @@ describe("the port from @orz/ui's styles.css", () => {
       "sidebar-ring",
     ],
     "solarized-dark": ["muted-foreground", "destructive"],
+    "vs-dark": ["ring"],
+    "github-dark": ["ring"],
     "gruvbox-light": ["muted-foreground"],
-    "gruvbox-dark": ["destructive"],
-    dracula: ["destructive"],
-    nord: ["destructive"],
-    "one-dark": ["muted-foreground"],
-    monokai: ["destructive"],
+    "gruvbox-dark": ["muted-foreground", "destructive", "chart-4"],
+    dracula: ["muted-foreground", "destructive", "ring"],
+    nord: ["foreground", "muted-foreground", "destructive", "chart-4"],
+    "tokyo-night": ["muted-foreground"],
+    "one-dark": ["foreground", "muted-foreground", "ring"],
+    monokai: ["muted-foreground", "destructive"],
   };
   // Added after the port, so the scraped fixture has no value for them.
   const ADDED = [
@@ -226,6 +235,8 @@ describe("the port from @orz/ui's styles.css", () => {
     "accent",
     "secondary",
     "sidebar-accent",
+    "card-foreground",
+    "popover-foreground",
     "accent-foreground",
     "secondary-foreground",
     "sidebar-foreground",

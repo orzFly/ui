@@ -204,7 +204,7 @@ describe("Badge", () => {
       );
     }
     expect(drawsOf("dotted", rim)).toBe(value("inset-ring-0", rim));
-    expect(drawsOf("dotted", "color")).toBe(value("text-destructive", "color"));
+    expect(drawsOf("dotted", "color")).toBe(value("text-destructive-ink", "color"));
     expect(drawsOf("dotted", "--orz-badge-ink")).toBe("var(--orz-destructive)");
   });
 
@@ -267,9 +267,9 @@ describe("Badge intent", () => {
       </>,
     );
     for (const [text, fill, ink] of [
-      ["Passed", "bg-success/12", "text-success"],
+      ["Passed", "bg-success/12", "text-success-ink"],
       ["Needs answer", "bg-warning", "text-reversed"],
-      ["Failed", "bg-destructive/12", "text-destructive"],
+      ["Failed", "bg-destructive/12", "text-destructive-ink"],
     ] as const) {
       expect(drawsOf(text, "background-color"), text).toBe(
         value(fill, "background-color"),

@@ -206,9 +206,9 @@ describe("a row", () => {
   it("colours each kind of value", () => {
     const { in: at } = view();
     for (const [path, kind, token] of [
-      ["$.text", "string", "--orz-warning"],
-      ["$.count", "number", "--orz-success"],
-      ["$.on", "boolean", "--orz-primary"],
+      ["$.text", "string", "--orz-warning-ink"],
+      ["$.count", "number", "--orz-success-ink"],
+      ["$.on", "boolean", "--orz-primary-ink"],
       ["$.none", "null", "--orz-muted-foreground"],
       ["$.closed", "object", "--orz-muted-foreground"],
       ["$.list", "array", "--orz-muted-foreground"],

@@ -1,0 +1,182 @@
+// What the built-in themes' colours are held to, as the default look draws them: each word and mark
+// on every surface it lands on, by WCAG 2's ratio. The themes' tests, the docs site's Accessibility
+// page and scripts/contrast-probe.ts read this one table.
+import { inksOf } from "../packages/themes/src/inks.ts";
+import { reversedOn } from "../packages/themes/src/reversed.ts";
+import { contrast, srgb } from "../packages/themes/src/rgb.ts";
+import {
+  type SurfaceName,
+  surfacesOf,
+} from "../packages/themes/src/surfaces.ts";
+import {
+  labOfValue,
+  mixOklab,
+  onFill,
+  TAG_COLORS,
+} from "../packages/themes/src/tag.ts";
+import type { ColorScheme, Tokens } from "../packages/themes/src/types.ts";
+
+/** WCAG 2's floors: text (SC 1.4.3), and an edge or a mark (SC 1.4.11, 2.4.13). */
+export const WCAG_TEXT = 4.5;
+export const WCAG_MARK = 3;
+
+/** The floor each kind is held to. A kind whose floor is the library's own says why. */
+export const FLOORS = {
+  // The library's own: at 4.5 alone Catppuccin's light ink and its quiet one read as one, and at
+  // WCAG's stricter 7 three dark themes cannot hold it.
+  ink: 6,
+  quiet: WCAG_TEXT,
+  status: WCAG_TEXT,
+  link: WCAG_TEXT,
+  tag: WCAG_TEXT,
+  marker: WCAG_TEXT,
+  selected: WCAG_TEXT,
+  primary: WCAG_TEXT,
+  // The library's own: white or near black, whichever our own comparison found clearer on the fill
+  // (reversed.ts), which on some fills is not the one with WCAG's higher ratio.
+  filled: 3,
+  ring: WCAG_MARK,
+  chart: WCAG_MARK,
+} as const;
+export type ContrastKind = keyof typeof FLOORS;
+
+export interface ContrastRow {
+  kind: ContrastKind;
+  /** What is drawn, by its token, or by its variable where no token names it. */
+  drawn: string;
+  /** What it is drawn on. */
+  on: SurfaceName | "its own fill" | "marker" | "selection" | string;
+  ratio: number;
+  /** The library's floor for the kind. */
+  floor: number;
+  /** WCAG 2's own, where the library's is lower. */
+  wcag: number;
+}
+
+const STATUSES = ["destructive", "success", "warning"] as const;
+const READ: readonly SurfaceName[] = [
+  "shell",
+  "paper",
+  "groove",
+  "block",
+  "raised",
+  "field",
+];
+
+/** Every word and mark of a palette on what it is drawn on. */
+export function contrastRows(
+  tokens: Tokens,
+  scheme: ColorScheme,
+): ContrastRow[] {
+  const surfaces = surfacesOf(tokens, scheme);
+  const inks = inksOf(tokens, scheme);
+  const lab = (name: keyof Tokens) => labOfValue(tokens[name]);
+  const ratio = (x: string, y: string) =>
+    contrast(srgb(labOfValue(x)), srgb(labOfValue(y)));
+  const rows: ContrastRow[] = [];
+  const row = (kind: ContrastKind, drawn: string, on: string, r: number) => {
+    const mark = kind === "ring" || kind === "chart";
+    rows.push({
+      kind,
+      drawn,
+      on,
+      ratio: r,
+      floor: FLOORS[kind],
+      wcag: mark ? WCAG_MARK : WCAG_TEXT,
+    });
+  };
+  const over = (
+    kind: ContrastKind,
+    drawn: string,
+    value: string,
+    names: readonly SurfaceName[],
+  ) => {
+    for (const name of names)
+      row(
+        kind,
+        drawn,
+        name,
+        contrast(srgb(labOfValue(value)), srgb(surfaces[name])),
+      );
+  };
+
+  over("ink", "foreground", tokens.foreground, ["shell", "paper", "block"]);
+  over("ink", "card-foreground", tokens["card-foreground"], ["block"]);
+  over("ink", "popover-foreground", tokens["popover-foreground"], ["float"]);
+  over("quiet", "muted-foreground", tokens["muted-foreground"], READ);
+  over("quiet", "muted-foreground-raised", inks["muted-foreground-raised"], [
+    "float",
+    "hover",
+    "chosen",
+    "lit",
+  ]);
+  over("link", "primary-ink", inks["primary-ink"], [
+    "shell",
+    "paper",
+    "block",
+    "float",
+    "hover",
+    "chosen",
+    "lit",
+  ]);
+  for (const status of STATUSES) {
+    const ink = inks[`${status}-ink`];
+    over("status", `${status}-ink`, ink, ["shell", "paper", "block", "float"]);
+    const tint = mixOklab(surfaces.block, lab(status), 0.13);
+    row(
+      "status",
+      `${status}-ink`,
+      "its own tint",
+      contrast(srgb(labOfValue(ink)), srgb(tint)),
+    );
+    row(
+      "filled",
+      `words on ${status}`,
+      status,
+      contrast(srgb(reversedOn(lab(status))), srgb(lab(status))),
+    );
+  }
+  for (const color of TAG_COLORS)
+    row(
+      "tag",
+      `tag-${color}`,
+      "its own fill",
+      onFill(
+        lab(`tag-${color}`),
+        scheme === "dark" ? surfaces.groove : surfaces.block,
+        scheme,
+      ),
+    );
+  row("marker", "primary", "marker", ratio(tokens.primary, tokens.marker));
+  row(
+    "selected",
+    "selection-foreground",
+    "selection",
+    ratio(tokens["selection-foreground"], tokens.selection),
+  );
+  row(
+    "primary",
+    "primary-foreground",
+    "primary",
+    ratio(tokens["primary-foreground"], tokens.primary),
+  );
+  over("ring", "ring", tokens.ring, ["shell", "paper", "block", "float"]);
+  over("ring", "sidebar-ring", tokens["sidebar-ring"], ["shell"]);
+  if (scheme === "dark")
+    // The ring round the current row or card: `--orz-color-current-ring`.
+    row(
+      "ring",
+      "ring",
+      "the block it goes round",
+      contrast(
+        srgb(mixOklab(surfaces.block, lab("ring"), 0.76)),
+        srgb(surfaces.block),
+      ),
+    );
+  for (const chart of [1, 2, 3, 4, 5] as const)
+    over("chart", `chart-${chart}`, tokens[`chart-${chart}`], [
+      "paper",
+      "block",
+    ]);
+  return rows;
+}

@@ -209,7 +209,7 @@
     @apply text-muted-foreground;
   }
   .orz-ansi-view-search-input {
-    @apply bg-transparent px-1 font-mono text-foreground outline-none placeholder:text-muted-foreground aria-invalid:text-destructive touch:text-base;
+    @apply bg-transparent px-1 font-mono text-foreground outline-none placeholder:text-muted-foreground aria-invalid:text-destructive-ink touch:text-base;
   }
   .orz-ansi-search[data-filled] .orz-ansi-view-search-input {
     @apply pe-5;
@@ -218,7 +218,7 @@
     @apply text-right text-muted-foreground tabular-nums;
   }
   .orz-ansi-search[data-invalid] .orz-ansi-view-search-count {
-    @apply text-destructive;
+    @apply text-destructive-ink;
   }
 }
 

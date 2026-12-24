@@ -72,7 +72,7 @@
         "role": "primary",
         "displayName": "Primary Tint",
         "canonical": "color-mix(in oklab, var(--orz-primary) 14%, var(--orz-card))",
-        "dark": "color-mix(in oklab, var(--orz-primary) 18%, var(--orz-card))",
+        "dark": "color-mix(in oklab, var(--orz-primary) 14%, var(--orz-card))",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -88,7 +88,7 @@
         "role": "primary",
         "displayName": "Tint Ink",
         "canonical": "oklch(from color-mix(in oklab, var(--orz-primary), var(--orz-foreground) 35%) clamp(0, l, 0.4) c h)",
-        "dark": "oklch(from color-mix(in oklab, var(--orz-primary), var(--orz-foreground) 35%) clamp(0.86, l, 1) c h)",
+        "dark": "oklch(from color-mix(in oklab, var(--orz-primary), var(--orz-foreground) 35%) clamp(0.94, l, 1) c h)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -184,7 +184,7 @@
         "role": "neutral",
         "displayName": "Key",
         "canonical": "var(--orz-card)",
-        "dark": "oklch(from var(--orz-card) calc(l + 0.016) c h)",
+        "dark": "oklch(from var(--orz-card) calc(l + 0.012) c h)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -808,7 +808,7 @@
       },
       {
         "name": "The Held Floors Rule",
-        "body": "Every built-in palette passes the contrast checks in `packages/themes/src/contrast.ts`: text pairs 4.5:1 (primary-foreground on primary, primary on the page, quiet ink on the page and the quiet fill, status on the page and popover, a marker badge's count on its fill, a tag's name on its own fill); field edges, focus rings, state cues and chart series 3:1. A syntax theme drawn for a palette holds every colour to 4.5:1 on the page, a card and a popover too, and on a changed line's tint where it names its diff colours: the library's own light palettes draw pierre-light's rules, each colour darkened with its hue kept until it holds, where pierre-light's own fell to under 3:1.",
+        "body": "Every built-in palette passes the table in `scripts/contrast.ts`, by WCAG 2's ratio, on every surface the look draws a thing on: ink 6:1, the library's own, so it never reads as the quiet ink; quiet and status words, a tag's name on its own fill, a marker badge's count and the primary button's words 4.5:1; the focus ring, the ring round the open row and a chart's series 3:1. `layered()` steps what a palette names until it holds, hue kept, so none is let off for being as published. The words on a button filled in a status's colour are held to 3:1, the library's own: they turn from white to near black at a relative luminance of 0.30, from a comparison of our own that four people took. A field's edge is held to nothing: it is a thin line by choice.",
         "section": "colors"
       },
       {

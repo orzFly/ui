@@ -21,7 +21,7 @@ describe("tagColorsOf", () => {
   const dark = defaultTheme.dark!.tokens;
 
   it.each([
-    ["light", light, light.background],
+    ["light", light, light.card],
     ["dark", dark, dark.muted],
   ] as [ColorScheme, Tokens, string][])(
     "holds each colour at 4.65:1 on its own fill, at its own hue, on the %s side",
@@ -43,11 +43,11 @@ describe("tagColorsOf", () => {
     },
   );
 
-  it("goes no lighter for a dark side's page than its groove asks", () => {
-    // Solved against the page, which is lighter, a red and an orange turn pale
-    // enough to read as one.
+  it("goes no lighter on a dark side than its groove asks", () => {
+    // Solved against the page or a card, which are lighter, a red and an
+    // orange turn pale enough to read as one.
     expect(
-      tagColorsOf({ ...dark, background: "oklch(0.4 0.004 286)" }, "dark"),
+      tagColorsOf({ ...dark, card: "oklch(0.4 0.004 286)" }, "dark"),
     ).toEqual(tagColorsOf(dark, "dark"));
   });
 
@@ -68,14 +68,14 @@ describe("tagColorsOf", () => {
     expect(hueOf(gray)).toBeCloseTo(hueOf(light.foreground), 0);
   });
 
-  it("reads a background written as hex or as oklch()", () => {
+  it("reads a ground written as hex or as oklch()", () => {
     const hex = tagColorsOf(
-      { background: "#ffffff", muted: "#eeeeee", foreground: "#000000" },
+      { card: "#ffffff", muted: "#eeeeee", foreground: "#000000" },
       "light",
     );
     const oklch = tagColorsOf(
       {
-        background: "oklch(1 0 0)",
+        card: "oklch(1 0 0)",
         muted: "oklch(0.95 0 0)",
         foreground: "oklch(0 0 0)",
       },

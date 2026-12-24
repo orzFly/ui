@@ -18,7 +18,7 @@
     @apply shrink-0 text-muted-foreground;
   }
   .orz-empty-state--tone-destructive .orz-empty-state-icon {
-    @apply text-destructive;
+    @apply text-destructive-ink;
   }
 
   .orz-empty-state--orientation-horizontal .orz-empty-state-body {
@@ -35,7 +35,7 @@
     @apply text-ui;
   }
   .orz-empty-state--tone-destructive .orz-empty-state-title {
-    @apply text-destructive;
+    @apply text-destructive-ink;
   }
 
   .orz-empty-state-description {

@@ -70,7 +70,7 @@ export function ButtonVariants() {
           <span className="mr-auto font-mono text-muted-foreground text-ui-sm">
             link
           </span>
-          <CircleXIcon className="size-4 text-destructive" />
+          <CircleXIcon className="size-4 text-destructive-ink" />
           <span>
             {CI_RUN.workflow} #{CI_RUN.id} {CI_RUN.status}
           </span>

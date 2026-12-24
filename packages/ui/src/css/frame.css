@@ -80,14 +80,14 @@
     .orz-frame--intent-warning,
     .orz-frame--intent-danger
   ):not([data-inset]) {
-    @apply bg-intent-wash ring-intent-edge [--orz-background:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-wash),var(--orz-card))];
+    @apply bg-intent-wash ring-intent-edge [--orz-background:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-wash),var(--orz-card))] [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
   :is(
     .orz-frame--intent-success,
     .orz-frame--intent-warning,
     .orz-frame--intent-danger
   )[data-inset] {
-    @apply border-intent-edge bg-intent-wash;
+    @apply border-intent-edge bg-intent-wash [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
 }
 

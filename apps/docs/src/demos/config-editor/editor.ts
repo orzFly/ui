@@ -55,7 +55,7 @@ const configTheme = Prec.highest(
       textUnderlineOffset: "3px",
     },
     ".cm-json-problem-line": {
-      color: "var(--orz-destructive)",
+      color: "var(--orz-destructive-ink)",
       fontWeight: "600",
     },
   }),

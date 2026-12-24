@@ -83,7 +83,7 @@
     @apply bg-card font-semibold text-foreground shadow-raised active:bg-card active:shadow-raised-held;
   }
   .orz-button--variant-link {
-    @apply text-primary decoration-1 underline-offset-[3px] hover:underline;
+    @apply text-primary-ink decoration-1 underline-offset-[3px] hover:underline;
   }
 
   /* Each size draws its icons as large as its text. A small one takes the small corner, but on
@@ -162,13 +162,13 @@
     .orz-button--variant-link
   ) {
     &:is(.orz-button--intent-success) {
-      @apply text-success;
+      @apply text-success-ink;
     }
     &:is(.orz-button--intent-warning) {
-      @apply text-warning;
+      @apply text-warning-ink;
     }
     &:is(.orz-button--intent-danger) {
-      @apply text-destructive;
+      @apply text-destructive-ink;
     }
   }
 

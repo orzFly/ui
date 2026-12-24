@@ -1,6 +1,6 @@
 /* Badge's default look: a pill for a state or a count, a small square-cornered tag for a marker.
    Neither has an edge: the fill says it. An intent is a status as a tint of its colour, its words
-   in the colour. The warning is the one filled whole, as something is waiting for the reader; its
+   in that colour's ink. The warning is the one filled whole, as something is waiting for the reader; its
    words are reversed out of it. `destructive`, `success` and `warning` are the old names of the
    intents, and a badge so named carries the intent too, so the intent draws it. An intent's rules
    come after the looks, so the default look's fill, ink and hover give way to it.
@@ -47,7 +47,7 @@
     @apply text-muted-foreground [a]:hover:bg-tone-3 [a]:hover:text-foreground;
   }
   .orz-badge--variant-link {
-    @apply text-primary decoration-1 underline-offset-[3px] [a]:hover:underline;
+    @apply text-primary-ink decoration-1 underline-offset-[3px] [a]:hover:underline;
   }
   .orz-badge--variant-marker {
     @apply rounded-chip bg-marker px-1.5 font-medium text-(--orz-badge-ink) [a]:hover:bg-[color-mix(in_oklab,var(--orz-marker),var(--orz-primary)_9%)];
@@ -81,14 +81,14 @@
   }
 
   .orz-badge--intent-success {
-    @apply bg-success/12 text-success [a]:hover:bg-success/18;
+    @apply bg-success/12 text-success-ink [a]:hover:bg-success/18;
   }
   .orz-badge--intent-warning {
     --orz-primary: var(--orz-warning);
     @apply bg-warning text-reversed [a]:hover:bg-[color-mix(in_oklab,var(--orz-warning),var(--orz-card)_14%)];
   }
   .orz-badge--intent-danger {
-    @apply bg-destructive/12 text-destructive [a]:hover:bg-destructive/18;
+    @apply bg-destructive/12 text-destructive-ink [a]:hover:bg-destructive/18;
   }
 
   /* An invalid badge's edge, after every look and intent. */
@@ -97,7 +97,7 @@
   }
   .orz-badge--variant-dot[aria-invalid="true"] {
     --orz-badge-ink: var(--orz-destructive);
-    @apply text-destructive inset-ring-0;
+    @apply text-destructive-ink inset-ring-0;
   }
 }
 

@@ -87,7 +87,7 @@ describe("a button's intent", () => {
       expect(buttonCascaded(button, "background-color")).toBe(
         face && drawnBy(face, "background-color"),
       );
-      const ink = drawnBy("text-success", "color");
+      const ink = drawnBy("text-success-ink", "color");
       for (const state of [{}, { hover: true }, { active: true }])
         expect(
           buttonCascaded(button, "color", state),
@@ -218,7 +218,7 @@ describe("a segment's intent", () => {
       ),
     );
     expect(partCascaded(approve, "color")).toBe(
-      chosen("aria-pressed:text-success", "color"),
+      chosen("aria-pressed:text-success-ink", "color"),
     );
     // Not chosen, its words are as quiet as any segment's; its icon says the verdict.
     expect(partCascaded(segment("Reject"), "color")).toBe(
@@ -227,8 +227,8 @@ describe("a segment's intent", () => {
       }),
     );
     for (const [name, classes] of [
-      ["Approve", "[&_svg]:text-success"],
-      ["Reject", "[&_svg]:text-destructive"],
+      ["Approve", "[&_svg]:text-success-ink"],
+      ["Reject", "[&_svg]:text-destructive-ink"],
     ])
       expect(partCascaded(icon(name), "color"), name).toBe(
         drawn("segmented-control-item", classes, "color", {

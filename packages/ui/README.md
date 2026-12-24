@@ -473,15 +473,15 @@ not have a second source, such as one held in the URL.
 
 ### Paint guard
 
-Without a guard, a reload in a dark theme flashes white before the bundle runs. The store caches
+Without a guard, a page in a dark theme flashes white before the bundle runs. The store caches
 the declarations it painted under `paintKey` (default `` `${storageKey}-paint` ``), one per side the
 slot's mode can show. `themePaintGuardScript()` returns an inline script that replays them before
-the bundle loads, choosing the side from the OS when both are cached, so neither the guard nor the
-page needs a theme list. The store adopts the guard's `<style>` element when it starts. Give the
-guard the same keys as the store:
+the bundle loads, choosing the side from the OS when both are cached. The store adopts the guard's
+`<style>` element when it starts. Give the guard the same keys and the same lists as the store:
 
 ```ts
 // vite.config.ts
+import { builtinThemes } from "@orz/themes";
 import { themePaintGuardScript } from "@orz/ui/theme";
 
 export default defineConfig({
@@ -491,7 +491,10 @@ export default defineConfig({
       transformIndexHtml: () => [
         {
           tag: "script",
-          children: themePaintGuardScript({ storageKey: "app-theme" }),
+          children: themePaintGuardScript({
+            storageKey: "app-theme",
+            themes: builtinThemes,
+          }),
           injectTo: "head-prepend",
         },
       ],
@@ -500,8 +503,15 @@ export default defineConfig({
 });
 ```
 
-On the first load after an upgrade there is no cache yet. The guard then sets `.dark` from the
-`` `${storageKey}-kind` `` value earlier versions stored, and the store writes the cache.
+There is no cache on a first visit, nor in a browser that keeps no storage. The guard then paints
+what the store will: the first theme of `themes`, or of `terminalThemes` for a store with a terminal
+slot alone, on the OS's side. Only that theme's colours go into the script, less those `theme.css`
+already says, so the default theme adds next to nothing. Without a list the guard cannot tell, and
+the page is as the stylesheet has it, light, until the store starts. It paints `<html>` alone: a store
+on a `root` of its own starts with the app's script.
+
+On the first load after an upgrade the pick is there and the cache is not. The guard then sets `.dark`
+from the `` `${storageKey}-kind` `` value earlier versions stored, and the store writes the cache.
 
 Under a theme with a [skin](#a-look-for-one-theme), the guard also sets `data-skin` and adds the skin's
 stylesheet, and the first frame waits for it. This takes a plain inline script in the page's HTML: a

@@ -338,7 +338,10 @@ function SetUp() {
           {steps.map((step) => (
             <li key={step.label} className="flex items-center gap-2">
               {step.done ? (
-                <CircleCheckIcon className="size-4 text-success" aria-hidden />
+                <CircleCheckIcon
+                  className="size-4 text-success-ink"
+                  aria-hidden
+                />
               ) : (
                 <CircleIcon
                   className="size-4 text-muted-foreground"

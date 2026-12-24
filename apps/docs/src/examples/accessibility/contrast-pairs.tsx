@@ -1,4 +1,9 @@
-import { resolvePalette, type TokenName } from "@orz/themes";
+import {
+  type InkName,
+  inksOf,
+  resolvePalette,
+  type TokenName,
+} from "@orz/themes";
 import { InlineCode } from "@orz/ui/components/inline-code";
 import {
   Table,
@@ -12,15 +17,25 @@ import { contrastRatio, parseColor } from "@orz/ui/lib/color";
 import { useTheme } from "@orz/ui/theme";
 import { useEffect, useState } from "react";
 
-// Text needs 4.5:1 (WCAG 2.2 SC 1.4.3); a control's edge or state 3:1 (SC 1.4.11).
-const PAIRS: { fg: TokenName; bg: TokenName; min: number; use: string }[] = [
+// Text needs 4.5:1 (WCAG 2.2 SC 1.4.3); a control's state 3:1 (SC 1.4.11).
+const PAIRS: {
+  fg: TokenName | InkName;
+  bg: TokenName;
+  min: number;
+  use: string;
+}[] = [
   { fg: "foreground", bg: "background", min: 4.5, use: "Body text" },
   { fg: "muted-foreground", bg: "background", min: 4.5, use: "Secondary text" },
   { fg: "muted-foreground", bg: "muted", min: 4.5, use: "Inactive tab" },
   { fg: "primary-foreground", bg: "primary", min: 4.5, use: "Primary button" },
-  { fg: "destructive", bg: "background", min: 4.5, use: "Error message" },
+  {
+    fg: "muted-foreground-raised",
+    bg: "popover",
+    min: 4.5,
+    use: "Secondary text in a menu",
+  },
+  { fg: "destructive-ink", bg: "background", min: 4.5, use: "Error message" },
   { fg: "ring", bg: "background", min: 3, use: "Focus ring" },
-  { fg: "input", bg: "background", min: 3, use: "Field border" },
 ];
 
 export function ContrastPairs() {
@@ -28,6 +43,7 @@ export function ContrastPairs() {
   const tokens = resolvePalette(theme, colorScheme, variant, {
     amoled,
   })?.tokens;
+  const colors = tokens && { ...tokens, ...inksOf(tokens, colorScheme) };
   // The pick lives in the browser, so the server-rendered page cannot show it.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -43,8 +59,8 @@ export function ContrastPairs() {
       </TableHeader>
       <TableBody>
         {PAIRS.map(({ fg, bg, min, use }) => {
-          const f = tokens && parseColor(tokens[fg]);
-          const b = tokens && parseColor(tokens[bg]);
+          const f = colors && parseColor(colors[fg]);
+          const b = colors && parseColor(colors[bg]);
           const ratio =
             mounted && f && b ? contrastRatio(f.color, b.color) : null;
           return (
