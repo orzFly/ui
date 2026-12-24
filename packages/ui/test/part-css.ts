@@ -434,6 +434,8 @@ export interface PartLooks {
   starting?: boolean;
   /** Printed rather than on a screen: `print:` rules hold. */
   print?: boolean;
+  /** Under a dark root: `dark:` rules hold. */
+  dark?: boolean;
 }
 
 type Breakpoint = keyof typeof BREAKPOINTS;
@@ -460,7 +462,7 @@ export interface PartQuery extends PartLooks {
 
 /**
  * Whether an at-rule around a rule holds; no `data-pointer` stands anywhere here, the scheme is
- * light, motion is reduced and the part is first drawn only where `reduce` and `starting` say
+ * dark, motion is reduced and the part is first drawn only where `dark`, `reduce` and `starting` say
  * so, the viewport is narrower than `sm` unless `width` or `wide` says how wide it is, and a
  * named size container is as wide as `container` says. A style query on another custom
  * property, one a part sets for what is inside it (a lit menu row's `--orz-menu-item-lit`), holds
@@ -487,7 +489,7 @@ function holds(condition: string, looks: PartLooks, el: Element): boolean {
     return true;
   if (/^@container style\(--orz-pointer: (fine|coarse)\)$/.test(c))
     return false;
-  if (c === "@container style(--orz-scheme: dark)") return false;
+  if (c === "@container style(--orz-scheme: dark)") return looks.dark === true;
   // A size query on a container (`@max-[24rem]/name:`, `@max-[24rem]:`), as the optimizer writes it,
   // `not (min-width: 24rem)`, or as Tailwind does, `(width < 24rem)`.
   const size =

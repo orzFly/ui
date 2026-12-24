@@ -1,7 +1,8 @@
 /* The bar over a phone's sheet of a menu, a select's list or a FilterMenu: which one it is, and
-   the way out, under a hairline a step lighter than an edge. Its title is a title's type, cut
-   short to one line. A submenu's leads with a ‹ back, which keeps its touch room before it, so
-   the bar sets in nothing there (`data-back`); a ‹ points back in a right-to-left page too.
+   the way out. It is the sheet's first line rather than a band over it, so nothing rules it off.
+   Its title is a title's type, cut short to one line, over the words of the rows. A submenu's
+   leads with a ‹ back, which stands where the rows' corners are (`data-back`); a ‹ points back in
+   a right-to-left page too.
 
    And the scrim behind a sheet, as Dialog's and Sheet's overlays draw it: it is the wrapper's
    Radix places the sheet in, found by what it holds, so it comes and goes with the sheet, and a
@@ -18,13 +19,13 @@
 
 @layer orz.default {
   .orz-menu-sheet-title-bar {
-    @apply flex shrink-0 items-center gap-2 border-b border-border/60 pl-2.5 text-foreground;
+    @apply flex shrink-0 items-center gap-2 py-[5px] pr-lip pl-[14px] text-foreground;
   }
   .orz-menu-sheet-title-bar[data-back] {
-    @apply pl-0;
+    @apply pl-lip;
   }
   .orz-menu-sheet-title {
-    @apply truncate font-heading text-title font-medium;
+    @apply truncate font-heading text-title font-semibold;
   }
   .orz-menu-sheet-back-icon {
     @apply rtl:rotate-180;
@@ -40,12 +41,6 @@
       pointer-events: none;
       background-color: var(--orz-color-scrim);
       animation: menu-sheet-scrim var(--orz-duration-overlay) ease-out;
-    }
-    /* backdrop-blur-xs. */
-    @supports (backdrop-filter: blur(0)) {
-      &::before {
-        backdrop-filter: blur(4px);
-      }
     }
     &:has(> [data-state="closed"])::before {
       animation: menu-sheet-scrim-out var(--orz-duration-overlay) ease-in

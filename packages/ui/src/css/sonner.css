@@ -1,18 +1,229 @@
-/* The toasts' look, over sonner's. sonner draws a toast from a stylesheet it inserts outside any
-   layer, which beats every layer here and an app's utilities alike: a styled toast takes its
-   fill, ink, edge and corner from sonner, through the variables the Toaster sets on the list
-   (`--normal-bg` the popover's colour, `--orz-radius-overlay` the corner), and the overlay's shadow
-   and the rule's colour for its edge inline (sonner.tsx), the one place that draws over sonner.
-   What is here draws the rest: the ground a toast hands down is its own colour, as a popover's
-   is, so a tag in it mixes its fill with that; a toast sonner leaves unstyled still has the
-   overlay's corner and edge; and the loading icon spins. */
+/* The toasts' look, over sonner's. On light a toast is the page's ink turned round, as a tooltip is,
+   so it stands out from the paper under it; on dark, where that would be the brightest thing on the
+   screen, a float as a menu is. A toast sent inverted is the other of the two, and one in a status's
+   colour (`richColors`) takes the tint a status's badge does, a warning too, which a badge fills
+   whole.
+
+   sonner draws a toast from a stylesheet it inserts outside any layer, which beats every layer here
+   and an app's utilities alike. So a styled toast is drawn over it three ways:
+   - What sonner reads from a variable is set again on the toast: its fill, its ink, a button's, the
+     room at an icon's side and at a button's. This look's own values are `--orz-sonner-*`, which
+     each kind of toast sets, and sonner's names are pointed at them once.
+   - What it leaves alone is a plain rule: the corner of a toast it does not style, the face, and the
+     margins that take back some of its 16px, as a toast of one line is 40px tall, as far from its
+     words as from a button at its end.
+   - What it writes as a value is `!important`, and only that: the description's grey, made for a
+     white toast; the grey a cancel button is filled with; how a button in focus is ringed, in a black
+     no dark toast shows; and the three colours it gives an inverted toast itself.
+   A toast an app draws whole (`toast.custom`) takes none of it but the corner and the ground.
+
+   The overlay's shadow and the toast's own ring in focus are inline (sonner.tsx), as sonner writes
+   its own shadow in both states. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 
 @layer orz.default {
   .orz-sonner-toast {
-    @apply rounded-overlay border [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
+    --orz-sonner-face: var(--orz-foreground);
+    /* The page's ground, not --orz-background, which the toast hands down as its own. */
+    --orz-sonner-ink: var(--orz-ground);
+    --orz-sonner-chip: color-mix(
+      in oklab,
+      var(--orz-sonner-ink) 16%,
+      var(--orz-sonner-face)
+    );
+    /* Under the pointer it takes a rim, not more of the ink, which its words are written in. */
+    --orz-sonner-chip-rise: inset 0 0 0 1px
+      color-mix(in oklab, var(--orz-sonner-ink) 40%, transparent);
+    /* Pressed, a button sinks back into the toast. */
+    --orz-sonner-chip-held: color-mix(
+      in oklab,
+      var(--orz-sonner-ink) 6%,
+      var(--orz-sonner-face)
+    );
+    --orz-background: var(--orz-sonner-face);
+    --orz-muted-foreground: color-mix(
+      in oklab,
+      var(--orz-sonner-ink) 85%,
+      var(--orz-sonner-face)
+    );
+    @apply rounded-[min(var(--orz-radius-overlay),10px)] border border-transparent font-ui;
+  }
+  .orz-sonner-toast {
+    @variant dark {
+      --orz-sonner-face: var(--orz-popover);
+      --orz-sonner-ink: var(--orz-popover-foreground);
+      --orz-sonner-chip: var(--orz-color-tone-1);
+      --orz-sonner-chip-held: var(--orz-color-pressed);
+      --orz-muted-foreground: var(--orz-muted-foreground-raised);
+    }
+  }
+  /* Read by the inline shadow (sonner.tsx): a ring set off from the toast by the page's ground, as the
+     ring is dark on a light page and so is the toast. */
+  .orz-sonner-toast:focus-visible {
+    --orz-sonner-ring:
+      0 0 0 var(--orz-focus-offset) var(--orz-ground),
+      0 0 0 calc(var(--orz-focus-offset) + var(--orz-focus-width))
+      var(--orz-ring);
+  }
+  .orz-sonner-toast[data-invert="true"] {
+    --orz-sonner-face: var(--orz-popover);
+    --orz-sonner-ink: var(--orz-popover-foreground);
+  }
+  .orz-sonner-toast[data-invert="true"] {
+    @variant dark {
+      --orz-sonner-face: var(--orz-foreground);
+      --orz-sonner-ink: var(--orz-ground);
+    }
+  }
+
+  /* A status's tint, floating: the same share of the colour in the same ground (badge.css), its words
+     the status's ink, which reads on both. News that is neither good nor bad is blue, as sonner has
+     it, and the only blue every theme brings is a tag's. */
+  .orz-sonner-toast[data-rich-colors="true"][data-type="success"] {
+    --orz-sonner-status: var(--orz-success);
+    --orz-sonner-ink: var(--orz-success-ink);
+  }
+  .orz-sonner-toast[data-rich-colors="true"][data-type="warning"] {
+    --orz-sonner-status: var(--orz-warning);
+    --orz-sonner-ink: var(--orz-warning-ink);
+  }
+  .orz-sonner-toast[data-rich-colors="true"][data-type="error"] {
+    --orz-sonner-status: var(--orz-destructive);
+    --orz-sonner-ink: var(--orz-destructive-ink);
+  }
+  .orz-sonner-toast[data-rich-colors="true"][data-type="info"] {
+    --orz-sonner-status: var(--orz-tag-blue);
+    --orz-sonner-ink: var(--orz-tag-blue);
+  }
+  .orz-sonner-toast[data-rich-colors="true"]:is(
+    [data-type="success"],
+    [data-type="info"],
+    [data-type="warning"],
+    [data-type="error"]
+  ) {
+    --orz-sonner-face: color-mix(
+      in oklab,
+      var(--orz-sonner-status) 12%,
+      var(--orz-card)
+    );
+    --orz-sonner-chip: var(--orz-card);
+    --orz-sonner-chip-held: var(--orz-color-pressed);
+    --orz-muted-foreground: var(--orz-sonner-ink);
+  }
+  .orz-sonner-toast[data-rich-colors="true"]:is(
+    [data-type="success"],
+    [data-type="info"],
+    [data-type="warning"],
+    [data-type="error"]
+  ) {
+    @variant dark {
+      --orz-sonner-face: color-mix(
+        in oklab,
+        var(--orz-sonner-status) 18%,
+        var(--orz-color-groove)
+      );
+    }
+  }
+
+  .orz-sonner-toast[data-styled="true"] {
+    --normal-bg: var(--orz-sonner-face);
+    --normal-text: var(--orz-sonner-ink);
+    /* The close button's edge: the toast's own is transparent, its shadow the line round it. */
+    --normal-border: color-mix(
+      in oklab,
+      var(--orz-sonner-ink) 25%,
+      var(--orz-sonner-face)
+    );
+    --normal-bg-hover: var(--orz-sonner-close-hover);
+    --normal-border-hover: var(--normal-border);
+    --gray2: var(--orz-sonner-close-hover);
+    --gray5: var(--normal-border);
+    --success-bg: var(--orz-sonner-face);
+    --success-text: var(--orz-sonner-ink);
+    --success-border: var(--normal-border);
+    --info-bg: var(--orz-sonner-face);
+    --info-text: var(--orz-sonner-ink);
+    --info-border: var(--normal-border);
+    --warning-bg: var(--orz-sonner-face);
+    --warning-text: var(--orz-sonner-ink);
+    --warning-border: var(--normal-border);
+    --error-bg: var(--orz-sonner-face);
+    --error-text: var(--orz-sonner-ink);
+    --error-border: var(--normal-border);
+    --orz-sonner-close-hover: color-mix(
+      in oklab,
+      var(--orz-sonner-ink) 14%,
+      var(--orz-sonner-face)
+    );
+  }
+  .orz-sonner-toast[data-styled="true"][data-invert="true"] {
+    /* biome-ignore-start lint/complexity/noImportantStyles: sonner sets these on the toast in a sheet outside every layer */
+    --normal-bg: var(--orz-sonner-face) !important;
+    --normal-text: var(--orz-sonner-ink) !important;
+    --normal-border: color-mix(
+      in oklab,
+      var(--orz-sonner-ink) 25%,
+      var(--orz-sonner-face)
+    ) !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: sonner sets these on the toast in a sheet outside every layer */
+  }
+
+  /* What each gives back is what it has over the 6px a 40px toast leaves inside sonner's 16px and its
+     border: an icon's 16px, a line's 20, a button's 24. */
+  .orz-sonner-toast[data-styled="true"] [data-icon] {
+    @apply -my-[5px];
+  }
+  .orz-sonner-toast[data-styled="true"] [data-content] {
+    @apply -my-[7px];
+  }
+  /* With no icon before them, the words stand where an icon would, which sonner sets out by 3px. */
+  .orz-sonner-toast[data-styled="true"]
+  [data-content]:not([data-icon] ~ [data-content]) {
+    @apply -ms-[3px];
+  }
+  .orz-sonner-toast[data-styled="true"] [data-description] {
+    /* biome-ignore lint/complexity/noImportantStyles: sonner writes a grey for a white toast in a sheet outside every layer */
+    color: var(--orz-muted-foreground) !important;
+  }
+
+  .orz-sonner-toast[data-styled="true"] [data-button] {
+    @apply -my-[9px];
+  }
+  /* sonner fills the action with the toast's text colour and writes it in the toast's fill. */
+  .orz-sonner-toast[data-styled="true"] [data-action] {
+    --normal-bg: var(--orz-sonner-ink);
+    --normal-text: var(--orz-sonner-chip);
+    @apply hover:shadow-(--orz-sonner-chip-rise) active:shadow-pressed active:[--normal-text:var(--orz-sonner-chip-held)];
+  }
+  /* The last stands as far from the toast's end as from its top. */
+  .orz-sonner-toast[data-styled="true"] [data-button]:last-child {
+    @apply ltr:[--toast-button-margin-end:-9px] rtl:[--toast-button-margin-start:-9px];
+  }
+  /* The way out beside an action is its words alone, until the pointer comes. */
+  .orz-sonner-toast[data-styled="true"] [data-cancel] {
+    /* biome-ignore lint/complexity/noImportantStyles: sonner writes its fill in a sheet outside every layer */
+    background: transparent !important;
+  }
+  .orz-sonner-toast[data-styled="true"] [data-cancel]:hover {
+    /* biome-ignore lint/complexity/noImportantStyles: as above */
+    background: var(--orz-sonner-chip) !important;
+  }
+  /* As a button's is anywhere (shared/contrast-edge.css). */
+  @media (forced-colors: active) {
+    .orz-sonner-toast[data-styled="true"] [data-button] {
+      /* biome-ignore lint/complexity/noImportantStyles: as above */
+      border: 1px solid !important;
+    }
+  }
+  .orz-sonner-toast[data-styled="true"]
+    :is([data-button], [data-close-button]):focus-visible {
+    /* biome-ignore-start lint/complexity/noImportantStyles: sonner turns the outline off, and draws a black ring, in a sheet outside every layer */
+    outline: 2px solid var(--orz-sonner-ink) !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: sonner turns the outline off, and draws a black ring, in a sheet outside every layer */
   }
 
   .orz-sonner-loading-icon {

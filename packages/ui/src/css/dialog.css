@@ -1,8 +1,8 @@
-/* Dialog's default look: a surface in the popover's colours, ringed and shadowed, over a scrim
-   that dims the page and blurs it where the browser can; the scrim fades in, the content fades
-   in and zooms up from the overlay's step. The content's padding is the frame's, and the parts
-   that run to its edges reach back out by it: the title's rule, the body's scroller (so its
-   scrollbar sits on the frame), the footer's band.
+/* Dialog's default look: the largest thing that floats, a popover's surface over a scrim that dims
+   the page; the scrim fades in, the content fades in and zooms up from the overlay's step. Nothing
+   rules its title or its footer off, as the room between them does; the content's padding is the
+   frame's, and the parts that run to its edges reach back out by it: the body's scroller (so its
+   scrollbar sits on the frame), a title bar.
 
    The overlays' duration is for their open and close keyframes, but it is also a
    transition-duration over the initial `transition-property: all`, so without transition-none
@@ -15,78 +15,66 @@
    a field at its first or last line is not clipped on any side, and its padding puts the
    content back where it was.
 
-   The title has a rule under it and room at its end for the corner X. Its line is as tall as
-   the words, written as a value rather than as `leading-none`, whose --tw-leading would hold on
-   to the line a caller's own text size brings. In a DialogTitleBar (`data-in-bar`) the bar draws
-   the rule and the padding, and the title is the bar's words in ink beside its quiet commands.
-
-   A footer straight after a header with nothing under its title (no description, or one only a
-   screen reader reads, `sr-only`, a caller's class) would leave the dialog's gap holding
-   nothing, a blank band between the title's rule and the footer's: the footer closes it, and
-   the title's rule is the one between them. It weighs what the rule it replaced did, so it wins
-   over the footer's own margin and rule.
+   The title keeps room at its end for the corner X. In a DialogTitleBar (`data-in-bar`) it is the
+   bar's words in ink beside its quiet commands, and needs none.
 
    Every child of the content but the body keeps its height, or a part drawn at a fixed one (a
    Skeleton, an image's box) would be the one to give; a link in the description is underlined
    and goes to the words' colour under the pointer. Both are rules for whatever the caller puts
    there, in orz.context.
 
-   The corner X (`dialog-close`, on a Button) sits at the end of the title row, in its padding.
-   On touch it sits far enough in for its hit area to end at the frame, which clips it: down by
-   the rest of the hit area, and in by its own margin, the room an icon button keeps beside it.
-   An attached part, it is placed in orz.context, which wins over the Button's own position in
-   every state; with this look off, it stands in the column after the content.
+   The corner X (`dialog-close`, on a Button) sits on the middle of the title's line, 31px down
+   whatever height a pointer or a finger gives it, and in from the frame by less than the words
+   are, as its icon carries its own air. On touch its hit area still ends inside the frame, which
+   would clip it. An attached part, it is placed in orz.context, which wins over the Button's own
+   position in every state; with this look off, it stands in the column after the content.
 
-   A DialogTitleBar (`dialog-title-bar`, on a Toolbar's root) is the title row drawn as a bar: it
-   reaches out to the frame's edges as the title's rule does, ruled off at 60% under it, its
-   commands resting in quiet ink beside the title in ink, as a card header's do, and stepping
-   their keys from the dialog they stand on rather than from the card colour. The title's words
-   in it (`dialog-title-text`, on the bar's item text) are cut short on a line one font size tall,
-   which would clip their descenders: the padding widens the clip, the margin gives the height
-   back. Both are attached parts, in orz.context, so they win over the toolbar's look as the
-   classes they were drawn in did; with this look off, the bar is a toolbar's plain row. */
+   A DialogTitleBar (`dialog-title-bar`, on a Toolbar's root) is the title's line with commands in
+   it, resting in quiet ink beside the title. Its padding is taken back by its margin, so the line
+   stands where a title alone does, and it reaches past the content at its end, so the last command
+   stands where the corner X would; on touch, where a command is taller, by as much more. The title's
+   words in it (`dialog-title-text`, on the bar's item text) are cut short on a clip as tall as their
+   line: the padding widens it over the descenders, the margin gives the height back. Both are
+   attached parts, in orz.context, so they win over the toolbar's look as the classes they were
+   drawn in did; with this look off, the bar is a toolbar's plain row. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-dialog-overlay {
-    @apply bg-scrim duration-(--orz-duration-overlay) supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0;
+    @apply bg-scrim duration-(--orz-duration-overlay) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0;
   }
 
   .orz-dialog-content {
-    @apply gap-4 rounded-surface bg-popover p-4 text-ui [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)] text-popover-foreground shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
+    @apply contrast-edge gap-4 rounded-surface bg-popover px-5 pt-5 pb-4 text-ui [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)] text-popover-foreground shadow-overlay duration-(--orz-duration-overlay) transition-none outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
   }
 
   .orz-dialog-header {
-    @apply flex flex-col gap-3;
+    @apply flex flex-col gap-1;
   }
 
   .orz-dialog-body {
-    @apply -mx-4 -my-1 px-4 py-1;
+    @apply -mx-5 -my-1 px-5 py-1;
   }
 
   .orz-dialog-footer {
-    @apply -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-surface border-t bg-muted/50 p-4 sm:flex-row sm:justify-end;
-  }
-  .orz-dialog-header:not(:has(> :not(.orz-dialog-title, .sr-only)))
-    + .orz-dialog-footer {
-    @apply -mt-4 border-t-0;
+    @apply mt-1 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end;
   }
 
   .orz-dialog-title {
-    @apply flex items-center gap-2 font-heading text-title font-medium;
-    line-height: 1;
+    @apply flex items-center gap-2 font-heading text-title font-semibold;
   }
   .orz-dialog-title:not([data-in-bar]) {
-    @apply -mx-4 -mt-4 border-b border-border/60 px-4 py-2.5 pr-10;
+    @apply pr-8;
   }
   .orz-dialog-title[data-in-bar] {
     @apply text-foreground;
   }
 
   .orz-dialog-description {
-    @apply text-ui text-muted-foreground;
+    @apply text-ui text-pretty text-muted-foreground;
   }
 }
 
@@ -98,29 +86,27 @@
   /* `*:[a]:`, written as the child it is about: Tailwind's `:is(.orz-dialog-description > *)`
      weighs the same and matches the same links. */
   .orz-dialog-description > a {
-    @apply underline underline-offset-3 hover:text-foreground;
+    @apply underline decoration-current/40 underline-offset-3 hover:text-foreground hover:decoration-current;
   }
 
   .orz-dialog-close {
-    @apply absolute top-1.5 right-2 touch:right-0;
-    /* `touch:top-hit-field`, written out: the field's touch height it is worked out from is no
-       variable an app's page is sure to have. */
+    @apply absolute top-[19px] right-4 touch:right-3;
+    /* Half the field's touch height above the middle, written out: it is no variable an app's page
+       is sure to have. */
     @variant touch {
-      top: var(
-        --orz-spacing-hit-field,
-        calc(
-          (
-            var(--orz-spacing-touch, 36px) -
-            max(var(--orz-spacing-control, 1.875rem), 2rem)
-          ) /
-          2
-        )
+      top: calc(
+        31px -
+        var(
+          --orz-spacing-field-touch,
+          max(var(--orz-spacing-control, 1.875rem), 2rem)
+        ) /
+        2
       );
     }
   }
 
   .orz-dialog-title-bar {
-    @apply -mx-4 -mt-4 flex items-center gap-1 border-b border-border/60 px-4 py-1.5 text-muted-foreground [--orz-card:var(--orz-background)];
+    @apply -my-[7px] -mr-3.5 -ml-5 flex items-center gap-0.5 py-1.5 pr-2.5 pl-5 text-muted-foreground touch:-my-[11px] touch:pr-1.5;
   }
   .orz-dialog-title-text {
     @apply -my-1 py-1;

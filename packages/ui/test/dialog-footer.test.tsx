@@ -1,45 +1,17 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Button } from "../src/components/button.tsx";
 import { ConfirmDialog } from "../src/components/confirm-dialog.tsx";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../src/components/dialog.tsx";
 import { drawn, partCascaded } from "./part-css.ts";
 
-const footer = () => {
-  const el = document.querySelector<HTMLElement>("[data-slot=dialog-footer]");
-  if (el === null) throw new Error("no footer");
+// A dialog's parts are set apart by the room between them: nothing rules the title or the footer
+// off, and the footer is no band of its own. So a dialog whose title has nothing under it has no
+// rule to spare and no empty band, whatever a caller leaves out.
+
+const slot = (name: string) => {
+  const el = document.querySelector<HTMLElement>(`[data-slot=${name}]`);
+  if (el === null) throw new Error(`no ${name}`);
   return el;
 };
-
-/**
- * Whether the footer closes the gap above it and drops its rule, the title's standing for it:
- * its margin and its rule as the cascade gives them in the dialog as drawn, read from the
- * dialog's look (`partCascaded`), whose rule for it names the header before it.
- */
-function closesUp(el: HTMLElement): boolean {
-  const up = partCascaded(el, "margin-top");
-  const rule = partCascaded(el, "border-top-width");
-  if (up === undefined) {
-    expect(rule, "the footer's own rule").toBe(
-      drawn("dialog-footer", "border-t", "border-top-width"),
-    );
-    return false;
-  }
-  expect(up, "the gap closed").toBe(
-    drawn("dialog-footer", "-mt-4", "margin-top"),
-  );
-  expect(rule, "the rule dropped").toBe(
-    drawn("dialog-footer", "border-t-0", "border-top-width"),
-  );
-  return true;
-}
 
 const confirm = (props: Partial<Parameters<typeof ConfirmDialog>[0]>) => (
   <ConfirmDialog
@@ -54,41 +26,28 @@ const confirm = (props: Partial<Parameters<typeof ConfirmDialog>[0]>) => (
   />
 );
 
-describe("DialogFooter under a header", () => {
-  it("leaves no blank band under a title with nothing under it", () => {
-    render(confirm({}));
+describe("a dialog's title and footer", () => {
+  it.each([
+    ["nothing", {}],
+    ["a description", { description: "The edits are lost." }],
+    ["content", { children: <p>Two places link it.</p> }],
+  ])("stand as far apart, and unruled, with %s between them", (_, props) => {
+    render(confirm(props));
     expect(screen.getByRole("dialog").textContent).toContain(
       "Discard changes?",
     );
-    expect(closesUp(footer())).toBe(true);
-  });
-
-  it("keeps its gap and its rule under a description", () => {
-    render(confirm({ description: "The edits are lost." }));
-    expect(closesUp(footer())).toBe(false);
-  });
-
-  it("keeps its gap and its rule after content between them", () => {
-    render(confirm({ children: <p>Two places link it.</p> }));
-    expect(closesUp(footer())).toBe(false);
-  });
-
-  it("closes up under a description only a screen reader reads", () => {
-    render(
-      <Dialog open>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Rename</DialogTitle>
-            <DialogDescription className="sr-only">
-              Pick a new name.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button>Done</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>,
+    for (const part of ["dialog-title", "dialog-footer"])
+      for (const property of [
+        "border-top-width",
+        "border-bottom-width",
+        "background-color",
+      ])
+        expect(
+          partCascaded(slot(part), property),
+          `${part} ${property}`,
+        ).toBeUndefined();
+    expect(partCascaded(slot("dialog-footer"), "margin-top")).toBe(
+      drawn("dialog-footer", "mt-1", "margin-top"),
     );
-    expect(closesUp(footer())).toBe(true);
   });
 });

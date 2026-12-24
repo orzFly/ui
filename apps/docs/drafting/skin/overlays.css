@@ -249,6 +249,7 @@
     color: var(--ds-quiet);
   }
   .orz-dropdown-menu-filter-input {
+    height: 2rem;
     padding: 0;
     border: 0;
     font-size: var(--ds-field-text);

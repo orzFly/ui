@@ -112,7 +112,7 @@ missing from the page. Each starts with `--orz-`, which Tailwind's classes leave
 `--orz-card`, and `text-ui` the size `--orz-text-ui`. Name your skin's own variables anything else.
 
 A few of the default looks also colour what you put inside a part, over a colour you gave it there:
-everything in a menu's highlighted row takes the highlight's words, a segment's icon its intent, and
+on a dark theme everything in a menu's highlighted row takes the full ink, a segment's icon its intent, and
 a `HighlightedInput`'s words go clear while an input method composes. Those rules are in
 `@layer orz-over`, which comes after your utilities, and go with their look. `text-destructive-ink!` keeps
 a colour through them. A skin that wants the same writes its own rules among your utilities:
@@ -153,7 +153,9 @@ on a dark theme, and the page's quiet words fall short on it. Hand down the ones
 
 `--orz-card` is the ground a key steps its own colour from. For the highlighted row of a menu or a list,
 fill with `--orz-color-highlight`: it is the ink laid thin, and shows on any ground. `--orz-accent` is a
-solid colour, and on a dark theme all but the same as a menu's own.
+solid colour, and on a dark theme all but the same as a menu's own. The fill is faint, so ring the
+row as well where the keys brought the highlight to it, which a menu's and a `Select`'s says with
+`data-from-keyboard`. `:focus-visible` cannot tell: it matches a row the pointer moved onto too.
 
 <DoDont>
   <Do>

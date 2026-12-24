@@ -1,13 +1,13 @@
-/* HoverCard's default look: a card floating beside what it previews, drawn as a popover's
-   surface is, with room inside for a person or a page summed up, and the same motion out of its
-   trigger. A part inside that paints the ground it sits on paints the hover card's. */
+/* HoverCard's default look: a card floating beside what it previews, drawn as a popover's surface is
+   (shared/float-surface.css), with room inside for a person or a page summed up. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
+@reference "./shared/float-surface.css";
 
 @layer orz.default {
   .orz-hover-card-content {
-    @apply origin-[var(--radix-hover-card-content-transform-origin,center)] rounded-overlay border bg-popover p-3 text-popover-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-overlay duration-(--orz-duration-overlay) transition-none outline-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
-    --orz-background: var(--orz-popover);
+    @apply float-surface origin-[var(--radix-hover-card-content-transform-origin,center)] p-3 text-ui;
   }
 }

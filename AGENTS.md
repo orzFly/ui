@@ -384,7 +384,8 @@ In `@orz/ui`, and in every package but for the above:
   declares `--orz-text-ui`, then `--text-ui: var(--orz-text-ui)` in an `@theme inline`, the one place
   that names the bare key. An app's own variables take any other name (the Drafting skin's `--ds-*`).
 - No `!important`, which inside layers ranks backwards, but over what another library writes inline
-  (the wrapper Radix places a menu's sheet in). A colour worked out from a token (a
+  (the wrapper Radix places a menu's sheet in) or as a value in a stylesheet outside every layer
+  (sonner's grey for a description); what such a sheet reads from a variable is set by the variable. A colour worked out from a token (a
   key's step, a tint, a held face) is worked out on the element itself, as `theme.css`'s inline
   tokens are, so an intent that sets `--orz-primary` there carries it.
 - A contract name is selected as a class (`.orz-button--variant-ghost`), never by its text

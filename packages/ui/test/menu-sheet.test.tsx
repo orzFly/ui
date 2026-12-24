@@ -266,7 +266,7 @@ describe("MenuSheetTitleBar", () => {
     expect(onBack).toHaveBeenCalledOnce();
   });
 
-  it("is the touch spacing tall, its title set in unless Back leads, its words on one line", () => {
+  it("is the touch spacing tall, its title over the rows' words unless Back leads, on one line", () => {
     const { unmount } = render(
       <MenuSheetTitleBar id="t" title="Actions" onClose={() => {}} />,
     );
@@ -276,8 +276,11 @@ describe("MenuSheetTitleBar", () => {
       /^var\(--orz-spacing-touch\b/,
     );
     expect(partCascaded(bar(), "padding-left")).toBe(
-      drawn("menu-sheet-title-bar", "pl-2.5", "padding-left"),
+      // The lip the rows stand in, and a row's own 9px.
+      drawn("menu-sheet-title-bar", "pl-[14px]", "padding-left"),
     );
+    // It is the sheet's first line: nothing rules it off.
+    expect(partCascaded(bar(), "border-bottom-width")).toBeUndefined();
     const title = document.getElementById("t") as Element;
     expect(partCascaded(title, "white-space")).toBe("nowrap");
     expect(partCascaded(title, "text-overflow")).toBe("ellipsis");
@@ -291,9 +294,9 @@ describe("MenuSheetTitleBar", () => {
         onClose={() => {}}
       />,
     );
-    // The ‹ keeps its touch room before it.
+    // The ‹ stands where the rows' corners are.
     expect(partCascaded(bar(), "padding-left")).toBe(
-      drawn("menu-sheet-title-bar", "pl-0", "padding-left"),
+      drawn("menu-sheet-title-bar", "pl-lip", "padding-left"),
     );
   });
 });

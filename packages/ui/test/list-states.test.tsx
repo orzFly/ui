@@ -205,7 +205,7 @@ describe("a list's frame", () => {
     expect(readPart(label, "list-label")).toEqual({});
     for (const [property, cls] of [
       ["font-size", "text-ui-sm"],
-      ["font-weight", "font-medium"],
+      ["font-weight", "font-normal"],
       ["color", "text-muted-foreground"],
     ] as const)
       expect(partCascaded(label, property), property).toBe(

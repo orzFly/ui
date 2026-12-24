@@ -7,5 +7,5 @@
 /* Where the rows would be when the filter leaves none: the list's words in the middle of a
    row's width, quiet, with room above and below so they read as the list's state, not a row. */
 @utility filter-empty {
-  @apply px-2 py-4 text-center text-ui text-muted-foreground;
+  @apply px-[9px] py-4 text-center text-ui text-muted-foreground;
 }

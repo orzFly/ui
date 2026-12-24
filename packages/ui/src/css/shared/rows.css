@@ -14,8 +14,66 @@
   @apply [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_:where(svg:not([class*='size-']):not(.orz-button_*))]:size-4;
 }
 
+/* A row people pick in a menu: a menu's item, a select's, a FilterMenu's. A line of the UI's text in
+   the corner of a block, set in as far as the block's own corner is round, so a menu's words stand
+   14px from its edge under a label's.
+
+   What its states fill it with are values on the row, not `dark:` classes, which weigh more than a
+   state does: a row in an intent sets its own (dropdown-menu.css). Under the pointer or the keys it
+   takes a card's hover on light, a step fainter than what is picked, so the two are told apart in
+   one list; that step is a float's own colour on dark, where the ink is laid thin instead.
+
+   Each look applies the states below under the selectors its rows know them by, in the order they
+   stand in, as the later of two that hold wins: a picked row stays picked under the pointer, and
+   any row sinks while it is held. */
+@utility menu-row {
+  --orz-menu-row-lit: var(--orz-color-card-hover);
+  --orz-menu-row-held: var(--orz-color-pressed);
+  @apply cursor-default items-center gap-[9px] rounded-item px-[9px] py-1 text-ui outline-none select-none;
+  @variant dark {
+    --orz-menu-row-lit: var(--orz-color-highlight);
+  }
+}
+
+/* The row the pointer or the keys are on. A contrast theme drops every fill, so there it is
+   outlined, as a hairline: the keys' row has the focus ring over it. */
+@utility menu-row-lit {
+  background-color: var(--orz-menu-row-lit);
+  @media (forced-colors: active) {
+    outline: 1px solid;
+    outline-offset: -1px;
+  }
+}
+
+/* The one picked of several, in the fill a picked row takes in a table or a list. Rows people tick
+   have a box that says so, and take none. */
+@utility menu-row-chosen {
+  background-color: var(--orz-color-chosen);
+}
+
+/* Reached with the keys (`data-from-keyboard`, dropdown-menu/from-keyboard.ts): a ring inside the row, as
+   the fill alone is all but the surface's own. Not `:focus-visible`, which a row the pointer moved
+   the focus to matches as well. */
+@utility menu-row-keyed {
+  @apply focus-ring-inset;
+}
+
+/* Held down, it sinks where it is. */
+@utility menu-row-held {
+  background-color: var(--orz-menu-row-held);
+  @apply shadow-pressed;
+}
+
+/* An icon set straight in such a row is quieter than the words it stands before. The mark at its end
+   and what a part in it draws are not: they stand a level down, in the row's ink. Applied in
+   `orz.context`, as `row-icons` is. */
+@utility menu-row-icons {
+  @apply row-icons [&>svg]:text-muted-foreground;
+}
+
 /* A lit row's ink on everything in it, the caller's icons and words included, as a lit row in a
-   menu reads as one: a muted count, a word in a status colour. A caller colours those with its own
+   menu reads as one: a muted count, a word in a status colour. On dark alone, where a lit row is
+   the lightest ground there is and those inks fall short on it. A caller colours them with its own
    utilities, which beat orz's four layers, so a row applies this in `@layer orz-over`, which comes
    after them, under a container query on the property its look sets while it is lit. A check's box
    keeps a Checkbox's own colours on the fill, and a tag its ink. */
@@ -30,15 +88,24 @@
   }
 }
 
-/* The heading over a group of a menu's, a select's or a list's rows: secondary type at the
-   weight a label takes. */
+/* The heading over a group of a menu's, a select's or a list's rows: secondary type, quiet, at the
+   text's own weight. */
 @utility group-label {
-  @apply text-ui-sm font-medium text-muted-foreground;
+  @apply text-ui-sm font-normal text-muted-foreground;
 }
 
 /* The same inside a floating menu, set in as far as its rows' text. */
 @utility menu-group-label {
-  @apply px-1.5 py-1 group-label;
+  @apply px-[9px] pt-[5px] pb-1 group-label;
+}
+
+/* What parts one run of a menu's rows from the next, as long as the rows' words. A contrast theme
+   paints any fill but a colour of its own over. */
+@utility menu-separator {
+  @apply mx-[9px] my-1 bg-hairline;
+  @media (forced-colors: active) {
+    background-color: CanvasText;
+  }
 }
 
 /* A count after a row's words (a NavList's link, a tree's item), the type scale's count row:

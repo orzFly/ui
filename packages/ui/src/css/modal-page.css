@@ -1,5 +1,4 @@
-/* ModalPage's default look: the scrim dims the page behind and blurs it where the browser can,
-   and the page in its column is the app's own background and words. From `md` up the column
+/* ModalPage's default look: the scrim dims the page behind, and the page in its column is the app's own background and words. From `md` up the column
    leaves the scrim showing either side of the page and above it, and the page is a sheet risen
    from the window's foot, its top corners rounded, ringed and shadowed; on a phone it is the
    window. Focused from the keyboard, the page draws its ring inside its edge, which the column
@@ -21,7 +20,7 @@
 
 @layer orz.default {
   .orz-modal-page-scrim {
-    @apply bg-scrim duration-(--orz-duration-overlay) supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards;
+    @apply bg-scrim duration-(--orz-duration-overlay) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards;
   }
 
   .orz-modal-page {

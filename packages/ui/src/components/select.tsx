@@ -16,6 +16,7 @@ import {
 } from "react";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { type PartState, partClass, slotOf } from "../names/index.ts";
+import { useFromKeyboard } from "./dropdown-menu/from-keyboard.ts";
 import { type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
@@ -27,6 +28,8 @@ import { useComposedRef } from "./overflow/util.ts";
 const SelectFormContext = createContext<
   | ({
       triggerRef: React.RefObject<HTMLButtonElement | null>;
+      /** Whether the last thing the trigger took was a key: its list focuses an item either way. */
+      fromKeyboard: React.RefObject<boolean>;
       open: boolean;
       setOpen: (open: boolean) => void;
       control: SelectControlProps;
@@ -66,11 +69,13 @@ function Select({
     onOpenChange?.(next);
   };
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const fromKeyboard = useRef(false);
   const form = useSheetForm(open, triggerRef);
   return (
     <SelectFormContext.Provider
       value={{
         triggerRef,
+        fromKeyboard,
         open,
         setOpen,
         control: {
@@ -123,6 +128,8 @@ function SelectTrigger({
   ref,
   className,
   size = "default",
+  onKeyDownCapture,
+  onPointerDownCapture,
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
@@ -131,6 +138,9 @@ function SelectTrigger({
 }) {
   const form = useContext(SelectFormContext);
   const triggerRef = useComposedRef(ref, form?.triggerRef);
+  const heard = (key: boolean) => {
+    if (form) form.fromKeyboard.current = key;
+  };
   return (
     <SelectPrimitive.Trigger
       ref={triggerRef}
@@ -139,6 +149,14 @@ function SelectTrigger({
       {...form?.control}
       data-slot={slotOf("select-trigger")}
       className={clsx(partClass("select-trigger", { size }), className)}
+      onKeyDownCapture={(event) => {
+        onKeyDownCapture?.(event);
+        heard(true);
+      }}
+      onPointerDownCapture={(event) => {
+        onPointerDownCapture?.(event);
+        heard(false);
+      }}
       {...props}
     >
       {children}
@@ -222,6 +240,7 @@ function SelectContent({
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useComposedRef(ref, setSurface);
   useMenuSheetRoom(surface, sheet);
+  useFromKeyboard(surface, form?.fromKeyboard);
   // Radix's select is always modal.
   const tapOutside = useTapOutside(
     form?.open ?? false,

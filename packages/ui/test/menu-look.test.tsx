@@ -37,8 +37,8 @@ import { drawnIconSize } from "./icon-size.ts";
 import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 
 // What the dropdown-menu and select looks draw, read from their CSS (part-css.ts) and held to the
-// classes they were written in: the rows and their lit words, the marks and the room kept for
-// them, a menu's two forms, a filtering submenu, and a select's value, items and list.
+// classes they were written in: the rows and their states, the marks and the room kept for them, a
+// menu's two forms, a filtering submenu, and a select's value, items and list.
 
 beforeEach(() => {
   // A floating menu, not a phone's sheet.
@@ -86,7 +86,8 @@ const slot = (name: string) => {
   return el;
 };
 
-const ACCENT = () => drawn("dropdown-menu-item", "text-foreground", "color");
+const INK = "var(--orz-foreground)";
+const DARK = { dark: true } as const;
 
 describe("DropdownMenu's rows", () => {
   it("are each a row of the UI's text, a row tall", () => {
@@ -123,7 +124,23 @@ describe("DropdownMenu's rows", () => {
     }
   });
 
-  it("light a highlighted row, its fill, its words and what the caller put in it", () => {
+  // The fill is a value the row holds, which a row in an intent sets for itself.
+  it("fill the highlighted row, faintly on light, and draw no bar down it", () => {
+    const row = bare("dropdown-menu-item", {}, { "data-highlighted": "" });
+    expect(partCascaded(row, "background-color")).toBe(
+      "var(--orz-menu-row-lit)",
+    );
+    expect(partCascaded(row, "--orz-menu-row-lit")).toBe(
+      "var(--orz-color-card-hover)",
+    );
+    // On dark a card's hover is all but the menu's own colour.
+    expect(partCascaded(row, "--orz-menu-row-lit", DARK)).toBe(
+      "var(--orz-color-highlight)",
+    );
+    expect(partCascaded(row, "background-image")).toBeUndefined();
+  });
+
+  it("leave a highlighted row's own colours on light, and light all of it on dark", () => {
     render(
       <Menu>
         <DropdownMenuItem data-highlighted="">
@@ -132,14 +149,120 @@ describe("DropdownMenu's rows", () => {
       </Menu>,
     );
     const row = slot("dropdown-menu-item");
-    expect(partCascaded(row, "background-color")).toBe(
-      drawn("dropdown-menu-item", "bg-highlight", "background-color"),
+    const count = screen.getByTestId("count");
+    expect(partCascaded(row, "--orz-menu-item-lit")).toBeUndefined();
+    expect(partCascaded(count, "color")).toBe(
+      drawn("dropdown-menu-item", "text-muted-foreground", "color"),
     );
-    expect(partCascaded(row, "color")).toBe(ACCENT());
-    expect(partCascaded(row, "background-image")).toBe("var(--orz-state-cue)");
-    expect(partCascaded(row, "--orz-menu-item-lit")).toBe("1");
-    // The highlight's words reach the caller's own muted ones.
-    expect(partCascaded(screen.getByTestId("count"), "color")).toBe(ACCENT());
+    expect(partCascaded(row, "--orz-menu-item-lit", DARK)).toBe("1");
+    expect(partCascaded(count, "color", DARK)).toBe(INK);
+  });
+
+  it.each([
+    "dropdown-menu-item",
+    "dropdown-menu-checkbox-item",
+    "dropdown-menu-radio-item",
+    "dropdown-menu-sub-trigger",
+    "select-item",
+  ] as const)("sink where they are while held (%s)", (part) => {
+    for (const lit of [false, true]) {
+      const row = bare(part);
+      row.toggleAttribute("data-highlighted", lit);
+      const held = { active: true } as const;
+      expect(partCascaded(row, "background-color", held)).toBe(
+        "var(--orz-menu-row-held)",
+      );
+      expect(partCascaded(row, "--orz-menu-row-held")).toBe(
+        "var(--orz-color-pressed)",
+      );
+      expect(partCascaded(row, "--tw-shadow", held)).toBe(
+        "var(--orz-shadow-pressed)",
+      );
+      expect(partCascaded(row, "translate", held)).toBeUndefined();
+      expect(partCascaded(row, "--tw-shadow")).toBeUndefined();
+    }
+  });
+
+  it("keep the picked one of several in a picked row's fill, lit or not, until it is held", () => {
+    for (const part of ["dropdown-menu-radio-item", "select-item"] as const) {
+      const row = bare(part, {}, { "data-state": "checked" });
+      const fill = "var(--orz-color-chosen)";
+      expect(partCascaded(row, "background-color"), part).toBe(fill);
+      row.setAttribute("data-highlighted", "");
+      expect(partCascaded(row, "background-color"), part).toBe(fill);
+      expect(partCascaded(row, "background-color", { active: true })).toBe(
+        "var(--orz-menu-row-held)",
+      );
+    }
+    // A row people tick has a box that says so.
+    const ticked = bare(
+      "dropdown-menu-checkbox-item",
+      {},
+      { "data-state": "checked" },
+    );
+    expect(partCascaded(ticked, "background-color")).toBeUndefined();
+  });
+
+  it("ring the row the keys are on, and not the one the pointer is on", () => {
+    for (const part of [
+      "dropdown-menu-item",
+      "dropdown-menu-checkbox-item",
+      "dropdown-menu-radio-item",
+      "dropdown-menu-sub-trigger",
+      "select-item",
+    ] as const) {
+      const pointed = bare(part, {}, { "data-highlighted": "" });
+      const keyed = bare(
+        part,
+        {},
+        { "data-highlighted": "", "data-from-keyboard": "" },
+      );
+      for (const [property, value] of [
+        ["outline-width", "var(--orz-focus-width)"],
+        ["outline-color", "var(--orz-ring)"],
+        ["outline-offset", "calc(var(--orz-focus-width) * -1)"],
+      ] as const) {
+        expect(partCascaded(keyed, property), `${part} ${property}`).toBe(
+          value,
+        );
+        // A browser takes the focus the pointer moved for a keyboard's.
+        expect(
+          partCascaded(pointed, property, { focusVisible: true }),
+          `${part} ${property}`,
+        ).not.toBe(value);
+      }
+    }
+  });
+
+  it("draw the icon before the words quieter than they are, and a mark in their ink", () => {
+    render(
+      <Menu>
+        <DropdownMenuItem>
+          <svg data-testid="icon" /> Open
+        </DropdownMenuItem>
+        <DropdownMenuItem intent="danger">
+          <svg data-testid="danger" /> Delete
+        </DropdownMenuItem>
+        <DropdownMenuItem>
+          <svg data-testid="own" className="text-tag-blue" /> Sync
+        </DropdownMenuItem>
+        <DropdownMenuRadioGroup value="a">
+          <DropdownMenuRadioItem value="a">Newest</DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </Menu>,
+    );
+    expect(partCascaded(screen.getByTestId("icon"), "color")).toBe(
+      drawn("dropdown-menu-item", "text-muted-foreground", "color"),
+    );
+    expect(partCascaded(screen.getByTestId("danger"), "color")).toBe("inherit");
+    expect(partCascaded(screen.getByTestId("own"), "color")).toBe(
+      drawn("dropdown-menu-item", "text-tag-blue", "color"),
+    );
+    const check = slot("dropdown-menu-radio-item-indicator").querySelector(
+      "svg",
+    );
+    if (check === null) throw new Error("no check");
+    expect(partCascaded(check, "color")).toBeUndefined();
   });
 
   it("leave a row in an intent unlit: the caller's words keep their colour", () => {
@@ -155,8 +278,8 @@ describe("DropdownMenu's rows", () => {
       variant: "default",
       intent: "danger",
     });
-    expect(partCascaded(row, "--orz-menu-item-lit")).toBeUndefined();
-    expect(partCascaded(screen.getByTestId("count"), "color")).toBe(
+    expect(partCascaded(row, "--orz-menu-item-lit", DARK)).toBeUndefined();
+    expect(partCascaded(screen.getByTestId("count"), "color", DARK)).toBe(
       drawn("dropdown-menu-item", "text-muted-foreground", "color"),
     );
   });
@@ -173,7 +296,7 @@ describe("DropdownMenu's rows", () => {
     });
   });
 
-  it("light whatever a caller coloured in a row of any kind, but for a check's box and a tag's ink", () => {
+  it("light whatever a caller coloured in a row of any kind on dark, but for a check's box and a tag's ink", () => {
     const inside = (row: string) => (
       <>
         <span data-testid={`${row} count`} className="text-muted-foreground" />
@@ -206,11 +329,11 @@ describe("DropdownMenu's rows", () => {
     );
     act(() => (slot("dropdown-menu-sub-trigger") as HTMLElement).focus());
     const color = (id: string) =>
-      partDeclaration(screen.getByTestId(id), "color");
+      partDeclaration(screen.getByTestId(id), "color", DARK);
     for (const row of ["item", "check", "radio", "sub"]) {
       for (const lit of ["count", "icon", "in the tag", "marker"])
         expect(color(`${row} ${lit}`), `${row} ${lit}`).toMatchObject({
-          value: ACCENT(),
+          value: INK,
           layer: "orz-over",
         });
       expect(color(`${row} tag`), `${row} tag`).toMatchObject({
@@ -220,7 +343,7 @@ describe("DropdownMenu's rows", () => {
     }
     const mark = slot("checkbox-mark");
     for (const el of [mark, ...mark.querySelectorAll("*")])
-      expect(partCascaded(el, "color")).not.toBe(ACCENT());
+      expect(partCascaded(el, "color", DARK)).not.toBe(INK);
   });
 
   // The look's rule is in a layer after the caller's utilities, so no weight of theirs keeps a colour
@@ -234,8 +357,8 @@ describe("DropdownMenu's rows", () => {
         </DropdownMenuItem>
       </Menu>,
     );
-    expect(partCascaded(screen.getByTestId("heavy"), "color")).toBe(ACCENT());
-    expect(partCascaded(screen.getByTestId("kept"), "color")).toBe(
+    expect(partCascaded(screen.getByTestId("heavy"), "color", DARK)).toBe(INK);
+    expect(partCascaded(screen.getByTestId("kept"), "color", DARK)).toBe(
       drawn("dropdown-menu-item", "text-destructive", "color"),
     );
   });
@@ -253,27 +376,23 @@ describe("DropdownMenu's rows", () => {
     );
     const trigger = slot("dropdown-menu-sub-trigger") as HTMLElement;
     expect(partCascaded(trigger, "background-color")).toBe(
-      drawn("dropdown-menu-sub-trigger", "bg-highlight", "background-color"),
+      "var(--orz-menu-row-lit)",
     );
     act(() => trigger.focus());
-    expect(partCascaded(trigger, "--orz-menu-item-lit")).toBe("1");
+    expect(partCascaded(trigger, "--orz-menu-item-lit", DARK)).toBe("1");
   });
 
-  it("set a shortcut in the highlight's words, an intent's row's too", () => {
+  it("set a shortcut quiet at a row's end, as far from the words as it is long", () => {
     render(
       <Menu>
-        <DropdownMenuItem intent="warning" data-highlighted="">
-          Archive{" "}
-          <DropdownMenuShortcut data-testid="lit">⌘E</DropdownMenuShortcut>
-        </DropdownMenuItem>
         <DropdownMenuItem>
-          Copy{" "}
-          <DropdownMenuShortcut data-testid="rest">⌘C</DropdownMenuShortcut>
+          Copy <DropdownMenuShortcut>⌘C</DropdownMenuShortcut>
         </DropdownMenuItem>
       </Menu>,
     );
-    expect(partCascaded(screen.getByTestId("lit"), "color")).toBe(ACCENT());
-    expect(partCascaded(screen.getByTestId("rest"), "color")).toBe(
+    const shortcut = slot("dropdown-menu-shortcut");
+    expect(partCascaded(shortcut, "margin-left")).toBe("auto");
+    expect(partCascaded(shortcut, "color")).toBe(
       drawn("dropdown-menu-shortcut", "text-muted-foreground", "color"),
     );
   });
@@ -300,7 +419,8 @@ describe("DropdownMenu's rows", () => {
       "dropdown-menu-sub-trigger",
     ] as const) {
       expect(partCascaded(slot(part), "padding-left"), part).toBe(
-        drawn(part, "pl-7", "padding-left"),
+        // The row's 9px, a 16px icon and the 9px after it.
+        drawn(part, "pl-[34px]", "padding-left"),
       );
     }
   });
@@ -431,13 +551,19 @@ describe("A filtering submenu", () => {
     expect(partCascaded(list, "overflow-y")).toBe("auto");
     expect(partCascaded(list, "flex")).toBe("1");
     expect(partCascaded(list, "padding-top")).toBe(
-      drawn("dropdown-menu-filter-list", "p-1", "padding-top"),
+      drawn("dropdown-menu-filter-list", "p-lip", "padding-top"),
+    );
+    // The box is a groove in the same lip as the rows, as tall as any search.
+    const groove = slot("dropdown-menu-filter-box");
+    expect(partCascaded(groove, "background-color")).toBe(
+      drawn("dropdown-menu-filter-box", "bg-groove", "background-color"),
+    );
+    expect(partCascaded(groove, "margin-left")).toBe(
+      drawn("dropdown-menu-filter-box", "m-lip", "margin-left"),
     );
     const box = screen.getByRole("combobox", { name: "Filter" });
     expect(readPart(box, "dropdown-menu-filter-input")).toEqual({});
-    expect(partCascaded(box, "height")).toMatch(
-      /^var\(--orz-spacing-control-lg\b/,
-    );
+    expect(partCascaded(box, "height")).toMatch(/^var\(--orz-spacing-control,/);
     expect(partCascaded(box, "height", { touch: true })).toMatch(
       /^var\(--orz-spacing-field-touch\b/,
     );
@@ -479,7 +605,7 @@ describe("FilterStatus", () => {
 });
 
 describe("DropdownMenuSeparator", () => {
-  it("is a hairline of the edge's colour", () => {
+  it("is a hairline as long as the rows' words", () => {
     render(
       <Menu>
         <DropdownMenuItem>Open</DropdownMenuItem>
@@ -489,7 +615,10 @@ describe("DropdownMenuSeparator", () => {
     const line = slot("dropdown-menu-separator");
     expect(partCascaded(line, "height")).toBe("1px");
     expect(partCascaded(line, "background-color")).toBe(
-      drawn("dropdown-menu-separator", "bg-border", "background-color"),
+      drawn("dropdown-menu-separator", "bg-hairline", "background-color"),
+    );
+    expect(partCascaded(line, "margin-left")).toBe(
+      drawn("dropdown-menu-item", "px-[9px]", "padding-left"),
     );
   });
 });
@@ -540,16 +669,41 @@ describe("Select", () => {
     const item = screen.getByRole("option", { name: /Apple/ });
     act(() => item.focus());
     expect(partCascaded(item, "background-color")).toBe(
-      drawn("select-item", "bg-highlight", "background-color"),
+      "var(--orz-menu-row-lit)",
     );
-    expect(partCascaded(item, "--orz-select-item-lit")).toBe("1");
-    // The focus's words reach the caller's own muted ones.
-    expect(partCascaded(screen.getByTestId("word"), "color")).toBe(
-      drawn("select-item", "text-foreground", "color"),
+    // On dark the focus's words reach the caller's own muted ones.
+    const word = screen.getByTestId("word");
+    expect(partCascaded(item, "--orz-select-item-lit")).toBeUndefined();
+    expect(partCascaded(word, "color")).toBe(
+      drawn("select-item", "text-muted-foreground", "color"),
     );
+    expect(partCascaded(item, "--orz-select-item-lit", DARK)).toBe("1");
+    expect(partCascaded(word, "color", DARK)).toBe(INK);
     // A tag keeps its ink.
-    expect(partCascaded(screen.getByTestId("tag"), "color")).toBe(
+    expect(partCascaded(screen.getByTestId("tag"), "color", DARK)).toBe(
       drawn("badge", "text-(--orz-badge-ink)", "color"),
+    );
+  });
+
+  it("draws an icon among an item's words quieter than they are", () => {
+    render(
+      <Select open defaultValue="a">
+        <SelectTrigger aria-label="Kind">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper">
+          <SelectItem value="a">
+            <svg data-testid="icon" /> Bug
+          </SelectItem>
+        </SelectContent>
+      </Select>,
+    );
+    const inItem = screen
+      .getAllByTestId("icon")
+      .find((icon) => icon.closest("[role=option]"));
+    if (inItem === undefined) throw new Error("no icon");
+    expect(partCascaded(inItem, "color")).toBe(
+      drawn("select-item", "text-muted-foreground", "color"),
     );
   });
 

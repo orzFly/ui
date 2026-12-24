@@ -33,16 +33,18 @@ const mobileOffset = safeOffset("16px");
 /**
  * What a toast draws over sonner's own stylesheet, which sonner inserts
  * outside any layer, so it beats every layer of a look and an app's
- * utilities alike: only an inline style draws over it. The overlay's shadow,
- * after the four empty layers Tailwind's shadow utilities stack before every
- * shadow, so it computes as each other overlay's; and the rule's colour for
- * the edge, which a rich-coloured or inverted toast would otherwise take from
- * sonner.
+ * utilities alike, and which writes a toast's shadow and its edge itself, in
+ * focus too: only an inline style draws over those. The overlay's shadow is
+ * the line round a toast, as round every overlay, so its border is the
+ * transparent one a contrast theme draws. Before it stand the four empty
+ * layers Tailwind's shadow utilities stack before every shadow, so it
+ * computes as each other overlay's; the look sets one of them while the toast
+ * has the focus.
  */
 const TOAST_STYLE: React.CSSProperties = {
   boxShadow:
-    "0 0 #0000, 0 0 #0000, 0 0 #0000, 0 0 #0000, var(--orz-shadow-overlay)",
-  borderColor: "var(--orz-border)",
+    "0 0 #0000, 0 0 #0000, 0 0 #0000, var(--orz-sonner-ring, 0 0 #0000), var(--orz-shadow-overlay)",
+  borderColor: "transparent",
 };
 
 /**

@@ -45,18 +45,15 @@
      from, never narrower than its trigger, and not its rows' width, which a filter would change
      with every key: the width sits in `:where()`, so a caller's class, or another family's
      attached width (a ThemeMenu's), replaces it. It is 24rem tall at most, capped to the room
-     Radix measures. Floating, it takes a menu's frame over the popover's, as DropdownMenuContent
-     draws its own: a field beside one opening a DropdownMenu or a Select opens the same depth of
-     surface; the sheet keeps the shared sheet's, and its sizes are inline. It slides after an
+     Radix measures; as a sheet its sizes are inline. It slides after an
      anchor that moved as fast as `--orz-filter-menu-slide` says, none under reduced motion: no CSS
      reads that variable, filter-menu.tsx reads it off the surface, so an app's own skin turns
      the slide on by setting it, which contract.json does not list;
-   - a submenu's surface (`orz-filter-menu-submenu-content`) is the same column, 15rem wide,
-     edged with a ring over the popover's own shadow, a step less deep than the menu, as
-     DropdownMenu's submenu is. Beside the menu its width is never capped to
+   - a submenu's surface (`orz-filter-menu-submenu-content`) is the same column, 15rem wide. Beside
+     the menu its width is never capped to
      the room beside it, which placing it measures (`data-below` absent): capped, it would always
-     fit, and stay there ever narrower rather than drop below its row. A ring is drawn outside the
-     box: against the menu's side the submenu's would run a pixel inside the menu's, stepping
+     fit, and stay there ever narrower rather than drop below its row. The ring round a surface is its
+     shadow's, outside the box: against the menu's side the submenu's would run a pixel inside the menu's, stepping
      where the submenu's top meets it; a pixel out, by the side Radix placed it on, the two are
      one line;
    - a placeholder's bar (`orz-filter-menu-placeholder-bar`, on a Skeleton) is 12px tall, the
@@ -80,8 +77,10 @@
     @apply filter-empty;
   }
 
+  /* As far in as this menu's own rows' words. */
   .orz-filter-menu-label {
     @apply menu-group-label;
+    padding-inline: 0.375rem;
   }
 
   .orz-filter-menu-row,
@@ -193,12 +192,9 @@
   :where(.orz-filter-menu-content) {
     @apply w-[max(var(--radix-popover-trigger-width,0px),18rem)];
   }
-  .orz-filter-menu-content:not([data-form="sheet"]) {
-    @apply border-0 shadow-overlay ring-1 ring-border;
-  }
 
   .orz-filter-menu-submenu-content {
-    @apply flex max-h-[min(24rem,var(--radix-popover-content-available-height,100dvh))] w-60 flex-col overflow-hidden border-0 p-0 ring-1 ring-border data-[side=left]:-ml-px data-[side=right]:ml-px;
+    @apply flex max-h-[min(24rem,var(--radix-popover-content-available-height,100dvh))] w-60 flex-col overflow-hidden p-0 data-[side=left]:-ml-px data-[side=right]:ml-px;
   }
   .orz-filter-menu-submenu-content:not([data-below]) {
     @apply max-w-none;

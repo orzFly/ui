@@ -83,7 +83,11 @@ function drawn(item: HTMLElement) {
         intent !== undefined &&
         partCascaded(item, "--orz-item-intent") ===
           `var(--orz-${COLOUR[intent]})` &&
-        partCascaded(icon, "color") === "var(--orz-item-ink)",
+        // A picked radio item's is a step nearer the page's ink on dark, and the ink itself on light.
+        /^var\(--orz-item-ink(-chosen)?\)$/.test(
+          partCascaded(item, "color") ?? "",
+        ) &&
+        partCascaded(icon, "color") === "inherit",
     };
   } finally {
     icon.remove();

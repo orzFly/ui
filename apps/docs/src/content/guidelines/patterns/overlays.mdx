@@ -112,8 +112,9 @@ of the menu's sheet, its box under the title bar, and the sheet sits on the keyb
 A menu that ticks marks each item with a box before its words, empty while it is off: a
 `DropdownMenuCheckboxItem` and a `FilterMenu` row under `selection="multiple"` draw the same box,
 with a dash in it for what is on only some of what is picked. A menu that picks one marks the pick
-with a check at the end of its row: a `DropdownMenuRadioItem`, and a `FilterMenu` row under single
-selection. So a menu that ticks says so before anything in it is ticked, and an item that toggles,
+with a check at the end of its row: a `DropdownMenuRadioItem`, a `SelectItem`, and a `FilterMenu`
+row under single selection. In the first two the row is also filled as a picked row of a table is, so
+it is found before the check is. So a menu that ticks says so before anything in it is ticked, and an item that toggles,
 **Watch**, reads apart from one that acts, **Copy link**, beside it.
 
 A short set the app fixes, such as Mail's few labels or a release's tags, is a `DropdownMenu` of
@@ -218,7 +219,8 @@ pointer's reach, and leaves the main window alone.
   takes `disableHoverableContent={false}`: it then catches the pointer as any overlay does, and
   stays open while the pointer crosses to it.
 - Menus are fully keyboard-driven: arrows move, Enter picks, typing a letter jumps to an item. In a
-  submenu with a filter box, typing filters it instead.
+  submenu with a filter box, typing filters it instead. The item the keys are on has the focus ring;
+  one under the pointer, which shows where it is itself, only a faint fill.
 - A menu people pick from, a `DropdownMenu` of radio or check items and a `FilterMenu` alike, opens
   at one width and never narrower than its trigger, so two pickers side by side open alike and one
   under a short button keeps its rows whole; a `DropdownMenu`'s longer rows widen it, up to the room

@@ -85,7 +85,7 @@ describe("the heading over a group of rows", () => {
       "List group",
     ].map((text) => type(screen.getByText(text)));
     expect(menu["font-weight"]).toBe(
-      drawn("dropdown-menu-label", "font-medium", "font-weight"),
+      drawn("dropdown-menu-label", "font-normal", "font-weight"),
     );
     for (const each of rest) expect(each).toEqual(menu);
   });

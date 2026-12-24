@@ -53,7 +53,7 @@ import {
 } from "../src/components/sheet.tsx";
 import { ToolbarButton } from "../src/components/toolbar.tsx";
 import { byName } from "./by-name.ts";
-import { drawn, partCascaded } from "./part-css.ts";
+import { drawn, partCascaded, partPx, px } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 /**
@@ -1149,6 +1149,73 @@ describe("overlay bodies leave a focus ring room above and below", () => {
   });
 });
 
+// The X and a title bar's commands are placed by numbers of their own, which have to come to the
+// middle of the title's line whatever height a pointer or a finger gives them.
+describe("a dialog's title row", () => {
+  it.each([
+    ["a pointer", {}],
+    ["a finger", { touch: true }],
+  ] as const)(
+    "has the X on the middle of the title's line under %s",
+    (_, on) => {
+      render(
+        <Dialog open>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Rename</DialogTitle>
+          </DialogContent>
+        </Dialog>,
+      );
+      const content = screen.getByRole("dialog");
+      const x = screen.getByRole("button", { name: "Close" });
+      const line =
+        partPx(content, "padding-top") +
+        px("var(--orz-text-title--line-height)") / 2;
+      expect(partPx(x, "top", on) + partPx(x, "height", on) / 2).toBe(line);
+    },
+  );
+
+  it.each([
+    ["a pointer", {}],
+    ["a finger", { touch: true }],
+  ] as const)(
+    "is as tall in a bar as alone, and as far down, under %s",
+    async (_, on) => {
+      const layout = stubToolbarLayout(1000);
+      try {
+        render(
+          <Dialog open>
+            <DialogContent showCloseButton={false} aria-describedby={undefined}>
+              <DialogTitleBar aria-label="report.pdf">
+                <DialogTitle>report.pdf</DialogTitle>
+                <DialogCloseButton />
+              </DialogTitleBar>
+            </DialogContent>
+          </Dialog>,
+        );
+        await act(async () => {});
+        const bar = screen.getByRole("toolbar", { name: "report.pdf" });
+        const x = screen.getByRole("button", { name: "Close" });
+        const room = [
+          "margin-top",
+          "margin-bottom",
+          "padding-top",
+          "padding-bottom",
+        ]
+          .map((side) => partPx(bar, side, on))
+          .reduce((sum, each) => sum + each, 0);
+        expect(partPx(bar, "margin-top", on)).toBe(
+          partPx(bar, "margin-bottom", on),
+        );
+        expect(room + partPx(x, "height", on)).toBe(
+          px("var(--orz-text-title--line-height)"),
+        );
+      } finally {
+        layout.restore();
+      }
+    },
+  );
+});
+
 describe("a DialogTitleBar short of room", () => {
   let layout: ReturnType<typeof stubToolbarLayout>;
   afterEach(() => layout.restore());
@@ -1176,21 +1243,20 @@ describe("a DialogTitleBar short of room", () => {
   const more = () =>
     document.querySelector<HTMLElement>("[data-slot=toolbar-overflow-trigger]");
 
-  it("rests its commands in quiet ink on the dialog's ground, its title in ink", async () => {
+  it("rests its commands in quiet ink, unruled, its title in ink", async () => {
     layout = stubToolbarLayout(1000);
     render(<Viewer />);
     await settle();
     const bar = screen.getByRole("toolbar", { name: "report.pdf" });
     for (const [property, from] of [
       ["color", "text-muted-foreground"],
-      ["--orz-card", "[--orz-card:var(--orz-background)]"],
-      ["border-bottom-width", "border-b"],
-      ["margin-top", "-mt-4"],
-      ["padding-left", "px-4"],
+      ["margin-left", "-ml-5"],
+      ["padding-left", "pl-5"],
     ] as const)
       expect(partCascaded(bar, property), property).toBe(
         drawn("dialog-title-bar", from, property),
       );
+    expect(partCascaded(bar, "border-bottom-width")).toBeUndefined();
     const title = document.querySelector("[data-slot=dialog-title]");
     if (title === null) throw new Error("no title");
     expect(title.hasAttribute("data-in-bar")).toBe(true);

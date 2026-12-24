@@ -407,7 +407,7 @@ describe("parts that space themselves on touch", () => {
 });
 
 describe("room on touch", () => {
-  it("sets the Dialog's corner X down by its hit area's overhang and in by its own room", () => {
+  it("leaves the Dialog's corner X's hit area inside the frame, which would clip it", () => {
     render(
       <Dialog open>
         <DialogContent aria-describedby={undefined}>
@@ -421,10 +421,10 @@ describe("room on touch", () => {
         expect(buttonCascaded(close, side, { touch }), side).toBe(
           "var(--orz-hit-room)",
         );
-    expect(buttonLengths(close, "top", TOUCH)).toEqual(
-      tokenPx("spacing-hit-field"),
-    );
-    expect(buttonLengths(close, "right", TOUCH)).toEqual([0, 0]);
+    const overhang = Math.max(...tokenPx("spacing-hit-field"));
+    for (const side of ["top", "right"] as const)
+      for (const length of buttonLengths(close, side, TOUCH) ?? [Number.NaN])
+        expect(length, side).toBeGreaterThanOrEqual(overhang);
   });
 
   it("makes a Card's header that holds a target and its footer the touch spacing tall, an icon button's own room at its end", () => {

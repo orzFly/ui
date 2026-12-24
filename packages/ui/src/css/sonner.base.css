@@ -1,6 +1,7 @@
 /* What a toast keeps with its look turned off: its status icons at the side of the box sonner
-   sets them in, as lucide draws one at 24px otherwise; and on touch the action's hit area, the
-   touch spacing around sonner's 24px button, as a Button's is. sonner sets none of these
+   sets them in, as lucide draws one at 24px otherwise; and on touch the hit area of each of its
+   buttons, the touch spacing around sonner's 24px action and cancel and its 20px close button, as a
+   Button's is. sonner sets none of these
    properties, so its own stylesheet, which no layer beats, leaves them to this one. Plain
    declarations, every token read with its theme.css value as a fallback, so a page without
    theme.css still gives the action a finger's room. */
@@ -17,11 +18,17 @@
 
   /* The hit area is a transparent ::after (theme.css, `hit-area`), so the drawn button stays
      sonner's. Positioned on touch only, where the ::after needs it. */
-  .orz-sonner-toast-action {
+  .orz-sonner-toast-action,
+  .orz-sonner-toast [data-cancel] {
     @variant touch {
       position: relative;
       contain: layout;
       vertical-align: middle;
+    }
+  }
+  .orz-sonner-toast-action,
+  .orz-sonner-toast :is([data-cancel], [data-close-button]) {
+    @variant touch {
       &::after {
         content: "";
         position: absolute;

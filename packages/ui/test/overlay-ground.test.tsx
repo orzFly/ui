@@ -211,14 +211,15 @@ describe("the other overlays", () => {
     const shown = await screen.findByText("Label removed");
     const item = shown.closest<HTMLElement>("[data-sonner-toast]");
     if (!item) throw new Error("no toast");
-    // Sonner paints the toast itself, from `--normal-bg`, which the Toaster
-    // sets to the popover's colour.
-    expect(
-      (
-        item.closest("[data-sonner-toaster]") as HTMLElement
-      ).style.getPropertyValue("--normal-bg"),
-    ).toBe("var(--orz-popover)");
-    // The toast hands the same colour down as the ground (sonner.css).
-    expect(partCascaded(item, "--orz-background")).toBe("var(--orz-popover)");
+    // sonner paints the toast itself, from `--normal-bg`, which the look sets to the face it hands
+    // down as the ground: the page's ink on light, a popover's colour on dark (sonner.css).
+    for (const name of ["--normal-bg", "--orz-background"])
+      expect(partCascaded(item, name), name).toBe("var(--orz-sonner-face)");
+    expect(partCascaded(item, "--orz-sonner-face")).toBe(
+      "var(--orz-foreground)",
+    );
+    expect(partCascaded(item, "--orz-sonner-face", { dark: true })).toBe(
+      "var(--orz-popover)",
+    );
   });
 });

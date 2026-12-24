@@ -38,6 +38,7 @@ const SET_ONCE: Record<string, string> = {
   "data-folded":
     "a column folded or opened by a click, which draws the column afresh: its cards leave or come",
   "data-fill": "a table's prop, set as it is drawn",
+  "data-styled": "whether sonner styles a toast, set as it is drawn",
   "data-toolbar-internal": "the toolbar's own parts, set as they are drawn",
   "data-pointer": "the pointer a page or an example forces, set once",
   "data-relayout":

@@ -64,6 +64,17 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "an avatar's sizes are its picture's, not a control's",
   },
   {
+    file: "ui/src/css/sonner.css",
+    utility: "shadow-(--orz-sonner-chip-rise)",
+    reason:
+      "the rim of a toast's button, in the toast's own ink: a block's shadow is made for a light face",
+  },
+  {
+    file: "ui/src/css/sonner.css",
+    utility: "box-shadow: none !important",
+    reason: "takes off the black ring sonner draws round a button in focus",
+  },
+  {
     file: "ui/src/css/switch.base.css",
     utility: "width: 2.25rem",
     reason:

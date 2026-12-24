@@ -6,19 +6,11 @@ import { partClass } from "../src/names/index.ts";
 import { partCascaded } from "./part-css.ts";
 import { contrast, mix, oklab, over, read, THEME } from "./theme-colour.ts";
 
-// Badge's look and a menu row's are their own CSS, written in the same classes.
+// Badge's look is its own CSS, written in the same classes.
 const BADGE = read("../src/css/badge.css");
-const MENU = read("../src/css/dropdown-menu.css");
 
-/** WCAG AA for normal-size text, which every badge and menu label is. */
+/** WCAG AA for normal-size text, which every badge and menu label is, and an icon in its ink. */
 const AA = 4.5;
-/** WCAG 1.4.11's floor for a graphical object such as a menu item's icon. */
-const NON_TEXT = 3;
-
-// Read off the look rather than transcribed, so retuning it without
-// re-measuring fails here instead of passing on a stale number.
-const MIX =
-  /^color-mix\(in oklab,\s*var\(--orz-item-ink\),\s*var\(--orz-foreground\) (\d+)%\)$/;
 
 /** The rows under their floor. */
 const under = (rows: { name: string; ratio: number }[], floor: number) =>
@@ -31,79 +23,133 @@ afterEach(() => {
   for (const el of made.splice(0)) el.remove();
 });
 
-/** A bare menu row in `intent`, highlighted or not, holding an icon; read from its look. */
-function row(intent: "danger" | "success" | "warning", highlighted: boolean) {
+/** A bare menu row in `intent`, holding an icon; read from its look. */
+function row(intent: "danger" | "success" | "warning") {
   const el = document.createElement("div");
   el.className = partClass("dropdown-menu-item", { intent });
-  if (highlighted) el.setAttribute("data-highlighted", "");
+  el.setAttribute("data-highlighted", "");
   el.append(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
   document.body.append(el);
   made.push(el);
   return el;
 }
 
-// A menu item in an intent draws its status colour, destructive for danger,
-// by one recipe, so each colour is measured on its own.
+/** The share and the ground of a `color-mix(in oklab, <colour> N%, <ground>)`, as the look has it. */
+function mixed(value: string | undefined, colour: string) {
+  const [, share, ground] =
+    new RegExp(
+      `^color-mix\\(\\s*in oklab, ${colour.replace(/[()]/g, "\\$&")} (\\d+)%, (.+?)\\s*\\)$`,
+    ).exec((value ?? "").replace(/\s+/g, " ")) ?? [];
+  if (!share || !ground) throw new Error(`no mix: ${value}`);
+  return { share: Number(share) / 100, ground };
+}
+
+// A menu item in an intent draws its words and its icon in its status's ink, destructive's for
+// danger, by one recipe: on the menu at rest; lit and held, on more of the colour, laid thin over
+// the menu on light, and on dark mixed into a ground below it, where the ink reads on a red.
 describe.each([
   ["danger", "destructive"],
   ["success", "success"],
   ["warning", "warning"],
 ] as const)("menu item contrast in the %s intent", (intent, colour) => {
-  const share = (highlighted: boolean) => {
-    const m = MIX.exec(partCascaded(row(intent, highlighted), "color") ?? "");
-    return m ? Number(m[1]) / 100 : null;
-  };
+  const read = (name: string, dark: boolean) =>
+    partCascaded(row(intent), name, { dark });
 
-  // Resting on the popover, and highlighted on the colour at /10 over it.
-  const surfaces = (tokens: Record<string, string>) => {
-    const popover = oklab(tokens.popover);
-    return [
-      { state: "rest", bg: popover },
-      { state: "highlight", bg: over(oklab(tokens[colour]), 0.1, popover) },
-    ] as const;
-  };
-
-  it("draws in its ink, the label mixed with --orz-foreground at rest and highlighted", () => {
-    expect(partCascaded(row(intent, false), "--orz-item-ink")).toBe(
-      `var(--orz-${colour}-ink)`,
+  it("draws its words and its icon in its ink", () => {
+    const el = row(intent);
+    expect(partCascaded(el, "--orz-item-ink")).toBe(`var(--orz-${colour}-ink)`);
+    expect(partCascaded(el, "--orz-item-intent")).toBe(`var(--orz-${colour})`);
+    expect(partCascaded(el, "color")).toBe("var(--orz-item-ink)");
+    expect(partCascaded(el.querySelector("svg") as Element, "color")).toBe(
+      "inherit",
     );
-    expect(partCascaded(row(intent, false), "--orz-item-intent")).toBe(
-      `var(--orz-${colour})`,
+    expect(partCascaded(el, "color", { active: true })).toBe(
+      "var(--orz-item-ink-held)",
     );
-    expect(partCascaded(row(intent, true), "background-color")).toBe(
-      "color-mix(in oklab, var(--orz-item-intent) 10%, transparent)",
-    );
-    // part-css never holds the dark scheme, so a tint of its own is looked for by its text.
-    expect(MENU).not.toContain("dark:data-highlighted:bg-(--orz-item-intent)");
-    expect({ rest: share(false), highlight: share(true) }).toEqual({
-      rest: expect.any(Number),
-      highlight: expect.any(Number),
-    });
   });
 
-  it("clears AA in every palette, at rest and highlighted", () => {
-    const shares = { rest: share(false), highlight: share(true) };
+  it("clears AA in every palette, at rest, picked, highlighted and held", () => {
+    const fills = {
+      light: {
+        lit: mixed(read("--orz-menu-row-lit", false), "var(--orz-item-intent)"),
+        held: mixed(
+          read("--orz-menu-row-held", false),
+          "var(--orz-item-intent)",
+        ),
+      },
+      dark: {
+        lit: mixed(read("--orz-menu-row-lit", true), "var(--orz-item-intent)"),
+        held: mixed(
+          read("--orz-menu-row-held", true),
+          "var(--orz-item-intent)",
+        ),
+      },
+    };
+    expect([
+      fills.light.lit.ground,
+      fills.light.held.ground,
+      fills.dark.lit.ground,
+      fills.dark.held.ground,
+    ]).toEqual([
+      "transparent",
+      "transparent",
+      "var(--orz-ground)",
+      "var(--orz-color-groove)",
+    ]);
+    // Part of the way to the page's ink: held on light, and picked on dark.
+    const step = (name: string, dark: boolean) => {
+      const value = (read(name, dark) ?? "").replace(/\s+/g, " ");
+      if (value === "var(--orz-item-ink)") return 0;
+      const share =
+        /^color-mix\(\s*in oklab, var\(--orz-item-ink\), var\(--orz-foreground\) (\d+)%\s*\)$/.exec(
+          value,
+        )?.[1];
+      if (share === undefined) throw new Error(`no step: ${value}`);
+      return Number(share) / 100;
+    };
+    const held = {
+      light: step("--orz-item-ink-held", false),
+      dark: step("--orz-item-ink-held", true),
+    };
+    const picked = {
+      light: step("--orz-item-ink-chosen", false),
+      dark: step("--orz-item-ink-chosen", true),
+    };
+    expect([held.light, held.dark, picked.light]).toEqual([
+      expect.any(Number),
+      0,
+      0,
+    ]);
+
     const rows = PALETTES.flatMap(({ name, scheme, tokens }) => {
+      const status = oklab(tokens[colour]);
       const ink = oklab(inksOf(tokens, scheme)[`${colour}-ink`]);
-      const foreground = oklab(tokens.foreground);
-      return surfaces(tokens).map(({ state, bg }) => ({
-        name: `${name} ${state}`,
-        ratio: contrast(mix(foreground, ink, shares[state] ?? 0), bg),
-      }));
+      const float = oklab(tokens.popover);
+      const fill = fills[scheme];
+      const { groove, chosen } = surfacesOf(tokens, scheme);
+      const on = (state: { share: number }, ground: typeof float) =>
+        scheme === "dark"
+          ? mix(status, ground, state.share)
+          : over(status, state.share, float);
+      const words = (share: number) =>
+        mix(oklab(tokens.foreground), ink, share);
+      return [
+        { name: `${name} rest`, ratio: contrast(ink, float) },
+        {
+          name: `${name} highlight`,
+          ratio: contrast(ink, on(fill.lit, oklab(tokens.background))),
+        },
+        {
+          name: `${name} held`,
+          ratio: contrast(words(held[scheme]), on(fill.held, groove)),
+        },
+        {
+          name: `${name} picked`,
+          ratio: contrast(words(picked[scheme]), chosen),
+        },
+      ];
     });
     expect(under(rows, AA)).toEqual([]);
-  });
-
-  it("keeps the icon in the ink above 3:1", () => {
-    const icon = row(intent, true).querySelector("svg") as Element;
-    expect(partCascaded(icon, "color")).toBe("var(--orz-item-ink)");
-    const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
-      surfaces(tokens).map(({ state, bg }) => ({
-        name: `${name} ${state}`,
-        ratio: contrast(oklab(inksOf(tokens, scheme)[`${colour}-ink`]), bg),
-      })),
-    );
-    expect(under(rows, NON_TEXT)).toEqual([]);
   });
 });
 

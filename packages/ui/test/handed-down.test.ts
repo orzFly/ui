@@ -49,10 +49,9 @@ it("holds what the lint asks of a skin to what the looks do themselves", () => {
       .flatMap(({ on }) => on)
       .filter((on) => !asked.some((each) => each.startsWith(on))),
   ).toEqual([
-    // Handed down where the look paints no `background`: the dialog's own ground, and what sonner
-    // and the terminal paint from variables of their own. A save bar has a fill only while it
-    // sticks, which the lint takes for a moment's.
-    ".orz-dialog-title-bar",
+    // Handed down where the look paints no `background`: what sonner and the terminal paint from
+    // variables of their own. A save bar has a fill only while it sticks, which the lint takes for a
+    // moment's.
     ".orz-save-bar",
     ".orz-sonner-toast",
     ".orz-ansi-view-fence",
@@ -113,6 +112,9 @@ it("leaves out the looks that set a token to draw themselves", () => {
     "tabs",
     // An item's name on a lid with an intent, in the lid's ink.
     "toolbar",
+    // On dark, where it is a popover's colour, it hands down the quiet words raised for one. On light
+    // it is the page's ink, and written in the page's ground.
+    "tooltip",
     // Where the focus ring of a row's rename field stands, and that a document has none.
     "tree",
     // Its tooltip is a popover's colour, with nothing drawn on a ground in it.
