@@ -184,7 +184,7 @@
         "role": "neutral",
         "displayName": "Key",
         "canonical": "var(--orz-card)",
-        "dark": "oklch(from var(--orz-card) calc(l + 0.016) c h)",
+        "dark": "oklch(from var(--orz-card) calc(l + 0.012) c h)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",

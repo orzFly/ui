@@ -10,7 +10,7 @@
    round dot in the muted colour. Each status is the mark's own class
    (`orz-file-status-mark--status-*`), as its `status` prop picks it.
 
-   In a row, a merged row's folders are parted by a slash a step fainter than the muted words. An
+   In a row, a merged row's folders are parted by a slash as muted as the words are. An
    ignored file's icon is muted and faded to 60%, as every row is drawn muted, so an ignored one
    fades further; on the current row it is not, the place outranking the status. That rule is
    this look's own, in orz.default, so the tree's fade of a cut or dragged row's icons, a rule of

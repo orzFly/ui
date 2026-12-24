@@ -68,7 +68,7 @@ const CODE =
 
 /** Faded because it is not in use now: a chart loading, a row cut or in the hand, a value there is none of. */
 const DORMANT =
-  "[data-faded], [data-cut], [data-dragging], [data-dimmed], [data-missing]";
+  "[data-faded], [data-cut], [data-dragging], [data-dimmed], [data-missing], .orz-query-box:has(input:disabled)";
 /** A browser rounds a channel another way than contrast.ts does, which moves a ratio by as much. */
 const ROUNDING = 0.04;
 

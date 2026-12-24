@@ -290,14 +290,14 @@ describe("FileTree's look", () => {
     }
   });
 
-  it("parts a merged row's folders with a fainter slash", () => {
+  it("parts a merged row's folders with a quiet slash", () => {
     files();
     const separator = item(".github / workflows").querySelector(
       "[data-slot=file-tree-separator]",
     ) as Element;
     expect(readPart(separator, "file-tree-separator")).not.toBeNull();
     expect(partCascaded(separator, "color")).toBe(
-      drawn("file-tree-separator", "text-muted-foreground/70", "color"),
+      drawn("file-tree-separator", "text-muted-foreground", "color"),
     );
   });
 

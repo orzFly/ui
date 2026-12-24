@@ -627,7 +627,8 @@ describe("orzui skin lint", () => {
       ).toEqual({
         code: 0,
         out: `${HEAD}${[
-          "  ground.css:1:39 .orz-card, .orz-dialog-content: --orz-background",
+          "  ground.css:1:39 .orz-card: --orz-background",
+          "  ground.css:1:39 .orz-dialog-content: --orz-background (its look sets --orz-muted-foreground too)",
           "  ground.css:2:30 .orz-pane--variant-sidebar: --orz-background (its look sets --orz-accent, --orz-accent-foreground too)",
           "  ground.css:3:29 .orz-masthead: --orz-background (its look sets --orz-tab-line-cue, --orz-tab-word-cue too)",
         ].join("\n")}\n`,
