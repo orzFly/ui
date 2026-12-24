@@ -42,16 +42,23 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type Cdp, findChromium, launchChromium } from "./chromium.ts";
+import { findChromium, launchChromium } from "./chromium.ts";
 import { assertServedFrom } from "./served-tree.ts";
 import { moduleSlots, readStoryList } from "./story-lists.ts";
+import {
+  delay,
+  openTab,
+  READY,
+  SETTLE,
+  type Tab,
+  waitFor,
+} from "./story-tab.ts";
 import { loadAtStorySize } from "./story-viewport.ts";
 import type { Pointer } from "./visual-pointer.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT = join(ROOT, ".tmp/style-probe");
-const WIDTH = 1280;
-const HEIGHT = 800;
+const SIZE = { width: 1280, height: 800 };
 const VARIANTS = [
   { pointer: "fine", mode: "light" },
   { pointer: "fine", mode: "dark" },
@@ -199,76 +206,6 @@ function parseArgs(argv: string[]): { compare: [string, string] } | Options {
   };
 }
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function openTab(cdp: Cdp) {
-  // A context per tab, as visual-check.ts keeps: tabs on one origin share a theme store.
-  const { browserContextId } = await cdp.send<{ browserContextId: string }>(
-    "Target.createBrowserContext",
-  );
-  const { targetId } = await cdp.send<{ targetId: string }>(
-    "Target.createTarget",
-    { url: "about:blank", browserContextId },
-  );
-  const { sessionId } = await cdp.send<{ sessionId: string }>(
-    "Target.attachToTarget",
-    { targetId, flatten: true },
-  );
-  const send = <T = Record<string, unknown>>(
-    method: string,
-    params?: Record<string, unknown>,
-  ) => cdp.send<T>(method, params, sessionId);
-  await send("Page.enable");
-  await send("Runtime.enable");
-  await send("Emulation.setDeviceMetricsOverride", {
-    width: WIDTH,
-    height: HEIGHT,
-    deviceScaleFactor: 1,
-    mobile: false,
-  });
-  await send("Emulation.setFocusEmulationEnabled", { enabled: true });
-  const evaluate = async <T>(expression: string): Promise<T> => {
-    const { result, exceptionDetails } = await send<{
-      result: { value: T };
-      exceptionDetails?: { text: string; exception?: { description?: string } };
-    }>("Runtime.evaluate", {
-      expression,
-      awaitPromise: true,
-      returnByValue: true,
-    });
-    if (exceptionDetails) {
-      throw new Error(
-        exceptionDetails.exception?.description ?? exceptionDetails.text,
-      );
-    }
-    return result.value;
-  };
-  return {
-    send,
-    evaluate,
-    close: () => cdp.send("Target.disposeBrowserContext", { browserContextId }),
-  };
-}
-type Tab = Awaited<ReturnType<typeof openTab>>;
-
-// Storybook's own render phases; a story is ready once its render, and any play function, is over.
-const READY = `(() => {
-  const phase = window.__STORYBOOK_PREVIEW__?.currentRender?.phase;
-  return ["completed", "finished", "errored", "aborted"].includes(phase) ||
-    document.body?.classList.contains("sb-show-errordisplay") === true;
-})()`;
-
-// Every running animation jumps to its end, a transition a forced state started included, so
-// what is read is where the state comes to rest; one that never ends is dropped.
-const SETTLE = `(() => {
-  for (const animation of document.getAnimations()) {
-    const timing = animation.effect?.getComputedTiming();
-    if (timing && timing.iterations !== Infinity) animation.finish();
-    else animation.cancel();
-  }
-  return true;
-})()`;
-
 /**
  * An expression that marks the picked elements and their descendants and gives each its key, in
  * document order: the picker's label (the data-slot) and the element's accessible name, `#n` for
@@ -341,14 +278,6 @@ const read = (index: number) => `(() => {
   return out;
 })()`;
 
-async function waitFor(tab: Tab, expression: string, timeout: string) {
-  const start = Date.now();
-  while (!(await tab.evaluate<boolean>(expression))) {
-    if (Date.now() - start > 30_000) throw new Error(timeout);
-    await delay(50);
-  }
-}
-
 async function probeStory(
   tab: Tab,
   options: Options,
@@ -359,7 +288,7 @@ async function probeStory(
     `theme:default_${variant.mode}`,
     `pointer:${variant.pointer}`,
   ];
-  await loadAtStorySize(tab, { width: WIDTH, height: HEIGHT }, async () => {
+  await loadAtStorySize(tab, SIZE, async () => {
     await tab.send("Page.navigate", {
       url: `${options.url}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story&globals=${globals.join(";")}`,
     });
@@ -474,7 +403,7 @@ async function runProbe(options: Options) {
         variants.map((variant) => ({ story, variant })),
       );
       const worker = async () => {
-        let tab = await openTab(browser.cdp);
+        let tab = await openTab(browser.cdp, SIZE);
         for (let job = queue.shift(); job !== undefined; job = queue.shift()) {
           const name = fileOf(job.story, job.variant);
           let attempt = 0;
@@ -493,7 +422,7 @@ async function runProbe(options: Options) {
               break;
             } catch (error) {
               await tab.close().catch(() => {});
-              tab = await openTab(browser.cdp);
+              tab = await openTab(browser.cdp, SIZE);
               if (++attempt < 2) continue;
               failures.push(`${name}: ${(error as Error).message}`);
               console.warn(`  failed: ${name}: ${(error as Error).message}`);
