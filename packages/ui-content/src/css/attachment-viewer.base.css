@@ -8,7 +8,7 @@
    a dialog, and stays a modal. The pane scrolls what is taller than it, and tells the renderer in
    it how tall it may be (`--orz-attachment-pane-height`): three quarters of the window, or, maximized,
    its own height. A view that fills it edge to edge (`data-content-flush`) scrolls itself, so its
-   pane does not, and gets the height less the rule under it (attachment-viewer.css); maximized,
+   pane does not, and gets the height less the rules over and under it (attachment-viewer.css); maximized,
    that has to be a container's height, as a percentage resolves to no cap through a view's
    wrappers of auto height, and a code file would run past the pane's foot.
 
@@ -45,7 +45,7 @@
     --orz-attachment-pane-height: 75vh;
     &:has(> [data-content-flush]) {
       overflow: hidden;
-      --orz-attachment-pane-height: calc(75vh - 1px);
+      --orz-attachment-pane-height: calc(75vh - 2px);
     }
   }
   .orz-attachment-viewer[data-maximized]

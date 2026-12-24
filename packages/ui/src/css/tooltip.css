@@ -1,6 +1,9 @@
-/* Tooltip's default look: a short label in a chip of the page's words reversed, its corner the
-   overlay's capped to a chip's, with an arrow at the trigger in the same colour. A key cap at its
-   end stands nearer the edge, the cap's own box being room enough (kbd.css draws the cap in it).
+/* Tooltip's default look: a short label in a chip with an arrow at the trigger in the same colour,
+   its corner the overlay's capped to a chip's. On light it is the page's words reversed; on dark,
+   where that would be the brightest thing on the screen, a small float as a menu is. The two are
+   values of its own, `--orz-tooltip-face` and what it is written in, which the arrow and the chip
+   both read. A key cap at its end stands nearer the edge, the cap's own box being room enough
+   (kbd.css draws the cap in it).
 
    Radix gives a tooltip `data-state` `delayed-open`, `instant-open` or `closed`, never `open`: it
    enters only when it opened after the delay, and opens at once while another is open. The
@@ -10,16 +13,23 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-tooltip-content {
-    @apply inline-flex origin-[var(--radix-tooltip-content-transform-origin,center)] items-center gap-1.5 rounded-[min(var(--orz-radius-overlay),8px)] bg-foreground px-3 py-1.5 text-ui-sm text-background duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-(--orz-overlay-zoom) data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
+    --orz-tooltip-face: var(--orz-foreground);
+    @apply contrast-edge inline-flex origin-[var(--radix-tooltip-content-transform-origin,center)] items-center gap-[7px] rounded-[min(var(--orz-radius-overlay),6px)] bg-(--orz-tooltip-face) px-[9px] py-1 text-ui-sm font-medium text-background dark:text-popover-foreground dark:shadow-overlay dark:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-(--orz-overlay-zoom) data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
+  }
+  .orz-tooltip-content {
+    @variant dark {
+      --orz-tooltip-face: var(--orz-popover);
+    }
   }
   .orz-tooltip-content:has(.orz-kbd) {
-    @apply pr-1.5;
+    @apply pr-[5px];
   }
 
   .orz-tooltip-arrow {
-    @apply block fill-foreground;
+    @apply block fill-(--orz-tooltip-face);
   }
 }

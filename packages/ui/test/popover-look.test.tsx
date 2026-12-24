@@ -53,7 +53,7 @@ describe("a popover floating beside its trigger", () => {
     expect(surface.style.width).toBe("");
     expect(surface.style.minHeight).toBe("10rem");
     for (const [property, classes] of [
-      ["padding-top", "p-1"],
+      ["padding-top", "p-lip"],
       ["border-radius", "rounded-overlay"],
       ["--tw-shadow", "shadow-overlay"],
       ["z-index", "z-50"],
@@ -109,8 +109,9 @@ describe("a popover drawn as a FilterMenu's sheet", () => {
     const surface = open(true, "right");
     for (const [property, classes] of [
       ["padding-top", "p-0"],
-      ["border-radius", "rounded-none"],
-      ["border-top-width", "border-t"],
+      // It stands on the screen's edge: only its upper corners are round.
+      ["border-top-left-radius", "rounded-t-overlay"],
+      ["border-top-width", "border-0"],
       ["display", "flex"],
       ["flex-direction", "flex-col"],
       ["z-index", "z-50"],
@@ -120,6 +121,7 @@ describe("a popover drawn as a FilterMenu's sheet", () => {
         drawn("popover-content", classes, property),
       );
     for (const property of [
+      "border-bottom-left-radius",
       "--tw-enter-scale",
       "--tw-enter-translate-x",
       "transform-origin",

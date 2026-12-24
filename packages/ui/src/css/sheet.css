@@ -1,8 +1,8 @@
 /* Sheet's default look: a surface in the popover's colours and shadowed, with an edge where it
    meets the page, which slides in from its side as it fades in, and slides back out. The
-   overlay fades with it; a dim one (`overlay="dim"`) also shades the page and blurs it where the
-   browser can, while a clear one draws nothing and still catches the outside click, so the page
-   behind stays visible without becoming interactive. A part inside that paints the ground it
+   overlay fades with it; a dim one (`overlay="dim"`) also shades the page, while a clear one draws
+   nothing and still catches the outside click, so the page behind stays visible without becoming
+   interactive. A part inside that paints the ground it
    sits on paints the sheet's, as it does a card's: the content hands its fill down as
    `--orz-background`.
 
@@ -26,7 +26,7 @@
     @apply duration-(--orz-duration-overlay) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0;
   }
   .orz-sheet-overlay--overlay-dim {
-    @apply bg-scrim supports-backdrop-filter:backdrop-blur-xs;
+    @apply bg-scrim;
   }
 
   .orz-sheet-content {
@@ -58,7 +58,7 @@
   }
 
   .orz-sheet-title {
-    @apply flex items-center gap-2 font-heading text-title font-medium text-foreground;
+    @apply flex items-center gap-2 font-heading text-title font-semibold text-foreground;
   }
 
   .orz-sheet-description {

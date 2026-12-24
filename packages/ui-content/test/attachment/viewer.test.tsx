@@ -273,16 +273,17 @@ describe("AttachmentViewer body", () => {
     );
     const pane = document.querySelector("[data-slot=dialog-body]") as Element;
     expect(partCascaded(pane, "overflow")).toBe("hidden");
-    // Less the rule under it.
+    // Less the rules over and under it.
     expect(partCascaded(pane, "--orz-attachment-pane-height")).toBe(
-      "calc(75vh - 1px)",
+      "calc(75vh - 2px)",
     );
     expect(partCascaded(pane, "margin-left")).toBe(
-      drawn("dialog-body", "-mx-4", "margin-left"),
+      drawn("dialog-body", "-mx-5", "margin-left"),
     );
-    expect(partCascaded(pane, "border-bottom-width")).toBe(
-      drawn("dialog-body", "border-b", "border-bottom-width"),
-    );
+    for (const edge of ["border-top-width", "border-bottom-width"])
+      expect(partCascaded(pane, edge), edge).toBe(
+        drawn("dialog-body", "border-y", edge),
+      );
   });
 
   it("asks before drawing an over-cap text file, then draws it", () => {

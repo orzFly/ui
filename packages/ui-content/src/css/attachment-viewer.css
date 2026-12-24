@@ -7,7 +7,7 @@
    footer are, a renderer drawing to its own edges and the scrollbar standing by it rather than on
    the frame, and gives up a dialog body's room above and below, which would come out of the
    height it hands down. A view that fills it (`data-content-flush` on its root) runs out to the
-   dialog's sides and up against the title bar, over a rule to the footer, and is told how far in
+   dialog's sides and up against the title bar, between two rules, and is told how far in
    the title bar's words start (`--orz-content-inset`), for a strip of its own.
 
    The title is set as code where it is a file's name (`data-mono`) and not where it is an author's
@@ -92,7 +92,7 @@
     @apply m-0 p-0;
   }
   .orz-attachment-viewer-pane:has(> [data-content-flush]) {
-    @apply -mx-4 -mt-4 border-b [--orz-content-inset:--spacing(4)];
+    @apply -mx-5 -mt-[9px] border-y [--orz-content-inset:--spacing(5)] touch:-mt-[5px];
   }
   .orz-attachment-viewer-pages {
     @apply gap-1;

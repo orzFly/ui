@@ -1727,7 +1727,7 @@ describe("QueryBox · groups", () => {
     ) as HTMLElement;
     for (const [property, classes] of [
       ["font-size", "text-ui-sm"],
-      ["font-weight", "font-medium"],
+      ["font-weight", "font-normal"],
       ["color", "text-muted-foreground"],
       ["padding-left", "px-2"],
       ["padding-top", "pt-1.5"],

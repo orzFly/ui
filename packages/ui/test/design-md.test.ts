@@ -300,6 +300,8 @@ describe("DESIGN.md colours", () => {
     "well",
     "code",
     "groove",
+    "row-lit",
+    "row-chosen",
   ];
 
   it("writes each palette colour as the default palette's light side, in hex", () => {

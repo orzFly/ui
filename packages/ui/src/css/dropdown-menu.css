@@ -3,34 +3,33 @@
 
    One element, two forms. A menu and a submenu are each one surface, a sheet on a phone
    (`[data-form="sheet"]`) and floating elsewhere, so every rule that draws only the floating
-   form, its corner, padding, shadow and ring, the origin it grows from, its zoom and its slide
-   out of the side it opens on, is scoped `:not([data-form="sheet"])`: the sheet inherits none
-   of it, not even a zoom or a slide a theme sets its tokens for. The sheet is the shared
-   `menu-sheet` look (shared/menu-sheet.css), as Select's and Popover's are; a submenu's sheet
-   takes its menu's place with no motion, as what changes is what the sheet holds. Either form
-   hands its own colour down as the ground, as a popover does: portalled to the page's root, it
-   would otherwise hand down the page's, and a tag mixing its fill with the ground came out a step
-   darker than on a card.
+   form, its corner, padding and shadow, the origin it grows from, its zoom and its slide out of
+   the side it opens on, is scoped `:not([data-form="sheet"])`: the sheet inherits none of it, not
+   even a zoom or a slide a theme sets its tokens for. Floating it is the shared `float-surface`
+   (shared/float-surface.css), its rows set in by the lip, so a lit row's corners run with the
+   menu's own; as a sheet the shared `menu-sheet` (shared/menu-sheet.css), as Select's and
+   Popover's are; a submenu's sheet takes its menu's place with no motion, as what changes is what
+   the sheet holds. Either form hands its own colour down as the ground, as a popover does:
+   portalled to the page's root, it would otherwise hand down the page's.
 
-   A floating submenu is drawn as an overlay is, a step less deep than its menu, which sits on
-   the page. Filtering, its box stays put over the list, which scrolls (the base's), and the
-   padding is the list's.
+   Filtering, a submenu's box stays put over the list, which scrolls (the base's), and the padding
+   is the list's. The box is a groove, as any search is, in the same lip the rows stand in. It holds
+   the keyboard for as long as the menu is open, so it draws no ring: one would say nothing.
 
-   A row is a line of the UI's text with its icons, a 16px square each where an icon sets no
-   size of its own (shared/rows.css, `row-icons`). Highlighted (`data-highlighted`, or a
-   submenu's trigger focused or open), it takes the highlight's fill, the full ink and the state cue.
-   The highlight's text colour reaches everything in the row, the caller's icons and words
-   included, as a row in a menu reads as one: the state sets `--orz-menu-item-lit`, and `lit-ink`
-   (shared/rows.css) under a container query on it colours what is inside. A rule over the state
-   that named everything in the row (`[data-highlighted] *`) would restyle everything under any
-   element that toggles the state.
+   A row is the shared `menu-row` (shared/rows.css) with its icons, a 16px square each where an icon
+   sets no size of its own. Highlighted (`data-highlighted`, or a submenu's trigger focused or open),
+   it is lit, and ringed as well where the keys brought it there (`data-from-keyboard`); the one
+   picked of several keeps the fill of a picked row, lit or not; and held down any of them sinks. On dark the lit row's ink reaches everything in it, the caller's icons and words
+   included: the state sets `--orz-menu-item-lit`, and `lit-ink` under a container query on it
+   colours what is inside. A rule over the state that named everything in the row
+   (`[data-highlighted] *`) would restyle everything under any element that toggles the state.
 
    A row in an intent (`--intent-success`, `-warning`, `-danger`, the palette's destructive) is
-   written and drawn in its status colour: its icons in the colour's ink, which is held to 4.5:1
-   on the menu, and its words in that ink with 65% of the foreground mixed in, as the ink alone
-   falls short on the tint a highlighted row is filled with (test/destructive-contrast.test.ts
-   measures both for each colour). The intents come after the plain highlight, which they replace
-   at its weight. A destructive item is the danger intent, which the component writes for it.
+   written and drawn in its status's ink. Lit, it is washed in the colour, laid thin over the menu on
+   light; on dark it goes down to the page's own ground, as the ink on a lighter red would not read.
+   Held, on light it takes more of the colour and its words go halfway to the page's ink, for the
+   same reason, as they go most of the way on dark while it is the one picked. test/destructive-contrast.test.ts measures each. A destructive item is the danger
+   intent, which the component writes for it.
 
    `MARK_ROOM` (`orz-dropdown-menu-mark-room`) is the room a row keeps at its end for a mark,
    checked or not: a part of this family on rows of others (a breadcrumb's or a tab bar's menu),
@@ -38,21 +37,17 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
+@reference "./shared/float-surface.css";
 @reference "./shared/menu-sheet.css";
 @reference "./shared/rows.css";
 @reference "./shared/filter.css";
 
 @layer orz.default {
-  .orz-dropdown-menu-content,
-  .orz-dropdown-menu-sub-content {
-    @apply [--orz-background:var(--orz-popover)];
-  }
-
-  .orz-dropdown-menu-content:not([data-form="sheet"]) {
-    @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
-  }
-  .orz-dropdown-menu-sub-content:not([data-form="sheet"]) {
-    @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
+  :is(.orz-dropdown-menu-content, .orz-dropdown-menu-sub-content):not(
+    [data-form="sheet"]
+  ) {
+    @apply float-surface origin-[var(--radix-dropdown-menu-content-transform-origin,center)] p-lip;
   }
   .orz-dropdown-menu-sub-content:not([data-form="sheet"])[data-filtering] {
     @apply p-0;
@@ -71,7 +66,7 @@
     @apply menu-sheet-list;
   }
   .orz-dropdown-menu-filter-list {
-    @apply p-1;
+    @apply p-lip;
   }
   .orz-dropdown-menu-filter-empty {
     @apply filter-empty;
@@ -83,15 +78,36 @@
     .orz-dropdown-menu-radio-item,
     .orz-dropdown-menu-sub-trigger
   ) {
-    @apply cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui outline-hidden select-none data-disabled:opacity-50;
+    @apply menu-row data-disabled:opacity-50;
   }
   :is(
     .orz-dropdown-menu-item,
     .orz-dropdown-menu-checkbox-item,
     .orz-dropdown-menu-radio-item
-  ) {
-    @apply data-highlighted:bg-highlight data-highlighted:text-foreground data-highlighted:state-cue;
+  )[data-highlighted],
+  .orz-dropdown-menu-sub-trigger:is(:focus, [data-state="open"]) {
+    @apply menu-row-lit;
   }
+  .orz-dropdown-menu-radio-item[data-state="checked"] {
+    @apply menu-row-chosen;
+  }
+  :is(
+    .orz-dropdown-menu-item,
+    .orz-dropdown-menu-checkbox-item,
+    .orz-dropdown-menu-radio-item,
+    .orz-dropdown-menu-sub-trigger
+  )[data-from-keyboard] {
+    @apply menu-row-keyed;
+  }
+  :is(
+    .orz-dropdown-menu-item,
+    .orz-dropdown-menu-checkbox-item,
+    .orz-dropdown-menu-radio-item,
+    .orz-dropdown-menu-sub-trigger
+  ):active {
+    @apply menu-row-held;
+  }
+
   :is(
     .orz-dropdown-menu-item,
     .orz-dropdown-menu-checkbox-item,
@@ -106,22 +122,21 @@
     .orz-dropdown-menu-radio-item--intent-success,
     .orz-dropdown-menu-radio-item--intent-warning,
     .orz-dropdown-menu-radio-item--intent-danger
-  ) {
-    @apply [--orz-menu-item-lit:1];
-  }
-  .orz-dropdown-menu-sub-trigger {
-    @apply focus:bg-highlight focus:text-foreground focus:state-cue focus:[--orz-menu-item-lit:1] data-open:bg-highlight data-open:text-foreground data-open:state-cue;
+  ),
+  .orz-dropdown-menu-sub-trigger:is(:focus, [data-state="open"]) {
+    @apply dark:[--orz-menu-item-lit:1];
   }
   .orz-dropdown-menu-sub-trigger-icon {
     @apply ml-auto;
   }
+  /* As far in as the words after an icon. */
   :is(
     .orz-dropdown-menu-item,
     .orz-dropdown-menu-radio-item,
     .orz-dropdown-menu-sub-trigger,
     .orz-dropdown-menu-label
   )[data-inset] {
-    @apply pl-7;
+    @apply pl-[34px];
   }
 
   :is(
@@ -145,6 +160,14 @@
   ) {
     @apply [--orz-item-intent:var(--orz-destructive)] [--orz-item-ink:var(--orz-destructive-ink)];
   }
+  /* Before the rule for the held row, which it weighs as much as. */
+  :is(
+    .orz-dropdown-menu-radio-item--intent-success,
+    .orz-dropdown-menu-radio-item--intent-warning,
+    .orz-dropdown-menu-radio-item--intent-danger
+  )[data-state="checked"] {
+    @apply text-(--orz-item-ink-chosen);
+  }
   :is(
     .orz-dropdown-menu-item--intent-success,
     .orz-dropdown-menu-item--intent-warning,
@@ -156,7 +179,53 @@
     .orz-dropdown-menu-radio-item--intent-warning,
     .orz-dropdown-menu-radio-item--intent-danger
   ) {
-    @apply text-[color-mix(in_oklab,var(--orz-item-ink),var(--orz-foreground)_65%)] data-highlighted:bg-(--orz-item-intent)/10 data-highlighted:text-[color-mix(in_oklab,var(--orz-item-ink),var(--orz-foreground)_65%)];
+    --orz-menu-row-lit: color-mix(
+      in oklab,
+      var(--orz-item-intent) 10%,
+      transparent
+    );
+    --orz-menu-row-held: color-mix(
+      in oklab,
+      var(--orz-item-intent) 18%,
+      transparent
+    );
+    --orz-item-ink-held: color-mix(
+      in oklab,
+      var(--orz-item-ink),
+      var(--orz-foreground) 50%
+    );
+    --orz-item-ink-chosen: var(--orz-item-ink);
+    @apply text-(--orz-item-ink) active:text-(--orz-item-ink-held);
+  }
+  :is(
+    .orz-dropdown-menu-item--intent-success,
+    .orz-dropdown-menu-item--intent-warning,
+    .orz-dropdown-menu-item--intent-danger,
+    .orz-dropdown-menu-checkbox-item--intent-success,
+    .orz-dropdown-menu-checkbox-item--intent-warning,
+    .orz-dropdown-menu-checkbox-item--intent-danger,
+    .orz-dropdown-menu-radio-item--intent-success,
+    .orz-dropdown-menu-radio-item--intent-warning,
+    .orz-dropdown-menu-radio-item--intent-danger
+  ) {
+    @variant dark {
+      --orz-menu-row-lit: color-mix(
+        in oklab,
+        var(--orz-item-intent) 13%,
+        var(--orz-ground)
+      );
+      --orz-menu-row-held: color-mix(
+        in oklab,
+        var(--orz-item-intent) 10%,
+        var(--orz-color-groove)
+      );
+      --orz-item-ink-held: var(--orz-item-ink);
+      --orz-item-ink-chosen: color-mix(
+        in oklab,
+        var(--orz-item-ink),
+        var(--orz-foreground) 65%
+      );
+    }
   }
 
   .orz-dropdown-menu-mark-place {
@@ -168,27 +237,23 @@
   }
 
   .orz-dropdown-menu-separator {
-    @apply -mx-1 my-1 bg-border;
+    @apply menu-separator;
   }
 
   .orz-dropdown-menu-shortcut {
-    @apply ml-auto text-ui-sm tracking-widest text-muted-foreground;
-  }
-  :where(.orz-dropdown-menu-item)[data-highlighted]
-    .orz-dropdown-menu-shortcut {
-    @apply text-foreground;
+    @apply ml-auto pl-3 text-ui-sm text-muted-foreground;
   }
 
   .orz-dropdown-menu-filter-box {
-    @apply flex items-center gap-2 border-b px-2.5;
+    @apply contrast-edge m-lip mb-0 flex shrink-0 items-center gap-[7px] rounded-control bg-groove px-[9px] text-muted-foreground shadow-groove;
   }
   .orz-dropdown-menu-filter-icon {
-    @apply shrink-0 text-muted-foreground;
+    @apply shrink-0 translate-y-(--orz-sunken-centre);
   }
   /* 16px text below `md` and on touch, which iOS Safari needs not to zoom the page into the
      focused box, and the UI's size with a mouse on a wide screen, as Input's. */
   .orz-dropdown-menu-filter-input {
-    @apply bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-ui touch:text-base;
+    @apply bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-ui touch:text-base;
   }
 }
 
@@ -200,9 +265,9 @@
     .orz-dropdown-menu-radio-item,
     .orz-dropdown-menu-sub-trigger
   ) {
-    @apply row-icons;
+    @apply menu-row-icons;
   }
-  /* An icon a row in an intent holds, in the colour's ink. */
+  /* An icon a row in an intent holds, in the words' ink. */
   :is(
     .orz-dropdown-menu-item--intent-success,
     .orz-dropdown-menu-item--intent-warning,
@@ -214,7 +279,7 @@
     .orz-dropdown-menu-radio-item--intent-warning,
     .orz-dropdown-menu-radio-item--intent-danger
   ) {
-    @apply [&>svg]:text-(--orz-item-ink);
+    @apply [&>svg]:text-[inherit];
   }
 
   .orz-dropdown-menu-mark-room {

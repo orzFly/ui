@@ -99,7 +99,7 @@ describe("typography", () => {
       ["sheet", "sheet-title"],
     ]) {
       expect(partClasses(look, [`orz-${part}`]).split(" "), part).toEqual(
-        expect.arrayContaining(["font-heading", "text-title", "font-medium"]),
+        expect.arrayContaining(["font-heading", "text-title", "font-semibold"]),
       );
     }
     expect(partClasses("card", ["orz-card-title"]).split(" ")).toEqual(
@@ -110,7 +110,7 @@ describe("typography", () => {
         "apps/docs/src/content/guidelines/foundations/typography.mdx",
       ).replace(/\s+/g, " "),
     ).toContain(
-      "`DialogTitle` and `SheetTitle` are `font-heading text-title font-medium`, a `CardTitle` is a module's name in its ruled header, `font-heading text-ui-sm font-semibold`, a `Badge` is `text-ui-xs`, a `dot` the size of the words it is set among, and a count after a label is a part drawn as the scale says: `NavListCount` and `TreeCount` at a row's end, `SegmentedControlCount` and `ToolbarCount` in a segment or a command, those two in the label's own colour once it is pressed.",
+      "`DialogTitle` and `SheetTitle` are `font-heading text-title font-semibold`, a `CardTitle` is a module's name in its ruled header, `font-heading text-ui-sm font-semibold`, a `Badge` is `text-ui-xs`, a `dot` the size of the words it is set among, and a count after a label is a part drawn as the scale says: `NavListCount` and `TreeCount` at a row's end, `SegmentedControlCount` and `ToolbarCount` in a segment or a command, those two in the label's own colour once it is pressed.",
     );
   });
 

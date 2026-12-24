@@ -36,6 +36,7 @@ import {
   isComposing,
 } from "./dropdown-menu/filter-box.tsx";
 import { FilterStatus, resultCount } from "./dropdown-menu/filter-status.tsx";
+import { useFromKeyboard } from "./dropdown-menu/from-keyboard.ts";
 import { ChoiceMark, MARK_ROOM, MarkPlace } from "./dropdown-menu/mark.tsx";
 import { ItemsOffContext } from "./dropdown-menu/off.ts";
 import { useOpeningPress } from "./dropdown-menu/opening-press.ts";
@@ -97,13 +98,19 @@ interface SubContextValue {
 
 const SubContext = createContext<SubContextValue | null>(null);
 
-type Highlight = { id: string | null; by: "user" | "hit" };
+type Highlight = {
+  id: string | null;
+  by: "user" | "hit";
+  /** Whether the pointer put it there, rather than a key or what was typed. */
+  pointed: boolean;
+};
 
 /** From a filtering `DropdownMenuSubContent` to its rows. */
 interface FilterContextValue {
   highlighted: string | null;
-  /** `hit` follows the first row as the list changes; `user` stays where keys or the pointer put it. */
-  highlight: (id: string | null, by: Highlight["by"]) => void;
+  fromKeyboard: boolean;
+  /** The pointer moved onto a row, or off it. */
+  point: (id: string | null) => void;
 }
 
 const FilterContext = createContext<FilterContextValue | null>(null);
@@ -136,19 +143,21 @@ function useFilterRow({
     role: "option",
     "aria-selected": highlighted,
     "data-highlighted": highlighted ? "" : undefined,
+    "data-from-keyboard": highlighted && filter.fromKeyboard ? "" : undefined,
     // preventDefault() is what makes Radix skip focusing the row, and on
     // leaving it, focusing the submenu: either would take the box's focus.
     onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => {
       onPointerMove?.(event);
       if (event.defaultPrevented || event.pointerType !== "mouse") return;
       event.preventDefault();
-      if (!disabled && !highlighted) filter.highlight(rowId, "user");
+      if (!disabled && (!highlighted || filter.fromKeyboard))
+        filter.point(rowId);
     },
     onPointerLeave: (event: React.PointerEvent<HTMLDivElement>) => {
       onPointerLeave?.(event);
       if (event.defaultPrevented || event.pointerType !== "mouse") return;
       event.preventDefault();
-      if (highlighted) filter.highlight(null, "user");
+      if (highlighted) filter.point(null);
     },
   } as const;
 }
@@ -565,6 +574,7 @@ function DropdownMenuContent({
   const surfaceRef = useComposedRef(ref, setSurface);
   useMenuSheetRoom(surface, sheet);
   useOverlayReturn(surface);
+  useFromKeyboard(surface);
   useOpeningPress(menu?.open ?? false, surface, menu?.triggerRef);
   const closeAutoFocus = (event: Event, content: EventTarget | null) => {
     onCloseAutoFocus?.(event);
@@ -1118,7 +1128,7 @@ const FILTER_FOCUS_MS = 500;
 /** The rows a filtering submenu's highlight may land on, in order. */
 const PICKABLE = '[role="option"]:not([data-disabled])';
 
-const NO_HIGHLIGHT: Highlight = { id: null, by: "user" };
+const NO_HIGHLIGHT: Highlight = { id: null, by: "user", pointed: false };
 
 const nothingMatches = (query: string) =>
   query === "" ? "Nothing to pick" : `No matches for "${query}"`;
@@ -1201,7 +1211,8 @@ function useSubFilter(
     const rows = [...list.querySelectorAll<HTMLElement>(PICKABLE)];
     if (highlight.by === "hit") {
       const first = rows[0]?.id ?? null;
-      if (first !== highlight.id) setHighlight({ id: first, by: "hit" });
+      if (first !== highlight.id)
+        setHighlight({ id: first, by: "hit", pointed: false });
     } else if (
       highlight.id !== null &&
       !rows.some((row) => row.id === highlight.id)
@@ -1252,7 +1263,7 @@ function useSubFilter(
 
   const moveTo = (row: HTMLElement | undefined) => {
     if (row === undefined) return;
-    setHighlight({ id: row.id, by: "user" });
+    setHighlight({ id: row.id, by: "user", pointed: false });
     row.scrollIntoView?.({ block: "nearest" });
   };
 
@@ -1345,11 +1356,11 @@ function useSubFilter(
         // Entered from a key. preventDefault() is what makes Radix skip
         // focusing the first row; the highlight lands on it instead.
         event.preventDefault();
-        setHighlight({ id: null, by: "hit" });
+        setHighlight({ id: null, by: "hit", pointed: false });
       } else {
         const row = event.target.closest('[role="option"]');
         if (row !== null && list?.contains(row)) {
-          setHighlight({ id: row.id, by: "user" });
+          setHighlight({ id: row.id, by: "user", pointed: false });
         }
       }
       input.focus({ preventScroll: true });
@@ -1444,7 +1455,11 @@ function useSubFilter(
               const { width, height } = content.getBoundingClientRect();
               setLock({ width, height });
             }
-            setHighlight((now) => ({ id: now.id, by: "hit" }));
+            setHighlight((now) => ({
+              id: now.id,
+              by: "hit",
+              pointed: false,
+            }));
             setEdits((n) => n + 1);
             onQueryChange(text);
           }}
@@ -1461,7 +1476,8 @@ function useSubFilter(
           <FilterContext.Provider
             value={{
               highlighted: highlight.id,
-              highlight: (id, by) => setHighlight({ id, by }),
+              fromKeyboard: !highlight.pointed,
+              point: (id) => setHighlight({ id, by: "user", pointed: true }),
             }}
           >
             {props.children}
@@ -1539,6 +1555,7 @@ function DropdownMenuSubContent({
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useComposedRef(ref, setSurface);
   useOverlayReturn(surface);
+  useFromKeyboard(surface);
   // Opened by a tap, Radix leaves the focus on the trigger, which the sheet
   // now hides; a screen reader would be left in a menu no longer shown.
   // Opened by a key in another window, where Radix heard none, the focus is

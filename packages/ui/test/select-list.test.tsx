@@ -73,7 +73,7 @@ describe("Select's list", () => {
       const menuPadding = padding(
         document.querySelector("[data-slot=dropdown-menu-content]"),
       );
-      expect(menuPadding).toEqual(Array(4).fill(".25rem"));
+      expect(menuPadding).toEqual(Array(4).fill("var(--orz-spacing-lip)"));
       menu.unmount();
       render(<Fruit position={position} />);
       const viewport = document.querySelector("[data-radix-select-viewport]");

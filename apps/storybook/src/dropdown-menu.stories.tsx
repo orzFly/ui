@@ -515,6 +515,9 @@ export const Matrix: Story = {
           <DropdownMenuItem data-highlighted="">
             Highlighted, <span className="text-muted-foreground">muted</span>
           </DropdownMenuItem>
+          <DropdownMenuItem data-highlighted="" data-from-keyboard="">
+            From the keys
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>Sub, rest</DropdownMenuSubTrigger>

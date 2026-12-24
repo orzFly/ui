@@ -320,6 +320,8 @@ function blocksOf(css: string): Block[] {
 }
 
 const LOOK_CSS = join(UI, "../css");
+/** What `sharedUtilities` has read, by name. */
+const SHARED = new Map<string, string[]>();
 
 /** A selector's top-level parts split at `separator`, outside parentheses and brackets. */
 function splitTop(text: string, separator: string): string[] {
@@ -472,7 +474,7 @@ function baseUtilities(look: string, block: Block): string[] {
  * for the readers in sizes.ts, which read Tailwind classes. Of the rules in `css/<look>.css` and
  * `css/<look>.base.css` whose selector is only part and modifier classes, and which match such an
  * element as it floats (not as a phone's sheet, `:not([data-form="sheet"])`): the look's `@apply`
- * lists, then the base's declarations as the utility each one is (`height: var(--orz-spacing-control-lg,
+ * lists, a look it shares (`css/shared/`) with what that applies after its name, then the base's declarations as the utility each one is (`height: var(--orz-spacing-control-lg,
  * …)` is `h-control-lg`). A rule nested as `&…` matches where its parent does and its own classes
  * hold; one under `@variant <name>` gives its classes as `<name>:…`, so `touch:` for the touch
  * sizes. A rule that matches under any other at-rule, which no variant names, throws: the reader
@@ -535,7 +537,12 @@ export function partClasses(
   };
   return [
     ...read(`${look}.css`, (block) =>
-      block.applies.flatMap((list) => list.split(" ")),
+      block.applies.flatMap((list) =>
+        list.split(" ").flatMap((word) => {
+          const [shared] = sharedUtilities(word);
+          return shared === undefined ? word : [word, ...shared.split(" ")];
+        }),
+      ),
     ),
     ...read(`${look}.base.css`, (block) => baseUtilities(look, block)),
   ].join(" ");
@@ -546,20 +553,31 @@ export function partClasses(
  * parts share (`menu-sheet`), in their order.
  */
 export function utilityClasses(name: string): string {
-  const dir = join(LOOK_CSS, "shared");
-  const found = (existsSync(dir) ? readdirSync(dir) : [])
-    .filter((file) => file.endsWith(".css"))
-    .flatMap((file) =>
-      blocksOf(readFileSync(join(dir, file), "utf8")).filter(
-        (block) =>
-          block.prelude === `@utility ${name}` && block.applies.length > 0,
-      ),
-    );
+  const found = sharedUtilities(name);
   if (found.length !== 1)
     throw new Error(
       `packages/ui/src/css/shared: expected one @utility ${name} with an @apply, found ${found.length}`,
     );
-  return found[0]?.applies.join(" ") ?? "";
+  return found[0] ?? "";
+}
+
+/** What each `@utility` of `css/shared/` named `name` applies, but for one that applies nothing. */
+function sharedUtilities(name: string): string[] {
+  let shared = SHARED.get(name);
+  if (shared === undefined) {
+    const dir = join(LOOK_CSS, "shared");
+    shared = (existsSync(dir) ? readdirSync(dir) : [])
+      .filter((file) => file.endsWith(".css"))
+      .flatMap((file) =>
+        blocksOf(readFileSync(join(dir, file), "utf8")).filter(
+          (block) =>
+            block.prelude === `@utility ${name}` && block.applies.length > 0,
+        ),
+      )
+      .map((block) => block.applies.join(" "));
+    SHARED.set(name, shared);
+  }
+  return shared;
 }
 
 /**

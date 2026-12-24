@@ -30,8 +30,8 @@
    be a link, which is inline, where no height holds; disabled, it takes no press. A
    row's mark stands at its end, in the room `MARK_ROOM` keeps for it, and takes no press, as the
    row does; the row that keeps the room places it, a submenu's trigger too (a breadcrumb's folder
-   the path goes through), which nothing else positions. A filter box's field is a large
-   control's height, a field's on touch, and takes the rest of the box's line; its list takes the
+   the path goes through), which nothing else positions. A filter box's field is a control's
+   height, as a search's is, a field's on touch, and takes the rest of the box's line; its list takes the
    rest of the submenu's height and scrolls, which takes a submenu that is a column: in the flow
    the rows past its cap would be cut off, with nothing to scroll them. Its status is spoken,
    never shown: a screen reader's only, which is what it is for. */
@@ -157,7 +157,7 @@
   .orz-dropdown-menu-filter-input {
     min-width: 0;
     flex: 1;
-    height: var(--orz-spacing-control-lg, 2.25rem);
+    height: var(--orz-spacing-control, 1.875rem);
     @variant touch {
       height: var(
         --orz-spacing-field-touch,

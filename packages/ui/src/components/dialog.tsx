@@ -467,7 +467,7 @@ function DialogFooter({
   );
 }
 
-// A title inside a DialogTitleBar leaves its rule and padding to the bar.
+// A title inside a DialogTitleBar keeps no room for the corner X.
 const InTitleBar = React.createContext(false);
 
 /**

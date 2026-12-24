@@ -20,6 +20,8 @@ colors:
   quiet-fill: "#efefec"
   code: "#ececec"
   quiet-ink: "#5b5b57"
+  row-lit: "#f4f4f2"
+  row-chosen: "#ebebeb"
   state-fill: "#eaeaea"
   shell-state-fill: "#d9d9d6"
   rule: "#dcdcd6"
@@ -41,7 +43,7 @@ typography:
   title:
     fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.9375rem"
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: "1.375rem"
   body:
     fontFamily: "Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Next UI Fallback, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
@@ -293,11 +295,31 @@ components:
   menu-item:
     typography: "{typography.body}"
     rounded: "{rounded.item}"
-    padding: "4px 6px"
+    padding: "4px 9px"
     height: "{spacing.row}"
   menu-item-highlighted:
-    backgroundColor: "{colors.state-fill}"
+    backgroundColor: "{colors.row-lit}"
+  menu-item-chosen:
+    backgroundColor: "{colors.row-chosen}"
+  dialog:
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.surface}"
+    padding: "20px 20px 16px"
+  tooltip:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    typography: "{typography.body-sm}"
+    rounded: "6px"
+    padding: "4px 9px"
+  toast:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    typography: "{typography.body-medium}"
+    rounded: "10px"
+    padding: "10px 13px"
+    height: "40px"
   table-head:
     backgroundColor: "{colors.quiet-fill}"
     textColor: "{colors.quiet-ink}"
@@ -389,9 +411,10 @@ A near-monochrome palette: ink on five layers of warm grey, a graphite primary, 
 - **Quiet Fill** (quiet-fill): `muted`, the groove's own colour before the ink: table heads, a status bar, a pane's tab band, a board lane's head, a row's or a chip's hover fill, and a link tile at rest. Never a card's header, a block's band or a dialog's title bar. Dark: `oklch(0.197 0.004 286)`, under the paper rather than over it.
 - **Code Fill** (code): a code span's chip, the ink laid over whatever it sits on, 7% of it on light and 4% on dark, so it steps a card, a tint, a selected row and a status wash the same way and keeps their hue; its words the line's own colour with 20% ink (60% on dark), which holds every text pair the theme holds to 4.5:1.
 - **Quiet Ink** (quiet-ink): secondary text, inactive tabs flat on the tab band, a module's icon and a media length after the time played; held to 4.5:1 on every layer it stands on, a tinted groove included. On what lies higher, a popover, a row under the pointer or a picked one, it is a step lighter on dark (`--orz-muted-foreground-raised`, `oklch(0.77 0.01 286)`), handed down as `--orz-muted-foreground`.
-- **Highlight** (`bg-highlight`): the highlighted or current row's fill, the ink laid thin, 8% of it on light and 6% on dark, always paired with the ink bar. Laid thin it steps every layer alike; a fill of a colour of its own is lost on the layer that has the same one. Three strengths of the ink are there for anything else that rests, is pointed at or is held (`bg-tone-1`, `bg-tone-2`, `bg-tone-3`: 4.5%, 8%, 13%).
+- **Row Lit** (row-lit) and **Row Chosen** (row-chosen): a menu's and a select's row under the pointer or the keys, a card's hover (`--orz-color-card-hover`), and the one picked, `bg-chosen`, 7.5% ink in the card, a step deeper so the two part in one list. Dark: 6% ink over the menu, and the selection's colour mixed 82% into the card.
+- **Highlight** (`bg-highlight`): the highlighted or current row's fill in a list, a table or a nav, the ink laid thin, 8% of it on light and 6% on dark, always paired with the ink bar. Laid thin it steps every layer alike; a fill of a colour of its own is lost on the layer that has the same one. Three strengths of the ink are there for anything else that rests, is pointed at or is held (`bg-tone-1`, `bg-tone-2`, `bg-tone-3`: 4.5%, 8%, 13%).
 - **State Fill** (state-fill): `accent`, the same 8% of ink mixed into the card, for a card that is open, which has to stay opaque. On a dark side it is all but the popover's colour, so nothing that floats is highlighted in it.
-- **Hairline Rule** (rule): a module's edge and row divider, a block's plate and the rule under its band; a card's header and footer, and a dialog's title, rule off at 60% of it. Dark: `oklch(0.354 0.004 286)`. The line where tiled regions meet is the **seam** (`bg-seam`, `shadow-seam`), the rule with 25% of the field edge in it on light, the rule itself on dark.
+- **Hairline Rule** (rule): a module's edge and row divider, a block's plate and the rule under its band; a card's header and footer rule off at 60% of it. Dark: `oklch(0.354 0.004 286)`. The line where tiled regions meet is the **seam** (`bg-seam`, `shadow-seam`), the rule with 25% of the field edge in it on light, the rule itself on dark.
 - **Field Edge** (field-edge): `input`, the darkest line: the edge of a field, a box to tick and a switch. `--orz-color-field-edge` is the line a redrawn field takes: 57% of it mixed into the rule on light, where that is enough to find an empty field by, and the whole of it on dark, where the thinner line all but vanishes.
 - **Marker Tint** (marker-tint): what the primary marks as set by the user, about 12% primary over the quiet fill, on dark over the card: a `marker` badge's fill. A light palette that names none gets `markerOf()`'s mix, stepped down until primary on it holds 4.5:1.
 - **Terminal ground**: a log or a recording is read on the card, white on light, `#0f0f11` on dark.
@@ -423,7 +446,7 @@ A near-monochrome palette: ink on five layers of warm grey, a graphite primary, 
 Two scales share the face, each a set of tokens of its own. What a tool lays out, its controls, rows, panels and their titles, is in the UI scale (`text-ui` and its steps, `text-title`); what is read as running text, a docs page, a help topic, a mail being read, is in the prose scale (`text-prose` and its steps, `text-heading-*`, `text-display`), a step or more larger.
 
 ### Hierarchy
-- **Title** (500, 15px, 22px): dialog and sheet titles; a dialog's is set solid (`leading-none`) in its title bar.
+- **Title** (600, 15px, 22px): a dialog's title and a side sheet's, and the bar over a phone's sheet of a menu.
 - **Body** (400, 13px, 20px): running UI text, a menu's and a list's rows, a field's value, a choice beside its box.
 - **Body medium** (500, 13px, 20px): a button's words, a select's value, a segment, a tab, and the current place in a nav list. The primary button, the chosen segment and a page's own ghost link take it at 600.
 - **Body small** (400, 12px, 18px): table text, card headers, descriptions, a field's hint and error; a toggle's, a small segment's and a small button's words take it at 500, and the label over a form's field at 600.
@@ -556,8 +579,15 @@ Round blocks in round grooves. Controls, rows, tabs and viewer frames carry the 
 - **Breadcrumb:** the way down to the page on screen (`Breadcrumb`), each level a ghost link at the control size with its words tightened to 6px either side, then its separator, a narrow ghost button that is the level's menu of the pages under it. The separator is a quiet-ink › that turns to ⌄ in 100ms under the pointer anywhere on its level, on focus and while its menu is open; on touch it stays › until its menu opens, and under reduced motion it turns at once. The page on screen is semibold ink, a level without a page quiet ink. The levels that do not fit wait in a … from the second level on, the first and the last staying longest, the last one folded keeping its separator after the …; the page's name is cut short last.
 - **Nav list:** an app's places (`NavList`) tile as rows with no gap; the current place takes the primary's tint, flush with its neighbours, medium weight, its words and its 2px bar down the row's full height in tint ink. A group closed over the current place marks its row the same. A rail (`variant="rail"`) has no fill: the current line is in tint ink with the same bar laid over the rule. Group headings are 12px semibold ink, and so is a tree's section heading: one row tall, its words on the row's foot over the column its roots' icons start in.
 - **Held title:** a page read top to bottom holds its title at the top of its sheet once its own heading has scrolled under the banner (`StickyTitle`): a bar the sheet's colour, ruled off at 60% of the rule, the title in semibold, the section being read after a › in quiet ink, cut short first, and back to the top at its end. It covers the sheet's column alone, fades in falling 4px over 150ms and moves the page not at all.
-- **Menus and rows:** the highlighted, current or selected row takes the state fill and a 2px bar in its own text colour down its leading edge, the row's full height, flush with the rows round it; table rows mark the first cell the same way. A table's head is the quiet fill, its names in quiet ink at 600, in the UI face and in sentence case. A table row's name that goes to its item (`TableRowLink`) is medium weight in the row's own ink, underlined under the pointer and on focus, a struck-through name keeping its strike. On touch its row is 36px tall and the name a 36px hit area.
+- **Rows:** the highlighted, current or selected row of a list takes the state fill and a 2px bar in its own text colour down its leading edge, the row's full height, flush with the rows round it; table rows mark the first cell the same way. A table's head is the quiet fill, its names in quiet ink at 600, in the UI face and in sentence case. A table row's name that goes to its item (`TableRowLink`) is medium weight in the row's own ink, underlined under the pointer and on focus, a struck-through name keeping its strike. On touch its row is 36px tall and the name a 36px hit area.
 - **Split row:** a filter menu's row with rows of its own (`FilterMenu` with `getSubmenu`) is a split button: the left part picks the row and alone takes the highlight, a 1px rule at 20% sets off the chevron after it. Where only a click opens them, the chevron is a ghost key as tall as the row and 26px wide, 36px square on touch, with the key's hover fill of its own. A submenu beside the menu holds its key down while open. Rows opened in place under it (`submenus="inline"`) are indented one icon and its gap, so their icons stand under the row's words, and its ▾ turns to ▴ in 150ms (at once under reduced motion) rather than holding. The check marks the one row picked: a row's own, or the picked row in its open group.
+
+### Overlays
+- **Surface:** the popover's colour in a 12px corner, held off the page by the overlay's shadow alone, whose first layer is the line round it: no border. On a phone a menu, a select's list or a `FilterMenu` is a sheet on the bottom edge, only its upper corners round, its title at 15px and 600 on the rows' own margin with no rule under it. Behind a dialog or a sheet the page is dimmed (`bg-scrim`), not blurred.
+- **Menus:** rows stand in the 5px lip, 30px tall (36px on touch), their words 14px from the edge, an icon before them in quiet ink. Under the pointer a row is only faintly filled; reached with the keys it has the 2px focus ring inside its edge as well (`data-from-keyboard`); held down it sinks (`bg-pressed shadow-pressed`) and does not move. The one picked of several keeps the picked fill beside its check, lit or not; a row people tick has its box and no fill. On dark, everything in a lit row takes the full ink. A row in an intent is written in the status's ink, washed in 10% of the colour when lit and 18% held; on dark both go down toward the page rather than up from the menu. Runs are parted by a hairline as long as the words; a run's heading is 12px in quiet ink; a filter box is a groove in the same lip.
+- **Dialog:** 20px in from its sides and top, 16px at its foot; the title at 600, its description 4px under it in quiet ink, then the body, and the buttons 20px below, all parted by room, with no rule and no band. The corner X stands on the middle of the title's line, under either pointer; commands beside a title sit on the same line.
+- **Tooltip:** the ink turned round, 12px at 500 in a 6px corner, 9px of room at its sides; on dark, where that would be the brightest thing on the screen, a small popover.
+- **Toast:** the ink turned round as well, 40px tall for one line, in a 10px corner; on dark a popover. Its action is a patch of its own words' colour, 16%, with a rim under the pointer; a way out beside it is words alone. `richColors` tints it as a status's badge is, a warning too: 12% of the colour in the card, 18% in the groove on dark, its words the status's ink.
 
 ### Media Controls
 A player's bar is a block's foot: the lit grey band, the key stepped from the block's ground, ruled off along its top in the hairline, so what stands on it steps its keys from the band. Play is the primary button, the time played in ink with tabular figures and the length after it in quiet ink, the seek slider as above with 2px markers on its track, and the speed a small select key. Play, Pause, Picture in picture and Full screen name themselves in a tooltip. Narrow, the bar folds rather than run past its end: the volume to one key first, then the speed and Picture in picture into a ⋯ before Full screen, which stays, and the length after the time last.
