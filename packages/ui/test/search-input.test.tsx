@@ -78,32 +78,6 @@ describe("SearchInput", () => {
     );
   });
 
-  // On a masthead the well's edge is a step over the bar; off one it keeps the
-  // page's. Its own look's step wins over the one the bar gives what it holds
-  // directly (`on-masthead`), as it does further in.
-  it("steps its edge over a masthead's bar", () => {
-    const { container, unmount } = render(
-      <div className={cls("orz-masthead")}>
-        <SearchInput aria-label="Search" />
-      </div>,
-    );
-    const box = container.querySelector("[data-slot=search-input]") as Element;
-    expect(partDeclaration(box, "--orz-input")?.selector).toBe(
-      ".orz-masthead .orz-search-input",
-    );
-    expect(partCascaded(box, "--orz-input")).toMatch(
-      /^oklch\(from var\(--orz-masthead-band\b.* calc\(l \+ 0?\.1\) c h\)$/,
-    );
-    unmount();
-    const off = render(<SearchInput aria-label="Search" />).container;
-    expect(
-      partCascaded(
-        off.querySelector("[data-slot=search-input]") as Element,
-        "--orz-input",
-      ),
-    ).toBeUndefined();
-  });
-
   it("rests its button with the field", () => {
     render(<SearchInput aria-label="Search" defaultValue="readme" disabled />);
     expect(field().disabled).toBe(true);

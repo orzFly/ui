@@ -226,26 +226,29 @@
     --orz-spacing-touch: 36px;
     --orz-spacing-control-xs: 1.375rem;
     --orz-spacing-control-sm: 1.5rem;
-    --orz-spacing-control: 1.75rem;
-    --orz-spacing-control-lg: 2rem;
-    /* A row of a menu, a list or a table. */
-    --orz-spacing-row: 1.75rem;
+    --orz-spacing-control: 1.875rem;
+    --orz-spacing-control-lg: 2.25rem;
+    /* A row of a menu, a list or a table, as tall as a control, so a button in
+       a row never opens it up. */
+    --orz-spacing-row: 1.875rem;
     /* A row of dense data: the hex grid's. */
     --orz-spacing-row-dense: 1.375rem;
     --orz-spacing-chip: 1.25rem;
+    /* The room between a groove's edge and the blocks standing in it. */
+    --orz-spacing-lip: 0.3125rem;
 
     /* Buttons, fields, and the strips that hold them. */
     --orz-radius-control: var(--orz-radius);
     /* A row of a menu or a list, a tab, a small block inside a part. */
-    --orz-radius-item: 0;
+    --orz-radius-item: var(--orz-radius);
     /* A viewer's or an editor's frame. */
     --orz-radius-frame: var(--orz-radius);
-    /* Card, Dialog and the panes of an app: square, as the regions of a
-       window meet on a hairline. */
-    --orz-radius-surface: 0;
+    /* A groove, Card, Dialog and what floats: a block's corner and the lip
+       round it, so a block standing in one is concentric with it. */
+    --orz-radius-surface: 0.75rem;
     /* Menus, popovers and the like. */
-    --orz-radius-overlay: var(--orz-radius);
-    --orz-radius-chip: var(--orz-radius);
+    --orz-radius-overlay: 0.75rem;
+    --orz-radius-chip: 0.3125rem;
 
     /* Body text, then secondary and table text, then counts and badges;
        nothing smaller. */
@@ -253,10 +256,10 @@
     --orz-text-ui--line-height: 1.25rem;
     --orz-text-ui-sm: 0.75rem;
     --orz-text-ui-sm--line-height: 1.125rem;
-    --orz-text-ui-xs: 0.6875rem;
+    --orz-text-ui-xs: 0.71875rem;
     --orz-text-ui-xs--line-height: 1rem;
-    --orz-text-ui-2xs: 0.6875rem;
-    --orz-text-ui-3xs: 0.6875rem;
+    --orz-text-ui-2xs: 0.71875rem;
+    --orz-text-ui-3xs: 0.71875rem;
     /* Dense tabular data: the hex grid's. */
     --orz-text-data: 0.75rem;
     --orz-text-title: 0.9375rem;
@@ -307,12 +310,6 @@
       Consolas, monospace;
     --orz-font-heading: var(--orz-font-ui);
 
-    --orz-color-scrim: color-mix(in oklab, #000 10%, transparent);
-    /* A text field's ground: the well a value is typed into, the card's white
-       on light, a step under the card on dark, so a field reads the same on
-       the page, a card and a quiet-filled bar. */
-    --orz-color-field: var(--orz-card);
-
     --orz-focus-width: 2px;
     --orz-focus-offset: 2px;
     --orz-focus-style: solid;
@@ -323,6 +320,13 @@
     /* A sheet coming in from its edge. */
     --orz-duration-sheet: 100ms;
     --orz-translate-sheet: 0.75rem;
+    /* A block held down sinks this far, its words with it, and nothing round it
+       moves. One that opens something stays put: what it opens is placed on it
+       while it is held, and would land a pixel off. */
+    --orz-translate-press: 1px;
+    /* A part changing its state, and one being pressed. */
+    --orz-duration-state: 120ms;
+    --orz-duration-press: 80ms;
   }
 }
 
@@ -335,6 +339,7 @@
   --spacing-row: var(--orz-spacing-row);
   --spacing-row-dense: var(--orz-spacing-row-dense);
   --spacing-chip: var(--orz-spacing-chip);
+  --spacing-lip: var(--orz-spacing-lip);
   --radius-control: var(--orz-radius-control);
   --radius-item: var(--orz-radius-item);
   --radius-frame: var(--orz-radius-frame);
@@ -383,6 +388,23 @@
   --font-heading: var(--orz-font-heading);
   --color-scrim: var(--orz-color-scrim);
   --color-field: var(--orz-color-field);
+  --color-groove: var(--orz-color-groove);
+  --color-field-edge: var(--orz-color-field-edge);
+  --color-seam: var(--orz-color-seam);
+  --color-card-edge: var(--orz-color-card-edge);
+  --color-card-hover: var(--orz-color-card-hover);
+  --color-chosen: var(--orz-color-chosen);
+  --color-current-ring: var(--orz-color-current-ring);
+  --color-raised: var(--orz-color-raised);
+  --color-raised-hover: var(--orz-color-raised-hover);
+  --color-raised-held: var(--orz-color-raised-held);
+  --color-tone-1: var(--orz-color-tone-1);
+  --color-tone-2: var(--orz-color-tone-2);
+  --color-tone-3: var(--orz-color-tone-3);
+  --color-highlight: var(--orz-color-highlight);
+  --color-pressed: var(--orz-color-pressed);
+  --color-hairline: var(--orz-color-hairline);
+  --color-lip: var(--orz-color-lip);
   --focus-width: var(--orz-focus-width);
   --focus-offset: var(--orz-focus-offset);
   --focus-style: var(--orz-focus-style);
@@ -391,6 +413,9 @@
   --translate-overlay: var(--orz-translate-overlay);
   --duration-sheet: var(--orz-duration-sheet);
   --translate-sheet: var(--orz-translate-sheet);
+  --translate-press: var(--orz-translate-press);
+  --duration-state: var(--orz-duration-state);
+  --duration-press: var(--orz-duration-press);
 }
 
 /* What the dark variant asks (see dark, above): the scheme of the nearest
@@ -449,6 +474,7 @@
     --spacing-row: --theme(--spacing-row inline);
     --spacing-row-dense: --theme(--spacing-row-dense inline);
     --spacing-chip: --theme(--spacing-chip inline);
+    --spacing-lip: --theme(--spacing-lip inline);
     --radius-control: --theme(--radius-control inline);
     --radius-item: --theme(--radius-item inline);
     --radius-frame: --theme(--radius-frame inline);
@@ -505,6 +531,23 @@
     --font-heading: --theme(--font-heading inline);
     --color-scrim: --theme(--color-scrim inline);
     --color-field: --theme(--color-field inline);
+    --color-groove: --theme(--color-groove inline);
+    --color-field-edge: --theme(--color-field-edge inline);
+    --color-seam: --theme(--color-seam inline);
+    --color-card-edge: --theme(--color-card-edge inline);
+    --color-card-hover: --theme(--color-card-hover inline);
+    --color-chosen: --theme(--color-chosen inline);
+    --color-current-ring: --theme(--color-current-ring inline);
+    --color-raised: --theme(--color-raised inline);
+    --color-raised-hover: --theme(--color-raised-hover inline);
+    --color-raised-held: --theme(--color-raised-held inline);
+    --color-tone-1: --theme(--color-tone-1 inline);
+    --color-tone-2: --theme(--color-tone-2 inline);
+    --color-tone-3: --theme(--color-tone-3 inline);
+    --color-highlight: --theme(--color-highlight inline);
+    --color-pressed: --theme(--color-pressed inline);
+    --color-hairline: --theme(--color-hairline inline);
+    --color-lip: --theme(--color-lip inline);
     --focus-width: --theme(--focus-width inline);
     --focus-offset: --theme(--focus-offset inline);
     --focus-style: --theme(--focus-style inline);
@@ -513,6 +556,9 @@
     --translate-overlay: --theme(--translate-overlay inline);
     --duration-sheet: --theme(--duration-sheet inline);
     --translate-sheet: --theme(--translate-sheet inline);
+    --translate-press: --theme(--translate-press inline);
+    --duration-state: --theme(--duration-state inline);
+    --duration-press: --theme(--duration-press inline);
     --font-sans: --theme(--font-sans inline);
     --color-link: --theme(--color-link inline);
     --color-key: --theme(--color-key inline);
@@ -538,8 +584,6 @@
     --color-intent-reversed: --theme(--color-intent-reversed inline);
     --color-code: --theme(--color-code inline);
     --color-code-ink: --theme(--color-code-ink inline);
-    --color-masthead: --theme(--color-masthead inline);
-    --color-masthead-foreground: --theme(--color-masthead-foreground inline);
     --color-sidebar-ring: --theme(--color-sidebar-ring inline);
     --color-sidebar-border: --theme(--color-sidebar-border inline);
     --color-sidebar-accent-foreground: --theme(
@@ -730,96 +774,153 @@
   }
 }
 
-/* Depth. The classes that draw these are utilities of their own, below, not
-   keys of an @theme. A root of its own sets them again, and .dark after it,
-   so they follow the nearest root's scheme rather than the page's. */
+/* Depth. The page is built of five layers (`layered` in @orz/themes): a shell,
+   the paper that lies on it (--orz-background), grooves cut into the paper
+   (--orz-color-groove), blocks standing in a groove or on the paper
+   (--orz-card), and what floats over them all (--orz-popover). A part is drawn
+   as one of them, by its ground and the shadow of that layer below, and says
+   its state by moving between them: a block under the pointer rises, one held
+   down sinks.
+
+   The classes that draw the shadows are utilities of their own, below, not keys
+   of an @theme. A root of its own sets all this again, and .dark after it, so it
+   follows the nearest root's scheme rather than the page's. */
 @layer orz.tokens {
   :root,
   [data-orz-theme-root]:where([data-theme]) {
-    /* Each layer casts a light offset shadow beside its 1px rule: a sharp
-       drop right under its edge and a soft spread below that, each layer up
-       dropping further. Mixed from the page's own colour toward black, which
-       keeps its hue, so a tinted page's shadows never turn grey. Worked out
-       here, from the root's background: a surface that hands its colour down
-       as --orz-background keeps them. */
-    --orz-shadow-tint: color-mix(in oklab, var(--orz-background) 25%, #000);
     /* The page's own colour, kept where a surface hands its colour down as
        --orz-background: what is sunk through a surface to the page, a board's
        lane, reads it. Taken here, as the shadows are. */
     --orz-ground: var(--orz-background);
-    /* Controls are lit from the same light. What is pressed is a key: a
-       highlight along its top, and a 1px ledge under its foot that stands it
-       off what holds it. What takes a value, a field, a box to tick, a
-       track, is sunken (below). Both reach 1px below the box and no
-       further, so a key and a field side by side share their top and their
-       foot. A key held down, or open on its menu, sinks into the pressed
-       shade, its ledge gone. */
-    --orz-shadow-raised:
-      inset 0 1px 0 color-mix(in oklab, #fff 48%, transparent),
-      0 1px 0 color-mix(in oklab, var(--orz-shadow-tint) 14%, transparent);
-    /* A key whose face is a colour, the primary's: a fainter highlight, which
-       on a deep face would read as a glossy bevel, over a deeper ledge. */
-    --orz-shadow-raised-solid:
-      inset 0 1px 0 color-mix(in oklab, #fff 22%, transparent),
-      0 1px 0 color-mix(in oklab, var(--orz-shadow-tint) 24%, transparent);
-    /* A band along a block's edge, a frame's lid or foot: lit as a key, but
-       inside its box, as a band stands on nothing. */
-    --orz-shadow-lid:
-      inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent),
-      inset 0 -1px 0
-      color-mix(in oklab, var(--orz-shadow-tint) 16%, transparent);
-    /* A well is shaded under its top edge, and the lip below its foot
-       catches the light, so it reads as cut into what holds it. */
-    --orz-shadow-sunken:
-      inset 0 1px 2px
-      color-mix(in oklab, var(--orz-shadow-tint) 16%, transparent),
-      0 1px 0 color-mix(in oklab, #fff 85%, transparent);
-    /* The well darkens only under its top edge, so the lit part of it, and
+    /* The floor of a groove. */
+    --orz-color-groove: color-mix(
+      in oklab,
+      var(--orz-muted),
+      var(--orz-foreground) 3.5%
+    );
+    /* What takes a value, a text field or a box to tick: a small groove of its
+       own, and the line round it, which is what finds it on the page. */
+    --orz-color-field: color-mix(
+      in oklab,
+      var(--orz-card),
+      var(--orz-muted) 70%
+    );
+    --orz-color-field-edge: color-mix(
+      in oklab,
+      var(--orz-border),
+      var(--orz-input) 57%
+    );
+    /* The edge of the paper, and where two panes meet. */
+    --orz-color-seam: color-mix(
+      in oklab,
+      var(--orz-border),
+      var(--orz-input) 25%
+    );
+    /* A block lying flat on the paper, with no groove round it. */
+    --orz-color-card-edge: color-mix(
+      in oklab,
+      var(--orz-border),
+      var(--orz-input) 9%
+    );
+    --orz-color-card-hover: color-mix(
+      in oklab,
+      var(--orz-card),
+      var(--orz-muted) 70%
+    );
+    /* A row or a card picked, and the ring round the one that is open: apart,
+       so one row can wear both. */
+    --orz-color-chosen: color-mix(
+      in oklab,
+      var(--orz-card),
+      var(--orz-foreground) 7.5%
+    );
+    --orz-color-current-ring: var(--orz-ring);
+    /* A block that is pressed: a button, a select, a toggle. */
+    --orz-color-raised: var(--orz-card);
+    --orz-color-raised-hover: var(--orz-card);
+    --orz-color-raised-held: color-mix(
+      in oklab,
+      var(--orz-card),
+      var(--orz-foreground) 3%
+    );
+    /* The ink laid thin over whatever is under it, in three strengths: a rest
+       fill, one under the pointer, one held. Being thin it steps every layer
+       alike, where a fill of its own colour would vanish on the one it matches. */
+    --orz-color-tone-1: color-mix(
+      in oklab,
+      var(--orz-foreground) 4.5%,
+      transparent
+    );
+    --orz-color-tone-2: color-mix(
+      in oklab,
+      var(--orz-foreground) 8%,
+      transparent
+    );
+    --orz-color-tone-3: color-mix(
+      in oklab,
+      var(--orz-foreground) 13%,
+      transparent
+    );
+    /* The highlighted row of a menu or a list. */
+    --orz-color-highlight: var(--orz-color-tone-2);
+    --orz-color-pressed: var(--orz-color-tone-3);
+    /* A rule inside a block. */
+    --orz-color-hairline: color-mix(
+      in oklab,
+      var(--orz-foreground) 8%,
+      transparent
+    );
+    /* The light a groove's lower lip catches. */
+    --orz-color-lip: var(--orz-card);
+    --orz-color-scrim: color-mix(
+      in oklab,
+      var(--orz-foreground) 32%,
+      transparent
+    );
+    /* What every shadow is made of: the ink on light. */
+    --orz-shadow-tint: var(--orz-foreground);
+    /* A groove is shaded under its upper lip and lit along its lower one, so it
+       reads as cut into what holds it. */
+    --orz-shadow-groove:
+      inset 0 2px 3px -1px
+      color-mix(in oklab, var(--orz-shadow-tint) 17%, transparent),
+      inset 0 0 2px var(--orz-color-tone-2), 0 1px 0 var(--orz-color-lip);
+    --orz-shadow-sunken: inset 0 2px 3px
+      color-mix(in oklab, var(--orz-shadow-tint) 9%, transparent);
+    /* A field darkens only under its top edge, so the lit part of it, and
        the middle of the words in it, sit this far below the box's middle:
-       what is drawn on a well (a search's glass, a key cap) lines up there. */
+       what is drawn on a field (a search's glass, a key cap) lines up there. */
     --orz-sunken-centre: 1px;
-    --orz-shadow-pressed: inset 0 1px 2px
-      color-mix(in oklab, var(--orz-shadow-tint) 28%, transparent);
-    /* What stands on another part rather than in it casts a short drop: a
-       knob on its track, a slider's or a switch's, and a block set in a
-       document, under its frame. A knob takes it as a filter, which falls
-       from its outline and stays inside the box that holds it, so it is one
-       shadow with no spread, which drop-shadow() can read. */
-    --orz-shadow-lift: 0 1px 1.5px
-      color-mix(in oklab, var(--orz-shadow-tint) 40%, transparent);
-    --orz-shadow-menu:
-      0 3px 0 color-mix(in oklab, var(--orz-shadow-tint) 10%, transparent),
-      0 8px 20px -4px
-      color-mix(in oklab, var(--orz-shadow-tint) 18%, transparent);
+    /* A block has no border: the ring round it is the first of its shadow's
+       layers, so it takes no room and its corners stay its own. */
+    --orz-shadow-raised:
+      0 0 0 1px var(--orz-color-tone-2),
+      0 1px 0 1px color-mix(in oklab, var(--orz-shadow-tint) 10%, transparent),
+      0 3px 5px -2px
+      color-mix(in oklab, var(--orz-shadow-tint) 13%, transparent);
+    --orz-shadow-raised-hover:
+      0 0 0 1px var(--orz-color-tone-3),
+      0 1px 2px color-mix(in oklab, var(--orz-shadow-tint) 16%, transparent),
+      0 5px 9px -2px
+      color-mix(in oklab, var(--orz-shadow-tint) 13%, transparent);
+    /* Pressed, a block's lift goes and a shade pools under its top edge: the dip
+       a groove has. On a block that keeps its ring, the held one. */
+    --orz-shadow-pressed:
+      inset 0 2px 2.5px -1px
+      color-mix(in oklab, var(--orz-shadow-tint) 24%, transparent),
+      inset 0 0 1px color-mix(in oklab, var(--orz-shadow-tint) 12%, transparent);
+    --orz-shadow-raised-held:
+      0 0 0 1px var(--orz-color-tone-2), var(--orz-shadow-pressed);
     --orz-shadow-overlay:
-      0 4px 0 color-mix(in oklab, var(--orz-shadow-tint) 10%, transparent),
-      0 16px 36px -8px
-      color-mix(in oklab, var(--orz-shadow-tint) 24%, transparent);
-    --orz-state-cue: linear-gradient(currentColor, currentColor);
-    --orz-pressed-cue:
-      inset 0 0 0 1px
-      oklch(from var(--orz-input) calc(l + var(--orz-step-key-held-edge)) c h),
-      inset 0 1px 2px
-      color-mix(in oklab, var(--orz-shadow-tint) 16%, transparent);
-    --orz-tab-cue: inset 0 2px 0 0 var(--orz-primary);
-    --orz-tab-line-cue: inset 0 -2px 0 0 var(--orz-primary);
-    /* On a page the current tab presses on its bar's rule; only a masthead,
-       which has no rule, draws a line under the words instead. */
-    --orz-tab-word-cue: none;
-    --orz-pick-cue: linear-gradient(var(--orz-primary), var(--orz-primary));
-    /* The steps the key colours (--color-key and the rest, below) take from
-       the card: on light a key sits under it, on dark over it. */
-    --orz-step-key: -0.04;
-    --orz-step-key-hover: -0.07;
-    --orz-step-key-held: -0.15;
-    --orz-step-key-edge: 0;
-    --orz-step-key-held-edge: -0.22;
-    --orz-step-well: -0.11;
-    /* The lightness of a masthead (--color-masthead), set rather than taken
-       from the primary: a light or a bright accent still draws a bar deep
-       enough for its near-white words, and one that never matches the
-       primary key or a tint of it. */
-    --orz-masthead-l: 0.3;
+      0 0 0 1px color-mix(in oklab, var(--orz-shadow-tint) 12%, transparent),
+      0 2px 4px color-mix(in oklab, var(--orz-shadow-tint) 7%, transparent),
+      0 12px 24px -6px
+      color-mix(in oklab, var(--orz-shadow-tint) 19%, transparent);
+    /* A knob on its track, a slider's or a switch's, takes it as a filter,
+       which falls from its outline and stays inside the box that holds it, so
+       it is one shadow with no spread, which drop-shadow() can read. */
+    --orz-shadow-lift: 0 1px 2px
+      color-mix(in oklab, var(--orz-shadow-tint) 45%, transparent);
     /* How much of the primary a tint holds, and how dark (on dark, how
        light) its words are held, to read on it in any palette. A tint
        pressed, the secondary button, takes more of it under the pointer,
@@ -835,8 +936,8 @@
        The same on dark. */
     --orz-share-wash: 5%;
     /* How much ink a code span's chip lays over whatever it sits on: on the
-       default palette's card this much ink makes the quiet fill exactly, so
-       a chip on a card looks as it always did. Its words take this share of
+       default palette's card this much ink makes the quiet fill, near
+       enough. Its words take this share of
        ink, so every pair of words the theme holds to 4.5:1 on a ground holds
        it on a chip there too (test/code-contrast.test.ts). */
     --orz-share-code: 7%;
@@ -844,72 +945,131 @@
     --orz-tint-ink-least: 0;
     --orz-tint-ink-most: 0.4;
     /* How the primary's face moves under the pointer and held down. */
-    --orz-step-primary-hover: 0.05;
-    --orz-step-primary-held: -0.05;
+    --orz-step-primary-hover: 0.09;
+    --orz-step-primary-held: -0.04;
+
+    /* Names from the look before this one, in this one's values, for the parts
+       not redrawn yet. Each goes with the last part that reads it.
+       A key, now a block: steps from the card it is drawn on, which on light
+       is a block's own colour, and no edge, as a block's shadow has the ring. */
+    --orz-step-key: 0;
+    --orz-step-key-hover: -0.015;
+    --orz-step-key-held: -0.1;
+    --orz-step-key-edge: 0;
+    --orz-step-key-held-edge: 0;
+    /* A slider's well, now a groove. */
+    --orz-step-well: -0.075;
+    /* A band along a block's edge, a frame's lid or foot, which is flat. */
+    --orz-shadow-lid: 0 0 #0000;
+    --orz-state-cue: linear-gradient(currentColor, currentColor);
+    --orz-pressed-cue: var(--orz-shadow-pressed);
+    --orz-tab-line-cue: inset 0 -2px 0 0 var(--orz-primary);
+    /* On a page the current tab presses on its bar's rule; only a masthead,
+       which has no rule, draws a line under the words instead. */
+    --orz-tab-word-cue: none;
+    --orz-pick-cue: linear-gradient(var(--orz-primary), var(--orz-primary));
   }
-  /* A dark page is close to black already, so its shadows need far more of
-     it to show. */
+  /* On dark the light comes from above: a block's own edge is a line along its
+     top, what is held goes darker than its ground, and a shadow needs far more
+     of its colour to show. */
   .dark {
+    --orz-color-groove: var(--orz-muted);
+    --orz-color-field: color-mix(
+      in oklab,
+      var(--orz-muted),
+      var(--orz-background) 32%
+    );
+    /* The thin line a light side draws all but vanishes on a dark one. */
+    --orz-color-field-edge: var(--orz-input);
+    --orz-color-seam: var(--orz-border);
+    --orz-color-card-edge: transparent;
+    --orz-color-card-hover: color-mix(
+      in oklab,
+      var(--orz-card),
+      var(--orz-foreground) 5%
+    );
+    --orz-color-chosen: color-mix(
+      in oklab,
+      var(--orz-selection) 82%,
+      var(--orz-card)
+    );
+    --orz-color-current-ring: color-mix(
+      in oklab,
+      var(--orz-ring) 76%,
+      var(--orz-card)
+    );
+    --orz-color-raised: color-mix(
+      in oklab,
+      var(--orz-card),
+      var(--orz-foreground) 2.5%
+    );
+    --orz-color-raised-hover: var(--orz-popover);
+    --orz-color-raised-held: var(--orz-color-pressed);
+    --orz-color-highlight: var(--orz-color-lip);
+    --orz-color-pressed: color-mix(
+      in oklab,
+      var(--orz-shadow-tint) 40%,
+      transparent
+    );
+    --orz-color-hairline: color-mix(
+      in oklab,
+      var(--orz-foreground) 10%,
+      transparent
+    );
+    --orz-color-lip: color-mix(in oklab, var(--orz-foreground) 6%, transparent);
+    --orz-color-scrim: color-mix(
+      in oklab,
+      var(--orz-shadow-tint) 64%,
+      transparent
+    );
+    /* The shell taken down, which keeps its hue. */
+    --orz-shadow-tint: oklch(
+      from var(--orz-sidebar) calc(l * 0.65) calc(c * 0.65) h
+    );
+    --orz-shadow-groove:
+      inset 0 2px 3px -1px
+      color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent),
+      0 1px 0 var(--orz-color-lip);
+    --orz-shadow-sunken: inset 0 2px 3px -1px
+      color-mix(in oklab, var(--orz-shadow-tint) 40%, transparent);
     --orz-shadow-raised:
-      inset 0 1px 0 color-mix(in oklab, #fff 8%, transparent),
-      0 1px 0 color-mix(in oklab, var(--orz-shadow-tint) 60%, transparent);
-    --orz-shadow-raised-solid:
-      inset 0 1px 0 color-mix(in oklab, #fff 28%, transparent),
-      0 1px 0 color-mix(in oklab, var(--orz-shadow-tint) 70%, transparent);
-    --orz-shadow-lid:
-      inset 0 1px 0 color-mix(in oklab, #fff 7%, transparent),
-      inset 0 -1px 0
-      color-mix(in oklab, var(--orz-shadow-tint) 50%, transparent);
-    --orz-shadow-sunken:
-      inset 0 1px 2px
-      color-mix(in oklab, var(--orz-shadow-tint) 55%, transparent),
-      0 1px 0 color-mix(in oklab, #fff 7%, transparent);
-    --orz-shadow-pressed: inset 0 1px 3px
-      color-mix(in oklab, var(--orz-shadow-tint) 70%, transparent);
-    --orz-pressed-cue:
-      inset 0 0 0 1px
-      oklch(from var(--orz-input) calc(l + var(--orz-step-key-held-edge)) c h),
-      inset 0 1px 2px
-      color-mix(in oklab, var(--orz-shadow-tint) 55%, transparent);
-    --orz-shadow-lift: 0 1px 2px
-      color-mix(in oklab, var(--orz-shadow-tint) 80%, transparent);
-    /* A well sits under what holds it, which on a dark page is darker. */
-    --orz-color-field: color-mix(in oklab, var(--orz-card), #000 22%);
-    --orz-shadow-menu:
-      0 3px 0 color-mix(in oklab, var(--orz-shadow-tint) 60%, transparent),
-      0 10px 24px -4px
-      color-mix(in oklab, var(--orz-shadow-tint) 60%, transparent);
+      inset 0 1px 0 var(--orz-color-tone-2),
+      0 1px 1px color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent),
+      0 3px 5px -2px
+      color-mix(in oklab, var(--orz-shadow-tint) 40%, transparent);
+    --orz-shadow-raised-hover:
+      inset 0 1px 0 var(--orz-color-tone-3),
+      0 1px 2px color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent),
+      0 5px 9px -2px
+      color-mix(in oklab, var(--orz-shadow-tint) 40%, transparent);
+    --orz-shadow-pressed:
+      inset 0 2px 3px -1px
+      color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent),
+      inset 0 1px 1px
+      color-mix(in oklab, var(--orz-shadow-tint) 40%, transparent),
+      0 1px 0 var(--orz-color-lip);
+    --orz-shadow-raised-held: var(--orz-shadow-pressed);
     --orz-shadow-overlay:
-      0 4px 0 color-mix(in oklab, var(--orz-shadow-tint) 65%, transparent),
-      0 18px 40px -8px
-      color-mix(in oklab, var(--orz-shadow-tint) 70%, transparent);
-    --orz-color-scrim: color-mix(in oklab, #000 45%, transparent);
-    /* On dark a key over the card catches the light: lighter at rest and
-       under the pointer, and its well a step under the card. Held down or
-       on, a key sinks under the card, as anything pressed goes darker, and
-       a tint held down goes back toward the card, the primary being the
-       lighter of the two; its edge stays as it was, as a lit line round a
-       key held down would read as raised. A tint chosen stays lit: sunk
-       toward the card it would barely part from the grey keys beside it. */
-    --orz-step-key: 0.07;
-    --orz-step-key-hover: 0.1;
-    --orz-step-key-held: -0.06;
-    --orz-step-key-edge: -0.14;
-    --orz-step-key-held-edge: -0.14;
-    --orz-step-well: -0.06;
-    /* A dark page is near black, so its masthead stands a step lighter to
-       part from it, still deep under the same words. */
-    --orz-masthead-l: 0.38;
+      inset 0 1px 0 var(--orz-color-tone-3),
+      0 2px 5px color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent),
+      0 12px 24px -5px
+      color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent);
+    --orz-shadow-lift: 0 1px 2px
+      color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent);
     --orz-share-tint: 18%;
     --orz-share-tint-hover: 24%;
     --orz-share-tint-held: 10%;
     --orz-share-tint-chosen: 26%;
-    /* The quiet fill again, on the default palette's dark card. */
+    /* Less, as thin ink shows more on a dark ground. */
     --orz-share-code: 4%;
     --orz-tint-ink-least: 0.86;
     --orz-tint-ink-most: 1;
-    --orz-step-primary-hover: 0.04;
-    --orz-step-primary-held: -0.06;
+    --orz-step-primary-hover: 0.045;
+    --orz-step-primary-held: -0.09;
+    --orz-step-key: 0.016;
+    --orz-step-key-hover: 0.058;
+    --orz-step-key-held: -0.076;
+    --orz-step-well: -0.104;
   }
 }
 
@@ -919,8 +1079,64 @@
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
+@utility shadow-raised-hover {
+  --tw-shadow: var(--orz-shadow-raised-hover);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-raised-held {
+  --tw-shadow: var(--orz-shadow-raised-held);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+/* A block whose face is a colour, the primary's or a status's: a glint along
+   its top, and a foot and, held down, a dip in the face's own colour taken
+   down. The page's ink has a hue of its own, and shaded with it a brown face
+   turned olive and a red one grey. Worked out from the --orz-primary of the
+   element, so they have no variable. */
 @utility shadow-raised-solid {
-  --tw-shadow: var(--orz-shadow-raised-solid);
+  --tw-shadow:
+    inset 0 1px 0
+    color-mix(in oklab, var(--orz-primary-foreground) 22%, transparent),
+    0 1px 0
+    oklab(
+      from var(--orz-primary) calc(l * 0.653) calc(a * 0.653) calc(b * 0.653)
+    ),
+    0 3px 5px -1px color-mix(in oklab, var(--orz-shadow-tint) 21%, transparent);
+  @variant dark {
+    --tw-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--orz-foreground) 28%, transparent),
+      0 1px 0
+      oklab(
+        from var(--orz-primary) calc(l * 0.653) calc(a * 0.653) calc(b * 0.653)
+      ),
+      0 3px 5px -1px
+      color-mix(in oklab, var(--orz-shadow-tint) 40%, transparent);
+  }
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-pressed-solid {
+  --tw-shadow:
+    inset 0 2.5px 4px -1px
+    oklab(
+      from var(--orz-primary) calc(l * 0.38) calc(a * 0.38) calc(b * 0.38) /
+      72%
+    ),
+    inset 0 1px 1px
+    oklab(
+      from var(--orz-primary) calc(l * 0.38) calc(a * 0.38) calc(b * 0.38) /
+      36%
+    );
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-groove {
+  --tw-shadow: var(--orz-shadow-groove);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -957,16 +1173,9 @@
 /* The hairline two regions meet on, drawn by each region round itself: set
    1px apart (`gap-px`), two neighbours' lines fall on the same pixel, and
    the room a region leaves past its neighbours shows what lies under them,
-   not a block of the rule's colour. Read here, so a part that sets --orz-border
-   draws its own. */
+   not a block of the rule's colour. */
 @utility shadow-seam {
-  --tw-shadow: 0 0 0 1px var(--orz-border);
-  box-shadow:
-    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
-    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-}
-@utility shadow-menu {
-  --tw-shadow: var(--orz-shadow-menu);
+  --tw-shadow: 0 0 0 1px var(--orz-color-seam);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -1013,24 +1222,12 @@
   background-repeat: no-repeat;
 }
 /* A command that stays on (`aria-pressed:pressed-cue`), a bare one on a
-   bar included: held down as a key that stays down is, the held step for its
-   fill, its edge a step toward the words, sunk. */
+   bar included: held down as a block that stays down is. */
 @utility pressed-cue {
-  border-color: oklch(
-    from var(--orz-input) calc(l + var(--orz-step-key-held-edge)) c h
-  );
-  background-color: oklch(
-    from var(--orz-card) calc(l + var(--orz-step-key-held))
-      var(--orz-ground-c, c) var(--orz-ground-h, h)
-  );
+  border-color: transparent;
+  background-color: var(--orz-color-pressed);
   color: var(--orz-foreground);
   box-shadow: var(--orz-shadow-pressed);
-}
-
-/* The current tab: a white box joined to its content, with a 2px primary
-   edge across its top. */
-@utility tab-cue {
-  box-shadow: var(--orz-tab-cue);
 }
 
 /* The current tab of a line of tabs or of a tab nav: a 2px primary edge
@@ -1059,172 +1256,15 @@
   outline-color: var(--orz-ring);
 }
 
-/* A masthead: its colours, worked out here from the page's primary, for
-   what it holds to be drawn on (`on-masthead`), and the page's own tokens,
-   kept for what goes back to the page (`off-masthead`). Neither of those can
-   read a token it replaces, so both read what is kept here. */
-@utility masthead-band {
-  --orz-masthead-band: --theme(--color-masthead inline);
-  --orz-masthead-band-foreground: --theme(--color-masthead-foreground inline);
-  --orz-masthead-page-card: var(--orz-card);
-  --orz-masthead-page-background: var(--orz-background);
-  --orz-masthead-page-foreground: var(--orz-foreground);
-  --orz-masthead-page-primary: var(--orz-primary);
-  --orz-masthead-page-accent-foreground: var(--orz-accent-foreground);
-  --orz-masthead-page-muted-foreground: var(--orz-muted-foreground);
-  --orz-masthead-page-primary-foreground: var(--orz-primary-foreground);
-  --orz-masthead-page-border: var(--orz-border);
-  --orz-masthead-page-step-key: var(--orz-step-key);
-  --orz-masthead-page-step-key-hover: var(--orz-step-key-hover);
-  --orz-masthead-page-step-key-held: var(--orz-step-key-held);
-  --orz-masthead-page-step-key-edge: var(--orz-step-key-edge);
-  --orz-masthead-page-step-key-held-edge: var(--orz-step-key-held-edge);
-  --orz-masthead-page-input: var(--orz-input);
-  --orz-masthead-page-muted: var(--orz-muted);
-  --orz-masthead-page-accent: var(--orz-accent);
-  --orz-masthead-page-ground-c: var(--orz-ground-c);
-  --orz-masthead-page-ground-h: var(--orz-ground-h);
-  --orz-masthead-page-ring: var(--orz-ring);
-  --orz-masthead-page-focus-offset: var(--orz-focus-offset);
-  --orz-masthead-page-tab-line-cue: var(--orz-tab-line-cue);
-  --orz-masthead-page-tab-word-cue: var(--orz-tab-word-cue);
-  --orz-masthead-page-shadow-raised: var(--orz-shadow-raised);
-  --orz-masthead-page-shadow-raised-solid: var(--orz-shadow-raised-solid);
-  --orz-masthead-page-shadow-sunken: var(--orz-shadow-sunken);
-  --orz-masthead-page-shadow-pressed: var(--orz-shadow-pressed);
-  --orz-masthead-page-color-field: var(--orz-color-field);
-  --orz-masthead-page-warning: var(--orz-warning);
-  --orz-masthead-page-destructive: var(--orz-destructive);
-  --orz-masthead-page-success: var(--orz-success);
-}
-
-/* What stands on a masthead, drawn as the dark side draws, from the bar's
-   own colour rather than the dark side's: a theme draws one side at a time,
-   and some have no dark one. The bar is the card a key steps up from, a
-   step under the pointer, a step more held or open, with no edge of its
-   own; a field is a well a step under the bar; the words are the bar's, the
-   quiet ones most of the way to them. The muted fill is only a shade over
-   the bar, so the quiet words hold on it as on the page. The focus ring is
-   the words taken back toward the bar, which holds 3:1 on the bar and on a
-   field's well without outshouting the words, drawn just inside the
-   control's edge, so it never crosses the bar's top or foot. The current
-   tab, with no rule to press on, is underlined under its words. The status
-   colours are half the bar's words, as the page's are too dark for it on a
-   light page. The highlights and shades are dark's own, in black and
-   white: the page's shadow tint, its colour mixed toward black, turns grey
-   on the bar. The keys take the bar's hue, not the page's. */
-@utility on-masthead {
-  --orz-card: var(--orz-masthead-band);
-  --orz-background: var(--orz-masthead-band);
-  --orz-foreground: var(--orz-masthead-band-foreground);
-  --orz-primary: var(--orz-masthead-band-foreground);
-  --orz-accent-foreground: var(--orz-masthead-band-foreground);
-  --orz-muted-foreground: color-mix(
-    in oklab,
-    var(--orz-masthead-band-foreground) 82%,
-    var(--orz-masthead-band)
-  );
-  --orz-primary-foreground: var(--orz-masthead-band);
-  --orz-border: transparent;
-  --orz-step-key: 0.08;
-  --orz-step-key-hover: 0.08;
-  --orz-step-key-held: 0.15;
-  --orz-step-key-edge: 0;
-  --orz-step-key-held-edge: 0;
-  --orz-input: oklch(from var(--orz-masthead-band) calc(l + 0.08) c h);
-  --orz-muted: oklch(from var(--orz-masthead-band) calc(l + 0.05) c h);
-  --orz-accent: oklch(from var(--orz-masthead-band) calc(l + 0.08) c h);
-  --orz-ground-c: initial;
-  --orz-ground-h: initial;
-  --orz-ring: color-mix(
-    in oklab,
-    var(--orz-masthead-band-foreground) 60%,
-    var(--orz-masthead-band)
-  );
-  --orz-focus-offset: -2px;
-  --orz-tab-line-cue: none;
-  --orz-tab-word-cue: linear-gradient(currentColor, currentColor);
-  --orz-warning: color-mix(
-    in oklab,
-    var(--orz-masthead-page-warning) 50%,
-    var(--orz-masthead-band-foreground)
-  );
-  --orz-destructive: color-mix(
-    in oklab,
-    var(--orz-masthead-page-destructive) 50%,
-    var(--orz-masthead-band-foreground)
-  );
-  --orz-success: color-mix(
-    in oklab,
-    var(--orz-masthead-page-success) 50%,
-    var(--orz-masthead-band-foreground)
-  );
-  --orz-shadow-raised:
-    inset 0 1px 0 color-mix(in oklab, #fff 7%, transparent),
-    0 1px 0 color-mix(in oklab, #000 35%, transparent);
-  --orz-shadow-raised-solid:
-    inset 0 1px 0 color-mix(in oklab, #fff 22%, transparent),
-    0 1px 0 color-mix(in oklab, #000 45%, transparent);
-  --orz-shadow-sunken:
-    inset 0 1px 2px color-mix(in oklab, #000 45%, transparent),
-    0 1px 0 color-mix(in oklab, #fff 7%, transparent);
-  --orz-shadow-pressed: inset 0 1px 3px
-    color-mix(in oklab, #000 50%, transparent);
-  --orz-color-field: oklch(from var(--orz-masthead-band) calc(l - 0.08) c h);
-}
-
-/* Back on the page: every token `on-masthead` replaces, as the masthead
-   kept it, for what drops from the bar over the page without a portal. */
-@utility off-masthead {
-  --orz-card: var(--orz-masthead-page-card);
-  --orz-background: var(--orz-masthead-page-background);
-  --orz-foreground: var(--orz-masthead-page-foreground);
-  --orz-primary: var(--orz-masthead-page-primary);
-  --orz-accent-foreground: var(--orz-masthead-page-accent-foreground);
-  --orz-muted-foreground: var(--orz-masthead-page-muted-foreground);
-  --orz-primary-foreground: var(--orz-masthead-page-primary-foreground);
-  --orz-border: var(--orz-masthead-page-border);
-  --orz-step-key: var(--orz-masthead-page-step-key);
-  --orz-step-key-hover: var(--orz-masthead-page-step-key-hover);
-  --orz-step-key-held: var(--orz-masthead-page-step-key-held);
-  --orz-step-key-edge: var(--orz-masthead-page-step-key-edge);
-  --orz-step-key-held-edge: var(--orz-masthead-page-step-key-held-edge);
-  --orz-input: var(--orz-masthead-page-input);
-  --orz-muted: var(--orz-masthead-page-muted);
-  --orz-accent: var(--orz-masthead-page-accent);
-  --orz-ground-c: var(--orz-masthead-page-ground-c);
-  --orz-ground-h: var(--orz-masthead-page-ground-h);
-  --orz-ring: var(--orz-masthead-page-ring);
-  --orz-focus-offset: var(--orz-masthead-page-focus-offset);
-  --orz-tab-line-cue: var(--orz-masthead-page-tab-line-cue);
-  --orz-tab-word-cue: var(--orz-masthead-page-tab-word-cue);
-  --orz-warning: var(--orz-masthead-page-warning);
-  --orz-destructive: var(--orz-masthead-page-destructive);
-  --orz-success: var(--orz-masthead-page-success);
-  --orz-shadow-raised: var(--orz-masthead-page-shadow-raised);
-  --orz-shadow-raised-solid: var(--orz-masthead-page-shadow-raised-solid);
-  --orz-shadow-sunken: var(--orz-masthead-page-shadow-sunken);
-  --orz-shadow-pressed: var(--orz-masthead-page-shadow-pressed);
-  --orz-color-field: var(--orz-masthead-page-color-field);
-  /* The bar's words are its own, and words with no colour of their own
-     would inherit them. */
-  color: var(--orz-foreground);
-}
-
 @theme inline {
   --font-sans: var(--orz-font-ui);
   /* A link in prose: the text's own colour. */
   --color-link: var(--orz-foreground);
-  /* A key, what is pressed: a button, a select, a toggle, a chosen segment,
-     a knob. Steps of lightness from the card rather than a share of the
-     words' colour, so a palette whose words sit near its card parts its
-     states as far as one whose words are black. Held down or on, a key
-     takes the held step and an edge a step toward the words. Inline, as
-     each part works them out from the card it is drawn on. Its chroma and
-     hue are the page's (--orz-ground-c, --orz-ground-h, which the theme store
-     writes beside the tokens), not the card's: most light palettes keep
-     a pure white card and their hue in the page, and a key stepped from
-     the card alone came out grey on it. */
+  /* A key, what is pressed, in the parts not redrawn yet: a button, a select, a
+     toggle, a chosen segment, a knob. A step of lightness from the card it is
+     drawn on, its chroma and hue the page's (--orz-ground-c, --orz-ground-h,
+     which the theme store writes beside the tokens). A part redrawn takes
+     --color-raised. */
   --color-key: oklch(
     from var(--orz-card) calc(l + var(--orz-step-key)) var(--orz-ground-c, c)
       var(--orz-ground-h, h)
@@ -1237,16 +1277,9 @@
     from var(--orz-card) calc(l + var(--orz-step-key-held))
       var(--orz-ground-c, c) var(--orz-ground-h, h)
   );
-  /* A key's edge, and its well's: a field's on light; on dark, where a
-     light line on every key crowds the view, a step nearer the card. A
-     field, a box to tick and a switch keep the field's edge, which is
-     what shows where they are. */
-  --color-key-edge: oklch(
-    from var(--orz-input) calc(l + var(--orz-step-key-edge)) c h
-  );
-  --color-key-held-edge: oklch(
-    from var(--orz-input) calc(l + var(--orz-step-key-held-edge)) c h
-  );
+  /* No edge: a block's ring is in its shadow. */
+  --color-key-edge: transparent;
+  --color-key-held-edge: transparent;
   /* A slider's well, the slot its cap slides in. */
   --color-well: oklch(
     from var(--orz-card) calc(l + var(--orz-step-well)) var(--orz-ground-c, c)
@@ -1360,20 +1393,6 @@
     currentColor,
     var(--orz-foreground) var(--orz-share-code-ink)
   );
-  /* A masthead (`Masthead`), and the words on it: the primary's hue at the
-     scheme's own deep lightness, its chroma capped so a bright accent stays
-     a bar rather than a flood, and near white in both schemes, held to AA by
-     test/masthead-contrast.test.ts. An app sets --orz-masthead or
-     --orz-masthead-foreground on the root for its own. Inline, so a part works
-     it out where it is drawn. */
-  --color-masthead: var(
-    --orz-masthead,
-    oklch(from var(--orz-primary) var(--orz-masthead-l) min(c, 0.13) h)
-  );
-  --color-masthead-foreground: var(
-    --orz-masthead-foreground,
-    oklch(0.97 0.003 286)
-  );
   --color-sidebar-ring: var(--orz-sidebar-ring);
   --color-sidebar-border: var(--orz-sidebar-border);
   --color-sidebar-accent-foreground: var(--orz-sidebar-accent-foreground);
@@ -1458,7 +1477,7 @@
        gitDecoration → terminal ANSI → Pierre's light/dark fallback. */
   --orz-diff-addition: #18a46c;
   --orz-diff-deletion: #d52c36;
-  --orz-background: #f4f4f2;
+  --orz-background: oklch(0.982 0.001 106.475);
   --orz-foreground: #161615;
   --orz-card: #ffffff;
   --orz-card-foreground: #161615;
@@ -1466,11 +1485,11 @@
   --orz-popover-foreground: #161615;
   --orz-primary: #3c3c39;
   --orz-primary-foreground: #ffffff;
-  --orz-secondary: #efefec;
+  --orz-secondary: oklch(0.936 0 0);
   --orz-secondary-foreground: #161615;
   --orz-muted: #efefec;
   --orz-muted-foreground: #5b5b57;
-  --orz-accent: #eaeae6;
+  --orz-accent: oklch(0.936 0 0);
   --orz-accent-foreground: #161615;
   --orz-destructive: #c00e2c;
   --orz-success: #116e37;
@@ -1495,20 +1514,20 @@
   --orz-tag-purple: oklch(0.5 0.16 300);
   --orz-tag-pink: oklch(0.505 0.16 350);
   --orz-tag-gray: oklch(0.485 0.002 106.576);
-  --orz-radius: 0.125rem;
-  --orz-sidebar: #fafaf8;
+  --orz-radius: 0.4375rem;
+  --orz-sidebar: oklch(0.942 0.005 106.499);
   --orz-sidebar-foreground: #161615;
   --orz-sidebar-primary: #3c3c39;
   --orz-sidebar-primary-foreground: #ffffff;
-  --orz-sidebar-accent: #e3e3de;
+  --orz-sidebar-accent: oklch(0.883 0.004 106.502);
   --orz-sidebar-accent-foreground: #161615;
   --orz-sidebar-border: #dcdcd6;
   --orz-sidebar-ring: #3c3c39;
   /* The page's chroma and hue, which the keys take (--color-key): what
      @orz/themes' groundOf works out from --orz-background, and the store
      writes beside the tokens. */
-  --orz-ground-c: 0.0026;
-  --orz-ground-h: 106.45;
+  --orz-ground-c: 0.001;
+  --orz-ground-h: 106.48;
   /* The terminal and ANSI-escape surfaces: VS Code Light+ / Dark+ defaults,
      on the card a log or a recording is read in, and this palette's own
      foreground. */
@@ -1537,27 +1556,27 @@
 .dark {
   --orz-diff-addition: #07c480;
   --orz-diff-deletion: #ff2e3f;
-  --orz-background: oklch(0.17 0.004 286);
+  --orz-background: oklch(0.247 0.004 286);
   --orz-foreground: oklch(0.94 0.003 286);
-  --orz-card: oklch(0.215 0.004 286);
+  --orz-card: oklch(0.301 0.004 286);
   --orz-card-foreground: oklch(0.94 0.003 286);
-  --orz-popover: oklch(0.23 0.004 286);
+  --orz-popover: oklch(0.359 0.004 286);
   --orz-popover-foreground: oklch(0.94 0.003 286);
   --orz-primary: oklch(0.82 0.004 286);
   --orz-primary-foreground: oklch(0.19 0.004 286);
-  --orz-secondary: oklch(0.25 0.004 286);
+  --orz-secondary: oklch(0.352 0.004 286);
   --orz-secondary-foreground: oklch(0.94 0.003 286);
-  --orz-muted: oklch(0.25 0.004 286);
+  --orz-muted: oklch(0.197 0.004 286);
   --orz-muted-foreground: oklch(0.72 0.01 286);
-  --orz-accent: oklch(0.285 0.004 286);
+  --orz-accent: oklch(0.352 0.004 286);
   --orz-accent-foreground: oklch(0.94 0.003 286);
   --orz-destructive: oklch(0.7 0.17 22);
   --orz-success: oklch(0.74 0.15 150);
   --orz-warning: oklch(0.8 0.14 75);
-  --orz-border: oklch(0.31 0.004 286);
+  --orz-border: oklch(0.354 0.004 286);
   --orz-input: oklch(0.53 0.004 286);
   --orz-ring: oklch(0.82 0.004 286);
-  --orz-marker: oklch(0.349 0.003 286.221);
+  --orz-marker: oklch(0.363 0.004 286);
   --orz-selection: oklch(0.358 0.044 266.75);
   --orz-selection-foreground: oklch(0.94 0.003 286);
   --orz-chart-1: oklch(0.72 0.12 255);
@@ -1574,13 +1593,13 @@
   --orz-tag-purple: oklch(0.72 0.13 300);
   --orz-tag-pink: oklch(0.72 0.13 350);
   --orz-tag-gray: oklch(0.72 0.003 286);
-  --orz-sidebar: oklch(0.19 0.004 286);
+  --orz-sidebar: oklch(0.17 0.004 286);
   --orz-sidebar-foreground: oklch(0.94 0.003 286);
   --orz-sidebar-primary: oklch(0.82 0.004 286);
   --orz-sidebar-primary-foreground: oklch(0.19 0.004 286);
-  --orz-sidebar-accent: oklch(0.28 0.004 286);
+  --orz-sidebar-accent: oklch(0.232 0.004 286);
   --orz-sidebar-accent-foreground: oklch(0.94 0.003 286);
-  --orz-sidebar-border: oklch(0.31 0.004 286);
+  --orz-sidebar-border: oklch(0.354 0.004 286);
   --orz-sidebar-ring: oklch(0.82 0.004 286);
   --orz-ground-c: 0.004;
   --orz-ground-h: 286;

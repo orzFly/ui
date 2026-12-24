@@ -14,16 +14,6 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 
-/* The button look's own token: how far a button held down moves. None, as it sinks into its own
-   box and keeps its place in the row. Declared here rather than in theme.css, as nothing but the
-   button's look reads it; a theme root takes it afresh, as it takes theme.css's tokens. */
-@layer orz.tokens {
-  :root,
-  [data-orz-theme-root]:where([data-theme]) {
-    --orz-translate-press: 0px;
-  }
-}
-
 @layer orz.base {
   /* On touch the hit area is the touch spacing P around the button, a transparent ::after, so
      the drawn size stays as it is (theme.css, `hit-area`). Positioning is the button's own: set
@@ -54,7 +44,7 @@
      CSS cannot read its words' width to leave the rest of P beside it, so a short label shares
      no tap with its neighbour. */
   .orz-button--size-default {
-    height: var(--orz-spacing-control, 1.75rem);
+    height: var(--orz-spacing-control, 1.875rem);
   }
   .orz-button--size-xs {
     height: var(--orz-spacing-control-xs, 1.375rem);
@@ -63,7 +53,7 @@
     height: var(--orz-spacing-control-sm, 1.5rem);
   }
   .orz-button--size-lg {
-    height: var(--orz-spacing-control-lg, 2rem);
+    height: var(--orz-spacing-control-lg, 2.25rem);
   }
   .orz-button:where(
     .orz-button--size-default,
@@ -83,15 +73,15 @@
      pushing it to a bar's end), replaces the room on that side rather than losing to a touch
      rule. */
   .orz-button--size-icon {
-    width: var(--orz-spacing-control, 1.75rem);
-    height: var(--orz-spacing-control, 1.75rem);
+    width: var(--orz-spacing-control, 1.875rem);
+    height: var(--orz-spacing-control, 1.875rem);
     @variant touch {
       --orz-hit-room: var(
         --orz-spacing-hit,
         calc(
           (
             var(--orz-spacing-touch, 36px) -
-            var(--orz-spacing-control, 1.75rem)
+            var(--orz-spacing-control, 1.875rem)
           ) /
           2
         )
@@ -131,15 +121,15 @@
     }
   }
   .orz-button--size-icon-lg {
-    width: var(--orz-spacing-control-lg, 2rem);
-    height: var(--orz-spacing-control-lg, 2rem);
+    width: var(--orz-spacing-control-lg, 2.25rem);
+    height: var(--orz-spacing-control-lg, 2.25rem);
     @variant touch {
       --orz-hit-room: var(
         --orz-spacing-hit-lg,
         calc(
           (
             var(--orz-spacing-touch, 36px) -
-            var(--orz-spacing-control-lg, 2rem)
+            var(--orz-spacing-control-lg, 2.25rem)
           ) /
           2
         )
@@ -174,7 +164,7 @@
     @variant touch {
       height: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
     }
   }
@@ -193,18 +183,18 @@
     @variant touch {
       width: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
       height: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
       --orz-hit-room: var(
         --orz-spacing-hit-field,
         calc(
           (
             var(--orz-spacing-touch, 36px) -
-            max(var(--orz-spacing-control, 1.75rem), 2rem)
+            max(var(--orz-spacing-control, 1.875rem), 2rem)
           ) /
           2
         )

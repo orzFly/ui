@@ -250,8 +250,8 @@ describe("a FilterMenu row with a submenu", () => {
     expect(partCascaded(apple, "column-gap")).toBeUndefined();
     const action = slot(apple, "filter-menu-submenu-action");
     for (const [property, classes] of [
-      ["background-color", "bg-accent"],
-      ["color", "text-accent-foreground"],
+      ["background-color", "bg-highlight"],
+      ["color", "text-foreground"],
       ["background-image", "state-cue"],
       ["padding-right", "pr-6.5"],
       ["padding-top", "py-1"],

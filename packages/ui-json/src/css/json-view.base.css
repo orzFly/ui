@@ -109,7 +109,7 @@
         calc(
           (
             var(--orz-spacing-touch, 36px) -
-            max(var(--orz-spacing-control, 1.75rem), 2rem)
+            max(var(--orz-spacing-control, 1.875rem), 2rem)
           ) /
           2
         )
@@ -119,7 +119,7 @@
       --orz-json-slot: calc(
         var(
           --orz-spacing-field-touch,
-          max(var(--orz-spacing-control, 1.75rem), 2rem)
+          max(var(--orz-spacing-control, 1.875rem), 2rem)
         ) +
         0.25rem /
         2 +
@@ -274,7 +274,7 @@
     @variant touch {
       width: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
     }
   }
@@ -345,7 +345,7 @@
         calc(
           (
             var(--orz-spacing-touch, 36px) -
-            max(var(--orz-spacing-control, 1.75rem), 2rem)
+            max(var(--orz-spacing-control, 1.875rem), 2rem)
           ) /
           2
         )

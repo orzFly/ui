@@ -582,7 +582,7 @@ describe("package READMEs", () => {
     // view that keeps to the cut by itself waits at the cut alone.
     const cut = `min(${px}px, ${vh}vh)`;
     for (const [row, on] of [
-      ["var(--orz-spacing-row, 1.75rem)", ""],
+      ["var(--orz-spacing-row, 1.875rem)", ""],
       ["var(--orz-spacing-touch, 36px)", "@variant touch { "],
     ]) {
       expect(body).toContain(`${on}max-height: calc(${cut} + ${row});`);

@@ -321,6 +321,12 @@ In `@orz/ui`, and in every package but for the above:
 - A class list several looks share (the menu sheet, a row's icons, a group label) is an `@utility`
   in `src/css/shared/`, which each part's file `@reference`s and `@apply`s; it has no part class
   or file of its own, and `build-css.ts` compiles only `src/css/` itself.
+- A part is drawn as one of the five layers `theme.css` sets out (shell, paper, groove, block, what
+  floats), by that layer's ground and shadow, and says its state by moving between them. The names
+  from the look before (`--orz-step-key*`, `bg-key*`, `bg-well`, `shadow-lid`, `state-cue`,
+  `pick-cue`, `pressed-cue`, the tab cues, the tints) are kept for the looks not redrawn yet: a look
+  being drawn takes none of them. A highlight is `bg-highlight`, the ink laid thin, never `bg-accent`,
+  which on dark is a menu's own colour.
 - What stays with the look off (the box, the sizes, and on touch the hit area and the room
   beside it) is `src/css/<look>.base.css`, in `orz.base`: plain declarations under
   `@variant touch`, not `@apply`, each token read with its `theme.css` value as the fallback, so

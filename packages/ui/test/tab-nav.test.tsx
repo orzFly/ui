@@ -73,8 +73,8 @@ describe("TabNav", () => {
   it("marks the current link on its bar's rule, or under its words where the bar has none (UI-522)", async () => {
     render(<Sections />);
     await settle();
-    // Both are drawn; a bar's tokens leave one of them nothing to draw (theme.css,
-    // `on-masthead`).
+    // Both are drawn; a bar's tokens leave one of them nothing to draw (theme.css and
+    // `masthead.css`).
     const current = link("Board");
     expect(partCascaded(current, "box-shadow")).toBe("var(--orz-tab-line-cue)");
     expect(partCascaded(current, "background-image")).toBe(

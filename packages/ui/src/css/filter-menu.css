@@ -16,7 +16,7 @@
    other branch of one, as each row once took one room of the several. A placeholder row is drawn
    as a row of words, with no room for a chevron. A group's rows, opened in place, stand one icon
    and its gap further in, so their icons stand under the words of the row they belong to.
-   Highlighted (`data-highlighted`), a row takes the accent's fill and words and the state cue;
+   Highlighted (`data-highlighted`), a row takes the highlight's fill, the full ink and the state cue;
    disabled, it fades.
 
    A row with a submenu or a group (`data-split`) is two halves, a split button's: its action,
@@ -126,7 +126,7 @@
     @apply py-0;
   }
   .orz-filter-menu-row:not([data-split])[data-highlighted] {
-    @apply bg-accent text-accent-foreground state-cue;
+    @apply bg-highlight text-foreground state-cue;
   }
   .orz-filter-menu-row[data-disabled] {
     @apply opacity-50;
@@ -143,7 +143,7 @@
     @apply pr-1.5;
   }
   .orz-filter-menu-row[data-highlighted] .orz-filter-menu-submenu-action {
-    @apply bg-accent text-accent-foreground state-cue;
+    @apply bg-highlight text-foreground state-cue;
   }
 
   .orz-filter-menu-submenu-trigger {
@@ -194,7 +194,7 @@
     @apply w-[max(var(--radix-popover-trigger-width,0px),18rem)];
   }
   .orz-filter-menu-content:not([data-form="sheet"]) {
-    @apply border-0 shadow-menu ring-1 ring-border;
+    @apply border-0 shadow-overlay ring-1 ring-border;
   }
 
   .orz-filter-menu-submenu-content {

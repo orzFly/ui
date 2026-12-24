@@ -26,7 +26,7 @@
       .orz-checkbox-mark *,
       .orz-badge--variant-marker[data-color]
     ) {
-    color: var(--orz-accent-foreground);
+    color: var(--orz-foreground);
   }
 }
 

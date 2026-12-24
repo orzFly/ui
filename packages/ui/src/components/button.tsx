@@ -44,7 +44,7 @@ function Button({
 }: React.ComponentProps<"button"> & {
   /**
    * The look: `default` filled in the primary colour, `secondary` a tint of
-   * it, edged in it, `outline` a grey key, `ghost` bare until hovered,
+   * it, edged in it, `outline` a plain key, `ghost` bare until hovered,
    * `link` as underlined text. `destructive` is `secondary` in the `danger`
    * intent.
    */

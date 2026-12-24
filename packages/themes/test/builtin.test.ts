@@ -68,22 +68,24 @@ describe("builtinThemes", () => {
     }
   });
 
-  it("puts the terminal on the page's own background or its card, in its foreground", () => {
+  it("puts the terminal on a ground of the page it sits in, in its foreground", () => {
     for (const { theme, scheme, palette } of palettes) {
       for (const [terminal, grounds] of [
-        ["terminal-background", ["background", "card"]],
+        // A dark side's is the darkest ground the theme names, its shell now.
+        ["terminal-background", ["sidebar", "background", "card"]],
         ["terminal-foreground", ["foreground"]],
       ] as const) {
         const got = rgbOf(palette.terminal[terminal]);
-        // Within one step of hex rounding per channel, of any of them: a log
-        // or a recording is read on the page, or on a card.
+        // Within three steps a channel, too little to see, of any of them: a
+        // log or a recording is read on the page or on a card, and a light
+        // page is mixed, a step or two off the one the theme published.
         const off = Math.min(
           ...grounds.map((ui) => {
             const want = rgbOf(palette.tokens[ui]);
             return Math.max(...want.map((v, i) => Math.abs(v - got[i])));
           }),
         );
-        expect(off, `${theme.id} ${scheme} ${terminal}`).toBeLessThanOrEqual(1);
+        expect(off, `${theme.id} ${scheme} ${terminal}`).toBeLessThanOrEqual(3);
       }
     }
   });
@@ -177,22 +179,19 @@ describe("the port from @orz/ui's styles.css", () => {
     expect(Object.keys(PORTED).sort()).toEqual(Object.keys(legacy).sort());
   });
 
-  // Darkened or lightened after the port to clear AA as text, 3:1 as a
-  // focus ring, or the sidebar's state fill floor; contrast.test.ts and
-  // focus-ring.test.ts hold them instead. The fixture stays as scraped.
+  // Darkened or lightened after the port to clear AA as text or 3:1 as a
+  // focus ring; contrast.test.ts holds them instead. The fixture stays as
+  // scraped.
   const RETUNED: Record<string, string[]> = {
-    "pico-light": ["destructive", "sidebar-accent"],
+    "pico-light": ["destructive"],
     "solarized-light": [
       "muted-foreground",
       "destructive",
       "ring",
       "sidebar-ring",
-      "sidebar-accent",
     ],
     "solarized-dark": ["muted-foreground", "destructive"],
-    "vs-light": ["sidebar-accent"],
-    "github-light": ["sidebar-accent"],
-    "gruvbox-light": ["muted-foreground", "sidebar-accent"],
+    "gruvbox-light": ["muted-foreground"],
     "gruvbox-dark": ["destructive"],
     dracula: ["destructive"],
     nord: ["destructive"],
@@ -211,13 +210,40 @@ describe("the port from @orz/ui's styles.css", () => {
   // Raised in every palette to clear 3:1 as a field's edge;
   // field-contrast.test.ts holds it instead.
   const RAISED = ["input"];
-  const without = (tokens: Record<string, string>, names: string[] = []) =>
+  // Worked out by layered() now, which layers.test.ts holds.
+  const LAYERS: Record<ColorScheme, string[]> = {
+    light: ["background", "sidebar"],
+    dark: [
+      "background",
+      "muted",
+      "card",
+      "popover",
+      "border",
+      "sidebar-border",
+    ],
+  };
+  const FILLS = [
+    "accent",
+    "secondary",
+    "sidebar-accent",
+    "accent-foreground",
+    "secondary-foreground",
+    "sidebar-foreground",
+    "sidebar-accent-foreground",
+  ];
+  const without = (
+    tokens: Record<string, string>,
+    scheme: ColorScheme,
+    names: string[] = [],
+  ) =>
     Object.fromEntries(
       Object.entries(tokens).filter(
         ([name]) =>
           !names.includes(name) &&
           !ADDED.includes(name) &&
-          !RAISED.includes(name),
+          !RAISED.includes(name) &&
+          !LAYERS[scheme].includes(name) &&
+          !FILLS.includes(name),
       ),
     );
 
@@ -233,12 +259,17 @@ describe("the port from @orz/ui's styles.css", () => {
   ];
 
   it.each(Object.entries(PORTED).filter(([slug]) => !REBUILT.includes(slug)))(
-    "changed no UI value of %s",
+    "changed no UI value %s names",
     (slug, [id, scheme]) => {
       const theme = builtinThemes.find((t) => t.id === id) as Theme;
       const tokens = resolvePalette(theme, scheme)?.tokens ?? {};
-      expect(without(tokens, RETUNED[slug])).toEqual(
-        without(legacy[slug], RETUNED[slug]),
+      // The page a dark side was scraped with is its shell now.
+      const scraped =
+        scheme === "dark"
+          ? { ...legacy[slug], sidebar: legacy[slug].background }
+          : legacy[slug];
+      expect(without(tokens, scheme, RETUNED[slug])).toEqual(
+        without(scraped, scheme, RETUNED[slug]),
       );
     },
   );

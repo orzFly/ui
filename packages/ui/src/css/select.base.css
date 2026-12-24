@@ -47,7 +47,7 @@
     }
   }
   :is(.orz-select-trigger--size-default, .orz-select-button--size-default) {
-    height: var(--orz-spacing-control, 1.75rem);
+    height: var(--orz-spacing-control, 1.875rem);
   }
   :is(.orz-select-trigger--size-sm, .orz-select-button--size-sm) {
     height: var(--orz-spacing-control-sm, 1.5rem);
@@ -56,7 +56,7 @@
     @variant touch {
       height: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
     }
   }
@@ -111,7 +111,7 @@
   .orz-select-item {
     position: relative;
     width: 100%;
-    min-height: var(--orz-spacing-row, 1.75rem);
+    min-height: var(--orz-spacing-row, 1.875rem);
     @variant touch {
       min-height: var(--orz-spacing-touch, 36px);
     }

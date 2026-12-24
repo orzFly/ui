@@ -126,7 +126,7 @@
     @apply border-t pt-1;
   }
   .orz-theme-editor-group-toggle {
-    @apply flex items-center gap-1.5 rounded-[min(var(--orz-radius-item),4px)] py-1 text-left text-ui font-medium hover:bg-accent/50;
+    @apply flex items-center gap-1.5 rounded-[min(var(--orz-radius-item),4px)] py-1 text-left text-ui font-medium hover:bg-highlight/50;
   }
   .orz-theme-editor-group-chevron {
     @apply text-muted-foreground transition-transform;

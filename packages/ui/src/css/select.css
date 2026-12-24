@@ -17,8 +17,8 @@
    hands its own colour down as the ground, as a popover does: portalled to the page's root, it
    would otherwise hand down the page's.
 
-   An item is a menu's row: highlighted by the focus, it takes the accent's fill and words and
-   the state cue, and the focus's text colour reaches what is inside it through
+   An item is a menu's row: highlighted by the focus, it takes the highlight's fill, the full
+   ink and the state cue, and the focus's text colour reaches what is inside it through
    `--orz-select-item-lit`, as a DropdownMenuItem's highlight does through `--orz-menu-item-lit`
    (shared/rows.css, `lit-ink`). Its icons are a row's (`row-icons`). Its words and what they hold sit on one line beside the
    check, which stands in the room at the item's end. */
@@ -43,7 +43,7 @@
     @apply [--orz-background:var(--orz-popover)];
   }
   .orz-select-content:not([data-form="sheet"]) {
-    @apply origin-[var(--radix-select-content-transform-origin,center)] rounded-overlay bg-popover text-popover-foreground shadow-menu ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
+    @apply origin-[var(--radix-select-content-transform-origin,center)] rounded-overlay bg-popover text-popover-foreground shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
   }
   /* As heavy as the motion's rules, after them. */
   .orz-select-content--position-item-aligned:not([data-form="sheet"]) {
@@ -70,7 +70,7 @@
   }
 
   .orz-select-item {
-    @apply flex cursor-default items-center gap-1.5 rounded-item py-1 pr-8 pl-1.5 text-ui outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:state-cue focus:[--orz-select-item-lit:1] data-disabled:opacity-50;
+    @apply flex cursor-default items-center gap-1.5 rounded-item py-1 pr-8 pl-1.5 text-ui outline-hidden select-none focus:bg-highlight focus:text-foreground focus:state-cue focus:[--orz-select-item-lit:1] data-disabled:opacity-50;
   }
   .orz-select-item-indicator {
     @apply flex items-center justify-center;

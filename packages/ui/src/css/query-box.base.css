@@ -83,7 +83,7 @@
   .orz-query-box-option {
     display: flex;
     width: 100%;
-    min-height: var(--orz-spacing-row, 1.75rem);
+    min-height: var(--orz-spacing-row, 1.875rem);
     @variant touch {
       min-height: var(--orz-spacing-touch, 36px);
     }

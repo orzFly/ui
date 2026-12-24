@@ -1,4 +1,5 @@
 import { amoled } from "../amoled.ts";
+import { layered } from "../layers.ts";
 import { selectionOf } from "../selection.ts";
 import { textMateTheme } from "../syntax.ts";
 import type { Palette, Theme, Tokens } from "../types.ts";
@@ -11,30 +12,22 @@ import type { Palette, Theme, Tokens } from "../types.ts";
 // to clear AA on the page. Its keyword is lifted a hair, from #cc7833, to clear
 // AA on a card. See NOTICE.
 
-const page: Omit<Tokens, "selection"> = {
+const own = {
   "diff-addition": "#7e8e50",
   "diff-deletion": "#ac4142",
   background: "oklch(0.248 0 0)",
   foreground: "oklch(0.858 0 0)",
-  card: "oklch(0.278 0 0)",
   "card-foreground": "oklch(0.858 0 0)",
-  popover: "oklch(0.278 0 0)",
   "popover-foreground": "oklch(0.858 0 0)",
   primary: "oklch(0.8 0.111 78.25)",
   "primary-foreground": "oklch(0.248 0 0)",
-  secondary: "oklch(0.309 0 0)",
-  "secondary-foreground": "oklch(0.858 0 0)",
-  muted: "oklch(0.309 0 0)",
   "muted-foreground": "oklch(0.7 0 0)",
-  accent: "oklch(0.34 0.04 78)",
-  "accent-foreground": "oklch(0.86 0.11 78)",
   destructive: "oklch(0.68 0.15 22.8)",
   success: "oklch(0.76 0.11 121)",
   warning: "oklch(0.72 0.133 56.5)",
   border: "oklch(0.355 0 0)",
   input: "oklch(0.565 0 0)",
   ring: "oklch(0.8 0.111 78.25)",
-  marker: "oklch(0.33 0.035 78)",
   "selection-foreground": "oklch(0.858 0 0)",
   "chart-1": "oklch(0.8 0.111 78.25)",
   "chart-2": "oklch(0.663 0.07 241.7)",
@@ -50,17 +43,13 @@ const page: Omit<Tokens, "selection"> = {
   "tag-purple": "oklch(0.76 0.13 300)",
   "tag-pink": "oklch(0.765 0.13 350)",
   "tag-gray": "oklch(0.75 0 0)",
-  sidebar: "oklch(0.248 0 0)",
-  "sidebar-foreground": "oklch(0.7 0 0)",
   "sidebar-primary": "oklch(0.8 0.111 78.25)",
   "sidebar-primary-foreground": "oklch(0.248 0 0)",
-  "sidebar-accent": "oklch(0.34 0.04 78)",
-  "sidebar-accent-foreground": "oklch(0.86 0.11 78)",
-  "sidebar-border": "oklch(0.355 0 0)",
   "sidebar-ring": "oklch(0.8 0.111 78.25)",
 };
 
-const tokens: Tokens = { ...page, selection: selectionOf(page, "#303030") };
+const laid = layered(own, "dark");
+const tokens: Tokens = { ...laid, selection: selectionOf(laid, "#303030") };
 
 const darkPalette: Palette = {
   tokens,

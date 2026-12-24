@@ -10,11 +10,7 @@
 
    The mirror and the field are set alike, in one rule: their padding and their type are what
    decide where a glyph lands, and one pixel of drift puts the caret beside the character it
-   stands on. A skin of its own draws both the same way, and a caller's `padding` goes on both.
-
-   On a masthead the frame's edge is a step over the bar, so the well reads as cut into it; the
-   bar's colour is the masthead's own (theme.css, `masthead-band`), and the page's stands in only
-   outside one, where this never matches. */
+   stands on. A skin of its own draws both the same way, and a caller's `padding` goes on both. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -34,14 +30,6 @@
   }
   .orz-highlighted-input-field[data-composing] {
     @apply text-foreground;
-  }
-}
-
-@layer orz.context {
-  .orz-masthead .orz-highlighted-input {
-    --orz-input: oklch(
-      from var(--orz-masthead-band, var(--orz-background)) calc(l + 0.1) c h
-    );
   }
 }
 

@@ -7,15 +7,15 @@
  * as a browser reads it (Tailwind CSS 4.3.3's palette, then Graphite's base,
  * then the scheme) and stored as opaque hex, Graphite's translucent fills laid
  * over the surface they sit on; Prohibitorum's names are mapped onto these
- * tokens; the sidebar accent is moved in lightness until a current place
- * shows on the sidebar; and the field edge, charts, diff colours, selected
- * text, terminal and syntax theme, which Prohibitorum does not define, are
- * derived here.
+ * tokens; the layers a page is built of are worked out from them, as every
+ * theme's are (`layered`), in place of Prohibitorum's own sidebar, accent and
+ * page; and the field edge, charts, diff colours, selected text, terminal and
+ * syntax theme, which Prohibitorum does not define, are derived here.
  */
 import { amoled } from "./amoled.ts";
-import { contrastOf, mixOf, oklchOf } from "./color.ts";
+import { contrastOf, mixOf } from "./color.ts";
+import { layered } from "./layers.ts";
 import { markerOf } from "./marker.ts";
-import { contrast, type Rgb, rgbOf } from "./rgb.ts";
 import { selectionOf } from "./selection.ts";
 import { textMateTheme } from "./syntax.ts";
 import { tagColorsOf } from "./tag.ts";
@@ -30,9 +30,10 @@ import type {
 } from "./types.ts";
 
 /**
- * One side of a scheme under Prohibitorum's own token names. Every
- * `*-foreground` it leaves out is `foreground` there, `secondary` is `muted`,
- * and `sidebar-primary` and its foreground are `primary`'s.
+ * One side of a scheme under Prohibitorum's own token names, without the
+ * surfaces `layered` works out instead. Every `*-foreground` it leaves out is
+ * `foreground` there, `sidebar-border` is `border`, and `sidebar-primary` and
+ * its foreground are `primary`'s.
  */
 export interface Published {
   background: string;
@@ -43,13 +44,8 @@ export interface Published {
   "primary-foreground": string;
   muted: string;
   "muted-foreground": string;
-  accent: string;
   border: string;
   ring: string;
-  sidebar: string;
-  "sidebar-foreground": string;
-  "sidebar-accent": string;
-  "sidebar-border": string;
   "sidebar-ring": string;
   /** The status fills; the matching `*-foreground` is the status text. */
   destructive: string;
@@ -73,9 +69,6 @@ export interface ProSide {
   ansi: AnsiHues;
 }
 
-const hex = (rgb: Rgb) =>
-  `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
-
 /** WCAG 1.4.11's floor for the edge that identifies a field. */
 const FIELD_EDGE = 3;
 
@@ -95,33 +88,6 @@ function fieldEdge(p: Published): string {
       return edge;
   }
   return p.foreground;
-}
-
-/**
- * The fill a current place stands out with on a sidebar, the library's own
- * floor; see test/contrast.test.ts. Prohibitorum's own reads at 1.0–1.1:1
- * there.
- */
-const SIDEBAR_FILL = 1.2;
-
-/**
- * Prohibitorum's sidebar accent, moved in OKLCH lightness only (deeper on a
- * light side, lighter on a dark one) in steps of 0.005 until it clears
- * `SIDEBAR_FILL` on the sidebar, so it keeps its hue and chroma.
- */
-function sidebarAccent(p: Published, scheme: ColorScheme): string {
-  const [lightness, chroma, hue] = oklchOf(p["sidebar-accent"])
-    .slice("oklch(".length, -1)
-    .split(" ")
-    .map(Number);
-  const sidebar = rgbOf(p.sidebar);
-  const step = scheme === "light" ? -0.005 : 0.005;
-  for (let i = 0; i <= 200; i++) {
-    const l = Math.min(1, Math.max(0, lightness + i * step));
-    const fill = rgbOf(`oklch(${l} ${chroma} ${hue})`);
-    if (contrast(fill, sidebar) >= SIDEBAR_FILL) return hex(fill);
-  }
-  return p["sidebar-foreground"];
 }
 
 /**
@@ -181,7 +147,7 @@ function paletteOf(
   // Status text is Prohibitorum's `*-foreground`, which is what clears AA on
   // the page; the 500-step fills draw the diff, and the charts where they
   // read on the page.
-  const tokens: Tokens = {
+  const own = {
     "diff-addition": p.success,
     "diff-deletion": p.destructive,
     background: p.background,
@@ -192,12 +158,8 @@ function paletteOf(
     "popover-foreground": p.foreground,
     primary: p.primary,
     "primary-foreground": p["primary-foreground"],
-    secondary: p.muted,
-    "secondary-foreground": p.foreground,
     muted: p.muted,
     "muted-foreground": p["muted-foreground"],
-    accent: p.accent,
-    "accent-foreground": p.foreground,
     destructive: p["destructive-foreground"],
     success: p["success-foreground"],
     warning: p["warning-foreground"],
@@ -205,22 +167,22 @@ function paletteOf(
     input: fieldEdge(p),
     ring: p.ring,
     marker: markerOf(p),
-    selection: selectionOf(p),
     "selection-foreground": p.foreground,
     "chart-1": p.primary,
     "chart-2": series(p, p.success, p["success-foreground"]),
     "chart-3": series(p, p.warning, p["warning-foreground"]),
     "chart-4": series(p, p.destructive, p["destructive-foreground"]),
     "chart-5": p.info,
-    ...tagColorsOf(p, scheme),
-    sidebar: p.sidebar,
-    "sidebar-foreground": p["sidebar-foreground"],
     "sidebar-primary": p.primary,
     "sidebar-primary-foreground": p["primary-foreground"],
-    "sidebar-accent": sidebarAccent(p, scheme),
-    "sidebar-accent-foreground": p.foreground,
-    "sidebar-border": p["sidebar-border"],
+    "sidebar-border": p.border,
     "sidebar-ring": p["sidebar-ring"],
+  };
+  const laid = layered(own, scheme);
+  const tokens: Tokens = {
+    ...laid,
+    selection: selectionOf(laid),
+    ...tagColorsOf(laid, scheme),
   };
   return {
     tokens,

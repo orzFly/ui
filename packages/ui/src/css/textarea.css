@@ -2,11 +2,7 @@
    below its first and last lines. Its text is 16px below `md` and on touch, which iOS Safari
    needs not to zoom the page into a focused field, and the UI's size with a mouse on a wide
    screen. Invalid, its edge and a ring are the danger colour; disabled, it fades and its fill
-   steps toward the edge.
-
-   On a masthead its edge is a step over the bar, so the well reads as cut into it; the bar's
-   colour is the masthead's own (theme.css, `masthead-band`), and the page's stands in only
-   outside one, where this never matches. */
+   steps toward the edge. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -14,13 +10,5 @@
 @layer orz.default {
   .orz-textarea {
     @apply flex rounded-control border border-input bg-field px-2.5 py-2 text-base shadow-sunken transition-colors outline-none placeholder:text-muted-foreground focus-visible:focus-ring disabled:cursor-not-allowed disabled:bg-input/10 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive md:text-ui dark:disabled:bg-input/40 touch:text-base;
-  }
-}
-
-@layer orz.context {
-  .orz-masthead .orz-textarea {
-    --orz-input: oklch(
-      from var(--orz-masthead-band, var(--orz-background)) calc(l + 0.1) c h
-    );
   }
 }

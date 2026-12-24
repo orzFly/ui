@@ -23,11 +23,9 @@
      could not stand apart from the page in every palette. Held, every key goes darker, as
      anything pressed does, and an outline key takes the held step. One that stays down, open on
      its menu, also steps its edge toward the words, so it reads apart from the primary; a press
-     that lets go at once keeps its edge. Its focus ring always stands outside it: a masthead
-     draws rings inside the control, and there this key's face is the bar's words, which the
-     ring, taken from them, barely parts from. */
+     that lets go at once keeps its edge. */
   .orz-button--variant-default {
-    @apply bg-primary text-primary-foreground shadow-raised-solid hover:bg-primary-hover focus-visible:outline-offset-2 active:not-aria-[haspopup]:translate-y-(--orz-translate-press) active:bg-primary-held active:shadow-pressed aria-expanded:bg-primary-held aria-expanded:shadow-pressed;
+    @apply bg-primary text-primary-foreground shadow-raised-solid hover:bg-primary-hover active:not-aria-[haspopup]:translate-y-(--orz-translate-press) active:bg-primary-held active:shadow-pressed aria-expanded:bg-primary-held aria-expanded:shadow-pressed;
   }
   .orz-button--variant-outline {
     @apply border-key-edge bg-key shadow-raised hover:bg-key-hover hover:text-foreground active:not-aria-[haspopup]:translate-y-(--orz-translate-press) active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed;

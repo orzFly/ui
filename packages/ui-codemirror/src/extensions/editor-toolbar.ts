@@ -58,12 +58,12 @@ export const toolbarTheme = EditorView.theme({
     cursor: "pointer",
   },
   [`.${TOOLBAR_CLASS} button:hover`]: {
-    backgroundColor: "var(--orz-accent)",
-    color: "var(--orz-accent-foreground)",
+    backgroundColor: "var(--orz-color-highlight)",
+    color: "var(--orz-foreground)",
   },
   [`.${TOOLBAR_CLASS} button[aria-pressed='true']`]: {
-    backgroundColor: "var(--orz-accent)",
-    color: "var(--orz-accent-foreground)",
+    backgroundColor: "var(--orz-color-highlight)",
+    color: "var(--orz-foreground)",
     fontWeight: "500",
     boxShadow: "var(--orz-pressed-cue)",
   },

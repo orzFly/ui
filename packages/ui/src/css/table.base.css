@@ -102,7 +102,7 @@
   }
 
   .orz-table-cell {
-    height: var(--orz-spacing-row, 1.75rem);
+    height: var(--orz-spacing-row, 1.875rem);
   }
   .orz-table--variant-prose .orz-table-cell {
     height: auto;
