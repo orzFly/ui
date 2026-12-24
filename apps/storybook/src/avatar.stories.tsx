@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CheckIcon } from "lucide-react";
 
 const SIZES = ["sm", "default", "lg"] as const;
-const SHAPES = ["circle", "square"] as const;
+const SHAPES = ["circle", "hexagon", "square"] as const;
 
 const meta = {
   title: "ui/Primitives/Avatar",
@@ -55,9 +55,8 @@ export const SizesAndShapes: Story = {
 const BOXES = ["size-4", "size-5", "size-7", "size-12", "size-16"] as const;
 
 /**
- * A box of any size, given in `className`: the fallback's letters shrink with
- * a box too small for them, and narrow to fit one they are wider than. A
- * bigger box keeps them at the fallback's text size.
+ * A box of any size, given in `className`: the fallback's letters follow it, and narrow to fit
+ * one they are wider than. A hexagon keeps its proportions in a square box.
  */
 export const AnySize: Story = {
   render: (args) => (
@@ -86,17 +85,27 @@ export const WithImage: Story = {
   ),
 };
 
+/** People and an agent among them, each cut out of the one before by its own shape. */
 export const Group: Story = {
   render: (args) => (
     <div className="flex flex-col gap-3">
       {SIZES.map((size) => (
         <AvatarGroup key={size}>
-          {[
-            ["AL", "alice"],
-            ["BO", "bob"],
-            ["NE", "newcomer"],
-          ].map(([initials, name]) => (
-            <Avatar {...args} key={initials} size={size} aria-label={name}>
+          {(
+            [
+              ["AL", "alice"],
+              ["CA", "claude-agent, agent"],
+              ["BO", "bob"],
+              ["NE", "newcomer"],
+            ] as const
+          ).map(([initials, name]) => (
+            <Avatar
+              {...args}
+              key={initials}
+              size={size}
+              shape={initials === "CA" ? "hexagon" : args.shape}
+              aria-label={name}
+            >
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
           ))}

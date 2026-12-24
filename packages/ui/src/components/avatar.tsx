@@ -18,7 +18,10 @@ function Avatar({
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Root> & {
   size?: AvatarSize;
-  /** Square for marks that are not a person; people stay round. */
+  /**
+   * What it stands for: `circle` a person, `hexagon` an agent, `square` a mark that is neither, a
+   * project or an organisation. A hexagon is as wide as its size and 9/8 of that tall.
+   */
   shape?: AvatarShape;
 }) {
   return (

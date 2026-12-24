@@ -1,22 +1,67 @@
-/* Input's default look: a well cut into the surface, the field's fill under a sunken shadow and
-   edged in the input colour, its text 16px below `md` and on touch, which iOS Safari needs not to
-   zoom the page into a focused field, and the UI's size with a mouse on a wide screen. Invalid,
-   its edge and a ring are the danger colour; disabled, it fades and its fill steps toward the
-   edge. A file field's button is set as words in the field, with no frame of its own.
+/* Input's default look: the fields' well (shared/field.css). Its text is 16px below `md` and on
+   touch, which iOS Safari needs not to zoom the page into a focused field, and the UI's size with
+   a mouse on a wide screen. A file field's button is a block lying in the well, an even room round
+   it: half of what the button's height leaves of the field's.
 
    A flush one (`data-flush`) has no frame and no inline padding, for a field whose row draws its
-   edge (a composer's To and Subject). It weighs as the field's own class, `:where()` round the
-   attribute, as the classes it replaced did: a disabled one still takes the disabled fill,
-   which weighs more. */
+   edge (a composer's To and Subject): it is words alone in every state but the ones that need a
+   mark. Focused, the ring stands off the words, as there is no rim for it to lie on. Invalid, a
+   rim with no room inside it would run through the first letter, so the ground behind the words is
+   coloured instead, a little past their ends. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/field.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-input {
-    @apply rounded-control border border-input bg-field px-2.5 py-1 text-base shadow-sunken transition-colors outline-none file:inline-flex file:border-0 file:bg-transparent file:text-ui file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:focus-ring disabled:cursor-not-allowed disabled:bg-input/10 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive md:text-ui dark:disabled:bg-input/40 touch:text-base;
+    @apply field-well px-2.5 py-1 text-base outline-none file:me-2 file:rounded-[calc(var(--orz-radius-control)-3px)] file:border-0 file:bg-raised file:px-2 file:text-ui-sm file:font-medium file:text-foreground file:shadow-raised placeholder:text-muted-foreground md:text-ui touch:text-base;
+    &[type="file"] {
+      --orz-file-room: calc(
+        (var(--orz-spacing-control) - var(--orz-spacing-control-xs)) /
+        2
+      );
+      @apply py-(--orz-file-room) ps-(--orz-file-room) text-muted-foreground;
+    }
+    &[type="file"] {
+      @variant touch {
+        --orz-file-room: calc(
+          (var(--orz-spacing-field-touch) - var(--orz-spacing-control-xs)) /
+          2
+        );
+      }
+    }
+    &:focus-visible {
+      @apply field-typing;
+    }
+    &[aria-invalid="true"] {
+      @apply field-invalid;
+    }
+    &:disabled {
+      @apply field-off;
+    }
+    &:disabled[aria-invalid="true"] {
+      @apply field-off-invalid;
+    }
   }
-  .orz-input:where([data-flush]) {
-    @apply border-0 bg-transparent px-0 shadow-none dark:bg-transparent;
+
+  .orz-input[data-flush] {
+    --orz-field-flag: color-mix(
+      in oklab,
+      var(--orz-destructive) 14%,
+      transparent
+    );
+    @apply rounded-[min(var(--orz-radius-chip),4px)] bg-transparent px-0 inset-ring-0 shadow-none focus-visible:outline-offset-(--orz-focus-offset);
+    &[aria-invalid="true"] {
+      @apply bg-(--orz-field-flag) ring-4 ring-(--orz-field-flag);
+    }
+    &:disabled {
+      --orz-field-flag: color-mix(
+        in oklab,
+        var(--orz-destructive) 7%,
+        transparent
+      );
+    }
   }
 }

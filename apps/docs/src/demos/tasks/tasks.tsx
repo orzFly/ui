@@ -496,7 +496,8 @@ export function Tasks() {
                       </Button>
                     )}
                     <Button
-                      variant="destructive"
+                      variant="outline"
+                      intent="danger"
                       size="sm"
                       onClick={() => askDelete(picked)}
                     >

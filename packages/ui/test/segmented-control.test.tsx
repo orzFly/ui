@@ -15,7 +15,6 @@ import {
 } from "../src/components/toolbar.tsx";
 import { readPart } from "../src/names/index.ts";
 import { box, needs, token } from "./control-box.ts";
-import { drawnBy } from "./drawn-by.ts";
 import { drawn, partCascaded, partPx } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
@@ -69,6 +68,39 @@ describe("SegmentedControl's size", () => {
     },
   );
 
+  // On touch every run is a field's height, and its groove as roomy as the largest.
+  it.each(["xs", "sm", "default"] as const)(
+    "stands its keys in a groove, each corner the groove's less the room round it, at %s",
+    (size) => {
+      render(
+        <SegmentedControl aria-label="State" defaultValue="open" size={size}>
+          <SegmentedControlItem value="open">Open</SegmentedControlItem>
+        </SegmentedControl>,
+      );
+      const segment = screen.getByRole("button", { name: "Open" });
+      for (const touch of [false, true]) {
+        const room = partPx(track(), "padding-top", { touch });
+        expect(room, `room${touch ? " on touch" : ""}`).toBe(
+          touch || size === "default" ? 3 : 2,
+        );
+        expect(partCascaded(segment, "border-radius", { touch })).toBe(
+          "var(--orz-radius-segment)",
+        );
+        expect(
+          partCascaded(track(), "--orz-radius-segment", { touch }),
+        ).toMatch(
+          /^calc\(var\(--orz-radius-segments-run\) -\s+var\(--orz-segments-room\)\)$/,
+        );
+      }
+      expect(partCascaded(track(), "background-color")).toBe(
+        drawn("segmented-control", "bg-groove", "background-color"),
+      );
+      expect(partCascaded(track(), "--tw-shadow")).toBe(
+        drawn("segmented-control", "shadow-groove", "--tw-shadow"),
+      );
+    },
+  );
+
   it.each(["xs", "sm", "default"] as const)(
     "off a toolbar at %s is as tall as a button of that size beside it, a segment's words inside it",
     (size) => {
@@ -85,10 +117,14 @@ describe("SegmentedControl's size", () => {
       expect(own.height).toBe(
         box(screen.getByRole("button", { name: "New" })).height,
       );
-      // No track: each segment is a key of its own, edge and all.
-      expect(own.padding).toBe(0);
-      expect(box(segment).type).toBe("text-ui-sm");
-      expect(needs(segment)).toBeLessThanOrEqual((own.height ?? 0) - 2);
+      expect(box(segment).type).toBe(
+        size === "default" ? "text-ui" : "text-ui-sm",
+      );
+      // The words' line inside the block, the block inside the groove's room.
+      expect(own.padding).toBeGreaterThan(0);
+      expect(needs(segment)).toBeLessThanOrEqual(
+        (own.height ?? 0) - 2 * own.padding,
+      );
     },
   );
 
@@ -150,15 +186,42 @@ describe("SegmentedControl's size", () => {
         "[data-slot=segmented-control-items]",
       );
       if (!held) throw new Error("no segments held");
-      expect(box(held).height).toBe(box(command).height);
+      expect(partPx(held, "height")).toBe(box(command).height);
+      // The bar measures them there to know when the run fits again: with the groove's room and
+      // gap, as they are drawn on the bar.
+      for (const property of ["padding-top", "padding-left", "gap"])
+        expect(partCascaded(held, property), property).toBe(
+          drawn(
+            "segmented-control-items",
+            "gap-0.5 p-(--orz-segments-room)",
+            property,
+          ),
+        );
     },
   );
+
+  // The button drawn out of sight to learn how wide the dropdown would be has to be as wide.
+  it("measures its dropdown by a button with the same chevron", async () => {
+    render(<Bar size="default" />);
+    await settle();
+    const probe = document.querySelector(
+      "[data-slot=segmented-control-probe] svg:last-child",
+    );
+    if (!probe) throw new Error("no probe");
+    const width = partPx(probe, "width");
+    await layout.resize(115);
+    const chevron = document.querySelector(
+      "[data-slot=segmented-control-chevron]",
+    );
+    if (!chevron) throw new Error("no chevron");
+    expect(partPx(chevron, "width")).toBe(width);
+  });
 
   it.each([
     ["comment", undefined],
     ["approve", "success"],
   ] as const)(
-    "collapsed with %s chosen, draws its chevron muted, or in the colour of the segment's intent",
+    "collapsed with %s chosen, draws its chevron fainter than its words, in their colour",
     async (value, intent) => {
       render(
         <Toolbar aria-label="Review" size="sm">
@@ -185,19 +248,9 @@ describe("SegmentedControl's size", () => {
       expect(readPart(chevron.parentElement as Element, "button")?.intent).toBe(
         intent,
       );
-      expect(partCascaded(chevron, "color")).toBe(
-        intent
-          ? drawnBy("[&_svg]:text-(--orz-button-ink)", "color", {
-              inside: "svg",
-            })
-          : drawn(
-              "segmented-control-chevron",
-              "text-muted-foreground",
-              "color",
-              {
-                tag: "span",
-              },
-            ),
+      expect(partCascaded(chevron, "color")).toBeUndefined();
+      expect(partCascaded(chevron, "opacity")).toBe(
+        drawn("segmented-control-chevron", "opacity-80", "opacity"),
       );
     },
   );
@@ -256,23 +309,12 @@ describe("SegmentedControlMenu", () => {
     );
   }
 
-  it("ends the run with a key joined to the segments, which is no choice", () => {
+  it("ends the run with a key in its groove, which is no choice", () => {
     render(<Mode />);
     const track = document.querySelector("[data-slot=segmented-control]");
     expect(track?.lastElementChild).toBe(key());
     expect(key().getAttribute("aria-haspopup")).toBe("menu");
     expect(key().hasAttribute("aria-pressed")).toBe(false);
-    // Joined edge over edge, the run's end rounded on it.
-    expect(partPx(key(), "margin-left")).toBe(-1);
-    for (const corner of ["top-right", "bottom-right"])
-      expect(partCascaded(key(), `border-${corner}-radius`), corner).toBe(
-        drawn(
-          "segmented-control-menu",
-          "last:rounded-e-control",
-          `border-${corner}-radius`,
-          { tag: "button" },
-        ),
-      );
   });
 
   it("stays as narrow as its chevron where the run stretches", () => {
@@ -303,7 +345,7 @@ describe("SegmentedControlMenu", () => {
     expect(partCascaded(trigger, "background-color")).toBe(
       drawn(
         "segmented-control-menu",
-        "data-[state=open]:bg-key-held",
+        "data-[state=open]:bg-pressed",
         "background-color",
         { tag: "button", attributes: { "data-state": "open" } },
       ),

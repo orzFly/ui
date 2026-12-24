@@ -162,7 +162,7 @@ describe("HighlightedInput", () => {
 
   it("marks an invalid or disabled input on the frame, where it shows", () => {
     // The input is transparent and the mirror paints its text, so a state
-    // drawn on the input alone neither rings the field nor fades the text.
+    // drawn on the input alone neither marks the field nor quiets the text.
     const utils = render(
       <HighlightedInput
         value="from:ci"
@@ -180,32 +180,37 @@ describe("HighlightedInput", () => {
     expect(frame.querySelector("[aria-invalid=true]")).toBe(input);
     expect(input.disabled).toBe(true);
     const part = "highlighted-input";
-    expect(partCascaded(frame, "border-color")).toBe(
-      drawn(part, "border-destructive", "border-color"),
+    expect(partCascaded(frame, "--tw-inset-ring-shadow")).toBe(
+      drawn(part, "inset-ring-[1.5px]", "--tw-inset-ring-shadow"),
     );
-    expect(partCascaded(frame, "--tw-ring-shadow")).toBe(
-      drawn(part, "ring-1", "--tw-ring-shadow"),
-    );
-    expect(partCascaded(frame, "--tw-ring-color")).toBe(
-      drawn(part, "ring-destructive", "--tw-ring-color"),
+    expect(partCascaded(frame, "--tw-inset-ring-color")).toBe(
+      drawn(part, "inset-ring-destructive/45", "--tw-inset-ring-color"),
     );
     expect(partCascaded(frame, "cursor")).toBe("not-allowed");
-    expect(partCascaded(frame, "opacity")).toBe(
-      drawn(part, "opacity-50", "opacity"),
+    // The caller's spans keep their own colours, which the frame's quiet ink does not reach: the
+    // mirror fades, and neither layer twice.
+    const mirror = frame.querySelector(
+      "[data-slot=highlighted-input-mirror]",
+    ) as HTMLElement;
+    expect(partCascaded(mirror, "opacity")).toBe(
+      drawn("highlighted-input-mirror", "opacity-60", "opacity"),
     );
-    // Faded once, by the frame.
+    expect(partCascaded(frame, "opacity")).toBeUndefined();
     expect(partCascaded(input, "opacity")).toBeUndefined();
   });
 
-  it("draws a valid, enabled input's frame in the field's edge, unfaded", () => {
+  it("draws a valid, enabled input's frame with the field's rim, unfaded", () => {
     const { container } = mount();
     const frame = container.querySelector(
       "[data-slot=highlighted-input]",
     ) as HTMLElement;
-    expect(partCascaded(frame, "border-color")).toBe(
-      drawn("highlighted-input", "border-input", "border-color"),
+    expect(partCascaded(frame, "--tw-inset-ring-color")).toBe(
+      drawn(
+        "highlighted-input",
+        "inset-ring-field-edge",
+        "--tw-inset-ring-color",
+      ),
     );
-    expect(partCascaded(frame, "--tw-ring-shadow")).toBeUndefined();
     expect(partCascaded(frame, "opacity")).toBeUndefined();
   });
 

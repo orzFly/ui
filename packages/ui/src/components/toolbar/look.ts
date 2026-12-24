@@ -34,6 +34,10 @@ const UI: CSSProperties = {
   fontSize: "var(--orz-text-ui, 0.8125rem)",
   lineHeight: "var(--orz-text-ui--line-height, 1.25rem)",
 };
+const PROSE_SM: CSSProperties = {
+  fontSize: "var(--orz-text-prose-sm, 0.875rem)",
+  lineHeight: "var(--orz-text-prose-sm--line-height, 1.25rem)",
+};
 
 /**
  * The type a text size sets on a button's words, which its hidden
@@ -41,4 +45,4 @@ const UI: CSSProperties = {
  * icon button's larger type and be measured wider than it shows.
  */
 export const textType = (size: string | null | undefined) =>
-  size === "xs" || size === "sm" ? UI_SM : UI;
+  size === "xs" || size === "sm" ? UI_SM : size === "lg" ? PROSE_SM : UI;

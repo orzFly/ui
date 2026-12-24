@@ -94,7 +94,6 @@ describe("Tailwind utilities in @orz/ui's source", () => {
 const OVER_A_CALLER = [
   "dropdown-menu.css",
   "highlighted-input.css",
-  "segmented-control.css",
   "select.css",
 ];
 
@@ -116,7 +115,7 @@ describe("A look's rule over the app's utilities", () => {
     return found;
   });
 
-  it("is only of the four that colour what a caller put inside a part", () => {
+  it("is only of the three that colour what a caller put inside a part", () => {
     expect([...new Set(rules.map((rule) => rule.file))].sort()).toEqual(
       OVER_A_CALLER,
     );

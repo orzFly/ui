@@ -69,7 +69,7 @@ function shortfalls(): Shortfall[] {
   );
 }
 
-/** The filled buttons whose words fall under 4.5:1, measured from the palettes. */
+/** The fills whose words fall under 4.5:1, measured from the palettes. */
 export function BelowFloor() {
   const rows = shortfalls();
   return (

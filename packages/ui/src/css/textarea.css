@@ -1,14 +1,27 @@
-/* Textarea's default look: Input's well, several lines tall, with a step more padding above and
-   below its first and last lines. Its text is 16px below `md` and on touch, which iOS Safari
-   needs not to zoom the page into a focused field, and the UI's size with a mouse on a wide
-   screen. Invalid, its edge and a ring are the danger colour; disabled, it fades and its fill
-   steps toward the edge. */
+/* Textarea's default look: the fields' well (shared/field.css), several lines tall, with a step
+   more padding above and below its first and last lines. Its text is 16px below `md` and on touch,
+   which iOS Safari needs not to zoom the page into a focused field, and the UI's size with a mouse
+   on a wide screen. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/field.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-textarea {
-    @apply flex rounded-control border border-input bg-field px-2.5 py-2 text-base shadow-sunken transition-colors outline-none placeholder:text-muted-foreground focus-visible:focus-ring disabled:cursor-not-allowed disabled:bg-input/10 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive md:text-ui dark:disabled:bg-input/40 touch:text-base;
+    @apply field-well flex px-2.5 py-[7px] text-base outline-none placeholder:text-muted-foreground md:text-ui touch:text-base;
+    &:focus-visible {
+      @apply field-typing;
+    }
+    &[aria-invalid="true"] {
+      @apply field-invalid;
+    }
+    &:disabled {
+      @apply field-off;
+    }
+    &:disabled[aria-invalid="true"] {
+      @apply field-off-invalid;
+    }
   }
 }

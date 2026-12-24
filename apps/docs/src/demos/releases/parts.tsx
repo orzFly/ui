@@ -1,3 +1,4 @@
+import { isAgent } from "@orz/fixtures/agents.ts";
 import { Avatar, AvatarBadge, AvatarFallback } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
@@ -124,7 +125,11 @@ export function PersonAvatar({
   online?: boolean;
 }) {
   return (
-    <Avatar size={size} aria-hidden>
+    <Avatar
+      size={size}
+      shape={isAgent(login) ? "hexagon" : "circle"}
+      aria-hidden
+    >
       <AvatarFallback>{login.slice(0, 1).toUpperCase()}</AvatarFallback>
       {online && <AvatarBadge className="bg-success" />}
     </Avatar>

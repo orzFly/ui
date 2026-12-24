@@ -4,9 +4,11 @@ import {
   Avatar,
   AvatarBadge,
   AvatarFallback,
+  AvatarGroup,
 } from "../src/components/avatar.tsx";
+import { SelectButton } from "../src/components/select.tsx";
 import { drawnIconSize } from "./icon-size.ts";
-import { partCascaded } from "./part-css.ts";
+import { drawn, partCascaded, partPx } from "./part-css.ts";
 
 /** Reports the widths a test names, as the first callback of a real one would. */
 class ReportingResizeObserver {
@@ -177,5 +179,77 @@ describe("AvatarBadge", () => {
       expect(partCascaded(icon, "display"), size).toBeUndefined();
     }
     expect(partCascaded(screen.getByTestId("sm"), "display")).toBe("none");
+  });
+});
+
+describe("An avatar's shape", () => {
+  const avatar = () =>
+    document.querySelector('[data-slot="avatar"]') as HTMLElement;
+
+  // On its point: as wide as its size, 9/8 of that tall.
+  it.each([
+    ["sm", 24, 27],
+    ["default", 32, 36],
+    ["lg", 40, 45],
+  ] as const)("stands a %s hexagon %ipx wide and %ipx tall", (size, w, h) => {
+    render(<Avatar size={size} shape="hexagon" />);
+    expect(partPx(avatar(), "width")).toBe(w);
+    expect(partPx(avatar(), "height")).toBe(h);
+    // A row of a person and one of an agent stand one height.
+    const taken = (side: string) => partPx(avatar(), `margin-${side}`) ?? 0;
+    expect(h + taken("top") + taken("bottom")).toBe(w);
+  });
+
+  // A field's value is one line of text tall, a person's row and an agent's alike.
+  it("keeps a hexagon to the line in a field's value, and narrows it", () => {
+    render(
+      <SelectButton>
+        <Avatar size="sm" shape="hexagon" />
+      </SelectButton>,
+    );
+    expect(partPx(avatar(), "height")).toBe(18);
+    expect(partPx(avatar(), "width")).toBe(16);
+  });
+
+  it("cuts the picture and the letters inside the hexagon's rim, never the avatar, whose badge stands out of it", () => {
+    render(
+      <Avatar shape="hexagon">
+        <AvatarFallback>AG</AvatarFallback>
+        <AvatarBadge />
+      </Avatar>,
+    );
+    const mask = (el: Element, pseudo?: "::before") =>
+      partCascaded(el, "mask", { pseudo });
+    const fallback = document.querySelector(
+      '[data-slot="avatar-fallback"]',
+    ) as Element;
+    expect(mask(avatar(), "::before")).toContain("--orz-avatar-hexagon");
+    // The two are one size, so a browser that rounds each to the pixel keeps the rim even.
+    expect(mask(fallback)).toBe(
+      mask(avatar(), "::before")?.replace("hexagon", "hexagon-face"),
+    );
+    expect(mask(avatar())).toBeUndefined();
+  });
+
+  // A ring round the box would show at the corners the shape leaves.
+  it("rings a circle in a group, and lays the shape itself in the ground's colour under a hexagon", () => {
+    render(
+      <AvatarGroup>
+        <Avatar data-testid="person" />
+        <Avatar data-testid="agent" shape="hexagon" />
+      </AvatarGroup>,
+    );
+    const person = screen.getByTestId("person");
+    const agent = screen.getByTestId("agent");
+    const ring = "--tw-ring-shadow";
+    expect(partCascaded(person, ring)).toBe(drawn("avatar", "ring-2", ring));
+    expect(partCascaded(agent, ring)).toBeUndefined();
+    const under = { pseudo: "::after" } as const;
+    expect(partCascaded(agent, "mask", under)).toContain(
+      "--orz-avatar-hexagon",
+    );
+    expect(partCascaded(agent, "background-color", under)).toBe(
+      drawn("avatar", "bg-background", "background-color"),
+    );
   });
 });

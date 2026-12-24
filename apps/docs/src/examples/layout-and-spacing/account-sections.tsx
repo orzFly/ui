@@ -57,7 +57,8 @@ export function AccountSections() {
                     </span>
                   </div>
                   <Button
-                    variant="destructive"
+                    variant="outline"
+                    intent="danger"
                     size="sm"
                     aria-label={`Revoke ${token.name}`}
                   >

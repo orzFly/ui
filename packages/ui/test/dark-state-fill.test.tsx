@@ -1,42 +1,45 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Checkbox } from "../src/components/checkbox.tsx";
+import { Input } from "../src/components/input.tsx";
 import { RadioGroup, RadioGroupItem } from "../src/components/radio-group.tsx";
+import { rulesOf } from "./cascade.ts";
+import { compiledParts } from "./compiled-selectors.ts";
 import { partDeclaration } from "./part-css.ts";
 
-// A resting fill under dark: (`dark:bg-input/15`, as these once had) and
-// `data-[state=checked]:bg-…` are equally specific, and Tailwind sorts the
-// dark: rule after the data-* one, so in dark mode a checked control would
-// keep its resting fill and its mark would sink into it. Where a control
-// has such a fill, each state's fill is restated under dark: to win back.
-// The dark scheme's container query never holds in the cascade part-css.ts
-// reads, so the dark rules are read from the look as written.
+// A `dark:` class weighs one class more than the same class without it, so a resting fill written
+// under dark: outranks a state's: a checked box would keep its resting fill on dark, and its mark
+// would sink into it. A part whose states fill it says what differs on dark as a value, which its
+// states read, or restates each state's fill under dark: too. The dark scheme's container query
+// never holds in the cascade part-css.ts reads, so the dark rules are read from the compiled look.
 
-/** The classes of each `@apply` in `css/<look>.css` whose rule names `part`'s class. */
-function applied(look: string, part: string): string[] {
-  const css = readFileSync(
-    join(import.meta.dirname, `../src/css/${look}.css`),
-    "utf8",
-  ).replace(/\/\*[\s\S]*?\*\//g, "");
-  const named = new RegExp(`\\.${part}(?![\\w-])`);
-  return [...css.matchAll(/([^{}]+)\{\s*@apply ([^;]+);/g)]
-    .filter(([, selector = ""]) => named.test(selector))
-    .flatMap(([, , list = ""]) => list.split(/\s+/).filter(Boolean));
-}
+// Compiled as the file loads: every look at once takes longer than a test is given.
+const LOOKS = compiledParts();
+
+/** The selectors under which `look` sets `part`'s own fill on dark alone. */
+const darkFills = (look: string, part: string) =>
+  rulesOf(LOOKS.get(`${look}.css`) ?? "")
+    .filter(
+      ({ conditions, declarations }) =>
+        conditions.some((each) => each.includes("--orz-scheme: dark")) &&
+        "background-color" in declarations,
+    )
+    .map(({ selector }) => selector)
+    .filter((selector) => new RegExp(`\\.${part}(?![\\w-])`).test(selector));
 
 const CONTROLS = [
   {
     name: "Checkbox",
     look: "checkbox",
     part: "orz-checkbox",
+    state: /\[data-state="?checked"?\]/,
     element: () => render(<Checkbox checked />).getByRole("checkbox"),
   },
   {
     name: "RadioGroupItem",
     look: "radio-group",
     part: "orz-radio-group-item",
+    state: /\[data-state="?checked"?\]/,
     element: () =>
       render(
         <RadioGroup value="a">
@@ -44,27 +47,22 @@ const CONTROLS = [
         </RadioGroup>,
       ).getByRole("radio"),
   },
+  {
+    name: "Input",
+    look: "input",
+    part: "orz-input",
+    state: /:disabled/,
+    element: () => render(<Input disabled />).getByRole("textbox"),
+  },
 ];
 
-const STATE_FILL = /^(data-\[state=[\w-]+\]):bg-/;
-
 describe("a state's fill in dark mode", () => {
-  for (const { name, look, part, element } of CONTROLS) {
-    it(`${name} restates each state's fill under dark:`, () => {
-      // Checked, the state's fill draws it, not the resting one.
+  for (const { name, look, part, state, element } of CONTROLS) {
+    it(`draws ${name} over its resting one, which nothing writes under dark:`, () => {
       expect(partDeclaration(element(), "background-color")?.selector).toMatch(
-        /\[data-state="?checked"?\]/,
+        state,
       );
-      const classes = applied(look, part);
-      const darkRest = classes.some((c) => /^dark:bg-/.test(c));
-      const states = classes.flatMap((c) => STATE_FILL.exec(c)?.[1] ?? []);
-      expect(states.length).toBeGreaterThan(0);
-      for (const state of darkRest ? states : []) {
-        expect(
-          classes.some((c) => c.startsWith(`dark:${state}:bg-`)),
-          `dark:${state}:bg-…`,
-        ).toBe(true);
-      }
+      expect(darkFills(look, part)).toEqual([]);
     });
   }
 });

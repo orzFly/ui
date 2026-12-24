@@ -1,0 +1,10 @@
+/* A look any part drawn by its shadow shares, an @utility its file @references and @applies. A
+   contrast theme (`forced-colors`) drops shadows and paints every fill the page's own colour, so a
+   block, a groove or a well there would be its words alone, with nothing to say it is pressed or
+   typed in: it takes a border, in the colour the theme gives its words. Nowhere else, as a border
+   takes room, and the ring in a part's shadow takes none. */
+@utility contrast-edge {
+  @media (forced-colors: active) {
+    border: 1px solid;
+  }
+}

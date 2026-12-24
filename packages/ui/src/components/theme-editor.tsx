@@ -752,7 +752,8 @@ function EditorSession({
           >
             <Button
               type="button"
-              variant="destructive"
+              variant="ghost"
+              intent="danger"
               disabled={!stored}
               onClick={() => setConfirmingDelete(true)}
             >

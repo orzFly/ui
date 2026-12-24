@@ -57,7 +57,8 @@ export function UndoOrConfirm() {
                 )}
               </span>
               <Button
-                variant="destructive"
+                variant="outline"
+                intent="danger"
                 size="sm"
                 disabled={revoked}
                 aria-label={`Revoke ${TOKEN.name}`}

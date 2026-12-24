@@ -1,6 +1,10 @@
-/* Label's default look. The group's and the peer's states are read as `:where(.group)…` and
-   `:where(.peer):disabled ~`, never as Tailwind's `group-…:` and `peer-…:`, which write
-   `.label:is(… *)`, from which Chromium cannot tell which elements a state styles. */
+/* Label's default look: a name in the medium weight. After the box, the radio or the switch it
+   names it is one of the choices, in the page's own weight; at the head of a form's field, a small
+   heading over the control.
+
+   The group's and the peer's states are read as `:where(.group)…` and `:where(.peer):disabled ~`,
+   never as Tailwind's `group-…:` and `peer-…:`, which write `.label:is(… *)`, from which Chromium
+   cannot tell which elements a state styles. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -8,8 +12,15 @@
 @layer orz.default {
   .orz-label {
     @apply flex items-center gap-2 text-ui font-medium select-none [:where(.group)[data-disabled=true]_&]:opacity-50 [:where(.peer):disabled~&]:cursor-not-allowed [:where(.peer):disabled~&]:opacity-50;
-    /* A line as tall as the words, written as a value rather than as `leading-none`, whose
-       --tw-leading would hold on to the line a caller's own text size brings. */
-    line-height: 1;
+  }
+  :where(.peer) ~ .orz-label {
+    @apply font-normal;
+  }
+}
+
+@layer orz.context {
+  /* The head's own: a choice inside the control has a label too. */
+  .orz-field--variant-form > .orz-field-head > .orz-label {
+    @apply text-ui-sm font-semibold;
   }
 }
