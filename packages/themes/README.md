@@ -177,11 +177,12 @@ syntax theme and its JSON round trip.
   lightness until it stands `SELECTION_APART` (an OKLab distance) off the page, a card, a popover,
   `muted` and the sidebar, as far as `foreground` on it keeps 4.5:1. A custom side saved before
   `selection` existed gets it this way, with `foreground` as its `selection-foreground`.
-- `tagColorsOf({ background, foreground }, scheme)` is the nine tag colours (`tag-red` …
+- `tagColorsOf({ background, muted, foreground }, scheme)` is the nine tag colours (`tag-red` …
   `tag-gray`) for a palette that names none. Every palette uses the same hues, `TAG_HUES`, so a
   `blue` tag is blue under every theme; the palette decides lightness and chroma. Each colour steps
-  away from the page until its text reads at 4.65:1 on its own fill, which `tagFill(ink, background,
-  scheme)` mixes from the colour and the page by the scheme's `TAG_FILL` share; `gray` takes the
+  away from the page, on a dark side from the groove (`muted`), until its text reads at 4.65:1 on its
+  own fill, which `tagFill(ink, ground, scheme)` mixes from the colour and that ground by the scheme's
+  `TAG_FILL` share; `gray` takes the
   foreground's hue and at most a trace of its chroma. A custom side saved before the tag colours
   existed gets them this way. `TAG_COLORS` lists the names in order, and `tagBlend(hue, chroma)`
   says where any other colour falls among them: between two hue-adjacent names, then part of the way
