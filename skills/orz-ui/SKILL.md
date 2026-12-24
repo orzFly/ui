@@ -80,7 +80,9 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   reading `Newest`); the sheet's title and a screen reader use it.
 - Every variable of the library's is named `--orz-*` (`var(--orz-card)`), and the class that draws it
   is not: `bg-card`, `text-ui`, `rounded-control`. An app's own variables take any other name.
-- Never pass sizes for touch, and never write a colour: use the theme's tokens. A tag's colour is
+- Never pass sizes for touch, and never write a colour: use the theme's tokens. A word or an icon in a
+  status's colour is `text-destructive-ink`, `text-success-ink` or `text-warning-ink`; the bare
+  `destructive` fills and edges. A tag's colour is
   the exception that is data: a name from `TAG_COLORS`, `autoTagColor(id)` for a tag with none, or
   the value the user stored, passed to `Badge variant="marker"` (or `"dot"`, the colour in a dot
   alone, before a name set as the text around it) as `color`.
