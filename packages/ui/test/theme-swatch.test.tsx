@@ -1,13 +1,29 @@
-import { builtinThemes, schemesOf, type Theme } from "@orz/themes";
+import {
+  builtinThemes,
+  type Palette,
+  schemesOf,
+  type Theme,
+} from "@orz/themes";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ThemeSwatch } from "../src/components/theme-menu.tsx";
 import { drawn, partCascaded } from "./part-css.ts";
 
+/** A theme with this many sides, their grounds in hex, the one form happy-dom reads back. */
 const withSchemes = (count: number): Theme => {
   const theme = builtinThemes.find((t) => schemesOf(t).length === count);
   if (theme === undefined) throw new Error(`no theme with ${count} schemes`);
-  return theme;
+  const grounds = { light: "#f0f0f0", dark: "#101010" };
+  return {
+    ...theme,
+    ...Object.fromEntries(
+      schemesOf(theme).map((scheme) => {
+        const side = theme[scheme] as Palette;
+        const tokens = { ...side.tokens, background: grounds[scheme] };
+        return [scheme, { ...side, tokens }];
+      }),
+    ),
+  } as Theme;
 };
 
 /** The swatch's slices, each as the background it paints. */

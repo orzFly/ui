@@ -16,7 +16,8 @@
    variant's own fill and hover, so the mark holds under the pointer too.
 
    The label's arrow is the label's own size, set apart from its word. In a ModuleGrid a card
-   loses its edge for the seam it draws round itself, as a card there does. */
+   loses its edge for the seam it draws round itself, and its corners with a tile's, as a card there
+   does. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -114,6 +115,9 @@
     @apply size-3.5 shrink-0;
   }
 
+  .orz-module-grid > .orz-link-card {
+    @apply rounded-none;
+  }
   .orz-module-grid > .orz-link-card--variant-card {
     @apply border-0 shadow-seam;
   }

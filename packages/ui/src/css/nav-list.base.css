@@ -35,7 +35,7 @@
 
 @layer orz.base {
   .orz-nav-list-link {
-    min-height: var(--orz-spacing-row, 1.75rem);
+    min-height: var(--orz-spacing-row, 1.875rem);
     @variant touch {
       min-height: var(--orz-spacing-touch, 36px);
     }
@@ -58,11 +58,11 @@
   }
 
   .orz-nav-list-heading {
-    min-height: var(--orz-spacing-row, 1.75rem);
+    min-height: var(--orz-spacing-row, 1.875rem);
   }
 
   .orz-nav-list-group-toggle[data-icon-only] {
-    width: var(--orz-spacing-row, 1.75rem);
+    width: var(--orz-spacing-row, 1.875rem);
     @variant touch {
       width: var(--orz-spacing-touch, 36px);
     }
@@ -92,7 +92,7 @@
     white-space: nowrap;
   }
   .orz-nav-list-group-toggle-box {
-    width: var(--orz-spacing-row, 1.75rem);
+    width: var(--orz-spacing-row, 1.875rem);
     @variant touch {
       width: var(--orz-spacing-touch, 36px);
     }

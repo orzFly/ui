@@ -36,10 +36,7 @@
      reached. The × is the rule's subject, so a highlight or a pointer moving restyles the ×s
      alone, never everything under the row; and the row is named plainly, by its own part
      class, not in `:where()`, so the state-shadow inventory reads it as the row a caller's
-     `in-[.orz-query-history-row]:` would write back;
-   - on a masthead, a floating panel keeps the popover's colour as the ground it hands down:
-     the bar gives the page's tokens back to the panel, the page's background among them
-     (masthead.css), and this rule weighs a class more. */
+     `in-[.orz-query-history-row]:` would write back. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -118,9 +115,5 @@
   }
   .orz-query-history-row:hover .orz-query-history-remove {
     @apply can-hover:[@media(hover:hover)]:visible;
-  }
-
-  .orz-masthead .orz-query-box--panel-float > .orz-query-box-panel {
-    @apply [--orz-background:var(--orz-popover)];
   }
 }

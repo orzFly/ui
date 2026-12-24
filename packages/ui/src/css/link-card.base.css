@@ -23,7 +23,7 @@
 
   .orz-link-card--variant-row {
     display: grid;
-    min-height: var(--orz-spacing-row, 1.75rem);
+    min-height: var(--orz-spacing-row, 1.875rem);
     @variant touch {
       min-height: var(--orz-spacing-touch, 36px);
     }

@@ -128,7 +128,7 @@
     .orz-dropdown-menu-sub-trigger
   ) {
     display: flex;
-    min-height: var(--orz-spacing-row, 1.75rem);
+    min-height: var(--orz-spacing-row, 1.875rem);
     @variant touch {
       min-height: var(--orz-spacing-touch, 36px);
     }
@@ -157,11 +157,11 @@
   .orz-dropdown-menu-filter-input {
     min-width: 0;
     flex: 1;
-    height: var(--orz-spacing-control-lg, 2rem);
+    height: var(--orz-spacing-control-lg, 2.25rem);
     @variant touch {
       height: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
     }
   }

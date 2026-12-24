@@ -271,7 +271,7 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   {
     file: "ui/src/css/toolbar.base.css",
     utility:
-      "max-height: var(--orz-toolbar-row-cap, var(--orz-spacing-field-touch, max(var(--orz-spacing-control, 1.75rem), 2rem)))",
+      "max-height: var(--orz-toolbar-row-cap, var(--orz-spacing-field-touch, max(var(--orz-spacing-control, 1.875rem), 2rem)))",
     reason:
       "a toolbar's row before it is measured, cut off at a field's height on touch unless the bar sets its own cap",
   },
@@ -438,10 +438,14 @@ const RADIUS_TOKENS = [
 ];
 const SHADOW_TOKENS = [
   "raised",
+  "raised-hover",
+  "raised-held",
   "raised-solid",
+  "groove",
   "lid",
   "sunken",
   "pressed",
+  "pressed-solid",
   "lift",
   "seam",
   "menu",
@@ -820,11 +824,11 @@ describe("style tokens", () => {
     expect(touchSizeProblem("min-h-0")).toBeNull();
     expect(touchSizeProblem("w-[calc(var(--orz-spacing-touch)/2)]")).toBeNull();
     expect(touchSizeProblem("my-hit-xs")).toBeNull();
-    expect(sizeDeclarationProblem("height", "1.75rem", false)).not.toBeNull();
+    expect(sizeDeclarationProblem("height", "1.875rem", false)).not.toBeNull();
     expect(
       sizeDeclarationProblem(
         "height",
-        "var(--orz-spacing-control, 1.75rem)",
+        "var(--orz-spacing-control, 1.875rem)",
         false,
       ),
     ).toBeNull();

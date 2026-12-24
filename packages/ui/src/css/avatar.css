@@ -82,19 +82,4 @@
   .orz-query-value-leading .orz-avatar-badge {
     @apply [&>svg]:block;
   }
-
-  /* On a masthead a fallback avatar is a picture, not a line of quiet words, so its fill stands
-     further over the bar than the muted shade, with most of the chroma taken out, under the
-     bar's own words. The bar's colours are the masthead's own (theme.css, `masthead-band`); the
-     page's stand in only outside one, where this never matches. */
-  .orz-masthead :is(.orz-avatar-fallback, .orz-avatar-group-count) {
-    --orz-muted: oklch(
-      from var(--orz-masthead-band, var(--orz-background)) calc(l + 0.1)
-        calc(c * 0.4) h
-    );
-    --orz-muted-foreground: var(
-      --orz-masthead-band-foreground,
-      var(--orz-foreground)
-    );
-  }
 }

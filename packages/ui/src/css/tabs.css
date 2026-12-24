@@ -19,7 +19,7 @@
    A line is its rule along the strip's foot, laid a pixel past its box on the rule of the bar it
    stands at the foot of, the current tab pressed onto it (`tab-line-cue`), or underlined under
    its words (`tab-word-cue`) on a bar with no rule to press on, which a masthead's tokens pick
-   (theme.css, `on-masthead`). A pane's line is the pane's whole row, a quiet band 12px in from
+   (masthead.css). A pane's line is the pane's whole row, a quiet band 12px in from
    the pane's edges whose rule is the only one there: its current tab is also cut out of the band,
    the panel's ground edged in the hairline at its sides, semibold, over the rule into the panel.
    A band, which only a frame's lid draws, is the bar's: the current tab is edged in the hairline
@@ -96,7 +96,8 @@
 
   .orz-tabs-list--variant-line .orz-tabs-trigger[data-current],
   .orz-tabs-list--variant-line ~ .orz-tabs-overflow-trigger[data-current] {
-    @apply tab-line-cue tab-word-cue;
+    /* Square, or the line would bend up at its ends. */
+    @apply rounded-none tab-line-cue tab-word-cue;
   }
   .orz-tabs-list--variant-default .orz-tabs-trigger,
   .orz-tabs-list--variant-default ~ .orz-tabs-overflow-trigger,

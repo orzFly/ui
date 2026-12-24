@@ -13,10 +13,9 @@
    beside the rest (start or end), and gives its fill back from a later one that does not; those
    weigh two classes, the sidebar's and the step's.
 
-   A filled sidebar hands its own state fill to the rows it holds as the accent they highlight
-   and select with: the page's accent is drawn for the page's ground, and on a sidebar's it can
-   measure barely over 1:1. Its fill goes along too, as the ground a tree paints its pinned
-   branches on.
+   A filled sidebar hands its own accent to what an app draws in it with one: the page's is a
+   block's highlight, and on a sidebar's ground it can measure barely over 1:1. Its fill goes
+   along too, as the ground a tree paints its pinned branches on.
 
    From md up a group tiles the window: each region it holds meets the next on a hairline, with
    no gap and no margin, square. Each draws the seam round itself, a pixel from its neighbour's
@@ -366,7 +365,7 @@
 
     /* Chained `:not()`s, each of which weighs its class; one `:not()` of a list weighs one. */
     .orz-pane-group > :not(.orz-window):not(.orz-masthead) {
-      @apply border-0 shadow-seam;
+      @apply rounded-none border-0 shadow-seam;
     }
     .orz-pane-group
       > :not(.orz-pane--variant-sidebar):not(.orz-window):not(

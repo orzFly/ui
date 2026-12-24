@@ -54,7 +54,7 @@
   .orz-tab-nav-link,
   .orz-tab-nav-overflow-trigger {
     position: relative;
-    min-height: var(--orz-spacing-control, 1.75rem);
+    min-height: var(--orz-spacing-control, 1.875rem);
     flex-shrink: 0;
     white-space: nowrap;
     @variant touch {

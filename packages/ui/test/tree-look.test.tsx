@@ -71,7 +71,7 @@ describe("a Tree's rows", () => {
     expect(treePx(rowOf("a 1"), "padding-left")).toBe(8);
     expect(treePx(rowOf("a1"), "padding-left")).toBe(8 + 16);
     expect(treePx(rowOf("a1"), "padding-left", { touch: true })).toBe(8 + 24);
-    expect(treePx(rowOf("a 1"), "min-height")).toBe(28);
+    expect(treePx(rowOf("a 1"), "min-height")).toBe(30);
     expect(treePx(rowOf("a 1"), "min-height", { touch: true })).toBe(36);
     // Not virtual: a row grows with what it holds.
     expect(partCascaded(rowOf("a 1"), "height")).toBeUndefined();
@@ -80,7 +80,7 @@ describe("a Tree's rows", () => {
   it("are exactly a row tall in a virtual tree, as its gaps are", () => {
     tree({ virtualize: true });
     expect(root().hasAttribute("data-virtual")).toBe(true);
-    expect(treePx(rowOf("a 1"), "height")).toBe(28);
+    expect(treePx(rowOf("a 1"), "height")).toBe(30);
     expect(treePx(rowOf("a 1"), "height", { touch: true })).toBe(36);
   });
 

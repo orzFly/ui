@@ -182,11 +182,9 @@ describe("QueryBox · its panel", () => {
         "--orz-background",
       ),
     );
-    // Off a masthead the page's tokens are its own already.
-    expect(partCascaded(panel, "--orz-card")).toBeUndefined();
   });
 
-  it("drops from a masthead over the page in the page's colours, its own colour still the ground", () => {
+  it("keeps its own colour as the ground on a masthead, which hands its own down", () => {
     const utils = render(
       <Masthead>
         <div>
@@ -199,29 +197,7 @@ describe("QueryBox · its panel", () => {
     fireEvent.change(input, { target: { value: "har" } });
     const panel = utils.container.querySelector('[role="listbox"]');
     if (!(panel instanceof HTMLElement)) throw new Error("no panel");
-    // The bar draws what it holds on its colour, and gives the panel back the page's tokens it
-    // kept, its words' colour with them.
-    for (const token of [
-      "--orz-card",
-      "--orz-foreground",
-      "--orz-accent",
-      "--orz-border",
-    ])
-      expect(partCascaded(panel, token), token).toBe(
-        `var(--orz-masthead-page-${token.slice("--orz-".length)})`,
-      );
-    expect(partCascaded(panel, "color")).toBe("var(--orz-foreground)");
-    // The page's background among them, which the panel's own colour, a class heavier, beats as
-    // the ground it hands down to a chip in a row.
-    const ground = partDeclaration(panel, "--orz-background");
-    expect(ground?.value).toBe(
-      drawn(
-        "query-box-panel",
-        "[--orz-background:var(--orz-popover)]",
-        "--orz-background",
-      ),
-    );
-    expect(ground?.layer).toBe("orz.context");
+    expect(partCascaded(panel, "--orz-background")).toBe("var(--orz-popover)");
     expect(partCascaded(panel, "background-color")).toBe(
       drawn("query-box-panel", "bg-popover", "background-color"),
     );

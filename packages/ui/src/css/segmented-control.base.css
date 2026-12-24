@@ -39,8 +39,8 @@
   .orz-segmented-control--size-default:not([data-collapsed]),
   .orz-segmented-control--size-default[data-collapsed]
     > .orz-segmented-control-items {
-    height: var(--orz-spacing-control, 1.75rem);
-    min-height: var(--orz-spacing-control, 1.75rem);
+    height: var(--orz-spacing-control, 1.875rem);
+    min-height: var(--orz-spacing-control, 1.875rem);
   }
   /* After the sizes and as heavy, so it replaces them on touch. Two rules, not a list: compiled
      under touch, a list becomes one `:is()`, which weighs for both what the heavier does. */
@@ -48,11 +48,11 @@
     @variant touch {
       height: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
       min-height: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
     }
   }
@@ -60,11 +60,11 @@
     @variant touch {
       height: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
       min-height: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
     }
   }

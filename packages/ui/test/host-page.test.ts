@@ -89,7 +89,7 @@ describe("On someone else's page", () => {
   // it made the host's code its own monospace, once.
   it("theme.css leaves every variable of Tailwind's as Tailwind sets it, whatever classes a surface writes", async () => {
     const classes =
-      "font-sans font-mono text-ui text-sm rounded-lg rounded-control bg-card p-2 h-control shadow-menu animate-in".split(
+      "font-sans font-mono text-ui text-sm rounded-lg rounded-control bg-card p-2 h-control shadow-overlay animate-in".split(
         " ",
       );
     const onPage = async (...imports: string[]) => {
@@ -275,7 +275,7 @@ describe("The layers a surface's stylesheets name", () => {
       '@import "./theme.css";',
     ].join("\n");
     const built = await compile(css, { base: PACKAGE, onDependency() {} });
-    const out = built.build(["w:bg-card", "w:p-4", "w:shadow-menu"]);
+    const out = built.build(["w:bg-card", "w:p-4", "w:shadow-overlay"]);
     expect(out).toContain(".w\\:bg-card");
     expect(hostLayers(out).sort()).toEqual(["orz", "properties", "w"]);
   });

@@ -9,7 +9,8 @@
    rows, and the outer list's rules never reach them. Every row draws the focus ring inside its
    edge.
 
-   In a listbox the pointer over a row tints it; the open row (`data-current`) and the
+   A listbox's rows stand flush and are square, so a rule an app draws between them runs straight to
+   both edges. The pointer over a row tints it; the open row (`data-current`) and the
    highlighted one take the accent fill, words and bar that a menu's or a table's highlighted
    row takes, flush with the rows round it, as a table's current row is. A picked row
    (`data-selected`) takes no fill, only the pick cue's bar, so the open one stands apart among
@@ -57,7 +58,7 @@
     @apply outline-none focus-visible:focus-ring-inset;
   }
   .orz-list-item--variant-listbox {
-    @apply rounded-item transition-colors hover:bg-accent/60 data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue;
+    @apply transition-colors hover:bg-accent/60 data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue;
   }
   .orz-list-item--variant-menu {
     @apply rounded-item transition-colors hover:bg-accent hover:state-cue focus-visible:bg-accent focus-visible:state-cue;

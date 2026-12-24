@@ -44,7 +44,7 @@
     --orz-tree-step: 1rem;
     --orz-tree-toggle: 1.25rem;
     --orz-tree-line: calc(var(--orz-tree-toggle) / 2);
-    --orz-tree-row: var(--orz-spacing-row, 1.75rem);
+    --orz-tree-row: var(--orz-spacing-row, 1.875rem);
   }
   /* A rule of its own: nested under touch in the rule above, biome reads the same variables
      as declared twice in one block (noDuplicateCustomProperties). */
@@ -159,18 +159,18 @@
     @variant touch {
       width: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
       height: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
       margin-inline: var(
         --orz-spacing-hit-field,
         calc(
           (
             var(--orz-spacing-touch, 36px) -
-            max(var(--orz-spacing-control, 1.75rem), 2rem)
+            max(var(--orz-spacing-control, 1.875rem), 2rem)
           ) /
           2
         )
