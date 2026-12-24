@@ -111,7 +111,7 @@
   .orz-tabs-trigger,
   .orz-tabs-overflow-trigger {
     position: relative;
-    min-height: var(--orz-spacing-control, 1.75rem);
+    min-height: var(--orz-spacing-control, 1.875rem);
     flex-shrink: 0;
     white-space: nowrap;
     @variant touch {
@@ -158,7 +158,7 @@
   /* A band's tabs on a frame's lid, the bar's height. */
   .orz-frame-bar .orz-tabs-list--variant-default .orz-tabs-trigger,
   .orz-frame-bar .orz-tabs-list--variant-default ~ .orz-tabs-overflow-trigger {
-    min-height: var(--orz-spacing-row, 1.75rem);
+    min-height: var(--orz-spacing-row, 1.875rem);
     @variant touch {
       min-height: var(--orz-spacing-touch, 36px);
     }

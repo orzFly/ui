@@ -76,7 +76,7 @@ describe("a table row's states", () => {
       drawn("table-cell", "state-cue", "background-image"),
     );
     expect(partCascaded(both.tr, "background-color")).toBe(
-      drawn("table-row", "bg-accent", "background-color"),
+      drawn("table-row", "bg-highlight", "background-color"),
     );
   });
 
@@ -89,9 +89,9 @@ describe("a table row's states", () => {
       expect(
         partCascaded(current.tr, "background-color", { hover }),
         `${hover}`,
-      ).toBe(drawn("table-row", "bg-accent", "background-color"));
+      ).toBe(drawn("table-row", "bg-highlight", "background-color"));
     expect(partCascaded(current.tr, "color")).toBe(
-      drawn("table-row", "text-accent-foreground", "color"),
+      drawn("table-row", "text-foreground", "color"),
     );
     expect(partCascaded(current.first, "background-image")).toBe(
       drawn("table-cell", "state-cue", "background-image"),
@@ -143,7 +143,7 @@ describe("a table row's states", () => {
     expect(partCascaded(menu as Element, "background-color")).toBe(tint);
     // The current row's fill over it.
     expect(partCascaded(currentMenu as Element, "background-color")).toBe(
-      drawn("table-row", "bg-accent", "background-color"),
+      drawn("table-row", "bg-highlight", "background-color"),
     );
   });
 
@@ -156,7 +156,7 @@ describe("a table row's states", () => {
     );
     const current = row(CURRENT, { prose: true });
     expect(partCascaded(current.tr, "background-color", { hover: true })).toBe(
-      drawn("table-row", "bg-accent", "background-color"),
+      drawn("table-row", "bg-highlight", "background-color"),
     );
   });
 

@@ -22,11 +22,11 @@
 @layer orz.base {
   .orz-highlighted-input {
     position: relative;
-    height: var(--orz-spacing-control, 1.75rem);
+    height: var(--orz-spacing-control, 1.875rem);
     @variant touch {
       height: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
     }
   }

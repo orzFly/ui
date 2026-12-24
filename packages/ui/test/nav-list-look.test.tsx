@@ -188,10 +188,10 @@ describe("a NavList's places", () => {
     expect(partCascaded(rest, "width")).toBe("100%");
     expect(partCascaded(rest, "position")).toBe("relative");
     expect(partCascaded(rest, "background-color", { hover: true })).toBe(
-      drawn("nav-list-link", "bg-accent", "background-color"),
+      drawn("nav-list-link", "bg-highlight", "background-color"),
     );
     expect(partCascaded(rest, "color", { hover: true })).toBe(
-      drawn("nav-list-link", "text-accent-foreground", "color"),
+      drawn("nav-list-link", "text-foreground", "color"),
     );
     // Nothing hovers under a finger.
     expect(
@@ -361,7 +361,7 @@ describe("a NavList group's head", () => {
       drawn("nav-list-group-toggle", "text-muted-foreground", "color"),
     );
     expect(partCascaded(inRow, "background-color", { hover: true })).toBe(
-      drawn("nav-list-group-toggle", "bg-accent", "background-color"),
+      drawn("nav-list-group-toggle", "bg-highlight", "background-color"),
     );
     expect(partCascaded(inRow, "outline-offset", FOCUSED)).toBe(
       drawn(

@@ -28,11 +28,11 @@
 
   .orz-card-header {
     container: card-header / inline-size;
-    min-height: var(--orz-card-header-h, var(--orz-spacing-row, 1.75rem));
+    min-height: var(--orz-card-header-h, var(--orz-spacing-row, 1.875rem));
     @variant touch {
       &:has(a[href], button) {
         min-height: max(
-          var(--orz-card-header-h, var(--orz-spacing-row, 1.75rem)),
+          var(--orz-card-header-h, var(--orz-spacing-row, 1.875rem)),
           var(--orz-spacing-touch, 36px)
         );
       }

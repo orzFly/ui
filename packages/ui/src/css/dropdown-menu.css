@@ -18,7 +18,7 @@
 
    A row is a line of the UI's text with its icons, a 16px square each where an icon sets no
    size of its own (shared/rows.css, `row-icons`). Highlighted (`data-highlighted`, or a
-   submenu's trigger focused or open), it takes the accent's fill and words and the state cue.
+   submenu's trigger focused or open), it takes the highlight's fill, the full ink and the state cue.
    The highlight's text colour reaches everything in the row, the caller's icons and words
    included, as a row in a menu reads as one: the state sets `--orz-menu-item-lit`, and `lit-ink`
    (shared/rows.css) under a container query on it colours what is inside. A rule over the state
@@ -50,7 +50,7 @@
   }
 
   .orz-dropdown-menu-content:not([data-form="sheet"]) {
-    @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground shadow-menu ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
+    @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
   }
   .orz-dropdown-menu-sub-content:not([data-form="sheet"]) {
     @apply origin-[var(--radix-dropdown-menu-content-transform-origin,center)] rounded-overlay bg-popover p-1 text-popover-foreground shadow-overlay ring-1 ring-border duration-(--orz-duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
@@ -91,7 +91,7 @@
     .orz-dropdown-menu-checkbox-item,
     .orz-dropdown-menu-radio-item
   ) {
-    @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue;
+    @apply data-highlighted:bg-highlight data-highlighted:text-foreground data-highlighted:state-cue;
   }
   :is(
     .orz-dropdown-menu-item,
@@ -111,7 +111,7 @@
     @apply [--orz-menu-item-lit:1];
   }
   .orz-dropdown-menu-sub-trigger {
-    @apply focus:bg-accent focus:text-accent-foreground focus:state-cue focus:[--orz-menu-item-lit:1] data-open:bg-accent data-open:text-accent-foreground data-open:state-cue;
+    @apply focus:bg-highlight focus:text-foreground focus:state-cue focus:[--orz-menu-item-lit:1] data-open:bg-highlight data-open:text-foreground data-open:state-cue;
   }
   .orz-dropdown-menu-sub-trigger-icon {
     @apply ml-auto;
@@ -177,7 +177,7 @@
   }
   :where(.orz-dropdown-menu-item)[data-highlighted]
     .orz-dropdown-menu-shortcut {
-    @apply text-accent-foreground;
+    @apply text-foreground;
   }
 
   .orz-dropdown-menu-filter-box {

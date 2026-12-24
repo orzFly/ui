@@ -61,7 +61,7 @@
   }
 
   .orz-theme-editor-mode {
-    height: var(--orz-spacing-control, 1.75rem);
+    height: var(--orz-spacing-control, 1.875rem);
   }
   /* The hit area is the touch spacing P around the key, a transparent ::after, so the drawn size
      stays as it is (theme.css, `hit-area`). */
@@ -130,7 +130,7 @@
   }
 
   .orz-theme-editor-token {
-    min-height: var(--orz-spacing-control, 1.75rem);
+    min-height: var(--orz-spacing-control, 1.875rem);
   }
   .orz-theme-editor-token-names {
     min-width: 0;
@@ -158,11 +158,11 @@
     @variant touch {
       width: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
       height: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
     }
   }
@@ -195,7 +195,7 @@
   }
   .orz-theme-editor-pair-preview {
     width: 100%;
-    height: var(--orz-spacing-control-lg, 2rem);
+    height: var(--orz-spacing-control-lg, 2.25rem);
   }
 
   .orz-theme-editor-import-heading {

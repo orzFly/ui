@@ -33,7 +33,7 @@ import { TilesInCard } from "../../../examples/surfaces/tiles-in-card.tsx";
 
 **Every box on screen is one of three things: a card on the page's ground, a frame set in the
 flow of a surface, or a row inside either. A card never stands on another card.** Cards side by
-side are tiled: square and flat, they meet on one hairline, with no gap between them or round them.
+side are tiled: flat and square there, they meet on one hairline, with no gap between them or round them.
 What fills a card is text, fields, rows, tiles and frames, so no rule is drawn inside a card but
 the ones that part its own rows.
 
@@ -68,8 +68,9 @@ frame keeps the frames of the code it holds, since they are its content.
 ## Cards stand on the ground
 
 **A card is a module: it stands on the ground in a `ModuleGrid`, which tiles it with its
-neighbours, one hairline where two meet.** It is square and flat; nothing on a page casts a shadow
-but what is pressed and what floats over the page. What a card holds is drawn on its face, so a
+neighbours, one hairline where two meet.** It lies flat, and in the grid its corners are square, as four
+round ones meeting at a point would show the page between them. Only what is pressed or picked up is
+raised off the page, and only what floats casts a shadow across it. What a card holds is drawn on its face, so a
 card inside it would draw a rule inside its rule: two edges where one was meant, and headers
 stacked with nothing to say which box each belongs to. What reads as parts of one module is parts of one card: the rows of a `List` or a
 `Table`, groups parted by space or a `Separator`, or cells ruled off inside it
@@ -123,10 +124,10 @@ boxes: a toolbar and a title bar take the pane's ground, a status bar a quiet ba
 of its own
 ([Composition](/guidelines/foundations/composition/) names each part).
 
-A site or a tool may head the whole window with a `Masthead`: a deep bar in the theme's own
-colour across the window's full width, holding its name, its sections, search and the account.
-It is the window's, not a layer: no module stands on it and nothing is sunk to it, and only its own
-controls stand on its colour. The page under it is the page as it always is, its ground and the
+A site or a tool may head the whole window with a `Masthead`: a bar in the shell's colour, the
+sidebar's, across the window's full width, holding its name, its sections, search and the account.
+It is the window's: no module stands on it, only its own controls, which are drawn on it as they are
+on the page. The page under it is the page as it always is, its ground and the
 cards or the sheet on that ground, meeting the bar's foot with a straight edge and running the
 window's width, so what sticks under the bar keeps both its top corners. One window has one; a bar
 a page scrolls under that heads no window is a `Banner`.
@@ -178,7 +179,7 @@ shows its export as it is, a card as a card.
 ## Links to other places
 
 **A `LinkCard` takes the look of where it stands.** On the ground it is a card,
-`variant="card"`, that takes the state fill under the pointer, its edge a step darker: the page
+`variant="card"`, a shade off its own fill under the pointer, its edge a step darker: the page
 before and after this one, tiled under the page. Inside a
 surface it is a tile, `variant="tile"`: a quiet fill with no edge or shadow, its title underlined
 under the pointer. In a list of pages it is a row, `variant="row"`. `size="sm"` sets it in an app's
@@ -221,10 +222,9 @@ a limit, seats taken of those paid for, is a `Meter` with its words above it.
 ## Boards
 
 **A board's columns are lanes tiled across its pane, each parted from the next by one hairline,
-and its cards are keys raised in them.** A `Board` fills a pane. Each `BoardColumn` takes the
+and its cards are blocks raised in them.** A `Board` fills a pane. Each `BoardColumn` takes the
 sidebar's fill under a quiet band that names it, and each `BoardCard` is raised in its lane as a
-key is: a key's edge and its light, the edge a step darker under the pointer, a box that can be
-picked up; the one whose details are open takes the state fill and the bar down its leading edge.
+button is, a box that can be picked up; the one whose details are open takes the state fill and the bar down its leading edge.
 It is the one raised box inside a surface, and it keeps the rule: the card stands in its lane, not
 on the pane. What a board card holds is text and its own controls, never a tile or a frame. A
 column may wear its stage's colour: a band of it along the lane's top, and a little of it mixed
@@ -235,10 +235,10 @@ stand in it as in any lane. The Tasks demo's board is one, and a task's details 
 ## Edges
 
 Every box takes one edge, the hairline rule: a card's, a pane's, a frame's, and the line that rules
-a frame's lid off from its block. Boxes are square; only a frame, a menu or a popover, and what is
-pressed keep a 2px corner. The darker edge of a key belongs to what is pressed or typed
-into, a button, a select, a field, where it shows where the control is; round a block of code it
-would outweigh the code. A frame or a card in an intent draws its edge in the status colour. A
+a frame's lid off from its block. What is pressed has none: a block's ring is part of its shadow. Boxes
+are round, a little more so the more they hold ([Corners](/guidelines/foundations/layout-and-spacing/#corners)),
+but for those that are tiled. The darker edge belongs to what is typed into or ticked, where it shows
+where the control is; round a block of code it would outweigh the code. A frame or a card in an intent draws its edge in the status colour. A
 line is drawn once. Where tiled regions meet, the `PaneGroup` or `ModuleGrid` draws the seam, and a
 pane's own `edge` gives way to it; inside a card, or on a phone's one sheet, the line where a pane
 meets its neighbour is the pane's `edge`; and a rule a card's header already draws needs no

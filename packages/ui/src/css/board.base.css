@@ -73,7 +73,7 @@
 
   .orz-board-column-header {
     flex-shrink: 0;
-    min-height: var(--orz-spacing-control-lg, 2rem);
+    min-height: var(--orz-spacing-control-lg, 2.25rem);
     @variant touch {
       min-height: var(--orz-spacing-touch, 36px);
     }
@@ -84,7 +84,7 @@
     min-height: 0;
   }
   .orz-board-column[data-color] .orz-board-column-header {
-    min-height: calc(var(--orz-spacing-control-lg, 2rem) - 3px);
+    min-height: calc(var(--orz-spacing-control-lg, 2.25rem) - 3px);
     @variant touch {
       min-height: calc(var(--orz-spacing-touch, 36px) - 3px);
     }

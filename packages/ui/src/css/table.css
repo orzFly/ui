@@ -19,8 +19,8 @@
 
    A row is ruled off from the next. The pointer over it tints it, and so does a menu open from
    it (`aria-expanded`). Its states are drawn as a list box's rows are (list.css): the current
-   row (`aria-current`, the one whose details are open beside the table) takes the accent fill
-   and words and, on its first cell, the bar, flush with the rows round it, the pointer over it
+   row (`aria-current`, the one whose details are open beside the table) takes the highlight fill
+   and the full ink and, on its first cell, the bar, flush with the rows round it, the pointer over it
    changing nothing. A selected row (`data-state="selected"`) takes no fill, only the pick cue's
    bar, so the current one stands apart among selected ones; a row that is current as well is
    drawn as that, its own box showing it selected. The picked bar is a layer over the first cell
@@ -71,7 +71,7 @@
     @apply hover:bg-transparent;
   }
   .orz-table-row[aria-current="true"] {
-    @apply bg-accent text-accent-foreground hover:bg-accent;
+    @apply bg-highlight text-foreground hover:bg-highlight;
     --orz-table-cue: current;
   }
   .orz-table-row[data-state="selected"]:not([aria-current="true"]) {

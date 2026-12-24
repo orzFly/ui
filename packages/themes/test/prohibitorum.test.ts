@@ -76,7 +76,7 @@ describe("the Prohibitorum theme", () => {
     }
   });
 
-  it("paints each scheme's page and primary as its swatch shows them", () => {
+  it("takes each scheme's primary from its swatch, and a dark side's shell", () => {
     for (const [slug, [light, dark]] of Object.entries(SWATCHES)) {
       for (const [scheme, [surface, accent]] of [
         ["light", light],
@@ -88,10 +88,11 @@ describe("the Prohibitorum theme", () => {
           variantOf(slug),
         )?.tokens;
         expect(tokens?.primary, `${slug} ${scheme}`).toBe(accent);
-        // Graphite's dark swatch approximates its page, neutral-950 mixed 4%
-        // toward white, which paints #141414.
-        if (slug === "graphite" && scheme === "dark") continue;
-        expect(tokens?.background, `${slug} ${scheme}`).toBe(surface);
+        // A light page is mixed from the scheme's fill and card. Graphite's dark
+        // swatch approximates its page, neutral-950 mixed 4% toward white, which
+        // paints #141414.
+        if (scheme === "light" || slug === "graphite") continue;
+        expect(tokens?.sidebar, `${slug} ${scheme}`).toBe(surface);
       }
     }
   });
@@ -214,15 +215,7 @@ describe("the Prohibitorum themes' code and terminal colours", () => {
         "utf8",
       ),
     );
-    for (const {
-      name,
-      slug,
-      scheme,
-      variant,
-      syntax,
-      tokens,
-      terminal,
-    } of sides) {
+    for (const { name, slug, scheme, variant, syntax, terminal } of sides) {
       if (variant === "amoled") continue;
       const want = approved[slug][scheme];
       const colourOf = (scope: string) =>
@@ -250,7 +243,9 @@ describe("the Prohibitorum themes' code and terminal colours", () => {
         ),
         name,
       ).toEqual(want.ansi);
-      expect(tokens.background, name).toBe(want.page.bg);
+      // The page the colours were drawn for: a light side's own is the
+      // terminal's ground still, a dark side's its shell.
+      expect(terminal["terminal-background"], name).toBe(want.page.bg);
     }
   });
 });

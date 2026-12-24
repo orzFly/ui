@@ -48,7 +48,7 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   one sheet, and a `Masthead` heads the window. A `Card` stands on the page's ground, in a
   `ModuleGrid`, never on another card, a pane or a dialog. Inside those go rows (`List`,
   `Table`), links as tiles (`LinkCard variant="tile"`) and blocks in frames; a `LinkCard` drawn
-  as a card is for the ground (Surfaces). A `Board` fills a pane, and its cards are keys raised
+  as a card is for the ground (Surfaces). A `Board` fills a pane, and its cards are blocks raised
   in its lanes; a column wears its stage's colour (`color`, as a tag's) and folds to a strip
   (`folded`). Tabs that are one block
   among others are `Tabs variant="framed"`; tabs that switch everything a pane shows are

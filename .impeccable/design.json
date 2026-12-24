@@ -39,8 +39,8 @@
       "primary-hover": {
         "role": "primary",
         "displayName": "Graphite Hover",
-        "canonical": "oklch(from var(--orz-primary) calc(l + 0.05) c h)",
-        "dark": "oklch(from var(--orz-primary) calc(l + 0.04) c h)",
+        "canonical": "oklch(from var(--orz-primary) calc(l + 0.09) c h)",
+        "dark": "oklch(from var(--orz-primary) calc(l + 0.045) c h)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -55,8 +55,8 @@
       "primary-held": {
         "role": "primary",
         "displayName": "Graphite Held",
-        "canonical": "oklch(from var(--orz-primary) calc(l - 0.05) c h)",
-        "dark": "oklch(from var(--orz-primary) calc(l - 0.06) c h)",
+        "canonical": "oklch(from var(--orz-primary) calc(l - 0.04) c h)",
+        "dark": "oklch(from var(--orz-primary) calc(l - 0.09) c h)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -100,43 +100,43 @@
           "oklch(0.95 0.002 100)"
         ]
       },
-      "masthead": {
-        "role": "primary",
-        "displayName": "Masthead",
-        "canonical": "var(--orz-masthead, oklch(from var(--orz-primary) 0.3 min(c, 0.13) h))",
-        "dark": "var(--orz-masthead, oklch(from var(--orz-primary) 0.38 min(c, 0.13) h))",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
-      "masthead-foreground": {
-        "role": "primary",
-        "displayName": "Masthead Ink",
-        "canonical": "oklch(0.97 0.003 286)",
-        "dark": "oklch(0.97 0.003 286)",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
-      "canvas": {
+      "shell": {
         "role": "neutral",
-        "displayName": "Warm Grey Canvas",
-        "canonical": "#f4f4f2",
+        "displayName": "Shell",
+        "canonical": "oklch(0.942 0.005 106.499)",
         "dark": "oklch(0.17 0.004 286)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 100)",
+          "oklch(0.25 0.004 100)",
+          "oklch(0.35 0.004 100)",
+          "oklch(0.45 0.004 100)",
+          "oklch(0.58 0.004 100)",
+          "oklch(0.7 0.004 100)",
+          "oklch(0.82 0.004 100)",
+          "oklch(0.95 0.002 100)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(0.982 0.001 106.475)",
+        "dark": "oklch(0.247 0.004 286)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 100)",
+          "oklch(0.25 0.004 100)",
+          "oklch(0.35 0.004 100)",
+          "oklch(0.45 0.004 100)",
+          "oklch(0.58 0.004 100)",
+          "oklch(0.7 0.004 100)",
+          "oklch(0.82 0.004 100)",
+          "oklch(0.95 0.002 100)"
+        ]
+      },
+      "groove": {
+        "role": "neutral",
+        "displayName": "Groove",
+        "canonical": "color-mix(in oklab, var(--orz-muted), var(--orz-foreground) 3.5%)",
+        "dark": "var(--orz-muted)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -150,9 +150,9 @@
       },
       "surface": {
         "role": "neutral",
-        "displayName": "Module White",
+        "displayName": "Block White",
         "canonical": "#ffffff",
-        "dark": "oklch(0.215 0.004 286)",
+        "dark": "oklch(0.301 0.004 286)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -183,8 +183,8 @@
       "key": {
         "role": "neutral",
         "displayName": "Key",
-        "canonical": "oklch(from var(--orz-card) calc(l - 0.04) c h)",
-        "dark": "oklch(from var(--orz-card) calc(l + 0.07) c h)",
+        "canonical": "var(--orz-card)",
+        "dark": "oklch(from var(--orz-card) calc(l + 0.016) c h)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -199,8 +199,8 @@
       "key-hover": {
         "role": "neutral",
         "displayName": "Key Hover",
-        "canonical": "oklch(from var(--orz-card) calc(l - 0.07) c h)",
-        "dark": "oklch(from var(--orz-card) calc(l + 0.1) c h)",
+        "canonical": "oklch(from var(--orz-card) calc(l - 0.015) c h)",
+        "dark": "oklch(from var(--orz-card) calc(l + 0.058) c h)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -215,24 +215,8 @@
       "key-held": {
         "role": "neutral",
         "displayName": "Key Held",
-        "canonical": "oklch(from var(--orz-card) calc(l - 0.15) c h)",
-        "dark": "oklch(from var(--orz-card) calc(l - 0.06) c h)",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
-      "key-held-edge": {
-        "role": "neutral",
-        "displayName": "Key Held Edge",
-        "canonical": "oklch(from var(--orz-input) calc(l - 0.22) c h)",
-        "dark": "oklch(from var(--orz-input) calc(l - 0.14) c h)",
+        "canonical": "oklch(from var(--orz-card) calc(l - 0.1) c h)",
+        "dark": "oklch(from var(--orz-card) calc(l - 0.076) c h)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -247,8 +231,8 @@
       "well": {
         "role": "neutral",
         "displayName": "Well",
-        "canonical": "oklch(from var(--orz-card) calc(l - 0.11) c h)",
-        "dark": "oklch(from var(--orz-card) calc(l - 0.06) c h)",
+        "canonical": "oklch(from var(--orz-card) calc(l - 0.075) c h)",
+        "dark": "oklch(from var(--orz-card) calc(l - 0.104) c h)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -264,7 +248,7 @@
         "role": "neutral",
         "displayName": "Quiet Fill",
         "canonical": "#efefec",
-        "dark": "oklch(0.25 0.004 286)",
+        "dark": "oklch(0.197 0.004 286)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -311,8 +295,8 @@
       "state-fill": {
         "role": "neutral",
         "displayName": "State Fill",
-        "canonical": "#eaeae6",
-        "dark": "oklch(0.285 0.004 286)",
+        "canonical": "oklch(0.936 0 0)",
+        "dark": "oklch(0.352 0.004 286)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -324,27 +308,11 @@
           "oklch(0.95 0.002 100)"
         ]
       },
-      "sidebar": {
+      "shell-state-fill": {
         "role": "neutral",
-        "displayName": "Sidebar",
-        "canonical": "#fafaf8",
-        "dark": "oklch(0.19 0.004 286)",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
-      "sidebar-state-fill": {
-        "role": "neutral",
-        "displayName": "Sidebar State Fill",
-        "canonical": "#e3e3de",
-        "dark": "oklch(0.28 0.004 286)",
+        "displayName": "Shell State Fill",
+        "canonical": "oklch(0.883 0.004 106.5)",
+        "dark": "oklch(0.232 0.004 286)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -360,7 +328,7 @@
         "role": "neutral",
         "displayName": "Hairline Rule",
         "canonical": "#dcdcd6",
-        "dark": "oklch(0.31 0.004 286)",
+        "dark": "oklch(0.354 0.004 286)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -392,7 +360,7 @@
         "role": "neutral",
         "displayName": "Marker Tint",
         "canonical": "#d5d5d3",
-        "dark": "oklch(0.349 0.003 286.221)",
+        "dark": "oklch(0.363 0.004 286)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -554,58 +522,53 @@
     "shadows": [
       {
         "name": "shadow-tint",
-        "value": "color-mix(in oklab, var(--orz-background) 25%, #000)",
-        "purpose": "Every shadow's colour: the page taken toward black in OKLab, which keeps its hue."
+        "value": "var(--orz-foreground)",
+        "purpose": "Every shadow's colour: the ink on light; on dark the shell at 0.65 of its lightness and chroma, which keeps its hue."
       },
       {
-        "name": "shadow-raised",
-        "value": "inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--orz-shadow-tint) 16%, transparent)",
-        "purpose": "Every key: default, outline, secondary and destructive buttons, a ghost button under the pointer, a select trigger, a toggle, a segment, a switch knob, a slider cap, and a block's lid and foot. Dark: white 7%, tint 50%."
+        "name": "shadow-groove",
+        "value": "inset 0 2px 3px -1px color-mix(in oklab, var(--orz-shadow-tint) 17%, transparent), inset 0 0 2px var(--orz-color-tone-2), 0 1px 0 var(--orz-color-lip)",
+        "purpose": "A groove, what blocks stand in: shaded under its upper lip, lit along its lower one. Dark: inset 0 2px 3px -1px tint 64%, 0 1px 0 lip."
       },
       {
         "name": "shadow-sunken",
-        "value": "inset 0 1px 2px color-mix(in oklab, var(--orz-shadow-tint) 16%, transparent), 0 1px 0 color-mix(in oklab, #fff 85%, transparent)",
-        "purpose": "Wells: a field, a text area, a box to tick, a radio, a switch or slider track; shaded under the top, the lip below lit. Dark: tint 55%, white 7%."
+        "value": "inset 0 2px 3px color-mix(in oklab, var(--orz-shadow-tint) 9%, transparent)",
+        "purpose": "What takes a value: a field, a text area, a box to tick, a radio, a switch or slider track. Dark: inset 0 2px 3px -1px tint 40%."
+      },
+      {
+        "name": "shadow-raised",
+        "value": "0 0 0 1px var(--orz-color-tone-2), 0 1px 0 1px color-mix(in oklab, var(--orz-shadow-tint) 10%, transparent), 0 3px 5px -2px color-mix(in oklab, var(--orz-shadow-tint) 13%, transparent)",
+        "purpose": "Every block that is pressed or picked up: outline, secondary and destructive buttons, a ghost button under the pointer, a select trigger, a toggle, a segment, a knob, a board's card. Its ring is in the shadow, so it has no border. Dark: inset 0 1px 0 tone-2, 0 1px 1px tint 64%, 0 3px 5px -2px tint 40%."
+      },
+      {
+        "name": "shadow-raised-hover",
+        "value": "0 0 0 1px var(--orz-color-tone-3), 0 1px 2px color-mix(in oklab, var(--orz-shadow-tint) 16%, transparent), 0 5px 9px -2px color-mix(in oklab, var(--orz-shadow-tint) 13%, transparent)",
+        "purpose": "The same block under the pointer, a little higher. Dark: inset 0 1px 0 tone-3, 0 1px 2px tint 64%, 0 5px 9px -2px tint 40%."
       },
       {
         "name": "shadow-pressed",
-        "value": "inset 0 1px 2px color-mix(in oklab, var(--orz-shadow-tint) 28%, transparent)",
-        "purpose": "A key held down, open on its menu, or on: a toggle, a chosen segment, a ghost button that is on. Dark: inset 0 1px 3px, tint 70%."
+        "value": "inset 0 2px 2.5px -1px color-mix(in oklab, var(--orz-shadow-tint) 24%, transparent), inset 0 0 1px color-mix(in oklab, var(--orz-shadow-tint) 12%, transparent)",
+        "purpose": "What is held down, open on its menu, or on. Dark: inset 0 2px 3px -1px tint 64%, inset 0 1px 1px tint 40%, 0 1px 0 lip."
       },
       {
-        "name": "pressed-cue",
-        "value": "border-color: oklch(from var(--orz-input) calc(l - 0.22) c h); background-color: oklch(from var(--orz-card) calc(l - 0.15) c h); color: var(--orz-foreground); box-shadow: var(--orz-shadow-pressed)",
-        "purpose": "A ghost button that is on (aria-pressed), and a toolbar's toggle that is on: the held key, at rest and under the pointer, drawn by the part itself. The older ring, --orz-pressed-cue (inset 0 0 0 1px the held edge, inset 0 1px 2px tint 16%), is left to ui-codemirror's toolbar, its last user."
+        "name": "shadow-raised-held",
+        "value": "0 0 0 1px var(--orz-color-tone-2), var(--orz-shadow-pressed)",
+        "purpose": "The pressed shade with the block's ring kept. Dark: the pressed shade."
       },
       {
         "name": "shadow-lift",
-        "value": "0 1px 1.5px color-mix(in oklab, color-mix(in oklab, var(--orz-background, #f4f4f2) 25%, #000) 40%, transparent)",
-        "purpose": "A knob on its track, a switch's or a slider's, as a drop-shadow filter; and a Frame set in a surface's flow, as a box shadow (shadow-lift). Dark: 0 1px 2px, tint 80%."
+        "value": "0 1px 2px color-mix(in oklab, var(--orz-shadow-tint) 45%, transparent)",
+        "purpose": "A knob on its track, a switch's or a slider's, as a drop-shadow filter; and a Frame set in a surface's flow, as a box shadow. Dark: tint 64%."
       },
       {
-        "name": "shadow-place",
-        "value": "0 1px 3px color-mix(in oklab, var(--orz-shadow-tint) 10%, transparent)",
-        "purpose": "A nav's current place, lifted a hair off its column. Dark: tint 40%."
-      },
-      {
-        "name": "shadow-surface",
-        "value": "0 2px 0 color-mix(in oklab, var(--orz-shadow-tint) 9%, transparent), 0 4px 10px -2px color-mix(in oklab, var(--orz-shadow-tint) 10%, transparent)",
-        "purpose": "A card, an app's pane, a link card and a preview card's picture; a box set in a pane's flow is a Frame and casts only the lift. Dark: 55% and 50%."
-      },
-      {
-        "name": "shadow-surface-hover",
-        "value": "0 3px 0 color-mix(in oklab, var(--orz-shadow-tint) 12%, transparent), 0 7px 16px -2px color-mix(in oklab, var(--orz-shadow-tint) 14%, transparent)",
-        "purpose": "A link card, or a preview card's picture, under the pointer, lifted 1px. Dark: 65% and 60%."
-      },
-      {
-        "name": "shadow-menu",
-        "value": "0 3px 0 color-mix(in oklab, var(--orz-shadow-tint) 10%, transparent), 0 8px 20px -4px color-mix(in oklab, var(--orz-shadow-tint) 18%, transparent)",
-        "purpose": "Menus, selects, a dragged row, an unnamed code block's floating chip. Dark: 60% and 60%."
+        "name": "shadow-seam",
+        "value": "0 0 0 1px var(--orz-color-seam)",
+        "purpose": "The line a tiled region draws round itself, a pixel from its neighbour's."
       },
       {
         "name": "shadow-overlay",
-        "value": "0 4px 0 color-mix(in oklab, var(--orz-shadow-tint) 10%, transparent), 0 16px 36px -8px color-mix(in oklab, var(--orz-shadow-tint) 24%, transparent)",
-        "purpose": "Dialogs, sheets, popovers, hover cards, toasts, a floating window and a completion list. Dark: 65% and 70%."
+        "value": "0 0 0 1px color-mix(in oklab, var(--orz-shadow-tint) 12%, transparent), 0 2px 4px color-mix(in oklab, var(--orz-shadow-tint) 7%, transparent), 0 12px 24px -6px color-mix(in oklab, var(--orz-shadow-tint) 19%, transparent)",
+        "purpose": "Everything that floats: menus, selects, popovers, dialogs, sheets, toasts, a floating window, a dragged row. Dark: inset 0 1px 0 tone-3, 0 2px 5px tint 64%, 0 12px 24px -5px tint 64%."
       },
       {
         "name": "state-cue",
@@ -646,8 +609,18 @@
       },
       {
         "name": "translate-press",
-        "value": "0px",
-        "purpose": "A held button sinks into its own box and keeps its place."
+        "value": "1px",
+        "purpose": "A block held down sinks 1px with its words, but for one that opens something."
+      },
+      {
+        "name": "duration-state",
+        "value": "120ms",
+        "purpose": "A part changing its state: its fill, its shadow, its ink."
+      },
+      {
+        "name": "duration-press",
+        "value": "80ms",
+        "purpose": "A block going down under a press."
       }
     ],
     "breakpoints": [
@@ -801,15 +774,15 @@
   ],
   "narrative": {
     "northStar": "The Tiled Bench",
-    "overview": "@orz/ui tiles a tool's window as a terminal does and lights its controls as a workbench's: square panes and modules meet on one 1px hairline, with no gap between them and no margin round them, under a deep masthead across the window's width. Nothing on the page floats or casts a shadow; a region is told from its neighbour by its rule and its fill: white for what is read and worked on, the sidebar's fill for the way around, a quiet band for a strip along a pane's edge. A module's header is clear, ruled off from its content by a faint line, its title in semibold ink after the module's icon, never on a tinted band. Rows run dense, and the current one is barred down its full height.\n\nDepth is left to the controls, lit by one light from above at two depths. What is pressed (a button, a select, a toggle, a segment, a knob, a board's card) is a raised grey key with a 2px corner, lit along its top and standing on a 1px ledge under its foot; never white, which is for fields. What takes a value (a field, a box to tick, a switch, a track) is a sunken well, shaded under its top with a lit lip below its foot. Pressing sinks: a held key steps darker, losing its light and its ledge. Keys and wells are steps of lightness from the card, so every palette parts its states the same distance.\n\nColour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What is pressed or on in the primary is the primary itself, its words reversed out of it; where you are is tinted with it instead, the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role: the default palette, Tessera, offers accents that give the primary a hue; Kabushiki tiles the modules as a Japanese portal does, crisp rules over a grey page with a cream highlight, its primary a traditional colour such as kon navy; Warm Ink puts the modules on warm paper with an ink-green primary.\n\nScroll bars are thin, their thumb the quiet ink at 55% on no track, so a bar takes the colours of whatever it scrolls, the window's own included.\n\nDensity holds under every pointer. A coarse one draws nothing larger than a field's text needs: fields take 16px text at 32px, every button, segmented control and select stands 32px with them, whatever its size, it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, and rows and strips a finger taps grow to 36px. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide.",
+    "overview": "@orz/ui tiles a tool's window as a terminal does and lights its controls as a workbench's: panes and modules meet on one 1px seam, with no gap between them and no margin round them, on a shell whose grey the masthead and the sidebar share. A region is told from its neighbour by its rule and its fill: white for what is read and worked on, the sidebar's fill for the way around, a quiet band for a strip along a pane's edge. A module's header is clear, ruled off from its content by a faint line, its title in semibold ink after the module's icon, never on a tinted band. Rows run dense, and the current one is barred down its full height.\n\nDepth is left to the controls, lit by one light from above at two depths. What is pressed (a button, a select, a toggle, a segment, a knob, a board's card) is a block in the card's own colour with a 7px corner, raised by a ring and a short drop. What takes a value (a field, a box to tick, a switch, a track) is sunken, shaded under its top. Pressing sinks: a held block loses its lift, takes a shade under its top edge and goes down 1px. Grounds and shades are shares of the theme's ink, so every palette parts its layers and its states the same distance.\n\nColour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What is pressed or on in the primary is the primary itself, its words reversed out of it; where you are is tinted with it instead, the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role: the default palette, Tessera, offers accents that give the primary a hue; Kabushiki tiles the modules as a Japanese portal does, crisp rules over a grey page, its primary a traditional colour such as kon navy; Warm Ink puts the modules on warm paper with an ink-green primary.\n\nScroll bars are thin, their thumb the quiet ink at 55% on no track, so a bar takes the colours of whatever it scrolls, the window's own included.\n\nDensity holds under every pointer. A coarse one draws nothing larger than a field's text needs: fields take 16px text at 32px, every button, segmented control and select stands 32px with them, whatever its size, it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, and rows and strips a finger taps grow to 36px. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide.",
     "keyCharacteristics": [
       "Grey page, white modules, ink text, a graphite primary; colour left to status, tags and charts.",
-      "Panes and modules tiled square on one 1px hairline, with no gap, margin or shadow; the grey page shows only where nothing is tiled over it. A deep masthead heads the window.",
+      "Panes and modules tiled square on one 1px seam, with no gap or margin; the page shows only where nothing is tiled over it. A masthead in the shell's colour heads the window.",
       "A clear header ruled off by a faint line, the module's icon before its semibold title.",
-      "A box set in a surface's flow, whether a block in a document or a set of tabs with its panels that is one block among others, is one white plate (`Frame`) in the hairline rule with a 2px corner, lifted a hair, with a lit grey band (`FrameBar`) for its lid and, where it closes on its actions or is cut or plays, its foot. Tabs that switch everything a pane shows are no box in it: their strip is a quiet band across the pane's row under its header, the current tab cut out of it, and the panel fills the rest.",
-      "One light, two depths: raised grey keys on a 1px ledge for what is pressed, sunken wells for what takes a value; pressing sinks in place.",
+      "A box set in a surface's flow, whether a block in a document or a set of tabs with its panels that is one block among others, is one white plate (`Frame`) in the hairline rule with a 7px corner, lifted a hair, with a band (`FrameBar`) for its lid and, where it closes on its actions or is cut or plays, its foot. Tabs that switch everything a pane shows are no box in it: their strip is a quiet band across the pane's row under its header, the current tab cut out of it, and the panel fills the rest.",
+      "One light, five layers: a shell, the paper on it, grooves cut into the paper, blocks raised in them, and what floats; pressing sinks a block 1px.",
       "The main action and what is on are the primary itself, reversed; the current place is tinted, its words in the primary.",
-      "13px body text, 28px controls and rows under every pointer; under touch, 16px field text at 32px with every control 32px beside it, 36px hit areas and spacing, and 36px tapped rows.",
+      "13px body text, 30px controls and rows under every pointer; under touch, 16px field text at 32px with every control 32px beside it, 36px hit areas and spacing, and 36px tapped rows.",
       "State cues in two channels: fill plus a 2px ink bar down the row's full height; a current tab cut out of its band into the panel, in semibold ink."
     ],
     "rules": [
@@ -824,8 +797,8 @@
         "section": "colors"
       },
       {
-        "name": "The Grey Key Rule",
-        "body": "A toggle, a chosen segment, an outline button and a select are grey keys, never the primary's tint: a tint there would read as the secondary button, an action. A segment with an intent is a verdict, held in its colour's tint.",
+        "name": "The Plain Key Rule",
+        "body": "A toggle, a chosen segment, an outline button and a select are blocks in the card's colour, never the primary's tint: a tint there would read as the secondary button, an action. A segment with an intent is a verdict, held in its colour's tint.",
         "section": "colors"
       },
       {
@@ -835,7 +808,7 @@
       },
       {
         "name": "The Eleven Pixel Floor Rule",
-        "body": "No UI text below 11px (`text-ui-xs`, `-2xs` and `-3xs` all resolve to 0.6875rem). An avatar's initials are its picture rather than text: they shrink to fit what of it shows.",
+        "body": "No UI text below 11px (`text-ui-xs`, `-2xs` and `-3xs` all resolve to 0.71875rem). An avatar's initials are its picture rather than text: they shrink to fit what of it shows.",
         "section": "typography"
       },
       {
@@ -855,12 +828,12 @@
       },
       {
         "name": "The One Light Rule",
-        "body": "Every control is lit from above: what is pressed is raised on its ledge, what takes a value is sunken, and pressing sinks in place. Nothing a control casts falls more than 1px outside its box but a knob's lift.",
+        "body": "Everything is lit from above: a block is raised, what takes a value or holds blocks is sunken, and pressing sinks. A block at rest casts no more than a few pixels; only what floats casts further.",
         "section": "elevation"
       },
       {
         "name": "The Seam Rule",
-        "body": "A module meets its neighbour on one hairline, drawn once by what tiles them; never a gap, a shadow or a tinted band. What must read as one is cells inside one module. A block in a document is a figure inside its module, not a module: it keeps its 2px corner and is lifted a hair.",
+        "body": "A module meets its neighbour on one hairline, drawn once by what tiles them; never a gap, a shadow or a tinted band. What must read as one is cells inside one module. A block in a document is a figure inside its module, not a module: it keeps its corner and is lifted a hair.",
         "section": "elevation"
       },
       {
@@ -869,8 +842,8 @@
         "section": "elevation"
       },
       {
-        "name": "The Page's Own Shadow Rule",
-        "body": "A shadow is never black or grey: it is the page's colour taken toward black, so it belongs to the theme it falls on.",
+        "name": "The Theme's Own Shadow Rule",
+        "body": "A shadow is never black or a grey of its own: it is the theme's ink laid thin, or on dark its shell taken down, so it belongs to the theme it falls on.",
         "section": "elevation"
       }
     ],
@@ -878,7 +851,7 @@
       "**Do** head a module with a clear header: its icon if it has one, then its title in semibold, ruled off from the content with no fill.",
       "**Do** set a block in a document on its plate under its lid: the kind's marker, its name in mono, and its commands in the one order, Copy last.",
       "**Do** tile modules in a `ModuleGrid` and an app's panes in a `PaneGroup`, on one seam with no gap or margin, and set a box in a pane's flow in a `Frame`, its heading line on a `FrameBar` lid and its closing actions on its foot; keep figures that read as one inside one module.",
-      "**Do** draw what is pressed as a raised grey key and what takes a value as a sunken well, from the key, well and field colours, and let a press sink in place.",
+      "**Do** draw what is pressed as a raised block and what takes a value as a sunken field, from the raised, groove and field colours, and let a press sink.",
       "**Do** draw the main action and what is on in the primary itself, reversed, and the current place in its tint with its words in tint ink.",
       "**Do** pair every state fill with a second cue: the 2px ink bar down a row's full height; the current tab is cut out of its band into the panel, in semibold ink.",
       "**Do** keep the touch room (36px hit areas, 36px between targets, 36px tapped rows), 16px field text and the 32px of every control beside a field under a coarse pointer; draw nothing larger for it.",
@@ -888,15 +861,15 @@
     "donts": [
       "**Don't** use primary as a decorative fill or on anything that is not the current place, an action, something on, or a `marker` badge for what the user has set.",
       "**Don't** tint what is on: a tint of a hue-less primary is one more grey beside off.",
-      "**Don't** draw a key white, or tint a toggle, a segment, a select or an outline button with the primary.",
-      "**Don't** move a pressed control or cast its shadow further than its 1px ledge; it sinks where it stands.",
-      "**Don't** round a row, a tab, a pane or a card, or a part past `--orz-radius`.",
-      "**Don't** set a gap or a margin between tiled regions, or a shadow under a card or a pane: they meet on one seam, and only what is pressed or floats casts a shadow.",
+      "**Don't** tint a toggle, a segment, a select or an outline button with the primary.",
+      "**Don't** move a pressed control further than its 1px, or anything round it.",
+      "**Don't** round what is tiled, a pane in a group or a card in a grid, nor give a part inside a round box the box's own corner: it takes that less the room between them.",
+      "**Don't** set a gap or a margin between tiled regions, or a shadow under a card or a pane: they meet on one seam, and only a block that is pressed or picked up, and what floats, casts a shadow.",
       "**Don't** set a column's name, a count, a status word or a heading in monospace or tracked capitals for the look.",
       "**Don't** fill a card's header or footer, or head a module with a tinted band; the grey band is a block's lid, never a module's or a dialog's title. The one exception is a contact sheet of live samples, whose every cell is itself a block set in the sheet's flow: a `Frame` plate under its `FrameBar` lid, the `ModuleGrid` lending only its seams; it licenses no band on an ordinary module, a card's header or a dialog's title. A card or a block in an `intent` takes its status colour's tint on its header and footer, or its lid and foot: the tint says how it stands, which no other module's header does.",
       "**Don't** lay a card on a card, or a link card inside one: inside a surface the parts are rows, the links tiles and the blocks frames. A board's cards stand in its lanes as keys.",
       "**Don't** let a block's name download it: **Download** is a command of its own.",
-      "**Don't** draw a black or grey shadow, or a hard offset past a key's 1px ledge; take it from the shadow tokens, which are mixed from the page.",
+      "**Don't** draw a black or grey shadow; take it from the shadow tokens, which are mixed from the theme's ink.",
       "**Don't** set UI text below 11px.",
       "**Don't** set text in Tailwind's own steps (`text-sm`, `text-lg`): a tool's text takes the UI scale and running text the prose scale.",
       "**Don't** mark selection or highlight with a fill alone.",

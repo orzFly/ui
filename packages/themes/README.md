@@ -35,6 +35,13 @@ const theme: Theme = {
   terminal's own background, foreground, cursor and selection and the 16 ANSI colours, as
   `#rrggbb` or `#rrggbbaa`, because terminal sources publish hex and xterm.js does not parse
   `oklch()`.
+- A page is built of five layers: a shell (`sidebar`), the paper on it (`background`), the groove cut
+  into the paper (`muted`), the block standing in a groove (`card`) and what floats (`popover`). A
+  built-in theme names only the colours that are its own, and the rest are mixed from them in OKLab,
+  in the same shares for each: on a light side the groove, the block, the rule and the ink, on a dark
+  one the ink and one ground, its darkest, which is the shell. The fill of a highlight (`accent`,
+  `secondary`, `sidebar-accent`) is a share of the ink too, so no theme has a highlight colour of its
+  own. A palette written whole, an app's own theme or a custom one made from scratch, is drawn as it is.
 - `syntax` is the shiki theme `@orz/ui-code` highlights with: the name of one in pierre's bundled
   collection, or a `TextMateTheme` object drawn for the palette, which `@orz/ui-code` registers
   under its `name`. `textMateTheme()` builds one from a page and a few role colours. Without
@@ -98,29 +105,29 @@ Every dark side can be shown in AMOLED.
 Catppuccin has one light flavour and three dark ones, so its light side is always Latte and its
 variants pick the dark flavour: Mocha (the default), Frappé and Macchiato, then each again as Gray,
 where every background and text colour is the neutral grey of the same OKLab lightness, Latte
-included. It paints the published palette with no value adjusted, so a few of its pairs sit below
+included. Every colour it names is the published one, with no value adjusted, so a few of its pairs sit below
 the contrast floors the tests hold every other theme to; `test/palettes.ts` lists them.
 
 Prohibitorum's variants are the colour schemes of [Prohibitorum](https://github.com/TundraWork/Prohibitorum)'s
 console, in its order: Graphite (the default), Nord, Sand and Matcha, then Sakura, Lavender, Lagoon
 and Citrus, each repainting both sides; as with Catppuccin's Mocha, only Graphite's dark side
 declares its AMOLED form. They paint its colours as the browser resolves them, so Citrus's yellow primary is a fill
-too light to read as text and Graphite keeps a light sidebar ring; the tests list both. The one
-value adjusted is the sidebar's accent, which Prohibitorum draws at 1.0–1.1:1 against the sidebar:
-it moves in lightness only, deeper on a light side and lighter on a dark one, until a current place
-stands 1.2:1 off the sidebar as it does in every other theme. Prohibitorum draws a field's edge with its border, so `input` is the border mixed toward
+too light to read as text and Graphite keeps a light sidebar ring; the tests list both. The layers are
+mixed from its colours as every theme's are, in place of its own page, sidebar and accent. Prohibitorum
+draws a field's edge with its border, so `input` is the border mixed toward
 the foreground until it clears 3:1. Prohibitorum has no code or terminal colours, so each
 scheme carries its own syntax theme and ANSI colours, drawn for its page; Matcha, Nord and
 Lavender, whose pages are Everforest's, Nord's and Catppuccin's, take that family's accents.
 Every syntax colour clears 4.5:1 on the page, each normal ANSI colour 4.5:1 and each bright one
 3:1. `src/prohibitorum.ts` holds the mapping and what it derives.
 
-Kabushiki dresses the page as a Japanese company's portal: a grey page with white cards, crisp
-rules, and a cream highlight on the current row. Each variant's primary is a traditional colour at
+Kabushiki dresses the page as a Japanese company's portal: a grey page with white cards and crisp
+rules. Each variant's primary is a traditional colour at
 its value in the [和色大辞典](https://www.colordic.org/w) list, save Kaki, darkened to read as text,
 and the neutrals lean a trace toward its hue.
 
-To add a theme, write a module in `src/themes/` and add it to `builtinThemes` in `src/builtin.ts`
+To add a theme, write a module in `src/themes/`, its tokens through `layered()` (`src/layers.ts`), whose
+types say which colours a side names, and add it to `builtinThemes` in `src/builtin.ts`
 and to the exports in `src/index.ts`. The tests check every palette's tokens, its contrast, its
 syntax theme and its JSON round trip.
 
@@ -142,10 +149,10 @@ syntax theme and its JSON round trip.
   or one written in a form other than hex or `oklch()`, gives `initial`, and the keys keep the
   card's own.
 - `amoled(palette)` derives the AMOLED form of a dark palette, from `oklch()` and `#rrggbb` values.
-  The panels (`background`, `card`, `popover`, `sidebar`) drop by the background's lightness, so the
-  background becomes pure black and the rest stay near it. Highlights, fills and opaque borders
-  (`accent`, `muted`, `secondary`, `border`, `marker`, …) keep their contrast with the background
-  instead, and the sidebar's with the sidebar as well, so a hovered row or a menu highlight reads as
+  The page becomes pure black, and with it what lies under it, the shell round it and the groove cut
+  into it. What stands on it (`card`, `popover`), its highlights, fills and opaque borders
+  (`accent`, `secondary`, `border`, `marker`, …) keep their contrast with it
+  instead, and the sidebar's with the sidebar as well, so a card or a hovered row reads as
   clearly on black as on the dark palette. Every token keeps its hue and chroma. Text, primary,
   chart, tag, diff and ring tokens, and values carrying alpha, stay as they are, and the terminal
   background becomes `#000000`. `resolvePalette` calls it for a side that declares no form of its
@@ -201,7 +208,8 @@ syntax theme and its JSON round trip.
 
 The UI tokens were ported from `@orz/ui`'s earlier stylesheet. The terminal tokens come from each
 theme's upstream terminal palette; `terminal-background` and `terminal-foreground` are the
-palette's own background and foreground, so a terminal sits on the page's surface. Where upstream
+background and foreground the theme publishes, so a terminal sits on the page, on a dark side a step
+under it. Where upstream
 sets no cursor, the cursor is the foreground (Monokai takes its editor cursor, `#f8f8f0`), and
 where it sets no selection, the selection is VS Code's fallback.
 

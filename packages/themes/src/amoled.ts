@@ -6,15 +6,17 @@ export const AMOLED_TERMINAL: Readonly<Partial<TerminalTokens>> = {
   "terminal-background": "#000000",
 };
 
-const PANELS: readonly TokenName[] = [
-  "background",
-  "card",
-  "popover",
-  "sidebar",
-];
+/** The grounds, which go to black. */
+const PANELS: readonly TokenName[] = ["background", "sidebar"];
 
-/** Each lifted token and the panel it is read against. */
+/**
+ * Each token that keeps its contrast, and the ground it is read against. A
+ * `muted` darker than the page, as `layered` makes it, has none to keep and
+ * goes to black with it.
+ */
 const LIFTED: readonly [TokenName, TokenName][] = [
+  ["card", "background"],
+  ["popover", "background"],
   ["secondary", "background"],
   ["muted", "background"],
   ["accent", "background"],
@@ -63,18 +65,17 @@ function lightnessFor(target: number, chroma: number, hue: number): number {
 }
 
 /**
- * The AMOLED variant for a dark palette. The panels (background, card,
- * popover, sidebar) drop by the background's lightness, so the background
- * lands on pure black and the rest stay near it. Highlights, fills and opaque
- * borders instead keep their WCAG contrast with the background, and the
- * sidebar's own with the sidebar as well: luminance goes roughly as L³, so the
- * same lightness step that reads on the dark background all but vanishes at
- * black. A sidebar darker than the page goes to black with it, and its
- * highlight keeps the larger contrast it had there. Hue and chroma are kept
- * throughout. It reads `oklch()` and `#rrggbb`, and
- * writes `oklch()`. A value it cannot parse is left out, so the palette's own
- * shows through; one carrying alpha already composites over whatever is
- * beneath it.
+ * The AMOLED variant for a dark palette. The page goes to pure black, and with
+ * it whatever lies under it: the shell round it and the groove cut into it. A
+ * sidebar lighter than the page drops by as much. What stands on the page
+ * (cards, popovers), its highlights, fills and opaque borders keep their
+ * luminance ratio to it instead, and the sidebar's own to the sidebar as well:
+ * luminance goes roughly as L³, so the same lightness step that reads on the
+ * dark page all but vanishes at black. The highlight of a sidebar gone to black
+ * keeps the larger ratio it had there. Hue and chroma are kept throughout. It
+ * reads `oklch()` and `#rrggbb`, and writes `oklch()`. A value it cannot parse
+ * is left out, so the palette's own shows through; one carrying alpha already
+ * composites over whatever is beneath it.
  */
 export function amoled(palette: {
   tokens: Tokens;

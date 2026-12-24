@@ -17,12 +17,12 @@
   .orz-number-input {
     width: 100%;
     min-width: 0;
-    height: var(--orz-spacing-control, 1.75rem);
+    height: var(--orz-spacing-control, 1.875rem);
     @variant touch {
       min-width: min-content;
       height: var(
         --orz-spacing-field-touch,
-        max(var(--orz-spacing-control, 1.75rem), 2rem)
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
       );
     }
   }

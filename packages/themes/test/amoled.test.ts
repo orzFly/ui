@@ -30,18 +30,22 @@ describe("amoled", () => {
     expect(variant.terminal).toEqual({ "terminal-background": "#000000" });
   });
 
-  it("drops each panel by the background's lightness, keeping its hue", () => {
-    expect(variant.tokens?.card).toBe("oklch(0.05 0.02 260)");
-    expect(variant.tokens?.popover).toBe("oklch(0.05 0.02 260)");
-    // Darker than the background clamps at black.
+  it("takes a sidebar and a groove under the page to black with it", () => {
     expect(variant.tokens?.sidebar).toBe("oklch(0 0 0)");
+    const grooved = amoled({
+      ...palette,
+      tokens: { ...palette.tokens, muted: "oklch(0.19 0.02 260)" },
+    }).tokens;
+    expect(grooved?.muted).toBe("oklch(0 0 0)");
   });
 
-  it("lifts fills, highlights and opaque borders to keep their contrast with the panel they sit on", () => {
+  it("lifts what stands on the page, its fills, highlights and opaque borders to keep their contrast with the ground they are on", () => {
     const original = palette.tokens;
     const black = rgbOf("oklch(0 0 0)");
     // The sidebar sits below the page, so it went to black with it.
     for (const [name, on] of [
+      ["card", "background"],
+      ["popover", "background"],
       ["secondary", "background"],
       ["muted", "background"],
       ["accent", "background"],
@@ -131,9 +135,8 @@ describe("amoled", () => {
     expect(derived?.background).toBe("oklch(0 0 0)");
     // Below the page, so it reaches black with it.
     expect(derived?.sidebar).toBe("oklch(0 0 0)");
-    expect(derived?.card).toMatch(/^oklch\(0\.0\d+ [\d.]+ [\d.]+\)$/);
     const black = rgbOf("oklch(0 0 0)");
-    for (const name of ["secondary", "accent"] as const) {
+    for (const name of ["card", "secondary", "accent"] as const) {
       expect(contrast(rgbOf(derived?.[name] ?? ""), black), name).toBeCloseTo(
         contrast(rgbOf(hex[name]), rgbOf(hex.background)),
         1,

@@ -172,7 +172,7 @@ describe("a row", () => {
       drawn("reorder-item", "text-popover-foreground", "color"),
     );
     expect(partCascaded(row, "--tw-shadow")).toBe(
-      drawn("reorder-item", "shadow-menu", "--tw-shadow"),
+      drawn("reorder-item", "shadow-overlay", "--tw-shadow"),
     );
     expect(partCascaded(row, "--tw-ring-shadow")).toBe(
       drawn("reorder-item", "ring-1", "--tw-ring-shadow"),

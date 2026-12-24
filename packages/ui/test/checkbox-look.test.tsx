@@ -130,7 +130,7 @@ describe("CheckboxMark", () => {
       );
       if (!lit || !litChecked || !unlit) throw new Error("no marks");
       expect(partCascaded(lit, "border-color")).toBe(
-        drawn("checkbox-mark", "border-accent-foreground", "border-color"),
+        drawn("checkbox-mark", "border-foreground", "border-color"),
       );
       expect(partCascaded(litChecked, "border-color")).toBe(
         drawn("checkbox-mark", "border-primary", "border-color"),

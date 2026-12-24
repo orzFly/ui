@@ -1,6 +1,6 @@
 /* Card's default look: a module in its hairline, on the card's colour, which it hands down as the
    ground (`--orz-background`), so a part inside that paints the ground it sits on paints the card's.
-   It stands flat and square: nothing floats but an overlay. Its parts are spaced by its own
+   It stands flat: nothing floats but an overlay. Its parts are spaced by its own
    `--orz-card-spacing`, three steps and two at `sm`, which a caller may set on the card; its header
    is at least `--orz-card-header-h` tall, a row unless the card sets a taller one.
 
@@ -22,7 +22,8 @@
 
    A ModuleGrid tiles what it holds on hairlines, a pixel apart, with no gap round them: each
    card draws its own seam round itself, so two neighbours' lines fall on one pixel, and one in a
-   status colour keeps its own edge inside the seam. The marker is the module's icon, muted, at
+   status colour keeps its own edge inside the seam. A tiled card is square: rounded, the corners
+   four of them meet at would show the page between them. The marker is the module's icon, muted, at
    the marker's size. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
@@ -131,7 +132,10 @@
     @apply min-w-0;
   }
   .orz-module-grid > .orz-card {
-    @apply shadow-seam;
+    @apply rounded-none shadow-seam;
+  }
+  .orz-module-grid > .orz-card > :is(.orz-card-footer, img) {
+    @apply rounded-none;
   }
   .orz-module-grid
     > .orz-card:not(

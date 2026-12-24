@@ -31,7 +31,7 @@
         2rem,
         var(
           --orz-spacing-field-touch,
-          max(var(--orz-spacing-control, 1.75rem), 2rem)
+          max(var(--orz-spacing-control, 1.875rem), 2rem)
         )
       );
     }

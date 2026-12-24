@@ -7,10 +7,10 @@ import type * as React from "react";
 import { partClass, slotOf } from "../names/index.ts";
 
 /**
- * The deep bar across the top of a window: the app's or the site's name, its sections, search,
- * the account. One per window, in the page's root, usually its first child; its place and its
+ * The bar across the top of a window, in the shell's colour, the sidebar's: the app's or the site's
+ * name, its sections, search, the account. One per window, in the page's root, usually its first child; its place and its
  * height are the caller's (`sticky top-0 z-40 h-14`, or padding). It runs the window's width and
- * the page meets its foot with no edge. What it holds is drawn on the bar's colour. With
+ * the page meets its foot with no edge. What it holds is drawn as it is on the page. With
  * `asChild` it is the caller's element.
  */
 function Masthead({

@@ -1,34 +1,21 @@
-/* Masthead's default look: the deep bar across the top of a window, opaque, in its own colour,
-   fading as a theme changes. Opaque: a page scrolling under a translucent bar would tint it, and
-   what stands on it is worked out from the bar's colour alone (theme.css, `masthead-band`,
-   `on-masthead`).
+/* Masthead's default look: the head of the window's shell, in the shell's own colour, with no edge
+   of its own; what it stands over has one. It fades as a theme changes, and it is opaque, as a page
+   scrolling under a translucent bar would tint it.
 
-   What it holds takes that colour rather than the bar itself, which keeps the page's tokens for
-   `off-masthead` to restore: each child the bar holds is drawn on the bar's colour, a rule for
-   whatever the caller puts there, in orz.context. A field's edge, a key cap and a fallback avatar
-   on the bar are their own looks' (`.orz-masthead .orz-input` and the like), which weigh a class
-   more and so win on a child the bar holds directly too.
+   The colour is the ground it hands down (`--orz-background`), and its controls are drawn as they
+   are anywhere on the page. It has no rule for a current tab to press on, so until the tabs are
+   blocks of their own the current one is underlined under its words (`tab-word-cue`).
 
-   A QueryBox's suggestions drop from the bar over the page, inline rather than in a portal, so
-   the bar gives the page's tokens back to its panel, in orz.context. It is this look's rule, not
-   the panel's: the page's tokens are what the bar kept (`masthead-band`, above), and with this
-   look off the bar keeps none and draws nothing on what it holds, so there is nothing to give
-   back. The ground the panel hands down is its own look's, a class heavier (query-box.css). */
+   A QueryBox's suggestions drop from the bar over the page, inline rather than in a portal; the
+   panel hands its own ground down (query-box.css). */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 
 @layer orz.default {
   .orz-masthead {
-    @apply bg-masthead text-masthead-foreground transition-colors duration-200 ease-out motion-reduce:transition-none masthead-band;
-  }
-}
-
-@layer orz.context {
-  .orz-masthead > * {
-    @apply on-masthead;
-  }
-  .orz-masthead .orz-query-box-panel {
-    @apply off-masthead;
+    --orz-tab-line-cue: none;
+    --orz-tab-word-cue: linear-gradient(currentColor, currentColor);
+    @apply bg-sidebar text-sidebar-foreground transition-colors duration-200 ease-out motion-reduce:transition-none [--orz-background:var(--orz-sidebar)];
   }
 }

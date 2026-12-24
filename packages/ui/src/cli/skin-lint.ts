@@ -144,7 +144,7 @@ function partsLeftOut(
   return left;
 }
 
-/** How many tokens a line lists; a masthead's look sets every colour there is. */
+/** How many tokens a line lists, as a look may set any number. */
 const LISTED = 3;
 
 /** A line for each fill in `sheets` whose part's ground is not handed down, naming every part it fills. */

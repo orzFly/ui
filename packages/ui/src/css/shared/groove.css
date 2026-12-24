@@ -1,0 +1,21 @@
+/* A groove whose floor takes a status's colour, or a lane's own: a frame's, a board column's, a
+   list's. The colour is in the floor alone; the blocks standing in it keep theirs.
+
+   `groove-tint` works the floor out as `--orz-groove-tint`, from the colour the part sets as
+   `--orz-intent`, rather than painting it, as a part may lay it under a gradient or cut its corners
+   out of it as well. On dark the colour is taken down before it is mixed in and the floor's own hue
+   with it, or a bright yellow would raise the floor above the paper. A part @references this file. */
+@utility groove-tint {
+  --orz-groove-tint: color-mix(
+    in oklab,
+    var(--orz-intent) 12%,
+    var(--orz-muted)
+  );
+  @variant dark {
+    --orz-groove-tint: color-mix(
+      in oklab,
+      oklch(from var(--orz-intent) calc(l * 0.41) c h) 15%,
+      oklch(from var(--orz-muted) l calc(c * 0.55) h)
+    );
+  }
+}

@@ -24,7 +24,7 @@ const STATES = ["current", "selected", "highlighted"] as const;
 
 const PICK_CUE = () => drawn("list-item", "pick-cue", "background-image");
 const STATE_CUE = () => drawn("list-item", "state-cue", "background-image");
-const ACCENT = () => drawn("list-item", "bg-accent", "background-color");
+const LIT = () => drawn("list-item", "bg-highlight", "background-color");
 
 describe("a listbox row's states", () => {
   it.each(STATES)("writes data-%s only when it is set", (state) => {
@@ -45,9 +45,9 @@ describe("a listbox row's states", () => {
     for (const state of ["current", "highlighted"] as const) {
       const el = row({ selected: true, [state]: true });
       expect(partCascaded(el, "background-image"), state).toBe(STATE_CUE());
-      expect(partCascaded(el, "background-color"), state).toBe(ACCENT());
+      expect(partCascaded(el, "background-color"), state).toBe(LIT());
       expect(partCascaded(el, "color"), state).toBe(
-        drawn("list-item", "text-accent-foreground", "color"),
+        drawn("list-item", "text-foreground", "color"),
       );
     }
   });
@@ -56,7 +56,7 @@ describe("a listbox row's states", () => {
     const rest = row({});
     expect(partCascaded(rest, "background-color")).toBeUndefined();
     expect(partCascaded(rest, "background-color", { hover: true })).toBe(
-      drawn("list-item", "bg-accent/60", "background-color"),
+      drawn("list-item", "bg-highlight/60", "background-color"),
     );
     for (const state of ["current", "highlighted"] as const)
       expect(
@@ -64,7 +64,7 @@ describe("a listbox row's states", () => {
           hover: true,
         }),
         state,
-      ).toBe(ACCENT());
+      ).toBe(LIT());
   });
 
   it("stacks the open row over the rows round it", () => {
@@ -76,11 +76,11 @@ describe("a listbox row's states", () => {
 });
 
 describe("a menu's row", () => {
-  it("takes the accent and the cue under the pointer or the keyboard's focus, and marks no pick", () => {
+  it("takes the highlight and the cue under the pointer or the keyboard's focus, and marks no pick", () => {
     const el = row({}, "menu");
     expect(partCascaded(el, "background-color")).toBeUndefined();
     for (const state of [{ hover: true }, { focusVisible: true }]) {
-      expect(partCascaded(el, "background-color", state)).toBe(ACCENT());
+      expect(partCascaded(el, "background-color", state)).toBe(LIT());
       expect(partCascaded(el, "background-image", state)).toBe(STATE_CUE());
     }
     expect(
@@ -156,7 +156,7 @@ describe("a list's rows", () => {
     expect(readPart(at("inner"), "list-item")?.variant).toBe("listbox");
     expect(partCascaded(at("outer"), "border-top-width")).toBe("1px");
     expect(partCascaded(at("inner"), "border-top-width")).toBeUndefined();
-    expect(partCascaded(at("inner-first"), "background-color")).toBe(ACCENT());
+    expect(partCascaded(at("inner-first"), "background-color")).toBe(LIT());
     expect(
       partCascaded(at("outer-first"), "background-color", { hover: true }),
     ).toBeUndefined();
