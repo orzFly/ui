@@ -12,7 +12,11 @@ import { join } from "node:path";
 import postcss, { type AnyNode, type Declaration } from "postcss";
 import selectorParser from "postcss-selector-parser";
 import { describe, expect, it } from "vitest";
-import { shippedPseudos } from "../../../packages/ui/scripts/build-css.ts";
+import {
+  compileCss,
+  ownTokens,
+  shippedPseudos,
+} from "../../../packages/ui/scripts/build-css.ts";
 import { contractData } from "../../../packages/ui/scripts/contract-data.ts";
 import { handedDown } from "../../../packages/ui/scripts/handed-down.ts";
 import { skinLint } from "../../../packages/ui/src/cli/skin-lint.ts";
@@ -96,6 +100,29 @@ describe("the Drafting skin", () => {
     );
   });
 
+  /** The tokens a look's base file declares for itself, which a skin may read, by look. */
+  async function lookTokens(dir: string) {
+    const source = join(ROOT, dir, "src/css");
+    const files = readdirSync(source).filter(
+      (file) =>
+        file.endsWith(".base.css") &&
+        readFileSync(join(source, file), "utf8").includes(
+          "@layer orz.tokens {",
+        ),
+    );
+    return new Map(
+      await Promise.all(
+        files.map(
+          async (file) =>
+            [
+              file.replace(/\.base\.css$/, ""),
+              ownTokens(await compileCss(join(source, file))),
+            ] as const,
+        ),
+      ),
+    );
+  }
+
   /** What orzui skin lint says of the skin's files as `edit` leaves them. */
   async function lint(edit = (css: string) => css) {
     const dir = mkdtempSync(join(ROOT, "node_modules/.cache-drafting-"));
@@ -103,10 +130,14 @@ describe("the Drafting skin", () => {
       const pseudos = await Promise.all(
         CONTRACTS.map((contract) => shippedPseudos(contract.dir)),
       );
+      const tokens = await Promise.all(
+        CONTRACTS.map((contract) => lookTokens(contract.dir)),
+      );
       const contracts = CONTRACTS.flatMap((contract, i) => {
         const file = join(dir, `${i}.json`);
         const data = contractData(contract, {
           pseudos: pseudos[i],
+          tokens: tokens[i],
           handedDown: handedDown(),
         });
         writeFileSync(file, JSON.stringify(data));

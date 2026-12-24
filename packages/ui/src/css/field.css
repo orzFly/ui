@@ -1,17 +1,17 @@
 /* Field's default look. A form's field is a column, its label over its control and the lines
-   under it; a setting is a row, its label and those lines on the leading edge and its control on
-   the trailing one, centred across it. The line under a field says a limit in the muted colour,
-   or what is wrong in the destructive one. */
+   under it, set close, so the four read as one thing; a setting is a row, its label and those lines
+   on the leading edge and its control on the trailing one, centred across it. The line under a
+   field says a limit in the muted colour, or what is wrong in the destructive one. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 
 @layer orz.default {
   .orz-field--variant-form {
-    @apply grid gap-2;
+    @apply grid gap-[5px];
   }
   .orz-field--variant-setting {
-    @apply flex items-center justify-between gap-4;
+    @apply flex items-center justify-between gap-6;
   }
 
   .orz-field-head {
@@ -19,14 +19,14 @@
   }
 
   .orz-field-body {
-    @apply grid gap-1;
+    @apply grid gap-0.5;
   }
 
   .orz-field-description {
-    @apply m-0 text-ui text-muted-foreground;
+    @apply m-0 text-ui-sm text-muted-foreground;
   }
 
   .orz-field-error {
-    @apply m-0 text-ui text-destructive-ink;
+    @apply m-0 text-ui-sm text-destructive-ink;
   }
 }

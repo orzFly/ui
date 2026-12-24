@@ -1,9 +1,10 @@
 import { inksOf } from "@orz/themes";
 import { afterEach, describe, expect, it } from "vitest";
+import { surfacesOf } from "../../themes/src/surfaces.ts";
 import { resolvedPalettes as PALETTES } from "../../themes/test/palettes.ts";
 import { partClass } from "../src/names/index.ts";
 import { partCascaded } from "./part-css.ts";
-import { contrast, mix, oklab, over, read } from "./theme-colour.ts";
+import { contrast, mix, oklab, over, read, THEME } from "./theme-colour.ts";
 
 // Badge's look and a menu row's are their own CSS, written in the same classes.
 const BADGE = read("../src/css/badge.css");
@@ -106,45 +107,98 @@ describe.each([
   });
 });
 
-// Each status's badge copies one recipe on its own tokens, so each is measured
-// on its own, on the page, a card and a popover.
-describe.each(["success", "warning", "destructive"] as const)(
-  "badge %s variant contrast",
-  (status) => {
-    const mixed = new RegExp(
-      `text-\\[color-mix\\(in_oklab,var\\(--orz-${status}-ink\\),var\\(--orz-foreground\\)_(\\d+)%\\)\\]`,
-    ).exec(BADGE);
-    /** The tints it is filled with: at rest and, on a link, under the pointer. */
-    const tints = { light: [0.1, 0.15], dark: [0.12, 0.15] };
+// A badge in the success or danger intent is filled with its status's colour, mixed into the card on
+// light and into the groove on dark, so what holds the badge changes nothing, its words the
+// status's ink. The warning is filled whole, its words reversed out of it, as a primary button in
+// the intent is (test/intent-contrast.test.ts).
+describe("badge contrast in the success and the danger intent", () => {
+  const css = BADGE.replace(/\s+/g, " ");
+  const share = (ground: string) =>
+    Number(
+      new RegExp(
+        `--orz-badge-fill: color-mix\\( in oklab, var\\(--orz-primary\\) (\\d+)%, var\\(--orz-${ground}\\) \\);`,
+      ).exec(css)?.[1],
+    ) / 100;
+  const shares = { light: share("card"), dark: share("color-groove") };
+  // On a link under the pointer.
+  const [, deeper, step] =
+    /\[a\]:hover:bg-\[color-mix\(in_oklab,var\(--orz-badge-fill\),var\(--orz-badge-ink\)_(\d+)%\)\] \[a\]:hover:text-\[color-mix\(in_oklab,var\(--orz-badge-ink\),var\(--orz-foreground\)_(\d+)%\)\]/.exec(
+      css,
+    ) ?? [];
 
-    it("mixes --orz-foreground into the label, on the tints this measures", () => {
-      expect(mixed).not.toBeNull();
-      for (const cls of [
-        `bg-${status}/10 `,
-        `[a]:hover:bg-${status}/15;`,
-        `dark:bg-${status}/12 `,
-      ])
-        expect(BADGE).toContain(cls);
-    });
+  it("draws what this test measures", () => {
+    expect([shares.light, shares.dark, Number(deeper), Number(step)]).toEqual(
+      Array(4).fill(expect.any(Number)),
+    );
+    expect(
+      [shares.light, shares.dark, Number(deeper), Number(step)].some(
+        Number.isNaN,
+      ),
+    ).toBe(false);
+  });
 
-    it("clears AA in every palette, on its resting and hover tints", () => {
-      const share = Number(mixed?.[1]) / 100;
-      const rows = PALETTES.flatMap(({ name, scheme, tokens }) => {
+  it("clears AA in every palette, at rest and as a link under the pointer", () => {
+    const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
+      (["success", "destructive"] as const).flatMap((status) => {
         const ink = oklab(inksOf(tokens, scheme)[`${status}-ink`]);
-        const label = mix(oklab(tokens.foreground), ink, share);
-        // A badge in a menu, a popover's, is no link.
-        const [rest] = tints[scheme];
-        return (["background", "card", "popover"] as const).flatMap((ground) =>
-          (ground === "popover" ? [rest] : tints[scheme]).map((alpha) => ({
-            name: `${name} ${ground}@${alpha}`,
-            ratio: contrast(
-              label,
-              over(oklab(tokens[status]), alpha, oklab(tokens[ground])),
-            ),
-          })),
-        );
-      });
-      expect(under(rows, AA)).toEqual([]);
-    });
-  },
-);
+        const ground =
+          scheme === "dark"
+            ? surfacesOf(tokens, scheme).groove
+            : oklab(tokens.card);
+        const fill = mix(oklab(tokens[status]), ground, shares[scheme]);
+        const lit = mix(ink, fill, Number(deeper) / 100);
+        const words = mix(oklab(tokens.foreground), ink, Number(step) / 100);
+        return [
+          { name: `${name} ${status}`, ratio: contrast(ink, fill) },
+          { name: `${name} ${status} hover`, ratio: contrast(words, lit) },
+        ];
+      }),
+    );
+    expect(under(rows, AA)).toEqual([]);
+  });
+});
+
+// A secondary badge's fill is the page's ink laid thin, so it adds to whatever the badge stands on: a
+// lit row, a picked one.
+it("a secondary badge's words clear AA on every surface, in every palette", () => {
+  const css = BADGE.replace(/\s+/g, " ");
+  const theme = THEME.replace(/\s+/g, " ");
+  const drawn = [
+    ...css.matchAll(
+      /--orz-badge-fill: var\(--orz-color-(tone-\d)\); --orz-badge-ink: color-mix\( in oklab, var\(--orz-muted-foreground\), var\(--orz-foreground\) (\d+)% \);/g,
+    ),
+  ].map(([, tone, step]) => ({
+    fill:
+      Number(
+        new RegExp(
+          `--orz-color-${tone}: color-mix\\( in oklab, var\\(--orz-foreground\\) ([\\d.]+)%`,
+        ).exec(theme)?.[1],
+      ) / 100,
+    step: Number(step) / 100,
+  }));
+  expect(drawn).toHaveLength(2);
+  const [light, dark] = drawn;
+  const rows = PALETTES.flatMap(({ name, scheme, tokens }) => {
+    const { fill, step } = scheme === "dark" ? dark : light;
+    const ink = oklab(tokens.foreground);
+    const on = surfacesOf(tokens, scheme);
+    const quiet = oklab(tokens["muted-foreground"]);
+    const raised = oklab(inksOf(tokens, scheme)["muted-foreground-raised"]);
+    return (
+      [
+        ["shell", quiet],
+        ["paper", quiet],
+        ["groove", quiet],
+        ["block", quiet],
+        ["float", raised],
+        ["hover", raised],
+        ["chosen", raised],
+        ["lit", raised],
+      ] as const
+    ).map(([where, words]) => ({
+      name: `${name} ${where}`,
+      ratio: contrast(mix(ink, words, step), over(ink, fill, on[where])),
+    }));
+  });
+  expect(under(rows, AA)).toEqual([]);
+});

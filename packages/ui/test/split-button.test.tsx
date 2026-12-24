@@ -1,13 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { buttonVariants } from "../src/components/button.tsx";
 import { DropdownMenuItem } from "../src/components/dropdown-menu.tsx";
 import {
   SplitButton,
   SplitButtonAction,
   SplitButtonMenu,
 } from "../src/components/split-button.tsx";
-import { partClass, readPart } from "../src/names/index.ts";
+import { readPart } from "../src/names/index.ts";
 import {
   buttonCascaded,
   buttonDeclaration,
@@ -16,7 +15,6 @@ import {
 } from "./button-css.ts";
 import { drawnBy } from "./drawn-by.ts";
 import { drawn, partCascaded } from "./part-css.ts";
-import { compareWeights } from "./specificity.ts";
 
 // The touch spacing, P.
 const P = px("var(--orz-spacing-touch)");
@@ -79,8 +77,7 @@ describe("SplitButton", () => {
     expect(onSquash).toHaveBeenCalled();
   });
 
-  // A small button's corners are capped, and joined at the control radius in a group, which the
-  // side where the halves meet must still square at every size.
+  // Its outer corners are the button's own at every size, the inner ones square.
   it.each(["xs", "default"] as const)(
     "is an outline button outside a toolbar, its halves joined, at %s",
     (size) => {
@@ -89,7 +86,10 @@ describe("SplitButton", () => {
       const arrow = screen.getByRole("button", { name: "Merge options" });
       expect(readPart(action, "button")?.variant).toBe("outline");
       const square = drawnBy("rounded-none", "border-top-left-radius");
-      const round = drawnBy("rounded-control", "border-top-left-radius");
+      const round = drawnBy(
+        size === "xs" ? "rounded-chip" : "rounded-control",
+        "border-top-left-radius",
+      );
       for (const corner of ["top-right", "bottom-right"])
         expect(buttonCascaded(action, `border-${corner}-radius`), corner).toBe(
           square,
@@ -112,7 +112,7 @@ describe("SplitButton", () => {
     },
   );
 
-  it("squares the side where its halves meet over a group's joined corners by weight, not by which look loads later", () => {
+  it("squares the side where its halves meet over the button's own corner, on touch too, by its layer", () => {
     render(<Merge size="xs" />);
     for (const [name, corner] of [
       ["Merge", "top-right"],
@@ -120,52 +120,39 @@ describe("SplitButton", () => {
     ] as const) {
       const half = screen.getByRole("button", { name });
       const property = `border-${corner}-radius`;
-      // The same button in a bare group, as any button there is drawn.
-      const group = document.createElement("div");
-      group.className = partClass("button-group");
-      const joined = group.appendChild(document.createElement("button"));
-      joined.className = buttonVariants({
-        variant: "outline",
-        size: readPart(half, "button")?.size,
-      });
-      document.body.append(group);
-      const round = buttonDeclaration(joined, property);
-      group.remove();
-      const square = buttonDeclaration(half, property);
-      if (!round || !square) throw new Error(`nothing sets ${property}`);
-      expect([round.layer, square.layer], name).toEqual([
-        "orz.context",
-        "orz.context",
-      ]);
-      expect(compareWeights(square.weight, round.weight), name).toBeGreaterThan(
-        0,
-      );
+      for (const touch of [false, true]) {
+        const square = buttonDeclaration(half, property, { touch });
+        expect(square, name).toMatchObject({
+          value: drawnBy("rounded-none", property),
+          layer: "orz.context",
+        });
+      }
     }
   });
 
-  it("parts a flat pair's halves by a line in their own colour, and lays an outline's edges as one", () => {
-    const line = { pseudo: "::before" } as const;
+  it("cuts a pair by a sliver of what lies under it, and lays an outline's rims as one", () => {
     const { rerender } = render(<Merge variant="ghost" />);
     const flat = screen.getByRole("button", { name: "Merge options" });
-    expect(
-      readPart(flat.parentElement as Element, "button-group")?.variant,
-    ).toBe("ghost");
-    for (const [property, classes] of [
-      ["width", "before:w-px"],
-      ["background-color", "before:bg-current"],
-      ["opacity", "before:opacity-20"],
-      ["position", "before:absolute"],
-      ["inset-block", "before:inset-y-1.5"],
-      ["inset-inline-start", "before:start-0"],
-    ] as const)
-      expect(partCascaded(flat, property, line), property).toBe(
-        drawn("button", classes, property, { tag: "button", ...line }),
-      );
+    const pair = flat.parentElement as Element;
+    expect(readPart(pair, "button-group")?.variant).toBe("ghost");
+    expect(partCascaded(pair, "gap")).toBe(
+      drawn("button-group", "gap-px", "gap"),
+    );
     expect(buttonPx(flat, "margin-left")).toBe(0);
     rerender(<Merge />);
+    expect(partCascaded(pair, "gap")).toBe(
+      drawn("button-group", "gap-0", "gap"),
+    );
     const outlined = screen.getByRole("button", { name: "Merge options" });
-    expect(partCascaded(outlined, "width", line)).toBeUndefined();
     expect(buttonPx(outlined, "margin-left")).toBe(-1);
+  });
+
+  it("sinks its command where it stands, dropping it would break the pair's edges", () => {
+    render(<Merge />);
+    const action = screen.getByRole("button", { name: "Merge" });
+    expect(buttonCascaded(action, "--tw-translate-y", { active: true })).toBe(
+      drawnBy("translate-y-0", "--tw-translate-y"),
+    );
   });
 
   it("renders its command through asChild as a link", () => {

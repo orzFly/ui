@@ -86,17 +86,17 @@ describe("tagColorsOf", () => {
 });
 
 describe("tagFill", () => {
-  it("mixes the colour into the page by the scheme's share", () => {
+  it("mixes the colour into its ground by the scheme's share", () => {
     expect(tagFill("#000000", "#ffffff", "light")).toBe(
       tagFill("oklch(0 0 0)", "oklch(1 0 0)", "light"),
     );
-    // 16% of black in OKLab lightness is 0.84 on white; 24% is 0.76.
+    // 11% of black in OKLab lightness is 0.89 on white; 18% is 0.82.
     expect(labOf(rgbOf(tagFill("#000000", "#ffffff", "light")))[0]).toBeCloseTo(
-      0.84,
+      0.89,
       2,
     );
     expect(labOf(rgbOf(tagFill("#000000", "#ffffff", "dark")))[0]).toBeCloseTo(
-      0.76,
+      0.82,
       2,
     );
   });

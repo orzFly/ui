@@ -68,9 +68,10 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
         color?: never;
         exact?: never;
         /**
-         * A status in place of the primary's fill: a tint of the status
-         * colour, edged in it, the words in the colour mixed with the
-         * foreground. The words say the status; the colour backs them up.
+         * A status in place of the primary's fill: the words in the status
+         * colour on a tint of it, and `warning`, which waits for the reader,
+         * filled with it whole. The words say the status; the colour backs
+         * them up.
          */
         intent?: BadgeIntent;
       }
@@ -87,9 +88,9 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
   );
 
 /**
- * A short label or count. `marker` is in the module marker's colours: the
- * accent on the marker tint, edged in the accent; with a `color`, a tag's.
- * `dot` is the same tag drawn as a dot of its colour before its name, which
+ * A short label or count. `marker` is the accent on the marker tint, square
+ * cornered where the others are pills; with a `color`, a tag in it. `dot` is
+ * the same tag drawn as a small square of its colour before its name, which
  * is set as the words around it are. Either takes its colour `exact`, as
  * given.
  */

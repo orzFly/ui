@@ -14,12 +14,7 @@ import {
 import { rulesOf } from "./cascade.ts";
 import { compiledParts } from "./compiled-selectors.ts";
 import { drawnBy } from "./drawn-by.ts";
-import {
-  type DrawnQuery,
-  drawn,
-  partCascaded,
-  partDeclaration,
-} from "./part-css.ts";
+import { type DrawnQuery, drawn, partCascaded } from "./part-css.ts";
 
 // Every property the Button's CSS sets, padding and margin as the sides the cascade reads them
 // by. Read as the file loads: `compiledParts` compiles every look in src/css/, which takes longer
@@ -61,45 +56,56 @@ describe("a button's intent", () => {
     ).toBe("var(--orz-destructive)");
   });
 
-  it("reverses a filled button's words out of the colour, not the primary's foreground", () => {
+  it("reverses a filled button's words, and the light on its edge, out of the colour", () => {
     render(<Button intent="warning">Request changes</Button>);
-    const color = buttonCascaded(
-      screen.getByRole("button", { name: "Request changes" }),
-      "color",
+    const button = screen.getByRole("button", { name: "Request changes" });
+    // Both read the primary's foreground, which the intent stands its own in for.
+    expect(buttonCascaded(button, "color")).toBe(
+      drawnBy("text-primary-foreground", "color"),
     );
-    expect(color).toBe(drawnBy("text-reversed", "color"));
-    expect(color).not.toBe(drawnBy("text-primary-foreground", "color"));
+    expect(buttonCascaded(button, "--orz-primary-foreground")).toBe(
+      drawnBy("text-reversed", "color"),
+    );
   });
 
-  it("keeps an outline key grey, its icon in the colour and its words in the colour's ink", () => {
-    render(
-      <Button variant="outline" intent="success">
-        <svg aria-hidden />
-        Approve
-      </Button>,
-    );
-    const button = screen.getByRole("button", { name: "Approve" });
-    const hover = { hover: true } as const;
-    expect(buttonCascaded(button, "background-color")).toBe(
-      drawnBy("bg-key", "background-color"),
-    );
-    expect(buttonCascaded(button, "color")).toBe(
-      drawnBy("text-tint-ink", "color"),
-    );
-    expect(buttonCascaded(button, "color", hover)).toBe(
-      drawnBy("hover:text-tint-ink", "color", hover),
-    );
-    expect(buttonCascaded(button, "color", hover)).not.toBe(
-      drawnBy("hover:text-foreground", "color", hover),
-    );
-    // biome-ignore lint/style/noNonNullAssertion: the button holds an svg
-    const icon = button.querySelector("svg")!;
-    expect(buttonCascaded(icon, "color")).toBe(
-      drawnBy("[&_svg]:text-(--orz-button-ink)", "color", {
-        inside: "svg",
-      }),
-    );
-  });
+  // The face is the look's own, and the colour is in the words: the icon beside them, which has no
+  // colour of its own, takes theirs.
+  it.each([
+    ["secondary", "bg-raised"],
+    ["outline", undefined],
+    ["ghost", undefined],
+  ] as const)(
+    "leaves a %s button its face, and writes its words and icon in the colour, held and open too",
+    (variant, face) => {
+      render(
+        <Button variant={variant} intent="success">
+          <svg aria-hidden />
+          Approve
+        </Button>,
+      );
+      const button = screen.getByRole("button", { name: "Approve" });
+      expect(buttonCascaded(button, "background-color")).toBe(
+        face && drawnBy(face, "background-color"),
+      );
+      // One with no face is washed or shaded in its states, and its words step toward the page's ink.
+      const ink = "var(--orz-button-ink)";
+      const lit = face ? ink : "var(--orz-button-ink-lit)";
+      expect(buttonCascaded(button, "--orz-button-ink")).toBe(
+        "var(--orz-success-ink)",
+      );
+      expect(buttonCascaded(button, "color")).toBe(ink);
+      for (const state of [{ hover: true }, { active: true }])
+        expect(
+          buttonCascaded(button, "color", state),
+          JSON.stringify(state),
+        ).toBe(lit);
+      button.setAttribute("aria-expanded", "true");
+      expect(buttonCascaded(button, "color")).toBe(lit);
+      // biome-ignore lint/style/noNonNullAssertion: the button holds an svg
+      const icon = button.querySelector("svg")!;
+      expect(buttonCascaded(icon, "color")).toBeUndefined();
+    },
+  );
 
   it("leaves a button without one in the primary", () => {
     render(<Button variant="secondary">Save draft</Button>);
@@ -111,7 +117,7 @@ describe("a button's intent", () => {
   // Every property the Button's CSS sets, in forty-nine states, read together in each: one at a
   // time, every rule was matched again for each property it sets, which on a busy machine ran past
   // fifteen seconds. It takes a second or two, and up to five there.
-  it("draws destructive as the secondary button in the danger intent", () => {
+  it("draws destructive as the primary button in the danger intent", () => {
     const properties = BUTTON_PROPERTIES;
     expect(properties).toEqual(
       expect.arrayContaining([
@@ -168,7 +174,7 @@ describe("a button's intent", () => {
       return out;
     };
     expect(drawn(buttonVariants({ variant: "destructive" }))).toEqual(
-      drawn(buttonVariants({ variant: "secondary", intent: "danger" })),
+      drawn(buttonVariants({ intent: "danger" })),
     );
   });
 });
@@ -203,7 +209,7 @@ describe("a segment's intent", () => {
       ...query,
     });
 
-  it("holds the chosen segment in its colour's tint, and colours the others' icons", () => {
+  it("lays a breath of its colour on the chosen segment, and colours each icon, chosen or not", () => {
     render(<Verdict value="approve" />);
     const approve = segment("Approve");
     expect(readPart(approve, "segmented-control-item")?.intent).toBe("success");
@@ -211,62 +217,51 @@ describe("a segment's intent", () => {
     expect(partCascaded(segment("Reject"), "--orz-primary")).toBe(
       "var(--orz-destructive)",
     );
-    // Chosen, in the colour's tint, edged further into it, its words the colour's ink: not the
-    // grey held key.
     expect(partCascaded(approve, "background-color")).toBe(
-      chosen("aria-pressed:bg-tint-chosen", "background-color"),
-    );
-    expect(partCascaded(approve, "background-color")).not.toBe(
-      chosen("aria-pressed:bg-key-held", "background-color"),
-    );
-    expect(partCascaded(approve, "border-color")).toBe(
-      chosen("aria-pressed:border-tint-held-edge", "border-color"),
-    );
-    expect(partCascaded(approve, "color")).toBe(
-      chosen("aria-pressed:text-tint-ink", "color"),
-    );
-    // At rest a segment with an intent stays a grey key, its icon in the colour's ink; chosen, its
-    // icon takes the words' ink.
-    expect(partCascaded(segment("Reject"), "--orz-segment-rest")).toBe(
-      drawn(
-        "segmented-control-item",
-        "not-aria-pressed:[--orz-segment-rest:1]",
-        "--orz-segment-rest",
-        { tag: "button" },
+      chosen(
+        "aria-pressed:bg-[color-mix(in_oklab,var(--orz-card),var(--orz-primary)_9%)]",
+        "background-color",
       ),
     );
-    // Over a colour the caller wrote on the icon.
-    icon("Reject").setAttribute("class", "[&&]:text-muted-foreground");
-    expect(partDeclaration(icon("Reject"), "color")).toMatchObject({
-      value: "var(--orz-segment-ink)",
-      layer: "orz-over",
-    });
-    expect(partCascaded(approve, "--orz-segment-rest")).toBeUndefined();
-    expect(partCascaded(icon("Approve"), "color")).toBeUndefined();
-    // Without an intent, at rest, it lends its icon nothing.
+    expect(partCascaded(approve, "color")).toBe(
+      chosen("aria-pressed:text-success-ink", "color"),
+    );
+    // Not chosen, its words are as quiet as any segment's; its icon says the verdict.
+    expect(partCascaded(segment("Reject"), "color")).toBe(
+      drawn("segmented-control-item", "text-muted-foreground", "color", {
+        tag: "button",
+      }),
+    );
+    for (const [name, classes] of [
+      ["Approve", "[&_svg]:text-success-ink"],
+      ["Reject", "[&_svg]:text-destructive-ink"],
+    ])
+      expect(partCascaded(icon(name), "color"), name).toBe(
+        drawn("segmented-control-item", classes, "color", {
+          tag: "button",
+          inside: "svg",
+        }),
+      );
+    // Without an intent it lends its icon nothing.
     const comment = segment("Comment");
     expect(readPart(comment, "segmented-control-item")?.intent).toBeUndefined();
     expect(partCascaded(comment, "--orz-primary")).toBeUndefined();
-    expect(partCascaded(comment, "--orz-segment-rest")).toBeUndefined();
     expect(partCascaded(icon("Comment"), "color")).toBeUndefined();
   });
 
-  it("holds a chosen segment without one as a grey key", () => {
+  it("stands a chosen segment without one as a block in the groove", () => {
     render(<Verdict value="comment" />);
     const comment = segment("Comment");
     expect(comment.getAttribute("aria-pressed")).toBe("true");
     for (const [property, classes] of [
-      ["background-color", "aria-pressed:bg-key-held"],
-      ["border-color", "aria-pressed:border-key-held-edge"],
+      ["background-color", "aria-pressed:bg-card"],
+      ["--tw-shadow", "aria-pressed:shadow-raised"],
+      ["color", "aria-pressed:text-foreground"],
     ])
       expect(partCascaded(comment, property), property).toBe(
         chosen(classes, property),
       );
-    // Nothing of the tint.
-    expect(partCascaded(comment, "color")).toBe(
-      drawn("segmented-control-item", "text-foreground", "color", {
-        tag: "button",
-      }),
-    );
+    // The rest lie in the groove with no face of their own.
+    expect(partCascaded(segment("Reject"), "background-color")).toBeUndefined();
   });
 });

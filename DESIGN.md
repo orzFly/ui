@@ -157,67 +157,68 @@ components:
     textColor: "{colors.primary-foreground}"
     typography: "{typography.body-medium}"
     rounded: "{rounded.control}"
-    padding: "0 10px"
+    padding: "0 12px"
     height: "{spacing.control}"
   button-secondary:
-    backgroundColor: "{colors.tint}"
-    textColor: "{colors.tint-ink}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body-medium}"
     rounded: "{rounded.control}"
-    padding: "0 10px"
+    padding: "0 12px"
     height: "{spacing.control}"
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
   button-primary-held:
     backgroundColor: "{colors.primary-held}"
   button-outline:
-    backgroundColor: "{colors.key}"
     textColor: "{colors.ink}"
+    typography: "{typography.body-medium}"
     rounded: "{rounded.control}"
-    padding: "0 10px"
+    padding: "0 12px"
     height: "{spacing.control}"
-  button-outline-hover:
-    backgroundColor: "{colors.key-hover}"
-  button-outline-held:
-    backgroundColor: "{colors.key-held}"
   button-ghost-hover:
-    backgroundColor: "{colors.key}"
+    backgroundColor: "{colors.state-fill}"
     textColor: "{colors.ink}"
   button-ghost-on:
-    backgroundColor: "{colors.key-held}"
     textColor: "{colors.ink}"
   select-trigger:
-    backgroundColor: "{colors.key}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    typography: "{typography.body}"
+    typography: "{typography.body-medium}"
     rounded: "{rounded.control}"
-    padding: "0 8px 0 10px"
+    padding: "0 9px 0 10px"
     height: "{spacing.control}"
   toggle:
-    backgroundColor: "{colors.key}"
+    backgroundColor: "{colors.surface}"
     typography: "{typography.body-sm}"
     rounded: "{rounded.chip}"
     padding: "0 8px"
     height: "{spacing.control-xs}"
   toggle-on:
-    backgroundColor: "{colors.key-held}"
     textColor: "{colors.ink}"
-  segment:
-    backgroundColor: "{colors.key}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm}"
-    padding: "0 10px"
+  segmented-control:
+    backgroundColor: "{colors.groove}"
+    rounded: "9px"
+    padding: "3px"
     height: "{spacing.control}"
+  segment:
+    textColor: "{colors.quiet-ink}"
+    typography: "{typography.body-medium}"
+    rounded: "6px"
+    padding: "0 10px"
+    height: "24px"
   segment-chosen:
-    backgroundColor: "{colors.key-held}"
-  switch:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.control}"
+    textColor: "{colors.ink}"
+  switch:
+    rounded: "10px"
     width: "36px"
     height: "20px"
   switch-on:
     backgroundColor: "{colors.primary}"
   switch-knob:
-    backgroundColor: "{colors.key}"
+    backgroundColor: "{colors.surface}"
+    rounded: "8px"
     size: "16px"
   slider-track:
     backgroundColor: "{colors.well}"
@@ -246,7 +247,7 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
-    padding: "0 2px 0 10px"
+    padding: "0 3px 0 10px"
     height: "{spacing.control}"
   card:
     backgroundColor: "{colors.surface}"
@@ -264,12 +265,14 @@ components:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.primary-foreground}"
     typography: "{typography.label}"
-    rounded: "{rounded.chip}"
-    padding: "2px 8px"
+    rounded: "10px"
+    padding: "0 8px"
     height: "{spacing.chip}"
   badge-marker:
     backgroundColor: "{colors.marker-tint}"
     textColor: "{colors.primary}"
+    rounded: "{rounded.chip}"
+    padding: "0 6px"
   tab:
     textColor: "{colors.quiet-ink}"
     typography: "{typography.body-medium}"
@@ -369,7 +372,7 @@ Density holds under every pointer. A coarse one draws nothing larger than a fiel
 A near-monochrome palette: ink on five layers of warm grey, a graphite primary, and colour only where it carries meaning. The layers are not colours a theme picks one by one: a light side names its groove and its block, a dark side its darkest ground, and `layered()` in `@orz/themes` mixes the rest in OKLab, so every palette parts its layers by the same shares. Dark mode keeps the roles in oklch at hue 286 with a trace of chroma, each layer taking a larger share of the ink than the one under it; Use AMOLED, part of the pick rather than a variant, draws the shell, the paper and the groove in true black under any accent, and keeps the block and what floats as far off it as they were.
 
 ### Primary
-- **Graphite** (primary): the primary button's face, a ticked box, a chosen radio, a switch that is on, a slider's run, a default badge, the focus ring, link text, and a `marker` badge's count. Light enough for a glint along its top and a foot of its own colour taken down to show on it. Dark: `oklch(0.82 0.004 286)`, a light graphite a step under the ink, with near-black text on it. Hover lifts the face 0.09 L (0.045 on dark), held drops it 0.04 (0.09).
+- **Graphite** (primary): the primary button's face, a ticked box, a chosen radio, a switch that is on, a slider's run, a default badge, the focus ring, link text, and a `marker` badge's count. Light enough for a glint along its top and a foot of its own colour taken down to show on it. Dark: `oklch(0.82 0.004 286)`, a light graphite a step under the ink, with near-black text on it. Hover mixes 14% of the card into the face (on dark, lifts it 0.045 L); held, it is shaded with its own colour taken down, never with the ink, whose hue would turn it.
 - **Accents**: the default theme's variants give the primary a hue (Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson; the hue-less default is labelled Graphite), on light dark enough for white words on it, on dark light enough for the ink's. Each moves the ring, the sidebar's primary and the marker tint with it.
 - **Primary Tint** (tint): the primary mixed into the card in OKLab at 14%, for a link tile whose place is open and a count that marks what is set.
 - **Tint Ink** (tint-ink): words on a tint, the primary with 35% foreground mixed in, its lightness held to at most 0.4 on light and at least 0.94 on dark, so it reads on the tint in every palette.
@@ -389,23 +392,25 @@ A near-monochrome palette: ink on five layers of warm grey, a graphite primary, 
 - **State Fill** (state-fill): `accent`, the same 8% of ink mixed into the card, for a card that is open, which has to stay opaque. On a dark side it is all but the popover's colour, so nothing that floats is highlighted in it.
 - **Hairline Rule** (rule): a module's edge and row divider; a card's header and footer, and a dialog's title, rule off at 60% of it. Dark: `oklch(0.354 0.004 286)`. The line where tiled regions meet is the **seam** (`bg-seam`, `shadow-seam`), the rule with 25% of the field edge in it on light, the rule itself on dark.
 - **Field Edge** (field-edge): `input`, the darkest line: the edge of a field, a box to tick and a switch. `--orz-color-field-edge` is the line a redrawn field takes: 57% of it mixed into the rule on light, where that is enough to find an empty field by, and the whole of it on dark, where the thinner line all but vanishes.
-- **Marker Tint** (marker-tint): a `marker` badge's fill, about 12% primary over the quiet fill, on dark over the card. A light palette that names none gets `markerOf()`'s mix, stepped down until primary on it holds 4.5:1.
+- **Marker Tint** (marker-tint): what the primary marks as set by the user, about 12% primary over the quiet fill, on dark over the card: a `marker` badge's fill. A light palette that names none gets `markerOf()`'s mix, stepped down until primary on it holds 4.5:1.
 - **Terminal ground**: a log or a recording is read on the card, white on light, `#0f0f11` on dark.
 
 ### Status
-- **Destructive** (destructive), **Success** (success), **Warning** (warning): the colour that fills and edges. Words and icons in it are its ink (`text-destructive-ink` and the like), the same colour stepped until it holds 4.5:1 on every layer and on a faint tint of itself, as the primary written as words, a link, is `text-primary-ink`; the default palette's red is `oklch(0.7 0.17 22)` as a fill on dark and `oklch(0.75 0.15 22)` as words. A destructive menu item and a badge in the danger intent draw their text as that ink mixed with 65% foreground over a 10% destructive tint, and a menu item or a badge in the success or warning intent does the same in its colour; a button in a status colour takes it through its `intent` (see Buttons), and a block or a card through its own (see Blocks, Cards / Containers), each worked out from the colour as the primary's tint, edge and ink are from the primary. A status colour fills a button only when its intent makes a verdict the view's one action.
+- **Destructive** (destructive), **Success** (success), **Warning** (warning): the colour that fills and edges. Words and icons in it are its ink (`text-destructive-ink` and the like), the same colour stepped until it holds 4.5:1 on every layer and on a faint tint of itself, as the primary written as words, a link, is `text-primary-ink`; the default palette's red is `oklch(0.7 0.17 22)` as a fill on dark and `oklch(0.75 0.15 22)` as words. A badge in the success or danger intent writes in that ink on a tint of the colour, 12% in the card or 18% in the groove on dark; a destructive menu item draws its text as the ink mixed with 65% foreground over a 10% tint, and one in the success or warning intent does the same in its colour. A button in a status colour takes it through its `intent` (see Buttons), and a block or a card through its own (see Blocks, Cards / Containers), whose tint, edge and ink are worked out from the colour as the primary's are from the primary. A status colour fills two things: a button whose intent makes a verdict the view's one action, or the answer that destroys, and a badge in `warning`, as something waits for the reader.
 
 ### Tag Colours
-- **Tag Red** (tag-red) through **Tag Pink** (tag-pink), and **Tag Gray** (tag-gray): nine named colours a tag is drawn in, its name in the colour on a fill of it mixed into the page, 16% in light and 24% in dark. Every theme keeps each colour's hue (red 25, orange 55, yellow 88, green 148, teal 190, blue 255, purple 300, pink 350; gray takes ink's) and sets lightness and chroma so the name holds 4.5:1 on its own fill, and any blend of two neighbours does too: on the default palette's light side they run from red to gray as the frontmatter lists them, and on its dark side every one sits at oklch L 0.72. `tagColorsOf()` derives them for a palette that names none. Like the chart series, they tell categories apart and carry no meaning of their own; any other colour value is drawn between the two named colours its hue falls between.
+- **Tag Red** (tag-red) through **Tag Pink** (tag-pink), and **Tag Gray** (tag-gray): nine named colours a tag is drawn in, its name in the colour on an opaque fill of it, 11% mixed into the card on light, 18% into the groove on dark, so it reads the same on a page, a picked row and a popover. Every theme keeps each colour's hue (red 25, orange 55, yellow 88, green 148, teal 190, blue 255, purple 300, pink 350; gray takes ink's) and sets lightness and chroma so the name holds 4.5:1 on its own fill, and any blend of two neighbours does too: on the default palette's light side they run from red to gray as the frontmatter lists them, and on its dark side every one sits at oklch L 0.72. `tagColorsOf()` derives them for a palette that names none. Like the chart series, they tell categories apart and carry no meaning of their own; any other colour value is drawn between the two named colours its hue falls between.
 
 ### Named Rules
 **The Quiet Accent Rule.** Primary marks only where you are and what you can do: the primary action, focus, the current tab, the current place, a ticked box, links; and, on the marker tint, a `marker` badge for what the user has set that is in force, such as the count on a toolbar's ⋯ of the filters in use inside it. It never fills a module, a header or a decoration. The tag colours are not accents: they tell tags apart and mark neither a place nor an action.
 
 **The Reversed On, Tinted Here Rule.** What is pressed or on in the primary, the primary button, a ticked box, a chosen radio, a switch that is on and a slider's run, is the primary itself with its words and marks reversed out of it: a tint of a primary with no hue is one more grey, too close to off for on to read. Where you are, the current tab or a nav's current place, is read rather than pressed, and is a block in the card's colour with its words in semibold ink.
 
-**The Plain Key Rule.** A toggle, a chosen segment, an outline button and a select are blocks in the card's colour, never the primary's tint: a tint there would read as the secondary button, an action. A segment with an intent is a verdict, held in its colour's tint.
+**The Plain Key Rule.** A secondary button, a toggle, a chosen segment and a select are blocks in the card's colour, never the primary's tint: what is pressed says so by standing up, and the primary is kept for the one main action. A chosen segment with an intent is a verdict, its block with a breath (9%) of its colour.
 
-**The Held Floors Rule.** Every built-in palette passes the table in `scripts/contrast.ts`, by WCAG 2's ratio, on every surface the look draws a thing on: ink 6:1, the library's own, so it never reads as the quiet ink; quiet and status words, a tag's name on its own fill, a marker badge's count and the primary button's words 4.5:1; the focus ring, the ring round the open row and a chart's series 3:1. `layered()` steps what a palette names until it holds, hue kept, so none is let off for being as published. The words on a button filled in a status's colour are held to 3:1, the library's own: they turn from white to near black at a relative luminance of 0.30, from a comparison of our own that four people took. A field's edge is held to nothing: it is a thin line by choice.
+**The Waiting Alone Rule.** A status colour is never filled in to say how something stands, but for `warning` on a badge: it is the one state that asks the reader for something. What passed or failed is over, and is a tint.
+
+**The Held Floors Rule.** Every built-in palette passes the table in `scripts/contrast.ts`, by WCAG 2's ratio, on every surface the look draws a thing on: ink 6:1, the library's own, so it never reads as the quiet ink; quiet and status words, a tag's name on its own fill, a marker badge's count and the primary button's words 4.5:1; the focus ring, the ring round the open row and a chart's series 3:1. `layered()` steps what a palette names until it holds, hue kept, so none is let off for being as published. The words on a button, or a warning badge, filled in a status's colour are held to 3:1, the library's own: they turn from white to near black at a relative luminance of 0.30, from a comparison of our own that four people took. A field's edge is held to nothing: it is a thin line by choice.
 
 ## Typography
 
@@ -418,12 +423,12 @@ Two scales share the face, each a set of tokens of its own. What a tool lays out
 
 ### Hierarchy
 - **Title** (500, 15px, 22px): dialog and sheet titles; a dialog's is set solid (`leading-none`) in its title bar.
-- **Body** (400, 13px, 20px): running UI text, a menu's and a list's rows, a field's value, a select's choice.
-- **Body medium** (500, 13px, 20px): a button's words, a tab, and the current place in a nav list.
-- **Body small** (400, 12px, 18px): table text, card headers, descriptions, toggles and segments; a small button's words take it at the button's 500.
+- **Body** (400, 13px, 20px): running UI text, a menu's and a list's rows, a field's value, a choice beside its box.
+- **Body medium** (500, 13px, 20px): a button's words, a select's value, a segment, a tab, and the current place in a nav list. The primary button, the chosen segment and a page's own ghost link take it at 600.
+- **Body small** (400, 12px, 18px): table text, card headers, descriptions, a field's hint and error; a toggle's, a small segment's and a small button's words take it at 500, and the label over a form's field at 600.
 - **Module title** (600, 12px, 18px): the card title in its header. Table heads use 500, in quiet ink, and a board lane's name 600 at 13px, in ink; both in the UI face, in sentence case as the data spells them.
 - **Block name** (mono 600, 12px, 18px): a block's name in its header, a file name or a title as written, its whole value in a tooltip; an author's own title, such as a recording's, is sans. A tag standing in for a name (`ts`, `diff`, `log`, `text`) is mono 400 in quiet ink. The viewer's title shows the same string in mono at the title's size.
-- **Label** (500, 11.5px, 16px): a badge, a `marker` badge's count included, and nothing else, but for a `dot`'s name, which is set as the words around it; a count after a label is body small in quiet ink. Nothing smaller ships.
+- **Label** (500, 11.5px, 16px): a badge, at 600 but for a tag's name, and nothing else, but for a `dot`'s name, which is set as the words around it; a count after a label is body small in quiet ink. Nothing smaller ships.
 - **Data** (mono, 12px): dense data a viewer draws: the hex grid, the JSON tree, a log (on 18px lines). Timestamps and a player's time take tabular numerals.
 
 The prose scale, its headings set in semibold, and tight (`tracking-tight`) where they head a page:
@@ -439,7 +444,7 @@ The prose scale, its headings set in semibold, and tight (`tracking-tight`) wher
 - **Prose extra small** (400, 12px, 16px): the least of it, a link card's label above its title.
 
 ### Named Rules
-**The Eleven Pixel Floor Rule.** No UI text below 11px (`text-ui-xs`, `-2xs` and `-3xs` all resolve to 0.71875rem). An avatar's initials are its picture rather than text: they shrink to fit what of it shows.
+**The Eleven Pixel Floor Rule.** No UI text below 11px (`text-ui-xs`, `-2xs` and `-3xs` all resolve to 0.71875rem). An avatar's initials are its picture rather than text: 44% of its width, and no smaller than the floor until the box itself is.
 
 **The Sixteen Under Thumb Rule.** Text fields render at 16px under a coarse pointer and below `md`, and at 13px only with a fine pointer at `md` and up.
 
@@ -466,13 +471,13 @@ On light every shadow is the ink laid thin; on dark it is the shell taken down t
 The looks are being redrawn to this in batches, and a part not redrawn yet draws its old shape in these colours, corners and shadows: a current row still wears its bar, and a segmented control is still a row of joined keys.
 
 ### Shadow Vocabulary
-- **Groove** (`shadow-groove`: `inset 0 2px 3px -1px tint/17%, inset 0 0 2px tone-2, 0 1px 0 lip`): what blocks stand in. Dark: `inset 0 2px 3px -1px tint/64%, 0 1px 0 lip`. A groove in a status's colour, or a lane in its own, takes `groove-tint` (shared/groove.css): 12% of the colour in the quiet fill, on dark 15% of it taken down first. With nothing standing in it, an empty lane's or an empty state's floor shows faint upright lines 11px apart, clear of the words (`furrows`).
-- **Sunken** (`shadow-sunken`: `inset 0 2px 3px tint/9%`): a field, a text area, a box to tick, a radio, a switch's and a slider's track. Dark: `inset 0 2px 3px -1px tint/40%`. What is drawn in a field lines up with its lit part, not its box (Inputs / Fields).
-- **Raised** (`shadow-raised`: `0 0 0 1px tone-2, 0 1px 0 1px tint/10%, 0 3px 5px -2px tint/13%`): every block that is pressed or picked up: the outline, secondary and destructive buttons, a ghost button under the pointer, a select trigger, a toggle, a segment, a switch knob, a slider cap, and a board's card. Dark: `inset 0 1px 0 tone-2, 0 1px 1px tint/64%, 0 3px 5px -2px tint/40%`.
+- **Groove** (`shadow-groove`: `inset 0 2px 3px -1px tint/17%, inset 0 0 2px tone-2, 0 1px 0 lip`): what blocks stand in, a segmented control's run among them, and a search's field, which narrows what is under it. Dark: `inset 0 2px 3px -1px tint/64%, 0 1px 0 lip`. A groove in a status's colour, or a lane in its own, takes `groove-tint` (shared/groove.css): 12% of the colour in the quiet fill, on dark 15% of it taken down first. With nothing standing in it, an empty lane's or an empty state's floor shows faint upright lines 11px apart, clear of the words (`furrows`).
+- **Sunken** (`shadow-sunken`: `inset 0 2px 3px tint/9%`): a field, a text area, a box to tick, a radio, a slider's track. Dark: `inset 0 2px 3px -1px tint/40%`. What is drawn in a field lines up with its lit part, not its box (Inputs / Fields).
+- **Raised** (`shadow-raised`: `0 0 0 1px tone-2, 0 1px 0 1px tint/10%, 0 3px 5px -2px tint/13%`): every block that is pressed or picked up: the secondary button, a select trigger, a toggle, the chosen segment, a file field's button, a key cap, a slider cap, and a board's card. Dark: `inset 0 1px 0 tone-2, 0 1px 1px tint/64%, 0 3px 5px -2px tint/40%`.
 - **Raised hover** (`shadow-raised-hover`: `0 0 0 1px tone-3, 0 1px 2px tint/16%, 0 5px 9px -2px tint/13%`): the same block under the pointer. Dark: `inset 0 1px 0 tone-3, 0 1px 2px tint/64%, 0 5px 9px -2px tint/40%`.
-- **Pressed** (`shadow-pressed`: `inset 0 2px 2.5px -1px tint/24%, inset 0 0 1px tint/12%`): what is held down, open on its menu, or on (a toggle, a chosen segment, a ghost button that is on, `pressed-cue`). Dark: `inset 0 2px 3px -1px tint/64%, inset 0 1px 1px tint/40%, 0 1px 0 lip`. **Raised held** (`shadow-raised-held`) is it with the block's ring kept, on light.
-- **Raised solid** and **Pressed solid** (`shadow-raised-solid`, `shadow-pressed-solid`): a block whose face is a colour, the primary button and a drag's count: a glint of its own words' colour along its top (22%, on dark 28% of the ink), a foot of its own colour taken down to 0.65, and `0 3px 5px -1px tint/21%` (40%); held, two inset shades of its colour taken down to 0.38. Worked out from the element's own `--orz-primary`, so they have no variable.
-- **Lift** (`--orz-shadow-lift`: `0 1px 2px tint/45%`): a knob on its track, a switch's or a slider's, as a `drop-shadow` filter. Dark: tint 64%.
+- **Pressed** (`shadow-pressed`: `inset 0 2px 2.5px -1px tint/24%, inset 0 0 1px tint/12%`): what is held down, open on its menu, or on (a toggle, any button that is on, `pressed-cue`). Dark: `inset 0 2px 3px -1px tint/64%, inset 0 1px 1px tint/40%, 0 1px 0 lip`. **Raised held** (`shadow-raised-held`) is it with the block's ring kept, on light.
+- **Raised solid** and **Pressed solid** (`shadow-raised-solid`, `shadow-pressed-solid`): a block whose face is a colour, the primary and the destructive button and a drag's count: a glint of its own words' colour along its top (22%, on dark 28% of the ink), a foot of its own colour taken down to 0.65, and `0 3px 5px -1px tint/21%` (40%); held, two inset shades of its colour taken down to 0.38. Worked out from the element's own `--orz-primary`, so they have no variable.
+- **Lift** (`--orz-shadow-lift`: `0 1px 2px tint/45%`): a knob on its track, a switch's as its shadow and a slider's as a `drop-shadow` filter. Dark: tint 64%.
 - **Seam** (`shadow-seam`: `0 0 0 1px` the seam): the line a tiled region draws round itself, a pane in a `PaneGroup`, a card, a link card or a contact sheet's frame in a `ModuleGrid`, the reading sheet and its tiles; no shadow, but drawn as one so that two neighbours a pixel apart share one line.
 - **Overlay** (`shadow-overlay`: `0 0 0 1px tint/12%, 0 2px 4px tint/7%, 0 12px 24px -6px tint/19%`): everything that floats: menus, selects, popovers, hover cards, dialogs, sheets, toasts, a floating window, a completion list, a row being dragged. Dark: `inset 0 1px 0 tone-3, 0 2px 5px tint/64%, 0 12px 24px -5px tint/64%`.
 
@@ -489,36 +494,40 @@ Here `tint/N%` is `color-mix(in oklab, var(--orz-shadow-tint) N%, transparent)`,
 
 ## Shapes
 
-Round blocks in round grooves. Controls, rows, tabs and viewer frames carry the 7px radius (`--orz-radius` 0.4375rem), chips 5px, and what holds them, a groove, a card, a dialog, a menu or a popover, 12px: a block's 7px and the 5px lip round it, so the two corners are concentric. Regions tiled across a window are square, panes in a `PaneGroup` and cards in a `ModuleGrid` alike, as round corners meeting at a point would show the page between them, but for the corner a sheet turns beside a sidebar, where there is only the shell. A table that fills its pane is a square groove too, its rows keeping their corners. Smaller parts cap the token rather than taking their own (a box to tick at most 4px, a switch knob 2px inside its track). A radio and an avatar are round. Recurring geometry: the module's 14px icon in a 16px box at the head of a header, the 2px leading bar down a menu row's full height, a list's current row's, the 2px ring of a table's, the 1px grip line across a slider's cap.
+Round blocks in round grooves. Controls, rows, tabs and viewer frames carry the 7px radius (`--orz-radius` 0.4375rem), chips 5px, and what holds them, a groove, a card, a dialog, a menu or a popover, 12px: a block's 7px and the 5px lip round it, so the two corners are concentric. Regions tiled across a window are square, panes in a `PaneGroup` and cards in a `ModuleGrid` alike, as round corners meeting at a point would show the page between them, but for the corner a sheet turns beside a sidebar, where there is only the shell. A table that fills its pane is a square groove too, its rows keeping their corners. Smaller parts cap the token rather than taking their own (a box to tick and a key cap at most 4px, a segment 3px less than the 9px groove it stands in, 6px). A state's badge is a pill, a tag's name square-cornered at 5px. A radio, a switch and a person's avatar are round, an agent's avatar is a hexagon on its point, 9/8 as tall as it is wide, and a project's a square with a 6px corner. Recurring geometry: the module's 14px icon in a 16px box at the head of a header, the 2px leading bar down a menu row's full height, a list's current row's, the 2px ring of a table's, the 1px grip line across a slider's cap.
 
 ## Components
 
 ### Buttons
-- **Shape:** a 7px corner, 30px high, 10px side padding, 13px medium text; under touch 32px high, a field's height, at every size, with a 36px hit area, and at least 36px wide.
-- **Primary:** the primary face, its words in the primary's foreground, raised as a solid block. Hover lifts it 0.09 L; held or open on its menu, it drops 0.04 and takes the pressed shade.
-- **Outline:** a block: the key fill, raised; hover to the key's hover step; held, or open on its menu, to the held key and the pressed shade.
-- **Secondary:** the primary's tint (14%), edged at 45% primary, its words in tint ink, raised; 20% (18% on dark) under the pointer; held or open on its menu 26% (on dark back to 10%) with the pressed shade, its edge 55% while open. It ranks between the primary and an outline key.
-- **Ghost:** nothing at rest, flat in the ink around it; under the pointer it rises as a block, the key's fill with the raised shade, in ink, and it sinks to the held key while held or open on its menu. One that is on (`aria-pressed`) is the held key at rest and under the pointer, drawn by the variant itself, so no caller adds a class for it.
-- **Destructive:** the secondary in the danger intent.
-- **Intent:** `intent` (success, warning, danger) stands the status colour in for the primary. The default button is filled with it, its words white under a relative luminance of 0.30 and near-black over; the secondary is its tint; outline and ghost keep their look, the icon in the colour's ink and the words in the tint's. A segment with an intent shows its icon in the colour's ink, and chosen is held in its tint (22%, 20% on dark) with a 55% edge. A menu item takes the same intents, `danger` being the destructive item, and a toolbar command or segment that moves into the ⋯ keeps its intent there. A review whose one action is to approve fills Approve and tints the rest; a verdict chosen and then sent is a segmented control with intents beside a primary Submit.
-- **Focus / Active:** 2px solid ring outline at 2px offset; a press sinks 1px, but on a button that opens something.
+- **Shape:** a 7px corner, 30px high, 12px side padding, 13px medium text; the small sizes, 24 and 22px, take a 5px corner, 9 and 8px and 12px text; the large one, for a call to action that stands alone, is 36px high with 18px and 14px text. Under touch every size is 32px high, a field's height, with a field's corner and a 36px hit area, and at least 36px wide.
+- **Primary:** a solid block of the primary, its words in the primary's foreground at 600. Hover mixes 14% of the card into it (on dark, lifts it 0.045 L); held or open on its menu, it is shaded 18% with its own colour taken down to 0.38, and takes the solid pressed shade.
+- **Secondary:** a block in the card's colour, raised, its words in ink; a step higher under the pointer (on dark the popover's colour), and held, open on its menu or kept on, it keeps its ring and sinks. It ranks between the primary and an outline.
+- **Outline:** a 1px rim in the redrawn field's edge with nothing in it; the ink at 4.5% under the pointer; held or open, the pressed shade inside its rim.
+- **Ghost:** nothing at rest, its words the ink around it a step toward quiet; under the pointer a patch of 8% ink and its words in full ink; held, open on its menu or kept on (`aria-pressed`) it sinks, drawn by the variant itself, so no caller adds a class for it. A ghost link to the page on screen is a raised block.
+- **Destructive:** the primary in the danger intent, for the answer that destroys. The button that opens the question is an outline or a ghost in that intent: red words on a quiet button.
+- **Intent:** `intent` (success, warning, danger) stands the status colour in for the primary. The default button is filled with it, its words white under a relative luminance of 0.30 and near-black over; every other look keeps its own face, with the words and the icon in the colour's ink; an outline and a ghost, which have none, are washed with 8% of the colour under the pointer, their words halfway to the page's ink. A segment with an intent shows its icon in that ink, and chosen its words too, its block with 9% of it. A menu item takes the same intents, `danger` being the destructive item, and a toolbar command or segment that moves into the ⋯ keeps its intent there. A review whose one action is to approve fills Approve and leaves the rest quiet; a verdict chosen and then sent is a segmented control with intents beside a primary Submit.
+- **Disabled:** a flat patch of 8% ink (4.5% on dark) with no lift, its words in quiet ink; an outline keeps a faint rim.
+- **Split:** two buttons cut from one block by a pixel of what lies under it; an outline's halves share one rim. The command sinks where it stands, or the pair's edge would break.
+- **Focus / Active:** 2px solid ring outline at 2px offset; a press sinks 1px, words and all, but on a button that opens something, which sinks in place, as what it opens is placed on it.
 
 ### Chips
-- **Style:** 20px high, 5px radius, 11.5px medium label, solid primary fill by default.
-- **Marker:** `variant="marker"` draws primary on the marker tint, edged in 35% primary. It marks what the user has set that is in force: the count on a toolbar's ⋯ of what in there is set away from its default, at 16px high with tabular figures.
-- **Dot tag:** `variant="dot"` is the same tag with no edge, fill or padding: a 6px dot of the colour before the name, 10px apart, for tags set among an item's own words, a card's on a board, where chips would outweigh its title. The name is set as those words are, in their colour, size and weight, and only the dot takes the tag's colour.
-- **Tag:** `variant="marker"` with a `color` is a tag: its name in the tag colour on its own fill, edged in 35% of the colour, at the chip's size; the colour is a name, `autoTagColor()`'s pick for the tag's id, or a value the app stores.
+- **Style:** a 20px pill, 11.5px at 600, 8px side padding, with no edge: solid primary by default, 8% ink (4.5% on dark) for `secondary`, its words a step from quiet toward ink, a thin rim for `outline`.
+- **Status:** an `intent` is its colour's ink on an opaque tint of it, 12% in the card, 18% in the groove on dark, for what passed or failed; `warning` alone is filled whole, its words reversed out of it, as something waits for the reader.
+- **Marker:** `variant="marker"` draws primary on the marker tint, square-cornered at 5px, with a faint rim on dark, where the tint comes to a popover's own colour. It marks what the user has set that is in force: the count on a toolbar's ⋯ of what in there is set away from its default, at 16px high with tabular figures.
+- **Dot tag:** `variant="dot"` is the same tag with no fill or padding: a 7px square of the colour, its corner 2px, before the name, 6px apart, for tags set among an item's own words, a card's on a board, where chips would outweigh its title. The name is set as those words are, in their colour, size and weight, and only the dot takes the tag's colour.
+- **Tag:** `variant="marker"` with a `color` is a tag: its name in the tag colour on its own fill, with no edge, at the chip's size; the colour is a name, `autoTagColor()`'s pick for the tag's id, or a value the app stores.
+- **Key cap:** the smallest block there is, 20px, raised, its key in mono at the label's size; in a tooltip a lighter patch of the tooltip's face.
 
 ### Toggles, Segments and Selects
-- **Toggle:** a 22px block with a 5px corner and 12px text, sunk while pressed; on, it is the held key with the pressed shade, in ink.
-- **Segmented control:** joined blocks with no track, the outer corners rounded; a segment sinks while pressed, and the chosen one is held down and takes no hover. It comes in a button's sizes and stands as tall as a button of its size, a toolbar's when it is on one, and 32px under touch, as a button is.
-- **Select trigger:** a raised block like an outline button, its chevron in quiet ink; 32px under touch at either size, to match a field.
+- **Toggle:** a 22px block with a 5px corner and 12px medium text, a step quieter than ink; a step higher under the pointer; on, it stays sunk, in ink.
+- **Segmented control:** a groove with its choices lying in it, 3px of room round them (2px in the small sizes) and 2px between; the chosen one is a raised block, its words in ink at 600, the others quiet words that take the ink under the pointer and sink while held. The groove's corner is 9px and a segment's the 3px less, so they are concentric. It comes in a button's sizes and stands as tall as a button of its size, a toolbar's when it is on one, and 32px under touch, as a button is.
+- **Select trigger:** a raised block like the secondary button, its value at 500, its 14px chevron in quiet ink; open, it stays sunk; 32px under touch at either size, to match a field.
 
 ### Switches, Sliders, Boxes to Tick
-- **Switch:** a 36 × 20px sunken field in an input's colour, edged in the field edge, its 16px knob a raised block with a lift; on, the track and its edge are the primary.
+- **Switch:** a 36 × 20px round groove in the field edge's grey, a round 16px knob in the card's colour sliding in it, 2px in from either end; on, the groove is the primary (on dark 63% of it, so the pale knob stands apart).
 - **Slider:** a 6px sunken groove; the run up to the thumb in the primary; the cap a 10 × 18px raised block with a 1px grip line in the field edge and a lift.
 - **Meter:** a quantity against its limit that it only shows (`Meter`): the slider's 6px sunken groove, filled up to the value in the primary and cut into cells by 1px of the ground it stands on, the filled part too: one cell a unit where the limit counts 24 or fewer (20 seats, 20 cells), else tenths. `intent` warning or danger stands the status colour in for the primary, as a button's intent does.
-- **Checkbox / Radio:** a 16px sunken field in the field edge; checked, the primary edged in the primary, its tick or dot in the primary's foreground.
+- **Checkbox / Radio:** a 16px sunken field with a 1px rim in the full field edge, 1.5px of ink under the pointer; checked, a flat chip of the primary, its tick or dot in the primary's foreground; invalid, the rim, or the chip once checked, is destructive.
 
 ### Cards / Containers
 - **Corner Style:** 12px, the content clipped to it; square in a `ModuleGrid`.
@@ -532,11 +541,12 @@ Round blocks in round grooves. Controls, rows, tabs and viewer frames carry the 
 - **Internal Padding:** 12px, 8px small; the header pads to the same, so its title lines up with the content.
 
 ### Inputs / Fields
-- **Style:** 1px field-edge border on the field ground, between the block and the groove, sunken, 7px radius, 30px high (32px with 16px text under touch).
-- **Focus:** 2px solid ring outline at 2px offset.
-- **Error / Disabled:** destructive border with a 1px destructive ring; disabled at 50% opacity.
+- **Style:** a 1px rim in the redrawn field's edge (`--orz-color-field-edge`), the full edge under the pointer, on the field ground, between the block and the groove, sunken, 7px radius, 30px high (32px with 16px text under touch). A search's is a groove with no rim: it narrows what is under it and keeps no value.
+- **Focus:** 2px solid ring outline lying on the rim, so the two draw one edge; the ground turns to the block's white, on dark to the groove's floor.
+- **Error / Disabled:** a 1.5px destructive rim over a ground with 6% of it; disabled, a flat patch of 4.5% ink with a faint rim and quiet words.
+- **In a form:** the label over it at 12px and 600, the hint and the error under it at 12px, 5px apart, so the four read as one thing.
 - **Inside:** what is drawn on a field (a search's glass, a `/` key cap, a button's icon) lines up with the middle of the well's lit part, 1px below the box's middle (`--orz-sunken-centre`, half the inner shadow), where the words' own centre already sits; the words are placed by their line height and do not move. A button that fills the well's inside moves its icon alone.
-- **Password:** `PasswordInput` is the field's well, its height, edge, sunken shade, focus ring round the whole box and invalid edge and ring all a field's, with a 22px ghost icon button inside its trailing edge, its 12px eye on the well's lit middle; the button stays held down while the password shows.
+- **Password:** `PasswordInput` is the field's well, its height, edge, sunken shade, focus ring round the whole box and invalid rim all a field's, with a 22px ghost icon button inside its trailing edge, its 12px eye on the well's lit middle; the button stays held down while the password shows.
 
 ### Navigation
 - **Tabs:** 13px medium words in quiet ink, 11px in from their edges and 2px apart, washed with ink under the pointer; the current one is a block in semibold ink, wherever the strip stands, and nothing is drawn under it or under the strip. A set that is one block among others in a surface's flow (a sample's states, a group of code files) is one `Frame` (`Tabs variant="framed"`), its strip on the lid, the tabs 24px blocks with a chip's 5px corner in the groove. The tabs that do not fit wait in a ⋯ at the strip's end, itself a tab, as a tab nav's sections do. Tabs only switch panels; a switch with no panel is a segmented control.
@@ -593,7 +603,9 @@ The module's icon at the head of a card header, a block's header, the viewer's t
 ### Don't:
 - **Don't** use primary as a decorative fill or on anything that is not the current place, an action, something on, or a `marker` badge for what the user has set.
 - **Don't** tint what is on: a tint of a hue-less primary is one more grey beside off.
-- **Don't** tint a toggle, a segment, a select or an outline button with the primary.
+- **Don't** tint a secondary button, a toggle, a segment or a select with the primary.
+- **Don't** fill a badge with a status colour, but for `warning`, which waits for the reader.
+- **Don't** put a filled red button on a page or in a row: it is the answer inside the question that asks first.
 - **Don't** move a pressed control further than its 1px, or anything round it.
 - **Don't** round what is tiled, a pane in a group or a card in a grid, nor give a part inside a round box the box's own corner: it takes that less the room between them.
 - **Don't** set a gap or a margin between tiled regions, or a shadow under a card or a pane: they meet on one seam, and only a block, what is pressed, picked up or lies in a groove, and what floats, casts a shadow. A board's lanes are no regions: they are grooves, and stand 10px apart.

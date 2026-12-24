@@ -1,32 +1,26 @@
-/* SegmentedControl's default look. A run is a grid of keys in one row; one that ends in a menu
+/* SegmentedControl's default look: a groove with the choices lying in it, the chosen one a block
+   standing there. A run is a grid of keys in one row; one that ends in a menu
    (`data-with-menu`, `--orz-segments` the keys before it) gives the keys the room as ever and the
-   menu's key only its chevron's width. On a toolbar its keys are held in a wrapper drawn as no box
-   of its own; collapsed to a dropdown, the wrapper is the row they are held in, out of sight.
+   menu's key only its chevron's width. The corners stay concentric: a key's is the groove's less
+   the room round it, which is 3px, and 2px in a small run, whose keys would be left too low for
+   their words. On touch every run is a field's height, and has the full room.
 
-   Each mode is a key, as a button is, the keys joined edge over edge so one line parts two, the
-   run's ends rounded at the control radius. Grey: the primary's tint would read as the secondary
-   button, an action. A key is a step lighter under the pointer and sinks while held; the chosen
-   one stays held down, as a toggle that is on does, its edge a step toward the words, and the
-   menu's key the same while its menu is open. Its words are the small UI size; on a toolbar of
-   the default size the UI size, as the bar's commands take it, so the box drawn at rest is no
-   taller than a hover's beside it. Its icons are the size of the words beside them, 16px on that
-   bar, 12px in an xs run, 14px in the others, and never shrink; they are any svg in the key, so
-   the rules about them are the context's, and weigh one class (`:where()`), so a part in the key
-   that sizes its own icon, a badge's, still does.
+   On a toolbar its keys are held in a wrapper drawn as no box of its own; collapsed to a dropdown,
+   the wrapper is the row they are held in, out of sight. The toolbar measures it to know when the
+   run fits again, so it takes the groove's padding and gap there: without them the run would be
+   put back a few pixels too soon.
 
-   A key's intent stands a status colour in for the primary, as a Button's does. At rest the key
-   stays grey, its icon in the colour's ink; chosen, it is held in the colour's tint, edged further into
-   the colour than a secondary button is, its words the colour's ink. The intent's rule comes after
-   the chosen key's grey and weighs as much, so it wins there. The icon is the caller's, with
-   nothing a rule over the key's state could name but its type, which would reach every svg under
-   any element whose `aria-pressed` changed: so the key at rest sets `--orz-segment-rest`, and a rule
-   under a container query on it colours the icon. It is in `@layer orz-over`, over a colour the
-   caller wrote on the icon.
+   A key sinks while held, the menu's stays sunk while its menu is open, and the chosen one held
+   loses only its lift. A key's intent stands a status colour in for the primary: its icon is in
+   the colour, chosen or not, and chosen its words are too, and its block takes a breath of it. The
+   rule for the icon names no state: `[aria-pressed]` over `svg` would reach every icon under any
+   element whose `aria-pressed` changed.
 
-   A count after a key's words is a toolbar's count (shared/toolbar.css, `toolbar-count`); in a
-   menu's row, where the collapsed run and the ⋯ carry it, it goes to the row's end, as a
-   shortcut does. The collapsed run's chevron is muted, unless the dropdown's button takes the
-   chosen key's intent, whose icons, the chevron among them, take the colour (button.css).
+   A count after a key's words is a toolbar's count (shared/toolbar.css, `toolbar-count`), quiet
+   beside the chosen key's words too; in a menu's row, where the collapsed run and
+   the ⋯ carry it, it goes to the row's end, as a shortcut does. The collapsed run's chevron and the
+   one in the button that measures it (`segmented-control-probe`) are one part, so the two are as
+   wide as each other.
 
    Nothing transitions under the keys held out of sight behind the dropdown, nor in the probe,
    which the overflow machinery holds out of the flow (`data-out-of-flow`, overflow/util.ts's
@@ -36,10 +30,31 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 @reference "./shared/toolbar.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-segmented-control {
+    --orz-segments-room: 3px;
+    --orz-radius-segments-run: var(--orz-radius-segments);
+    --orz-radius-segment: calc(
+      var(--orz-radius-segments-run) -
+      var(--orz-segments-room)
+    );
     @apply grid grid-flow-col;
+  }
+  .orz-segmented-control--size-sm {
+    --orz-segments-room: 2px;
+    --orz-radius-segments-run: calc(var(--orz-radius-segments) - 1px);
+  }
+  .orz-segmented-control--size-xs {
+    --orz-segments-room: 2px;
+    --orz-radius-segments-run: calc(var(--orz-radius-segments) - 2px);
+  }
+  .orz-segmented-control {
+    @variant touch {
+      --orz-segments-room: 3px;
+      --orz-radius-segments-run: var(--orz-radius-segments);
+    }
   }
   .orz-segmented-control[data-with-menu] {
     @apply grid-cols-[repeat(var(--orz-segments,1),auto)_min-content];
@@ -50,46 +65,80 @@
   .orz-segmented-control[data-collapsed] > .orz-segmented-control-items {
     @apply grid grid-flow-col;
   }
-
-  .orz-segmented-control-item,
-  .orz-segmented-control-menu {
-    @apply items-center justify-center gap-1.5 rounded-none border border-key-edge bg-key px-2.5 text-ui-sm text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50;
+  .orz-segmented-control:not([data-collapsed]),
+  .orz-segmented-control[data-collapsed] > .orz-segmented-control-items {
+    @apply contrast-edge gap-0.5 rounded-(--orz-radius-segments-run) bg-groove p-(--orz-segments-room) shadow-groove;
   }
-  .orz-segmented-control--size-default[data-in-toolbar]
+
+  :is(.orz-segmented-control-item, .orz-segmented-control-menu) {
+    @apply items-center justify-center gap-[5px] rounded-(--orz-radius-segment) px-2.5 text-ui font-medium text-muted-foreground outline-none hover:text-foreground active:bg-pressed active:text-foreground active:shadow-pressed disabled:cursor-not-allowed disabled:opacity-50;
+    transition:
+      background-color var(--orz-duration-state),
+      color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state),
+      translate var(--orz-duration-press);
+  }
+  :where(.orz-segmented-control--size-sm, .orz-segmented-control--size-xs)
     :is(.orz-segmented-control-item, .orz-segmented-control-menu) {
-    @apply text-ui;
+    @apply px-2 text-ui-sm;
   }
-
+  .orz-segmented-control-item[aria-pressed="true"] {
+    @apply contrast-edge;
+  }
   .orz-segmented-control-item {
-    @apply enabled:not-aria-pressed:hover:bg-key-hover enabled:not-aria-pressed:active:bg-key-held enabled:not-aria-pressed:active:shadow-pressed aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:shadow-pressed;
+    @apply active:translate-y-(--orz-translate-press) aria-pressed:bg-card aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:shadow-raised aria-pressed:active:shadow-raised-held;
   }
   /* Narrower than a key: as narrow as its chevron. */
   .orz-segmented-control-menu {
-    @apply px-1.5 enabled:not-data-[state=open]:hover:bg-key-hover data-[state=open]:border-key-held-edge data-[state=open]:bg-key-held data-[state=open]:shadow-pressed;
+    @apply px-[5px] data-[state=open]:bg-pressed data-[state=open]:text-foreground data-[state=open]:shadow-pressed;
+  }
+  /* On the room the groove leaves: held further off, the ring would run over the neighbours. */
+  :is(.orz-segmented-control-item, .orz-segmented-control-menu) {
+    @apply focus-visible:focus-ring focus-visible:outline-offset-0;
   }
 
   .orz-segmented-control-item--intent-success {
     --orz-primary: var(--orz-success);
-    --orz-segment-ink: var(--orz-success-ink);
+    @apply aria-pressed:text-success-ink;
   }
   .orz-segmented-control-item--intent-warning {
     --orz-primary: var(--orz-warning);
-    --orz-segment-ink: var(--orz-warning-ink);
+    @apply aria-pressed:text-warning-ink;
   }
   .orz-segmented-control-item--intent-danger {
     --orz-primary: var(--orz-destructive);
-    --orz-segment-ink: var(--orz-destructive-ink);
+    @apply aria-pressed:text-destructive-ink;
   }
   .orz-segmented-control-item:where(
     .orz-segmented-control-item--intent-success,
     .orz-segmented-control-item--intent-warning,
     .orz-segmented-control-item--intent-danger
   ) {
-    @apply not-aria-pressed:[--orz-segment-rest:1] aria-pressed:border-tint-held-edge aria-pressed:bg-tint-chosen aria-pressed:text-tint-ink;
+    @apply aria-pressed:bg-[color-mix(in_oklab,var(--orz-card),var(--orz-primary)_9%)];
   }
 
   .orz-segmented-control-count {
     @apply toolbar-count;
+  }
+  :where(.orz-segmented-control--size-xs) .orz-segmented-control-count {
+    @apply text-ui-xs;
+  }
+  /* A pressed command is sunk, and a muted count on it would fade; a chosen key is a block. */
+  .orz-segmented-control-item:where([aria-pressed="true"])
+  .orz-segmented-control-count {
+    @apply text-muted-foreground;
+  }
+  /* On words in a status colour, the segment's or the collapsed run's, a muted count would be a third
+     ink. */
+  :is(
+    .orz-segmented-control-item--intent-success,
+    .orz-segmented-control-item--intent-warning,
+    .orz-segmented-control-item--intent-danger,
+    .orz-button--intent-success,
+    .orz-button--intent-warning,
+    .orz-button--intent-danger
+  ) .orz-segmented-control-count {
+    @apply text-[inherit];
   }
 }
 
@@ -98,8 +147,7 @@
     @apply transition-none;
   }
 
-  .orz-segmented-control-item :where(svg),
-  .orz-segmented-control-menu :where(svg) {
+  :is(.orz-segmented-control-item, .orz-segmented-control-menu) :where(svg) {
     @apply size-3.5 shrink-0;
   }
   :where(.orz-segmented-control--size-xs)
@@ -107,30 +155,21 @@
     :where(svg) {
     @apply size-3;
   }
-  :where(.orz-segmented-control--size-default[data-in-toolbar])
-    :is(.orz-segmented-control-item, .orz-segmented-control-menu)
-    :where(svg) {
-    @apply size-4;
+  .orz-segmented-control-item--intent-success :where(svg) {
+    @apply text-success-ink;
+  }
+  .orz-segmented-control-item--intent-warning :where(svg) {
+    @apply text-warning-ink;
+  }
+  .orz-segmented-control-item--intent-danger :where(svg) {
+    @apply text-destructive-ink;
   }
 
-  .orz-button:not(
-      .orz-button--intent-success,
-      .orz-button--intent-warning,
-      .orz-button--intent-danger
-    )
-    .orz-segmented-control-chevron {
-    @apply text-muted-foreground;
+  .orz-button svg.orz-segmented-control-chevron {
+    @apply size-[13px] opacity-80;
   }
 
   .orz-segmented-control-count {
     @apply in-[.orz-dropdown-menu-item,.orz-dropdown-menu-checkbox-item,.orz-dropdown-menu-radio-item]:ml-auto;
-  }
-}
-
-@layer orz-over {
-  @container style(--orz-segment-rest: 1) {
-    .orz-segmented-control-item.orz-segmented-control-item svg {
-      color: var(--orz-segment-ink);
-    }
   }
 }

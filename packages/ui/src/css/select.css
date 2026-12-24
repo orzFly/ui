@@ -1,13 +1,15 @@
-/* Select's default look: a field's trigger, raised as a button is, as it is pressed to choose
+/* Select's default look: a field's trigger, a block as a button is, as it is pressed to choose
    where a field is typed into; and the list it opens, floating over the field or under it, or
    on a phone a sheet on the bottom edge. SelectButton is drawn as SelectTrigger is, for a field
    whose list is another component's.
 
-   The trigger is a key: edged and filled as one, a step lighter under the pointer, its words the
-   UI's size and on touch 16px, which a field takes there, and its value on one line. A small
-   one caps the control's corner at 8px. Placeholder words are muted. Invalid, its edge and a
-   ring are the destructive colour. The ▾ is muted; every icon in it is 16px where it sets no
-   size of its own, and takes no pointer.
+   The trigger rises under the pointer and sinks while held, and stays sunk while its list is open;
+   it does not drop a pixel as a button does, as the list is placed on it while it is held. Its
+   words are the UI's size and on touch 16px, which a field takes there, and its value is on one
+   line. A small one takes the small corner, but on touch, where either size is a field's height, a
+   field's. Placeholder words are muted. Invalid, its rim is the destructive colour. The ▾ is muted,
+   and small beside the value it opens; every other icon in it is 16px where it sets no size of its
+   own, and takes no pointer.
 
    One element, two forms, as DropdownMenu's: what the floating list draws, its corner, shadow
    and ring, the origin it grows from and its motion out of the side it opens on, is scoped
@@ -27,16 +29,26 @@
 @reference "../../theme.css";
 @reference "./shared/menu-sheet.css";
 @reference "./shared/rows.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   :is(.orz-select-trigger, .orz-select-button) {
-    @apply items-center justify-between gap-1.5 rounded-control border border-key-edge bg-key py-2 pr-2 pl-2.5 text-ui shadow-raised transition-colors outline-none select-none hover:bg-key-hover focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive data-placeholder:text-muted-foreground touch:text-base;
+    @apply contrast-edge items-center justify-between gap-2 rounded-control bg-raised pr-[9px] pl-2.5 text-ui font-medium text-foreground shadow-raised outline-none select-none hover:bg-raised-hover hover:shadow-raised-hover focus-visible:focus-ring active:bg-raised-held active:shadow-raised-held aria-expanded:bg-raised-held aria-expanded:shadow-raised-held aria-invalid:inset-ring-[1.5px] aria-invalid:inset-ring-destructive data-placeholder:text-muted-foreground touch:text-base;
+    transition:
+      background-color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state);
   }
   :is(.orz-select-trigger--size-sm, .orz-select-button--size-sm) {
-    @apply rounded-[min(var(--orz-radius-control),8px)];
+    @apply gap-1.5 rounded-chip pr-[7px] pl-[9px] text-ui-sm touch:rounded-control;
+  }
+  :is(.orz-select-trigger, .orz-select-button):disabled {
+    @apply cursor-not-allowed bg-tone-2 text-muted-foreground/70 shadow-none dark:bg-tone-1 dark:text-muted-foreground;
   }
   .orz-select-icon {
     @apply text-muted-foreground;
+  }
+  :is(.orz-select-trigger, .orz-select-button):disabled .orz-select-icon {
+    @apply text-[inherit];
   }
 
   .orz-select-content {

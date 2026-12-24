@@ -57,8 +57,9 @@ describe("FenceFrame", () => {
     const tools = slot(container, "fence-tools");
     expect(slot(tools as Element, "fence-lang")?.textContent).toBe("ts");
     const copy = screen.getByRole("button", { name: "Copy" });
-    // Copy takes the strip's colour, as it takes a header's.
-    expect(partCascaded(copy, "color")).toBeUndefined();
+    // Copy takes the strip's colour, as it takes a header's: a ghost button mixes its ink from the
+    // one around it.
+    expect(partCascaded(copy, "color")).toMatch(/\bcurrentcolor\b/i);
     // The strip is no bar: Copy keeps its size.
     expect(readPart(copy, "button")?.size).toBe("icon-xs");
     expect(slot(container, "content-header")).toBeNull();

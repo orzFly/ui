@@ -318,9 +318,7 @@ describe("Toolbar's row", () => {
       {},
       bare("toolbar-item", {}, {}, row),
     );
-    expect(buttonCascaded(command, "transition-property")).toBe(
-      drawnBy("transition-all", "transition-property"),
-    );
+    expect(buttonCascaded(command, "transition")).toContain("box-shadow");
     row.setAttribute("data-relayout", "");
     expect(buttonCascaded(command, "transition-property")).toBe("none");
   });

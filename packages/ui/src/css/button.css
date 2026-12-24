@@ -5,83 +5,132 @@
    is read inline, its values written in, so the CSS reads nothing an app's Tailwind may leave
    off the page.
 
+   A button is a block: the primary and the destructive one filled in their colour, the secondary
+   in the card's own. An outline is a rim with nothing in it, and a ghost is bare until the pointer
+   comes. Held down, open on its menu or kept on, each of them sinks: its lift goes and a shade
+   pools under its top edge.
+
    Of two rules that clash the later wins, so they come in this order: the base, a look, a size, an
-   intent, then what a look and a size or an intent draw together. A pair drawn together weighs as
-   one class (`:where()`), so a look's own states still win over it. */
+   intent, the states every look shares. What differs on dark is a value, set on the button itself
+   and read by its states: a `dark:` class weighs more than a state does, so one written for the
+   button at rest would hold it there under the pointer. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-button {
-    @apply items-center justify-center rounded-control border border-transparent text-ui font-medium transition-all outline-none select-none focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+    /* A coloured face's steps, worked out from the --orz-primary of the button itself, so they
+       follow its intent. Held, it is shaded with its own colour taken down (18% of the way to 0.38
+       of it): the page's ink has a hue of its own, and turned a brown olive and a red grey. */
+    --orz-button-hover: color-mix(
+      in oklab,
+      var(--orz-primary),
+      var(--orz-card) 14%
+    );
+    --orz-button-held: oklab(
+      from var(--orz-primary) calc(l * 0.888) calc(a * 0.888) calc(b * 0.888)
+    );
+    /* What the pointer lays over a button with no face of its own. */
+    --orz-button-wash: var(--orz-color-tone-2);
+    /* And what one is shaded with while it is held. */
+    --orz-button-shade: var(--orz-color-pressed);
+    --orz-button-pad: --spacing(3);
+    @apply items-center justify-center gap-1.5 rounded-control px-(--orz-button-pad) text-ui font-medium outline-none select-none focus-visible:focus-ring disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+    transition:
+      background-color var(--orz-duration-state),
+      color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state),
+      opacity var(--orz-duration-state),
+      translate var(--orz-duration-press);
+  }
+  .orz-button {
+    @variant dark {
+      --orz-button-hover: oklch(from var(--orz-primary) calc(l + 0.045) c h);
+    }
+  }
+  /* An icon carries its own air, so the side it stands on gives some back. */
+  .orz-button:where(:has([data-icon="inline-start"])) {
+    padding-left: calc(var(--orz-button-pad) - --spacing(0.75));
+  }
+  .orz-button:where(:has([data-icon="inline-end"])) {
+    padding-right: calc(var(--orz-button-pad) - --spacing(0.75));
+  }
+  /* The whole key drops, its words with it, and nothing round it moves. One that opens something
+     stays put: what it opens is placed on it while it is held, and would land a pixel off. */
+  .orz-button:where(:not(.orz-button--variant-link)) {
+    @apply contrast-edge active:not-aria-[haspopup]:translate-y-(--orz-translate-press);
   }
 
-  /* A button is drawn raised and sinks while held or open, both inside its box, so it stands as
-     tall as a field beside it. Its keys are never the white a field is typed into: the primary
-     one is the primary itself, reversed (theme.css, --color-primary-hover), which a tint of it
-     could not stand apart from the page in every palette. Held, every key goes darker, as
-     anything pressed does, and an outline key takes the held step. One that stays down, open on
-     its menu, also steps its edge toward the words, so it reads apart from the primary; a press
-     that lets go at once keeps its edge. */
-  .orz-button--variant-default {
-    @apply bg-primary text-primary-foreground shadow-raised-solid hover:bg-primary-hover active:not-aria-[haspopup]:translate-y-(--orz-translate-press) active:bg-primary-held active:shadow-pressed aria-expanded:bg-primary-held aria-expanded:shadow-pressed;
+  /* The destructive button is the primary one in the danger intent, below. */
+  :is(.orz-button--variant-default, .orz-button--variant-destructive) {
+    @apply bg-primary font-semibold text-primary-foreground shadow-raised-solid hover:bg-(--orz-button-hover) active:bg-(--orz-button-held) active:shadow-pressed-solid aria-expanded:bg-(--orz-button-held) aria-expanded:shadow-pressed-solid aria-pressed:bg-(--orz-button-held) aria-pressed:shadow-pressed-solid;
+  }
+  .orz-button--variant-secondary {
+    @apply bg-raised text-foreground shadow-raised hover:bg-raised-hover hover:shadow-raised-hover active:bg-raised-held active:shadow-raised-held aria-expanded:bg-raised-held aria-expanded:shadow-raised-held aria-pressed:bg-raised-held aria-pressed:shadow-raised-held;
   }
   .orz-button--variant-outline {
-    @apply border-key-edge bg-key shadow-raised hover:bg-key-hover hover:text-foreground active:not-aria-[haspopup]:translate-y-(--orz-translate-press) active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed;
+    --orz-button-wash: var(--orz-color-tone-1);
+    @apply text-foreground inset-ring inset-ring-field-edge hover:bg-(--orz-button-wash) active:bg-(--orz-button-shade) active:shadow-pressed aria-expanded:bg-(--orz-button-shade) aria-expanded:shadow-pressed aria-pressed:bg-(--orz-button-shade) aria-pressed:shadow-pressed;
   }
-  /* The secondary button ranks between the primary, solid, and an outline key, grey: the
-     primary's tint, edged in it, its words the primary's ink (theme.css, --color-tint-edge). It
-     steps as a key does, through more of the primary under the pointer and more again held down
-     (on dark, back toward the card), and open on its menu it stays held, its edge a step further
-     into the primary. The destructive button is the secondary in the danger intent, so a tint
-     of a status colour is drawn one way, ranked as the secondary is; its words keep more of the
-     red than the foreground mixed into it before did, and read on it in every palette as the
-     tint's do (test/intent-contrast.test.ts). */
-  .orz-button--variant-secondary,
-  .orz-button--variant-destructive {
-    @apply border-tint-edge bg-tint text-tint-ink shadow-raised hover:bg-tint-hover active:not-aria-[haspopup]:translate-y-(--orz-translate-press) active:bg-tint-held active:shadow-pressed aria-expanded:border-tint-held-edge aria-expanded:bg-tint-held aria-expanded:shadow-pressed;
-  }
-  .orz-button--variant-destructive {
-    --orz-primary: var(--orz-destructive);
-    --orz-button-ink: var(--orz-destructive-ink);
-  }
-  /* A ghost button is bare until the pointer comes to it, then a key as an outline button is,
-     and held down it sinks as one does. Tailwind writes aria-* after hover:, so one open on its
-     menu stays held under the pointer. Staying on and being the current page come after
-     aria-invalid, below, as Tailwind writes them. */
+  /* A ghost is a step quieter than the words it stands among, whatever ink its bar gives them, and
+     takes the page's ink with a face under it. Tailwind writes aria-* after hover: and active:, so
+     one open on its menu, or kept on, stays held under the pointer. */
   .orz-button--variant-ghost {
-    @apply hover:border-key-edge hover:bg-key hover:text-foreground hover:shadow-raised active:not-aria-[haspopup]:translate-y-(--orz-translate-press) active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed;
+    @apply text-[color-mix(in_oklab,currentColor,var(--orz-muted-foreground)_60%)] hover:bg-(--orz-button-wash) hover:text-foreground active:bg-(--orz-button-shade) active:text-foreground active:shadow-pressed aria-expanded:bg-(--orz-button-shade) aria-expanded:text-foreground aria-expanded:shadow-pressed aria-pressed:bg-(--orz-button-shade) aria-pressed:text-foreground aria-pressed:shadow-pressed;
+  }
+  /* A link to the page on screen is a block, as the current tab is; held, only its lift goes. */
+  .orz-button--variant-ghost[aria-current="page"] {
+    @apply bg-card font-semibold text-foreground shadow-raised active:bg-card active:shadow-raised-held;
   }
   .orz-button--variant-link {
-    @apply text-primary-ink underline-offset-4 hover:underline;
+    @apply text-primary-ink decoration-1 underline-offset-[3px] hover:underline;
   }
 
-  /* A smaller part caps the control radius rather than taking a token of its own, so it follows
-     the token down. Each size draws its icons as large as its text. */
-  .orz-button--size-default {
-    @apply gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2;
+  /* Each size draws its icons as large as its text. A small one takes the small corner, but on
+     touch, where every size is a field's height, a field's. */
+  .orz-button--variant-ghost:where(.orz-button--size-default) {
+    --orz-button-pad: --spacing(2.5);
   }
   .orz-button--size-xs {
-    @apply gap-1 rounded-[min(var(--orz-radius-control),8px)] px-2 text-ui-sm has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3;
+    --orz-button-pad: --spacing(2);
+    @apply gap-1 rounded-chip text-ui-sm touch:rounded-control [&_svg:not([class*='size-'])]:size-3;
   }
   .orz-button--size-sm {
-    @apply gap-1 rounded-[min(var(--orz-radius-control),8px)] px-2.5 text-ui-sm has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5;
+    --orz-button-pad: --spacing(2.25);
+    @apply gap-1 rounded-chip text-ui-sm touch:rounded-control [&_svg:not([class*='size-'])]:size-3.5;
   }
+  /* A call to action that stands alone, among running text rather than controls. */
   .orz-button--size-lg {
-    @apply gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2;
+    --orz-button-pad: --spacing(4.5);
+    @apply text-prose-sm;
+  }
+  :is(
+    .orz-button--size-icon,
+    .orz-button--size-icon-xs,
+    .orz-button--size-icon-sm,
+    .orz-button--size-icon-lg
+  ) {
+    --orz-button-pad: 0px;
   }
   .orz-button--size-icon-xs {
-    @apply rounded-[min(var(--orz-radius-control),8px)] [&_svg:not([class*='size-'])]:size-3;
+    @apply rounded-chip touch:rounded-control [&_svg:not([class*='size-'])]:size-3;
   }
   .orz-button--size-icon-sm {
-    @apply rounded-[min(var(--orz-radius-control),8px)] [&_svg:not([class*='size-'])]:size-3.5;
+    @apply rounded-chip touch:rounded-control [&_svg:not([class*='size-'])]:size-3.5;
+  }
+  /* In a field's well: quiet, its corner the well's less the room round it. As heavy as the corner
+     a size takes on touch, and after it. */
+  .orz-button.orz-field-button {
+    @apply rounded-[calc(var(--orz-radius-control)-3px)];
+  }
+  .orz-field-button {
+    @apply text-muted-foreground;
   }
 
-  /* An intent stands a status colour in for the primary, so every look that draws in the
-     primary draws in it instead: solid, the tint. The tint and the key's steps are worked out
-     on the button itself, so they follow it. A link's words and a key's icon are written in the
-     colour, not filled with it, so they take its ink, which reads. */
+  /* An intent stands a status colour in for the primary, so every look that draws in the primary
+     draws in it instead: a solid face and its steps, a link. */
   .orz-button--intent-success {
     --orz-primary: var(--orz-success);
     --orz-button-ink: var(--orz-success-ink);
@@ -90,82 +139,102 @@
     --orz-primary: var(--orz-warning);
     --orz-button-ink: var(--orz-warning-ink);
   }
-  .orz-button--intent-danger {
+  :is(.orz-button--intent-danger, .orz-button--variant-destructive) {
     --orz-primary: var(--orz-destructive);
     --orz-button-ink: var(--orz-destructive-ink);
+    --orz-button-held: oklab(
+      from var(--orz-primary) calc(l * 0.907) calc(a * 0.907) calc(b * 0.907)
+    );
   }
-
   /* A status colour brings no foreground of its own, and the primary's may not read on it
-     (Prohibitorum Citrus's dark ink on its red): the words are reversed out of the colour
-     itself. */
-  .orz-button--variant-default:where(
+     (Prohibitorum Citrus's dark ink on its red): the words, and the light along the face's top
+     edge, are reversed out of the colour itself. */
+  :is(
     .orz-button--intent-success,
     .orz-button--intent-warning,
-    .orz-button--intent-danger
+    .orz-button--intent-danger,
+    .orz-button--variant-destructive
   ) {
-    @apply text-reversed;
+    --orz-primary-foreground: --theme(--color-reversed inline);
+    --orz-button-wash: color-mix(in oklab, var(--orz-primary) 8%, transparent);
   }
-  /* Neither key draws the primary, so neither draws the intent's colour as a fill: an outline
-     key stays grey, a bare one bare. Its icon takes the colour's own ink, and its words the
-     tint's, which read under the pointer as well. */
-  .orz-button:where(
+  /* No other look is filled, so none is filled with the intent's colour: its ink is in the words,
+     and the icon beside them, in every state. */
+  :is(
+    .orz-button--variant-secondary,
     .orz-button--variant-outline,
-    .orz-button--variant-ghost
-  ):where(
-    .orz-button--intent-success,
-    .orz-button--intent-warning,
-    .orz-button--intent-danger
-  ) {
-    @apply text-tint-ink hover:text-tint-ink aria-expanded:text-tint-ink [&_svg]:text-(--orz-button-ink);
-  }
-  .orz-button--variant-link:where(
+    .orz-button--variant-ghost,
+    .orz-button--variant-link
+  ):is(
     .orz-button--intent-success,
     .orz-button--intent-warning,
     .orz-button--intent-danger
   ) {
     @apply text-(--orz-button-ink);
   }
+  /* With no face of their own, these two are washed in the colour under the pointer, on any layer: the
+     words go halfway to the page's ink there, or a red on red would not read. Held, one keeps the
+     wash on light, where a grey over it would take the words' room again, and sinks into it. */
+  :is(.orz-button--variant-outline, .orz-button--variant-ghost):is(
+    .orz-button--intent-success,
+    .orz-button--intent-warning,
+    .orz-button--intent-danger
+  ) {
+    --orz-button-ink-lit: color-mix(
+      in oklab,
+      var(--orz-button-ink),
+      var(--orz-foreground) 50%
+    );
+    --orz-button-shade: var(--orz-button-wash);
+    @apply hover:text-(--orz-button-ink-lit) active:text-(--orz-button-ink-lit) aria-expanded:text-(--orz-button-ink-lit) aria-pressed:text-(--orz-button-ink-lit);
+  }
+  :is(.orz-button--variant-outline, .orz-button--variant-ghost):is(
+    .orz-button--intent-success,
+    .orz-button--intent-warning,
+    .orz-button--intent-danger
+  ) {
+    @variant dark {
+      --orz-button-shade: var(--orz-color-pressed);
+    }
+  }
+
+  .orz-button:disabled {
+    @apply text-muted-foreground/70 shadow-none dark:text-muted-foreground;
+  }
+  :is(
+    .orz-button--variant-default,
+    .orz-button--variant-destructive,
+    .orz-button--variant-secondary
+  ):disabled {
+    @apply bg-tone-2 dark:bg-tone-1;
+  }
+  .orz-button--variant-outline:disabled {
+    @apply inset-ring-hairline;
+  }
 
   .orz-button {
-    @apply aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive;
-  }
-  /* One that stays on (`aria-pressed`) is the held key at rest, so no caller draws it. One that
-     is a link to the page on screen marks it as current. */
-  .orz-button--variant-ghost {
-    @apply aria-pressed:pressed-cue aria-[current=page]:bg-muted;
+    @apply aria-invalid:inset-ring-[1.5px] aria-invalid:inset-ring-destructive;
   }
 }
 
 @layer orz.context {
-  /* In a button group the faces join at the control radius, which a small button otherwise
-     caps. It weighs one class, `:where()` round the group: a split button's halves square the
-     side where they meet (split-button.css), and win at every size. */
-  :where(.orz-button-group)
-  .orz-button:where(
-    .orz-button--size-xs,
-    .orz-button--size-sm,
-    .orz-button--size-icon-xs,
-    .orz-button--size-icon-sm
-  ) {
-    @apply rounded-control;
-  }
-
   /* On the lid or the foot of a frame in an intent (FrameBar), whose words take the intent's
-     ink, a flat or an outline command rests in the foreground, so the frame lends it no intent;
-     a primary or a secondary key, or one with an intent of its own, keeps its look. It weighs
-     nothing, `:where()` round all of it: any other look's rule that colours a command there wins
-     over it, a toolbar's command toggled on (toolbar.css, `pressed-cue`) and InfoPopover's
-     trigger in its muted colour (info-popover.css). */
+     ink, a bare command rests in the foreground, so the frame lends it no intent, unless it has
+     one of its own. It weighs nothing, `:where()` round all of it: any other look's rule that
+     colours a command there wins over it, a toolbar's command toggled on (toolbar.css) and
+     InfoPopover's trigger in its muted colour (info-popover.css). */
   :where(
     .orz-frame-bar--intent-success,
     .orz-frame-bar--intent-warning,
     .orz-frame-bar--intent-danger
   )
-  :where(.orz-button--variant-ghost, .orz-button--variant-outline):where(
+  :where(.orz-button--variant-ghost):where(
     :not(
       .orz-button--intent-success,
       .orz-button--intent-warning,
-      .orz-button--intent-danger
+      .orz-button--intent-danger,
+      .orz-field-button,
+      :disabled
     )
   ) {
     @apply text-foreground;

@@ -238,7 +238,11 @@ export function OverlayKinds() {
                   </form>
                 </PopoverContent>
               </Popover>
-              <Button variant="destructive" onClick={() => setRevoking(true)}>
+              <Button
+                variant="outline"
+                intent="danger"
+                onClick={() => setRevoking(true)}
+              >
                 Revoke…
               </Button>
               <ConfirmDialog

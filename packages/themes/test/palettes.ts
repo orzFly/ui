@@ -61,26 +61,6 @@ const EXEMPT: Record<string, Record<string, number>> = {
     "prohibitorum light lavender": 4.37,
     "prohibitorum dark nord": 4.37,
   },
-  // A dark tag's fill holds 24% of its colour until batch 2 of UI-589 takes it
-  // to 18% with badge.css, and these mixes read at 4.5:1 there.
-  "tag-blend": {
-    "solarized dark default": 4.46,
-    "vs dark default": 4.45,
-    "gruvbox dark default": 4.46,
-    "dracula dark default": 4.42,
-    "nord dark default": 4.45,
-    "one-dark dark default": 4.42,
-    "monokai dark default": 4.47,
-    "afterglow dark default": 4.45,
-  },
-  // Solved against a 24% fill, Frappé's red turns pale enough to come near its
-  // neighbours; at 18% it parts again.
-  "tags-apart": {
-    "catppuccin dark frappe": 0.033,
-    "catppuccin dark frappe amoled": 0.033,
-    "catppuccin dark frappe-gray": 0.032,
-    "catppuccin dark frappe-gray amoled": 0.032,
-  },
 };
 
 /**

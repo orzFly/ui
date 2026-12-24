@@ -1,14 +1,15 @@
 /* RadioGroup's default look: its options in a column, a step apart, and on touch the touch spacing
    apart, centre to centre, the gap what the 16px radio leaves of it, so no two hit areas
    overlap. Only the rows: a caller who lays the options in a row sets how far apart they stand.
-   An option is a round box drawn as a Checkbox is, in the field's fill, edged in the input
-   colour and sunk into the page; chosen, it is the primary itself, edge and all, its dot in the
-   primary's foreground. Invalid, its edge and a ring are the destructive colour. Inline-level, as
-   Checkbox is, so the hidden input Radix adds inside a form lands on the radio rather than on the
-   line below it. */
+   An option is a round box drawn as a Checkbox is, a pit in the field's fill with the full edge
+   colour round it, darker under the pointer; chosen, it is a flat chip of the primary, its dot in
+   the primary's foreground. Invalid, its rim is the destructive colour, and chosen, with no rim to
+   colour, the chip itself is. Inline-level, as Checkbox is, so the hidden input Radix adds inside a
+   form lands on the radio rather than on the line below it. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-radio-group {
@@ -16,10 +17,22 @@
   }
 
   .orz-radio-group-item {
-    @apply inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-input bg-field shadow-sunken transition-colors outline-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 data-[state=checked]:border-primary data-[state=checked]:bg-primary;
+    @apply contrast-edge inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full bg-field inset-ring inset-ring-input shadow-sunken outline-none enabled:data-[state=unchecked]:hover:bg-card enabled:data-[state=unchecked]:hover:inset-ring-[1.5px] enabled:data-[state=unchecked]:hover:inset-ring-foreground focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50;
+    transition:
+      background-color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state);
+  }
+  .orz-radio-group-item[aria-invalid="true"] {
+    --orz-primary: var(--orz-destructive);
+    --orz-primary-foreground: --theme(--color-reversed inline);
+    @apply bg-[color-mix(in_oklab,var(--orz-color-field),var(--orz-destructive)_6%)] inset-ring-[1.5px] inset-ring-destructive enabled:data-[state=unchecked]:hover:inset-ring-destructive;
+  }
+  .orz-radio-group-item[data-state="checked"] {
+    @apply bg-primary inset-ring-0 shadow-none;
   }
 
+  /* 6px in the 8px its base gives it. */
   .orz-radio-group-indicator {
-    @apply rounded-full bg-primary-foreground;
+    @apply contrast-edge scale-75 rounded-full bg-primary-foreground;
   }
 }

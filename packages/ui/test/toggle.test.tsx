@@ -24,14 +24,13 @@ const drawsOf = (name: string, property: string, looks: PartQuery = {}) =>
   partCascaded(screen.getByRole("button", { name }), property, looks);
 
 describe("Toggle", () => {
-  it("is a key at rest, a step lighter under the pointer and sunk while held", () => {
+  it("is a block at rest, raised under the pointer and sunk while held", () => {
     render(<Toggle>#ci</Toggle>);
     const toggle = screen.getByRole("button", { name: "#ci" });
     expect(readPart(toggle, "toggle")).toEqual({});
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     for (const [classes, property] of [
-      ["bg-key", "background-color"],
-      ["border-key-edge", "border-color"],
+      ["bg-raised", "background-color"],
       ["shadow-raised", "--tw-shadow"],
       ["rounded-chip", "border-radius"],
       ["px-2", "padding-left"],
@@ -40,14 +39,18 @@ describe("Toggle", () => {
       expect(drawsOf("#ci", property), classes).toBe(
         drawn("toggle", classes, property),
       );
-    expect(drawsOf("#ci", "background-color", { hover: true })).toBe(
-      drawn("toggle", "hover:bg-key-hover", "background-color", {
-        hover: true,
-      }),
-    );
     for (const [classes, property] of [
-      ["active:bg-key-held", "background-color"],
+      ["hover:bg-raised-hover", "background-color"],
+      ["hover:shadow-raised-hover", "--tw-shadow"],
+      ["hover:text-foreground", "color"],
+    ])
+      expect(drawsOf("#ci", property, { hover: true }), classes).toBe(
+        drawn("toggle", classes, property, { hover: true }),
+      );
+    for (const [classes, property] of [
+      ["active:bg-pressed", "background-color"],
       ["active:shadow-pressed", "--tw-shadow"],
+      ["active:translate-y-(--orz-translate-press)", "--tw-translate-y"],
     ])
       expect(drawsOf("#ci", property, { active: true }), classes).toBe(
         drawn("toggle", classes, property, { active: true }),
@@ -62,7 +65,7 @@ describe("Toggle", () => {
     );
   });
 
-  it("stays held while on, under the pointer too, its edge darkened and its words the foreground", () => {
+  it("stays sunk while on, under the pointer too, its words the foreground", () => {
     render(<Toggle defaultPressed>#fetch</Toggle>);
     expect(
       screen
@@ -71,8 +74,7 @@ describe("Toggle", () => {
     ).toBe("true");
     for (const looks of [{}, { hover: true }] as const)
       for (const [classes, property] of [
-        ["aria-pressed:bg-key-held", "background-color"],
-        ["aria-pressed:border-key-held-edge", "border-color"],
+        ["aria-pressed:bg-pressed", "background-color"],
         ["aria-pressed:text-foreground", "color"],
         ["aria-pressed:shadow-pressed", "--tw-shadow"],
       ])

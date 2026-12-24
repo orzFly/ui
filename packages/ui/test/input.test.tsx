@@ -5,11 +5,10 @@ import { readPart } from "../src/names/index.ts";
 import { drawn, partCascaded } from "./part-css.ts";
 
 // A flush field leaves its frame and its inline padding to the row that holds it (a composer's
-// To and Subject). It weighs as the field's own class, as the class list it replaced did, so
-// the field's states, which weigh more, still draw on it.
+// To and Subject): it is words alone but in the states that need a mark.
 
 const FRAME: [property: string, framed: string, flush: string][] = [
-  ["border-width", "border", "border-0"],
+  ["--tw-inset-ring-shadow", "inset-ring", "inset-ring-0"],
   ["background-color", "bg-field", "bg-transparent"],
   ["padding-left", "px-2.5", "px-0"],
   ["padding-right", "px-2.5", "px-0"],
@@ -17,7 +16,7 @@ const FRAME: [property: string, framed: string, flush: string][] = [
 ];
 
 describe("Input flush", () => {
-  it("draws no frame and no inline padding", () => {
+  it("draws no rim, no fill and no inline padding", () => {
     render(
       <>
         <Input aria-label="Framed" />
@@ -39,17 +38,29 @@ describe("Input flush", () => {
     }
   });
 
-  it("still takes the disabled fill and the invalid ring", () => {
-    render(<Input aria-label="Flush" flush disabled aria-invalid />);
+  it("rings its words off them, and marks them invalid by the ground behind them", () => {
+    render(<Input aria-label="Flush" flush aria-invalid />);
+    const field = screen.getByRole("textbox");
+    // No rim to lie on, nor to colour: one would run through the first letter.
+    expect(partCascaded(field, "outline-offset", { focusVisible: true })).toBe(
+      drawn("input", "outline-offset-(--orz-focus-offset)", "outline-offset"),
+    );
+    expect(partCascaded(field, "--tw-inset-ring-shadow")).toBe(
+      drawn("input", "inset-ring-0", "--tw-inset-ring-shadow"),
+    );
+    expect(partCascaded(field, "background-color")).toBe(
+      drawn("input", "bg-(--orz-field-flag)", "background-color"),
+    );
+  });
+
+  it("stays words alone while disabled", () => {
+    render(<Input aria-label="Flush" flush disabled />);
     const field = screen.getByRole("textbox");
     expect(partCascaded(field, "background-color")).toBe(
-      drawn("input", "disabled:bg-input/10", "background-color", {
-        tag: "input",
-        attributes: { disabled: "" },
-      }),
+      drawn("input", "bg-transparent", "background-color"),
     );
-    expect(partCascaded(field, "--tw-ring-shadow")).toBe(
-      drawn("input", "ring-1", "--tw-ring-shadow"),
+    expect(partCascaded(field, "color")).toBe(
+      drawn("input", "text-muted-foreground", "color"),
     );
   });
 });

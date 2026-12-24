@@ -17,7 +17,8 @@ export function QuestionDialog() {
     <div className="grid min-w-0 gap-3">
       <p className="truncate text-ui">{THREAD.subject}</p>
       <Button
-        variant="destructive"
+        variant="outline"
+        intent="danger"
         className="justify-self-start"
         onClick={() => setOpen(true)}
       >

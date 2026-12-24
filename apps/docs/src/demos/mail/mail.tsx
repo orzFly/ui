@@ -1019,7 +1019,7 @@ export function Mail() {
               <Button
                 size="lg"
                 onClick={() => compose()}
-                className="absolute right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 rounded-2xl shadow-lg active:shadow-pressed md:hidden"
+                className="absolute right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 rounded-2xl shadow-lg active:shadow-pressed-solid md:hidden"
               >
                 <SquarePenIcon />
                 Compose

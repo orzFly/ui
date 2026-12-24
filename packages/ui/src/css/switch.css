@@ -1,17 +1,42 @@
-/* Switch's default look. Off, a field, as an input and a box to tick are, the knob a key standing
-   in it; on, the primary itself, edge and all, as a box ticked is. The knob is inset 2px (border
-   and gap) inside the track, so its corner is the track's less 2px and the two curves stay
-   concentric. */
+/* Switch's default look: a groove the knob slides in, filled with the primary while on. The base
+   places the knob a pixel in from inside a 1px edge; there is no edge, so the groove is padded by
+   that pixel instead, and the knob stands 2px off its end either way.
+
+   On dark the primary is nearly white, and so is the knob: the groove filled with it is taken
+   part of the way back to its floor, or the two would read as one shape. There the knob sinks
+   while pressed; `translate` holds its place along the groove, so the press is a `transform`. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-switch {
-    @apply inline-flex shrink-0 cursor-pointer items-center rounded-control border border-input transition-all outline-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 shadow-sunken data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=unchecked]:bg-field;
+    --orz-switch-on: var(--orz-primary);
+    --orz-switch-knob: var(--orz-card);
+    @apply contrast-edge inline-flex shrink-0 cursor-pointer items-center rounded-full bg-[color-mix(in_oklab,var(--orz-color-groove),var(--orz-input)_45%)] px-px shadow-pressed outline-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-(--orz-switch-on) dark:shadow-sunken;
+    transition: background-color var(--orz-duration-state);
+  }
+
+  .orz-switch {
+    @variant dark {
+      --orz-switch-on: color-mix(
+        in oklab,
+        var(--orz-primary) 63%,
+        var(--orz-color-groove)
+      );
+      --orz-switch-knob: oklch(from var(--orz-foreground) calc(l + 0.035) c h);
+    }
   }
 
   .orz-switch-thumb {
-    @apply block rounded-[max(0px,calc(var(--orz-radius-control)-2px))] border border-key-edge bg-key shadow-raised [filter:drop-shadow(var(--orz-shadow-lift))] ring-0 transition-transform;
+    transition: translate 160ms cubic-bezier(0.3, 1.4, 0.5, 1);
+    @apply contrast-edge block rounded-full bg-(--orz-switch-knob) shadow-lift motion-reduce:transition-none;
+  }
+  :where(.orz-switch):active .orz-switch-thumb {
+    @variant dark {
+      transform: translateY(var(--orz-translate-press));
+      @apply shadow-pressed;
+    }
   }
 }

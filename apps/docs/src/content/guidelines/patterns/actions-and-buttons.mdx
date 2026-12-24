@@ -76,18 +76,21 @@ toast takes it back.
 | A second action nearly as wanted, which the reader may take instead: Save draft, Schedule | `secondary` |
 | An alternative or a way back beside it: Cancel, Back, Discard changes | `outline` |
 | A repeated or toolbar action, usually an icon: Bold, Copy, Close | `ghost` |
-| An action that deletes or discards | `destructive`, see [Destructive actions](/guidelines/patterns/destructive-actions/) |
+| The answer that deletes or discards, in the question that asks first | `destructive`, see [Destructive actions](/guidelines/patterns/destructive-actions/) |
+| The button that opens that question, on the page or in a row: Revoke…, Delete workspace… | `outline` with `intent="danger"` |
 | A navigation that looks like a link inside prose or a table | `link`, or a real `<a>` through `asChild` |
 
-The variants rank. `default` is the primary itself, its words reversed out of it; `secondary` is a
-tint of the primary, edged in it, so it reads as an action of the same kind one step down;
-`outline` is a plain key in the card's colour, which any surface can hold several of; `ghost` is bare until the pointer
-reaches it. `destructive` is `secondary` in the destructive colour.
+The variants rank. `default` is a block of the primary itself, its words reversed out of it;
+`secondary` is a block in the card's own colour, raised as the primary is, one step down; `outline`
+is a rim with nothing in it, which any surface can hold several of; `ghost` is bare until the
+pointer reaches it. `destructive` is `default` in the destructive colour, so a surface has one of the
+two, never both.
 
 <Example of={ButtonVariants} />
 
-Each row is taken from a demo: the Settings profile form's footer, the Mail toolbar, an access
-token's row, and a failed run on the pull request's timeline, whose **Details** is a link.
+Each row is a place in an app: a profile form's footer, a release being drafted, a mail toolbar,
+the answers to a question that revokes an access token, and a failed run on a pull request's
+timeline, whose **Details** is a link.
 
 The size follows the surface rather than the action: `default` in forms and dialogs, `sm` in dense
 rows and table cells, and `lg` only for a call to action that stands alone.
@@ -100,9 +103,8 @@ a new tab and shows its address; an action that changes something is a button.
 An action whose outcome is good, risky or a loss in itself, such as approving, asking for changes
 or rejecting, can say so in colour as well as in words: `intent` stands the palette's `success`,
 `warning` or `destructive` (`danger`) colour in for the primary, in whichever variant the button
-has. `default` is filled with it, its words reversed out of it; `secondary` is its tint, edged in
-it, its words in its ink; `outline` and `ghost` keep their own look, with the icon in the colour.
-A `DropdownMenuItem` takes the same `intent`, its words and its icon in the colour, so a verdict
+has. `default` is filled with it, its words reversed out of it; `secondary`, `outline` and `ghost`
+keep their own look, with the words and the icon in the colour. A `DropdownMenuItem` takes the same `intent`, its words and its icon in the colour, so a verdict
 offered in a menu reads as it does on a button, and a toolbar command or segment that moves into
 the `⋯` keeps its colour there.
 
@@ -115,8 +117,8 @@ theirs. Press one: the review is decided at once, and its badge says how.
 <Example of={ReviewVerdict} />
 
 Where the verdict is chosen and then sent with something else, a comment here, it is not an action
-yet: it is a `SegmentedControl` whose segments carry the intents, the chosen one held in its
-colour's tint, and the one primary is **Submit review**, in the primary's own colour. Nothing
+yet: it is a `SegmentedControl` whose segments carry the intents, the chosen one a block with a
+breath of its colour, and the one primary is **Submit review**, in the primary's own colour. Nothing
 happens until it is pressed, and the verdict can change until then.
 
 - Give an intent to an action whose result is itself good news, a risk or a loss. Most buttons
@@ -124,7 +126,7 @@ happens until it is pressed, and the verdict can change until then.
   red that means "gone".
 - The words carry the verdict, and the colour backs them up: "Approve", "Request changes",
   "Reject", never three coloured "OK"s.
-- An action that deletes stays `destructive`, which is `secondary` in the `danger` intent, as
+- The answer that deletes stays `destructive`, which is `default` in the `danger` intent, as
   [Destructive actions](/guidelines/patterns/destructive-actions/) describes.
 
 ## Overflow

@@ -40,6 +40,21 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   },
   {
     file: "ui/src/css/avatar.base.css",
+    utility: "height: 1.6875rem",
+    reason: "a hexagon's is 9/8 of its width, an avatar's size",
+  },
+  {
+    file: "ui/src/css/avatar.base.css",
+    utility: "height: 2.25rem",
+    reason: "a hexagon's is 9/8 of its width, an avatar's size",
+  },
+  {
+    file: "ui/src/css/badge.css",
+    utility: "rounded-[2px]",
+    reason: "a tag's 7px dot is too small for any corner a token names",
+  },
+  {
+    file: "ui/src/css/avatar.base.css",
     utility: "width: 2.5rem",
     reason: "an avatar's sizes are its picture's, not a control's",
   },

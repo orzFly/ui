@@ -91,16 +91,15 @@ the contrast of the pair in the theme you are looking at.
 | The one main action in view | `bg-primary` | `text-primary-foreground` |
 | What the primary marks as on: a box ticked, a radio chosen, a switch on, a slider's run | `bg-primary` | `text-primary-foreground` |
 | What the primary marks as current: a nav's current place | `bg-tint`, the primary's tint | `text-tint-ink` |
-| A second action beside it: a `secondary` button | `bg-tint`, edged in `border-tint-edge` | `text-tint-ink` |
-| A block that is pressed: an outline button, a select, a toggle | `bg-raised`, `bg-raised-hover` under the pointer | `text-foreground` |
+| A block that is pressed: a `secondary` button, a select, a toggle | `bg-raised`, `bg-raised-hover` under the pointer | `text-foreground` |
 | A hovered, highlighted or open row, with a `state-cue` bar down its leading edge | `bg-highlight` | `text-foreground` |
 | A picked row of a list box, a table or an attachment list: no fill, a `pick-cue` bar of the primary on its leading edge | — | `text-foreground` |
 | Something the user has set that is in force: a `Badge variant="marker"` | `bg-marker` | `text-primary` |
 
 The marker's colours mark one thing: something the user has set that is in force, such as the
 count a toolbar's `⋯` shows of the filters in use inside it. That is a `Badge variant="marker"`,
-edged in a tint of the accent, so it reads beside the one main action without competing with its
-fill.
+words in the accent on a tint of it, so it reads beside the one main action without
+competing with its fill.
 
 <Example of={MailSurfaces} />
 
@@ -171,9 +170,11 @@ where the grouping reads without one.
   has one too: a link in it is `text-primary-ink`.
 - A frame or a card in an `intent` is edged in
   it, its lid or header takes the tint and what it holds a fainter wash, under words in the
-  colour's ink ([Surfaces](/guidelines/foundations/surfaces/)). The one solid fill of a status colour is a
-  button's whose `intent` makes a verdict the action its view is for, as
-  [Actions & buttons](/guidelines/patterns/actions-and-buttons/#a-verdict-in-colour) describes.
+  colour's ink ([Surfaces](/guidelines/foundations/surfaces/)). Two things are filled with a status
+  colour. One is a button whose `intent` makes a verdict the action its view is for, as
+  [Actions & buttons](/guidelines/patterns/actions-and-buttons/#a-verdict-in-colour) describes. The
+  other is a `Badge` in `warning`, as something is waiting for the reader; what passed or failed is
+  over, and stays a tint.
 - `diff-addition` and `diff-deletion` are the added and removed lines of a diff, the colours a
   reader already knows from code review. A diff uses them and nothing else does; a passed run is
   `success`.
@@ -246,23 +247,19 @@ place that is current, which is read rather than pressed, is tinted instead: `bg
 words in `text-tint-ink`, the primary held dark enough on light, and light enough on dark, to read
 on the tint in every palette.
 
-The `secondary` button is the one tint that is pressed. It is edged in the primary
-(`border-tint-edge`), which ranks it between the solid primary and a plain key, and it steps as a key
-does: more of the primary under the pointer (`bg-tint-hover`), more again held down
-(`bg-tint-held`; on dark, back toward the card). A button's or a segment's `intent` stands a status
-colour in for the primary, and every one of these looks follows it: the solid, the tint, its edge
-and its ink.
-
-The plain keys, from an outline button to a segment, are blocks in the card's own colour, told from
-what they stand on by the ring and the short shadow round them. Under the pointer one rises a little,
-and held down it sinks and goes a shade darker, so a theme of your own needs nothing more for them.
+What is pressed and is not the main action is a block in the card's own colour: a `secondary`
+button, a select, a toggle, the chosen segment. It is told from what it stands on by the ring and the
+short shadow round it. Under the pointer one rises a little, and held down it sinks and goes a shade
+darker, so a theme of your own needs nothing more for them. A button's or a segment's `intent` puts a
+status colour in its words and its icon; only a primary button is filled with it.
 
 A token takes an opacity: `bg-primary/10`, `bg-destructive/20`. That is how a tint stays in the
-theme. Text on a tint of its own colour is where contrast fails first. On a faint one
-(`bg-destructive/10`) write in the colour's ink, `text-destructive-ink`; on a deeper one mix the foreground in,
-`text-[color-mix(in_oklab,var(--orz-destructive-ink),var(--orz-foreground)_65%)]`, as `Badge` does. A button in a
-status colour writes its words in that colour's `text-tint-ink`, which holds 4.5:1 on its tint and
-on a key in every built-in palette.
+theme. Text on a tint of its own colour is where contrast fails first, so keep the tint thin and
+write in the colour's ink: `bg-destructive/10` under words in `text-destructive-ink`. That reads on a
+page and on a card. On a popover, a row under the pointer or a picked one the tint adds to a ground
+that has already moved, and the words fall short: put a `Badge` there, whose fill is opaque and the
+same wherever it stands, or mix the foreground into the words,
+`text-[color-mix(in_oklab,var(--orz-destructive-ink),var(--orz-foreground)_65%)]`.
 
 <DoDont>
   <Do show={<MutedSecondaryLine />}>
