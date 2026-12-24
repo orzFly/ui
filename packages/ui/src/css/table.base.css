@@ -7,7 +7,7 @@
    Filling (`data-fill`, on the container, the scroller and the table alike), the container is a
    column taking the rest of a flex column's height, or all of its parent's, and the scroller
    takes the rest of that and scrolls down too, under a header that stays at its top, over the
-   current row's lift; what scrolls under the header is kept clear of it by the head's height,
+   current row's ring; what scrolls under the header is kept clear of it by the head's height,
    or on touch, where a box or a radio in the head makes it the touch spacing, by that. The
    column and its share of the height are here rather than in the look, as an app's own skin
    needs them as much to scroll a table in a pane. A look's rule for what a container holds (a
@@ -19,9 +19,9 @@
    control (a box, a select, a button, a field, a link Button, a TableRowLink) is at least the
    touch spacing tall, so the hit areas of rows one above the other never meet, and a head holding
    a box or a radio is as tall; these come after the prose heights, which they win over at the
-   forced pointer's weight. The current row stacks over the rows round it, so its fill covers the
-   rule above it; it weighs a class less (`:where()`), so a lifted row's stacking
-   (reorder.base.css) wins over it whichever file loads first.
+   forced pointer's weight. The current row is what its ring is placed on (table.css), and stacks over
+   the rows round it, so the ring is whole; it weighs a class less (`:where()`), so a lifted row's
+   stacking (reorder.base.css) wins over it whichever file loads first.
 
    A TableRowLink is positioned, for its hit area: on touch a transparent ::after of the touch
    spacing round its line. Cut short there, it clips only along its line, as a hidden overflow

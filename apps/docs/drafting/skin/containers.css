@@ -80,6 +80,7 @@
 
   /* Nothing here: the place it would take, in the line a drawing gives a thing that could be. */
   .orz-empty-state--orientation-vertical {
+    --orz-background: var(--ds-paper);
     display: grid;
     gap: 6px;
     justify-items: center;

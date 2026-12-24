@@ -41,10 +41,11 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 - Regions are tiled: an app's panes in a `PaneGroup`, a page's modules in a `ModuleGrid`, each
   square and meeting its neighbour on one hairline the group or grid draws. Set no gap, margin,
   corner or shadow between or round them; a pane's `edge` in a group rules off only the phone's
-  one sheet, and a `Masthead` heads the window. A `Card` stands on the page's ground, in a
+  one sheet, and a `Masthead` heads the window. A `NavList`, a `Board` and a `Table` keep their own
+  room from the edges of the pane they fill, so pad none of them at its sides. A `Card` stands on the page's ground, in a
   `ModuleGrid`, never on another card, a pane or a dialog. Inside those go rows (`List`,
   `Table`), links as tiles (`LinkCard variant="tile"`) and blocks in frames; a `LinkCard` drawn
-  as a card is for the ground (Surfaces). A `Board` fills a pane, and its cards are blocks raised
+  as a card is for the ground (Surfaces). A `Board` fills a pane, and its cards are blocks lying
   in its lanes; a column wears its stage's colour (`color`, as a tag's) and folds to a strip
   (`folded`). Tabs that are one block
   among others are `Tabs variant="framed"`; tabs that switch everything a pane shows are

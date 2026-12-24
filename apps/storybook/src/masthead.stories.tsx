@@ -97,8 +97,7 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * The bar across the top of the window, the page scrolling under it: what it holds is drawn on
- * its colour, the current folder underlined under its words, and each control's focus ring
- * inside its edge, the primary key's outside it.
+ * its colour as it is on the page, the current folder a block.
  */
 export const Playground: Story = {};
 

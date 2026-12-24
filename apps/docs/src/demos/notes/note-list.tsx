@@ -130,7 +130,6 @@ export function NoteList({
                     Clear filter
                   </Button>
                 }
-                className="px-4 py-10"
               >
                 Try fewer words, or fewer tags.
               </EmptyState>
@@ -144,7 +143,6 @@ export function NoteList({
                     New note
                   </Button>
                 }
-                className="px-4 py-10"
               >
                 A note is markdown, kept in this tab. Start one with a #
                 heading.

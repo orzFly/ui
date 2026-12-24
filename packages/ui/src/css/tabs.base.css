@@ -14,7 +14,7 @@
    How wide the strip is follows what its store has measured, in attributes TabsList writes:
    - before it is measured (a prerendered page, `data-measured` not yet set), and in a set whose
      tabs run down and never fold, one line as wide as its tabs, cut off at its edge, sideways
-     only, as the current tab reaches over the rule;
+     only, so a tab's own shadow is whole;
    - measured on a toolbar's bar (`data-in-toolbar`: a frame's lid, a Toolbar), one of the bar's
      parts: from nothing it grows into the room the others leave, a thousand times what grows
      beside it, never wider than all its tabs (`--orz-tabs-full`); its least is the bar's floor for
@@ -35,19 +35,16 @@
    not be reached. The other sets' column is the look's (tabs.css says why), so with the look off
    their panels lie in the flow.
 
-   A tab and the ⋯ are at least a control tall; standing in a frame's lid as a band they are the
-   bar's row tall, and on touch the touch spacing, which the pixel each reaches over the bar's
-   rule fits them into. On touch each has its hit area, the touch spacing around it as a
-   transparent ::after (theme.css, `hit-area`), and is at least the touch spacing wide: the tabs'
-   faces join, so one holding only an icon would share a tap with the next. The current tab cut
+   A tab and the ⋯ are at least a control tall; standing on a frame's lid they are the height
+   between the groove's lips, a small control's, and on touch a field's, as a command there is. On
+   touch each has its hit area, the touch spacing around it as a
+   transparent ::after (theme.css, `hit-area`), and is at least the touch spacing wide: the tabs
+   stand 2px apart, so one holding only an icon would share a tap with the next. The current tab cut
    short (`data-cut`) gives up its width down to its words', in a rule an attribute heavier so its
    shrink wins; on touch it keeps the touch spacing, set again in that rule, as the plain rule's
    touch form under a forced pointer (`data-pointer`) weighs less than it. Its words (`data-cut`
    too, from `ownWords`) clip on one line, as the store reads how much they hold from what they
-   clip. On a band and on a pane's line the current tab stands over its neighbours, so its edges
-   are drawn whole over theirs; a band is the tab list's variant (`default`, which only a frame's
-   lid draws), read by a tab below the list and by the ⋯ beside it. A disabled tab takes no
-   pointer.
+   clip. A disabled tab takes no pointer.
 
    A tab in the ⋯ menu, and the ⋯ while nothing is folded, are held out of the flow by the
    overflow machinery, on the element (overflow/util.ts's `outOfFlow`: `data-out-of-flow` and an
@@ -148,19 +145,14 @@
     white-space: nowrap;
   }
 
-  .orz-tabs-list--variant-default .orz-tabs-trigger[data-current],
-  .orz-tabs-list--variant-default ~ .orz-tabs-overflow-trigger[data-current],
-  .orz-tabs-strip[data-pane] .orz-tabs-trigger[data-current],
-  .orz-tabs-strip[data-pane] .orz-tabs-overflow-trigger[data-current] {
-    z-index: 1;
-  }
-
-  /* A band's tabs on a frame's lid, the bar's height. */
-  .orz-frame-bar .orz-tabs-list--variant-default .orz-tabs-trigger,
-  .orz-frame-bar .orz-tabs-list--variant-default ~ .orz-tabs-overflow-trigger {
-    min-height: var(--orz-spacing-row, 1.875rem);
+  /* On a frame's lid. */
+  .orz-frame-bar :is(.orz-tabs-trigger, .orz-tabs-overflow-trigger) {
+    min-height: var(--orz-spacing-control-sm, 1.5rem);
     @variant touch {
-      min-height: var(--orz-spacing-touch, 36px);
+      min-height: var(
+        --orz-spacing-field-touch,
+        max(var(--orz-spacing-control, 1.875rem), 2rem)
+      );
     }
   }
 

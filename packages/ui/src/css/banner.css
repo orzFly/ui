@@ -1,12 +1,15 @@
-/* Banner's default look: the bar across the top of a site or app that its pages scroll under,
-   in the card's colour, ruled off along its foot. It is a little translucent and blurs what
-   scrolls under it; where the browser can blur, it lets more through. */
+/* Banner's default look: the bar across the top of a site or app that its pages scroll under, a
+   piece of the shell, whose colour it hands down. It has no rule along its foot: its colour parts
+   it from the paper, and a soft shade under it says the page goes on beneath. It is a little
+   translucent and blurs what scrolls under it; where the browser can blur, it lets more through. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/shell.css";
 
 @layer orz.default {
   .orz-banner {
-    @apply bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 border-b;
+    @apply bg-sidebar/95 text-sidebar-foreground backdrop-blur supports-[backdrop-filter]:bg-sidebar/88 shell-ground forced-colors:border-b;
+    box-shadow: 0 2px 4px -1px var(--orz-color-tone-2);
   }
 }

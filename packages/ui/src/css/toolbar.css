@@ -1,6 +1,8 @@
-/* Toolbar's default look: a row of commands, 2px apart inside 4px of room, its parts lined up
-   across its middle; a group's commands as far apart as the bar's. Its box and what its layout
-   measures are toolbar.base.css's.
+/* Toolbar's default look: a line of commands on whatever it stands on, 2px apart inside 4px of room,
+   its parts lined up across its middle; a group's commands as far apart as the bar's. Two bare
+   commands keep their words apart by their own padding, and two with a face have only the gap, so a
+   bar that holds one with a face, or a search, sets its parts 6px apart. The bar itself draws
+   nothing. Its box and what its layout measures are toolbar.base.css's.
 
    A Toolbar's root is a toolbar Pane too (unless `pane={false}`), whose look draws its least
    height on touch and its ruled edges; this look sets none of the properties that one does
@@ -26,10 +28,10 @@
      `outOfFlow`, which takes the part's own transition off on the element); a search holding
      the bar (`data-search-takeover`) leaves only itself and the rulers in the row;
    - a command that is a toggle of a group with a selection, which Radix marks `data-state=on`,
-     is held down as a key that stays down is, under the pointer and held too;
+     is held down as a block that stays down is, under the pointer and held too;
    - a menu button that holds a value names it in quiet words, and its ▾ is quiet unless it is
      in an intent, whose colour the Button's look gives its icons;
-   - a rule between groups stands upright, 20px tall, 4px either side, and in the middle of the
+   - a rule between groups stands upright, 18px tall, 6px either side, and in the middle of the
      row: a Separator stretches to its row, and one given a height of its own would stand at the
      row's top;
    - the ⋯ beside a count is as wide as it holds, the count 3px off its ellipsis, and, wider than
@@ -58,6 +60,17 @@
 @layer orz.default {
   .orz-toolbar {
     @apply flex items-center gap-0.5 p-1;
+  }
+  .orz-toolbar:has(
+    :is(
+        .orz-button--variant-default,
+        .orz-button--variant-destructive,
+        .orz-button--variant-secondary,
+        .orz-button--variant-outline,
+        .orz-toolbar-search
+      )
+  ) {
+    @apply gap-1.5;
   }
   .orz-toolbar-row {
     @apply items-center gap-[inherit];
@@ -114,7 +127,7 @@
   }
 
   .orz-toolbar-button[data-state="on"] {
-    @apply pressed-cue;
+    @apply border-transparent bg-pressed text-foreground shadow-pressed;
   }
 
   .orz-toolbar-menu[data-valued] > .orz-toolbar-label {
@@ -128,7 +141,7 @@
   }
 
   .orz-toolbar-separator {
-    @apply mx-1 h-5;
+    @apply mx-1.5 h-4.5;
   }
   .orz-toolbar-separator.orz-separator--orientation-vertical {
     @apply self-center;

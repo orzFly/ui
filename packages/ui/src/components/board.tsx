@@ -98,7 +98,7 @@ export type BoardProps = React.ComponentProps<"div"> & {
   labels?: Partial<BoardLabels>;
   /**
    * How a column with a `color` wears it: the whole lane (`column`, the default) or only its
-   * header (`header`). The band along its top and a folded column's strip take it either way.
+   * header (`header`). The stake before its title and a folded column's strip take it either way.
    */
   tint?: BoardTint;
   /** The ids of the columns folded to a strip. */
@@ -1860,10 +1860,10 @@ function BoardSlide({ engine, store }: { engine: Engine; store: BoardStore }) {
 }
 
 /**
- * A column of the board: a lane tiled across its pane on the sidebar's fill, parted from the next
- * by one hairline, which its cards stand in. `name` is what a move is said to land in, and what
- * its button to fold names; by default its `BoardColumnTitle`'s text. A `color` runs a band of it along the lane's top and tints the
- * lane, or its header (the board's `tint`); `--orz-board-column-color` holds it for a mark of the
+ * A column of the board: a lane, a groove cut into its pane beside the next one, which its cards
+ * lie in. `name` is what a move is said to land in, and what its button to fold names; by default
+ * its `BoardColumnTitle`'s text. A `color` stands as a stake before the title and tints the lane's
+ * floor, or its header's (the board's `tint`); `--orz-board-column-color` holds it for a mark of the
  * app's own in the header.
  */
 function BoardColumn({
@@ -2218,7 +2218,7 @@ function BoardCardsFooter({ style, ...props }: React.ComponentProps<"li">) {
 }
 
 /**
- * A card on the board: a raised box standing in its column's lane. Put its title in a
+ * A card on the board: a block lying in its column's lane. Put its title in a
  * `BoardCardLink`, which takes a click anywhere on the card; controls in it (a `BoardCardSelect`,
  * a menu) keep their own. `name` is what a move says; by default the link's text. A card a
  * control in it moves to another column, a menu's Move to say, takes the focus back on its link

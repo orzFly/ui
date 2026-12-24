@@ -49,9 +49,9 @@ set inside a card, so it is a tile: a quiet fill with no edge of its own.
 |---|---|---|---|
 | Ground | The page, where nothing is tiled over it: under a short stack of cards, round a card on its own | Nothing | Cards in a `ModuleGrid`, a `LinkCard`, a `PreviewCard`, an app's panes in a `PaneGroup`, a sidebar, a page's title line |
 | Surface | A `Card`; a pane the app draws as one; the sheet a page is read on; a `Dialog`, a `Sheet`, a `Popover` | The ground, or over the page for an overlay | A header, text, fields, rows, tiles and frames |
-| Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"`, `List framed` | A surface, in its flow | A lid, a foot, and one block edge to edge between them |
-| Rows and tiles | `List`, `Table`, `NavList`, `LinkCard` with `variant="row"` or `"tile"` | A surface or a frame; a sidebar's `NavList` stands on the ground | Text and controls, never a box |
-| Lane | A `Board`'s `BoardColumn`, on the sidebar's fill, with a little of its stage's colour where it has one | A pane, tiled across it | `BoardCard`s, raised in it |
+| Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"`, `List framed` | A surface, in its flow | A groove round one block, and in the groove a lid and a foot |
+| Rows and tiles | `List`, `Table`, `NavList`, `LinkCard` with `variant="row"` or `"tile"` | A surface or a frame; a sidebar's `NavList` stands on the shell | Text and controls, never a box |
+| Lane | A `Board`'s `BoardColumn`, a groove with a little of its stage's colour in its floor where it has one | A pane, side by side across it | `BoardCard`s, blocks lying in it |
 
 ## What goes inside what
 
@@ -87,8 +87,8 @@ stacked with nothing to say which box each belongs to. What reads as parts of on
 </DoDont>
 
 A box that stands on its own on the ground, such as a column of links beside a page, is a card
-with a header. A frame's grey band is the lid of a block in a surface's flow; standing on the
-ground it reads as a block with its content missing.
+with a header. A frame's lid is the groove round a block in a surface's flow; standing on the
+ground it reads as a groove with its block missing.
 
 **A list of files takes the look of where it stands.** Set among what a card or a pane holds, an
 `AttachmentList` is a frame, its rows under a lid. Standing on the ground beside the page's other
@@ -101,7 +101,7 @@ it is about.
 <Example of={FilesOnTheGround} ground />
 
 **A module whose title says how something stands, "Nightly backup failed" or "Replica db-2 is
-behind", takes the card's `intent`, drawn as a frame's is.** Its edge, header and footer take the
+behind", takes the card's `intent`.** Its edge, header and footer take the
 status colour and its body a wash of it. A module whose title names a thing, with items of several
 statuses in it such as a table of runs, stays neutral and says each status with a `Badge` in its
 row. A merge box whose title is the verdict, as on [Color](/guidelines/foundations/color/), is the
@@ -111,17 +111,17 @@ days needs no green.
 
 ## Panes
 
-**An app's frame is a `PaneGroup`, which tiles the window: from `md` up its panes meet on one
-hairline, square, with no gap between them or round them, each pane that is read or worked on on
-the card, and the sidebar on the sidebar's fill.** A pane is a surface, then, and holds what a card
-holds. A region whose content is modules, a dashboard's or an admin screen's, is no pane: it is a
+**An app's frame is a `PaneGroup`, the shell its panes lie on: from `md` up a sidebar, a status
+bar and the masthead above are the shell itself, and each pane that is read or worked on is a sheet
+of paper on it.** Two sheets meet on one hairline, square, with no gap between them or round them;
+a sidebar needs no line, as its colour parts it, and the sheet that follows one turns its corner
+there. A pane is a surface, then, and holds what a card holds. A region whose content is modules, a dashboard's or an admin screen's, is no pane: it is a
 `ModuleGrid` under the app's masthead, its cards tiled the same way, as the Admin demo's sections
 are. On a phone the app is one sheet, the screen, and its panes are regions of it, ruled off where
 they meet.
 
 A toolbar, a status bar and a window's `WindowTitleBar` are strips along a pane's edge rather than
-boxes: a toolbar and a title bar take the pane's ground, a status bar a quiet band, and each a rule
-of its own
+boxes: a toolbar and a title bar take the pane's ground, a status bar the shell's
 ([Composition](/guidelines/foundations/composition/) names each part).
 
 A site or a tool may head the whole window with a `Masthead`: a bar in the shell's colour, the
@@ -134,8 +134,7 @@ a page scrolls under that heads no window is a `Banner`.
 
 Tabs that switch everything a pane shows below its header, as a release's overview, log and diff
 do in the [Releases demo](/demos/releases/), are a strip of the pane too: `Tabs variant="pane"`
-runs the strip across the pane's row as a quiet band, its rule meeting the pane's sides, the
-current tab cut out of it in the panel's ground with its line along its foot, and the current
+runs the strip across the pane's row, the current tab a block on it, and the current
 panel fills the rest and scrolls on its own. Framed, the same set would be a box round the pane's whole
 content, its edge doubling the pane's and its gutter taken from every panel. A module on the ground
 whose tabs switch all it shows, the Admin demo's members and invitations, is a `Card` holding the
@@ -146,17 +145,19 @@ on the ground as a block with no surface round it.
 
 **A box set among what a surface holds, a block of code, a file embedded in a document, a set of
 tabs that is one block among others, is a `Frame`.** Its heading line goes on its lid, a `FrameBar`; the actions
-that close it go on its foot, a `FrameBar side="bottom"`; what lies between runs edge to edge. Every
+that close it go on its foot, a `FrameBar side="bottom"`; what lies between is one block, its
+content running edge to edge. The lid and the foot are the groove the block stands in, wider at that
+end, so neither needs a line. Every
 block a document holds is one: a fenced block of code is a `FenceFrame`, an embedded file a
 `ContentFrame` ([Code blocks](/guidelines/patterns/code-blocks/),
 [Long content](/guidelines/patterns/long-content/)). A sample shown on its own, such as a preview
-of an editor's text, is a `Frame inset`, a quieter ground that does not stand off the page.
+of an editor's text, is a `Frame inset`: the groove alone, the sample on its floor.
 
 **A frame that waits on its reader, or says how something ended, takes an `intent`, and its lid
 says the status in words.** `warning` is for what wants the reader before it can go on: a
 question to answer, a change to look over. `danger` is a run or a step that failed, and `success`
-one that finished as it should. The frame's edge, lid and foot take the status colour, what it
-holds lies on a wash of it, and the words on its lid say what the colour means, for a reader who
+one that finished as it should. The groove takes the status colour, its lid and foot with it, and
+the block in it keeps its own; the words on its lid say what the colour means, for a reader who
 cannot tell the colours apart ([Color](/guidelines/foundations/color/#meaning)). A block the
 message shows, such as a failed run's log, keeps its own frame inside, as any message's blocks do,
 and stays as it is; so do the buttons on the foot: the action that answers is still the primary
@@ -221,25 +222,25 @@ a limit, seats taken of those paid for, is a `Meter` with its words above it.
 
 ## Boards
 
-**A board's columns are lanes tiled across its pane, each parted from the next by one hairline,
-and its cards are blocks raised in them.** A `Board` fills a pane. Each `BoardColumn` takes the
-sidebar's fill under a quiet band that names it, and each `BoardCard` is raised in its lane as a
-button is, a box that can be picked up; the one whose details are open takes the state fill and the bar down its leading edge.
-It is the one raised box inside a surface, and it keeps the rule: the card stands in its lane, not
-on the pane. What a board card holds is text and its own controls, never a tile or a frame. A
-column may wear its stage's colour: a band of it along the lane's top, and a little of it mixed
-into the lane's fill. The lane is still a lane, not a module with a coloured head, and its cards
+**A board's columns are lanes, grooves cut side by side into its pane, and its cards are blocks
+lying in them.** A `Board` fills a pane. Each `BoardColumn` has its name cut into its head, and each
+`BoardCard` is raised in its lane as a button is, a box that can be picked up; the one whose details
+are open takes a ring, and a ticked one a fill. It is the one raised box inside a surface, and it
+keeps the rule: the card stands in its lane, not on the pane. What a board card holds is text and
+its own controls, never a tile or a frame. A column may wear its stage's colour: a stake of it
+before the lane's name, and a little of it mixed into the lane's floor. The lane is still a lane, not a module with a coloured head, and its cards
 stand in it as in any lane. The Tasks demo's board is one, and a task's details open as a pane of their own beside it
 ([Reordering](/guidelines/patterns/reordering/#boards)).
 
 ## Edges
 
-Every box takes one edge, the hairline rule: a card's, a pane's, a frame's, and the line that rules
-a frame's lid off from its block. What is pressed has none: a block's ring is part of its shadow. Boxes
+What lies flat on the page takes one edge, a hairline: a card's, and the seam of a pane. What stands
+in a groove or is pressed has none: a block's ring is part of its shadow, and a frame's edge is its
+groove. Boxes
 are round, a little more so the more they hold ([Corners](/guidelines/foundations/layout-and-spacing/#corners)),
 but for those that are tiled. The darker edge belongs to what is typed into or ticked, where it shows
-where the control is; round a block of code it would outweigh the code. A frame or a card in an intent draws its edge in the status colour. A
+where the control is; round a block of code it would outweigh the code. A card in an intent draws its edge in the status colour. A
 line is drawn once. Where tiled regions meet, the `PaneGroup` or `ModuleGrid` draws the seam, and a
 pane's own `edge` gives way to it; inside a card, or on a phone's one sheet, the line where a pane
-meets its neighbour is the pane's `edge`; and a rule a card's header already draws needs no
+meets its neighbour is the pane's `edge`, drawn short of the corners; and a rule a card's header already draws needs no
 `Separator` under it.

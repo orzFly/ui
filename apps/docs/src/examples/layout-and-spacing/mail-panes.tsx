@@ -71,7 +71,7 @@ export function MailPanes() {
           <Pane
             variant="sidebar"
             edge="end"
-            className="w-40 shrink-0 p-2 max-lg:hidden"
+            className="w-40 shrink-0 py-2 max-lg:hidden"
           >
             <Folders />
           </Pane>

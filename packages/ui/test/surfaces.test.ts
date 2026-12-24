@@ -137,7 +137,12 @@ describe("the surfaces the themes' words are held to", () => {
       ...read("../src/css/shared/groove.css").matchAll(
         /--orz-groove-tint:\s*([^;]+);/g,
       ),
-    ].map((m) => m[1].replace(/\s+/g, " "));
+    ].map((m) =>
+      m[1]
+        .replace(/\s+/g, " ")
+        // The share where the part asks for none of its own.
+        .replace(/var\(--orz-groove-share, ([\d.]+%)\)/, "$1"),
+    );
     for (const { name, scheme, tokens } of SIDES)
       for (const colour of ["destructive", "tag-yellow"] as const) {
         const value = (scheme === "dark" ? dark : light).replaceAll(

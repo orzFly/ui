@@ -82,18 +82,19 @@ function card(...attributes: string[]) {
   return el;
 }
 
-/** What draws a card's size and depth. */
+/** What draws a card's tilt, its depth and its rings. */
 function look(el: Element, looks?: PartLooks) {
-  const scale = partCascaded(el, "scale", looks);
   return {
-    scale:
-      scale === "var(--tw-scale-x) var(--tw-scale-y)"
-        ? partCascaded(el, "--tw-scale-x", looks)
-        : scale,
-    shadow: partCascaded(el, "--tw-shadow", looks),
-    ring: partCascaded(el, "--tw-ring-shadow", looks),
+    tilt: partCascaded(el, "rotate", looks),
+    // A ticked card's rim is a shadow of its own, whole; the rest name a layer's.
+    shadow: partCascaded(el, "box-shadow", looks),
+    layer: partCascaded(el, "--tw-shadow", looks),
+    ring: partCascaded(el, "outline-color", looks),
   };
 }
+
+/** The fill of a card that is ticked. */
+const CHOSEN = "var(--orz-color-chosen)";
 
 /** A transition's list, as it reads whatever its spacing. */
 const listed = (value: string | undefined) => value?.split(/\s*,\s*/);
@@ -112,33 +113,34 @@ describe("a Board card's copy (UI-492)", () => {
   });
 
   it.each(KINDS)(
-    "floats while held, at 1.02 with the overlay's shadow: $kind",
+    "floats while held, tilted, with the overlay's shadow: $kind",
     ({ marks }) => {
       const held = look(card("data-lifted", "data-held", ...marks));
       expect(held).toEqual({
         ...look(card(...marks)),
-        scale: "1.02",
-        shadow: "var(--orz-shadow-overlay)",
+        tilt: "2.4deg",
+        shadow: expect.stringContaining("var(--tw-shadow)"),
+        layer: "var(--orz-shadow-overlay)",
       });
     },
   );
 
   it.each(KINDS)(
-    "eases back to the card's own size and depth once let go: $kind",
+    "straightens and eases back to the card's own depth once let go: $kind",
     ({ marks }) => {
       const settling = card("data-lifted", ...marks);
       expect(look(settling)).toEqual(look(card(...marks)));
       expect(listed(partCascaded(settling, "transition-property"))).toEqual([
-        "scale",
+        "rotate",
         "box-shadow",
-        "border-color",
+        "background-color",
       ]);
     },
   );
 
-  it("is not scaled under reduced motion, nor eased", () => {
+  it("is not tilted under reduced motion, nor eased", () => {
     const reduce = { reduce: true };
-    expect(look(card("data-lifted", "data-held"), reduce).scale).toBe("100%");
+    expect(look(card("data-lifted", "data-held"), reduce).tilt).toBe("0deg");
     expect(
       partCascaded(card("data-lifted"), "transition-property", reduce),
     ).toBe("none");
@@ -229,20 +231,18 @@ describe("a Board card's box, landed under the pointer (UI-493)", () => {
 });
 
 // The board takes a tick the app took off on the drop off the copy as it glides (UI-500): its
-// ring is a shadow, its edge a colour, and both ease off in the glide's time.
+// rim is a shadow, its fill a colour, and both ease off in the glide's time.
 describe("a Board card's copy, its tick taken off as it glides (UI-500)", () => {
-  it("eases its ticked edge and ring to the card's own, in the time the copy glides", () => {
+  it("eases its ticked fill and rim to the card's own, in the time the copy glides", () => {
     const ticked = card("data-lifted", "data-selected");
     const plain = card("data-lifted");
-    expect(look(ticked).ring).not.toBe(look(plain).ring);
-    // Its edge is the primary's.
-    expect(partCascaded(ticked, "border-top-color")).toBe("var(--orz-primary)");
-    expect(partCascaded(plain, "border-top-color")).not.toBe(
-      "var(--orz-primary)",
-    );
+    expect(look(ticked).shadow).not.toBe(look(plain).shadow);
+    // Its fill is the one a picked row takes.
+    expect(partCascaded(ticked, "background-color")).toBe(CHOSEN);
+    expect(partCascaded(plain, "background-color")).not.toBe(CHOSEN);
     for (const el of [ticked, plain])
       expect(listed(partCascaded(el, "transition-property"))).toEqual(
-        expect.arrayContaining(["box-shadow", "border-color"]),
+        expect.arrayContaining(["box-shadow", "background-color"]),
       );
     const holder = document.createElement("ul");
     holder.className = ghostClasses;
@@ -299,7 +299,7 @@ function Ticking() {
 // whatever the attribute's value: the look it draws is read from the board's look, where an
 // empty `data-selected` draws an unticked card (UI-509).
 describe("a Board card's copy, ticked as it glides (UI-509)", () => {
-  it("looks as the ticked card it lands as, its edge, ring and box", async () => {
+  it("looks as the ticked card it lands as, its fill, rim and box", async () => {
     render(<Ticking />);
     const at = {
       pointerId: 1,
@@ -334,10 +334,9 @@ describe("a Board card's copy, ticked as it glides (UI-509)", () => {
     expect(ghost.hasAttribute("data-settling")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "tick" }));
     expect(ghost.isConnected).toBe(true);
-    // Its edge is the primary's, set by the same variant as its ring.
     expect(look(copy)).toEqual(look(card("data-lifted", "data-selected")));
-    expect(look(copy).ring).not.toBe(look(card("data-lifted")).ring);
-    expect(partCascaded(copy, "border-top-color")).toBe("var(--orz-primary)");
+    expect(look(copy).shadow).not.toBe(look(card("data-lifted")).shadow);
+    expect(partCascaded(copy, "background-color")).toBe(CHOSEN);
     const box = copy.querySelector("[data-slot=board-card-select]");
     if (!box) throw new Error("no box");
     expect(shown(box)).toBe("1");

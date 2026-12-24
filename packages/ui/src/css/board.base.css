@@ -8,9 +8,8 @@
    equal share of it between 14rem and 28rem; folded, it is a strip 40px wide at every width
    (its `[data-folded]` outweighs every `md` rule) and the containing block of its button's hit
    area, which the button's own look stretches over it. A lane's header is a large control
-   tall, on touch the touch spacing; folded it is as short as it can be, but a coloured lane's
-   band takes its 3px out of the header's height on every pointer, folded or not, so the cards
-   stay where they were. A card's count is 16px tall.
+   tall, on touch the touch spacing, so the cards of every lane start on one line; folded it is as
+   short as it can be. A lane's count is 16px tall.
 
    Some of this is here rather than in the look because an app's own skin needs it to work at
    all, and the look's later layer would beat the exception were the property set there:
@@ -43,6 +42,14 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 @reference "./shared/put-away.css";
+
+/* The board look's own token: the corner of a lane, a card's and the lip round it. */
+@layer orz.tokens {
+  :root,
+  [data-orz-theme-root]:where([data-theme]) {
+    --orz-radius-lane: 0.75rem;
+  }
+}
 
 @layer orz.base {
   .orz-board {
@@ -78,16 +85,8 @@
       min-height: var(--orz-spacing-touch, 36px);
     }
   }
-  /* The band's rule comes after the folded one at the same weight, so a coloured strip's header
-     keeps the band's height. */
   .orz-board-column[data-folded] .orz-board-column-header {
     min-height: 0;
-  }
-  .orz-board-column[data-color] .orz-board-column-header {
-    min-height: calc(var(--orz-spacing-control-lg, 2.25rem) - 3px);
-    @variant touch {
-      min-height: calc(var(--orz-spacing-touch, 36px) - 3px);
-    }
   }
 
   .orz-board-column-title {

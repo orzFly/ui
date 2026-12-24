@@ -268,7 +268,7 @@ function Billing() {
               <a href={`mailto:${PEOPLE[owner]?.email ?? ""}`}>Email {owner}</a>
             </Button>
           }
-          className="px-3 py-8"
+          className="m-3"
         />
       </Card>
     );

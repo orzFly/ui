@@ -4,15 +4,17 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
+  TableHead,
   TableHeader,
   TableRow,
 } from "../src/components/table.tsx";
 import { readPart } from "../src/names/index.ts";
 import { drawn, partCascaded } from "./part-css.ts";
 
-// A table's rows take a list box's states (list-states.test.tsx): the current row the fill and
-// tick, a selected one only the bar. What a row draws is read from its CSS (part-css.ts) and
-// held to the classes it was written in.
+// A table's rows are blocks in its groove, and a row's cells paint it, as a row's own background is
+// not cut to its corners: what a row is, is properties of the row its cells read. Current is a ring
+// and selected a fill, so one row can wear both.
 
 type RowProps = React.ComponentProps<typeof TableRow>;
 
@@ -35,89 +37,68 @@ function row(props: RowProps = {}, { prose = false } = {}) {
 
 const SELECTED = { "data-state": "selected" } as RowProps;
 const CURRENT = { "aria-current": "true" } as RowProps;
-const PICK_CUE = { pseudo: "::before" } as const;
+const RING = { pseudo: "::after" } as const;
+
+/** What a row's cells paint it. */
+const fill = (tr: Element, looks = {}) =>
+  partCascaded(tr, "--orz-table-row", looks);
+
+const REST = "var(--orz-card)";
+const WASHED = "var(--orz-color-card-hover)";
+const CHOSEN = "var(--orz-color-chosen)";
 
 describe("a table row's states", () => {
-  // A current row draws as that even when it is selected too: two looks on
-  // one row would fight over its fill and its cue.
-  // The cue goes on the row's first cell, which reads the row's mark (--orz-table-cue) rather than
-  // its state (UI-508).
-  it("draws a selected row only when it is not the current one", () => {
-    const picked = row(SELECTED);
-    expect(partCascaded(picked.tr, "--orz-table-cue")).toBe("picked");
-    // Only the pick cue's bar, a layer over the first cell, no fill and no tick.
-    expect(partCascaded(picked.first, "background-image", PICK_CUE)).toBe(
-      drawn("table-cell", "before:pick-cue", "background-image", {
-        pseudo: "::before",
-      }),
-    );
-    expect(partCascaded(picked.first, "position")).toBe("relative");
-    for (const [property, cls] of [
-      ["position", "before:absolute"],
-      ["pointer-events", "before:pointer-events-none"],
-      ["inset", "before:inset-[-1px_0_0]"],
-    ] as const)
-      expect(partCascaded(picked.first, property, PICK_CUE), property).toBe(
-        drawn("table-cell", cls, property, { pseudo: "::before" }),
+  it("is painted on its cells, each the row's one fill, light and corners", () => {
+    const { tr, first, second } = row();
+    expect(fill(tr)).toBe(REST);
+    expect(partCascaded(tr, "background-color")).toBeUndefined();
+    for (const cell of [first, second]) {
+      expect(partCascaded(cell, "background-color")).toBe(
+        "var(--orz-table-row)",
       );
-    expect(partCascaded(picked.first, "background-image")).toBeUndefined();
-    expect(partCascaded(picked.tr, "background-color")).toBeUndefined();
-    // On the first cell alone.
-    expect(
-      partCascaded(picked.second, "background-image", PICK_CUE),
-    ).toBeUndefined();
-
-    const both = row({ ...SELECTED, ...CURRENT });
-    expect(partCascaded(both.tr, "--orz-table-cue")).toBe("current");
-    expect(
-      partCascaded(both.first, "background-image", PICK_CUE),
-    ).toBeUndefined();
-    expect(partCascaded(both.first, "background-image")).toBe(
-      drawn("table-cell", "state-cue", "background-image"),
+      expect(partCascaded(cell, "box-shadow")).toBe("var(--orz-shadow-row)");
+    }
+    // The row's corners are its first and last cells' outer ones.
+    expect(partCascaded(first, "border-top-left-radius")).toBe(
+      "var(--orz-radius-row-top)",
     );
-    expect(partCascaded(both.tr, "background-color")).toBe(
-      drawn("table-row", "bg-highlight", "background-color"),
+    expect(partCascaded(first, "border-top-right-radius")).toBeUndefined();
+    expect(partCascaded(second, "border-bottom-right-radius")).toBe(
+      "var(--orz-radius-row-end)",
     );
   });
 
-  it("gives the current row the fill and tick flush in the grid", () => {
+  it("fills a selected row, rings the current one, and draws both on a row that is both", () => {
+    const picked = row(SELECTED);
     const current = row(CURRENT);
-    expect(readPart(current.tr, "table-row")).toEqual({});
-    expect(partCascaded(current.tr, "--orz-table-cue")).toBe("current");
-    // The fill under the pointer too.
-    for (const hover of [false, true])
-      expect(
-        partCascaded(current.tr, "background-color", { hover }),
-        `${hover}`,
-      ).toBe(drawn("table-row", "bg-highlight", "background-color"));
-    expect(partCascaded(current.tr, "color")).toBe(
-      drawn("table-row", "text-foreground", "color"),
-    );
-    expect(partCascaded(current.first, "background-image")).toBe(
-      drawn("table-cell", "state-cue", "background-image"),
-    );
-    expect(partCascaded(current.second, "background-image")).toBeUndefined();
-    // Flush: stacked over the rows round it, so its fill covers the rule above it.
-    expect(partCascaded(current.tr, "position")).toBe("relative");
-    expect(partCascaded(current.tr, "z-index")).toBe("1");
+    const both = row({ ...SELECTED, ...CURRENT });
+    // Under the pointer too.
+    for (const looks of [{}, { hover: true }]) {
+      expect(fill(picked.tr, looks)).toBe(CHOSEN);
+      expect(fill(both.tr, looks)).toBe(CHOSEN);
+    }
+    expect(fill(current.tr)).toBe(REST);
+    for (const { tr } of [current, both]) {
+      expect(readPart(tr, "table-row")).toEqual({});
+      expect(partCascaded(tr, "border-top-width", RING)).toBe(
+        drawn("table-row", "border-2", "border-top-width"),
+      );
+      expect(partCascaded(tr, "border-top-color", RING)).toBe(
+        drawn("table-row", "border-current-ring", "border-top-color"),
+      );
+      // It takes no pointer, and lies over the rows round it whole.
+      expect(partCascaded(tr, "pointer-events", RING)).toBe("none");
+      expect(partCascaded(tr, "position")).toBe("relative");
+      expect(partCascaded(tr, "z-index")).toBe("1");
+    }
+    expect(partCascaded(picked.tr, "content", RING)).toBeUndefined();
   });
 
-  it("draws no cue on a row at rest, tinting it under the pointer and while it holds an open menu", () => {
+  it("washes a row under the pointer and one that holds an open menu", () => {
     const rest = row();
-    expect(partCascaded(rest.tr, "--orz-table-cue")).toBe("initial");
-    expect(partCascaded(rest.first, "background-image")).toBeUndefined();
-    expect(
-      partCascaded(rest.first, "background-image", PICK_CUE),
-    ).toBeUndefined();
-    expect(partCascaded(rest.tr, "background-color")).toBeUndefined();
-    const tint = drawn("table-row", "bg-muted/50", "background-color");
-    expect(partCascaded(rest.tr, "background-color", { hover: true })).toBe(
-      tint,
-    );
+    expect(fill(rest.tr, { hover: true })).toBe(WASHED);
     // No hover on touch.
-    expect(
-      partCascaded(rest.tr, "background-color", { hover: true, touch: true }),
-    ).toBeUndefined();
+    expect(fill(rest.tr, { hover: true, touch: true })).toBe(REST);
 
     const { container } = render(
       <Table>
@@ -129,7 +110,7 @@ describe("a table row's states", () => {
               </button>
             </TableCell>
           </TableRow>
-          <TableRow aria-current="true">
+          <TableRow data-state="selected">
             <TableCell>
               <button type="button" aria-expanded="true">
                 Menu
@@ -139,64 +120,67 @@ describe("a table row's states", () => {
         </TableBody>
       </Table>,
     );
-    const [menu, currentMenu] = container.querySelectorAll("tr");
-    expect(partCascaded(menu as Element, "background-color")).toBe(tint);
-    // The current row's fill over it.
-    expect(partCascaded(currentMenu as Element, "background-color")).toBe(
-      drawn("table-row", "bg-highlight", "background-color"),
+    const [menu, pickedMenu] = container.querySelectorAll("tr");
+    expect(fill(menu as Element)).toBe(WASHED);
+    // A selected row's fill over it.
+    expect(fill(pickedMenu as Element)).toBe(CHOSEN);
+  });
+
+  it("draws a prose table's rows with no hover", () => {
+    expect(fill(row({}, { prose: true }).tr, { hover: true })).toBe(REST);
+    expect(fill(row(SELECTED, { prose: true }).tr, { hover: true })).toBe(
+      CHOSEN,
     );
   });
 
-  it("draws a prose table's rows with no hover, its current row keeping its fill under the pointer", () => {
-    const rest = row({}, { prose: true });
-    expect(partCascaded(rest.tr, "background-color", { hover: true })).toBe(
-      drawn("table-row", "hover:bg-transparent", "background-color", {
-        hover: true,
-      }),
-    );
-    const current = row(CURRENT, { prose: true });
-    expect(partCascaded(current.tr, "background-color", { hover: true })).toBe(
-      drawn("table-row", "bg-highlight", "background-color"),
-    );
+  // A table in a cell would otherwise draw the row round it: hovered, picked or the last.
+  it("sets every property its cells read on each row", () => {
+    const { tr } = row();
+    for (const property of [
+      "--orz-table-row",
+      "--orz-shadow-row",
+      "--orz-radius-row-top",
+      "--orz-radius-row-end",
+    ])
+      expect(partCascaded(tr, property), property).toBeDefined();
   });
 
-  it("takes no hover in the header, and draws no rule under a body's last row but in prose", () => {
+  it("rounds the stack's outer corners as the groove's less the lip, and no other row's", () => {
     const { container } = render(
-      <>
-        <Table>
-          <TableHeader>
-            <TableRow data-testid="head" />
-          </TableHeader>
-          <TableBody>
-            <TableRow data-testid="data-first" />
-            <TableRow data-testid="data-last" />
-          </TableBody>
-        </Table>
-        <Table variant="prose">
-          <TableBody>
-            <TableRow data-testid="prose-last" />
-          </TableBody>
-        </Table>
-      </>,
+      <Table>
+        <TableHeader>
+          <TableRow data-testid="head">
+            <TableHead>Name</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow data-testid="first" />
+          <TableRow data-testid="middle" />
+          <TableRow data-testid="last" />
+        </TableBody>
+        <TableFooter>
+          <TableRow data-testid="foot" />
+        </TableFooter>
+      </Table>,
     );
-    const byId = (id: string) => {
+    const corners = (id: string) => {
       const el = container.querySelector(`[data-testid="${id}"]`);
       if (el === null) throw new Error(`no ${id}`);
-      return el;
+      return [
+        partCascaded(el, "--orz-radius-row-top"),
+        partCascaded(el, "--orz-radius-row-end"),
+      ];
     };
-    expect(
-      partCascaded(byId("head"), "background-color", { hover: true }),
-    ).toBe(
-      drawn("table-row", "hover:bg-transparent", "background-color", {
-        hover: true,
-      }),
-    );
-    const rule = drawn("table-row", "border-b", "border-bottom-width");
-    expect(partCascaded(byId("head"), "border-bottom-width")).toBe(rule);
-    expect(partCascaded(byId("data-first"), "border-bottom-width")).toBe(rule);
-    expect(partCascaded(byId("data-last"), "border-bottom-width")).toBe(
-      drawn("table-row", "border-0", "border-bottom-width"),
-    );
-    expect(partCascaded(byId("prose-last"), "border-bottom-width")).toBe(rule);
+    const round = "var(--orz-radius-table)";
+    expect(corners("first")).toEqual([round, "2px"]);
+    expect(corners("middle")).toEqual(["2px", "2px"]);
+    expect(corners("last")).toEqual(["2px", round]);
+    // The heads and the totals are words cut into the groove, under the pointer too.
+    for (const id of ["head", "foot"]) {
+      const el = container.querySelector(`[data-testid="${id}"]`) as Element;
+      for (const looks of [{}, { hover: true }])
+        expect(fill(el, looks), id).toBe("transparent");
+      expect(partCascaded(el, "--orz-shadow-row"), id).toBe("0 0 #0000");
+    }
   });
 });

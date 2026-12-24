@@ -1,20 +1,18 @@
-/* TabNav's default look: a line of tabs on the row's own rule, drawn along its foot and laid, a
-   pixel past its box, on the rule of the bar it stands at the foot of; the links stretch to the
-   row's height. A link's words are the UI's size, medium, quiet until the pointer is on it, 6px
-   from its icon and 12px in from its edges. The current one is in the foreground and pressed onto
-   the rule (`tab-line-cue`), or underlined under its words (`tab-word-cue`) on a bar with no rule
-   to press on, which a masthead's tokens pick (masthead.css). The ⋯ is drawn as a
-   link is, in the foreground too while its menu is open. Words cut short end in an ellipsis. The
-   row's box and what its layout measures are tab-nav.base.css's.
+/* TabNav's default look: links to a page's parts in a row, the current one a block, the others bare
+   words, washed with ink under the pointer (shared/block.css). The block is all that marks it: no
+   rule runs under the row and none under the link, so the row stands the same on a page, a pane
+   and a masthead. A link's words are the UI's size, medium, 11px in from its edges and 6px from
+   its icon. The links stand 2px apart, a gap the row measures itself by, so what fits is worked
+   out with it. The ⋯ is drawn as a link is, with less at its sides: it wears the block too while
+   the current link is folded into it, and stays held while its menu is open, without the sink, as
+   the menu is placed on it. Words cut short end in an ellipsis. The row's box and what its layout
+   measures are tab-nav.base.css's.
 
    Context, in orz.context:
    - nothing in the row transitions in the frame a new layout is drawn in (`data-relayout`,
      OverflowStore's `markRelayout`), so a link is measured at the width it ends at, nor under a
      link or the ⋯ the overflow machinery holds out of the flow (`data-out-of-flow`,
      overflow/util.ts's `outOfFlow`, which takes the part's own transition off on the element);
-   - on a masthead, which has no rule for its rule to lie on, the row keeps inside the bar and
-     draws no rule of its own: the pixel it reached past the bar's foot, drawn in no colour, would
-     take the clicks meant for the page under the bar;
    - an icon in a link or the ⋯ is 14px, never shrinks and takes no pointer; it is any svg in
      it, so the rule weighs one class (`:where()`), and a part in the link that sizes its own
      icon, a badge's, still does;
@@ -22,22 +20,24 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
+@reference "./shared/block.css";
 @reference "./shared/overflow.css";
 
 @layer orz.default {
   .orz-tab-nav {
-    @apply -mb-px items-stretch self-stretch border-b;
+    @apply items-center gap-0.5;
   }
 
-  .orz-tab-nav-link {
-    @apply no-underline;
-  }
   .orz-tab-nav-link,
   .orz-tab-nav-overflow-trigger {
-    @apply inline-flex items-center gap-1.5 px-3 text-ui font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring data-current:text-foreground data-current:tab-line-cue data-current:tab-word-cue;
+    @apply inline-flex items-center gap-1.5 rounded-control px-[11px] text-ui font-medium text-muted-foreground no-underline block-rest focus-visible:focus-ring data-current:block-current;
   }
   .orz-tab-nav-overflow-trigger {
-    @apply aria-expanded:text-foreground;
+    @apply justify-center px-[7px] active:translate-y-0 aria-expanded:bg-pressed aria-expanded:text-foreground aria-expanded:shadow-pressed;
+  }
+  .orz-tab-nav-overflow-trigger[data-current] {
+    @apply aria-expanded:bg-card aria-expanded:shadow-raised-held dark:aria-expanded:bg-pressed;
   }
 
   .orz-tab-nav-link-text[data-cut] {
@@ -51,9 +51,6 @@
   }
   .orz-tab-nav [data-out-of-flow] * {
     @apply transition-none;
-  }
-  .orz-masthead .orz-tab-nav {
-    @apply mb-0 border-b-0;
   }
   .orz-tab-nav-link :where(svg),
   .orz-tab-nav-overflow-trigger :where(svg) {

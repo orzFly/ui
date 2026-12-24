@@ -61,22 +61,6 @@ const EXEMPT: Record<string, Record<string, number>> = {
     "prohibitorum light lavender": 4.37,
     "prohibitorum dark nord": 4.37,
   },
-  // A count on a tinted lane that is still mixed into the page. Batch 3 of
-  // UI-589 makes a lane a groove, on whose tint the quiet words are held.
-  lane: {
-    "solarized dark default": 4.34,
-    "catppuccin dark frappe": 4.09,
-    "catppuccin dark macchiato": 4.13,
-    "catppuccin dark frappe-gray": 4.06,
-    "gruvbox dark default": 4.21,
-    "prohibitorum dark nord": 4.11,
-    "prohibitorum dark matcha": 4.09,
-    "dracula dark default": 4.21,
-    "nord dark default": 4.31,
-    "tokyo-night dark default": 4.39,
-    "one-dark dark default": 4.12,
-    "afterglow dark default": 4.22,
-  },
 };
 
 /**

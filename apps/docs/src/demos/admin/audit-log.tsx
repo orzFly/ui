@@ -143,7 +143,7 @@ export function AuditLog({ titleId }: { titleId: string }) {
       <EmptyState
         icon={ScrollTextIcon}
         title="No entries yet"
-        className="py-10"
+        className="m-3"
       />
     );
   } else if (matching.length === 0) {
@@ -163,7 +163,7 @@ export function AuditLog({ titleId }: { titleId: string }) {
             Clear filters
           </Button>
         }
-        className="border-t py-10"
+        className="m-3"
       />
     );
   } else {

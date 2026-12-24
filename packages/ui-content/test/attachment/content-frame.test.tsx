@@ -21,7 +21,7 @@ const header = (container: HTMLElement) =>
   container.querySelector("[data-slot=content-header]") as HTMLElement;
 
 describe("ContentFrame", () => {
-  it("draws the card's colour in the hairline rule, handing it down", () => {
+  it("draws a block in the card's colour in a groove, handing the colour down", () => {
     const { container } = render(
       <ContentFrame className="marked" data-testid="frame">
         body
@@ -33,8 +33,7 @@ describe("ContentFrame", () => {
     expect(readPart(frame, "frame")).toEqual({});
     expect(frame.classList).toContain("marked");
     for (const [property, from] of [
-      ["--tw-ring-shadow", "ring-1"],
-      ["--tw-ring-color", "ring-border"],
+      ["border-top-width", "border-(length:--orz-spacing-lip)"],
       ["background-color", "bg-card"],
       ["--orz-background", "[--orz-background:var(--orz-card)]"],
       ["overflow", "overflow-clip"],
@@ -51,9 +50,10 @@ describe("ContentFrame", () => {
       </ContentFrame>,
     );
     expect(readPart(header(container), "frame-bar")).toEqual({ side: "top" });
+    // Under the header the block's corners are the groove's floor, not the block's colour.
     const frame = container.firstElementChild as Element;
-    expect(partCascaded(frame, "--tw-shadow")).toBe(
-      drawn("frame", "shadow-lift", "--tw-shadow"),
+    expect(partCascaded(frame, "--orz-frame-lid")).toBe(
+      "var(--orz-frame-floor)",
     );
   });
 
@@ -232,42 +232,34 @@ describe("ContentHeader", () => {
     );
   });
 
-  it("is a row tall, a hit area tall on touch", () => {
+  it("is a row tall, on touch a hit area and the lip under it", () => {
     const { container } = render(<ContentHeader icon={<FileIcon />} />);
     const bar = header(container);
     for (const [property, from] of [
       ["min-height", "min-h-row"],
-      ["border-bottom-width", "border-b"],
+      ["padding-bottom", "p-lip"],
       ["user-select", "select-none"],
     ] as const)
       expect(partCascaded(bar, property), property).toBe(
         drawn("frame-bar", from, property),
       );
     expect(partCascaded(bar, "min-height", { touch: true })).toBe(
-      drawn("frame-bar", "touch:min-h-touch", "min-height", { touch: true }),
+      "calc(var(--orz-spacing-touch) + var(--orz-spacing-lip))",
     );
   });
 
-  it("is a lit band whose commands step their keys from it", () => {
+  it("is the groove itself, whose commands stand on it as blocks of the card's colour", () => {
     const { container } = render(<ContentHeader icon={<FileIcon />} />);
     const bar = header(container);
-    for (const [property, from] of [
-      ["background-color", "bg-key"],
-      ["border-bottom-color", "border-border"],
-      ["--tw-shadow", "shadow-lid"],
-      [
-        "--orz-frame-band",
-        "[--orz-frame-band:oklch(from_var(--orz-card)_calc(l_+_var(--orz-step-key))_var(--orz-ground-c,c)_var(--orz-ground-h,h))]",
-      ],
+    for (const [property, value] of [
+      ["background-color", "var(--orz-frame-floor)"],
+      ["--orz-frame-floor", "var(--orz-color-groove)"],
+      ["--orz-frame-band", "var(--orz-card)"],
+      ["border-bottom-width", undefined],
     ] as const)
-      expect(partCascaded(bar, property), property).toBe(
-        drawn("frame-bar", from, property),
-      );
+      expect(partCascaded(bar, property), property).toBe(value);
     const row = bar.querySelector(":scope > [data-slot=toolbar-row]");
     if (row === null) throw new Error("no row");
     expect(partCascaded(row, "--orz-card")).toBe("var(--orz-frame-band)");
-    expect(partCascaded(bar, "background-color")).not.toBe(
-      drawn("frame-bar", "bg-muted", "background-color"),
-    );
   });
 });

@@ -11,8 +11,8 @@
    phone, a tap would leave the chip up. Its shadow is named by the token: the `shadow-overlay` utility,
    as the band's own, reads variables it does not register, and no other rule of this package would.
 
-   Elsewhere nothing would ever bring it up, so it is the band every headed block has (`frame-band`,
-   shared with Frame's lid), its key stepped from it, with the marker a chip has no room for.
+   Elsewhere nothing would ever bring it up, so it is the band every headed block has (`frame-band`
+   and `frame-lid`, shared with Frame's lid), with the marker a chip has no room for.
    The chip holds it out of its line and out of sight rather than undisplay it: it is Card's part,
    and a skin that gives every marker a `display` would bring it back. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
@@ -36,7 +36,7 @@
       }
     }
     @variant no-hover {
-      @apply gap-2 frame-band border-b py-0.5 pr-1 pl-2;
+      @apply gap-2 frame-band frame-lid pr-0.5 pl-[9px];
     }
   }
 

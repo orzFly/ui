@@ -95,7 +95,7 @@ export function MailList() {
           ))}
           {threads.length === 0 && (
             <li>
-              <EmptyState title="Nothing in Inbox" className="py-6" />
+              <EmptyState title="Nothing in Inbox" className="m-2" />
             </li>
           )}
         </ul>

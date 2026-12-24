@@ -64,18 +64,6 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "an avatar's sizes are its picture's, not a control's",
   },
   {
-    file: "ui/src/css/empty-state.base.css",
-    utility: "width: 2rem",
-    reason:
-      "the icon over a state that fills its place is a picture, not a control",
-  },
-  {
-    file: "ui/src/css/empty-state.base.css",
-    utility: "height: 2rem",
-    reason:
-      "the icon over a state that fills its place is a picture, not a control",
-  },
-  {
     file: "ui/src/css/switch.base.css",
     utility: "width: 2.25rem",
     reason:
@@ -152,11 +140,23 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "the caret is an edge of the cell, drawn as an inset shadow",
   },
   {
-    file: "ui/src/css/board.css",
-    utility:
-      "shadow-[inset_0_0_0_2px_var(--orz-board-column-ring,var(--orz-primary))]",
+    file: "ui/src/css/banner.css",
+    utility: "box-shadow: 0 2px 4px -1px var(--orz-color-tone-2)",
     reason:
-      "a folded column's ring under a drag is an edge of the strip, drawn as an inset shadow so the strip keeps its size",
+      "the soft edge a bar of the shell drops on the page that scrolls under it, which no layer's shadow is: it neither floats nor stands in a groove",
+  },
+  {
+    file: "ui/src/css/frame.css",
+    utility: "box-shadow: 0 1px 0 var(--orz-color-lip)",
+    reason:
+      "the lit lower lip of the groove a frame is; its shade is under the border, in the background, as an inset shadow stops at the border",
+  },
+  {
+    file: "ui/src/css/frame.css",
+    utility:
+      "box-shadow: inset 0 1px 0 var(--orz-color-tone-2), 0 1px 0 var(--orz-color-lip)",
+    reason:
+      "the same, with the light on the upper edge of the block the frame holds, inside the border",
   },
   {
     file: "ui/src/css/board.base.css",

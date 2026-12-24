@@ -50,8 +50,10 @@ it("holds what the lint asks of a skin to what the looks do themselves", () => {
       .filter((on) => !asked.some((each) => each.startsWith(on))),
   ).toEqual([
     // Handed down where the look paints no `background`: the dialog's own ground, and what sonner
-    // and the terminal paint from variables of their own.
+    // and the terminal paint from variables of their own. A save bar has a fill only while it
+    // sticks, which the lint takes for a moment's.
     ".orz-dialog-title-bar",
+    ".orz-save-bar",
     ".orz-sonner-toast",
     ".orz-ansi-view-fence",
   ]);
@@ -64,11 +66,11 @@ it("names the part a token is set on, with the value it is set for", () => {
       .filter((row) => row.look === look)
       .map(({ on, tokens }) => [on.join(", "), tokens.join(" ")]);
   expect(of("pane")).toEqual([
+    [".orz-pane--variant-statusbar", "--orz-background --orz-color-groove"],
     [
       ".orz-pane--variant-sidebar",
-      "--orz-background --orz-accent --orz-accent-foreground",
+      "--orz-background --orz-accent --orz-accent-foreground --orz-color-groove",
     ],
-    [".orz-pane-group", "--orz-background"],
   ]);
   // A card's intent hands its own wash down too, which the card's own row says already.
   expect(of("card")).toEqual([
@@ -106,7 +108,9 @@ it("leaves out the looks that set a token to draw themselves", () => {
     "reorder",
     // An intent colours the chosen segment.
     "segmented-control",
+    "tab-nav",
     "table",
+    "tabs",
     // An item's name on a lid with an intent, in the lid's ink.
     "toolbar",
     // Where the focus ring of a row's rename field stands, and that a document has none.

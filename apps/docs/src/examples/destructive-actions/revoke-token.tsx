@@ -46,7 +46,7 @@ export function RevokeToken() {
             ))}
           </ul>
         ) : (
-          <EmptyState title="No access tokens" className="py-3">
+          <EmptyState title="No access tokens">
             Scripts and bots that need one get it from the command line.
           </EmptyState>
         )}

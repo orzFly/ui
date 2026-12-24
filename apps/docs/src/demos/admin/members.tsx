@@ -294,7 +294,7 @@ function People() {
               </PlaceLink>
             </Button>
           }
-          className="border-t py-10"
+          className="m-3"
         />
       ) : (
         <Table>
@@ -389,7 +389,7 @@ function Invitations({ onInvite }: { onInvite: () => void }) {
             Invite people…
           </Button>
         }
-        className="py-10"
+        className="m-3"
       />
     );
   }

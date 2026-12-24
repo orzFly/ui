@@ -104,7 +104,7 @@ function AppBar() {
 /** The repository's sections, each a link to its own `#` place. */
 function RepoNav({ current }: { current: Section }) {
   return (
-    <Pane variant="toolbar" edge="bottom" className="px-1 md:px-2">
+    <Pane variant="toolbar" edge="bottom" className="px-1 py-1.5 md:px-2">
       <TabNav aria-label="Repository">
         {SECTIONS.map(({ id, label, icon: Icon, count }) => (
           <TabNavLink key={id} asChild current={id === current}>
@@ -202,7 +202,7 @@ function PullRequestNav({
     { id: "files", label: "Files changed", mark: <Count>{STATS.files}</Count> },
   ];
   return (
-    <div className="flex min-w-0 items-end gap-x-4 border-b">
+    <div className="flex min-w-0 items-center gap-x-4">
       <TabNav aria-label="Pull request">
         {pages.map(({ id, label, mark }) => (
           <TabNavLink key={id} asChild current={id === current}>
@@ -213,7 +213,7 @@ function PullRequestNav({
           </TabNavLink>
         ))}
       </TabNav>
-      <p className="ml-auto self-center max-sm:hidden">
+      <p className="ml-auto max-sm:hidden">
         <PatchCounts plus={STATS.plus} minus={STATS.minus} />
       </p>
     </div>

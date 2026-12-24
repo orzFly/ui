@@ -88,7 +88,7 @@ export const PaneGroup: Story = {
     return (
       <PaneGroupView className="flex h-80 max-w-2xl overflow-hidden">
         <Pane variant="sidebar" edge="end" asChild>
-          <aside aria-label="Mail" className="flex w-40 shrink-0 flex-col p-2">
+          <aside aria-label="Mail" className="flex w-40 shrink-0 flex-col py-2">
             <nav
               aria-label="Folders"
               className="min-h-0 flex-1 overflow-y-auto"

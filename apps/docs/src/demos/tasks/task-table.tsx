@@ -172,7 +172,7 @@ export function TaskTable({
     <Table fill selection={selection}>
       <TableHeader>
         <TableRow>
-          <TableHead className="w-px pl-4">
+          <TableHead className="w-px">
             <TableHeadSelect
               aria-label={
                 selection.state === "all" ? "Select none" : "Select all"
@@ -207,13 +207,13 @@ export function TaskTable({
               }}
               className="cursor-default"
             >
-              <TableCell className="pl-4">
+              <TableCell>
                 <TableRowSelect aria-label={`Select ${key}`} />
               </TableCell>
               <TableCell className="font-mono text-muted-foreground text-ui-sm max-sm:hidden">
                 {key}
               </TableCell>
-              <TableCell className="max-w-0">
+              <TableCell className="max-w-0 max-sm:py-1.5">
                 <TableRowLink
                   href={taskHref(task.id)}
                   onClick={(event) => {

@@ -158,37 +158,30 @@ describe("a NavList's places", () => {
       expect(partCascaded(el, "font-size"), variant).toBe(
         rows ? drawn("nav-list-link", "text-ui", "font-size") : undefined,
       );
-      expect(partCascaded(el, "margin-left"), variant).toBe(
-        rows ? undefined : drawn("nav-list-link", "-ml-px", "margin-left"),
+      expect(partCascaded(el, "position"), variant).toBe(
+        rows ? "relative" : undefined,
       );
-      expect(partCascaded(el, "width"), variant).toBe(
-        rows ? "100%" : undefined,
-      );
+      expect(partCascaded(el, "width"), variant).toBe("100%");
       expect(partCascaded(el, "padding-left"), variant).toBe(
-        drawn("nav-list-link", rows ? "px-3" : "pl-3", "padding-left"),
+        drawn("nav-list-link", "px-2.5", "padding-left"),
       );
     };
     expectDrawnAs(link("outer"), outer);
     expectDrawnAs(link("group"), outer);
     expectDrawnAs(link("inner"), inner);
-    // A current place's fill is the rows' alone.
+    // A current place is a block in either.
     expect(partCascaded(link("inner"), "background-color")).toBe(
-      inner === "rows"
-        ? drawn("nav-list-link", "bg-tint", "background-color")
-        : undefined,
+      drawn("nav-list-link", "bg-card", "background-color"),
     );
   });
 
-  it("tile a row in the UI's text, filled under the pointer, the current one in the tint, its ink and the cue, under the pointer too", () => {
+  it("tile a row in the UI's text, washed with ink under the pointer, the current one a block, under the pointer too", () => {
     const rest = place();
-    expect(partCascaded(rest, "color")).toBe(
-      drawn("nav-list-link", "text-muted-foreground", "color"),
-    );
     expect(partCascaded(rest, "background-color")).toBeUndefined();
     expect(partCascaded(rest, "width")).toBe("100%");
     expect(partCascaded(rest, "position")).toBe("relative");
     expect(partCascaded(rest, "background-color", { hover: true })).toBe(
-      drawn("nav-list-link", "bg-highlight", "background-color"),
+      drawn("nav-list-link", "bg-tone-2", "background-color"),
     );
     expect(partCascaded(rest, "color", { hover: true })).toBe(
       drawn("nav-list-link", "text-foreground", "color"),
@@ -210,10 +203,11 @@ describe("a NavList's places", () => {
     const current = place({ current: true });
     for (const looks of [{}, { hover: true }]) {
       for (const [property, cls] of [
-        ["background-color", "bg-tint"],
-        ["color", "text-tint-ink"],
-        ["font-weight", "font-medium"],
-        ["background-image", "state-cue"],
+        ["background-color", "bg-card"],
+        ["color", "text-foreground"],
+        ["font-weight", "font-semibold"],
+        ["box-shadow", "shadow-raised"],
+        ["--tw-shadow", "shadow-raised"],
       ] as const)
         expect(
           partCascaded(current, property, looks),
@@ -222,12 +216,12 @@ describe("a NavList's places", () => {
     }
   });
 
-  it("hang off a rail's rule in the text round them, in the words' colour under the pointer, the current one in the ink and the cue over the rule", () => {
+  it("stand in a rail in the text round them, with no rule to hang from, the current one a block as in rows", () => {
     const rest = place({}, "rail");
     const list = one("[data-slot=nav-list]");
-    expect(partCascaded(list, "border-left-width")).toBe("1px");
-    expect(partCascaded(rest, "margin-left")).toBe(
-      drawn("nav-list-link", "-ml-px", "margin-left"),
+    expect(partCascaded(list, "border-left-width")).toBeUndefined();
+    expect(partCascaded(rest, "color")).toBe(
+      drawn("nav-list-link", "text-muted-foreground", "color"),
     );
     // A rail sets no type: a page's contents beside the page take the page's.
     for (const property of ["font-size", "line-height"])
@@ -235,29 +229,36 @@ describe("a NavList's places", () => {
     expect(partCascaded(rest, "color", { hover: true })).toBe(
       drawn("nav-list-link", "text-foreground", "color"),
     );
-    expect(
-      partCascaded(rest, "background-color", { hover: true }),
-    ).toBeUndefined();
-    // Its focus ring outside its edge.
-    expect(partCascaded(rest, "outline-offset", FOCUSED)).toBe(
-      drawn(
-        "nav-list-link",
-        "focus-visible:focus-ring",
-        "outline-offset",
-        FOCUSED,
-      ),
+    expect(partCascaded(rest, "background-color", { hover: true })).toBe(
+      drawn("nav-list-link", "bg-tone-2", "background-color"),
     );
 
     const current = place({ current: true }, "rail");
     for (const looks of [{}, { hover: true }]) {
       expect(partCascaded(current, "color", looks)).toBe(
-        drawn("nav-list-link", "text-tint-ink", "color"),
+        drawn("nav-list-link", "text-foreground", "color"),
       );
-      expect(partCascaded(current, "background-image", looks)).toBe(
-        drawn("nav-list-link", "state-cue", "background-image"),
+      expect(partCascaded(current, "background-color", looks)).toBe(
+        drawn("nav-list-link", "bg-card", "background-color"),
       );
-      expect(partCascaded(current, "background-color", looks)).toBeUndefined();
     }
+  });
+
+  // The current place is a block, which has the shell round it: the list keeps its rows in from
+  // the edge of a sidebar, and one in a group is in already.
+  it("keep in from the edge of what holds the list, once however deep they stand", () => {
+    groups({ defaultOpen: true });
+    const inset = drawn("nav-list", "px-2", "padding-left");
+    const lists = [
+      ...document.querySelectorAll<HTMLElement>("[data-slot=nav-list]"),
+    ];
+    expect(lists.map((list) => partCascaded(list, "padding-left"))).toEqual([
+      inset,
+      drawn("nav-list", "px-0", "padding-left"),
+      drawn("nav-list", "px-0", "padding-left"),
+    ]);
+    const rail = place({}, "rail").closest("[data-slot=nav-list]") as Element;
+    expect(partCascaded(rail, "padding-left")).toBe("0");
   });
 
   it.each(["rows", "rail"] as const)(
@@ -313,8 +314,8 @@ describe("a NavList's heading", () => {
     const heading = one("[data-slot=nav-list-heading]");
     for (const [property, cls] of [
       ["font-size", "text-ui-sm"],
-      ["font-weight", "font-semibold"],
-      ["color", "text-foreground"],
+      ["font-weight", "font-medium"],
+      ["color", "text-muted-foreground"],
     ] as const)
       expect(partCascaded(heading, property), property).toBe(
         drawn("nav-list-heading", cls, property),
@@ -342,14 +343,14 @@ describe("a NavList group's head", () => {
       drawn("nav-list-link", "pr-1", "padding-right"),
     );
     expect(partCascaded(project, "padding-left")).toBe(
-      drawn("nav-list-link", "px-3", "padding-left"),
+      drawn("nav-list-link", "px-2.5", "padding-left"),
     );
     expect(partCascaded(project, "flex-grow")).toBe("1");
     expect(partCascaded(project, "min-width")).toBe("0");
     // A place in the group's content stands in no row.
     expect(
       partCascaded(screen.getByRole("link", { name: "Work" }), "padding-right"),
-    ).toBe(drawn("nav-list-link", "px-3", "padding-right"));
+    ).toBe(drawn("nav-list-link", "px-2.5", "padding-right"));
   });
 
   it("is an icon-only toggle in a row, a quiet square filled under the pointer, and a heading's whole text reaching over its padding", () => {
@@ -361,7 +362,7 @@ describe("a NavList group's head", () => {
       drawn("nav-list-group-toggle", "text-muted-foreground", "color"),
     );
     expect(partCascaded(inRow, "background-color", { hover: true })).toBe(
-      drawn("nav-list-group-toggle", "bg-highlight", "background-color"),
+      drawn("nav-list-group-toggle", "bg-tone-2", "background-color"),
     );
     expect(partCascaded(inRow, "outline-offset", FOCUSED)).toBe(
       drawn(
@@ -374,16 +375,11 @@ describe("a NavList group's head", () => {
 
     for (const side of ["margin-left", "margin-right"])
       expect(partCascaded(inHeading, side), side).toBe(
-        drawn("nav-list-group-toggle", "-mx-3", side),
+        drawn("nav-list-group-toggle", "-mx-2.5", side),
       );
     expect(partCascaded(inHeading, "width")).toBeUndefined();
     expect(partCascaded(inHeading, "outline-offset", FOCUSED)).toBe(
-      drawn(
-        "nav-list-group-toggle",
-        "focus-visible:focus-ring",
-        "outline-offset",
-        FOCUSED,
-      ),
+      partCascaded(inRow, "outline-offset", FOCUSED),
     );
     // Its words cut short on one line, and end in a square as wide as the row's toggle.
     const text = inHeading.querySelector(
@@ -406,35 +402,29 @@ describe("a NavList group's head", () => {
     );
   });
 
-  // The probe forces a state on the element it reads, never on one round it: the marker turning
-  // to the words' colour under its toggle's pointer is held here.
-  it("turns its marker to the words' colour while the pointer is over its toggle", () => {
-    const quiet = drawn(
-      "nav-list-group-chevron",
-      "text-muted-foreground",
-      "color",
-    );
-    const lit = drawn("nav-list-group-chevron", "text-foreground", "color");
+  // The marker has no colour of its own: it is its toggle's, which the pointer brings up.
+  it("lights its marker with its words while the pointer is over its toggle", () => {
     for (const which of ["inRow", "inHeading"] as const) {
       const toggle = groups({ defaultOpen: true })[which];
       const chevron = chevronOf(toggle);
       expect(readPart(chevron, "nav-list-group-chevron"), which).toEqual({});
       expect(partPx(chevron, "width"), which).toBe(14);
       expect(partPx(chevron, "height"), which).toBe(14);
-      expect(partCascaded(chevron, "color"), which).toBe(quiet);
-      expect(partCascaded(chevron, "color", { hover: true }), which).toBe(lit);
+      expect(partCascaded(chevron, "color"), which).toBeUndefined();
+      const quiet = drawn(
+        "nav-list-group-toggle",
+        "text-muted-foreground",
+        "color",
+      );
+      expect(partCascaded(toggle, "color"), which).toBe(quiet);
+      expect(partCascaded(toggle, "color", { hover: true }), which).toBe(
+        drawn("nav-list-group-toggle", "text-foreground", "color"),
+      );
       // Nothing hovers under a finger.
       expect(
-        partCascaded(chevron, "color", { hover: true, touch: true }),
+        partCascaded(toggle, "color", { hover: true, touch: true }),
         which,
       ).toBe(quiet);
-      // The pointer on the toggle's words or edge, not on the marker, lights it; the pointer
-      // elsewhere in its head does not.
-      toggle.setAttribute("data-hover", "");
-      expect(partCascaded(chevron, "color"), `${which}'s toggle`).toBe(lit);
-      toggle.removeAttribute("data-hover");
-      toggle.parentElement?.setAttribute("data-hover", "");
-      expect(partCascaded(chevron, "color"), `${which}'s head`).toBe(quiet);
     }
   });
 
@@ -456,9 +446,9 @@ describe("a NavList group's head", () => {
   );
 
   it("is drawn as the current place while closed over it, and only then", () => {
-    const CURRENT = [
-      ["color", "text-tint-ink"],
-      ["background-image", "state-cue"],
+    const BLOCK = [
+      ["background-color", "bg-card"],
+      ["--tw-shadow", "shadow-raised"],
     ] as const;
     const heads = (...given: Parameters<typeof groups>) => {
       const { inRow, inHeading } = groups(...given);
@@ -470,20 +460,25 @@ describe("a NavList group's head", () => {
       { defaultOpen: false },
       { current: true },
     );
-    expect(partCascaded(row, "background-color")).toBe(
-      drawn("nav-list-group-row", "bg-tint", "background-color"),
-    );
-    for (const [property, cls] of [
-      ...CURRENT,
-      ["font-weight", "font-medium"],
+    // The row whole, its toggle with it, or the heading's toggle, which is the heading's whole text.
+    for (const [part, el] of [
+      ["nav-list-group-row", row],
+      ["nav-list-group-toggle", inHeading],
     ] as const)
-      expect(partCascaded(link, property), property).toBe(
-        drawn("nav-list-link", cls, property),
-      );
-    for (const [property, cls] of CURRENT)
-      expect(partCascaded(inHeading, property), property).toBe(
-        drawn("nav-list-group-toggle", cls, property),
-      );
+      for (const [property, cls] of BLOCK)
+        expect(partCascaded(el, property), `${part} ${property}`).toBe(
+          drawn(part, cls, property),
+        );
+    for (const el of [link, inHeading])
+      for (const [property, cls] of [
+        ["color", "text-foreground"],
+        ["font-weight", "font-semibold"],
+      ] as const)
+        expect(partCascaded(el, property), property).toBe(
+          drawn("nav-list-link", cls, property),
+        );
+    // The block is the row's, and its place draws none of its own over it.
+    expect(partCascaded(link, "background-color")).toBeUndefined();
     for (const [group, current] of [
       [{ defaultOpen: false }, false],
       [{ defaultOpen: true }, true],
@@ -491,9 +486,8 @@ describe("a NavList group's head", () => {
     ] as const) {
       const other = heads(group, { current });
       const what = JSON.stringify({ ...group, current });
-      expect(partCascaded(other.row, "background-color"), what).toBeUndefined();
-      for (const el of [other.link, other.inHeading])
-        expect(partCascaded(el, "background-image"), what).toBeUndefined();
+      for (const el of [other.row, other.link, other.inHeading])
+        expect(partCascaded(el, "background-color"), what).toBeUndefined();
     }
   });
 });

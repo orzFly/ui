@@ -72,11 +72,13 @@ function Pane({
 }
 
 /**
- * The box an app's panes sit side by side in. From `md` up it tiles what it
- * directly holds on hairline seams, square and flush, each pane on the card,
- * a `sidebar` `Pane` on the sidebar's fill, and leaves a `Window` and a
- * `Masthead` as they are; on a phone it is one sheet. A pane's own `edge` is
- * for inside a card or a phone's sheet: in the group the seam is the edge.
+ * The box an app's panes sit side by side in. From `md` up it is the window's
+ * shell: a `sidebar` and a `statusbar` `Pane` show it, and everything else it
+ * directly holds is a sheet of paper laid on it, square and flush on hairline
+ * seams, the one that follows a sidebar with its corner turned. It leaves a
+ * `Window` and a `Masthead` as they are; on a phone it is one sheet. A pane's
+ * own `edge` is for inside a card or a phone's sheet: in the group the seam is
+ * the edge.
  * With `asChild` it is the caller's element.
  */
 function PaneGroup({
