@@ -45,7 +45,7 @@ with a name of its own shows it, and the variants a side adds follow it.
 
 ## Setting it up
 
-[Start](/start/#theme) creates the store. Three things make it feel native:
+[Start](/start/#theme) creates the store. These make it feel native:
 
 - **Pass the themes you offer.** `createThemeStore({ themes })` takes the list, so the bundle
   carries only those; the first is the default for a new user.
@@ -54,6 +54,9 @@ with a name of its own shows it, and the variants a side adds follow it.
   never flashes white.
 - **Give a terminal its own slot** with `terminalThemes` when the app shows terminal output, so
   someone who likes a light UI can keep a dark terminal.
+- **Give a theme a skin** when it should change shapes as well as colours. Its `skin` names a look of
+  your own, which the store shows with the theme:
+  [A look for one theme](/guidelines/foundations/own-look/#a-look-for-one-theme).
 
 ## What the app does not do
 
@@ -64,7 +67,8 @@ with a name of its own shows it, and the variants a side adds follow it.
   </Do>
   <Dont show={<TestBarReadOnce />}>
     Style by theme id with `[data-theme="dracula"]`, or read a colour from CSS once and keep it. The
-    first breaks in every theme you did not test; the second keeps the old colour after a switch.
+    first breaks in every theme you did not test; the second keeps the old colour after a switch. A
+    theme that should change shapes brings [a skin](/guidelines/foundations/own-look/#a-look-for-one-theme).
   </Dont>
 </DoDont>
 
@@ -92,6 +96,11 @@ The wrapper is drawn as the page is, its background, text and font from its own 
 a dialog opened inside it wears its look too, though it opens over the whole page. Build the box
 inside the wrapper, from a `Pane` or a `Frame`: classes on the wrapper itself answer to the page
 around it.
+
+A [skin](/guidelines/foundations/own-look/#a-look-for-one-theme) stops at the wrapper as well: a theme
+without one draws the default look inside a page that wears one. This holds for a wrapper inside
+another wrapper, with one exception. A theme with a skin, inside a wrapper with another look, inside a
+wrapper with that same skin, draws in its own colours and the default look.
 
 Keep the user's own look on everything they work in. A look of its own is for showing a look, not
 for choosing one on the user's behalf.
@@ -173,6 +182,11 @@ key, and put the [order of the layers](/start/#css) first on the page, as `orz()
 
 The host's classes then draw as they did, and are all the surface has. It writes a library colour by its
 variable, `bg-(--orz-card)`, and has no `text-ui`, `h-control` or `touch:`.
+
+**Set `layers` where a theme brings a [skin](/guidelines/foundations/own-look/#a-look-for-one-theme).**
+The plugin opens a skin's stylesheet with the order of the layers, and its default order names `base`
+and `utilities`, which on this page are the host's. `orz({ layers: "orz, w" })` names the library's
+layers and your own, and the skin's rules then go in `@layer w`.
 
 ## On each platform
 

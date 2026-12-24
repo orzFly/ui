@@ -388,6 +388,12 @@ In `@orz/ui`, and in every package but for the above:
   `--module`, `--slot` or `--selector` picks and their descendants down to the next slot, at
   rest, hovered, held and focused, under both pointers and both modes, which a screenshot never
   catches; `--module button` reads every button the recipe draws.
+- A theme may bring a skin (`orz({ skins })`, a side's `skin`), and the Vite plugin then turns a look
+  off by its file, `<look>.css`, whatever layers its rules are in: it puts a condition on `data-skin`
+  on each outermost rule (`src/vite/skins.ts`). So a look's file holds no rule whose subject is `html`,
+  `body` or `:root`, which the condition cannot turn off in a root of its own (`skins.test.ts`).
+- Code that measures parts again when `data-pointer` changes does so for `data-skin` too: a skin
+  changes sizes and margins, and a margin is no resize an observer reports.
 - A caller's class beats a part's look in every state, so one that sets a property the part
   changes in a state takes that state's look away. `scripts/state-shadow.ts` lists each such
   pair in the workspace's sources and stylesheets; each is written back at the caller (the

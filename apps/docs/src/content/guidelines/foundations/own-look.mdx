@@ -1,7 +1,7 @@
 export const meta = {
   title: "Your own look",
   description:
-    "Keep the library's look, or turn a part's off and draw your own on the classes it carries, in the layers it is drawn in.",
+    "Keep the library's look, or turn a part's off and draw your own on the classes it carries, for every theme or for one.",
   order: 18,
   api: ["ui/Primitives/Button"],
 };
@@ -46,6 +46,9 @@ A state is the element's own: its pseudo-classes, and the ARIA attributes the co
 orz({ unstyled: ["button"] }); // one component's look
 orz({ unstyled: true }); // every component's
 ```
+
+This turns a look off for every theme. A theme that brings a look of its own turns it off for itself
+alone, as [A look for one theme](#a-look-for-one-theme) shows.
 
 A look is turned off by its own name, `button` or `dialog`, never by a part's, as one stylesheet
 draws all of a component's parts. The plugin knows the looks of every `@orz/*` package your
@@ -275,6 +278,9 @@ Without Vite, list the looks: `--unstyled card,toolbar`, or `--unstyled true` fo
 
 The config's `contracts` and `hash` count as well.
 
+Without a file, the lint checks each skin in the config's [`skins`](#a-look-for-one-theme) by itself:
+its stylesheet, those it imports by a relative path, and the parts of the looks off under it.
+
 ### The ground it keeps
 
 Where a file fills a part whose look [hands its ground down](#the-ground-it-hands-down), and none
@@ -300,13 +306,106 @@ The plugin checks the names, though not the `var()`s or the hit areas, in every 
 dev server or the build takes in, and stops on a problem. It looks for `data-slot` in a build
 alone, where it has seen every slot your own modules write.
 
+## A look for one theme
+
+**A theme can bring a skin.** While the user has that theme picked, the skin is drawn in place of the
+default looks it turns off. Under any other theme the page is in the default look, and changing
+between them needs no reload.
+
+Write the skin as [above](#writing-a-skin), and put nothing about the theme in its selectors. Then
+give its name in the Vite config, with the looks it turns off, and in the theme, with the address of
+its stylesheet:
+
+```ts
+// vite.config.ts
+orz({
+  skins: {
+    retro: {
+      unstyled: ["button", "dialog", "dropdown-menu"],
+      css: "src/retro/skin.css",
+    },
+  },
+});
+```
+
+```ts
+// src/retro/theme.ts
+import type { Theme } from "@orz/ui/theme";
+import href from "./skin.css?url";
+
+const skin = { name: "retro", href };
+
+export const retro: Theme = {
+  id: "retro",
+  label: "Retro",
+  light: { skin, tokens: lightTokens, terminal: lightTerminal },
+  dark: { skin, tokens: darkTokens, terminal: darkTerminal },
+};
+```
+
+`unstyled` takes the same names as the option beside it, or `true` for every look. A look it leaves
+out keeps the library's drawing. The theme store writes the name of the skin on screen as
+`data-skin`, and the plugin adds a condition on that attribute to each rule of the skin and of the
+looks it turns off. The condition adds no weight, so the same rule wins as before.
+
+- **`:root` in a skin is the element that wears it.** That is `<html>`, or
+  [a root of its own](/guidelines/foundations/theming/#a-part-of-the-page-in-a-look-of-its-own) and
+  the element its overlays open in. So a variable declared there is set in each of these places.
+  `html` is the page alone.
+- **Each side has its own skin.** With one on the light side only, the look changes with the mode.
+- **A custom theme takes the skin of its base,** each side that of its own base. A theme made from
+  scratch has none.
+
+### When the stylesheet loads
+
+The store loads `href` the first time it is about to show the skin. Until the stylesheet is there the
+page keeps the theme it had, and then the colours and the look change together. `ThemeMenu` starts
+the download when the pointer comes onto the theme's row, half a second before it previews it. If the
+stylesheet does not load, the page shows the theme's colours in the default look, and the next pick
+or preview of the theme tries again.
+
+- **To load it earlier,** call `store.prepare({ ui: { theme: "retro", mode: "system" } })`.
+- **To have it from the start,** `import "./skin.css"` in a script of the app's, and leave `href` out.
+
+On a reload the [paint guard](/guidelines/foundations/theming/#setting-it-up) puts the skin back with
+the theme, and the first frame waits for its stylesheet. It uses the address the store last loaded,
+which a deploy may have removed. A server that renders `<head>` can pass the address of the current
+build: `themePaintGuardScript({ storageKey, skins: { retro: href } })`. A page that runs no inline
+script draws its first frame in the default look.
+
+### When only the colours change
+
+Check that the theme's `skin.name` is the key in `skins`. The store does not know the plugin's
+options, so nothing reports a name that differs.
+
+The build stops on these, which would draw wrong without a word:
+
+- **The skin is in another stylesheet by `@import`.** Its rules would then draw on every theme. Import
+  it from a script, as `?url` does.
+- **A stylesheet holds every look,** as `styles.css` and `all.css` do. No skin can turn off a part of it.
+
+### In one part of the page
+
+An element with `data-skin="retro"` shows what is inside it in the skin, in the page's colours. An
+empty `data-skin` shows it in the default look. The store has no part in this, so the app does the rest:
+
+- Use an element that only wraps. The element itself is drawn as what stands around it.
+- Load the stylesheet first, and write the attribute once it is there.
+- Give the overlays an element with the same attribute at the end of `<body>`, through
+  `PortalContainerContext` from `@orz/ui/lib/portal-container`.
+
+The Releases demo does this in
+[drafting-look.tsx](/demos/releases/?look=drafting&source=drafting/drafting-look.tsx).
+
 ## A whole skin
 
 The [Releases](/demos/releases/?look=drafting) and [Tasks](/demos/tasks/?look=drafting) demos
 draw in a skin of their own as well: switch their bar to Drafting, and the same page is a
-technical drawing, its masthead the title block along the foot. Code then lists
-[the looks it turns off](/demos/releases/?look=drafting&source=drafting/unstyled.ts), the build
-that does it and the skin's stylesheets. It draws most of `@orz/ui` and leaves the viewers, the
+technical drawing, its masthead the title block along the foot. What you typed and ticked stays, as
+only the look changes. Code then lists
+[the looks it turns off](/demos/releases/?look=drafting&source=drafting/unstyled.ts), the element that
+wears it, [the config](/demos/releases/?look=drafting&source=vite.config.ts) that names both and the
+skin's stylesheets. It draws most of `@orz/ui` and leaves the viewers, the
 log, the diff and the JSON, in their default look. A skin that size meets what one button does
 not:
 

@@ -139,7 +139,8 @@ export default defineConfig({ plugins: [orz(), tailwindcss()] });
 
 `orz()` writes the page's layer order first in `<head>` (`layers` sets another, `false` none),
 turns a look off by its name (`unstyled: ["button"]`, or `true` for every look) by resolving the
-component's import of it to an empty module, and in `vite build` gives every class a short name,
+component's import of it to an empty module, turns looks off for one theme at a time (`skins`,
+[below](#a-look-for-one-theme)), and in `vite build` gives every class a short name,
 the same in the components and in the app's CSS, writing the map to `.vite/orz-class-map.json`
 in the build (`hash: false` keeps the readable names). It renames nothing in JavaScript, so a
 script takes a name from `@orz/ui/names`. That build also leaves out the `data-slot` each part
@@ -153,13 +154,14 @@ library writes that slot itself). Where Vite does not write the page's HTML, or 
 `layerStatement()` gives the statement to put first: `@orz/ui/css/layers.css` holds the
 library's four layers in their order, without the page's.
 
-`orzui skin lint [--config <path> | --unstyled <looks>] [--contract <path>]… <file.css>…`, the
+`orzui skin lint [--config <path> | --unstyled <looks>] [--contract <path>]… [<file.css>…]`, the
 package's command, checks a skin the same way, and also each `var()` it reads without a fallback and
 each hit area it paints, a `::before` or `::after` the part's base draws clear, against the contracts it finds as the
 plugin does, or those `--contract` gives; it exits non-zero on a problem. It also names each part the
 skin fills without setting the token its look hands the fill's colour down as (`--orz-background`), so a
 viewer inside would draw on the page's; and, told which looks are off, by the app's Vite config or a
-list, their parts that no file has a rule for. Neither fails it. `@orz/ui/css/<name>` are the
+list, their parts that no file has a rule for. Neither fails it. Given `--config` and no file, it
+checks each skin the config names in `skins`. `@orz/ui/css/<name>` are the
 compiled files: each component's look, `<look>.css`, and `<look>.base.css`, `properties.css` with the
 `@property` rules they read, and `all.css` with every look and its base, which `styles.css` imports.
 
@@ -222,14 +224,15 @@ store.setPref({
 
 The store paints through one `<style data-orz-theme>` element in `<head>`, holding a single
 `:root { … }` rule rendered from the data. It also toggles
-`.dark` and sets `data-theme`, `data-variant` and `data-terminal-theme` on the root. Given a `root` other than `<html>`, the store
+`.dark` and sets `data-theme`, `data-variant`, `data-skin` and `data-terminal-theme` on the root. Given a `root` other than `<html>`, the store
 keeps an element of its own, sets `data-orz-theme-root` on that root to an id unique to the store,
 and scopes the rule to it, so stores on different roots never repaint each other. The rule has
 plain `:root` specificity, so a stylesheet loaded later, or a `:root:root` selector, can still
 retune a token for every theme.
 
 A store with a UI slot makes its own `root` a root of its own: what is inside it wears that store's
-theme, whatever the page wears, nested to any depth.
+theme, whatever the page wears, nested to any depth. The look a theme's skin draws has one exception,
+[below](#a-look-for-one-theme).
 
 - `dark:` follows the nearest root, not any ancestor's `.dark`. It is a container style query on
   `--orz-scheme`, which `<html>`, each root and `.dark` declare: Chrome 111, Safari 18 and
@@ -244,17 +247,48 @@ theme, whatever the page wears, nested to any depth.
   clips them. `ThemeProvider` hands it to every `@orz/ui` overlay; one of the app's own takes it
   from `usePortalContainer()` in `@orz/ui/lib/portal-container`. A given `container` still wins.
 
-- `useTheme()` returns `{ pref, themes, theme, colorScheme, variant, amoled, pick, setPref }`: the
-  UI slot's normalized pref and list, the resolved theme object, the color scheme on screen, the
-  variant that side shows, whether it is drawn in AMOLED, and the pick on screen (`pref.ui`, or a
-  preview's, fitted to its theme). Outside a provider it reports the default theme, light, and
-  ignores `setPref`.
+- `useTheme()` returns `{ pref, themes, theme, colorScheme, variant, amoled, pick, skin, setPref,
+  prepare }`: the UI slot's normalized pref and list, the resolved theme object, the color scheme on
+  screen, the variant that side shows, whether it is drawn in AMOLED, the pick on screen (`pref.ui`,
+  or a preview's, fitted to its theme), and the name of the skin on screen, `null` for the default
+  look. Outside a provider it reports the default theme, light, and ignores `setPref` and `prepare`.
 - `useTerminalTheme()` returns `{ following, themes, theme, colorScheme, variant, amoled, tokens }`
   for the terminal slot.
 - Both also return `preview`, `customThemes` and `setCustomThemes` (below). Outside a provider the
   list is empty and the two calls are ignored.
 - `useThemeSlots()` returns `{ ui, terminal }`: which slots the store has. The two hooks fall back
   where theirs is missing, so they cannot tell you.
+
+### A look for one theme
+
+A side of a theme may name a skin, a look of the app's own that is drawn while the side is on screen:
+
+```ts
+// vite.config.ts
+orz({ skins: { retro: { unstyled: ["button", "dialog"], css: "src/retro/skin.css" } } });
+
+// the theme
+import href from "./skin.css?url";
+const light = { skin: { name: "retro", href }, tokens, terminal };
+```
+
+`unstyled` lists the default looks the skin draws instead, `css` is its stylesheet, from Vite's root,
+and the name is the same in both places. The plugin adds a condition on `data-skin` to the rules of
+both, so the selectors of the skin say nothing about the theme. An app that names no skin gets the CSS
+it had. The condition is added in Vite alone.
+
+- The store loads `href` once for the page, the first time it is needed. Until it is there, the page
+  keeps the last theme whole: `getPref()` is the new pick at once, and `getResolved()`, a following
+  terminal and the hooks change when the page does. A theme without a skin shows at once, as before.
+- Without `href`, the app has the stylesheet on the page already, imported from a script.
+- A stylesheet that does not load leaves the theme's colours in the default look, with a warning in the
+  console. The next pick or preview of the theme loads it again.
+- `prepare(next)` loads what `preview(next)` would need, and shows nothing.
+- A root of its own and its portal container always carry `data-skin`, empty for the default look. The
+  condition reads the nearest one, and one more around it: a skin inside another look inside that same
+  skin draws in the default look.
+
+**Your own look** on the docs site has the whole of it, with a look for one part of the page.
 
 ### Theme menu
 
@@ -468,6 +502,12 @@ export default defineConfig({
 
 On the first load after an upgrade there is no cache yet. The guard then sets `.dark` from the
 `` `${storageKey}-kind` `` value earlier versions stored, and the store writes the cache.
+
+Under a theme with a [skin](#a-look-for-one-theme), the guard also sets `data-skin` and adds the skin's
+stylesheet, and the first frame waits for it. This takes a plain inline script in the page's HTML: a
+script added later adds the stylesheet too, and the page may be drawn before it is there. The address is
+the one the store last loaded. `skins: { retro: href }` gives the current build's, for a server that
+renders `<head>`, as a deploy may have removed the old file.
 
 Under a UI pick, the guard's rule also sets `background-color: var(--orz-background)` on `<html>`, so
 frames painted before the stylesheet loads already show the theme's background. The store's rule

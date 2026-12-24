@@ -43,6 +43,10 @@ const theme: Theme = {
   `test/palettes.ts` lists; the library's own light palettes, on which pierre-light's colours fall
   short of that, draw pierre-light's own rules with each colour darkened, its hue kept, until it
   holds there and on a diff's changed lines.
+- `skin` names a look of the app's own that `@orz/ui`'s theme store draws the side in, with the
+  address of its stylesheet: `{ name: "retro", href }`. It is the same under every variant and in
+  AMOLED, and `composeTheme` gives a custom side the skin of its base. No built-in theme has one, and
+  a theme file carries none.
 - A variant is a partial override of one palette's tokens, and it is chosen for the whole theme:
   a palette without it shows its default. An id means the same on both sides of a theme, so both
   palettes give it the same label. A picker lists `default` first, under the theme's
