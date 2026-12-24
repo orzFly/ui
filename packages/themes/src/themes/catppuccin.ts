@@ -2,7 +2,6 @@ import { amoled } from "../amoled.ts";
 import { grayOf } from "../color.ts";
 import { layered } from "../layers.ts";
 import { markerOf } from "../marker.ts";
-import { selectionOf } from "../selection.ts";
 import { tagColorsOf } from "../tag.ts";
 import type {
   ColorScheme,
@@ -13,11 +12,10 @@ import type {
 } from "../types.ts";
 
 /*
- * Catppuccin with every colour it names as published: the owner chose the
- * official palette over contrast tuning, so a few pairs sit below AA and
- * test/palettes.ts lists them. The layers a page is built of are mixed from
- * those, as every theme's are (`layered`), so Mantle is not used. Roles follow
- * Catppuccin's style guide: Base for a dark side's darkest ground and a light
+ * Catppuccin from the colours it publishes. The layers a page is built of are
+ * mixed from those, as every theme's are (`layered`), so Mantle is not used,
+ * and its words and marks step in lightness, hue kept, where one falls short on
+ * a layer. Roles follow Catppuccin's style guide: Base for a dark side's darkest ground and a light
  * side's cards, Surface 0 for fills and borders, Overlay 0 for a field's edge
  * (the guide's inactive border), Text and Subtext 0 for text, Base on the Mauve
  * primary, Lavender for the focus
@@ -263,9 +261,7 @@ function paletteOf(
     background: color("base"),
     foreground: color("text"),
     card: color("base"),
-    "card-foreground": color("text"),
     popover: color("base"),
-    "popover-foreground": color("text"),
     primary: color("mauve"),
     "primary-foreground": color("base"),
     muted: color("surface0"),
@@ -281,7 +277,6 @@ function paletteOf(
       muted: color("surface0"),
       background: color("base"),
     }),
-    "selection-foreground": color("text"),
     "chart-1": color("mauve"),
     "chart-2": color("green"),
     "chart-3": color("yellow"),
@@ -292,12 +287,11 @@ function paletteOf(
     "sidebar-border": color("surface0"),
     "sidebar-ring": color("lavender"),
   };
+  // It names no selected-text fill, so that is Mauve rather than the style guide's
+  // Overlay 2, which on Latte all but vanishes into Surface 0, the muted fill.
   const laid = layered(own, scheme);
   const tokens: Tokens = {
     ...laid,
-    // Mauve rather than the style guide's Overlay 2, which on Latte all but
-    // vanishes into Surface 0, the muted fill.
-    selection: selectionOf(laid),
     ...tagColorsOf(laid, scheme),
   };
   // Cursor Rosewater and selection Overlay 2 at 30%, per

@@ -1,9 +1,7 @@
 import { amoled } from "../amoled.ts";
-import { oklchOf } from "../color.ts";
 import { layered } from "../layers.ts";
 import { markerOf } from "../marker.ts";
 import { rgbOf } from "../rgb.ts";
-import { selectionOf } from "../selection.ts";
 import { pierreLightSyntax } from "../syntax.ts";
 import { tagColorsOf } from "../tag.ts";
 import type {
@@ -222,15 +220,12 @@ function namedOf(
   return {
     ...FIXED[scheme],
     foreground: n.ink,
-    "card-foreground": n.ink,
-    "popover-foreground": n.ink,
     primary,
     "primary-foreground": reversed,
     "muted-foreground": n.quietInk,
     border: n.rule,
     input: n.field,
     ring: primary,
-    "selection-foreground": n.ink,
     "sidebar-primary": primary,
     "sidebar-primary-foreground": reversed,
     "sidebar-ring": primary,
@@ -252,7 +247,6 @@ function lightOf(dye: Dye): Palette {
   const tokens: Tokens = {
     ...laid,
     marker: markerOf(laid),
-    selection: selectionOf(laid),
     ...tagColorsOf(laid, "light"),
   };
   return { tokens, terminal: terminalOf("light", n.card, n.ink) };
@@ -267,7 +261,6 @@ function darkOf(dye: Dye): Palette {
   );
   const tokens: Tokens = {
     ...laid,
-    selection: oklchOf(selectionOf(laid)),
     ...tagColorsOf(laid, "dark"),
   };
   return { tokens, terminal: terminalOf("dark", n.page, n.ink) };

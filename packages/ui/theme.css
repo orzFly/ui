@@ -619,6 +619,9 @@
     --color-warning: --theme(--color-warning inline);
     --color-success: --theme(--color-success inline);
     --color-destructive: --theme(--color-destructive inline);
+    --color-warning-ink: --theme(--color-warning-ink inline);
+    --color-success-ink: --theme(--color-success-ink inline);
+    --color-destructive-ink: --theme(--color-destructive-ink inline);
     --color-accent-foreground: --theme(--color-accent-foreground inline);
     --color-accent: --theme(--color-accent inline);
     --color-muted-foreground: --theme(--color-muted-foreground inline);
@@ -1424,6 +1427,11 @@
   --color-warning: var(--orz-warning);
   --color-success: var(--orz-success);
   --color-destructive: var(--orz-destructive);
+  /* A status's colour as words: the token itself fills a button as the theme
+     publishes it, and this is it stepped until it reads as text. */
+  --color-warning-ink: var(--orz-warning-ink);
+  --color-success-ink: var(--orz-success-ink);
+  --color-destructive-ink: var(--orz-destructive-ink);
   --color-accent-foreground: var(--orz-accent-foreground);
   --color-accent: var(--orz-accent);
   --color-muted-foreground: var(--orz-muted-foreground);
@@ -1498,7 +1506,7 @@
   --orz-input: #8a8a83;
   --orz-ring: #3c3c39;
   --orz-marker: #d5d5d3;
-  --orz-selection: #d8e0ef;
+  --orz-selection: #d6deed;
   --orz-selection-foreground: #161615;
   --orz-chart-1: #2f6fd0;
   --orz-chart-2: #1f8a4c;
@@ -1528,6 +1536,14 @@
      writes beside the tokens. */
   --orz-ground-c: 0.001;
   --orz-ground-h: 106.48;
+  /* The words that read where a token's own colour does not, which CSS cannot
+     measure: what @orz/themes' inksOf works out, written beside the tokens as
+     well. What is raised off the page, a popover, a hovered or a picked row,
+     hands its quiet words down as --orz-muted-foreground. */
+  --orz-muted-foreground-raised: #5b5b57;
+  --orz-destructive-ink: #c00e2c;
+  --orz-success-ink: #116e37;
+  --orz-warning-ink: #8a5200;
   /* The terminal and ANSI-escape surfaces: VS Code Light+ / Dark+ defaults,
      on the card a log or a recording is read in, and this palette's own
      foreground. */
@@ -1576,8 +1592,8 @@
   --orz-border: oklch(0.354 0.004 286);
   --orz-input: oklch(0.53 0.004 286);
   --orz-ring: oklch(0.82 0.004 286);
-  --orz-marker: oklch(0.363 0.004 286);
-  --orz-selection: oklch(0.358 0.044 266.75);
+  --orz-marker: #404042;
+  --orz-selection: #3b455e;
   --orz-selection-foreground: oklch(0.94 0.003 286);
   --orz-chart-1: oklch(0.72 0.12 255);
   --orz-chart-2: oklch(0.72 0.15 150);
@@ -1603,6 +1619,10 @@
   --orz-sidebar-ring: oklch(0.82 0.004 286);
   --orz-ground-c: 0.004;
   --orz-ground-h: 286;
+  --orz-muted-foreground-raised: oklch(0.77 0.01 286);
+  --orz-destructive-ink: oklch(0.75 0.15 22);
+  --orz-success-ink: oklch(0.74 0.15 150);
+  --orz-warning-ink: oklch(0.8 0.14 75);
   --orz-terminal-background: #0f0f11;
   --orz-terminal-foreground: #ebebed;
   --orz-terminal-cursor: #ebebed;

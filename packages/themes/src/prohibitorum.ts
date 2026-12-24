@@ -16,7 +16,6 @@ import { amoled } from "./amoled.ts";
 import { contrastOf, mixOf } from "./color.ts";
 import { layered } from "./layers.ts";
 import { markerOf } from "./marker.ts";
-import { selectionOf } from "./selection.ts";
 import { textMateTheme } from "./syntax.ts";
 import { tagColorsOf } from "./tag.ts";
 import type {
@@ -153,9 +152,7 @@ function paletteOf(
     background: p.background,
     foreground: p.foreground,
     card: p.card,
-    "card-foreground": p.foreground,
     popover: p.popover,
-    "popover-foreground": p.foreground,
     primary: p.primary,
     "primary-foreground": p["primary-foreground"],
     muted: p.muted,
@@ -167,7 +164,6 @@ function paletteOf(
     input: fieldEdge(p),
     ring: p.ring,
     marker: markerOf(p),
-    "selection-foreground": p.foreground,
     "chart-1": p.primary,
     "chart-2": series(p, p.success, p["success-foreground"]),
     "chart-3": series(p, p.warning, p["warning-foreground"]),
@@ -181,7 +177,6 @@ function paletteOf(
   const laid = layered(own, scheme);
   const tokens: Tokens = {
     ...laid,
-    selection: selectionOf(laid),
     ...tagColorsOf(laid, scheme),
   };
   return {

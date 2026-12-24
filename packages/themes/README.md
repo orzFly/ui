@@ -147,7 +147,11 @@ syntax theme and its JSON round trip.
   hue, which `@orz/ui`'s keys and wells take while stepping their lightness from the card, so a
   palette with a white card and a tinted page draws its keys in the page's hue. A page with no hue,
   or one written in a form other than hex or `oklch()`, gives `initial`, and the keys keep the
-  card's own.
+  card's own. Then come the four words of `inksOf(tokens, scheme)`: `--orz-destructive-ink`,
+  `--orz-success-ink` and `--orz-warning-ink`, a status's colour stepped in lightness until it reads
+  at 4.5:1 as text on every layer and on its own tint, where the token itself fills a button as the
+  theme publishes it; and `--orz-muted-foreground-raised`, the quiet words of a popover and of a
+  hovered or picked row. Each is the token itself where that reads already.
 - `amoled(palette)` derives the AMOLED form of a dark palette, from `oklch()` and `#rrggbb` values.
   The page becomes pure black, and with it what lies under it, the shell round it and the groove cut
   into it. What stands on it (`card`, `popover`), its highlights, fills and opaque borders
@@ -177,10 +181,10 @@ syntax theme and its JSON round trip.
   lightness until it stands `SELECTION_APART` (an OKLab distance) off the page, a card, a popover,
   `muted` and the sidebar, as far as `foreground` on it keeps 4.5:1. A custom side saved before
   `selection` existed gets it this way, with `foreground` as its `selection-foreground`.
-- `tagColorsOf({ background, muted, foreground }, scheme)` is the nine tag colours (`tag-red` …
+- `tagColorsOf({ card, muted, foreground }, scheme)` is the nine tag colours (`tag-red` …
   `tag-gray`) for a palette that names none. Every palette uses the same hues, `TAG_HUES`, so a
   `blue` tag is blue under every theme; the palette decides lightness and chroma. Each colour steps
-  away from the page, on a dark side from the groove (`muted`), until its text reads at 4.65:1 on its
+  away from the block (`card`), on a dark side from the groove (`muted`), until its text reads at 4.65:1 on its
   own fill, which `tagFill(ink, ground, scheme)` mixes from the colour and that ground by the scheme's
   `TAG_FILL` share; `gray` takes the
   foreground's hue and at most a trace of its chroma. A custom side saved before the tag colours
@@ -189,20 +193,12 @@ syntax theme and its JSON round trip.
   toward `gray`.
 - `xtermTheme(terminal)` maps terminal tokens onto xterm.js's `ITheme` field names:
   `terminal.options.theme = xtermTheme(tokens)`.
-- `contrastRows(tokens, scheme)`, from `@orz/themes/contrast`, measures a palette against
-  `CONTRAST_CHECKS`: the token pairs this package's tests hold every built-in theme to, each with
-  its WCAG floor (4.5:1 for text, selected text, a marker badge's text and a tag's text on its
-  own fill, 3:1 for a field's edge, a focus ring, the bar on a highlighted row, the current tab's edge
-  and a chart's series). `scheme` picks the share of a tag's colour in its fill, a surface written
-  `tag-fill`. A row carries the pair, its ratio and its floor, so a theme editor or a test of your
-  own palette can list what falls short.
 
 ## Entry points
 
 | Import | Contents |
 |---|---|
-| `@orz/themes` | `builtinThemes`, each built-in theme, the functions above but `contrastRows`, `TOKEN_NAMES`, `TERMINAL_TOKEN_NAMES`, `LATE_TOKEN_NAMES`, `DEFAULT_VARIANT`, types |
-| `@orz/themes/contrast` | `contrastRows`, `CONTRAST_CHECKS`, `ContrastCheck`, `ContrastRow`, `ContrastSurface` |
+| `@orz/themes` | `builtinThemes`, each built-in theme, the functions above, `INK_NAMES`, `TOKEN_NAMES`, `TERMINAL_TOKEN_NAMES`, `LATE_TOKEN_NAMES`, `DEFAULT_VARIANT`, types |
 | `@orz/themes/themes/<name>` | `afterglow`, `catppuccin`, `default`, `dracula`, `github`, `gruvbox`, `kabushiki`, `monokai`, `nord`, `one-dark`, `picotera`, `prohibitorum`, `solarized`, `tokyo-night`, `vs`, `warm-ink` |
 
 ## Sources
