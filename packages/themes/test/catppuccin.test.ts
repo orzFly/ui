@@ -19,34 +19,30 @@ describe("catppuccin", () => {
   });
 
   it("paints the published colours", () => {
-    // Base, Mantle, Text and Mauve, from palette.json.
-    const pick = (t: ReturnType<typeof tokens>) => [
-      t?.background,
-      t?.sidebar,
+    // Base, Text and Mauve, from palette.json: Base is a light side's cards and
+    // a dark side's shell.
+    const pick = (t: ReturnType<typeof tokens>, base: "card" | "sidebar") => [
+      t?.[base],
       t?.foreground,
       t?.primary,
     ];
-    expect(pick(tokens("light"))).toEqual([
+    expect(pick(tokens("light"), "card")).toEqual([
       "#eff1f5",
-      "#e6e9ef",
       "#4c4f69",
       "#8839ef",
     ]);
-    expect(pick(tokens("dark"))).toEqual([
+    expect(pick(tokens("dark"), "sidebar")).toEqual([
       "#1e1e2e",
-      "#181825",
       "#cdd6f4",
       "#cba6f7",
     ]);
-    expect(pick(tokens("dark", "frappe"))).toEqual([
+    expect(pick(tokens("dark", "frappe"), "sidebar")).toEqual([
       "#303446",
-      "#292c3c",
       "#c6d0f5",
       "#ca9ee6",
     ]);
-    expect(pick(tokens("dark", "macchiato"))).toEqual([
+    expect(pick(tokens("dark", "macchiato"), "sidebar")).toEqual([
       "#24273a",
-      "#1e2030",
       "#cad3f5",
       "#c6a0f6",
     ]);
@@ -67,35 +63,37 @@ describe("catppuccin", () => {
   });
 
   it("greys the background and text colours only", () => {
-    for (const [scheme, variant, plain] of [
-      ["light", "mocha-gray", "default"],
-      ["dark", "mocha-gray", "default"],
-      ["dark", "frappe-gray", "frappe"],
+    for (const [scheme, variant, plain, base] of [
+      ["light", "mocha-gray", "default", "card"],
+      ["dark", "mocha-gray", "default", "sidebar"],
+      ["dark", "frappe-gray", "frappe", "sidebar"],
     ] as const) {
       const gray = resolvePalette(catppuccin, scheme, variant);
-      const base = resolvePalette(catppuccin, scheme, plain);
+      const coloured = resolvePalette(catppuccin, scheme, plain);
       for (const name of [
-        "background",
+        base,
         "foreground",
         "muted-foreground",
-        "sidebar",
         "input",
       ] as const) {
         expect(gray?.tokens[name], `${variant} ${name}`).toBe(
-          grayOf(base?.tokens[name] ?? ""),
+          grayOf(coloured?.tokens[name] ?? ""),
         );
       }
+      // Mixed from greys, the layers have no hue either.
+      for (const name of ["background", "accent"] as const)
+        expect(gray?.tokens[name], `${variant} ${name}`).toMatch(/ 0 0\)$/);
       for (const name of [
         "primary",
         "destructive",
         "ring",
         "chart-5",
       ] as const) {
-        expect(gray?.tokens[name], name).toBe(base?.tokens[name]);
+        expect(gray?.tokens[name], name).toBe(coloured?.tokens[name]);
       }
-      expect(gray?.terminal["ansi-red"]).toBe(base?.terminal["ansi-red"]);
+      expect(gray?.terminal["ansi-red"]).toBe(coloured?.terminal["ansi-red"]);
       expect(gray?.terminal["ansi-black"]).toBe(
-        grayOf(base?.terminal["ansi-black"] ?? ""),
+        grayOf(coloured?.terminal["ansi-black"] ?? ""),
       );
     }
   });
