@@ -5,7 +5,7 @@ import { partClass } from "../src/names/index.ts";
 import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 
 describe("Banner", () => {
-  it("draws itself wherever it stands, ruled off along its foot, reading nothing off its parent", () => {
+  it("draws itself wherever it stands, in the shell's colour with no rule along its foot, reading nothing off its parent", () => {
     const { container } = render(<Banner />);
     const banner = container.firstElementChild as HTMLElement;
     expect(banner.dataset.slot).toBe("banner");
@@ -16,16 +16,17 @@ describe("Banner", () => {
       expect(won?.selector, property).toBe(".orz-banner");
       expect(won?.value, property).toBe(drawn("banner", classes, property));
     };
-    drawsOf("border-bottom-width", "border-b");
     drawsOf("backdrop-filter", "backdrop-blur");
     drawsOf("--tw-backdrop-blur", "backdrop-blur");
     // Where it can blur what scrolls under it, it lets more through.
     drawsOf(
       "background-color",
-      "bg-card/95 supports-[backdrop-filter]:bg-card/80",
+      "bg-sidebar/95 supports-[backdrop-filter]:bg-sidebar/88",
     );
     expect(partCascaded(banner, "background-color")).not.toBe(
-      drawn("banner", "bg-card/95", "background-color"),
+      drawn("banner", "bg-sidebar/95", "background-color"),
     );
+    expect(partCascaded(banner, "border-bottom-width")).toBeUndefined();
+    expect(partCascaded(banner, "--orz-background")).toBe("var(--orz-sidebar)");
   });
 });

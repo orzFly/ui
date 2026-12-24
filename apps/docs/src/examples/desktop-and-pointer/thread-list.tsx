@@ -157,7 +157,7 @@ export function ThreadList() {
                 ))}
               </ul>
             ) : (
-              <EmptyState title="Nothing in Inbox" className="py-6" />
+              <EmptyState title="Nothing in Inbox" className="m-2" />
             )}
           </List>
         </Pane>

@@ -168,14 +168,18 @@ describe("TabsList short of room", () => {
     expect(VIEWS.map(folded)).toEqual([true, true, true, false]);
     expect(cutShort("Settings")).toBe(true);
     expect(more().hasAttribute("data-current")).toBe(false);
-    expect(partCascaded(more(), "box-shadow")).toBeUndefined();
+    expect(partCascaded(more(), "background-color")).toBeUndefined();
     await layout.resize(16);
     expect(folded("Settings")).toBe(true);
     expect(more().hasAttribute("data-current")).toBe(true);
-    // Drawn as the line's current tab, beside the list whose variant it reads.
-    expect(partCascaded(more(), "box-shadow")).toBe(
-      drawn("tabs-overflow-trigger", "tab-line-cue", "box-shadow"),
-    );
+    // Drawn as the current tab is, a block.
+    for (const [property, cls] of [
+      ["background-color", "bg-card"],
+      ["--tw-shadow", "shadow-raised"],
+    ] as const)
+      expect(partCascaded(more(), property), property).toBe(
+        drawn("tabs-overflow-trigger", cls, property),
+      );
     expect(more().getAttribute("aria-label")).toBe(
       "More tabs (current: Settings)",
     );
@@ -250,26 +254,36 @@ describe("TabsList short of room", () => {
     ).toEqual(["List", "Board"]);
   });
 
-  it("draws the ⋯ as a tab, its ellipsis 16px, in the foreground while its menu is open", async () => {
+  it("draws the ⋯ as a tab, its ellipsis a tab's icon, held while its menu is open without the sink", async () => {
     render(<Views />);
     await settle();
     await layout.resize(120);
     const icon = more().querySelector("svg") as Element;
     for (const side of ["width", "height"])
       expect(partCascaded(icon, side), side).toBe(
-        drawn("tabs-overflow-trigger", "[&_svg]:size-4", side, {
+        drawn("tabs-overflow-trigger", "[&_svg]:size-3.5", side, {
           inside: "svg",
         }),
       );
-    expect(partCascaded(more(), "padding-left")).toBe(
-      drawn("tabs-overflow-trigger", "px-3", "padding-left"),
+    const quiet = drawn("tabs-trigger", "text-muted-foreground", "color");
+    expect(partCascaded(more(), "color")).toBe(quiet);
+    expect(partCascaded(tab("List"), "color")).toBe(quiet);
+    // What opens the menu is what it is placed on, so it dips where it stands.
+    const held = { active: true } as const;
+    expect(partCascaded(tab("List"), "--tw-translate-y", held)).toBe(
+      "var(--orz-translate-press)",
     );
-    expect(partCascaded(more(), "color")).toBeUndefined();
+    expect(partCascaded(more(), "--tw-translate-y", held)).toBe("0px");
     await openMore();
     expect(more().getAttribute("aria-expanded")).toBe("true");
-    expect(partCascaded(more(), "color")).toBe(
-      drawn("tabs-overflow-trigger", "text-foreground", "color"),
-    );
+    for (const [property, cls] of [
+      ["color", "text-foreground"],
+      ["background-color", "bg-pressed"],
+      ["--tw-shadow", "shadow-pressed"],
+    ] as const)
+      expect(partCascaded(more(), property), property).toBe(
+        drawn("tabs-overflow-trigger", cls, property),
+      );
   });
 });
 
@@ -374,10 +388,14 @@ describe("TabsList's strip", () => {
     expect(strip.hasAttribute("data-in-toolbar")).toBe(true);
     expect(strip.hasAttribute("data-pane")).toBe(false);
     expect(readPart(list, "tabs-list")?.variant).toBe("line");
-    tabLooks(strip, "tabs-strip", [
-      ["border-bottom-width", "border-b"],
-      ["margin-bottom", "-mb-px"],
-    ]);
+    tabLooks(strip, "tabs-strip", [["gap", "gap-0.5"]]);
+  });
+
+  // The gap is the one the store measures by (OverflowStore's `columnGap`), the list's.
+  it("stands its tabs as far apart as the ⋯ from the last", () => {
+    const strip = bare("tabs-strip");
+    const list = bare("tabs-list", {}, {}, strip);
+    expect(partCascaded(list, "gap")).toBe(partCascaded(strip, "gap"));
   });
 
   it("lets nothing in the tab list transition in the frame a new layout is drawn in", () => {
@@ -389,8 +407,9 @@ describe("TabsList's strip", () => {
         bare("tabs-list", {}, relayout ? { "data-relayout": "" } : {}),
       );
     expect(partCascaded(trigger(true), "transition-property")).toBe("none");
-    expect(partCascaded(trigger(false), "transition-property")).toBe(
-      drawn("tabs-trigger", "transition-colors", "transition-property"),
+    expect(partCascaded(trigger(false), "transition-property")).toBeUndefined();
+    expect(partCascaded(trigger(false), "transition")).toContain(
+      "background-color var(--orz-duration-state)",
     );
   });
 });
@@ -420,39 +439,28 @@ describe("Tabs filling a pane", () => {
     expect(strip.hasAttribute("data-pane")).toBe(true);
     for (const [property, from] of [
       ["width", "w-full"],
-      ["border-bottom-width", "border-b"],
       ["flex-shrink", "shrink-0"],
+      ["padding-left", "px-3"],
     ] as const)
       expect(partCascaded(strip, property), property).toBe(
         drawn("tabs-strip", from, property),
       );
-    // Its rule is the only one there: it lays it on no bar's, and is not
-    // sized to its tabs.
-    expect(partCascaded(strip, "margin-bottom")).toBeUndefined();
+    // No rule and no band of its own; and it is not sized to its tabs.
+    for (const property of ["border-bottom-width", "background-color"])
+      expect(partCascaded(strip, property), property).toBeUndefined();
     expect(partCascaded(strip, "width")).not.toMatch(/--orz-tabs-full/);
     const current = screen.getByRole("tab", { name: "A" });
     expect(current.hasAttribute("data-current")).toBe(true);
-    expect(partCascaded(current, "box-shadow")).toBe(
-      drawn("tabs-trigger", "tab-line-cue", "box-shadow"),
-    );
-    // Under its words on a masthead, which has no rule to press on (UI-522).
-    expect(partCascaded(current, "background-image")).toBe(
-      drawn("tabs-trigger", "tab-word-cue", "background-image"),
-    );
-    // Cut out of the pane's band into the panel's ground, edged at its sides; the other keeps
-    // the edges' width, in no colour.
-    expect(partCascaded(current, "background-color")).toBe(
-      drawn("tabs-trigger", "bg-background", "background-color"),
-    );
-    expect(partCascaded(current, "border-left-color")).toBe(
-      drawn("tabs-trigger", "border-border", "border-left-color"),
-    );
+    for (const [property, cls] of [
+      ["background-color", "bg-card"],
+      ["--tw-shadow", "shadow-raised"],
+    ] as const)
+      expect(partCascaded(current, property), property).toBe(
+        drawn("tabs-trigger", cls, property),
+      );
     const other = screen.getByRole("tab", { name: "B" });
-    expect(partCascaded(other, "border-left-width")).toBe("1px");
-    expect(partCascaded(other, "border-left-color")).toBe(
-      drawn("tabs-trigger", "border-transparent", "border-left-color"),
-    );
-    expect(partCascaded(other, "box-shadow")).toBeUndefined();
+    for (const property of ["background-color", "box-shadow"])
+      expect(partCascaded(other, property), property).toBeUndefined();
   });
 
   it("scrolls the current panel on its own, its ring drawn inside the pane's edges", () => {
@@ -554,16 +562,12 @@ describe("Tabs filling a pane", () => {
     expect(partCascaded(inner, "width")).not.toBe(
       drawn("tabs-strip", "w-full", "width"),
     );
-    expect(partCascaded(inner, "margin-bottom")).toBe(
-      drawn("tabs-strip", "-mb-px", "margin-bottom"),
-    );
-    const tab = screen.getByRole("tab", { name: "X" });
-    expect(partCascaded(tab, "background-color")).toBeUndefined();
+    expect(partCascaded(inner, "padding-left")).toBeUndefined();
     const panel = screen.getByText("inner panel");
     expect(partCascaded(panel, "overflow-y")).toBeUndefined();
     expect(partCascaded(panel, "min-height")).toBeUndefined();
     expect(partCascaded(panel, "border-radius")).toBe(
-      drawn("tabs-content", "rounded-item", "border-radius"),
+      drawn("tabs-content", "rounded-control", "border-radius"),
     );
     const focused = { focusVisible: true } as const;
     expect(partCascaded(panel, "outline-offset", focused)).toBe(
@@ -613,7 +617,7 @@ describe("Tabs filling a pane", () => {
     const outer = screen.getByRole("tabpanel", { name: "A" });
     expect(partCascaded(outer, "overflow-y")).toBeUndefined();
     expect(partCascaded(outer, "border-radius")).toBe(
-      drawn("tabs-content", "rounded-item", "border-radius"),
+      drawn("tabs-content", "rounded-control", "border-radius"),
     );
     expect(
       stripOf(screen.getByRole("tablist", { name: "Inner" })).hasAttribute(
@@ -622,9 +626,9 @@ describe("Tabs filling a pane", () => {
     ).toBe(true);
   });
 
-  // A strip reads the list it holds, a tab the list it stands in, the ⋯ the list beside it and a
-  // panel its set, so a band's rules and a line's never reach the other set nested in a panel.
-  it("keeps a line in a band's panel, and a band in a line's, each to its own look", () => {
+  // What a tab on a lid is, a small block, is read off the bar it stands on, and a panel reads its
+  // set, so neither reaches the other set nested in a panel.
+  it("keeps a set in a framed one's panel, and a framed one in a set's, each to its own look", () => {
     render(
       <>
         <Tabs variant="framed" defaultValue="a">
@@ -666,66 +670,44 @@ describe("Tabs filling a pane", () => {
       const strip = stripOf(list);
       return {
         list,
-        strip,
         tab: within(list).getByRole("tab"),
         more: strip.querySelector(
           "[data-slot=tabs-overflow-trigger]",
         ) as Element,
       };
     };
-    for (const name of ["Band", "Band in line"]) {
-      const { list, strip, tab, more } = parts(name);
-      expect(readPart(list, "tabs-list")?.variant, name).toBe("default");
-      expect(partCascaded(strip, "margin-top"), name).toBe(
-        drawn("tabs-strip", "-my-0.5", "margin-top"),
-      );
-      expect(partCascaded(strip, "border-bottom-width"), name).toBeUndefined();
+    for (const [name, variant, size, corners] of [
+      ["Band", "default", "control-sm", "rounded-chip"],
+      ["Band in line", "default", "control-sm", "rounded-chip"],
+      ["Line in band", "line", "control", "rounded-control"],
+      ["Line", "line", "control", "rounded-control"],
+    ] as const) {
+      const { list, tab, more } = parts(name);
+      expect(readPart(list, "tabs-list")?.variant, name).toBe(variant);
       expect(tab.hasAttribute("data-current"), name).toBe(true);
       expect(partCascaded(tab, "background-color"), name).toBe(
-        drawn("tabs-trigger", "bg-background", "background-color"),
+        drawn("tabs-trigger", "bg-card", "background-color"),
       );
-      expect(partCascaded(tab, "box-shadow"), name).toBeUndefined();
       for (const el of [tab, more]) {
         expect(partCascaded(el, "min-height"), name).toMatch(
-          /^var\(--orz-spacing-row\b/,
+          new RegExp(`^var\\(--orz-spacing-${size},`),
         );
-        expect(partCascaded(el, "min-height", { touch: true }), name).toMatch(
-          /^var\(--orz-spacing-touch\b/,
+        expect(partCascaded(el, "border-radius"), name).toBe(
+          drawn("tabs-trigger", corners, "border-radius"),
         );
       }
-      expect(partCascaded(more, "border-left-width"), name).toBe(
-        drawn("tabs-overflow-trigger", "border-x", "border-left-width"),
-      );
     }
-    for (const name of ["Line in band", "Line"]) {
-      const { list, strip, tab, more } = parts(name);
-      expect(readPart(list, "tabs-list")?.variant, name).toBe("line");
-      expect(partCascaded(strip, "border-bottom-width"), name).toBe(
-        drawn("tabs-strip", "border-b", "border-bottom-width"),
-      );
-      expect(partCascaded(strip, "margin-top"), name).toBeUndefined();
-      expect(tab.hasAttribute("data-current"), name).toBe(true);
-      expect(partCascaded(tab, "box-shadow"), name).toBe(
-        drawn("tabs-trigger", "tab-line-cue", "box-shadow"),
-      );
-      expect(partCascaded(tab, "background-color"), name).toBeUndefined();
-      expect(partCascaded(tab, "border-left-width"), name).toBeUndefined();
-      expect(partCascaded(tab, "min-height"), name).toMatch(
-        /^var\(--orz-spacing-control\b/,
-      );
-      expect(partCascaded(more, "border-left-width"), name).toBeUndefined();
-    }
-    // A framed set's panel runs square, a default set's has the item's corners, whichever holds
-    // the other.
+    // A framed set's panel has its block's corners, a default set's a control's, whichever holds the
+    // other.
     for (const panel of ["band panel", "band panel in line"])
       expect(
         partCascaded(screen.getByText(panel), "border-radius"),
         panel,
-      ).toBe(drawn("tabs-content", "rounded-none", "border-radius"));
+      ).toBe(drawn("tabs-content", "rounded-frame", "border-radius"));
     for (const panel of ["line panel in band", "line panel"])
       expect(
         partCascaded(screen.getByText(panel), "border-radius"),
         panel,
-      ).toBe(drawn("tabs-content", "rounded-item", "border-radius"));
+      ).toBe(drawn("tabs-content", "rounded-control", "border-radius"));
   });
 });

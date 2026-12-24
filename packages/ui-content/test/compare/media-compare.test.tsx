@@ -219,9 +219,8 @@ describe("MediaCompare", () => {
     expect(frame.dataset.slot).toBe("media-compare");
     expect(readUiPart(frame, "frame")).toEqual({});
     for (const [property, from] of [
-      ["border-radius", "rounded-frame"],
-      ["--tw-ring-shadow", "ring-1"],
-      ["--tw-ring-color", "ring-border"],
+      ["background-color", "bg-card"],
+      ["border-top-width", "border-(length:--orz-spacing-lip)"],
     ] as const)
       expect(partCascaded(frame, property), property).toBe(
         drawn("frame", from, property),

@@ -1,39 +1,39 @@
-/* Board's default look: lanes tiled across a pane, cards raised in them, and the copy a drag
-   holds.
+/* Board's default look: lanes cut side by side into the paper, each a groove, cards lying in them
+   as blocks, and the copy a drag holds.
 
-   The board lays its lanes side by side, a hairline apart, and on a phone snaps each to its
-   start, which neither a drag nor a sweep across the cards fights (`data-dragging`,
-   `data-sweeping`); from `md` up nothing snaps. A lane stands on the sidebar's fill and draws
-   the seam round itself, a pixel from its neighbour's, so room the lanes leave beside them is
-   the pane's. A colour (`data-color`) runs a band 3px tall along its top in the colour, and is
-   mixed into the lane's fill, the whole lane's (the board's tint `column`) or the header's
-   alone (`header`); a folded strip takes it whole either way, a step more of it while a drag
-   would drop into it (`data-target`), and then a ring inside its edge in the column's ring
-   colour, the theme's at its hue, or the primary's. The shares are LANE_TINT's and
-   LANE_TARGET's (@orz/themes), declared on the lane per scheme; a test holds them alike. A
-   lane's colour stays inline on it (`--orz-board-column-color`, `--orz-board-column-ring`), so an
-   app's skin with this look off still has it, and each read of it here falls back to what is
-   drawn without one, which no rule here draws, all of them being behind `data-color`.
+   The board sets its lanes 10px apart and as far from its own edges, which the last one keeps when
+   the board is scrolled to its end, and on a phone snaps each to its start, the room counted in,
+   which neither a drag nor a sweep across the cards fights (`data-dragging`, `data-sweeping`);
+   from `md` up nothing snaps. A lane's floor with nothing standing on it shows the plough's lines
+   (`furrows`), on a ::before under its cards, fading in down the lane, in a stacking context of the
+   lane's own, so they never fall behind what the board stands on. A colour (`data-color`) is mixed
+   into the floor (`groove-tint`), the whole lane's (the board's tint `column`) or the head's alone
+   (`header`), and said once more on a stake before the title, which is all that says it where a
+   lane is not tinted; a folded strip takes it whole either way, a step more of it while a drag
+   would drop into it (`data-target`), and then a ring inside its edge in the column's ring colour,
+   the theme's at its hue, or the page's. The shares are LANE_TINT's and LANE_TARGET's
+   (@orz/themes), as groove-tint and the lane hold them; a test holds them alike. A lane's colour
+   stays inline on it (`--orz-board-column-color`, `--orz-board-column-ring`), so an app's skin with
+   this look off still has it, and each read of it here falls back to what is drawn without one,
+   which no rule here draws, all of them being behind `data-color`.
 
-   A lane's header is a band across its head, ruled off from its cards, on the muted fill. Its
-   text starts where a card's does: the lane's padding, the card's edge and its own. Folded, it
-   runs down the strip, Han upright and Latin on its side, from 6px under the strip's top, a
-   band's 3px included. The title is semibold, the count a chip on the well's fill.
+   A lane's header is words cut into its floor, starting where a card's do: the lane's lip and the
+   card's padding. Folded, it runs down the strip, Han upright and Latin on its side, from 5px under
+   the strip's top, the stake lying across it, its sides being logical. The title is semibold, the
+   count quiet beside it.
 
-   The cards are padded 8px round, and at least by the focus ring's room at the top, so a card's
-   ring is not cut by the scroller. A card is a key in its lane, a box that can be picked up: a
-   key's edge and its raised light, its edge a step darker under the pointer, its fill left for
-   the open one (`data-current`), which takes the state fill and the bar down its leading edge,
-   as a table's current row does; a ticked one takes the primary's edge and a ring. The rules
-   come in one list, in the order Tailwind sorts them, as their order and weight decide: a
-   ticked card under the pointer keeps the input's edge, as `data-selected:` weighs a class.
-   Held, the copy (`data-lifted`, `data-held`) floats as a menu does, at 1.02 with the
-   overlay's shadow; let go, it eases back to the card's own look as it glides into place, its
-   tick too should the app clear it on the drop, and the other cards of a stack fade in where
-   they land (`data-landing`) in the same 150ms. An app that shows the move late starts their
-   fade late, and it runs on past the drop's end, which the opacity among a card's own
-   transitions lets it. Cards the open place moves slide (`data-shifting`). Under reduced
-   motion nothing scales, slides or eases.
+   The cards stand in the lane's lip, and at least the focus ring's room from the top, so a card's
+   ring is not cut by the scroller. A card is a block in its lane, one that can be picked up: it
+   rises under the pointer. The open one (`data-current`) takes a ring held off it, and a ticked one
+   a fill and a rim, so one card can wear both; on dark the fill says ticked by itself. The rules
+   come in one list, in the order Tailwind sorts them, as their order and weight decide. Held, the
+   copy (`data-lifted`, `data-held`) floats as a menu does, a little tilted, with the overlay's
+   shadow; let go, it straightens and eases back to the card's own look as it glides into place, its
+   tick too should the app clear it on the drop, and the other cards of a stack fade in where they
+   land (`data-landing`) in the same 150ms. An app that shows the move late starts their fade late,
+   and it runs on past the drop's end, which the opacity among a card's own transitions lets it.
+   Cards the open place moves slide (`data-shifting`). Under reduced motion nothing tilts, slides
+   or eases. A card's hover moves nothing: the board measures its cards where they lie.
 
    A card's link is its title, medium, underlined under the pointer, its hit area's corners the
    card's. A lifted card's own underline gives way to the hover's, read from the card.
@@ -59,10 +59,10 @@
    cursor of what is under the pointer: over a card the grab cursor its link's hit area draws,
    over the place the place's own, over the rest of a lane the lane's. Nothing the cards inherit
    changes under a drag (the board captures the pointer instead), as a change there restyles
-   every element of every card. The place a drag would land opens under the pointer, dashed in
-   the input's colour, and fades its edge as the copy settles; it shows the grab cursor, the
-   one WebKit shows there, which it keeps through the glide. What an empty lane says gives way
-   to it (`data-open`).
+   every element of every card. The place a drag would land opens under the pointer, the pit a card
+   came out of or would lie in, and fades as the copy settles; it shows the grab cursor, the one
+   WebKit shows there, which it keeps through the glide. What an empty lane says gives way to it
+   (`data-open`).
 
    The copy's holder glides into place only once it is let go (`data-settling`), and into a
    folded lane fades as it goes (`data-vanishing`); the board reads its transition as it starts
@@ -72,11 +72,11 @@
    What the board draws on another family's part sits in orz.context, as an attached part's
    does, and so wins over that look in every state: the button that folds a lane
    (`board-column-fold`, on a ghost icon Button). It is muted, the foreground's under the
-   pointer. Open, it ends the header, 6px in from the lane's edge; where the pointer can hover
+   pointer. Open, it ends the header, 4px in from the lane's edge; where the pointer can hover
    it shows under the pointer on the header or with the focus, written under can-hover: as the
    rule that hides it is, so they outweigh it; a drag hides it. Folded, it heads the strip, and
    its ::before covers the strip, which is what it is placed by: not the button, nor on touch
-   its hit area's layout containment, nor a press's nudge, whose translate would shrink the
+   its hit area's layout containment, nor a press's sink, whose translate would shrink the
    ::before to the button under the pointer and send the click that ends the press to the
    header. Under a drag it takes no pointer either way. A folded header's children keep no
    margin, so nothing an app hangs past the header's edge, a dot before the title say, leaves
@@ -84,41 +84,45 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
+@reference "./shared/groove.css";
 
 @layer orz.default {
   .orz-board {
-    @apply flex snap-x snap-mandatory gap-px data-dragging:cursor-grabbing data-dragging:snap-none data-sweeping:snap-none md:snap-none;
+    @apply flex snap-x snap-mandatory scroll-px-2.5 gap-2.5 p-2.5 data-dragging:cursor-grabbing data-dragging:snap-none data-sweeping:snap-none md:snap-none;
   }
 
   .orz-board-column {
-    @apply flex snap-start flex-col bg-sidebar shadow-seam [--orz-board-tint:8%] [--orz-board-target:11%] dark:[--orz-board-tint:11%] dark:[--orz-board-target:14%] data-color:border-t-3 data-color:border-t-[color:var(--orz-board-column-color,transparent)] data-folded:data-target:shadow-[inset_0_0_0_2px_var(--orz-board-column-ring,var(--orz-primary))];
+    @apply contrast-edge relative isolate flex snap-start flex-col rounded-(--orz-radius-lane) bg-groove shadow-groove before:pointer-events-none before:absolute before:inset-x-px before:top-control-lg before:bottom-px before:-z-1 before:rounded-b-(--orz-radius-lane) before:furrows before:mask-[linear-gradient(transparent_20%,currentColor)];
+  }
+  .orz-board-column[data-color] {
+    --orz-intent: var(--orz-board-column-color, var(--orz-muted));
+    @apply groove-tint;
   }
   .orz-board--tint-column .orz-board-column[data-color],
   .orz-board-column[data-folded][data-color] {
-    @apply bg-[color-mix(in_oklab,var(--orz-board-column-color,var(--orz-sidebar))_var(--orz-board-tint),var(--orz-sidebar))];
+    @apply bg-(--orz-groove-tint);
+  }
+  .orz-board--tint-header .orz-board-column[data-color]:not([data-folded]) {
+    @apply bg-[linear-gradient(var(--orz-groove-tint),transparent_48px)];
   }
   .orz-board[data-dragging] .orz-board-column {
     @apply cursor-auto;
   }
-  .orz-board-column[data-folded][data-target][data-color] {
-    @apply bg-[color-mix(in_oklab,var(--orz-board-column-color,var(--orz-sidebar))_var(--orz-board-target),var(--orz-sidebar))];
+  .orz-board-column[data-folded][data-target] {
+    --orz-groove-share: 20%;
+    box-shadow:
+      inset 0 0 0 2px var(--orz-board-column-ring, var(--orz-ring)),
+      var(--orz-shadow-groove);
   }
 
   .orz-board-column-header {
-    @apply flex items-center gap-2 border-b bg-muted pr-2 pl-[calc(--spacing(4.5)+1px)] text-ui;
+    @apply flex items-center gap-2 pr-1 pl-[calc(var(--orz-spacing-lip)+0.625rem)] text-ui;
   }
   /* On its side the header's logical sides turn with it: `padding-inline` is its top and bottom,
      so the open header's room at its left and right is taken away by name. */
   .orz-board-column[data-folded] .orz-board-column-header {
-    @apply pt-1.5 pr-0 pl-0 [writing-mode:vertical-rl];
-  }
-  .orz-board-column[data-folded][data-color] .orz-board-column-header {
-    @apply pt-[3px];
-  }
-  .orz-board--tint-header
-    .orz-board-column[data-color]:not([data-folded])
-    .orz-board-column-header {
-    @apply bg-[color-mix(in_oklab,var(--orz-board-column-color,var(--orz-sidebar))_var(--orz-board-tint),var(--orz-sidebar))];
+    @apply pt-lip pr-0 pl-0 [writing-mode:vertical-rl];
   }
 
   .orz-board-column-title {
@@ -126,13 +130,23 @@
     font-size: inherit;
     line-height: inherit;
   }
+  .orz-board-column[data-color] .orz-board-column-title::before {
+    content: "";
+    block-size: 14px;
+    inline-size: 4px;
+    @apply flex-none rounded-full bg-(--orz-board-column-color,transparent);
+  }
 
   .orz-board-column-count {
-    @apply inline-flex items-center rounded-chip border bg-well px-1.5 text-ui-xs text-muted-foreground tabular-nums;
+    @apply inline-flex items-center text-ui-sm text-muted-foreground tabular-nums;
+  }
+  /* The quiet ink does not read on that much of a colour. */
+  .orz-board-column[data-folded][data-target] .orz-board-column-count {
+    @apply text-foreground;
   }
 
   .orz-board-cards {
-    @apply m-0 flex list-none flex-col gap-2 p-2 pt-[max(--spacing(2),calc(var(--orz-focus-width)+var(--orz-focus-offset)))];
+    @apply m-0 flex list-none flex-col gap-[7px] px-lip pt-[calc(var(--orz-focus-width)+var(--orz-focus-offset))] pb-lip;
   }
 
   :where(.orz-board-cards) > li {
@@ -140,22 +154,40 @@
   }
 
   .orz-board-placeholder {
-    @apply cursor-grabbing rounded-surface border border-dashed border-input/60 transition-[border-color] duration-150 ease-out motion-reduce:transition-none;
+    @apply contrast-edge cursor-grabbing rounded-control bg-pressed shadow-pressed transition-opacity duration-150 ease-out motion-reduce:transition-none;
   }
   .orz-board[data-settling] .orz-board-placeholder {
-    @apply border-transparent;
+    @apply opacity-0;
   }
 
   .orz-board-column-empty {
-    @apply px-1 py-2 text-ui-sm text-muted-foreground;
+    @apply px-2.5 py-1.5 text-ui-sm text-muted-foreground;
   }
 
   .orz-board-card {
-    @apply cursor-default flex-col gap-1.5 rounded-control border border-key-edge bg-card px-2.5 py-2 text-ui shadow-raised transition-[box-shadow,background-color,border-color,opacity] duration-100 hover:border-input has-[.orz-board-card-link:focus-visible]:focus-ring data-current:bg-accent data-current:text-accent-foreground data-current:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow,border-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none;
+    @apply contrast-edge cursor-default flex-col gap-2 rounded-control bg-card p-2.5 text-ui text-card-foreground shadow-raised transition-[box-shadow,background-color,opacity] duration-(--orz-duration-state) hover:shadow-raised-hover dark:hover:bg-card-hover hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] has-[.orz-board-card-link:focus-visible]:focus-ring data-current:outline-2 data-current:outline-offset-2 data-current:outline-current-ring data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:rotate-[2.4deg] data-held:bg-popover data-held:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-held:shadow-overlay data-lifted:transition-[rotate,box-shadow,background-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:rotate-0 motion-reduce:data-lifted:transition-none data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none;
+  }
+  .orz-board-card[data-selected="true"]:not([data-held]) {
+    --orz-board-card-rim: color-mix(
+      in oklab,
+      var(--orz-card),
+      var(--orz-primary) 58%
+    );
+    box-shadow:
+      0 0 0 1px var(--orz-board-card-rim),
+      0 1px 0 1px var(--orz-board-card-rim),
+      0 3px 8px color-mix(in oklab, var(--orz-shadow-tint) 12%, transparent);
+    @variant dark {
+      box-shadow: var(--orz-shadow-raised);
+    }
+    @apply bg-chosen [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
+  }
+  .orz-board-card[data-selected="true"][data-held] {
+    @apply bg-chosen;
   }
 
   .orz-board-card-link {
-    @apply font-medium text-foreground no-underline underline-offset-auto outline-none hover:underline;
+    @apply font-medium text-pretty text-foreground no-underline underline-offset-3 outline-none hover:underline;
   }
   .orz-board-card-link::after {
     @apply rounded-[inherit];
@@ -225,7 +257,7 @@
   }
 
   .orz-board-ghost-count {
-    @apply grid place-items-center rounded-full bg-primary px-1.5 text-ui-xs font-medium text-primary-foreground tabular-nums shadow-raised-solid transition-opacity duration-150 ease-out motion-reduce:transition-none;
+    @apply grid place-items-center rounded-full bg-primary px-1.5 text-ui-xs font-semibold text-primary-foreground tabular-nums shadow-raised-solid transition-opacity duration-150 ease-out motion-reduce:transition-none;
   }
   .orz-board-ghost[data-settling] .orz-board-ghost-count {
     @apply opacity-0;
@@ -240,10 +272,10 @@
     @apply pointer-events-none;
   }
   .orz-board-column:not([data-folded]) .orz-board-column-fold {
-    @apply -mr-1.5 ml-auto duration-100 motion-reduce:transition-none can-hover:opacity-0 can-hover:focus-visible:opacity-100;
+    @apply ml-auto duration-100 motion-reduce:transition-none can-hover:opacity-0 can-hover:focus-visible:opacity-100;
   }
   .orz-board-column[data-folded] .orz-board-column-fold {
-    @apply static order-first translate-none touch:contain-none before:absolute before:inset-0;
+    @apply static order-first translate-none touch:contain-none before:absolute before:inset-0 before:rounded-(--orz-radius-lane);
   }
   @media (hover: hover) {
     .orz-board-column:not([data-folded])

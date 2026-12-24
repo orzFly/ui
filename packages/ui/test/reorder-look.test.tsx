@@ -268,13 +268,20 @@ describe("a row", () => {
       expect(readPart(row, "table-row")).toEqual({});
     }
     surface(lifted as Element);
-    // The cells take the row's ground at once, while the row's own fill eases in under them.
+    // The cells paint the row, and take its ground and corners at once, with no ease.
     const cell = (lifted as Element).querySelector("td") as Element;
+    expect(partCascaded(cell, "background-color")).toBe("var(--orz-table-row)");
+    expect(partCascaded(cell, "transition-property")).toBe("none");
     for (const hover of [false, true])
-      expect(
-        partCascaded(cell, "background-color", { hover }),
-        `${hover}`,
-      ).toBe(drawn("table-cell", "bg-popover", "background-color"));
+      for (const [property, value] of [
+        ["--orz-table-row", "var(--orz-popover)"],
+        ["--orz-radius-row-top", "var(--orz-radius-control)"],
+        ["--orz-radius-row-end", "var(--orz-radius-control)"],
+      ] as const)
+        expect(
+          partCascaded(lifted as Element, property, { hover }),
+          `${property} ${hover}`,
+        ).toBe(value);
     // Over the row's own colour transition.
     slides(shifting as Element);
     // Stacked over a current row's own stacking (table.base.css), which weighs a class less.

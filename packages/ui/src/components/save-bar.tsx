@@ -12,12 +12,12 @@ import { Button } from "./button.tsx";
  * nothing has changed (`dirty` false), or while a save is `pending`, both buttons are disabled.
  * `dirtyLabel` is a live region, read out when it appears.
  *
- * `sticky`, the default, gives the bar a ground and a rule above it and holds it to the foot of
- * the box that scrolls, over the fields scrolled under it, with a fine pointer; under a finger it
- * stays under the last field, where the on-screen keyboard does not cover it. Laid out in a column
- * that fills the box (`flex min-h-full flex-col`), it sits at the box's foot while the form is
- * shorter. `sticky={false}` is the row of buttons at the end of a short form, with no ground or
- * rule. Its buttons are two Tab stops, as a dialog's footer's are, and wrap when the row is too
+ * `sticky`, the default, draws the bar as the groove the fields' block ends in and holds it to the
+ * foot of the box that scrolls, over the fields scrolled under it, with a fine pointer; under a
+ * finger it stays under the last field, where the on-screen keyboard does not cover it. Laid out
+ * in a column that fills the box (`flex min-h-full flex-col`), it sits at the box's foot while the
+ * form is shorter. `sticky={false}` is the row of buttons at the end of a short form, with no
+ * ground. Its buttons are two Tab stops, as a dialog's footer's are, and wrap when the row is too
  * narrow for them.
  */
 function SaveBar({

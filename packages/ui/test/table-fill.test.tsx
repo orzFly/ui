@@ -85,8 +85,26 @@ describe("a table that fills its pane", () => {
     expect(partCascaded(header, "top")).toBe(
       drawn("table-header", "top-0", "top"),
     );
-    // Over the current row's lift (table.base.css, z-index 1).
+    // Over the current row's ring (table.base.css, z-index 1).
     expect(Number(partCascaded(header, "z-index"))).toBeGreaterThan(1);
+    // The rows run under its heads, which are the groove's floor, not bare words on it.
+    expect(partCascaded(slot("table-head"), "background-color")).toBe(
+      drawn("table-head", "bg-groove", "background-color"),
+    );
+    // Under the groove's lip as well, whose shade lies over all of them and takes no pointer.
+    const shade = { pseudo: "::after" } as const;
+    const container = slot("table-container");
+    expect(partCascaded(container, "--tw-shadow", shade)).toBe(
+      drawn("table-container", "shadow-groove", "--tw-shadow"),
+    );
+    expect(partCascaded(container, "pointer-events", shade)).toBe("none");
+    expect(Number(partCascaded(container, "z-index", shade))).toBeGreaterThan(
+      Number(partCascaded(header, "z-index")),
+    );
+    // From one edge of the pane to the other.
+    expect(partCascaded(container, "border-radius")).toBe(
+      drawn("table-container", "rounded-none", "border-radius"),
+    );
     // The head's own height, the table look's token.
     const scroller = slot("table-scroller");
     expect(partCascaded(scroller, "scroll-padding-top")).toBe(
@@ -127,6 +145,13 @@ describe("a table that fills its pane", () => {
     for (const property of ["overflow-y", "flex-grow", "scroll-padding-top"])
       expect(partCascaded(scroller, property), property).toBeUndefined();
     expect(partCascaded(slot("table-header"), "position")).toBeUndefined();
+    expect(
+      partCascaded(slot("table-head"), "background-color"),
+    ).toBeUndefined();
+    // A groove with corners, the rows' and the lip round them.
+    expect(partCascaded(container, "border-radius")).toContain(
+      "var(--orz-spacing-lip)",
+    );
     for (const touch of [false, true])
       expect(
         partCascaded(scroller, "scroll-padding-top", { touch }),

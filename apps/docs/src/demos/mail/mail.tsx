@@ -505,7 +505,7 @@ function ThreadList({
         </ActionButton>
         {allTrash && (
           <ToolbarButton
-            variant="destructive"
+            intent="danger"
             onClick={() => bulk.onDeleteForever(ids)}
           >
             Delete forever…
@@ -547,7 +547,7 @@ function ThreadList({
                     </Button>
                   )
                 }
-                className="px-4 py-12 outline-none"
+                className="m-3 outline-none"
               >
                 {place.empty}
               </EmptyState>
@@ -563,7 +563,7 @@ function ThreadList({
                     </PlaceLink>
                   </Button>
                 }
-                className="px-4 py-12 outline-none"
+                className="m-3 outline-none"
               >
                 Nothing matches{" "}
                 <code className="font-mono">{search.query}</code>. Try fewer

@@ -204,7 +204,7 @@ function panes(current: number | null, open: (id: number) => void): ReactNode {
     <PaneGroup className="sticky top-14 flex h-[calc(100dvh-3.5rem)]">
       <Pane
         variant="sidebar"
-        className="hidden w-56 shrink-0 overflow-y-auto p-2 md:block"
+        className="hidden w-56 shrink-0 overflow-y-auto py-2 md:block"
       >
         <NavList aria-label="Projects">
           {PROJECTS.map((name, i) => (

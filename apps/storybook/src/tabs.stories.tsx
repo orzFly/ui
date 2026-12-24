@@ -83,8 +83,8 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 /**
- * `variant="line"` underlines the current tab on a frame's lid too, where a strip otherwise cuts
- * it out into the panel. Off a lid every strip is a line, as the Playground is.
+ * `variant="line"` on a frame's lid, for a skin that draws a line apart from a lid's own strip.
+ * Off a lid every strip is a line, as the Playground is.
  */
 export const Line: Story = {
   args: { variant: "framed" },
@@ -354,17 +354,17 @@ const LINE_FOLDS = [
   },
 ] as const;
 
-/** A band too narrow for its tabs: the last three fold into its ⋯, the current one stays. */
+/** A lid too narrow for its tabs: the last three fold into its ⋯, the current one stays. */
 const BAND_FOLDS = ["Overview", "Integrations", "Webhooks", "Secrets", "Audit"];
 
 /**
- * Every set under a name of its own. A line off a frame's lid, a band on one, a line on one, and
- * a band on a lid in an intent, each with its current tab, one at rest and one disabled, the
+ * Every set under a name of its own. A line off a frame's lid, a lid's own strip, a line on a lid,
+ * and a lid's own in an intent, each with its current tab, one at rest and one disabled, the
  * first two with a tab holding an icon and a count. A line on a toolbar beside a command, and
  * one in a masthead. A pane's set with a default set nested in its panel; one whose panels stand
- * in a box of the caller's; one in a pane too narrow for its current tab, the ⋯ cut out in its
+ * in a box of the caller's; one in a pane too narrow for its current tab, the ⋯ the block in its
  * place. A pane's set as a card's whole content, and a default set standing straight in a card.
- * A set running down. A band whose last tabs have folded, and lines whose last tabs have folded,
+ * A set running down. A lid's strip whose last tabs have folded, and lines whose last tabs have folded,
  * whose current tab is cut short, and whose current tab has folded too.
  */
 export const Matrix: Story = {
@@ -723,14 +723,14 @@ export const MatrixTakeover: Story = {
   },
 };
 
-/** A repository's views, one disabled, too many for a band: the last three fold. */
+/** A repository's views, one disabled, too many for a lid: the last three fold. */
 const REPOSITORY = ["Activity", "Releases", "Branches", "Tags", "Wiki"];
 
 /** A plan's views, one disabled, too many for a line: every one folds, the current one too. */
 const PLANNING = ["Milestones", "Labels", "Projects"];
 
 /**
- * A band on a frame's lid whose last three tabs, one disabled, have folded, its ⋯ opened: the
+ * A strip on a frame's lid whose last three tabs, one disabled, have folded, its ⋯ opened: the
  * menu holds them as choices; beside it a line whose every tab has folded, the ⋯ wearing the
  * current mark.
  */
@@ -794,7 +794,7 @@ export const MatrixOverflowOpen: Story = {
 };
 
 /**
- * The same sets on a phone, the band's tabs the touch spacing tall, and the line's ⋯ opened: it
+ * The same sets on a phone, the lid's tabs a field's height, and the line's ⋯ opened: it
  * rises as a sheet the screen's width, the current tab checked in it.
  */
 export const MatrixOverflowOnAPhone: Story = {

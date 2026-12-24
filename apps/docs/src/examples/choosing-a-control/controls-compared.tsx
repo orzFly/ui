@@ -134,7 +134,7 @@ export function ControlsCompared() {
               ))}
             </ul>
           ) : (
-            <EmptyState title="Nothing in Inbox" className="py-4">
+            <EmptyState title="Nothing in Inbox" className="m-2">
               New mail lands here. Archive what you have dealt with.
             </EmptyState>
           )}

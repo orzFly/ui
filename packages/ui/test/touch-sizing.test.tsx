@@ -626,7 +626,7 @@ describe("touch sizes", () => {
     }
   });
 
-  it("TabNav links fill a row the touch spacing tall, with a hit area", () => {
+  it("TabNav links stand in a row the touch spacing tall, with a hit area", () => {
     render(
       <TabNav aria-label="Sections">
         <TabNavLink href="#a" current>
@@ -638,7 +638,7 @@ describe("touch sizes", () => {
     const nav = screen.getByRole("navigation");
     expect(partCascaded(nav, "min-height")).toBeUndefined();
     expect(partPx(nav, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
-    expect(partCascaded(nav, "align-items")).toBe("stretch");
+    expect(partCascaded(nav, "align-items")).toBe("center");
   });
 
   it("a TabNav's ⋯ is a tab with a hit area, at least the touch spacing wide", () => {

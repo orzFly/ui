@@ -1,5 +1,7 @@
 /* What a frame keeps with its look turned off: it is the containing block of what is placed
-   against its edges inside it (a fade over a cut block's foot, a corner command). The clip and
+   against its edges inside it (a fade over a cut block's foot, a corner command), and a bar on it of
+   what is placed on the bar (its look's cut corners), at no weight, so a strip that sticks still
+   does, and one put away on paper is out of the flow. The clip and
    the flow root are the look's: with it off, a frame neither clips nor holds a margin inside it,
    as any box an app draws. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
@@ -7,7 +9,8 @@
 @reference "../../theme.css";
 
 @layer orz.base {
-  .orz-frame {
+  .orz-frame,
+  :where(.orz-frame-bar) {
     position: relative;
   }
 }

@@ -81,9 +81,9 @@ class TabsStore extends TabNavStore {
  * the tabs, and the panels below it: a live example and its source, a sample's states.
  *
  * `variant="pane"` is a set that switches what a whole pane shows, set in the pane's column under
- * its header: the set fills the rest of the column, its strip a line across the pane's full row,
- * its rule meeting the pane's sides, and the current panel fills what is left and scrolls on its
- * own, flush with those sides. What a panel holds pads itself as the pane's content does.
+ * its header: the set fills the rest of the column, its strip across the pane's full row, and the
+ * current panel fills what is left and scrolls on its own, flush with the pane's sides. What a
+ * panel holds pads itself as the pane's content does.
  */
 function Tabs({
   className,
@@ -139,13 +139,12 @@ function Tabs({
 }
 
 /**
- * The tabs' strip. On a `FrameBar`, the lid of `Tabs variant="framed"`, the bar is a raised grey
- * band and the tabs stand in it at its full height, the current one cut out of it into the panel
- * below. Anywhere else there is no panel to cut it into, and the strip is a line: no band, the
- * current tab underlined on the strip's rule. `variant="line"` asks for the line on a bar too,
- * for tabs whose panel does not lie directly under them, as in a toolbar over a pane with its
- * own surface. In `Tabs variant="pane"` the line is the pane's whole row, its rule running from
- * side to side, and the first tab's words stand a card's padding in from the pane's edge.
+ * The tabs' strip: the current tab a block, the others bare words, wherever it stands. On a
+ * `FrameBar`, the lid of `Tabs variant="framed"`, they are small blocks in the frame's groove. In
+ * `Tabs variant="pane"` the strip is the pane's whole row, and the first tab stands a card's
+ * padding in from the pane's edge. `variant` says whether the strip is a lid's own (`default`) or a
+ * line of its own there too (`line`), which a skin may draw apart; the default look draws them
+ * alike.
  *
  * Tabs that do not fit go into a ⋯ at the strip's end, from the last one back, as a TabNav's
  * links do. The current one stays, cutting its words short down to two letters and an ellipsis,
@@ -170,8 +169,7 @@ function TabsList({
   /** Its name while the current tab is folded into it. */
   overflowCurrentLabel?: (current: string) => string;
 }) {
-  // A band whose current tab is cut out into nothing reads as a tab with no
-  // panel: off a frame's lid the strip is a line.
+  // Off a frame's lid no panel lies right under the strip, and it is a line.
   const onLid = React.useContext(FrameBarContext);
   const variant = onLid ? asked : "line";
   const set = React.useContext(TabsVariantContext);

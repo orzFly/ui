@@ -11,8 +11,8 @@
     height: 1.25rem;
   }
   .orz-empty-state--orientation-vertical .orz-empty-state-icon {
-    width: 2rem;
-    height: 2rem;
+    width: 1.375rem;
+    height: 1.375rem;
   }
   .orz-empty-state--orientation-horizontal .orz-empty-state-body {
     flex: 1;

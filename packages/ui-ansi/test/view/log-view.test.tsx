@@ -319,19 +319,16 @@ describe("in a bar of the caller's", () => {
     expect(partCascaded(strip, "padding-left")).toBe(
       "var(--orz-content-inset, .5rem)",
     );
-    // The band carried on under the bar, its chips' keys stepped from it: the
-    // bar above draws the band's light, so the strip draws none of its own.
+    // The band carried on under the bar, which draws the band's light, so the
+    // strip draws none of its own.
     expect(partCascaded(strip, "background-color")).toBe(KEY);
     expect(partCascaded(strip, "border-bottom-width")).toBe("1px");
     expect(partCascaded(strip, "box-shadow")).toBeUndefined();
     expect(partCascaded(strip.firstElementChild as Element, "--orz-card")).toBe(
       "var(--orz-frame-band)",
     );
-    // Spaced as CSS needs: calc(l+var(…)) is invalid, and leaves every key
-    // on the band without a fill.
-    expect(partCascaded(strip, "--orz-frame-band")).toContain(
-      "calc(l + var(--orz-step-key))",
-    );
+    // What stands on the band is a block of the card's colour, as anywhere.
+    expect(partCascaded(strip, "--orz-frame-band")).toBe("var(--orz-card)");
     expect(within(strip).getByText("26 lines")).toBeTruthy();
     expect(within(bar()).queryByText(/lines$/)).toBeNull();
     fireEvent.click(chip("ERROR"));
@@ -366,7 +363,7 @@ describe("in a bar of the caller's", () => {
     const root = container.querySelector<HTMLElement>(".orz-ansi-view");
     if (root === null) throw new Error("no view");
     expect(readPart(root, "frame")).toBeNull();
-    expect(partCascaded(root, "--tw-ring-shadow")).toBeUndefined();
+    expect(partCascaded(root, "border-top-width")).toBeUndefined();
     expect(partCascaded(root, "border-radius")).toBeUndefined();
   });
 
@@ -383,8 +380,8 @@ describe("in a bar of the caller's", () => {
     const root = container.querySelector<HTMLElement>(".orz-ansi-view");
     if (root === null) throw new Error("no view");
     expect(readPart(root, "frame")).toEqual({});
-    expect(partCascaded(root, "--tw-ring-shadow")).toBe(
-      drawn("frame", "ring-1", "--tw-ring-shadow"),
+    expect(partCascaded(root, "border-top-width")).toBe(
+      drawn("frame", "border-(length:--orz-spacing-lip)", "border-top-width"),
     );
     expect(root.textContent).toContain("server.log");
     expect(screen.getByRole("link", { name: "Download" })).toBeTruthy();
@@ -419,7 +416,7 @@ describe("its own header", () => {
     const header = screen.getByRole("toolbar", { name: "server.log" });
     expect(within(header).getByText("26 lines")).toBeTruthy();
     expect(partCascaded(header, "background-color")).toBe(
-      drawn("frame-bar", "bg-key", "background-color"),
+      "var(--orz-frame-floor)",
     );
   });
 

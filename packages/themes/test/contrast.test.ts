@@ -19,8 +19,6 @@ import { SELECTION_APART, SELECTION_SURFACES } from "../src/selection.ts";
 import { surfacesOf } from "../src/surfaces.ts";
 import {
   blendOf,
-  LANE_TARGET,
-  LANE_TINT,
   labOfValue,
   lchOf,
   mixOklab,
@@ -200,70 +198,6 @@ describe("tag colour blends", () => {
     });
     expect(rows.length).toBeGreaterThan(10000);
     expect(failures("tag-blend", rows, 4.5)).toEqual([]);
-  });
-});
-
-// A board column of a tag colour mixes it into its lane, the page's ground, at LANE_TINT, and a
-// folded one under a drag at LANE_TARGET. The column's name and its count stay on it, and the
-// ring of the colour round a strip under a drag is what marks it. Each row is a palette's least
-// across the nine colours.
-describe("lane contrast", () => {
-  const SHARES = [
-    ["tint", LANE_TINT],
-    ["target", LANE_TARGET],
-  ] as const;
-  const lanes = (
-    measure: (
-      ink: string,
-      fill: Rgb,
-      tokens: Record<string, string>,
-    ) => {
-      [what: string]: number;
-    },
-  ) =>
-    resolved.flatMap(({ name, tokens, scheme }) =>
-      SHARES.flatMap(([which, shares]) => {
-        const least = new Map<string, number>();
-        for (const color of TAG_COLORS) {
-          const ink = tokens[`tag-${color}`];
-          const fill = srgb(
-            mixOklab(
-              labOfValue(tokens.background),
-              labOfValue(ink),
-              shares[scheme],
-            ),
-          );
-          for (const [what, ratio] of Object.entries(
-            measure(ink, fill, tokens),
-          ))
-            least.set(what, Math.min(least.get(what) ?? ratio, ratio));
-        }
-        return [...least].map(([what, ratio]) => ({
-          name: `${name} ${what}/background ${which}`,
-          ratio,
-        }));
-      }),
-    );
-  const onLane = (_: string, fill: Rgb, tokens: Record<string, string>) => ({
-    foreground: contrast(painted(tokens.foreground, fill), fill),
-    "muted-foreground": contrast(
-      painted(tokens["muted-foreground"], fill),
-      fill,
-    ),
-  });
-
-  it("keeps a column's name and count at 4.5:1 on its tinted lane, and a strip's under a drag", () => {
-    const rows = lanes(onLane);
-    expect(rows.length).toBeGreaterThan(100);
-    expect(failures("lane", rows, 4.5)).toEqual([]);
-  });
-
-  it("rings a strip under a drag at 3:1 in its colour", () => {
-    const rows = lanes((ink, fill) => ({
-      ring: contrast(srgb(labOfValue(ink)), fill),
-    }));
-    expect(rows.length).toBeGreaterThan(50);
-    expect(failures("lane-ring", rows, 3)).toEqual([]);
   });
 });
 

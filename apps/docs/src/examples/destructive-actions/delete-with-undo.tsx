@@ -118,7 +118,7 @@ export function DeleteWithUndo() {
             <EmptyState
               title="Nothing in Inbox"
               tabIndex={-1}
-              className="py-2 outline-none"
+              className="outline-none"
             >
               New mail lands here. Archive what you have dealt with.
             </EmptyState>

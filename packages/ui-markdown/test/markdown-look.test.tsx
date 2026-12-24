@@ -807,16 +807,17 @@ describe("a component on a tag the document styles", () => {
       "[a](#tile) [a](#preview) [a](#card)",
     );
     const underlined = [
-      ["/a", at('a[href="/a"] > span')],
-      ["/b", at('a[href="/b"]')],
-      ["/c", at('a[href="/c"]')],
+      ["/a", at('a[href="/a"] > span'), "auto"],
+      ["/b", at('a[href="/b"]'), "auto"],
+      ["/c", at('a[href="/c"]'), "3px"],
     ] as const;
-    for (const [href, el] of underlined) {
+    for (const [href, el, offset] of underlined) {
       expect(line(el) ?? "none", href).toBe("none");
       expect(line(el, { hover: true }), href).toBe("underline");
       expect(
         partCascaded(at(`a[href="${href}"]`), "text-underline-offset"),
-      ).toBe("auto");
+        href,
+      ).toBe(offset);
     }
   });
 

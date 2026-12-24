@@ -1,88 +1,110 @@
 /* Table's default look: a table and its caption, its header, body and footer, its rows, heads and
    cells, and a row's link to its item.
 
+   The table is one groove, its rows blocks laid in it, a hair of the groove's floor showing between
+   two of them; the heads, the footer's totals and the caption are words cut into the floor. So
+   nothing is ruled off. The outer corners of the first and the last row are as round as the groove's
+   less its lip, every other corner a hair's. Filling a pane (`data-fill`), the groove runs to the
+   pane's edges, square, and the rows keep their corners.
+
+   The floor is the scroller's, opaque, so a browser may scroll the rows apart from it. The shade
+   under the groove's lip is drawn on the container, on an ::after over the scroller: a scroller
+   paints what it holds over its own inset shadow, and the rows and the heads run under the lip.
+
    A table of data (`orz-table--variant-data`) is set in the UI's small text. A table of prose
-   (`orz-table--variant-prose`), a docs page's comparison, is set in the prose's small size: its
-   cells wrap and sit at the top of their row, its heads lose the quiet fill and drop to medium
-   weight, its rows take no hover, and its last row keeps the rule under it.
+   (`orz-table--variant-prose`), a docs page's comparison, is the same with room in it, in the
+   prose's small size: its cells wrap and sit at the top of their row, and its rows, which are not
+   there to be pointed at, take no hover.
 
-   A head is a column's name, in the UI face and in sentence case as the data spells it, in quiet
-   ink at 600 on the quiet fill: quieter than the rows it heads. A box or a radio alone in a head
-   or a cell sits on a line no taller than itself, which the row centres as it would the box,
-   written as a value rather than as `leading-none`, whose --tw-leading would hold on to the line
-   a caller's own text size brings; a head or a cell holding a box takes no padding after it. On
-   touch a cell that holds a control stands it a field's height with no padding above or below,
-   the row's touch height holding it (table.base.css). At the table's edge a box or a radio sits
-   in by the rest of its hit area, what its 16px leave of the touch spacing, since the table's
-   scroller clips and picking rows is what such a table is for; a text button in the last column
-   keeps the room its hit area reaches past it, which an icon button's own margin leaves.
+   A row paints on its cells, as a row's own background is not cut to its corners: what a row is,
+   under the pointer, picked, is one property they all read (`--orz-table-row`), which every row
+   sets, so a table in a cell reads none from the row around it; its corners and its light go the
+   same way. No rule over a row's state names a
+   cell, or toggling it would restyle everything under any element that has that state (UI-508). The
+   pointer over a row, and a menu open from it (`aria-expanded`), wash it; a selected row
+   (`data-state="selected"`) takes a fill. The current row (`aria-current`, the one whose details
+   are open beside the table) takes a ring, on an ::after, so one row can wear both. On dark a block
+   is told by the light on its upper edge: a glint on every row, a full one on the first.
 
-   A row is ruled off from the next. The pointer over it tints it, and so does a menu open from
-   it (`aria-expanded`). Its states are drawn as a list box's rows are (list.css): the current
-   row (`aria-current`, the one whose details are open beside the table) takes the highlight fill
-   and the full ink and, on its first cell, the bar, flush with the rows round it, the pointer over it
-   changing nothing. A selected row (`data-state="selected"`) takes no fill, only the pick cue's
-   bar, so the current one stands apart among selected ones; a row that is current as well is
-   drawn as that, its own box showing it selected. The picked bar is a layer over the first cell
-   that reaches up over the rule above it, which a cell's own background stays under, so selected
-   rows in a run read as one stroke; up rather than down, as under the last row it would overflow
-   the scroller by the rule's width.
+   A head is a column's name, in the UI face and in sentence case as the data spells it, small and
+   in quiet ink. A box or a radio alone in a head or a cell sits on a line no taller than itself,
+   which the row centres as it would the box, written as a value rather than as `leading-none`,
+   whose --tw-leading would hold on to the line a caller's own text size brings; a head or a cell
+   holding a box takes no padding after it. On touch a cell that holds a control stands it a field's
+   height with 2px above and below, which the row's touch height holds (table.base.css). At the
+   table's edge a box or a radio sits in by the rest of its hit area, what its 16px leave of the
+   touch spacing, since the table's scroller clips and picking rows is what such a table is for; a
+   text button in the last column keeps the room its hit area reaches past it, which an icon
+   button's own margin leaves.
 
-   The cue goes on the row's first cell, which may be the caller's: a rule over the row's state
-   that named it would restyle everything under any element that toggles the state (UI-508). The
-   states set --orz-table-cue on the row instead, and rules under container queries on it draw the
-   cell; every row sets its own, so a table in a cell draws none from the row around it.
-
-   A header's row is not one to point at, and takes no hover. A body's last row draws no rule but
-   in prose, and a footer's last none: the footer, on half the quiet fill in medium weight, draws
-   its own above it.
+   A header's row and a footer's are the floor, and take no hover.
 
    A TableRowLink has no colour of its own: it takes the row's, or the caller's muted one. The
    pointer and the keyboard's focus underline it, the focus with the ring. A name struck through,
    a closed item's, is the caller's `line-through`, which comes in a later layer and replaces the
    underline in every state: such a link writes
    `hover:[text-decoration-line:underline_line-through]` and its `focus-visible:` twin beside it,
-   to keep its strike under the underline. The caption is small and quiet, under the table. */
+   to keep its strike under the underline. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
+  .orz-table-container {
+    --orz-radius-table: calc(var(--orz-radius-surface) + 1px);
+    @apply rounded-[calc(var(--orz-radius-surface)+var(--orz-spacing-lip)+1px)] relative isolate after:pointer-events-none after:absolute after:inset-0 after:z-3 after:rounded-[inherit] after:contrast-edge after:shadow-groove;
+  }
+  .orz-table-container[data-fill] {
+    @apply rounded-none;
+  }
+  .orz-table-scroller {
+    @apply rounded-[inherit] bg-groove;
+  }
+
   .orz-table {
-    @apply caption-bottom;
+    @apply caption-bottom border-separate border-spacing-x-0 border-spacing-y-px px-lip pt-0 pb-[calc(var(--orz-spacing-lip)-1px)];
+  }
+  .orz-table:not(:has(> .orz-table-header)) {
+    @apply pt-[calc(var(--orz-spacing-lip)-1px)];
   }
   .orz-table--variant-data {
     @apply text-ui-sm;
   }
   .orz-table--variant-prose {
-    @apply border-collapse text-prose-sm;
-  }
-
-  .orz-table-footer {
-    @apply border-t bg-muted/50 font-medium;
+    @apply text-prose-sm;
   }
 
   .orz-table-row {
-    @apply border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50;
-    --orz-table-cue: initial;
+    --orz-table-row: var(--orz-card);
+    --orz-radius-row-top: 2px;
+    --orz-radius-row-end: 2px;
+    --orz-shadow-row: 0 0 #0000;
   }
-  /* Before the current row's, which keeps its fill under the pointer in prose too. */
-  .orz-table--variant-prose .orz-table-row {
-    @apply hover:bg-transparent;
+  .orz-table-row {
+    @variant dark {
+      --orz-shadow-row: inset 0 1px 0
+        color-mix(in oklab, var(--orz-foreground) 3%, transparent);
+    }
+    @apply has-aria-expanded:[--orz-table-row:var(--orz-color-card-hover)] has-aria-expanded:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
-  .orz-table-row[aria-current="true"] {
-    @apply bg-highlight text-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] hover:bg-highlight;
-    --orz-table-cue: current;
+  .orz-table--variant-data .orz-table-row {
+    @apply hover:[--orz-table-row:var(--orz-color-card-hover)] hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
-  .orz-table-row[data-state="selected"]:not([aria-current="true"]) {
-    --orz-table-cue: picked;
+  .orz-table .orz-table-row[data-state="selected"] {
+    --orz-table-row: var(--orz-color-chosen);
+    --orz-muted-foreground: var(--orz-muted-foreground-raised);
+  }
+  .orz-table-row[aria-current="true"]::after {
+    content: "";
+    @apply pointer-events-none absolute inset-0 rounded-t-(--orz-radius-row-top) rounded-b-(--orz-radius-row-end) border-2 border-current-ring;
   }
 
   .orz-table-head {
-    @apply bg-muted px-2 text-left align-middle font-semibold whitespace-nowrap text-muted-foreground;
+    @apply px-2 text-left align-middle text-ui-sm font-medium whitespace-nowrap text-muted-foreground forced-colors:border-b;
   }
   .orz-table--variant-prose .orz-table-head {
-    @apply bg-transparent px-3 py-2 font-medium whitespace-normal;
+    @apply px-3 py-1.5 whitespace-normal;
   }
   /* After the prose padding, which it takes the end of. */
   .orz-table-head:has([role="checkbox"]) {
@@ -106,10 +128,18 @@
   }
 
   .orz-table-cell {
-    @apply px-2 py-1 align-middle whitespace-nowrap;
+    background-color: var(--orz-table-row);
+    box-shadow: var(--orz-shadow-row);
+    @apply px-2 py-1 align-middle whitespace-nowrap transition-[background-color] duration-(--orz-duration-state) forced-colors:border-b;
   }
   .orz-table--variant-prose .orz-table-cell {
     @apply px-3 py-2 align-top whitespace-normal;
+  }
+  .orz-table-cell:first-child {
+    @apply rounded-ss-(--orz-radius-row-top) rounded-es-(--orz-radius-row-end);
+  }
+  .orz-table-cell:last-child {
+    @apply rounded-se-(--orz-radius-row-top) rounded-ee-(--orz-radius-row-end);
   }
   /* After the prose padding, which it takes the end of. */
   .orz-table-cell:has([role="checkbox"]) {
@@ -128,7 +158,12 @@
         .orz-table-row-link
       )
   ) {
-    @apply touch:py-0;
+    @apply touch:py-0.5;
+  }
+  /* A box alone stands on the first line of a prose row's words, which keep their padding. */
+  .orz-table--variant-prose
+  .orz-table-cell:has(> :is([role="checkbox"], [role="radio"])) {
+    @apply touch:py-2;
   }
   .orz-table-cell:first-child:has(> :is([role="checkbox"], [role="radio"])) {
     @apply touch:pl-[calc((var(--orz-spacing-touch)-1rem)/2)];
@@ -144,51 +179,71 @@
     @apply touch:pr-hit-xs;
   }
 
+  .orz-table-footer {
+    @apply font-medium text-muted-foreground;
+  }
+
   .orz-table-row-link {
-    @apply font-medium outline-none hover:underline focus-visible:underline focus-visible:focus-ring;
+    @apply rounded-chip font-medium underline-offset-3 outline-none hover:underline focus-visible:underline focus-visible:focus-ring;
   }
 
   .orz-table-caption {
-    @apply mt-2 text-ui-sm text-muted-foreground;
+    @apply px-[calc(var(--orz-spacing-lip)+0.5rem)] pt-1 pb-2.5 text-left text-ui-sm text-muted-foreground;
   }
 }
 
 /* How a row looks in the header, the body and the footer: the look of the row, in a container. */
 @layer orz.context {
-  .orz-table-header .orz-table-row {
-    @apply hover:bg-transparent;
+  .orz-table-body > .orz-table-row:first-child {
+    --orz-radius-row-top: var(--orz-radius-table);
+    @variant dark {
+      --orz-shadow-row: inset 0 1px 0 var(--orz-color-tone-2);
+    }
   }
   .orz-table-body > .orz-table-row:last-child {
-    @apply border-0;
+    --orz-radius-row-end: var(--orz-radius-table);
   }
-  .orz-table-footer > .orz-table-row:last-child {
-    @apply border-b-0;
+  /* A row that is one head alone names the rows under it, and is words cut into the floor as a
+     column's name is: the rows on either side of it end a stack and start one. */
+  .orz-table-body
+    > .orz-table-row:has(> .orz-table-head:only-child)
+    + .orz-table-row {
+    --orz-radius-row-top: var(--orz-radius-table);
   }
-  .orz-table--variant-prose .orz-table-body > .orz-table-row:last-child {
-    @apply border-b;
+  .orz-table-body
+    > .orz-table-row:has(+ .orz-table-row > .orz-table-head:only-child) {
+    --orz-radius-row-end: var(--orz-radius-table);
+  }
+  .orz-table .orz-table-header > .orz-table-row,
+  .orz-table .orz-table-footer > .orz-table-row {
+    --orz-table-row: transparent;
+    --orz-shadow-row: 0 0 #0000;
+  }
+
+  /* A row's own head, beside its cells, is a cell of the block. */
+  .orz-table-body .orz-table-head:not(:only-child) {
+    background-color: var(--orz-table-row);
+    box-shadow: var(--orz-shadow-row);
+    @apply text-foreground first:rounded-ss-(--orz-radius-row-top) first:rounded-es-(--orz-radius-row-end);
+  }
+
+  /* The heads stay over the rows that run under them, so they are the floor, not bare words on it. */
+  .orz-table[data-fill] > .orz-table-header .orz-table-head {
+    @apply bg-groove;
   }
 }
 
-/* A lifted row's cells (reorder.css's `data-lifted`) take the popover's ground themselves: the
-   row's own fill comes in with its colour transition, and through bare cells the row would show
-   its hover tint for 150ms as it lifts. */
+/* A lifted row (reorder.css's `data-lifted`) floats, a block with four corners. Its cells take that
+   at once: through the ease of a hover they would show the row's own fill for a moment as it
+   lifts. */
 @layer orz.context {
+  .orz-table .orz-reorder-item[data-lifted] {
+    --orz-table-row: var(--orz-popover);
+    --orz-muted-foreground: var(--orz-muted-foreground-raised);
+    --orz-radius-row-top: var(--orz-radius-control);
+    --orz-radius-row-end: var(--orz-radius-control);
+  }
   .orz-reorder-item[data-lifted] > .orz-table-cell {
-    @apply bg-popover;
-  }
-}
-
-/* The cue on a row's first cell, whatever element the caller put there: a container's rule for
-   what it holds. */
-@layer orz.context {
-  @container style(--orz-table-cue: current) {
-    .orz-table-row > :first-child {
-      @apply state-cue;
-    }
-  }
-  @container style(--orz-table-cue: picked) {
-    .orz-table-row > :first-child {
-      @apply relative before:pointer-events-none before:absolute before:inset-[-1px_0_0] before:pick-cue;
-    }
+    @apply transition-none;
   }
 }

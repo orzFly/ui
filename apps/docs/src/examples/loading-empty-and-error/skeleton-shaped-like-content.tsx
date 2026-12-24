@@ -7,13 +7,13 @@ import { Skeleton } from "@orz/ui/components/skeleton";
 export function SkeletonShapedLikeContent() {
   return (
     <Frame asChild>
-      <PaneGroup className="grid grid-cols-[6rem_1fr]">
-        <Pane variant="sidebar" edge="end" className="min-w-0 p-2">
+      <PaneGroup className="grid grid-cols-[7rem_1fr]">
+        <Pane variant="sidebar" edge="end" className="min-w-0 py-2">
           <nav aria-label="Folders">
             <NavList>
               {NOTE_FOLDERS.map((folder) => (
                 <NavListItem key={folder}>
-                  <NavListLink asChild className="px-1.5">
+                  <NavListLink asChild>
                     <button type="button">
                       <span className="truncate">{folder}</span>
                     </button>

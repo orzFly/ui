@@ -43,6 +43,10 @@ function blobs() {
   return { revoke };
 }
 
+/** A strip's least height under a finger: a hit area, and the lip between it and the block. */
+const LID_ON_TOUCH =
+  "calc(var(--orz-spacing-touch, 36px) + var(--orz-spacing-lip, .3125rem))";
+
 describe("FenceFrame", () => {
   it("draws a block whose one command is Copy with a chip where the pointer hovers, and the header band elsewhere", () => {
     const { container } = render(
@@ -96,9 +100,9 @@ describe("FenceFrame", () => {
       band.className = frameBarClass("top");
       const touch = { touch: true };
       for (const property of [
-        "background-color",
         "border-bottom-width",
-        "border-bottom-color",
+        "padding-top",
+        "padding-bottom",
         "box-shadow",
         "font-size",
         "color",
@@ -107,14 +111,21 @@ describe("FenceFrame", () => {
         expect(partCascaded(tools, property, touch), property).toBe(
           partCascaded(band, property, touch),
         );
-      expect(partCascaded(tools, "position", touch)).toBeUndefined();
-      expect(partCascaded(tools, "opacity", touch)).toBeUndefined();
-      expect(partCascaded(tools, "min-height", touch)).toBe(
-        "var(--orz-spacing-touch, 36px)",
+      // The floor of the groove the block stands in, whose corners it cuts.
+      expect(partCascaded(tools, "background-color", touch)).toBe(
+        "var(--orz-color-groove)",
       );
+      const corners = { ...touch, pseudo: "::before" } as const;
+      for (const property of ["top", "height", "background-image"])
+        expect(partCascaded(tools, property, corners), property).toBe(
+          partCascaded(band, property, corners),
+        );
+      expect(partCascaded(tools, "position", touch)).toBe("relative");
+      expect(partCascaded(tools, "opacity", touch)).toBeUndefined();
+      expect(partCascaded(tools, "min-height", touch)).toBe(LID_ON_TOUCH);
       const marker = slot(tools, "module-marker") as Element;
       expect(putAway(marker, touch)).toBe(false);
-      // Copy steps its key from the band it stands on, as a header's commands do.
+      // Copy stands on the band as a header's commands do.
       const copy = tools.querySelector("button") as Element;
       expect(partCascaded(copy, "--orz-card", touch)).toBe(
         "var(--orz-frame-band)",
@@ -447,17 +458,17 @@ describe("FenceFrame", () => {
         </FenceFrame>
       </>,
     );
-    // A hit area tall, in either strip; the buttons' own room keeps them in
-    // from the side.
+    // A hit area tall and the lip under it, in either strip; the buttons' own
+    // room keeps them in from the side.
     expect(
       partCascaded(slot(container, "fence-tools") as Element, "min-height", {
         touch: true,
       }),
-    ).toBe("var(--orz-spacing-touch, 36px)");
+    ).toBe(LID_ON_TOUCH);
     const head = slot(container, "content-header");
     if (head === null) throw new Error("no header");
     expect(partCascaded(head, "min-height", { touch: true })).toBe(
-      drawn("frame-bar", "touch:min-h-touch", "min-height", { touch: true }),
+      "calc(var(--orz-spacing-touch) + var(--orz-spacing-lip))",
     );
     expect(partCascaded(head, "padding-right", { touch: true })).toBe(
       partCascaded(head, "padding-right"),

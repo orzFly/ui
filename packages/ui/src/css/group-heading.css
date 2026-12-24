@@ -1,4 +1,5 @@
-/* GroupHeading's default look: a quiet title over the rows it names, and the line under it. */
+/* GroupHeading's default look: a quiet title over the rows it names, and the line under it, both
+   in secondary type, so neither outweighs a row. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -8,6 +9,6 @@
     @apply m-0 border-b-0 pb-0 text-ui-sm font-medium text-muted-foreground;
   }
   .orz-group-description {
-    @apply m-0 text-ui text-muted-foreground;
+    @apply m-0 text-ui-sm text-muted-foreground;
   }
 }

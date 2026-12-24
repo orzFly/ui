@@ -1,0 +1,55 @@
+/* The window's shell, a masthead's ground and a sidebar's: @utilities each part's file @references
+   and @applies. No part class and no file of its own: build-css.ts compiles only src/css/ itself.
+
+   What stands on the shell is told its colour as `--orz-background`. What is cut into it, a
+   search or a segmented control, is a step off the shell rather than off the paper: on light the
+   paper's groove is the shell's own grey, near enough, and on dark it is lighter than the shell,
+   so either would read as no groove at all. A part that floats over the shell and is no portal
+   takes the paper's floor back with `paper-groove`. */
+@utility shell-ground {
+  --orz-background: var(--orz-sidebar);
+  --orz-color-groove: color-mix(
+    in oklab,
+    var(--orz-sidebar),
+    var(--orz-foreground) 5%
+  );
+  @variant dark {
+    --orz-color-groove: color-mix(
+      in oklab,
+      var(--orz-shadow-tint) 20%,
+      var(--orz-sidebar)
+    );
+  }
+}
+@utility paper-groove {
+  --orz-color-groove: color-mix(
+    in oklab,
+    var(--orz-muted),
+    var(--orz-foreground) 3.5%
+  );
+  @variant dark {
+    --orz-color-groove: var(--orz-muted);
+  }
+}
+
+/* A sidebar drawn as the shell, beside `shell-ground`: its fill, its words, and what else it tells
+   what stands in it: its accent, for what an app draws in it with one, and its fill, for a tree to paint its pinned
+   branches on. `shell-column-off` gives all of it back, where a later breakpoint's step stands the
+   sidebar above or below the rest and it is no column. */
+@utility shell-column {
+  --orz-accent: var(--orz-sidebar-accent);
+  --orz-accent-foreground: var(--orz-sidebar-accent-foreground);
+  --orz-tree-ground: var(--orz-sidebar);
+  @apply bg-sidebar text-sidebar-foreground;
+}
+@utility shell-column-off {
+  --orz-background: inherit;
+  --orz-accent: inherit;
+  --orz-accent-foreground: inherit;
+  --orz-tree-ground: inherit;
+  --orz-color-groove: inherit;
+  @variant dark {
+    --orz-color-groove: inherit;
+  }
+  @apply bg-transparent text-inherit;
+}

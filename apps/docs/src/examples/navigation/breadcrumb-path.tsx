@@ -1,4 +1,3 @@
-import { Banner } from "@orz/ui/components/banner";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -8,6 +7,7 @@ import {
   BreadcrumbPage,
 } from "@orz/ui/components/breadcrumb";
 import { Frame } from "@orz/ui/components/frame";
+import { Masthead } from "@orz/ui/components/masthead";
 import { Pane } from "@orz/ui/components/pane";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { type MouseEvent, useState } from "react";
@@ -81,8 +81,8 @@ export function BreadcrumbPath() {
     setPath(to);
   };
   return (
-    <Frame inset className="w-3xl min-w-32 max-w-full resize-x overflow-hidden">
-      <Banner asChild className="flex items-center px-2 py-1.5">
+    <Frame className="w-3xl min-w-32 max-w-full resize-x overflow-hidden">
+      <Masthead asChild className="flex items-center px-2 py-1.5">
         <header>
           <Breadcrumb aria-label="Handbook">
             {pages.map((page, depth) => {
@@ -119,7 +119,7 @@ export function BreadcrumbPath() {
             })}
           </Breadcrumb>
         </header>
-      </Banner>
+      </Masthead>
       <Pane className="px-4 py-6">
         <p className="font-semibold text-heading-3">{pages.at(-1)?.name}</p>
       </Pane>

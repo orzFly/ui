@@ -52,7 +52,7 @@ export function LogTab({ release }: { release: Release }) {
       <EmptyState
         icon={ClockIcon}
         title="Waiting for a runner"
-        className="p-8"
+        className="m-3"
       />
     );
   }

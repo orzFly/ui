@@ -43,6 +43,7 @@
     background: var(--ds-paper);
   }
   .orz-pane--variant-statusbar {
+    --orz-background: var(--ds-shade);
     order: -1;
     border-bottom: var(--ds-object);
     font-size: var(--orz-text-ui-sm);

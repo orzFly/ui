@@ -642,7 +642,7 @@ describe("JsonView in a bar of the caller's", () => {
     const root = container.querySelector<HTMLElement>("[data-slot=json-view]");
     if (root === null) throw new Error("no json view");
     expect(readPart(root, "frame")).toBeNull();
-    expect(partCascaded(root, "--tw-ring-shadow")).toBeUndefined();
+    expect(partCascaded(root, "border-top-width")).toBeUndefined();
     expect(partCascaded(root, "border-radius")).toBeUndefined();
     expect(root.hasAttribute("data-variant")).toBe(false);
   });
@@ -652,13 +652,9 @@ describe("JsonView in a bar of the caller's", () => {
     const root = container.querySelector<HTMLElement>("[data-slot=json-view]");
     if (root === null) throw new Error("no json view");
     expect(readPart(root, "frame")).toEqual({});
-    for (const [property, from] of [
-      ["--tw-ring-shadow", "ring-1"],
-      ["border-radius", "rounded-frame"],
-    ] as const)
-      expect(partCascaded(root, property), property).toBe(
-        drawn("frame", from, property),
-      );
+    expect(partCascaded(root, "border-top-width")).toBe(
+      drawn("frame", "border-(length:--orz-spacing-lip)", "border-top-width"),
+    );
     expect(root.firstElementChild?.getAttribute("data-slot")).toBe(
       "content-header",
     );
