@@ -829,7 +829,7 @@ describe("touch sizes", () => {
     const grid = swatch.parentElement as Element;
     for (const [property, rest, touch] of [
       ["grid-template-columns", "grid-cols-10", "grid-cols-6"],
-      ["gap", "gap-1", "gap-2"],
+      ["gap", "gap-[5px]", "gap-2"],
     ]) {
       expect(partCascaded(grid, property), property).toBe(
         drawn("color-picker-swatches", rest, property),

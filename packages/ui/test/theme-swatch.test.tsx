@@ -54,38 +54,49 @@ describe("ThemeSwatch", () => {
 
   // Its look, read from its CSS (part-css.ts) and held to the classes it was written in; the
   // colours stay inline, above.
-  it("draws a 16px disc, edged, turned 45° so its slices part on the diagonal", () => {
+  it("draws 16px of two blocks side by side, round at the outer corners and ringed", () => {
     const { root } = slices(withSchemes(2));
     for (const [property, from] of [
       ["width", "size-4"],
       ["height", "size-4"],
-      ["rotate", "-rotate-45"],
-      ["border-top-left-radius", "rounded-full"],
-      ["border-top-width", "border"],
-      ["overflow", "overflow-hidden"],
       ["display", "flex"],
+      ["gap", "gap-px"],
     ] as const)
       expect(partCascaded(root, property), property).toBe(
         drawn("theme-menu-swatch", from, property),
       );
     // Its size held in a row that narrows.
     expect(partCascaded(root, "flex-shrink")).toBe("0");
-    const [slice] = [...root.children] as HTMLElement[];
-    if (slice === undefined) throw new Error("no slice");
+    const [slice, last] = [...root.children] as HTMLElement[];
+    if (slice === undefined || last === undefined) throw new Error("no slice");
     for (const [property, from] of [
       ["flex-grow", "flex-1"],
       ["align-items", "items-end"],
       ["justify-content", "justify-center"],
+      ["--tw-inset-ring-color", "inset-ring-tone-3"],
+      // What a contrast theme would paint away is what the swatch is there to show.
+      ["forced-color-adjust", "forced-color-adjust-none"],
     ] as const)
       expect(partCascaded(slice, property), property).toBe(
         drawn("theme-menu-swatch-scheme", from, property),
       );
+    const corner = drawn(
+      "theme-menu-swatch-scheme",
+      "rounded-chip",
+      "border-radius",
+    );
+    const corners = (el: Element) =>
+      ["top-left", "top-right", "bottom-right", "bottom-left"].map(
+        (at) => partCascaded(el, `border-${at}-radius`) === corner,
+      );
+    expect(corners(slice)).toEqual([true, false, false, true]);
+    expect(corners(last)).toEqual([false, true, true, false]);
     const dot = slice.firstElementChild;
     if (dot === null) throw new Error("no dot");
     for (const [property, from] of [
       ["width", "size-1"],
       ["height", "size-1"],
-      ["margin-bottom", "mb-0.5"],
+      ["margin-bottom", "mb-[3px]"],
       ["border-top-left-radius", "rounded-full"],
     ] as const)
       expect(partCascaded(dot, property), property).toBe(

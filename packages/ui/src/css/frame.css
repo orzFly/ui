@@ -143,7 +143,8 @@
   .orz-frame:has(> .orz-frame-bar--side-top) {
     --orz-frame-lid: var(--orz-frame-floor);
   }
-  .orz-frame:has(> .orz-frame-bar--side-bottom) {
+  /* A player's bar, along its foot, is a strip of the groove as a foot is (media-controls.css). */
+  .orz-frame:has(> :is(.orz-frame-bar--side-bottom, .orz-media-controls)) {
     --orz-frame-foot: var(--orz-frame-floor);
   }
   .orz-frame[data-inset] {
@@ -213,6 +214,11 @@
   }
   .orz-toolbar.orz-frame-bar {
     @apply pr-0.5 pl-[9px];
+  }
+  /* The theme editor's palettes share the whole of their lid, blocks from end to end, so they stand
+     as far from the one end as from the other. */
+  .orz-toolbar.orz-frame-bar:has(.orz-theme-editor-palettes) {
+    @apply px-0.5;
   }
 
   .orz-frame-bar--intent-success {

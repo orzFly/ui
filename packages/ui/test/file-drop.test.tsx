@@ -182,37 +182,33 @@ describe("FileDrop: dragging", () => {
     expect(zone().getAttribute("data-drag")).toBe("ready");
     expect(highlight.getAttribute("data-drag")).toBe("ready");
     expect(putAway(highlight)).toBe(false);
-    expect(partCascaded(highlight, "border-style")).toBe(
-      drawn("file-drop-highlight", "border-dashed", "border-style"),
+    // The ground opens where the file can go: a groove, with no line round it.
+    expect(partCascaded(highlight, "background-color")).toBe(
+      "var(--orz-file-drop-floor)",
     );
-    expect(partCascaded(highlight, "border-color")).toBe(
-      drawn("file-drop-highlight", "border-input", "border-color"),
+    expect(partCascaded(highlight, "--orz-file-drop-floor")).toBe(
+      "var(--orz-color-groove)",
     );
-    expect(partCascaded(highlight, "background-color")).toBeUndefined();
+    expect(partCascaded(highlight, "--tw-shadow")).toBe(
+      "var(--orz-shadow-groove)",
+    );
+    expect(partCascaded(highlight, "border-width")).toBeUndefined();
+    expect(partCascaded(highlight, "outline-width")).toBeUndefined();
     fireDrag("dragEnter", zone(), data);
     fireDrag("dragLeave", document.body, data);
     expect(fireDrag("dragOver", zone(), data)).toBe(false);
     expect(data.dropEffect).toBe("copy");
     expect(zone().getAttribute("data-drag")).toBe("over");
     expect(highlight.getAttribute("data-drag")).toBe("over");
-    // A field's: Tree's drop target, a primary wash and a solid line. `border` writes its style
-    // as `var(--tw-border-style)`, solid unless a rule sets the variable, as `ready`'s does.
-    expect(partCascaded(highlight, "border-style")).toBe(
-      drawn("file-drop-highlight", "border", "border-style"),
+    // The groove it would drop into takes the current thing's ring.
+    expect(partCascaded(highlight, "--tw-shadow")).toBe(
+      "var(--orz-shadow-groove)",
     );
-    expect(partCascaded(highlight, "--tw-border-style")).toBeUndefined();
-    expect(partCascaded(highlight, "border-width")).toBe(
-      drawn("file-drop-highlight", "border", "border-width"),
+    expect(partCascaded(highlight, "outline-width")).toBe(
+      drawn("file-drop-highlight", "outline-2", "outline-width"),
     );
-    expect(partCascaded(highlight, "border-color")).toBe(
-      drawn("file-drop-highlight", "border-primary", "border-color"),
-    );
-    expect(partCascaded(highlight, "background-color")).toBe(
-      drawn(
-        "file-drop-highlight",
-        "bg-[color-mix(in_oklab,var(--orz-primary)_12%,var(--orz-background))]",
-        "background-color",
-      ),
+    expect(partCascaded(highlight, "outline-color")).toBe(
+      drawn("file-drop-highlight", "outline-current-ring", "outline-color"),
     );
   });
 
@@ -248,7 +244,11 @@ describe("FileDrop: dragging", () => {
     // `-z-10`, which Tailwind writes as `calc(10 * -1)`.
     expect(partCascaded(field, "z-index")).toBe("-10");
     expect(partCascaded(field, "border-radius")).toBe(
-      drawn("file-drop-highlight", "rounded-frame", "border-radius"),
+      drawn(
+        "file-drop-highlight",
+        "rounded-[calc(var(--orz-radius-control)+6px)]",
+        "border-radius",
+      ),
     );
     expect(partCascaded(pane, "inset")).toBe(
       drawn("file-drop-highlight", "inset-0", "inset"),
@@ -264,23 +264,21 @@ describe("FileDrop: dragging", () => {
     fireDrag("dragOver", screen.getByRole("main"), data);
     expect(pane.getAttribute("data-drag")).toBe("over");
     expect(field.getAttribute("data-drag")).toBe("ready");
-    // A pane's: a heavier edge, and a veil faint enough to read the pane through.
-    expect(partCascaded(pane, "border-style")).toBe(
-      drawn("file-drop-highlight", "border-2", "border-style"),
-    );
-    expect(partCascaded(pane, "--tw-border-style")).toBeUndefined();
-    expect(partCascaded(pane, "border-width")).toBe(
-      drawn("file-drop-highlight", "border-2", "border-width"),
-    );
-    expect(partCascaded(pane, "border-color")).toBe(
-      drawn("file-drop-highlight", "border-primary", "border-color"),
-    );
+    // A pane's lies over what it holds: a veil faint enough to read through, which on dark is the
+    // shadow's colour, as the ink laid thin would raise the pane.
     expect(partCascaded(pane, "background-color")).toBe(
-      drawn("file-drop-highlight", "bg-primary/7", "background-color"),
+      "var(--orz-file-drop-floor-over)",
     );
-    expect(partCascaded(field, "border-style")).toBe(
-      drawn("file-drop-highlight", "border-dashed", "border-style"),
+    expect(partCascaded(pane, "--orz-file-drop-floor-over")).toBe(
+      "var(--orz-color-tone-2)",
     );
+    expect(
+      partCascaded(pane, "--orz-file-drop-floor-over", { dark: true }),
+    ).toMatch(/var\(--orz-shadow-tint\) \d+%,\s*transparent/);
+    expect(partCascaded(pane, "outline-width")).toBe(
+      drawn("file-drop-highlight", "outline-2", "outline-width"),
+    );
+    expect(partCascaded(field, "outline-width")).toBeUndefined();
   });
 
   it("stays over when the pointer moves onto a child", () => {

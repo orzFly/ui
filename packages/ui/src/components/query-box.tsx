@@ -60,6 +60,8 @@ export type OptionProps = {
   role: "option";
   tabIndex: -1;
   "aria-selected": boolean;
+  /** On the highlighted row the keys, or typing, brought the highlight to, not the pointer. */
+  "data-from-keyboard": "" | undefined;
   "data-slot": string | undefined;
   className: string;
   onMouseMove: () => void;
@@ -555,6 +557,8 @@ export function QueryBox<R, C = never>({
   const [dismissed, setDismissed] = useState(false);
   // A key, so a search answer that lands rows above it does not move it.
   const [highlightKey, setHighlightKey] = useState<string | null>(null);
+  // The pointer put it there, rather than a key or what was typed, whose row is ringed.
+  const [pointed, setPointed] = useState(false);
   const [position, setPosition] = useState<CaretPosition>({ caret: 0 });
 
   const input = useRef<HTMLInputElement>(null);
@@ -670,9 +674,10 @@ export function QueryBox<R, C = never>({
       ? NONE
       : rows.findIndex((row) => rowKey(row) === highlightKey);
   const hl = aimed === NONE ? first : aimed;
-  const setHighlight = (idx: number) => {
+  const setHighlight = (idx: number, byPointer = false) => {
     const row = idx === NONE ? undefined : rows[idx];
     setHighlightKey(row === undefined ? null : rowKey(row));
+    setPointed(byPointer);
   };
 
   // A value the app set (a submitted row loaded into the box, say) is a new
@@ -979,6 +984,7 @@ export function QueryBox<R, C = never>({
       const next = rows[hl + 1] ?? rows[hl - 1];
       if (!removeRow(rows[hl])) return;
       setHighlightKey(next === undefined ? null : rowKey(next));
+      setPointed(false);
     } else if (e.key === "ArrowDown") {
       setHighlight(Math.min(hl + 1, rows.length - 1));
     } else if (e.key === "ArrowUp") {
@@ -1004,9 +1010,10 @@ export function QueryBox<R, C = never>({
     // Focus never leaves the input; aria-activedescendant does the walking.
     tabIndex: -1,
     "aria-selected": idx === hl,
+    "data-from-keyboard": idx === hl && !pointed ? "" : undefined,
     "data-slot": slotOf("query-box-option"),
     className: partClass("query-box-option"),
-    onMouseMove: () => setHighlight(idx),
+    onMouseMove: () => setHighlight(idx, true),
     onClick: () => choose(rows[idx]),
   });
 

@@ -3,30 +3,52 @@
    draws nothing. Nothing the highlight draws takes room, and it draws at once: a drag's answer
    cannot wait for a transition.
 
-   A file anywhere in the window draws a faint dashed line at each place it can go (`ready`).
-   Over a field (`over`), Tree's drop target: a primary wash and a solid line, in the frame's
-   corners. Over a pane, a heavier edge, and a veil faint enough to read the pane through, in the
-   box's own corners. */
+   Where a file can go, the ground opens: a file anywhere in the window (`ready`) sinks a groove at
+   each place that takes it, as a board's column opens one for a card, and over one (`over`) that
+   groove takes the current thing's ring. A field's groove opens under its controls, its corners
+   theirs and the 6px round them. A pane's lies over what the pane holds, so it is only the shade of
+   the groove's rim and a veil faint enough to read through, in the box's own corners; on dark the
+   veil is the shadow's colour, as the ink laid thin would raise the pane there.
+
+   A contrast theme drops the fill and the shade, so the groove is outlined there. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-file-drop-highlight--variant-field {
-    @apply rounded-frame;
+    --orz-file-drop-floor: var(--orz-color-groove);
+    --orz-file-drop-floor-over: var(--orz-color-groove);
+    @apply rounded-[calc(var(--orz-radius-control)+6px)];
   }
   .orz-file-drop-highlight--variant-pane {
+    --orz-file-drop-floor: var(--orz-color-tone-1);
+    --orz-file-drop-floor-over: var(--orz-color-tone-2);
     @apply rounded-[inherit];
   }
-
-  .orz-file-drop-highlight[data-drag="ready"] {
-    @apply border border-dashed border-input;
+  .orz-file-drop-highlight--variant-pane {
+    @variant dark {
+      --orz-file-drop-floor: color-mix(
+        in oklab,
+        var(--orz-shadow-tint) 22%,
+        transparent
+      );
+      --orz-file-drop-floor-over: color-mix(
+        in oklab,
+        var(--orz-shadow-tint) 34%,
+        transparent
+      );
+    }
   }
 
-  .orz-file-drop-highlight--variant-field[data-drag="over"] {
-    @apply border border-primary bg-[color-mix(in_oklab,var(--orz-primary)_12%,var(--orz-background))];
+  .orz-file-drop-highlight[data-drag] {
+    @apply contrast-edge bg-(--orz-file-drop-floor) shadow-groove;
   }
-  .orz-file-drop-highlight--variant-pane[data-drag="over"] {
-    @apply border-2 border-primary bg-primary/7;
+  .orz-file-drop-highlight--variant-pane[data-drag] {
+    @apply inset-ring inset-ring-hairline;
+  }
+  .orz-file-drop-highlight[data-drag="over"] {
+    @apply bg-(--orz-file-drop-floor-over) outline-2 -outline-offset-2 outline-current-ring outline-solid;
   }
 }

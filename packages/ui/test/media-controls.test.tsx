@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Frame } from "../src/components/frame.tsx";
 import {
   formatTime,
   MediaControls,
@@ -132,6 +133,52 @@ describe("formatTime", () => {
   });
 });
 
+// A bar on its own has a groove's shade and corners; at the foot of a player, which is a Frame, it is
+// that frame's own groove, wider there, and rounds the picture off over it as a FrameBar does.
+describe("MediaControls' groove", () => {
+  const bar = () =>
+    document.querySelector("[data-slot=media-controls]") as HTMLElement;
+  const picture = { pseudo: "::before" } as const;
+
+  it("is the bar's own, or the frame's it closes", () => {
+    const { unmount } = renderBar();
+    expect(partCascaded(bar(), "--tw-shadow")).toBe("var(--orz-shadow-groove)");
+    expect(partCascaded(bar(), "content", picture)).toBeUndefined();
+    unmount();
+    const controls = (
+      <MediaControls
+        playing={false}
+        time={0}
+        duration={60}
+        speed={1}
+        onToggle={() => {}}
+        onSeek={() => {}}
+        onSpeed={() => {}}
+      />
+    );
+    const { rerender } = render(
+      <Frame>
+        <div>A picture</div>
+        {controls}
+      </Frame>,
+    );
+    expect(partCascaded(bar(), "--tw-shadow")).toBe(
+      drawn("media-controls", "shadow-none", "--tw-shadow"),
+    );
+    expect(partCascaded(bar(), "border-top-left-radius")).toBe("0");
+    expect(partCascaded(bar(), "padding-top")).toBe(
+      drawn("media-controls", "pt-lip", "padding-top"),
+    );
+    expect(partCascaded(bar(), "bottom", picture)).toBe("100%");
+    // A sound has no picture to round off.
+    rerender(<Frame>{controls}</Frame>);
+    expect(partCascaded(bar(), "content", picture)).toBeUndefined();
+    expect(partCascaded(bar(), "padding-top")).toBe(
+      partCascaded(bar(), "padding-bottom"),
+    );
+  });
+});
+
 describe("MediaControls", () => {
   it("draws play, time, seek and speed, and none of the optional controls", () => {
     renderBar({ time: 5 });
@@ -145,10 +192,6 @@ describe("MediaControls", () => {
     expect(
       screen.queryByRole("button", { name: "Picture in picture" }),
     ).toBeNull();
-    // What stands on the band steps its keys from it.
-    expect(
-      partCascaded(screen.getByRole("button", { name: "Play" }), "--orz-card"),
-    ).toBe("var(--orz-media-band)");
   });
 
   it("toggles play through its button, labelled for the state", () => {

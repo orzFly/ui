@@ -48,10 +48,13 @@ import {
   Sheet,
   SheetBody,
   SheetContent,
+  SheetFooter,
+  SheetHeader,
   SheetTitle,
   SheetTrigger,
 } from "../src/components/sheet.tsx";
 import { ToolbarButton } from "../src/components/toolbar.tsx";
+import { cls } from "../src/names/index.ts";
 import { byName } from "./by-name.ts";
 import { drawn, partCascaded, partPx, px } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
@@ -1132,6 +1135,7 @@ describe("overlay bodies leave a focus ring room above and below", () => {
           <SheetBody>
             <input aria-label="Name" />
           </SheetBody>
+          <SheetFooter />
         </SheetContent>
       </Sheet>,
     );
@@ -1146,6 +1150,11 @@ describe("overlay bodies leave a focus ring room above and below", () => {
         side,
       ).toBeUndefined();
     }
+    // The last thing in the sheet, it leaves the room the sheet's foot needs.
+    document.querySelector("[data-slot=sheet-footer]")?.remove();
+    expect(partCascaded(body("sheet-body"), "padding-bottom")).toBe(
+      drawn("sheet-body", "pb-5", "padding-bottom"),
+    );
   });
 });
 
@@ -1171,6 +1180,47 @@ describe("a dialog's title row", () => {
         partPx(content, "padding-top") +
         px("var(--orz-text-title--line-height)") / 2;
       expect(partPx(x, "top", on) + partPx(x, "height", on) / 2).toBe(line);
+    },
+  );
+
+  // A sheet's title stands where a dialog's does, but in the theme editor, whose head is closer.
+  it.each([
+    ["a sheet", "a pointer", {}, "", ""],
+    ["a sheet", "a finger", { touch: true }, "", ""],
+    [
+      "the theme editor",
+      "a pointer",
+      {},
+      cls("orz-theme-editor"),
+      cls("orz-theme-editor-header"),
+    ],
+    [
+      "the theme editor",
+      "a finger",
+      { touch: true },
+      cls("orz-theme-editor"),
+      cls("orz-theme-editor-header"),
+    ],
+  ] as const)(
+    "has the X on the middle of %s's title under %s",
+    (_, __, on, content, header) => {
+      render(
+        <Sheet open>
+          <SheetContent aria-describedby={undefined} className={content}>
+            <SheetHeader className={header}>
+              <SheetTitle>Rename</SheetTitle>
+            </SheetHeader>
+          </SheetContent>
+        </Sheet>,
+      );
+      const head = document.querySelector(
+        "[data-slot=sheet-header]",
+      ) as Element;
+      const x = screen.getByRole("button", { name: "Close" });
+      expect(partPx(x, "top", on) + partPx(x, "height", on) / 2).toBe(
+        partPx(head, "padding-top") +
+          px("var(--orz-text-title--line-height)") / 2,
+      );
     },
   );
 

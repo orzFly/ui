@@ -9,7 +9,8 @@
    nothing ties with it, and with the look off it stays hidden, as the words it holds are not for
    the eye.
 
-   The sizes: a mode group is a control tall, on touch too; a swatch is a small control's square,
+   The sizes: a mode group is a control tall, on touch too; the line that opens a group of colours is a
+   row, on touch the touch spacing tall; a swatch is a small control's square,
    in a token row on touch a field's height, as tall as the ↺ beside it, and across a strip's cell
    a small control tall; the pair's sample is a column 56px wide over its "Aa", a large control
    tall; the unsaved dot is 6px and a group's chevron 14px. A token row is at least a control
@@ -19,9 +20,8 @@
 
    A mode option keeps its hit area on touch, the touch spacing round it as a transparent ::after
    that its contained layout keeps out of a scroller's overflow (theme.css, `hit-area`), and its
-   words on one line; the keys join, so a focused one stands over its neighbours and the chosen
-   one over the rest, in the order Tailwind wrote them, so a chosen key focused stands as the
-   chosen one does.
+   words on one line; a skin may join the keys, so a focused one stands over its neighbours and the
+   chosen one over the rest, and a chosen key focused as the chosen one does.
 
    Words cut short clip on one line here (`min-width`, `overflow`, `white-space`), as a row that
    clipped nothing would push its neighbours out; the ellipsis that ends them is the look's. What
@@ -85,7 +85,7 @@
       }
     }
   }
-  /* Focused, then chosen, in the order Tailwind wrote them. */
+  /* Focused, then chosen. */
   .orz-theme-editor-mode-option:focus-visible {
     z-index: 2;
   }
@@ -123,6 +123,10 @@
 
   .orz-theme-editor-group-toggle {
     width: 100%;
+    min-height: var(--orz-spacing-row, 1.875rem);
+    @variant touch {
+      min-height: var(--orz-spacing-touch, 36px);
+    }
   }
   .orz-theme-editor-group-chevron {
     width: 0.875rem;

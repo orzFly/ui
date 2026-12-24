@@ -7,7 +7,7 @@ import {
 } from "../src/components/filter-menu.tsx";
 import { matchText } from "../src/components/matched-text.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
-import { drawn, partCascaded } from "./part-css.ts";
+import { partCascaded } from "./part-css.ts";
 
 /** What a pick under single selection carries. */
 const PICKED = expect.objectContaining({ selected: true });
@@ -325,7 +325,7 @@ describe('FilterMenu, submenus="inline"', () => {
     expect(partCascaded(key, "margin-top")).toBeUndefined();
     expect(partCascaded(key, "align-self")).toBe("stretch");
     expect(partCascaded(key, "background-color", { hover: true })).toBe(
-      drawn("filter-menu-submenu-trigger", "bg-key-hover", "background-color"),
+      "var(--orz-menu-row-lit)",
     );
     expect(partCascaded(key, "width", { touch: true })).toMatch(
       /^var\(--orz-spacing-touch\b/,

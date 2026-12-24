@@ -1,37 +1,41 @@
-/* MediaControls' default look: a player's bar is a raised grey band along its foot, as a block's
-   header is along its top: a key's colour stepped from the card under it, in the page's hue as
-   every key is (theme.css, --color-key), ruled off along its top in the hairline. What stands on
-   it steps its keys from the band rather than that card, so a command under the pointer still
-   rises out of it. Play is the one primary action; the time played is in ink in tabular figures,
-   the length after it quieter; the seek track takes the room left, its loaded ranges a quarter of
-   the primary behind the played one, and its markers 2px ticks in the foreground at 55% that
-   the pointer brings up to the foreground. The speed is a small select key in the bar's type,
-   tabular too.
+/* MediaControls' default look: a groove with the player's keys lying in it. Play is the one primary
+   action, the speed a small select's block, and the rest are bare until the pointer comes; the time
+   played is in ink in tabular figures, the length after it quieter; the seek track takes the room
+   left, its loaded ranges a quarter of the primary on its floor behind the played one, and its
+   markers 2px pegs across it that the pointer brings up to the ink.
 
-   What the bar puts away as it narrows, and the container it reads that from, are
-   media-controls.base.css's.
+   On its own the bar's corners are concentric with a small key's, a lip further out. What it puts away
+   as it narrows, and the container it reads that from, are media-controls.base.css's.
+
+   At the foot of a player, which is a Frame, it is the frame's own groove, wider at that end, as a
+   FrameBar is there (shared/frame.css, `frame-foot`): it has no edge or corner of its own, and the
+   picture above it ends in round corners it lays over them. With no picture above it, a sound's, there
+   are none to cut and the groove is as wide on every side. The room at its sides and its foot is
+   what a focus ring takes, as the frame clips what stands in it. Full screen, where the frame has no lip,
+   the bar brings its own and the picture is square.
 
    What this family draws on the controls it holds (the speed key and its list, the volume's
    slider and popover, and the ⋯'s menu) is in orz.context: it wins over those parts' looks in
-   every state, as the classes they were drawn in did. The speed key's height is the small select's (select.base.css); its type is the bar's,
-   and on touch a field's 16px again, as every trigger's, which this rule would otherwise hold
-   over. The ⋯ menu is the shared overflow menu (shared/overflow.css). The popover's slider runs
-   upright, 96px tall. */
+   every state, as the classes they were drawn in did. The speed key is a small select's, its figures
+   tabular. The ⋯ menu is the shared overflow menu (shared/overflow.css). The popover's slider runs
+   upright, 96px tall. How the tracks show in a groove is the slider's (slider.css). */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
+@reference "./shared/frame.css";
 @reference "./shared/overflow.css";
 
 @layer orz.default {
   .orz-media-controls {
-    @apply flex items-center gap-2 border-t border-border bg-key px-2 py-1 text-ui-sm text-foreground shadow-lid [--orz-media-band:oklch(from_var(--orz-card)_calc(l_+_var(--orz-step-key))_var(--orz-ground-c,c)_var(--orz-ground-h,h))];
+    @apply contrast-edge flex items-center gap-2 rounded-[calc(var(--orz-radius-chip)+var(--orz-spacing-lip))] bg-groove p-lip text-ui-sm text-foreground shadow-groove touch:rounded-[calc(var(--orz-radius-control)+var(--orz-spacing-lip))];
   }
 
   .orz-media-controls-time {
-    @apply tabular-nums;
+    @apply font-medium tabular-nums;
   }
   .orz-media-controls-length {
-    @apply text-muted-foreground;
+    @apply font-normal text-muted-foreground;
   }
 
   .orz-media-controls-seek {
@@ -41,7 +45,7 @@
     @apply bg-primary/25;
   }
   .orz-media-marker {
-    @apply rounded-full bg-foreground/55 outline-none hover:bg-foreground focus-visible:focus-ring;
+    @apply rounded-[min(var(--orz-radius-chip),1px)] bg-[color-mix(in_oklab,var(--orz-foreground)_62%,var(--orz-color-groove))] outline-none hover:bg-foreground focus-visible:focus-ring disabled:opacity-50 forced-colors:bg-[CanvasText];
   }
   .orz-media-controls-marker-time {
     @apply tabular-nums opacity-80;
@@ -53,22 +57,29 @@
 }
 
 @layer orz.context {
-  /* `*:[--orz-card:…]`, written as the child it is about. */
-  .orz-media-controls > * {
-    --orz-card: var(--orz-media-band);
+  .orz-frame > .orz-media-controls {
+    @apply rounded-none border-0 bg-[var(--orz-frame-floor,var(--orz-color-groove))] p-1 shadow-none;
+  }
+  .orz-frame:fullscreen > .orz-media-controls {
+    @apply p-lip;
+  }
+  .orz-frame:not(:fullscreen)
+    > :not(.orz-media-controls)
+    ~ .orz-media-controls {
+    @apply frame-foot pb-1;
   }
 
   .orz-media-controls-speed {
-    @apply px-2 text-ui-sm tabular-nums touch:text-base;
+    @apply tabular-nums;
   }
   .orz-media-controls-speed-item {
-    @apply text-ui-sm;
+    @apply tabular-nums;
   }
   .orz-media-controls-volume-slider {
     @apply w-16;
   }
   .orz-media-controls-volume-popover {
-    @apply flex w-auto flex-col items-center gap-2 p-2;
+    @apply flex w-auto flex-col items-center gap-2 pt-2.5;
   }
   /* The popover's slider, always upright. */
   .orz-media-controls-volume-fader {

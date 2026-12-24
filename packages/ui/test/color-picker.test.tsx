@@ -918,17 +918,20 @@ describe("ColorPicker disabled", () => {
 // the picker attaches to its Inputs.
 describe("ColorPicker look", () => {
   const TOUCH = { touch: true } as const;
-  const TONES = {
-    success: "border-success/60 text-success-ink",
-    warning: "border-warning/70 text-warning-ink",
-    destructive: "border-destructive/70 text-destructive-ink",
-  } as const;
 
-  function expectTone(chip: Element, tone: keyof typeof TONES) {
-    for (const property of ["color", "border-top-color"])
-      expect(partCascaded(chip, property), property).toBe(
-        drawn("color-picker-chip", TONES[tone], property),
-      );
+  function expectTone(chip: Element, tone: string) {
+    expect(partCascaded(chip, "--orz-color-picker-chip")).toBe(
+      `var(--orz-${tone})`,
+    );
+    expect(partCascaded(chip, "--orz-color-picker-chip-ink")).toBe(
+      `var(--orz-${tone}-ink)`,
+    );
+    expect(partCascaded(chip, "color")).toBe(
+      "var(--orz-color-picker-chip-ink)",
+    );
+    expect(partCascaded(chip, "background-color")).toBe(
+      "var(--orz-color-picker-chip-fill)",
+    );
   }
 
   it.each([
@@ -1001,16 +1004,14 @@ describe("ColorPicker look", () => {
       });
   });
 
-  it("draws the value's field a small control tall and the channels' an xs one, a field's height on touch, beside a preview as tall", () => {
+  it("draws the value's field and the channels' a small control tall, a field's height on touch, beside a preview as tall", () => {
     renderPicker({ value: "#3366cc" });
     const value = textField();
     const compare = screen.getByRole("img", { name: "Before and after" });
     const red = channel("Red");
     const [small] = tokenPx("spacing-control-sm");
-    const [xs] = tokenPx("spacing-control-xs");
     const [field] = tokenPx("spacing-field-touch");
-    expect(partPx(value, "height")).toBe(small);
-    expect(partPx(red, "height")).toBe(xs);
+    for (const el of [value, red]) expect(partPx(el, "height")).toBe(small);
     for (const el of [value, red])
       expect(partPx(el, "height", TOUCH)).toBe(field);
     for (const touch of [false, true])

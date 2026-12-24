@@ -5,29 +5,33 @@
    The mark before the field (`leading`) is muted, and fades with the field when the field is
    disabled, as it stands outside it.
 
-   Floating (`orz-query-box--panel-float`), the panel is an overlay's surface, 4px under the box:
-   the popover's fill, edged, its corner and its shadow, its rows 4px in. Its colour is the ground
-   it hands down (`--orz-background`), as a popover's is, so a chip in a row that mixes its fill with
-   the ground is drawn on it. Set in the flow (`--panel-inline`) it draws nothing of its own but
-   the 8px above it: what holds it frames and scrolls it.
+   Floating (`orz-query-box--panel-float`), the panel is what floats beside a trigger
+   (shared/float-surface.css), as far under the box as its rows stand in from its edge. Its colour is
+   the ground it hands down (`--orz-background`), as a popover's is, so a chip in a row that mixes its
+   fill with the ground is drawn on it. Set in the flow (`--panel-inline`) it draws nothing of its own
+   but the 8px above it: what holds it frames and scrolls it.
 
    A row (`orz-query-box-option`, which an app's own rows wear too, through the option they
-   spread) is a line of the UI's text, its icon, words and what follows them 8px apart. The
-   highlighted row (`aria-selected`) takes the highlight's fill, the full ink and the state cue, as a
-   menu's does. A row's icon is muted; a value is set in monospace, a step smaller; a hint is
-   muted, a step smaller; its words, the value and the hint end in an ellipsis when cut short,
-   the words taking the room the row leaves. A value row's own mark is centred on the icon's
-   column; what ends the row is muted, at the row's end. The heading over a group of rows is a
-   list's group heading (shared/rows.css, `group-label`), set in as far as the rows' words. The
-   status line is a muted line under the rows; alone, it is the panel's whole answer, drawn as a
-   filtering menu's empty state is (shared/filter.css, `filter-empty`).
+   spread) is a menu's row (shared/rows.css, `menu-row`): the highlighted one (`aria-selected`) is
+   lit, ringed as well where the keys brought the highlight there (`data-from-keyboard`), as the focus
+   stays in the field, and it sinks while it is held, its coloured words in the plain ink, which reads
+   on the deeper fill. On dark, where the lit row is the lightest ground there is, its quiet parts go to
+   the ink with it, and so does a value the query does not take, its wave still under it. A row's icon is muted; a hint is muted, a step smaller; its words, a value and
+   the hint end in an ellipsis when cut short, the words taking the room the row leaves. A value row's
+   own mark is centred on the icon's column; what ends the row is muted, at the row's end. The heading
+   over a group of rows is a menu's (`menu-group-label`). The status line is a muted line under the
+   rows; alone, it is the panel's whole answer, drawn as a filtering menu's empty state is
+   (shared/filter.css, `filter-empty`).
 
    Context, in orz.context: any icon in the mark before the field or in what ends a value row,
    14px, by a rule that weighs one class, so an icon part sized by a heavier rule of its own (a
    Badge's) keeps its size; and what this family draws on another's part (an attached part),
    which wins over that part's look in every state, as a caller's class did:
+   - the field is a groove, with no rim, rather than a field's well, as it narrows what is under it
+     and keeps no value: SearchInput's. Its states are the fields' own (shared/field.css), written
+     again here;
    - the field's room for the mark (`orz-query-box-input`, on both of HighlightedInput's layers,
-     through its `padding`, so they keep measuring alike): 28px before the text;
+     through its `padding`, so they keep measuring alike): 29px before the text;
    - a past query's × (`orz-query-history-remove`), a span drawn as a ghost icon button,
      `icon-xs`, is a row's action (shared/rows.css, `row-action`). Where the pointer can hover it
      shows on the highlighted row, and on the row under the pointer where the device hovers as
@@ -40,6 +44,9 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
+@reference "./shared/field.css";
+@reference "./shared/float-surface.css";
 @reference "./shared/rows.css";
 @reference "./shared/filter.css";
 
@@ -52,31 +59,39 @@
   }
 
   .orz-query-box--panel-float > .orz-query-box-panel {
-    @apply mt-1 rounded-overlay border bg-popover p-1 shadow-overlay [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
+    @apply float-surface mt-lip scroll-py-lip p-lip;
   }
   .orz-query-box--panel-inline > .orz-query-box-panel {
     @apply mt-2;
   }
 
   .orz-query-group-heading {
-    @apply block px-2 pt-1.5 pb-1 group-label;
+    @apply block menu-group-label;
   }
 
   .orz-query-box-option {
-    @apply items-center gap-2 rounded-item px-2 py-1.5 text-ui no-underline;
+    @apply menu-row text-left no-underline;
   }
   .orz-query-box-option[aria-selected="true"] {
-    @apply bg-highlight text-foreground state-cue;
+    @apply menu-row-lit dark:[--orz-muted-foreground:var(--orz-foreground)] dark:[--orz-warning-ink:var(--orz-foreground)];
+  }
+  .orz-query-box-option[data-from-keyboard] {
+    @apply menu-row-keyed;
+  }
+  .orz-query-box-option:active {
+    --orz-primary-ink: var(--orz-foreground);
+    --orz-warning-ink: var(--orz-foreground);
+    @apply menu-row-held;
   }
 
   .orz-query-box-option-icon {
-    @apply text-muted-foreground;
+    @apply text-muted-foreground forced-colors:text-[inherit];
   }
   .orz-query-box-option-text {
     @apply flex-1 text-ellipsis;
   }
   .orz-query-box-option-value {
-    @apply text-ellipsis font-mono text-ui-sm;
+    @apply text-ellipsis;
   }
   .orz-query-box-option-hint {
     @apply text-ellipsis text-ui-sm text-muted-foreground;
@@ -90,7 +105,7 @@
   }
 
   .orz-query-status {
-    @apply px-2 py-1.5 text-ui text-muted-foreground;
+    @apply px-[9px] py-1.5 text-ui text-muted-foreground;
   }
   .orz-query-status:only-child {
     @apply filter-empty;
@@ -103,8 +118,23 @@
     @apply size-3.5;
   }
 
+  .orz-query-box-field > .orz-highlighted-input {
+    @apply field-well bg-groove inset-ring-transparent shadow-groove hover:inset-ring-transparent;
+    &:focus-within {
+      @apply field-typing;
+    }
+    &:has(input[aria-invalid="true"]) {
+      @apply field-invalid;
+    }
+    &:has(input:disabled) {
+      @apply field-off;
+    }
+    &:has(input:disabled[aria-invalid="true"]) {
+      @apply field-off-invalid;
+    }
+  }
   .orz-query-box-input {
-    @apply pl-7;
+    @apply pl-[29px];
   }
 
   .orz-query-history-remove {

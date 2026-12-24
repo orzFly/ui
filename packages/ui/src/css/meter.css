@@ -1,16 +1,22 @@
-/* Meter's default look: the slider's track, filled up to the value in the primary and cut into
-   cells (`--orz-meter-cells`, which the component sets: one a unit where the capacity counts few
-   enough to see them, else tenths). The cuts are the ground the meter stands on, laid over the
-   track and the filled part alike, so what is filled reads in cells too; the image is a pixel
-   wider than the track, which puts the cut after the last cell past its edge. An intent stands a
-   status colour in for the primary, as a button's does, so the filled part draws in it. */
+/* Meter's default look: the slider's groove without its cap, filled up to the value in the primary
+   and cut into cells (`--orz-meter-cells`, which the component sets: one a unit where the capacity
+   counts few enough to see them, else tenths). The cuts are the ground the meter stands on, laid
+   over the groove and the filled part alike, so what is filled reads in cells too. Each cut shares
+   its last half pixel with the pixels on either side, or one that lands between two of them could
+   vanish; and the image is a pixel wider than the groove, which puts the cut after the last cell
+   past its edge. An intent stands a status colour in for the primary, as a button's does, so the
+   filled part draws in it.
+
+   A contrast theme paints both fills away, and the cells with them: the groove is outlined there and
+   the filled part takes the theme's own highlight. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-meter {
-    @apply overflow-hidden rounded-control border border-key-edge bg-well shadow-sunken;
+    @apply contrast-edge overflow-hidden rounded-control bg-groove shadow-groove;
   }
   .orz-meter--intent-warning {
     --orz-primary: var(--orz-warning);
@@ -19,9 +25,18 @@
     --orz-primary: var(--orz-destructive);
   }
   .orz-meter-fill {
-    @apply bg-primary;
+    @apply bg-primary forced-colors:bg-[Highlight];
   }
   .orz-meter-cells {
-    @apply bg-[repeating-linear-gradient(90deg,transparent_0_calc(100%/var(--orz-meter-cells,10)-1px),var(--orz-background)_calc(100%/var(--orz-meter-cells,10)-1px)_calc(100%/var(--orz-meter-cells,10)))] bg-size-[calc(100%+1px)_100%] bg-no-repeat;
+    --orz-meter-cell: calc(100% / var(--orz-meter-cells, 10));
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 calc(var(--orz-meter-cell) - 1.5px),
+        var(--orz-background) calc(var(--orz-meter-cell) - 1px)
+          calc(var(--orz-meter-cell) - 0.5px),
+        transparent var(--orz-meter-cell)
+      )
+      0 0 / calc(100% + 1px) 100% no-repeat;
   }
 }

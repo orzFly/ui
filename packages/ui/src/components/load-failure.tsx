@@ -54,11 +54,9 @@ function FailureRow({
  * heals once the server is back — so the exit has to be a control, not a
  * promise.
  *
- * `size` scales the whole row — message and button together — because `xs`
- * exists for `text-ui-sm` surfaces sitting in 16px contexts, where an inherited
- * size would strand the message at body scale next to a proportioned button;
- * `sm` stays inheriting for body-scale surfaces. `className` merges last for
- * margins and one-off adjustments.
+ * `size` scales the whole row, message and button together: `sm` is the UI's
+ * size whatever the text round it is set in, and `xs` is for a surface set in
+ * `text-ui-sm`. `className` merges last for margins and one-off adjustments.
  *
  * `orientation` draws `LoadFailure` as an `EmptyState` in the destructive tone instead of the
  * line, for a failure that fills its pane (`vertical`) or stands for a section among others

@@ -22,7 +22,7 @@ import {
 import type { QueryHistoryEntry } from "../src/hooks/use-query-history.ts";
 import { partClass, readPart } from "../src/names/index.ts";
 import { LOOK, LOOK_PROVIDERS, type LookCommand } from "./command-fixture.ts";
-import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 
 const PROVIDERS: ValueProviders = {
   label: { options: [{ value: "area:web" }, { value: "kind:bug" }] },
@@ -205,7 +205,8 @@ describe("QueryBox · its panel", () => {
 });
 
 describe("QueryBox · its rows", () => {
-  it("draws the highlighted row, and only it, as a menu's highlighted item", () => {
+  // A menu's row (css/shared/rows.css): its states are held where the menus' are (menu-look.test.tsx).
+  it("lights the highlighted row, and only it, rings it from the keys, and sinks one while it is held", () => {
     const box = mount();
     box.type("har");
     box.key("ArrowDown");
@@ -213,15 +214,39 @@ describe("QueryBox · its rows", () => {
     if (!lit || !other) throw new Error("two rows wanted");
     expect(lit.getAttribute("aria-selected")).toBe("true");
     expect(other.getAttribute("aria-selected")).toBe("false");
-    for (const [property, classes] of [
-      ["background-color", "bg-highlight"],
-      ["color", "text-foreground"],
-      ["background-image", "state-cue"],
-    ]) {
-      expect(partCascaded(lit, property), property).toBe(
-        drawn("query-box-option", classes, property),
+    expect(partCascaded(lit, "background-color")).toBe(
+      "var(--orz-menu-row-lit)",
+    );
+    expect(partCascaded(lit, "background-image")).toBeUndefined();
+    expect(partCascaded(other, "background-color")).toBeUndefined();
+    const ring = "var(--orz-focus-width)";
+    expect(partCascaded(lit, "outline-width")).toBe(ring);
+    expect(partCascaded(other, "outline-width")).not.toBe(ring);
+    fireEvent.mouseMove(other);
+    expect(partCascaded(other, "background-color")).toBe(
+      "var(--orz-menu-row-lit)",
+    );
+    expect(partCascaded(other, "outline-width")).not.toBe(ring);
+    for (const row of [lit, other]) {
+      const held = { active: true } as const;
+      expect(partCascaded(row, "background-color", held)).toBe(
+        "var(--orz-menu-row-held)",
       );
-      expect(partCascaded(other, property), property).toBeUndefined();
+      expect(partCascaded(row, "--tw-shadow", held)).toBe(
+        "var(--orz-shadow-pressed)",
+      );
+    }
+  });
+
+  it("writes its coloured words in the plain ink while it is held, on the deeper fill", () => {
+    const box = mount({ past: ["state:open"] });
+    act(() => box.input.focus());
+    const row = box.options()[0] as HTMLElement;
+    for (const ink of ["--orz-primary-ink", "--orz-warning-ink"]) {
+      expect(partCascaded(row, ink), ink).toBeUndefined();
+      expect(partCascaded(row, ink, { active: true }), ink).toBe(
+        "var(--orz-foreground)",
+      );
     }
   });
 
@@ -1286,9 +1311,8 @@ describe("QueryBox · value rows the app draws", () => {
       "[data-slot=query-box-option-value]",
     ) as HTMLElement;
     expect(text.textContent).toBe("open");
-    expect(partCascaded(text, "font-family")).toBe(
-      drawn("query-box-option-value", "font-mono", "font-family"),
-    );
+    // A value is a word of the query like the rest of the row's, not code.
+    expect(partCascaded(text, "font-family")).toBeUndefined();
     expect(row.querySelector("[data-slot=query-value-leading]")).toBeNull();
   });
 
@@ -1573,6 +1597,37 @@ describe("QueryBox · a submission the app refuses", () => {
   });
 });
 
+// It narrows what is under it and keeps no value, as a SearchInput does.
+describe("QueryBox · its field", () => {
+  it("is a groove with no rim, in the fields' own states", () => {
+    const box = mount();
+    const field = box.input.closest(
+      "[data-slot=highlighted-input]",
+    ) as HTMLElement;
+    expect(partCascaded(field, "background-color")).toBe(
+      drawn("highlighted-input", "bg-groove", "background-color"),
+    );
+    expect(partCascaded(field, "--tw-shadow")).toBe("var(--orz-shadow-groove)");
+    for (const looks of [{}, { hover: true }] as const)
+      expect(partCascaded(field, "--tw-inset-ring-color", looks)).toBe(
+        drawn(
+          "highlighted-input",
+          "inset-ring-transparent",
+          "--tw-inset-ring-color",
+        ),
+      );
+    // Invalid, it has the destructive rim any field has.
+    box.input.setAttribute("aria-invalid", "true");
+    expect(partCascaded(field, "--tw-inset-ring-color")).toBe(
+      drawn(
+        "highlighted-input",
+        "inset-ring-destructive",
+        "--tw-inset-ring-color",
+      ),
+    );
+  });
+});
+
 describe("QueryBox · leading", () => {
   it("draws what leads the field on the well's lit middle, not the box's", () => {
     const utils = render(
@@ -1647,7 +1702,7 @@ describe("QueryBox · leading", () => {
     const led = layers(true);
     for (const layer of led.found)
       expect(partCascaded(layer, "padding-left")).toBe(
-        drawn("highlighted-input-field", "pl-7", "padding-left"),
+        drawn("highlighted-input-field", "pl-[29px]", "padding-left"),
       );
     led.utils.unmount();
     for (const layer of layers(false).found)
@@ -1716,7 +1771,7 @@ describe("QueryBox · groups", () => {
     ]);
   });
 
-  it("sets a heading as a list's group heading, in as far as the rows' words", () => {
+  it("sets a heading as a menu's group heading, in as far as the rows' words", () => {
     const box = mount({
       noSubmitRow: true,
       sources: both(pages("pages", "Pages", ["Theming"])),
@@ -1729,8 +1784,8 @@ describe("QueryBox · groups", () => {
       ["font-size", "text-ui-sm"],
       ["font-weight", "font-normal"],
       ["color", "text-muted-foreground"],
-      ["padding-left", "px-2"],
-      ["padding-top", "pt-1.5"],
+      ["padding-left", "px-[9px]"],
+      ["padding-top", "pt-[5px]"],
       ["padding-bottom", "pb-1"],
     ])
       expect(partCascaded(heading, property), property).toBe(

@@ -17,7 +17,7 @@ import { ThemeEditor } from "../src/components/theme-editor.tsx";
 import { serializeThemeFile } from "../src/lib/theme-file.ts";
 import { ThemeProvider } from "../src/theme/index.ts";
 import { FakeDataTransfer, fireDrag } from "./fake-data-transfer.ts";
-import { drawn, partCascaded } from "./part-css.ts";
+import { partCascaded } from "./part-css.ts";
 import {
   dusk,
   ink,
@@ -150,19 +150,17 @@ describe("ThemeEditor: import", () => {
   });
 
   // What becomes of each theme is drawn as its chip's colours, which the look reads from its
-  // row's status (theme-editor.css), as the classes each status picked did.
+  // row's status (theme-editor.css).
   it("colours each theme's status chip after its row's status", async () => {
     setup({ customs: [sunrise] });
     fireEvent.click(button("Import…"));
     paste(mixedFile());
     await waitFor(() => expect(rows()).toHaveLength(4));
-    const looks: Record<string, string> = {
-      ok: "bg-success/10 text-[color-mix(in_oklab,var(--orz-success-ink),var(--orz-foreground)_65%)]",
-      renamed: "bg-sky-500/15 text-sky-800",
-      adjusted:
-        "bg-warning/10 text-[color-mix(in_oklab,var(--orz-warning-ink),var(--orz-foreground)_65%)]",
-      rejected:
-        "bg-destructive/10 text-[color-mix(in_oklab,var(--orz-destructive-ink),var(--orz-foreground)_65%)]",
+    const looks: Record<string, [string, string]> = {
+      ok: ["success", "success-ink"],
+      renamed: ["tag-blue", "tag-blue"],
+      adjusted: ["warning", "warning-ink"],
+      rejected: ["destructive", "destructive-ink"],
     };
     const seen = new Set<string>();
     for (const row of rows()) {
@@ -171,10 +169,19 @@ describe("ThemeEditor: import", () => {
       const chip = row.querySelector(
         '[data-slot="theme-editor-import-status"]',
       ) as Element;
-      for (const property of ["color", "background-color"])
-        expect(partCascaded(chip, property), `${status} ${property}`).toBe(
-          drawn("theme-editor-import-status", looks[status] ?? "", property),
-        );
+      const [colour, ink] = looks[status] ?? [];
+      expect(partCascaded(row, "--orz-theme-editor-status"), status).toBe(
+        `var(--orz-${colour})`,
+      );
+      expect(partCascaded(row, "--orz-theme-editor-status-ink"), status).toBe(
+        `var(--orz-${ink})`,
+      );
+      expect(partCascaded(chip, "color")).toBe(
+        "var(--orz-theme-editor-status-ink)",
+      );
+      expect(partCascaded(chip, "background-color")).toBe(
+        "var(--orz-theme-editor-status-fill)",
+      );
     }
     expect([...seen].sort()).toEqual(Object.keys(looks).sort());
   });

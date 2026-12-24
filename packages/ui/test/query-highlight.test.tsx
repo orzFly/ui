@@ -249,12 +249,12 @@ describe("the look", () => {
     const want = (classes: string, property: string) =>
       drawn("query-highlight-value", classes, property);
 
-    // In the foreground on a tint of the primary, cornered as an item is, 3px at most.
+    // In the foreground on a tint of the primary, cornered as a chip is, 3px at most.
     const TINT = {
       color: want("text-foreground", "color"),
-      "background-color": want("bg-primary/12", "background-color"),
+      "background-color": want("bg-primary/10", "background-color"),
       "border-top-left-radius": want(
-        "rounded-[min(var(--orz-radius-item),3px)]",
+        "rounded-[min(var(--orz-radius-chip),3px)]",
         "border-top-left-radius",
       ),
     };

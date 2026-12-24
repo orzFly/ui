@@ -1185,7 +1185,7 @@ describe("ThemeMenu: onCustomize", () => {
 // What the theme menu draws on the parts it is built from, attached in orz.context, read from
 // its CSS (part-css.ts) and held to the classes it was written in.
 describe("ThemeMenu: its look on the menu's parts", () => {
-  it("sets the modes in from the menu's sides, three equal and the ▾ as narrow as its chevron", () => {
+  it("sets the modes in from the menu's sides and the filter box as the rows are, three equal and the ▾ as narrow as its chevron", () => {
     setup();
     open();
     const run = screen.getByRole("group", { name: "Mode" });
@@ -1198,10 +1198,9 @@ describe("ThemeMenu: its look on the menu's parts", () => {
       ),
     );
     for (const [side, from] of [
-      ["margin-left", "mx-2"],
-      ["margin-right", "mx-2"],
-      ["margin-top", "mt-2"],
-      ["margin-bottom", "mb-1"],
+      ["margin-left", "mx-lip"],
+      ["margin-right", "mx-lip"],
+      ["margin-top", "mt-lip"],
     ] as const)
       expect(partCascaded(run, side), side).toBe(
         drawn("segmented-control", from, side),

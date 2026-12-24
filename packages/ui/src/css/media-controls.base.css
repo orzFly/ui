@@ -1,5 +1,7 @@
 /* What a player's bar keeps with its look turned off: on touch it is as tall as a hit area, since
    the player around it clips, and its end buttons' own margins leave the room at its sides. The
+   bar is the containing block of what its look lays over the picture above it, at no weight, so a
+   caller may place it. The
    time keeps its width, the seek track takes the room left, never under 64px, and is the
    containing block of its markers, and the volume group keeps its width. A loaded range fills
    the track's height at the place the component writes inline; a marker is a 2×12 tick centred
@@ -25,6 +27,9 @@
 @reference "./shared/put-away.css";
 
 @layer orz.base {
+  :where(.orz-media-controls) {
+    position: relative;
+  }
   .orz-media-controls {
     container: media-controls / inline-size;
     @variant touch {

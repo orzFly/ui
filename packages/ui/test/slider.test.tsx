@@ -137,8 +137,8 @@ describe("Slider", () => {
       ),
     );
     for (const [classes, property] of [
-      ["border-key-edge", "border-color"],
-      ["bg-well", "background-color"],
+      ["bg-groove", "background-color"],
+      ["shadow-groove", "--tw-shadow"],
       ["overflow-hidden", "overflow"],
     ])
       expect(partCascaded(track.across, property), classes).toBe(
@@ -156,19 +156,14 @@ describe("Slider", () => {
     );
   });
 
-  it("draws its thumb across the slot, grooved along it, a key under the pointer and ringed from the keyboard", () => {
+  it("draws its thumb across the slot, a block with a line cut in it, which rises under the pointer, sinks held and is ringed from the keyboard", () => {
     sliders();
     const across = screen.getByRole("slider", { name: "Across" });
     const down = screen.getByRole("slider", { name: "Down" });
-    for (const [thumb, orientation, width, height, groove] of [
-      [across, "horizontal", "w-2.5", "h-4.5", "bg-size-[1px_8px]"],
-      [
-        down,
-        "vertical",
-        "data-vertical:w-4.5",
-        "data-vertical:h-2.5",
-        "data-vertical:bg-size-[8px_1px]",
-      ],
+    const cut = { pseudo: "::before" } as const;
+    for (const [thumb, orientation, width, height, wide, tall] of [
+      [across, "horizontal", "w-2.5", "h-4.5", 2, 8],
+      [down, "vertical", "data-vertical:w-4.5", "data-vertical:h-2.5", 8, 2],
     ] as const) {
       expect(partPx(thumb, "width"), orientation).toBe(
         px(drawn("slider-thumb", width, "width", along(orientation))),
@@ -176,18 +171,21 @@ describe("Slider", () => {
       expect(partPx(thumb, "height"), orientation).toBe(
         px(drawn("slider-thumb", height, "height", along(orientation))),
       );
-      expect(partCascaded(thumb, "background-size"), orientation).toBe(
-        drawn("slider-thumb", groove, "background-size", along(orientation)),
-      );
+      expect(partPx(thumb, "width", cut), orientation).toBe(wide);
+      expect(partPx(thumb, "height", cut), orientation).toBe(tall);
     }
     expect(partCascaded(across, "background-color")).toBe(
-      drawn("slider-thumb", "bg-key", "background-color"),
+      "var(--orz-slider-cap)",
     );
-    expect(partCascaded(across, "background-color", { hover: true })).toBe(
-      drawn("slider-thumb", "hover:bg-key-hover", "background-color", {
-        hover: true,
-      }),
-    );
+    expect(partCascaded(across, "--orz-slider-cap")).toBe("var(--orz-card)");
+    for (const [looks, shadow] of [
+      [{}, "raised"],
+      [{ hover: true }, "raised-hover"],
+      [{ hover: true, active: true }, "raised-held"],
+    ] as const)
+      expect(partCascaded(across, "--tw-shadow", looks), shadow).toBe(
+        `var(--orz-shadow-${shadow})`,
+      );
     expect(partCascaded(across, "outline-color", { focusVisible: true })).toBe(
       drawn("slider-thumb", "focus-visible:focus-ring", "outline-color", {
         focusVisible: true,

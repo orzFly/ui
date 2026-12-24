@@ -33,6 +33,14 @@ describe("MatchedText", () => {
     expect(partCascaded(mark, "font-weight")).toBe("600");
     expect(partCascaded(mark, "text-decoration-line")).toBe("underline");
     expect(partCascaded(mark, "color")).toBe("inherit");
+    // Its line too, so a match on a coloured key reverses with the key's words.
+    expect(partCascaded(mark, "text-decoration-color")).toBe(
+      drawn(
+        "matched-text-mark",
+        "decoration-current/65",
+        "text-decoration-color",
+      ),
+    );
     expect(partCascaded(mark, "background-color")).toBe(
       drawn("matched-text-mark", "bg-transparent", "background-color"),
     );

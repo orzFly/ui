@@ -1,7 +1,9 @@
 /* The failure lines' default look: the message and its Retry on one line, wrapping under it when
-   the line is short, in the destructive colour for a read that failed (LoadFailure) and the
-   warning colour for a refresh that failed above content kept from before (RefreshFailure). At
-   `xs` the message is the small UI size, beside the `xs` button. */
+   the line is short, in the destructive ink for a read that failed (LoadFailure) and the warning's
+   for a refresh that failed above content kept from before (RefreshFailure). No box round it: the
+   words stand where the rows would have, and Retry is the one block. The words are the UI's size,
+   and the small one at `xs`, beside the `xs` button. One long word, an address, breaks rather than
+   run out of its place and take Retry with it. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -9,7 +11,7 @@
 @layer orz.default {
   .orz-load-failure,
   .orz-refresh-failure {
-    @apply flex flex-wrap items-baseline gap-x-2 gap-y-1 touch:items-center;
+    @apply flex flex-wrap items-baseline gap-x-[9px] gap-y-1 text-ui wrap-anywhere touch:items-center;
   }
   .orz-load-failure {
     @apply text-destructive-ink;
@@ -25,8 +27,7 @@
 
 @layer orz.context {
   /* A failure drawn as an empty state, filling its pane or standing for a section: the raw error
-     can be one long word, an address, so it breaks anywhere rather than run out of the pane and
-     take Retry with it. */
+     breaks anywhere there too. */
   .orz-load-failure-state {
     @apply wrap-anywhere;
   }

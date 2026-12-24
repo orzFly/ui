@@ -129,7 +129,7 @@ describe("FilterMenu's list", () => {
     });
     expect(list.hasAttribute("data-gutter")).toBe(false);
     expect(partCascaded(list, "padding-top")).toBe(
-      drawn("filter-menu-list", "p-1", "padding-top"),
+      drawn("filter-menu-list", "p-lip", "padding-top"),
     );
   });
 });
@@ -138,7 +138,7 @@ describe("a FilterMenu row's room after its words", () => {
   // [list, a plain row's room, on touch, where its check stands, on touch]
   const CASES: [string, Props, string, string, string, string][] = [
     ["single", {}, "2rem", "2rem", ".5rem", ".5rem"],
-    ["multiple", { multiple: true }, ".375rem", ".375rem", "", ""],
+    ["multiple", { multiple: true }, "9px", "9px", "", ""],
     [
       "single, submenus",
       { submenu: true },
@@ -204,7 +204,7 @@ describe("a FilterMenu row's room after its words", () => {
     expect(partCascaded(pear, "padding-right")).toBe(room);
     expect(partCascaded(pear, "padding-right", TOUCH)).toBe(touchRoom);
     // The rest of a row's cell is the same in every list.
-    expect(partCascaded(pear, "padding-left")).toBe(".375rem");
+    expect(partCascaded(pear, "padding-left")).toBe("9px");
     expect(partCascaded(pear, "padding-top")).toBe(".25rem");
     expect(partCascaded(pear, "min-height")).toMatch(
       /^var\(--orz-spacing-row\b/,
@@ -221,7 +221,7 @@ describe("a FilterMenu row's room after its words", () => {
 
   it.each([
     ["single", false, "2rem"],
-    ["multiple", true, ".375rem"],
+    ["multiple", true, "9px"],
   ] as const)(
     "leaves a placeholder row a plain %s list's room, whatever the list keeps for a key",
     (_, multiple, room) => {
@@ -237,67 +237,142 @@ describe("a FilterMenu row's room after its words", () => {
   );
 });
 
-describe("a FilterMenu row with a submenu", () => {
-  it("lights its action half alone, the check at that half's end", () => {
+const LIT = "var(--orz-menu-row-lit)";
+const CHOSEN = "var(--orz-color-chosen)";
+const HELD = "var(--orz-menu-row-held)";
+const RING = "var(--orz-focus-width)";
+const fill = (el: Element, looks = {}) =>
+  partCascaded(el, "background-color", looks);
+
+// A menu's row (css/shared/rows.css), in a menu's states and their order (menu-look.test.tsx).
+describe("a FilterMenu row's states", () => {
+  it("lights the highlighted row, and rings it where the keys brought the highlight", () => {
+    menu({ selectedId: "pear" });
+    fireEvent.pointerMove(row("Apple"));
+    expect(fill(row("Apple"))).toBe(LIT);
+    expect(partCascaded(row("Apple"), "background-image")).toBeUndefined();
+    expect(partCascaded(row("Apple"), "outline-width")).not.toBe(RING);
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowUp" });
+    expect(partCascaded(row("Apple"), "outline-width")).toBe(RING);
+  });
+
+  it("keeps the picked one's fill, lit or not, until it is held", () => {
+    menu({ selectedId: "pear" });
+    expect(row("Pear").hasAttribute("data-highlighted")).toBe(true);
+    expect(fill(row("Pear"))).toBe(CHOSEN);
+    fireEvent.pointerMove(row("Apple"));
+    expect(fill(row("Pear"))).toBe(CHOSEN);
+    for (const name of ["Apple", "Pear"]) {
+      expect(fill(row(name), { active: true })).toBe(HELD);
+      expect(partCascaded(row(name), "--tw-shadow", { active: true })).toBe(
+        "var(--orz-shadow-pressed)",
+      );
+    }
+  });
+
+  it("leaves a picked row under multiple selection to its box", () => {
+    menu({ multiple: true, selectedIds: ["pear"] });
+    expect(row("Pear").hasAttribute("data-selected")).toBe(true);
+    expect(fill(row("Pear"))).toBeUndefined();
+  });
+
+  it("brings a lit row's quiet parts up to the ink on dark, where it is the lightest ground", () => {
+    menu();
+    fireEvent.pointerMove(row("Apple"));
+    const quiet = "--orz-muted-foreground";
+    expect(partCascaded(row("Apple"), quiet)).toBeUndefined();
+    expect(partCascaded(row("Apple"), quiet, { dark: true })).toBe(
+      "var(--orz-foreground)",
+    );
+    expect(partCascaded(row("Pear"), quiet, { dark: true })).toBeUndefined();
+  });
+});
+
+describe("a FilterMenu row whose highlight opens its submenu", () => {
+  it("is one row, its check at the end of its words and its chevron where a DropdownMenu's is", () => {
     menu({ submenu: true, selectedId: "apple" });
     const apple = row("Apple");
-    expect(apple.hasAttribute("data-highlighted")).toBe(true);
-    expect(apple.hasAttribute("data-split")).toBe(true);
-    // The row is the halves' box: no fill, no cell of its own.
-    expect(partCascaded(apple, "background-color")).toBeUndefined();
-    expect(partCascaded(apple, "padding-top")).toBe("0");
-    expect(partCascaded(apple, "padding-right")).toBeUndefined();
-    expect(partCascaded(apple, "column-gap")).toBeUndefined();
     const action = slot(apple, "filter-menu-submenu-action");
-    for (const [property, classes] of [
-      ["background-color", "bg-highlight"],
-      ["color", "text-foreground"],
-      ["background-image", "state-cue"],
-      ["padding-right", "pr-6.5"],
-      ["padding-top", "py-1"],
-    ] as const)
-      expect(partCascaded(action, property), property).toBe(
-        drawn("filter-menu-submenu-action", classes, property),
-      );
+    const trigger = slot(apple, "filter-menu-submenu-trigger");
+    expect(apple.hasAttribute("data-split")).toBe(true);
+    expect(fill(apple)).toBe(CHOSEN);
+    expect(fill(apple, { active: true })).toBe(HELD);
+    fireEvent.pointerMove(row("Pear"));
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowUp" });
+    expect(partCascaded(apple, "outline-width")).toBe(RING);
+    for (const half of [action, trigger]) {
+      expect(fill(half)).toBeUndefined();
+      expect(fill(half, { hover: true, active: true })).toBeUndefined();
+      expect(partCascaded(half, "outline-width")).toBeUndefined();
+    }
+    // The row is the halves' box: no cell of its own.
+    expect(partCascaded(apple, "padding-top")).toBe("0");
+    expect(partCascaded(apple, "gap")).toBe("0");
+    expect(partCascaded(action, "padding-right")).toBe(
+      drawn("filter-menu-submenu-action", "pr-6.5", "padding-right"),
+    );
     expect(partCascaded(slot(action, "filter-menu-check"), "right")).toBe(
       ".125rem",
     );
-    // The key, the row's other half, is not lit, and quiet while its submenu is shut.
-    const trigger = slot(apple, "filter-menu-submenu-trigger");
-    expect(partCascaded(trigger, "background-color")).toBeUndefined();
-    expect(partCascaded(trigger, "color")).toBe(
-      drawn("filter-menu-submenu-trigger", "text-muted-foreground", "color"),
-    );
     expect(partCascaded(trigger, "width")).toBe("1.625rem");
-    expect(
-      partCascaded(slot(trigger, "filter-menu-submenu-divider"), "opacity"),
-    ).toBe(".2");
-  });
-
-  it("leaves its action half unlit while another row is highlighted", () => {
-    menu({ submenu: true, selectedId: "pear" });
-    const action = slot(row("Apple"), "filter-menu-submenu-action");
-    expect(partCascaded(action, "background-color")).toBeUndefined();
-    expect(partCascaded(action, "color")).toBeUndefined();
+    expect(partCascaded(trigger, "justify-content")).toBe("flex-end");
+    expect(partCascaded(trigger, "padding-right")).toBe("9px");
   });
 
   it("leaves a multiple row's action half the room a box's row leaves", () => {
     menu({ submenu: true, multiple: true, selectedIds: ["apple"] });
     const action = slot(row("Apple"), "filter-menu-submenu-action");
-    expect(partCascaded(action, "padding-right")).toBe(".375rem");
+    expect(partCascaded(action, "padding-right")).toBe("9px");
+  });
+});
+
+describe.each([
+  ["a click opens beside the menu", { openSubmenuOn: "click" }],
+  ["opens in place", { submenus: "inline" }],
+] as const)("a FilterMenu row whose rows %s", (_, props) => {
+  it("is two blocks a pixel apart, and its action alone takes the row's states", () => {
+    menu({ submenu: true, selectedId: "apple", ...props });
+    const apple = row("Apple");
+    const action = slot(apple, "filter-menu-submenu-action");
+    expect(partCascaded(apple, "gap")).toBe("1px");
+    expect(partCascaded(action, "border-top-right-radius")).toMatch(/2px/);
+    expect(partCascaded(action, "border-top-left-radius")).toBe(
+      "var(--orz-radius-item)",
+    );
+    expect(fill(action)).toBe(CHOSEN);
+    fireEvent.pointerMove(row("Pear"));
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowUp" });
+    expect(partCascaded(action, "outline-width")).toBe(RING);
+    expect(fill(action, { active: true })).toBe(HELD);
+    expect(fill(apple)).toBeUndefined();
+    expect(fill(apple, { active: true })).toBeUndefined();
+    expect(partCascaded(apple, "outline-width")).not.toBe(RING);
   });
 
-  it("turns its key to the words' colour while its submenu is open", () => {
-    menu({ submenu: true, openSubmenuOn: "click" });
+  it("has a key at its end, lit under the pointer and sunk while it is held", () => {
+    menu({ submenu: true, ...props });
+    const trigger = slot(row("Apple"), "filter-menu-submenu-trigger");
+    expect(partCascaded(trigger, "justify-content")).toBe("center");
+    expect(partCascaded(trigger, "padding-right")).toBe("0");
+    expect(fill(trigger)).toBeUndefined();
+    expect(partCascaded(trigger, "color")).toBe(
+      drawn("filter-menu-submenu-trigger", "text-muted-foreground", "color"),
+    );
+    expect(fill(trigger, { hover: true })).toBe(LIT);
+    expect(fill(trigger, { hover: true, active: true })).toBe(HELD);
+  });
+
+  it("turns the key to the words' colour while its rows are open, and holds it down for a submenu alone", () => {
+    menu({ submenu: true, ...props });
     const apple = row("Apple");
-    fireEvent.click(slot(apple, "filter-menu-submenu-trigger"));
-    expect(apple.getAttribute("aria-expanded")).toBe("true");
     const trigger = slot(apple, "filter-menu-submenu-trigger");
+    if (apple.getAttribute("aria-expanded") !== "true")
+      fireEvent.click(trigger);
+    expect(apple.getAttribute("aria-expanded")).toBe("true");
     expect(partCascaded(trigger, "color")).toBe(
       drawn("filter-menu-submenu-trigger", "text-foreground", "color"),
     );
-    expect(partCascaded(trigger, "justify-content")).toBe("center");
-    expect(partCascaded(trigger, "padding-right")).toBe("0");
+    expect(fill(trigger)).toBe("submenus" in props ? undefined : HELD);
   });
 });
 
@@ -311,8 +386,9 @@ describe("a FilterMenu's group opened in place", () => {
     });
     const gala = row("Gala");
     expect(gala.getAttribute("aria-level")).toBe("2");
-    expect(partCascaded(gala, "padding-left")).toBe("1.75rem");
-    expect(partCascaded(row("Pear"), "padding-left")).toBe(".375rem");
+    // 9px, a 16px icon and the 9px after it.
+    expect(partCascaded(gala, "padding-left")).toBe("34px");
+    expect(partCascaded(row("Pear"), "padding-left")).toBe("9px");
   });
 });
 
