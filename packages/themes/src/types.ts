@@ -91,6 +91,17 @@ export interface TextMateTheme {
   }[];
 }
 
+/** A look of a theme's own: the stylesheet that draws it, and the name the Vite plugin knows it by. */
+export interface Skin {
+  /** The key it has in `orz({ skins })`, and the root's `data-skin`. */
+  name: string;
+  /**
+   * Its stylesheet's address, which a theme store loads when it first shows the skin. Absent: the
+   * page has it already.
+   */
+  href?: string;
+}
+
 /** The chromatic roles a palette's own syntax theme is drawn from. */
 export interface SyntaxRoles {
   keyword: string;
@@ -128,6 +139,8 @@ export interface Palette extends TerminalPalette {
    * for this palette; absent = `DEFAULT_SYNTAX`'s for the palette's scheme.
    */
   syntax?: string | TextMateTheme;
+  /** Drawn in place of the default looks the app's build lists for it. Absent: the default look. */
+  skin?: Skin;
   variants?: Record<string, Variant>;
 }
 
@@ -182,6 +195,8 @@ export interface ResolvedPalette {
   tokens: Tokens;
   terminal: TerminalTokens;
   syntax?: string | TextMateTheme;
+  /** The side's skin, whatever the variant. */
+  skin?: Skin;
   /** The variant actually applied on this side: the requested id, or "default". */
   variant: string;
   /** True when this side is drawn in AMOLED. */

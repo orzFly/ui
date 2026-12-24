@@ -6,6 +6,7 @@ export type {
   CustomTerminalTheme,
   CustomTheme,
   Palette,
+  Skin,
   TerminalPalette,
   TerminalTheme,
   TerminalTokenName,

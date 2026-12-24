@@ -74,6 +74,46 @@ describe("composeTheme", () => {
     });
   });
 
+  it("gives each side the skin of its own base, and none to a detached side", () => {
+    const skinned = (id: string, scheme: "light" | "dark", name: string) => ({
+      ...duo,
+      id,
+      [scheme]: { ...(duo[scheme] as Palette), skin: { name } },
+    });
+    const list = [
+      skinned("paper", "light", "paper"),
+      skinned("ember", "dark", "ember"),
+      ...themes,
+    ];
+    const compose = (light: string, dark: string) =>
+      composeTheme(
+        {
+          id: "c",
+          label: "Custom",
+          light: { base: { theme: light } },
+          dark: { base: { theme: dark, variant: "dim" } },
+        },
+        list,
+      );
+    const both = compose("paper", "ember");
+    expect(both?.light?.skin).toEqual({ name: "paper" });
+    expect(both?.dark?.skin).toEqual({ name: "ember" });
+    // The other side of each base, which has none.
+    const neither = compose("ember", "paper");
+    expect(neither?.light).not.toHaveProperty("skin");
+    expect(neither?.dark).not.toHaveProperty("skin");
+
+    const detached = composeTheme(
+      {
+        id: "c",
+        label: "Custom",
+        light: { tokens: tokens(0.7), terminal: { base: { theme: "paper" } } },
+      },
+      list,
+    );
+    expect(detached?.light).not.toHaveProperty("skin");
+  });
+
   it("gives a detached side saved before the late tokens its own diff-addition, yellow, primary-tinted fills and text", () => {
     const saved = Object.fromEntries(
       Object.entries(tokens(0.7, { "diff-addition": "#18a46c" })).filter(

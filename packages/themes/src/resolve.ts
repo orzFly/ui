@@ -109,6 +109,7 @@ export function resolvePalette(
   };
   const syntax = over?.syntax ?? palette.syntax;
   if (syntax !== undefined) resolved.syntax = syntax;
+  if (palette.skin !== undefined) resolved.skin = palette.skin;
   return resolved;
 }
 
