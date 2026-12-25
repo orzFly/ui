@@ -36,7 +36,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { compile, optimize } from "@tailwindcss/node";
+import { compile } from "@tailwindcss/node";
 import postcss, { type AtRule, type Root } from "postcss";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { shortName } from "../src/names/hash.ts";
@@ -53,6 +53,7 @@ import { partsDrawn } from "../src/vite/selectors.ts";
 import { contractData, themeTokens } from "./contract-data.ts";
 import { BUILT_CSS, PAGE_CSS } from "./css-outputs.ts";
 import { handedDown } from "./handed-down.ts";
+import { optimized } from "./optimize-css.ts";
 import { mayName, OTHERS, strayNames } from "./own-names.ts";
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
@@ -81,7 +82,7 @@ export async function compileCss(file: string): Promise<Compiled> {
     base: dirname(file),
     onDependency() {},
   });
-  const flat = optimize(compiler.build([]), { minify: false }).code;
+  const flat = optimized(compiler.build([]));
   const root = postcss.parse(flat, { from: file });
   const properties = new Map<string, string>();
   const fallbacks = new Map<string, string>();
@@ -147,9 +148,7 @@ async function plain(source: string): Promise<Root> {
     base: PACKAGE,
     onDependency() {},
   });
-  return postcss.parse(
-    optimize(compiler.build([]), { minify: false }).code.trim(),
-  );
+  return postcss.parse(optimized(compiler.build([])).trim());
 }
 
 /**

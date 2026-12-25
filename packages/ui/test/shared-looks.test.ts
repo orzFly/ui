@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { compile, optimize } from "@tailwindcss/node";
+import { compile } from "@tailwindcss/node";
 import { describe, expect, it } from "vitest";
+import { optimized } from "../scripts/optimize-css.ts";
 import { sheetStyle } from "../src/components/menu-sheet/sheet-style.ts";
 import { rulesOf } from "./cascade.ts";
 
@@ -22,7 +23,7 @@ const VOCABULARY = readFileSync(join(CSS, "button.css"), "utf8")
 
 async function compiled(source: string): Promise<string> {
   const compiler = await compile(source, { base: CSS, onDependency() {} });
-  return optimize(compiler.build([]), { minify: false }).code;
+  return optimized(compiler.build([]));
 }
 
 /** `classes` applied to `.probe`, with the shared looks to hand. */

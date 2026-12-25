@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { compile, optimize } from "@tailwindcss/node";
+import { compile } from "@tailwindcss/node";
 import { expect } from "vitest";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
+import { optimized } from "../scripts/optimize-css.ts";
 import type { PartName } from "../src/contract.ts";
 import { partClassName } from "../src/names/shape.ts";
 import { matches, rulesOf } from "./cascade.ts";
@@ -389,7 +390,7 @@ let built = { css: "", rules: new Map<string, Rule[]>() };
 function utilityRules(classes: string[], property: string): Rule[] {
   const css = utilities.build(classes);
   if (css !== built.css) {
-    const flat = optimize(css, { minify: false }).code;
+    const flat = optimized(css);
     built = { css, rules: byProperty(parse(flat, UTILITIES, UTILITY_ORDER)) };
   }
   return built.rules.get(property) ?? [];

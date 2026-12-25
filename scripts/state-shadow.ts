@@ -67,6 +67,7 @@ import {
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { optimized } from "../packages/ui/scripts/optimize-css.ts";
 import { type ContractParts, lookIn } from "../packages/ui/src/names/shape.ts";
 import { CONTRACTS } from "./contracts.ts";
 
@@ -78,7 +79,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const UI = join(ROOT, "packages/ui");
 const requireUi = createRequire(join(UI, "package.json"));
 const { parseSync } = requireUi("vite");
-const { compile, optimize } = requireUi("@tailwindcss/node");
+const { compile } = requireUi("@tailwindcss/node");
 const postcss = requireUi("postcss");
 const selectorParser = requireUi("postcss-selector-parser");
 const { compileCss } = await import(
@@ -601,7 +602,7 @@ function rulesOfCandidate(candidate: string): Promise<CompiledRule[]> {
         base: join(UI, "src/css"),
         onDependency() {},
       });
-      const css = optimize(fresh.build([candidate]), { minify: false }).code;
+      const css = optimized(fresh.build([candidate]));
       const rules: CompiledRule[] = [];
       postcss.parse(css).walkRules((rule: Node) => {
         for (let at = rule.parent; at && at.type !== "root"; at = at.parent)
