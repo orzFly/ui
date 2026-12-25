@@ -201,7 +201,9 @@ Four cases may stand closer:
   link, a tree row or a field. The small one's hit area may take a strip of the large one, which
   keeps at least {touchSpacing}px of its own.
 - **Marks placed by data on a track**, such as a seek bar's chapter marks under its thumb. Where
-  they stand is the data's, not the layout's.
+  they stand is the data's, not the layout's. Their hit areas cover much of a phone's track, so a
+  press on one goes to it only when the finger lifts about where it landed; one that moves drags the
+  track, as `MediaControls` does.
 - **Links in running text.** A link inside a sentence stands where the words put it, and the line
   height of the text decides how far it is from a link on the next line, as WCAG's inline exception
   allows ([2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)). A list

@@ -852,7 +852,8 @@ import { MediaControls } from "@orz/ui/components/media-controls";
   until it has been read to the end, disables the seek track and shows the time alone.
 - Dragging the seek track moves only the time shown; `onSeek` fires once, on release, and a value
   within a step of the end snaps to the end.
-- `markers` are ticks over the track that seek to their time; `buffered` ranges are shaded behind
+- `markers` are ticks over the track: a press on one seeks to its time, and a drag that starts on
+  one drags the progress, as it does from anywhere on the track. `buffered` ranges are shaded behind
   the played range.
 - `volume`, `fullscreen` and `pictureInPicture` are each one object of value and handler; leave one
   out and its control is not drawn. `onLevel` only reports a level: whether dragging a muted

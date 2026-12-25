@@ -86,7 +86,7 @@ import { AsciinemaPlayer } from "@orz/ui-asciinema";
 
 A cast that does not scan shows the reason in place of the player. Until played, the terminal shows
 the recording's final frame under a play button, and play starts from 0:00. The bar holds play and
-pause, the time, a seek track with a tick per marker (hover for its label, click to jump),
+pause, the time, a seek track with a tick per marker (hover for its label, click to jump, drag from it as from the track),
 speed, and fullscreen, which takes the whole frame, bar included. Focused on the terminal, the
 player's own keys work: space, `,` and `.` to step, the arrows to seek, `0`–`9` to jump, `[` and
 `]` between markers; `f` toggles the frame's fullscreen.

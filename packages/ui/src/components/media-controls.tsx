@@ -11,8 +11,8 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useState } from "react";
-import { partClass, slotOf } from "../names/index.ts";
+import { type PointerEvent, type RefObject, useRef, useState } from "react";
+import { partClass, sel, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import {
   DropdownMenu,
@@ -87,7 +87,7 @@ export type MediaControlsProps = {
   disabled?: boolean;
   /** Where the popovers, the speed list, the ⋯ menu and the tooltips portal: the frame, while it fills the screen. */
   portal?: HTMLElement | null;
-  /** Ticks over the seek track; each seeks to its time. */
+  /** Ticks over the seek track; a press on one seeks to its time, and a drag from one drags the progress. */
   markers?: readonly MediaMarker[];
   /** Loaded ranges in seconds, shaded behind the played range. */
   buffered?: readonly (readonly [start: number, end: number])[];
@@ -131,6 +131,7 @@ export function MediaControls({
 }: MediaControlsProps) {
   // Dragging moves only the shown time; the player seeks once, on release.
   const [dragged, setDragged] = useState<number | null>(null);
+  const slider = useRef<HTMLSpanElement>(null);
   const known = Number.isFinite(duration) && duration >= 0;
   const shown = known ? Math.min(dragged ?? time, duration) : time;
   // h:mm:ss is forced only to line up with a known duration of an hour or
@@ -183,6 +184,7 @@ export function MediaControls({
           className={partClass("media-controls-seek")}
         >
           <Slider
+            ref={slider}
             aria-label="Seek"
             min={0}
             max={known ? Math.max(duration, STEP) : STEP}
@@ -202,6 +204,8 @@ export function MediaControls({
               // short of the last frame unless snapped to.
               onSeek(value > duration - STEP ? duration : value);
             }}
+            // A drag let go where it began, or cancelled, commits nothing.
+            onLostPointerCapture={() => setDragged(null)}
             trackChildren={
               known && duration > 0
                 ? buffered.map(([start, end]) => (
@@ -221,31 +225,17 @@ export function MediaControls({
           {known &&
             duration > 0 &&
             markers.map((marker, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: markers are positional, and two may share a time and a label
-              <Tooltip key={index}>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    data-slot={slotOf("media-marker")}
-                    disabled={disabled}
-                    aria-label={`${marker.label || `Marker ${index + 1}`} at ${formatTime(marker.time, long)}`}
-                    className={partClass("media-marker")}
-                    style={{
-                      left: `${(Math.min(marker.time, duration) / duration) * 100}%`,
-                    }}
-                    onClick={() => onSeek(marker.time)}
-                  />
-                </TooltipTrigger>
-                <TooltipContent container={portal}>
-                  {marker.label || `Marker ${index + 1}`}{" "}
-                  <span
-                    data-slot={slotOf("media-controls-marker-time")}
-                    className={partClass("media-controls-marker-time")}
-                  >
-                    {formatTime(marker.time, long)}
-                  </span>
-                </TooltipContent>
-              </Tooltip>
+              <SeekMarker
+                // biome-ignore lint/suspicious/noArrayIndexKey: markers are positional, and two may share a time and a label
+                key={index}
+                name={marker.label || `Marker ${index + 1}`}
+                at={formatTime(marker.time, long)}
+                place={Math.min(marker.time, duration) / duration}
+                slider={slider}
+                disabled={disabled}
+                portal={portal}
+                onPress={() => onSeek(marker.time)}
+              />
             ))}
         </div>
         {volume !== undefined && (
@@ -354,6 +344,120 @@ export function MediaControls({
         )}
       </div>
     </TooltipProvider>
+  );
+}
+
+/** How far a press on a marker may stray, in px, before it is a drag. */
+const PRESS_SLOP = 4;
+
+/**
+ * A tick on the seek track. Its hit area lies over the track and over the thumb, so a drag that
+ * starts there is handed to the slider, which takes it from the pointer's place on.
+ */
+function SeekMarker({
+  name,
+  at,
+  place,
+  slider,
+  disabled,
+  portal,
+  onPress,
+}: {
+  name: string;
+  at: string;
+  /** 0…1, along the track. */
+  place: number;
+  slider: RefObject<HTMLSpanElement | null>;
+  disabled: boolean;
+  portal?: HTMLElement | null;
+  onPress: () => void;
+}) {
+  const press = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    slop: number;
+  } | null>(null);
+  const handedOver = useRef(false);
+
+  const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    handedOver.current = false;
+    if (event.button !== 0) return;
+    const { pointerId: id, clientX: x, clientY: y } = event;
+    const thumb = slider.current
+      ?.querySelector(sel("orz-slider-thumb"))
+      ?.getBoundingClientRect();
+    const onThumb =
+      thumb !== undefined &&
+      x >= thumb.left &&
+      x <= thumb.right &&
+      y >= thumb.top &&
+      y <= thumb.bottom;
+    // A mouse on the thumb itself is there to move it, by a pixel if need be;
+    // a finger covers both, and never holds that still.
+    const slop = onThumb && event.pointerType === "mouse" ? 0 : PRESS_SLOP;
+    press.current = { id, x, y, slop };
+    // A quick mouse leaves the marker between two events.
+    event.currentTarget.setPointerCapture(id);
+  };
+
+  const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+    const from = press.current;
+    if (from === null || from.id !== event.pointerId) return;
+    const { clientX, clientY } = event;
+    if (Math.hypot(clientX - from.x, clientY - from.y) <= from.slop) return;
+    press.current = null;
+    handedOver.current = true;
+    // The slider captures the pointer on a press, so the rest of the drag and
+    // the release are its own.
+    slider.current?.dispatchEvent(
+      new window.PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        pointerId: event.pointerId,
+        pointerType: event.pointerType,
+        isPrimary: event.isPrimary,
+        buttons: event.buttons,
+        clientX,
+        clientY,
+      }),
+    );
+  };
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          data-slot={slotOf("media-marker")}
+          disabled={disabled}
+          aria-label={`${name} at ${at}`}
+          className={partClass("media-marker")}
+          style={{ left: `${place * 100}%` }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onLostPointerCapture={() => {
+            press.current = null;
+          }}
+          onClick={(event) => {
+            // A short drag by a finger ends in a click here too. A key's
+            // click, whose detail is 0, never does.
+            if (handedOver.current && event.detail > 0) return;
+            onPress();
+          }}
+        />
+      </TooltipTrigger>
+      <TooltipContent container={portal}>
+        {name}{" "}
+        <span
+          data-slot={slotOf("media-controls-marker-time")}
+          className={partClass("media-controls-marker-time")}
+        >
+          {at}
+        </span>
+      </TooltipContent>
+    </Tooltip>
   );
 }
 

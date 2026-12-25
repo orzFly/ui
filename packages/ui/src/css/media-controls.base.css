@@ -7,7 +7,8 @@
    containing block of its markers, and the volume group keeps its width. A loaded range fills
    the track's height at the place the component writes inline; a marker is a 2×12 tick centred
    on its time and across the track, that takes a press 24px square round it (::after) under any
-   pointer and the touch spacing on touch (theme.css, `hit-area`), and none while disabled.
+   pointer and the touch spacing on touch (theme.css, `hit-area`), and none while disabled. A
+   touch on one may turn into a drag of the progress, so it never scrolls, as on the track.
 
    Narrow, the bar folds rather than run past its end: first the volume to one key, then the speed
    and picture in picture into a ⋯, then the length after the time. Each pair is drawn in both
@@ -53,6 +54,7 @@
   }
   .orz-media-marker {
     position: absolute;
+    touch-action: none;
     top: 50%;
     width: 0.125rem;
     height: 0.75rem;

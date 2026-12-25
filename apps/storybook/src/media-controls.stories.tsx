@@ -84,7 +84,10 @@ export const Playground: Story = {
   },
 };
 
-/** Ticks over the track, each a button that seeks to its time. */
+/**
+ * Ticks over the track, each a button that seeks to its time. A drag that starts on one drags the
+ * progress, so ticks close together never take the track away from a finger.
+ */
 export const Markers: Story = {
   args: {
     markers: [

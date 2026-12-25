@@ -342,6 +342,137 @@ describe("MediaControls", () => {
     expect(onSeek).toHaveBeenCalledWith(15);
   });
 
+  describe("a press on a marker", () => {
+    /**
+     * A bar 600px across its 60 seconds, the marker at 150px and the thumb at
+     * `time`, 10px wide, and the pointer that is on the marker's hit area.
+     */
+    function pressable(
+      { time = 60, pointerType = "touch" } = {},
+      props: Partial<MediaControlsProps> = {},
+    ) {
+      const bar = renderBar({
+        time,
+        markers: [{ time: 15, label: "Intro" }],
+        ...props,
+      });
+      const root = sizeSeekTrack(600);
+      seekThumb().getBoundingClientRect = () =>
+        new DOMRect(time * 10 - 5, -4, 10, 18);
+      const marker = screen.getByRole("button", { name: "Intro at 0:15" });
+      marker.setPointerCapture = vi.fn();
+      const at = (clientX: number) => ({
+        clientX,
+        clientY: 5,
+        pointerId: 1,
+        pointerType,
+        button: 0,
+      });
+      return { ...bar, root, marker, at };
+    }
+    const shown = (text: string) =>
+      screen.queryByText(wholeText(`${text} / 1:00`)) !== null;
+
+    it("goes to the marker when it is let go about where it began", () => {
+      const { marker, at, onSeek } = pressable();
+      fireEvent.pointerDown(marker, at(158));
+      fireEvent.pointerMove(marker, at(161));
+      expect(shown("1:00")).toBe(true);
+      fireEvent.pointerUp(marker, at(161));
+      fireEvent.click(marker, { detail: 1 });
+      expect(onSeek.mock.calls).toEqual([[15]]);
+    });
+
+    it("drags the progress once it moves, and seeks once, where it is let go", () => {
+      const { root, marker, at, onSeek } = pressable();
+      const captured = vi.spyOn(root, "setPointerCapture");
+      fireEvent.pointerDown(marker, at(158));
+      fireEvent.pointerMove(marker, at(170));
+      expect(captured).toHaveBeenCalledWith(1);
+      expect(shown("0:17")).toBe(true);
+      fireEvent.pointerMove(root, at(300));
+      expect(shown("0:30")).toBe(true);
+      expect(onSeek).not.toHaveBeenCalled();
+      fireEvent.pointerUp(root, at(300));
+      // The click a short drag by a finger still ends in.
+      fireEvent.click(marker, { detail: 1 });
+      expect(onSeek).toHaveBeenCalledTimes(1);
+      expect(onSeek.mock.calls[0]?.[0]).toBeCloseTo(30);
+      // The next press, and a key's, are the marker's again.
+      fireEvent.click(marker, { detail: 0 });
+      expect(onSeek).toHaveBeenLastCalledWith(15);
+      fireEvent.pointerDown(marker, at(150));
+      fireEvent.pointerUp(marker, at(150));
+      fireEvent.click(marker, { detail: 1 });
+      expect(onSeek).toHaveBeenCalledTimes(3);
+      expect(onSeek).toHaveBeenLastCalledWith(15);
+    });
+
+    it("takes a mouse on the thumb over the marker as the thumb's, from the first pixel", () => {
+      const onThumb = pressable({ time: 15.6, pointerType: "mouse" });
+      fireEvent.pointerDown(onThumb.marker, onThumb.at(157));
+      fireEvent.pointerMove(onThumb.marker, onThumb.at(157));
+      expect(shown("0:15")).toBe(true);
+      fireEvent.pointerMove(onThumb.marker, onThumb.at(160));
+      expect(shown("0:16")).toBe(true);
+      onThumb.unmount();
+
+      const beside = pressable({ time: 60, pointerType: "mouse" });
+      fireEvent.pointerDown(beside.marker, beside.at(157));
+      fireEvent.pointerMove(beside.marker, beside.at(160));
+      expect(shown("1:00")).toBe(true);
+    });
+
+    it("leaves a move with nothing held, and another button, alone", () => {
+      const { marker, at } = pressable();
+      fireEvent.pointerMove(marker, at(300));
+      fireEvent.pointerDown(marker, { ...at(150), button: 2 });
+      fireEvent.pointerMove(marker, at(300));
+      fireEvent.pointerDown(marker, at(150));
+      fireEvent.lostPointerCapture(marker, at(150));
+      fireEvent.pointerMove(marker, at(300));
+      expect(shown("1:00")).toBe(true);
+    });
+
+    it("follows the time again after a drag let go where it began", () => {
+      const { root, marker, at, onSeek, rerender } = pressable({ time: 15 });
+      fireEvent.pointerDown(marker, at(150));
+      fireEvent.pointerMove(marker, at(300));
+      fireEvent.pointerMove(root, at(150));
+      fireEvent.pointerUp(root, at(150));
+      fireEvent.lostPointerCapture(root, at(150));
+      expect(onSeek).not.toHaveBeenCalled();
+      rerender(
+        <MediaControls
+          playing
+          time={20}
+          duration={60}
+          speed={1}
+          onToggle={vi.fn()}
+          onSeek={onSeek}
+          onSpeed={vi.fn()}
+        />,
+      );
+      expect(shown("0:20")).toBe(true);
+    });
+
+    it("does nothing while the bar is disabled", () => {
+      const { marker, at, onSeek } = pressable({}, { disabled: true });
+      expect(marker.hasAttribute("disabled")).toBe(true);
+      fireEvent.pointerDown(marker, at(150));
+      fireEvent.pointerMove(marker, at(300));
+      fireEvent.click(marker, { detail: 1 });
+      expect(shown("1:00")).toBe(true);
+      expect(onSeek).not.toHaveBeenCalled();
+    });
+
+    it("never scrolls the page under a finger, as the track does not", () => {
+      const { root, marker } = pressable();
+      expect(partCascaded(marker, "touch-action")).toBe("none");
+      expect(partCascaded(root, "touch-action")).toBe("none");
+    });
+  });
+
   it("gives a marker 24px to hit, and the touch spacing under a touch pointer", () => {
     renderBar({ markers: [{ time: 15, label: "Intro" }] });
     const marker = screen.getByRole("button", { name: "Intro at 0:15" });
