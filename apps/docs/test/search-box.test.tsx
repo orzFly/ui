@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { builtinThemes } from "@orz/themes";
 import { Toaster } from "@orz/ui/components/sonner";
+import { sel } from "@orz/ui/names";
 import {
   createThemeStore,
   ThemeProvider,
@@ -231,6 +232,27 @@ describe("the phone nav's box", () => {
     expect(nav()).toBeNull();
     await type(box, "");
     expect(nav()).not.toBeNull();
+  });
+
+  // Several groups open run past a phone's window, and the way out has to stay.
+  it("scrolls with the nav, under the title and the X, and ends above a keyboard", async () => {
+    const { host } = await draw();
+    const menu = host.querySelector("button[aria-label=Menu]") as HTMLElement;
+    await act(async () => menu.click());
+    const sheet = document.querySelector("[role=dialog]") as HTMLElement;
+    const body = sheet.querySelector(sel("orz-sheet-body")) as HTMLElement;
+    expect(body.contains(sheet.querySelector("nav[aria-label=Site]"))).toBe(
+      true,
+    );
+    expect(body.contains(sheet.querySelector("input[role=combobox]"))).toBe(
+      true,
+    );
+    expect(body.contains(sheet.querySelector("h2"))).toBe(false);
+    expect(body.contains(sheet.querySelector("[aria-label=Close]"))).toBe(
+      false,
+    );
+    expect(body.hasAttribute("data-vv-follow")).toBe(true);
+    expect(body.style.marginBottom).toContain("--orz-vv-bottom");
   });
 });
 

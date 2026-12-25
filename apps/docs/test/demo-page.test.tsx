@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { readPart } from "@orz/ui/names";
+import { readPart, sel } from "@orz/ui/names";
 import { act, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
@@ -120,6 +120,39 @@ it("leads a demo's bar with the way down to it, the demos in its menu", async ()
       .filter((row) => row.getAttribute("aria-current") === "page")
       .map((row) => row.getAttribute("href")),
   ).toEqual(["/demos/mail/"]);
+});
+
+// A demo's guidelines and components run past a phone's window, and the way out has to stay.
+it("scrolls the About sheet under its title and its X, and hands the focus back", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () =>
+    root.render(
+      <Router initial="/demos/mail/">
+        <DemoPage>
+          <p>The demo</p>
+        </DemoPage>
+      </Router>,
+    ),
+  );
+  unmount = () => {
+    act(() => root.unmount());
+    host.remove();
+  };
+  const button = host.querySelector<HTMLElement>(
+    "button[aria-label='About this demo']",
+  );
+  await act(async () => button?.click());
+  const sheet = document.querySelector("[role=dialog]");
+  const body = sheet?.querySelector(sel("orz-sheet-body"));
+  const close = sheet?.querySelector<HTMLElement>("[aria-label=Close]");
+  expect(body?.textContent).toContain("Components");
+  expect(body?.contains(sheet?.querySelector("h2") ?? null)).toBe(false);
+  expect(body?.contains(close ?? null)).toBe(false);
+  await act(async () => close?.click());
+  expect(document.querySelector("[role=dialog]")).toBeNull();
+  expect(document.activeElement).toBe(button);
 });
 
 // Vitest gives a stylesheet no address.

@@ -35,6 +35,7 @@ import {
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { ThemeMenu } from "@orz/ui/components/theme-menu";
 import { useSlashShortcut } from "@orz/ui/hooks/use-slash-shortcut";
+import { useVisualViewportInsets } from "@orz/ui/hooks/viewport-chrome";
 import { isApplePlatform } from "@orz/ui/lib/platform";
 import {
   ArrowLeftIcon,
@@ -201,6 +202,7 @@ function MobileNav({
   searchRef: RefObject<HTMLInputElement | null>;
 }) {
   const { route } = useRouter();
+  useVisualViewportInsets();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a navigation closes the sheet.
   useEffect(() => onOpenChange(false), [route]);
   return (
@@ -217,7 +219,7 @@ function MobileNav({
       </SheetTrigger>
       <SheetContent
         side="left"
-        className="gap-0 pb-8"
+        className="gap-0"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           // Focus on the box would raise a phone's keyboard over a nav the
@@ -234,7 +236,14 @@ function MobileNav({
             Site navigation
           </SheetDescription>
         </SheetHeader>
-        <div className="px-2">
+        {/* The search scrolls with the nav, so on a phone held sideways, its keyboard up, the
+            results have what height is left. The keyboard covers the sheet's foot rather than
+            shrink it, so the body ends above it. */}
+        <SheetBody
+          data-vv-follow
+          className="px-2 pt-0 pb-8"
+          style={{ marginBottom: "var(--orz-vv-bottom, 0px)" }}
+        >
           <SheetSearch inputRef={searchRef} onPick={() => onOpenChange(false)}>
             <nav aria-label="Site" className="mt-2">
               <NavList className="px-0">
@@ -268,7 +277,7 @@ function MobileNav({
               </NavList>
             </nav>
           </SheetSearch>
-        </div>
+        </SheetBody>
       </SheetContent>
     </Sheet>
   );

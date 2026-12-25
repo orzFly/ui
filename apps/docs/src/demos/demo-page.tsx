@@ -6,6 +6,7 @@ import {
 } from "@orz/ui/components/segmented-control";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -204,7 +205,7 @@ export function DemoPage({
         <Sheet open={aboutSheet} onOpenChange={setAboutSheet}>
           <SheetContent
             side="bottom"
-            className="max-h-[85dvh] gap-0 overflow-y-auto"
+            className="gap-0"
             // Opened from a bar's command rather than a trigger of its own, it hands the focus
             // back to that command itself.
             onCloseAutoFocus={(event) => {
@@ -212,13 +213,14 @@ export function DemoPage({
               aboutSheetButton.current?.focus();
             }}
           >
-            <SheetHeader className="pb-0">
+            <SheetHeader>
               <SheetTitle>{meta?.title}</SheetTitle>
               <SheetDescription className="sr-only">
                 What the demo shows, and the guidelines it puts into practice
               </SheetDescription>
             </SheetHeader>
-            {about}
+            {/* A link the Tab key scrolls to stops clear of the edge, its ring whole. */}
+            <SheetBody className="scroll-py-2 p-0">{about}</SheetBody>
           </SheetContent>
         </Sheet>
       </Pane>
