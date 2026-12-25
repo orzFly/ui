@@ -131,6 +131,9 @@ export function MediaControls({
 }: MediaControlsProps) {
   // Dragging moves only the shown time; the player seeks once, on release.
   const [dragged, setDragged] = useState<number | null>(null);
+  // A key seeks at once, and Radix reports its change after its commit, so a
+  // change with no pointer down would hold the shown time from then on.
+  const held = useRef(false);
   const slider = useRef<HTMLSpanElement>(null);
   const known = Number.isFinite(duration) && duration >= 0;
   const shown = known ? Math.min(dragged ?? time, duration) : time;
@@ -196,7 +199,12 @@ export function MediaControls({
                 : undefined
             }
             disabled={disabled || !known}
-            onValueChange={([value]) => setDragged(value ?? null)}
+            onPointerDown={() => {
+              held.current = true;
+            }}
+            onValueChange={([value]) => {
+              if (held.current) setDragged(value ?? null);
+            }}
             onValueCommit={([value]) => {
               setDragged(null);
               if (value === undefined) return;
@@ -205,7 +213,10 @@ export function MediaControls({
               onSeek(value > duration - STEP ? duration : value);
             }}
             // A drag let go where it began, or cancelled, commits nothing.
-            onLostPointerCapture={() => setDragged(null)}
+            onLostPointerCapture={() => {
+              held.current = false;
+              setDragged(null);
+            }}
             trackChildren={
               known && duration > 0
                 ? buffered.map(([start, end]) => (

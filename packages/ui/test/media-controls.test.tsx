@@ -285,6 +285,25 @@ describe("MediaControls", () => {
     expect(onSeek).toHaveBeenCalledWith(10.05);
   });
 
+  it("follows the time again after a key's seek", () => {
+    const { onSeek, rerender } = renderBar({ time: 10 });
+    fireEvent.keyDown(seekThumb(), { key: "ArrowRight" });
+    expect(onSeek).toHaveBeenCalledTimes(1);
+    expect(onSeek.mock.calls[0]?.[0]).toBeCloseTo(10.1);
+    rerender(
+      <MediaControls
+        playing
+        time={20}
+        duration={60}
+        speed={1}
+        onToggle={vi.fn()}
+        onSeek={onSeek}
+        onSpeed={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(wholeText("0:20 / 1:00"))).toBeTruthy();
+  });
+
   it("shades each buffered range inside the track at its share of the duration", () => {
     renderBar({
       duration: 200,
