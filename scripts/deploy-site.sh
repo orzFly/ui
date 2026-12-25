@@ -31,8 +31,13 @@ if [ -e "$old" ]; then
   systemctl --user daemon-reload
 fi
 
+# The service runs this copy, so checking another branch out here changes
+# nothing it does.
+server="$root/serve-site.py"
 unit="$HOME/.config/systemd/user/orzui-site.service"
-if ! cmp -s deploy/orzui-site.service "$unit"; then
+if ! cmp -s deploy/serve-site.py "$server" ||
+  ! cmp -s deploy/orzui-site.service "$unit"; then
+  cp deploy/serve-site.py "$server"
   mkdir -p "$(dirname "$unit")"
   cp deploy/orzui-site.service "$unit"
   systemctl --user daemon-reload

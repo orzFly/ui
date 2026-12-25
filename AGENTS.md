@@ -655,5 +655,6 @@ so pass `-p orzui`. Follow `/todou-cli` for taking a card, asking questions and 
 - Deploy: after a batch is merged to master and pushed to both remotes, run `scripts/deploy-site.sh` from the
   main checkout on master. It builds the docs site, Storybook included, and serves it at
   `http://127.0.0.1:6106/` (Storybook at `/storybook/`) through the `orzui-site` systemd user
-  service; only then do the cards move to Shipped.
+  service, which runs the copy of `deploy/serve-site.py` the script puts beside the site; only then
+  do the cards move to Shipped.
 - Code copied from todou names the todou commit it came from in the commit message.

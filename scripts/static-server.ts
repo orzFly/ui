@@ -17,7 +17,25 @@ const TYPES: Record<string, string> = {
   ".wasm": "application/wasm",
   ".md": "text/markdown",
   ".txt": "text/plain",
+  ".webm": "video/webm",
+  ".ogg": "audio/ogg",
 };
+
+/**
+ * The first byte a `Range` asks for and the one after the last, of a file of `size` bytes. Null for
+ * a header a server may ignore, and answers with the whole file: several ranges, or one that does
+ * not read. A first byte at or past `size` is a range the file does not have.
+ */
+function spanOf(header: string, size: number): [number, number] | null {
+  const [, first, last] = /^bytes=(\d*)-(\d*)$/i.exec(header.trim()) ?? [];
+  if (first === undefined || last === undefined || first + last === "") {
+    return null;
+  }
+  if (first === "") return [Math.max(size - Number(last), 0), size];
+  if (last === "") return [Number(first), size];
+  if (Number(last) < Number(first)) return null;
+  return [Number(first), Math.min(Number(last) + 1, size)];
+}
 
 export interface ServeOptions {
   /** The port; 0 takes any free one, which the URL returned names. */
@@ -61,10 +79,25 @@ export function serve(
       res.writeHead(404).end();
       return;
     }
-    res.writeHead(200, {
+    const body = readFileSync(file);
+    const size = body.length;
+    // Without it a browser cannot jump within a video: the player goes back to the start. An
+    // `If-Range` never matches, as no answer here carries what it would name.
+    const { range, "if-range": ifRange } = req.headers;
+    const span =
+      req.method === "GET" && range && !ifRange ? spanOf(range, size) : null;
+    if (span && span[0] >= size) {
+      res.writeHead(416, { "content-range": `bytes */${size}` }).end();
+      return;
+    }
+    const [first, end] = span ?? [0, size];
+    res.writeHead(span ? 206 : 200, {
+      "accept-ranges": "bytes",
       "content-type": TYPES[extname(file)] ?? "application/octet-stream",
+      "content-length": end - first,
+      ...(span && { "content-range": `bytes ${first}-${end - 1}/${size}` }),
     });
-    res.end(readFileSync(file));
+    res.end(body.subarray(first, end));
   });
   return new Promise((resolve, reject) => {
     server.once("error", reject);

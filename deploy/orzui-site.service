@@ -2,7 +2,7 @@
 Description=orzui docs site, with Storybook under /storybook/ (127.0.0.1:6106)
 
 [Service]
-ExecStart=/usr/bin/python3 -m http.server 6106 --bind 127.0.0.1 --directory %h/.local/share/orzui/site/current
+ExecStart=/usr/bin/python3 -I %h/.local/share/orzui/site/serve-site.py 6106 %h/.local/share/orzui/site/current
 Restart=on-failure
 
 [Install]
