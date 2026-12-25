@@ -200,8 +200,10 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   compiles each file to plain CSS in `dist/css/` and writes `properties.css`, `all.css` and
   `dist/contract.json` beside it. What Tailwind compiled is optimized by `optimized` of
   `packages/ui/scripts/optimize-css.ts`, never by Tailwind's own `optimize`, whose lightningcss
-  loses a rule in about one process in a hundred: `optimize-css.test.ts` fails on a script or test
-  that calls it. A component imports its part's files as `#look/<look>.css` and
+  loses a rule in about one process in a hundred. Tailwind's Vite plugin runs that in a build by
+  itself, so an app of the workspace takes it as `optimizedTailwind(tailwindcss)` of
+  `scripts/optimized-tailwind.ts`. `optimize-css.test.ts` fails on a script, test or config that
+  goes round either. A component imports its part's files as `#look/<look>.css` and
   `#base/<look>.css`, the `imports` entries `scripts/look-imports.ts` writes from
   `src/contract.ts` (`pnpm fmt`; `pnpm lint` fails when they are stale).
 - New shadcn primitives arrive with `shadcn add` run inside `packages/ui`. It writes `@/…` imports

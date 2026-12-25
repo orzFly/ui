@@ -9,6 +9,7 @@ import { mergeConfig } from "vite";
 import { orz } from "../../../packages/ui/src/vite/index.ts";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { guardMemory } from "../../../scripts/memory-guard.ts";
+import { optimizedTailwind } from "../../../scripts/optimized-tailwind.ts";
 import { MANAGER_FONTS_AT, managerFonts } from "./manager-fonts.ts";
 import { SKINS } from "./skins.ts";
 import { buildToolbar, VITE_SHARED } from "./toolbar/build.ts";
@@ -69,7 +70,7 @@ const config: Config = {
       // docs site is built as an app is.
       plugins: [
         react(),
-        tailwindcss(),
+        optimizedTailwind(tailwindcss),
         orz({ contracts: CONTRACTS, hash: false, skins: SKINS }),
       ],
       resolve: VITE_SHARED,

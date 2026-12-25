@@ -60,7 +60,10 @@ const sheet = (shape: (i: number) => string, spots: number) =>
 
 describe("optimized", () => {
   it.each(SHAPES)("keeps every rule, %s", (_, shape) => {
-    expect(lost(optimized(sheet(shape, SPOTS)), SPOTS)).toBe(0);
+    const css = optimized(sheet(shape, SPOTS));
+    expect(lost(css, SPOTS)).toBe(0);
+    // An app's own build runs lightningcss over what we ship, and finds nothing left to merge twice.
+    expect(lost(optimize(css, { minify: false }).code, SPOTS)).toBe(0);
   });
 
   // Once this fails, lightningcss is mended, and Tailwind's `optimize` will do by itself.
@@ -102,35 +105,61 @@ describe("optimized", () => {
     ]);
   });
 
-  it("is what every script and test here optimizes with", () => {
-    const own = ["scripts/optimize-css.ts", "test/optimize-css.test.ts"].map(
-      (file) => join("packages/ui", file),
-    );
-    const dirs = ["scripts"];
-    for (const group of ["packages", "apps"])
-      for (const name of readdirSync(join(ROOT, group)))
-        for (const dir of ["scripts", "test", "src/vite"])
-          dirs.push(join(group, name, dir));
-    const direct: string[] = [];
-    for (const dir of dirs) {
-      let files: string[];
-      try {
-        files = readdirSync(join(ROOT, dir), {
-          recursive: true,
-          encoding: "utf8",
-        });
-      } catch {
-        continue;
-      }
-      for (const file of files) {
-        if (!/\.[cm]?tsx?$/.test(file)) continue;
-        const path = relative(ROOT, join(ROOT, dir, file));
-        if (own.includes(path)) continue;
-        const source = readFileSync(join(ROOT, path), "utf8");
-        if (/\boptimize\b[^;]*["']@tailwindcss\/node["']/.test(source))
-          direct.push(path);
-      }
-    }
-    expect(direct).toEqual([]);
+  // Tailwind's `optimize`, or its Vite or PostCSS plugin, which runs that in a build by itself: an
+  // app here builds with `optimizedTailwind(tailwindcss)` of scripts/optimized-tailwind.ts.
+  it("is what every script, test and build here optimizes with", () => {
+    const own = [
+      "packages/ui/scripts/optimize-css.ts",
+      "packages/ui/test/optimize-css.test.ts",
+      // Holds the dev server's plugins to those of Tailwind's own.
+      "apps/docs/test/optimized-tailwind.test.ts",
+    ];
+    expect(
+      sourcesIn(ROOT)
+        .map((path) => relative(ROOT, path))
+        .filter((path) => !own.includes(path))
+        .filter((path) =>
+          optimizesItself(readFileSync(join(ROOT, path), "utf8")),
+        ),
+    ).toEqual([]);
+  });
+
+  it.each([
+    'import { compile, optimize } from "@tailwindcss/node";',
+    'const { optimize } = requireUi("@tailwindcss/node");',
+    'import tailwindcss from "@tailwindcss/vite";\nexport default { plugins: [tailwindcss()] };',
+    'import tw from "@tailwindcss/vite";\nplugins: [react(), tw({ optimize: true })]',
+    'import tailwindcss from "@tailwindcss/postcss";\nplugins: [tailwindcss]',
+    'const { default: tailwindcss } = await import("@tailwindcss/vite");',
+  ])("would be told of `%s`", (source) => {
+    expect(optimizesItself(source)).toBe(true);
   });
 });
+
+/** Whether a source has Tailwind optimize for it, by `optimize` or by one of its plugins. */
+function optimizesItself(source: string): boolean {
+  if (/\boptimize\b[^;]*["']@tailwindcss\/node["']/.test(source)) return true;
+  if (/["']@tailwindcss\/postcss["']/.test(source)) return true;
+  if (/\bimport\(\s*["']@tailwindcss\/vite["']/.test(source)) return true;
+  const [, plugin] =
+    /\bimport\s+(\w+)\s+from\s+["']@tailwindcss\/vite["']/.exec(source) ?? [];
+  return plugin !== undefined && new RegExp(`\\b${plugin}\\(`).test(source);
+}
+
+/** What a build or an install writes, and no one edits. */
+const WRITTEN = ["node_modules", "dist", "storybook-static"];
+
+/** Every script and module of the workspace, the configs in a dot directory among them. */
+function sourcesIn(root: string): string[] {
+  const found: string[] = [];
+  const visit = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!WRITTEN.includes(entry.name)) visit(path);
+      } else if (/\.[cm]?[jt]sx?$/.test(entry.name)) found.push(path);
+    }
+  };
+  for (const dir of ["apps", "packages", "scripts"]) visit(join(root, dir));
+  return found;
+}

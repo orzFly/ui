@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { build, defaultClientConditions } from "vite";
+import { optimizedTailwind } from "../../../../scripts/optimized-tailwind.ts";
 import { islandCss } from "./island-css.ts";
 
 /** The resolve settings the preview's Vite and the island's build share. */
@@ -64,7 +65,7 @@ export async function buildToolbar(
         production ? "production" : "development",
       ),
     },
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), optimizedTailwind(tailwindcss)],
     resolve: VITE_SHARED,
     build: {
       outDir: join(dir, "dist"),
