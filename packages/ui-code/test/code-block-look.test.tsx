@@ -1,4 +1,5 @@
 import { Frame } from "@orz/ui/components/frame";
+import { WRAP_MARKER } from "@orz/ui/lib/wrap-hang";
 import { cls as dialogClass } from "@orz/ui/names";
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -7,13 +8,12 @@ import {
   type PartQuery,
   partCascaded,
 } from "../../ui/test/part-css.ts";
-import { boundedDiff } from "../src/bounded-diff.tsx";
 import {
   CodeBlock,
   CodeDiffBlock,
   PlainCodeFallback,
 } from "../src/code-block.tsx";
-import { MAX_EDITS } from "../src/edit-path.ts";
+import { TooManyChanges } from "../src/diff-stand-in.tsx";
 import { partClass, readPart } from "../src/names.ts";
 
 vi.mock("@pierre/diffs", () => ({ registerCustomTheme: () => {} }));
@@ -247,19 +247,21 @@ describe("a code block", () => {
   });
 });
 
+describe("the mark of a wrapped line", () => {
+  it("is the one an editor draws, from the stylesheet and on no line itself", () => {
+    const { container } = render(<PlainCodeFallback contents="a" />);
+    const marker = part(container, "code-block-wrap-marker");
+    const plain = (url: string | undefined) => decodeURIComponent(url ?? "");
+    expect(plain(partCascaded(marker, "mask-image"))).toBe(
+      plain(WRAP_MARKER.maskImage),
+    );
+    expect(marker.style.maskImage).toBe("");
+  });
+});
+
 describe("the note over two versions too far apart", () => {
   it("keeps no paragraph's room under it", () => {
-    const Diff = boundedDiff(
-      { processFile: () => ({}) } as never,
-      { FileDiff: () => null, MultiFileDiff: () => null } as never,
-    );
-    const lines = (word: string) => `${word}\n`.repeat(MAX_EDITS);
-    const { container } = render(
-      <Diff
-        oldFile={{ name: "a", contents: lines("a") }}
-        newFile={{ name: "a", contents: lines("b") }}
-      />,
-    );
+    const { container } = render(<TooManyChanges />);
     const note = part(container, "code-block-note");
     expect(partCascaded(note, "margin-bottom")).toBe("0");
     expect(partCascaded(note, "font-size")).toMatch(/^var\(--orz-text-ui-sm\b/);

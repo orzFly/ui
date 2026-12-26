@@ -1221,9 +1221,13 @@ describe("PatchView folding files", () => {
 });
 
 describe("a patch before its diffs are drawn", () => {
-  const ROWS = (["header", "message", "gap", "line", "end"] as const)
-    .map((role) => sel(`orz-patch-view-stand-in-${role}`))
-    .join(", ");
+  const ROWS = [
+    sel("orz-patch-view-stand-in-header"),
+    sel("orz-patch-view-stand-in-message"),
+    sel("orz-code-block-diff-gap"),
+    sel("orz-code-block-diff-line"),
+    sel("orz-code-block-diff-end"),
+  ].join(", ");
 
   /** The stand-in's rows as a reader sees them, a header's text or a line's. */
   const rows = () =>

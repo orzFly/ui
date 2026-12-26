@@ -1,8 +1,9 @@
 import type { FileDiffMetadata, ParsedPatch } from "@pierre/diffs";
 import { render, screen, waitFor } from "@testing-library/react";
+import type { CSSProperties } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CodeBlock, CodeDiffBlock, PatchFiles } from "../src/code-block.tsx";
-import { readPart } from "../src/names.ts";
+import { readPart, sel } from "../src/names.ts";
 
 const STACK = "InternalError: too much recursion\n  at regexConstructor@bundle";
 
@@ -89,16 +90,19 @@ vi.mock("@pierre/diffs/react", () => {
       oldFile,
       newFile,
       options,
+      style,
     }: {
       oldFile: { contents: string };
       newFile: { contents: string };
       options: Options;
+      style?: CSSProperties;
     }) => (
       <div
         ref={(node) =>
           renderShadow(node, options, [oldFile.contents, newFile.contents])
         }
         data-testid="fence-diff"
+        style={style}
       >
         {newFile.contents}
       </div>
@@ -114,6 +118,12 @@ function deepText(root: Element | DocumentFragment): string {
   }
   return parts.join("\n");
 }
+
+/** The lines of the diff that stands in for pierre's. */
+const standInLines = (root: Element) =>
+  [...root.querySelectorAll(sel("orz-code-block-diff-line"))].map((line) =>
+    line.textContent?.trim(),
+  );
 
 afterEach(() => {
   mock.mode = "ready";
@@ -182,21 +192,19 @@ describe("CodeBlock highlighting failures", () => {
     const { container, rerender } = render(
       <CodeDiffBlock filename="snippet.ts" before="old" after="new" />,
     );
-    expect(container.querySelector("pre code")?.textContent).toBe("new");
-    expect(
-      (await screen.findByTestId("fence-diff")).parentElement?.style.visibility,
-    ).toBe("hidden");
+    expect(standInLines(container)).toEqual(["old", "new"]);
+    expect((await screen.findByTestId("fence-diff")).style.visibility).toBe(
+      "hidden",
+    );
 
     mock.mode = "ready";
     rerender(
       <CodeDiffBlock filename="snippet.ts" before="old" after="newer" />,
     );
     await waitFor(() => {
-      expect(container.querySelector("pre code")).toBeNull();
+      expect(standInLines(container)).toEqual([]);
     });
-    expect(
-      screen.getByTestId("fence-diff").parentElement?.style.visibility,
-    ).toBe("");
+    expect(screen.getByTestId("fence-diff").style.visibility).toBe("");
   });
 
   it("reveals a synchronously rendered fence diff after a hot-cache remount", async () => {
@@ -212,7 +220,7 @@ describe("CodeBlock highlighting failures", () => {
       />,
     );
     await waitFor(() => {
-      expect(view.container.querySelector("pre code")).toBeNull();
+      expect(standInLines(view.container)).toEqual([]);
     });
 
     mock.notification = "sync";
@@ -232,9 +240,9 @@ describe("CodeBlock highlighting failures", () => {
       ),
     ).toEqual([before, after]);
     await waitFor(() => {
-      expect(view.container.querySelector("pre code")).toBeNull();
+      expect(standInLines(view.container)).toEqual([]);
     });
-    expect(diff.parentElement?.style.visibility).toBe("");
+    expect(diff.style.visibility).toBe("");
   });
 
   it("degrades a synchronously failed fence diff after a hot-cache remount", async () => {
@@ -249,7 +257,7 @@ describe("CodeBlock highlighting failures", () => {
       />,
     );
     await waitFor(() => {
-      expect(view.container.querySelector("pre code")).toBeNull();
+      expect(standInLines(view.container)).toEqual([]);
     });
 
     mock.mode = "paints-error";
@@ -265,9 +273,11 @@ describe("CodeBlock highlighting failures", () => {
     await waitFor(() => {
       expect(screen.queryByTestId("fence-diff")).toBeNull();
     });
-    expect(view.container.querySelector("pre code")?.textContent).toBe(
+    // Both versions, as they stood: it is no shorter than it was, and nothing moves.
+    expect(standInLines(view.container)).toEqual([
+      "const oldValue = 1;",
       "const newValue = 2;",
-    );
+    ]);
     expect(deepText(document.body)).not.toContain("too much recursion");
     expect(deepText(document.body)).not.toContain("regexConstructor");
     expect(warn).toHaveBeenCalledOnce();

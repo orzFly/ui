@@ -97,6 +97,101 @@
   .orz-code-block-note {
     @apply m-0 px-2 py-1 text-ui-sm text-muted-foreground;
   }
+
+  .orz-code-block-diff {
+    @apply bg-background text-foreground;
+  }
+  .orz-code-block-diff-previous {
+    @apply text-muted-foreground;
+  }
+  .orz-code-block-diff-number {
+    @apply text-muted-foreground;
+  }
+  /* On a changed line's tint as well, which leaves the quiet ink too little. As pierre's is
+     (diff-css.ts). */
+  .orz-code-block-diff-end {
+    color: color-mix(
+      in oklab,
+      var(--orz-muted-foreground),
+      var(--orz-foreground) 35%
+    );
+  }
+  .orz-code-block-diff-line--kind-addition,
+  .orz-code-block-diff-end--kind-addition {
+    background-color: color-mix(
+      in lab,
+      var(--orz-background) 88%,
+      oklch(from var(--orz-diff-addition) var(--orz-diff-line-l) c h)
+    );
+    @variant dark {
+      background-color: color-mix(
+        in lab,
+        var(--orz-background) 80%,
+        oklch(from var(--orz-diff-addition) var(--orz-diff-line-l) c h)
+      );
+    }
+  }
+  .orz-code-block-diff-number--kind-addition {
+    border-left-color: var(--orz-diff-addition-ink);
+    color: color-mix(
+      in oklab,
+      var(--orz-foreground) 75%,
+      var(--orz-diff-addition)
+    );
+    background-color: color-mix(
+      in lab,
+      var(--orz-background) 91%,
+      oklch(from var(--orz-diff-addition) var(--orz-diff-line-l) c h)
+    );
+    @variant dark {
+      background-color: color-mix(
+        in lab,
+        var(--orz-background) 85%,
+        oklch(from var(--orz-diff-addition) var(--orz-diff-line-l) c h)
+      );
+    }
+  }
+  .orz-code-block-diff-line--kind-deletion,
+  .orz-code-block-diff-end--kind-deletion {
+    background-color: color-mix(
+      in lab,
+      var(--orz-background) 88%,
+      oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h)
+    );
+    @variant dark {
+      background-color: color-mix(
+        in lab,
+        var(--orz-background) 80%,
+        oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h)
+      );
+    }
+  }
+  .orz-code-block-diff-number--kind-deletion {
+    border-left-color: var(--orz-diff-deletion-ink);
+    color: color-mix(
+      in oklab,
+      var(--orz-foreground) 75%,
+      var(--orz-diff-deletion)
+    );
+    background-color: color-mix(
+      in lab,
+      var(--orz-background) 91%,
+      oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h)
+    );
+    @variant dark {
+      background-color: color-mix(
+        in lab,
+        var(--orz-background) 85%,
+        oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h)
+      );
+    }
+  }
+  .orz-code-block-diff-gap {
+    @apply text-muted-foreground;
+  }
+  .orz-code-block-diff-gap-text {
+    @apply flex items-center truncate rounded-control bg-groove;
+  }
 }
 
 @layer orz.context {

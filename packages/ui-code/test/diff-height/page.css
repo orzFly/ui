@@ -1,0 +1,3 @@
+/* source(none): Tailwind's own search would read all of node_modules in a tree that is no checkout. */
+@import "tailwindcss" source(none);
+@import "@orz/ui/tailwind.css";

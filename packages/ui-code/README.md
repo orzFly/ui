@@ -38,13 +38,14 @@ that loads its stylesheets itself imports `styles.css`.
   `--orz-foreground`, so a view matches what it lies on under every theme, including themes with no
   syntax counterpart. An app's own pierre surface gets that with `useSyntaxTheme` or
   `usePierreSyntaxTheme`, or, using neither, by importing `@orz/ui-code/css/code-block.base.css`
-  and `@orz/ui-code/css/code-block.css`.
+  and `@orz/ui-code/css/code-block.css`. It also draws what stands in for a view, or for a diff, until
+  pierre has drawn it.
 - `fence-frame` draws the strip of a block whose one command is Copy, on `@orz/ui`'s `Frame`: a chip
   that hover or focus brings up, or a header where nothing hovers. With it off, the strip is a plain
   row above the block.
-- `patch-view` draws the rows above a patch's diffs, its files menu, its counts, in the ink of the
-  theme's diff colours (`--orz-diff-addition-ink`, `--orz-diff-deletion-ink`), and the rows that stand
-  in for the diffs until pierre has drawn them.
+- `patch-view` draws the rows above a patch's diffs, its files menu, and its counts, in the ink of the
+  theme's diff colours (`--orz-diff-addition-ink`, `--orz-diff-deletion-ink`). What stands in for the
+  diffs has its rows from `code-block`.
 
 A diff takes its two colours from the palette, `--orz-diff-addition` and `--orz-diff-deletion`,
 whatever its syntax theme says. A changed line lies on a tint of one and a word changed inside it on
@@ -125,6 +126,10 @@ Finding what changed costs the square of it, so a comparison stops looking past 
 and added. `CodeDiffBlock` and `LazyMultiFileDiff` then show the old text whole above the new,
 between the lines both open and close with, under a line that says so. A few changes in a file of
 any length are found as ever.
+
+The comparison is made as the page is first drawn, on a server too. Until pierre arrives a diff is
+its own rows, uncoloured: every line removed or added, numbered, as tall as pierre will draw it, so
+nothing on the page moves when it does. Where pierre fails, that stays.
 
 `CodeBlock` takes `plain` to skip highlighting, and a `className` that caps a long file's height:
 the code view virtualizes against its own box. Cap it with Tailwind's `max-h-*` or `h-*`: seeing
@@ -369,13 +374,15 @@ const options = useMemo(
   oldFile={oldFile}
   newFile={newFile}
   options={options}
-  fallback={<p>Loading diff…</p>}
 />;
 ```
 
-`LazyMultiFileDiff` draws `fallback` (nothing by default) while pierre's chunk loads instead of
-suspending, like every surface in this package: a page whose first render suspended for the chunk
-would be rendered again from scratch once it arrived.
+`LazyMultiFileDiff` never suspends, like every surface in this package: a page whose first render
+suspended for pierre's chunk would be rendered again from scratch once it arrived. Until pierre has
+drawn, it shows the diff uncoloured, laid out by the same `options` (`diffStyle`, `overflow`,
+`disableLineNumbers`, `disableFileHeader`, `expandUnchanged`, `collapsed`, and `context` of
+`parseDiffOptions`), so the drawn one takes its place at the same height. A diff an app adds to, with
+a header of its own or other `hunkSeparators`, can give a `fallback` instead, as tall as it will be.
 
 A pierre component imported straight from `@pierre/diffs/react` (to take annotations, say, which
 `LazyMultiFileDiff` does not type) needs three more pieces:

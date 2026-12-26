@@ -82,7 +82,9 @@ Show two versions of a block as a `CodeDiffBlock`: each line removed in red abov
 its place in green. The words that changed inside a line stand on a stronger tint than the line's,
 and every word on either reads at 4.5:1 under every built-in theme. When so much changed that lining
 the two up would keep the page waiting, it shows the old block whole and then the new, and says so
-above them; the reader loses no line of either. Between two versions of a text, find the words with
+above them; the reader loses no line of either. Its lines, the removed ones among them, are there
+from the first frame, at the height they will have, so nothing under it moves as the colours arrive.
+Between two versions of a text, find the words with
 `coalescedWordDiff` and mark them the same way, an `ins` with the class `diff-word-addition` and a
 `del` with `diff-word-deletion`; where it reports the two as too far apart to compare (`coarse`), say
 so as a block does.

@@ -100,14 +100,14 @@ describe("what stands in for a patch until pierre draws it", () => {
       "line-height": "var(--diffs-line-height, 20px)",
       "tab-size": "var(--diffs-tab-size, 2)",
     });
-    expect(
-      partCascaded(one("patch-view-stand-in-rows"), "padding-bottom"),
-    ).toBe(".5rem");
-    const gaps = all("patch-view-stand-in-gap");
+    expect(partCascaded(one("code-block-diff-rows"), "padding-bottom")).toBe(
+      ".5rem",
+    );
+    const gaps = all("code-block-diff-gap");
     expect(gaps).toHaveLength(2);
     // 8px over one that has lines above it, none over the first.
     expect(gaps.map((gap) => partCascaded(gap, "margin-top"))).toEqual([
-      undefined,
+      "0",
       ".5rem",
     ]);
     expect(looks(gaps[0] as Element, ["height", "margin-bottom"])).toEqual({
@@ -118,7 +118,7 @@ describe("what stands in for a patch until pierre draws it", () => {
 
   it("keeps each number's column one width, a change's bar out of the room before it", () => {
     draw();
-    const [context, deletion, addition] = all("patch-view-stand-in-number");
+    const [context, deletion, addition] = all("code-block-diff-number");
     const column = ["padding-left", "border-left-width", "padding-right"];
     expect(looks(context as Element, column)).toEqual({
       "padding-left": "2ch",
@@ -135,7 +135,7 @@ describe("what stands in for a patch until pierre draws it", () => {
 
   it("tints a changed line and its number, and what is said under it", () => {
     draw();
-    const [context, deletion, addition] = all("patch-view-stand-in-line");
+    const [context, deletion, addition] = all("code-block-diff-line");
     const ground = (el: Element | undefined) =>
       partCascaded(el as Element, "background-color");
     expect(ground(context)).toBeUndefined();
@@ -145,10 +145,10 @@ describe("what stands in for a patch until pierre draws it", () => {
     expect(ground(addition)).toBe(
       "color-mix(in lab, var(--orz-background) 88%, oklch(from var(--orz-diff-addition) var(--orz-diff-line-l) c h))",
     );
-    const [ofContext, ofDeletion] = all("patch-view-stand-in-end");
+    const [ofContext, ofDeletion] = all("code-block-diff-end");
     expect(ground(ofContext)).toBeUndefined();
     expect(ground(ofDeletion)).toBe(ground(deletion));
-    const [, number] = all("patch-view-stand-in-number");
+    const [, number] = all("code-block-diff-number");
     expect(
       looks(number as Element, [
         "background-color",

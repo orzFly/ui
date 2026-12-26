@@ -52,13 +52,13 @@ const options = useMemo(
   oldFile={oldFile}
   newFile={newFile}
   options={options}
-  fallback={<p>Loading diff…</p>}
 />;`;
 
 /**
  * pierre's `MultiFileDiff` in a chunk of its own, for a diff surface of your own that matches the
- * blocks. It draws `fallback` until the chunk arrives rather than suspending, and it needs options
- * that name `PIERRE_HIGHLIGHTER`: another highlighter would split pierre's singleton.
+ * blocks. Until pierre has drawn it is the diff uncoloured, at the height it will have, or the
+ * `fallback` it is given, rather than suspending. It needs options that name `PIERRE_HIGHLIGHTER`:
+ * another highlighter would split pierre's singleton.
  */
 const meta = {
   title: "ui-code/LazyMultiFileDiff",

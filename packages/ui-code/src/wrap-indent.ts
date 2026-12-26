@@ -34,9 +34,13 @@ export const WRAP_LINE_STYLE = {
   textIndent: `${HANG} hanging`,
 } satisfies CSSProperties;
 
-const { position, top, bottom, ...marker } = WRAP_MARKER;
+const { position, top, bottom, maskImage, ...marker } = WRAP_MARKER;
 
-/** The ↳ down the continuation rows, standing 2ch before where they hang. */
+/**
+ * The ↳ down the continuation rows, standing 2ch before where they hang, but for the picture of it,
+ * which is a stylesheet's: written on every line of a text, the browser takes it for a picture of
+ * its own each time, and 5,000 lines took two seconds more to style (`WrapMarker`).
+ */
 export const WRAP_MARKER_STYLE = {
   position,
   top,
@@ -70,7 +74,7 @@ const declarations = (style: CSSProperties) =>
 export const WRAP_INDENT_CSS = `
 [data-overflow=wrap] [data-code] { scrollbar-gutter: auto; }
 [data-overflow=wrap] [data-line] { text-indent: ${WRAP_LINE_STYLE.textIndent}; }
-[data-overflow=wrap] [data-line]::after { content: ""; ${declarations(WRAP_MARKER_STYLE)} }
+[data-overflow=wrap] [data-line]::after { content: ""; ${declarations({ ...WRAP_MARKER_STYLE, maskImage })} }
 @media (forced-colors: active) {
   [data-overflow=wrap] [data-line]::after { ${declarations(WRAP_MARKER_FORCED)} }
 }

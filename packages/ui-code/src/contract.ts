@@ -6,7 +6,7 @@ import type { ContractParts } from "@orz/ui/names";
  */
 const FIT = { values: ["flow", "pane", "clipped"] } as const;
 
-/** What a row of a patch is, or for "No newline at end of file" the row above it. */
+/** What a row of a diff is, or for "No newline at end of file" the row above it. */
 const KIND = { values: ["context", "addition", "deletion"] } as const;
 
 /** Each part of the package's components, with the dimensions its look draws. */
@@ -23,6 +23,20 @@ export const CONTRACT = {
   "code-block-plain-text": {},
   "code-block-plain-code": {},
   "code-block-note": {},
+  // The ↳ of a wrapped line, in what stands in for pierre's.
+  "code-block-wrap-marker": {},
+  // A diff as it stands until pierre draws it, a patch's rows as well.
+  "code-block-diff": {},
+  "code-block-diff-header": {},
+  "code-block-diff-previous": {},
+  "code-block-diff-name": {},
+  "code-block-diff-sides": {},
+  "code-block-diff-rows": { overflow: { values: ["wrap", "scroll"] } },
+  "code-block-diff-number": { kind: KIND },
+  "code-block-diff-line": { kind: KIND },
+  "code-block-diff-end": { kind: KIND },
+  "code-block-diff-gap": {},
+  "code-block-diff-gap-text": {},
 
   // On Frame's look.
   "fence-frame": {},
@@ -53,17 +67,11 @@ export const CONTRACT = {
   "patch-view-added": {},
   "patch-view-deleted": {},
   "patch-view-note": {},
-  // The rows as they stand until pierre draws them.
+  // What stands in for it until pierre draws, around its files' rows.
   "patch-view-stand-in-list": {},
   "patch-view-stand-in-item": {},
   "patch-view-stand-in-header": {},
   "patch-view-stand-in-message": {},
-  "patch-view-stand-in-rows": {},
-  "patch-view-stand-in-number": { kind: KIND },
-  "patch-view-stand-in-line": { kind: KIND },
-  "patch-view-stand-in-end": { kind: KIND },
-  "patch-view-stand-in-gap": {},
-  "patch-view-stand-in-gap-text": {},
 } as const satisfies ContractParts;
 
 /** Every look, one per exported component, or for the pieces several of them share. */
@@ -82,6 +90,18 @@ export const LOOK_OF: {
   "code-block-plain-text": "code-block",
   "code-block-plain-code": "code-block",
   "code-block-note": "code-block",
+  "code-block-wrap-marker": "code-block",
+  "code-block-diff": "code-block",
+  "code-block-diff-header": "code-block",
+  "code-block-diff-previous": "code-block",
+  "code-block-diff-name": "code-block",
+  "code-block-diff-sides": "code-block",
+  "code-block-diff-rows": "code-block",
+  "code-block-diff-number": "code-block",
+  "code-block-diff-line": "code-block",
+  "code-block-diff-end": "code-block",
+  "code-block-diff-gap": "code-block",
+  "code-block-diff-gap-text": "code-block",
   "fence-tools": "fence-frame",
   "fence-lang": "fence-frame",
   "patch-view-source": "patch-view",
@@ -107,10 +127,4 @@ export const LOOK_OF: {
   "patch-view-stand-in-item": "patch-view",
   "patch-view-stand-in-header": "patch-view",
   "patch-view-stand-in-message": "patch-view",
-  "patch-view-stand-in-rows": "patch-view",
-  "patch-view-stand-in-number": "patch-view",
-  "patch-view-stand-in-line": "patch-view",
-  "patch-view-stand-in-end": "patch-view",
-  "patch-view-stand-in-gap": "patch-view",
-  "patch-view-stand-in-gap-text": "patch-view",
 };

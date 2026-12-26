@@ -20,7 +20,6 @@ import {
   Component,
   type ComponentProps,
   type ComponentType,
-  type CSSProperties,
   type ReactNode,
   type Ref,
   useCallback,
@@ -35,6 +34,9 @@ import {
   useCodeWorkerFactory,
 } from "./code-worker.tsx";
 import { PIERRE_DIFF_CSS } from "./diff-css.ts";
+import { type Comparison, compare } from "./diff-outline.ts";
+import { DiffStandIn } from "./diff-stand-in.tsx";
+import { MOUNTING } from "./mounting.ts";
 import { cls, partClass } from "./names.ts";
 import { useNear } from "./near.ts";
 import { STAND_IN_LINES, useServed } from "./stand-in.ts";
@@ -47,9 +49,9 @@ import {
 import {
   indentWrappedLines,
   WRAP_INDENT_CSS,
-  WRAP_MARKER_STYLE,
   wrapLineStyle,
 } from "./wrap-indent.ts";
+import { WrapMarker } from "./wrap-marker.tsx";
 
 type Chunk<P> =
   | { status: "loaded"; Component: ComponentType<P> }
@@ -281,24 +283,79 @@ const LazyWorkerCodeView = chunkComponent(() =>
   }),
 );
 
-/**
- * pierre's `MultiFileDiff`, fetched in its own chunk the first time one
- * renders. It draws `fallback` (nothing by default) until the chunk arrives
- * rather than suspending, so it needs no `<Suspense>` above it and a page's
- * first render is not thrown away waiting for it.
- *
- * Two versions more than 2,000 lines removed and added apart are not compared:
- * the old text stands whole above the new, between what they open and close
- * with alike, under a line that says so. A comparison costs the square of what
- * changed, and without a bound it holds the tab for seconds.
- */
-export const LazyMultiFileDiff = chunkComponent(() =>
+const LazyBoundedDiff = chunkComponent(() =>
   Promise.all([
     import("@pierre/diffs"),
     import("@pierre/diffs/react"),
     loadPierre(),
   ]).then(([pierre, react]) => boundedDiff(pierre, react)),
 );
+
+/** A diff with what stands in for it until pierre has drawn: `standIn`, given how the texts differ. */
+function DrawnDiff({
+  standIn,
+  ...props
+}: MultiFileDiffProps<undefined, undefined> & {
+  standIn: (comparison: Comparison) => ReactNode;
+}) {
+  const before = props.oldFile?.contents ?? null;
+  const after = props.newFile?.contents ?? null;
+  const parsing = props.options?.parseDiffOptions;
+  const comparison = useMemo(
+    () => compare(before, after, parsing),
+    [before, after, parsing],
+  );
+  const [waiting, setWaiting] = useState(true);
+  const onDrawn = useCallback(() => setWaiting(false), []);
+  return (
+    <>
+      {waiting && standIn(comparison)}
+      <LazyBoundedDiff
+        {...props}
+        far={comparison.far}
+        alike={comparison.path.every(({ kind }) => kind === "same")}
+        waiting={waiting}
+        onDrawn={onDrawn}
+      />
+    </>
+  );
+}
+
+/**
+ * pierre's `MultiFileDiff`, fetched in its own chunk the first time one
+ * renders. It draws `fallback` until pierre has drawn rather than suspending,
+ * so it needs no `<Suspense>` above it and a page's first render is not thrown
+ * away waiting for it. By default that is the diff itself, uncoloured, row for
+ * row as tall as pierre will draw it by these `options`.
+ *
+ * Two versions more than 2,000 lines removed and added apart are not compared:
+ * the old text stands whole above the new, between what they open and close
+ * with alike, under a line that says so. A comparison costs the square of what
+ * changed, and without a bound it holds the tab for seconds.
+ */
+export function LazyMultiFileDiff({
+  fallback,
+  ...props
+}: MultiFileDiffProps<undefined, undefined> & { fallback?: ReactNode }) {
+  return (
+    <DrawnDiff
+      {...props}
+      standIn={(comparison) =>
+        fallback === undefined ? (
+          <DiffStandIn
+            oldFile={props.oldFile}
+            newFile={props.newFile}
+            options={props.options}
+            comparison={comparison}
+            {...(props.renderCustomHeader && { header: false })}
+          />
+        ) : (
+          fallback
+        )
+      }
+    />
+  );
+}
 
 /**
  * A unified diff split into commits and their files, or null when the text is
@@ -418,7 +475,7 @@ function wrappedLines(contents: string): ReactNode {
           : wrapLineStyle(line)
       }
     >
-      <span aria-hidden style={WRAP_MARKER_STYLE} />
+      <WrapMarker />
       {index < lines.length - 1 ? `${line}\n` : line}
     </span>
   ));
@@ -559,20 +616,6 @@ export function LoadingCodeFallback({
     />
   );
 }
-
-// The view while pierre has drawn no line of it: laid out, since pierre
-// measures itself, at the width it will have, but over its stand-in, so the
-// block is one block tall throughout. As pierre mounts it adds elements and
-// reads their heights back in turn, two or three times a view, and each read
-// had the browser lay the whole page out again: 15 ms in a document of
-// thousands of paragraphs, for each of its hundred blocks (UI-551). A box
-// whose size and layout are its own keeps that inside it.
-const MOUNTING = {
-  position: "absolute",
-  inset: 0,
-  visibility: "hidden",
-  contain: "strict",
-} satisfies CSSProperties;
 
 // Keyed by the div CodeView renders into, so the module-level onPostRender
 // below can find which block a failed <diffs-container> belongs to. A WeakMap
@@ -841,12 +884,7 @@ function fenceDiffOptions(
  * land on the same plain text rather than on React's error screen.
  */
 class CodeViewBoundary extends Component<
-  {
-    contents: string;
-    lineNumbers?: boolean;
-    className?: string;
-    children: ReactNode;
-  },
+  { plain: () => ReactNode; children: ReactNode },
   { failed: boolean }
 > {
   state = { failed: false };
@@ -860,16 +898,7 @@ class CodeViewBoundary extends Component<
   }
 
   render() {
-    if (this.state.failed) {
-      return (
-        <PlainView
-          contents={this.props.contents}
-          lineNumbers={this.props.lineNumbers}
-          className={this.props.className}
-        />
-      );
-    }
-    return this.props.children;
+    return this.state.failed ? this.props.plain() : this.props.children;
   }
 }
 
@@ -1109,19 +1138,18 @@ export function CodeBlock({
   // Highlighting fails per grammar rather than per input, so a block that has
   // gone plain stays plain: re-arming it would only repeat the same failure.
   // An empty one has nothing for pierre to draw, which never says it has.
+  const plainView = () => (
+    <PlainView
+      contents={shown}
+      lineNumbers={lineNumbers}
+      className={className}
+    />
+  );
   const block =
     degraded || shown === "" ? (
-      <PlainView
-        contents={shown}
-        lineNumbers={lineNumbers}
-        className={className}
-      />
+      plainView()
     ) : (
-      <CodeViewBoundary
-        contents={shown}
-        lineNumbers={lineNumbers}
-        className={className}
-      >
+      <CodeViewBoundary plain={plainView}>
         <NearCodeView
           filename={filename}
           contents={shown}
@@ -1178,7 +1206,6 @@ function FenceDiff({
     [filename, after],
   );
   const [degraded, setDegraded] = useState(false);
-  const [ready, setReady] = useState(after === "");
   const filenameRef = useRef(filename);
   filenameRef.current = filename;
   const warned = useRef(false);
@@ -1195,7 +1222,6 @@ function FenceDiff({
       }
       setDegraded(true);
     });
-    READY_HANDLERS.set(node, () => setReady(true));
     // A warm pierre cache can synchronously render and emitPostRender from
     // the child's ref before this parent ref registers its handlers. Replay
     // any state already present in the shadow root so that signal is not lost.
@@ -1205,24 +1231,37 @@ function FenceDiff({
       handlePostRender(container);
     }
   }, []);
-  if (degraded) return <PlainView contents={after} />;
-  return (
-    <div
-      ref={containerRef}
-      data-slot={slotOf("code-block-view")}
-      className={VIEW}
-    >
-      <CodeViewBoundary contents={after}>
-        {!ready && <LoadingCodeFallback contents={after} />}
-        <div style={ready ? undefined : { visibility: "hidden" }}>
-          <LazyMultiFileDiff
-            oldFile={oldFile}
-            newFile={newFile}
-            options={options}
-          />
-        </div>
-      </CodeViewBoundary>
+  const standIn = (comparison: Comparison) => (
+    <DiffStandIn
+      oldFile={oldFile}
+      newFile={newFile}
+      options={options}
+      comparison={comparison}
+      hang
+    />
+  );
+  // For good, so nothing moves and the reader keeps both versions.
+  const plain = () => (
+    <div data-slot={slotOf("code-block-view")} className={VIEW}>
+      {standIn(compare(oldFile.contents, newFile.contents))}
     </div>
+  );
+  if (degraded) return plain();
+  return (
+    <CodeViewBoundary plain={plain}>
+      <div
+        ref={containerRef}
+        data-slot={slotOf("code-block-view")}
+        className={VIEW}
+      >
+        <DrawnDiff
+          oldFile={oldFile}
+          newFile={newFile}
+          options={options}
+          standIn={standIn}
+        />
+      </div>
+    </CodeViewBoundary>
   );
 }
 
@@ -1404,9 +1443,10 @@ export function PatchFiles({
     },
     [onceFree],
   );
-  if (degraded) return <PlainView contents={text} className={className} />;
+  const plainView = () => <PlainView contents={text} className={className} />;
+  if (degraded) return plainView();
   return (
-    <CodeViewBoundary contents={text} className={className}>
+    <CodeViewBoundary plain={plainView}>
       <div ref={nearRef} data-slot={slotOf("code-block-view")} className={VIEW}>
         {!ready && standIn}
         {near && patches !== null && (

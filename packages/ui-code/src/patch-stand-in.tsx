@@ -2,10 +2,10 @@ import "#base/patch-view.css";
 import "#look/patch-view.css";
 import { slotOf } from "@orz/ui/names";
 import { type ReactNode, useMemo } from "react";
+import { DiffRows } from "./diff-rows.tsx";
 import { partClass } from "./names.ts";
 import type { OutlineRow } from "./patch-outline.ts";
 import { STAND_IN_LINES, useServed } from "./stand-in.ts";
-import { WRAP_MARKER_STYLE, wrapLineStyle } from "./wrap-indent.ts";
 
 /** An item of a patch, a commit's message or a file's diff, as it stands before pierre draws it. */
 export interface StandInItem {
@@ -22,77 +22,8 @@ const LIST = partClass("patch-view-stand-in-list");
 const ITEM = partClass("patch-view-stand-in-item");
 const HEADER = partClass("patch-view-stand-in-header");
 const MESSAGE = partClass("patch-view-stand-in-message");
-const ROWS = partClass("patch-view-stand-in-rows");
-const GAP = partClass("patch-view-stand-in-gap");
-const GAP_TEXT = partClass("patch-view-stand-in-gap-text");
-// By what the row is, once for the module: a patch draws up to 500 rows of each, and on a server
-// every one.
-const NUMBER = {
-  context: partClass("patch-view-stand-in-number", { kind: "context" }),
-  addition: partClass("patch-view-stand-in-number", { kind: "addition" }),
-  deletion: partClass("patch-view-stand-in-number", { kind: "deletion" }),
-} as const;
-const LINE = {
-  context: partClass("patch-view-stand-in-line", { kind: "context" }),
-  addition: partClass("patch-view-stand-in-line", { kind: "addition" }),
-  deletion: partClass("patch-view-stand-in-line", { kind: "deletion" }),
-} as const;
-const END = {
-  context: partClass("patch-view-stand-in-end", { kind: "context" }),
-  addition: partClass("patch-view-stand-in-end", { kind: "addition" }),
-  deletion: partClass("patch-view-stand-in-end", { kind: "deletion" }),
-} as const;
 
-function Row({ row }: { row: OutlineRow }) {
-  if (row.kind === "gap") {
-    return (
-      <span data-slot={slotOf("patch-view-stand-in-gap")} className={GAP}>
-        <span
-          data-slot={slotOf("patch-view-stand-in-gap-text")}
-          className={GAP_TEXT}
-        >
-          {row.lines} unmodified {row.lines === 1 ? "line" : "lines"}
-        </span>
-      </span>
-    );
-  }
-  if (row.kind === "no-newline") {
-    return (
-      <>
-        <span
-          data-slot={slotOf("patch-view-stand-in-number")}
-          aria-hidden
-          className={NUMBER[row.of]}
-        />
-        <span
-          data-slot={slotOf("patch-view-stand-in-end")}
-          className={END[row.of]}
-        >
-          No newline at end of file
-        </span>
-      </>
-    );
-  }
-  return (
-    <>
-      <span
-        data-slot={slotOf("patch-view-stand-in-number")}
-        aria-hidden
-        className={NUMBER[row.kind]}
-      >
-        {row.number}
-      </span>
-      <span
-        data-slot={slotOf("patch-view-stand-in-line")}
-        className={LINE[row.kind]}
-        style={wrapLineStyle(row.text)}
-      >
-        <span aria-hidden style={WRAP_MARKER_STYLE} />
-        {`${row.text}\n`}
-      </span>
-    </>
-  );
-}
+const LAYOUT = { overflow: "wrap", hang: true, numbers: true } as const;
 
 /**
  * A patch as pierre will draw it, but for its colours: what shows until pierre has, and for as
@@ -145,18 +76,7 @@ export function PatchStandIn({
               </pre>
             )}
             {rows.length > 0 && (
-              <div
-                data-slot={slotOf("patch-view-stand-in-rows")}
-                className={ROWS}
-                style={{
-                  gridTemplateColumns: `calc(${digits}ch + 3ch + 2px) minmax(0, 1fr)`,
-                }}
-              >
-                {rows.map((row, index) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: a row is its position
-                  <Row key={index} row={row} />
-                ))}
-              </div>
+              <DiffRows {...LAYOUT} rows={rows} digits={digits} />
             )}
           </div>
         ))}

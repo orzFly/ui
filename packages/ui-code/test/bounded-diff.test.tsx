@@ -1,9 +1,11 @@
 import * as pierre from "@pierre/diffs";
 import { type FileDiffMetadata, parseDiffFromFile } from "@pierre/diffs";
 import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import type { ComponentProps } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { boundedDiff, wholeFileDiff } from "../src/bounded-diff.tsx";
 import { PIERRE_DIFF_CSS } from "../src/diff-css.ts";
+import { compare } from "../src/diff-outline.ts";
 import { MAX_EDITS } from "../src/edit-path.ts";
 
 const file = (contents: string) => ({ name: "a.ts", contents });
@@ -17,10 +19,12 @@ type Handed = {
     theme?: unknown;
     lineDiffType?: string;
     parseDiffOptions?: { preferredDiffLib?: string; context?: number };
+    onPostRender?: (...args: unknown[]) => void;
   };
+  style?: { visibility?: string; color?: string };
 };
 const handed: { compared?: Handed; whole?: Handed } = {};
-const Diff = boundedDiff(pierre, {
+const Bounded = boundedDiff(pierre, {
   MultiFileDiff: ((props: Handed) => {
     handed.compared = props;
     return <div data-testid="compared" />;
@@ -30,6 +34,32 @@ const Diff = boundedDiff(pierre, {
     return <div data-testid="whole" />;
   }) as never,
 });
+
+/** The diff as `LazyMultiFileDiff` has it drawn, how far apart the files are worked out before it. */
+function Diff({
+  waiting = false,
+  onDrawn = () => {},
+  ...props
+}: Omit<
+  ComponentProps<typeof Bounded>,
+  "far" | "alike" | "waiting" | "onDrawn"
+> &
+  Partial<ComponentProps<typeof Bounded>>) {
+  const { far, path } = compare(
+    props.oldFile?.contents ?? null,
+    props.newFile?.contents ?? null,
+    props.options?.parseDiffOptions,
+  );
+  return (
+    <Bounded
+      {...props}
+      far={far}
+      alike={path.every(({ kind }) => kind === "same")}
+      waiting={waiting}
+      onDrawn={onDrawn}
+    />
+  );
+}
 
 afterEach(() => {
   handed.compared = undefined;
@@ -59,7 +89,70 @@ describe("a diff of two files", () => {
       parseDiffOptions: { preferredDiffLib: "@pierre/patches", context: 2 },
       // The caller's after ours, so it wins.
       unsafeCSS: `${PIERRE_DIFF_CSS}[data-line] { color: red; }`,
+      onPostRender: expect.any(Function),
     });
+  });
+
+  it("is laid out unseen until pierre has drawn a row, and then says so, after the caller's own handler", () => {
+    const onDrawn = vi.fn();
+    const onPostRender = vi.fn();
+    const draw = (waiting: boolean) => (
+      <Diff
+        oldFile={file("a\n")}
+        newFile={file("b\n")}
+        style={{ color: "red" }}
+        options={{ onPostRender } as never}
+        waiting={waiting}
+        onDrawn={onDrawn}
+      />
+    );
+    const { rerender } = render(draw(true));
+    expect(handed.compared?.style).toMatchObject({
+      color: "red",
+      visibility: "hidden",
+      position: "absolute",
+    });
+    const container = document.createElement("div");
+    const shadow = container.attachShadow({ mode: "open" });
+    const post = handed.compared?.options?.onPostRender;
+    post?.(container, {}, "mount");
+    expect(onPostRender).toHaveBeenCalledWith(container, {}, "mount");
+    expect(onDrawn).not.toHaveBeenCalled();
+    shadow.innerHTML = "<pre><div data-line></div></pre>";
+    post?.(container, {}, "unmount");
+    expect(onDrawn).not.toHaveBeenCalled();
+    post?.(container, {}, "update");
+    expect(onDrawn).toHaveBeenCalledOnce();
+    rerender(draw(false));
+    expect(handed.compared?.style).toEqual({ color: "red" });
+  });
+
+  it("is drawn once pierre is done with two files alike, which have no row", () => {
+    const onDrawn = vi.fn();
+    render(
+      <Diff
+        oldFile={file("a\n")}
+        newFile={file("a\n")}
+        waiting
+        onDrawn={onDrawn}
+      />,
+    );
+    const container = document.createElement("div");
+    container.attachShadow({ mode: "open" });
+    handed.compared?.options?.onPostRender?.(container, {}, "mount");
+    expect(onDrawn).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the note to what stands in for it until it is drawn", () => {
+    render(
+      <Diff
+        oldFile={file(lines("a", MAX_EDITS))}
+        newFile={file(lines("b", MAX_EDITS))}
+        waiting
+      />,
+    );
+    expect(screen.getByTestId("whole")).not.toBeNull();
+    expect(screen.queryByText(NOTE)).toBeNull();
   });
 
   it("compares as far as the limit, and past it shows the old text, then the new", () => {
