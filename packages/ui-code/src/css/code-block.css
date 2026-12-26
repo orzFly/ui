@@ -68,10 +68,14 @@
 }
 
 @layer orz.context {
-  /* In a frame, or in the block that carries Copy, the ground is there already. */
-  :is(.orz-code-block, .orz-code-block-view) .orz-code-block-view,
+  /* In a frame, or in the block that carries Copy, the ground is there already. In a frame it keeps
+     the block's corners: a changed line, or a patch's row pinned to the top, is painted over the
+     ones a lid cuts. */
   .orz-frame .orz-code-block,
   .orz-frame .orz-code-block-view {
+    @apply rounded-(--orz-radius-frame) border-0 bg-transparent bg-none shadow-none;
+  }
+  :is(.orz-code-block, .orz-code-block-view) .orz-code-block-view {
     @apply rounded-none border-0 bg-transparent bg-none shadow-none;
   }
   /* The viewer is a dialog, lighter than a card on dark: the pane is a card's ground across. */
