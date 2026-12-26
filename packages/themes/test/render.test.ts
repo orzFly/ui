@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  builtinThemes,
   defaultTheme,
   GROUND_NAMES,
   groundOf,
@@ -8,9 +9,14 @@ import {
   renderDeclarations,
   renderTerminalDeclarations,
   resolvePalette,
+  schemesOf,
   TERMINAL_TOKEN_NAMES,
   TOKEN_NAMES,
+  variantsOf,
 } from "../src/index.ts";
+import { BOUND_CHROMA } from "../src/inks.ts";
+import { contrast, srgb } from "../src/rgb.ts";
+import { labOfLch, labOfValue } from "../src/tag.ts";
 import { terminal, tokens } from "./fixtures.ts";
 
 describe("renderDeclarations", () => {
@@ -92,7 +98,32 @@ describe("inksOf", () => {
       "destructive-ink": dark.destructive,
       "success-ink": dark.success,
       "warning-ink": dark.warning,
+      "ink-bound": "0.94",
     });
+  });
+
+  it("bounds the lightness of a colour of any hue to where it reads on a card", () => {
+    for (const theme of builtinThemes)
+      for (const scheme of schemesOf(theme))
+        for (const { id } of variantsOf(theme)) {
+          const at = resolvePalette(theme, scheme, id)?.tokens;
+          if (at === undefined) continue;
+          const bound = Number(inksOf(at, scheme)["ink-bound"]);
+          const card = srgb(labOfValue(at.card));
+          const least = (l: number) =>
+            Math.min(
+              ...Array.from({ length: 36 }, (_, i) =>
+                contrast(
+                  srgb(labOfLch([l, BOUND_CHROMA[scheme], i * 10])),
+                  card,
+                ),
+              ),
+            );
+          const name = `${theme.id} ${scheme} ${id} ${bound}`;
+          expect(least(bound), name).toBeGreaterThanOrEqual(4.5);
+          // And not much further: a card lit or washed takes a little of the ratio.
+          expect(least(bound), name).toBeLessThan(6);
+        }
   });
 });
 

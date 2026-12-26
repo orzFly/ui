@@ -22,11 +22,70 @@
    modes are in the menu and not in the box; beside a count, the menu's button is as wide as it
    holds. The browser's own clear button never shows: the box draws one.
 
-   In a viewer the view fills the pane. */
+   In a viewer the view fills the pane.
+
+   The look's own tokens stand here, on the page and on each root of its own: the ground a log is
+   read on and its inks. They are the page's: the card's colour, its ink and its tags' colours, and
+   the lightness a run's colour is held between, as far as the palette's blocks ask for any hue to read
+   at 4.5:1 there (`--orz-ink-bound`, test/view/ink.test.ts). Where the reader picked a terminal theme of its own
+   (`data-terminal-theme`), someone who keeps a dark terminal under a light page, they are that
+   terminal's, and its colours are drawn as they come. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
 @reference "../../../ui/src/css/shared/put-away.css";
+
+@layer orz.tokens {
+  :root,
+  [data-orz-theme-root]:where([data-theme]) {
+    --orz-log-ground: var(--orz-card);
+    --orz-log-ink: var(--orz-foreground);
+    --orz-log-quiet: var(--orz-muted-foreground-raised);
+    --orz-log-selection: var(--orz-selection);
+    --orz-log-ink-least: 0;
+    --orz-log-ink-most: var(--orz-ink-bound);
+    --orz-log-chroma-most: 0.16;
+    --orz-log-fatal: var(--orz-destructive-ink);
+    --orz-log-error: var(--orz-tag-red);
+    --orz-log-warn: var(--orz-tag-orange);
+    --orz-log-info: var(--orz-tag-teal);
+    --orz-log-debug: var(--orz-tag-blue);
+  }
+  .dark {
+    --orz-log-ink-least: var(--orz-ink-bound);
+    --orz-log-ink-most: 1;
+    --orz-log-chroma-most: 0.14;
+    /* Drawn on a wash of themselves, which on dark is lighter than the card. */
+    --orz-log-error: color-mix(
+      in oklab,
+      var(--orz-tag-red),
+      var(--orz-foreground) 20%
+    );
+    --orz-log-warn: color-mix(
+      in oklab,
+      var(--orz-tag-orange),
+      var(--orz-foreground) 20%
+    );
+  }
+  [data-terminal-theme] {
+    --orz-log-ground: var(--orz-terminal-background);
+    --orz-log-ink: var(--orz-terminal-foreground);
+    --orz-log-quiet: color-mix(
+      in oklab,
+      var(--orz-terminal-foreground) 60%,
+      var(--orz-terminal-background)
+    );
+    --orz-log-selection: var(--orz-terminal-selection);
+    --orz-log-ink-least: 0;
+    --orz-log-ink-most: 1;
+    --orz-log-chroma-most: 1;
+    --orz-log-fatal: var(--orz-ansi-bright-red);
+    --orz-log-error: var(--orz-ansi-red);
+    --orz-log-warn: var(--orz-ansi-yellow);
+    --orz-log-info: var(--orz-ansi-green);
+    --orz-log-debug: var(--orz-ansi-blue);
+  }
+}
 
 @layer orz.base {
   :is(.orz-ansi-lid, .orz-ansi-view-head) {

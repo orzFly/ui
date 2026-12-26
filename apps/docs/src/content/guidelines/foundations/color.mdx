@@ -124,8 +124,8 @@ page, a card, a menu, a field and an editor alike. The base layer sets it once, 
 `::selection` alone in what you build; a coloured span, a link or a muted line turns
 `selection-foreground` while selected, so the selection reads as one run. The fill stands off the
 page, the cards, the popovers, `muted` and the sidebar, and its text keeps 4.5:1 on it. A terminal
-is the exception: an ANSI log and a cast player select in `terminal-selection` and keep their ANSI
-colours, as a terminal does.
+is the exception: a cast player, and a log under a terminal theme the user picked, select in
+`terminal-selection`, and either keeps the text's ANSI colours, as a terminal does.
 
 ## Lines and focus
 
@@ -294,9 +294,17 @@ word from you. On a raised surface of your own, set the same.
 
 ## Terminal colours
 
-A terminal, an ANSI log and a cast player draw from their own tokens: a background, foreground,
-cursor and selection, and the sixteen ANSI colours. They follow the UI theme unless the user picks
-a terminal theme of their own, so use them for terminal output only.
+A terminal and a cast player draw from their own tokens: a background, foreground, cursor and
+selection, and the sixteen ANSI colours. They follow the UI theme unless the user picks a terminal
+theme of their own, so use them for terminal output only.
+
+A log takes its sixteen colours from them too, but it is read as code is, on a card in the page's own
+ink. A colour made for a terminal's black would not read there, so each is held to the lightness that
+does, its hue kept. Where the user has picked a terminal theme, a dark terminal under a light page
+say, the log is drawn on that terminal's ground, in its colours as they come.
+
+A colour that comes from data, a program's or one a person picked, can be held the same way: as light
+as `--orz-ink-bound` on a dark theme, or as dark as it on a light one, any hue reads on a card.
 
 <TokenSwatches
   tokens={[

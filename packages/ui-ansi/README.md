@@ -1,7 +1,7 @@
 # @orz/ui-ansi
 
-Text with ANSI escape sequences, such as CI logs, `ls --color` or `git diff --color`, drawn in the
-active `@orz/ui` terminal colours, and plain logs, with each line coloured and filterable by its log
+Text with ANSI escape sequences, such as CI logs, `ls --color` or `git diff --color`, in the
+active `@orz/ui` terminal's sixteen colours, and plain logs, with each line coloured and filterable by its log
 level. The package contributes two renderers to `@orz/ui-content`'s registry, so an
 ```` ```ansi ```` or ```` ```log ```` fence in `@orz/ui-markdown` and an `.ansi` or `.log` file in a
 viewer are drawn without importing this package from either. Its parser and level detector have no
@@ -35,6 +35,13 @@ that loads its stylesheets itself imports `styles.css`. The look, `ansi-view`, i
 app's own classes, so a class passed through `className`, and any rule of the app's for a part
 (`.orz-ansi-view-row`), wins over it in every state. `orz({ unstyled: ["ansi-view"] })` from
 `@orz/ui/vite` turns it off and leaves the grid: the rows, the gutter and the scroller.
+
+A log is drawn on a block in the page's inks, as code is. What it reads is the look's own tokens,
+`--orz-log-ground`, `--orz-log-ink`, `--orz-log-quiet`, `--orz-log-selection` and one for each level, on
+the page's root and on any root of its own. A colour a run brings is held between
+`--orz-log-ink-least` and `--orz-log-ink-most` in lightness, so it reads on the block, its hue kept.
+Where the user picked a terminal theme (`data-terminal-theme`), all of them are that terminal's, and
+its colours are drawn as they come.
 
 A run's own colours are handed to the look as `--orz-ansi-run-fg` and `--orz-ansi-run-bg` on its
 `.orz-ansi-view-run`, not set, so a level's word and a search's match are drawn over them. A rule of

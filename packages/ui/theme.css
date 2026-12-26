@@ -1554,12 +1554,15 @@
   /* The words that read where a token's own colour does not, which CSS cannot
      measure: what @orz/themes' inksOf works out, written beside the tokens as
      well. What is raised off the page, a popover, a hovered or a picked row,
-     hands its quiet words down as --orz-muted-foreground. */
+     hands its quiet words down as --orz-muted-foreground. The last is no
+     colour but a lightness, the darkest (on dark, the lightest) a colour no
+     theme names has to be to read on a card, whatever its hue. */
   --orz-muted-foreground-raised: #5b5b57;
   --orz-primary-ink: #3c3c39;
   --orz-destructive-ink: #c00e2c;
   --orz-success-ink: #116e37;
   --orz-warning-ink: #8a5200;
+  --orz-ink-bound: 0.495;
   /* The terminal and ANSI-escape surfaces: VS Code Light+ / Dark+ defaults,
      on the card a log or a recording is read in, and this palette's own
      foreground. */
@@ -1640,6 +1643,7 @@
   --orz-destructive-ink: oklch(0.75 0.15 22);
   --orz-success-ink: oklch(0.74 0.15 150);
   --orz-warning-ink: oklch(0.8 0.14 75);
+  --orz-ink-bound: 0.725;
   --orz-terminal-background: #0f0f11;
   --orz-terminal-foreground: #ebebed;
   --orz-terminal-cursor: #ebebed;

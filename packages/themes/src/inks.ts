@@ -1,7 +1,7 @@
 import type { Lab } from "./rgb.ts";
 import { reads, settled } from "./settle.ts";
 import { type SurfaceTokens, surfacesOf } from "./surfaces.ts";
-import { labOfValue, mixOklab } from "./tag.ts";
+import { labOfLch, labOfValue, mixOklab } from "./tag.ts";
 import type { ColorScheme, Tokens } from "./types.ts";
 
 /** The custom properties `inksOf` writes, in the order it writes them. */
@@ -11,6 +11,7 @@ export const INK_NAMES = [
   "destructive-ink",
   "success-ink",
   "warning-ink",
+  "ink-bound",
 ] as const;
 
 export type InkName = (typeof INK_NAMES)[number];
@@ -21,6 +22,41 @@ const TEXT = 4.5;
 /** The share of a status colour in the tint its own words may sit on. */
 const TINT = 0.13;
 
+/** The share of one in the wash a log lays under a line that calls for something, and a little over. */
+const WASH = 0.08;
+
+/** The chroma a colour is taken down to at its bound: past it red and blue leave sRGB far behind. */
+export const BOUND_CHROMA = { light: 0.16, dark: 0.14 } as const;
+
+/** The lightness it is where a palette's grounds cannot be read, which holds in every built-in one. */
+const WIDEST = { light: "0.44", dark: "0.94" } as const;
+
+/**
+ * How light on a dark side, or how dark on a light one, a colour of any hue has to be to read on a
+ * block, under the pointer too and washed in a status's colour: an OKLCH lightness.
+ */
+function boundOf(grounds: readonly Lab[], scheme: ColorScheme): string {
+  const chroma = BOUND_CHROMA[scheme];
+  const hues = Array.from({ length: 24 }, (_, i) => i * 15);
+  const holds = (l: number) => {
+    const read = reads(TEXT, grounds);
+    return hues.every((h) =>
+      [chroma, chroma / 2, 0].every((c) => read(labOfLch([l, c, h]))),
+    );
+  };
+  // In steps of 0.005, from the side's far end: the last that holds before one that does not.
+  const at = (step: number) =>
+    scheme === "dark" ? 1 - step * 0.005 : step * 0.005;
+  let low = 0;
+  let high = 200;
+  while (high - low > 1) {
+    const mid = (low + high) >> 1;
+    if (holds(at(mid))) low = mid;
+    else high = mid;
+  }
+  return String(Number(at(low).toFixed(3)));
+}
+
 /**
  * The words a side draws where a token's own colour falls short of 4.5:1. The
  * primary and a status's colour fill a button as the theme publishes them, and
@@ -28,6 +64,8 @@ const TINT = 0.13;
  * `destructive-ink` and the like, the same colour stepped until it reads there. The quiet words of a popover, of a row under
  * the pointer and of a picked one are `muted-foreground-raised`, as those lie
  * higher than the page. Each is as the theme has it where that reads already.
+ * `ink-bound` is no colour but a lightness, for a colour no theme names, a log's
+ * or one a person picked: held to it, whatever its hue, it reads on a card.
  *
  * They are worked out here, beside the tokens, as CSS cannot measure a ratio.
  * Where a token is written in a form this cannot read (a custom theme's
@@ -61,6 +99,14 @@ export function inksOf(
       );
     const status = (name: "destructive" | "success" | "warning") =>
       written(name, mixOklab(on.block, labOfValue(tokens[name]), TINT));
+    const inks = {
+      destructive: status("destructive"),
+      success: status("success"),
+      warning: status("warning"),
+    };
+    const washed = [inks.destructive, inks.warning].map((ink) =>
+      mixOklab(on.block, labOfValue(ink), WASH),
+    );
     return {
       "muted-foreground-raised": settled(
         tokens["muted-foreground"],
@@ -69,9 +115,10 @@ export function inksOf(
       ),
       // A link and a query's keyword are read in a lit and a picked row too.
       "primary-ink": written("primary", on.hover, on.chosen, on.lit),
-      "destructive-ink": status("destructive"),
-      "success-ink": status("success"),
-      "warning-ink": status("warning"),
+      "destructive-ink": inks.destructive,
+      "success-ink": inks.success,
+      "warning-ink": inks.warning,
+      "ink-bound": boundOf([on.block, on.hover, ...washed], scheme),
     };
   } catch {
     return {
@@ -80,6 +127,7 @@ export function inksOf(
       "destructive-ink": tokens.destructive,
       "success-ink": tokens.success,
       "warning-ink": tokens.warning,
+      "ink-bound": WIDEST[scheme],
     };
   }
 }

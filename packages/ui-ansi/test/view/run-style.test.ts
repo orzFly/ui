@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { AnsiStyle } from "../../src/parse/types.ts";
 import { createStyleCache, styleToCss } from "../../src/view/run-style.ts";
 
-const FG = "var(--orz-terminal-foreground)";
-const BG = "var(--orz-terminal-background)";
+const FG = "var(--orz-log-ink)";
+const BG = "var(--orz-log-ground)";
 
 describe("styleToCss", () => {
   it("leaves the empty style to inherit the block's defaults", () => {

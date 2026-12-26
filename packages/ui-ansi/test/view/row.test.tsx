@@ -271,62 +271,64 @@ describe("a run's colours", () => {
   const drawnIn = (run: HTMLElement) =>
     ["color", "background-color"].map((property) =>
       partCascaded(run, property)?.replace(
-        /var\((--orz-ansi-run-[fb]g), (.*)\)$/,
+        /^var\((--orz-ansi-run-[fb]g), (.*)\)$/,
         (_, name, otherwise) => run.style.getPropertyValue(name) || otherwise,
       ),
     );
+  const property = (run: HTMLElement, name: string) =>
+    partCascaded(run, name)?.replace(/\s+/g, " ") ?? "";
 
-  it("are its own, or the row's ink on no ground", () => {
+  it("are its own, held to what reads on the log's ground, or the row's ink on no ground", () => {
     const { fragments } = renderLine("plain \x1b[31;44mboth");
-    expect(fragments.map(drawnIn)).toEqual([
-      ["inherit", "transparent"],
-      ["var(--orz-ansi-red)", "var(--orz-ansi-blue)"],
-    ]);
+    const [plain, both] = fragments as HTMLElement[];
+    // With a ground of its own a run keeps the pair, else its colour held, else the row's ink.
+    const chain = "var(--orz-log-run-on, var(--orz-log-run, inherit))";
+    expect(drawnIn(plain)).toEqual([chain, "transparent"]);
+    expect(drawnIn(both)).toEqual([chain, "var(--orz-ansi-blue)"]);
+    expect(property(both, "--orz-log-run")).toBe(
+      "oklch(from var(--orz-ansi-run-fg) clamp(var(--orz-log-ink-least), l, var(--orz-log-ink-most)) min(c, var(--orz-log-chroma-most)) h)",
+    );
+    // All of its first colour, and no value at all without a ground to name.
+    expect(property(both, "--orz-log-run-on")).toMatch(
+      /^color-mix\(in oklab, var\( ?--orz-ansi-run-fg, .*\) 100%, var\(--orz-ansi-run-bg\) ?\)$/,
+    );
   });
 
-  it("are the level's on its word, inverted on a fatal line, under a colour the word brings", () => {
+  it("are the level's on its word, and stand reversed on it on a fatal line", () => {
     const word = (source: string) =>
       drawnIn(renderLine(source, { detect: true }).fragments[0] as HTMLElement);
-    expect(word("ERROR down")).toEqual(["var(--orz-log-level)", "transparent"]);
-    expect(word("FATAL down")).toEqual([
-      "var(--orz-terminal-background)",
-      "var(--orz-log-level)",
+    // A word the line dims is drawn in the colour that brings.
+    expect(word("ERROR down")).toEqual([
+      "var(--orz-log-run, var(--orz-log-level))",
+      "transparent",
     ]);
-    // Dim is no colour of the line's (`data-coloured`), yet the word is drawn in it.
-    expect(word("\x1b[2mERROR\x1b[0m down")[0]).toMatch(/^color-mix\(in oklab/);
-    expect(word("\x1b[2mFATAL\x1b[0m down")).toEqual([
-      expect.stringMatching(/^color-mix\(in oklab/),
-      "var(--orz-log-level)",
-    ]);
+    const fatal = ["var(--orz-color-groove)", "var(--orz-destructive-ink)"];
+    expect(word("FATAL down")).toEqual(fatal);
+    expect(word("\x1b[2mFATAL\x1b[0m down")).toEqual(fatal);
   });
 
-  it("give way to a match's: its wash under the run's ink, the current one over both", () => {
-    const wash = "color-mix(in srgb, var(--orz-ansi-yellow) 40%, transparent)";
-    const current = [
-      "var(--orz-terminal-background)",
-      "var(--orz-ansi-yellow)",
-    ];
+  it("give way to a match's, selected text, and the current one's, the primary", () => {
+    const match = ["var(--orz-selection-foreground)", "var(--orz-selection)"];
+    const current = ["var(--orz-primary-foreground)", "var(--orz-primary)"];
     const at = (source: string, now: boolean) =>
-      drawnIn(
-        renderLine(source, { detect: true, marks: [[0, 3, now]] })
-          .fragments[0] as HTMLElement,
-      );
-    expect(at("\x1b[31;44mred on blue", false)).toEqual([
-      "var(--orz-ansi-red)",
-      wash,
-    ]);
-    expect(at("\x1b[31;44mred on blue", true)).toEqual(current);
-    // In a level's word the match takes the row's ink, not the level's.
-    expect(at("ERROR down", false)).toEqual(["inherit", wash]);
-    expect(at("FATAL down", false)).toEqual(["inherit", wash]);
-    expect(at("FATAL down", true)).toEqual(current);
+      renderLine(source, { detect: true, marks: [[0, 3, now]] })
+        .fragments[0] as HTMLElement;
+    for (const source of ["plain", "\x1b[31;44mred on blue", "ERROR down"]) {
+      expect(drawnIn(at(source, false)), source).toEqual(match);
+      expect(drawnIn(at(source, true)), source).toEqual(current);
+    }
+    // A fatal word keeps its ground, and is underlined where the search found it.
+    const fatal = at("FATAL down", false);
+    expect(drawnIn(fatal)[1]).toBe("var(--orz-destructive-ink)");
+    expect(partCascaded(fatal, "text-decoration-line")).toBe("underline");
+    expect(drawnIn(at("FATAL down", true))).toEqual(current);
   });
 
-  it("are dimmed on the row for debug and trace, but not on a line with its own", () => {
+  it("are quiet on the row for debug and trace, but not on a line with its own", () => {
     const ink = (source: string) =>
       partCascaded(renderLine(source, { detect: true }).row, "color");
-    expect(ink("DEBUG x")).toMatch(/^color-mix\(in oklab/);
-    expect(ink("TRACE x")).toMatch(/^color-mix\(in oklab/);
+    expect(ink("DEBUG x")).toBe("var(--orz-log-quiet)");
+    expect(ink("TRACE x")).toBe("var(--orz-log-quiet)");
     expect(ink("INFO x")).toBeUndefined();
     expect(ink("DEBUG \x1b[32mx")).toBeUndefined();
   });

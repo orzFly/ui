@@ -2,8 +2,9 @@ import type { CSSProperties } from "react";
 import { PALETTE_NAMES, xterm256 } from "../parse/palette.ts";
 import type { AnsiColor, AnsiStyle, UnderlineStyle } from "../parse/types.ts";
 
-const FOREGROUND = "var(--orz-terminal-foreground)";
-const BACKGROUND = "var(--orz-terminal-background)";
+// The log's own ink and ground (css/ansi-view.base.css): the page's, or a picked terminal theme's.
+const FOREGROUND = "var(--orz-log-ink)";
+const BACKGROUND = "var(--orz-log-ground)";
 
 const DECORATION_STYLE: Record<
   UnderlineStyle,

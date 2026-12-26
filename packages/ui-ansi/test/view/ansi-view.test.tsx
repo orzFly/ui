@@ -108,10 +108,10 @@ describe("AnsiView runs", () => {
       />,
     );
     const inv = styleOf(spanWithText(container, "inv"));
-    expect(inv).toContain("var(--orz-terminal-background)");
-    expect(inv).toContain("var(--orz-terminal-foreground)");
+    expect(inv).toContain("var(--orz-log-ground)");
+    expect(inv).toContain("var(--orz-log-ink)");
     const dim = styleOf(spanWithText(container, "dim"));
-    expect(dim).toContain("color-mix(in oklab, var(--orz-terminal-foreground)");
+    expect(dim).toContain("color-mix(in oklab, var(--orz-log-ink)");
     expect(dim).not.toContain("opacity");
     expect(styleOf(spanWithText(container, "hid"))).toContain("transparent");
   });
@@ -597,9 +597,7 @@ describe("AnsiView gutter never reaches copied text", () => {
       }
       const gutter = container.querySelector("[data-gutter]") as Element;
       expect(partCascaded(gutter, "user-select")).toBe("none");
-      expect(partCascaded(gutter, "color")).toBe(
-        "var(--orz-ansi-bright-black)",
-      );
+      expect(partCascaded(gutter, "color")).toBe("var(--orz-log-quiet)");
       // A whole-view selection's DOM text equals the model's lines.
       const drawn = rows(container as HTMLElement)
         .map((r) => textOf(r).textContent)
@@ -751,9 +749,9 @@ describe("AnsiView chrome details", () => {
     const root = container.firstElementChild as HTMLElement;
     expect(root.dataset.slot).toBe("content-frame");
     expect(readPart(root, "ansi-view")).not.toBeNull();
-    // Over the frame's own ground.
-    expect(partCascaded(root, "background-color")).toBe(
-      "var(--orz-terminal-background)",
+    // The ground a log is read on is drawn on what scrolls, inside the frame's edge.
+    expect(partCascaded(screen.getByRole("region"), "background-color")).toBe(
+      "var(--orz-log-ground)",
     );
     expect(partCascaded(root, "display")).toBe("flex");
     const header = screen.getByRole("toolbar", { name: "build.log" });
@@ -872,7 +870,7 @@ describe("AnsiView chrome details", () => {
     expect(partCascaded(root, "--tw-leading")).toBeUndefined();
   });
 
-  it("search box draws a field's edge and rings while its input has focus", () => {
+  it("search box is a field's well and rings while its input has focus", () => {
     const { container } = render(
       <AnsiView chrome="file" filename="a.log" text="x" />,
     );
@@ -883,7 +881,7 @@ describe("AnsiView chrome details", () => {
     const boxWithFocusOn = (role: string, name: string) => {
       const inside = within(box).getByRole(role, { name });
       inside.setAttribute("data-focus-visible", "");
-      const read = ["outline-width", "border-color"].map((property) =>
+      const read = ["outline-width", "background-color"].map((property) =>
         partCascaded(box, property),
       );
       inside.removeAttribute("data-focus-visible");
@@ -891,10 +889,13 @@ describe("AnsiView chrome details", () => {
     };
     expect(boxWithFocusOn("searchbox", "Search log")).toEqual([
       drawn("ansi-search", "focus-ring", "outline-width"),
-      "var(--orz-input)",
+      "var(--orz-field-typing)",
     ]);
     // Not focus-within: a toggle inside rings itself.
-    expect(boxWithFocusOn("button", "Match case")[0]).toBeUndefined();
+    expect(boxWithFocusOn("button", "Match case")).toEqual([
+      undefined,
+      "var(--orz-color-field)",
+    ]);
   });
 
   it("file without downloadUrl has no Download link", () => {
