@@ -15,7 +15,7 @@ export function SlidingHeight() {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1.5 rounded-md px-2 py-1 font-medium transition-colors hover:bg-accent"
+        className="flex items-center gap-1.5 rounded-item px-2 py-1 font-medium transition-colors hover:bg-highlight"
       >
         <ChevronRightIcon
           aria-hidden

@@ -612,6 +612,10 @@ const LENGTHS = {
   radius: ["theme.css", /--orz-radius: (\d*\.?\d+)rem;/],
   /** The auto-hiding header settling in or out, in ms. */
   headerSettle: ["tailwind.css", /transition: top (\d+)ms/],
+  /** How far a block held down sinks, in px. */
+  pressSink: ["theme.css", /--orz-translate-press: (\d+)px/],
+  /** How fast it does, in ms. */
+  pressTime: ["theme.css", /--orz-duration-press: (\d+)ms/],
   /** `revealBlock`'s tint, in s. */
   anchorFlash: ["tailwind.css", /animation: anchor-flash (\d+(?:\.\d+)?)s/],
   /** tw-animate-css's `animate-in` and `animate-out` without a `duration-*`, in s. */
