@@ -1,7 +1,7 @@
 export const meta = {
   title: "Mail",
   description:
-    "A whole mail client: folders and labels that are saved searches, conversations you can select, archive and undo, a compose window docked in the corner, single-key shortcuts, and on a phone one pane at a time with the reply box above the on-screen keyboard.",
+    "A whole mail client: folders and labels that are saved searches, conversations a day at a time that you can select, archive and undo, a reading pane that folds the list to a column, a docked compose window, single-key shortcuts, and on a phone one pane at a time with the reply box above the on-screen keyboard.",
   order: 2,
   layout: "bare",
   look: { theme: "kabushiki", mode: "light" },
@@ -39,17 +39,17 @@ export const meta = {
     {
       route: "/guidelines/patterns/actions-and-buttons/",
       where:
-        "Compose is the one primary button. The toolbars are ghost icon buttons with tooltips, and the rare actions (Forward, Copy link) wait behind More actions.",
+        "Compose is the one primary button. The toolbars are ghost icon buttons with tooltips, and the rare actions (Forward, Copy link) wait behind More actions. In the column a sender's face gives way to the row's checkbox, under the pointer or, on a touch screen, once a conversation is selected.",
     },
     {
       route: "/guidelines/patterns/toolbars/",
       where:
-        "The thread's toolbar is one Tab stop, walked with the arrow keys. Star keeps the far end past a spacer, and More actions holds Forward and Copy link, below whatever the bar has no room for.",
+        "The thread's toolbar is one Tab stop, walked with the arrow keys. Star keeps the far end past a spacer, and More actions holds Forward and Copy link, below whatever the bar has no room for. Select a conversation, and the bar over the list says its actions in words, or in icons where it is narrow.",
     },
     {
       route: "/guidelines/patterns/overlays/",
       where:
-        "On a phone the folders slide in as a Sheet. Labels and More actions are menus, ? opens a Dialog, and Delete forever… a ConfirmDialog. Compose docks in a corner and blocks nothing.",
+        "On a phone the folders slide in as a Sheet. Labels and More actions are menus, ? opens a Dialog, and Delete forever… a ConfirmDialog. Compose is a Window that blocks nothing: beside an open conversation it stands over the list, never over the letter being answered.",
     },
     {
       route: "/guidelines/patterns/forms/",
@@ -59,17 +59,22 @@ export const meta = {
     {
       route: "/guidelines/foundations/color/",
       where:
-        "Each label takes the colour the mailbox stores for it: on a conversation in the list, above the open one, and where a label is picked, the sidebar, the rail's Labels menu and the conversation's Labels menu.",
+        "Each label takes the colour the mailbox stores for it: a square of it in the sidebar and in the list's column, a tag with its name where there is room, above the open conversation and in the menus that pick one.",
     },
     {
       route: "/guidelines/foundations/layout-and-spacing/",
       where:
-        "Narrow the window. The sidebar folds to a rail below xl, and below md one pane shows at a time, with the folders in a Sheet.",
+        "Open a conversation: the list, which had the whole page, folds to a column, and each row from one line to two. Narrow the window, and the sidebar folds to a rail below xl; below md one pane shows at a time, with the folders in a Sheet.",
     },
     {
       route: "/guidelines/foundations/density/",
       where:
-        "A row is a sender, a subject and one line of snippet. Press Touch in the bar above, and the toolbars and the checkboxes make room for a thumb with no layout of their own.",
+        "Across the page a conversation is one line of 40px: who, what, its labels and when. Press Touch in the bar above, and the toolbars and the checkboxes make room for a thumb with no layout of their own.",
+    },
+    {
+      route: "/guidelines/foundations/surfaces/",
+      where:
+        "The folders are the shell, and the mail one sheet of paper on it. Each day is a List framed in a groove of its own, the days one ListSet, so the rows of them all step back from the open one, and each letter is a Card.",
     },
     {
       route: "/guidelines/foundations/icons/",
@@ -89,7 +94,7 @@ export const meta = {
     {
       route: "/guidelines/platforms/touch-and-mobile/",
       where:
-        "On a phone a long press selects a conversation, Compose sits under the thumb, and the reply box rides above the on-screen keyboard.",
+        "On a phone a long press selects a conversation, and a tap on a sender's face does too. The reply box and a new message's Send ride above the on-screen keyboard.",
     },
     {
       route: "/guidelines/content/accessibility/",

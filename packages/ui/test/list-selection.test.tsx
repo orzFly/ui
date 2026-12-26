@@ -5,6 +5,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
+import { Fragment } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   List,
@@ -13,6 +14,7 @@ import {
   ListSet,
 } from "../src/components/list.tsx";
 import { useSelection } from "../src/hooks/use-selection.ts";
+import { type PartQuery, partCascaded } from "./part-css.ts";
 
 // happy-dom lays nothing out: each row stands 30px tall from the top of the
 // window, in the order the list holds them.
@@ -237,4 +239,60 @@ describe("a set's selection", () => {
     expect(inner.hasAttribute("data-selected")).toBe(false);
     expect(inner.hasAttribute("data-sweep-key")).toBe(false);
   });
+});
+
+describe("a box in its row's icon's place", () => {
+  function Senders({ set }: { set: boolean }) {
+    const selection = useSelection(IDS);
+    const Root = set ? ListSet : Fragment;
+    const rows = IDS.map((id) => (
+      <ListItem key={id} value={id}>
+        <ListItemSelect
+          icon={<i data-testid={`face-${id}`} />}
+          aria-label={`Select ${id}`}
+        />
+      </ListItem>
+    ));
+    return (
+      <Root {...(set && { selection })}>
+        <List
+          variant="listbox"
+          selection={set ? undefined : selection}
+          data-testid="list"
+        >
+          {rows}
+        </List>
+      </Root>
+    );
+  }
+  const parts = (id: string) => ({
+    icon: screen.getByTestId(`face-${id}`).parentElement as Element,
+    box: screen.getByLabelText(`Select ${id}`).parentElement as Element,
+  });
+
+  it.each([
+    ["a list", false],
+    ["a set", true],
+  ])(
+    "shows on the pointer's row, a ticked one, and on touch every row once %s holds one",
+    (_, set) => {
+      render(<Senders set={set} />);
+      const { icon, box } = parts("drafts");
+      const shown = (el: Element, looks?: PartQuery) =>
+        partCascaded(el, "opacity", looks);
+      expect(shown(icon)).toBeUndefined();
+      expect(shown(box)).toBe("0");
+      expect(shown(icon, { hover: true })).toBe("0");
+      expect(shown(box, { hover: true })).toBe("1");
+      expect(shown(box, { touch: true })).toBe("0");
+
+      fireEvent.click(screen.getByLabelText("Select inbox"));
+      expect(shown(parts("inbox").icon)).toBe("0");
+      expect(shown(parts("inbox").box)).toBe("1");
+      // The others keep their icon, but where no pointer can bring their box out.
+      expect(shown(box)).toBe("0");
+      expect(shown(icon, { touch: true })).toBe("0");
+      expect(shown(box, { touch: true })).toBe("1");
+    },
+  );
 });

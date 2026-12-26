@@ -1,4 +1,3 @@
-import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
 import {
@@ -28,11 +27,8 @@ import {
   ArchiveIcon,
   FileTextIcon,
   InboxIcon,
-  KeyboardIcon,
   type LucideIcon,
-  MailIcon,
   SendIcon,
-  SquarePenIcon,
   StarIcon,
   TagIcon,
   Trash2Icon,
@@ -95,8 +91,6 @@ export interface SidebarProps {
   /** Unread or waiting counts beside a place, by its query. */
   counts: Readonly<Record<string, number>>;
   onShow: (query: string) => void;
-  onCompose: () => void;
-  onKeys: () => void;
 }
 
 /** A place as a link, so it opens in a new tab too; a plain click stays in the app. */
@@ -122,116 +116,61 @@ export function PlaceLink({
   );
 }
 
-/**
- * The folders, the labels and the account, in full: a wide screen's sidebar, and the phone's
- * drawer.
- */
-export function Sidebar({
-  query,
-  counts,
-  onShow,
-  onCompose,
-  onKeys,
-}: SidebarProps) {
+/** The folders and the labels: a wide screen's sidebar, and the phone's drawer. */
+export function Sidebar({ query, counts, onShow }: SidebarProps) {
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 py-3">
-      <p className="flex items-center gap-2 px-4 font-semibold">
-        <span className="grid size-7 place-content-center rounded-md bg-primary text-primary-foreground">
-          <MailIcon className="size-4" />
-        </span>
-        Mail
-      </p>
-      <Button onClick={onCompose} className="mx-2 justify-start">
-        <SquarePenIcon />
-        Compose
-      </Button>
-      <div className="flex min-h-0 flex-1 flex-col">
-        <nav aria-label="Folders" className="min-h-0 flex-1 overflow-y-auto">
+    <nav aria-label="Folders" className="min-h-0 flex-1 overflow-y-auto pt-1">
+      <NavList>
+        {PLACES.map(({ query: place, title, Icon }) => (
+          <NavListItem key={place}>
+            <NavListLink current={query === place} asChild>
+              <PlaceLink query={place} onShow={onShow}>
+                <Icon />
+                {title}
+                {(counts[place] ?? 0) > 0 && (
+                  <NavListCount>{counts[place]}</NavListCount>
+                )}
+              </PlaceLink>
+            </NavListLink>
+          </NavListItem>
+        ))}
+      </NavList>
+      <NavListGroup defaultOpen>
+        <NavListHeading asChild>
+          <h2>
+            <NavListGroupToggle>Labels</NavListGroupToggle>
+          </h2>
+        </NavListHeading>
+        <NavListGroupContent>
           <NavList>
-            {PLACES.map(({ query: place, title, Icon }) => (
-              <NavListItem key={place}>
-                <NavListLink current={query === place} asChild>
-                  <PlaceLink query={place} onShow={onShow}>
-                    <Icon />
-                    {title}
-                    {(counts[place] ?? 0) > 0 && (
-                      <NavListCount>{counts[place]}</NavListCount>
-                    )}
+            {INBOX_LABELS.map((label) => (
+              <NavListItem key={label}>
+                <NavListLink current={query === `label:${label}`} asChild>
+                  <PlaceLink query={`label:${label}`} onShow={onShow}>
+                    {/* Its square stands where a folder has its icon. */}
+                    <Badge
+                      variant="dot"
+                      color={INBOX_LABEL_COLORS[label]}
+                      className="gap-3.75 pl-1"
+                    >
+                      {label}
+                    </Badge>
                   </PlaceLink>
                 </NavListLink>
               </NavListItem>
             ))}
           </NavList>
-          <NavListGroup defaultOpen>
-            <NavListHeading asChild>
-              <h2>
-                <NavListGroupToggle>Labels</NavListGroupToggle>
-              </h2>
-            </NavListHeading>
-            <NavListGroupContent>
-              <NavList>
-                {INBOX_LABELS.map((label) => (
-                  <NavListItem key={label}>
-                    <NavListLink current={query === `label:${label}`} asChild>
-                      <PlaceLink query={`label:${label}`} onShow={onShow}>
-                        <TagIcon />
-                        <Badge
-                          variant="marker"
-                          color={INBOX_LABEL_COLORS[label]}
-                        >
-                          {label}
-                        </Badge>
-                      </PlaceLink>
-                    </NavListLink>
-                  </NavListItem>
-                ))}
-              </NavList>
-            </NavListGroupContent>
-          </NavListGroup>
-        </nav>
-      </div>
-      <div className="mx-3 flex items-center gap-2 border-t pt-3">
-        <Avatar size="sm" aria-hidden>
-          <AvatarFallback>Y</AvatarFallback>
-        </Avatar>
-        <span className="flex-1 text-ui">You</span>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Keyboard shortcuts"
-              onClick={onKeys}
-            >
-              <KeyboardIcon />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Keyboard shortcuts</TooltipContent>
-        </Tooltip>
-      </div>
-    </div>
+        </NavListGroupContent>
+      </NavListGroup>
+    </nav>
   );
 }
 
 /** The sidebar folded to its icons, for a screen with room for the list and a thread but no more. */
-export function Rail({
-  query,
-  counts,
-  onShow,
-  onCompose,
-  onKeys,
-}: SidebarProps) {
+export function Rail({ query, counts, onShow }: SidebarProps) {
   return (
-    <div className="flex h-full flex-col items-center gap-1 py-3">
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button size="icon-lg" aria-label="Compose" onClick={onCompose}>
-            <SquarePenIcon />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="right">Compose</TooltipContent>
-      </Tooltip>
-      <nav aria-label="Folders" className="mt-2">
+    <div className="flex h-full flex-col items-center gap-1 pt-1 pb-3">
+      <nav aria-label="Folders">
         <NavList className="gap-1 px-0">
           {PLACES.map(({ query: place, title, Icon }) => (
             <NavListItem key={place}>
@@ -292,20 +231,6 @@ export function Rail({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            aria-label="Keyboard shortcuts"
-            className="mt-auto"
-            onClick={onKeys}
-          >
-            <KeyboardIcon />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="right">Keyboard shortcuts</TooltipContent>
-      </Tooltip>
     </div>
   );
 }

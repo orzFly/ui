@@ -21,12 +21,16 @@ describe("demo source", () => {
     const files = await loadDemoFiles("mail");
     expect(files.map(({ name, group }) => `${group} ${name}`)).toEqual([
       "demo mail.tsx",
+      "demo bar.tsx",
       "demo compose.tsx",
       "demo keys.tsx",
       "demo location.ts",
       "demo mailbox.ts",
+      "demo people.tsx",
       "demo sidebar.tsx",
+      "demo thread-list.tsx",
       "demo thread.tsx",
+      "fixtures @orz/fixtures/agents.ts",
       "fixtures @orz/fixtures/inbox.ts",
     ]);
     expect(files[0]?.contents).toContain("export function Mail");

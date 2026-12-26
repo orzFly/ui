@@ -168,7 +168,9 @@ describe("a selection", () => {
     expect(read(last, "bottom", before)).toBeUndefined();
     expect(read(last, "inset-block", before)).toBe("0");
     expect(read(last, "border-top-left-radius", before)).toBe("0");
-    expect(read(last, "border-bottom-left-radius", before)).toBe("4px");
+    expect(read(last, "border-bottom-left-radius", before)).toBe(
+      "min(var(--orz-radius-chip), 4px)",
+    );
     // Nothing else on the row draws a piece, and the pointer adds no wash.
     expect(
       read(at("$.text", "orz-json-view-value-box"), "content", before),
