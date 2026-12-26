@@ -1,70 +1,26 @@
-import type { CompletionValue } from "@orz/query";
-import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
-import { Badge } from "@orz/ui/components/badge";
-import { Button } from "@orz/ui/components/button";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
-import { EmptyState } from "@orz/ui/components/empty-state";
-import { List, ListItem, ListItemSelect } from "@orz/ui/components/list";
-import { RefreshFailure } from "@orz/ui/components/load-failure";
-import { LoadMoreFooter } from "@orz/ui/components/load-more";
 import { Pane, PaneGroup } from "@orz/ui/components/pane";
-import { QueryBox, type ValueRowContent } from "@orz/ui/components/query-box";
-import { SelectionBar } from "@orz/ui/components/selection-bar";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetTitle,
 } from "@orz/ui/components/sheet";
-import { Timestamp } from "@orz/ui/components/timestamp";
-import { ToolbarButton, ToolbarItem } from "@orz/ui/components/toolbar";
 import { TooltipProvider } from "@orz/ui/components/tooltip";
-import { usePagedAppend } from "@orz/ui/hooks/use-paged-append";
-import { useQueryHistory } from "@orz/ui/hooks/use-query-history";
-import { useSelection } from "@orz/ui/hooks/use-selection";
 import { useVisualViewportInsets } from "@orz/ui/hooks/viewport-chrome";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
-import { isPlainClick } from "@orz/ui/lib/link";
 import { sel } from "@orz/ui/names";
 import { codeContent } from "@orz/ui-code";
 import { ContentRenderers } from "@orz/ui-content";
 import { clsx } from "clsx";
-import {
-  ArchiveIcon,
-  InboxIcon,
-  MailIcon,
-  MailOpenIcon,
-  PanelLeftIcon,
-  RefreshCwIcon,
-  SearchIcon,
-  SquarePenIcon,
-  StarIcon,
-  Trash2Icon,
-  XIcon,
-} from "lucide-react";
-import {
-  type Dispatch,
-  type PointerEvent as ReactPointerEvent,
-  type RefObject,
-  type SetStateAction,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Account, Brand, MailBar } from "./bar.tsx";
 import { Compose } from "./compose.tsx";
-import {
-  ActionButton,
-  type KeyAction,
-  KeysDialog,
-  useMailKeys,
-} from "./keys.tsx";
+import { type KeyAction, KeysDialog, useMailKeys } from "./keys.tsx";
 import {
   closeThread,
   openThread,
-  placeHref,
   showQuery,
   threadHref,
   useOpenThread,
@@ -73,59 +29,33 @@ import {
 import {
   changeThreads,
   checkMail,
-  DEFAULT_QUERY,
   type Draft,
   draftCount,
   draftOf,
   EMPTY_STATE,
-  fetchThreads,
   fileDraft,
   findThread,
   folderOf,
   hasWords,
-  INBOX_LABEL_COLORS,
   INBOX_ME,
   type InboxThread,
   type MailboxState,
   newDraft,
-  type Page,
-  PROVIDERS,
-  SCHEMA,
-  searchThreads,
   type ThreadChange,
   unreadIn,
 } from "./mailbox.ts";
-import { PLACES, PlaceLink, Rail, Sidebar } from "./sidebar.tsx";
-import { type ComposerHandle, nameOf, Thread } from "./thread.tsx";
+import { nameOf } from "./people.tsx";
+import { Rail, Sidebar } from "./sidebar.tsx";
+import { type ComposerHandle, Thread } from "./thread.tsx";
+import {
+  type BulkActions,
+  type Refresh,
+  type Search,
+  ThreadList,
+} from "./thread-list.tsx";
 
 // Fenced code in a message is drawn through the content registry.
 const RENDERERS = [codeContent];
-
-/** How long a finger rests on a row before it selects instead of opening. */
-const LONG_PRESS_MS = 450;
-
-/** The last message's opening words, its markdown punctuation dropped. */
-function snippet(thread: InboxThread): string {
-  const body = thread.messages.at(-1)?.body ?? "";
-  return body
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/^\s*(?:[-*+>#]+|\d+\.)\s+/gm, "")
-    .replace(/[*_`|]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 140);
-}
-
-/** Who wrote in a thread, in order, each once; a draft names who it is going to. */
-function senders(thread: InboxThread): string {
-  if (folderOf(thread) === "drafts" || folderOf(thread) === "sent") {
-    const to = thread.messages.at(-1)?.to ?? [];
-    return to.length ? `To: ${to.map(nameOf).join(", ")}` : "(no recipient)";
-  }
-  return [...new Set(thread.messages.map((message) => message.from))]
-    .map(nameOf)
-    .join(", ");
-}
 
 /** Where the focus stood among the threads shown, before a change that may take its row away. */
 interface Place {
@@ -139,458 +69,17 @@ interface Place {
   closing: string | null;
 }
 
-/** A search as it was submitted: the query, and the mailbox as it stood then. */
-interface Search {
-  query: string;
-  state: MailboxState;
-  /** Counts submissions, so the same query asked again starts over. */
-  n: number;
-}
+const rowOf = (id: string, root: ParentNode) =>
+  root.querySelector<HTMLElement>(`[data-thread="${CSS.escape(id)}"]`);
 
-function ThreadRow({
-  thread,
-  open,
-  selecting,
-  onToggle,
-  onOpen,
-}: {
-  thread: InboxThread;
-  open: boolean;
-  /** Something is selected: on a touch screen a tap now selects too. */
-  selecting: boolean;
-  /** Selects the thread, or unselects it, from a long press or a tap. */
-  onToggle: () => void;
-  onOpen: () => void;
-}) {
-  const last = thread.messages.at(-1);
-  const draft = folderOf(thread) === "drafts";
-  const press = useRef<{ timer: number; fired: boolean; touch: boolean }>({
-    timer: 0,
-    fired: false,
-    touch: false,
-  });
-  const cancelPress = () => clearTimeout(press.current.timer);
-  const onPointerDown = (event: ReactPointerEvent) => {
-    const touch = event.pointerType === "touch";
-    press.current = { timer: 0, fired: false, touch };
-    if (!touch) return;
-    press.current.timer = window.setTimeout(() => {
-      press.current.fired = true;
-      onToggle();
-      navigator.vibrate?.(10);
-    }, LONG_PRESS_MS);
-  };
-  return (
-    <ListItem asChild current={open} value={thread.id}>
-      <li data-thread={thread.id} className="group relative flex items-stretch">
-        <span className="flex items-center pl-3">
-          <ListItemSelect aria-label={`Select “${thread.subject}”`} />
-        </span>
-        <a
-          href={threadHref(thread.id)}
-          aria-current={open ? "true" : undefined}
-          onPointerDown={onPointerDown}
-          onPointerUp={cancelPress}
-          onPointerLeave={cancelPress}
-          onPointerCancel={cancelPress}
-          onContextMenu={(event) => {
-            if (press.current.touch) event.preventDefault();
-          }}
-          onClick={(event) => {
-            if (!isPlainClick(event)) return;
-            event.preventDefault();
-            if (press.current.fired) return;
-            if (selecting && press.current.touch) onToggle();
-            else onOpen();
-          }}
-          className="grid min-w-0 flex-1 select-none grid-cols-[0.5rem_1fr_auto] items-baseline gap-x-2 gap-y-0.5 px-3 py-2.5 [-webkit-touch-callout:none]"
-        >
-          {/* The dot carries the state for sight; the hidden word for a screen reader. */}
-          <span
-            aria-hidden
-            className={clsx(
-              "size-2 self-center rounded-full",
-              thread.unread && "bg-primary",
-            )}
-          />
-          <span
-            className={clsx(
-              "truncate text-ui",
-              thread.unread ? "font-semibold" : "text-muted-foreground",
-            )}
-          >
-            {thread.unread && <span className="sr-only">Unread: </span>}
-            {draft && (
-              <span className="mr-1 font-medium text-foreground">Draft</span>
-            )}
-            {senders(thread)}
-            {thread.messages.length > 1 && (
-              <span className="ml-1 font-normal text-muted-foreground text-ui-sm">
-                {thread.messages.length}
-              </span>
-            )}
-          </span>
-          <span className="flex items-center gap-1 text-muted-foreground text-ui-sm tabular-nums">
-            {thread.starred && (
-              <StarIcon aria-label="Starred" className="size-3 fill-current" />
-            )}
-            {last && <Timestamp value={last.at} format="date" />}
-          </span>
-          <span
-            className={clsx(
-              "col-span-2 col-start-2 truncate text-ui",
-              thread.unread && "font-medium",
-            )}
-          >
-            {thread.subject}
-          </span>
-          <span className="col-span-2 col-start-2 line-clamp-2 text-muted-foreground text-ui-sm md:line-clamp-1">
-            {thread.labels.map((label) => (
-              <Badge
-                key={label}
-                variant="marker"
-                color={INBOX_LABEL_COLORS[label]}
-                className="mr-1 h-4 gap-1 px-1 text-ui-xs"
-              >
-                {label}
-              </Badge>
-            ))}
-            {snippet(thread)}
-          </span>
-        </a>
-      </li>
-    </ListItem>
-  );
-}
+const focusRow = (id: string) =>
+  rowOf(id, document)?.querySelector("a")?.focus();
 
-/** What the list's toolbar does to the selection. */
-interface BulkActions {
-  onArchive: (ids: string[]) => void;
-  onTrash: (ids: string[]) => void;
-  onRestore: (ids: string[]) => void;
-  onRead: (ids: string[], unread: boolean) => void;
-  /** Asks before it deletes what is already in the Trash, which cannot be undone. */
-  onDeleteForever: (ids: string[]) => void;
-}
-
-/** A value offered in the search box, drawn as the rest of the mailbox draws it. */
-function drawValue({
-  option,
-  spec,
-}: CompletionValue): ValueRowContent | undefined {
-  if (spec.kind !== "named") return undefined;
-  if (spec.source === "label") {
-    return {
-      body: (
-        <Badge variant="marker" color={INBOX_LABEL_COLORS[option.value]}>
-          {option.value}
-        </Badge>
-      ),
-    };
-  }
-  if (spec.source === "person") {
-    return {
-      leading: (
-        <Avatar size="sm">
-          <AvatarFallback>
-            {nameOf(option.value).slice(0, 1).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-      ),
-    };
-  }
-  return undefined;
-}
-
-/** A check for new mail, as the list's toolbar shows it. */
-interface Refresh {
-  pending: boolean;
-  /** Why the last check failed; the list stays as it was meanwhile. */
-  error: string | undefined;
-}
-
-function ThreadList({
-  search,
-  state,
-  open,
-  selected,
-  onSelected,
-  onSearch,
-  refresh,
-  onRefresh,
-  onCompose,
-  onOpen,
-  onMenu,
-  bulk,
-  visible,
-  scrollRef,
-}: {
-  search: Search;
-  state: MailboxState;
-  open: string | null;
-  selected: ReadonlySet<string>;
-  onSelected: Dispatch<SetStateAction<ReadonlySet<string>>>;
-  onSearch: (query: string) => void;
-  refresh: Refresh;
-  onRefresh: () => void;
-  onCompose: () => void;
-  onOpen: (thread: InboxThread) => void;
-  onMenu: () => void;
-  bulk: BulkActions;
-  /** Filled with the ids on screen, in order, for the keys that walk them. */
-  visible: RefObject<string[]>;
-  scrollRef: RefObject<HTMLDivElement | null>;
-}) {
-  const [value, setValue] = useState(search.query);
-  useEffect(() => setValue(search.query), [search.query]);
-  const history = useQueryHistory({
-    storageKey: "orz-docs-mail-search-history",
-    scope: "mail",
-  });
-  // Every page is read against the mailbox as it was when the search ran: a thread read since
-  // stays where it was under `is:unread`, and the next page starts where the last one ended.
-  const first = useMemo(
-    () => searchThreads(search.query, search.state),
-    [search],
-  );
-  const paged = usePagedAppend<Page>(String(search.n));
-  const pages = [first, ...paged.pages];
-  const next = pages.at(-1)?.next ?? null;
-  const focusRequested = useRef(false);
-  const loadMore = () => {
-    if (next === null) return;
-    focusRequested.current = true;
-    paged.append(() => fetchThreads(search.query, search.state, next));
-  };
-  const threads = pages
-    .flatMap((page) => page.ids)
-    .map((id) => {
-      const then = findThread(id, search.state);
-      const now = findThread(id, state);
-      // One archived, deleted or moved back since leaves the list at once, as in any mail
-      // client; one only read stays until the next search.
-      if (!then || !now || now.gone || folderOf(then) !== folderOf(now)) {
-        return undefined;
-      }
-      return now;
-    })
-    .filter((thread) => thread !== undefined);
-  visible.current = threads.map((thread) => thread.id);
-  // Mail holds the selection rather than the list: its keys act on it too.
-  const picked = useMemo(() => [...selected], [selected]);
-  const selection = useSelection(visible.current, {
-    selected: picked,
-    onSelectedChange: (ids) => onSelected(new Set(ids)),
-  });
-
-  const shown = threads.filter((thread) => selected.has(thread.id));
-  const ids = shown.map((thread) => thread.id);
-  const folders = new Set(shown.map(folderOf));
-  const allTrash = folders.size === 1 && folders.has("trash");
-  const anyUnread = shown.some((thread) => thread.unread);
-  const place = PLACES.find((each) => each.query === search.query);
-
-  return (
-    <>
-      <Pane
-        variant="toolbar"
-        edge="bottom"
-        className="flex shrink-0 items-center gap-1 px-2 py-3.5"
-      >
-        <ActionButton label="Folders" className="md:hidden" onClick={onMenu}>
-          <PanelLeftIcon />
-        </ActionButton>
-        <QueryBox
-          schema={SCHEMA}
-          providers={PROVIDERS}
-          value={value}
-          onValueChange={setValue}
-          history={history}
-          queryHref={placeHref}
-          // Recorded here, not in onSearch, which the sidebar's folders call
-          // too: opening a folder searches nothing the reader typed.
-          onSubmit={(query) => {
-            history.record(query);
-            onSearch(query);
-          }}
-          renderSubmitRow={(query, option) => (
-            <div {...option}>
-              <SearchIcon
-                className="size-3.5 shrink-0 text-muted-foreground"
-                aria-hidden
-              />
-              <span className="truncate">
-                {query === "" ? "All mail" : `Search for “${query}”`}
-              </span>
-            </div>
-          )}
-          renderValue={drawValue}
-          listAlign="start"
-          leading={<SearchIcon />}
-          inputProps={{
-            "aria-label": "Search mail",
-            placeholder: "Search, or try is:unread…",
-          }}
-          className="min-w-0 flex-1"
-        />
-        {search.query !== DEFAULT_QUERY && (
-          <ActionButton label="Clear search" asChild>
-            <PlaceLink query={DEFAULT_QUERY} onShow={onSearch}>
-              <XIcon />
-            </PlaceLink>
-          </ActionButton>
-        )}
-      </Pane>
-      <SelectionBar
-        count={shown.length}
-        total={threads.length}
-        onSelectAll={() => onSelected(new Set(visible.current))}
-        onClear={() => onSelected(new Set())}
-        idle={
-          <>
-            <ActionButton
-              label="Refresh"
-              disabled={refresh.pending}
-              onClick={onRefresh}
-            >
-              <RefreshCwIcon
-                className={refresh.pending ? "animate-spin" : undefined}
-              />
-            </ActionButton>
-            <ToolbarItem flex minWidth={80}>
-              <span className="truncate px-1 font-medium">
-                {place?.title ?? "Search results"}
-              </span>
-            </ToolbarItem>
-            <ToolbarItem>
-              <span className="px-2 text-muted-foreground text-ui-sm tabular-nums">
-                {threads.length} of {first.total}
-              </span>
-            </ToolbarItem>
-          </>
-        }
-      >
-        {folders.has("archive") || folders.has("trash") ? (
-          <ActionButton
-            label="Move to Inbox"
-            onClick={() => bulk.onRestore(ids)}
-          >
-            <InboxIcon />
-          </ActionButton>
-        ) : (
-          <ActionButton
-            label="Archive"
-            action="archive"
-            onClick={() => bulk.onArchive(ids)}
-          >
-            <ArchiveIcon />
-          </ActionButton>
-        )}
-        {!folders.has("trash") && (
-          <ActionButton
-            label="Delete"
-            action="trash"
-            onClick={() => bulk.onTrash(ids)}
-          >
-            <Trash2Icon />
-          </ActionButton>
-        )}
-        <ActionButton
-          label={anyUnread ? "Mark as read" : "Mark as unread"}
-          action={anyUnread ? "read" : "unread"}
-          onClick={() => bulk.onRead(ids, !anyUnread)}
-        >
-          {anyUnread ? <MailOpenIcon /> : <MailIcon />}
-        </ActionButton>
-        {allTrash && (
-          <ToolbarButton
-            intent="danger"
-            onClick={() => bulk.onDeleteForever(ids)}
-          >
-            Delete forever…
-          </ToolbarButton>
-        )}
-      </SelectionBar>
-      {refresh.error && (
-        <RefreshFailure
-          what="the mail"
-          detail={refresh.error}
-          retrying={refresh.pending}
-          onRetry={onRefresh}
-          className="border-b px-3 py-2"
-        />
-      )}
-      {/* Room under the last row for the phone's Compose button. */}
-      <div
-        ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-3 max-md:pb-20"
-      >
-        {threads.length === 0 ? (
-          place ? (
-            <EmptyState
-              icon={InboxIcon}
-              title={`Nothing in ${place.title}`}
-              // Takes the focus when the last thread shown goes.
-              tabIndex={-1}
-              action={
-                (place.query === "in:sent" || place.query === "in:drafts") && (
-                  <Button variant="outline" onClick={onCompose}>
-                    <SquarePenIcon />
-                    Compose
-                  </Button>
-                )
-              }
-              className="m-3 outline-none"
-            >
-              {place.empty}
-            </EmptyState>
-          ) : (
-            <EmptyState
-              icon={InboxIcon}
-              title="No conversations match"
-              tabIndex={-1}
-              action={
-                <Button variant="outline" asChild>
-                  <PlaceLink query={DEFAULT_QUERY} onShow={onSearch}>
-                    Clear search
-                  </PlaceLink>
-                </Button>
-              }
-              className="m-3 outline-none"
-            >
-              Nothing matches <code className="font-mono">{search.query}</code>.
-              Try fewer words, or another filter.
-            </EmptyState>
-          )
-        ) : (
-          <List variant="listbox" framed beside="md" selection={selection}>
-            <ul aria-label="Conversations">
-              {threads.map((thread) => (
-                <ThreadRow
-                  key={thread.id}
-                  thread={thread}
-                  open={thread.id === open}
-                  selecting={shown.length > 0}
-                  onToggle={() => selection.toggle(thread.id)}
-                  onOpen={() => onOpen(thread)}
-                />
-              ))}
-            </ul>
-          </List>
-        )}
-        {(next !== null || paged.error) && (
-          <div className="pt-3">
-            <LoadMoreFooter
-              pending={paged.pending}
-              error={paged.error}
-              onLoadMore={loadMore}
-              focusRequested={focusRequested}
-            />
-          </div>
-        )}
-      </div>
-    </>
-  );
+/** How far under the list's top edge a row stands; undefined while the list is hidden. */
+function rowTop(id: string, list: HTMLElement | null) {
+  const row = list && rowOf(id, list);
+  if (!list?.clientHeight || !row) return undefined;
+  return row.getBoundingClientRect().top - list.getBoundingClientRect().top;
 }
 
 /** The verb a toast uses for a move into `folder`. */
@@ -604,10 +93,11 @@ const conversations = (n: number) =>
   n === 1 ? "Conversation" : `${n} conversations`;
 
 /**
- * A mail client: folders and labels in a sidebar, the conversations under a search box that
- * takes filters, and the open one beside them, with a compose window docked over the corner.
- * The sidebar folds to a rail where the screen is narrower; below `md` one pane shows at a time,
- * the folders slide in from the left, and a conversation or a new message takes the whole app.
+ * A mail client: a bar with the search and Compose over the folders and labels in a sidebar, and
+ * the conversations on one sheet of paper. With none open they have the sheet to themselves; an
+ * open one stands beside them, and they fold into a column. The sidebar folds to a rail where the
+ * screen is narrower; below `md` one pane shows at a time, the folders slide in from the left, and
+ * a conversation or a new message takes the whole app.
  *
  * It fills the box it is given: the page lays the box out, the app only fills it.
  */
@@ -663,15 +153,42 @@ export function Mail() {
   }, [open]);
 
   // On a phone the list is hidden while a thread is open, and a hidden box forgets its scroll.
+  // Beside one it folds to a column, and its rows change height.
   const listScrollTop = useRef(0);
+  const openedAt = useRef<number>(undefined);
+  const place = useRef<Place | null>(null);
   const shownThread = useRef(open);
   useLayoutEffect(() => {
     const was = shownThread.current;
     shownThread.current = open;
     if (was === open) return;
     threadScroll.current?.scrollTo(0, 0);
-    if (open === null && listScroll.current) {
-      listScroll.current.scrollTop = listScrollTop.current;
+    const box = listScroll.current;
+    const id = open ?? was;
+    if (!box || id === null) return;
+    // Back goes with the pane it closes: the focus returns to the row of what was read last, from
+    // an earlier one too, unless what closed the thread took that row away.
+    if (open === null && place.current === null) {
+      const active = document.activeElement;
+      if (
+        active === null ||
+        active === document.body ||
+        active.closest("[data-thread]")
+      )
+        focusRow(id);
+    }
+    if (open === null) box.scrollTop = listScrollTop.current;
+    // In a list scrolled down the row pressed stays under the pointer. From its top the list keeps
+    // to it, and the row only comes into sight, as one reached by a key or left does.
+    const from = box.scrollTop > 0 ? openedAt.current : undefined;
+    openedAt.current = undefined;
+    const top = rowTop(id, box);
+    if (top === undefined) return;
+    if (from !== undefined) box.scrollTop += top - from;
+    else if (top < 0) box.scrollTop += top - 8;
+    else {
+      const room = box.clientHeight - 64;
+      if (top > room) box.scrollTop += top - room;
     }
   }, [open]);
   const openRow = (row: InboxThread) => {
@@ -679,19 +196,16 @@ export function Mail() {
       setDraft(draftOf(row));
       return;
     }
-    listScrollTop.current = listScroll.current?.scrollTop ?? 0;
+    if (open === null)
+      listScrollTop.current = listScroll.current?.scrollTop ?? 0;
+    openedAt.current = rowTop(row.id, listScroll.current);
     openThread(row.id);
   };
 
-  const focusRow = (id: string) =>
-    document
-      .querySelector<HTMLElement>(`[data-thread="${CSS.escape(id)}"] a`)
-      ?.focus();
   // A key, the open thread's own buttons, or a confirmed delete can take the element that had the
   // focus with the thread: its row, its pane, the dialog. The focus goes to the row now in the
   // first one's place, else the one before it, else to the empty state that stands in for the
   // list. The selection bar's own moves hand its focus to its checkbox, so they note no place.
-  const place = useRef<Place | null>(null);
   const keepPlace = (ids: string[], confirmed = false) => {
     const order = [...visible.current];
     const at = order.findIndex((id) => ids.includes(id));
@@ -951,148 +465,145 @@ export function Mail() {
     "in:inbox": unreadIn("inbox", state),
     "in:drafts": draftCount(state),
   };
-  const side = {
-    query: search.query,
-    counts,
-    onShow: onSearch,
-    onCompose: () => compose(),
-    onKeys: () => {
-      setMenu(false);
-      setKeys(true);
-    },
+  const side = { query: search.query, counts, onShow: onSearch };
+  const showKeys = () => {
+    setMenu(false);
+    setKeys(true);
   };
 
   return (
     <TooltipProvider>
       <ContentRenderers renderers={RENDERERS}>
-        {/* Capped at a screen, so in a box with no height of its own the panes still scroll. */}
-        <PaneGroup className="relative flex h-full max-h-dvh min-h-0 overflow-hidden">
-          <Pane variant="sidebar" edge="end" asChild>
-            <aside
-              aria-label="Mail"
-              data-width="wide"
-              className="w-60 shrink-0 max-xl:hidden"
-            >
-              <Sidebar {...side} />
-            </aside>
-          </Pane>
-          <Pane variant="sidebar" edge="end" asChild>
-            <aside
-              aria-label="Mail"
-              className="w-14 shrink-0 max-md:hidden xl:hidden"
-            >
-              <Rail {...side} />
-            </aside>
-          </Pane>
-          <Pane edge={{ md: "end" }} asChild>
-            <section
-              aria-label="Mail list"
-              className={clsx(
-                "flex min-w-0 flex-col max-md:flex-1 md:w-80 md:shrink-0 lg:w-96",
-                thread && "max-md:hidden",
-              )}
-            >
-              <ThreadList
-                search={search}
-                state={state}
-                open={open}
-                selected={selected}
-                onSelected={setSelected}
-                onSearch={onSearch}
-                refresh={refresh}
-                onRefresh={checkForMail}
-                onCompose={() => compose()}
-                onOpen={openRow}
-                onMenu={() => setMenu(true)}
-                bulk={bulk}
-                visible={visible}
-                scrollRef={listScroll}
-              />
-              {/* The phone's Compose sits under the thumb; a wide screen's is in the sidebar. */}
-              <Button
-                size="lg"
-                onClick={() => compose()}
-                className="absolute right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 rounded-2xl shadow-lg active:shadow-pressed-solid md:hidden"
+        {/* Capped at a screen, so in a box with no height of its own the panes still scroll. The
+            two widths line the bar up with what stands under it. */}
+        <div className="relative flex h-full max-h-dvh min-h-0 flex-col overflow-hidden bg-sidebar text-ui [--mail-column:20rem] [--mail-side:3.5rem] lg:[--mail-column:22.5rem] xl:[--mail-column:27.5rem] xl:[--mail-side:13.25rem] 2xl:[--mail-column:31.25rem]">
+          <MailBar
+            query={search.query}
+            onSearch={onSearch}
+            onCompose={() => compose()}
+            onKeys={showKeys}
+            onMenu={() => setMenu(true)}
+            // A conversation takes a phone's whole screen, its own bar on top.
+            className={thread && "max-md:hidden"}
+          />
+          <PaneGroup className="flex min-h-0 flex-1 max-md:bg-transparent">
+            <Pane variant="sidebar" edge="end" asChild>
+              <aside
+                aria-label="Mail"
+                data-width="wide"
+                className="flex w-(--mail-side) shrink-0 flex-col max-xl:hidden"
               >
-                <SquarePenIcon />
-                Compose
-              </Button>
-            </section>
-          </Pane>
-          <div
-            className={clsx(
-              "flex min-w-0 flex-1 flex-col",
-              !thread && "max-md:hidden",
-            )}
-          >
-            {thread ? (
-              <Thread
-                thread={thread}
-                onSend={reply}
-                composerRef={composer}
-                scrollRef={threadScroll}
-                actions={{
-                  onBack: closeThread,
-                  onArchive: () => {
-                    keepPlace([thread.id]);
-                    move([thread.id], "archive");
-                  },
-                  onTrash: () => {
-                    keepPlace([thread.id]);
-                    move([thread.id], "trash");
-                  },
-                  onRestore: () => {
-                    keepPlace([thread.id]);
-                    move([thread.id], "inbox");
-                  },
-                  onDeleteForever: () => askDeleteForever([thread.id]),
-                  onUnread: () => {
-                    keepPlace([thread.id]);
-                    markRead([thread.id], true);
-                  },
-                  onStar: () => star(thread.id),
-                  onLabel: (label, on) =>
-                    setState(
-                      (s) =>
-                        changeThreads(s, [thread.id], {
-                          labels: on
-                            ? [...thread.labels, label]
-                            : thread.labels.filter((each) => each !== label),
-                        })[0],
-                    ),
-                  onForward: forward,
-                  onCopyLink: copyLink,
-                }}
-              />
-            ) : (
-              <Pane className="grid flex-1 place-content-center justify-items-center gap-2 p-8 text-center">
-                <InboxIcon
-                  className="size-8 text-muted-foreground"
-                  aria-hidden
+                <Sidebar {...side} />
+              </aside>
+            </Pane>
+            <Pane variant="sidebar" edge="end" asChild>
+              <aside
+                aria-label="Mail"
+                className="w-(--mail-side) shrink-0 max-md:hidden xl:hidden"
+              >
+                <Rail {...side} />
+              </aside>
+            </Pane>
+            <Pane className="flex min-w-0 flex-1 md:relative">
+              <section
+                aria-label="Mail list"
+                className={clsx(
+                  "@container/list flex min-w-0 flex-1 flex-col max-md:rounded-t-(--orz-radius-paper) max-md:bg-background max-md:shadow-seam",
+                  thread && "max-md:hidden md:w-(--mail-column) md:flex-none",
+                )}
+              >
+                <ThreadList
+                  search={search}
+                  state={state}
+                  open={open}
+                  selected={selected}
+                  onSelected={setSelected}
+                  onSearch={onSearch}
+                  refresh={refresh}
+                  onRefresh={checkForMail}
+                  onCompose={() => compose()}
+                  onOpen={openRow}
+                  bulk={bulk}
+                  visible={visible}
+                  scrollRef={listScroll}
                 />
-                <p className="text-muted-foreground">
-                  Pick a conversation to read it.
-                </p>
-              </Pane>
-            )}
-          </div>
-          {draft && (
-            <Compose
-              key={draft.id}
-              draft={draft}
-              onClose={closeCompose}
-              onDiscard={discard}
-              onSend={send}
-            />
-          )}
-        </PaneGroup>
+              </section>
+              {thread && (
+                <Thread
+                  thread={thread}
+                  onSend={reply}
+                  composerRef={composer}
+                  scrollRef={threadScroll}
+                  actions={{
+                    onBack: closeThread,
+                    onArchive: () => {
+                      keepPlace([thread.id]);
+                      move([thread.id], "archive");
+                    },
+                    onTrash: () => {
+                      keepPlace([thread.id]);
+                      move([thread.id], "trash");
+                    },
+                    onRestore: () => {
+                      keepPlace([thread.id]);
+                      move([thread.id], "inbox");
+                    },
+                    onDeleteForever: () => askDeleteForever([thread.id]),
+                    onUnread: () => {
+                      keepPlace([thread.id]);
+                      markRead([thread.id], true);
+                    },
+                    onStar: () => star(thread.id),
+                    onLabel: (label, on) =>
+                      setState(
+                        (s) =>
+                          changeThreads(s, [thread.id], {
+                            labels: on
+                              ? [...thread.labels, label]
+                              : thread.labels.filter((each) => each !== label),
+                          })[0],
+                      ),
+                    onForward: forward,
+                    onCopyLink: copyLink,
+                  }}
+                />
+              )}
+              {draft && (
+                <Compose
+                  key={draft.id}
+                  draft={draft}
+                  reading={thread !== undefined}
+                  onClose={closeCompose}
+                  onDiscard={discard}
+                  onSend={send}
+                />
+              )}
+            </Pane>
+          </PaneGroup>
+        </div>
         <Sheet open={menu} onOpenChange={setMenu}>
-          <SheetContent side="left" className="gap-0 pt-1">
+          <SheetContent
+            side="left"
+            className="gap-0"
+            // On the place on screen, which the sheet's own pick, its first button, comes after.
+            onOpenAutoFocus={(event) => {
+              const here = (event.target as HTMLElement).querySelector(
+                "[aria-current=page]",
+              );
+              if (!(here instanceof HTMLElement)) return;
+              event.preventDefault();
+              here.focus();
+            }}
+          >
             <SheetTitle className="sr-only">Folders</SheetTitle>
             <SheetDescription className="sr-only">
               Mail's folders and labels
             </SheetDescription>
+            <Brand className="px-4 pt-3 pb-2" />
             <Sidebar {...side} />
+            <div className="flex flex-row-reverse items-center justify-between px-4 pt-2">
+              <Account onKeys={showKeys} />
+            </div>
           </SheetContent>
         </Sheet>
         <KeysDialog open={keys} onOpenChange={setKeys} />

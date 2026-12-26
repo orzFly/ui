@@ -12,6 +12,7 @@ import {
   withoutTwoStep,
 } from "@orz/fixtures/workspace.ts";
 import { Toaster } from "@orz/ui/components/sonner";
+import { formatTimestamp } from "@orz/ui/components/timestamp";
 import type { Window as HappyWindow } from "happy-dom";
 import { act, type ComponentType, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -642,13 +643,16 @@ describe("mail", () => {
   });
 
   const rows = (container: HTMLElement) => [
-    ...container.querySelectorAll<HTMLAnchorElement>(
-      "ul[aria-label=Conversations] a",
-    ),
+    ...container.querySelectorAll<HTMLAnchorElement>("[data-thread] a"),
   ];
   const subjects = (container: HTMLElement) =>
     rows(container).map(
-      (row) => row.querySelector("span:nth-of-type(4)")?.textContent,
+      (row) => row.querySelector("[data-subject]")?.textContent,
+    );
+  /** Each row's box: a row holds one for the column and one for the whole page, and draws one. */
+  const boxes = (container: HTMLElement) =>
+    [...container.querySelectorAll("[data-thread]")].map((row) =>
+      row.querySelector("[role=checkbox]"),
     );
   const wait = (ms: number) =>
     act(() => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -720,6 +724,31 @@ describe("mail", () => {
     await elapse(1);
     expect(container.textContent).not.toContain("Loading…");
     expect(rows(container)).toHaveLength(PAGE_SIZE * 2);
+  });
+
+  it("files the conversations by the day their last message came, a group for each", async () => {
+    const container = await draw(Mail, WIDTHS.desktop);
+    const days = [...container.querySelectorAll("section > h3")].map(
+      (heading) => {
+        const list = heading.nextElementSibling;
+        expect(list?.getAttribute("aria-labelledby")).toBe(
+          heading.querySelector("time")?.id,
+        );
+        return {
+          heading: heading.textContent,
+          said: [...(list?.querySelectorAll("time") ?? [])].map((time) =>
+            formatTimestamp(time.dateTime, "date"),
+          ),
+        };
+      },
+    );
+    expect(days.length).toBeGreaterThan(1);
+    expect(days.flatMap(({ said }) => said)).toHaveLength(PAGE_SIZE);
+    for (const { heading, said } of days) {
+      expect(new Set(said).size).toBe(1);
+      expect(heading).toBe(`${said[0]}${said.length}`);
+    }
+    expect(new Set(days.map(({ said }) => said[0])).size).toBe(days.length);
   });
 
   it("closes Labels, which keeps the label on screen marked current inside", async () => {
@@ -808,6 +837,51 @@ describe("mail", () => {
     expect(list?.className).not.toContain("max-md:hidden");
   });
 
+  it("gives the list the whole page until a thread is open, and a column beside one", async () => {
+    const container = await draw(Mail, WIDTHS.desktop);
+    const list = container.querySelector("section[aria-label='Mail list']");
+    expect(container.querySelector("article")).toBeNull();
+    expect(list?.className).not.toContain("md:w-");
+    await click(rows(container)[0]);
+    expect(container.querySelector("article")).not.toBeNull();
+    expect(list?.className).toContain("md:w-(--mail-column)");
+    expect(rows(container)).toHaveLength(PAGE_SIZE);
+    labelled(container, "Back to inbox")?.focus();
+    await press("u");
+    await wait(50);
+    expect(container.querySelector("article")).toBeNull();
+    expect(list?.className).not.toContain("md:w-");
+    // Back went with the pane: the row of what was read has the focus.
+    expect(document.activeElement).toBe(rows(container)[0]);
+  });
+
+  it("puts a label on the open thread from the menu after its labels", async () => {
+    const container = await draw(Mail, WIDTHS.desktop);
+    await click(rows(container)[0]);
+    const thread = container.querySelector("article") as HTMLElement;
+    const labels = labelled(thread, "Labels");
+    expect(labels?.parentElement?.textContent).toBe("designreview");
+    await act(async () =>
+      labels?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      ),
+    );
+    await click(
+      [...document.querySelectorAll("[role=menuitemcheckbox]")].find(
+        (item) => item.textContent === "docs",
+      ),
+    );
+    expect(rows(container)[0]?.textContent).toContain("docs");
+    // Its button stays where it is under the open menu, and the label joins once that closes.
+    expect(labels?.parentElement?.textContent).toBe("designreview");
+    await act(async () =>
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      ),
+    );
+    expect(labels?.parentElement?.textContent).toBe("designreviewdocs");
+  });
+
   it("archives the open thread, and Undo puts it back", async () => {
     const container = await draw(Mail, WIDTHS.desktop);
     await click(rows(container)[0]);
@@ -855,13 +929,8 @@ describe("mail", () => {
 
   it("acts on the selected threads at once", async () => {
     const container = await draw(Mail, WIDTHS.desktop);
-    const boxes = [
-      ...container.querySelectorAll<HTMLElement>(
-        "ul[aria-label=Conversations] [role=checkbox]",
-      ),
-    ];
-    await click(boxes[1]);
-    await click(boxes[2]);
+    await click(boxes(container)[1]);
+    await click(boxes(container)[2]);
     expect(container.textContent).toContain("2 selected");
     await click(labelled(container, "Delete"));
     expect(document.body.textContent).toContain(
@@ -896,11 +965,7 @@ describe("mail", () => {
     await click(sendButton());
     expect(container.textContent).toContain("Add at least one recipient.");
 
-    await click(
-      container.querySelector(
-        "[data-compose-controls] [aria-label='Close and keep as a draft']",
-      ),
-    );
+    await click(labelled(container, "Close and keep as a draft"));
     expect(container.querySelector("#compose-subject")).toBeNull();
     await toastsDrawn();
     expect(document.body.textContent).toContain("Saved to Drafts");
