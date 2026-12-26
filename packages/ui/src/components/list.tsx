@@ -8,7 +8,7 @@ import * as React from "react";
 
 import type { Selection } from "../hooks/use-selection.ts";
 import { partClass, slotOf } from "../names/index.ts";
-import { Checkbox } from "./checkbox.tsx";
+import { Checkbox, SelectSlot } from "./checkbox.tsx";
 import { type Beside, besideFrom } from "./responsive.ts";
 import {
   chain,
@@ -44,6 +44,11 @@ const ListContext = React.createContext<{
 const ListSetContext = React.createContext<Selection<SelectionKey> | null>(
   null,
 );
+
+/** Marks what holds a selection with anything in it, for the boxes that stand in for an icon. */
+const isSelecting = (
+  selection: { selected: readonly unknown[] } | undefined,
+) => (selection && selection.selected.length > 0 ? "" : undefined);
 
 /**
  * A list's frame: the element its rows and group labels sit in. With
@@ -96,6 +101,7 @@ function List<K extends SelectionKey>({
           <Comp
             data-slot={slotOf("list")}
             data-framed={framed || undefined}
+            data-selecting={isSelecting(selection)}
             className={clsx(
               partClass("list", {
                 variant,
@@ -139,6 +145,7 @@ function ListSet<K extends SelectionKey>({
     <ListSetContext.Provider value={rows.selection}>
       <Comp
         data-slot={slotOf("list-set")}
+        data-selecting={isSelecting(selection)}
         className={clsx(partClass("list-set"), className)}
         onPointerDownCapture={chain(
           onPointerDownCapture,
@@ -207,26 +214,35 @@ function ListItem({
  * The row's box to tick, as `TableRowSelect`: Shift ticks the run from the last one, a drag from
  * it sweeps. Name it with `aria-label`. In a `ListItem` with a `value`, in a `List` given a
  * `selection`.
+ *
+ * Given an `icon`, the row's own, a sender's face say, it stands where the icon does, as a
+ * `SelectSlot`: the box shows while the pointer is on the row, while it is ticked or has the
+ * focus, and on a touch screen on every row once one is ticked. The icon is hidden from a screen
+ * reader.
  */
 function ListItemSelect({
+  icon,
   onClick,
   ...props
 }: Omit<
   React.ComponentProps<typeof Checkbox>,
   "checked" | "defaultChecked" | "onCheckedChange"
->) {
+> & { icon?: React.ReactNode }) {
   const box = useRowSelect(
     "ListItemSelect",
     "a ListItem with a value, in a List given a selection",
     onClick,
   );
-  return (
-    <Checkbox
-      data-sweep-start=""
-      {...props}
-      checked={box.checked}
-      onClick={box.onClick}
-    />
+  const given = {
+    "data-sweep-start": "",
+    ...props,
+    checked: box.checked,
+    onClick: box.onClick,
+  };
+  return icon === undefined ? (
+    <Checkbox {...given} />
+  ) : (
+    <SelectSlot icon={icon} {...given} />
   );
 }
 

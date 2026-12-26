@@ -8,7 +8,8 @@
    say neither: not by `display`, which a skin's own on an svg would undo. A SelectSlot keeps its
    16px cell, the icon's, with the icon and the box both in it: that is a display and a place in
    it, the look's elsewhere, but one under the other they are twice the cell's height, and the box
-   lay over the row below. Plain declarations, every token read with theme.css's value as its
+   lay over the row below. The cell is no larger for an icon that is, a sender's face say, which
+   reaches past it evenly. Plain declarations, every token read with theme.css's value as its
    fallback, so a page without theme.css still sizes a box for a finger. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
@@ -49,6 +50,7 @@
 
   .orz-select-slot {
     display: inline-grid;
+    grid-template: 100% / 100%;
     width: 1rem;
     height: 1rem;
   }

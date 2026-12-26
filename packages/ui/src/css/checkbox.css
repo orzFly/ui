@@ -12,7 +12,7 @@
 
    A SelectSlot draws a row's icon or its box in the icon's cell, which holds both (the base's). The icon gives way to the box
    while the slot is revealed (`data-revealed`), holds the keyboard's focus, or its box is checked
-   or partly checked, and on touch once an ancestor marked `data-selecting` holds a selection.
+   or partly checked, in a list's row while the pointer is on the row, and on touch once an ancestor marked `data-selecting` holds a selection.
    The box fades rather than hides, so it still takes the focus and a press, and fades on a span
    of its own, outside the box: a disabled box sets its own opacity under a pseudo-class, and the
    two opacities multiply, so a disabled box hides with the rest and once shown keeps a disabled
@@ -85,5 +85,13 @@
     .orz-dropdown-menu-checkbox-item
   )[data-highlighted] .orz-checkbox-mark[data-state="unchecked"] {
     @apply inset-ring-[1.5px] inset-ring-foreground;
+  }
+
+  /* A list's row brings its box out wherever on the row the pointer is. */
+  .orz-list-item:hover .orz-select-slot-icon {
+    @apply can-hover:opacity-0;
+  }
+  .orz-list-item:hover .orz-select-slot-box {
+    @apply can-hover:opacity-100;
   }
 }

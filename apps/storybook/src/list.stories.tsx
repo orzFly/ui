@@ -363,6 +363,42 @@ export const Selection: Story = {
   },
 };
 
+const WITH_ICON = SELECTION.replace(
+  "<ListItemSelect aria-label={`Select ${folder.name}`} />",
+  "<ListItemSelect icon={<folder.Icon />} aria-label={`Select ${folder.name}`} />",
+);
+
+/**
+ * A `ListItemSelect` given the row's own `icon` stands in its place: the box shows under the
+ * pointer, with the focus and once ticked, and on a touch screen on every row once one is.
+ */
+export const SelectionWithIcon: Story = {
+  parameters: { docs: { source: { code: WITH_ICON, language: "tsx" } } },
+  render: function Render(args) {
+    const selection = useSelection(
+      ROWS.map(({ label }) => label),
+      { defaultSelected: ["Sent"] },
+    );
+    return (
+      <List {...args} selection={selection}>
+        <ul>
+          {ROWS.map(({ label, Icon }) => (
+            <ListItem key={label} value={label} asChild>
+              <li className={controlRow(args.orientation)}>
+                <ListItemSelect
+                  icon={<Icon className="size-4" />}
+                  aria-label={`Select ${label}`}
+                />
+                {label}
+              </li>
+            </ListItem>
+          ))}
+        </ul>
+      </List>
+    );
+  },
+};
+
 /** The row the keys are on while focus stays in a field, as a search box's results. */
 export const Highlighted: Story = {
   render: (args) => (
