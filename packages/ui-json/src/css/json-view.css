@@ -1,32 +1,29 @@
-/* JsonView's default look: a tree of one line a row in the data type, the document's own colours
-   on its values, and what is selected drawn as one frame. Its rows' height, their columns and
-   where its marks stand are json-view.base.css's.
+/* JsonView's default look: a tree of one line a row in the data type, on a block as code is, the
+   document's own colours on its values, and what is selected drawn as one piece. Its rows' height,
+   their columns and where its marks stand are json-view.base.css's.
 
-   A framed view is a ContentFrame; without a frame it draws the page's ground and clips to its
-   box. A key is in the primary; a string, a number and a boolean each in a colour of its own; what
-   is structure, not data (a bracket, an index, a colon, a bucket's range, a comment, an anchor, a
-   null), is muted. A summary writes a name in bold ink, an emphasised tag and an argument's value
-   in ink, the rest muted. A match is underlined and bold where it stands, as a FilterMenu's is,
-   and the row's own colour stays. A wrapped container's line is cut with an ellipsis, drawn in the
-   value's colour, and the cut almost always lands in the value's last segment: where that segment
-   is in ink (`data-tail`), the value is.
+   A framed view is a ContentFrame; without a frame it is the block alone, the card's ground clipped
+   to its box. A key is in ink, a step heavier than its value; a string, a number and a boolean are
+   each in a tag's colour; what is structure, not data (a bracket, an index, a colon, a bucket's
+   range, a comment, an anchor, a null), is quiet. The tags' inks are held to the card, and a value
+   also lies on a lit row, a selection and a menu's float, so each takes some of the ink, more of it on
+   dark, where all three are lighter (`--orz-json-share`, test/json-contrast.test.ts). A summary writes a name in bold ink, an emphasised tag and
+   an argument's value in ink, the rest quiet. A match is underlined and bold where it stands, as a
+   FilterMenu's is, and the row's own colour stays. A wrapped container's line is cut with an
+   ellipsis, drawn in the value's colour, and the cut almost always lands in the value's last segment:
+   where that segment is in ink (`data-tail`), the value is.
 
-   A row under the pointer takes a muted wash, unless it is a comment or in a selected block.
+   A row under the pointer takes a card's hover, unless it is a comment or in a selected block. What
+   it is lit in is a value on the row (`--orz-json-lit`), as its ⋯ stands on the same.
 
-   A selection is one shape. The row says which piece of it it draws (`data-selected`): `block`,
-   a member's row from the members' indent; `value`, a value from where it starts; `key`, a key.
-   Each piece draws one box twice: its edge, a primary border, and above every piece's edge its
-   fill, a clear border of the same width with the highlight inside, mixed into the ground, as it covers
-   what is under it. Drawn as borders, the frame
-   snaps to the device's pixels as every other border does: at a fractional scale a layer 1px
-   larger than the fill drew it one pixel wide on some sides and two on others. A box starts 1px
-   out from its piece on the left, top and bottom and ends with the ⋯'s room, inside the view, so
-   the boxes of two pieces in a row overlap by 2px, each fill covers the other's edge there, and
-   one contour runs round the whole. A fill the selection goes on below (`data-joins-next`)
-   reaches 2px further: under a scale below 1 a border is wider than 1px. The layers share the
-   tree's stacking context and sit above every row's own ground, so a hovered neighbour cannot
-   cover the contour; text sits above the fills. A key's piece meets no other: its frame is drawn
-   inside the room its padding makes, so it stays clear of the colon after it.
+   A selection is one shape, in the fill a picked row takes in a table. The row says which piece of it
+   it draws (`data-selected`): `block`, a member's row from the members' indent; `value`, a value from
+   where it starts; `key`, a key. Each piece is an opaque fill on a ::before: it starts 2px out from
+   its piece and ends with the ⋯'s room, inside the view, and a piece the selection goes on below
+   (`data-joins-next`) reaches a pixel into the next, so no line of the ground shows between two at
+   any scale. Only the shape's own corners are round. The layers share the tree's stacking context and
+   sit above every row's own ground, and text sits above the fills. A key's piece meets no other. In a
+   contrast theme, which paints every fill the page's own, each piece has a line round it.
 
    The keyboard's row (`data-focused`) is ringed inside its edge, over the selection's fills, while
    the tree has the keyboard's focus; the row itself never takes it.
@@ -35,21 +32,18 @@
    a plain ancestor, never a group marker: Chromium cannot tell from `.part:is(… *)` which elements
    a state styles, so the same state toggled anywhere on a page restyled everything under it.
 
-   A warning is a strip in the warning colour on a tint of its own, ruled off from the tree; over
-   the text a reason stands on, it needs no rule. With no button in it (`data-plain`) it has the
-   room one would have made.
+   A warning is a strip in the warning's ink on a tint of its own over the block, which parts it from
+   the tree with no rule. With no button in it (`data-plain`) it has the room one would have made.
 
    Context, in orz.context: what this family draws on another's part (an attached part), which wins
    over that part's look in every state, as a caller's class does:
-   - the ⋯ (`json-row-menu`, on a ghost icon-xs Button) is muted, its ink the foreground under the
-     pointer and while its menu is open. A row's own stands on the ground, as it is held over the
-     text of a row that runs past the view, and shows on the row under the pointer, on the
+   - the ⋯ (`json-row-menu`, on a ghost icon-xs Button) is quiet, its ink the foreground under the
+     pointer and while its menu is open. A row's own stands on the row's ground, as it is held over
+     the text of a row that runs past the view, and shows on the row under the pointer, on the
      keyboard's row and the one whose key is selected (`data-shown`), while its menu is open, and
-     on every row for touch. The pointer on the row gives it the row's wash, the pointer on the
-     ⋯ itself too: that rule outweighs the ⋯'s own `:hover`, so a key's faces show only on touch
-     and while its menu is open. The selection's stands on its fill, always shown. On touch it
-     draws its ground over the room beside it as well, so the text it is held over does not show
-     there;
+     on every row for touch. The selection's stands on its fill, always shown. Either is a block
+     under the pointer, and sinks while it is held or its menu is open. On touch it draws its ground
+     over the room beside it as well, so the text it is held over does not show there;
    - a cut string's badge, the kind beside Inspect's title and its path are quieter than their
      hosts, or in the data type;
    - a menu's label is in the data's own type, cut short;
@@ -58,26 +52,28 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-json-view {
     @apply text-foreground;
   }
   .orz-json-view[data-frame="none"] {
-    @apply overflow-hidden bg-background;
+    @apply overflow-hidden bg-card [--orz-background:var(--orz-card)];
   }
   .orz-json-view-tree {
-    @apply py-0.5 outline-none;
+    @apply rounded-frame py-1 outline-none;
   }
   .orz-json-view-matches {
-    @apply px-1 font-mono text-ui-xs text-muted-foreground tabular-nums;
+    @apply px-1 text-ui-xs text-muted-foreground tabular-nums;
   }
 
   .orz-json-row {
-    @apply cursor-default font-mono text-data;
+    --orz-json-lit: var(--orz-background);
+    @apply cursor-default rounded-chip font-mono text-data [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
   .orz-json-row:not([data-row="comment"]):not([data-selected="block"]) {
-    @apply can-hover:hover:bg-muted/70;
+    @apply can-hover:hover:bg-(--orz-json-lit) can-hover:hover:[--orz-json-lit:var(--orz-color-card-hover)];
   }
   .orz-json-view-value-box,
   .orz-json-row[data-row="comment"] > .orz-json-view-content {
@@ -87,14 +83,14 @@
     @apply -translate-x-px translate-y-px text-muted-foreground;
   }
   .orz-json-view-chevron-icon {
-    @apply transition-transform motion-reduce:transition-none;
+    @apply transition-[rotate] duration-(--orz-duration-state) motion-reduce:transition-none;
   }
   .orz-json-row[aria-expanded="true"] .orz-json-view-chevron-icon {
     @apply rotate-90;
   }
 
   .orz-json-view-key {
-    @apply text-primary-ink;
+    @apply font-medium text-foreground;
   }
   .orz-json-view-colon,
   .orz-json-view-index,
@@ -116,15 +112,38 @@
   }
   .orz-json-view-value--kind-string,
   .orz-json-view-inspect-value--kind-string {
-    @apply text-warning-ink;
+    --orz-json-ink: var(--orz-tag-teal);
   }
   .orz-json-view-value--kind-number,
   .orz-json-view-inspect-value--kind-number {
-    @apply text-success-ink;
+    --orz-json-ink: var(--orz-tag-blue);
   }
   .orz-json-view-value--kind-boolean,
   .orz-json-view-inspect-value--kind-boolean {
-    @apply text-primary-ink;
+    --orz-json-ink: var(--orz-tag-purple);
+  }
+  :is(
+    .orz-json-view-value--kind-string,
+    .orz-json-view-value--kind-number,
+    .orz-json-view-value--kind-boolean,
+    .orz-json-view-inspect-value--kind-string,
+    .orz-json-view-inspect-value--kind-number,
+    .orz-json-view-inspect-value--kind-boolean
+  ) {
+    color: color-mix(
+      in oklab,
+      var(--orz-json-ink),
+      var(--orz-foreground) var(--orz-json-share, 10%)
+    );
+    @variant dark {
+      --orz-json-share: 40%;
+    }
+  }
+  /* A dark selection is a colour of its own, which leaves theirs less room. */
+  .orz-json-row[data-selected] .orz-json-view-value {
+    @variant dark {
+      --orz-json-share: 70%;
+    }
   }
   .orz-json-view-value--kind-null,
   .orz-json-view-value--kind-object,
@@ -157,54 +176,50 @@
     @apply text-muted-foreground;
   }
   .orz-json-view-match {
-    @apply bg-transparent font-semibold text-inherit underline decoration-primary/60 underline-offset-2;
+    @apply bg-transparent font-semibold text-inherit underline underline-offset-2;
   }
 
-  /* The selection's pieces: what they share, where each stands, and how far a fill reaches. */
+  /* The selection's pieces: what they share, where each stands, and which corners are its own. */
   .orz-json-row[data-selected="block"] > .orz-json-view-content::before,
   .orz-json-row[data-selected="value"] .orz-json-view-value-box::before,
   .orz-json-row[data-selected="key"] .orz-json-view-key::before {
-    @apply absolute z-1 border border-primary content-[''];
+    @apply contrast-edge pointer-events-none absolute z-2 rounded-[4px] bg-chosen content-[''];
   }
-  .orz-json-row[data-selected="block"] > .orz-json-view-content::after,
-  .orz-json-row[data-selected="value"] .orz-json-view-value-box::after,
-  .orz-json-row[data-selected="key"] .orz-json-view-key::after {
-    @apply absolute z-2 border border-transparent bg-[color-mix(in_oklab,var(--orz-background),var(--orz-foreground)_8%)] bg-clip-padding content-[''];
+  .orz-json-row[data-selected="block"] > .orz-json-view-content::before {
+    @apply inset-y-0 right-[calc(-1*var(--orz-json-slot,1.625rem))] left-[calc(var(--orz-json-sel-left,0px)-2px)];
   }
-  .orz-json-row[data-selected="block"] > .orz-json-view-content::before,
-  .orz-json-row[data-selected="block"] > .orz-json-view-content::after {
-    @apply -inset-y-px right-[calc(-1*var(--orz-json-slot,1.625rem))] left-[calc(var(--orz-json-sel-left,0px)-1px)];
+  .orz-json-row[data-selected="value"] .orz-json-view-value-box::before {
+    @apply inset-y-0 right-[calc(-1*var(--orz-json-slot,1.625rem))] -left-0.5;
   }
-  .orz-json-row[data-selected="value"] .orz-json-view-value-box::before,
-  .orz-json-row[data-selected="value"] .orz-json-view-value-box::after {
-    @apply -inset-y-px right-[calc(-1*var(--orz-json-slot,1.625rem))] -left-px;
-  }
-  .orz-json-row[data-selected="key"] .orz-json-view-key {
-    @apply -mx-0.5 px-0.5;
-  }
-  .orz-json-row[data-selected="key"] .orz-json-view-key::before,
-  .orz-json-row[data-selected="key"] .orz-json-view-key::after {
-    @apply inset-0;
+  .orz-json-row[data-selected="key"] .orz-json-view-key::before {
+    @apply inset-y-0 -inset-x-0.5;
   }
   .orz-json-row[data-selected="block"][data-joins-next]
-    > .orz-json-view-content::after,
+    > .orz-json-view-content::before,
   .orz-json-row[data-selected="value"][data-joins-next]
-    .orz-json-view-value-box::after {
-    @apply -bottom-[3px];
+    .orz-json-view-value-box::before {
+    @apply -bottom-px rounded-b-none;
+  }
+  .orz-json-row[data-joins-next]
+    + .orz-json-row[data-selected="block"]
+    > .orz-json-view-content::before {
+    @apply rounded-t-none;
   }
 
   .orz-json-row[data-focused]::after {
-    @apply pointer-events-none absolute inset-0 z-4 content-[''];
+    @apply pointer-events-none absolute inset-0 z-4 rounded-[inherit] content-[''];
   }
   .orz-json-view-tree:focus-visible .orz-json-row[data-focused]::after {
     @apply focus-ring-inset;
   }
 
   .orz-json-warning {
-    @apply flex items-start gap-2 border-b border-warning/40 bg-warning/8 py-0.5 pr-1 pl-2 text-ui-sm text-warning-ink data-plain:py-1 data-plain:pr-2;
-  }
-  .orz-json-view-as-text > .orz-json-warning {
-    @apply border-b-0;
+    @apply flex items-start gap-2 py-[3px] pr-1 pl-2.5 text-ui-sm text-warning-ink data-plain:py-1.5 data-plain:pr-2.5 forced-colors:border-b;
+    background-color: color-mix(
+      in oklab,
+      var(--orz-warning) 8%,
+      var(--orz-background)
+    );
   }
   .orz-json-view-warning-text {
     @apply self-center;
@@ -214,10 +229,10 @@
     @apply flex flex-col gap-1.5 pr-8;
   }
   .orz-json-view-inspect-size {
-    @apply font-mono text-ui-xs font-normal text-muted-foreground tabular-nums;
+    @apply text-ui-xs font-normal text-muted-foreground tabular-nums;
   }
   .orz-json-view-inspect-tools {
-    @apply -my-2 flex flex-wrap items-center gap-1;
+    @apply -my-1.5 flex flex-wrap items-center gap-1;
   }
   .orz-json-view-inspect-error {
     @apply px-1 text-ui-sm text-destructive-ink;
@@ -240,15 +255,15 @@
     }
   }
   .orz-json-row > .orz-json-row-menu {
-    @apply invisible bg-background hover:bg-key active:bg-key-held aria-expanded:visible aria-expanded:bg-key-held data-shown:visible touch:visible;
+    @apply invisible bg-(--orz-json-lit) hover:bg-card hover:shadow-raised active:bg-groove active:shadow-pressed aria-expanded:visible aria-expanded:bg-groove aria-expanded:shadow-pressed data-shown:visible touch:visible;
   }
   @media (hover: hover) {
     .orz-json-row:hover > .orz-json-row-menu {
-      @apply visible can-hover:bg-[color-mix(in_oklab,var(--orz-muted)_70%,var(--orz-background))];
+      @apply visible;
     }
   }
   .orz-json-selection-menu > .orz-json-row-menu {
-    @apply bg-[color-mix(in_oklab,var(--orz-background),var(--orz-foreground)_8%)] hover:bg-key active:bg-key-held aria-expanded:bg-key-held;
+    @apply bg-chosen hover:bg-card hover:shadow-raised active:bg-groove active:shadow-pressed aria-expanded:bg-groove aria-expanded:shadow-pressed;
   }
 
   .orz-json-view-cut {

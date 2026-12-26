@@ -4,7 +4,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   compiledFile,
-  drawn,
   type PartQuery,
   partCascaded,
   partDeclaration,
@@ -32,9 +31,10 @@ beforeEach(() => {
 
 type Part = Parameters<typeof cls>[0];
 
-/** The highlight mixed into the ground: a selection's fill covers what is under it. */
-const LIT =
-  "color-mix(in oklab,var(--orz-background),var(--orz-foreground) 8%)";
+/** The fill of what is picked, opaque: a selection's covers what is under it. */
+const CHOSEN = "var(--orz-color-chosen)";
+/** What a row stands on: its view's ground, or a card's hover under the pointer. */
+const ROW = "var(--orz-json-lit)";
 
 const value = {
   text: "short",
@@ -75,26 +75,36 @@ function underThePointer<T>(row: Element, read: () => T): T {
   }
 }
 
-const WASH = drawn(
-  "button",
-  "bg-[color-mix(in_oklab,var(--orz-muted)_70%,var(--orz-background))]",
-  "background-color",
-);
-
 describe("a row's ⋯", () => {
-  it("shows under the pointer, on the row's own grey, the pointer on it too", () => {
+  it("shows under the pointer, on the row's own ground, and is a block with the pointer on it", () => {
     const { row, menu } = view();
     const more = menu("$.count");
     expect(read(more, "visibility")).toBe("hidden");
-    expect(read(more, "background-color")).toBe("var(--orz-background)");
+    expect(read(more, "background-color")).toBe(ROW);
+    expect(read(more, "--orz-json-lit")).toBeUndefined();
+    expect(read(row("$.count"), "--orz-json-lit")).toBe(
+      "var(--orz-background)",
+    );
     underThePointer(row("$.count"), () => {
+      expect(read(row("$.count"), "--orz-json-lit")).toBe(
+        "var(--orz-color-card-hover)",
+      );
+      expect(read(row("$.count"), "background-color")).toBe(ROW);
       expect(read(more, "visibility")).toBe("visible");
-      expect(read(more, "background-color")).toBe(WASH);
+      expect(read(more, "background-color")).toBe(ROW);
       expect(read(more, "color")).toBe("var(--orz-muted-foreground)");
     });
     // `hover` holds for the ⋯ and everything round it, and `active` the same.
-    for (const query of [{ hover: true }, { hover: true, active: true }]) {
-      expect(read(more, "background-color", query)).toBe(WASH);
+    for (const [query, ground, shadow] of [
+      [{ hover: true }, "var(--orz-card)", "var(--orz-shadow-raised)"],
+      [
+        { hover: true, active: true },
+        "var(--orz-color-groove)",
+        "var(--orz-shadow-pressed)",
+      ],
+    ] as const) {
+      expect(read(more, "background-color", query)).toBe(ground);
+      expect(read(more, "--tw-shadow", query)).toBe(shadow);
       expect(read(more, "color", query)).toBe("var(--orz-foreground)");
     }
   });
@@ -104,9 +114,8 @@ describe("a row's ⋯", () => {
     const more = menu("$.count");
     more.setAttribute("aria-expanded", "true");
     expect(read(more, "visibility")).toBe("visible");
-    expect(read(more, "background-color")).toBe(
-      drawn("button", "bg-key-held", "background-color"),
-    );
+    expect(read(more, "background-color")).toBe("var(--orz-color-groove)");
+    expect(read(more, "--tw-shadow")).toBe("var(--orz-shadow-pressed)");
     expect(read(more, "color")).toBe("var(--orz-foreground)");
   });
 
@@ -125,9 +134,9 @@ describe("a row's ⋯", () => {
       `${sel("orz-json-selection-menu")} > ${sel("orz-json-row-menu")}`,
     );
     expect(read(more, "visibility")).toBeUndefined();
-    expect(read(more, "background-color")).toBe(LIT);
+    expect(read(more, "background-color")).toBe(CHOSEN);
     expect(read(more, "background-color", { hover: true })).toBe(
-      drawn("button", "bg-key", "background-color"),
+      "var(--orz-card)",
     );
     expect(read(more, "position")).toBe("sticky");
     expect(read(more, "bottom")).toBe("var(--orz-json-hit)");
@@ -145,21 +154,21 @@ describe("a selection", () => {
     });
     expect(row("$.text").getAttribute("data-selected")).toBe("block");
     const piece = at("$.text", "orz-json-view-content");
-    expect(read(piece, "border-left-color", before)).toBe("var(--orz-primary)");
-    expect(read(piece, "background-color", after)).toBe(LIT);
-    for (const side of [before, after]) {
-      expect(read(piece, "left", side)).toBe(
-        "calc(var(--orz-json-sel-left, 0px) - 1px)",
-      );
-      expect(read(piece, "right", side)).toBe(
-        "calc(-1 * var(--orz-json-slot, 1.625rem))",
-      );
-    }
-    // The fill of a row the selection goes on below reaches over the next one's edge.
-    expect(read(piece, "bottom", after)).toBe("-3px");
+    expect(read(piece, "background-color", before)).toBe(CHOSEN);
+    expect(read(piece, "left", before)).toBe(
+      "calc(var(--orz-json-sel-left, 0px) - 2px)",
+    );
+    expect(read(piece, "right", before)).toBe(
+      "calc(-1 * var(--orz-json-slot, 1.625rem))",
+    );
+    // One the selection goes on below reaches into the next, with no corner between the two.
+    expect(read(piece, "bottom", before)).toBe("-1px");
+    expect(read(piece, "border-bottom-left-radius", before)).toBe("0");
     const last = at("$.count", "orz-json-view-content");
-    expect(read(last, "bottom", after)).toBeUndefined();
-    expect(read(last, "inset-block", after)).toBe("-1px");
+    expect(read(last, "bottom", before)).toBeUndefined();
+    expect(read(last, "inset-block", before)).toBe("0");
+    expect(read(last, "border-top-left-radius", before)).toBe("0");
+    expect(read(last, "border-bottom-left-radius", before)).toBe("4px");
     // Nothing else on the row draws a piece, and the pointer adds no wash.
     expect(
       read(at("$.text", "orz-json-view-value-box"), "content", before),
@@ -169,24 +178,22 @@ describe("a selection", () => {
     );
   });
 
-  it("draws a value from where it starts and a key inside its own room", () => {
+  it("draws a value from where it starts and a key round its words", () => {
     const { row, in: at } = view({
       defaultSelection: { type: "value", path: "$.count" },
     });
     expect(row("$.count").getAttribute("data-selected")).toBe("value");
     const box = at("$.count", "orz-json-view-value-box");
-    expect(read(box, "left", before)).toBe("-1px");
-    expect(read(box, "background-color", after)).toBe(LIT);
-    expect(read(row("$.count"), "background-color", { hover: true })).toBe(
-      drawn("card", "bg-muted/70", "background-color"),
-    );
+    expect(read(box, "left", before)).toBe("-.125rem");
+    expect(read(box, "background-color", before)).toBe(CHOSEN);
+    expect(read(row("$.count"), "background-color", { hover: true })).toBe(ROW);
 
     fireEvent.keyDown(screen.getByRole("tree"), { key: "Escape" });
     row("$.on").setAttribute("data-selected", "key");
     const key = at("$.on", "orz-json-view-key");
-    expect(read(key, "inset", before)).toBe("0");
-    expect(read(key, "padding-left")).toBe(read(key, "padding-right"));
-    expect(read(key, "margin-left")).toBe("-.125rem");
+    // Within the row's own height, and as far out on the one side as on the other.
+    expect(read(key, "inset-block", before)).toBe("0");
+    expect(read(key, "inset-inline", before)).toBe("-.125rem");
   });
 
   it("rings the keyboard's row over it, only while the tree has the keyboard's focus", () => {
@@ -205,17 +212,25 @@ describe("a selection", () => {
 describe("a row", () => {
   it("colours each kind of value", () => {
     const { in: at } = view();
-    for (const [path, kind, token] of [
-      ["$.text", "string", "--orz-warning-ink"],
-      ["$.count", "number", "--orz-success-ink"],
-      ["$.on", "boolean", "--orz-primary-ink"],
-      ["$.none", "null", "--orz-muted-foreground"],
-      ["$.closed", "object", "--orz-muted-foreground"],
-      ["$.list", "array", "--orz-muted-foreground"],
+    for (const [path, kind, tag] of [
+      ["$.text", "string", "teal"],
+      ["$.count", "number", "blue"],
+      ["$.on", "boolean", "purple"],
+      ["$.none", "null", undefined],
+      ["$.closed", "object", undefined],
+      ["$.list", "array", undefined],
     ] as const) {
       const el = at(path, "orz-json-view-value");
       expect(el && readPart(el, "json-view-value")).toEqual({ kind });
-      expect(read(el, "color")).toBe(`var(${token})`);
+      // A tag's, with a share of the page's ink (json-contrast.test.ts).
+      expect(read(el, "color")).toMatch(
+        tag === undefined
+          ? /^var\(--orz-muted-foreground\)$/
+          : /^color-mix\(in oklab, var\(--orz-json-ink\), var\(--orz-foreground\)/,
+      );
+      expect(read(el, "--orz-json-ink"), kind).toBe(
+        tag && `var(--orz-tag-${tag})`,
+      );
     }
   });
 
@@ -299,15 +314,15 @@ describe("the warning strip", () => {
 
   it("makes the room its button would have, and lends the button its colour", () => {
     const { rerender } = render(<WarningStrip>Cut short.</WarningStrip>);
-    expect(read(strip(), "padding-top")).toBe(".25rem");
-    expect(read(strip(), "padding-right")).toBe(".5rem");
-    expect(read(strip(), "padding-left")).toBe(".5rem");
+    expect(read(strip(), "padding-top")).toBe(".375rem");
+    expect(read(strip(), "padding-right")).toBe(".625rem");
+    expect(read(strip(), "padding-left")).toBe(".625rem");
     rerender(
       <WarningStrip dismiss="Dismiss" onDismiss={() => {}}>
         Cut short.
       </WarningStrip>,
     );
-    expect(read(strip(), "padding-top")).toBe(".125rem");
+    expect(read(strip(), "padding-top")).toBe("3px");
     const dismiss = screen.getByRole("button", { name: "Dismiss" });
     expect(read(dismiss, "color")).toBe("inherit");
     expect(read(dismiss, "color", { hover: true })).toBe(
