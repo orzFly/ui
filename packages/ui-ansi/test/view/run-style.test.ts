@@ -159,6 +159,33 @@ describe("styleToCss", () => {
     });
   });
 
+  describe("a black or a white on a ground of the run's own", () => {
+    const slot = (index: number) => ({ kind: "palette", index }) as const;
+    const bw = (style: AnsiStyle) =>
+      styleToCss(style, false)["--orz-ansi-run-bw"];
+
+    it("is marked, for the look to pick the one that reads", () => {
+      for (const index of [0, 7, 8, 15])
+        expect(bw({ fg: slot(index), bg: slot(1) })).toBe("100%");
+      expect(bw({ fg: slot(15), bg: { kind: "rgb", r: 1, g: 2, b: 3 } })).toBe(
+        "100%",
+      );
+    });
+
+    it("is told apart after inverse swaps the two", () => {
+      expect(bw({ inverse: true, fg: slot(1), bg: slot(15) })).toBe("100%");
+      expect(bw({ inverse: true, fg: slot(15), bg: slot(1) })).toBeUndefined();
+    });
+
+    it("leaves a colour, text alone, dim text and text in its ground's colour", () => {
+      expect(bw({ fg: slot(3), bg: slot(4) })).toBeUndefined();
+      expect(bw({ fg: slot(15) })).toBeUndefined();
+      expect(bw({ dim: true, fg: slot(15), bg: slot(1) })).toBeUndefined();
+      expect(bw({ hidden: true, fg: slot(15), bg: slot(1) })).toBeUndefined();
+      expect(bw({ fg: slot(0), bg: slot(0) })).toBeUndefined();
+    });
+  });
+
   describe("dim", () => {
     it("mixes the default foreground toward the background", () => {
       expect(styleToCss({ dim: true }, false)).toEqual({

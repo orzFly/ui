@@ -40,6 +40,8 @@ A log is drawn on a block in the page's inks, as code is. What it reads is the l
 `--orz-log-ground`, `--orz-log-ink`, `--orz-log-quiet`, `--orz-log-selection` and one for each level, on
 the page's root and on any root of its own. A colour a run brings is held between
 `--orz-log-ink-least` and `--orz-log-ink-most` in lightness, so it reads on the block, its hue kept.
+One that brings a ground as well keeps the pair, but a terminal's black or white on it is drawn as
+whichever of the two reads there.
 Where the user picked a terminal theme (`data-terminal-theme`), all of them are that terminal's, and
 its colours are drawn as they come.
 

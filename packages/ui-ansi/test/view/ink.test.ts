@@ -10,7 +10,13 @@ import {
   variantsOf,
 } from "../../../themes/src/index.ts";
 import { BOUND_CHROMA, inksOf } from "../../../themes/src/inks.ts";
-import { contrast, type Lab, srgb } from "../../../themes/src/rgb.ts";
+import {
+  contrast,
+  type Lab,
+  labOf,
+  linearSrgb,
+  srgb,
+} from "../../../themes/src/rgb.ts";
 import { surfacesOf } from "../../../themes/src/surfaces.ts";
 import {
   labOfLch,
@@ -24,6 +30,7 @@ import { compiledFile } from "../../../ui/test/part-css.ts";
 const AA = 4.5;
 
 const BASE = compiledFile("ansi-view.base.css");
+const LOOK = compiledFile("ansi-view.css");
 /** A token's value in the rule for `selector`, whose last declaration of it holds. */
 function token(selector: string, name: string): string {
   const rules = [...BASE.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, at]) =>
@@ -123,6 +130,29 @@ describe("a log's inks", () => {
       });
     });
     expect(rows.length).toBeGreaterThan(10_000);
+    expect(failures(rows)).toEqual([]);
+  });
+
+  it("read at 4.5:1 for a black or a white on a ground of the run's own", () => {
+    // `--orz-log-run-plain`: white under a CIE lightness, black from it up.
+    const [, below] =
+      /clamp\(0, \(([\d.]+) - l\) \* 1000, 100\) 0 0/.exec(LOOK) ?? [];
+    const plainOn = (ground: Lab): Lab => {
+      const [r, g, b] = linearSrgb(labOf(srgb(ground)));
+      // CIE Lab's own white is D50's.
+      const y = 0.2225045 * r + 0.7168786 * g + 0.0606169 * b;
+      const l = 116 * Math.cbrt(y) - 16;
+      return [l < Number(below) ? 1 : 0, 0, 0];
+    };
+    const rows = palettes.flatMap(({ name, terminal }) =>
+      Object.entries(terminal)
+        .filter(([slot]) => slot.startsWith("ansi-"))
+        .map(([slot, value]): [string, number] => {
+          const ground = labOfValue(value);
+          return [`${name} ${slot}`, ratio(plainOn(ground), ground)];
+        }),
+    );
+    expect(rows.length).toBeGreaterThan(1000);
     expect(failures(rows)).toEqual([]);
   });
 

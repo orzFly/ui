@@ -288,9 +288,13 @@ describe("a run's colours", () => {
     expect(property(both, "--orz-log-run")).toBe(
       "oklch(from var(--orz-ansi-run-fg) clamp(var(--orz-log-ink-least), l, var(--orz-log-ink-most)) min(c, var(--orz-log-chroma-most)) h)",
     );
-    // All of its first colour, and no value at all without a ground to name.
-    expect(property(both, "--orz-log-run-on")).toMatch(
-      /^color-mix\(in oklab, var\( ?--orz-ansi-run-fg, .*\) 100%, var\(--orz-ansi-run-bg\) ?\)$/,
+    // Its own ink, unless that is a black or a white: then, on the page, the one that reads on its
+    // ground. Neither has a value without a ground to name.
+    expect(property(both, "--orz-log-run-on")).toBe(
+      "color-mix(in oklab, var(--orz-log-run-plain) calc(var(--orz-ansi-run-bw, 0%) * var(--orz-log-bw)), var(--orz-ansi-run-fg, var(--orz-log-run-plain)))",
+    );
+    expect(property(both, "--orz-log-run-plain")).toMatch(
+      /^lab\(from var\(--orz-ansi-run-bg\) clamp\(/,
     );
   });
 
@@ -299,7 +303,7 @@ describe("a run's colours", () => {
       drawnIn(renderLine(source, { detect: true }).fragments[0] as HTMLElement);
     // A word the line dims is drawn in the colour that brings.
     expect(word("ERROR down")).toEqual([
-      "var(--orz-log-run, var(--orz-log-level))",
+      "var(--orz-log-run-on, var(--orz-log-run, var(--orz-log-level)))",
       "transparent",
     ]);
     const fatal = ["var(--orz-color-groove)", "var(--orz-destructive-ink)"];

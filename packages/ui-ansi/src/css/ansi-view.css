@@ -12,7 +12,9 @@
    A run's colours are its own, handed to it as `--orz-ansi-run-fg` and `--orz-ansi-run-bg`. A colour
    brought for the text alone was made for a terminal's black, so its lightness is held to what reads
    on this ground, its hue kept, and what it hides stays hidden. A run that brings a ground too keeps
-   the pair as it came; one that brings a ground alone takes black or white on it, by its lightness.
+   the pair as it came, but for a black or a white (`--orz-ansi-run-bw`): a theme's own are what
+   reads on its page, so on a light one its white is a grey that is lost on a red. On the page such
+   a run takes black or white by the ground's lightness, as one that brings a ground alone does.
    A run without either takes the row's ink, which a debug or a trace line quiets. A level's word
    takes the level's colour, and on a fatal line stands on it. A search's matches are selected text,
    and the current one the primary, over whatever the run brought; in a fatal word a match is
@@ -173,23 +175,21 @@
         clamp(var(--orz-log-ink-least), l, var(--orz-log-ink-most))
         min(c, var(--orz-log-chroma-most)) h
     );
-    /* No value where the run brings no ground, which the mix names. */
+    /* Neither has a value where the run brings no ground. */
+    --orz-log-run-plain: lab(
+      from var(--orz-ansi-run-bg) clamp(0, (49.8 - l) * 1000, 100) 0 0
+    );
     --orz-log-run-on: color-mix(
       in oklab,
-      var(
-          --orz-ansi-run-fg,
-          oklch(
-            from var(--orz-ansi-run-bg) clamp(0.16, (0.57 - l) * 1000, 1) 0 h
-          )
-        )
-        100%,
-      var(--orz-ansi-run-bg)
+      var(--orz-log-run-plain)
+        calc(var(--orz-ansi-run-bw, 0%) * var(--orz-log-bw)),
+      var(--orz-ansi-run-fg, var(--orz-log-run-plain))
     );
     color: var(--orz-log-run-on, var(--orz-log-run, inherit));
     background-color: var(--orz-ansi-run-bg, transparent);
   }
   .orz-ansi-view-run[data-level-word] {
-    color: var(--orz-log-run, var(--orz-log-level));
+    color: var(--orz-log-run-on, var(--orz-log-run, var(--orz-log-level)));
     font-weight: 600;
   }
   .orz-ansi-view-run[data-match] {
