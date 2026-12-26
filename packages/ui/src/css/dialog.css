@@ -41,6 +41,7 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 @reference "./shared/contrast-edge.css";
+@reference "./shared/float-ground.css";
 
 @layer orz.default {
   .orz-dialog-overlay {
@@ -48,7 +49,7 @@
   }
 
   .orz-dialog-content {
-    @apply contrast-edge gap-4 rounded-surface bg-popover px-5 pt-5 pb-4 text-ui [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)] text-popover-foreground shadow-overlay duration-(--orz-duration-overlay) transition-none outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
+    @apply contrast-edge gap-4 rounded-surface float-ground px-5 pt-5 pb-4 text-ui shadow-overlay duration-(--orz-duration-overlay) transition-none outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
   }
 
   .orz-dialog-header {

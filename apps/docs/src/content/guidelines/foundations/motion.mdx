@@ -43,6 +43,7 @@ The components already animate, and an app adds little to them. This is how they
 | A sheet | {entrance(classes.sheetContent, "in from its edge")} | {ms(classes.sheetContent)}ms |
 | A modal page and its scrim | {entrance([classes.modalPage, classes.modalPageScrim])}; closing, it fades out held in place while the window goes back to the collection under it | {same(ms(classes.modalPage), ms(classes.modalPageScrim))}ms |
 | A menu, `FilterMenu` or select on a phone | {entrance([classes.menuSheet, classes.sheetContent], "up from the bottom edge")}, as a sheet does; a submenu takes its place without moving, and one sheet handing over to another plays nothing | {same(ms(classes.menuSheet), ms(classes.sheetContent))}ms |
+| A block held down: a button, a tab, a card that is a link | Sinks {css.pressSink}px, its words with it, and loses its lift; one that opens something stays put | {css.pressTime}ms |
 | An auto-hiding header, once scrolling stops | Settles fully in or out | {css.headerSettle}ms |
 | A block a link jumps to (`revealBlock`) | A tint that fades out | {css.anchorFlash}s |
 | A `Skeleton` | Pulses until the content arrives | until then |
@@ -109,5 +110,4 @@ one of the rules on [Accessibility](/guidelines/content/accessibility/#motion-an
 ## On each platform
 
 - **Pointer.** Hover feedback is a colour change with `transition-colors`, never a movement.
-- **Touch.** A press shows at once, with no transition to wait for, and nothing moves under the
-  finger before it lifts.
+- **Touch.** A press shows at once, and nothing but the block under the finger moves before it lifts.

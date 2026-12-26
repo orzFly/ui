@@ -12,8 +12,8 @@ import source from "virtual:orz-ui-source";
 import type { ButtonSize } from "@orz/ui/components/button";
 
 /**
- * Lengths from the stylesheets that no class carries: `radius` in rem, `headerSettle` in ms,
- * `anchorFlash` and tw-animate-css's `animateDefault` in s.
+ * Lengths from the stylesheets that no class carries: `radius` in rem, `pressSink` in px,
+ * `headerSettle` and `pressTime` in ms, `anchorFlash` and tw-animate-css's `animateDefault` in s.
  */
 export const css = source.css;
 

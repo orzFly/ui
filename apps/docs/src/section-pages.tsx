@@ -1,8 +1,10 @@
+import { ModuleGrid } from "@orz/ui/components/card";
 import {
   LinkCard,
   LinkCardDescription,
   LinkCardTitle,
 } from "@orz/ui/components/link-card";
+import type { ReactNode } from "react";
 import { nav } from "./pages.ts";
 import { Link } from "./router.tsx";
 import { type NavNode, pagesIn, trail } from "./routes.ts";
@@ -19,25 +21,36 @@ function runs(children: NavNode[]): NavNode[][] {
   return out;
 }
 
-/** One line per page: its title, then what it says, beside it from sm up. */
-function PageList({ nodes }: { nodes: NavNode[] }) {
+/** One row per page in a groove of their own: its title, then what is said of it, beside it from sm up. */
+export function PageRows({
+  pages,
+}: {
+  pages: { route: string; title: string; words?: ReactNode }[];
+}) {
   return (
-    <ul>
-      {nodes.map((node) => (
-        <li key={node.route}>
-          <LinkCard variant="row" asChild>
-            <Link to={node.route}>
-              <LinkCardTitle>{node.title}</LinkCardTitle>
-              {node.description && (
-                <LinkCardDescription>{node.description}</LinkCardDescription>
-              )}
-            </Link>
-          </LinkCard>
-        </li>
-      ))}
-    </ul>
+    <ModuleGrid asChild className="gap-0">
+      <ul>
+        {pages.map(({ route, title, words }) => (
+          <li key={route}>
+            <LinkCard variant="row" asChild>
+              <Link to={route}>
+                <LinkCardTitle>{title}</LinkCardTitle>
+                {words && <LinkCardDescription>{words}</LinkCardDescription>}
+              </Link>
+            </LinkCard>
+          </li>
+        ))}
+      </ul>
+    </ModuleGrid>
   );
 }
+
+const rowsOf = (nodes: NavNode[]) =>
+  nodes.map(({ route, title, description }) => ({
+    route,
+    title,
+    words: description,
+  }));
 
 /**
  * The pages under a route, from the nav, a directory as a heading over its
@@ -54,14 +67,14 @@ export function SectionPages({ route }: { route: string }) {
         const [first] = run;
         if (!first) return null;
         if (first.children.length === 0) {
-          return <PageList key={first.route} nodes={run} />;
+          return <PageRows key={first.route} pages={rowsOf(run)} />;
         }
         return (
           <section key={first.route}>
             <h3 className="mb-2 font-semibold text-heading-3 tracking-tight">
               {first.title}
             </h3>
-            <PageList nodes={pagesIn(first)} />
+            <PageRows pages={rowsOf(pagesIn(first))} />
           </section>
         );
       })}

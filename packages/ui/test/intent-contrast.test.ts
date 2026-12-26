@@ -156,6 +156,18 @@ const inks = (status: (typeof STATUSES)[number], lit = false): Look[] => {
     ["color", `aria-expanded:${words}`, OPEN],
   ];
 };
+/** Those on a raised face, which a dark float (`float-ground`) steps toward the page's ink in every state. */
+const raisedInks = (status: (typeof STATUSES)[number]): Look[] => {
+  const words =
+    "text-[color-mix(in_oklab,var(--orz-button-ink),var(--orz-foreground)_var(--orz-raised-ink,0%))]";
+  return [
+    ["--orz-button-ink", `[--orz-button-ink:var(--orz-${status}-ink)]`],
+    ["color", words],
+    ["color", words, HOVER],
+    ["color", words, HELD],
+    ["color", words, OPEN],
+  ];
+};
 /** A face filled with the colour, its words reversed out of it. */
 const SOLID: Look[] = [
   ["background-color", "bg-primary"],
@@ -179,7 +191,7 @@ const BUTTON_LOOKS: [ButtonVariant, ButtonIntent | undefined, Look[]][] = [
       [
         "secondary",
         intent,
-        [["background-color", "bg-raised"], ...inks(status)],
+        [["background-color", "bg-raised"], ...raisedInks(status)],
       ],
       ["outline", intent, inks(status, true)],
       ["ghost", intent, inks(status, true)],
@@ -340,6 +352,43 @@ describe("intent and tint looks", () => {
           ratio: contrast(ink, ground as Lab),
         }));
       }),
+    );
+    expect(under(rows, AA)).toEqual([]);
+  });
+
+  // On a dark float, a step above a card, a block that is pressed steps from the float's own ground.
+  it("stand a raised block on a dark float, its words to AA at rest and under the pointer", () => {
+    const css = read("../src/css/shared/float-ground.css").replace(/\s+/g, " ");
+    const [rest = 0, hover = 0, step = 0] = [
+      /--orz-color-raised: color-mix\( in oklab, var\(--orz-popover\), var\(--orz-foreground\) (\d+)% \)/,
+      /--orz-color-raised-hover: color-mix\( in oklab, var\(--orz-popover\), var\(--orz-foreground\) (\d+)% \)/,
+      /--orz-raised-ink: (\d+)%/,
+    ].map((share) => Number(share.exec(css)?.[1]) / 100);
+    expect(0 < rest && rest < hover && 0 < step).toBe(true);
+    const rows = PALETTES.filter(({ scheme }) => scheme === "dark").flatMap(
+      ({ name, tokens }) => {
+        const foreground = oklab(tokens.foreground);
+        const faces = [rest, hover].map((share) =>
+          mix(foreground, oklab(tokens.popover), share),
+        );
+        const [face, lit] = faces as [Lab, Lab];
+        const inks = inksOf(tokens, "dark");
+        const quiet = oklab(inks["muted-foreground-raised"]);
+        const stepped = (words: Lab) => mix(foreground, words, step);
+        return [
+          ["words", foreground, lit],
+          ["a select's placeholder", quiet, face],
+          ["a select's placeholder, pointed at", stepped(quiet), lit],
+          ["a toggle's words", mix(foreground, quiet, 0.4), face],
+          ...STATUSES.map(
+            (status) =>
+              [status, stepped(oklab(inks[`${status}-ink`])), lit] as const,
+          ),
+        ].map(([what, words, ground]) => ({
+          name: `${name} ${what}`,
+          ratio: contrast(words as Lab, ground as Lab),
+        }));
+      },
     );
     expect(under(rows, AA)).toEqual([]);
   });

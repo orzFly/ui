@@ -7,8 +7,8 @@ export const meta = {
 
 import { HomeCover } from "../home/cover.tsx";
 import { ForAgents } from "../home/for-agents.tsx";
+import { HomeFacts, HomeSection } from "../home/facts.tsx";
 import { HomePage } from "../home/home.tsx";
-import { HomeSection, HomeSheet } from "../home/sheet.tsx";
 import { HomeClaim, HomeTour } from "../home/tour.tsx";
 
 <HomePage>
@@ -18,7 +18,7 @@ import { HomeClaim, HomeTour } from "../home/tour.tsx";
     <HomeClaim shows="theme" title="The theme is the user's.">Every surface, viewer and diagram follows the palette its user picked; nothing in an app hard-codes a colour.</HomeClaim>
     <HomeClaim shows="viewers" title="Viewers for what tools produce.">ANSI logs, diffs, terminal recordings, hex, JSON, mail and markdown each have a package of their own, so an app pays only for the viewers it imports.</HomeClaim>
   </HomeTour>
-  <HomeSheet>
+  <HomeFacts>
     <HomeSection title="By AI, for AI" wide>
       <div className="grid gap-x-8 gap-y-3 leading-prose lg:grid-cols-3">
         <p><strong>By AI.</strong> Coding agents write every package here, and a person decides what ships.</p>
@@ -37,5 +37,5 @@ core; the heavier pieces are packages of their own, so an app pays only for what
     <HomeSection title="For agents">
       <ForAgents />
     </HomeSection>
-  </HomeSheet>
+  </HomeFacts>
 </HomePage>

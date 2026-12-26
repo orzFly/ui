@@ -39,26 +39,29 @@ a card.
 
 <Example of={Layers} ground />
 
-The release and its runbooks are two cards standing in one groove on the ground. The
-release's checks are rows of a list, and the command that rolls it back is a block of code in its frame. Each runbook is a link
-set inside a card, so it is a tile: a shallow groove in the card's face, not a card on it.
+The release and its runbooks are two cards standing in one groove on the ground. The release's checks
+are rows of a list, and the command that rolls it back is a block of code in its frame. Each runbook
+is a link set inside a card, so it is a tile: a shallow groove in the card's face, not a card on it.
 
 ## The layers
 
 | Layer | What draws it | Stands on | Holds |
 |---|---|---|---|
-| Ground | The page, where nothing is laid over it: round a card on its own, or a grid of them | Nothing | Cards in a `ModuleGrid`, a `LinkCard`, a `PreviewCard`, an app's panes in a `PaneGroup`, a sidebar, a page's title line |
-| Surface | A `Card`; a pane the app draws as one; the sheet a page is read on; a `Dialog`, a `Sheet`, a `Popover` | The ground, or over the page for an overlay | A header, text, fields, rows, tiles and frames |
-| Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"`, `List framed`, `Table`, `AttachmentList`, `TimeChart`, `CategoryChart` | A surface, in its flow | A groove round one block, or round a run of rows that are blocks, and in the groove a lid and a foot |
-| Rows and tiles | `List`, `Table`, `NavList`, `LinkCard` with `variant="row"` or `"tile"` | A surface or a frame; a sidebar's `NavList` stands on the shell | Text and controls, never a box |
+| Ground | The page's paper: round a card on its own or a grid of them, or under a text that is read | The window's shell, or nothing | Cards in a `ModuleGrid`, a `LinkCard`, a `PreviewCard`, a page's title line; a text and the frames in it |
+| Surface | A `Card`; a pane of an app; a `Dialog`, a `Sheet`, a `Popover` | The ground; the shell, for a pane; over the page, for an overlay | A header, text, fields, rows, tiles and frames |
+| Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"`, `List framed`, `Table`, `AttachmentList`, `TimeChart`, `CategoryChart` | A surface or a text, in its flow | A groove round one block, or round a run of rows that are blocks, and in the groove a lid and a foot |
+| Rows and tiles | `List`, `Table`, `NavList`, `LinkCard` with `variant="row"` or `"tile"` | A surface, a frame or a grid's groove; a sidebar's `NavList` stands on the shell | Text and controls, never a box |
 | Lane | A `Board`'s `BoardColumn`, a groove with a little of its stage's colour in its floor where it has one | A pane, side by side across it | `BoardCard`s, blocks lying in it |
+
+A pane is paper as the ground is, and what they are for tells them apart. The ground holds modules that
+stand by themselves; a pane shows one thing, and holds its parts.
 
 ## What goes inside what
 
 | Inside | Put | Never put |
 |---|---|---|
-| The ground | `Card`, `LinkCard`, `PreviewCard`, an app's panes, a sidebar | A frame on its own, a tile |
-| A card, a pane drawn as one, the reading sheet, an overlay | Text, fields, rows, tiles, frames | A `Card`, a `LinkCard` drawn as a card, a `PreviewCard` |
+| The ground | `Card`, `LinkCard`, `PreviewCard`; a text, with its frames | A frame on its own, a tile |
+| A card, a pane, an overlay | Text, fields, rows, tiles, frames | A `Card`, a `LinkCard` drawn as a card, a `PreviewCard` |
 | A frame | One block: code, a file, a diagram, a log, a set of tabs' panels, a list's rows | A card, a tile, another frame |
 | A board's lane | Its cards, each a `BoardCard` | A `Card`, a tile, a frame |
 
@@ -85,9 +88,9 @@ stacked with nothing to say which box each belongs to. What reads as parts of on
   </Dont>
 </DoDont>
 
-A box that stands on its own on the ground, such as a column of links beside a page, is a card
-with a header. A frame's lid is the groove round a block in a surface's flow; standing on the
-ground it reads as a groove with its block missing.
+A box that stands on its own, such as a column of links beside a page, is a card with a header. A
+frame belongs to what it is set in, a text or a pane's work; alone on the ground it is a part of
+nothing.
 
 **A list of files takes the look of where it stands.** Set among what a card or a pane holds, an
 `AttachmentList` is a frame, a block a file under its lid. Standing on the ground beside the page's other
@@ -115,10 +118,10 @@ days needs no green.
 bar and the masthead above are the shell itself, and each pane that is read or worked on is a sheet
 of paper on it.** Two sheets meet on one hairline, square, with no gap between them or round them;
 a sidebar needs no line, as its colour parts it, and the sheet that follows one turns its corner
-there. A pane is a surface, then, and holds what a card holds. A region whose content is modules, a dashboard's or an admin screen's, is no pane: it is a
-`ModuleGrid` under the app's masthead, its cards standing in one groove, as the Admin demo's sections
-are. On a phone the app is one sheet, the screen, and its panes are regions of it, ruled off where
-they meet.
+there. A pane is a surface, then, and holds what a card holds. A region whose content is modules, a
+dashboard's or an admin screen's, is no pane: it is a `ModuleGrid` under the app's masthead, its cards
+standing in one groove, as the Admin demo's sections are. On a phone the app is one sheet, the screen,
+and its panes are regions of it, a line between two that meet.
 
 A toolbar, a status bar and a window's `WindowTitleBar` are strips along a pane's edge rather than
 boxes: a toolbar and a title bar take the pane's ground, a status bar the shell's
@@ -127,19 +130,18 @@ boxes: a toolbar and a title bar take the pane's ground, a status bar the shell'
 A site or a tool may head the whole window with a `Masthead`: a bar in the shell's colour, the
 sidebar's, across the window's full width, holding its name, its sections, search and the account.
 It is the window's: no module stands on it, only its own controls, which are drawn on it as they are
-on the page. The page under it is the page as it always is, its ground and the
-cards or the sheet on that ground, meeting the bar's foot with a straight edge and running the
-window's width, so what sticks under the bar keeps both its top corners. One window has one; a bar
+on the page. Under it the page is paper, meeting the bar's foot in a straight line and
+running the window's width. Where the shell goes on down its side, as it does beside this page for the
+way around and the contents, the paper turns a corner there. One window has one; a bar
 a page scrolls under that heads no window is a `Banner`.
 
 Tabs that switch everything a pane shows below its header, as a release's overview, log and diff
 do in the [Releases demo](/demos/releases/), are a strip of the pane too: `Tabs variant="pane"`
-runs the strip across the pane's row, the current tab a block on it, and the current
-panel fills the rest and scrolls on its own. Framed, the same set would be a box round the pane's whole
-content, its edge doubling the pane's and its gutter taken from every panel. A module on the ground
-whose tabs switch all it shows, the Admin demo's members and invitations, is a `Card` holding the
-same set: the strip is the card's head, the panel the rest of the card. A frame there would stand
-on the ground as a block with no surface round it.
+runs the strip across the pane's row, the current tab a block on it, and the current panel fills the
+rest and scrolls on its own. Framed, the same set would be a box round the pane's whole content, its
+edge doubling the pane's and its gutter taken from every panel. A module on the ground whose tabs
+switch all it shows, the Admin demo's members and invitations, is a `Card` holding the same set: the
+strip is the card's head, the panel the rest of the card.
 
 ## Frames sit in a surface's flow
 
@@ -180,14 +182,14 @@ shows its export as it is, a card as a card.
 ## Links to other places
 
 **A `LinkCard` takes the look of where it stands.** On the ground it is a card,
-`variant="card"`, a block that rises under the pointer and sinks when held: the page
-before and after this one, side by side under the page. Inside a
-surface it is a tile, `variant="tile"`: a shallow groove in the surface that comes up as a block under the
-pointer, its title underlined. In a list of pages it is a row, `variant="row"`, one block of a run.
-`size="sm"` sets it in an app's
-UI text rather than the prose of a page that is read, and `aria-current="true"` marks the one
-whose place is open with a rim along its edge; the keyboard's ring stands off the edge, so the two are told
-apart.
+`variant="card"`, a block that rises under the pointer and sinks when held: the page before and after
+this one, side by side at its foot. Inside a surface it is a tile, `variant="tile"`: a shallow groove in
+the surface that comes up as a block under the pointer, its title underlined. In a list of pages it is
+a row, `variant="row"`, one block of a run, and on the ground the run stands in a groove of its own, a
+`ModuleGrid` with no gap (`gap-0`), as **In the demos** at the end of this page does. `size="sm"` sets
+it in an app's UI text rather than the prose of a page that is read, and `aria-current="true"` marks the
+one whose place is open with a rim along its edge; the keyboard's ring stands off the edge, so the two
+are told apart.
 
 <DoDont>
   <Do show={<TilesInCard />} ground>
@@ -200,9 +202,9 @@ apart.
 </DoDont>
 
 **Where what the place looks like is what there is to say, as on the [Demos](/demos/) wall, the link
-is a `PreviewCard`.** Its `PreviewCardPicture` is a groove in the ground, a picture of the
-place lying in it as a block at the picture's own proportions, and the name, a label and one line stand under it on the
-ground, the name a link that covers the whole card. A place told by its name and a sentence is a
+is a `PreviewCard`.** Its `PreviewCardPicture` is a groove in the ground, a picture of the place lying
+in it as a block at the picture's own proportions, and the name, a label and one line stand under it
+on the ground, the name a link that covers the whole card. A place told by its name and a sentence is a
 `LinkCard`: a wall of pictures there would show nothing the words do not.
 
 ## Facts about one thing
@@ -230,19 +232,19 @@ lying in them.** A `Board` fills a pane. Each `BoardColumn` has its name cut int
 are open takes a ring, and a ticked one a fill. It is the one raised box inside a surface, and it
 keeps the rule: the card stands in its lane, not on the pane. What a board card holds is text and
 its own controls, never a tile or a frame. A column may wear its stage's colour: a stake of it
-before the lane's name, and a little of it mixed into the lane's floor. The lane is still a lane, not a module with a coloured head, and its cards
-stand in it as in any lane. The Tasks demo's board is one, and a task's details open as a pane of their own beside it
+before the lane's name, and a little of it mixed into the lane's floor. The lane is still a lane, not a
+module with a coloured head, and its cards stand in it as in any lane. The Tasks demo's board is one,
+and a task's details open as a pane of their own beside it
 ([Reordering](/guidelines/patterns/reordering/#boards)).
 
 ## Edges
 
-Only the seam where two panes meet is a line. A block, a card, what stands
-in a groove or what is pressed, has none: its ring is part of its shadow, and a frame's edge is its
-groove. Boxes
-are round, a little more so the more they hold ([Corners](/guidelines/foundations/layout-and-spacing/#corners)),
-but for the panes, which are tiled. The darker edge belongs to what is typed into or ticked, where it shows
-where the control is; round a block of code it would outweigh the code. A
-line is drawn once. Where panes meet, the `PaneGroup` draws the seam, and a
-pane's own `edge` gives way to it; inside a card, or on a phone's one sheet, the line where a pane
-meets its neighbour is the pane's `edge`, drawn short of the corners. A strip over a groove, a
+Only the seam where two panes meet is a line. A block, a card, what stands in a groove or what is
+pressed, has none: its ring is part of its shadow, and a frame's edge is its groove. Boxes are round, a
+little more so the more they hold ([Corners](/guidelines/foundations/layout-and-spacing/#corners)), but
+for the panes, which are tiled. The darker edge belongs to what is typed into or ticked, where it shows
+where the control is; round a block of code it would outweigh the code. A line is drawn once. Where
+panes meet, the `PaneGroup` draws the seam, and a pane's own `edge` gives way to it; inside a card, or
+on a phone's one sheet, the line where a pane meets its neighbour is the pane's `edge`, drawn short of
+the corners. A strip over a groove, a
 `SelectionBar` over a framed list, needs no `edge`: the groove parts the two.

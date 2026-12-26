@@ -143,17 +143,20 @@
     --ds-field-text: var(--orz-text-ui);
     --ds-field-sm: var(--orz-spacing-control-sm);
     --ds-field-xs: var(--orz-spacing-control-xs);
+    --ds-cell-key: 4px;
   }
   @media (pointer: coarse) {
     :root:not([data-pointer="fine"]) {
       --ds-field-text: var(--orz-text-prose);
       --ds-field-sm: max(var(--orz-spacing-control), 2rem);
       --ds-field-xs: max(var(--orz-spacing-control), 2rem);
+      --ds-cell-key: 2px;
     }
   }
   :root[data-pointer="coarse"] {
     --ds-field-text: var(--orz-text-prose);
     --ds-field-sm: max(var(--orz-spacing-control), 2rem);
     --ds-field-xs: max(var(--orz-spacing-control), 2rem);
+    --ds-cell-key: 2px;
   }
 }

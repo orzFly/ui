@@ -134,7 +134,7 @@ function ChangePlan({
               />
               <Label
                 htmlFor={`${id}-${each.name}`}
-                className="flex-wrap gap-x-2 font-normal"
+                className="flex-wrap gap-x-2"
               >
                 <span className="font-medium">{each.name}</span>
                 <span className="text-muted-foreground">

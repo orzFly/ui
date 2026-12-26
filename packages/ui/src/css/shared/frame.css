@@ -34,13 +34,15 @@
     background-image:
       radial-gradient(
         circle at 100% 100%,
-        transparent calc(var(--orz-radius-frame) - 0.5px),
-        var(--orz-frame-floor, var(--orz-color-groove)) var(--orz-radius-frame)
+        transparent var(--orz-radius-frame),
+        var(--orz-frame-floor, var(--orz-color-groove))
+          calc(var(--orz-radius-frame) + 0.5px)
       ),
       radial-gradient(
         circle at 0 100%,
-        transparent calc(var(--orz-radius-frame) - 0.5px),
-        var(--orz-frame-floor, var(--orz-color-groove)) var(--orz-radius-frame)
+        transparent var(--orz-radius-frame),
+        var(--orz-frame-floor, var(--orz-color-groove))
+          calc(var(--orz-radius-frame) + 0.5px)
       );
     background-position:
       0 0,
@@ -61,13 +63,15 @@
     background-image:
       radial-gradient(
         circle at 100% 0,
-        transparent calc(var(--orz-radius-frame) - 0.5px),
-        var(--orz-frame-floor, var(--orz-color-groove)) var(--orz-radius-frame)
+        transparent var(--orz-radius-frame),
+        var(--orz-frame-floor, var(--orz-color-groove))
+          calc(var(--orz-radius-frame) + 0.5px)
       ),
       radial-gradient(
         circle at 0 0,
-        transparent calc(var(--orz-radius-frame) - 0.5px),
-        var(--orz-frame-floor, var(--orz-color-groove)) var(--orz-radius-frame)
+        transparent var(--orz-radius-frame),
+        var(--orz-frame-floor, var(--orz-color-groove))
+          calc(var(--orz-radius-frame) + 0.5px)
       );
     background-position:
       0 0,

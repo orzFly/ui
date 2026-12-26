@@ -114,7 +114,7 @@ export function DemoPage({
       <Pane
         variant="toolbar"
         edge="bottom"
-        className="flex min-h-11 shrink-0 items-stretch gap-2 bg-card px-2 touch:min-h-11 md:gap-3 md:px-4"
+        className="flex min-h-11 shrink-0 items-stretch gap-2 px-2 touch:min-h-11 md:gap-3 md:px-4"
       >
         {/* The way down to the demo stands in the bar itself, so it gives up its room, down
             to its least, before the parts beside it shrink. */}

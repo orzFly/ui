@@ -6,7 +6,12 @@
 // build, and test/handed-down.test.ts holds to what they compile to.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import postcss, { type ChildNode, type Container, type Root } from "postcss";
+import postcss, {
+  type AtRule,
+  type ChildNode,
+  type Container,
+  type Root,
+} from "postcss";
 import selectorParser from "postcss-selector-parser";
 import {
   CONTRACTS,
@@ -52,17 +57,31 @@ function customProperties(
   return set;
 }
 
-/** What each `@utility` the looks may `@apply` sets. */
+/** What each `@utility` the looks may `@apply` sets, itself or through one it applies in turn. */
 export function lookUtilities(): Utilities {
   const shared = join(UI, "src/css/shared");
-  const found = new Map<string, Map<string, string>>();
+  const rules = new Map<string, AtRule>();
   for (const file of [
     join(UI, "theme.css"),
     ...readdirSync(shared).map((name) => join(shared, name)),
   ])
     postcss.parse(readFileSync(file, "utf8")).walkAtRules("utility", (rule) => {
-      found.set(rule.params, customProperties(rule, NO_UTILITIES));
+      rules.set(rule.params, rule);
     });
+  const found = new Map<string, Map<string, string>>();
+  // One applied by another is read first; no utility applies itself, which Tailwind refuses.
+  const read = (name: string, rule: AtRule) => {
+    if (found.has(name)) return;
+    rule.walkAtRules("apply", ({ params }) => {
+      for (const word of params.split(/\s+/)) {
+        const inner = word.split(":").at(-1) ?? "";
+        const applied = rules.get(inner);
+        if (applied) read(inner, applied);
+      }
+    });
+    found.set(name, customProperties(rule, found));
+  };
+  for (const [name, rule] of rules) read(name, rule);
   return found;
 }
 

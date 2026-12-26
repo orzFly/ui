@@ -99,8 +99,7 @@ export function HomeWindow({
       data-pagefind-ignore
       className={clsx("max-xl:hidden bg-transparent", className)}
     >
-      {/* Tiled beside the tour's words as a pane, square, on the seam rather than floating. */}
-      <Window asChild docked="fill" className="shadow-seam">
+      <Window asChild>
         <section
           ref={frame}
           aria-labelledby={titleId}

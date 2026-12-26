@@ -45,16 +45,13 @@ export function TokenPairs({
 }) {
   const values = useTokenValues();
   return (
-    <div className="my-6 grid gap-3 sm:grid-cols-2">
+    <div className="my-6 grid gap-x-3 gap-y-5 sm:grid-cols-2">
       {pairs.map(([surface, text]) => {
         const contrast = values && ratio(values[text], values[surface]);
         return (
-          <div
-            key={`${surface} ${text}`}
-            className="overflow-hidden rounded-lg border"
-          >
+          <div key={`${surface} ${text}`} className="min-w-0">
             <div
-              className="flex h-16 items-center justify-between px-4"
+              className="flex h-16 items-center justify-between rounded-surface border px-4"
               style={{
                 backgroundColor: `var(--orz-${surface})`,
                 color: `var(--orz-${text})`,
@@ -68,12 +65,10 @@ export function TokenPairs({
                 </span>
               )}
             </div>
-            <div className="grid gap-1 border-t px-4 py-2 text-prose-sm">
-              <code className="font-mono text-prose-xs">
-                {surface} / {text}
-              </code>
-              <Value text={values?.[surface]} />
-            </div>
+            <code className="mt-1.5 block truncate font-mono text-prose-xs">
+              {surface} / {text}
+            </code>
+            <Value text={values?.[surface]} />
           </div>
         );
       })}
@@ -85,11 +80,11 @@ export function TokenPairs({
 export function TokenSwatches({ tokens }: { tokens: readonly Token[] }) {
   const values = useTokenValues();
   return (
-    <div className="my-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <div className="my-6 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
       {tokens.map((token) => (
         <div key={token} className="min-w-0">
           <div
-            className="h-10 rounded-md border"
+            className="h-10 rounded-control border"
             style={{ backgroundColor: `var(--orz-${token})` }}
           />
           <code className="mt-1.5 block truncate font-mono text-prose-xs">

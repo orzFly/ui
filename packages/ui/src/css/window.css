@@ -151,13 +151,13 @@
     background-image:
       radial-gradient(
         circle at 100% 100%,
-        transparent calc(var(--orz-window-corner) - 0.5px),
-        var(--orz-color-groove) var(--orz-window-corner)
+        transparent var(--orz-window-corner),
+        var(--orz-color-groove) calc(var(--orz-window-corner) + 0.5px)
       ),
       radial-gradient(
         circle at 0 100%,
-        transparent calc(var(--orz-window-corner) - 0.5px),
-        var(--orz-color-groove) var(--orz-window-corner)
+        transparent var(--orz-window-corner),
+        var(--orz-color-groove) calc(var(--orz-window-corner) + 0.5px)
       );
     background-position:
       0 0,

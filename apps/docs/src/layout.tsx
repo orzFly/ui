@@ -4,7 +4,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  ModuleGrid,
 } from "@orz/ui/components/card";
 import {
   LinkCard,
@@ -314,12 +313,15 @@ function NavTree({ node, depth = 0 }: { node: NavNode; depth?: number }) {
   );
 }
 
+// The page paints the shell itself, so what stands on it shows it through, as in a PaneGroup: a
+// fill of its own would cover the seam of the sheet beside it.
 export function Sidebar({ section }: { section: NavNode }) {
   return (
     <Pane
       variant="sidebar"
+      edge="end"
       asChild
-      className="sticky top-(--site-header) hidden h-[calc(100dvh-var(--site-header))] w-60 shrink-0 flex-col pl-[max(0px,env(safe-area-inset-left)_-_0.5rem)] md:flex"
+      className="sticky top-(--site-header) hidden h-[calc(100dvh-var(--site-header))] w-60 shrink-0 flex-col bg-transparent pl-[max(0px,env(safe-area-inset-left)_-_0.5rem)] md:flex"
     >
       <aside>
         <div className="flex min-h-0 flex-1 flex-col">
@@ -413,17 +415,24 @@ export function Toc({
   const api = meta.api ?? [];
   if (toc.length === 0 && api.length === 0) return null;
   return (
-    <aside className="sticky top-(--site-header) hidden max-h-[calc(100dvh-var(--site-header))] w-56 shrink-0 overflow-y-auto px-4 pt-12 pb-8 text-prose-sm xl:block">
-      {toc.length > 0 && (
-        <nav aria-label="On this page">
-          <p className="mb-2 font-medium">On this page</p>
-          <div>
-            <TocList toc={toc} active={active} />
-          </div>
-        </nav>
-      )}
-      {api.length > 0 && <ApiLinks titles={api} className="mt-6" />}
-    </aside>
+    <Pane
+      variant="sidebar"
+      edge="start"
+      asChild
+      className="sticky top-(--site-header) hidden max-h-[calc(100dvh-var(--site-header))] w-56 shrink-0 overflow-y-auto bg-transparent px-4 pt-12 pb-8 text-prose-sm xl:block"
+    >
+      <aside>
+        {toc.length > 0 && (
+          <nav aria-label="On this page">
+            <p className="mb-2 font-medium">On this page</p>
+            <div>
+              <TocList toc={toc} active={active} />
+            </div>
+          </nav>
+        )}
+        {api.length > 0 && <ApiLinks titles={api} className="mt-6" />}
+      </aside>
+    </Pane>
   );
 }
 
@@ -527,8 +536,8 @@ export function ApiLinks({
   className?: string;
 }) {
   const id = useId();
-  // A module of its own on the ground beside the sheet, so a card rather than a frame, which is
-  // set in a surface's flow.
+  // A module of its own beside the sheet, so a card rather than a frame, which is set in a
+  // surface's flow.
   return (
     <section aria-labelledby={id} data-pagefind-ignore className={className}>
       <Card size="sm">
@@ -569,31 +578,33 @@ export function PageFooter({
   const previous = order[index - 1];
   const next = order[index + 1];
   return (
-    <ModuleGrid asChild className="sm:grid-cols-2">
-      <nav aria-label="Previous and next" data-pagefind-ignore>
-        {previous ? (
-          <LinkCard asChild>
-            <Link to={previous.route}>
-              <LinkCardLabel>
-                <ArrowLeftIcon /> Previous
-              </LinkCardLabel>
-              <LinkCardTitle>{previous.title}</LinkCardTitle>
-            </Link>
-          </LinkCard>
-        ) : (
-          <span />
-        )}
-        {next && (
-          <LinkCard asChild className="items-end text-right">
-            <Link to={next.route}>
-              <LinkCardLabel>
-                Next <ArrowRightIcon />
-              </LinkCardLabel>
-              <LinkCardTitle>{next.title}</LinkCardTitle>
-            </Link>
-          </LinkCard>
-        )}
-      </nav>
-    </ModuleGrid>
+    <nav
+      aria-label="Previous and next"
+      data-pagefind-ignore
+      className="grid gap-3 sm:grid-cols-2"
+    >
+      {previous ? (
+        <LinkCard asChild>
+          <Link to={previous.route}>
+            <LinkCardLabel>
+              <ArrowLeftIcon /> Previous
+            </LinkCardLabel>
+            <LinkCardTitle>{previous.title}</LinkCardTitle>
+          </Link>
+        </LinkCard>
+      ) : (
+        <span />
+      )}
+      {next && (
+        <LinkCard asChild className="items-end text-right">
+          <Link to={next.route}>
+            <LinkCardLabel>
+              Next <ArrowRightIcon />
+            </LinkCardLabel>
+            <LinkCardTitle>{next.title}</LinkCardTitle>
+          </Link>
+        </LinkCard>
+      )}
+    </nav>
   );
 }

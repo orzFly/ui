@@ -60,6 +60,12 @@
     white-space: nowrap;
   }
 
+  /* A key on touch is a field's height, and the room round it gives way, so the row is no taller
+     than a finger's reach. */
+  .orz-table-cell:has(> .orz-button) {
+    padding-block: var(--ds-cell-key);
+  }
+
   /* The current row's bar stands in the room before the first, and so does what a finger's reach
      takes round a box, which the frame would clip. */
   :is(.orz-table-head, .orz-table-cell):first-child {

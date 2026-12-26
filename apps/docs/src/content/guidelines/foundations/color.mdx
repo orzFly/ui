@@ -106,11 +106,10 @@ competing with its fill.
 
 <Example of={MailSurfaces} />
 
-The Mail demo in miniature, on the surfaces in the table: the folders on the app's ground with no
-fill of their own (on `sidebar` below `md`, where the app is one sheet), **Compose** on `primary`,
-the current folder a block raised off the shell, the open conversation the one row at full light in its
-groove, names and dates in `foreground` and `muted-foreground`, a code span in `bg-code`, and **More actions** opening
-on `popover`. The merge box above is the card. On a phone the folders hide, as they do in the demo.
+The Mail demo in miniature, on the surfaces in the table: the folders on the shell, **Compose** on
+`primary`, the current folder a block raised off the shell, the open conversation the one row at full
+light in its groove, names and dates in `foreground` and `muted-foreground`, a code span in `bg-code`,
+and **More actions** opening on `popover`. The merge box above is the card. On a phone the folders hide, as they do in the demo.
 
 The components already make these choices: a `Card` is `bg-card`, a `Button` is `bg-primary`, and
 a `Pane` decides when a sidebar is `bg-sidebar` ([Surfaces](/guidelines/foundations/surfaces/#panes)).
@@ -246,14 +245,14 @@ in the list finds it where it is chosen.
 What is pressed or on in the primary is the primary itself, its words and marks reversed out of
 it: the primary `Button`, a box ticked, a radio chosen, a switch that is on and a slider's run. A
 tint of a primary with no hue is one more grey, and stands too close to off for on to read. A
-place that is current, which is read rather than pressed, is tinted instead: `bg-tint` under the
-words in `text-tint-ink`, the primary held dark enough on light, and light enough on dark, to read
-on the tint in every palette.
+place that is current is read rather than pressed, so it takes no colour at all: it is a block among
+bare words, its own in semibold.
 
 What is pressed and is not the main action is a block in the card's own colour: a `secondary`
 button, a select, a toggle, the chosen segment. It is told from what it stands on by the ring and the
 short shadow round it. Under the pointer one rises a little, and held down it sinks and goes a shade
-darker, so a theme of your own needs nothing more for them. A button's or a segment's `intent` puts a
+darker, so a theme of your own needs nothing more for them. On a dark theme what floats is lighter than a card,
+and hands them a step over its own colour, so they stand on a dialog as they do on the page. A button's or a segment's `intent` puts a
 status colour in its words and its icon; only a primary button is filled with it.
 
 A token takes an opacity: `bg-primary/10`, `bg-destructive/20`. That is how a tint stays in the

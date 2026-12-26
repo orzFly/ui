@@ -1,19 +1,16 @@
-import { Pane } from "@orz/ui/components/pane";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 import { mdxComponents } from "../mdx.tsx";
 
 /**
- * The page's facts on one sheet, drawn as a reading page's: its sections one under another, and
- * from lg two side by side under the wide ones.
+ * The page's facts under the tour, on the same sheet: its sections one under another, and from lg
+ * two side by side under the wide ones.
  */
-export function HomeSheet({ children }: { children: ReactNode }) {
+export function HomeFacts({ children }: { children: ReactNode }) {
   return (
-    <Pane className="bg-card text-card-foreground [--orz-background:var(--orz-card)] md:shadow-seam">
-      <div className="grid gap-x-16 gap-y-10 px-5 py-10 md:px-10 lg:grid-cols-2">
-        {children}
-      </div>
-    </Pane>
+    <div className="grid gap-x-16 gap-y-10 px-5 py-10 md:px-10 lg:grid-cols-2 xl:px-8">
+      {children}
+    </div>
   );
 }
 
@@ -26,7 +23,7 @@ const slug = (title: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-/** One section of the sheet under its heading, as a reading page draws an h2; `wide` spans both columns. */
+/** One section of the facts under its heading, as a reading page draws an h2; `wide` spans both columns. */
 export function HomeSection({
   title,
   wide = false,

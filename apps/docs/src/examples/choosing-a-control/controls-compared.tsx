@@ -125,7 +125,7 @@ export function ControlsCompared() {
                     />
                     <Label
                       htmlFor={`cc-${id}`}
-                      className="block min-w-0 truncate font-normal"
+                      className="block min-w-0 truncate"
                     >
                       {subject}
                     </Label>

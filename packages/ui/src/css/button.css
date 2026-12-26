@@ -159,7 +159,8 @@
     --orz-button-wash: color-mix(in oklab, var(--orz-primary) 8%, transparent);
   }
   /* No other look is filled, so none is filled with the intent's colour: its ink is in the words,
-     and the icon beside them, in every state. */
+     and the icon beside them, in every state. On a dark float a raised face is lighter than the ink
+     is held to, so the words go most of the way to the page's ink there (`float-ground`). */
   :is(
     .orz-button--variant-secondary,
     .orz-button--variant-outline,
@@ -171,6 +172,13 @@
     .orz-button--intent-danger
   ) {
     @apply text-(--orz-button-ink);
+  }
+  .orz-button--variant-secondary:is(
+    .orz-button--intent-success,
+    .orz-button--intent-warning,
+    .orz-button--intent-danger
+  ) {
+    @apply text-[color-mix(in_oklab,var(--orz-button-ink),var(--orz-foreground)_var(--orz-raised-ink,0%))];
   }
   /* With no face of their own, these two are washed in the colour under the pointer, on any layer: the
      words go halfway to the page's ink there, or a red on red would not read. Held, one keeps the
@@ -218,6 +226,21 @@
 }
 
 @layer orz.context {
+  /* The quiet ink an intent hands the ends of its card and a lid is all but as light as the words
+     beside it on dark, so one that is off fades in it there, as it does on light. */
+  :is(
+    .orz-card--intent-success > :is(.orz-card-header, .orz-card-footer),
+    .orz-card--intent-warning > :is(.orz-card-header, .orz-card-footer),
+    .orz-card--intent-danger > :is(.orz-card-header, .orz-card-footer),
+    .orz-frame-bar--intent-success,
+    .orz-frame-bar--intent-warning,
+    .orz-frame-bar--intent-danger
+  ) .orz-button:disabled {
+    @variant dark {
+      @apply text-muted-foreground/55;
+    }
+  }
+
   /* On the lid or the foot of a frame in an intent (FrameBar), whose words take the intent's
      ink, a bare command rests in the foreground, so the frame lends it no intent, unless it has
      one of its own. It weighs nothing, `:where()` round all of it: any other look's rule that
