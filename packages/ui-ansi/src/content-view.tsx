@@ -312,8 +312,6 @@ function Fence({
           )}
           <ContentTitleBarOutlet slot={slot} part="copy" />
         </ContentHeader>
-        {/* The fade over the cut ends on the terminal's ground, not the
-            card's. */}
         <ContentCollapseBody className={partClass("ansi-view-fence")}>
           <AnsiView
             chrome="pane"

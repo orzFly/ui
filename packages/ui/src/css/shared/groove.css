@@ -54,3 +54,33 @@
     var(--orz-furrow-light) 10px 11px
   );
 }
+
+/* A block with the groove for its edge: what a Frame with no bar comes to, for a sample that stands
+   on its own and is no Frame, a code block (ui-code's code-block.css) or a document's bare `pre`
+   (ui-markdown's markdown.css). The block is the card's own colour, handed to what is drawn inside
+   as the ground, and the groove round it is the element's border, a lip wide, so the two corners are
+   concentric and what the block holds is cut to the inner one.
+
+   `framed-block-face` is the face alone, for a rule that has to weigh less than a class and so takes
+   no `dark` variant: its part gives it the shadow. Its three layers, from the top: the block, the
+   shade the groove's upper lip throws, the floor. A part @references contrast-edge.css beside this
+   file: a contrast theme gives a transparent border the words' colour, and this one is a lip wide. */
+@utility framed-block-face {
+  border: var(--orz-spacing-lip) solid transparent;
+  border-radius: calc(var(--orz-radius-frame) + var(--orz-spacing-lip));
+  background:
+    linear-gradient(var(--orz-card) 0 0) padding-box,
+    linear-gradient(var(--orz-color-pressed), transparent 3px) border-box,
+    var(--orz-color-groove) border-box;
+  @apply contrast-edge;
+}
+@utility framed-block {
+  @apply framed-block-face;
+  box-shadow: 0 1px 0 var(--orz-color-lip);
+  @variant dark {
+    box-shadow:
+      inset 0 1px 0 var(--orz-color-tone-2),
+      0 1px 0 var(--orz-color-lip);
+  }
+  @apply overflow-clip [--orz-background:var(--orz-card)];
+}

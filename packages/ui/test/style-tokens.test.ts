@@ -426,6 +426,30 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "the same search's buttons, square",
   },
   {
+    file: "ui-ansi/src/css/ansi-view.css",
+    utility:
+      "box-shadow: inset 0 0 0 1px var(--orz-log-level, var(--orz-muted-foreground))",
+    reason: "the dot of a level that is hidden, drawn as a ring, not depth",
+  },
+  {
+    file: "ui-hex/src/css/hex.css",
+    utility: "box-shadow: 0 1px 0 var(--orz-color-lip)",
+    reason:
+      "the lit lower lip of the groove a dump stands in, as a frame's (frame.css)",
+  },
+  {
+    file: "ui-markdown/src/css/markdown.css",
+    utility: "box-shadow: var(--orz-markdown-block-shadow)",
+    reason:
+      "the lit lower lip of the groove round a fence no renderer draws, as a frame's; on dark the block's lit edge too",
+  },
+  {
+    file: "ui-markdown/src/css/markdown.css",
+    utility: "box-shadow: var(--orz-markdown-row-shadow)",
+    reason:
+      "on dark, the light on the upper edge of each row of a document's table, a block in its groove",
+  },
+  {
     file: "ui-asciinema/src/css/asciinema-player.base.css",
     utility: "width: 1.5rem",
     reason:

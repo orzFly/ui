@@ -1,5 +1,12 @@
-/* A code view's look. The code and what stands in for it take the page's ground and ink, so the plain
-   text a reader starts on is what the colours land in. Their faces are in the base file.
+/* A code view's look. Code always lies on a block, the card's own colour: in a frame, the frame's; on
+   its own, a block of its own with a groove round it (`framed-block`), drawn on the outermost of its
+   elements, `code-block` with its Copy or the view alone. In the viewer's pane
+   it is the pane's whole ground, edge to edge. The groove is round the box that scrolls and never on
+   it, so a long file runs under neither.
+
+   The code and what stands in for it take that ground and its ink, so the plain text a reader starts
+   on is what the colours land in, in a box that is there from the first. Their faces are in the base
+   file.
 
    pierre draws in a shadow root, whose palette it resolves with light-dark(); a declaration from
    the outer tree wins over the `:host` rules inside, in a layer or not. The pairs of ground and ink
@@ -8,14 +15,17 @@
    four bring the whole surface in line, with a palette that has no syntax theme to match too
    (T-144). Line numbers are in the quiet ink every palette holds to 4.5:1, as the code editor draws
    them, where pierre's own mix of the foreground falls short in a dozen palettes; an added or
-   deleted line's number keeps the colour pierre gives it. The element itself is the selector, as an
-   app's own pierre surface stands in no part of ours.
+   deleted line's is the change's colour mixed toward the ink, and the bar that says how many lines
+   are left out is a cut down to the groove's floor. The element itself is the selector, as an
+   app's own pierre surface stands in no part of ours, and it takes the ground it is put on.
 
    Copy is a quiet command, in a column of its own so it never covers a line; a Button at rest is in
    the foreground, so the ink it takes under the pointer is written again. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
+@reference "../../../ui/src/css/shared/groove.css";
 
 @layer orz.default {
   diffs-container {
@@ -24,10 +34,25 @@
     --diffs-light: var(--orz-foreground);
     --diffs-dark: var(--orz-foreground);
     --diffs-fg-number-override: var(--orz-muted-foreground);
+    --diffs-fg-number-addition-override: color-mix(
+      in oklab,
+      var(--orz-foreground) 75%,
+      var(--orz-diff-addition)
+    );
+    --diffs-fg-number-deletion-override: color-mix(
+      in oklab,
+      var(--orz-foreground) 75%,
+      var(--orz-diff-deletion)
+    );
+    --diffs-bg-separator-override: var(--orz-color-groove);
   }
 
   .orz-code-block {
     @apply flex;
+  }
+  .orz-code-block,
+  .orz-code-block-view {
+    @apply framed-block;
   }
 
   .orz-code-block-plain {
@@ -43,6 +68,23 @@
 }
 
 @layer orz.context {
+  /* In a frame, or in the block that carries Copy, the ground is there already. In a frame it keeps
+     the block's corners: a changed line, or a patch's row pinned to the top, is painted over the
+     ones a lid cuts. */
+  .orz-frame .orz-code-block,
+  .orz-frame .orz-code-block-view {
+    @apply rounded-(--orz-radius-frame) border-0 bg-transparent bg-none shadow-none;
+  }
+  :is(.orz-code-block, .orz-code-block-view) .orz-code-block-view {
+    @apply rounded-none border-0 bg-transparent bg-none shadow-none;
+  }
+  /* The viewer is a dialog, lighter than a card on dark: the pane is a card's ground across. */
+  :is(.orz-code-block, .orz-code-block-view):has(
+    :is(.orz-code-block-box--fit-pane, .orz-patch-view--fit-pane)
+  ) {
+    @apply rounded-none border-0 bg-card bg-none shadow-none;
+  }
+
   .orz-code-block-copy {
     @apply text-muted-foreground hover:text-foreground;
   }

@@ -1,12 +1,14 @@
-/* HexInspector's default look: what the selected bytes read as, a row a type, its name muted and
-   its value in the dump's own face, over the switch for the byte order. A row wider than the
-   selection is dimmed (`data-dimmed`), its value still there.
+/* HexInspector's default look: what the selected bytes read as, drawn as the view it stands beside
+   is: a groove round a block, the selection's offset and length cut into its head and the switch for
+   the byte order into its foot, and on the block a row a type, its name quiet and its value in the
+   dump's own face. A row wider than the selection is dimmed (`data-dimmed`), its value still there.
 
    `--orz-hex-font`, the one token of the hex view's it reads, is declared on the inspector itself, as
    the view's are: an inspector stands beside a view, not in it, so it inherits none. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-hex-inspector {
@@ -18,14 +20,14 @@
       Consolas,
       monospace
     );
-    @apply flex flex-col gap-2 text-foreground;
+    @apply contrast-edge flex flex-col gap-lip rounded-surface bg-groove p-lip text-foreground shadow-groove;
     font-size: var(--orz-text-data);
   }
   .orz-hex-inspector-heading {
-    @apply m-0 font-semibold;
+    @apply m-0 px-2 pt-0.5 font-semibold tabular-nums;
   }
   .orz-hex-inspector-list {
-    @apply m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-0.5;
+    @apply contrast-edge m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-0.5 rounded-frame bg-card px-2.5 py-2 [--orz-background:var(--orz-card)];
   }
   .orz-hex-inspector-label {
     @apply text-muted-foreground;
@@ -39,6 +41,6 @@
     @apply opacity-45;
   }
   .orz-hex-inspector-endian {
-    @apply flex items-center gap-2;
+    @apply flex items-center gap-2 px-2 pb-0.5;
   }
 }

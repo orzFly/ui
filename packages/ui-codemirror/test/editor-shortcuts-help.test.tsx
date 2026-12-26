@@ -121,25 +121,30 @@ describe("EditorShortcutsHelp", () => {
         "max-width": "none",
         "overflow-x": "visible",
         "margin-bottom": "0",
-      },
-      "tr:nth-child(2)": { "background-color": "#0000" },
-      th: {
-        "border-width": "0",
+        "padding-left": "0",
         "background-color": "#0000",
+        "border-radius": "0",
+      },
+      th: {
         "padding-left": "0",
         "font-weight": "400",
+        color: "inherit",
       },
-      td: { "border-width": "0", "padding-left": "0", "padding-right": "0" },
+      td: {
+        "background-color": "#0000",
+        "padding-left": "0",
+        "padding-right": "0",
+        "border-top-right-radius": "0",
+      },
     };
     for (const [tag, values] of Object.entries(says)) {
       const cell = (at: Element) =>
         (at.matches(tag) ? at : at.querySelector(tag)) as Element;
       for (const [property, value] of Object.entries(values)) {
         const name = `${tag} ${property}`;
-        // The document writes a cell's border as one declaration.
         const drawn = partDeclaration(
           cell(plain.firstElementChild as Element),
-          property === "border-width" ? "border" : property,
+          property,
         );
         expect(drawn?.selector, name).toContain("orz-markdown");
         expect(drawn?.value, name).not.toBe(value);

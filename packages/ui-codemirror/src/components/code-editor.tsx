@@ -24,7 +24,7 @@ import {
 } from "@codemirror/view";
 import { useDirtySource } from "@orz/ui/lib/unsaved-guard";
 import { slotOf } from "@orz/ui/names";
-import { syntaxSlots, useTheme } from "@orz/ui/theme";
+import { syntaxInks, syntaxSlots, useTheme } from "@orz/ui/theme";
 import { clsx } from "clsx";
 import {
   type CSSProperties,
@@ -36,7 +36,7 @@ import {
 import { compositionSafeMeasure } from "../extensions/composition-safe-measure.ts";
 import { parkedTooltip } from "../extensions/parked-tooltip.ts";
 import { tooltipSpace } from "../extensions/tooltip-space.ts";
-import { syntaxTheme } from "../lib/syntax-theme.ts";
+import { syntaxInk, syntaxTheme } from "../lib/syntax-theme.ts";
 import { partClass } from "../names.ts";
 
 /**
@@ -399,6 +399,7 @@ export function CodeEditor({
   // as the Code view does. A name, or an object from the theme data: either
   // keeps its identity while the theme does.
   const syntax = syntaxSlots(shown)[shown.colorScheme];
+  const ink = syntaxInks(shown)[shown.colorScheme];
   const syntaxSlot = useRef(new Compartment()).current;
   const lineNumbersSlot = useRef(new Compartment()).current;
   // Read once, as the extensions the view mounts with are.
@@ -522,7 +523,7 @@ export function CodeEditor({
           placeholderSlot.of(placeholderExt(placeholder)),
           readOnlySlot.of(EditorState.readOnly.of(readOnly)),
           darkSlot.of(EditorView.darkTheme.of(dark)),
-          syntaxSlot.of(syntaxTheme.of(syntax)),
+          syntaxSlot.of([syntaxTheme.of(syntax), syntaxInk.of(ink)]),
           extensionsSlot.of(extensions ?? []),
         ],
       }),
@@ -561,9 +562,12 @@ export function CodeEditor({
 
   useEffect(() => {
     view.current?.dispatch({
-      effects: syntaxSlot.reconfigure(syntaxTheme.of(syntax)),
+      effects: syntaxSlot.reconfigure([
+        syntaxTheme.of(syntax),
+        syntaxInk.of(ink),
+      ]),
     });
-  }, [syntax, syntaxSlot]);
+  }, [syntax, ink, syntaxSlot]);
 
   useEffect(() => {
     view.current?.dispatch({

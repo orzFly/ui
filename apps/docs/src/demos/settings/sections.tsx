@@ -402,7 +402,7 @@ function ThemeRows() {
         <Field
           variant="setting"
           label="Terminal theme"
-          info="For logs and recordings, such as a pull request's test output."
+          info="For recordings and terminals."
           className="py-3"
         >
           {(control) => (

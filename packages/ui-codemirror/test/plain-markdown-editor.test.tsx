@@ -67,12 +67,20 @@ describe("MarkdownEditor plain", () => {
     expect(partCascaded(document, "--orz-focus-width")).toBe("0px");
   });
 
-  it("fades read-only, as the CodeMirror editor does", () => {
+  it("sets its words in the quiet ink read-only, as the CodeMirror editor does", () => {
     const plain = box(render(<MarkdownEditor plain readOnly />).container);
-    expect(partCascaded(plain, "opacity")).toBe(".5");
+    expect(partCascaded(plain, "color")).toBe("var(--orz-muted-foreground)");
     const { container } = render(<MarkdownEditor readOnly />);
     const host = container.querySelector("[data-slot=markdown-editor]");
-    expect(partCascaded(host as Element, "opacity")).toBe(".5");
+    expect(partCascaded(host as Element, "--orz-foreground")).toBe(
+      "var(--orz-muted-foreground)",
+    );
+    for (const each of [plain, host as Element]) {
+      expect(partCascaded(each, "opacity")).toBeUndefined();
+      expect(partCascaded(each, "--tw-inset-ring-color")).toBe(
+        "var(--orz-color-hairline)",
+      );
+    }
   });
 
   it("reads plain once, at mount", () => {

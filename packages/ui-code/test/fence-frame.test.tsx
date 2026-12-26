@@ -83,9 +83,12 @@ describe("FenceFrame", () => {
         "var(--orz-popover)",
       );
       expect(partCascaded(tools, "--orz-card")).toBe("var(--orz-popover)");
+      // Off the code by a shadow alone, whose first layer is a ring: it has no border of its own.
+      expect(partCascaded(tools, "--tw-shadow")).toBe(
+        "var(--orz-shadow-raised-hover)",
+      );
+      expect(partCascaded(tools, "border-top-width")).toBeUndefined();
       expect(partCascaded(tools, "min-height")).toBeUndefined();
-      const marker = slot(tools, "module-marker") as Element;
-      expect(putAway(marker)).toBe(true);
       expect(partCascaded(tools, "opacity")).toBe("0");
       frame.setAttribute("data-hover", "");
       expect(partCascaded(tools, "opacity")).toBe("1");
@@ -123,8 +126,6 @@ describe("FenceFrame", () => {
       expect(partCascaded(tools, "position", touch)).toBe("relative");
       expect(partCascaded(tools, "opacity", touch)).toBeUndefined();
       expect(partCascaded(tools, "min-height", touch)).toBe(LID_ON_TOUCH);
-      const marker = slot(tools, "module-marker") as Element;
-      expect(putAway(marker, touch)).toBe(false);
       // Copy stands on the band as a header's commands do.
       const copy = tools.querySelector("button") as Element;
       expect(partCascaded(copy, "--orz-card", touch)).toBe(
@@ -132,11 +133,14 @@ describe("FenceFrame", () => {
       );
     });
 
-    it("sets its tag in the code's face, and is not printed", () => {
+    it("says what the block is by its tag alone, in the UI's face, and is not printed", () => {
       const { tools } = draw();
+      const marker = slot(tools, "module-marker") as Element;
+      expect(putAway(marker)).toBe(true);
+      expect(putAway(marker, { touch: true })).toBe(true);
       expect(
         partCascaded(slot(tools, "fence-lang") as Element, "font-family"),
-      ).toMatch(/^var\(--orz-font-mono\b/);
+      ).toBeUndefined();
       expect(putAway(tools)).toBe(false);
       expect(putAway(tools, { print: true })).toBe(true);
     });

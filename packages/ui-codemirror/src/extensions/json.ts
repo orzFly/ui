@@ -19,7 +19,7 @@ import {
 } from "@codemirror/view";
 import { styleTags, Tag, tags } from "@lezer/highlight";
 import { parser as jsonParser } from "@lezer/json";
-import type { TextMateTheme } from "@orz/ui/theme";
+import type { SyntaxInk, TextMateTheme } from "@orz/ui/theme";
 import { codeHang } from "../lib/code-hang.ts";
 import { JSON_COLOURS, JSON_SCOPES } from "../lib/json-colour-table.ts";
 import {
@@ -30,7 +30,7 @@ import {
   keyDepthVar,
   roleVar,
 } from "../lib/json-roles.ts";
-import { syntaxTheme } from "../lib/syntax-theme.ts";
+import { syntaxInk, syntaxTheme } from "../lib/syntax-theme.ts";
 import { tokenColour } from "../lib/text-mate.ts";
 
 // The colon apart from the comma: a theme may colour the two differently.
@@ -172,14 +172,32 @@ function coloursOf(theme: TextMateTheme): JsonColours {
 
 const byObject = new WeakMap<TextMateTheme, string>();
 
-/** The custom properties for `theme`'s colours, or "" for a name the table has not. */
+/** A theme's colours as `ink` steps them, which leaves one that is no plain hex as it is. */
+function held(colours: JsonColours, ink: SyntaxInk | undefined): JsonColours {
+  if (ink === undefined) return colours;
+  const of = (colour: string) =>
+    /^#[\da-f]{6}$/i.test(colour) ? ink.of(colour) : colour;
+  const { key, ...roles } = colours;
+  return {
+    key: typeof key === "string" ? of(key) : key.map(of),
+    ...(Object.fromEntries(
+      Object.entries(roles).map(([role, colour]) => [role, of(colour)]),
+    ) as Record<Role, string>),
+  };
+}
+
+/**
+ * The custom properties for `theme`'s colours, or "" for a name the table has not. A theme given by
+ * name has them stepped by `ink`; a palette's own was held to its page when it was made.
+ */
 export function jsonColourStyle(
   theme: string | TextMateTheme | undefined,
+  ink?: SyntaxInk,
 ): string {
   if (theme === undefined) return "";
   if (typeof theme === "string") {
     const colours = JSON_COLOURS[theme];
-    return colours === undefined ? "" : declarations(colours);
+    return colours === undefined ? "" : declarations(held(colours, ink));
   }
   let style = byObject.get(theme);
   if (style === undefined) {
@@ -202,9 +220,12 @@ function declarations({ key, ...roles }: JsonColours): string {
 // The colours of the syntax theme on screen, which CodeEditor provides, and
 // the class code-editor.css sets code's own type by.
 const editorColours = EditorView.editorAttributes.compute(
-  [syntaxTheme],
+  [syntaxTheme, syntaxInk],
   (state) => {
-    const style = jsonColourStyle(state.facet(syntaxTheme));
+    const style = jsonColourStyle(
+      state.facet(syntaxTheme),
+      state.facet(syntaxInk),
+    );
     const attrs: Record<string, string> = { class: "cm-code" };
     if (style !== "") attrs.style = style;
     return attrs;

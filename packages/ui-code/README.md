@@ -32,10 +32,11 @@ Each component brings its own look with it, in cascade layers under the app's ow
 there is no stylesheet of this package's to import. A page
 that loads its stylesheets itself imports `styles.css`.
 
-- `code-block` draws every code view. It pins each `diffs-container` to the app theme's
+- `code-block` draws every code view. Code lies on a block, the card's own colour: in a `Frame`, the
+  frame's; on its own, a block with a groove round it, Copy inside. It pins each `diffs-container` to the app theme's
   `color-scheme` and paints pierre's background and foreground from `--orz-background` and
-  `--orz-foreground`, so a block matches the page under every theme, including themes with no syntax
-  counterpart. An app's own pierre surface gets that with `useSyntaxTheme` or
+  `--orz-foreground`, so a view matches what it lies on under every theme, including themes with no
+  syntax counterpart. An app's own pierre surface gets that with `useSyntaxTheme` or
   `usePierreSyntaxTheme`, or, using neither, by importing `@orz/ui-code/css/code-block.base.css`
   and `@orz/ui-code/css/code-block.css`.
 - `fence-frame` draws the strip of a block whose one command is Copy, on `@orz/ui`'s `Frame`: a chip
@@ -56,7 +57,10 @@ on `diffs-container`, and no part of ours is in it.
 Blocks follow `@orz/ui`'s `ThemeProvider`. A palette's `syntax` (or its variant's) names the shiki
 theme for its token colors, or is a theme object of its own, which is registered with pierre under
 its `name` the first time it is picked; a palette without one uses that slot of pierre's own
-light/dark pair. Under `system` each slot comes from its own palette, so Solarized highlights as
+light/dark pair. A theme given by name was drawn for a page of its own, so its colours are stepped,
+their hue kept, until each reads at 4.5:1 on the palette's blocks, its page and its fields
+(`syntaxInk` of `@orz/themes`), and it is registered under a name of its own; what already reads is
+left as published. A changed line's tint is not counted. Under `system` each slot comes from its own palette, so Solarized highlights as
 solarized-light by day and solarized-dark at night. A pinned mode or a one-palette theme fills both
 slots from the side on screen. Outside a provider, blocks follow the default theme, as the page
 does.

@@ -52,16 +52,7 @@ export const resolvedPalettes: {
  * Palettes with rows under a test's floor for now, by test, each holding the
  * lowest such a row may fall to and naming what takes it away.
  */
-const EXEMPT: Record<string, Record<string, number>> = {
-  // Syntax colours drawn for a page a shade off the groove, which batch 7 of
-  // UI-589 steps for it.
-  syntax: {
-    "prohibitorum light nord": 4.45,
-    "prohibitorum light matcha": 4.44,
-    "prohibitorum light lavender": 4.37,
-    "prohibitorum dark nord": 4.37,
-  },
-};
+const EXEMPT: Record<string, Record<string, number>> = {};
 
 /**
  * The rows under `floor`, or under their palette's exemption, and every

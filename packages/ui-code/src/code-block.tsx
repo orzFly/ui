@@ -6,6 +6,7 @@ import { slotOf } from "@orz/ui/names";
 import {
   DEFAULT_SYNTAX,
   type SyntaxSlots,
+  syntaxInks,
   syntaxSlots,
   useTheme,
 } from "@orz/ui/theme";
@@ -17,6 +18,7 @@ import type {
 } from "@pierre/diffs/react";
 import {
   Component,
+  type ComponentProps,
   type ComponentType,
   type CSSProperties,
   type ReactNode,
@@ -36,6 +38,7 @@ import { cls, partClass } from "./names.ts";
 import { useNear } from "./near.ts";
 import { STAND_IN_LINES, useServed } from "./stand-in.ts";
 import {
+  ensureHeldTheme,
   ensureSyntaxTheme,
   loadPierre,
   pierreLoaded,
@@ -334,14 +337,22 @@ const SYNTAX_THEMES = new Map<string, SyntaxTheme>();
  * as `syntaxSlots` picks them. Under "system" each slot is its own palette's,
  * because the light/dark choice is then made by CSS light-dark() inside the
  * shadow root rather than by a React render. A palette that carries its own
- * theme object has it registered with pierre under its name.
+ * theme object has it registered with pierre under its name, and one that names
+ * a theme of pierre's collection has that theme with its colours stepped to
+ * 4.5:1 on the palette's blocks, under a name made from both.
  */
 export function useSyntaxTheme(): SyntaxTheme {
-  const slots = syntaxSlots(useTheme());
-  const nameOf = (syntax: SyntaxSlots["light"]) =>
-    typeof syntax === "object" ? ensureSyntaxTheme(syntax) : syntax;
-  const light = nameOf(slots.light);
-  const dark = nameOf(slots.dark);
+  const shown = useTheme();
+  const slots = syntaxSlots(shown);
+  const inks = syntaxInks(shown);
+  const nameOf = (scheme: keyof SyntaxSlots) => {
+    const syntax = slots[scheme];
+    return typeof syntax === "object"
+      ? ensureSyntaxTheme(syntax)
+      : ensureHeldTheme(syntax, inks[scheme]);
+  };
+  const light = nameOf("light");
+  const dark = nameOf("dark");
   const key = `${light}\0${dark}`;
   let cached = SYNTAX_THEMES.get(key);
   if (cached === undefined) {
@@ -469,6 +480,15 @@ export function PlainCodeFallback({
           </code>
         </pre>
       </div>
+    </div>
+  );
+}
+
+/** The code unhighlighted for good, on the block a view of it would stand on. */
+function PlainView(props: ComponentProps<typeof PlainCodeFallback>) {
+  return (
+    <div data-slot={slotOf("code-block-view")} className={VIEW}>
+      <PlainCodeFallback {...props} />
     </div>
   );
 }
@@ -839,7 +859,7 @@ class CodeViewBoundary extends Component<
   render() {
     if (this.state.failed) {
       return (
-        <PlainCodeFallback
+        <PlainView
           contents={this.props.contents}
           lineNumbers={this.props.lineNumbers}
           className={this.props.className}
@@ -1088,7 +1108,7 @@ export function CodeBlock({
   // An empty one has nothing for pierre to draw, which never says it has.
   const block =
     degraded || shown === "" ? (
-      <PlainCodeFallback
+      <PlainView
         contents={shown}
         lineNumbers={lineNumbers}
         className={className}
@@ -1182,9 +1202,13 @@ function FenceDiff({
       handlePostRender(container);
     }
   }, []);
-  if (degraded) return <PlainCodeFallback contents={after} />;
+  if (degraded) return <PlainView contents={after} />;
   return (
-    <div ref={containerRef}>
+    <div
+      ref={containerRef}
+      data-slot={slotOf("code-block-view")}
+      className={VIEW}
+    >
       <CodeViewBoundary contents={after}>
         {!ready && <LoadingCodeFallback contents={after} />}
         <div style={ready ? undefined : { visibility: "hidden" }}>
@@ -1377,8 +1401,7 @@ export function PatchFiles({
     },
     [onceFree],
   );
-  if (degraded)
-    return <PlainCodeFallback contents={text} className={className} />;
+  if (degraded) return <PlainView contents={text} className={className} />;
   return (
     <CodeViewBoundary contents={text} className={className}>
       <div ref={nearRef} data-slot={slotOf("code-block-view")} className={VIEW}>

@@ -8,7 +8,11 @@ export {
 export { GROUND_NAMES, type GroundName, groundOf } from "./ground.ts";
 export { INK_NAMES, type InkName, inksOf } from "./inks.ts";
 export { markerOf } from "./marker.ts";
-export { renderDeclarations, renderTerminalDeclarations } from "./render.ts";
+export {
+  renderDeclarations,
+  renderPageAnsiDeclarations,
+  renderTerminalDeclarations,
+} from "./render.ts";
 export {
   isUiTheme,
   resolvePalette,
@@ -17,7 +21,13 @@ export {
   variantsOf,
 } from "./resolve.ts";
 export { SELECTION_APART, selectionOf } from "./selection.ts";
-export { DEFAULT_SYNTAX, textMateTheme } from "./syntax.ts";
+export {
+  DEFAULT_SYNTAX,
+  type SyntaxInk,
+  settledSyntax,
+  syntaxInk,
+  textMateTheme,
+} from "./syntax.ts";
 export {
   LANE_TARGET,
   LANE_TINT,

@@ -314,9 +314,7 @@ export function ConfigEditor() {
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
-            <Pane>
-              <CodeDiffBlock filename={name} before={before} after={draft} />
-            </Pane>
+            <CodeDiffBlock filename={name} before={before} after={draft} />
           </DialogBody>
           <DialogFooter className="items-center">
             {problem !== null && (

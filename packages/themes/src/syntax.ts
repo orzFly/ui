@@ -1,3 +1,7 @@
+import { hexOf, srgb } from "./rgb.ts";
+import { reads, settled } from "./settle.ts";
+import { type SurfaceTokens, surfacesOf } from "./surfaces.ts";
+import { labOfValue } from "./tag.ts";
 import type {
   ColorScheme,
   SyntaxRoles,
@@ -73,32 +77,38 @@ export function textMateTheme(
 
 // The scopes go in one string, comma-separated as TextMate also takes them,
 // so the table runs a few lines a colour rather than one a scope.
-type Rule = [foreground: string, scopes: string, fontStyle?: string];
+type Rule = [light: string, dark: string, scopes: string, fontStyle?: string];
 
 /**
- * pierre-light's token rules, from @pierre/theme 2.1.0, one row per colour, the colour
- * pierre-light draws it in noted above. Each colour is darkened in OKLCH, its hue kept, until it
- * holds 4.5:1 where code sits in every palette `pierreLightSyntax` draws for: the page, a card
- * and a popover, and an added or deleted line's tint over each, as the palette's muted text does.
- * A changed word's deeper tint is left out, as it is for the muted text, and a colour that already
- * holds is kept. As published, its keywords and comments fall short on the page, and most of its
- * other colours on a white card as well, the palest near 2:1.
+ * The token rules of pierre-light and pierre-dark, from @pierre/theme 2.1.0, which list the same
+ * scopes in the same order: one row per colour, the two they draw it in noted above. Each colour is
+ * stepped in OKLCH, its hue kept, darker on a light side and lighter on a dark one, until it holds
+ * 4.5:1 where code sits in every palette `pierreSyntax` draws for: a card, the page, an editor's
+ * field at rest and typed in, and an added or deleted line's tint over the card, on a light side
+ * over the page and a popover too, as the palette's muted text does. A changed word's deeper tint is
+ * left out, as it is for the muted text, and a colour that already holds is kept. As published,
+ * pierre-light's keywords and comments fall short on the page, and most of its other colours on a
+ * white card as well, the palest near 2:1; on a dark card pierre-dark's punctuation stands at 2.2:1
+ * and its comments at 2.8.
  *
- * Two pairs of its colours meet at the floor, a shade being all that told them apart: comments
- * and punctuation, and numbers and the operators drawn in a brighter cyan. A scope it lists twice
- * sits under the colour it ends on, so the rows can come in any order.
+ * Pairs of its colours meet at the floor, a shade being all that told them apart: comments and
+ * punctuation, a parameter with them on a dark side, and on a light one numbers and the operators
+ * drawn in a brighter cyan. A scope the themes list twice sits under the colour it ends on, so the
+ * rows can come in any order.
  */
-const PIERRE_LIGHT: Rule[] = [
-  // #737373
+const PIERRE: Rule[] = [
+  // #737373 #737373
   [
     "#636363",
+    "#b6b6b6",
     `comment, punctuation.definition.comment, comment markup.link,
     beginning.punctuation.definition.list.markdown.xi,
     punctuation.definition.tag.xi, markup.quote.markdown`,
   ],
-  // #199f43
+  // #199f43 #5ecc71
   [
     "#00732b",
+    "#5ecc71",
     `string, constant.other.symbol, punctuation.definition.string.begin,
     punctuation.definition.string.end, keyword.other.template.begin,
     keyword.other.template.end, keyword.other.substitution.begin,
@@ -112,11 +122,16 @@ const PIERRE_LIGHT: Rule[] = [
     source.json meta.structure.dictionary.json > value.json > string.quoted.json > punctuation,
     source.json meta.structure.array.json > value.json > string.quoted.json > punctuation`,
   ],
-  // #1ca1c7
-  ["#006c88", `constant.numeric, constant.language.boolean, constant.language`],
-  // #d5a910
+  // #1ca1c7 #68cdf2
+  [
+    "#006c88",
+    "#68cdf2",
+    `constant.numeric, constant.language.boolean, constant.language`,
+  ],
+  // #d5a910 #ffd452
   [
     "#7a5f00",
+    "#ffd452",
     `constant, punctuation.definition.constant,
     variable.parameter.function.language.python,
     variable.parameter.function.python, support.constant.property.math,
@@ -134,9 +149,10 @@ const PIERRE_LIGHT: Rule[] = [
     punctuation.definition.bold.markdown, keyword.operator.quantifier.regexp,
     token.warn-token`,
   ],
-  // #d5901c
+  // #d5901c #ffab16
   [
     "#895900",
+    "#ffab16",
     `variable.other.constant, variable.language, entity.name.type.namespace,
     entity.name.namespace, support.module.node, support.type.object.module,
     entity.name.type.module, support.constant.math,
@@ -156,9 +172,10 @@ const PIERRE_LIGHT: Rule[] = [
     support.type.swift, support.type.vb.asp, source.makefile,
     entity.name.function.xi, punctuation.definition.bold, markup.changed.diff`,
   ],
-  // #d32a61
+  // #d32a61 #ff678d
   [
     "#c21154",
+    "#ff99ad",
     `keyword, keyword.control, storage, storage.modifier, token.storage,
     keyword.operator.new, keyword.operator.expression.instanceof,
     keyword.operator.expression.typeof, keyword.operator.expression.void,
@@ -192,9 +209,10 @@ const PIERRE_LIGHT: Rule[] = [
     markup.underline.link.markdown, markup.underline.link.image.markdown,
     token.debug-token`,
   ],
-  // #a631be
+  // #a631be #d568ea
   [
     "#a029b8",
+    "#ee94ff",
     `storage.type, support.type, entity.name.type, entity.name.class,
     support.class, entity.name.type.class, variable.other.class.js,
     variable.other.class.ts, entity.name.class.identifier.namespace.type,
@@ -202,9 +220,10 @@ const PIERRE_LIGHT: Rule[] = [
     support.type.builtin.ts, support.type.primitive.tsx,
     support.type.builtin.tsx, support.type.primitive`,
   ],
-  // #d47628
+  // #d47628 #ffa359
   [
     "#9b4e00",
+    "#ffa359",
     `variable, identifier, meta.definition.variable, variable.other.readwrite,
     meta.object-literal.key, support.variable.property,
     support.variable.object.process, support.variable.object.node,
@@ -213,9 +232,10 @@ const PIERRE_LIGHT: Rule[] = [
     variable.parameter.function.js, punctuation.section.embedded,
     variable.interpolation`,
   ],
-  // #636363
+  // #636363 #636363
   [
     "#636363",
+    "#b6b6b6",
     `variable.parameter.function, function.parameter, variable.parameter,
     keyword.operator, punctuation, punctuation.separator.delimiter,
     punctuation.separator.key-value, punctuation.terminator, meta.brace,
@@ -280,9 +300,10 @@ const PIERRE_LIGHT: Rule[] = [
     punctuation.definition.block.sequence.item.yaml, block.scope.end,
     block.scope.begin`,
   ],
-  // #693acf
+  // #693acf #9d6afb
   [
     "#693acf",
+    "#c1a9ff",
     `support.function, entity.name.function, meta.function-call, meta.require,
     support.function.any-method, variable.function,
     keyword.other.special-method, support.function.console,
@@ -298,9 +319,10 @@ const PIERRE_LIGHT: Rule[] = [
     punctuation.definition.from-file.diff, punctuation.definition.to-file.diff,
     token.info-token`,
   ],
-  // #08c0ef
+  // #08c0ef #08c0ef
   [
     "#006c88",
+    "#1ec5f4",
     `keyword.operator.logical, keyword.operator.bitwise,
     keyword.operator.channel, keyword.operator.arithmetic,
     keyword.operator.comparison, keyword.operator.relational,
@@ -321,15 +343,17 @@ const PIERRE_LIGHT: Rule[] = [
     source.json meta.structure.dictionary.json > constant.language.json,
     source.json meta.structure.array.json > constant.language.json`,
   ],
-  // #1a85d4
+  // #1a85d4 #69b1ff
   [
     "#0066a9",
+    "#7dbbff",
     `meta.decorator, meta.decorator punctuation.decorator,
     entity.name.function.decorator, punctuation.definition.decorator`,
   ],
-  // #d5512f
+  // #d5512f #ff855e
   [
     "#b6340c",
+    "#ff9e7f",
     `support.variable.magic.python, variable.language.rust, meta.function.c,
     meta.function.cpp, source.java, meta.definition.variable.name.java,
     variable.other.class.php, entity.name.variable.local.cs,
@@ -360,40 +384,44 @@ const PIERRE_LIGHT: Rule[] = [
     support.type.property-name.json,
     support.type.property-name.json punctuation`,
   ],
-  // #0a0a0a
+  // #0a0a0a #fafafa
   [
     "#0a0a0a",
+    "#fafafa",
     `invalid.illegal.non-null-typehinted.php, constant.other.color.rgb-value.xi,
     token.error-token, invalid.illegal, invalid.broken, invalid.deprecated,
     invalid.unimplemented`,
   ],
-  // #18a46c
+  // #18a46c #60d199
   [
     "#007249",
+    "#60d199",
     `entity.other.attribute-name.class.css, entity.other.attribute-name`,
     "normal",
   ],
-  // #693acf
-  ["#693acf", `entity.other.attribute-name.id`, "normal"],
-  // #d32a61
+  // #693acf #9d6afb
+  ["#693acf", "#c1a9ff", `entity.other.attribute-name.id`, "normal"],
+  // #d32a61 #ff678d
   [
     "#c21154",
+    "#ff99ad",
     `markup.italic, punctuation.definition.italic, todo.emphasis`,
     "italic",
   ],
-  // #17a5af
-  ["#006e76", `string.regexp`],
-  // #16a994
-  ["#007062", `constant.character.escape`],
+  // #17a5af #64d1db
+  ["#006e76", "#64d1db", `string.regexp`],
+  // #16a994 #61d5c0
+  ["#007062", "#61d5c0", `constant.character.escape`],
 ];
 
 /**
- * The syntax of one of the library's own light palettes: pierre-light, held to the floor.
+ * The syntax of one side of the library's own palettes: pierre's for that side, held to the floor.
  * pierre takes a diff's green and red from the theme, or else its own brighter pair, so the
- * palette's, which are pierre-light's, go in too.
+ * palette's, which are pierre's, go in too.
  */
-export function pierreLightSyntax(
+export function pierreSyntax(
   name: string,
+  scheme: ColorScheme,
   page: Pick<
     Tokens,
     "foreground" | "background" | "diff-addition" | "diff-deletion"
@@ -401,17 +429,98 @@ export function pierreLightSyntax(
 ): TextMateTheme {
   return {
     name,
-    type: "light",
+    type: scheme,
     colors: {
       "editor.foreground": page.foreground,
       "editor.background": page.background,
       "gitDecoration.addedResourceForeground": page["diff-addition"],
       "gitDecoration.deletedResourceForeground": page["diff-deletion"],
     },
-    tokenColors: PIERRE_LIGHT.map(([foreground, scopes, fontStyle]) => ({
-      scope: scopes.split(/,\s*/),
-      settings:
-        fontStyle === undefined ? { foreground } : { foreground, fontStyle },
-    })),
+    tokenColors: PIERRE.map(([light, dark, scopes, fontStyle]) => {
+      const foreground = scheme === "light" ? light : dark;
+      return {
+        scope: scopes.split(/,\s*/),
+        settings:
+          fontStyle === undefined ? { foreground } : { foreground, fontStyle },
+      };
+    }),
+  };
+}
+
+/** WCAG AA for text, which code is at its size. */
+const TEXT = 4.5;
+
+/** Steps a syntax theme's colours to where they read on one palette's grounds. */
+export interface SyntaxInk {
+  /** The grounds it steps for, in one word: two palettes with the same ones share a stepped theme. */
+  readonly grounds: string;
+  /** The colour, stepped as far as it has to be, or as written where it holds. */
+  readonly of: (colour: string) => string;
+}
+
+/**
+ * What steps a syntax colour to where it reads on every ground a side draws code on: a block, the
+ * page, and an editor's field at rest and typed in, which on a light side is a block and on a dark
+ * one the groove. Its hue is kept.
+ *
+ * A theme drawn for its own page may fall short here: on a dark side a block is lighter than the
+ * page the theme was made for, and what stood at 3:1 there stands at 2.
+ */
+export function syntaxInk(
+  tokens: SurfaceTokens,
+  scheme: ColorScheme,
+): SyntaxInk {
+  const { block, paper, field, groove } = surfacesOf(tokens, scheme);
+  const grounds = [block, paper, field, ...(scheme === "dark" ? [groove] : [])];
+  const holds = reads(TEXT, grounds);
+  const stepped = new Map<string, string>();
+  return {
+    grounds: grounds.map((ground) => hexOf(srgb(ground)).slice(1)).join(""),
+    of: (colour) => {
+      let ink = stepped.get(colour);
+      if (ink === undefined) {
+        const held = settled(colour, scheme, holds);
+        // In hex, as the highlighter that reads a syntax theme takes it.
+        ink = held === colour ? colour : hexOf(srgb(labOfValue(held)));
+        stepped.set(colour, ink);
+      }
+      return ink;
+    },
+  };
+}
+
+/** A token rule as a bundled theme writes one. */
+interface SyntaxRule {
+  scope?: string | readonly string[];
+  settings?: { foreground?: string; background?: string; fontStyle?: string };
+}
+
+/**
+ * `theme` with each of its colours as `ink` gives it, under `name`. A colour that brings a ground of
+ * its own is left as it is, as is what is no plain hex colour.
+ */
+export function settledSyntax<
+  T extends {
+    name?: string;
+    tokenColors?: readonly SyntaxRule[];
+    /** Where shiki keeps the rules of a theme it has read. */
+    settings?: readonly SyntaxRule[];
+  },
+>(theme: T, ink: SyntaxInk, name = theme.name): T {
+  const held = (rule: SyntaxRule): SyntaxRule => {
+    const { foreground, background } = rule.settings ?? {};
+    const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(foreground ?? "")?.[1];
+    if (hex === undefined || background !== undefined) return rule;
+    const full = hex.length === 3 ? hex.replace(/./g, "$&$&") : hex;
+    return {
+      ...rule,
+      settings: { ...rule.settings, foreground: ink.of(`#${full}`) },
+    };
+  };
+  return {
+    ...theme,
+    name,
+    ...(theme.tokenColors && { tokenColors: theme.tokenColors.map(held) }),
+    ...(theme.settings && { settings: theme.settings.map(held) }),
   };
 }

@@ -114,7 +114,8 @@ const forTags = (rules: Rule[]) =>
   rules.filter(
     ({ layer, selector }) =>
       layer !== "orz.context" &&
-      selector !== ".orz-markdown" &&
+      // The root's own, `:is(:root *)` after it where it is a dark one's.
+      !/^\.orz-markdown(:is\(:root \*\))?$/.test(selector) &&
       !selector.startsWith(".orz-markdown-"),
   );
 
@@ -173,15 +174,19 @@ describe("a rule for a tag", () => {
   });
 });
 
+/** What parts a block of a document from the next. */
+const GAP = ".8125rem";
+
 describe("the blocks' margins", () => {
   const margins = (el: Element) =>
     ["margin-top", "margin-bottom"].map((each) => partCascaded(el, each));
 
   it("part one block from the next, and none stands at the document's edges", () => {
     const at = drawnIn({}, "# a\n\nb\n\n## c\n\nd");
-    expect(margins(at("h1"))).toEqual(["0", "1rem"]);
-    expect(margins(at("h1 + p"))).toEqual(["0", "1rem"]);
-    expect(margins(at("h2"))).toEqual(["1.5rem", "1rem"]);
+    expect(margins(at("h1"))).toEqual(["0", ".4375rem"]);
+    expect(margins(at("h1 + p"))).toEqual(["0", GAP]);
+    // Nearer the text it heads than the text before it.
+    expect(margins(at("h2"))).toEqual(["1.25rem", ".4375rem"]);
     expect(margins(at("p:last-child"))).toEqual(["0", "0"]);
   });
 
@@ -193,7 +198,7 @@ describe("the blocks' margins", () => {
     expect(margins(at("ul ul"))).toEqual([".25em", "0"]);
     expect(margins(at("ul > li + li"))[0]).toBe(".25em");
     expect(margins(at("details > p"))).toEqual(["0", "0"]);
-    expect(margins(at("details"))).toEqual(["0", "1rem"]);
+    expect(margins(at("details"))).toEqual(["0", GAP]);
   });
 
   it("carry none out of a document that ends on an embed", () => {
@@ -215,7 +220,7 @@ describe("the blocks' margins", () => {
     const [first, last] = container.querySelectorAll(
       "[data-slot=markdown-embed]",
     );
-    expect(margins(first as Element)).toEqual(["0", "1rem"]);
+    expect(margins(first as Element)).toEqual(["0", GAP]);
     expect(margins(last as Element)).toEqual(["0", "0"]);
   });
 });
@@ -376,14 +381,23 @@ describe("a component in a document", () => {
     const own = (selector: string) => at(`li ${selector}`);
     const text = (selector: string) =>
       at(`[data-slot=markdown] > table ${selector}`);
-    const stripe = "tbody tr:nth-child(2)";
-    expect(partCascaded(text("td"), "border")).toBe(
-      "1px solid var(--orz-border)",
+    // The text's own is drawn as one: a block a row on a groove, the outer corners the rows' ends.
+    expect(
+      partCascaded(at("[data-slot=markdown] > table"), "background-color"),
+    ).toBe("var(--orz-color-groove)");
+    expect(partCascaded(text("td"), "background-color")).toBe(
+      "var(--orz-card)",
     );
-    expect(partCascaded(text(stripe), "background-color")).toBeDefined();
-    expect(partCascaded(own("td"), "border")).toBeUndefined();
-    expect(partCascaded(own("th"), "border")).toBeUndefined();
-    expect(partCascaded(own(stripe), "background-color")).toBeUndefined();
+    const [top, end] = ["--orz-markdown-row-top", "--orz-markdown-row-end"];
+    expect(partCascaded(text("tbody tr:first-child"), top)).toBeDefined();
+    expect(partCascaded(text("tbody tr:last-child"), end)).toBeDefined();
+    // And a Table keeps its own look, whose rows bring their own ground.
+    expect(partCascaded(own("td"), "background-color")).toBe(
+      "var(--orz-table-row)",
+    );
+    expect(partCascaded(own("tbody tr:first-child"), top)).toBeUndefined();
+    expect(partCascaded(own("tbody tr:last-child"), end)).toBeUndefined();
+    expect(partCascaded(own("th"), "background-color")).toBeUndefined();
     expect(partCascaded(own("table"), "display")).toBeUndefined();
     expect(partCascaded(own("table"), "width")).toBe("100%");
   });
@@ -749,7 +763,7 @@ describe("a component on a tag the document styles", () => {
           key.includes(" table."),
         );
         const own = inside[table ?? ""];
-        expect(own?.["margin-bottom"]).toBe("1rem");
+        expect(own?.["margin-bottom"]).toBe(GAP);
         if (own) own["margin-bottom"] = "0";
       }
       expect(inside).toEqual(outside);

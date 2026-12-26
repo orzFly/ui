@@ -1,6 +1,6 @@
 import { amoled } from "../amoled.ts";
 import { layered } from "../layers.ts";
-import { pierreLightSyntax } from "../syntax.ts";
+import { pierreSyntax } from "../syntax.ts";
 import type { Palette, Theme } from "../types.ts";
 
 const lightPalette: Palette = {
@@ -145,7 +145,11 @@ export const warmInk: Theme = {
   label: "Warm Ink",
   light: {
     ...lightPalette,
-    syntax: pierreLightSyntax("orz-warm-ink-light", lightPalette.tokens),
+    syntax: pierreSyntax("orz-warm-ink-light", "light", lightPalette.tokens),
   },
-  dark: { ...darkPalette, variants: { amoled: amoled(darkPalette) } },
+  dark: {
+    ...darkPalette,
+    syntax: pierreSyntax("orz-warm-ink-dark", "dark", darkPalette.tokens),
+    variants: { amoled: amoled(darkPalette) },
+  },
 };

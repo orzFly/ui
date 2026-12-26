@@ -1,72 +1,74 @@
-/* A terminal view's look: text on the terminal's own ground, at the size and the line of the hex
-   grid and the JSON tree, set here rather than taken from the page, whose body or prose size drew
-   a log larger than the controls around it. The line is written out, as `leading-*` would hold on
-   to it under a caller's own text size.
+/* A log's look: one piece of type on a block, as code is, at the size and the line of the hex grid
+   and the JSON tree, set here rather than taken from the page, whose body or prose size drew a log
+   larger than the controls around it. The line is written out, as `leading-*` would hold
+   on to it under a caller's own text size.
 
-   The root is a Frame where the view draws its own header, and a box of its own where a bar is
-   lent to it, ringed and rounded unless something frames it already (`data-framed`).
+   The root is a Frame where the view draws its own header, and a block of its own where a bar is
+   lent to it (`framed-block`), unless something frames it already (`data-framed`).
 
-   A run's colours are its own, handed to it as `--orz-ansi-run-fg` and `--orz-ansi-run-bg`. Without one it
-   takes the row's ink, which a debug or trace line dims, and no ground. A level's word takes the
-   level's colour under a colour of its own (a dimmed one), and on a fatal line stands on it. A
-   search's match is a wash that lets the run's ink through, the word's own level colour aside;
-   the current one covers ground and ink both, whatever the run brought.
+   Its ground and its inks are the page's, whatever terminal theme the reader picked: that one is for
+   what plays a terminal. The levels' colours are the look's own tokens (`--orz-log-*`,
+   ansi-view.base.css).
 
-   A line tints by its level (`--orz-log-level`, on its chip as well), a line that took its level from
-   the one above with a stripe at half strength. The tint is a ground, so what is drawn on the text
-   covers it; the stripe stands in the scroller's own padding, clear of the first glyph of a line.
-   Where the filter left lines out, a dashed rule marks the place, over the row rather than in it,
-   as its height is counted.
+   A run's colours are its own, handed to it as `--orz-ansi-run-fg` and `--orz-ansi-run-bg`. A colour
+   brought for the text alone was made for a terminal's black, so its lightness is held to what reads
+   on this ground, its hue kept, and what it hides stays hidden. A run that brings a ground too keeps
+   the pair as it came, but for a black or a white (`--orz-ansi-run-bw`): a theme's own are what
+   reads on its page, so on a light one its white is a grey that is lost on a red. Such a run takes
+   black or white by the ground's lightness, as one that brings a ground alone does.
+   A run without either takes the row's ink, which a debug or a trace line quiets. A level's word
+   takes the level's colour, and on a fatal line stands on it. A search's matches are selected text,
+   and the current one the primary, over whatever the run brought; in a fatal word a match is
+   underlined, as the word has a ground already.
 
-   A terminal's selection is its palette's fill, which may come from another theme than the
-   page's, under text that keeps its colours: `currentColor` is the selected element's own.
+   A line that calls for something is washed in its level's colour (`--orz-log-level`, on its chip as
+   well), a line that took its level from the one above more faintly. The wash is a ground, so what is
+   drawn on the text covers it. Where the filter left lines out, a dashed rule marks the place, over
+   the row rather than in it, as its height is counted.
 
-   The rule between the gutter and the text is a ground of the rows' box (`data-ruled`, its place
-   in `--orz-ansi-view-rule`): it runs through the padding too, and adds no node a selection could land
+   A wash runs out to the block's edges through the scroller's own padding: its box is that much wider,
+   a clear border over the difference, so the words stand where they did and the one fill has no seam
+   at a fractional scale. A contrast theme, which paints no wash, would paint the border.
+
+   The numbers stand on a wash of ink, a ground of the rows' box (`data-ruled`, its width in
+   `--orz-ansi-view-rule`): it runs through the padding too, and adds no node a selection could land
    in.
 
-   The chips' strip under a header of the view's own is the second row of one band (`ansi-lid`),
-   drawn once around both, and parted from the first by a hairline: the key's edge thinned, since
-   the border colour all but vanishes on the band, and on dark is as light as the band itself.
-   Under a bar of the caller's, which draws the band's light and the rule above, it only carries
-   the band on to its foot. What stands on it steps its keys from the band rather than the card,
-   so a chip under the pointer still rises out of it, and one held sinks into it. It starts as far
-   in as the words of the bar above it, and the count ends the last line of chips rather than
-   taking one of its own.
+   The chips' strip under a header of the view's own is the second row of one lid (`ansi-lid`): the
+   lid is the groove around both, and the header in it draws nothing of its own. Under a bar of the
+   caller's (`ansi-view-head`) the strip and the bar are the lid the same way.
 
-   A chip is a ghost Button, struck through and faint while its level is hidden; each of its
-   colours is written for the pointer and for held too, which the button changes.
+   A chip is a ghost Button. One whose level shows is held in, and one whose level is hidden is struck
+   through, its dot a ring: each of its colours is written for the pointer and for held too, which
+   the button changes.
 
-   The search's box is one sunken field. Its icons, the glass's and the buttons', move down to the
-   well's lit middle, below the box's; the words stay on the line their height gives them. It is
-   ringed while its input has the keyboard's focus, not while a button in it does, which rings
-   itself. The placeholder is a field's muted grey: the browser's own, the text at half strength,
-   reads below 4.5:1 on a title bar's field. Under a finger the words are a field's 16px, which
-   iOS Safari needs not to zoom the page on focus; with a mouse the bar's own size, which 16px
-   would overfill in an `xs` box.
+   The search's box is a field like any other, its states read off the input in it, so a button in it
+   that has the focus rings itself. Under a finger the words are a field's 16px, which iOS Safari
+   needs not to zoom the page on focus; with a mouse the bar's own size, which 16px would overfill in
+   an `xs` box. Its icons, the glass's and the buttons', move down to the well's lit middle
+   (`--orz-sunken-centre`); the words stay on the line their height gives them.
 
    A link in the text is underlined by its run's own inline style, never by a rule. In a document it
    takes nothing of the document's links: not their line, nor its offset, nor the arrow after one
-   that opens a tab, which would push the rest of its line a cell along. */
+   that opens a tab, which would push the rest of its line a cell along.
+
+   A contrast theme paints every ground its own: there a match is in the theme's colours for marked
+   and for selected text, and a chip's dot keeps its colour. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
+@reference "../../../ui/src/css/shared/field.css";
 @reference "../../../ui/src/css/shared/frame.css";
+@reference "../../../ui/src/css/shared/groove.css";
 
 @layer orz.default {
-  .orz-ansi-view ::selection {
-    background: var(--orz-terminal-selection);
-    color: currentColor;
-  }
-
-  .orz-ansi-lid {
-    @apply border-b border-border bg-key shadow-lid;
+  .orz-ansi-lid,
+  .orz-ansi-view-head:not(:empty) {
+    @apply relative font-ui frame-band frame-lid;
   }
   .orz-ansi-view-strip {
-    @apply flex flex-wrap items-center gap-1 px-[var(--orz-content-inset,0.5rem)] py-1 font-ui text-ui-sm text-muted-foreground frame-band-step touch:py-0;
-  }
-  .orz-ansi-view-head > .orz-ansi-view-strip {
-    @apply border-b border-border bg-key;
+    @apply flex flex-wrap items-center gap-1 px-[var(--orz-content-inset,0.4375rem)] pt-0.5 touch:pt-0;
   }
   .orz-ansi-view-count {
     @apply ml-auto ps-1 tabular-nums;
@@ -75,45 +77,58 @@
     @apply contents;
   }
   .orz-ansi-view-chip-dot {
-    @apply rounded-full;
+    @apply rounded-full forced-color-adjust-none;
     background-color: var(--orz-log-level, var(--orz-muted-foreground));
   }
   .orz-ansi-view-chip-count {
-    @apply text-muted-foreground;
+    @apply font-normal tabular-nums;
   }
 
   .orz-ansi-view-scroller {
-    @apply px-3 outline-none focus-visible:focus-ring-inset;
+    @apply rounded-frame px-3 outline-none focus-visible:focus-ring-inset;
   }
   .orz-ansi-view-rows[data-ruled] {
+    --orz-log-margin: color-mix(
+      in oklab,
+      var(--orz-foreground) 4.5%,
+      transparent
+    );
+    box-sizing: content-box;
+    margin-left: -0.75rem;
+    border-left: 0.75rem solid transparent;
     background:
-      linear-gradient(var(--orz-border), var(--orz-border))
-      calc(var(--orz-ansi-view-rule, 0ch) - 1px) 0 / 1px 100% no-repeat;
+      linear-gradient(var(--orz-log-margin), var(--orz-log-margin)) 0 0 /
+      calc(var(--orz-ansi-view-rule, 0ch) + 0.75rem) 100% no-repeat border-box;
+    @media (forced-colors: active) {
+      margin-left: 0;
+      border-left-width: 0;
+    }
   }
   .orz-ansi-view-gutter {
-    @apply text-right text-ansi-bright-black;
+    @apply text-right;
+    color: var(--orz-muted-foreground-raised);
   }
 }
 
 /* The levels. */
 @layer orz.default {
   :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="fatal"] {
-    --orz-log-level: var(--orz-ansi-bright-red);
+    --orz-log-level: var(--orz-log-fatal);
   }
   :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="error"] {
-    --orz-log-level: var(--orz-ansi-red);
+    --orz-log-level: var(--orz-log-error);
   }
   :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="warn"] {
-    --orz-log-level: var(--orz-ansi-yellow);
+    --orz-log-level: var(--orz-log-warn);
   }
   :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="info"] {
-    --orz-log-level: var(--orz-ansi-green);
+    --orz-log-level: var(--orz-log-info);
   }
   :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="debug"] {
-    --orz-log-level: var(--orz-ansi-blue);
+    --orz-log-level: var(--orz-log-debug);
   }
   :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="trace"] {
-    --orz-log-level: var(--orz-ansi-bright-black);
+    --orz-log-level: var(--orz-muted-foreground-raised);
   }
 
   .orz-ansi-view-row:is(
@@ -121,72 +136,80 @@
     [data-level="error"],
     [data-level="warn"]
   ) {
-    --orz-log-stripe: var(--orz-log-level);
-    background-color: color-mix(in srgb, var(--orz-log-level) 12%, transparent);
-    &::after {
-      content: "";
-      position: absolute;
-      inset-block: 0;
-      left: -0.75rem;
-      width: 3px;
-      background: var(--orz-log-stripe);
-      pointer-events: none;
+    margin-inline: -0.75rem;
+    border-inline: 0.75rem solid transparent;
+    background-color: color-mix(
+      in oklab,
+      var(--orz-log-level) var(--orz-log-wash, 7%),
+      transparent
+    );
+    @media (forced-colors: active) {
+      margin-inline: 0;
+      border-inline-width: 0;
     }
   }
-  .orz-ansi-view-row[data-level="warn"] {
-    background-color: color-mix(in srgb, var(--orz-log-level) 10%, transparent);
-  }
   .orz-ansi-view-row[data-inherited] {
-    --orz-log-stripe: color-mix(in srgb, var(--orz-log-level) 50%, transparent);
+    --orz-log-wash: 4%;
   }
   /* On the row, so that only runs without a colour of their own take it. */
   .orz-ansi-view-row:is([data-level="debug"], [data-level="trace"]):not(
     [data-coloured]
   ) {
-    color: color-mix(
-      in oklab,
-      var(--orz-terminal-foreground) 60%,
-      var(--orz-terminal-background)
-    );
+    color: var(--orz-muted-foreground-raised);
   }
   .orz-ansi-view-row[data-gap]::before {
     content: "";
     position: absolute;
     inset-inline: 0;
     top: 0;
-    border-top: 1px dashed var(--orz-ansi-bright-black);
+    border-top: 1px dashed var(--orz-muted-foreground-raised);
     pointer-events: none;
   }
 }
 
-/* The runs: each rule after the one it is over, all at two classes. */
+/* The runs: each rule after the one it is over. */
 @layer orz.default {
   .orz-ansi-view-run {
-    color: var(--orz-ansi-run-fg, inherit);
+    /* No value at all, not an empty one, unless the run's own style brings it: the chain under
+       `color` falls through what has none. */
+    --orz-ansi-run-fg: initial;
+    --orz-ansi-run-bg: initial;
+    --orz-log-run: oklch(
+      from var(--orz-ansi-run-fg)
+        clamp(var(--orz-log-ink-least), l, var(--orz-log-ink-most))
+        min(c, var(--orz-log-chroma-most)) h
+    );
+    /* Neither has a value where the run brings no ground. */
+    --orz-log-run-plain: lab(
+      from var(--orz-ansi-run-bg) clamp(0, (49.8 - l) * 1000, 100) 0 0
+    );
+    --orz-log-run-on: color-mix(
+      in oklab,
+      var(--orz-log-run-plain) var(--orz-ansi-run-bw, 0%),
+      var(--orz-ansi-run-fg, var(--orz-log-run-plain))
+    );
+    color: var(--orz-log-run-on, var(--orz-log-run, inherit));
     background-color: var(--orz-ansi-run-bg, transparent);
   }
   .orz-ansi-view-run[data-level-word] {
-    color: var(--orz-ansi-run-fg, var(--orz-log-level));
+    color: var(--orz-log-run-on, var(--orz-log-run, var(--orz-log-level)));
     font-weight: 600;
   }
-  :where(.orz-ansi-view-row[data-level="fatal"])
-    .orz-ansi-view-run[data-level-word] {
-    background-color: var(--orz-ansi-run-bg, var(--orz-log-level));
-    color: var(--orz-ansi-run-fg, var(--orz-terminal-background));
-  }
   .orz-ansi-view-run[data-match] {
-    background-color: color-mix(
-      in srgb,
-      var(--orz-ansi-yellow) 40%,
-      transparent
-    );
-  }
-  .orz-ansi-view-run[data-level-word]:where([data-match]) {
-    color: var(--orz-ansi-run-fg, inherit);
+    @apply bg-selection text-selection-foreground;
+    border-radius: min(var(--orz-radius-chip), 2px);
+    @media (forced-colors: active) {
+      background-color: Mark;
+      color: MarkText;
+      forced-color-adjust: none;
+    }
   }
   .orz-ansi-view-run[data-match="current"] {
-    background-color: var(--orz-ansi-yellow);
-    color: var(--orz-terminal-background);
+    @apply bg-primary text-primary-foreground;
+    @media (forced-colors: active) {
+      background-color: Highlight;
+      color: HighlightText;
+    }
   }
 
   .orz-ansi-link {
@@ -200,19 +223,19 @@
 /* The search. */
 @layer orz.default {
   .orz-ansi-search {
-    @apply gap-0.5 rounded-[min(var(--orz-radius-control),8px)] border border-input bg-field pl-1.5 shadow-sunken;
+    @apply field-well gap-0.5 pl-[7px];
     &:has(.orz-ansi-view-search-input:focus-visible) {
-      @apply focus-ring;
+      @apply field-typing;
     }
   }
   .orz-ansi-view-search-glass {
     @apply text-muted-foreground;
   }
   .orz-ansi-view-search-input {
-    @apply bg-transparent px-1 font-mono text-foreground outline-none placeholder:text-muted-foreground aria-invalid:text-destructive-ink touch:text-base;
+    @apply bg-transparent px-1 text-foreground outline-none placeholder:text-muted-foreground aria-invalid:text-destructive-ink touch:text-base;
   }
   .orz-ansi-search[data-filled] .orz-ansi-view-search-input {
-    @apply pe-5;
+    @apply pe-6;
   }
   .orz-ansi-view-search-count {
     @apply text-right text-muted-foreground tabular-nums;
@@ -224,27 +247,71 @@
 
 @layer orz.context {
   .orz-ansi-view {
-    @apply bg-terminal-background font-mono text-data text-terminal-foreground;
+    @apply font-mono text-data;
     line-height: 1.125rem;
+    color: var(--orz-foreground);
   }
   .orz-ansi-view:not(.orz-frame) {
     @apply overflow-hidden;
   }
   .orz-ansi-view[data-framed] {
-    @apply rounded-frame ring-1 ring-border;
+    @apply framed-block;
+  }
+  /* Whatever frames it, the ground is the log's: the card's, or the terminal's own. The fence is
+     cut over its foot by a fade to it. */
+  .orz-ansi-view-scroller {
+    background-color: var(--orz-card);
+    --orz-background: var(--orz-card);
+  }
+  .orz-ansi-view-fence {
+    --orz-background: var(--orz-card);
   }
 
   .orz-ansi-view-header {
     @apply font-ui;
   }
-  .orz-ansi-lid > .orz-ansi-view-header {
-    @apply border-key-edge/40 bg-transparent shadow-none;
-  }
-  .orz-ansi-view-strip > * {
-    --orz-card: var(--orz-frame-band);
+  /* Named with the bar's class as well: @orz/ui's own rule for a lid stands in this layer too. */
+  .orz-ansi-lid > .orz-frame-bar.orz-ansi-view-header {
+    @apply border-0 bg-transparent py-0;
+    &::before {
+      content: none;
+    }
   }
   .orz-ansi-view-chip {
-    @apply rounded-chip font-mono text-muted-foreground line-through opacity-60 hover:text-foreground aria-pressed:text-foreground aria-pressed:no-underline aria-pressed:opacity-100;
+    @apply gap-[5px] rounded-chip px-[7px] text-ui-xs font-medium text-muted-foreground line-through hover:text-foreground active:text-foreground aria-pressed:bg-field aria-pressed:text-foreground aria-pressed:no-underline aria-pressed:shadow-sunken aria-pressed:hover:bg-card-hover aria-pressed:active:bg-pressed aria-pressed:active:shadow-pressed;
+  }
+  .orz-ansi-view-chip[aria-pressed="false"] .orz-ansi-view-chip-dot {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px
+      var(--orz-log-level, var(--orz-muted-foreground));
+  }
+
+  /* A match can part the word in five. It is rounded at its two ends alone. */
+  .orz-ansi-view-row[data-level="fatal"]
+  .orz-ansi-view-run[data-level-word]:not([data-match="current"]) {
+    border-radius: 0;
+    background-color: var(--orz-destructive-ink);
+    color: var(--orz-color-groove);
+  }
+  .orz-ansi-view-row[data-level="fatal"]
+    .orz-ansi-view-run[data-level-word][data-match=""] {
+    @apply underline underline-offset-1;
+    @media (forced-colors: active) {
+      background-color: Mark;
+      color: MarkText;
+    }
+  }
+  .orz-ansi-view-row[data-level="fatal"]
+    .orz-ansi-view-run[data-level-word]:not(
+      [data-level-word] + .orz-ansi-view-run
+    ) {
+    border-start-start-radius: min(var(--orz-radius-chip), 3px);
+    border-end-start-radius: min(var(--orz-radius-chip), 3px);
+  }
+  .orz-ansi-view-row[data-level="fatal"]
+    .orz-ansi-view-run[data-level-word]:not(:has(+ [data-level-word])) {
+    border-start-end-radius: min(var(--orz-radius-chip), 3px);
+    border-end-end-radius: min(var(--orz-radius-chip), 3px);
   }
 
   .orz-ansi-search :where(svg) {
@@ -255,9 +322,5 @@
   }
   .orz-ansi-view-search-options-count {
     @apply px-1 py-0 leading-none tabular-nums;
-  }
-
-  .orz-ansi-view-fence {
-    --orz-background: var(--orz-terminal-background);
   }
 }

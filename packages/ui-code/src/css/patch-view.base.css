@@ -13,7 +13,7 @@
    measuring, read back off the box: 36px, and on touch a finger's height, as the box clips a shorter
    row's controls, and the row pinned to its top. It cannot grow, so what keeps it to one line is here
    as well: laid out in a row, a long subject or path cut short, or a second line would run over the
-   diff. It is opaque, in the colour the diffs are drawn on, as it stays pinned over its file's lines
+   diff. Who wrote a commit gives way only once its subject is down to half the row, a phone's. It is opaque, in the colour the diffs are drawn on, as it stays pinned over its file's lines
    while they scroll under it.
 
    The stand-in is laid out as pierre lays out the patch, or the page would jump as the colours land:
@@ -64,9 +64,17 @@
     min-width: 0;
     background-color: var(--orz-background);
   }
-  .orz-patch-view-subject,
+  .orz-patch-view-subject {
+    min-width: 50%;
+    flex-shrink: 1000;
+  }
+  .orz-patch-view-byline,
   .orz-patch-view-file-name {
     min-width: 0;
+  }
+  .orz-patch-view-subject,
+  .orz-patch-view-byline,
+  .orz-patch-view-file-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -76,7 +84,6 @@
     min-width: 0;
   }
   .orz-patch-view-series,
-  .orz-patch-view-byline,
   .orz-patch-view-file-end,
   .orz-patch-view-menu-name,
   .orz-patch-view-counts {

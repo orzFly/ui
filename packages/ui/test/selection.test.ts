@@ -101,8 +101,8 @@ describe("selected text", () => {
     const found = SHEETS.flatMap((file) =>
       selectionSelectors(read(file)).map((selector) => ({ file, selector })),
     );
-    // tailwind.css's, theme.css's, @orz/ui-ansi's and @orz/ui-asciinema's at the least.
-    expect(found.length).toBeGreaterThanOrEqual(4);
+    // tailwind.css's, theme.css's and @orz/ui-asciinema's at the least.
+    expect(found.length).toBeGreaterThanOrEqual(3);
     for (const { file, selector } of found) {
       expect(reachesRoot(selector), `${file}: ${selector}`).toBe(false);
     }

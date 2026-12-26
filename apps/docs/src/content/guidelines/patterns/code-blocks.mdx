@@ -24,6 +24,10 @@ import { JsonPayload } from "../../../examples/code-blocks/json-payload.tsx";
 a cut on a long one. The frame carries the controls, so at rest the code is never covered and it
 never moves.**
 
+Code always lies on a card's own colour, white on a light theme, with a groove round it. A `CodeBlock`
+that stands on its own draws that edge itself, its Copy in a column beside the lines; inside a frame
+it leaves the edge to the frame.
+
 <Example of={FramedFences} />
 
 Three fences from a setup note. The first names its file, so its header says `compose.yaml` and
@@ -60,7 +64,9 @@ view.
 A file the reader can change is a `CodeEditor` with `lineNumbers`; one they can only read is a
 `CodeBlock` with `lineNumbers`. The two set a file alike: the same type, the same colours from the
 palette's syntax theme, the same numbers and the same room around them, so a file that turns from
-one into the other stays where it was on screen.
+one into the other stays where it was on screen. Under every built-in theme those colours read at
+4.5:1 on the block: a published syntax theme that falls short there is drawn lighter or darker, its
+hues kept.
 
 ## Many blocks on a page
 

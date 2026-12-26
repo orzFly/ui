@@ -45,7 +45,6 @@ beforeEach(() => {
 const LOG = LOG_SAMPLE.map(([line]) => line).join("\n");
 const PLAIN = LOG_SAMPLE.map(([line]) => stripAnsi(line));
 const PADDING = 8;
-const KEY = drawn("ansi-lid", "bg-key", "background-color");
 
 function rows(container: HTMLElement) {
   return [...container.querySelectorAll<HTMLElement>("[data-line]")];
@@ -317,18 +316,17 @@ describe("in a bar of the caller's", () => {
     // The chips' own row, in the strip.
     const strip = chip("ERROR").parentElement?.parentElement as HTMLElement;
     expect(partCascaded(strip, "padding-left")).toBe(
-      "var(--orz-content-inset, .5rem)",
+      "var(--orz-content-inset, .4375rem)",
     );
-    // The band carried on under the bar, which draws the band's light, so the
-    // strip draws none of its own.
-    expect(partCascaded(strip, "background-color")).toBe(KEY);
-    expect(partCascaded(strip, "border-bottom-width")).toBe("1px");
-    expect(partCascaded(strip, "box-shadow")).toBeUndefined();
-    expect(partCascaded(strip.firstElementChild as Element, "--orz-card")).toBe(
-      "var(--orz-frame-band)",
+    // The bar and the strip are one lid, the groove's floor, which is what holds the two.
+    const head = strip.parentElement as HTMLElement;
+    expect(partCascaded(head, "background-color")).toBe(
+      "var(--orz-color-groove)",
     );
+    expect(partCascaded(strip, "background-color")).toBeUndefined();
+    expect(partCascaded(head, "padding-bottom")).toBe("var(--orz-spacing-lip)");
     // What stands on the band is a block of the card's colour, as anywhere.
-    expect(partCascaded(strip, "--orz-frame-band")).toBe("var(--orz-card)");
+    expect(partCascaded(head, "--orz-frame-band")).toBe("var(--orz-card)");
     expect(within(strip).getByText("26 lines")).toBeTruthy();
     expect(within(bar()).queryByText(/lines$/)).toBeNull();
     fireEvent.click(chip("ERROR"));
@@ -339,11 +337,12 @@ describe("in a bar of the caller's", () => {
     const { container } = render(<Lent levels={false} />);
     await act(async () => {});
     expect(within(bar()).getByText("26 lines")).toBeTruthy();
-    // Nothing above the log: the strip is empty and draws no edge.
-    const strip = container.querySelector(".orz-ansi-view")
+    // Nothing above the log: the head is empty, and no lid is drawn for it.
+    const head = container.querySelector(".orz-ansi-view")
       ?.firstElementChild as HTMLElement;
-    expect(strip.childElementCount).toBe(0);
-    expect(partCascaded(strip, "border-bottom-width")).toBeUndefined();
+    expect(head.childElementCount).toBe(0);
+    expect(partCascaded(head, "padding-bottom")).toBeUndefined();
+    expect(partCascaded(head, "background-color")).toBeUndefined();
   });
 
   it("focuses that bar's search with Ctrl+F in the view", async () => {
@@ -389,18 +388,22 @@ describe("in a bar of the caller's", () => {
 });
 
 describe("its own header", () => {
-  it("with chips, is a lid of two rows: the header, a hairline, then the chips and the line count", () => {
+  it("with chips, is a lid of two rows: the header, then the chips and the line count", () => {
     const { container } = renderLog();
     const lid = container.querySelector<HTMLElement>("[data-slot=ansi-lid]");
-    expect(partCascaded(lid as Element, "background-color")).toBe(KEY);
-    expect(partCascaded(lid as Element, "border-bottom-width")).toBe("1px");
+    expect(partCascaded(lid as Element, "background-color")).toBe(
+      "var(--orz-color-groove)",
+    );
     const header = screen.getByRole("toolbar", { name: "server.log" });
     expect(header.parentElement).toBe(lid);
-    // The lid draws the band once; the header's own rule is the hairline.
+    // The lid draws the groove and cuts the block's corners, once for both rows.
     expect(partCascaded(header, "background-color")).toBe("#0000");
-    expect(partCascaded(header, "border-color")).toBe(
-      drawn("ansi-view-header", "border-key-edge/40", "border-color"),
+    expect(partCascaded(header, "content", { pseudo: "::before" })).toBe(
+      "none",
     );
+    expect(
+      partCascaded(lid as Element, "background-image", { pseudo: "::before" }),
+    ).toContain("radial-gradient");
     const strip = chip("ERROR").parentElement?.parentElement as HTMLElement;
     expect(strip.parentElement).toBe(lid);
     expect(partCascaded(strip, "background-color")).toBeUndefined();

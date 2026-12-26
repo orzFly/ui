@@ -16,7 +16,7 @@ import { amoled } from "./amoled.ts";
 import { contrastOf, mixOf } from "./color.ts";
 import { layered } from "./layers.ts";
 import { markerOf } from "./marker.ts";
-import { textMateTheme } from "./syntax.ts";
+import { settledSyntax, syntaxInk, textMateTheme } from "./syntax.ts";
 import type {
   ColorScheme,
   Palette,
@@ -177,11 +177,9 @@ function paletteOf(
   return {
     tokens,
     terminal: terminalOf(p, scheme, side.ansi),
-    syntax: textMateTheme(
-      `orz-${ID}-${slug}-${scheme}`,
-      scheme,
-      side.syntax,
-      tokens,
+    syntax: settledSyntax(
+      textMateTheme(`orz-${ID}-${slug}-${scheme}`, scheme, side.syntax, tokens),
+      syntaxInk(tokens, scheme),
     ),
   };
 }

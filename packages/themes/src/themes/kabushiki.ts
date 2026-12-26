@@ -2,7 +2,7 @@ import { amoled } from "../amoled.ts";
 import { layered } from "../layers.ts";
 import { markerOf } from "../marker.ts";
 import { rgbOf } from "../rgb.ts";
-import { pierreLightSyntax } from "../syntax.ts";
+import { pierreSyntax } from "../syntax.ts";
 import type {
   ColorScheme,
   Palette,
@@ -287,11 +287,12 @@ export const kabushiki: Theme = {
   defaultVariantLabel: kon.label,
   light: {
     ...lightPalette,
-    syntax: pierreLightSyntax("orz-kabushiki-light", lightPalette.tokens),
+    syntax: pierreSyntax("orz-kabushiki-light", "light", lightPalette.tokens),
     variants: variants(lightOf),
   },
   dark: {
     ...darkPalette,
+    syntax: pierreSyntax("orz-kabushiki-dark", "dark", darkPalette.tokens),
     variants: { ...variants(darkOf), amoled: amoled(darkPalette) },
   },
 };

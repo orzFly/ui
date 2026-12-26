@@ -159,7 +159,8 @@ describe("what stands in for a patch until pierre draws it", () => {
     ).toEqual({
       "background-color":
         "color-mix(in lab, var(--orz-background) 91%, var(--orz-diff-deletion))",
-      color: "var(--orz-diff-deletion)",
+      color:
+        "color-mix(in oklab, var(--orz-foreground) 75%, var(--orz-diff-deletion))",
       "border-left-color": "var(--orz-diff-deletion)",
       "border-right-color": "var(--orz-background)",
     });
@@ -192,10 +193,10 @@ describe("a patch's counts", () => {
     render(<PatchCounts plus={2} minus={1} />);
     expect(one("patch-view-counts").textContent).toBe("+2 −1");
     expect(partCascaded(one("patch-view-added"), "color")).toBe(
-      "color-mix(in oklab, var(--orz-foreground) 75%, var(--orz-diff-addition))",
+      "color-mix(in oklab, var(--orz-foreground) 80%, var(--orz-diff-addition))",
     );
     expect(partCascaded(one("patch-view-deleted"), "color")).toBe(
-      "color-mix(in oklab, var(--orz-foreground) 75%, var(--orz-diff-deletion))",
+      "color-mix(in oklab, var(--orz-foreground) 80%, var(--orz-diff-deletion))",
     );
   });
 
@@ -243,9 +244,13 @@ describe("with the look off", () => {
     expect(
       base(
         "patch-view.base.css",
-        ".orz-patch-view-subject, .orz-patch-view-file-name",
+        ".orz-patch-view-subject, .orz-patch-view-byline, .orz-patch-view-file-name",
       ),
     ).toContain("white-space: nowrap");
+    // A phone's row gives a commit's subject half of it before who wrote it.
+    expect(base("patch-view.base.css", ".orz-patch-view-subject")).toContain(
+      "min-width: 50%",
+    );
   });
 
   it("what stands in wraps in the face pierre draws in, so it is as tall", () => {

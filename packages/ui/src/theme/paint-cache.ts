@@ -1,6 +1,7 @@
 import {
   type ColorScheme,
   renderDeclarations,
+  renderPageAnsiDeclarations,
   renderTerminalDeclarations,
   resolvePalette,
   resolveTerminal,
@@ -53,8 +54,13 @@ export function paintCacheOf(
     for (const scheme of schemesFor(ui)) {
       const palette = resolvePalette(theme, scheme, ui.variant, optionsOf(ui));
       if (palette === null) continue;
-      side[scheme] =
-        `${renderDeclarations(palette.tokens, scheme)} ${renderTerminalDeclarations(palette.terminal)}`;
+      side[scheme] = [
+        renderDeclarations(palette.tokens, scheme),
+        renderTerminalDeclarations(palette.terminal),
+        ...(pref.terminal && terminalThemes
+          ? [renderPageAnsiDeclarations(palette.terminal)]
+          : []),
+      ].join(" ");
       if (palette.skin !== undefined)
         side.skins = { ...side.skins, [scheme]: palette.skin };
     }

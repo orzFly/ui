@@ -40,14 +40,14 @@ Every colour is derived from the theme tokens through these variables:
 |---|---|
 | `--orz-hex-font` | `var(--orz-font-mono)`, then the system monospace fonts |
 | `--orz-hex-row-height` | `var(--orz-spacing-row-dense)`, the dense row |
-| `--orz-hex-fill` | `color-mix(in oklch, var(--orz-primary) 32%, var(--orz-background))` |
-| `--orz-hex-edge` | `var(--orz-primary)` |
-| `--orz-hex-twin-fill` | `color-mix(in oklch, var(--orz-foreground) 6%, var(--orz-background))` |
+| `--orz-hex-fill` | `var(--orz-selection)` |
+| `--orz-hex-edge` | `var(--orz-color-current-ring)` |
+| `--orz-hex-twin-fill` | `color-mix(in oklab, var(--orz-card), var(--orz-foreground) 8%)` |
 | `--orz-hex-twin-edge` | `var(--orz-muted-foreground)` |
-| `--orz-hex-hover` | `var(--orz-accent)` |
+| `--orz-hex-hover` | `var(--orz-color-tone-2)` |
 | `--orz-hex-label` | `var(--orz-muted-foreground)` |
-| `--orz-hex-faded` | `color-mix(in oklch, var(--orz-muted-foreground) 70%, transparent)` |
-| `--orz-hex-modified` | `var(--orz-destructive)` |
+| `--orz-hex-faded` | `var(--orz-muted-foreground)` |
+| `--orz-hex-modified` | `color-mix(in oklab, var(--orz-destructive-ink), var(--orz-foreground) 10%)` |
 
 The defaults are declared on `.orz-hex` itself, so they resolve against whichever theme is active
 above it, and `--orz-hex-font`, the only one the inspector reads, on `.orz-hex-inspector` as well. To
@@ -60,13 +60,13 @@ override one, target those elements, not one around them:
 }
 ```
 
-A skin of your own that reads one gives it a fallback, `var(--orz-hex-edge, var(--orz-primary))`: the colours
+A skin of your own that reads one gives it a fallback, `var(--orz-hex-edge, var(--orz-ring))`: the colours
 go with the look when it is turned off.
 
 The strong pair (`--orz-hex-fill`, `--orz-hex-edge`) marks the selection in the pane it was made in while
 the view has focus; the twin pair marks it in the other pane, and in both once focus leaves.
-`--orz-hex-modified` colours the glyphs of bytes that came from editing, in `HexEditor` only; selection
-and hover draw over it as usual.
+`--orz-hex-modified` colours the glyphs of bytes that came from editing, in `HexEditor` only; hover
+draws over it as usual, and among selected bytes such a byte is bold, in the selection's ink.
 
 ### Font
 
@@ -193,7 +193,7 @@ in.
 | `rows` | | A fixed viewport height in rows; omitted, the view fills its parent's height |
 | `resizable` | `false` | A resize handle in the bottom corner: `true` for both ways, `"horizontal"` or `"vertical"` |
 | `showAddresses`, `showColumnLabels`, `showText`, `showStatusBar` | `true` | |
-| `frame` | `true` | The border and rounded corners; `false` inside a surface that frames the view already, where it takes the surface's whole width and draws its focus as a ring inside its edge |
+| `frame` | `true` | The groove round the view, with its rounded corners; `false` inside a surface that frames the view already, where it takes the surface's whole width and draws its focus as a ring inside its edge |
 | `statusBar` | | `(status) => node`: hands what the status bar says (the caret's offset or the selection, "Loading…", "Read failed at …"; `null` when there is nothing) to a status line of the caller's, such as the viewer's footer, and draws no status bar or size of its own. Not on `HexEditor`, whose typing mode is in its status bar |
 | `uppercase` | `true` | Hex digit case |
 | `fadeZeroBytes` | `true` | Fades `00` |

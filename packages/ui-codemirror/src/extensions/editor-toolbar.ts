@@ -29,10 +29,11 @@ export function caretToolbar(
 
 export const toolbarTheme = EditorView.theme({
   // Dressed like the completion panel (completionTheme): the two are the
-  // editor's only popups.
+  // editor's only popups. Its edge is the first layer of its shadow, which a
+  // contrast theme drops.
   [`.cm-tooltip.${TOOLBAR_CLASS}`]: {
-    border: "1px solid var(--orz-border)",
-    borderRadius: "min(var(--orz-radius-overlay), 0.5rem)",
+    border: "none",
+    borderRadius: "var(--orz-radius-overlay)",
     backgroundColor: "var(--orz-popover)",
     color: "var(--orz-popover-foreground)",
     "--orz-muted-foreground": "var(--orz-muted-foreground-raised)",
@@ -49,28 +50,40 @@ export const toolbarTheme = EditorView.theme({
     alignItems: "center",
     // Between rows it is the base file's: a finger needs more.
     columnGap: "0.25rem",
-    padding: "0.125rem",
+    // The lip a float's rows are set in by.
+    padding: "var(--orz-spacing-lip)",
     fontSize: "var(--orz-text-ui-sm)",
+  },
+  "@media (forced-colors: active)": {
+    [`.cm-tooltip.${TOOLBAR_CLASS}`]: { border: "1px solid" },
+    [`.${TOOLBAR_CLASS} button[aria-pressed='true']`]: {
+      outline: "1px solid",
+      outlineOffset: "-1px",
+    },
   },
   [`.${TOOLBAR_CLASS} button`]: {
     padding: "0.125rem 0.5rem",
-    borderRadius: "min(var(--orz-radius-control), 0.375rem)",
+    borderRadius: "var(--orz-radius-item)",
     color: "var(--orz-muted-foreground)",
+    fontWeight: "500",
     cursor: "pointer",
+    transition:
+      "background-color var(--orz-duration-state), box-shadow var(--orz-duration-state)",
   },
   [`.${TOOLBAR_CLASS} button:hover`]: {
     backgroundColor: "var(--orz-color-highlight)",
     color: "var(--orz-foreground)",
   },
-  [`.${TOOLBAR_CLASS} button[aria-pressed='true']`]: {
-    backgroundColor: "var(--orz-color-highlight)",
-    color: "var(--orz-foreground)",
-    fontWeight: "500",
-    boxShadow: "var(--orz-pressed-cue)",
-  },
+  // Held, or the form that is on: sunk into the float, as a pressed key is.
+  [`.${TOOLBAR_CLASS} button:active, .${TOOLBAR_CLASS} button[aria-pressed='true']`]:
+    {
+      backgroundColor: "var(--orz-color-pressed)",
+      color: "var(--orz-foreground)",
+      boxShadow: "var(--orz-shadow-pressed)",
+    },
   [`.${TOOLBAR_CLASS} button:focus-visible`]: {
-    outline: "2px solid var(--orz-ring)",
-    outlineOffset: "-2px",
+    outline: "var(--orz-focus-width) var(--orz-focus-style) var(--orz-ring)",
+    outlineOffset: "calc(-1 * var(--orz-focus-width))",
   },
 });
 

@@ -1,22 +1,28 @@
-/* A patch's look: a row above each commit's message and each file's diff, the counts, the menu of
-   files, and the rows that stand in for the diffs until pierre has drawn them.
+/* A patch's look: on the one block its frame gives it, a row above each commit's message and each
+   file's diff, the counts, the menu of files, and the rows that stand in for the diffs until pierre
+   has drawn them.
 
    A row that folds its file starts closer in, its button having room of its own.
    That button is Button's, muted: Button draws an expanded one pressed, as for an open menu, but
    this one is expanded whenever its file's diff shows, so only the pointer and a press draw it. The
    states are asked as `not-hover`, not `:not(:hover)`: a tap on a phone leaves `:hover` stuck, and
-   each open file would look pressed.
+   each open file would look pressed. A commit's place in its series is a count, drawn as a neutral
+   Badge is.
 
    The counts take the theme's diff colours mixed toward the ink, so small text stays legible. In a
-   row of the menu that is lit they take the row's ink, as every other word in it does. A path in
-   that menu gives up its directories, never the file's own name.
+   row of the menu that is lit on dark, and in the command whose menu is open, they take the ink
+   round them, as every other word there does. A path in that menu gives up its directories, never the
+   file's own name.
 
    A row that stands in takes pierre's own shares of the change's colour, in the line and beside its
    number, over the palette's colours for a change; pierre takes the syntax theme's, which only it
-   knows. The lines a patch leaves out are on a ground a step darker, or lighter on dark. */
+   knows. The number of a changed line is that colour mixed toward the ink, here and in pierre's own
+   drawing (code-block.css), as the colour alone reads at 2:1 on its tint. The lines a patch leaves
+   out are a cut in the block, down to the groove's floor. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-patch-view-header {
@@ -29,7 +35,7 @@
     @apply text-muted-foreground;
   }
   .orz-patch-view-series {
-    @apply rounded-chip border px-1.5 text-ui-2xs leading-4 text-muted-foreground tabular-nums;
+    @apply contrast-edge rounded-chip bg-tone-1 px-1.5 text-ui-2xs leading-4.5 text-[color-mix(in_oklab,var(--orz-muted-foreground),var(--orz-foreground)_35%)] tabular-nums;
   }
   .orz-patch-view-subject {
     @apply font-medium;
@@ -62,14 +68,14 @@
   .orz-patch-view-added {
     color: color-mix(
       in oklab,
-      var(--orz-foreground) 75%,
+      var(--orz-foreground) 80%,
       var(--orz-diff-addition)
     );
   }
   .orz-patch-view-deleted {
     color: color-mix(
       in oklab,
-      var(--orz-foreground) 75%,
+      var(--orz-foreground) 80%,
       var(--orz-diff-deletion)
     );
   }
@@ -87,8 +93,16 @@
   .orz-patch-view-stand-in-number {
     @apply text-muted-foreground;
   }
+  /* On a changed line's tint as well, which leaves the quiet ink too little on dark. */
   .orz-patch-view-stand-in-end {
     @apply text-muted-foreground;
+    @variant dark {
+      color: color-mix(
+        in oklab,
+        var(--orz-muted-foreground),
+        var(--orz-foreground) 80%
+      );
+    }
   }
   .orz-patch-view-stand-in-line--kind-addition,
   .orz-patch-view-stand-in-end--kind-addition {
@@ -107,7 +121,11 @@
   }
   .orz-patch-view-stand-in-number--kind-addition {
     border-left-color: var(--orz-diff-addition);
-    color: var(--orz-diff-addition);
+    color: color-mix(
+      in oklab,
+      var(--orz-foreground) 75%,
+      var(--orz-diff-addition)
+    );
     background-color: color-mix(
       in lab,
       var(--orz-background) 91%,
@@ -138,7 +156,11 @@
   }
   .orz-patch-view-stand-in-number--kind-deletion {
     border-left-color: var(--orz-diff-deletion);
-    color: var(--orz-diff-deletion);
+    color: color-mix(
+      in oklab,
+      var(--orz-foreground) 75%,
+      var(--orz-diff-deletion)
+    );
     background-color: color-mix(
       in lab,
       var(--orz-background) 91%,
@@ -156,17 +178,32 @@
     @apply text-muted-foreground;
   }
   .orz-patch-view-stand-in-gap-text {
-    @apply flex items-center truncate rounded-control;
-    background-color: color-mix(in lab, var(--orz-background) 96%, black);
-    @variant dark {
-      background-color: color-mix(in lab, var(--orz-background) 85%, white);
-    }
+    @apply flex items-center truncate rounded-control bg-groove;
   }
 }
 
 @layer orz.context {
   .orz-patch-view-fold {
     @apply text-muted-foreground hover:text-foreground aria-expanded:not-hover:border-transparent aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground aria-expanded:not-hover:not-active:shadow-none;
+  }
+
+  /* The command of the files menu while that is open. On a lid's groove its shade leaves the ink of
+     the palest palette under 4.5:1, so it is a little less deep. */
+  .orz-button[aria-expanded="true"]:has(.orz-patch-view-counts) {
+    --orz-button-shade: color-mix(
+      in oklab,
+      var(--orz-foreground) 11%,
+      transparent
+    );
+  }
+  .orz-button[aria-expanded="true"]:has(.orz-patch-view-counts) {
+    @variant dark {
+      --orz-button-shade: var(--orz-color-pressed);
+    }
+  }
+  .orz-button[aria-expanded="true"] .orz-patch-view-added,
+  .orz-button[aria-expanded="true"] .orz-patch-view-deleted {
+    color: inherit;
   }
 
   .orz-patch-view-menu-item {
