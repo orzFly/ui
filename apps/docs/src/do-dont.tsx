@@ -1,17 +1,23 @@
+import { Badge } from "@orz/ui/components/badge";
+import { Frame } from "@orz/ui/components/frame";
 import { clsx } from "clsx";
 import { CheckIcon, type LucideIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** A Do and a Don't side by side, stacked on a phone. */
+/** A Do and a Don't side by side, their stages one height and their words on one line, stacked on a phone. */
 export function DoDont({ children }: { children: ReactNode }) {
-  return <div className="my-6 grid gap-4 md:grid-cols-2">{children}</div>;
+  return (
+    <div className="my-6 grid gap-x-6 gap-y-6 md:grid-cols-2 md:grid-rows-[auto_auto] md:gap-y-0">
+      {children}
+    </div>
+  );
 }
 
 /**
- * The verdict is a labelled marker, and its colour stays on the label, so a
- * page of pairs does not read as a page of alarms. The stage is a picture of
- * the rule made of a control's words, which would read as the page's own text
- * in a search excerpt or the Markdown copy, so both take the caption alone.
+ * The verdict's colour stays on its badge, so a page of pairs does not read as
+ * a page of alarms. The stage is a picture of the rule made of a control's
+ * words, which would read as the page's own text in a search excerpt or the
+ * Markdown copy, so both take the caption alone.
  */
 function Verdict({
   label,
@@ -23,41 +29,32 @@ function Verdict({
 }: {
   label: string;
   Icon: LucideIcon;
-  tone: string;
+  tone: "success" | "destructive";
   show?: ReactNode;
   ground?: boolean;
   children: ReactNode;
 }) {
   return (
-    <figure className="m-0 flex flex-col overflow-hidden rounded-surface border">
+    <figure className="m-0 flex flex-col md:row-span-2 md:grid md:grid-rows-subgrid">
       {show !== undefined && (
-        <div
+        <Frame
           data-pagefind-ignore
           className={clsx(
-            "grid flex-1 content-center gap-3 p-5",
+            "mb-3 grid content-center gap-3 p-5",
             ground && "bg-ground [--orz-background:var(--orz-ground)]",
           )}
         >
           {show}
-        </div>
+        </Frame>
       )}
-      <figcaption
-        className={clsx(
-          "px-4 py-3 text-prose-sm leading-prose-sm [&>p]:my-0",
-          show === undefined ? "flex-1" : "border-t",
-        )}
-      >
-        <b
-          className={clsx("mb-1 flex items-center gap-1.5 font-semibold", tone)}
-        >
-          <span
-            aria-hidden
-            className="inline-grid size-4 shrink-0 place-items-center border border-current"
-          >
-            <Icon className="size-3 stroke-3" />
-          </span>
-          {label}
-        </b>
+      <figcaption className="text-prose-sm leading-prose-sm [&>p]:my-0">
+        {/* A <b>, so the Markdown copy sets the verdict apart from the rule after it. */}
+        <Badge asChild variant={tone} className="mb-1.5">
+          <b>
+            <Icon data-icon="inline-start" />
+            {label}
+          </b>
+        </Badge>
         {children}
       </figcaption>
     </figure>
@@ -74,9 +71,7 @@ export function Do(props: {
   ground?: boolean;
   children: ReactNode;
 }) {
-  return (
-    <Verdict label="Do" Icon={CheckIcon} tone="text-success-ink" {...props} />
-  );
+  return <Verdict label="Do" Icon={CheckIcon} tone="success" {...props} />;
 }
 
 /** What not to do, and why; `show` and `ground` as on `Do`. */
@@ -85,12 +80,5 @@ export function Dont(props: {
   ground?: boolean;
   children: ReactNode;
 }) {
-  return (
-    <Verdict
-      label="Don't"
-      Icon={XIcon}
-      tone="text-destructive-ink"
-      {...props}
-    />
-  );
+  return <Verdict label="Don't" Icon={XIcon} tone="destructive" {...props} />;
 }

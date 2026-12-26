@@ -19,3 +19,11 @@
   scroll-padding-top: calc(var(--site-header) + 3.5rem);
   scrollbar-gutter: stable;
 }
+
+/* The window is the shell and a page is paper on it, so what no page covers, the scroll bar's
+   gutter and what shows past either end of an overscroll, is the shell's colour, the header's. */
+@layer base {
+  html {
+    @apply bg-sidebar;
+  }
+}

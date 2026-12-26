@@ -1,12 +1,7 @@
-import {
-  LinkCard,
-  LinkCardDescription,
-  LinkCardTitle,
-} from "@orz/ui/components/link-card";
 import { Separator } from "@orz/ui/components/separator";
 import type { TocEntry } from "./page.ts";
 import { demosShowing } from "./pages.ts";
-import { Link } from "./router.tsx";
+import { PageRows } from "./section-pages.tsx";
 
 const ID = "in-the-demos";
 const HEADING = "In the demos";
@@ -36,18 +31,13 @@ export function InTheDemos({ route }: { route: string }) {
         {HEADING}
       </h2>
       <Separator className="mb-4" />
-      <ul className="grid gap-2">
-        {demos.map(({ route: demo, meta, where }) => (
-          <li key={demo}>
-            <LinkCard variant="tile" asChild>
-              <Link to={demo}>
-                <LinkCardTitle>{meta.title}</LinkCardTitle>
-                <LinkCardDescription>{where}</LinkCardDescription>
-              </Link>
-            </LinkCard>
-          </li>
-        ))}
-      </ul>
+      <PageRows
+        pages={demos.map(({ route: demo, meta, where }) => ({
+          route: demo,
+          title: meta.title,
+          words: where,
+        }))}
+      />
     </section>
   );
 }

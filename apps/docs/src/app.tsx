@@ -48,21 +48,19 @@ function NotFound() {
   );
 }
 
-// What stands beside the sheet stands on the sidebar's fill, so its rows
-// highlight and select in the sidebar's state fill, and a part that paints
-// the ground it sits on paints the fill.
-const ON_SIDEBAR =
-  "text-sidebar-foreground [--orz-accent:var(--orz-sidebar-accent)] [--orz-accent-foreground:var(--orz-sidebar-accent-foreground)] [--orz-background:var(--orz-sidebar)]";
+/** The room either side of the sheet's text, the held title's too, so it stands over the text's first letter. */
+const SHEET_INSET =
+  "pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] md:px-10";
 
 /**
- * A page that is read rather than used, tiled as an app is: its article one
- * sheet running from the header to the window's foot, centred in the window,
- * and the way around it (the sidebar, the contents) on the sidebar's fill
- * beside it, met on a hairline; what leads on (previous and next) is a row of
- * tiles under the sheet, on the same seams. The first column keeps the
- * sidebar's room on a page without one, so the sheet starts at one place on
- * every page, and a sidebar pushes it aside only once the window is too
- * narrow to centre it. On a phone the sheet is the screen.
+ * A page that is read rather than used, laid out as an app is: the window is
+ * the shell, and the article is one sheet of paper on it, running from the
+ * header to the window's foot and centred in the window. The way around it (the
+ * sidebar, the contents) stands on the shell beside it. The sheet turns a corner
+ * where it meets the shell on two sides. The first column keeps the sidebar's
+ * room on a page without one, so the sheet starts at one place on every page,
+ * and a sidebar pushes it aside only once the window is too narrow to centre
+ * it. On a phone the sheet is the screen.
  */
 function ReadingPage({
   sidebar,
@@ -73,7 +71,7 @@ function ReadingPage({
 }: {
   sidebar?: ReactNode;
   toc?: ReactNode;
-  /** Under the sheet, on its seams. */
+  /** What leads on, at the sheet's foot. */
   after?: ReactNode;
   /** The page's title, held at the sheet's head once its own has scrolled away. */
   sticky?: ReactNode;
@@ -83,42 +81,28 @@ function ReadingPage({
   return (
     <div className="grid flex-1 grid-cols-1 md:grid-cols-[minmax(15rem,1fr)_2.5rem_minmax(0,48rem)_2.5rem_minmax(max(0px,env(safe-area-inset-right)_-_2.5rem),1fr)] md:bg-sidebar xl:grid-cols-[minmax(15rem,1fr)_2.5rem_minmax(0,48rem)_2.5rem_minmax(14rem,1fr)]">
       {sidebar && (
-        <div
-          className={clsx(
-            "col-start-1 row-start-1 hidden md:block",
-            ON_SIDEBAR,
-          )}
-        >
-          {sidebar}
-        </div>
+        <div className="col-start-1 row-start-1 hidden md:block">{sidebar}</div>
       )}
       {/* The sheet spans the text and the gaps either side of it, which
-          become its padding, and takes the height the article leaves; below
-          xl it runs to the window's edge. Its sides and the tiles under it
-          draw their seams round themselves, a pixel apart. */}
+          become its padding; below xl it runs to the window's edge. */}
       <main
         className={clsx(
-          "col-span-full row-start-1 flex flex-col md:grid md:grid-cols-subgrid md:grid-rows-[1fr_auto] md:gap-y-px xl:col-end-5",
+          "col-span-full row-start-1 flex flex-col md:grid md:grid-cols-subgrid xl:col-end-5",
           sidebar && "md:ml-60",
         )}
       >
-        <Pane className="flex-1 bg-card [--orz-background:var(--orz-card)] text-card-foreground md:col-start-2 md:col-end-5 md:shadow-seam">
+        <Pane className="flex flex-1 flex-col bg-background md:col-start-2 md:col-end-5 md:rounded-ss-(--orz-radius-paper) md:shadow-seam xl:rounded-se-(--orz-radius-paper)">
           {sticky}
-          <div className="py-8 pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] md:px-10 md:py-10">
+          <div className={clsx(SHEET_INSET, "flex-1 py-8 md:py-10")}>
             {children}
           </div>
+          {after && (
+            <div className={clsx(SHEET_INSET, "pb-8 md:pb-10")}>{after}</div>
+          )}
         </Pane>
-        {after && <div className="md:col-start-2 md:col-end-5">{after}</div>}
       </main>
       {toc && (
-        <div
-          className={clsx(
-            "col-start-5 row-start-1 hidden md:block",
-            ON_SIDEBAR,
-          )}
-        >
-          {toc}
-        </div>
+        <div className="col-start-5 row-start-1 hidden md:block">{toc}</div>
       )}
     </div>
   );
@@ -146,8 +130,7 @@ function PageStickyTitle({
     <StickyTitle
       watch={heading}
       className="top-(--site-header)"
-      // The text's own inset, so the title stands over the article's first letter.
-      barClassName="pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] md:px-10"
+      barClassName={SHEET_INSET}
     >
       <StickyTitleText>{meta.title}</StickyTitleText>
       {section && <StickyTitleSection>{section}</StickyTitleSection>}
