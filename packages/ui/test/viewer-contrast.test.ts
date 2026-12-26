@@ -56,7 +56,9 @@ function drawing({ tokens, scheme }: Palette) {
     /** `--orz-color-pressed`, or on light another share of the ink. */
     pressed: (ground: Lab, share = 0.13) =>
       dark ? over(tint, 0.4, ground) : over(ink, share, ground),
-    tone: (ground: Lab, share: number) => over(ink, share, ground),
+    /** `share` of the ink, or of another colour, laid over `ground`. */
+    tone: (ground: Lab, share: number, colour = ink) =>
+      over(colour, share, ground),
     /** A changed line's tint, and the fainter one beside its number. */
     changed: (which: "diff-addition" | "diff-deletion", number = false) =>
       mixOklab(
@@ -236,18 +238,109 @@ const ROWS: [
   ],
 ];
 
+/** The same for files, comparisons, letters and diagrams. */
+const FILES: typeof ROWS = [
+  [
+    "a file's name in its row, and its size, under the pointer, picked and held",
+    "attachment-list",
+    undefined,
+    (at) => [
+      [at.written("muted-foreground-raised"), at.on("hover")],
+      [at.inked(at.written("muted-foreground-raised"), 0.75), at.on("chosen")],
+      [at.ink, at.pressed(at.on("groove"))],
+    ],
+  ],
+  [
+    "a picked thumbnail's size",
+    "attachment-list",
+    undefined,
+    (at) => [[at.written("muted-foreground-raised"), at.on("chosen")]],
+  ],
+  [
+    "a cut block's bar, under the pointer and held",
+    "content-collapse",
+    undefined,
+    (at) => [
+      [at.ink, at.tone(at.on("groove"), 0.08)],
+      [at.ink, at.pressed(at.on("groove"))],
+    ],
+  ],
+  [
+    "a command in the viewer's footer, under the pointer and held",
+    "attachment-viewer",
+    undefined,
+    (at) => [
+      [at.ink, at.tone(at.on("float"), 0.08)],
+      [at.ink, at.pressed(at.on("float"))],
+    ],
+  ],
+  [
+    "a dimension two pictures disagree on, on a label at rest, lit, held down and floating",
+    "media-compare",
+    "color-mix(in oklab, var(--orz-diff-deletion) 14%, transparent)",
+    (at) =>
+      CHANGES.flatMap((each) =>
+        [
+          at.on("raised"),
+          at.on("block"),
+          at.on("float"),
+          at.pressed(at.on("block")),
+          at.pressed(at.on("float")),
+        ].map((ground): [Lab, Lab] => [
+          at.ink,
+          at.tone(ground, 0.14, at.of(each)),
+        ]),
+      ),
+  ],
+  [
+    "a message that cannot be read",
+    "mail-message",
+    "color-mix(in oklab, var(--orz-destructive) 7%, var(--orz-card))",
+    (at) => {
+      const ground = mixOklab(at.on("block"), at.of("destructive"), 0.07);
+      return [
+        [at.written("destructive-ink"), ground],
+        [at.ink, ground],
+      ];
+    },
+  ],
+  [
+    "what a diagram's parser complains of",
+    "mermaid",
+    "color-mix(in oklab, var(--orz-destructive) 8%, var(--orz-card))",
+    (at) => [
+      [
+        at.written("destructive-ink"),
+        mixOklab(at.on("block"), at.of("destructive"), 0.08),
+      ],
+    ],
+  ],
+  [
+    "the numbers along a chart's axes",
+    "chart",
+    "color-mix(in oklab, var(--orz-muted-foreground), var(--orz-foreground) 35%)",
+    (at) => [
+      [at.inked(at.of("muted-foreground"), 0.35), at.on("block")],
+      [at.inked(at.of("muted-foreground"), 0.35), at.on("hover")],
+    ],
+  ],
+];
+
 describe("in every palette", () => {
-  it.each(ROWS)("%s reads", (_, look, css, pairs, floor = TEXT) => {
-    if (css !== undefined)
-      expect(cssOf(look).toLowerCase()).toContain(css.toLowerCase());
-    const short = resolvedPalettes.flatMap((palette) =>
-      pairs(drawing(palette))
-        .map(([words, ground]) => contrast(srgb(words), srgb(ground)))
-        .filter((ratio) => ratio < floor)
-        .map((ratio) => `${palette.name} ${ratio.toFixed(2)}`),
-    );
-    expect(short).toEqual([]);
-  });
+  it.each([...ROWS, ...FILES])(
+    "%s reads",
+    (_, look, css, pairs, floor = TEXT) => {
+      if (css !== undefined)
+        expect(cssOf(look).toLowerCase()).toContain(css.toLowerCase());
+      const short = resolvedPalettes.flatMap((palette) =>
+        pairs(drawing(palette))
+          .map(([words, ground]) => contrast(srgb(words), srgb(ground)))
+          .filter((ratio) => ratio < floor)
+          .map((ratio) => `${palette.name} ${ratio.toFixed(2)}`),
+      );
+      expect(short).toEqual([]);
+    },
+  );
 
   it("a key cap on a dark float stands above it, never sunk in it", () => {
     const sunk = resolvedPalettes

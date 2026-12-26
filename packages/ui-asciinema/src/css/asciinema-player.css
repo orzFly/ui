@@ -1,17 +1,16 @@
-/* A recording's look: a block in a document as any other is, on the terminal's own ground, and
-   without an edge while it fills the screen. In a ModuleGrid a frame is square and draws its seam,
-   so the rule for the full screen names the frame too, to weigh as much and more.
-
-   The frame draws the corners, so the player's own are square. Fitted both ways, or filling the
-   screen, the terminal stands in the middle of the ground left over.
+/* A recording's look: a block in a document as any other is, on the terminal's own ground, which the
+   frame rounds and lets go of as it fills the screen; so the player's own corners are square. Fitted
+   both ways, or filling the screen, the terminal stands in the middle of the ground left over.
 
    A terminal's selection is its palette's fill under text that keeps its colours, as a log's is:
    `currentColor` is the selected element's own.
 
-   Until it plays, a button covers the last frame, a disc in the terminal's ink on a wash of its
-   ground; it takes no ring, the bar's own button being the keyboard's way in. Where no player came
-   (`data-failed`), the failure stands on the page's ground rather than the terminal's, which its
-   colours are not drawn for.
+   Until it plays, a button covers the last frame, a wash of the terminal's ground with a disc in its
+   ink floating on it, which fills under the pointer and sinks while it is held, as a video's does; it
+   takes no ring, the bar's own button being the keyboard's way in. The disc's shadow is named by its
+   token: the `shadow-overlay` utility reads variables it does not register, and no other rule here
+   would. Where no player came (`data-failed`), the failure stands on the page's ground rather than the
+   terminal's, which its colours are not drawn for.
 
    What a cast that does not scan says is a paragraph, which in a document has no paragraph's
    margins here. */
@@ -43,7 +42,18 @@
     @apply cursor-pointer bg-terminal-background/40 outline-none;
   }
   .orz-asciinema-player-play-disc {
-    @apply rounded-full bg-terminal-foreground/85 text-terminal-background;
+    transition:
+      background-color var(--orz-duration-state),
+      translate var(--orz-duration-press);
+    @apply rounded-full bg-terminal-foreground/85 text-terminal-background shadow-(--orz-shadow-overlay);
+  }
+  @media (hover: hover) {
+    .orz-asciinema-player-play:hover .orz-asciinema-player-play-disc {
+      @apply bg-terminal-foreground;
+    }
+  }
+  .orz-asciinema-player-play:active .orz-asciinema-player-play-disc {
+    @apply translate-y-(--orz-translate-press) bg-terminal-foreground;
   }
   .orz-asciinema-player-play-icon {
     @apply translate-x-0.5 fill-current;
@@ -60,9 +70,6 @@
 @layer orz.context {
   .orz-asciinema-player {
     @apply bg-terminal-background;
-  }
-  .orz-frame.orz-asciinema-player:fullscreen {
-    @apply rounded-none shadow-none ring-0;
   }
   .orz-asciinema-player-failure {
     @apply p-4;

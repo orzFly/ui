@@ -331,12 +331,6 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "the play mark on the disc over a video is a picture, not a control",
   },
   {
-    file: "ui-content/src/css/media-player.css",
-    utility: "shadow-md",
-    reason:
-      "the play disc sits on a frame of the video, which the tokens do not draw and which may be as light as the disc",
-  },
-  {
     file: "ui-content/src/css/media-compare.css",
     utility: "shadow-[0_0_0_1px_rgb(0_0_0/0.65)]",
     reason:
@@ -365,13 +359,6 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     utility: "height: 2rem",
     reason:
       "swipe's grip in the viewer is a handle on the split, its target 52px round it under any pointer",
-  },
-  {
-    file: "ui-content/src/css/media-compare.css",
-    utility:
-      "shadow-[0_0_0_1px_color-mix(in_oklab,var(--orz-background)_70%,transparent)]",
-    reason:
-      "the swipe line's ring keeps it visible on any picture; it is its drawing, not depth",
   },
   // An `xs` field draws what it holds smaller to fit an `xs` control's height;
   // on touch the field is a field's own height, and these go back to the sizes

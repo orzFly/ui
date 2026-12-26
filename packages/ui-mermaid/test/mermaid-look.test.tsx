@@ -106,16 +106,17 @@ describe("the parser's complaint", () => {
     );
   const properties = [
     "margin-bottom",
-    "border-bottom-width",
+    "background-color",
     "padding-left",
     "flex-shrink",
   ];
 
-  it("is ruled off over the source, with no paragraph's room", () => {
+  it("is a strip in a trace of the danger colour over the source, with no paragraph's room", () => {
     expect(looks(drawn(), properties)).toEqual({
       "margin-bottom": "0",
-      "border-bottom-width": "1px",
-      "padding-left": ".75rem",
+      "background-color":
+        "color-mix(in oklab, var(--orz-destructive) 8%, var(--orz-card))",
+      "padding-left": "var(--orz-content-inset, .75rem)",
       "flex-shrink": undefined,
     });
   });
@@ -123,7 +124,7 @@ describe("the parser's complaint", () => {
   it("stands in the side's own room in a comparison", () => {
     expect(looks(drawn(partClass("mermaid-side-failed")), properties)).toEqual({
       "margin-bottom": "0",
-      "border-bottom-width": "0",
+      "background-color": "#0000",
       "padding-left": "0",
       "flex-shrink": undefined,
     });
