@@ -663,7 +663,9 @@ describe("a staged file's chip", () => {
     const doc = "a ![before.png](staged:1-k3f9) b";
     const { cm } = mount(doc, 0, { files: [failed] });
     expect(wearsSelection(chipIn(cm))).toBe(false);
-    expect(draws(chipIn(cm), "border-color")).toBe("var(--orz-destructive)");
+    expect(draws(chipIn(cm), "--tw-inset-ring-color")).toBe(
+      "var(--orz-destructive)",
+    );
     expect(draws(part(chipIn(cm), "alert"), "color")).toBe(
       "var(--orz-destructive-ink)",
     );
@@ -671,7 +673,9 @@ describe("a staged file's chip", () => {
       cm.dispatch({ selection: { anchor: 0, head: doc.length } });
     });
     expect(wearsSelection(chipIn(cm))).toBe(true);
-    expect(draws(chipIn(cm), "border-color")).toBe("#0000");
+    // Flat, as the text beside it: no edge and no lift.
+    expect(draws(chipIn(cm), "--tw-inset-ring-color")).toBeUndefined();
+    expect(draws(chipIn(cm), "--tw-shadow")).toBe("0 0 #0000");
     const alert = part(chipIn(cm), "alert");
     expect(alert).not.toBeNull();
     expect(draws(alert, "color")).toBeUndefined();
@@ -739,29 +743,31 @@ describe("a staged file's chip", () => {
       "margin-bottom",
       "vertical-align",
       "border-radius",
-      "border-width",
-      "background-color",
-      "padding-left",
-      "padding-right",
-      "padding-top",
-      "padding-bottom",
     ]) {
       const drawn = draws(link, property);
       expect(drawn, property).toBeDefined();
       expect(draws(chipIn(cm), property), property).toBe(drawn);
     }
+    // A small block in the line: a card's colour, off it by a shadow alone.
+    expect(draws(chipIn(cm), "background-color")).toBe("var(--orz-card)");
+    expect(draws(chipIn(cm), "--tw-shadow")).toBe("var(--orz-shadow-raised)");
+    expect(draws(chipIn(cm), "border-width")).toBeUndefined();
+    for (const side of ["left", "right"])
+      expect(draws(chipIn(cm), `padding-${side}`)).toBe(".36em");
+    for (const side of ["top", "bottom"])
+      expect(draws(chipIn(cm), `padding-${side}`)).toBe("2px");
     const icon = part(chipIn(cm), "icon");
     for (const property of [
       "width",
       "height",
       "vertical-align",
       "margin-top",
-      "margin-right",
     ]) {
       const drawn = draws(link?.querySelector("svg"), property);
       expect(drawn, property).toBeDefined();
       expect(draws(icon, property), property).toBe(drawn);
     }
+    expect(draws(icon, "margin-right")).toBe(".28em");
   });
 
   // A span takes a size only as an inline-block. With the look off the base

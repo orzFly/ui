@@ -1,33 +1,41 @@
 /* A staged file's chip in the text it goes into, as a framed LinkChip draws a file's link, since
-   that is what the sent text will show there: the same box, on the line as that one is
+   that is what the sent text will show there: the same small block, on the line as that one is
    (@orz/ui's link-chip.css says why each number is what it is), the same icon and the same gap,
    which a test compares (test/staged-token-atoms.test.tsx). It is no link, so nothing changes
    under the pointer, which stays an arrow. Its icon is a span with an svg in it where the
    LinkChip's is the svg.
 
-   An upload that failed (`data-state`) has the danger badge's fill and ink, with a full-strength
-   edge, and a mark before its icon. A selection over the chip (`data-selected`) takes all of
-   that: the fill and ink of selected text, no edge, and the mark in that ink. The spaces the chip
-   draws wear the selection with it, as drawSelection leaves a widget's box out of a selection that
-   runs across it. A chip pressed (`data-pressed`), its toolbar up, wears the focus ring.
+   An upload that failed (`data-state`) takes the danger's colour into its block and its ink, with a
+   full-strength edge, and a mark before its icon. A selection over the chip (`data-selected`) takes
+   all of that: the fill and ink of selected text, flat, and the mark in that ink. The spaces the
+   chip draws wear the selection with it, as drawSelection leaves a widget's box out of a selection
+   that runs across it. A chip pressed (`data-pressed`), its toolbar up, wears the focus ring.
 
    While its file goes up the face fades under the spinner, in the chip's own ink, and keeps its
    place, so the line does not move. The gap before the name (`data-named`) is the face's, or the
    box's round it then: an icon's as a LinkChip's, a little more after a thumbnail, which fills its
-   box to the edge; a face without a name after it has none. */
+   box to the edge; a face without a name after it has none.
+
+   A contrast theme drops the block's fill and its shadow: there it is outlined, as an edge would take
+   room on the line. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
 
 @layer orz.default {
   .orz-staged-token {
-    @apply -my-[2px] inline-block max-w-full cursor-default overflow-x-clip rounded-[min(var(--orz-radius-chip),6px)] border bg-muted/40 px-[0.3em] py-px align-baseline leading-[1.2] text-ellipsis whitespace-nowrap;
+    @apply -my-[2px] inline-block max-w-full cursor-default overflow-x-clip rounded-[min(var(--orz-radius-chip),6px)] bg-card px-[0.36em] py-[2px] align-baseline leading-[1.2] text-ellipsis whitespace-nowrap text-foreground shadow-raised dark:bg-card-hover;
+  }
+  @media (forced-colors: active) {
+    .orz-staged-token:not([data-pressed]) {
+      outline: 1px solid;
+    }
   }
   .orz-staged-token[data-state="failed"]:not([data-selected]) {
-    @apply border-destructive bg-destructive/10 text-[color-mix(in_oklab,var(--orz-destructive-ink),var(--orz-foreground)_65%)] dark:bg-destructive/12;
+    @apply bg-[color-mix(in_oklab,var(--orz-destructive)_9%,var(--orz-card))] text-[color-mix(in_oklab,var(--orz-destructive-ink),var(--orz-foreground)_65%)] inset-ring inset-ring-destructive shadow-none;
   }
   .orz-staged-token[data-selected] {
-    @apply border-transparent bg-selection text-selection-foreground;
+    @apply bg-selection text-selection-foreground shadow-none dark:bg-selection;
   }
   .orz-staged-token[data-pressed] {
     @apply focus-ring;
@@ -44,7 +52,7 @@
     @apply block;
   }
   .orz-staged-token-alert {
-    @apply mr-[0.24em];
+    @apply mr-[0.28em];
   }
   .orz-staged-token:not([data-selected]) .orz-staged-token-alert {
     @apply text-destructive-ink;
@@ -65,7 +73,7 @@
   }
   .orz-staged-token[data-named] > .orz-staged-token-icon,
   .orz-staged-token[data-named] > .orz-staged-token-face {
-    @apply mr-[0.24em];
+    @apply mr-[0.28em];
   }
   .orz-staged-token[data-named] > .orz-staged-token-thumbnail,
   .orz-staged-token[data-named]
