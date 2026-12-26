@@ -9,7 +9,7 @@ import { PlayIcon } from "lucide-react";
 import { inPlace, jobHref, Pane, StatusIcon } from "./parts.tsx";
 import { CI_RUN, runFiles } from "./run.ts";
 
-/** The run's jobs: a column beside the log on a wide screen, a row above it on a phone. */
+/** The run's jobs, beside the log on a wide screen and above it on a phone. */
 function JobList({
   selected,
   onSelect,
@@ -26,13 +26,10 @@ function JobList({
         <StatusIcon status={CI_RUN.status} />
         {CI_RUN.workflow} #{CI_RUN.id}
       </p>
-      <List variant="listbox">
-        <ul
-          aria-label="Jobs"
-          className="flex gap-1 overflow-x-auto md:flex-col"
-        >
+      <List variant="listbox" framed beside="md">
+        <ul aria-label="Jobs">
           {CI_RUN.jobs.map((job) => (
-            <li key={job.id} className="shrink-0">
+            <li key={job.id}>
               <ListItem current={job.id === selected} asChild>
                 <a
                   href={jobHref(job.id)}

@@ -22,13 +22,11 @@ export function MergeBox() {
           <h3 id="merge-box-status">Some checks were not successful</h3>
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="grid gap-2">
         <p className="text-muted-foreground text-ui">
           {failed} failing and {CI_RUN.jobs.length - failed} successful checks
           on <InlineCode>{CI_RUN.commit}</InlineCode>
         </p>
-      </CardContent>
-      <CardContent>
         <List variant="collection">
           <ul>
             {CI_RUN.jobs.map((job) => (

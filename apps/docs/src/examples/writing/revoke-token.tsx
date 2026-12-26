@@ -19,11 +19,11 @@ export function RevokeToken() {
           Scripts and bots that need one get it from the command line.
         </EmptyState>
       ) : (
-        <List variant="collection">
+        <List variant="collection" framed>
           <ul>
             {tokens.map((token) => (
               <ListItem key={token.id} asChild>
-                <li className="flex min-h-row items-center gap-3 py-3 touch:min-h-touch">
+                <li className="flex min-h-row items-center gap-3 px-3 py-2.5 touch:min-h-touch">
                   <KeyRoundIcon className="size-4 shrink-0 text-muted-foreground" />
                   <div className="grid min-w-0 flex-1 gap-0.5">
                     <span className="truncate font-medium font-mono text-ui">

@@ -588,7 +588,7 @@ export function ReleaseTable({
         })).filter((group) => group.rows.length > 0)
       : [{ service: null, rows }];
   return (
-    <Table fill selection={selection}>
+    <Table fill beside="md" selection={selection}>
       <TableHeader>
         <TableRow>
           <TableHead className="w-px">

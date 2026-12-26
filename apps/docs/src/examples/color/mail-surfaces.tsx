@@ -84,12 +84,11 @@ export function MailSurfaces() {
           <Pane className="min-w-0">
             <Pane
               variant="toolbar"
-              edge="bottom"
-              className="flex items-center gap-2 px-3 py-3"
+              className="flex items-center gap-2 px-4 pt-3"
             >
               <span className="font-medium text-ui">{folder}</span>
             </Pane>
-            <List variant="listbox">
+            <List variant="listbox" framed className="m-3">
               <ul aria-label="Conversations">
                 {ROWS.map(({ thread, last }) => (
                   <ListItem

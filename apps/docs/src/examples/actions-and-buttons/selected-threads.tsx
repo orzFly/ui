@@ -5,7 +5,6 @@ import {
 } from "@orz/fixtures/inbox.ts";
 import { Badge } from "@orz/ui/components/badge";
 import { FilterMenu } from "@orz/ui/components/filter-menu";
-import { Frame } from "@orz/ui/components/frame";
 import { List, ListItem, ListItemSelect } from "@orz/ui/components/list";
 import { MatchedText, matchText } from "@orz/ui/components/matched-text";
 import { SelectionBar } from "@orz/ui/components/selection-bar";
@@ -61,10 +60,9 @@ export function SelectedThreads() {
       ),
     );
   return (
-    <Frame inset className="w-xl min-w-48 max-w-full resize-x overflow-hidden">
+    <div className="w-xl min-w-48 max-w-full resize-x overflow-hidden">
       <SelectionBar
         aria-label="Inbox"
-        edge="bottom"
         count={count}
         total={threads.length}
         onSelectAll={selection.toggleAll}
@@ -134,7 +132,7 @@ export function SelectedThreads() {
           </ToolbarLabel>
         </ToolbarButton>
       </SelectionBar>
-      <List variant="listbox" selection={selection}>
+      <List variant="listbox" framed selection={selection}>
         <ul>
           {threads.map((thread) => (
             <ListItem asChild key={thread.id} value={thread.id}>
@@ -163,6 +161,6 @@ export function SelectedThreads() {
           ))}
         </ul>
       </List>
-    </Frame>
+    </div>
   );
 }

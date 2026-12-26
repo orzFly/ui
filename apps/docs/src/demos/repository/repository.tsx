@@ -741,7 +741,7 @@ function Listing({
     );
   }
   return (
-    <List variant="collection" className="p-2" asChild>
+    <List variant="collection" framed className="m-3" asChild>
       <ul aria-label={path === "" ? PROJECT : path.slice(0, -1)}>
         {items.map((item) => {
           const Icon = item.directory ? FolderIcon : fileTypeIcon(item.name);

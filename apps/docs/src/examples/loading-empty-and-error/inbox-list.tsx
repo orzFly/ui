@@ -60,7 +60,6 @@ export function InboxList() {
         <Pane className="min-w-0">
           <Pane
             variant="toolbar"
-            edge="bottom"
             className="flex items-center gap-1 px-1.5 py-1.5"
           >
             <Tooltip>
@@ -96,7 +95,7 @@ export function InboxList() {
               <Separator />
             </>
           )}
-          <List variant="listbox">
+          <List variant="listbox" framed className="mx-3 mb-3">
             <ul aria-label="Conversations">
               {threads.map((thread) => (
                 <ListItem key={thread.id} asChild>
@@ -113,17 +112,14 @@ export function InboxList() {
             </ul>
           </List>
           {threads.length < INBOX.length && (
-            <>
-              <Separator />
-              <div className="p-3">
-                <LoadMoreFooter
-                  pending={paged.pending}
-                  error={paged.error}
-                  onLoadMore={loadMore}
-                  focusRequested={focusRequested}
-                />
-              </div>
-            </>
+            <div className="px-3 pb-3">
+              <LoadMoreFooter
+                pending={paged.pending}
+                error={paged.error}
+                onLoadMore={loadMore}
+                focusRequested={focusRequested}
+              />
+            </div>
           )}
         </Pane>
       </Frame>
