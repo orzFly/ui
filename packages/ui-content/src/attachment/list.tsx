@@ -62,8 +62,8 @@ export type AttachmentListProps = {
    */
   id?: string;
   /**
-   * Where the list stands. `"frame"`, the default, is a block in a surface's flow under a grey
-   * lid. `"card"` is a module on the page's ground: a `Card` whose header, all of it but
+   * Where the list stands. `"frame"`, the default, is a groove in a surface's flow with a block a
+   * file in it. `"card"` is a module on the page's ground: a `Card` whose header, all of it but
    * `listActions`, opens and closes it, and which names its files on that one line while
    * closed. A card never folds; open, it lists every file.
    */
@@ -685,7 +685,6 @@ export function AttachmentList({
     >
       {selection ? (
         <SelectionBar
-          edge="bottom"
           className={partClass("attachment-list-bar")}
           count={selection.selected.length}
           total={items.length}

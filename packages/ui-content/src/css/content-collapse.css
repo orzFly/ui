@@ -3,11 +3,11 @@
    own.
 
    The bar under it is its frame's foot, an attached part on the band Frame draws there
-   (`frame-bar`), and a key across the block: lighter under the pointer, sunk while held. The band
-   sets its fill, ink and shadow at rest alone, so the states here only have to weigh more than it.
-   The press names its shadow by the token: the `shadow-pressed` utility reads variables it does not
-   register, and no other rule of this package would. Its glyph is the size of the header's
-   commands'. */
+   (`frame-bar`): the groove, wider at that end, and the whole of it one command. So the bar is bare
+   words on the groove's floor, and the key they are comes up round them under the pointer, a ::after
+   under the words as tall as the bar less the lip that parts it from the block. Held it sinks, and
+   the keyboard's ring goes round it. The bar is a stacking context, or the key would lie under the
+   band's own fill. Its glyph is the size of the header's commands'. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
@@ -20,7 +20,28 @@
 
 @layer orz.context {
   .orz-content-collapse-bar {
-    @apply flex cursor-pointer items-center gap-1.5 px-2 text-left outline-none hover:bg-key-hover hover:text-foreground active:bg-key-held active:shadow-(--orz-shadow-pressed) focus-visible:focus-ring-inset;
+    @apply isolate flex cursor-pointer items-center gap-1.5 px-[9px] pb-0 text-left font-medium outline-none hover:text-foreground active:text-foreground;
+  }
+  .orz-content-collapse-bar::after {
+    content: "";
+    position: absolute;
+    inset: var(--orz-spacing-lip) 0 0;
+    z-index: -1;
+    transition:
+      background-color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state);
+    @apply rounded-item;
+  }
+  @media (hover: hover) {
+    .orz-content-collapse-bar:hover::after {
+      @apply bg-tone-2;
+    }
+  }
+  .orz-content-collapse-bar:active::after {
+    @apply bg-pressed shadow-pressed;
+  }
+  .orz-content-collapse-bar:focus-visible::after {
+    @apply focus-ring-inset;
   }
   /* Any icon in the bar, at one class: an icon that is a part sets its own size in this layer too,
      at more (`svg.orz-…`). */

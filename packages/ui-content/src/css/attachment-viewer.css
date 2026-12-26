@@ -7,22 +7,28 @@
    footer are, a renderer drawing to its own edges and the scrollbar standing by it rather than on
    the frame, and gives up a dialog body's room above and below, which would come out of the
    height it hands down. A view that fills it (`data-content-flush` on its root) runs out to the
-   dialog's sides and up against the title bar, between two rules, and is told how far in
-   the title bar's words start (`--orz-content-inset`), for a strip of its own.
+   dialog's sides and up against the title bar, and is told how far in the title bar's words start
+   (`--orz-content-inset`), for a strip of its own. It lies at the bottom of a cut across the dialog:
+   the shade of the cut's edges is laid over it, on an ::after that takes no press, so what scrolls
+   goes under them and no rule parts it from the title or the footer. A file nothing draws is an empty
+   state's groove, the words on its floor.
 
    The title is set as code where it is a file's name (`data-mono`) and not where it is an author's
    words. In the footer, what the view reports stands after what is known of the file, a middle dot
    between them; with nothing reported it is not drawn, its dot included, and with nothing before
-   it, it has none.
+   it, it has none. Its actions are bare words, a key round each under the pointer, the last one's
+   words in line with the pane's edge.
 
    A picture in a document under a viewer is a link to its file, a block with no line of text to
    underline, which says it has no underline, as a document gives every link one; what stands for a
    video that cannot play is a paragraph, which says it has no margin. A page stands on white, as a
-   browser shows one with no ground of its own, and it and a PDF are framed where the pane is not
+   browser shows one with no ground of its own, and it and a PDF are blocks where the pane is not
    their edge. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
+@reference "../../../ui/src/css/shared/groove.css";
 
 @layer orz.default {
   .orz-attachment-viewer-title[data-mono] {
@@ -33,10 +39,10 @@
   }
 
   .orz-attachment-viewer-no-preview {
-    @apply flex flex-col items-center gap-2 py-16 text-ui text-muted-foreground;
+    @apply relative isolate flex flex-col items-center gap-2 rounded-surface contrast-edge bg-groove px-5 py-16 text-center text-ui text-muted-foreground shadow-groove [--orz-background:var(--orz-color-groove)] before:pointer-events-none before:absolute before:inset-px before:-z-1 before:rounded-[inherit] before:furrows before:mask-[radial-gradient(ellipse_52%_90%_at_center,transparent_72%,currentColor)];
   }
   .orz-attachment-viewer-no-preview-name {
-    @apply font-medium text-foreground;
+    @apply font-semibold text-foreground wrap-anywhere;
   }
 
   .orz-attachment-viewer-footer {
@@ -55,14 +61,18 @@
     @apply before:content-['_·_'];
   }
   .orz-attachment-viewer-actions {
-    @apply flex items-center gap-3;
+    @apply -mr-1.5 flex items-center gap-1;
   }
   .orz-attachment-viewer-action {
-    @apply inline-flex items-center gap-1 font-medium hover:underline;
+    transition:
+      background-color var(--orz-duration-state),
+      color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state);
+    @apply -my-0.5 inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 font-medium outline-none hover:bg-tone-2 hover:text-foreground active:bg-pressed active:text-foreground active:shadow-pressed focus-visible:focus-ring-inset;
   }
 
   .orz-attachment-viewer-image-link {
-    @apply no-underline underline-offset-auto outline-none focus-visible:focus-ring;
+    @apply rounded-item no-underline underline-offset-auto outline-none focus-visible:focus-ring;
   }
   .orz-attachment-viewer-linked-image {
     @apply cursor-zoom-in;
@@ -74,7 +84,7 @@
   :is(.orz-attachment-viewer-page, .orz-attachment-viewer-pdf):not(
     [data-content-flush]
   ) {
-    @apply rounded-item border;
+    @apply rounded-frame contrast-edge shadow-raised;
   }
   .orz-attachment-viewer-pending {
     @apply p-3;
@@ -92,7 +102,17 @@
     @apply m-0 p-0;
   }
   .orz-attachment-viewer-pane:has(> [data-content-flush]) {
-    @apply -mx-5 -mt-[9px] border-y [--orz-content-inset:--spacing(5)] touch:-mt-[5px];
+    @apply relative isolate -mx-5 -mt-[9px] [--orz-content-inset:--spacing(5)] forced-colors:border-y touch:-mt-[5px];
+  }
+  .orz-attachment-viewer-pane:has(> [data-content-flush])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    box-shadow:
+      var(--orz-shadow-groove),
+      inset 0 -1px 0 var(--orz-color-hairline);
+    pointer-events: none;
   }
   .orz-attachment-viewer-pages {
     @apply gap-1;

@@ -1,4 +1,10 @@
-/* A zoom canvas: the pointer says what a press would do, zoom in on a fitted picture
+/* A zoom canvas is cut into whatever holds it, and the picture lies at the bottom of the cut: a groove
+   under a picture whose clear pixels a checkerboard shows, black where the reader asks for it, and a
+   block's own colour under a drawing (no `background`), which brings no ground and is drawn in the
+   inks of the one it is handed. The picture covers the shade of the cut's upper edge, so it never
+   darkens a pixel of one.
+
+   The pointer says what a press would do, zoom in on a fitted picture
    (`data-fitted`) or drag one that is not, closed while it drags (`data-dragging`). A picture
    can be fitted and dragged at once, and says it zooms, so that rule comes last. On black
    (`background`) the ground fills the canvas; a checkerboard lies under the picture alone, on an
@@ -12,10 +18,14 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-zoom-canvas {
-    @apply cursor-grab;
+    @apply cursor-grab rounded-frame contrast-edge bg-card shadow-groove [--orz-background:var(--orz-card)];
+  }
+  .orz-zoom-canvas--background-checker {
+    @apply bg-groove [--orz-background:var(--orz-color-groove)];
   }
   .orz-zoom-canvas[data-dragging] {
     @apply cursor-grabbing;
@@ -24,7 +34,7 @@
     @apply cursor-zoom-in;
   }
   .orz-zoom-canvas--background-black {
-    @apply bg-black;
+    @apply bg-black [--orz-background:#000];
   }
 
   .orz-zoom-canvas-still {

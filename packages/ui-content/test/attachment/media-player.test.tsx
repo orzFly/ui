@@ -390,9 +390,10 @@ describe("a video's look", () => {
     expect(partCascaded(frame, "border-radius")).toBe(
       drawn("frame", "rounded-none", "border-radius"),
     );
-    expect(partCascaded(frame, "--tw-ring-shadow")).toBe(
-      drawn("frame", "ring-0", "--tw-ring-shadow"),
+    expect(partCascaded(frame, "border-top-width")).toBe(
+      drawn("frame", "border-0", "border-top-width"),
     );
+    expect(partCascaded(frame, "box-shadow", { dark: true })).toBe("none");
     expect(partCascaded(at("media-screen"), "flex")).toBe("1");
     expect(partCascaded(at("media-screen"), "min-height")).toBe("0");
     expect(partCascaded(media(), "height")).toBe("100%");
@@ -445,11 +446,6 @@ describe("AudioPlayer", () => {
       screen.queryByRole("button", { name: "Picture in picture" }),
     ).toBeNull();
     expect(screenArea()).toBeNull();
-    // With no picture over it, the bar has nothing to be ruled off from.
-    const bar = document.querySelector("[data-slot=media-controls]");
-    expect(partCascaded(bar as Element, "border-top-width")).toBe(
-      drawn("media-controls", "border-t-0", "border-top-width"),
-    );
   });
 
   it("takes the keys from its bar", () => {

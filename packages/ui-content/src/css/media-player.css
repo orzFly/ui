@@ -3,12 +3,11 @@
    A video stands on black, whatever its shape leaves of the frame; one the browser cannot play
    (`data-failed`) has no picture, and its message reads on the frame's own ground, where muted
    words hold their contrast. The message is a paragraph and says it has no margin, as a document it
-   stands in gives every paragraph one. A sound has no picture for its bar to be ruled off from.
-   Filling the screen, the frame has no edge; the rule names the frame's class and both players', to
-   win over a ModuleGrid's as well, which draws a seam round the frames in it.
+   stands in gives every paragraph one.
 
-   The play disc is light on any frame of the video, its triangle set a hair to the right, where a
-   triangle looks centred. */
+   The play disc floats over the video, light on any frame of it, and is held off it by a float's
+   shadow; it clears under the pointer and sinks while it is held. Its triangle is set a hair to the
+   right, where a triangle looks centred. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
@@ -25,7 +24,18 @@
     @apply cursor-pointer bg-black/40 outline-none;
   }
   .orz-media-player-start-disc {
-    @apply rounded-full bg-white/85 text-black shadow-md;
+    transition:
+      background-color var(--orz-duration-state),
+      translate var(--orz-duration-press);
+    @apply rounded-full bg-white/85 text-black shadow-overlay;
+  }
+  @media (hover: hover) {
+    .orz-media-player-start:hover .orz-media-player-start-disc {
+      @apply bg-white;
+    }
+  }
+  .orz-media-player-start:active .orz-media-player-start-disc {
+    @apply translate-y-(--orz-translate-press) bg-white;
   }
   .orz-media-player-start-icon {
     @apply translate-x-0.5 fill-current;
@@ -35,11 +45,5 @@
 @layer orz.context {
   .orz-video-player:not([data-failed]) {
     @apply bg-black;
-  }
-  .orz-audio-player > .orz-media-controls {
-    @apply border-t-0;
-  }
-  .orz-frame:is(.orz-video-player, .orz-audio-player):fullscreen {
-    @apply rounded-none shadow-none ring-0;
   }
 }
