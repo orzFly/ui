@@ -343,7 +343,7 @@ export function Thread({
         </span>
         <h2
           id="inbox-subject"
-          className="col-span-2 row-start-2 text-balance font-semibold text-heading-3 leading-snug max-md:rounded-t-(--orz-radius-paper) max-md:bg-background max-md:px-4 max-md:pt-3.5 max-md:pb-0.5 max-md:shadow-seam @min-[34rem]/reader:col-span-1 @min-[34rem]/reader:col-start-2 @min-[34rem]/reader:row-start-1"
+          className="col-span-2 row-start-2 text-balance font-semibold text-heading-3 leading-snug max-md:rounded-t-(--orz-radius-paper) max-md:bg-background max-md:px-4 max-md:pt-3.5 max-md:pb-0.5 max-md:shadow-seam @min-[34rem]/reader:col-span-1 @min-[34rem]/reader:col-start-2 @min-[34rem]/reader:row-start-1 md:@min-[34rem]/reader:py-2.5"
         >
           {thread.subject}
         </h2>

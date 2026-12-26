@@ -88,7 +88,7 @@ export function NoteList({
   const filtered = query !== "" || chosen.size > 0;
   return (
     <>
-      <Pane className="grid shrink-0 gap-2 p-3 touch:pt-hit-sm">
+      <Pane className="grid shrink-0 gap-2 px-3.5 py-3 touch:pt-hit-sm">
         <div className="flex items-center gap-2 touch:min-h-touch">
           <h2 className="flex-1 font-semibold">Notes</h2>
           <Button size="sm" variant="outline" onClick={onNew}>
@@ -118,8 +118,8 @@ export function NoteList({
           </fieldset>
         )}
       </Pane>
-      {/* The room at the sides is the point's, which an open note makes at the text beside it. */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+      {/* The room at the sides is for the point an open note makes at the text beside it, and its ring. */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3">
         {notes.length === 0 ? (
           filtered ? (
             <EmptyState

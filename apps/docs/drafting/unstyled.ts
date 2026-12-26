@@ -22,6 +22,7 @@ export const UNSTYLED = [
   "input",
   "kbd",
   "label",
+  "link-chip",
   "list",
   "load-more",
   "masthead",
