@@ -1,15 +1,21 @@
 /* The default look HexView and HexEditor share: what is painted on the grid hex.base.css lays out.
-   The view is a frame on the ground it stands on, which a card, a dialog or the page hands down,
-   so the dump reads as part of that surface. The column labels and the status bar are muted bands
-   out to its edges, the labels' over the scroller's padding, which its own margin takes back.
-   `frame={false}`, in a surface that frames it already, has no edge of its own, and its focus is
-   a ring inside its edge, there being no border to colour.
+   A dump is a table of bytes, so it is drawn as one: the view is a groove, the column labels and the
+   status bar are words cut into its floor (`frame-band`), and the bytes stand on a block in it, which
+   the scroller paints, the card's own colour, and hands down as the ground. The labels are in the
+   scroller, over its padding, which their own margin takes back, and scroll across with the bytes:
+   so the floor behind them is painted on the scroller's box, out under the room kept for a
+   scrollbar, and the block's corners under them are cut by the view, on a ::before that stays put.
+   `frame={false}`, in a surface that frames it already, has no edge of its own.
+
+   Focused, the view is ringed in the groove, hard against the block; with no groove, inside its
+   edge.
 
    A state sets variables on the cell, and its content reads them once: `--orz-cell-fill` and
-   `--orz-cell-edge` are the selection's, muted until the pane it was made in has the focus, `--orz-cell-bg`
-   is what is behind the byte, and `--orz-cell-caret` the caret, an edge of the cell. Which state wins
-   is a matter of weight among the rules that set one variable, so each names `.orz-hex-cell`: one
-   left out would weigh a class less than the rest and tie with, or lose to, one it beats.
+   `--orz-cell-edge` are the selection's, a wash of ink until the pane it was made in has the focus,
+   which gives it the page's own colour for selected text, `--orz-cell-bg` is what is behind the byte,
+   and `--orz-cell-caret` the caret, an edge of the cell. Which state wins is a matter of weight among
+   the rules that set one variable, so each names `.orz-hex-cell`: one left out would weigh a class
+   less than the rest and tie with, or lose to, one it beats.
 
    What it draws on @orz/ui's parts is in orz.context, as an attached part's look is: the encoding
    picker's trigger (`hex-encoding`, a ghost Button) starts its word where the column's text does,
@@ -18,50 +24,97 @@
    nothing. The typing mode's switch (`hex-mode`, a ghost Button) is a part with no rule: it has a
    name for a skin and a test to find it by.
 
+   A contrast theme paints every fill its own: there a selection is its contour, and the bands are
+   parted from the bytes by a line.
+
    The colours are declared on the view itself for the reason hex.base.css gives. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
+@reference "../../../ui/src/css/shared/frame.css";
 
 @layer orz.default {
   .orz-hex {
-    --orz-hex-fill: color-mix(
-      in oklch,
-      var(--orz-primary) 32%,
-      var(--orz-background)
-    );
-    --orz-hex-edge: var(--orz-primary);
+    --orz-hex-fill: var(--orz-selection);
+    --orz-hex-edge: var(--orz-color-current-ring);
     --orz-hex-twin-fill: color-mix(
-      in oklch,
-      var(--orz-foreground) 6%,
-      var(--orz-background)
+      in oklab,
+      var(--orz-card),
+      var(--orz-foreground) 8%
     );
     --orz-hex-twin-edge: var(--orz-muted-foreground);
-    --orz-hex-hover: var(--orz-accent);
+    --orz-hex-hover: var(--orz-color-tone-2);
     --orz-hex-label: var(--orz-muted-foreground);
     --orz-hex-faded: var(--orz-muted-foreground);
-    --orz-hex-modified: var(--orz-destructive-ink);
-    @apply rounded-frame border border-border bg-background text-card-foreground;
+    --orz-hex-modified: color-mix(
+      in oklab,
+      var(--orz-destructive-ink),
+      var(--orz-foreground) 10%
+    );
+    border: var(--orz-spacing-lip) solid transparent;
+    border-radius: calc(var(--orz-radius-frame) + var(--orz-spacing-lip));
+    background:
+      linear-gradient(var(--orz-color-pressed), transparent 3px) border-box,
+      var(--orz-color-groove) border-box;
+    box-shadow: 0 1px 0 var(--orz-color-lip);
+    @apply contrast-edge text-card-foreground;
     font-size: var(--orz-text-data);
     outline: none;
   }
+  /* What is left of a square where the block's round corners are cut out of it. */
+  .orz-hex:has(.orz-hex-header)::before {
+    content: "";
+    position: absolute;
+    top: var(--orz-hex-header-height);
+    inset-inline: 0;
+    z-index: 4;
+    height: var(--orz-radius-frame);
+    pointer-events: none;
+    background:
+      radial-gradient(
+        circle at 100% 100%,
+        transparent calc(var(--orz-radius-frame) - 0.5px),
+        var(--orz-color-groove) var(--orz-radius-frame)
+      )
+      0 0 / var(--orz-radius-frame) 100% no-repeat,
+      radial-gradient(
+        circle at 0 100%,
+        transparent calc(var(--orz-radius-frame) - 0.5px),
+        var(--orz-color-groove) var(--orz-radius-frame)
+      )
+      100% 0 / var(--orz-radius-frame) 100% no-repeat;
+  }
   /* Not `:focus-visible` alone: the keys work after a click as well, so a click shows it too. */
   .orz-hex:focus {
-    @apply border-ring;
+    outline: var(--orz-focus-width) var(--orz-focus-style) var(--orz-ring);
+    outline-offset: calc(-1 * var(--orz-spacing-lip));
   }
   .orz-hex[data-frame="none"] {
-    border: 0;
-    border-radius: 0;
+    @apply rounded-none border-0 bg-groove bg-none shadow-none;
+  }
+  .orz-hex[data-frame="none"]:focus {
+    @apply outline-none;
   }
   .orz-hex[data-frame="none"]:focus-visible {
     @apply focus-ring-inset;
   }
 
   .orz-hex-scroller {
-    @apply px-2.5;
+    @apply rounded-frame bg-card px-2.5 [--orz-background:var(--orz-card)];
+  }
+  .orz-hex-scroller:has(> .orz-hex-header) {
+    @apply rounded-t-none;
+    background-image: linear-gradient(var(--orz-color-groove) 0 0);
+    background-repeat: no-repeat;
+    background-size: 100% var(--orz-hex-header-height);
+  }
+  /* With nothing under it in a surface that frames it, the block runs out to the surface's foot. */
+  .orz-hex[data-frame="none"] .orz-hex-scroller:not(:has(+ .orz-hex-status)) {
+    @apply rounded-b-none;
   }
   .orz-hex-header {
-    @apply -mx-2.5 bg-muted px-2.5 touch:items-center;
+    @apply -mx-2.5 frame-band px-2.5 touch:items-center forced-colors:border-b;
     color: var(--orz-hex-label);
   }
   /* A cell's outline stands a pixel outside it, and rows left out while they are out of sight are
@@ -189,6 +242,12 @@
   .orz-hex .orz-hex-cell[data-modified]:not([data-state]) {
     color: var(--orz-hex-modified);
   }
+  /* Among selected bytes an edit is in the selection's ink, which its own colour does not read as
+     there, and bold: a monospace's bold is as wide. */
+  .orz-hex .orz-hex-cell[data-modified][data-sel]:not([data-state]) {
+    color: inherit;
+    font-weight: 700;
+  }
 
   /* In the hex pane the caret marks the digit the next keystroke writes. */
   .orz-hex:focus .orz-hex-cell[data-pane="hex"][data-caret="0"],
@@ -220,7 +279,7 @@
   }
 
   .orz-hex-status {
-    @apply flex justify-between gap-4 border-t border-border bg-muted px-2.5 py-1 whitespace-nowrap text-muted-foreground touch:items-center;
+    @apply flex justify-between gap-4 frame-band px-2.5 pt-lip pb-0.5 whitespace-nowrap touch:items-center forced-colors:border-t;
     font-size: var(--orz-text-ui-2xs);
     line-height: 1.25rem;
   }

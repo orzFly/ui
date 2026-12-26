@@ -763,12 +763,18 @@ describe("HexView", () => {
   it("gives way to a class of the caller's in every state", () => {
     const own = setup();
     own.root.focus();
-    expect(partCascaded(own.root, "border-color")).toBe("var(--orz-ring)");
+    // In the groove, hard against the block.
+    expect(partCascaded(own.root, "outline")).toBe(
+      "var(--orz-focus-width) var(--orz-focus-style) var(--orz-ring)",
+    );
+    expect(partCascaded(own.root, "outline-offset")).toBe(
+      "calc(-1 * var(--orz-spacing-lip))",
+    );
     own.unmount();
-    const { root } = setup({ className: "max-w-64 border-destructive" });
+    const { root } = setup({ className: "max-w-64 outline-destructive" });
     expect(partDeclaration(root, "max-width")?.layer).toBe("utilities");
     root.focus();
-    expect(partDeclaration(root, "border-color")).toMatchObject({
+    expect(partDeclaration(root, "outline-color")).toMatchObject({
       value: "var(--orz-destructive)",
       layer: "utilities",
     });
