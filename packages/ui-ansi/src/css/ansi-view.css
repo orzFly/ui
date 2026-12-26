@@ -193,7 +193,7 @@
   }
   .orz-ansi-view-run[data-match] {
     @apply bg-selection text-selection-foreground;
-    border-radius: 2px;
+    border-radius: min(var(--orz-radius-chip), 2px);
     @media (forced-colors: active) {
       background-color: Mark;
       color: MarkText;
@@ -298,14 +298,16 @@
     }
   }
   .orz-ansi-view-row[data-level="fatal"]
-    .orz-ansi-view-run[data-level-word]:not([data-level-word] + *) {
-    border-start-start-radius: 3px;
-    border-end-start-radius: 3px;
+    .orz-ansi-view-run[data-level-word]:not(
+      [data-level-word] + .orz-ansi-view-run
+    ) {
+    border-start-start-radius: min(var(--orz-radius-chip), 3px);
+    border-end-start-radius: min(var(--orz-radius-chip), 3px);
   }
   .orz-ansi-view-row[data-level="fatal"]
     .orz-ansi-view-run[data-level-word]:not(:has(+ [data-level-word])) {
-    border-start-end-radius: 3px;
-    border-end-end-radius: 3px;
+    border-start-end-radius: min(var(--orz-radius-chip), 3px);
+    border-end-end-radius: min(var(--orz-radius-chip), 3px);
   }
 
   .orz-ansi-search :where(svg) {

@@ -201,8 +201,8 @@
       --orz-button-shade: var(--orz-color-pressed);
     }
   }
-  .orz-button[aria-expanded="true"]
-    :is(.orz-patch-view-added, .orz-patch-view-deleted) {
+  .orz-button[aria-expanded="true"] .orz-patch-view-added,
+  .orz-button[aria-expanded="true"] .orz-patch-view-deleted {
     color: inherit;
   }
 

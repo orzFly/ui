@@ -183,7 +183,7 @@
   .orz-json-row[data-selected="block"] > .orz-json-view-content::before,
   .orz-json-row[data-selected="value"] .orz-json-view-value-box::before,
   .orz-json-row[data-selected="key"] .orz-json-view-key::before {
-    @apply contrast-edge pointer-events-none absolute z-2 rounded-[4px] bg-chosen content-[''];
+    @apply contrast-edge pointer-events-none absolute z-2 rounded-[min(var(--orz-radius-chip),4px)] bg-chosen content-[''];
   }
   .orz-json-row[data-selected="block"] > .orz-json-view-content::before {
     @apply inset-y-0 right-[calc(-1*var(--orz-json-slot,1.625rem))] left-[calc(var(--orz-json-sel-left,0px)-2px)];

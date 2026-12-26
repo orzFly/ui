@@ -173,7 +173,7 @@
     }
   }
   :where(.orz-markdown) :is(a, summary):where(:not([class]):focus-visible) {
-    border-radius: 3px;
+    border-radius: min(var(--orz-radius-chip), 3px);
     outline: var(--orz-focus-width) var(--orz-focus-style) var(--orz-ring);
     outline-offset: var(--orz-focus-offset);
   }
@@ -288,7 +288,7 @@
     inset-block: 0.18em;
     left: 1px;
     width: 3px;
-    border-radius: 2px;
+    border-radius: min(var(--orz-radius-chip), 2px);
     background-color: var(--orz-color-field-edge);
     forced-color-adjust: none;
   }
@@ -343,12 +343,24 @@
     --orz-markdown-row-end: calc(var(--orz-radius-surface) + 1px);
   }
   :where(.orz-markdown) td:where(:first-child:not(.orz-table-cell)) {
-    border-top-left-radius: var(--orz-markdown-row-top, 2px);
-    border-bottom-left-radius: var(--orz-markdown-row-end, 2px);
+    border-top-left-radius: var(
+      --orz-markdown-row-top,
+      min(var(--orz-radius-chip), 2px)
+    );
+    border-bottom-left-radius: var(
+      --orz-markdown-row-end,
+      min(var(--orz-radius-chip), 2px)
+    );
   }
   :where(.orz-markdown) td:where(:last-child:not(.orz-table-cell)) {
-    border-top-right-radius: var(--orz-markdown-row-top, 2px);
-    border-bottom-right-radius: var(--orz-markdown-row-end, 2px);
+    border-top-right-radius: var(
+      --orz-markdown-row-top,
+      min(var(--orz-radius-chip), 2px)
+    );
+    border-bottom-right-radius: var(
+      --orz-markdown-row-end,
+      min(var(--orz-radius-chip), 2px)
+    );
   }
 
   /* Code styling stays intentionally shallow: a registered renderer usually replaces the <pre>, so
