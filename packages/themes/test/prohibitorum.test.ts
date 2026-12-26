@@ -7,6 +7,7 @@ import {
   prohibitorum,
   resolvePalette,
   schemesOf,
+  syntaxInk,
   type TextMateTheme,
   variantsOf,
 } from "../src/index.ts";
@@ -219,6 +220,8 @@ describe("the Prohibitorum themes' code and terminal colours", () => {
       const colourOf = (scope: string) =>
         syntax.tokenColors.find((rule) => rule.scope[0] === scope)?.settings
           .foreground;
+      // Each as approved, or as far off as it takes to read on this palette's blocks.
+      const ink = syntaxInk(tokens, scheme);
       expect(
         {
           keyword: colourOf("keyword"),
@@ -230,7 +233,13 @@ describe("the Prohibitorum themes' code and terminal colours", () => {
           parameter: colourOf("variable.parameter"),
         },
         name,
-      ).toEqual(drawn);
+      ).toEqual(
+        Object.fromEntries(
+          Object.entries(drawn as Record<string, string>).map(
+            ([role, colour]) => [role, ink.of(colour)],
+          ),
+        ),
+      );
       // These two are the page's quiet words, which are stepped to its layers.
       for (const scope of ["comment", "punctuation"])
         expect(colourOf(scope), name).toBe(tokens["muted-foreground"]);

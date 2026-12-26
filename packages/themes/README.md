@@ -46,10 +46,11 @@ const theme: Theme = {
   collection, or a `TextMateTheme` object drawn for the palette, which `@orz/ui-code` registers
   under its `name`. `textMateTheme()` builds one from a page and a few role colours. Without
   `syntax`, code uses pierre's own colours. A theme object drawn for a built-in palette holds
-  every colour to 4.5:1 on `muted`, which a code block's groove is mixed from, save a few
-  `test/palettes.ts` lists; the library's own light palettes, on which pierre-light's colours fall
-  short of that, draw pierre-light's own rules with each colour darkened, its hue kept, until it
-  holds there and on a diff's changed lines.
+  every colour to 4.5:1 where code is read, on a card, the page and a field; the library's own
+  palettes, on which pierre-light's and pierre-dark's colours fall short of that, draw pierre's own
+  rules with each colour stepped, its hue kept, until it holds there and on a diff's changed lines.
+  `syntaxInk(tokens, scheme)` steps a colour for a palette the same way, and `settledSyntax()` a whole
+  theme, which is what `@orz/ui-code` does with one of the collection.
 - `skin` names a look of the app's own that `@orz/ui`'s theme store draws the side in, with the
   address of its stylesheet: `{ name: "retro", href }`. It is the same under every variant and in
   AMOLED, and `composeTheme` gives a custom side the skin of its base. No built-in theme has one, and
@@ -115,7 +116,8 @@ too light to read as text. The layers are
 mixed from its colours as every theme's are, in place of its own page, sidebar and accent. Prohibitorum
 draws a field's edge with its border, so `input` is the border mixed toward
 the foreground until it clears 3:1. Prohibitorum has no code or terminal colours, so each
-scheme carries its own syntax theme and ANSI colours, drawn for its page; Matcha, Nord and
+scheme carries its own syntax theme and ANSI colours, drawn for its page and the first stepped to read
+on its cards; Matcha, Nord and
 Lavender, whose pages are Everforest's, Nord's and Catppuccin's, take that family's accents.
 Each normal ANSI colour clears 4.5:1 on the terminal and each bright one
 3:1. `src/prohibitorum.ts` holds the mapping and what it derives.

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { textMateTheme } from "../src/index.ts";
-import { pierreLightSyntax } from "../src/syntax.ts";
+import {
+  defaultTheme,
+  resolvePalette,
+  settledSyntax,
+  syntaxInk,
+  type Tokens,
+  textMateTheme,
+} from "../src/index.ts";
+import { contrast, srgb } from "../src/rgb.ts";
+import { pierreSyntax } from "../src/syntax.ts";
 import { labOfValue, lchOf } from "../src/tag.ts";
 
 const roles = {
@@ -74,52 +82,103 @@ describe("textMateTheme", () => {
   });
 });
 
-describe("pierreLightSyntax", () => {
-  const theme = pierreLightSyntax("orz-test-light", {
+describe.each([
+  ["light", "darker", "#18a46c", "#d52c36"],
+  ["dark", "lighter", "#07c480", "#ff2e3f"],
+] as const)("pierreSyntax, %s", (scheme, way, addition, deletion) => {
+  const theme = pierreSyntax(`orz-test-${scheme}`, scheme, {
     ...page,
-    "diff-addition": "#18a46c",
-    "diff-deletion": "#d52c36",
+    "diff-addition": addition,
+    "diff-deletion": deletion,
   });
   const colourOf = (scope: string) =>
     theme.tokenColors.find((rule) => rule.scope.includes(scope))?.settings
       .foreground;
 
   // Without them pierre tints a diff's lines from a brighter pair of its own
-  // rather than pierre-light's, which these palettes' diff colours are.
+  // rather than its theme's, which these palettes' diff colours are.
   it("hands pierre the palette's diff colours with its own", () => {
-    expect(theme.type).toBe("light");
+    expect(theme.type).toBe(scheme);
     expect(theme.colors).toEqual({
       "editor.foreground": "#111111",
       "editor.background": "#eeeeee",
-      "gitDecoration.addedResourceForeground": "#18a46c",
-      "gitDecoration.deletedResourceForeground": "#d52c36",
+      "gitDecoration.addedResourceForeground": addition,
+      "gitDecoration.deletedResourceForeground": deletion,
     });
   });
 
-  // Scopes and their colours in @pierre/theme 2.1.0's pierre-light, among
-  // them identifiers, a const's name, operators, attribute names, decorators
-  // and regexes, which a handful of role colours would draw in another colour
-  // or not at all.
+  // Scopes and their colours in @pierre/theme 2.1.0's pierre-light and
+  // pierre-dark, among them identifiers, a const's name, operators, attribute
+  // names, decorators and regexes, which a handful of role colours would draw
+  // in another colour or not at all.
   it.each([
-    ["keyword", "#d32a61"],
-    ["variable.other.readwrite", "#d47628"],
-    ["variable.other.constant", "#d5901c"],
-    ["keyword.operator.arithmetic", "#08c0ef"],
-    ["entity.other.attribute-name", "#18a46c"],
-    ["meta.decorator", "#1a85d4"],
-    ["string.regexp", "#17a5af"],
-    ["comment", "#737373"],
-  ])("draws %s in pierre-light's %s, its hue kept", (scope, published) => {
-    const foreground = colourOf(scope);
-    expect(foreground).toBeDefined();
-    const [lightness, chroma, hue] = lchOf(labOfValue(foreground ?? ""));
-    const [ownLightness, ownChroma, ownHue] = lchOf(labOfValue(published));
-    expect(lightness).toBeLessThanOrEqual(ownLightness);
-    if (ownChroma < 0.01) expect(chroma).toBeLessThan(0.01);
-    else expect(Math.abs(((hue - ownHue + 540) % 360) - 180)).toBeLessThan(1.5);
-  });
+    ["keyword", "#d32a61", "#ff678d"],
+    ["variable.other.readwrite", "#d47628", "#ffa359"],
+    ["variable.other.constant", "#d5901c", "#ffab16"],
+    ["keyword.operator.arithmetic", "#08c0ef", "#08c0ef"],
+    ["entity.other.attribute-name", "#18a46c", "#60d199"],
+    ["entity.name.function", "#693acf", "#9d6afb"],
+    ["meta.decorator", "#1a85d4", "#69b1ff"],
+    ["string.regexp", "#17a5af", "#64d1db"],
+    ["comment", "#737373", "#737373"],
+    ["punctuation", "#636363", "#636363"],
+  ])(
+    `draws %s no less far from its ground than pierre, ${way}, its hue kept`,
+    (scope, light, dark) => {
+      const published = scheme === "light" ? light : dark;
+      const foreground = colourOf(scope);
+      expect(foreground).toBeDefined();
+      const [lightness, chroma, hue] = lchOf(labOfValue(foreground ?? ""));
+      const [ownLightness, ownChroma, ownHue] = lchOf(labOfValue(published));
+      if (scheme === "light")
+        expect(lightness).toBeLessThanOrEqual(ownLightness);
+      else expect(lightness).toBeGreaterThanOrEqual(ownLightness);
+      if (ownChroma < 0.01) expect(chroma).toBeLessThan(0.01);
+      else
+        expect(Math.abs(((hue - ownHue + 540) % 360) - 180)).toBeLessThan(1.5);
+    },
+  );
 
   it("survives a JSON round trip", () => {
     expect(JSON.parse(JSON.stringify(theme))).toEqual(theme);
+  });
+});
+
+describe("a syntax theme held to a palette", () => {
+  const tokens = resolvePalette(defaultTheme, "dark")?.tokens as Tokens;
+  const ink = syntaxInk(tokens, "dark");
+
+  it("steps a colour that falls short on a block, and hands back one that reads", () => {
+    const card = tokens.card;
+    const on = (colour: string) =>
+      contrast(srgb(labOfValue(colour)), srgb(labOfValue(card)));
+    expect(on("#5c6370")).toBeLessThan(2.5);
+    expect(ink.of("#5c6370")).toMatch(/^#[\da-f]{6}$/);
+    expect(on(ink.of("#5c6370"))).toBeGreaterThanOrEqual(4.5);
+    expect(on(ink.of("#5c6370"))).toBeLessThan(4.7);
+    expect(ink.of("#fafafa")).toBe("#fafafa");
+  });
+
+  it("leaves alone a colour on a ground of its own, and one that is no plain hex", () => {
+    const rules = [
+      { scope: "a", settings: { foreground: "#5c6370", fontStyle: "italic" } },
+      { scope: ["b"], settings: { foreground: "#567" } },
+      {
+        scope: "c",
+        settings: { foreground: "#24292e", background: "#f97583" },
+      },
+      { scope: "d", settings: { foreground: "#5c637080" } },
+      { settings: {} },
+    ];
+    const held = settledSyntax({ name: "x", tokenColors: rules }, ink, "y");
+    expect(held.name).toBe("y");
+    expect(held.tokenColors).toEqual([
+      {
+        scope: "a",
+        settings: { foreground: ink.of("#5c6370"), fontStyle: "italic" },
+      },
+      { scope: ["b"], settings: { foreground: ink.of("#556677") } },
+      ...rules.slice(2),
+    ]);
   });
 });

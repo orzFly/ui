@@ -44,14 +44,12 @@ describe.each(Object.entries(FLOORS))("%s contrast", (kind, floor) => {
   });
 });
 
-// Code is read in a groove, whose own floor (`--orz-color-groove`) batch 7 of
-// UI-589 steps the syntax colours for; until then they are held to `muted`,
-// which that is mixed from, and a changed line to where a diff is drawn now.
-// A syntax named from pierre's collection is used as
-// published and not measured.
+// Code is read on a block, and in an editor on the page and in a field, at rest and typed in, which
+// `syntaxInk` holds a palette's syntax to. One named from pierre's collection is stepped as it is
+// registered, where the collection is at hand (packages/ui-code/test/syntax-contrast.test.ts).
 describe("syntax contrast", () => {
-  const drawn = resolved.flatMap(({ name, tokens, syntax }) =>
-    typeof syntax === "object" ? [{ name, tokens, syntax }] : [],
+  const drawn = resolved.flatMap(({ name, tokens, syntax, scheme }) =>
+    typeof syntax === "object" ? [{ name, tokens, syntax, scheme }] : [],
   );
   const coloured = (syntax: TextMateTheme, name: string, ground: Rgb) =>
     syntax.tokenColors.map((rule) => ({
@@ -60,9 +58,16 @@ describe("syntax contrast", () => {
     }));
 
   it("clears 4.5:1 for every colour of a syntax theme drawn for a palette", () => {
-    const rows = drawn.flatMap(({ name, tokens, syntax }) =>
-      coloured(syntax, name, rgbOf(tokens.muted)),
-    );
+    const rows = drawn.flatMap(({ name, tokens, syntax, scheme }) => {
+      const on = surfacesOf(tokens, scheme);
+      const grounds = ["block", "paper", "field"] as const;
+      return [
+        ...grounds,
+        ...(scheme === "dark" ? ["groove" as const] : []),
+      ].flatMap((ground) =>
+        coloured(syntax, `${name} ${ground}`, srgb(on[ground])),
+      );
+    });
     expect(rows.length).toBeGreaterThan(0);
     expect(failures("syntax", rows, 4.5)).toEqual([]);
   });
@@ -72,13 +77,18 @@ describe("syntax contrast", () => {
   // which OKLab comes near enough to here; one that names none gets pierre's
   // own pair, which this package cannot see.
   it("clears 4.5:1 on the tint of a changed line, for a syntax that names its diff colours", () => {
-    const rows = drawn.flatMap(({ name, tokens, syntax }) => {
+    const rows = drawn.flatMap(({ name, tokens, syntax, scheme }) => {
       const tints = [
         syntax.colors["gitDecoration.addedResourceForeground"],
         syntax.colors["gitDecoration.deletedResourceForeground"],
       ].filter((tint) => tint !== undefined);
       const amount = syntax.type === "light" ? 0.12 : 0.2;
-      return (["background", "card", "popover"] as const).flatMap((ground) =>
+      // On dark a popover is lighter than a card, and no code lies on one.
+      const grounds =
+        scheme === "light"
+          ? (["background", "card", "popover"] as const)
+          : (["background", "card"] as const);
+      return grounds.flatMap((ground) =>
         tints.flatMap((tint) =>
           coloured(
             syntax,
@@ -94,12 +104,15 @@ describe("syntax contrast", () => {
     expect(failures("syntax-tint", rows, 4.5)).toEqual([]);
   });
 
-  it("draws the library's own light palettes in syntax of their own", () => {
+  it("draws the library's own palettes in syntax of their own on both sides", () => {
     // Left to pierre-light, their numbers and properties fell to under 3:1
-    // on the page.
+    // on the page, and to pierre-dark their punctuation to 2.2 on a card.
     for (const id of ["default", "warm-ink", "kabushiki", "picotera"]) {
       const theme = builtinThemes.find((t) => t.id === id);
-      expect(typeof theme?.light?.syntax, id).toBe("object");
+      for (const scheme of ["light", "dark"] as const)
+        expect(typeof theme?.[scheme]?.syntax, `${id} ${scheme}`).toBe(
+          "object",
+        );
     }
   });
 });

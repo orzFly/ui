@@ -7,6 +7,7 @@ export type {
   CustomTheme,
   Palette,
   Skin,
+  SyntaxInk,
   TerminalPalette,
   TerminalTheme,
   TerminalTokenName,
@@ -18,7 +19,7 @@ export type {
   Tokens,
   Variant,
 } from "@orz/themes";
-export { DEFAULT_SYNTAX } from "@orz/themes";
+export { DEFAULT_SYNTAX, settledSyntax } from "@orz/themes";
 export {
   themePaintCookieStyle,
   themePaintGuardScript,
@@ -45,4 +46,4 @@ export {
   type ThemeStore,
   type ThemeStoreOptions,
 } from "./store.ts";
-export { type SyntaxSlots, syntaxSlots } from "./syntax.ts";
+export { type SyntaxSlots, syntaxInks, syntaxSlots } from "./syntax.ts";

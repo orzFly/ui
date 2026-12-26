@@ -11,6 +11,13 @@ import { PIERRE_THEME, useSyntaxTheme } from "../src/code-block.tsx";
 import { loadPierre } from "../src/syntax-registry.ts";
 
 const registerCustomTheme = vi.hoisted(() => vi.fn());
+
+/** The names `useSyntaxTheme` gives, a held theme's by the one it is made from. */
+const from = ({ light, dark }: { light: string; dark: string }) => {
+  const plain = (name: string) =>
+    /^orz-(.+)-on-[\da-f]{18,24}$/.exec(name)?.[1] ?? name;
+  return { light: plain(light), dark: plain(dark) };
+};
 vi.mock("@pierre/diffs", () => ({ registerCustomTheme }));
 
 let store: ThemeStore;
@@ -43,16 +50,16 @@ describe("useSyntaxTheme", () => {
     const { result } = renderHook(() => useSyntaxTheme());
     expect(result.current).toEqual({
       light: "orz-default-light",
-      dark: PIERRE_THEME.dark,
+      dark: "orz-default-dark",
     });
   });
 
-  it("takes the default theme's own light syntax, and pierre's dark, under system", () => {
+  it("takes the default theme's own syntax on both sides under system", () => {
     createStore();
     const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
     expect(result.current).toEqual({
       light: "orz-default-light",
-      dark: PIERRE_THEME.dark,
+      dark: "orz-default-dark",
     });
   });
 
@@ -60,7 +67,7 @@ describe("useSyntaxTheme", () => {
     stubOsDark(false);
     createStore().setPref({ ui: { theme: "solarized", mode: "system" } });
     const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
-    expect(result.current).toEqual({
+    expect(from(result.current)).toEqual({
       light: "solarized-light",
       dark: "solarized-dark",
     });
@@ -70,7 +77,7 @@ describe("useSyntaxTheme", () => {
     stubOsDark(false);
     createStore().setPref({ ui: { theme: "solarized", mode: "dark" } });
     const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
-    expect(result.current).toEqual({
+    expect(from(result.current)).toEqual({
       light: "solarized-dark",
       dark: "solarized-dark",
     });
@@ -79,7 +86,7 @@ describe("useSyntaxTheme", () => {
   it("fills both slots from a one-palette theme", () => {
     createStore().setPref({ ui: { theme: "dracula", mode: "dark" } });
     const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
-    expect(result.current).toEqual({ light: "dracula", dark: "dracula" });
+    expect(from(result.current)).toEqual({ light: "dracula", dark: "dracula" });
   });
 
   it("falls back to pierre per slot for a palette with no shiki theme", () => {
@@ -94,7 +101,7 @@ describe("useSyntaxTheme", () => {
     };
     createStore([half]).setPref({ ui: { theme: "half", mode: "system" } });
     const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
-    expect(result.current).toEqual({
+    expect(from(result.current)).toEqual({
       light: PIERRE_THEME.light,
       dark: "dracula",
     });
@@ -115,7 +122,7 @@ describe("useSyntaxTheme", () => {
       ui: { theme: "tinted", mode: "dark", variant: "soft" },
     });
     const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
-    expect(result.current).toEqual({
+    expect(from(result.current)).toEqual({
       light: "dracula-soft",
       dark: "dracula-soft",
     });
@@ -136,7 +143,7 @@ describe("useSyntaxTheme", () => {
       ui: { theme: "tinted", mode: "dark", amoled: true },
     });
     const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
-    expect(result.current).toEqual({
+    expect(from(result.current)).toEqual({
       light: "dracula-soft",
       dark: "dracula-soft",
     });
@@ -149,13 +156,13 @@ describe("useSyntaxTheme", () => {
     });
     const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
     const macchiato = result.current;
-    expect(macchiato.dark).toBe("catppuccin-macchiato");
+    expect(from(macchiato).dark).toBe("catppuccin-macchiato");
     act(() =>
       store.preview({
         ui: { theme: "catppuccin", mode: "dark", variant: "frappe" },
       }),
     );
-    expect(result.current).toEqual({
+    expect(from(result.current)).toEqual({
       light: "catppuccin-frappe",
       dark: "catppuccin-frappe",
     });
@@ -173,7 +180,7 @@ describe("useSyntaxTheme", () => {
         ui: { theme: "catppuccin", mode: "dark", variant: "macchiato" },
       }),
     );
-    expect(result.current).toEqual({
+    expect(from(result.current)).toEqual({
       light: "catppuccin-macchiato",
       dark: "catppuccin-macchiato",
     });
@@ -186,12 +193,15 @@ describe("useSyntaxTheme", () => {
     expect(first.result.current).toBe(second.result.current);
     first.rerender();
     expect(first.result.current).toBe(second.result.current);
-    // AMOLED Dracula has no syntax of its own, so it is the same pair.
+    // AMOLED Dracula has no syntax of its own, but darker blocks to hold it to.
+    const drawn = first.result.current;
     act(() =>
       store.setPref({
         ui: { theme: "dracula", mode: "dark", amoled: true },
       }),
     );
+    expect(from(first.result.current)).toEqual(from(drawn));
+    expect(first.result.current).not.toEqual(drawn);
     expect(first.result.current).toBe(second.result.current);
   });
 
@@ -201,7 +211,7 @@ describe("useSyntaxTheme", () => {
     const nord = result.current;
     act(() => store.setPref({ ui: { theme: "monokai", mode: "dark" } }));
     expect(result.current).not.toBe(nord);
-    expect(result.current.light).toBe("monokai");
+    expect(from(result.current).light).toBe("monokai");
   });
 });
 

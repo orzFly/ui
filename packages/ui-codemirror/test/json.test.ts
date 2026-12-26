@@ -2,7 +2,14 @@ import { highlightingFor, syntaxTree } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
 import { type DecorationSet, EditorView } from "@codemirror/view";
 import { getStyleTags } from "@lezer/highlight";
-import { defaultTheme, type TextMateTheme } from "@orz/themes";
+import {
+  defaultTheme,
+  nord,
+  resolvePalette,
+  syntaxInk,
+  type TextMateTheme,
+  type Tokens,
+} from "@orz/themes";
 import { afterEach, describe, expect, it } from "vitest";
 import { type PartLooks, partCascaded } from "../../ui/test/part-css.ts";
 import {
@@ -11,7 +18,10 @@ import {
   jsonSupport,
 } from "../src/extensions/json.ts";
 import { JSON_COLOURS, JSON_SCOPES } from "../src/lib/json-colour-table.ts";
-import { syntaxTheme } from "../src/lib/syntax-theme.ts";
+import {
+  syntaxInk as syntaxInkFacet,
+  syntaxTheme,
+} from "../src/lib/syntax-theme.ts";
 import { tokenColour } from "../src/lib/text-mate.ts";
 import { partClass } from "../src/names.ts";
 
@@ -144,6 +154,22 @@ describe("the editor's colours", () => {
     expect(style["--orz-json-comma"]).toBe(dracula.comma);
     // One colour for every key: no depth of its own.
     expect(style["--orz-json-key-2"]).toBeUndefined();
+  });
+
+  // As CodeBlock's are, by the same rule: a theme pierre names is drawn for a page of its own.
+  it("are stepped to read on the page's grounds, a hue that reads kept as it is", () => {
+    const tokens = resolvePalette(nord, "dark")?.tokens as Tokens;
+    const ink = syntaxInk(tokens, "dark");
+    const style = editorStyle([syntaxTheme.of("nord"), syntaxInkFacet.of(ink)]);
+    const { "key-quote": quote, string } = JSON_COLOURS.nord;
+    expect(style["--orz-json-string"]).toBe(ink.of(string));
+    expect(style["--orz-json-key-quote"]).toBe(ink.of(quote));
+    expect(Object.values(JSON_COLOURS.nord)).not.toEqual(Object.values(style));
+    // A palette's own was held as it was made.
+    const own = defaultTheme.dark?.syntax as TextMateTheme;
+    expect(editorStyle([syntaxTheme.of(own), syntaxInkFacet.of(ink)])).toEqual(
+      editorStyle(syntaxTheme.of(own)),
+    );
   });
 
   it("give each depth its own in a theme that colours keys by depth", () => {

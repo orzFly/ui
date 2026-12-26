@@ -1,6 +1,6 @@
 import { amoled } from "../amoled.ts";
 import { layered } from "../layers.ts";
-import { textMateTheme } from "../syntax.ts";
+import { settledSyntax, syntaxInk, textMateTheme } from "../syntax.ts";
 import type { Palette, Theme, Tokens } from "../types.ts";
 
 // Afterglow by yabatadesign: the terminal colours from Afterglow.itermcolors,
@@ -49,19 +49,22 @@ const tokens: Tokens = layered(own, "dark");
 
 const darkPalette: Palette = {
   tokens,
-  syntax: textMateTheme(
-    "orz-afterglow",
-    "dark",
-    {
-      keyword: "#ce7a35",
-      string: "#b4c973",
-      constant: "#6c99bb",
-      function: "#ffc66d",
-      type: "#6c99bb",
-      property: "#d0d0ff",
-      parameter: "#d0d0ff",
-    },
-    tokens,
+  syntax: settledSyntax(
+    textMateTheme(
+      "orz-afterglow",
+      "dark",
+      {
+        keyword: "#ce7a35",
+        string: "#b4c973",
+        constant: "#6c99bb",
+        function: "#ffc66d",
+        type: "#6c99bb",
+        property: "#d0d0ff",
+        parameter: "#d0d0ff",
+      },
+      tokens,
+    ),
+    syntaxInk(tokens, "dark"),
   ),
   terminal: {
     "terminal-background": "#212121",

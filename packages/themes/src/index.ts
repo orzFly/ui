@@ -17,7 +17,13 @@ export {
   variantsOf,
 } from "./resolve.ts";
 export { SELECTION_APART, selectionOf } from "./selection.ts";
-export { DEFAULT_SYNTAX, textMateTheme } from "./syntax.ts";
+export {
+  DEFAULT_SYNTAX,
+  type SyntaxInk,
+  settledSyntax,
+  syntaxInk,
+  textMateTheme,
+} from "./syntax.ts";
 export {
   LANE_TARGET,
   LANE_TINT,

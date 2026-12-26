@@ -10,7 +10,7 @@ import {
 } from "@orz/themes";
 import { describe, expect, it } from "vitest";
 import type { ThemePick } from "../src/theme/pref.ts";
-import { syntaxSlots } from "../src/theme/syntax.ts";
+import { syntaxInks, syntaxSlots } from "../src/theme/syntax.ts";
 
 const nameOf = (syntax: string | { name: string }) =>
   typeof syntax === "string" ? syntax : syntax.name;
@@ -31,10 +31,10 @@ function slots(
 const draculaDark = dracula.dark as NonNullable<Theme["dark"]>;
 
 describe("syntaxSlots", () => {
-  it("takes the default theme's own light syntax, and pierre's dark, under system", () => {
+  it("takes the default theme's own syntax on both sides under system", () => {
     expect(slots(defaultTheme, { mode: "system" }, "light")).toEqual({
       light: "orz-default-light",
-      dark: DEFAULT_SYNTAX.dark,
+      dark: "orz-default-dark",
     });
   });
 
@@ -135,5 +135,31 @@ describe("syntaxSlots", () => {
         }
       }
     }
+  });
+});
+
+describe("syntaxInks", () => {
+  const inks = (pick: Omit<ThemePick, "theme">, colorScheme: ColorScheme) =>
+    syntaxInks({
+      theme: solarized,
+      pick: { theme: solarized.id, ...pick },
+      colorScheme,
+    });
+
+  it("steps each slot for the side its syntax is of, and is one object per side", () => {
+    const { light, dark } = inks({ mode: "system" }, "light");
+    expect(light.grounds).not.toBe(dark.grounds);
+    // Solarized's comments, each on its own side.
+    expect(light.of("#93a1a1")).not.toBe("#93a1a1");
+    expect(dark.of("#586e75")).not.toBe("#586e75");
+    const pinned = inks({ mode: "dark" }, "dark");
+    expect(pinned.light).toBe(dark);
+    expect(pinned.dark).toBe(dark);
+  });
+
+  it("steps for the darker blocks of AMOLED in AMOLED", () => {
+    const plain = inks({ mode: "dark" }, "dark").dark;
+    const black = inks({ mode: "dark", amoled: true }, "dark").dark;
+    expect(black.grounds).not.toBe(plain.grounds);
   });
 });

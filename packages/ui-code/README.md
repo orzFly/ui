@@ -56,7 +56,10 @@ on `diffs-container`, and no part of ours is in it.
 Blocks follow `@orz/ui`'s `ThemeProvider`. A palette's `syntax` (or its variant's) names the shiki
 theme for its token colors, or is a theme object of its own, which is registered with pierre under
 its `name` the first time it is picked; a palette without one uses that slot of pierre's own
-light/dark pair. Under `system` each slot comes from its own palette, so Solarized highlights as
+light/dark pair. A theme given by name was drawn for a page of its own, so its colours are stepped,
+their hue kept, until each reads at 4.5:1 on the palette's blocks, its page and its fields
+(`syntaxInk` of `@orz/themes`), and it is registered under a name of its own; what already reads is
+left as published. A changed line's tint is not counted. Under `system` each slot comes from its own palette, so Solarized highlights as
 solarized-light by day and solarized-dark at night. A pinned mode or a one-palette theme fills both
 slots from the side on screen. Outside a provider, blocks follow the default theme, as the page
 does.

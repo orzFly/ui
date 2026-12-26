@@ -2,6 +2,9 @@ import {
   AMOLED_VARIANT,
   type ColorScheme,
   DEFAULT_SYNTAX,
+  resolvePalette,
+  type SyntaxInk,
+  syntaxInk,
   type TextMateTheme,
   type Theme,
 } from "@orz/themes";
@@ -56,3 +59,50 @@ export function syntaxSlots(shown: {
     ) ?? DEFAULT_SYNTAX[scheme];
   return { light: slot("light"), dark: slot("dark") };
 }
+
+// By theme, then by the side and how it is shown: every code block on a page asks.
+const inks = new WeakMap<Theme, Map<string, SyntaxInk>>();
+
+function inkOf(
+  theme: Theme,
+  scheme: ColorScheme,
+  variant: string | undefined,
+  amoled: boolean,
+): SyntaxInk | undefined {
+  const known = inks.get(theme) ?? new Map<string, SyntaxInk>();
+  inks.set(theme, known);
+  const key = `${scheme} ${amoled} ${variant ?? ""}`;
+  let ink = known.get(key);
+  if (ink === undefined) {
+    const palette = resolvePalette(theme, scheme, variant, { amoled });
+    if (palette === null) return undefined;
+    ink = syntaxInk(palette.tokens, scheme);
+    known.set(key, ink);
+  }
+  return ink;
+}
+
+/**
+ * What steps the colours of each slot's syntax theme to 4.5:1 on that side's grounds, for a theme
+ * `syntaxSlots` gives by name: one from a collection is drawn for a page of its own, not for this
+ * palette's blocks. One given as an object was held to its palette when it was made.
+ */
+export function syntaxInks(shown: {
+  theme: Theme;
+  pick: ThemePick;
+  colorScheme: ColorScheme;
+}): Record<ColorScheme, SyntaxInk> {
+  const { theme, pick, colorScheme } = shown;
+  const both = pick.mode === "system" && theme.light && theme.dark;
+  const slot = (scheme: ColorScheme) =>
+    inkOf(
+      theme,
+      both ? scheme : colorScheme,
+      pick.variant,
+      pick.amoled === true,
+    ) ?? AS_WRITTEN;
+  return { light: slot("light"), dark: slot("dark") };
+}
+
+/** For a side the theme does not have, which no palette says the grounds of. */
+const AS_WRITTEN: SyntaxInk = { grounds: "", of: (colour) => colour };
