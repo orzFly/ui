@@ -246,6 +246,10 @@ const NETWORK_IDLE = `new Promise((resolve) => {
   tick();
 })`;
 const FRAMES = `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`;
+// The demo hydrated, not only there: the server's HTML comes before the dev server's modules, which
+// bring each part's stylesheet with them, and stands still without them while they are fetched.
+// React keeps a key of its own on every element it has taken over.
+const RUNNING = `Object.keys(${PREVIEW}?.firstElementChild ?? {}).some((key) => key.startsWith("__react"))`;
 // The preview's box unchanged over 30 frames in a row. `load` can come before the page hydrates,
 // and the bar above the preview changes height as it does and as its toolbar folds after: a
 // window sized to the bar before then leaves the preview the wrong height. Counted in frames,
@@ -327,7 +331,7 @@ async function take(
   await tab.send("Page.navigate", { url });
   await waitFor(
     tab,
-    `document.readyState === "complete" && ${PREVIEW}?.firstElementChild != null`,
+    `document.readyState === "complete" && ${RUNNING}`,
     `${shot.file}: no demo preview at ${url}`,
   );
   await tab.evaluate(STEADY);
