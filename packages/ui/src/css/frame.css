@@ -9,7 +9,10 @@
    the groove is drawn under it, so the block stays the element's own background colour, a caller's
    or another look's (`bg-black`, a player's) too: a strip along each side as wide as the lip, what
    is left of a square at each of the block's corners, and over them the shade the groove's upper
-   lip throws, which an inset shadow would stop short of, at the border. The colour takes the last
+   lip throws, which an inset shadow would stop short of, at the border. On a screen of 1.25 or 1.5
+   pixels to one a border is drawn a whole number of them wide, less than the lip, so each strip is
+   laid from the block's edge outward, and a corner's floor starts past the round rather than before
+   it: measured from the frame's own edge, or half a pixel sooner, one would stand into the block. The colour takes the last
    layer's clip, a layer with no picture there for that, which keeps the block off the groove; under
    a bar a corner is the floor whole, or the block's colour would show along the edge the bar is cut
    at. On dark the block's upper edge catches the light.
@@ -70,55 +73,52 @@
     --orz-frame-floor: var(--orz-color-groove);
     --orz-frame-lid: transparent;
     --orz-frame-foot: transparent;
+    --orz-frame-glint: 0 0 #0000;
     border-radius: calc(var(--orz-radius-frame) + var(--orz-spacing-lip));
     box-shadow: 0 1px 0 var(--orz-color-lip);
     @apply overflow-clip border-(length:--orz-spacing-lip) border-transparent;
   }
   .orz-frame:not([data-inset]) {
+    box-shadow:
+      var(--orz-frame-glint),
+      0 1px 0 var(--orz-color-lip);
     @variant dark {
-      box-shadow:
-        inset 0 1px 0 var(--orz-color-tone-2),
-        0 1px 0 var(--orz-color-lip);
+      --orz-frame-glint: inset 0 1px 0 var(--orz-color-tone-2);
     }
     @apply bg-card [--orz-background:var(--orz-card)];
     background-image:
       linear-gradient(var(--orz-color-pressed), transparent 3px),
-      linear-gradient(
-        90deg,
-        var(--orz-frame-floor) var(--orz-spacing-lip),
-        transparent 0 calc(100% - var(--orz-spacing-lip)),
-        var(--orz-frame-floor) 0
-      ),
-      linear-gradient(
-        var(--orz-frame-floor) var(--orz-spacing-lip),
-        transparent 0 calc(100% - var(--orz-spacing-lip)),
-        var(--orz-frame-floor) 0
-      ),
+      linear-gradient(var(--orz-frame-floor) 0 0),
+      linear-gradient(var(--orz-frame-floor) 0 0),
+      linear-gradient(var(--orz-frame-floor) 0 0),
+      linear-gradient(var(--orz-frame-floor) 0 0),
       radial-gradient(
         circle at 100% 100%,
-        var(--orz-frame-lid) calc(var(--orz-radius-frame) - 0.5px),
-        var(--orz-frame-floor) var(--orz-radius-frame)
+        var(--orz-frame-lid) var(--orz-radius-frame),
+        var(--orz-frame-floor) calc(var(--orz-radius-frame) + 0.5px)
       ),
       radial-gradient(
         circle at 0 100%,
-        var(--orz-frame-lid) calc(var(--orz-radius-frame) - 0.5px),
-        var(--orz-frame-floor) var(--orz-radius-frame)
+        var(--orz-frame-lid) var(--orz-radius-frame),
+        var(--orz-frame-floor) calc(var(--orz-radius-frame) + 0.5px)
       ),
       radial-gradient(
         circle at 100% 0,
-        var(--orz-frame-foot) calc(var(--orz-radius-frame) - 0.5px),
-        var(--orz-frame-floor) var(--orz-radius-frame)
+        var(--orz-frame-foot) var(--orz-radius-frame),
+        var(--orz-frame-floor) calc(var(--orz-radius-frame) + 0.5px)
       ),
       radial-gradient(
         circle at 0 0,
-        var(--orz-frame-foot) calc(var(--orz-radius-frame) - 0.5px),
-        var(--orz-frame-floor) var(--orz-radius-frame)
+        var(--orz-frame-foot) var(--orz-radius-frame),
+        var(--orz-frame-floor) calc(var(--orz-radius-frame) + 0.5px)
       ),
       none;
     background-position:
       0 0,
-      0 0,
-      0 0,
+      calc(-1 * var(--orz-spacing-lip)) calc(-1 * var(--orz-spacing-lip)),
+      calc(100% + var(--orz-spacing-lip)) calc(-1 * var(--orz-spacing-lip)),
+      0 calc(-1 * var(--orz-spacing-lip)),
+      0 calc(100% + var(--orz-spacing-lip)),
       0 0,
       100% 0,
       0 100%,
@@ -126,23 +126,28 @@
       0 0;
     background-size:
       auto,
-      auto,
-      auto,
+      var(--orz-spacing-lip) calc(100% + 2 * var(--orz-spacing-lip)),
+      var(--orz-spacing-lip) calc(100% + 2 * var(--orz-spacing-lip)),
+      100% var(--orz-spacing-lip),
+      100% var(--orz-spacing-lip),
       var(--orz-radius-frame) var(--orz-radius-frame),
       var(--orz-radius-frame) var(--orz-radius-frame),
       var(--orz-radius-frame) var(--orz-radius-frame),
       var(--orz-radius-frame) var(--orz-radius-frame),
       auto;
     background-origin:
-      border-box, border-box, border-box, padding-box, padding-box, padding-box,
-      padding-box, padding-box;
+      border-box, padding-box, padding-box, padding-box, padding-box,
+      padding-box, padding-box, padding-box, padding-box, padding-box;
     background-clip:
       border-box, border-box, border-box, border-box, border-box, border-box,
-      border-box, padding-box;
+      border-box, border-box, border-box, padding-box;
     background-repeat: no-repeat;
   }
+  /* A lid lies over the block's lit edge, which would show as a hair where the frame's round clip
+     cuts the lid between two of the screen's pixels. */
   .orz-frame:has(> .orz-frame-bar--side-top) {
     --orz-frame-lid: var(--orz-frame-floor);
+    box-shadow: 0 1px 0 var(--orz-color-lip);
   }
   /* A player's bar, along its foot, is a strip of the groove as a foot is (media-controls.css). */
   .orz-frame:has(> :is(.orz-frame-bar--side-bottom, .orz-media-controls)) {

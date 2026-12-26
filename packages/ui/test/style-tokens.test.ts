@@ -277,10 +277,9 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   },
   {
     file: "ui/src/css/frame.css",
-    utility:
-      "box-shadow: inset 0 1px 0 var(--orz-color-tone-2), 0 1px 0 var(--orz-color-lip)",
+    utility: "box-shadow: var(--orz-frame-glint), 0 1px 0 var(--orz-color-lip)",
     reason:
-      "the same, with the light on the upper edge of the block the frame holds, inside the border",
+      "the same, with the light on dark along the upper edge of the block the frame holds, inside the border",
   },
   {
     file: "ui/src/css/board.base.css",
