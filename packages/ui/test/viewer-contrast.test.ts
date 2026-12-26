@@ -277,20 +277,27 @@ const FILES: typeof ROWS = [
   [
     "a dimension two pictures disagree on, on a label at rest, lit, held down and floating",
     "media-compare",
-    "color-mix(in oklab, var(--orz-diff-deletion) 14%, transparent)",
+    "oklch(from var(--orz-compare-mark) calc(l * .41) c h) 45%, transparent)",
     (at) =>
-      CHANGES.flatMap((each) =>
-        [
+      CHANGES.flatMap((each) => {
+        const [l, c, h] = lchOf(at.of(each));
+        return [
           at.on("raised"),
           at.on("block"),
           at.on("float"),
           at.pressed(at.on("block")),
           at.pressed(at.on("float")),
+          // A key on a dark float steps from the float (shared/float-ground.css), at rest and lit.
+          ...(at.dark
+            ? [0.06, 0.09].map((step) => at.inked(at.on("float"), step))
+            : []),
         ].map((ground): [Lab, Lab] => [
           at.ink,
-          at.tone(ground, 0.14, at.of(each)),
-        ]),
-      ),
+          at.dark
+            ? at.tone(ground, 0.45, labOfLch([l * 0.41, c, h]))
+            : at.tone(ground, 0.14, at.of(each)),
+        ]);
+      }),
   ],
   [
     "a message that cannot be read",
