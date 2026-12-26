@@ -97,6 +97,26 @@ describe("Frame", () => {
     );
   });
 
+  // Between two of the screen's pixels each layer is rounded for itself: a corner that ended where a
+  // strip begins left a line of the block's colour across it.
+  it("runs the block's corners under the strips of the groove beside them", () => {
+    render(<Frame data-testid="frame" />);
+    const frame = screen.getByTestId("frame");
+    const layers = (property: string) =>
+      (partCascaded(frame, property) ?? "").replace(/\s+/g, " ").split(", ");
+    const tile = "calc(var(--orz-radius-frame) + 1px)";
+    expect(layers("background-size").slice(5, 9)).toEqual(
+      Array(4).fill(`${tile} ${tile}`),
+    );
+    const past = "calc(100% + 1px)";
+    expect(layers("background-position").slice(5, 9)).toEqual([
+      "-1px -1px",
+      `${past} -1px`,
+      `-1px ${past}`,
+      `${past} ${past}`,
+    ]);
+  });
+
   // A fill of the caller's, or of another look's drawn on a frame (a player's `bg-black`), is the
   // block's, and leaves the groove as it is.
   it("takes a caller's fill as its block's", () => {
