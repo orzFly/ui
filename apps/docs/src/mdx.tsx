@@ -21,6 +21,7 @@ import { fenceTitle } from "@orz/ui-markdown/lib/fence-meta";
 import { clsx } from "clsx";
 import {
   type ComponentProps,
+  Fragment,
   isValidElement,
   type ReactElement,
   type ReactNode,
@@ -286,12 +287,19 @@ function Looks() {
   );
 }
 
-/** Names in a cell, each unbroken, a comma between two. */
+/** Names in a cell, each unbroken but for a selector's, which breaks between its classes; a comma between two. */
 function Names({ of }: { of: readonly string[] }) {
   return of.map((name, index) => (
     <span key={name}>
       {index > 0 && ", "}
-      <InlineCode className="whitespace-nowrap">{name}</InlineCode>
+      <InlineCode>
+        {name.split(" ").map((part, at) => (
+          <Fragment key={part}>
+            {at > 0 && " "}
+            <span className="whitespace-nowrap">{part}</span>
+          </Fragment>
+        ))}
+      </InlineCode>
     </span>
   ));
 }
