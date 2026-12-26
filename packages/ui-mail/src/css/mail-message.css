@@ -19,8 +19,9 @@
    as sent.
 
    Context, in orz.context: Details (`mail-message-details-toggle`, on a ghost xs Button) is muted
-   until the pointer is on it or it is open, and gives back half its padding on the left, so its
-   word stands near the recipients'. */
+   until the pointer is on it or it is open. Its face and its focus ring stand clear of the recipients
+   before it and of the date over it; with no recipients it starts the line, and gives back half its
+   padding on the left, so its word stands near the sender's. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
@@ -66,7 +67,7 @@
     @apply @container/mail-byline flex items-start gap-2.5;
   }
   .orz-mail-message-byline-text {
-    @apply flex flex-col;
+    @apply flex flex-col gap-0.5;
   }
   .orz-mail-message-sender-line {
     @apply flex items-baseline gap-x-2 text-ui @max-[22rem]/mail-byline:flex-wrap;
@@ -132,6 +133,9 @@
 
 @layer orz.context {
   .orz-mail-message-details-toggle {
-    @apply -ml-1 shrink-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground;
+    @apply shrink-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground;
+  }
+  .orz-mail-message-details-toggle:first-child {
+    @apply -ml-1;
   }
 }
