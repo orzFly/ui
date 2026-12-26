@@ -9,6 +9,7 @@ import * as React from "react";
 import { otherDocument } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { partClass, slotOf } from "../names/index.ts";
+import { useNoOpenOnPressedFocus } from "./tooltip/pressed-focus.ts";
 
 /** How long the pointer rests on a trigger before its tooltip opens, in ms. */
 const TOOLTIP_DELAY_MS = 200;
@@ -104,13 +105,17 @@ function Tooltip({
  */
 function TooltipTrigger({
   asChild,
+  ref,
+  onFocus,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
+  const focus = useNoOpenOnPressedFocus(ref, onFocus);
   return (
     <TooltipPrimitive.Trigger
       {...(asChild ? {} : { "data-slot": slotOf("tooltip-trigger") })}
       asChild={asChild}
       {...props}
+      {...focus}
     />
   );
 }

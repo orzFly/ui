@@ -6,6 +6,7 @@ import type * as React from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { partClass, slotOf } from "../names/index.ts";
+import { useNoOpenOnPressedFocus } from "./tooltip/pressed-focus.ts";
 
 function HoverCard({
   ...props
@@ -16,12 +17,16 @@ function HoverCard({
 }
 
 function HoverCardTrigger({
+  ref,
+  onFocus,
   ...props
 }: React.ComponentProps<typeof HoverCardPrimitive.Trigger>) {
+  const focus = useNoOpenOnPressedFocus(ref, onFocus);
   return (
     <HoverCardPrimitive.Trigger
       data-slot={slotOf("hover-card-trigger")}
       {...props}
+      {...focus}
     />
   );
 }
