@@ -1147,18 +1147,16 @@
 }
 
 /* A word changed between two versions of a text, on an `ins` or a `del`: the
-   ground and the 2px line a code diff draws under one. The line says which
-   words changed where the two colours cannot be told apart, and a contrast
-   theme, which draws neither ground nor shadow, underlines them. */
+   ground a code diff lays under one. A contrast theme draws no ground, so it
+   underlines the word. */
 @utility diff-word-addition {
-  border-radius: 3px 3px 0 0;
+  border-radius: 3px;
   background-color: color-mix(
     in oklab,
     var(--orz-background),
     oklch(from var(--orz-diff-addition) var(--orz-diff-word-l) c h)
       var(--orz-share-diff-word)
   );
-  box-shadow: inset 0 -2px var(--orz-diff-addition-ink);
   box-decoration-break: clone;
   text-decoration-line: none;
   @media (forced-colors: active) {
@@ -1166,14 +1164,13 @@
   }
 }
 @utility diff-word-deletion {
-  border-radius: 3px 3px 0 0;
+  border-radius: 3px;
   background-color: color-mix(
     in oklab,
     var(--orz-background),
     oklch(from var(--orz-diff-deletion) var(--orz-diff-word-l) c h)
       var(--orz-share-diff-word)
   );
-  box-shadow: inset 0 -2px var(--orz-diff-deletion-ink);
   box-decoration-break: clone;
 }
 

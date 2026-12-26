@@ -40,7 +40,7 @@ export const FLOORS = {
   filled: 3,
   // A diff: its counts, and the words on a changed line and on a word changed inside one.
   diff: WCAG_TEXT,
-  // The line under a changed word and the bar beside its line, which say what changed without hue.
+  // The bar beside a changed line.
   changed: WCAG_MARK,
   ring: WCAG_MARK,
   chart: WCAG_MARK,
@@ -192,7 +192,7 @@ export function contrastRows(
       );
     for (const on of ["line", "word"] as const)
       at("diff", "foreground", tokens.foreground, on);
-    for (const on of ["number", "line", "word"] as const)
+    for (const on of ["number", "line"] as const)
       at("changed", ink, inks[ink], on);
   }
   over("ring", "ring", tokens.ring, ["shell", "paper", "block", "float"]);

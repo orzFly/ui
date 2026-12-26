@@ -23,8 +23,7 @@
    under a changed word than under its line, toward the words, which then fall short. Here both take
    the colour at a lightness of theme.css's that goes away from the words, and the syntax's colours
    are held to what comes of it (`changeGroundsOf` in @orz/themes, which counts on pierre's own shares).
-   The bar beside a line, a header's counts and the line under a changed word (diff-css.ts) are in
-   the colour's ink.
+   The bar beside a line and a header's counts are in the colour's ink.
 
    Copy is a quiet command, in a column of its own so it never covers a line; a Button at rest is in
    the foreground, so the ink it takes under the pointer is written again. */

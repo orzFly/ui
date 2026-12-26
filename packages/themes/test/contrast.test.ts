@@ -91,6 +91,23 @@ describe("syntax contrast", () => {
     expect(failures("syntax-changed", rows, 4.5)).toEqual([]);
   });
 
+  // Its ground is all that says which word changed, and no WCAG floor covers one tint inside
+  // another, so this distance in OKLab is the library's own: past it the word is seen as a block of
+  // its own in the line.
+  const WORD_APART = 0.02;
+  it(`stands a changed word's ground ${WORD_APART} off its line's`, () => {
+    const rows = resolved.flatMap(({ name, tokens, scheme }) =>
+      (["card", "background"] as const).flatMap((ground) => {
+        const on = changeGroundsOf(tokens, scheme, labOfValue(tokens[ground]));
+        return CHANGES.map((change) => ({
+          name: `${name} ${change} on ${ground}`,
+          ratio: distance(srgb(on[change].word), srgb(on[change].line)),
+        }));
+      }),
+    );
+    expect(failures("word-apart", rows, WORD_APART)).toEqual([]);
+  });
+
   it("draws the library's own palettes in syntax of their own on both sides", () => {
     // Left to pierre-light, their numbers and properties fell to under 3:1
     // on the page, and to pierre-dark their punctuation to 2.2 on a card.

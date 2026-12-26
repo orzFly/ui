@@ -1,11 +1,6 @@
 import type { Lab } from "./rgb.ts";
 import { reads, settled } from "./settle.ts";
-import {
-  type Change,
-  changeGroundsOf,
-  type SurfaceTokens,
-  surfacesOf,
-} from "./surfaces.ts";
+import { type Change, type SurfaceTokens, surfacesOf } from "./surfaces.ts";
 import { labOfLch, labOfValue, mixOklab } from "./tag.ts";
 import type { ColorScheme, Tokens } from "./types.ts";
 
@@ -65,9 +60,8 @@ function boundOf(grounds: readonly Lab[], scheme: ColorScheme): string {
 }
 
 /**
- * A diff's two colours as words, a count of lines, and as the line under a changed word, stepped
- * until they read on what a patch's header stands on and on a changed line. By themselves, as one
- * that cannot be read here leaves the rest as they are.
+ * A diff's two colours as words, a count of lines, stepped until they read on what a patch's header
+ * stands on. By themselves, as one that cannot be read here leaves the rest as they are.
  */
 function changeInks(
   tokens: SurfaceTokens & Pick<Tokens, Change>,
@@ -75,7 +69,6 @@ function changeInks(
 ): Record<`${Change}-ink`, string> {
   try {
     const on = surfacesOf(tokens, scheme);
-    const changed = changeGroundsOf(tokens, scheme);
     const ink = (change: Change) =>
       settled(
         tokens[change],
@@ -87,8 +80,6 @@ function changeInks(
           on.float,
           // On dark a lit row's words are all in the ink.
           ...(scheme === "light" ? [on.lit] : []),
-          changed[change].line,
-          changed[change].word,
         ]),
       );
     return {
@@ -109,8 +100,8 @@ function changeInks(
  * written on a card or a popover, a link or an error, they are `primary-ink`,
  * `destructive-ink` and the like, the same colour stepped until it reads there. The quiet words of a popover, of a row under
  * the pointer and of a picked one are `muted-foreground-raised`, as those lie
- * higher than the page. A diff's two colours have an ink each, for its counts and the line under
- * a changed word. Each is as the theme has it where that reads already.
+ * higher than the page. A diff's two colours have an ink each, for its counts and the bar beside
+ * a changed line. Each is as the theme has it where that reads already.
  * `ink-bound` is no colour but a lightness, for a colour no theme names, a log's
  * or one a person picked: held to it, whatever its hue, it reads on a card.
  *

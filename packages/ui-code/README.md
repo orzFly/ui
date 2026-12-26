@@ -48,9 +48,8 @@ that loads its stylesheets itself imports `styles.css`.
 
 A diff takes its two colours from the palette, `--orz-diff-addition` and `--orz-diff-deletion`,
 whatever its syntax theme says. A changed line lies on a tint of one and a word changed inside it on
-a stronger one, over a 2px line, so it is found without telling the colours apart. Both tints go
-away from the words on them, paler on a light theme and deeper on a dark one
-(`--orz-diff-line-l`, `--orz-diff-word-l`, `--orz-share-diff-word`).
+a stronger one. Both tints go away from the words on them, paler on a light theme and deeper on a
+dark one (`--orz-diff-line-l`, `--orz-diff-word-l`, `--orz-share-diff-word`).
 
 `orz({ unstyled: ["patch-view"] })` from `@orz/ui/vite` turns one off. A view then keeps the box it
 scrolls in, its `color-scheme`, and text as tall as what pierre draws in its place. The parts they
@@ -333,8 +332,8 @@ anchors lighter than the changes around them into those changes, which is what a
 for a heavily rewritten line.
 
 Mark an insertion with the class `diff-word-addition` and a deletion with `diff-word-deletion`,
-utilities of `@orz/ui`'s `tailwind.css`, on an `ins` and a `del`: they are the ground and the line a
-code diff draws under a changed word, and the words on them keep their own colour.
+utilities of `@orz/ui`'s `tailwind.css`, on an `ins` and a `del`: they are the ground a code diff
+lays under a changed word, and the words on them keep their own colour.
 
 Both stop looking at as many words removed and added as a code comparison does lines, about
 a thousand words all rewritten. The result then has `coarse: true`, and everything between what
@@ -387,8 +386,9 @@ A pierre component imported straight from `@pierre/diffs/react` (to take annotat
   reattached (StrictMode in dev, a Suspense boundary above re-suspending) hands the same container
   to a new pierre instance, which takes what the old one left there for its own drawing: before
   the highlighter loads, an empty `<pre>` when there is no file header, so nothing is ever drawn.
-- `PIERRE_DIFF_CSS` in `unsafeCSS`, before any of your own: the line under a changed word, which no
-  stylesheet outside pierre's shadow root can draw. `LazyMultiFileDiff` adds it by itself.
+- `PIERRE_DIFF_CSS` in `unsafeCSS`, before any of your own: what no stylesheet outside pierre's
+  shadow root can draw, a changed word's underline under a contrast theme and "No newline at end of
+  file" in an ink that reads. `LazyMultiFileDiff` adds it by itself.
 
 ```tsx
 import {

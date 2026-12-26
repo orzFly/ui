@@ -128,12 +128,12 @@ const ROWS: [
       ),
   ],
   [
-    "the line under a changed word, and the bar beside its line",
+    "the bar beside a changed line",
     "code-block",
     "--diffs-deletion-color-override: var(--orz-diff-deletion-ink)",
     (at) =>
       CHANGES.flatMap((each) =>
-        (["word", "line", "number"] as const).map((part): [Lab, Lab] => [
+        (["line", "number"] as const).map((part): [Lab, Lab] => [
           at.written(`${each}-ink`),
           at.changed(each, part),
         ]),
