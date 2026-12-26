@@ -35,6 +35,25 @@ export function ReadoutBox({
   );
 }
 
+/** How near a readout comes to the edge that would cut it off. */
+export const READOUT_EDGE = 4;
+
+/**
+ * How far over the top of `el` something may stand and still be seen: to the edge of the nearest
+ * box that cuts off what is past it, a card or a frame, or else to the window's.
+ */
+export function roomAbove(el: Element | null): number {
+  if (!el) return Number.POSITIVE_INFINITY;
+  const { top } = el.getBoundingClientRect();
+  const { body } = el.ownerDocument;
+  for (let at = el.parentElement; at && at !== body; at = at.parentElement) {
+    const overflow = getComputedStyle(at).overflowY;
+    if (overflow !== "" && overflow !== "visible")
+      return top - at.getBoundingClientRect().top - at.clientTop;
+  }
+  return top;
+}
+
 export interface ReadoutRow {
   key: string;
   label: string;

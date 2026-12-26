@@ -118,12 +118,20 @@ function point(
   });
 }
 
-function tap(container: HTMLElement, i: number) {
+/** Sets the plot `top` px down the page, which happy-dom lays out at the window's own top. */
+function lower(container: HTMLElement, top: number) {
+  const { x, width, height } = plot(container).getBoundingClientRect();
+  vi.spyOn(plot(container), "getBoundingClientRect").mockReturnValue(
+    new DOMRect(x, top, width, height),
+  );
+}
+
+function tap(container: HTMLElement, i: number, clientY = 70) {
   const target = plot(container);
   const at = {
     pointerType: "touch",
     clientX: bucketX(container, i),
-    clientY: 70,
+    clientY,
   };
   fireEvent.pointerDown(target, at);
   fireEvent.pointerUp(target, at);
@@ -576,17 +584,37 @@ describe("TimeChart", () => {
   describe("read by a finger", () => {
     it("reads the bucket pressed, keeps it once lifted, and lets it go on a second press", async () => {
       const { container } = await draw();
-      tap(container, 4);
+      lower(container, 400);
+      tap(container, 4, 470);
       expect(readout(container)?.textContent).toBe("Nov 22Sign-ins3");
       expect(surface(container).dataset.reading).toBe("touch");
       // Floated over the chart's top edge, clear of the finger.
       expect((readout(container) as HTMLElement).style.bottom).toBe(
-        "calc(100% + 0.5rem)",
+        "calc(100% + 8px)",
       );
       fireEvent.pointerLeave(plot(container), { pointerType: "touch" });
       expect(readout(container)).not.toBeNull();
-      tap(container, 4);
+      tap(container, 4, 470);
       expect(readout(container)).toBeNull();
+    });
+
+    it("holds the readout inside the card that would cut it off", async () => {
+      const { container } = await draw();
+      const card = container as HTMLElement;
+      card.style.overflowY = "clip";
+      vi.spyOn(card, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, 100, 400, 300),
+      );
+      lower(container, 140);
+      const height = vi
+        .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+        .mockReturnValue(55);
+      tap(container, 4, 210);
+      const { style } = readout(container) as HTMLElement;
+      // 40px over the plot are the card's, and the readout stops 4px short of its edge.
+      expect(style.top).toBe("-36px");
+      expect(style.bottom).toBe("");
+      height.mockRestore();
     });
 
     it("follows a finger drawn across, and lets go on a press off the plot", async () => {
