@@ -39,7 +39,7 @@
   }
 
   .orz-attachment-viewer-no-preview {
-    @apply relative isolate flex flex-col items-center gap-2 rounded-surface contrast-edge bg-groove px-5 py-16 text-center text-ui text-muted-foreground shadow-groove [--orz-background:var(--orz-color-groove)] before:pointer-events-none before:absolute before:inset-px before:-z-1 before:rounded-[inherit] before:furrows before:mask-[radial-gradient(ellipse_52%_90%_at_center,transparent_72%,currentColor)];
+    @apply relative isolate flex flex-col items-center gap-2 rounded-surface contrast-edge bg-groove px-5 py-16 text-center text-ui text-muted-foreground shadow-groove [--orz-background:var(--orz-color-groove)] before:pointer-events-none before:absolute before:inset-px before:-z-1 before:rounded-[inherit] before:ribs before:mask-[radial-gradient(ellipse_52%_90%_at_center,transparent_72%,currentColor)];
   }
   .orz-attachment-viewer-no-preview-name {
     @apply font-semibold text-foreground wrap-anywhere;

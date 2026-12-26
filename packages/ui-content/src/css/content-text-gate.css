@@ -1,9 +1,9 @@
 /* Text a preview holds back, and why. In a document it is a line of its card's body, the button
    that asks for it wrapping under the words where they leave it no room; refused for good
-   (`data-gate="refuse"`), it is a paragraph with nothing beside it, and says it has no margin, as
-   a document it stands in gives every paragraph one. In a viewer it is drawn as an empty state is, a
-   groove with nothing lying in it, the plough's lines along its floor and the words in the middle
-   under a file's icon, the first line in the text's own ink. */
+   (`data-gate="refuse"`), it is a paragraph with nothing beside it, and says it has no margin, as a
+   document it stands in gives every paragraph one. In a viewer it is drawn as an empty state is, a
+   groove with nothing lying in it, fine lines along its floor and the words in the middle under a
+   file's icon, the first line in the text's own ink. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
@@ -18,7 +18,7 @@
     @apply flex flex-wrap items-center gap-x-3 gap-y-2;
   }
   .orz-content-text-gate--placement-viewer {
-    @apply relative isolate flex flex-col items-center gap-3 rounded-surface contrast-edge bg-groove px-5 py-16 text-center text-ui shadow-groove [--orz-background:var(--orz-color-groove)] before:pointer-events-none before:absolute before:inset-px before:-z-1 before:rounded-[inherit] before:furrows before:mask-[radial-gradient(ellipse_52%_90%_at_center,transparent_72%,currentColor)];
+    @apply relative isolate flex flex-col items-center gap-3 rounded-surface contrast-edge bg-groove px-5 py-16 text-center text-ui shadow-groove [--orz-background:var(--orz-color-groove)] before:pointer-events-none before:absolute before:inset-px before:-z-1 before:rounded-[inherit] before:ribs before:mask-[radial-gradient(ellipse_52%_90%_at_center,transparent_72%,currentColor)];
   }
   .orz-content-text-gate-message {
     @apply font-semibold text-foreground;

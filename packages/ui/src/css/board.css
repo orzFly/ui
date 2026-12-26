@@ -4,10 +4,10 @@
    The board sets its lanes 10px apart and as far from its own edges, which the last one keeps when
    the board is scrolled to its end, and on a phone snaps each to its start, the room counted in,
    which neither a drag nor a sweep across the cards fights (`data-dragging`, `data-sweeping`);
-   from `md` up nothing snaps. A lane's floor with nothing standing on it shows the plough's lines
-   (`furrows`), on a ::before under its cards, fading in down the lane, in a stacking context of the
-   lane's own, so they never fall behind what the board stands on. A colour (`data-color`) is mixed
-   into the floor (`groove-tint`), the whole lane's (the board's tint `column`) or the head's alone
+   from `md` up nothing snaps. A lane's floor with nothing standing on it shows fine lines (`ribs`),
+   on a ::before under its cards, fading in down the lane, in a stacking context of the lane's own,
+   so they never fall behind what the board stands on. A colour (`data-color`) is mixed into the
+   floor (`groove-tint`), the whole lane's (the board's tint `column`) or the head's alone
    (`header`), and said once more on a stake before the title, which is all that says it where a
    lane is not tinted; a folded strip takes it whole either way, a step more of it while a drag
    would drop into it (`data-target`), and then a ring inside its edge in the column's ring colour,
@@ -93,7 +93,7 @@
   }
 
   .orz-board-column {
-    @apply contrast-edge relative isolate flex snap-start flex-col rounded-(--orz-radius-lane) bg-groove shadow-groove before:pointer-events-none before:absolute before:inset-x-px before:top-control-lg before:bottom-px before:-z-1 before:rounded-b-(--orz-radius-lane) before:furrows before:mask-[linear-gradient(transparent_20%,currentColor)];
+    @apply contrast-edge relative isolate flex snap-start flex-col rounded-(--orz-radius-lane) bg-groove shadow-groove before:pointer-events-none before:absolute before:inset-x-px before:top-control-lg before:bottom-px before:-z-1 before:rounded-b-(--orz-radius-lane) before:ribs before:mask-[linear-gradient(transparent_20%,currentColor)];
   }
   .orz-board-column[data-color] {
     --orz-intent: var(--orz-board-column-color, var(--orz-muted));
