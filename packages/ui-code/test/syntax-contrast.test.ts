@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_SYNTAX, syntaxInk } from "@orz/themes";
-import { resolveTheme } from "@pierre/diffs";
+import { getHighlighterThemeStyles, resolveTheme } from "@pierre/diffs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { contrast, painted, type Rgb, srgb } from "../../themes/src/rgb.ts";
 import {
@@ -22,11 +22,12 @@ interface Rule {
   settings?: { foreground?: string; background?: string };
 }
 
-const rulesOf = async (name: string): Promise<Rule[]> => {
+const textMateOf = async (name: string) => {
   const theme = await resolveTheme(name, "shiki-wasm");
   if (!("textmate" in theme)) throw new Error(`${name} is no TextMate theme`);
-  return (theme.textmate as { settings: Rule[] }).settings;
+  return theme.textmate as unknown as { settings: Rule[] };
 };
+const rulesOf = async (name: string) => (await textMateOf(name)).settings;
 
 const named = resolvedPalettes.flatMap(({ name, tokens, scheme, syntax }) => {
   const theme = syntax ?? DEFAULT_SYNTAX[scheme];
@@ -69,6 +70,9 @@ describe("pierre's sheet", () => {
     for (const name of [
       "[data-diff-span]",
       "[data-no-newline]",
+      "[data-prev-name]",
+      "[data-change-icon=file]",
+      "--diffs-fg-number-override",
       ...["addition", "deletion"].flatMap((change) => [
         `[data-line-type=change-${change}]`,
         `--diffs-${change}-color-override`,
@@ -78,6 +82,49 @@ describe("pierre's sheet", () => {
       ]),
     ])
       expect(sheet, name).toContain(name);
+  });
+});
+
+/** The colour pierre is handed for the icon of a changed file, as it writes it on its container. */
+const modifiedIn = (theme: unknown) =>
+  /--diffs-modified-color:([^;]+);/.exec(
+    getHighlighterThemeStyles({
+      theme: "shown",
+      highlighter: { name: "shiki", getTheme: () => theme } as never,
+    }),
+  )?.[1];
+
+describe("the icon of a changed file in pierre's own header", () => {
+  beforeAll(loadPierre);
+
+  it("clears 3:1 on a block and on the page, in every palette", async () => {
+    const below: string[] = [];
+    let published = 0;
+    for (const { name, tokens, scheme, syntax } of resolvedPalettes) {
+      const on = surfacesOf(tokens, scheme);
+      const least = (icon: string | undefined) =>
+        icon === undefined
+          ? 0
+          : Math.min(
+              ...(["block", "paper"] as const).map((each) => {
+                const ground = srgb(on[each]);
+                return contrast(painted(icon, ground), ground);
+              }),
+            );
+      let theme: unknown = syntax;
+      if (typeof syntax !== "object") {
+        const from = syntax ?? DEFAULT_SYNTAX[scheme];
+        const held = ensureHeldTheme(from, syntaxInk(tokens, scheme));
+        theme = await textMateOf(held);
+        if (least(modifiedIn(await textMateOf(from))) < 3) published++;
+      }
+      const icon = modifiedIn(theme);
+      if (least(icon) < 3)
+        below.push(`${name} ${icon} ${least(icon).toFixed(2)}`);
+    }
+    expect(below).toEqual([]);
+    // What holds them: as published some of the collection's fall short.
+    expect(published).toBeGreaterThan(3);
   });
 });
 

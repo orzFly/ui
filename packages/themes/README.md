@@ -50,7 +50,9 @@ const theme: Theme = {
   lines and words; the library's own palettes, on which pierre-light's and pierre-dark's colours fall
   short of that, draw pierre's own rules with each colour stepped, its hue kept, until it holds.
   `syntaxInk(tokens, scheme)` steps a colour for a palette the same way, and `settledSyntax()` a whole
-  theme, which is what `@orz/ui-code` does with one of the collection.
+  theme, which is what `@orz/ui-code` does with one of the collection. `settledSyntax()` also holds
+  `gitDecoration.modifiedResourceForeground`, which pierre draws a changed file's icon in, to 3:1,
+  and gives a theme that names none a blue that reads there.
 - `skin` names a look of the app's own that `@orz/ui`'s theme store draws the side in, with the
   address of its stylesheet: `{ name: "retro", href }`. It is the same under every variant and in
   AMOLED, and `composeTheme` gives a custom side the skin of its base. No built-in theme has one, and

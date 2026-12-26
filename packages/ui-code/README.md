@@ -65,7 +65,8 @@ its `name` the first time it is picked; a palette without one uses that slot of 
 light/dark pair. A theme given by name was drawn for a page of its own, so its colours are stepped,
 their hue kept, until each reads at 4.5:1 on the palette's blocks, its page and its fields, and on a
 diff's changed lines and words (`syntaxInk` of `@orz/themes`), and it is registered under a name of
-its own; what already reads is left as published. Under `system` each slot comes from its own palette, so Solarized highlights as
+its own; what already reads is left as published. The icon pierre puts before a changed file's name
+is held to 3:1 the same way. Under `system` each slot comes from its own palette, so Solarized highlights as
 solarized-light by day and solarized-dark at night. A pinned mode or a one-palette theme fills both
 slots from the side on screen. Outside a provider, blocks follow the default theme, as the page
 does.
@@ -387,8 +388,9 @@ A pierre component imported straight from `@pierre/diffs/react` (to take annotat
   to a new pierre instance, which takes what the old one left there for its own drawing: before
   the highlighter loads, an empty `<pre>` when there is no file header, so nothing is ever drawn.
 - `PIERRE_DIFF_CSS` in `unsafeCSS`, before any of your own: what no stylesheet outside pierre's
-  shadow root can draw, a changed word's underline under a contrast theme and "No newline at end of
-  file" in an ink that reads. `LazyMultiFileDiff` adds it by itself.
+  shadow root can draw: a changed word's underline under a contrast theme, and what pierre fades past
+  reading, a renamed file's old name among it, in an ink that reads. `LazyMultiFileDiff` adds it by
+  itself.
 
 ```tsx
 import {

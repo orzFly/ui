@@ -1,7 +1,8 @@
 /**
  * What a diff draws inside pierre's shadow root, where no stylesheet reaches. A contrast theme does
- * not draw the ground a changed word is marked by, so it underlines the word. And "No newline at end
- * of file" is a step off the quiet ink, as pierre fades it past reading.
+ * not draw the ground a changed word is marked by, so it underlines the word. What pierre fades past
+ * reading is in the quiet ink: in a file's header the name it had before and the icon of a file
+ * shown by itself, and, a step off it, "No newline at end of file", which lies on a changed line.
  *
  * `LazyMultiFileDiff` draws it by itself. For a pierre component an app imports and renders on its
  * own, it goes in the options' `unsafeCSS`.
@@ -9,6 +10,10 @@
 export const PIERRE_DIFF_CSS = `
 @media (forced-colors: active) {
   [data-diff-span] { text-decoration: underline 2px; }
+}
+[data-prev-name], [data-change-icon=file] {
+  opacity: 1;
+  color: var(--diffs-fg-number);
 }
 [data-no-newline] span {
   opacity: 1;

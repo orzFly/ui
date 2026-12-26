@@ -32,12 +32,13 @@ describe("textMateTheme", () => {
   const colourOf = (scope: string) =>
     theme.tokenColors.find((rule) => rule.scope.includes(scope))?.settings;
 
-  it("names the theme and its side, with the page as the editor colours", () => {
+  it("names the theme and its side, with the page as the editor colours and a changed file's blue", () => {
     expect(theme.name).toBe("orz-test-light");
     expect(theme.type).toBe("light");
     expect(theme.colors).toEqual({
       "editor.foreground": "#111111",
       "editor.background": "#eeeeee",
+      "gitDecoration.modifiedResourceForeground": "#0192eb",
     });
   });
 
@@ -105,6 +106,8 @@ describe.each([
       "editor.background": "#eeeeee",
       "gitDecoration.addedResourceForeground": addition,
       "gitDecoration.deletedResourceForeground": deletion,
+      "gitDecoration.modifiedResourceForeground":
+        scheme === "light" ? "#0192eb" : "#69b1ff",
     });
   });
 
@@ -194,5 +197,29 @@ describe("a syntax theme held to a palette", () => {
       { scope: ["b"], settings: { foreground: ink.of("#556677") } },
       ...rules.slice(2),
     ]);
+  });
+
+  it("holds the icon of a changed file to 3:1, from the colour pierre would take", () => {
+    const icon = (colors?: Record<string, string>) =>
+      settledSyntax({ name: "x", type: "dark", colors }, ink).colors?.[
+        "gitDecoration.modifiedResourceForeground"
+      ];
+    const own = { "gitDecoration.modifiedResourceForeground": "#5c6370" };
+    const terminal = { "terminal.ansiBlue": "#6a7ec8" };
+    const on = (colour = "") =>
+      contrast(srgb(labOfValue(colour)), srgb(labOfValue(tokens.card)));
+    expect(on("#5c6370")).toBeLessThan(3);
+    expect(on(icon(own))).toBeGreaterThanOrEqual(3);
+    expect(on(icon(own))).toBeLessThan(3.2);
+    expect(icon({ ...terminal, ...own })).toBe(icon(own));
+    expect(icon(terminal)).toBe(ink.mark("#6a7ec8"));
+    expect(icon()).toBe("#69b1ff");
+    // Not a form that can be stepped here.
+    expect(
+      icon({
+        ...own,
+        ...{ "gitDecoration.modifiedResourceForeground": "rgb(1 2 3)" },
+      }),
+    ).toBe("rgb(1 2 3)");
   });
 });

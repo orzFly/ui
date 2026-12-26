@@ -90,3 +90,9 @@ export const Playground: Story = {
     return <LazyMultiFileDiff {...args} options={options} />;
   },
 };
+
+/** pierre's header names a file that moved by both names, the one it had before in the quiet ink. */
+export const Renamed: Story = {
+  ...Playground,
+  args: { newFile: { name: "backoff.ts", contents: NEW } },
+};

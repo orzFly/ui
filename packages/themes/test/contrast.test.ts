@@ -91,6 +91,25 @@ describe("syntax contrast", () => {
     expect(failures("syntax-changed", rows, 4.5)).toEqual([]);
   });
 
+  // Where a syntax names none, pierre draws it in a blue of its own that falls short on light.
+  it("names a colour for a changed file's icon that clears 3:1", () => {
+    const rows = drawn.flatMap(({ name, tokens, syntax }) =>
+      (["card", "background"] as const).map((ground) => ({
+        name: `${name} on ${ground}`,
+        ratio: contrast(
+          srgb(
+            labOfValue(
+              syntax.colors["gitDecoration.modifiedResourceForeground"] ?? "",
+            ),
+          ),
+          srgb(labOfValue(tokens[ground])),
+        ),
+      })),
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    expect(failures("modified-icon", rows, 3)).toEqual([]);
+  });
+
   // Its ground is all that says which word changed, and no WCAG floor covers one tint inside
   // another, so this distance in OKLab is the library's own: past it the word is seen as a block of
   // its own in the line.

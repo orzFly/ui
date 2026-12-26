@@ -105,4 +105,8 @@ export function syntaxInks(shown: {
 }
 
 /** For a side the theme does not have, which no palette says the grounds of. */
-const AS_WRITTEN: SyntaxInk = { grounds: "", of: (colour) => colour };
+const AS_WRITTEN: SyntaxInk = {
+  grounds: "",
+  of: (colour) => colour,
+  mark: (colour) => colour,
+};

@@ -24,6 +24,19 @@ export const DEFAULT_SYNTAX = {
   dark: "pierre-dark",
 } as const satisfies Record<ColorScheme, string>;
 
+/** The key pierre reads the icon of a changed file from. */
+const MODIFIED = "gitDecoration.modifiedResourceForeground";
+
+/**
+ * The icon of a changed file where a syntax theme names no colour for it: the two blues pierre
+ * falls back on, the light one, #009fff, stepped to 3:1 on a card and the page of every palette
+ * drawn in it, where it stood at 2.6.
+ */
+const PIERRE_MODIFIED = {
+  light: "#0192eb",
+  dark: "#69b1ff",
+} as const satisfies Record<ColorScheme, string>;
+
 /** Each role's TextMate scopes; `entity.name.tag` reads as a keyword in markup. */
 const SCOPES: Record<keyof SyntaxRoles, string[]> = {
   keyword: ["keyword", "storage", "keyword.operator", "entity.name.tag"],
@@ -60,6 +73,7 @@ export function textMateTheme(
     colors: {
       "editor.foreground": page.foreground,
       "editor.background": page.background,
+      [MODIFIED]: PIERRE_MODIFIED[scheme],
     },
     tokenColors: [
       ...(Object.keys(SCOPES) as (keyof SyntaxRoles)[]).map((role) => ({
@@ -422,7 +436,7 @@ const PIERRE: Rule[] = [
 /**
  * The syntax of one side of the library's own palettes: pierre's for that side, held to the floor.
  * pierre takes a diff's green and red from the theme, or else its own brighter pair, so the
- * palette's, which are pierre's, go in too.
+ * palette's, which are pierre's, go in too, and the blue of a changed file's icon with them.
  */
 export function pierreSyntax(
   name: string,
@@ -440,6 +454,7 @@ export function pierreSyntax(
       "editor.background": page.background,
       "gitDecoration.addedResourceForeground": page["diff-addition"],
       "gitDecoration.deletedResourceForeground": page["diff-deletion"],
+      [MODIFIED]: PIERRE_MODIFIED[scheme],
     },
     tokenColors: PIERRE.map(([light, dark, scopes, fontStyle]) => {
       const foreground = scheme === "light" ? light : dark;
@@ -454,6 +469,8 @@ export function pierreSyntax(
 
 /** WCAG AA for text, which code is at its size. */
 const TEXT = 4.5;
+/** And for an icon. */
+const MARK = 3;
 
 /** Steps a syntax theme's colours to where they read on one palette's grounds. */
 export interface SyntaxInk {
@@ -461,6 +478,26 @@ export interface SyntaxInk {
   readonly grounds: string;
   /** The colour, stepped as far as it has to be, or as written where it holds. */
   readonly of: (colour: string) => string;
+  /** The same for the colour of an icon in a file's header, held to 3:1 on a block and the page. */
+  readonly mark: (colour: string) => string;
+}
+
+/** Steps a colour until `holds`, each once. */
+function stepper(
+  scheme: ColorScheme,
+  holds: (lab: Lab) => boolean,
+): (colour: string) => string {
+  const stepped = new Map<string, string>();
+  return (colour) => {
+    let ink = stepped.get(colour);
+    if (ink === undefined) {
+      const held = settled(colour, scheme, holds);
+      // In hex, as the highlighter that reads a syntax theme takes it.
+      ink = held === colour ? colour : hexOf(srgb(labOfValue(held)));
+      stepped.set(colour, ink);
+    }
+    return ink;
+  };
 }
 
 /**
@@ -502,20 +539,10 @@ export function syntaxInk(
     ...(scheme === "dark" ? [groove] : []),
     ...changedGrounds(tokens, scheme),
   ];
-  const holds = reads(TEXT, grounds);
-  const stepped = new Map<string, string>();
   return {
     grounds: grounds.map((ground) => hexOf(srgb(ground)).slice(1)).join(""),
-    of: (colour) => {
-      let ink = stepped.get(colour);
-      if (ink === undefined) {
-        const held = settled(colour, scheme, holds);
-        // In hex, as the highlighter that reads a syntax theme takes it.
-        ink = held === colour ? colour : hexOf(srgb(labOfValue(held)));
-        stepped.set(colour, ink);
-      }
-      return ink;
-    },
+    of: stepper(scheme, reads(TEXT, grounds)),
+    mark: stepper(scheme, reads(MARK, [block, paper])),
   };
 }
 
@@ -525,13 +552,24 @@ interface SyntaxRule {
   settings?: { foreground?: string; background?: string; fontStyle?: string };
 }
 
+/** A plain hex colour in its six digits, and nothing for any other. */
+function plainHex(colour: string | undefined): string | undefined {
+  const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(colour ?? "")?.[1];
+  if (hex === undefined) return undefined;
+  return `#${hex.length === 3 ? hex.replace(/./g, "$&$&") : hex}`;
+}
+
 /**
  * `theme` with each of its colours as `ink` gives it, under `name`. A colour that brings a ground of
- * its own is left as it is, as is what is no plain hex colour.
+ * its own is left as it is, as is what is no plain hex colour. What pierre draws the icon of a
+ * changed file in is held as well: the colour the theme names for it, or else its terminal's blue,
+ * as pierre picks it.
  */
 export function settledSyntax<
   T extends {
     name?: string;
+    type?: string;
+    colors?: Readonly<Record<string, string | undefined>>;
     tokenColors?: readonly SyntaxRule[];
     /** Where shiki keeps the rules of a theme it has read. */
     settings?: readonly SyntaxRule[];
@@ -539,17 +577,22 @@ export function settledSyntax<
 >(theme: T, ink: SyntaxInk, name = theme.name): T {
   const held = (rule: SyntaxRule): SyntaxRule => {
     const { foreground, background } = rule.settings ?? {};
-    const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(foreground ?? "")?.[1];
+    const hex = plainHex(foreground);
     if (hex === undefined || background !== undefined) return rule;
-    const full = hex.length === 3 ? hex.replace(/./g, "$&$&") : hex;
-    return {
-      ...rule,
-      settings: { ...rule.settings, foreground: ink.of(`#${full}`) },
-    };
+    return { ...rule, settings: { ...rule.settings, foreground: ink.of(hex) } };
   };
+  const modified =
+    theme.colors?.[MODIFIED] ??
+    theme.colors?.["terminal.ansiBlue"] ??
+    PIERRE_MODIFIED[theme.type === "light" ? "light" : "dark"];
+  const hex = plainHex(modified);
   return {
     ...theme,
     name,
+    colors: {
+      ...theme.colors,
+      [MODIFIED]: hex === undefined ? modified : ink.mark(hex),
+    },
     ...(theme.tokenColors && { tokenColors: theme.tokenColors.map(held) }),
     ...(theme.settings && { settings: theme.settings.map(held) }),
   };

@@ -84,6 +84,8 @@ export interface TextMateTheme {
     "gitDecoration.addedResourceForeground"?: string;
     /** What pierre tints a deleted line from; absent, a red of its own. */
     "gitDecoration.deletedResourceForeground"?: string;
+    /** What pierre draws the icon of a changed file in; absent, a blue of its own. */
+    "gitDecoration.modifiedResourceForeground"?: string;
   };
   tokenColors: {
     scope: string[];
