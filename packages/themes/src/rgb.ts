@@ -33,12 +33,12 @@ export function srgb(lab: Lab): Rgb {
   return linearSrgb(lab).map(encode) as Rgb;
 }
 
-/** sRGB bytes as OKLab, through CSS Color 4's matrices. */
 /** As `#rrggbb`. */
 export function hexOf(rgb: Rgb): string {
   return `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 }
 
+/** sRGB bytes as OKLab, through CSS Color 4's matrices. */
 export function labOf(rgb: Rgb): Lab {
   const [r, g, b] = rgb.map((v) => {
     const s = v / 255;
