@@ -1,4 +1,5 @@
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
+import { ToggleGroup } from "radix-ui";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   Dialog,
@@ -19,6 +20,7 @@ import {
 import {
   Toolbar,
   ToolbarButton,
+  ToolbarGroup,
   ToolbarOverflow,
 } from "../src/components/toolbar.tsx";
 import {
@@ -230,6 +232,130 @@ describe("what counts as a press (UI-606)", () => {
     act(() => named(document, "Archive").focus());
     expect(heard).toEqual(["false"]);
     expect(node).toBe(named(document, "Archive"));
+  });
+});
+
+/** A whole press as a browser sends it, the focus it brings with it: a finger's comes once it lifts. */
+function pressAndFocus(el: HTMLElement, pointerType: string) {
+  const at = { pointerType, button: 0, pointerId: 1, detail: 1 };
+  const compat = () => {
+    fireEvent.mouseDown(el, at);
+    act(() => el.focus());
+  };
+  fireEvent.pointerDown(el, at);
+  if (pointerType === "mouse") compat();
+  fireEvent.pointerUp(el, at);
+  if (pointerType === "touch") compat();
+  fireEvent.mouseUp(el, at);
+  fireEvent.click(el, at);
+}
+
+/** Tab, or Shift+Tab: the key, then the focus to the next stop, as a browser moves it. */
+function tab(back = false) {
+  const from = document.activeElement as HTMLElement;
+  fireEvent.keyDown(from, { key: "Tab", shiftKey: back });
+  // Read once the key has been heard: a group takes itself out of the way of a Shift+Tab.
+  const all = [...document.querySelectorAll<HTMLElement>("*")];
+  const stops = all.filter((el) => el === from || el.tabIndex >= 0);
+  const next = stops[stops.indexOf(from) + (back ? -1 : 1)];
+  act(() => next?.focus());
+}
+
+const NAMES = ["One", "Two", "Three"];
+
+// Out of a Toolbar, which keeps its stop on its buttons, a group is a stop itself: Radix hands the
+// focus on from it, unless the last one there came from a press, which it learns as the focus
+// passes it on its way up.
+describe.each([
+  {
+    of: "a ToggleGroup",
+    group: (
+      <ToggleGroup.Root type="single" defaultValue="One">
+        {NAMES.map((name) => (
+          <Tooltip key={name}>
+            <TooltipTrigger asChild>
+              <ToggleGroup.Item value={name}>{name}</ToggleGroup.Item>
+            </TooltipTrigger>
+            <TooltipContent>{`${name} tip`}</TooltipContent>
+          </Tooltip>
+        ))}
+      </ToggleGroup.Root>
+    ),
+  },
+  {
+    of: "a ToolbarGroup with a selection",
+    group: (
+      <ToolbarGroup label="Align" selection="single" defaultValue="One">
+        {NAMES.map((name) => (
+          <ToolbarButton
+            key={name}
+            value={name}
+            aria-label={name}
+            tooltip={`${name} tip`}
+          >
+            <svg aria-hidden />
+          </ToolbarButton>
+        ))}
+      </ToolbarGroup>
+    ),
+  },
+])("the items of $of, each with a tooltip (UI-606)", ({ group }) => {
+  it.each(["touch", "mouse"])(
+    "have the focus back, and the arrows, after a %s pressed one and Tab left and returned",
+    async (pointerType) => {
+      render(
+        <TooltipProvider>
+          <button type="button">Before</button>
+          {group}
+        </TooltipProvider>,
+      );
+      pressAndFocus(named(document, "Two"), pointerType);
+      expect(document.activeElement).toBe(named(document, "Two"));
+      expect(shown(document)).toEqual([]);
+
+      tab(true);
+      expect(document.activeElement).toBe(named(document, "Before"));
+      tab();
+      expect(document.activeElement).toBe(named(document, "Two"));
+      expect(shown(document)).toEqual(["Two tip"]);
+
+      key(named(document, "Two"), "ArrowRight");
+      await waitFor(() =>
+        expect(document.activeElement).toBe(named(document, "Three")),
+      );
+    },
+  );
+});
+
+describe("the focus a press brought (UI-606)", () => {
+  it.each([
+    [
+      "a tooltip's",
+      <Tooltip key="tip">
+        <TooltipTrigger>Alice</TooltipTrigger>
+        <TooltipContent>Alice, away</TooltipContent>
+      </Tooltip>,
+    ],
+    [
+      "a HoverCard's",
+      <HoverCard key="card">
+        <HoverCardTrigger href="#alice">Alice</HoverCardTrigger>
+        <HoverCardContent>Alice, away</HoverCardContent>
+      </HoverCard>,
+    ],
+  ])("passes %s trigger as it came, for what is around it", (_, part) => {
+    const heard: boolean[] = [];
+    render(
+      <TooltipProvider>
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: it only listens */}
+        <div onFocus={(event) => heard.push(event.defaultPrevented)}>
+          {part}
+        </div>
+      </TooltipProvider>,
+    );
+    press(document.body, "touch");
+    act(() => named(document, "Alice").focus());
+    expect(heard).toEqual([false]);
   });
 });
 
