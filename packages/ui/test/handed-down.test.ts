@@ -55,6 +55,9 @@ it("holds what the lint asks of a skin to what the looks do themselves", () => {
     ".orz-save-bar",
     ".orz-sonner-toast",
     ".orz-ansi-view-fence",
+    // A tree with no frame round it is a block of its own, by an attribute, which the lint takes for
+    // a moment's too.
+    ".orz-json-view",
   ]);
 });
 
@@ -121,6 +124,8 @@ it("leaves out the looks that set a token to draw themselves", () => {
     "tree",
     // Its tooltip is a popover's colour, with nothing drawn on a ground in it.
     "chart",
+    // Read-only, its words are the quiet ones.
+    "code-editor",
     "markdown-editor",
   ]);
 });

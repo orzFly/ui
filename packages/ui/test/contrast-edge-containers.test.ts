@@ -10,6 +10,8 @@ import { compiledParts } from "./compiled-selectors.ts";
 const LOOKS = compiledParts();
 
 const EDGED: [look: string, part: string, line: string][] = [
+  ["ansi-view", "ansi-view", "border"],
+  ["ansi-view", "ansi-lid", "border-bottom"],
   ["banner", "banner", "border-bottom"],
   ["board", "board-column", "border"],
   ["board", "board-placeholder", "border"],
@@ -21,6 +23,17 @@ const EDGED: [look: string, part: string, line: string][] = [
   ["frame", "frame", "border"],
   ["frame", "frame-bar--side-top", "border-bottom"],
   ["frame", "frame-bar--side-bottom", "border-top"],
+  ["hex", "hex", "border"],
+  ["hex", "hex-header", "border-bottom"],
+  ["hex", "hex-status", "border-top"],
+  ["hex-inspector", "hex-inspector", "border"],
+  ["hex-inspector", "hex-inspector-list", "border"],
+  ["json-view", "json-view-content", "border"],
+  ["json-view", "json-view-value-box", "border"],
+  ["json-view", "json-view-key", "border"],
+  ["json-view", "json-warning", "border-bottom"],
+  ["markdown", "markdown", "border"],
+  ["markdown", "markdown-frontmatter", "border"],
   ["nav-list", "nav-list-link", "border"],
   ["nav-list", "nav-list-group-row", "border"],
   ["nav-list", "nav-list-group-toggle", "border"],

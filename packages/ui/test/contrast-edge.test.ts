@@ -10,10 +10,12 @@ import { compiledParts } from "./compiled-selectors.ts";
 const LOOKS = compiledParts();
 
 const EDGED: [look: string, parts: string[]][] = [
+  ["ansi-view", ["ansi-search"]],
   ["avatar", ["avatar--shape-circle", "avatar--shape-square"]],
   ["badge", ["badge"]],
   ["button", ["button"]],
   ["checkbox", ["checkbox", "checkbox-mark"]],
+  ["code-editor", ["code-editor--variant-field"]],
   ["color-picker", ["color-picker-chip"]],
   ["dialog", ["dialog-content"]],
   [
@@ -33,6 +35,7 @@ const EDGED: [look: string, parts: string[]][] = [
   ["meter", ["meter"]],
   ["number-input", ["number-input"]],
   ["password-input", ["password-input"]],
+  ["patch-view", ["patch-view-series"]],
   ["popover", ["popover-content"]],
   ["query-box", ["query-box-panel", "highlighted-input"]],
   ["radio-group", ["radio-group-item", "radio-group-indicator"]],
@@ -83,6 +86,8 @@ describe("in a contrast theme", () => {
     ["filter-menu", "filter-menu-submenu-action"],
     ["query-box", "query-box-option"],
     ["select", "select-item"],
+    // No row, but as an edge would take room on its line, it is outlined too.
+    ["staged-token", "staged-token"],
   ])("a lit row of %s's is outlined", (look, part) => {
     expect(
       rulesOf(LOOKS.get(`${look}.css`) ?? "").some(
@@ -101,6 +106,8 @@ describe("in a contrast theme", () => {
     ["media-controls", "media-marker", "canvastext"],
     // Its letters are set in the ink of marked text there, whatever their look says.
     ["matched-text", "matched-text-mark", "mark"],
+    // So are a log's, whose current match is in the theme's colour for what is selected.
+    ["ansi-view", "ansi-view-run", "mark"],
   ])("%s fills %s in a colour of the theme's", (look, part, colour) => {
     expect(
       rulesOf(LOOKS.get(`${look}.css`) ?? "").some(
