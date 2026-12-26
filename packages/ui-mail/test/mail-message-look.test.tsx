@@ -6,6 +6,7 @@ import {
   partCascaded,
   partDeclaration,
   partDeclarations,
+  partPx,
   readLooks,
 } from "../../ui/test/part-css.ts";
 import { MailMessage } from "../src/index.ts";
@@ -161,6 +162,20 @@ describe("a message", () => {
     );
     fireEvent.click(details);
     expect(partCascaded(details, "color")).toBe("var(--orz-foreground)");
+  });
+
+  it("holds Details off the recipients by more than its focus ring reaches", async () => {
+    await drawn(FULL, "orz-mail-message-header");
+    const details = screen.getByRole("button", { name: "Details" });
+    expect(partCascaded(details, "margin-left")).toBeUndefined();
+    const reach =
+      partPx(details, "outline-width", { focusVisible: true }) +
+      partPx(details, "outline-offset", { focusVisible: true });
+    const line = details.parentElement as Element;
+    expect(partPx(line, "gap")).toBeGreaterThan(reach);
+    // With no one to stand after, it starts the line.
+    details.previousElementSibling?.remove();
+    expect(partCascaded(details, "margin-left")).not.toBeUndefined();
   });
 
   it("keeps a body's lines, its scroll and the icon's size with its look off", async () => {
