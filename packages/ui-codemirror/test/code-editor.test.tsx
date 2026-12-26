@@ -227,19 +227,36 @@ describe("CodeEditor's shell", () => {
   it("is framed as a field, and has no frame of its own as a document", () => {
     const field = hostOf({});
     expect(readPart(field, "code-editor")).toEqual({ variant: "field" });
-    expect(partPx(field, "border-width")).toBe(1);
-    expect(partCascaded(field, "background-color")).toContain(
-      "--orz-color-field",
+    // The rim is a ring, which takes no room, and nothing in the well moves as it is ringed.
+    expect(partCascaded(field, "--tw-inset-ring-shadow")).toMatch(
+      /^inset 0 0 0 1px /,
     );
+    expect(partCascaded(field, "background-color")).toBe(
+      "var(--orz-color-field)",
+    );
+    expect(partCascaded(field, "outline-width")).toBeUndefined();
+    field.setAttribute("data-focus-within", "");
+    expect(partCascaded(field, "background-color")).toBe(
+      "var(--orz-field-typing)",
+    );
+    expect(partCascaded(field, "outline-width")).toBe("var(--orz-focus-width)");
     const document = hostOf({ variant: "document" });
     expect(readPart(document, "code-editor")).toEqual({ variant: "document" });
-    expect(partCascaded(document, "border-width")).toBeUndefined();
+    expect(partCascaded(document, "--tw-inset-ring-shadow")).toBeUndefined();
     expect(partCascaded(document, "background-color")).toBe("#0000");
   });
 
-  it("fades read-only", () => {
-    expect(partCascaded(hostOf({}), "opacity")).toBeUndefined();
-    expect(partCascaded(hostOf({ readOnly: true }), "opacity")).toBe(".5");
+  // At half strength the words read at 2.3:1.
+  it("sets its words in the quiet ink read-only, at full strength", () => {
+    expect(partCascaded(hostOf({}), "--orz-foreground")).toBeUndefined();
+    const off = hostOf({ readOnly: true });
+    expect(partCascaded(off, "--orz-foreground")).toBe(
+      "var(--orz-muted-foreground)",
+    );
+    expect(partCascaded(off, "opacity")).toBeUndefined();
+    expect(partCascaded(off, "--tw-inset-ring-color")).toBe(
+      "var(--orz-color-hairline)",
+    );
   });
 
   // The list opens inside the shell and its theme reads the row's height,

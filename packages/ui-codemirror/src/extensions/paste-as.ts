@@ -478,7 +478,7 @@ const formsTheme = EditorView.theme({
     display: "flex",
     paddingRight: "0.25rem",
     marginRight: "0.125rem",
-    borderRight: "1px solid var(--orz-border)",
+    borderRight: "1px solid var(--orz-color-hairline)",
   },
   // The line before the offer stands in the gap, so a row of its own, on a
   // phone, starts with none: there it falls outside the toolbar.
@@ -488,7 +488,7 @@ const formsTheme = EditorView.theme({
     display: "flex",
     marginLeft: "-0.25rem",
     paddingLeft: "calc(0.25rem - 1px)",
-    borderLeft: "1px solid var(--orz-border)",
+    borderLeft: "1px solid var(--orz-color-hairline)",
   },
   ".cm-paste-forms[hidden]": { display: "none" },
 });

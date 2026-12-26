@@ -1,9 +1,10 @@
-/* An editor's default look: Textarea's well as a `field`, and nothing round it as a `document`,
-   which fills a pane that draws the edges. Its text is 16px below `md` and on touch, and that is
+/* An editor's default look: Textarea's well as a `field` (`field-well`), ringed while anything in it
+   has the focus, and nothing round it as a `document`, which fills a pane that draws the edges. Its
+   text is 16px below `md` and on touch, and that is
    not cosmetic: iOS zooms the page into a focused field set any smaller, a tablet's at `md` and up
-   too, and a read-only editor still takes the focus and the keyboard. Read-only, it fades. The
-   well names its shadow by the token: the `shadow-sunken` utility reads variables it does not
-   register, which this package's build has no other rule to do for it.
+   too, and a read-only editor still takes the focus and the keyboard. Read-only, its words are in
+   the quiet ink, which reads at 4.5:1 where the whole at half strength fell to 2.3, and its rim is a
+   hairline that the pointer leaves alone; what a language colours keeps its colours.
 
    What is typed is drawn by CodeMirror's themes, in no layer, which no rule here beats, so the look
    reaches the text through custom properties the themes read. Code's own type is set so, in an
@@ -21,6 +22,8 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
+@reference "../../../ui/src/css/shared/field.css";
 
 @layer orz.default {
   .orz-code-editor {
@@ -30,10 +33,16 @@
     --orz-cm-leading: initial;
   }
   .orz-code-editor--variant-field {
-    @apply rounded-frame border border-input bg-field shadow-(--orz-shadow-sunken) focus-within:focus-ring;
+    @apply field-well;
+  }
+  .orz-code-editor--variant-field[data-read-only] {
+    @apply inset-ring-hairline hover:inset-ring-hairline;
+  }
+  .orz-code-editor--variant-field:focus-within {
+    @apply field-typing;
   }
   .orz-code-editor[data-read-only] {
-    @apply opacity-50;
+    --orz-foreground: var(--orz-muted-foreground);
   }
 
   .orz-code-editor .cm-code {

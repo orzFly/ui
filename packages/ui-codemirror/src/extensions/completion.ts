@@ -179,8 +179,8 @@ export const completionRowClass = {
  * The list and its rows are drawn as a menu's are (`DropdownMenu`, a
  * `QueryBox`'s suggestions): the list inset from its frame, rows at the row
  * token's height and the item radius, and the picked row in the highlight fill
- * with the state cue, a fill alone being barely off the popover in a light
- * palette. What only a coarse pointer changes comes from the editor's shell
+ * with the ring of a row the keys are on, which here they always are: Enter
+ * takes it from the text, and a fill alone is barely off the popover. What only a coarse pointer changes comes from the editor's shell
  * (`code-editor.base.css`), as no `touch` variant reaches a theme.
  *
  * The package's own rows, a command and a tag, draw no type icon: a label
@@ -193,8 +193,8 @@ export const completionRowClass = {
  */
 export const completionTheme = EditorView.theme({
   ".cm-tooltip.cm-tooltip-autocomplete": {
-    border: "1px solid var(--orz-border)",
-    borderRadius: "min(var(--orz-radius-overlay), 0.5rem)",
+    border: "none",
+    borderRadius: "var(--orz-radius-overlay)",
     backgroundColor: "var(--orz-popover)",
     color: "var(--orz-popover-foreground)",
     "--orz-muted-foreground": "var(--orz-muted-foreground-raised)",
@@ -208,7 +208,9 @@ export const completionTheme = EditorView.theme({
   // shorter selector.
   ".cm-tooltip.cm-tooltip-autocomplete > ul": {
     maxHeight: "16rem",
-    padding: "0.25rem",
+    padding: "var(--orz-spacing-lip)",
+    // A picked row brought into view keeps the room at the list's end.
+    scrollPaddingBlock: "var(--orz-spacing-lip)",
     fontFamily: "inherit",
     fontSize: "var(--orz-text-ui)",
   },
@@ -223,23 +225,24 @@ export const completionTheme = EditorView.theme({
     display: "flex",
     margin: "0",
     alignItems: "baseline",
-    gap: "0.5rem",
+    gap: "0.5625rem",
     minHeight: "var(--orz-completion-row, var(--orz-spacing-row))",
     padding:
-      "max(0px, (var(--orz-completion-row, var(--orz-spacing-row)) - var(--orz-text-ui--line-height)) / 2) 0.5rem",
+      "max(0px, (var(--orz-completion-row, var(--orz-spacing-row)) - var(--orz-text-ui--line-height)) / 2) 0.5625rem",
     borderRadius: "var(--orz-radius-item)",
     lineHeight: "var(--orz-text-ui--line-height)",
   },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
     backgroundColor: "var(--orz-color-highlight)",
     color: "var(--orz-foreground)",
-    backgroundImage: "var(--orz-state-cue)",
-    backgroundPosition: "left center",
-    backgroundSize: "2px 50%",
-    backgroundRepeat: "no-repeat",
+    outline: "var(--orz-focus-width) var(--orz-focus-style) var(--orz-ring)",
+    outlineOffset: "calc(-1 * var(--orz-focus-width))",
+  },
+  "@media (forced-colors: active)": {
+    ".cm-tooltip.cm-tooltip-autocomplete": { border: "1px solid" },
   },
   // Pointing at a row shows it can be clicked; Enter still takes the picked
-  // one, which alone has the cue.
+  // one, which alone has the ring.
   "@media (hover: hover)": {
     ".cm-tooltip.cm-tooltip-autocomplete > ul > li:not([aria-selected]):hover":
       {

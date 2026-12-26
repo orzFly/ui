@@ -120,7 +120,8 @@ export const Document: Story = {
 export const ReadOnly: Story = {
   args: {
     readOnly: true,
-    initialValue: "This editor takes no input.\nIts host is dimmed.",
+    initialValue:
+      "This editor takes no input.\nIts words are quiet and its rim is faint.",
   },
 };
 
