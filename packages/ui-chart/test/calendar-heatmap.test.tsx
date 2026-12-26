@@ -77,17 +77,17 @@ describe("CalendarHeatmap", () => {
     expect(cell(sunday, 4).style.gridRow).toBe("2");
   });
 
-  it("draws each day at its level, a day of none hollow and one not known as nothing", () => {
+  it("draws each day at its level, a day of none as a pit and one not known as nothing", () => {
     const { container } = draw();
     const drawnAs = (i: number) => [
       cell(container, i).dataset.shade,
       partCascaded(cell(container, i), "background-color"),
-      partCascaded(cell(container, i), "border-width"),
+      partCascaded(cell(container, i), "--tw-shadow") !== undefined,
     ];
-    expect(drawnAs(0)).toEqual(["30", mixed(30), undefined]);
-    expect(drawnAs(6)).toEqual(["100", mixed(100), undefined]);
-    expect(drawnAs(8)).toEqual(["0", undefined, "1px"]);
-    expect(drawnAs(10)).toEqual([undefined, undefined, undefined]);
+    expect(drawnAs(0)).toEqual(["30", mixed(30), false]);
+    expect(drawnAs(6)).toEqual(["100", mixed(100), false]);
+    expect(drawnAs(8)).toEqual(["0", "var(--orz-color-groove)", true]);
+    expect(drawnAs(10)).toEqual([undefined, undefined, false]);
   });
 
   it("draws each of the shares a level can take, in a cell as in the legend", () => {

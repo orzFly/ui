@@ -35,6 +35,12 @@ const HTML = mail(
   "",
   '<p>x<img src="https://example.com/pixel.gif"></p>',
 );
+const FLOWED = mail(
+  "From: noreply@example.com",
+  "Content-Type: text/plain; charset=utf-8; format=flowed",
+  "",
+  "A line of words.",
+);
 const EMPTY = mail("From: noreply@example.com", "", "");
 const NONE = "not a message at all";
 
@@ -99,11 +105,24 @@ describe("in a markdown document", () => {
 });
 
 describe("a message", () => {
-  it("puts its date under the sender on a phone, and at their line's end beside them", async () => {
+  // By the byline's own width: a reading pane may be a phone's on a wide screen.
+  it("puts its date at the end of the sender's line, and under them where the byline is narrow", async () => {
     const date = await drawn(FULL, "orz-mail-message-date");
-    expect(partCascaded(date, "flex-basis")).toBe("100%");
-    expect(partCascaded(date, "flex-basis", { width: "sm" })).toBe("auto");
-    expect(partCascaded(date, "margin-left", { width: "sm" })).toBe("auto");
+    const line = date.parentElement as Element;
+    const narrow = { container: { "mail-byline": 20 } };
+    expect(partCascaded(date, "margin-left")).toBe("auto");
+    expect(partCascaded(date, "flex-basis")).toBe("auto");
+    expect(partCascaded(line, "flex-wrap")).toBeUndefined();
+    expect(partCascaded(date, "flex-basis", narrow)).toBe("100%");
+    expect(partCascaded(date, "margin-left", narrow)).toBe("0");
+    expect(partCascaded(line, "flex-wrap", narrow)).toBe("wrap");
+  });
+
+  it("sets a flowed body as prose in the text's own face, and one as sent in monospace", async () => {
+    const flowed = await drawn(FLOWED, "orz-mail-message-flowed");
+    expect(partCascaded(flowed, "font-family")).toBeUndefined();
+    const sent = await drawn(FULL, "orz-mail-message-plain-text");
+    expect(partCascaded(sent, "font-family")).toContain("--orz-font-mono");
   });
 
   it("cuts a sender and the recipients at the end of their line, its look on or off", async () => {

@@ -1,12 +1,22 @@
 /* A picture's place draws nothing of its own while it waits, the skeleton being its look, nor once
-   the picture is there. One whose picture failed is framed, so the room it keeps reads as a
-   picture's: an outline, drawn inside its edge, which takes no room. */
+   the picture is there. One whose picture failed is the hollow the picture would have filled, with
+   the browser's words for it in the quiet ink at its corner, so the room it keeps reads as a
+   picture's. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
 
 @layer orz.default {
+  .orz-image-place {
+    @apply rounded-item;
+  }
   .orz-image-place[data-state="failed"] {
-    @apply rounded-item outline-1 outline-border -outline-offset-1;
+    @apply contrast-edge bg-groove text-ui-sm text-muted-foreground shadow-groove;
+  }
+  @container style(--orz-image-place-failed: 1) {
+    .orz-image-place > :not(svg) {
+      @apply px-3 py-2.5;
+    }
   }
 }

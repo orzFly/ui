@@ -197,8 +197,11 @@ export function CategoryChart<Row>({
       data-faded={loading && drawn ? "" : undefined}
       {...props}
       className={clsx(partClass("category-chart"), className)}
-      // A row a line and 0.75rem, in the chart's own type.
-      style={{ height: `calc(${rows} * (1lh + 0.75rem))`, ...style }}
+      // A row a line and 0.75rem, in the chart's own type, and the room its look puts round them.
+      style={{
+        height: `calc(${rows} * (1lh + 0.75rem) + var(--orz-category-chart-edge, 0px))`,
+        ...style,
+      }}
     >
       {/* The pointer, the finger and the keys read the SVG inside, which is the image and takes
           the focus; they are caught here, around what recharts draws. */}

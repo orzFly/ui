@@ -7,8 +7,10 @@
 
    Where a picture the app left out would be, the frame is dashed, since a node's own box is solid.
 
-   A source that does not parse has the parser's complaint over it, ruled off from it; in a
-   comparison's side, which has no edge to rule from, it stands in the side's own room. The source as
+   A source that does not parse has the parser's complaint over it, a strip in the danger ink on a
+   tint of its own, which parts it from the source with no rule. In the viewer it runs across the pane, its
+   words under the title bar's (`--orz-content-inset`); in a comparison's side the complaint is the words
+   alone, in the side's own room. The source as
    written, where no code view was given for it, takes back what a page gives a `pre` and a `code`: a
    markdown document pads them on a ground of their own. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
@@ -58,7 +60,12 @@
   }
 
   .orz-mermaid-error {
-    @apply m-0 border-b px-3 py-1 text-ui-sm break-words text-destructive-ink;
+    background-color: color-mix(
+      in oklab,
+      var(--orz-destructive) 8%,
+      var(--orz-card)
+    );
+    @apply m-0 px-[var(--orz-content-inset,0.75rem)] py-1.5 text-ui-sm break-words text-destructive-ink forced-colors:border-b;
   }
 
   .orz-mermaid-source {
@@ -78,6 +85,6 @@
 
 @layer orz.context {
   .orz-mermaid-side-failed > .orz-mermaid-error {
-    @apply border-b-0 px-0;
+    @apply bg-transparent p-0 forced-colors:border-b-0;
   }
 }

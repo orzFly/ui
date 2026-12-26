@@ -58,6 +58,7 @@
   }
   :is(.orz-compare-box, .orz-compare-picture) > :is(img, svg) {
     display: block;
+    padding: var(--orz-compare-picture-room, 0);
     width: 100%;
     max-width: none;
     height: var(--orz-compare-picture-height);

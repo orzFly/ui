@@ -14,8 +14,8 @@ const NAME = partClass("attachment-mark-name");
 const PENDING = partClass("attachment-mark-pending");
 
 /**
- * A file a document names but cannot open, in a dashed box: its icon, its name, and the word that
- * says why.
+ * A file a document names but cannot open, in a hollow in the line: its icon, its name, and the word
+ * that says why.
  */
 function UnopenableMark({
   icon: Icon,

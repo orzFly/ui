@@ -617,7 +617,7 @@ describe("MediaCompare modes", () => {
       ],
       blend: undefined,
       isolation: undefined,
-      ground: undefined,
+      ground: "var(--orz-color-groove)",
       checker: true,
       picture: undefined,
     });
@@ -677,11 +677,9 @@ const labelOf = (which: "before" | "after", scope: ParentNode = document) =>
 const layerOf = (which: "before" | "after") =>
   document.querySelector<HTMLElement>(sel(`orz-compare-layer--side-${which}`));
 
-/** What the cascade gives a layer, or the colour of the strip along a stage's top. */
+/** What the cascade gives a layer. */
 const layerDraws = (which: "before" | "after", property: string) =>
   partCascaded(layerOf(which) as Element, property);
-const strip = (at: Element | null) =>
-  partCascaded(at as Element, "background-color", { pseudo: "::before" });
 
 const rect = (top: number) =>
   DOMRect.fromRect({ x: 0, y: top, width: 100, height: 100 });
@@ -720,7 +718,6 @@ describe("MediaCompare solo", () => {
     expect(layerDraws("before", "opacity")).toBe("0");
     expect(layerOf("after")?.hasAttribute("aria-hidden")).toBe(false);
     expect(layerOf("after")?.hasAttribute("inert")).toBe(false);
-    expect(strip(stage)).toBe("var(--orz-diff-addition)");
     expect(labelOf("after").getAttribute("aria-pressed")).toBe("true");
     expect(labelOf("before").getAttribute("aria-pressed")).toBe("false");
     expect(mode("Side by side").getAttribute("aria-pressed")).toBe("true");
@@ -744,7 +741,6 @@ describe("MediaCompare solo", () => {
     expect(layerOf("after")?.hasAttribute("inert")).toBe(true);
     expect(labelOf("before").getAttribute("aria-pressed")).toBe("true");
     expect(labelOf("after").getAttribute("aria-pressed")).toBe("false");
-    expect(strip(stage)).toBe("var(--orz-diff-deletion)");
   });
 
   it("draws nothing of swipe while alone, and keeps its split for after", () => {
@@ -778,7 +774,7 @@ describe("MediaCompare solo", () => {
     expect(screen.queryByText("Unchanged pixels are black.")).toBeNull();
     expect(
       partCascaded(slot("compare-stage") as Element, "background-color"),
-    ).toBeUndefined();
+    ).toBe("var(--orz-color-groove)");
     expect(layerDraws("after", "mix-blend-mode")).toBeUndefined();
   });
 
@@ -901,7 +897,17 @@ describe("MediaCompare solo", () => {
           {} as IntersectionObserver,
         ),
       );
+    // Cut at its side, on a page that scrolls across, it is not stuck.
+    expect(observer?.options?.rootMargin).toBe("0px 9999px");
+    // Before it is told, too, no label lies on the picture with nothing under it.
+    const under = { pseudo: "::before" } as const;
+    expect(partCascaded(row, "background-color", under)).toBe(
+      "var(--orz-background)",
+    );
     report(0.5);
+    expect(partCascaded(row, "background-color", under)).toBe(
+      "var(--orz-popover)",
+    );
     expect(row.hasAttribute("data-stuck")).toBe(true);
     report(1);
     expect(row.hasAttribute("data-stuck")).toBe(false);

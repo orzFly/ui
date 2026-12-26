@@ -7,8 +7,8 @@ import { BAR_GAP, barWidth } from "./bar-shape.tsx";
 import type { RowGeometry } from "./geometry.tsx";
 
 /**
- * The bucket read on a chart of bars, behind them: the accent across its column, and a 2px
- * stub in the ink under the 0 line as wide as the bar, a second cue where the accent barely
+ * The bucket read on a chart of bars, behind them: a lit row's fill down its column, and a 2px
+ * stub in the ink under the 0 line as wide as the bar, a second cue where the fill barely
  * parts from the surface.
  */
 export function BandCue({
@@ -57,7 +57,7 @@ export function BandCue({
   );
 }
 
-/** The row read on a chart of lines or areas, over them: a line down it in the ink at 45%. */
+/** The row read on a chart of lines or areas, over them: a line down it. */
 export function LineCue({
   geometry,
   index,
@@ -116,9 +116,12 @@ export function ActiveDot({
   );
 }
 
+/** How far the row's cue reaches past the chart's two ends, in the room its look leaves there. */
+const ROW_CUE_PAST = 4;
+
 /**
- * The row read on a chart of categories, behind its bar: the accent from the name to the value,
- * which stays inside it.
+ * The row read on a chart of categories, behind its bar: a lit row's fill from the name to the value,
+ * which stays inside it, and a little past both ends, so the words do not touch its edge.
  */
 export function RowCue({
   top,
@@ -136,9 +139,9 @@ export function RowCue({
       // As the band's is.
       fill="none"
       aria-hidden
-      x={0.5}
+      x={-ROW_CUE_PAST}
       y={Math.round(top) + 0.5}
-      width={Math.max(0, right - 1)}
+      width={Math.max(0, right + 2 * ROW_CUE_PAST)}
       height={Math.max(0, Math.round(height) - 1)}
       className={partClass("chart-row-cue")}
     />

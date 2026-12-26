@@ -354,18 +354,9 @@ describe("ContentCollapse", () => {
     expect(partCascaded(foot, "min-height", { touch: true })).toBe(
       "calc(var(--orz-spacing-touch) + var(--orz-spacing-lip))",
     );
-    for (const property of ["outline-width", "outline-offset"])
-      expect(
-        partCascaded(foot, property, { focusVisible: true }),
-        property,
-      ).toBe(
-        drawn("frame-bar", "focus-visible:focus-ring-inset", property, {
-          focusVisible: true,
-        }),
-      );
   });
 
-  it("draws the bar as the groove at the block's foot, a key under the pointer", () => {
+  it("draws the bar as the groove at the block's foot, with a key round its words under the pointer", () => {
     draw({ collapse: true });
     const foot = bar() as Element;
     expect(partCascaded(foot, "background-color")).toBe(
@@ -375,13 +366,21 @@ describe("ContentCollapse", () => {
       "var(--orz-color-groove)",
     );
     expect(partCascaded(foot, "border-top-width")).toBeUndefined();
+    // The key is under the words, clear of the lip that parts it from the block.
+    const key = { pseudo: "::after" } as const;
+    expect(partCascaded(foot, "isolation")).toBe("isolate");
+    expect(partCascaded(foot, "z-index", key)).toBe("-1");
+    expect(partCascaded(foot, "inset", key)).toBe("var(--orz-spacing-lip) 0 0");
+    expect(partCascaded(foot, "background-color", key)).toBeUndefined();
     for (const [property, from, looks] of [
-      ["background-color", "hover:bg-key-hover", { hover: true }],
-      ["background-color", "active:bg-key-held", { hover: true, active: true }],
-      ["--tw-shadow", "active:shadow-pressed", { hover: true, active: true }],
+      ["background-color", "bg-tone-2", { hover: true }],
+      ["background-color", "bg-pressed", { hover: true, active: true }],
+      ["--tw-shadow", "shadow-pressed", { hover: true, active: true }],
+      ["outline-width", "focus-ring-inset", { focusVisible: true }],
+      ["outline-offset", "focus-ring-inset", { focusVisible: true }],
     ] as const)
-      expect(partCascaded(foot, property, looks), from).toBe(
-        drawn("frame-bar", from, property, looks),
+      expect(partCascaded(foot, property, { ...key, ...looks }), from).toBe(
+        drawn("frame-bar", from, property),
       );
     // The glyph of the header's commands.
     expect(partCascaded(foot.querySelector("svg") as Element, "width")).toBe(

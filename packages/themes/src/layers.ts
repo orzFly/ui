@@ -289,7 +289,12 @@ export function layered(
     ),
     "sidebar-ring": mark(own["sidebar-ring"], [on.shell]),
     ...Object.fromEntries(
-      CHARTS.map((name) => [name, mark(own[name], [on.paper, on.block])]),
+      // The marks on a block or the paper, and the swatches that name them in a
+      // groove, the legend's, and on what floats, the readout's.
+      CHARTS.map((name) => [
+        name,
+        mark(own[name], [on.paper, on.block, on.groove, on.float]),
+      ]),
     ),
     ...tags,
     ...(dark && {

@@ -718,7 +718,7 @@ describe("the frame renderers", () => {
   });
 
   const edge = (frame: Element | null) =>
-    ["border-top-width", "border-radius"].map((property) =>
+    ["--tw-shadow", "border-radius"].map((property) =>
       partCascaded(frame as Element, property),
     );
 
@@ -761,8 +761,8 @@ describe("the frame renderers", () => {
     const frame = container.querySelector("iframe");
     expect(frame?.hasAttribute("data-content-flush")).toBe(false);
     expect(edge(frame)).toEqual([
-      drawn("attachment-viewer-pdf", "border", "border-top-width"),
-      drawn("attachment-viewer-pdf", "rounded-item", "border-radius"),
+      drawn("attachment-viewer-pdf", "shadow-raised", "--tw-shadow"),
+      drawn("attachment-viewer-pdf", "rounded-frame", "border-radius"),
     ]);
   });
 

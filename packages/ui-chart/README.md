@@ -28,9 +28,13 @@ come before the app's own classes, so a class passed through `className`, and an
 for a part (`.orz-chart-bar`), wins over them in every state. `orz({ unstyled: ["chart"] })` from
 `@orz/ui/vite` turns one off and leaves the boxes, so a chart is still laid out, read and scrolled.
 
+On a page, `TimeChart` and `CategoryChart` are a groove with the plot a block in it, and on a `Card` or in
+a `Frame` they stand on that, so neither wants a box round it. A `CalendarHeatmap` and a `Sparkline`
+stand on whatever they lie on.
+
 Each mark reads its series' colour as `--orz-series`, set on it or above it, and is parted from the next
-by the ground the chart lies on, `--orz-chart-surface`, which is `var(--orz-background)` until an app sets
-another on the chart. A rule of the app's own that reads either gives it a fallback:
+by the ground it lies on, `--orz-chart-surface`: the plot's block, `var(--orz-card)`, and under a
+heatmap's days `var(--orz-background)`, until an app sets another on the chart. A rule of the app's own that reads either gives it a fallback:
 `var(--orz-series, var(--orz-chart-1))`.
 
 ## Entry points

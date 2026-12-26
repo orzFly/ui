@@ -256,7 +256,7 @@ describe("AttachmentViewer body", () => {
     });
   });
 
-  it("runs a view that fills its pane out to the dialog's edges, and lets it scroll itself", () => {
+  it("runs a view that fills its pane out to the dialog's edges, under the shade of a cut, and lets it scroll itself", () => {
     const flush: ContentRenderer = {
       name: "flush",
       accepts: () => true,
@@ -273,17 +273,19 @@ describe("AttachmentViewer body", () => {
     );
     const pane = document.querySelector("[data-slot=dialog-body]") as Element;
     expect(partCascaded(pane, "overflow")).toBe("hidden");
-    // Less the rules over and under it.
-    expect(partCascaded(pane, "--orz-attachment-pane-height")).toBe(
-      "calc(75vh - 2px)",
-    );
+    expect(partCascaded(pane, "--orz-attachment-pane-height")).toBe("75vh");
     expect(partCascaded(pane, "margin-left")).toBe(
       drawn("dialog-body", "-mx-5", "margin-left"),
     );
-    for (const edge of ["border-top-width", "border-bottom-width"])
-      expect(partCascaded(pane, edge), edge).toBe(
-        drawn("dialog-body", "border-y", edge),
-      );
+    expect(partCascaded(pane, "border-top-width")).toBeUndefined();
+    const shade = { pseudo: "::after" } as const;
+    expect(partCascaded(pane, "box-shadow", shade)).toContain(
+      "var(--orz-shadow-groove)",
+    );
+    // Over whatever the view pins to its top, and out of the pointer's way.
+    expect(partCascaded(pane, "isolation")).toBe("isolate");
+    expect(partCascaded(pane, "z-index", shade)).toBe("50");
+    expect(partCascaded(pane, "pointer-events", shade)).toBe("none");
   });
 
   it("asks before drawing an over-cap text file, then draws it", () => {

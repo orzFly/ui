@@ -559,7 +559,8 @@ function Overlay({
         if (entry !== undefined)
           setStuck(entry.intersectionRatio > 0 && entry.intersectionRatio < 1);
       },
-      { root: stickyRootOf(row), threshold: [0, 1] },
+      // A row cut at its side, on a page that scrolls across, is not stuck to the foot.
+      { root: stickyRootOf(row), rootMargin: "0px 9999px", threshold: [0, 1] },
     );
     observer.observe(row);
     return () => {

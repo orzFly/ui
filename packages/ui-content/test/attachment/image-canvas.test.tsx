@@ -312,7 +312,13 @@ describe("image look", () => {
     load(canvas().querySelector("img") as HTMLImageElement);
     expect(screen.getByTestId("image-checker")).toBeTruthy();
     expect(background()).toBe("checker");
-    expect(partCascaded(canvas(), "background-color")).toBeUndefined();
+    // The canvas is a groove, and hands that down as the ground.
+    expect(partCascaded(canvas(), "background-color")).toBe(
+      "var(--orz-color-groove)",
+    );
+    expect(partCascaded(canvas(), "--orz-background")).toBe(
+      "var(--orz-color-groove)",
+    );
   });
 
   it("fills the canvas black when the controlled look says so", () => {

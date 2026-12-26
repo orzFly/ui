@@ -1,14 +1,19 @@
-/* A list of files: rows parted by hairlines, then thumbnails, under a header. As a frame it is a
-   block in a surface's flow, in a hairline of its own under a grey lid, or under a SelectionBar in
-   the lid's grey, whose room is taken in so its box centres on the rows' icons. As a card it is a
-   Card whose header is its toggle: the whole header lights under the pointer on the toggle, which
-   lies under all of it, and its focus ring goes round the header above the bar, which would cover
-   it (`::after`).
+/* A list of files: a groove, its header cut into the floor, a file a block in it a hair from the next,
+   as a framed List's rows are, and a picture a block of its own on the same floor. As a card it is a
+   Card whose header is its toggle: closed, one block, as many names on it as it has room for; open,
+   the groove with that header on its floor.
 
-   A row is tinted under the pointer. A selected one (`data-selected`) takes List's picked look, the
-   bar and no fill, which is the open row's. Its name underlines under the pointer, as the link it
-   is; a file only the viewer opens is a button drawn the same. Where a row leads with a box to
-   tick, the box's cell has the room before the name.
+   The rows are one run, round at its two ends and all but square between. A row lightens under the
+   pointer and sinks while it is held. A selected one (`data-selected`) takes the picked row's fill, as
+   a List's does, with its edge, or in a grey groove it would sink and leave the others standing. Its
+   name underlines under the pointer, as the link it is, and the row wears that link's focus ring; a
+   file only the viewer opens is a button drawn the same. Where a row leads with a box to tick, the
+   box's cell has the room before the name. A picture's block rises under the pointer, and one whose box
+   is ticked is filled as a picked row is.
+
+   The fold is bare words on the floor, a key under the pointer. A card's whole header lights as its
+   toggle does, which lies under all of it, its chevron over the files' icons, and its focus ring goes round the
+   header above the bar, which would cover it (`::after`).
 
    A document it stands in gives a list its markers, its indent and its margins, and a link its
    underline, so the rows and the links say they have none.
@@ -16,52 +21,88 @@
    The card, the header's bar, its title and names, a row's download and a thumbnail's box are
    attached parts, on Card's, Toolbar's, SelectionBar's, Button's and Checkbox's looks. What a
    SelectionBar sets of its own is in orz.context as this is, so a rule about the bar names its
-   class or the toolbar's as well. */
+   class or the toolbar's as well. The room a frame's bar takes in at its sides centres its box on the
+   rows' icons. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-attachment-list--variant-frame {
-    @apply rounded-frame ring-1 ring-border;
+    @apply rounded-[calc(var(--orz-radius-surface)+var(--orz-spacing-lip))] contrast-edge bg-groove p-lip text-ui shadow-groove [--orz-background:var(--orz-color-groove)];
   }
 
   .orz-attachment-list-lid {
-    @apply flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-ui;
+    @apply flex items-center gap-2 pt-px pr-1 pb-1.5 pl-3 text-ui;
   }
   .orz-attachment-list-clip {
     @apply text-muted-foreground;
   }
+  /* Smaller than a row's icon, so the room after it is what puts the title over the names. */
+  .orz-attachment-list-lid > .orz-attachment-list-clip {
+    @apply me-[3px];
+  }
   .orz-attachment-list-title {
-    @apply truncate font-medium;
+    @apply truncate font-semibold;
   }
   .orz-attachment-list-count {
-    @apply text-muted-foreground;
-  }
-  .orz-attachment-list-card-bar .orz-attachment-list-count {
-    @apply tabular-nums;
+    @apply text-ui-sm font-normal text-muted-foreground tabular-nums;
   }
   .orz-attachment-list-actions {
     @apply flex items-center gap-0.5;
   }
   .orz-attachment-list-fold {
-    @apply flex items-center gap-1 border-b px-3 py-2 text-ui-sm text-muted-foreground hover:bg-muted/40 hover:text-foreground;
+    transition:
+      background-color var(--orz-duration-state),
+      color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state);
+    @apply mb-1 flex cursor-pointer items-center gap-1.5 rounded-item px-3 py-[5px] text-ui-sm text-muted-foreground outline-none hover:bg-tone-2 hover:text-foreground active:bg-pressed active:text-foreground active:shadow-pressed focus-visible:focus-ring-inset;
   }
 
   .orz-attachment-list-rows {
-    @apply m-0 list-none divide-y p-0;
+    @apply m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-px p-0;
   }
   .orz-attachment-list-row {
-    @apply m-0 flex items-center hover:bg-muted/40;
+    transition:
+      background-color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state);
+    @apply m-0 flex items-center rounded-[min(var(--orz-radius-chip),2px)] bg-card pr-1.5 first:rounded-t-surface last:rounded-b-surface;
+  }
+  @media (hover: hover) {
+    .orz-attachment-list-row:hover {
+      @apply bg-card-hover [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
+    }
   }
   .orz-attachment-list-row[data-selected] {
-    @apply pick-cue;
+    --orz-muted-foreground: color-mix(
+      in oklab,
+      var(--orz-muted-foreground-raised),
+      var(--orz-foreground) 75%
+    );
+    @apply bg-chosen ring-1 ring-card-edge;
+  }
+  .orz-attachment-list-row:has(> .orz-attachment-list-link:active) {
+    @apply bg-pressed shadow-pressed [--orz-muted-foreground:var(--orz-foreground)];
+  }
+  .orz-attachment-list-row:has(> .orz-attachment-list-link:focus-visible) {
+    @apply focus-ring-inset;
+  }
+  /* A contrast theme paints every fill the page's own: a line between two rows, and round a picked one. */
+  @media (forced-colors: active) {
+    .orz-attachment-list-row {
+      border-bottom: 1px solid;
+    }
+    .orz-attachment-list-row[data-selected] {
+      outline: 1px solid Highlight;
+      outline-offset: -1px;
+    }
   }
   .orz-attachment-list-select {
-    @apply flex cursor-pointer items-center self-stretch pr-2 pl-3;
+    @apply flex cursor-pointer items-center self-stretch pr-[9px] pl-3;
   }
   .orz-attachment-list-link {
-    @apply flex items-center gap-2 py-2 pl-3 text-ui no-underline underline-offset-auto;
+    @apply flex items-center gap-[9px] py-2 pr-1 pl-3 text-ui no-underline underline-offset-auto outline-none;
   }
   .orz-attachment-list-select + .orz-attachment-list-link {
     @apply pl-0;
@@ -73,55 +114,66 @@
     @apply text-muted-foreground;
   }
   .orz-attachment-list-name {
-    @apply truncate font-medium hover:underline;
+    @apply truncate font-medium underline-offset-3 hover:underline;
   }
-  .orz-attachment-list-size {
-    @apply text-ui-sm text-muted-foreground;
-  }
+  .orz-attachment-list-size,
   .orz-attachment-list-time {
-    @apply text-ui-sm text-muted-foreground;
+    @apply text-ui-sm text-muted-foreground tabular-nums;
   }
 
   .orz-attachment-list-pictures {
-    @apply flex flex-wrap gap-3 p-3;
+    @apply flex flex-wrap gap-2;
   }
   .orz-attachment-list-rows + .orz-attachment-list-pictures {
-    @apply border-t;
+    @apply mt-2;
   }
   .orz-attachment-list-thumbnail {
-    @apply flex flex-col;
+    transition:
+      background-color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state);
+    @apply flex flex-col gap-0.5 rounded-surface contrast-edge bg-card p-lip shadow-raised;
   }
   .orz-attachment-list-thumbnail-link {
-    @apply flex flex-col gap-1 no-underline underline-offset-auto;
+    @apply flex flex-col gap-[5px] rounded-item no-underline underline-offset-auto outline-none focus-visible:focus-ring;
   }
   .orz-attachment-list-picture {
-    @apply overflow-hidden rounded-item ring-1 ring-border;
+    @apply overflow-hidden rounded-[calc(var(--orz-radius-surface)-var(--orz-spacing-lip))] shadow-sunken;
   }
   .orz-attachment-list-thumbnail-name {
-    @apply truncate font-medium text-ui-sm;
+    @apply truncate px-1 font-medium text-ui-sm underline-offset-3;
   }
-  /* The picture and the name take the link's hover. */
+  .orz-attachment-list-thumbnail:has([data-state="checked"]) {
+    @apply bg-chosen [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
+  }
+  /* The block and the name take the link's hover and its press. */
   @media (hover: hover) {
-    .orz-attachment-list-thumbnail-link:hover .orz-attachment-list-picture {
-      @apply ring-foreground/40;
+    .orz-attachment-list-thumbnail:has(
+        > .orz-attachment-list-thumbnail-link:hover
+      ) {
+      @apply shadow-raised-hover;
     }
     .orz-attachment-list-thumbnail-link:hover
       .orz-attachment-list-thumbnail-name {
       @apply underline;
     }
   }
+  .orz-attachment-list-thumbnail:has(
+    > .orz-attachment-list-thumbnail-link:active
+  ) {
+    @apply shadow-raised-held;
+  }
   .orz-attachment-list-thumbnail-details {
-    @apply flex items-center gap-1 text-muted-foreground text-ui-sm;
+    @apply flex items-center gap-1 px-1 text-muted-foreground text-ui-sm tabular-nums;
   }
   .orz-attachment-list-thumbnail-download {
-    @apply p-0.5 no-underline underline-offset-auto hover:text-foreground;
+    @apply -mr-1 rounded-chip p-1 no-underline underline-offset-auto outline-none hover:bg-tone-2 hover:text-foreground active:bg-pressed active:shadow-pressed focus-visible:focus-ring-inset;
   }
 
   .orz-attachment-list-toggle {
     @apply flex cursor-pointer items-center self-stretch text-muted-foreground outline-none hover:text-foreground;
   }
   .orz-attachment-list-chevron {
-    @apply transition-transform duration-150 motion-reduce:transition-none;
+    @apply transition-transform duration-(--orz-duration-state) motion-reduce:transition-none;
   }
   .orz-attachment-list-toggle[aria-expanded="true"]
     > .orz-attachment-list-chevron {
@@ -130,18 +182,28 @@
 }
 
 @layer orz.context {
-  /* As tall as the header's toolbar. */
+  /* As tall as the header's toolbar. The lip is the card's own room, open and closed, so its header
+     stays where it is as the card opens round it. */
   .orz-attachment-list--variant-card {
-    @apply gap-0 py-0 [--orz-card-header-h:--spacing(8)];
+    @apply gap-0 p-lip [--orz-card-header-h:--spacing(8)];
+  }
+  .orz-attachment-list--variant-card[data-state="open"] {
+    @apply rounded-[calc(var(--orz-radius-surface)+var(--orz-spacing-lip))] bg-groove shadow-groove [--orz-background:var(--orz-color-groove)];
   }
   .orz-attachment-list-card-header {
-    @apply flex-nowrap gap-0 py-0 pr-1.5 after:pointer-events-none after:absolute after:inset-0 after:z-2 after:content-[''];
+    transition:
+      background-color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state);
+    @apply flex-nowrap gap-0 rounded-item py-0 pr-1.5 pl-3 after:pointer-events-none after:absolute after:inset-0 after:z-2 after:rounded-[inherit] after:content-[''];
   }
-  .orz-attachment-list[data-state="closed"] > .orz-attachment-list-card-header {
-    @apply border-b-0;
+  .orz-attachment-list[data-state="open"] > .orz-attachment-list-card-header {
+    @apply mb-1;
   }
   .orz-attachment-list-card-header:has(> .orz-attachment-list-toggle:hover) {
-    @apply bg-muted/40;
+    @apply bg-tone-2;
+  }
+  .orz-attachment-list-card-header:has(> .orz-attachment-list-toggle:active) {
+    @apply bg-pressed shadow-pressed;
   }
   .orz-attachment-list-card-header:has(
     > .orz-attachment-list-toggle:focus-visible
@@ -153,7 +215,7 @@
   }
 
   .orz-selection-bar.orz-attachment-list-bar {
-    @apply bg-muted/40 px-1;
+    @apply px-1 pt-0 pb-1;
   }
   .orz-attachment-list-heading {
     @apply gap-2 px-1;
@@ -162,11 +224,11 @@
     @apply self-stretch;
   }
   .orz-attachment-list-names {
-    @apply ml-1 text-muted-foreground;
+    @apply ml-1 text-ui-sm text-muted-foreground;
   }
 
   .orz-attachment-list-download {
-    @apply mr-2 ml-1 text-muted-foreground hover:text-foreground;
+    @apply ml-1 text-muted-foreground hover:text-foreground;
   }
   .orz-attachment-list-thumbnail-select {
     @apply mr-1;

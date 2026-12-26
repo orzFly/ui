@@ -93,13 +93,17 @@ describe("catppuccin", () => {
       // Mixed from greys, the layers have no hue either.
       for (const name of ["background", "accent"] as const)
         expect(gray?.tokens[name], `${variant} ${name}`).toMatch(/ 0 0\)$/);
-      for (const name of [
-        "primary",
-        "destructive",
-        "ring",
-        "chart-5",
-      ] as const) {
+      for (const name of ["primary", "destructive", "ring"] as const) {
         expect(gray?.tokens[name], name).toBe(coloured?.tokens[name]);
+      }
+      // A series keeps its colour, stepped on the same layers.
+      const series = ["chart-1", "chart-5"] as const;
+      for (const name of series) {
+        const [l, chroma, hue] = lchOf(labOfValue(gray?.tokens[name] ?? ""));
+        const want = lchOf(labOfValue(coloured?.tokens[name] ?? ""));
+        expect(Math.abs(l - want[0]), `${variant} ${name}`).toBeLessThan(0.011);
+        expect(chroma, `${variant} ${name}`).toBeCloseTo(want[1], 2);
+        expect(hue, `${variant} ${name}`).toBeCloseTo(want[2], 0);
       }
       expect(gray?.terminal["ansi-red"]).toBe(coloured?.terminal["ansi-red"]);
       expect(gray?.terminal["ansi-black"]).toBe(
