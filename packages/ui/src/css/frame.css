@@ -12,10 +12,12 @@
    lip throws, which an inset shadow would stop short of, at the border. On a screen of 1.25 or 1.5
    pixels to one a border is drawn a whole number of them wide, less than the lip, so each strip is
    laid from the block's edge outward, and a corner's floor starts past the round rather than before
-   it: measured from the frame's own edge, or half a pixel sooner, one would stand into the block. The colour takes the last
-   layer's clip, a layer with no picture there for that, which keeps the block off the groove; under
-   a bar a corner is the floor whole, or the block's colour would show along the edge the bar is cut
-   at. On dark the block's upper edge catches the light.
+   it: measured from the frame's own edge, or half a pixel sooner, one would stand into the block. A
+   corner reaches 1px out under the strips beside it, the centre of its round where it was: laid
+   edge to edge, the two may be rounded apart to a pixel of the block's colour between them. The
+   colour takes the last layer's clip, a layer with no picture there for that, which keeps the block
+   off the groove; under a bar a corner is the floor whole, or the block's colour would show along
+   the edge the bar is cut at. On dark the block's upper edge catches the light.
 
    It is clipped, so its bars and what runs edge to edge between them keep to the block's corners,
    which are the frame's less the lip. Clipped rather than hidden, as a Card is: a hidden overflow
@@ -119,10 +121,10 @@
       calc(100% + var(--orz-spacing-lip)) calc(-1 * var(--orz-spacing-lip)),
       0 calc(-1 * var(--orz-spacing-lip)),
       0 calc(100% + var(--orz-spacing-lip)),
-      0 0,
-      100% 0,
-      0 100%,
-      100% 100%,
+      -1px -1px,
+      calc(100% + 1px) -1px,
+      -1px calc(100% + 1px),
+      calc(100% + 1px) calc(100% + 1px),
       0 0;
     background-size:
       auto,
@@ -130,10 +132,10 @@
       var(--orz-spacing-lip) calc(100% + 2 * var(--orz-spacing-lip)),
       100% var(--orz-spacing-lip),
       100% var(--orz-spacing-lip),
-      var(--orz-radius-frame) var(--orz-radius-frame),
-      var(--orz-radius-frame) var(--orz-radius-frame),
-      var(--orz-radius-frame) var(--orz-radius-frame),
-      var(--orz-radius-frame) var(--orz-radius-frame),
+      calc(var(--orz-radius-frame) + 1px) calc(var(--orz-radius-frame) + 1px),
+      calc(var(--orz-radius-frame) + 1px) calc(var(--orz-radius-frame) + 1px),
+      calc(var(--orz-radius-frame) + 1px) calc(var(--orz-radius-frame) + 1px),
+      calc(var(--orz-radius-frame) + 1px) calc(var(--orz-radius-frame) + 1px),
       auto;
     background-origin:
       border-box, padding-box, padding-box, padding-box, padding-box,
