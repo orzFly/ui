@@ -57,7 +57,7 @@ export function MailSelection() {
                     <ListItemSelect id={`selection-${thread.id}`} />
                     <Label
                       htmlFor={`selection-${thread.id}`}
-                      className="block min-w-0 flex-1 truncate font-normal"
+                      className="block min-w-0 flex-1 truncate"
                     >
                       {thread.subject}
                     </Label>

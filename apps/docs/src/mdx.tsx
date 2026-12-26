@@ -167,10 +167,7 @@ export function Command({
       size="xs"
       aria-label={`Copy ${command}`}
       tooltip="Copy"
-      className={clsx(
-        "text-muted-foreground hover:text-foreground",
-        wrap && "ml-0.5 align-middle",
-      )}
+      className={clsx(wrap && "ml-0.5 align-middle")}
     />
   );
   // A wrapped line runs as text, so the button follows its last word rather than standing at the

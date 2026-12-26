@@ -314,9 +314,7 @@ export function AnotherAccountStep({
         </div>
         <div className="flex items-center gap-2">
           <Checkbox id={keepId} name="keep" defaultChecked />
-          <Label htmlFor={keepId} className="font-normal">
-            Keep me signed in
-          </Label>
+          <Label htmlFor={keepId}>Keep me signed in</Label>
         </div>
         {lockedUntil && <LockedOut until={lockedUntil} />}
         {formError && <FieldError role="alert">{formError}</FieldError>}

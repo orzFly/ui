@@ -151,7 +151,7 @@ function AsciinemaPlayerBody() {
       autoPlay={autoPlay}
       loop
       fit="both"
-      className="h-full rounded-none shadow-none ring-0"
+      className="h-full rounded-none shadow-none"
     />
   );
 }
