@@ -189,7 +189,7 @@ describe("the port from @orz/ui's styles.css", () => {
   // as text or 3:1 as a focus ring or a series; contrast.test.ts holds them
   // instead. The fixture stays as scraped.
   const RETUNED: Record<string, string[]> = {
-    "pico-light": ["destructive"],
+    "pico-light": ["destructive", "chart-2", "chart-3", "chart-5"],
     "solarized-light": [
       "muted-foreground",
       "destructive",
@@ -199,13 +199,19 @@ describe("the port from @orz/ui's styles.css", () => {
     "solarized-dark": ["muted-foreground", "destructive"],
     "vs-dark": ["ring"],
     "github-dark": ["ring"],
-    "gruvbox-light": ["muted-foreground"],
+    "gruvbox-light": ["muted-foreground", "chart-3"],
     "gruvbox-dark": ["muted-foreground", "destructive", "chart-4"],
     dracula: ["muted-foreground", "destructive", "ring"],
-    nord: ["foreground", "muted-foreground", "destructive", "chart-4"],
+    nord: [
+      "foreground",
+      "muted-foreground",
+      "destructive",
+      "chart-4",
+      "chart-5",
+    ],
     "tokyo-night": ["muted-foreground"],
-    "one-dark": ["foreground", "muted-foreground", "ring"],
-    monokai: ["muted-foreground", "destructive"],
+    "one-dark": ["foreground", "muted-foreground", "ring", "chart-4"],
+    monokai: ["muted-foreground", "destructive", "chart-4"],
   };
   // Added after the port, so the scraped fixture has no value for them.
   const ADDED = [

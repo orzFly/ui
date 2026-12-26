@@ -184,6 +184,11 @@ export function contrastRows(
     over("chart", `chart-${chart}`, tokens[`chart-${chart}`], [
       "paper",
       "block",
+      // Behind the bucket read.
+      "hover",
+      // A legend's swatches, and a readout's.
+      "groove",
+      "float",
     ]);
   return rows;
 }

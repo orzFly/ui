@@ -57,6 +57,8 @@ it("holds what the lint asks of a skin to what the looks do themselves", () => {
     ".orz-save-bar",
     ".orz-sonner-toast",
     ".orz-ansi-view-fence",
+    // A card of files is a groove while it is open, which the lint takes for a moment's too.
+    ".orz-attachment-list--variant-card",
     // A tree with no frame round it is a block of its own, by an attribute, which the lint takes for
     // a moment's too.
     ".orz-json-view",
@@ -127,8 +129,6 @@ it("leaves out the looks that set a token to draw themselves", () => {
     "tooltip",
     // Where the focus ring of a row's rename field stands, and that a document has none.
     "tree",
-    // Its tooltip is a popover's colour, with nothing drawn on a ground in it.
-    "chart",
     // Read-only, its words are the quiet ones.
     "code-editor",
     "markdown-editor",

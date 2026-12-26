@@ -8,7 +8,11 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { drawn, partCascaded } from "../../ui/test/part-css.ts";
+import {
+  drawn,
+  partCascaded,
+  partDeclaration,
+} from "../../ui/test/part-css.ts";
 import {
   CategoryChart,
   type CategoryChartProps,
@@ -151,13 +155,19 @@ describe("CategoryChart", () => {
     expect(rows[0]).toEqual(["TH:Member", "TD:9"]);
   });
 
-  it("reads a row under a pointer: the accent across it, its name in the ink, no readout", async () => {
+  it("reads a row under a pointer: a lit row's fill across it and a little past, its name in the ink, no readout", async () => {
     const { container } = await draw();
     point(container, 2);
     const cue = container.querySelector("rect.orz-chart-row-cue") as Element;
     expect(partCascaded(cue, "fill")).toBe(
-      drawn("chart-row-cue", "fill-accent", "fill"),
+      drawn("chart-row-cue", "fill-card-hover", "fill"),
     );
+    expect(Number(cue.getAttribute("x"))).toBeLessThan(0);
+    // Which the svg would clip.
+    expect(partDeclaration(surface(container), "overflow")).toMatchObject({
+      value: "visible",
+      layer: "orz.base",
+    });
     const admin = [...container.querySelectorAll("svg text")].find(
       (text) => text.textContent === "Admin",
     );
@@ -253,6 +263,6 @@ describe("CategoryChart", () => {
     expect(
       container.querySelector<HTMLElement>("[data-slot=category-chart]")?.style
         .height,
-    ).toBe("calc(4 * (1lh + 0.75rem))");
+    ).toBe("calc(4 * (1lh + 0.75rem) + var(--orz-category-chart-edge, 0px))");
   });
 });

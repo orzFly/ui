@@ -573,13 +573,19 @@ describe("an attachment list's look", () => {
     ).toBe("none");
   });
 
-  it("draws a frame in its hairline, and a card in Card's", () => {
+  it("is a groove as a frame, and as a card one block that opens into one", () => {
+    const groove = (el: Element) =>
+      ["background-color", "border-radius"].map((property) =>
+        partCascaded(el, property),
+      );
     const { container, unmount } = drawWith(shots(1), {});
     const frame = slot(container, "attachment-list");
     expect(readOwn(frame, "attachment-list")).toEqual({ variant: "frame" });
-    expect(partCascaded(frame, "border-radius")).toBe(
-      drawn("attachment-list", "rounded-frame", "border-radius"),
-    );
+    const cut = [
+      "var(--orz-color-groove)",
+      "calc(var(--orz-radius-surface) + var(--orz-spacing-lip))",
+    ];
+    expect(groove(frame)).toEqual(cut);
     unmount();
     const card = slot(
       drawWith(shots(1), { variant: "card" }).container,
@@ -588,8 +594,52 @@ describe("an attachment list's look", () => {
     expect(partCascaded(card, "row-gap") ?? partCascaded(card, "gap")).toBe(
       drawn("card", "gap-0", "gap"),
     );
-    expect(partCascaded(card, "border-radius")).toBe(
-      drawn("card", "rounded-surface", "border-radius"),
+    expect(groove(card)).toEqual([
+      "var(--orz-card)",
+      "var(--orz-radius-surface)",
+    ]);
+    const room = partCascaded(card, "padding-top");
+    fireEvent.click(slot(card, "attachment-list-toggle"));
+    expect(groove(card)).toEqual(cut);
+    // The header stays where it was as the card opens round it.
+    expect(partCascaded(card, "padding-top")).toBe(room);
+  });
+
+  it("lays its files in the groove as one run, round at its two ends", () => {
+    const { container } = drawWith(shots(3), {});
+    const rows = [
+      ...container.querySelectorAll("[data-slot=attachment-list-row]"),
+    ];
+    const corners = rows.map((row) =>
+      ["top-left", "bottom-left"].map((corner) =>
+        partCascaded(row, `border-${corner}-radius`),
+      ),
+    );
+    const [round, square] = [
+      "var(--orz-radius-surface)",
+      "min(var(--orz-radius-chip), 2px)",
+    ];
+    expect(corners).toEqual([
+      [round, square],
+      [square, square],
+      [square, round],
+    ]);
+  });
+
+  it("sinks the row whose name is held, and rings it whole for the keyboard", () => {
+    const { container } = drawWith(shots(2), {});
+    const row = slot(container, "attachment-list-row");
+    const link = slot(container, "attachment-list-link");
+    expect(partCascaded(row, "background-color")).toBe("var(--orz-card)");
+    link.setAttribute("data-active", "");
+    expect(partCascaded(row, "background-color")).toBe(
+      "var(--orz-color-pressed)",
+    );
+    link.removeAttribute("data-active");
+    expect(partCascaded(row, "outline-width")).toBeUndefined();
+    link.setAttribute("data-focus-visible", "");
+    expect(partCascaded(row, "outline-width")).toBe(
+      drawn("attachment-list-row", "focus-ring-inset", "outline-width"),
     );
   });
 
@@ -603,17 +653,23 @@ describe("an attachment list's look", () => {
     expect(putAway(time, { width: "sm" })).toBe(false);
   });
 
-  it("holds a thumbnail's picture in a box of its own, which its link's hover edges", () => {
+  it("holds a thumbnail's picture in a box of its own, on a block its link's hover raises", () => {
     const { container } = drawWith([shot(1)], { thumbnails: true });
     const picture = slot(container, "attachment-list-picture");
     expect(partCascaded(picture, "display")).toBe("flex");
     expect(partCascaded(picture, "height")).toBe("6rem");
-    const ring = (hover: boolean) =>
-      partCascaded(picture, "--tw-ring-color", { hover });
-    expect(ring(false)).toBe(
-      drawn("attachment-list-picture", "ring-border", "--tw-ring-color"),
+    const block = slot(container, "attachment-list-thumbnail");
+    const light = () => partCascaded(block, "--tw-shadow");
+    expect(light()).toBe(
+      drawn("attachment-list-thumbnail", "shadow-raised", "--tw-shadow"),
     );
-    expect(ring(true)).not.toBe(ring(false));
+    slot(container, "attachment-list-thumbnail-link").setAttribute(
+      "data-hover",
+      "",
+    );
+    expect(light()).toBe(
+      drawn("attachment-list-thumbnail", "shadow-raised-hover", "--tw-shadow"),
+    );
   });
 
   it("draws its icons at their sizes, whatever holds the list", () => {
@@ -846,7 +902,7 @@ describe("an attachment list drawn as a card", () => {
     toggle().setAttribute("data-hover", "");
     toggle().setAttribute("data-focus-visible", "");
     expect(partCascaded(lid, "background-color")).toBe(
-      drawn("card-header", "bg-muted/40", "background-color"),
+      drawn("card-header", "bg-tone-2", "background-color"),
     );
     expect(ring()).toBe(
       drawn("card-header", "focus-ring-inset", "outline-width"),
@@ -863,17 +919,16 @@ describe("an attachment list drawn as a card", () => {
     expect(partCascaded(cell as Element, "width")).toBe("2rem");
   });
 
-  // A fill is the open row's, and an attachment list opens none.
-  it("draws a selected row as a List draws a picked one: a bar, no fill", () => {
+  it("fills a selected row as a List fills a picked one", () => {
     drawCard({ selectable: true, defaultOpen: true });
     const box = (n: number) =>
       screen.getByRole("checkbox", { name: `select shot-${n}.png` });
     const row = (n: number) => box(n).closest("li") as HTMLElement;
     fireEvent.click(box(2));
-    const bar = drawn("list-item", "pick-cue", "background-image");
-    expect(partCascaded(row(2), "background-image")).toBe(bar);
-    expect(partCascaded(row(2), "background-color")).toBeUndefined();
-    expect(partCascaded(row(1), "background-image")).toBeUndefined();
+    expect(partCascaded(row(2), "background-color")).toBe(
+      "var(--orz-color-chosen)",
+    );
+    expect(partCascaded(row(1), "background-color")).toBe("var(--orz-card)");
   });
 
   it("sweeps a drag down the boxes once open", () => {

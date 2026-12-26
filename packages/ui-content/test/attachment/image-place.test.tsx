@@ -74,7 +74,7 @@ describe("a picture's place", () => {
     expect(partCascaded(img(container), "position")).toBeUndefined();
   });
 
-  it("lays a picture that failed over the place its spacer keeps, framed", () => {
+  it("lays a picture that failed over the place its spacer keeps, a hollow with the browser's words in it", () => {
     const { container } = draw(file("a.png", { dimensions: SIZE }));
     fireEvent.error(img(container));
     for (const [property, value] of [
@@ -85,17 +85,25 @@ describe("a picture's place", () => {
       expect(partCascaded(img(container), property), property).toBe(value);
     const spacing = place(container)?.querySelector(":scope > svg") as Element;
     expect(partCascaded(spacing, "position")).toBeUndefined();
-    expect(partCascaded(place(container) as Element, "outline-width")).toBe(
-      drawn("image-place", "outline-1", "outline-width"),
+    for (const [property, from] of [
+      ["background-color", "bg-groove"],
+      ["color", "text-muted-foreground"],
+    ] as const)
+      expect(partCascaded(place(container) as Element, property), from).toBe(
+        drawn("image-place", from, property),
+      );
+    expect(partCascaded(img(container), "padding-top")).toBe(
+      drawn("image-place", "py-2.5", "padding-top"),
     );
   });
 
-  it("draws no frame round a picture that arrived, which takes its own size", () => {
+  it("draws nothing under a picture that arrived, which takes its own size", () => {
     const { container } = draw(file("a.png", { dimensions: SIZE }));
     fireEvent.load(img(container));
     expect(
-      partCascaded(place(container) as Element, "outline-width"),
+      partCascaded(place(container) as Element, "background-color"),
     ).toBeUndefined();
+    expect(partCascaded(img(container), "padding-top")).toBeUndefined();
     expect(partCascaded(img(container), "position")).toBeUndefined();
   });
 });

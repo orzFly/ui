@@ -49,7 +49,7 @@ is a link set inside a card, so it is a tile: a shallow groove in the card's fac
 |---|---|---|---|
 | Ground | The page's paper: round a card on its own or a grid of them, or under a text that is read | The window's shell, or nothing | Cards in a `ModuleGrid`, a `LinkCard`, a `PreviewCard`, a page's title line; a text and the frames in it |
 | Surface | A `Card`; a pane of an app; a `Dialog`, a `Sheet`, a `Popover` | The ground; the shell, for a pane; over the page, for an overlay | A header, text, fields, rows, tiles and frames |
-| Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"`, `List framed`, `Table` | A surface, in its flow | A groove round one block, or round a run of rows that are blocks, and in the groove a lid and a foot |
+| Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"`, `List framed`, `Table`, `AttachmentList`, `TimeChart`, `CategoryChart` | A surface or a text, in its flow | A groove round one block, or round a run of rows that are blocks, and in the groove a lid and a foot |
 | Rows and tiles | `List`, `Table`, `NavList`, `LinkCard` with `variant="row"` or `"tile"` | A surface, a frame or a grid's groove; a sidebar's `NavList` stands on the shell | Text and controls, never a box |
 | Lane | A `Board`'s `BoardColumn`, a groove with a little of its stage's colour in its floor where it has one | A pane, side by side across it | `BoardCard`s, blocks lying in it |
 
@@ -93,7 +93,7 @@ frame belongs to what it is set in, a text or a pane's work; alone on the ground
 nothing.
 
 **A list of files takes the look of where it stands.** Set among what a card or a pane holds, an
-`AttachmentList` is a frame, its rows under a lid. Standing on the ground beside the page's other
+`AttachmentList` is a frame, a block a file under its lid. Standing on the ground beside the page's other
 modules, it is a card, `variant="card"`, and closed to its header line: the line names the files,
 so the reader sees what is there without the list pushing the page down, and the whole of it but
 the list's actions opens it. A link to the card's `id`, such as an **All 5 ↓** in a sidebar, opens

@@ -306,9 +306,14 @@ describe("AsciinemaPlayer", () => {
     const overlay = await screen.findByRole("button", {
       name: "Play recording",
     });
-    // Flat on the picture, as the video's disc is.
+    // Floating over the picture, as the video's disc is, and clearing under the pointer.
     const disc = overlay.firstElementChild as Element;
-    expect(partCascaded(disc, "box-shadow")).toBeUndefined();
+    expect(partCascaded(disc, "--tw-shadow")).toBe(
+      drawn("asciinema-player-play-disc", "shadow-overlay", "--tw-shadow"),
+    );
+    expect(partCascaded(disc, "background-color")).not.toBe(
+      partCascaded(disc, "background-color", { hover: true }),
+    );
     expect(partPx(disc, "width")).toBe(56);
     expect(partPx(disc.firstElementChild as Element, "width")).toBe(24);
     fireEvent.click(overlay);

@@ -106,6 +106,7 @@ describe("in a contrast theme", () => {
     ["media-controls", "media-marker", "canvastext"],
     // Its letters are set in the ink of marked text there, whatever their look says.
     ["matched-text", "matched-text-mark", "mark"],
+    ["media-compare", "compare-label-changed", "mark"],
     // So are a log's, whose current match is in the theme's colour for what is selected.
     ["ansi-view", "ansi-view-run", "mark"],
   ])("%s fills %s in a colour of the theme's", (look, part, colour) => {
@@ -121,6 +122,14 @@ describe("in a contrast theme", () => {
 
   // A colour that is the content is left as it is: a swatch, the picker's area and bars.
   it.each([
+    // A series' colour, a day's and a side's.
+    ["calendar-heatmap", "calendar-heatmap-cell"],
+    ["category-chart", "category-chart-bar"],
+    ["chart", "chart-bar"],
+    ["chart", "chart-legend-mark"],
+    ["chart", "chart-line"],
+    ["media-compare", "compare-tick"],
+    ["sparkline", "sparkline-bar"],
     ["color-picker", "color-picker-area"],
     ["color-picker", "color-picker-slider"],
     ["color-picker", "color-picker-compare"],

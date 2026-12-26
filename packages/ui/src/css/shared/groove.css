@@ -24,34 +24,25 @@
   }
 }
 
-/* `furrows` are the plough's lines along the floor of a groove with nothing standing in it, an
-   empty lane or an empty state: a dark line and a lit one every 11px, faint enough that words lie
-   over them. A layer of its own, for a ::before: the part places it, and masks it off where its
-   words stand. */
-@utility furrows {
-  --orz-furrow-shade: color-mix(
-    in oklab,
-    var(--orz-foreground) 3%,
-    transparent
-  );
-  --orz-furrow-light: color-mix(in oklab, var(--orz-card) 34%, transparent);
+/* `ribs` are the fine lines along the floor of a groove with nothing standing in it, an empty lane
+   or an empty state: a dark line and a lit one every 11px, faint enough that words lie over them. A
+   layer of its own, for a ::before: the part places it, and masks it off where its words stand. */
+@utility ribs {
+  --orz-rib-shade: color-mix(in oklab, var(--orz-foreground) 3%, transparent);
+  --orz-rib-light: color-mix(in oklab, var(--orz-card) 34%, transparent);
   @variant dark {
-    --orz-furrow-shade: color-mix(
+    --orz-rib-shade: color-mix(
       in oklab,
       var(--orz-shadow-tint) 19%,
       transparent
     );
-    --orz-furrow-light: color-mix(
-      in oklab,
-      var(--orz-foreground) 2%,
-      transparent
-    );
+    --orz-rib-light: color-mix(in oklab, var(--orz-foreground) 2%, transparent);
   }
   background-image: repeating-linear-gradient(
     90deg,
     transparent 0 9px,
-    var(--orz-furrow-shade) 9px 10px,
-    var(--orz-furrow-light) 10px 11px
+    var(--orz-rib-shade) 9px 10px,
+    var(--orz-rib-light) 10px 11px
   );
 }
 

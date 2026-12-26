@@ -1,15 +1,16 @@
-/* A mail message's default look: its header, its body, and its attachments below, which are an
-   AttachmentList as it is.
+/* A mail message's default look: a letter on the page, with no edge of its own: its header, its
+   body, and its attachments below, which are an AttachmentList as it is.
 
    The subject heads the message; one that has none says so in the muted colour. Under it the
-   sender's name leads its address, the date at the end of their line, or, narrower than `sm`,
-   where both on one line would cut the address, on a line of its own; then the recipients and
-   Details, which opens every header as it was written in a plate of two columns.
+   sender's name leads its address, the date at the end of their line, or, where the byline is
+   narrower than 22rem and both on one line would cut the address, on a line of its own; then the
+   recipients and Details, which opens every header as it was written in a groove of two columns.
 
-   The plain body is in monospace, a body as sent in a frame of its own, a flowed one on the page:
-   its lines are the reader's. A quoted line is muted, an address in it a link. The HTML body
-   stands on white under any theme, as mail is written for a white page, and what it left out is
-   said above it in a line of the muted colour.
+   A body as sent is in monospace, its columns the sender's, on a block with a groove round it, as
+   code is. A flowed one is prose in the text's own face, on the page: its lines are the reader's. A
+   quoted line is muted, an address in it a link. The HTML body is a block of white paper under any
+   theme, as mail is written for a white page, and what it left out is said above it in a line of the
+   muted colour. A message that cannot be read says so on a block with a trace of the danger colour in it.
 
    A message may stand in a markdown document, as an embedded file's card, whose rules for its tags
    (@orz/ui-markdown's markdown.css, in `orz.base`) draw whatever leaves something to the browser's
@@ -23,6 +24,8 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
+@reference "../../../ui/src/css/shared/groove.css";
 
 @layer orz.default {
   .orz-mail-message {
@@ -36,51 +39,56 @@
     @apply grid content-center justify-items-center gap-3 p-4;
   }
   .orz-mail-message-error {
-    @apply flex flex-col gap-1 text-ui;
+    background-color: color-mix(
+      in oklab,
+      var(--orz-destructive) 7%,
+      var(--orz-card)
+    );
+    @apply grid gap-1 rounded-frame contrast-edge px-3 py-2.5 text-ui;
   }
   .orz-mail-message-error-title {
-    @apply m-0 font-medium;
+    @apply m-0 font-semibold text-destructive-ink;
   }
   .orz-mail-message-error-detail {
-    @apply m-0 text-muted-foreground;
+    @apply m-0 text-foreground wrap-anywhere;
   }
 
   .orz-mail-message-header {
     @apply flex flex-col gap-2;
   }
   .orz-mail-message-subject {
-    @apply m-0 border-b-0 pb-0 text-heading-3 font-semibold text-balance;
+    @apply m-0 border-b-0 pb-0 text-heading-3 font-semibold text-balance wrap-anywhere;
   }
   .orz-mail-message-no-subject {
     @apply text-muted-foreground;
   }
   .orz-mail-message-byline {
-    @apply flex items-start gap-2.5;
+    @apply @container/mail-byline flex items-start gap-2.5;
   }
   .orz-mail-message-byline-text {
     @apply flex flex-col;
   }
   .orz-mail-message-sender-line {
-    @apply flex flex-wrap items-baseline gap-x-2 text-ui;
+    @apply flex items-baseline gap-x-2 text-ui @max-[22rem]/mail-byline:flex-wrap;
   }
   .orz-mail-message-sender,
   .orz-mail-message-recipients {
     @apply text-ellipsis;
   }
   .orz-mail-message-sender-name {
-    @apply font-medium;
+    @apply font-semibold;
   }
   .orz-mail-message-sender-address {
     @apply text-ui-sm text-muted-foreground;
   }
   .orz-mail-message-date {
-    @apply shrink-0 basis-full text-ui-sm text-muted-foreground tabular-nums sm:ml-auto sm:basis-auto;
+    @apply ml-auto shrink-0 basis-auto text-ui-sm text-muted-foreground tabular-nums @max-[22rem]/mail-byline:ml-0 @max-[22rem]/mail-byline:basis-full;
   }
   .orz-mail-message-recipients-line {
     @apply flex items-center gap-2 text-ui-sm text-muted-foreground;
   }
   .orz-mail-message-details {
-    @apply grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-0.5 rounded-frame bg-muted/40 p-3 text-ui-sm ring-1 ring-border;
+    @apply m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-frame contrast-edge bg-groove px-3 py-2.5 text-ui-sm shadow-groove;
   }
   .orz-mail-message-details-term {
     @apply text-muted-foreground;
@@ -93,19 +101,20 @@
     @apply -mb-2 flex justify-end;
   }
   .orz-mail-message-flowed {
-    @apply font-mono text-ui-sm;
+    @apply text-ui leading-[1.6];
   }
   .orz-mail-message-plain {
-    @apply rounded-frame ring-1 ring-border;
+    @apply framed-block;
   }
   .orz-mail-message-plain-text {
-    @apply p-3 text-ui-sm outline-none focus-visible:focus-ring-inset;
+    @apply rounded-frame p-3 text-ui-sm outline-none focus-visible:focus-ring-inset;
   }
   .orz-mail-message-quoted {
     @apply text-muted-foreground;
   }
   .orz-mail-message-link {
-    @apply text-primary-ink underline underline-offset-2 after:content-none;
+    transition: text-decoration-color var(--orz-duration-state);
+    @apply rounded-[min(var(--orz-radius-chip),2px)] text-primary-ink underline decoration-current/36 decoration-1 underline-offset-3 outline-none after:content-none hover:decoration-current focus-visible:focus-ring focus-visible:outline-offset-0;
   }
   .orz-mail-message-html {
     @apply flex flex-col gap-2;
@@ -114,7 +123,7 @@
     @apply m-0 flex items-center gap-1.5 text-ui-sm text-muted-foreground;
   }
   .orz-mail-message-html-well {
-    @apply overflow-hidden rounded-frame bg-white ring-1 ring-border;
+    @apply overflow-hidden rounded-frame contrast-edge bg-white shadow-raised;
   }
   .orz-mail-message-html-frame {
     @apply block bg-white;

@@ -1,6 +1,7 @@
-/* The marks a document draws for a file it names but cannot open: a dashed box, as an edge that
-   holds nothing. The icon, the strike and the word each tell a deleted file
-   (`data-attachment-deleted`) from a missing one, so neither rests on one cue alone.
+/* The marks a document draws for a file it names but cannot open: the hollow a file's block would
+   have stood in, a shallow dent in the line with quiet words in it, and nothing to press. The icon,
+   the strike and the word each tell a deleted file (`data-attachment-deleted`) from a missing one, so
+   neither rests on one cue alone.
 
    A file still being looked up is a LinkChip, muted, with an attached part that fades it in only
    once the wait is long enough to notice: an animation delay rather than a timer, so a lookup that
@@ -8,10 +9,11 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-attachment-mark {
-    @apply inline-flex items-center gap-1 rounded-[min(var(--orz-radius-chip),4px)] border border-dashed px-1.5 text-ui text-muted-foreground;
+    @apply inline-flex max-w-full items-center gap-[5px] rounded-chip contrast-edge bg-groove px-1.5 py-px align-text-bottom text-ui leading-[1.125rem] text-muted-foreground shadow-sunken wrap-anywhere;
   }
   .orz-attachment-mark[data-attachment-deleted] > .orz-attachment-mark-name {
     @apply line-through;

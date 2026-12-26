@@ -1,20 +1,40 @@
-/* A time chart's look: its type, the ground its marks are parted by, and rows that are on their way
-   again (`data-faded`) at half strength. The labels are measured in the chart's own font, so its
-   type is set here, on the root, and nowhere further in. */
+/* A time chart's look: a groove, the legend cut into it over the block the plot is (chart.css), and
+   the ground the marks are parted by, which is that block's. The labels are measured in the chart's own
+   font, so its type is set here, on the root, and nowhere further in.
+
+   Rows on their way again (`data-faded`) leave the marks at half strength, in the plot and in the
+   legend, and the words as they are: what the axis and the legend say is still so. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-time-chart {
-    @apply gap-2 text-ui-xs [--orz-chart-surface:var(--orz-background)];
+    @apply gap-1.5 rounded-[calc(var(--orz-radius-frame)+var(--orz-spacing-lip))] contrast-edge bg-groove p-lip text-ui-xs shadow-groove [--orz-chart-surface:var(--orz-card)];
   }
   .orz-time-chart[data-faded] {
-    @apply opacity-50;
+    --orz-chart-strength: 0.5;
   }
 }
 
 @layer orz.context {
+  /* On a card or in a frame, a block already, with no edge of its own (chart.css). */
+  :is(.orz-card, .orz-frame:not([data-inset])) .orz-time-chart {
+    @apply rounded-none border-0 bg-transparent p-0 shadow-none;
+  }
+  .orz-time-chart > .orz-chart-legend {
+    @apply px-2 pt-px;
+  }
+  :is(.orz-card, .orz-frame:not([data-inset]))
+    .orz-time-chart
+    > .orz-chart-legend {
+    @apply p-0;
+  }
+  /* Its room to the block is the gap, the plot's margin being under the block. */
+  .orz-time-chart > .orz-chart-legend + .orz-chart-plot {
+    @apply mt-0;
+  }
   .orz-time-chart-placeholder {
     @apply gap-0.5;
   }

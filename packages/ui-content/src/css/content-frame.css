@@ -1,6 +1,7 @@
 /* A block's header: what stands on its frame's lid. The frame and the lid are a Frame and a
-   FrameBar as they are, and draw nothing here; the item holding the marker and the name, the name
-   and the tag are attached parts, on the toolbar's own.
+   FrameBar as they are, but for a lid with no block under it, whose words stand in the middle of the
+   groove; the item holding the marker and the name, the name and the tag are attached parts, on the
+   toolbar's own.
 
    The name is the block's title in the text's own ink, in monospace where it is a file name
    (`data-mono`) and not where it is an author's words. A tag stands in for a name the block does
@@ -25,11 +26,14 @@
   }
 
   .orz-content-frame-link {
-    @apply block text-ellipsis text-foreground no-underline underline-offset-auto outline-none hover:underline focus-visible:rounded-control focus-visible:focus-ring;
+    @apply block text-ellipsis text-foreground no-underline underline-offset-3 outline-none hover:underline active:text-primary-ink focus-visible:rounded-[min(var(--orz-radius-chip),3px)] focus-visible:focus-ring;
   }
 }
 
 @layer orz.context {
+  .orz-content-header:only-child {
+    @apply pb-0.5;
+  }
   .orz-content-frame-heading {
     @apply gap-2 pe-1.5;
   }

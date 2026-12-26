@@ -233,7 +233,12 @@ describe("ContentHeader", () => {
   });
 
   it("is a row tall, on touch a hit area and the lip under it", () => {
-    const { container } = render(<ContentHeader icon={<FileIcon />} />);
+    const { container } = render(
+      <ContentFrame>
+        <ContentHeader icon={<FileIcon />} />
+        <div>body</div>
+      </ContentFrame>,
+    );
     const bar = header(container);
     for (const [property, from] of [
       ["min-height", "min-h-row"],
@@ -245,6 +250,18 @@ describe("ContentHeader", () => {
       );
     expect(partCascaded(bar, "min-height", { touch: true })).toBe(
       "calc(var(--orz-spacing-touch) + var(--orz-spacing-lip))",
+    );
+  });
+
+  it("has its words in the middle of the groove where no block is under it", () => {
+    const { container } = render(
+      <ContentFrame>
+        <ContentHeader icon={<FileIcon />} name="a.md" />
+      </ContentFrame>,
+    );
+    const bar = header(container);
+    expect(partCascaded(bar, "padding-bottom")).toBe(
+      partCascaded(bar, "padding-top"),
     );
   });
 

@@ -3,17 +3,18 @@
 
    The wait is an attached part, on a DelayedSkeleton: it lays the lines out and sets nothing of
    the fade, whose delay skeleton.tsx reads off the element to carry a wait over from one
-   placeholder to the next.
+   placeholder to the next. Its lines are Skeleton's hollows, a word's height apart. A picture's takes
+   the corners of the place it fills.
 
-   A failure in a document is a line with the file's download under it; in a viewer both stand in
-   the middle of the pane. */
+   A failure in a document is a line with the file's download under it; in a viewer it is an empty
+   state, in the middle of the pane with the download under that. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
 
 @layer orz.default {
   .orz-content-failure--placement-document {
-    @apply grid gap-1.5;
+    @apply grid justify-items-start gap-1.5;
   }
   .orz-content-failure--placement-viewer {
     @apply grid content-center justify-items-center gap-3 p-4;
@@ -22,6 +23,10 @@
 
 @layer orz.context {
   .orz-content-loading {
-    @apply grid gap-2 py-0.5;
+    @apply grid gap-[9px] py-1;
+  }
+  .orz-content-image-skeleton,
+  .orz-content-image-skeleton-fill {
+    @apply rounded-[inherit];
   }
 }

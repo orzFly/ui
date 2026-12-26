@@ -410,7 +410,7 @@ describe("the viewer's comparison", () => {
       ],
       blend: [undefined, undefined],
       isolation: undefined,
-      ground: undefined,
+      ground: "var(--orz-color-groove)",
       picture: undefined,
     });
     expect(drawn("diff")).toEqual({
@@ -420,6 +420,30 @@ describe("the viewer's comparison", () => {
       ground: "#000",
       picture: "#fff",
     });
+  });
+
+  it("cuts a pane a side into the dialog, each with a trace of its colour, or the whole canvas for both", () => {
+    const { unmount } = render(<Viewer pairs={[pair("shot.png")]} />);
+    const panes = [...canvas().querySelectorAll(sel("orz-compare-pane"))];
+    // Laid out by the canvas's own size, which happy-dom gives none.
+    canvas().setAttribute("data-direction", "row");
+    expect(partCascaded(canvas(), "--tw-shadow")).toBeUndefined();
+    expect(panes.map((pane) => partCascaded(pane, "background-color"))).toEqual(
+      ["var(--orz-background)", "var(--orz-background)"],
+    );
+    expect(
+      panes.map((pane) =>
+        partCascaded(pane, "--orz-background")?.replace(/\s+/g, " "),
+      ),
+    ).toEqual(
+      ["deletion", "addition"].map(
+        (side) =>
+          `color-mix(in oklab, var(--orz-diff-${side}) 4%, var(--orz-color-groove))`,
+      ),
+    );
+    unmount();
+    render(<Viewer pairs={[pair("shot.png")]} mode="onion" />);
+    expect(partCascaded(canvas(), "--tw-shadow")).not.toBeUndefined();
   });
 
   it("puts a side drawn as content on white too in difference, where black blends to no change", () => {
@@ -497,9 +521,6 @@ describe("the viewer's comparison, one side alone", () => {
       ).toBeUndefined();
     expect(layer("after")?.hasAttribute("inert")).toBe(false);
     expect(layer("after")?.hasAttribute("aria-hidden")).toBe(false);
-    expect(
-      partCascaded(canvas(), "background-color", { pseudo: "::before" }),
-    ).toBe("var(--orz-diff-addition)");
     expect(canvas().querySelector(".lucide-chevrons-left-right")).toBeNull();
     expect(screen.queryByRole("slider")).toBeNull();
   });
