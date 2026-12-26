@@ -169,7 +169,7 @@ export function TaskTable({
   footer?: ReactNode;
 }) {
   return (
-    <Table fill selection={selection}>
+    <Table fill beside="lg" selection={selection}>
       <TableHeader>
         <TableRow>
           <TableHead className="w-px">

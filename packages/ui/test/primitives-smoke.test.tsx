@@ -535,45 +535,36 @@ describe("every primitive renders", () => {
 });
 
 describe("ModuleGrid", () => {
-  it("tiles its cards on seams, with no gap round them", () => {
+  it("is one groove its cards stand in, a lip round them", () => {
     const { container } = render(
       <ModuleGrid>
         <Card>One</Card>
-        <Card>Two</Card>
-        <Card intent="danger">Three</Card>
+        <Card intent="danger">Two</Card>
       </ModuleGrid>,
     );
     const grid = container.querySelector('[data-slot="module-grid"]');
     if (grid === null) throw new Error("no grid");
-    const cards = [...grid.querySelectorAll('[data-slot="card"]')];
-    expect(cards).toHaveLength(3);
-    expect(partCascaded(grid, "gap")).toBe(
-      drawn("module-grid", "gap-px", "gap"),
-    );
-    for (const side of ["top", "right", "bottom", "left"])
-      expect(partCascaded(grid, `padding-${side}`), side).toBeUndefined();
-    for (const card of cards)
-      expect(partCascaded(card, "--tw-shadow")).toBe(
-        drawn("card", "shadow-seam", "--tw-shadow"),
+    for (const [property, cls] of [
+      ["gap", "gap-1.5"],
+      ["padding-top", "p-lip"],
+      ["background-color", "bg-groove"],
+      ["--tw-shadow", "shadow-groove"],
+      ["--orz-background", "[--orz-background:var(--orz-color-groove)]"],
+    ] as const)
+      expect(partCascaded(grid, property), property).toBe(
+        drawn("module-grid", cls, property),
       );
-    const [one, two, danger] = cards as [Element, Element, Element];
-    for (const card of [one, two])
-      expect(partCascaded(card, "border-width")).toBe(
-        drawn("card", "border-0", "border-width"),
+    // A card is as round there as anywhere, so its corner is concentric with the groove's.
+    for (const card of grid.querySelectorAll('[data-slot="card"]'))
+      expect(partCascaded(card, "border-radius")).toBe(
+        drawn("card", "rounded-surface", "border-radius"),
       );
-    // In a status colour it keeps its own edge inside the seam.
-    expect(partCascaded(danger, "border-width")).toBe(
-      drawn("card", "border", "border-width"),
-    );
   });
 
-  it("tiles link cards and a contact sheet's frames as it tiles cards", () => {
+  it("stands link cards and a contact sheet's frames in it as cards, and lays a stack on the same floor", () => {
     const { container } = render(
       <ModuleGrid>
         <LinkCard href="#card">Card</LinkCard>
-        <LinkCard href="#tile" variant="tile">
-          Tile
-        </LinkCard>
         <Frame data-testid="frame">Sheet</Frame>
         <Frame inset data-testid="inset">
           Sample
@@ -586,32 +577,37 @@ describe("ModuleGrid", () => {
         </ModuleGrid>
       </ModuleGrid>,
     );
-    const [card, tile] = container.querySelectorAll('[data-slot="link-card"]');
-    if (!card || !tile) throw new Error("no link cards");
-    const seam = drawn("card", "shadow-seam", "--tw-shadow");
-    expect(partCascaded(card, "--tw-shadow")).toBe(seam);
-    expect(partCascaded(card, "border-width")).toBe(
-      drawn("link-card", "border-0", "border-width"),
-    );
-    // A tile has no edge to lose, and draws no seam.
-    expect(partCascaded(tile, "--tw-shadow")).toBeUndefined();
-    for (const id of ["frame", "inset", "warning"]) {
+    const round = drawn("frame", "rounded-surface", "border-radius");
+    expect(
+      partCascaded(
+        container.querySelector('[data-slot="link-card"]') as Element,
+        "border-radius",
+      ),
+    ).toBe(round);
+    const shadow = (cls: string) => drawn("frame", cls, "--tw-shadow");
+    for (const [id, edge, light] of [
+      // The grid's floor is the groove round a frame, so it brings none of its own.
+      ["frame", "border-0", shadow("shadow-raised")],
+      ["inset", "border-0", shadow("shadow-none")],
+      // But one in an intent, which has the colour to show.
+      ["warning", "border-(length:--orz-spacing-lip)", undefined],
+    ] as const) {
       const frame = screen.getByTestId(id);
-      expect(partCascaded(frame, "--tw-shadow"), id).toBe(seam);
-      expect(partCascaded(frame, "border-radius"), id).toBe(
-        drawn("frame", "rounded-none", "border-radius"),
+      expect(partCascaded(frame, "border-radius"), id).toBe(round);
+      expect(partCascaded(frame, "border-width"), id).toBe(
+        drawn("frame", edge, "border-width"),
       );
+      expect(partCascaded(frame, "--tw-shadow"), id).toBe(light);
     }
-    expect(partCascaded(screen.getByTestId("inset"), "border-width")).toBe(
-      drawn("frame", "border-0", "border-width"),
-    );
-    expect(partCascaded(screen.getByTestId("warning"), "border-width")).toBe(
-      drawn("frame", "border-(length:--orz-spacing-lip)", "border-width"),
-    );
-    // A stack inside another draws no seam of its own round its empty room.
     const stack = screen.getByTestId("stack");
-    expect(partCascaded(stack, "--tw-shadow")).toBeUndefined();
-    expect(partCascaded(stack, "box-shadow")).toBeUndefined();
+    for (const [property, cls] of [
+      ["padding-top", "p-0"],
+      ["background-color", "bg-transparent"],
+      ["--tw-shadow", "shadow-none"],
+    ] as const)
+      expect(partCascaded(stack, property), property).toBe(
+        drawn("module-grid", cls, property),
+      );
   });
 
   it("with asChild is the caller's element", () => {
@@ -627,7 +623,7 @@ describe("ModuleGrid", () => {
     expect(main.dataset.slot).toBe("module-grid");
     expect(readPart(main, "module-grid")).toEqual({});
     expect(partCascaded(main, "gap")).toBe(
-      drawn("module-grid", "gap-px", "gap"),
+      drawn("module-grid", "gap-1.5", "gap"),
     );
   });
 
@@ -644,22 +640,21 @@ describe("ModuleGrid", () => {
       drawn("module-grid", "gap-0", "gap"),
     );
     expect(partCascaded(grid, "gap")).not.toBe(
-      drawn("module-grid", "gap-px", "gap"),
+      drawn("module-grid", "gap-1.5", "gap"),
     );
   });
 
-  it("leaves a card on its own its hairline, square and flat", () => {
+  it("leaves a card on its own a block, with no edge but its light", () => {
     const { container } = render(<Card>One</Card>);
     const card = container.querySelector('[data-slot="card"]');
     if (card === null) throw new Error("no card");
-    expect(partCascaded(card, "border-width")).toBe(
-      drawn("card", "border", "border-width"),
-    );
+    expect(partCascaded(card, "border-width")).toBeUndefined();
     expect(partCascaded(card, "border-radius")).toBe(
       drawn("card", "rounded-surface", "border-radius"),
     );
-    expect(partCascaded(card, "--tw-shadow")).toBeUndefined();
-    expect(partCascaded(card, "box-shadow")).toBeUndefined();
+    expect(partCascaded(card, "--tw-shadow")).toBe(
+      drawn("card", "shadow-raised", "--tw-shadow"),
+    );
   });
 });
 
@@ -692,7 +687,7 @@ describe("LinkCard", () => {
     );
   });
 
-  it("draws a card on the ground flat in its own edge, and a tile inside a surface with none", () => {
+  it("stands a card on the ground as a block, and cuts a tile into the surface it is in", () => {
     const { container } = render(
       <>
         <LinkCard href="#card">Card</LinkCard>
@@ -707,21 +702,25 @@ describe("LinkCard", () => {
       variant: "card",
       size: "default",
     });
-    expect(partCascaded(card, "border-width")).toBe(
-      drawn("link-card", "border", "border-width"),
-    );
-    expect(partCascaded(card, "background-color")).toBe(
-      drawn("link-card", "bg-card", "background-color"),
-    );
-    for (const property of ["--tw-shadow", "box-shadow", "translate"])
-      expect(partCascaded(card, property), property).toBeUndefined();
-    expect(partCascaded(tile, "background-color")).toBe(
-      drawn("link-card", "bg-muted", "background-color"),
-    );
-    expect(partCascaded(tile, "border-width")).toBeUndefined();
+    for (const [el, looks, fill, light] of [
+      [card, {}, "bg-card", "raised"],
+      [card, { hover: true }, "bg-card-hover", "raised-hover"],
+      [card, { active: true }, "bg-card-hover", "raised-held"],
+      [tile, {}, "bg-groove", "groove"],
+      // Under the pointer it comes up out of the surface.
+      [tile, { hover: true }, "bg-card", "raised"],
+    ] as const) {
+      expect(partCascaded(el, "background-color", looks), light).toBe(
+        drawn("link-card", fill, "background-color"),
+      );
+      expect(partCascaded(el, "--orz-link-card-shadow", looks), light).toBe(
+        `var(--orz-shadow-${light})`,
+      );
+      expect(partCascaded(el, "border-width", looks)).toBeUndefined();
+    }
   });
 
-  it("sets an app's UI text at size sm, and marks the one open beside it as a nav marks the current place", () => {
+  it("sets an app's UI text at size sm, and marks the open one by a rim the keyboard's ring stands clear of", () => {
     const { container } = render(
       <LinkCard href="#task" variant="tile" size="sm" aria-current="true">
         <LinkCardTitle>Task</LinkCardTitle>
@@ -746,12 +745,18 @@ describe("LinkCard", () => {
     expect(partCascaded(link, "min-height")).toBe(
       drawn("link-card", "min-h-0", "min-height"),
     );
-    for (const looks of [{}, { hover: true }])
-      expect(partCascaded(link, "background-color", looks)).toBe(
-        drawn("link-card", "bg-tint", "background-color"),
+    // The rim lies inside the edge, among the card's shadows; the ring is an outline off it, so a
+    // card that is both shows both.
+    for (const looks of [{}, { hover: true }, { focusVisible: true }]) {
+      expect(partCascaded(link, "--orz-link-card-rim", looks)).toBe(
+        "inset 0 0 0 2px var(--orz-color-current-ring)",
       );
-    expect(partCascaded(link, "background-image")).toBe(
-      drawn("link-card", "state-cue", "background-image"),
+      expect(partCascaded(link, "box-shadow", looks)).toBe(
+        "var(--orz-link-card-rim), var(--orz-link-card-shadow)",
+      );
+    }
+    expect(partCascaded(link, "outline-offset", { focusVisible: true })).toBe(
+      "var(--orz-focus-offset)",
     );
   });
 });

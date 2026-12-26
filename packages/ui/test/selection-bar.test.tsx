@@ -175,7 +175,7 @@ describe("SelectionBar", () => {
     expect(partCascaded(status, "position")).toBeUndefined();
     expect(partCascaded(status, "flex-shrink")).toBe("0");
     expect(partCascaded(status, "font-weight")).toBe(
-      drawn("selection-bar-count", "font-medium", "font-weight"),
+      drawn("selection-bar-count", "font-semibold", "font-weight"),
     );
   });
 

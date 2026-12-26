@@ -81,7 +81,7 @@ describe("DescriptionList", () => {
     const dd = dl?.querySelector("dd");
     for (const [classes, property] of [
       ["text-heading-3", "font-size"],
-      ["font-bold", "font-weight"],
+      ["font-semibold", "font-weight"],
       ["tabular-nums", "font-variant-numeric"],
     ])
       expect(draws(dd, property), classes).toBe(value(classes, property));

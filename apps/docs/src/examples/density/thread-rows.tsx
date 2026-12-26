@@ -60,7 +60,7 @@ export function ThreadRows() {
             <SquarePenIcon data-icon="inline-start" /> Compose
           </Button>
         </div>
-        <List variant="collection">
+        <List variant="collection" framed>
           <ul aria-label="Conversations">
             {threads.map((thread) => (
               <ListItem key={thread.id} asChild>

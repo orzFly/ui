@@ -1,32 +1,70 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { List, ListItem, ListLabel } from "../src/components/list.tsx";
+import {
+  type Beside,
+  List,
+  ListItem,
+  ListLabel,
+  ListSet,
+} from "../src/components/list.tsx";
 import { readPart } from "../src/names/index.ts";
-import { drawn, partCascaded } from "./part-css.ts";
+import {
+  drawn,
+  type PartQuery,
+  partCascaded,
+  partDeclaration,
+} from "./part-css.ts";
+import { drawnAs } from "./row-look.ts";
 
-// A row's states and what each draws, read from the list look's CSS (part-css.ts) and held to
-// the classes it was written in.
+// What a list hands its rows and what each of a row's states draws, read from the list look's CSS
+// (part-css.ts). A row draws in measures the nearest list sets (`--orz-list-*`), so a colour is read
+// through them, as far as the token it comes to.
 
-function row(
-  props: React.ComponentProps<typeof ListItem>,
-  variant: React.ComponentProps<typeof List>["variant"] = "listbox",
-): HTMLElement {
+const read = drawnAs;
+const ground = (el: Element, query: PartQuery = {}) =>
+  read(el, "background-color", query);
+/** What the open row is drawn on, under its own words. */
+const BEHIND = { pseudo: "::before" } as const;
+
+const CLEAR = "#0000";
+const CARD = "var(--orz-card)";
+const CHOSEN = "var(--orz-color-chosen)";
+/** The groove's floor with a share of the block's colour in it. */
+const BACK = /var\(--orz-card\) 34%,\s*var\(--orz-color-groove\)/;
+const BACK_LIT = /var\(--orz-card\) 62%,\s*var\(--orz-color-groove\)/;
+const BACK_PICKED = /var\(--orz-selection\) 82%,\s*var\(--orz-card\)/;
+
+type RowProps = React.ComponentProps<typeof ListItem>;
+
+function rows(
+  list: Omit<React.ComponentProps<typeof List>, "children">,
+  ...each: RowProps[]
+): HTMLElement[] {
   const { container } = render(
-    <List variant={variant}>
-      <ListItem {...props} />
+    <List {...list}>
+      <ul>
+        {each.map((props, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list
+          <ListItem key={i} asChild {...props}>
+            <li>Row</li>
+          </ListItem>
+        ))}
+      </ul>
     </List>,
   );
-  // biome-ignore lint/style/noNonNullAssertion: the list renders its one row
-  return container.querySelector('[data-slot="list-item"]')!;
+  return [...container.querySelectorAll<HTMLElement>("li")];
 }
+const row = (
+  props: RowProps = {},
+  list: Omit<React.ComponentProps<typeof List>, "children"> = {
+    variant: "listbox",
+  },
+) => rows(list, props)[0] as HTMLElement;
 
 const STATES = ["current", "selected", "highlighted"] as const;
+const FRAMED = { variant: "listbox", framed: true } as const;
 
-const PICK_CUE = () => drawn("list-item", "pick-cue", "background-image");
-const STATE_CUE = () => drawn("list-item", "state-cue", "background-image");
-const LIT = () => drawn("list-item", "bg-highlight", "background-color");
-
-describe("a listbox row's states", () => {
+describe("a row's states", () => {
   it.each(STATES)("writes data-%s only when it is set", (state) => {
     expect(row({}).hasAttribute(`data-${state}`)).toBe(false);
     const el = row({ [state]: true });
@@ -35,57 +73,195 @@ describe("a listbox row's states", () => {
     }
   });
 
-  // An open or highlighted row draws as that even when it is picked too: two
-  // looks on one row would fight over its fill and its cue.
-  it("draws a picked row only when it is neither open nor highlighted", () => {
-    expect(partCascaded(row({}), "background-image")).toBeUndefined();
-    const picked = row({ selected: true });
-    expect(partCascaded(picked, "background-image")).toBe(PICK_CUE());
-    expect(partCascaded(picked, "background-color")).toBeUndefined();
-    for (const state of ["current", "highlighted"] as const) {
-      const el = row({ selected: true, [state]: true });
-      expect(partCascaded(el, "background-image"), state).toBe(STATE_CUE());
-      expect(partCascaded(el, "background-color"), state).toBe(LIT());
-      expect(partCascaded(el, "color"), state).toBe(
-        drawn("list-item", "text-foreground", "color"),
+  it("stands the open one up from the rest, on a ground of its own under its words", () => {
+    for (const list of [{ variant: "listbox" }, FRAMED] as const) {
+      const open = row({ current: true }, list);
+      expect(ground(open)).toBe(CLEAR);
+      expect(ground(open, BEHIND)).toBe(CARD);
+      expect(ground(open, { ...BEHIND, dark: true })).toBe(
+        "var(--orz-popover)",
       );
+      expect(read(open, "box-shadow", BEHIND)).toBe(
+        list === FRAMED
+          ? "var(--orz-shadow-raised-hover)"
+          : "var(--orz-shadow-raised)",
+      );
+      // Under the pointer it keeps both.
+      expect(ground(open, { hover: true })).toBe(CLEAR);
+      expect(ground(open, { ...BEHIND, hover: true })).toBe(CARD);
+      expect(partCascaded(open, "z-index", BEHIND)).toBe("-1");
+      expect(partCascaded(open, "pointer-events", BEHIND)).toBe("none");
+    }
+    expect(partCascaded(row({}), "content", BEHIND)).toBeUndefined();
+  });
+
+  it("takes no room and moves no other row by opening one", () => {
+    // Every measure that places a row or its neighbours, open or not, in every place of a run.
+    const PLACES = [
+      "margin-top",
+      "margin-bottom",
+      "padding-top",
+      "padding-left",
+      "border-width",
+      "border-radius",
+      "min-height",
+    ];
+    for (const list of [{ variant: "listbox" }, FRAMED] as const) {
+      const shut = rows(list, {}, {}, {});
+      for (const at of [0, 1, 2]) {
+        const open = rows(
+          list,
+          ...[0, 1, 2].map((i) => ({ current: i === at })),
+        );
+        for (const [i, el] of open.entries())
+          for (const property of PLACES)
+            expect(read(el, property), `${at} ${i} ${property}`).toBe(
+              read(shut[i] as Element, property),
+            );
+        expect(partCascaded(open[at] as Element, "position", BEHIND)).toBe(
+          "absolute",
+        );
+      }
     }
   });
 
-  it("tints the row under the pointer, and keeps an open or highlighted row's own fill there", () => {
-    const rest = row({});
-    expect(partCascaded(rest, "background-color")).toBeUndefined();
-    expect(partCascaded(rest, "background-color", { hover: true })).toBe(
-      drawn("list-item", "bg-highlight/60", "background-color"),
+  it("never sinks the open one but under a press", () => {
+    const open = row({ current: true }, FRAMED);
+    for (const look of [{}, { hover: true }, { focusVisible: true }])
+      for (const query of [look, { ...look, ...BEHIND }])
+        expect(read(open, "box-shadow", query)).not.toContain("shadow-pressed");
+    expect(read(open, "box-shadow", { ...BEHIND, active: true })).toBe(
+      "var(--orz-shadow-pressed)",
     );
-    for (const state of ["current", "highlighted"] as const)
-      expect(
-        partCascaded(row({ [state]: true }), "background-color", {
-          hover: true,
-        }),
-        state,
-      ).toBe(LIT());
+    expect(ground(open, { active: true })).toBe(CLEAR);
   });
 
-  it("stacks the open row over the rows round it", () => {
+  it("fills a picked one, open or not, and tells the three states apart", () => {
+    const picked = row({ selected: true }, FRAMED);
+    expect(ground(picked)).toBe(CHOSEN);
+    expect(ground(picked, { hover: true })).toBe(CHOSEN);
+    const both = row({ selected: true, current: true }, FRAMED);
+    expect(ground(both)).toBe(CLEAR);
+    expect(ground(both, BEHIND)).toMatch(
+      /var\(--orz-selection\) 50%,\s*var\(--orz-popover\)/,
+    );
+    // The keyboard's place is the ring, on top of either.
+    for (const props of [{}, { selected: true }, { current: true }]) {
+      const el = row({ ...props, highlighted: true }, FRAMED);
+      expect(partCascaded(el, "outline-width")).toBe("var(--orz-focus-width)");
+      expect(partCascaded(el, "outline-color")).toBe("var(--orz-ring)");
+      expect(partCascaded(row(props, FRAMED), "outline-width")).toBeUndefined();
+    }
+  });
+
+  it("washes the row under the pointer and presses the one held, but no collection's", () => {
+    const rest = row({}, FRAMED);
+    expect(ground(rest)).toBe(CARD);
+    expect(ground(rest, { hover: true })).toBe("var(--orz-color-card-hover)");
+    expect(ground(rest, { hover: true, active: true })).toBe(
+      "var(--orz-color-pressed)",
+    );
+    expect(ground(row({}))).toBe("transparent");
+    expect(ground(row({}), { hover: true })).toBe("var(--orz-color-tone-1)");
+    const kept = row({}, { variant: "collection", framed: true });
+    expect(ground(kept, { hover: true, active: true })).toBe(CARD);
+  });
+
+  it("stacks the open row over the rows round it, and the keyboard's over that", () => {
     expect(partCascaded(row({}), "z-index")).toBeUndefined();
     const open = row({ current: true });
     expect(partCascaded(open, "position")).toBe("relative");
     expect(partCascaded(open, "z-index")).toBe("1");
+    expect(partCascaded(row({ highlighted: true }), "z-index")).toBe("2");
   });
 });
 
-describe("a menu's row", () => {
-  it("takes the highlight and the cue under the pointer or the keyboard's focus, and marks no pick", () => {
-    const el = row({}, "menu");
-    expect(partCascaded(el, "background-color")).toBeUndefined();
-    for (const state of [{ hover: true }, { focusVisible: true }]) {
-      expect(partCascaded(el, "background-color", state)).toBe(LIT());
-      expect(partCascaded(el, "background-image", state)).toBe(STATE_CUE());
-    }
+describe("the rows round an open one", () => {
+  it("step back to the floor while it is open, and only in a frame", () => {
+    const [open, rest, picked] = rows(
+      FRAMED,
+      { current: true },
+      {},
+      { selected: true },
+    ) as Element[] as [Element, Element, Element];
+    expect(ground(rest)).toMatch(BACK);
+    expect(ground(rest, { hover: true })).toMatch(BACK_LIT);
+    // Grey among grey, a picked one is in the selection's colour.
+    expect(ground(picked)).toMatch(BACK_PICKED);
+    expect(ground(open, BEHIND)).toBe(CARD);
+
+    const loose = rows({ variant: "listbox" }, { current: true }, {});
+    expect(ground(loose[1] as Element)).toBe("transparent");
+  });
+
+  it("step back in every list of a set, and in no list of a row", () => {
+    const { container } = render(
+      <ListSet>
+        <List {...FRAMED}>
+          <ListItem current>Open</ListItem>
+        </List>
+        <List {...FRAMED}>
+          <ListItem data-testid="other-day">Rest</ListItem>
+        </List>
+        <List {...FRAMED}>
+          <ListItem>
+            <List {...FRAMED}>
+              <ListItem data-testid="in-a-row">Rest</ListItem>
+            </List>
+          </ListItem>
+        </List>
+      </ListSet>,
+    );
+    const at = (id: string) =>
+      container.querySelector(`[data-testid="${id}"]`) as Element;
+    expect(ground(at("other-day"))).toMatch(BACK);
+    expect(ground(at("in-a-row"))).toBe(CARD);
+  });
+});
+
+describe("an open row that points at what it opened", () => {
+  const point = (beside: Beside, query: PartQuery = {}, list = {}) =>
+    partCascaded(
+      row({ current: true }, { ...FRAMED, beside, ...list }),
+      "clip-path",
+      { ...BEHIND, ...query },
+    );
+
+  it("does where its list says so, from the breakpoint it names", () => {
+    const { container } = render(<List variant="listbox" beside="md" />);
     expect(
-      partCascaded(row({ selected: true }, "menu"), "background-image"),
-    ).toBeUndefined();
+      readPart(container.firstElementChild as Element, "list")?.beside,
+    ).toBe("md");
+    expect(point(true)).toContain("polygon(");
+    expect(point(false)).toBeUndefined();
+    const widths = ["sm", "md", "lg", "xl"] as const;
+    for (const [i, from] of widths.entries()) {
+      expect(point(from), from).toBeUndefined();
+      for (const [j, width] of widths.entries())
+        expect(
+          point(from, { width }) !== undefined,
+          `${from} at ${width}`,
+        ).toBe(j >= i);
+    }
+  });
+
+  it("does not in a list across the page, whose item is under it", () => {
+    expect(point(true, {}, { orientation: "horizontal" })).toBeUndefined();
+  });
+
+  it("runs over the groove's wall and 12px on, its light and its ring grown out of the shape", () => {
+    const open = row({ current: true }, { ...FRAMED, beside: true });
+    expect(read(open, "--orz-list-open-out")).toBe(
+      "calc(var(--orz-spacing-lip) + 12px)",
+    );
+    expect(read(open, "box-shadow", BEHIND)).toBe("none");
+    expect(read(open, "filter")).toContain("drop-shadow");
+    const ring = read(open, "filter", { focusVisible: true });
+    expect(ring?.match(/var\(--orz-ring\)/g)).toHaveLength(8);
+    // The ring round the box would cut across the point.
+    expect(partCascaded(open, "outline-style", { focusVisible: true })).toBe(
+      "none",
+    );
   });
 });
 
@@ -110,35 +286,75 @@ describe("a list's rows", () => {
       expect(list.hasAttribute(name), name).toBe(false);
   });
 
-  it("are parted by a rule in a collection, across a list down the page and down one along it", () => {
-    for (const orientation of ["vertical", "horizontal"] as const) {
-      const { container } = render(
-        <List variant="collection" orientation={orientation}>
-          <ListItem>First</ListItem>
-          <ListItem>Second</ListItem>
-        </List>,
-      );
-      const [first, second] = container.querySelectorAll(
-        '[data-slot="list-item"]',
-      ) as unknown as Element[];
-      const [rule, none] =
-        orientation === "vertical"
-          ? ["border-top-width", "border-left-width"]
-          : ["border-left-width", "border-top-width"];
-      expect(partCascaded(first as Element, rule), orientation).toBeUndefined();
-      expect(partCascaded(second as Element, rule), orientation).toBe("1px");
-      expect(
-        partCascaded(second as Element, none),
-        orientation,
-      ).toBeUndefined();
-    }
+  it("are blocks a hair apart in a frame, round at the two ends of each run", () => {
+    const { container } = render(
+      <List variant="collection" framed>
+        <ListLabel>First</ListLabel>
+        <ul>
+          {/* The row itself, or an `li` that holds it. */}
+          <ListItem asChild>
+            <li data-testid="0">Row</li>
+          </ListItem>
+          <li>
+            <ListItem data-testid="1">Row</ListItem>
+          </li>
+          <ListItem asChild>
+            <li data-testid="2">Row</li>
+          </ListItem>
+        </ul>
+        <ListLabel>Second</ListLabel>
+        <ul>
+          <ListItem asChild>
+            <li data-testid="3">Row</li>
+          </ListItem>
+        </ul>
+      </List>,
+    );
+    const ends = (id: number) => {
+      const el = container.querySelector(`[data-testid="${id}"]`) as Element;
+      return [
+        read(el, "margin-top"),
+        read(el, "border-top-left-radius"),
+        read(el, "border-bottom-left-radius"),
+      ];
+    };
+    const end = "var(--orz-radius-surface)";
+    expect(ends(0)).toEqual(["0px", end, "2px"]);
+    expect(ends(1)).toEqual(["1px", "2px", "2px"]);
+    expect(ends(2)).toEqual(["1px", "2px", end]);
+    expect(ends(3)).toEqual(["0px", end, end]);
+  });
+
+  it("picked one after another with no frame are one patch, whichever is open", () => {
+    const EDGE = { pseudo: "::after" } as const;
+    const [first, open, last, alone] = rows(
+      { variant: "listbox" },
+      { selected: true },
+      { selected: true, current: true },
+      { selected: true },
+      {},
+    ) as Element[] as [Element, Element, Element, Element];
+    const edges = (el: Element) => [
+      read(el, "border-top-width", EDGE),
+      read(el, "border-bottom-width", EDGE),
+    ];
+    expect(edges(first)).toEqual(["1px", "0px"]);
+    expect(edges(open)).toEqual(["0px", "0px"]);
+    expect(edges(last)).toEqual(["0px", "1px"]);
+    expect(partCascaded(alone, "content", EDGE)).toBeUndefined();
+    // Level in the patch, a step lighter, with no light of its own.
+    expect(ground(open, BEHIND)).toMatch(/orz-color-chosen\) 40%/);
+    expect(read(open, "box-shadow", BEHIND)).toBe("none");
+    // In a groove each stays a block of its own.
+    const framed = rows(FRAMED, { selected: true }, { selected: true });
+    expect(partCascaded(framed[0] as Element, "content", EDGE)).toBeUndefined();
   });
 
   // A row draws for the nearest List: the outer list's variant never reaches the rows of a list
   // set in one of its own rows.
   it("of a list in another list's row draw for their own list", () => {
     const { container } = render(
-      <List variant="collection">
+      <List variant="collection" framed beside>
         <ListItem data-testid="outer-first">Outer</ListItem>
         <ListItem data-testid="outer">
           <List variant="listbox">
@@ -154,17 +370,31 @@ describe("a list's rows", () => {
       container.querySelector(`[data-testid="${id}"]`) as Element;
     expect(readPart(at("outer"), "list-item")?.variant).toBe("collection");
     expect(readPart(at("inner"), "list-item")?.variant).toBe("listbox");
-    expect(partCascaded(at("outer"), "border-top-width")).toBe("1px");
-    expect(partCascaded(at("inner"), "border-top-width")).toBeUndefined();
-    expect(partCascaded(at("inner-first"), "background-color")).toBe(LIT());
+    // The outer rows are its blocks, at full light: none of theirs is open.
+    expect(ground(at("outer"))).toBe(CARD);
+    expect(ground(at("inner"))).toBe("transparent");
+    expect(partCascaded(at("inner-first"), "clip-path", BEHIND)).toBe(
+      undefined,
+    );
+    expect(ground(at("outer-first"), { hover: true })).toBe(CARD);
+  });
+
+  it("of a list laid straight in a framed one are one more run in its groove", () => {
+    const { container } = render(
+      <List variant="collection" framed>
+        <List variant="collection">
+          <ListItem data-testid="row">Row</ListItem>
+        </List>
+      </List>,
+    );
     expect(
-      partCascaded(at("outer-first"), "background-color", { hover: true }),
-    ).toBeUndefined();
+      ground(container.querySelector("[data-testid=row]") as Element),
+    ).toBe(CARD);
   });
 });
 
 describe("a list's frame", () => {
-  it("sets the UI's text, and draws its own edge and corner only when framed", () => {
+  it("sets the UI's text, and is a groove only when framed", () => {
     const plain = render(
       <List variant="listbox">
         <ListItem>Row</ListItem>
@@ -174,7 +404,7 @@ describe("a list's frame", () => {
     expect(partCascaded(plain, "font-size")).toBe(
       drawn("list", "text-ui", "font-size"),
     );
-    for (const property of ["border-width", "border-radius", "overflow"])
+    for (const property of ["background-color", "border-radius", "--tw-shadow"])
       expect(partCascaded(plain, property), property).toBeUndefined();
 
     const framed = render(
@@ -184,32 +414,47 @@ describe("a list's frame", () => {
     ).container.querySelector('[data-slot="list"]') as Element;
     expect(framed.hasAttribute("data-framed")).toBe(true);
     for (const [property, cls] of [
-      ["border-width", "border"],
-      ["border-radius", "rounded-frame"],
-      ["overflow", "overflow-hidden"],
+      ["background-color", "bg-groove"],
+      ["padding-top", "p-lip"],
+      ["--tw-shadow", "shadow-groove"],
     ] as const)
       expect(partCascaded(framed, property), property).toBe(
         drawn("list", cls, property),
       );
+    // A clip would cut the point an open row runs out in.
+    expect(partCascaded(framed, "overflow")).toBeUndefined();
   });
 
-  it("sets a heading between its groups as a group's heading", () => {
-    const { container } = render(
-      <List variant="menu">
-        <ListLabel>Folders</ListLabel>
-      </List>,
-    );
-    const label = container.querySelector(
-      '[data-slot="list-label"]',
-    ) as Element;
-    expect(readPart(label, "list-label")).toEqual({});
-    for (const [property, cls] of [
-      ["font-size", "text-ui-sm"],
-      ["font-weight", "font-normal"],
-      ["color", "text-muted-foreground"],
-    ] as const)
-      expect(partCascaded(label, property), property).toBe(
-        drawn("list-label", cls, property),
-      );
+  it("sets a heading between its groups in quiet words, and in a groove as a lid's", () => {
+    const label = (framed: boolean) =>
+      render(
+        <List variant="menu" framed={framed}>
+          <ListLabel>Folders</ListLabel>
+        </List>,
+      ).container.querySelector('[data-slot="list-label"]') as Element;
+    for (const [framed, weight, ink] of [
+      [false, "font-medium", "text-muted-foreground"],
+      [true, "font-semibold", "text-foreground"],
+    ] as const) {
+      const el = label(framed);
+      expect(readPart(el, "list-label")).toEqual({});
+      for (const [property, cls] of [
+        ["font-size", "text-ui-sm"],
+        ["font-weight", weight],
+        ["color", ink],
+      ] as const)
+        expect(partCascaded(el, property), `${framed} ${property}`).toBe(
+          drawn("list-label", cls, property),
+        );
+    }
+  });
+});
+
+describe("a set of lists", () => {
+  it("draws nothing itself", () => {
+    const { container } = render(<ListSet />);
+    const set = container.firstElementChild as Element;
+    expect(readPart(set, "list-set")).toEqual({});
+    expect(partDeclaration(set, "background-color")).toBeUndefined();
   });
 });

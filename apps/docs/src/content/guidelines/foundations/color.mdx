@@ -90,12 +90,13 @@ the contrast of the pair in the theme you are looking at.
 | The shell: a `Masthead`, a sidebar | `bg-sidebar` | `text-sidebar-foreground` |
 | The one main action in view | `bg-primary` | `text-primary-foreground` |
 | What the primary marks as on: a box ticked, a radio chosen, a switch on, a slider's run | `bg-primary` | `text-primary-foreground` |
-| What the primary marks as current: a nav's current place | `bg-tint`, the primary's tint | `text-tint-ink` |
 | A block that is pressed: a `secondary` button, a select, a toggle | `bg-raised`, `bg-raised-hover` under the pointer | `text-foreground` |
 | The one picked in a menu, a `Select`'s list or a `FilterMenu`, beside its check | `bg-chosen` | `text-foreground` |
 | An item of a menu held down | `bg-pressed` with `shadow-pressed` | the item's own |
-| A hovered, highlighted or open row, with a `state-cue` bar down its leading edge | `bg-highlight` | `text-foreground` |
-| A picked row of a list box, a table or an attachment list: no fill, a `pick-cue` bar of the primary on its leading edge | — | `text-foreground` |
+| Where you are: a nav's current place, the open row of a list, a table or a tree, a block with `shadow-raised` | `bg-card` | `text-foreground`, semibold |
+| A picked row or card | `bg-chosen`; among rows that have stepped back from an open one, the selection's colour | `text-foreground` |
+| A row under the pointer | `bg-card-hover` on a block, `bg-highlight` where the rows are bare words | `text-foreground` |
+| What rows and cards stand in: a `List framed`, a `Table`, a `ModuleGrid` | `bg-groove` with `shadow-groove` | `text-foreground`, `text-muted-foreground` |
 | Something the user has set that is in force: a `Badge variant="marker"` | `bg-marker` | `text-primary` |
 
 The marker's colours mark one thing: something the user has set that is in force, such as the
@@ -107,8 +108,8 @@ competing with its fill.
 
 The Mail demo in miniature, on the surfaces in the table: the folders on the app's ground with no
 fill of their own (on `sidebar` below `md`, where the app is one sheet), **Compose** on `primary`,
-the current folder in the primary's tint, the open conversation on `highlight`, names and dates on the
-page's `foreground` and `muted-foreground`, a code span in `bg-code`, and **More actions** opening
+the current folder a block raised off the shell, the open conversation the one row at full light in its
+groove, names and dates in `foreground` and `muted-foreground`, a code span in `bg-code`, and **More actions** opening
 on `popover`. The merge box above is the card. On a phone the folders hide, as they do in the demo.
 
 The components already make these choices: a `Card` is `bg-card`, a `Button` is `bg-primary`, and
@@ -170,9 +171,9 @@ where the grouping reads without one.
   or `border-warning`. The ink is the same colour, stepped in lightness until it reads on every surface,
   a popover included, where the colour a theme picks to fill a button with often does not. The primary
   has one too: a link in it is `text-primary-ink`.
-- A frame or a card in an `intent` is edged in
-  it, its lid or header takes the tint and what it holds a fainter wash, under words in the
-  colour's ink ([Surfaces](/guidelines/foundations/surfaces/)). Two things are filled with a status
+- A frame or a card in an `intent` is a groove in
+  it, its lid or header cut into the groove in the
+  colour's ink and what it holds a block of the card's own colour ([Surfaces](/guidelines/foundations/surfaces/)). Two things are filled with a status
   colour. One is a button whose `intent` makes a verdict the action its view is for, as
   [Actions & buttons](/guidelines/patterns/actions-and-buttons/#a-verdict-in-colour) describes. The
   other is a `Badge` in `warning`, as something is waiting for the reader; what passed or failed is

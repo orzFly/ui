@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Checkbox } from "../src/components/checkbox.tsx";
+import type { Beside } from "../src/components/list.tsx";
 import {
   Table,
   TableBody,
@@ -48,6 +49,73 @@ function parts(fill: boolean, { box = false } = {}) {
   return { slot };
 }
 
+describe("a table whose open row points at what it opened", () => {
+  const table = (beside: Beside, fill = false) => {
+    const { container } = render(
+      <Table beside={beside} fill={fill}>
+        <TableBody>
+          <TableRow aria-current="true">
+            <TableCell>Ready</TableCell>
+            <TableCell>1.0.0</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    const box = container.firstElementChild as Element;
+    const [first, last] = container.querySelectorAll("td");
+    return { box, first: first as Element, last: last as Element };
+  };
+  const POINT = { pseudo: "::before" } as const;
+
+  it("does where it is told to, from the breakpoint it names, on the row's last cell alone", () => {
+    const widths = ["sm", "md", "lg", "xl"] as const;
+    for (const [i, from] of widths.entries()) {
+      const { box, first, last } = table(from);
+      expect(readPart(box, "table-container")).toEqual({ beside: from });
+      for (const width of [undefined, ...widths]) {
+        const on = width !== undefined && widths.indexOf(width) >= i;
+        expect(partCascaded(box, "--orz-table-beside", { width })).toBe(
+          on ? "1" : "0",
+        );
+        expect(
+          partCascaded(last, "clip-path", { ...POINT, width }) !== undefined,
+          `${from} at ${width}`,
+        ).toBe(on);
+        expect(partCascaded(first, "content", { ...POINT, width })).toBe(
+          undefined,
+        );
+      }
+    }
+    expect(readPart(table(true).box, "table-container")).toEqual({
+      beside: "always",
+    });
+    expect(readPart(table(false).box, "table-container")).toEqual({});
+  });
+
+  it("keeps room for the point past the groove, inside the scroller that would cut it off", () => {
+    const { box } = table(true);
+    const scroller = box.firstElementChild as Element;
+    expect(partCascaded(scroller, "padding-right")).toBe(
+      "var(--orz-table-room)",
+    );
+    // The floor stops where the groove does.
+    expect(partCascaded(scroller, "background-clip")).toBe("content-box");
+    expect(partCascaded(box, "inset-inline", { pseudo: "::after" })).toMatch(
+      /var\(--orz-table-room\) \+\s+var\(--orz-table-scrollbar, 0px\)/,
+    );
+  });
+
+  it("runs the row over the groove's wall, its light grown out of the shape", () => {
+    const { last } = table(true);
+    const tr = last.parentElement as Element;
+    expect(partCascaded(tr, "filter")).toContain("drop-shadow");
+    expect(partCascaded(tr, "box-shadow", { pseudo: "::after" })).toBe("none");
+    expect(partCascaded(last, "box-shadow")).toBe(
+      "var(--orz-spacing-lip) 0 0 var(--orz-table-row)",
+    );
+  });
+});
+
 describe("a table that fills its pane", () => {
   it("takes the pane's height and scrolls inside it", () => {
     const { slot } = parts(true);
@@ -94,17 +162,23 @@ describe("a table that fills its pane", () => {
     // Under the groove's lip as well, whose shade lies over all of them and takes no pointer.
     const shade = { pseudo: "::after" } as const;
     const container = slot("table-container");
-    expect(partCascaded(container, "--tw-shadow", shade)).toBe(
-      drawn("table-container", "shadow-groove", "--tw-shadow"),
+    expect(partCascaded(container, "box-shadow", shade)).toContain(
+      "var(--orz-shadow-groove)",
     );
     expect(partCascaded(container, "pointer-events", shade)).toBe("none");
     expect(Number(partCascaded(container, "z-index", shade))).toBeGreaterThan(
       Number(partCascaded(header, "z-index")),
     );
-    // From one edge of the pane to the other.
+    // From one edge of the pane to the other, square: each of these times nothing.
     expect(partCascaded(container, "border-radius")).toBe(
-      drawn("table-container", "rounded-none", "border-radius"),
+      "var(--orz-table-corner)",
     );
+    expect(partCascaded(container, "padding-top")).toBe("var(--orz-table-in)");
+    expect(partCascaded(container, "--orz-table-beside")).toBe("0");
+    for (const name of ["--orz-table-corner", "--orz-table-in"])
+      expect(partCascaded(container, name), name).toMatch(
+        /\*\s*var\(--orz-table-beside\)\s*\)$/,
+      );
     // The head's own height, the table look's token.
     const scroller = slot("table-scroller");
     expect(partCascaded(scroller, "scroll-padding-top")).toBe(
@@ -149,7 +223,10 @@ describe("a table that fills its pane", () => {
       partCascaded(slot("table-head"), "background-color"),
     ).toBeUndefined();
     // A groove with corners, the rows' and the lip round them.
-    expect(partCascaded(container, "border-radius")).toContain(
+    expect(partCascaded(container, "border-radius")).toBe(
+      "var(--orz-table-corner)",
+    );
+    expect(partCascaded(container, "--orz-table-corner")).toContain(
       "var(--orz-spacing-lip)",
     );
     for (const touch of [false, true])

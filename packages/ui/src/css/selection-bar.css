@@ -1,8 +1,10 @@
-/* SelectionBar's default look: the toolbar over a list whose rows can be selected, 6px of room
+/* SelectionBar's default look: the head of the list it picks from. Picking changes its words and its
+   commands and never its ground, as the list under it is a groove already and one that came and went over
+   the rows would be one more box. It is a toolbar with 6px of room
    round a row as tall as the select-all box, and the count and any words of the caller's that set
    no size of their own in the type of the commands beside them, which the bar's size sets: the
-   smaller one at `xs` and `sm`. The count, while anything is selected, is medium weight in
-   tabular figures, with a little room either side.
+   smaller one at `xs` and `sm`. The count, while anything is selected, is as heavy as a lid's words, in
+   tabular figures, close to the box it counts for.
 
    The bar is this family's part attached to a Toolbar's root (and, as a toolbar Pane, to the
    Pane's), so its rules are in orz.context and win over the toolbar's look in every state, as a
@@ -17,7 +19,7 @@
 
 @layer orz.default {
   .orz-selection-bar[data-selecting] .orz-selection-bar-count {
-    @apply px-1 font-medium tabular-nums;
+    @apply pr-1.5 pl-0.5 font-semibold tabular-nums;
   }
 }
 

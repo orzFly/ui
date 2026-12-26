@@ -1,7 +1,7 @@
 export const meta = {
   title: "Surfaces",
   description:
-    "The page's ground, the cards tiled on it, the panes an app is built from and the frames set in their flow: what each holds, and what never goes inside what.",
+    "The page's ground, the cards standing on it, the panes an app is built from and the frames set in their flow: what each holds, and what never goes inside what.",
   order: 12.5,
   api: [
     "ui/Primitives/Card",
@@ -33,23 +33,23 @@ import { TilesInCard } from "../../../examples/surfaces/tiles-in-card.tsx";
 
 **Every box on screen is one of three things: a card on the page's ground, a frame set in the
 flow of a surface, or a row inside either. A card never stands on another card.** Cards side by
-side are tiled: flat and square there, they meet on one hairline, with no gap between them or round them.
-What fills a card is text, fields, rows, tiles and frames, so no rule is drawn inside a card but
-the ones that part its own rows.
+side stand as blocks in one groove, a strip of its floor between two of them and round them all.
+What fills a card is text, fields, rows, tiles and frames, parted by room, so no rule is drawn inside
+a card.
 
 <Example of={Layers} ground />
 
-The release and its runbooks are two cards tiled on the ground, meeting on one hairline. The
+The release and its runbooks are two cards standing in one groove on the ground. The
 release's checks are rows of a list, and the command that rolls it back is a block of code in its frame. Each runbook is a link
-set inside a card, so it is a tile: a quiet fill with no edge of its own.
+set inside a card, so it is a tile: a shallow groove in the card's face, not a card on it.
 
 ## The layers
 
 | Layer | What draws it | Stands on | Holds |
 |---|---|---|---|
-| Ground | The page, where nothing is tiled over it: under a short stack of cards, round a card on its own | Nothing | Cards in a `ModuleGrid`, a `LinkCard`, a `PreviewCard`, an app's panes in a `PaneGroup`, a sidebar, a page's title line |
+| Ground | The page, where nothing is laid over it: round a card on its own, or a grid of them | Nothing | Cards in a `ModuleGrid`, a `LinkCard`, a `PreviewCard`, an app's panes in a `PaneGroup`, a sidebar, a page's title line |
 | Surface | A `Card`; a pane the app draws as one; the sheet a page is read on; a `Dialog`, a `Sheet`, a `Popover` | The ground, or over the page for an overlay | A header, text, fields, rows, tiles and frames |
-| Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"`, `List framed` | A surface, in its flow | A groove round one block, and in the groove a lid and a foot |
+| Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"`, `List framed`, `Table` | A surface, in its flow | A groove round one block, or round a run of rows that are blocks, and in the groove a lid and a foot |
 | Rows and tiles | `List`, `Table`, `NavList`, `LinkCard` with `variant="row"` or `"tile"` | A surface or a frame; a sidebar's `NavList` stands on the shell | Text and controls, never a box |
 | Lane | A `Board`'s `BoardColumn`, a groove with a little of its stage's colour in its floor where it has one | A pane, side by side across it | `BoardCard`s, blocks lying in it |
 
@@ -67,11 +67,10 @@ frame keeps the frames of the code it holds, since they are its content.
 
 ## Cards stand on the ground
 
-**A card is a module: it stands on the ground in a `ModuleGrid`, which tiles it with its
-neighbours, one hairline where two meet.** It lies flat, and in the grid its corners are square, as four
-round ones meeting at a point would show the page between them. Only what is pressed or picked up is
-raised off the page, and only what floats casts a shadow across it. What a card holds is drawn on its face, so a
-card inside it would draw a rule inside its rule: two edges where one was meant, and headers
+**A card is a module: a block standing on the ground by itself, or beside its neighbours in a
+`ModuleGrid`, the groove they all stand in.** It rises off the page by a hair, as every block does, and
+only what floats casts a shadow across what is under it. What a card holds is drawn on its face, so a
+card inside it would be a block on a block in one colour: two edges where one was meant, and headers
 stacked with nothing to say which box each belongs to. What reads as parts of one module is parts of one card: the rows of a `List` or a
 `Table`, groups parted by space or a `Separator`, or cells ruled off inside it
 ([Layout & spacing](/guidelines/foundations/layout-and-spacing/#modules)).
@@ -81,7 +80,7 @@ stacked with nothing to say which box each belongs to. What reads as parts of on
     Set the parts of one module as rows inside its card.
   </Do>
   <Dont show={<CardInCard />} ground>
-    Lay a card on a card. Its rule doubles the edge it sits inside, and the eye has two boxes to
+    Lay a card on a card. Its edge doubles the one it sits inside, and the eye has two boxes to
     tell apart where there was one thing to read.
   </Dont>
 </DoDont>
@@ -101,8 +100,9 @@ it is about.
 <Example of={FilesOnTheGround} ground />
 
 **A module whose title says how something stands, "Nightly backup failed" or "Replica db-2 is
-behind", takes the card's `intent`.** Its edge, header and footer take the
-status colour and its body a wash of it. A module whose title names a thing, with items of several
+behind", takes the card's `intent`.** The card is then a groove in the
+status colour, its header and footer the ends of the groove and its content a block in it, which keeps
+its own colours. A module whose title names a thing, with items of several
 statuses in it such as a table of runs, stays neutral and says each status with a `Badge` in its
 row. A merge box whose title is the verdict, as on [Color](/guidelines/foundations/color/), is the
 first kind, though it lists the checks behind the verdict. Keep the intent for what the reader
@@ -116,7 +116,7 @@ bar and the masthead above are the shell itself, and each pane that is read or w
 of paper on it.** Two sheets meet on one hairline, square, with no gap between them or round them;
 a sidebar needs no line, as its colour parts it, and the sheet that follows one turns its corner
 there. A pane is a surface, then, and holds what a card holds. A region whose content is modules, a dashboard's or an admin screen's, is no pane: it is a
-`ModuleGrid` under the app's masthead, its cards tiled the same way, as the Admin demo's sections
+`ModuleGrid` under the app's masthead, its cards standing in one groove, as the Admin demo's sections
 are. On a phone the app is one sheet, the screen, and its panes are regions of it, ruled off where
 they meet.
 
@@ -174,18 +174,20 @@ and its lid says who answered and when: an answer given is history, not a succes
 the status on the lid rather than set a `Badge` of the same colour on it, which only says it again.
 
 Frames stand on the ground in one place: a contact sheet of live samples, such as the
-[Gallery](/demos/gallery/), where each cell is a sample under its name, tiled as cards are, and
+[Gallery](/demos/gallery/), where each cell is a sample under its name, set side by side as cards are, and
 shows its export as it is, a card as a card.
 
 ## Links to other places
 
 **A `LinkCard` takes the look of where it stands.** On the ground it is a card,
-`variant="card"`, a shade off its own fill under the pointer, its edge a step darker: the page
-before and after this one, tiled under the page. Inside a
-surface it is a tile, `variant="tile"`: a quiet fill with no edge or shadow, its title underlined
-under the pointer. In a list of pages it is a row, `variant="row"`. `size="sm"` sets it in an app's
+`variant="card"`, a block that rises under the pointer and sinks when held: the page
+before and after this one, side by side under the page. Inside a
+surface it is a tile, `variant="tile"`: a shallow groove in the surface that comes up as a block under the
+pointer, its title underlined. In a list of pages it is a row, `variant="row"`, one block of a run.
+`size="sm"` sets it in an app's
 UI text rather than the prose of a page that is read, and `aria-current="true"` marks the one
-whose place is open beside it.
+whose place is open with a rim along its edge; the keyboard's ring stands off the edge, so the two are told
+apart.
 
 <DoDont>
   <Do show={<TilesInCard />} ground>
@@ -198,8 +200,8 @@ whose place is open beside it.
 </DoDont>
 
 **Where what the place looks like is what there is to say, as on the [Demos](/demos/) wall, the link
-is a `PreviewCard`.** Its `PreviewCardPicture` is a card on the ground holding a picture of the
-place at the picture's own proportions, and the name, a label and one line stand under it on the
+is a `PreviewCard`.** Its `PreviewCardPicture` is a groove in the ground, a picture of the
+place lying in it as a block at the picture's own proportions, and the name, a label and one line stand under it on the
 ground, the name a link that covers the whole card. A place told by its name and a sentence is a
 `LinkCard`: a wall of pictures there would show nothing the words do not.
 
@@ -234,13 +236,13 @@ stand in it as in any lane. The Tasks demo's board is one, and a task's details 
 
 ## Edges
 
-What lies flat on the page takes one edge, a hairline: a card's, and the seam of a pane. What stands
-in a groove or is pressed has none: a block's ring is part of its shadow, and a frame's edge is its
+Only the seam where two panes meet is a line. A block, a card, what stands
+in a groove or what is pressed, has none: its ring is part of its shadow, and a frame's edge is its
 groove. Boxes
 are round, a little more so the more they hold ([Corners](/guidelines/foundations/layout-and-spacing/#corners)),
-but for those that are tiled. The darker edge belongs to what is typed into or ticked, where it shows
-where the control is; round a block of code it would outweigh the code. A card in an intent draws its edge in the status colour. A
-line is drawn once. Where tiled regions meet, the `PaneGroup` or `ModuleGrid` draws the seam, and a
+but for the panes, which are tiled. The darker edge belongs to what is typed into or ticked, where it shows
+where the control is; round a block of code it would outweigh the code. A
+line is drawn once. Where panes meet, the `PaneGroup` draws the seam, and a
 pane's own `edge` gives way to it; inside a card, or on a phone's one sheet, the line where a pane
-meets its neighbour is the pane's `edge`, drawn short of the corners; and a rule a card's header already draws needs no
-`Separator` under it.
+meets its neighbour is the pane's `edge`, drawn short of the corners. A strip over a groove, a
+`SelectionBar` over a framed list, needs no `edge`: the groove parts the two.

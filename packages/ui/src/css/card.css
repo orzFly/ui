@@ -1,44 +1,46 @@
-/* Card's default look: a module in its hairline, on the card's colour, which it hands down as the
-   ground (`--orz-background`), so a part inside that paints the ground it sits on paints the card's.
-   It stands flat: nothing floats but an overlay. Its parts are spaced by its own
+/* Card's default look: a module as one block standing on the paper, or on a grid's floor, on the card's
+   colour, which it hands down as the ground (`--orz-background`), so a part inside that paints the
+   ground it sits on paints the card's. Its parts are parted by room, not by rules, spaced by its own
    `--orz-card-spacing`, three steps and two at `sm`, which a caller may set on the card; its header
    is at least `--orz-card-header-h` tall, a row unless the card sets a taller one.
 
    It is clipped, not hidden: a hidden overflow makes the card a scroll container, whose least
    height in a flex column or an auto grid track is 0, so each card of a stack in a scroller was
-   squashed to its padding. A header, or a picture first, takes the place of the top padding, a
-   footer anywhere in it of the bottom's, and a picture at either end is rounded to the card's
-   corner. A pane tab set as the card's content is its head and body, its strip the top row and
-   its panel running to the foot, so it takes the place of both.
+   squashed to its padding. The clip cuts a picture at either end to the card's corner. A header, or a
+   picture first, takes the place of the top padding, a footer or a picture last of the bottom's. A pane
+   tab set as the card's content is its head and body, its strip the top row and its panel running to
+   the foot, so it takes the place of both.
 
-   In an intent the card is drawn as a frame in one is: its edge in the status colour, its body on
-   a wash of it handed down as the ground, its header and footer the colour's tint ruled off in
-   that edge, and the title, the marker and any quiet ink there in the colour's ink, which holds
-   4.5:1 on the tint where the grey does not in every palette (test/intent-contrast.test.ts). The
+   In an intent the card is a groove in the status colour, as a frame in one is (`groove-tint`): its
+   header and its footer are the ends of the groove, words cut into it, and its content a block of the
+   card's own colour lying between them, so what is worked with there keeps its colours. The title, the
+   marker and any quiet ink on the floor take the colour's ink, which holds
+   4.5:1 there where the grey does not in every palette (test/groove-contrast.test.ts). The
    colour is the card's own `--orz-intent`, never the primary: the primary button, the links and the
-   focus ring inside keep the theme's, and the action that answers stays the primary one. Its
-   footer keeps to the card's foot (card.base.css), so a card a grid row stretches shows no wash
-   below the footer's tint.
+   focus ring inside keep the theme's, and the action that answers stays the primary one. The block
+   fills what a grid row stretches the card by, and the footer keeps to the card's foot
+   (card.base.css). A card alone in that block is one already, and lies on the floor itself.
 
-   A ModuleGrid tiles what it holds on hairlines, a pixel apart, with no gap round them: each
-   card draws its own seam round itself, so two neighbours' lines fall on one pixel, and one in a
-   status colour keeps its own edge inside the seam. A tiled card is square: rounded, the corners
-   four of them meet at would show the page between them. The marker is the module's icon, muted, at
-   the marker's size. */
+   A ModuleGrid is the floor its cards stand on: one groove, 6px of it between two blocks and the lip
+   round them, so a card is concentric with it at each of its corners. It hands its floor down as the
+   ground. A grid inside a grid is a stack of its own on the same floor. The marker is the module's
+   icon, muted, at the marker's size. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
+@reference "./shared/groove.css";
 
 @layer orz.default {
   .orz-card {
-    @apply flex flex-col gap-(--orz-card-spacing) overflow-clip rounded-surface border bg-card py-(--orz-card-spacing) text-ui text-card-foreground [--orz-background:var(--orz-card)] [--orz-card-header-h:var(--orz-spacing-row)] [--orz-card-spacing:--spacing(3)];
+    @apply flex flex-col gap-(--orz-card-spacing) overflow-clip rounded-surface contrast-edge bg-card py-(--orz-card-spacing) text-ui text-card-foreground shadow-raised [--orz-background:var(--orz-card)] [--orz-card-header-h:var(--orz-spacing-row)] [--orz-card-spacing:--spacing(3)];
   }
   .orz-card:has(> .orz-card-header),
   .orz-card:has(> img:first-child) {
     @apply pt-0;
   }
-  /* Any footer inside, a nested card's included. */
-  .orz-card:has(.orz-card-footer) {
+  .orz-card:has(> .orz-card-footer),
+  .orz-card:has(> img:last-child) {
     @apply pb-0;
   }
   .orz-card:has(> .orz-tabs--variant-pane) {
@@ -62,11 +64,25 @@
     .orz-card--intent-warning,
     .orz-card--intent-danger
   ) {
-    @apply border-intent-edge bg-intent-wash [--orz-background:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-wash),var(--orz-card))] [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
+    @apply groove-tint gap-0 bg-(--orz-groove-tint) px-lip shadow-groove [--orz-background:var(--orz-groove-tint)];
+  }
+  :is(
+    .orz-card--intent-success,
+    .orz-card--intent-warning,
+    .orz-card--intent-danger
+  ):not(:has(> .orz-card-header)) {
+    @apply pt-lip;
+  }
+  :is(
+    .orz-card--intent-success,
+    .orz-card--intent-warning,
+    .orz-card--intent-danger
+  ):not(:has(> .orz-card-footer)) {
+    @apply pb-lip;
   }
 
   .orz-module-grid {
-    @apply grid content-start gap-px;
+    @apply grid content-start gap-1.5 rounded-[calc(var(--orz-radius-surface)+var(--orz-spacing-lip))] contrast-edge bg-groove p-lip shadow-groove [--orz-background:var(--orz-color-groove)];
   }
 
   .orz-module-marker {
@@ -74,11 +90,12 @@
   }
 
   .orz-card-header {
-    @apply flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border/60 px-(--orz-card-spacing) py-0.5 text-ui-sm;
+    @apply flex flex-wrap items-center gap-x-2 gap-y-0.5 px-(--orz-card-spacing) py-[5px] text-ui-sm text-muted-foreground;
   }
 
+  /* In a header narrower than 11rem the smaller text keeps its action beside the title. */
   .orz-card-title {
-    @apply font-heading text-ui-sm font-semibold text-card-foreground;
+    @apply font-heading text-ui font-semibold text-card-foreground @max-[11rem]/card-header:text-ui-sm;
   }
 
   .orz-card-action {
@@ -90,36 +107,54 @@
   }
 
   .orz-card-footer {
-    @apply flex items-center rounded-b-surface border-t border-border/60 px-(--orz-card-spacing) py-2;
+    @apply flex items-center px-(--orz-card-spacing) py-2;
   }
 
-  /* The intent's header and footer, after their own rules. */
+  /* The intent's header and footer, after their own rules: the lip has some of their room already. */
   :is(
     .orz-card--intent-success,
     .orz-card--intent-warning,
     .orz-card--intent-danger
   ) > :is(.orz-card-header, .orz-card-footer) {
-    @apply border-intent-edge bg-intent-tint [--orz-muted-foreground:oklch(from_color-mix(in_oklab,var(--orz-intent),var(--orz-foreground)_35%)_clamp(var(--orz-tint-ink-least),l,var(--orz-tint-ink-most))_c_h)];
+    @apply px-[calc(var(--orz-card-spacing)-2px)] [--orz-muted-foreground:oklch(from_color-mix(in_oklab,var(--orz-intent),var(--orz-foreground)_35%)_clamp(var(--orz-tint-ink-least),l,var(--orz-tint-ink-most))_c_h)];
   }
-  /* Any title inside, not only the card's own: a card set in this one takes the
-     ink too, as it takes the inherited `--orz-intent` and quiet ink. */
   :is(
-    .orz-card--intent-success,
-    .orz-card--intent-warning,
-    .orz-card--intent-danger
-  ) .orz-card-title {
+      .orz-card--intent-success,
+      .orz-card--intent-warning,
+      .orz-card--intent-danger
+    )
+    > .orz-card-header
+    > .orz-card-title {
     @apply text-intent-ink;
+  }
+  :is(
+      .orz-card--intent-success,
+      .orz-card--intent-warning,
+      .orz-card--intent-danger
+    )
+    > .orz-card-content {
+    @apply rounded-frame contrast-edge bg-card p-(--orz-card-spacing) shadow-raised [--orz-background:var(--orz-card)];
+  }
+  :is(
+      .orz-card--intent-success,
+      .orz-card--intent-warning,
+      .orz-card--intent-danger
+    )
+    > .orz-card-content
+    + .orz-card-content {
+    @apply mt-lip;
+  }
+  :is(
+      .orz-card--intent-success,
+      .orz-card--intent-warning,
+      .orz-card--intent-danger
+    )
+    > .orz-card-content:has(> .orz-card:only-child) {
+    @apply border-0 bg-transparent p-0 shadow-none;
   }
 }
 
 @layer orz.context {
-  .orz-card > img:first-child {
-    @apply rounded-t-surface;
-  }
-  .orz-card > img:last-child {
-    @apply rounded-b-surface;
-  }
-
   /* The icon it is given is the marker's own, over a row it stands in; one deeper in what it is
      given weighs one class, so a part in there sizes its own. */
   .orz-module-marker > svg,
@@ -131,18 +166,18 @@
   .orz-module-grid > * {
     @apply min-w-0;
   }
-  .orz-module-grid > .orz-card {
-    @apply rounded-none shadow-seam;
+  .orz-module-grid .orz-module-grid:not(.orz-card *) {
+    @apply rounded-none border-0 bg-transparent p-0 shadow-none;
   }
-  .orz-module-grid > .orz-card > :is(.orz-card-footer, img) {
-    @apply rounded-none;
-  }
-  .orz-module-grid
-    > .orz-card:not(
+
+  /* As round as the block it stands in for. */
+  :is(
       .orz-card--intent-success,
       .orz-card--intent-warning,
       .orz-card--intent-danger
-    ) {
-    @apply border-0;
+    )
+    > .orz-card-content
+    > .orz-card:only-child {
+    @apply rounded-frame;
   }
 }

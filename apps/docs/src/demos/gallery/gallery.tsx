@@ -135,7 +135,7 @@ function Section({
         </h2>
       </GroupHeading>
       <ModuleGrid
-        className="grid-flow-dense auto-rows-[minmax(9rem,auto)]"
+        className="grid-flow-dense auto-rows-[minmax(10.5rem,auto)]"
         style={{ gridTemplateColumns: columns }}
       >
         {tiles.map((tile) => (

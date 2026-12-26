@@ -6,8 +6,8 @@
    past the start edge by a name's room, so the first level's words line up with the text above
    and below it. Its box, and what its layout measures, are breadcrumb.base.css's.
 
-   A separator that opens its level's menu turns from › to ⌄ in 100ms (at once with reduced
-   motion) under the pointer anywhere on its level, on the keyboard's focus and while its menu is
+   A separator that opens its level's menu turns from › to ⌄ as a part changes its state (at once with
+   reduced motion) under the pointer anywhere on its level, on the keyboard's focus and while its menu is
    open. A pointer that cannot hover never turns it: the hover is held to `(hover: hover)`, as
    Tailwind holds its own. The turn is the icon's own rule, the icon its subject: written on the
    button about the svg in it, a rule restyled every svg under any element whose focus or
@@ -80,7 +80,7 @@
   }
 
   .orz-breadcrumb-menu-icon {
-    @apply transition-transform duration-100 motion-reduce:transition-none;
+    @apply transition-transform duration-(--orz-duration-state) motion-reduce:transition-none;
   }
   @media (hover: hover) {
     .orz-breadcrumb-item:hover .orz-breadcrumb-menu-icon {

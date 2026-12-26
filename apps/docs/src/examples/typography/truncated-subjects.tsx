@@ -11,7 +11,7 @@ export function TruncatedSubjects() {
   const thread = THREADS.find(({ id }) => id === open);
   return (
     <div className="grid gap-4 sm:grid-cols-[14rem_1fr]">
-      <List variant="listbox" className="min-w-0">
+      <List variant="listbox" framed beside="sm" className="min-w-0 self-start">
         <ul aria-label="Conversations">
           {THREADS.map(({ id, subject, messages }) => (
             <li key={id}>
@@ -23,7 +23,7 @@ export function TruncatedSubjects() {
                   className="flex min-h-row w-full items-baseline gap-2 px-3 py-2 text-left text-ui touch:min-h-touch"
                 >
                   <span className="min-w-0 flex-1 truncate">{subject}</span>
-                  <span className="text-muted-foreground text-ui-sm">
+                  <span className="font-normal text-muted-foreground text-ui-sm">
                     {messages.length}
                   </span>
                 </button>

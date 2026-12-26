@@ -125,7 +125,7 @@ const TEXT_TOKEN: Record<string, string> = {
   body: "ui",
   "body-medium": "ui",
   "body-sm": "ui-sm",
-  "module-title": "ui-sm",
+  "module-title": "ui",
   "block-name": "ui-sm",
   label: "ui-xs",
   data: "data",

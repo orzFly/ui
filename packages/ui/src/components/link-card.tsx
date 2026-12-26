@@ -11,8 +11,8 @@ type LinkCardPart = PartState<"link-card">;
 /**
  * Where a `LinkCard` stands, which decides how it is drawn: `card` on the page's ground, a module
  * of its own (the page before and after this one, a service on a dashboard); `tile` inside a
- * surface, a card, a pane, a sheet or the sheet a page is read on, as a quiet fill with no edge or
- * shadow (the runbooks in a card, the demos a guideline points to); `row` one ruled line of a list
+ * surface, a card, a pane, a sheet or the sheet a page is read on, as a shallow groove in it (the
+ * runbooks in a card, the demos a guideline points to); `row` one block of a run of them, a list
  * of pages, its description beside the title from `sm` up.
  */
 type LinkCardVariant = LinkCardPart["variant"];
@@ -26,8 +26,8 @@ type LinkCardSize = LinkCardPart["size"];
 /**
  * A link to another place that says what is there: its `LinkCardTitle`, then a
  * `LinkCardDescription`, and a `LinkCardLabel` above the title where the link needs one ("Next").
- * `aria-current="true"` marks the one whose place is open beside it, as a nav marks the place the
- * reader is in: the primary's tint, and the bar in tint ink. `asChild` renders a router's link.
+ * `aria-current="true"` marks the one whose place is open, with a rim along its edge that the
+ * keyboard's ring, off the edge, stands clear of. `asChild` renders a router's link.
  */
 function LinkCard({
   variant = "card",

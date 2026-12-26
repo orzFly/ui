@@ -1,4 +1,9 @@
-/* LinkChip's default look, an inline link that sits on the line of the text around it.
+/* LinkChip's default look, an inline link that sits on the line of the text around it. Plain, it is a
+   TextLink with an icon: words in the colour of a link over a faint line, a key that comes up around
+   them under the pointer and goes in when held; the key's room is always there, in padding the margin
+   gives back, so nothing in the line moves. Boxed (`data-boxed`), it is a small block in the line from
+   the start, as a key cap is, which lifts under the pointer and sinks when held; a block says
+   "clickable" by itself, so it has no line under it.
 
    Cut to one line, it is inline-block, not inline-flex: Chromium copies each flex item as a
    block of its own, so a sentence with a chip in it pasted with a line break before and after
@@ -10,12 +15,11 @@
    Only the x axis, so a descender below the line is drawn rather than cut. `leading-[1.2]` is
    how tall the chip is drawn. Against the body's 1.6 it has room to spare, and vscode's 1.25
    does not, which overruns the line by 0.11px. `-my-[2px]` is how tall the line has to think it
-   is. The drawn box is 1.2em plus the boxed skin's border and `py-px`, and a heading's line is
+   is. The drawn box is 1.2em plus 2px of padding above and below, and a heading's line is
    1.25em, so leading alone only fits wherever 4px is under 0.05em: every heading under 80px was
    2.59–3.13px taller than its chipless neighbour (T-498). A line box measures an atomic inline
    by its margin box, so giving those 4px back as margin is what the line reads, while the border
-   box still paints where the baseline puts it. The 2px is the skin's own border and padding per
-   side, so neither may move without this following.
+   box still paints where the baseline puts it. The 2px is the padding per side, so neither may move without the other following.
 
    Its icon, at the label's font size (1em, because a chip inside a heading is drawn at the
    heading's font size and a glyph in rem stays at the body's, T-495), sits `align-top` and
@@ -29,43 +33,54 @@
    word: CSS leaves a soft wrap opportunity on either side of an atomic inline such as the icon,
    and only the `white-space` of the nearest element holding both sides can take it away; for the
    icon and the first word that is the chip. `box-decoration-clone` gives every line's piece its
-   own frame, radius and inline padding; Chromium breaks the line without room for the closing
-   edge it draws at each break, so the chip takes that room with useClonedEdgeRoom. Boxed, it
-   drops the skin's `py-px`: an inline box paints its background and border around the font's
-   ascent and descent, not its line height, so the border alone draws it as tall as a one-line
-   chip, and the padding would have a piece overlap the one on the line above. No
+   own block, radius and inline padding; Chromium breaks the line without room for the closing
+   edge it draws at each break, so the chip takes that room with useClonedEdgeRoom. It has no
+   padding above or below: an inline box paints its background around the font's
+   ascent and descent, not its line height, so it is as tall as a one-line
+   chip without, and with it a piece would overlap the one on the line above. No
    `overflow-wrap`: a word wider than the column breaks or overflows inside the chip as it would
    outside it. The icon's `-0.125em` sinks it until its middle sits about 0.375em above the
    baseline, half a capital's height.
 
-   Boxed (`data-boxed`), a border saying "clickable" on top of an underline would say it twice,
-   so hover takes over what the underline was for; plain, it is underlined under the pointer. */
+   The line is on the chip, not the label, as the chip's clip is what ends a cut label in an ellipsis. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 
 @layer orz.default {
+  .orz-link-chip {
+    @apply rounded-[min(var(--orz-radius-chip),6px)] text-primary-ink outline-none focus-visible:focus-ring focus-visible:outline-offset-0;
+  }
   .orz-link-chip:not([data-wrap]) {
-    @apply inline-block max-w-full overflow-x-clip text-ellipsis align-baseline -my-[2px] leading-[1.2] whitespace-nowrap;
+    @apply inline-block max-w-full overflow-x-clip text-ellipsis align-baseline -my-[2px] py-[2px] leading-[1.2] whitespace-nowrap;
   }
   .orz-link-chip[data-wrap] {
     @apply inline whitespace-nowrap box-decoration-clone;
   }
   .orz-link-chip[data-boxed] {
-    @apply rounded-[min(var(--orz-radius-chip),6px)] border bg-muted/40 px-[0.3em] py-px no-underline hover:border-ring hover:bg-muted focus-visible:focus-ring focus-visible:outline-offset-1;
+    transition: box-shadow var(--orz-duration-state);
+    @apply bg-card px-[0.36em] text-foreground no-underline shadow-raised hover:shadow-raised-hover active:bg-raised-held active:shadow-raised-held dark:bg-card-hover dark:active:bg-pressed;
   }
   .orz-link-chip:not([data-boxed]) {
-    @apply hover:underline;
+    transition:
+      background-color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state),
+      text-decoration-color var(--orz-duration-state);
+    @apply -mx-[0.22em] px-[0.22em] font-medium underline decoration-current/36 decoration-1 underline-offset-3 hover:bg-tone-2 hover:decoration-transparent hover:inset-ring hover:inset-ring-tone-1 active:bg-pressed active:decoration-transparent active:inset-ring-0 active:shadow-pressed;
   }
-  .orz-link-chip[data-wrap][data-boxed] {
-    @apply py-0;
+  /* A contrast theme drops the block's fill and its shadow. An outline, as an edge would take room on
+     the line. */
+  @media (forced-colors: active) {
+    .orz-link-chip[data-boxed]:not(:focus-visible) {
+      outline: 1px solid;
+    }
   }
 
   .orz-link-chip:not([data-wrap]) .orz-link-chip-icon {
-    @apply inline align-top mt-[0.1em] mr-[0.24em];
+    @apply inline align-top mt-[0.1em] me-[0.28em];
   }
   .orz-link-chip[data-wrap] .orz-link-chip-icon {
-    @apply inline align-[-0.125em] me-[0.24em];
+    @apply inline align-[-0.125em] me-[0.28em];
   }
   .orz-link-chip[data-wrap] .orz-link-chip-label {
     @apply whitespace-normal;
@@ -75,6 +90,6 @@
 /* Over the rule of a row or a trigger that sizes any icon in it, which weighs one class. */
 @layer orz.context {
   .orz-link-chip .orz-link-chip-icon {
-    @apply size-[1em];
+    @apply size-[1em] opacity-75;
   }
 }

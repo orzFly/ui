@@ -30,8 +30,9 @@
    primary: the primary button, the links and the focus ring inside keep the theme's. A frame inside
    one keeps its own groove, so a log in a failed run's frame reads as a plate set into it.
 
-   In a ModuleGrid a frame is a tile like any other: square, its block to the seam, with no groove
-   round it but one in an intent, which has the colour to show. Full screen it is the block alone.
+   In a ModuleGrid the grid's floor is the groove, so a frame is a block standing on it as a card does,
+   with none of its own but one in an intent, which has the colour to show. Inset, it is the floor.
+   Full screen it is the block alone.
 
    Its lid and its foot (`frame-bar`, `side` top or bottom) are the groove's floor. The lip on their
    other side is the room there, so the words stand in the middle of the groove, and 2px on the
@@ -187,7 +188,7 @@
 
 @layer orz.context {
   .orz-module-grid > .orz-frame {
-    @apply rounded-none shadow-seam;
+    @apply rounded-surface;
   }
   .orz-module-grid
     > .orz-frame:not(
@@ -195,10 +196,18 @@
       .orz-frame--intent-warning,
       .orz-frame--intent-danger
     ) {
-    @apply border-0 bg-none;
+    @apply border-0 bg-none shadow-raised;
     @media (forced-colors: active) {
       border-width: 1px;
     }
+  }
+  .orz-module-grid
+    > .orz-frame[data-inset]:not(
+      .orz-frame--intent-success,
+      .orz-frame--intent-warning,
+      .orz-frame--intent-danger
+    ) {
+    @apply shadow-none;
   }
 
   .orz-frame-bar {

@@ -313,7 +313,9 @@ export const CONTRACT = {
   list: {
     variant: { values: ["listbox", "menu", "collection"] },
     orientation: { values: ["vertical", "horizontal"], default: "vertical" },
+    beside: { values: ["always", "sm", "md", "lg", "xl"] },
   },
+  "list-set": {},
   "list-item": {
     variant: { values: ["listbox", "menu", "collection"], default: "listbox" },
     orientation: { values: ["vertical", "horizontal"], default: "vertical" },
@@ -664,7 +666,9 @@ export const CONTRACT = {
   "query-highlight-key": {},
   "query-highlight-punct": {},
   "query-highlight-value": {},
-  "table-container": {},
+  "table-container": {
+    beside: { values: ["always", "sm", "md", "lg", "xl"] },
+  },
   "table-scroller": {},
   table: { variant: { values: ["data", "prose"], default: "data" } },
   "table-header": {},
@@ -936,6 +940,7 @@ export const LOOK_OF: { readonly [P in PartName]?: LookName } = {
   "preview-card-description": "preview-card",
   "pane-group": "pane",
   "window-title-bar": "window",
+  "list-set": "list",
   "list-item": "list",
   "list-label": "list",
   "reorder-group": "reorder",

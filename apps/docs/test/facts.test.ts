@@ -103,14 +103,14 @@ describe("typography", () => {
       );
     }
     expect(partClasses("card", ["orz-card-title"]).split(" ")).toEqual(
-      expect.arrayContaining(["font-heading", "text-ui-sm", "font-semibold"]),
+      expect.arrayContaining(["font-heading", "text-ui", "font-semibold"]),
     );
     expect(
       read(
         "apps/docs/src/content/guidelines/foundations/typography.mdx",
       ).replace(/\s+/g, " "),
     ).toContain(
-      "`DialogTitle` and `SheetTitle` are `font-heading text-title font-semibold`, a `CardTitle` is a module's name in its ruled header, `font-heading text-ui-sm font-semibold`, a `Badge` is `text-ui-xs`, a `dot` the size of the words it is set among, and a count after a label is a part drawn as the scale says: `NavListCount` and `TreeCount` at a row's end, `SegmentedControlCount` and `ToolbarCount` in a segment or a command, those two in the label's own colour once it is pressed.",
+      "`DialogTitle` and `SheetTitle` are `font-heading text-title font-semibold`, a `CardTitle` is a module's name in its header, `font-heading text-ui font-semibold`, a `Badge` is `text-ui-xs`, a `dot` the size of the words it is set among, and a count after a label is a part drawn as the scale says: `NavListCount` and `TreeCount` at a row's end, `SegmentedControlCount` and `ToolbarCount` in a segment or a command, those two in the label's own colour once it is pressed.",
     );
   });
 
@@ -146,21 +146,25 @@ describe("typography", () => {
     }
   });
 
-  it("sets a figure in the prose scale's third heading, bold and in tabular figures", () => {
+  it("sets a figure in the prose scale's third heading, semibold and in tabular figures", () => {
     const value = partClasses(
       "description-list",
       ["orz-description-list-value"],
       ["orz-description-list", "orz-description-list--variant-figures"],
     ).split(" ");
     expect(value).toEqual(
-      expect.arrayContaining(["text-heading-3", "font-bold", "tabular-nums"]),
+      expect.arrayContaining([
+        "text-heading-3",
+        "font-semibold",
+        "tabular-nums",
+      ]),
     );
     expect(
       read(
         "apps/docs/src/content/guidelines/foundations/typography.mdx",
       ).replace(/\s+/g, " "),
     ).toContain(
-      'A figure read at a glance, a `DescriptionList` with `variant="figures"`, steps out of the UI scale into the prose scale\'s `text-heading-3`, bold and in tabular figures,',
+      'A figure read at a glance, a `DescriptionList` with `variant="figures"`, steps out of the UI scale into the prose scale\'s `text-heading-3`, semibold and in tabular figures,',
     );
   });
 

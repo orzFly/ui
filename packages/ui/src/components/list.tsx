@@ -9,6 +9,7 @@ import * as React from "react";
 import type { Selection } from "../hooks/use-selection.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Checkbox } from "./checkbox.tsx";
+import { type Beside, besideFrom } from "./responsive.ts";
 import {
   chain,
   RowSelectionContext,
@@ -39,6 +40,11 @@ const ListContext = React.createContext<{
   orientation: ListOrientation;
 }>({ variant: "listbox", orientation: "vertical" });
 
+/** The selection a `ListSet` was given, for the lists straight in it. */
+const ListSetContext = React.createContext<Selection<SelectionKey> | null>(
+  null,
+);
+
 /**
  * A list's frame: the element its rows and group labels sit in. With
  * `asChild` it is the caller's own element; the `ul`s go inside. Given a
@@ -46,11 +52,16 @@ const ListContext = React.createContext<{
  * in it, as a `Table`'s rows do: a `ListItemSelect` in the row ticks it,
  * Shift the run from the last one, and a drag from it sweeps the rows it
  * crosses.
+ *
+ * While a row is open (`ListItem`'s `current`) the others of a `framed` list
+ * step back from it, which the list knows by the row being in the page: one
+ * that mounts only the rows near the screen keeps the open one mounted.
  */
 function List<K extends SelectionKey>({
   variant,
   orientation = "vertical",
   framed = false,
+  beside = false,
   asChild = false,
   selection,
   className,
@@ -59,11 +70,14 @@ function List<K extends SelectionKey>({
 }: React.ComponentProps<"div"> & {
   variant: ListVariant;
   orientation?: ListOrientation;
-  /**
-   * Set in the flow of a surface (a card, a sheet, a pane) rather than filling a column, framed
-   * on its own.
-   */
+  /** Its rows as blocks laid in a groove of the list's own, rather than on what holds it. */
   framed?: boolean;
+  /**
+   * What a row opens stands at the end of the list, always or from a breakpoint up: the open row
+   * points at it. Its point is 12px past the list's own edge, which what scrolls the list leaves
+   * as padding. Left out where the item takes the list's place, on a phone say.
+   */
+  beside?: Beside;
   asChild?: boolean;
   /** The rows ticked, from `useSelection`: rows with a `value` take part, and sweep. */
   selection?: Selection<K>;
@@ -73,34 +87,76 @@ function List<K extends SelectionKey>({
     () => ({ variant, orientation }),
     [variant, orientation],
   );
+  const set = React.useContext(ListSetContext);
   const rows = useRowSelectionRoot(selection);
   return (
     <ListContext.Provider value={context}>
-      <RowSelectionContext.Provider value={rows.selection}>
-        <Comp
-          data-slot={slotOf("list")}
-          data-framed={framed || undefined}
-          className={clsx(
-            partClass("list", { variant, orientation }),
-            className,
-          )}
-          onPointerDownCapture={chain(
-            onPointerDownCapture,
-            rows.onPointerDownCapture,
-          )}
-          {...props}
-        />
+      <RowSelectionContext.Provider value={rows.selection ?? set}>
+        <ListSetContext.Provider value={null}>
+          <Comp
+            data-slot={slotOf("list")}
+            data-framed={framed || undefined}
+            className={clsx(
+              partClass("list", {
+                variant,
+                orientation,
+                beside: besideFrom(beside),
+              }),
+              className,
+            )}
+            onPointerDownCapture={chain(
+              onPointerDownCapture,
+              rows.onPointerDownCapture,
+            )}
+            {...props}
+          />
+        </ListSetContext.Provider>
       </RowSelectionContext.Provider>
     </ListContext.Provider>
   );
 }
 
 /**
- * A row. In a listbox, `current` marks the row whose item is open beside the
- * list, `selected` the rows ticked or picked, and `highlighted` the row the
- * keys are on in a list whose focus stays in a field, as a search box's
- * results; a row that is current or highlighted is drawn as that, whether or
- * not it is picked too. None of them speaks to a screen reader: the caller
+ * Several framed `List`s that are one: the days of a mailbox, a feed's groups. While a row of one
+ * is open the rows of them all step back from it. Given a `selection` it is every list's, so a
+ * run ticked with Shift and a drag down the boxes cross from one into the next. With `asChild` it
+ * is the caller's own element.
+ */
+function ListSet<K extends SelectionKey>({
+  asChild = false,
+  selection,
+  className,
+  onPointerDownCapture,
+  ...props
+}: React.ComponentProps<"div"> & {
+  asChild?: boolean;
+  /** The rows ticked, from `useSelection`, over every list in the set. */
+  selection?: Selection<K>;
+}) {
+  const Comp = asChild ? Slot.Root : "div";
+  const rows = useRowSelectionRoot(selection);
+  return (
+    <ListSetContext.Provider value={rows.selection}>
+      <Comp
+        data-slot={slotOf("list-set")}
+        className={clsx(partClass("list-set"), className)}
+        onPointerDownCapture={chain(
+          onPointerDownCapture,
+          rows.onPointerDownCapture,
+        )}
+        {...props}
+      />
+    </ListSetContext.Provider>
+  );
+}
+
+/**
+ * A row. `current` marks the row whose item is open, `selected` the rows
+ * ticked or picked, and `highlighted` the row the keys are on in a list whose
+ * focus stays in a field, as a search box's results: a shape, a colour and a
+ * ring, so one row can wear all three. The open one stands up from the rest,
+ * and where its list says so (`beside`) points at what it opened; it moves no
+ * other row. None of them speaks to a screen reader: the caller
  * still sets `aria-current` on the row's link or button, `aria-selected`, or a
  * checkbox. With `asChild` the row is the caller's button or `li`; a
  * collection's row is the `li`, the rule between rows going on each one after
@@ -115,7 +171,7 @@ function ListItem({
   className,
   ...props
 }: React.ComponentProps<"div"> & {
-  /** The row whose item is open beside the list: the mail being read. */
+  /** The row whose item is open: the mail being read. */
   current?: boolean;
   /** A row ticked or picked; by default, whether `value` is in the list's `selection`. */
   selected?: boolean;
@@ -193,4 +249,12 @@ function ListLabel({
   );
 }
 
-export { List, ListItem, ListItemSelect, ListLabel, type ListVariant };
+export {
+  type Beside,
+  List,
+  ListItem,
+  ListItemSelect,
+  ListLabel,
+  ListSet,
+  type ListVariant,
+};

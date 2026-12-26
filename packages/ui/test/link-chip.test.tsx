@@ -40,7 +40,7 @@ describe("LinkChip", () => {
 
   // ui-codemirror's staged token draws the same box and icon, in its own CSS:
   // its tests compare the two (staged-token-atoms.test.tsx).
-  it("draws one line cut at its end, a frame when boxed, and an icon on its line", () => {
+  it("draws one line cut at its end, a block when boxed, and an icon on its line", () => {
     render(
       <LinkChip href="#" boxed icon={FileTextIcon}>
         notes
@@ -62,43 +62,54 @@ describe("LinkChip", () => {
     );
     drawsAs(
       link,
-      "rounded-[min(var(--orz-radius-chip),6px)] bg-muted/40 px-[0.3em] py-px no-underline",
+      "rounded-[min(var(--orz-radius-chip),6px)] bg-card px-[0.36em] py-[2px] shadow-raised no-underline",
       [
         "border-radius",
         "background-color",
         "padding-left",
         "padding-top",
+        "--tw-shadow",
         "text-decoration-line",
       ],
     );
-    drawsAs(link, "hover:bg-muted", ["background-color"], { hover: true });
+    drawsAs(link, "hover:shadow-raised-hover", ["--tw-shadow"], {
+      hover: true,
+    });
+    drawsAs(link, "active:shadow-raised-held", ["--tw-shadow"], {
+      active: true,
+    });
     const icon = link.querySelector("svg");
     if (!icon) throw new Error("no icon");
     expect(drawnIconSize(icon)).toBe("size-[1em]");
     for (const property of ["display", "vertical-align", "margin-right"])
       expect(partCascaded(icon, property), property).toBe(
-        drawn("link-chip-icon", "inline align-top mr-[0.24em]", property),
+        drawn("link-chip-icon", "inline align-top me-[0.28em]", property),
       );
   });
 
-  it("underlines on hover unless boxed", () => {
+  it("is underlined until the pointer brings its key up, unless boxed", () => {
     const { rerender } = render(<LinkChip href="#">plain</LinkChip>);
     const link = screen.getByRole("link");
-    expect(partCascaded(link, "text-decoration-line")).toBeUndefined();
-    expect(partCascaded(link, "text-decoration-line", { hover: true })).toBe(
-      "underline",
+    expect(partCascaded(link, "text-decoration-line")).toBe("underline");
+    expect(partCascaded(link, "background-color")).toBeUndefined();
+    drawsAs(
+      link,
+      "hover:bg-tone-2 hover:decoration-transparent",
+      ["background-color", "text-decoration-color"],
+      { hover: true },
     );
-    expect(partCascaded(link, "border-width")).toBeUndefined();
+    // The key's room is always there, given back by the margin.
+    expect(partCascaded(link, "margin-left")).toBe(
+      `-${partCascaded(link, "padding-left")}`,
+    );
     rerender(
       <LinkChip href="#" boxed>
         plain
       </LinkChip>,
     );
     expect(link.hasAttribute("data-boxed")).toBe(true);
-    expect(partCascaded(link, "border-width")).toBe("1px");
-    expect(partCascaded(link, "text-decoration-line", { hover: true })).toBe(
-      "none",
-    );
+    for (const looks of [{}, { hover: true }])
+      expect(partCascaded(link, "text-decoration-line", looks)).toBe("none");
   });
 
   it("draws the icon before the label", () => {
@@ -157,7 +168,9 @@ describe("LinkChip wrap", () => {
     expect(partCascaded(icon, "vertical-align")).toBe("-.125em");
   });
 
-  it("drops the skin's block padding when boxed", () => {
+  // An inline box is drawn round the font's ascent and descent, so padding above or below would lay
+  // one line's piece over the last's.
+  it("has no padding above or below when boxed", () => {
     render(
       <LinkChip href="#" wrap boxed>
         notes
@@ -165,8 +178,8 @@ describe("LinkChip wrap", () => {
     );
     const link = screen.getByRole("link");
     expect(link.hasAttribute("data-boxed")).toBe(true);
-    expect(partCascaded(link, "border-width")).toBe("1px");
-    expect(partCascaded(link, "padding-top")).toBe("0");
+    expect(partCascaded(link, "border-width")).toBeUndefined();
+    expect(partCascaded(link, "padding-top")).toBeUndefined();
   });
 
   it("keeps the caller's parts of the label as they are", () => {

@@ -2,6 +2,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
   Card,
+  CardContent,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -167,29 +168,31 @@ describe("Card in an intent", () => {
         <CardHeader icon={<svg />}>
           <CardTitle>Nightly backup</CardTitle>
         </CardHeader>
+        <CardContent>The last run left no archive.</CardContent>
         <CardFooter>Restore</CardFooter>
       </Card>,
     );
     return {
       el: slot(container, "card"),
       header: slot(container, "card-header"),
+      content: slot(container, "card-content"),
       footer: slot(container, "card-footer"),
       title: slot(container, "card-title"),
     };
   };
 
-  it("edges itself in the status colour, washes its body and tints its header and footer, the title in the ink", () => {
-    const { el, header, footer, title } = card("danger");
+  it("is a groove in the status colour, its content a block of the card's own in it, the title in the ink", () => {
+    const { el, header, content, footer, title } = card("danger");
     expect(readPart(el, "card")).toEqual({ size: "default", intent: "danger" });
     for (const [property, classes] of [
       ["--orz-intent", "[--orz-intent:var(--orz-destructive)]"],
-      ["border-width", "border"],
-      ["border-color", "border-intent-edge"],
-      ["background-color", "bg-intent-wash"],
-      [
-        "--orz-background",
-        "[--orz-background:color-mix(in_oklab,var(--orz-intent)_var(--orz-share-wash),var(--orz-card))]",
-      ],
+      ["background-color", "bg-(--orz-groove-tint)"],
+      ["--tw-shadow", "shadow-groove"],
+      ["--orz-background", "[--orz-background:var(--orz-groove-tint)]"],
+      ["padding-left", "px-lip"],
+      // Its header and its footer are the groove's two ends.
+      ["padding-top", "pt-0"],
+      ["padding-bottom", "pb-0"],
     ] as const)
       expect(partCascaded(el, property), property).toBe(
         drawn("card", classes, property),
@@ -198,15 +201,25 @@ describe("Card in an intent", () => {
       ["card-header", header],
       ["card-footer", footer],
     ] as const) {
-      for (const [property, classes] of [
-        ["background-color", "bg-intent-tint"],
-        ["border-color", "border-intent-edge"],
-        ["--orz-muted-foreground", `[--orz-muted-foreground:${INK}]`],
-      ] as const)
-        expect(partCascaded(el, property), `${part} ${property}`).toBe(
-          drawn(part, classes, property),
-        );
+      expect(partCascaded(el, "--orz-muted-foreground"), part).toBe(
+        drawn(
+          part,
+          `[--orz-muted-foreground:${INK}]`,
+          "--orz-muted-foreground",
+        ),
+      );
+      expect(partCascaded(el, "background-color"), part).toBeUndefined();
     }
+    for (const [property, classes] of [
+      ["background-color", "bg-card"],
+      ["--orz-background", "[--orz-background:var(--orz-card)]"],
+      ["--tw-shadow", "shadow-raised"],
+    ] as const)
+      expect(partCascaded(content, property), property).toBe(
+        drawn("card-content", classes, property),
+      );
+    // The block takes what a grid row stretches the card by.
+    expect(partCascaded(content, "flex-grow")).toBe("1");
     // The footer keeps to the card's foot.
     expect(partCascaded(footer, "margin-top")).toBe(
       drawn("card-footer", "mt-auto", "margin-top"),
@@ -254,9 +267,7 @@ describe("Card in an intent", () => {
     );
   });
 
-  // `**:data-[slot=card-title]` read every title inside, and the descendant
-  // rule keeps that reach, as the inherited `--orz-intent` and quiet ink have it.
-  it("gives a card set in it the ink on its title, and no tint of its own", () => {
+  it("leaves a card set in it its own colours", () => {
     const { container } = render(
       <Card intent="danger">
         <Card data-testid="inner">
@@ -269,7 +280,7 @@ describe("Card in an intent", () => {
     const inner = container.querySelector("[data-testid=inner]");
     if (!inner) throw new Error("no inner card");
     expect(partCascaded(slot(inner, "card-title"), "color")).toBe(
-      drawn("card-title", "text-intent-ink", "color"),
+      drawn("card-title", "text-card-foreground", "color"),
     );
     expect(
       partCascaded(slot(inner, "card-header"), "background-color"),

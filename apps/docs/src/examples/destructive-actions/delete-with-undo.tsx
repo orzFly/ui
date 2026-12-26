@@ -69,12 +69,12 @@ export function DeleteWithUndo() {
   return (
     <TooltipProvider>
       <div className="grid grid-cols-1 gap-3">
-        <List ref={inboxList} variant="collection">
+        <List ref={inboxList} variant="collection" framed={inbox.length > 0}>
           {inbox.length > 0 ? (
             <ul>
               {inbox.map(({ id, subject }) => (
                 <ListItem key={id} asChild>
-                  <li className="flex min-h-row items-center gap-1 touch:min-h-touch">
+                  <li className="flex min-h-row items-center gap-1 pr-1 pl-2.5 touch:min-h-touch">
                     <span className="min-w-0 flex-1 truncate text-ui">
                       {subject}
                     </span>

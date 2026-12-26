@@ -1,6 +1,6 @@
 import { Button } from "@orz/ui/components/button";
 import { EmptyState } from "@orz/ui/components/empty-state";
-import { List, ListItem, ListLabel } from "@orz/ui/components/list";
+import { List, ListItem, ListLabel, ListSet } from "@orz/ui/components/list";
 import { Pane } from "@orz/ui/components/pane";
 import { SearchInput } from "@orz/ui/components/search-input";
 import { Timestamp } from "@orz/ui/components/timestamp";
@@ -39,7 +39,7 @@ function NoteRow({
           }}
           className="grid w-full grid-cols-[1fr_auto] items-baseline gap-x-2 px-2.5 py-2 text-left touch:min-h-touch"
         >
-          <span className="truncate font-medium text-ui">
+          <span className="truncate font-semibold text-ui">
             {titleOf(note.body)}
           </span>
           <Timestamp
@@ -88,9 +88,9 @@ export function NoteList({
   const filtered = query !== "" || chosen.size > 0;
   return (
     <>
-      <Pane edge="bottom" className="grid shrink-0 gap-2 p-2 touch:pt-hit-sm">
+      <Pane className="grid shrink-0 gap-2 p-3 touch:pt-hit-sm">
         <div className="flex items-center gap-2 touch:min-h-touch">
-          <h2 className="flex-1 px-1 font-semibold">Notes</h2>
+          <h2 className="flex-1 font-semibold">Notes</h2>
           <Button size="sm" variant="outline" onClick={onNew}>
             <PlusIcon />
             New note
@@ -112,73 +112,71 @@ export function NoteList({
                 onPressedChange={() => onToggleTag(tag)}
               >
                 #{tag}
-                <span className="tabular-nums opacity-70">{count}</span>
+                <span className="font-normal tabular-nums">{count}</span>
               </Toggle>
             ))}
           </fieldset>
         )}
       </Pane>
-      <List variant="listbox" className="flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto p-2">
-          {notes.length === 0 ? (
-            filtered ? (
-              <EmptyState
-                icon={NotebookIcon}
-                title="No notes match"
-                action={
-                  <Button variant="outline" size="sm" onClick={onClear}>
-                    Clear filter
-                  </Button>
-                }
-              >
-                Try fewer words, or fewer tags.
-              </EmptyState>
-            ) : (
-              <EmptyState
-                icon={NotebookIcon}
-                title="No notes yet"
-                action={
-                  <Button variant="outline" size="sm" onClick={onNew}>
-                    <PlusIcon />
-                    New note
-                  </Button>
-                }
-              >
-                A note is markdown, kept in this tab. Start one with a #
-                heading.
-              </EmptyState>
-            )
+      {/* The room at the sides is the point's, which an open note makes at the text beside it. */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+        {notes.length === 0 ? (
+          filtered ? (
+            <EmptyState
+              icon={NotebookIcon}
+              title="No notes match"
+              action={
+                <Button variant="outline" size="sm" onClick={onClear}>
+                  Clear filter
+                </Button>
+              }
+            >
+              Try fewer words, or fewer tags.
+            </EmptyState>
           ) : (
-            NOTE_FOLDERS.map((folder) => {
+            <EmptyState
+              icon={NotebookIcon}
+              title="No notes yet"
+              action={
+                <Button variant="outline" size="sm" onClick={onNew}>
+                  <PlusIcon />
+                  New note
+                </Button>
+              }
+            >
+              A note is markdown, kept in this tab. Start one with a # heading.
+            </EmptyState>
+          )
+        ) : (
+          <ListSet className="grid gap-3">
+            {NOTE_FOLDERS.map((folder) => {
               const inFolder = notes
                 .filter((note) => note.folder === folder)
                 .sort((a, b) => b.updated.localeCompare(a.updated));
               if (inFolder.length === 0) return null;
               return (
-                <section
-                  key={folder}
-                  aria-labelledby={`notes-folder-${folder}`}
-                  className="mb-3"
-                >
-                  <ListLabel asChild className="px-2.5 pb-1">
-                    <h3 id={`notes-folder-${folder}`}>{folder}</h3>
-                  </ListLabel>
-                  <ul className="grid gap-0.5">
-                    {inFolder.map((note) => (
-                      <NoteRow
-                        key={note.id}
-                        note={note}
-                        selected={note.id === selected}
-                        onOpen={() => onOpen(note.id)}
-                      />
-                    ))}
-                  </ul>
-                </section>
+                <List key={folder} variant="listbox" framed beside="md" asChild>
+                  <section aria-labelledby={`notes-folder-${folder}`}>
+                    <ListLabel asChild>
+                      <h3 id={`notes-folder-${folder}`}>{folder}</h3>
+                    </ListLabel>
+                    <ul>
+                      {inFolder.map((note) => (
+                        <NoteRow
+                          key={note.id}
+                          note={note}
+                          selected={note.id === selected}
+                          onOpen={() => onOpen(note.id)}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                </List>
               );
-            })
-          )}
-        </div>
-      </List>
+            })}
+          </ListSet>
+        )}
+      </div>
     </>
   );
 }

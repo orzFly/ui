@@ -86,8 +86,7 @@ export function MailPanes() {
             <section aria-label="Conversations">
               <Pane
                 variant="toolbar"
-                edge="bottom"
-                className="flex shrink-0 items-center gap-1 px-2 py-1.5"
+                className="flex shrink-0 items-center gap-1 px-3 py-1.5"
               >
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -104,29 +103,31 @@ export function MailPanes() {
                 </Tooltip>
                 <span className="px-1 font-medium text-ui">Inbox</span>
               </Pane>
-              <List variant="listbox" className="flex min-h-0 flex-1 flex-col">
-                <ul className="min-h-0 flex-1 overflow-y-auto py-1">
-                  {THREADS.map((each) => (
-                    <li key={each.id}>
-                      <ListItem current={each.id === open} asChild>
-                        <button
-                          type="button"
-                          aria-current={each.id === open ? "true" : undefined}
-                          onClick={() => setOpen(each.id)}
-                          className="grid w-full px-3 py-2 text-left"
-                        >
-                          <span className="truncate text-muted-foreground text-ui-sm">
-                            {INBOX_PEOPLE[each.messages[0]?.from ?? ""]}
-                          </span>
-                          <span className="truncate text-ui">
-                            {each.subject}
-                          </span>
-                        </button>
-                      </ListItem>
-                    </li>
-                  ))}
-                </ul>
-              </List>
+              <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+                <List variant="listbox" framed beside="md">
+                  <ul>
+                    {THREADS.map((each) => (
+                      <li key={each.id}>
+                        <ListItem current={each.id === open} asChild>
+                          <button
+                            type="button"
+                            aria-current={each.id === open ? "true" : undefined}
+                            onClick={() => setOpen(each.id)}
+                            className="grid w-full px-3 py-2 text-left"
+                          >
+                            <span className="truncate font-normal text-muted-foreground text-ui-sm">
+                              {INBOX_PEOPLE[each.messages[0]?.from ?? ""]}
+                            </span>
+                            <span className="truncate text-ui">
+                              {each.subject}
+                            </span>
+                          </button>
+                        </ListItem>
+                      </li>
+                    ))}
+                  </ul>
+                </List>
+              </div>
             </section>
           </Pane>
           <Pane

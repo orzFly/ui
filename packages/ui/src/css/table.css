@@ -7,6 +7,22 @@
    less its lip, every other corner a hair's. Filling a pane (`data-fill`), the groove runs to the
    pane's edges, square, and the rows keep their corners.
 
+   The open row (`aria-current`, the one whose item is shown) is drawn as a list's is (list.css): it
+   stands up from the rest, which take half a step down to the floor while it does, moves no other row,
+   and never sinks. Where what it opened stands beside the table (`beside`, on the container) it runs
+   out over the wall of the groove and ends in a point at it. The scroller cuts off what leaves it, so
+   there it is wider than the groove by as much as the point is long, and by its scrollbar where that
+   takes room (`--orz-table-scrollbar`, table.tsx). The groove's shade, and what is left of a square
+   when its corners are cut out of it, painted in the ground the table stands on (`--orz-background`),
+   then lie on the container's ::before, over every row but the open one, as nothing else clips a row
+   running under them there; the ::after keeps the end that lies over a filling table's head. A filling
+   groove, which now ends short of its pane, stands in from its other edges too, as far at its start as
+   at its end, and is round. Each of
+   these is a length times `--orz-table-beside`, 1 or 0. The run over the wall is a shadow of the
+   row's last cell, which stops on the pixel the cell does where a clipped shape does not, a row being
+   a fraction of a pixel high; the point is that cell's too, placed by the row, as a row's own ::before
+   would be one cell more.
+
    The floor is the scroller's, opaque, so a browser may scroll the rows apart from it. The shade
    under the groove's lip is drawn on the container, on an ::after over the scroller: a scroller
    paints what it holds over its own inset shadow, and the rows and the heads run under the lip.
@@ -20,10 +36,11 @@
    under the pointer, picked, is one property they all read (`--orz-table-row`), which every row
    sets, so a table in a cell reads none from the row around it; its corners and its light go the
    same way. No rule over a row's state names a
-   cell, or toggling it would restyle everything under any element that has that state (UI-508). The
+   cell, or toggling it would restyle everything under any element that has that state (UI-508), but
+   the point's, which names the open row's last alone. The
    pointer over a row, and a menu open from it (`aria-expanded`), wash it; a selected row
-   (`data-state="selected"`) takes a fill. The current row (`aria-current`, the one whose details
-   are open beside the table) takes a ring, on an ::after, so one row can wear both. On dark a block
+   (`data-state="selected"`) takes a fill, and an edge, as a grey one in a grey groove would sink into
+   it. That edge, and the open row's light, are on the row's ::after. On dark a block
    is told by the light on its upper edge: a glint on every row, a full one on the first.
 
    A head is a column's name, in the UI face and in sentence case as the data spells it, small and
@@ -52,18 +69,129 @@
 
 @layer orz.default {
   .orz-table-container {
+    --orz-table-beside: 0;
     --orz-radius-table: calc(var(--orz-radius-surface) + 1px);
-    @apply rounded-[calc(var(--orz-radius-surface)+var(--orz-spacing-lip)+1px)] relative isolate after:pointer-events-none after:absolute after:inset-0 after:z-3 after:rounded-[inherit] after:contrast-edge after:shadow-groove;
+    /* The groove's own corner, the room for the point at its end, and what it stands in by. */
+    --orz-table-corner: calc(
+      var(--orz-radius-surface) +
+      var(--orz-spacing-lip) +
+      1px
+    );
+    --orz-table-room: calc(12px * var(--orz-table-beside));
+    --orz-table-in: 0px;
+    --orz-table-start: 0px;
+    --orz-table-end: 0px;
+    /* How far down the shade lies over the head too, where the rest of it is under the open row. */
+    --orz-table-lid: 0px;
+    @apply relative isolate rounded-(--orz-table-corner) py-(--orz-table-in) ps-(--orz-table-start) pe-(--orz-table-end);
+  }
+  .orz-table-container::before,
+  .orz-table-container::after {
+    content: "";
+    inset-block: var(--orz-table-in);
+    inset-inline: var(--orz-table-start)
+      calc(
+        var(--orz-table-end) +
+        var(--orz-table-room) +
+        var(--orz-table-scrollbar, 0px)
+      );
+    box-shadow:
+      var(--orz-shadow-groove),
+      0 0 0 calc(3rem * var(--orz-table-beside)) var(--orz-background);
+    @apply pointer-events-none absolute z-3 rounded-(--orz-table-corner);
+  }
+  .orz-table-container::before {
+    clip-path: inset(0 0 calc(100% - (100% + 1px) * var(--orz-table-beside)));
+    @apply z-1;
+  }
+  .orz-table-container::after {
+    clip-path: inset(
+      0 0 calc((100% - var(--orz-table-lid)) * var(--orz-table-beside) - 1px)
+    );
+  }
+  /* In a contrast theme the edge is the ::after's, whole, as there is no shade for a row to be over. */
+  .orz-table-container::after {
+    @media (forced-colors: active) {
+      clip-path: none;
+    }
+    @apply contrast-edge;
   }
   .orz-table-container[data-fill] {
-    @apply rounded-none;
+    --orz-table-corner: calc(
+      (var(--orz-radius-surface) + var(--orz-spacing-lip) + 1px) *
+      var(--orz-table-beside)
+    );
+    /* As far from the pane at its end, past the point, as at its start. */
+    --orz-table-in: calc(0.5rem * var(--orz-table-beside));
+    --orz-table-start: calc(0.875rem * var(--orz-table-beside));
+    --orz-table-end: calc(0.125rem * var(--orz-table-beside));
+    --orz-table-lid: 1.5rem;
+  }
+  .orz-table-container--beside-always {
+    --orz-table-beside: 1;
+  }
+  @media (width >= 40rem) {
+    .orz-table-container--beside-sm {
+      --orz-table-beside: 1;
+    }
+  }
+  @media (width >= 48rem) {
+    .orz-table-container--beside-md {
+      --orz-table-beside: 1;
+    }
+  }
+  @media (width >= 64rem) {
+    .orz-table-container--beside-lg {
+      --orz-table-beside: 1;
+    }
+  }
+  @media (width >= 80rem) {
+    .orz-table-container--beside-xl {
+      --orz-table-beside: 1;
+    }
   }
   .orz-table-scroller {
-    @apply rounded-[inherit] bg-groove;
+    padding-inline-end: var(--orz-table-room);
+    background-clip: content-box;
+    @apply rounded-(--orz-table-corner) bg-groove;
   }
 
   .orz-table {
+    /* The other rows' ground while one is open, at rest, under the pointer and picked, which a table
+       in a cell takes none of; and the open one's own, picked or not. */
+    --orz-table-back: initial;
+    --orz-table-back-lit: initial;
+    --orz-table-back-picked: initial;
+    --orz-table-open: var(--orz-card);
+    --orz-table-open-picked: color-mix(
+      in oklab,
+      var(--orz-selection) 50%,
+      var(--orz-popover)
+    );
     @apply caption-bottom border-separate border-spacing-x-0 border-spacing-y-px px-lip pt-0 pb-[calc(var(--orz-spacing-lip)-1px)];
+  }
+  .orz-table {
+    /* A card is hardly lighter there than what the other rows stand on. */
+    @variant dark {
+      --orz-table-open: var(--orz-popover);
+    }
+  }
+  .orz-table:has(> .orz-table-body > .orz-table-row[aria-current="true"]) {
+    --orz-table-back: color-mix(
+      in oklab,
+      var(--orz-card) 34%,
+      var(--orz-color-groove)
+    );
+    --orz-table-back-lit: color-mix(
+      in oklab,
+      var(--orz-card) 62%,
+      var(--orz-color-groove)
+    );
+    --orz-table-back-picked: color-mix(
+      in oklab,
+      var(--orz-selection) 82%,
+      var(--orz-card)
+    );
   }
   .orz-table:not(:has(> .orz-table-header)) {
     @apply pt-[calc(var(--orz-spacing-lip)-1px)];
@@ -76,7 +204,7 @@
   }
 
   .orz-table-row {
-    --orz-table-row: var(--orz-card);
+    --orz-table-row: var(--orz-table-back, var(--orz-card));
     --orz-radius-row-top: 2px;
     --orz-radius-row-end: 2px;
     --orz-shadow-row: 0 0 #0000;
@@ -86,18 +214,67 @@
       --orz-shadow-row: inset 0 1px 0
         color-mix(in oklab, var(--orz-foreground) 3%, transparent);
     }
-    @apply has-aria-expanded:[--orz-table-row:var(--orz-color-card-hover)] has-aria-expanded:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
+    @apply has-aria-expanded:[--orz-table-row:var(--orz-table-back-lit,var(--orz-color-card-hover))] has-aria-expanded:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
   .orz-table--variant-data .orz-table-row {
-    @apply hover:[--orz-table-row:var(--orz-color-card-hover)] hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
+    @apply hover:[--orz-table-row:var(--orz-table-back-lit,var(--orz-color-card-hover))] hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
   .orz-table .orz-table-row[data-state="selected"] {
-    --orz-table-row: var(--orz-color-chosen);
-    --orz-muted-foreground: var(--orz-muted-foreground-raised);
+    --orz-table-row: var(--orz-table-back-picked, var(--orz-color-chosen));
+    --orz-muted-foreground: color-mix(
+      in oklab,
+      var(--orz-muted-foreground-raised),
+      var(--orz-foreground) 75%
+    );
   }
+  .orz-table-row[data-state="selected"]::after,
   .orz-table-row[aria-current="true"]::after {
     content: "";
-    @apply pointer-events-none absolute inset-0 rounded-t-(--orz-radius-row-top) rounded-b-(--orz-radius-row-end) border-2 border-current-ring;
+    @apply pointer-events-none absolute inset-0 rounded-t-(--orz-radius-row-top) rounded-b-(--orz-radius-row-end);
+  }
+  .orz-table-row[data-state="selected"]::after {
+    box-shadow: 0 0 0 1px var(--orz-color-card-edge);
+  }
+  .orz-table .orz-table-row[aria-current="true"] {
+    --orz-table-row: var(--orz-table-open);
+    --orz-shadow-row: 0 0 #0000;
+    --orz-muted-foreground: var(--orz-muted-foreground-raised);
+  }
+  .orz-table .orz-table-row[aria-current="true"][data-state="selected"] {
+    --orz-table-row: var(--orz-table-open-picked);
+    --orz-muted-foreground: color-mix(
+      in oklab,
+      var(--orz-muted-foreground-raised),
+      var(--orz-foreground) 75%
+    );
+  }
+  .orz-table-row[aria-current="true"]::after {
+    box-shadow: var(--orz-shadow-raised-hover);
+  }
+  @container style(--orz-table-beside: 1) {
+    .orz-table-row[aria-current="true"] {
+      filter: drop-shadow(
+          0 0 0.75px color-mix(in oklab, var(--orz-foreground) 55%, transparent)
+        )
+        drop-shadow(
+          0 1.5px 2px
+            color-mix(in oklab, var(--orz-shadow-tint) 22%, transparent)
+        );
+    }
+    .orz-table-row[aria-current="true"]::after {
+      box-shadow: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .orz-table-row[data-state="selected"]::after {
+      border: 1px solid;
+    }
+    .orz-table-row[aria-current="true"] {
+      filter: none;
+    }
+    .orz-table-row[aria-current="true"]::after {
+      border-inline-start: 5px solid Highlight;
+    }
   }
 
   .orz-table-head {
@@ -134,6 +311,36 @@
   }
   .orz-table--variant-prose .orz-table-cell {
     @apply px-3 py-2 align-top whitespace-normal;
+  }
+  @container style(--orz-table-beside: 1) {
+    .orz-table-row[aria-current="true"] > .orz-table-cell:last-child {
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
+      box-shadow: var(--orz-spacing-lip) 0 0 var(--orz-table-row);
+    }
+    .orz-table-row[aria-current="true"] > .orz-table-cell:last-child::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(100% + var(--orz-spacing-lip) - 1.5px);
+      width: 13.5px;
+      background-color: var(--orz-table-row);
+      clip-path: polygon(0 0, 1.5px 0, 100% 50%, 1.5px 100%, 0 100%);
+      pointer-events: none;
+    }
+    .orz-table-row[aria-current="true"] > .orz-table-cell:last-child:dir(rtl) {
+      box-shadow: calc(-1 * var(--orz-spacing-lip)) 0 0 var(--orz-table-row);
+    }
+    .orz-table-row[aria-current="true"]
+      > .orz-table-cell:last-child:dir(rtl)::before {
+      clip-path: polygon(
+        100% 0,
+        calc(100% - 1.5px) 0,
+        0 50%,
+        calc(100% - 1.5px) 100%,
+        100% 100%
+      );
+    }
   }
   .orz-table-cell:first-child {
     @apply rounded-ss-(--orz-radius-row-top) rounded-es-(--orz-radius-row-end);

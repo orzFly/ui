@@ -1,14 +1,15 @@
 /* DescriptionList's default look. `facts`: a term in a narrow column and its value beside it in
    the rest; `keys`: what a key does in the wide column and its keys at the far end; `figures`:
-   each value large under its term, the items side by side. Centred, not on a baseline: a value
-   led by an avatar or a control has none it shares with its words (a clipped avatar's is its
+   each value large under its term, the items side by side in one groove. Centred, not on a baseline: a
+   value led by an avatar or a control has none it shares with its words (a clipped avatar's is its
    bottom edge, a field's text is larger on touch). A figure stacks its term over its value; the
    other purposes lay the pair out in the list's own columns. A fact's term, and a figure's, is
-   quiet beside its value. What a key does is the line itself, in the list's own colour, which a
-   list of keys turned off mutes. */
+   quiet and small beside its value, as a field's label is. What a key does is the line itself, in the
+   list's own colour, which a list of keys turned off mutes. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-description-list {
@@ -16,10 +17,10 @@
   }
   .orz-description-list--variant-facts,
   .orz-description-list--variant-keys {
-    @apply grid items-center gap-x-4 gap-y-1.5;
+    @apply grid items-center gap-x-4 gap-y-[7px];
   }
   .orz-description-list--variant-figures {
-    @apply flex flex-wrap gap-x-8 gap-y-3;
+    @apply flex flex-wrap gap-x-8 gap-y-3 rounded-surface contrast-edge bg-groove px-3.5 py-2.5 shadow-groove;
   }
   .orz-description-list--variant-keys {
     @apply grid-cols-[minmax(0,1fr)_auto] gap-x-6;
@@ -32,21 +33,25 @@
     @apply contents;
   }
   .orz-description-list--variant-figures .orz-description-item {
-    @apply grid;
+    @apply grid gap-0.5;
   }
 
+  .orz-description-list-term,
+  .orz-description-list-value {
+    @apply wrap-anywhere;
+  }
   :is(
       .orz-description-list--variant-facts,
       .orz-description-list--variant-figures
     )
     .orz-description-list-term {
-    @apply text-muted-foreground;
+    @apply text-ui-sm font-medium text-muted-foreground;
   }
 
   .orz-description-list--variant-keys .orz-description-list-value {
     @apply justify-self-end;
   }
   .orz-description-list--variant-figures .orz-description-list-value {
-    @apply text-heading-3 font-bold tabular-nums;
+    @apply text-heading-3 font-semibold tabular-nums;
   }
 }

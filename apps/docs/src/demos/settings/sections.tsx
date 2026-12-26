@@ -646,11 +646,11 @@ export function TokensSection({
           command line.
         </p>
       ) : (
-        <List variant="collection" asChild>
+        <List variant="collection" framed asChild>
           <ul>
             {tokens.map((token) => (
               <ListItem key={token.id} asChild>
-                <li className="flex items-center gap-3 py-3">
+                <li className="flex items-center gap-3 px-3 py-3">
                   <KeyRoundIcon className="size-4 shrink-0 text-muted-foreground" />
                   <div className="grid min-w-0 flex-1 gap-0.5">
                     <span className="truncate font-medium font-mono text-ui">

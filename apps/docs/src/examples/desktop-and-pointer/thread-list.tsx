@@ -62,7 +62,6 @@ export function ThreadList() {
         <Pane>
           <Pane
             variant="toolbar"
-            edge="bottom"
             className="flex items-center gap-1 px-3 py-1.5"
           >
             <span className="flex-1 font-medium text-ui">Inbox</span>
@@ -93,7 +92,11 @@ export function ThreadList() {
               </TooltipContent>
             </Tooltip>
           </Pane>
-          <List variant="collection">
+          <List
+            variant="collection"
+            framed={threads.length > 0}
+            className="mx-3 mb-3"
+          >
             {threads.length > 0 ? (
               <ul>
                 {threads.map((thread) => (

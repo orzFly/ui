@@ -45,7 +45,7 @@ export function MailList() {
   };
   return (
     <div className="grid gap-3">
-      <List variant="collection">
+      <List variant="collection" framed={threads.length > 0}>
         <ul>
           {threads.map((thread) => (
             <ListItem key={thread.id} asChild>

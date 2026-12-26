@@ -10,13 +10,17 @@
    List's or the Table's; it slides over its neighbours in 150ms while a row crosses it
    (`data-shifting`), and jumps where motion is reduced.
 
-   A lifted row (`data-lifted`) floats as a menu does, on the popover's ground in its words, with
-   its ring and hard shadow. A row that slides (`data-shifting`) does so over 150ms, the
+   A lifted row (`data-lifted`) floats as a menu does, on the popover's ground in its words, a block with
+   four corners, and takes that at once: through the ease of a hover it would show the row's own fill for
+   a moment as it lifts. The place it left is a glimpse of the floor. A row that slides (`data-shifting`) does so over 150ms, the
    transition on the translate the engine sets, as its own transform would be overridden while it
    moves; it jumps where motion is reduced. A row is the list's or the table's row it is set on,
    so these are rules over its host's look, as an attached part's are: they win over the host's
    fills, words and transition in every state, the pointer over it and its being current
-   included. */
+   included.
+
+   A group in a framed List whose rows are no ListItems has blocks for rows all the same, one run round
+   at its two ends, in the measures the list hands down (list.css). */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -36,7 +40,7 @@
   }
 
   .orz-reorder-handle {
-    @apply flex shrink-0 cursor-grab items-center justify-center self-stretch text-muted-foreground select-none not-data-disabled:hover:text-foreground in-data-lifted:cursor-grabbing in-data-lifted:text-foreground data-disabled:cursor-default data-disabled:opacity-50;
+    @apply flex shrink-0 cursor-grab items-center justify-center self-stretch rounded-chip text-muted-foreground outline-none transition-colors select-none focus-visible:focus-ring-inset not-data-disabled:hover:text-foreground in-data-lifted:cursor-grabbing in-data-lifted:text-foreground data-disabled:cursor-default data-disabled:opacity-50;
   }
 
   .orz-reorder-buttons {
@@ -54,9 +58,39 @@
 /* A row's lifted and sliding looks, over its host's. */
 @layer orz.context {
   .orz-reorder-item[data-lifted] {
-    @apply bg-popover text-popover-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-overlay ring-1 ring-border;
+    @apply rounded-control bg-popover text-popover-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-overlay transition-none;
   }
   .orz-reorder-item[data-shifting] {
     @apply transition-transform duration-150 ease-out motion-reduce:transition-none;
+  }
+}
+
+/* The rows of a group that are no list's items, in a framed list. */
+@layer orz.context {
+  .orz-list[data-framed]
+    .orz-reorder-group
+    > .orz-reorder-item:not(.orz-list-item, [data-lifted]) {
+    background-color: var(--orz-list-row, var(--orz-card));
+    @apply rounded-[2px];
+  }
+  .orz-list[data-framed]
+    .orz-reorder-group
+    > .orz-reorder-item:not(.orz-list-item)
+    + .orz-reorder-item {
+    @apply mt-px;
+  }
+  .orz-list[data-framed]
+    .orz-reorder-group
+    > .orz-reorder-item:not(
+      .orz-list-item,
+      [data-lifted],
+      .orz-reorder-item + *
+    ) {
+    @apply rounded-t-surface;
+  }
+  .orz-list[data-framed]
+    .orz-reorder-group
+    > .orz-reorder-item:not(.orz-list-item, [data-lifted]):last-child {
+    @apply rounded-b-surface;
   }
 }

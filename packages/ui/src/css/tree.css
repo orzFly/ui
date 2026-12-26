@@ -3,40 +3,40 @@
    image a drag carries. Its indent, its rows' heights and where its marks stand are
    tree.base.css's.
 
-   A row is a line of the UI's text in the muted colour, its fill easing; under the pointer it
-   takes the highlight's fill and the full ink. The current row (`data-current`) takes them at a
-   medium weight, with the state cue; a selected row (`data-selected`), one not current, a primary
-   wash, deeper under the pointer, its words the foreground's. Focused from the keyboard, a row
-   draws the ring inside its edge, the rename field drawing its own over it; a pinned copy over
-   its focused row draws the ring the row cannot (`data-focus-visible`). The ancestors' guides
-   are hairlines faint enough to stay chrome, and the chevron is muted and turns down while its
-   branch is open.
+   The rows are bare words on whatever holds the tree, as a NavList's places are, their fill easing.
+   The one under the pointer takes a tone of the ink. The open one (`data-current`) is a block, the
+   whole row, standing up from the rest. A picked one (`data-selected`) takes a fill, which on light is
+   a step off the tree's own ground (`--orz-tree-ground`): a card's is the very colour of a sidebar.
+   Rows picked one after another are one patch, one edge round them all and its two ends round,
+   whichever of them is open: that one lies level in the patch, a step lighter. A row has no side of its
+   own to draw where it meets the next, so the edge is a border on its ::after. Focused from the
+   keyboard, a row draws the ring inside its edge, the rename field drawing its own over it; a pinned
+   copy over its focused row draws the ring the row cannot (`data-focus-visible`). The ancestors'
+   guides are hairlines, and the chevron is muted and turns down while its branch is open.
 
-   What a drop would do is drawn on the row: the branch it goes into takes a primary wash and an
-   inset frame (`data-drop-target`), what that branch holds a fainter wash (`data-drop-inside`),
-   and a line on a row's upper or lower edge (`data-drop-before`, `-after`) starts from where its
-   item does, with a dot at its start. The line straddles the edge between two rows, so it exists
+   What a drop would do is drawn as what it does. Into a branch (`data-drop-target`), the branch is a
+   pit and what it holds (`data-drop-inside`) lies in it, a shade lighter, with one ring round it all.
+   Between two rows (`data-drop-before`, `-after`), a stake is laid across the seam from where their
+   items start, a post at its start. It straddles the edge between two rows, so it exists
    only while a drop has one: a line at rest, even an empty one, would hang past the first and
    the last rows and make the scroller of a tree that fits scroll; on the tree's own first and
    last edges (`data-drop-edge`) it stays inside its row. Its start is worked out from the
    root's variables, which tree.base.css declares: each is read here with its fine pointer's
-   value as a fallback, as build-css.ts asks of a variable this file does not declare. The
-   row's states, its colours and the drop's marks are one @apply, so their rules stand in
-   Tailwind's order: a current row that is a drop's target shows the drop's wash, and a selected
-   one its own. A loading row draws none of a row's states, only the wash of a drop into its
-   branch.
+   value as a fallback, as build-css.ts asks of a variable this file does not declare. The drop's
+   rules come after the row's own fills, which they replace. A loading row takes none of a row's
+   states, only its place in a drop into its branch.
 
-   A section's heading is secondary type at a heading's weight, its text over the column its
-   roots' icons start in, on its row's foot; a drop into the section frames it as a branch's
-   target is framed. A pin is filled with the ground of what holds the tree, `--orz-tree-ground`,
+   A section's heading is secondary type, quiet, its text over the column its
+   roots' icons start in, on its row's foot; a drop into the section draws it as a branch's
+   target. A pin is filled with the ground of what holds the tree, `--orz-tree-ground`,
    which a sidebar Pane sets (pane.css) and an app's own sidebar skin may set, else the page's
-   background, so the rows scrolling under it never show through; the last pin draws a hairline
-   along its foot, over the row so that its own fill cannot hide it, and taking no height.
+   background, so the rows scrolling under it never show through; the last pin throws a shade on
+   them, but where its row is the open one, whose block throws its own.
 
    An item lays out its icon, its label and its count on the row's line, 8px apart, with room
    after them; its text is its row's colour. A label ends in an ellipsis when cut short. It is
-   hidden under the rename field (`data-renaming`), so it cannot show through, and fades while
-   cut or dragged (`data-cut`, `data-dragging`), as Explorer fades a cut file. A count ends its
+   hidden under the rename field (`data-renaming`), so it cannot show through, and goes quiet while
+   cut or dragged (`data-cut`, `data-dragging`). A count ends its
    item as a NavList's ends its link (shared/rows.css, `row-count`). The loading row's item
    holds a bar, a skeleton's, where the words will be.
 
@@ -46,12 +46,15 @@
    dragged row's image copies the item alone, never the row, and copies it before the row is
    marked dragged: no row state reaches the copy, and the rules name the row alone.
 
-   A dragged row's image is a row's text on the page's background, cornered as a control; with
-   several rows it is a column, its line led by their count in a primary chip.
+   A dragged row's image floats, as a board's card in the hand does; with
+   several rows it is a column, its line led by their count in a primary pill.
+
+   A contrast theme drops every fill and shadow: the open row takes a bar down its start, and the
+   patch and the pit have their border.
 
    Context, in orz.context: any icon in an item, and what this family draws on another's part (an
    attached part), which wins over that part's look in every state, as a caller's class did:
-   - any icon in an item is sized as a row's (shared/rows.css, `row-icons`). A cut or dragged
+   - any icon in an item is sized as a row's (shared/rows.css, `row-icons`), and quiet. A cut or dragged
      row's icons fade, and in a selectable tree the item's leading icon gives way where its
      checkbox, once placed, is drawn: on a selected row, on the row whose icon the pointer is on,
      and on touch on every row once a selection is under way (`data-selecting` on the tree). The
@@ -60,12 +63,12 @@
      the item (`--orz-tree-faded`, `--orz-tree-icon`) and one rule under a container query acts on the
      icons where the item says so. The leading icon is the item's first child;
    - the rename field (`tree-rename`, on an Input) is a field of the row's xs control height,
-     filled with the page's background and set in a little, its text the UI's size on every width
+     set in a little, its text the UI's size on every width
      and selectable, its ring drawn on its edge so it stays inside the row; invalid, it keeps its
      red edge and drops the ring. On touch it is a field's height with 16px text, which a size of
      its own wins over under any pointer, written again here as this rule beats Input's own;
-   - the message under a name it refuses (`tree-rename-popover`, on a PopoverContent) is a quiet
-     card as wide as its words, 18rem at most, ruled and worded in the destructive colour;
+   - the message under a name it refuses (`tree-rename-popover`, on a PopoverContent) is as wide as
+     its words, 18rem at most, worded in the destructive colour;
    - the ⋯ (`tree-row-menu`, on a ghost icon-xs Button) keeps its column empty until it is drawn:
      on the current row, the row under the pointer, the focused row, while its menu is open, and
      on every row for touch, never while its row is renamed, which comes last and so beats every
@@ -78,44 +81,145 @@
 @reference "./shared/rows.css";
 
 @layer orz.default {
+  .orz-tree {
+    --orz-tree-picked: color-mix(
+      in oklab,
+      var(--orz-tree-ground, var(--orz-background)),
+      var(--orz-foreground) 7%
+    );
+    /* The open row in a patch of picked ones. */
+    --orz-tree-open-picked: color-mix(
+      in oklab,
+      var(--orz-tree-picked) 40%,
+      var(--orz-card)
+    );
+  }
+  .orz-tree {
+    @variant dark {
+      --orz-tree-picked: var(--orz-color-chosen);
+      --orz-tree-open-picked: color-mix(
+        in oklab,
+        var(--orz-selection) 50%,
+        var(--orz-popover)
+      );
+    }
+  }
   .orz-tree,
   .orz-tree-section {
     @apply flex flex-col;
   }
 
-  .orz-tree-pin {
-    @apply bg-[var(--orz-tree-ground,var(--orz-background))];
-  }
-  .orz-tree-pin:last-child {
-    @apply after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border;
-  }
-
   .orz-tree-row {
+    --orz-tree-top: var(--orz-radius-item);
+    --orz-tree-foot: var(--orz-radius-item);
+    border-radius: var(--orz-tree-top) var(--orz-tree-top) var(--orz-tree-foot)
+      var(--orz-tree-foot);
+    color: color-mix(
+      in oklab,
+      var(--orz-foreground),
+      var(--orz-muted-foreground) 40%
+    );
     @apply items-stretch text-ui select-none;
   }
   .orz-tree-row:not([data-loading]) {
-    @apply text-muted-foreground transition-colors hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-current:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-selected:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-drop-target:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] hover:bg-highlight hover:text-foreground has-focus-visible:not-data-renaming:focus-ring-inset data-focus-visible:focus-ring-inset data-current:bg-highlight data-current:font-medium data-current:text-foreground data-current:state-cue data-selected:not-data-current:bg-[color-mix(in_oklab,var(--orz-primary)_14%,var(--orz-background))] data-selected:not-data-current:text-foreground data-selected:not-data-current:hover:bg-[color-mix(in_oklab,var(--orz-primary)_20%,var(--orz-background))] data-drop-inside:bg-primary/5 data-drop-target:bg-[color-mix(in_oklab,var(--orz-primary)_12%,var(--orz-background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary before:content-none data-drop-before:before:content-[''] before:pointer-events-none before:absolute before:-top-[3px] data-drop-edge:before:top-0 before:right-0 before:left-[calc(var(--orz-tree-inset,0.5rem)+(var(--orz-tree-level,1)-1)*var(--orz-tree-step,1rem)+var(--orz-tree-toggle,1.25rem))] before:z-10 before:h-1.5 before:bg-no-repeat before:bg-position-[left_center,center] before:bg-size-[6px_6px,100%_2px] data-drop-before:before:bg-[image:linear-gradient(var(--orz-primary),var(--orz-primary)),linear-gradient(var(--orz-primary),var(--orz-primary))] after:content-none data-drop-after:after:content-[''] after:pointer-events-none after:absolute after:-bottom-[3px] data-drop-edge:after:bottom-0 after:right-0 after:left-[calc(var(--orz-tree-inset,0.5rem)+(var(--orz-tree-level,1)-1)*var(--orz-tree-step,1rem)+var(--orz-tree-toggle,1.25rem))] after:z-10 after:h-1.5 after:bg-no-repeat after:bg-position-[left_center,center] after:bg-size-[6px_6px,100%_2px] data-drop-after:after:bg-[image:linear-gradient(var(--orz-primary),var(--orz-primary)),linear-gradient(var(--orz-primary),var(--orz-primary))];
+    transition:
+      background-color var(--orz-duration-state),
+      color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state);
+    @apply hover:bg-highlight hover:text-foreground hover:[--orz-muted-foreground:color-mix(in_oklab,var(--orz-muted-foreground-raised),var(--orz-foreground)_15%)];
   }
-  .orz-tree-row[data-loading] {
-    @apply data-drop-inside:bg-primary/5;
+  /* As heavy as the pointer's rule, which it holds under. */
+  .orz-tree-row[data-selected]:not([data-loading]) {
+    --orz-muted-foreground: color-mix(
+      in oklab,
+      var(--orz-muted-foreground-raised),
+      var(--orz-foreground) 75%
+    );
+  }
+  .orz-tree-row[data-selected] {
+    --orz-tree-edge: 1px;
+    --orz-tree-edge-top: 1px;
+    --orz-tree-edge-foot: 1px;
+    --orz-tree-edge-ink: color-mix(
+      in oklab,
+      var(--orz-tree-picked),
+      var(--orz-foreground) 9%
+    );
+    @apply bg-(--orz-tree-picked) text-foreground hover:bg-[color-mix(in_oklab,var(--orz-tree-picked),var(--orz-foreground)_5%)];
+  }
+  .orz-tree-row[data-current]:not([data-selected]) {
+    --orz-muted-foreground: var(--orz-muted-foreground-raised);
+  }
+  .orz-tree-row[data-current] {
+    @apply bg-card font-semibold text-foreground shadow-raised hover:bg-card;
+  }
+  /* Open and picked by itself, it is the raised block in the colour of the picked ones. */
+  .orz-tree-row[data-current][data-selected] {
+    --orz-tree-open: var(--orz-tree-picked);
+    @apply bg-(--orz-tree-open) hover:bg-(--orz-tree-open);
+  }
+
+  .orz-tree-row[data-selected] + .orz-tree-row[data-selected] {
+    --orz-tree-top: 0px;
+    --orz-tree-edge-top: 0px;
+  }
+  .orz-tree-row[data-selected]:has(+ .orz-tree-row[data-selected]) {
+    --orz-tree-foot: 0px;
+    --orz-tree-edge-foot: 0px;
+  }
+  .orz-tree-row[data-selected] + .orz-tree-row[data-current][data-selected],
+  .orz-tree-row[data-current][data-selected]:has(
+    + .orz-tree-row[data-selected]
+  ) {
+    --orz-tree-open: var(--orz-tree-open-picked);
+    @apply shadow-none;
+  }
+  .orz-tree-row:is([data-selected], [data-drop-inside])::after,
+  :is(.orz-tree-row, .orz-tree-heading)[data-drop-target]::after {
+    content: "";
+    border: var(--orz-tree-edge) solid var(--orz-tree-edge-ink);
+    border-block-width: var(--orz-tree-edge-top) var(--orz-tree-edge-foot);
+    border-radius: inherit;
+    @apply pointer-events-none absolute inset-0;
+  }
+
+  .orz-tree-row:not([data-loading]) {
+    @apply has-focus-visible:not-data-renaming:focus-ring-inset data-focus-visible:focus-ring-inset;
+  }
+  /* The ring stands where a picked row's edge would. */
+  .orz-tree-row[data-selected]:is([data-focus-visible], :has(:focus-visible)) {
+    --orz-tree-edge-ink: transparent;
+  }
+
+  .orz-tree-pin {
+    @apply bg-[var(--orz-tree-ground,var(--orz-background))];
+  }
+  .orz-tree-pin:last-child:not(:has(> .orz-tree-row[data-current])) {
+    box-shadow: 0 5px 5px -4px
+      color-mix(in oklab, var(--orz-shadow-tint) 20%, transparent);
+    @variant dark {
+      box-shadow: 0 5px 5px -4px
+        color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent);
+    }
   }
 
   .orz-tree-guide {
-    @apply border-l border-border/50;
+    @apply w-px bg-hairline;
   }
 
   .orz-tree-toggle {
     @apply flex items-center justify-center;
   }
   .orz-tree-chevron {
-    @apply text-muted-foreground transition-transform motion-reduce:transition-none;
+    transition: rotate var(--orz-duration-state);
+    @apply text-muted-foreground motion-reduce:transition-none;
   }
   .orz-tree-row[data-expanded] .orz-tree-chevron {
     @apply rotate-90;
   }
 
   .orz-tree-item {
-    @apply items-center gap-2 self-stretch pr-3 text-left text-inherit no-underline outline-none;
+    @apply items-center gap-2 self-stretch pr-2.5 text-left text-inherit no-underline outline-none;
   }
 
   .orz-tree-label {
@@ -126,7 +230,7 @@
   }
   .orz-tree-row[data-cut] .orz-tree-label,
   .orz-tree-row[data-dragging] .orz-tree-label {
-    @apply opacity-50;
+    @apply text-muted-foreground;
   }
 
   .orz-tree-count {
@@ -134,14 +238,79 @@
   }
 
   .orz-tree-loading {
-    @apply flex items-center pr-3;
+    @apply flex items-center pr-2.5;
   }
 
   .orz-tree-heading {
-    @apply flex items-end pr-3 pb-1 text-ui-sm font-semibold text-foreground select-none data-drop-target:bg-[color-mix(in_oklab,var(--orz-primary)_12%,var(--orz-background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary;
+    @apply flex items-end rounded-item pr-2.5 pb-1 text-ui-sm font-medium text-muted-foreground select-none;
   }
   .orz-tree-heading-text {
     @apply text-ellipsis;
+  }
+
+  /* The pit a drop would land in is one shape: the ring goes round the branch and what it holds. */
+  .orz-tree-row[data-drop-inside],
+  :is(.orz-tree-row, .orz-tree-heading)[data-drop-target] {
+    --orz-tree-edge: 2px;
+    --orz-tree-edge-top: 2px;
+    --orz-tree-edge-foot: 2px;
+    --orz-tree-edge-ink: var(--orz-ring);
+    --orz-muted-foreground: color-mix(
+      in oklab,
+      var(--orz-muted-foreground-raised),
+      var(--orz-foreground) 75%
+    );
+  }
+  .orz-tree-row[data-drop-inside] {
+    --orz-tree-top: 0px;
+    --orz-tree-foot: var(--orz-radius-item);
+    --orz-tree-edge-top: 0px;
+    background-color: color-mix(
+      in oklab,
+      var(--orz-color-pressed) 50%,
+      transparent
+    );
+  }
+  .orz-tree-row[data-drop-inside]:has(+ .orz-tree-row[data-drop-inside]) {
+    --orz-tree-foot: 0px;
+    --orz-tree-edge-foot: 0px;
+  }
+  :is(.orz-tree-row, .orz-tree-heading)[data-drop-target] {
+    @apply bg-pressed text-foreground shadow-sunken;
+  }
+  .orz-tree-row[data-drop-target]:has(+ .orz-tree-row[data-drop-inside]) {
+    --orz-tree-foot: 0px;
+    --orz-tree-edge-foot: 0px;
+  }
+  .orz-tree-heading[data-drop-target]:has(+ .orz-tree-row[data-drop-inside]) {
+    --orz-tree-edge-foot: 0px;
+    @apply rounded-b-none;
+  }
+  .orz-tree-row[data-drop-before]::before,
+  .orz-tree-row[data-drop-after]::before {
+    content: "";
+    left: calc(
+      var(--orz-tree-inset, 0.5rem) +
+      (var(--orz-tree-level, 1) - 1) *
+      var(--orz-tree-step, 1rem) +
+      var(--orz-tree-toggle, 1.25rem)
+    );
+    background:
+      linear-gradient(var(--orz-ring) 0 0) left / 4px 100% no-repeat,
+      linear-gradient(var(--orz-ring) 0 0) center / 100% 2px no-repeat;
+    @apply pointer-events-none absolute right-0 z-10 h-2 rounded-[2px];
+  }
+  .orz-tree-row[data-drop-before]::before {
+    @apply -top-1;
+  }
+  .orz-tree-row[data-drop-after]::before {
+    @apply -bottom-1;
+  }
+  .orz-tree-row[data-drop-edge][data-drop-before]::before {
+    @apply top-0;
+  }
+  .orz-tree-row[data-drop-edge][data-drop-after]::before {
+    @apply bottom-0;
   }
 
   .orz-tree-rename-box,
@@ -158,13 +327,32 @@
   }
 
   .orz-tree-drag-image {
-    @apply flex rounded-control bg-background text-ui text-foreground;
+    @apply flex rounded-control bg-popover py-1 pr-0.5 pl-2.5 text-ui text-popover-foreground shadow-overlay;
   }
   .orz-tree-drag-image[data-several] {
     @apply flex-col;
   }
   .orz-tree-drag-count {
-    @apply mr-2 rounded-control bg-primary px-1.5 text-ui-xs font-semibold text-primary-foreground tabular-nums;
+    @apply mr-2 rounded-full bg-primary px-1.5 text-ui-xs font-semibold text-primary-foreground tabular-nums;
+  }
+
+  /* Which paints no gradient either: a bar in the theme's own colour, and the stake a bar as well. */
+  @media (forced-colors: active) {
+    .orz-tree-row[data-current]::before {
+      content: "";
+      inset-block: 0;
+      inset-inline-start: 0;
+      width: 5px;
+      background: Highlight;
+      @apply pointer-events-none absolute;
+    }
+    .orz-tree-row[data-drop-before]::before,
+    .orz-tree-row[data-drop-after]::before {
+      width: auto;
+      height: 2px;
+      margin-block: 3px;
+      background: Highlight;
+    }
   }
 }
 
@@ -172,6 +360,9 @@
   /* Any icon in an item. */
   .orz-tree-item {
     @apply row-icons;
+  }
+  .orz-tree-item > :where(svg) {
+    @apply text-muted-foreground;
   }
   .orz-tree-row[data-cut] .orz-tree-item,
   .orz-tree-row[data-dragging] .orz-tree-item {
@@ -204,10 +395,10 @@
   }
 
   .orz-tree-rename {
-    @apply h-control-xs bg-background px-1 text-ui select-text [--orz-focus-offset:0px] aria-invalid:ring-0 md:text-ui touch:h-field-touch touch:text-base;
+    @apply h-control-xs rounded-[min(var(--orz-radius-chip),4px)] px-1 text-ui select-text [--orz-focus-offset:0px] aria-invalid:ring-0 md:text-ui touch:h-field-touch touch:text-base;
   }
   .orz-tree-rename-popover {
-    @apply w-auto max-w-72 bg-background px-2 py-1.5 text-ui-sm text-destructive-ink inset-ring inset-ring-destructive;
+    @apply w-auto max-w-72 rounded-control px-2.5 py-1.5 text-ui-sm text-destructive-ink;
   }
 
   .orz-tree-row-menu {

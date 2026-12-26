@@ -1,27 +1,37 @@
-/* List's default look: a list's frame, its rows and the headings between its groups.
+/* List's default look: a list's frame, its rows, the headings between their runs, and a set of
+   lists that are one.
 
-   The frame sets the UI's text. Framed (`data-framed`), set in the flow of a surface (a card, a
-   sheet, a pane) rather than filling a column, it draws its own edge and corner and clips its
-   rows' fills to the corner.
+   In a frame (`data-framed`) the list is a groove with its rows laid in it as blocks, a hair of it
+   showing between two of them, and a heading over a run of them is words cut into it, as a frame's
+   lid is. A run is round at its two ends and all but square between, however many a groove holds.
+   Without a frame the rows are words on whatever holds them, with room at the edge for the one that
+   stands up. A list with no frame laid straight in a framed one, and in no row of it, is one more run
+   in that groove.
 
-   A row draws for the nearest List, whose variant and orientation it carries as its own
-   (`orz-list-item--variant-*`, `--orientation-*`): a list inside another list's row draws its own
-   rows, and the outer list's rules never reach them. Every row draws the focus ring inside its
-   edge.
+   Three things can be said of one row, and each is said in its own way. Open (`data-current`) is a
+   shape and a ground: the row stands up from the rest and never sinks, and where its list says that
+   what it opened stands beside the list (`beside`) it runs out over the wall of the groove and ends in
+   a point at it. Picked (`data-selected`) is a colour, and the row stays the block it was. The
+   keyboard's place is the ring every control has.
 
-   A listbox's rows stand flush and are square, so a rule an app draws between them runs straight to
-   both edges. The pointer over a row tints it; the open row (`data-current`) and the
-   highlighted one take the highlight fill, ink and bar that a menu's or a table's highlighted
-   row takes, flush with the rows round it, as a table's current row is. A picked row
-   (`data-selected`) takes no fill, only the pick cue's bar, so the open one stands apart among
-   picked ones; a row that is open or highlighted as well is drawn as that, its own checkbox
-   showing it picked. The open and highlighted rules come after the pointer's at its weight, so
-   a row under the pointer keeps its own fill. In a menu the row under the pointer or the
-   keyboard's focus takes the highlight fill and the cue. A collection's rows are parted by a rule,
-   across a list down the page and down a list along it.
+   The open row is drawn under its own words, on a ::before, so it takes no room and moves nothing:
+   its words stay in line with the others', and the rows on either side keep the corners their places
+   give them, as it does. While it is open the others of its groove take half a step down to the floor,
+   so it is the one at full light; and so do those of every list of its set (`orz-list-set`). A grey
+   fill would be lost among rows gone grey, so a picked one is then in the selection's colour, which it
+   is on dark anyway.
 
-   The heading between groups is set as a menu's or a select's (shared/rows.css,
-   `group-label`).
+   On no groove, rows picked one after another are one patch, as a tree's are: one edge round them all
+   and its two ends round, whichever of them is open. That one lies level in the patch, a step lighter.
+   The room between two rows is filled by the lower one's shadow, so picking a row moves none.
+
+   All of it is measures the nearest list hands down (`--orz-list-*`), so a list in another's row draws
+   its own rows, and a row is found wherever its list keeps it: in the list, in an `li` of it, or in a
+   section's. The point asks for a style query, as dark: and touch: do; without one the row stands up
+   and no more.
+
+   A contrast theme drops every fill and shadow: the groove takes an edge and a line between its rows,
+   the open row a bar down its start, a picked one a hairline round it.
 
    Where a document styles its tags (ui-markdown), a list still draws as it does anywhere: the
    `ul` it is or holds, its `li`s, a row that is a link and the heading set the margin, marker,
@@ -30,11 +40,49 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 @reference "./shared/rows.css";
 
 @layer orz.default {
   .orz-list {
+    --orz-list-beside: 0;
+    --orz-list-loose: 1;
+    /* A row's ground at rest, under the pointer and picked. */
+    --orz-list-row: transparent;
+    --orz-list-row-lit: var(--orz-color-tone-1);
+    --orz-list-row-picked: var(--orz-color-chosen);
+    /* The corners at a run's two ends and between two of its rows, and the room there. */
+    --orz-list-end: var(--orz-radius-item);
+    --orz-list-middle: var(--orz-radius-item);
+    --orz-list-seam: 0px;
+    /* The room before the first row and after the last, so a scroller in the list clips no shadow. */
+    --orz-list-room: 0px;
+    --orz-list-picked-edge: 0 0 #0000;
+    /* The open row's ground, picked or not, its light, and how far it runs past the row's own end. */
+    --orz-list-open: var(--orz-card);
+    --orz-list-open-picked: var(--orz-color-chosen);
+    --orz-list-open-light: var(--orz-shadow-raised);
+    --orz-list-open-out: 0px;
+    /* The same row in a patch of picked ones. */
+    --orz-list-open-patch: color-mix(
+      in oklab,
+      var(--orz-color-chosen) 40%,
+      var(--orz-card)
+    );
+    /* How thick the wall is that a row runs out over. */
+    --orz-list-wall: 0px;
     @apply text-ui;
+  }
+  .orz-list {
+    /* A card is hardly lighter there than what the other rows stand on. */
+    @variant dark {
+      --orz-list-open: var(--orz-popover);
+      --orz-list-open-patch: color-mix(
+        in oklab,
+        var(--orz-selection) 50%,
+        var(--orz-popover)
+      );
+    }
   }
   :is(ul, ol):where(.orz-list),
   :where(.orz-list) > :is(ul, ol) {
@@ -44,8 +92,100 @@
   :where(.orz-list) > :is(ul, ol) > li {
     @apply m-0;
   }
+  /* A button or a link in an `li` of a list across the page fills it, as tall as the tallest row. */
+  :where(.orz-list--orientation-horizontal) > li:has(> .orz-list-item),
+  :where(.orz-list--orientation-horizontal)
+    > :is(ul, ol)
+    > li:has(> .orz-list-item) {
+    @apply flex;
+  }
+  .orz-list--variant-listbox {
+    --orz-list-seam: 2px;
+    --orz-list-room: 4px;
+  }
+  .orz-list:is(.orz-list--variant-listbox, .orz-list--variant-menu):not(
+    [data-framed]
+  ) {
+    @apply px-1;
+  }
+
+  .orz-list[data-framed],
+  .orz-list[data-framed] .orz-list:not(.orz-list-item .orz-list) {
+    --orz-list-loose: 0;
+    --orz-list-row: var(--orz-list-back, var(--orz-card));
+    --orz-list-row-lit: var(--orz-list-back-lit, var(--orz-color-card-hover));
+    --orz-list-row-picked: var(--orz-list-back-picked, var(--orz-color-chosen));
+    --orz-list-end: var(--orz-radius-surface);
+    --orz-list-middle: 2px;
+    --orz-list-seam: 1px;
+    --orz-list-room: 0px;
+    --orz-list-wall: var(--orz-spacing-lip);
+    /* A grey row in a grey groove would sink into it and leave the others standing. */
+    --orz-list-picked-edge: 0 0 0 1px var(--orz-color-card-edge);
+    --orz-list-open-picked: var(
+      --orz-list-back-open-picked,
+      var(--orz-color-chosen)
+    );
+    --orz-list-open-light: var(--orz-shadow-raised-hover);
+  }
+  .orz-list[data-framed] .orz-list:not(.orz-list-item .orz-list) {
+    --orz-list-beside: inherit;
+    @apply px-0;
+  }
   .orz-list[data-framed] {
-    @apply overflow-hidden rounded-frame border;
+    @apply contrast-edge rounded-[calc(var(--orz-radius-surface)+var(--orz-spacing-lip))] bg-groove p-lip shadow-groove;
+  }
+  .orz-list[data-framed]:where(
+    :has(.orz-list-item[data-current]:not(.orz-list-item .orz-list-item))
+  ),
+  .orz-list-set:where(
+    :has(.orz-list-item[data-current]:not(.orz-list-item .orz-list-item))
+  ) {
+    --orz-list-back: color-mix(
+      in oklab,
+      var(--orz-card) 34%,
+      var(--orz-color-groove)
+    );
+    --orz-list-back-lit: color-mix(
+      in oklab,
+      var(--orz-card) 62%,
+      var(--orz-color-groove)
+    );
+    --orz-list-back-picked: color-mix(
+      in oklab,
+      var(--orz-selection) 82%,
+      var(--orz-card)
+    );
+    --orz-list-back-open-picked: color-mix(
+      in oklab,
+      var(--orz-selection) 50%,
+      var(--orz-popover)
+    );
+  }
+
+  /* A list across the page has what it opened under it, so only one down the page points. */
+  .orz-list--orientation-vertical.orz-list--beside-always {
+    --orz-list-beside: 1;
+  }
+  @media (width >= 40rem) {
+    .orz-list--orientation-vertical.orz-list--beside-sm {
+      --orz-list-beside: 1;
+    }
+  }
+  @media (width >= 48rem) {
+    .orz-list--orientation-vertical.orz-list--beside-md {
+      --orz-list-beside: 1;
+    }
+  }
+  @media (width >= 64rem) {
+    .orz-list--orientation-vertical.orz-list--beside-lg {
+      --orz-list-beside: 1;
+    }
+  }
+  @media (width >= 80rem) {
+    .orz-list--orientation-vertical.orz-list--beside-xl {
+      --orz-list-beside: 1;
+    }
   }
 
   li:where(.orz-list-item) {
@@ -55,26 +195,354 @@
     @apply no-underline underline-offset-auto;
   }
   .orz-list-item {
-    @apply outline-none focus-visible:focus-ring-inset;
+    /* The corners at the row's two ends along the list, and the room before it. */
+    --orz-list-head: var(--orz-list-end);
+    --orz-list-foot: var(--orz-list-end);
+    --orz-list-space: 0px;
+    /* A list in this row steps back from its own open row, not from this list's. */
+    --orz-list-back: initial;
+    --orz-list-back-lit: initial;
+    --orz-list-back-picked: initial;
+    --orz-list-back-open-picked: initial;
+    border-radius: var(--orz-list-head) var(--orz-list-head)
+      var(--orz-list-foot) var(--orz-list-foot);
+    background-color: var(--orz-list-row);
+    transition: background-color var(--orz-duration-state);
+    @apply outline-none;
   }
-  .orz-list-item--variant-listbox {
-    @apply transition-colors hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-current:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] data-highlighted:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] hover:bg-highlight/60 data-current:bg-highlight data-current:text-foreground data-current:state-cue data-highlighted:bg-highlight data-highlighted:text-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue;
+  .orz-list-item--variant-listbox:where(.orz-list-item--orientation-vertical) {
+    --orz-list-space: var(--orz-list-room);
+  }
+  .orz-list-item--variant-listbox:where(
+    .orz-list-item--orientation-vertical
+  ):where(li:last-child, li:last-child > *) {
+    margin-block-end: var(--orz-list-room);
+  }
+  /* The `li` may be the row itself, or hold the link or the button that is. */
+  :where(li:not(.orz-list-label), .orz-list-item) + .orz-list-item,
+  :where(li:not(.orz-list-label) + li) > .orz-list-item {
+    --orz-list-head: var(--orz-list-middle);
+    --orz-list-space: var(--orz-list-seam);
+  }
+  .orz-list-item:where(:has(+ li:not(.orz-list-label), + .orz-list-item)),
+  :where(li:has(+ li:not(.orz-list-label))) > .orz-list-item {
+    --orz-list-foot: var(--orz-list-middle);
+  }
+  .orz-list-item--orientation-vertical {
+    margin-block-start: var(--orz-list-space);
+  }
+  .orz-list-item--orientation-horizontal {
+    margin-inline-start: var(--orz-list-space);
+    border-radius: var(--orz-list-head) var(--orz-list-foot)
+      var(--orz-list-foot) var(--orz-list-head);
+  }
+  .orz-list-item--orientation-horizontal:dir(rtl) {
+    border-radius: var(--orz-list-foot) var(--orz-list-head)
+      var(--orz-list-head) var(--orz-list-foot);
   }
   .orz-list-item--variant-menu {
-    @apply rounded-item transition-colors hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] focus-visible:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] hover:bg-highlight hover:state-cue focus-visible:bg-highlight focus-visible:state-cue;
+    @apply flex items-center gap-[9px] px-[9px] py-1 text-start select-none;
   }
-  .orz-list-item:where(
-    .orz-list-item--variant-collection.orz-list-item--orientation-vertical
-  ) {
-    @apply not-first:border-t;
+
+  @media (hover: hover) {
+    .orz-list-item:where(
+        :not(.orz-list-item--variant-collection),
+        button,
+        a[href]
+      ):where(
+        :not(
+          [data-disabled],
+          [aria-disabled="true"],
+          :disabled,
+          :has(.orz-list:hover)
+        )
+      ):hover {
+      --orz-muted-foreground: var(--orz-muted-foreground-raised);
+      background-color: var(--orz-list-row-lit);
+    }
   }
-  .orz-list-item:where(
-    .orz-list-item--variant-collection.orz-list-item--orientation-horizontal
+  .orz-list-item[data-selected] {
+    --orz-muted-foreground: color-mix(
+      in oklab,
+      var(--orz-muted-foreground-raised),
+      var(--orz-foreground) 75%
+    );
+    background-color: var(--orz-list-row-picked);
+    box-shadow: var(--orz-list-picked-edge);
+  }
+
+  .orz-list-item[data-current] {
+    --orz-muted-foreground: var(--orz-muted-foreground-raised);
+    --orz-list-ground: var(--orz-list-open);
+    @apply bg-transparent font-semibold text-foreground shadow-none;
+  }
+  .orz-list-item[data-current][data-selected] {
+    --orz-muted-foreground: color-mix(
+      in oklab,
+      var(--orz-muted-foreground-raised),
+      var(--orz-foreground) 75%
+    );
+    --orz-list-ground: var(--orz-list-open-picked);
+  }
+  .orz-list-item[data-current]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline: 0 calc(-1 * var(--orz-list-open-out));
+    border-radius: inherit;
+    background-color: var(--orz-list-ground);
+    box-shadow: var(--orz-list-open-light);
+    pointer-events: none;
+  }
+  /* A row that holds the link or the button to its item, or its own date, is a line of several parts,
+     each in its own weight, and keeps them. */
+  .orz-list-item[data-current]:has(
+    > :is(time, a[href], button:not([role="checkbox"], .orz-button))
   ) {
-    @apply not-first:border-l;
+    @apply font-normal;
+  }
+
+  /* Out over the wall and to a point. The shape is cut out, which takes a shadow of its own with it,
+     so what it casts, and the ring round it, are grown out of the whole of it as a filter. */
+  @container style(--orz-list-beside: 1) {
+    .orz-list-item[data-current] {
+      --orz-list-open-light: none;
+      --orz-list-open-out: calc(var(--orz-list-wall) + 12px);
+      --orz-list-open-cast: drop-shadow(
+          0 0 0.75px color-mix(in oklab, var(--orz-foreground) 55%, transparent)
+        )
+        drop-shadow(
+          0 1.5px 2px
+            color-mix(in oklab, var(--orz-shadow-tint) 22%, transparent)
+        );
+      filter: var(--orz-list-open-cast);
+    }
+    .orz-list-item[data-current]::before {
+      clip-path: polygon(
+        0 0,
+        calc(100% - 12px) 0,
+        100% 50%,
+        calc(100% - 12px) 100%,
+        0 100%
+      );
+    }
+    .orz-list-item[data-current]:dir(rtl)::before {
+      clip-path: polygon(100% 0, 12px 0, 0 50%, 12px 100%, 100% 100%);
+    }
+  }
+
+  @container style(--orz-list-loose: 1) {
+    .orz-list-item[data-selected] {
+      --orz-list-patch: color-mix(
+        in oklab,
+        var(--orz-color-chosen),
+        var(--orz-foreground) 9%
+      );
+      --orz-list-patch-start: 1px;
+      --orz-list-patch-end: 1px;
+      --orz-list-patch-over: 0px;
+      @apply relative;
+    }
+    .orz-list-item[data-selected]::after {
+      content: "";
+      position: absolute;
+      border: 1px solid var(--orz-list-patch);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+    .orz-list-item[data-selected]:where(
+        .orz-list-item--orientation-vertical
+      )::after {
+      inset: calc(-1 * var(--orz-list-patch-over)) 0 0;
+      border-block-width: var(--orz-list-patch-start) var(--orz-list-patch-end);
+    }
+    .orz-list-item[data-selected]:where(
+        .orz-list-item--orientation-horizontal
+      )::after {
+      inset-block: 0;
+      inset-inline: calc(-1 * var(--orz-list-patch-over)) 0;
+      border-inline-width: var(--orz-list-patch-start) var(--orz-list-patch-end);
+    }
+    .orz-list-item[data-selected] + .orz-list-item[data-selected],
+    li:has(> .orz-list-item[data-selected])
+      + li
+      > .orz-list-item[data-selected] {
+      --orz-list-head: 0px;
+      --orz-list-patch-start: 0px;
+      --orz-list-patch-over: var(--orz-list-space);
+      box-shadow: 0 calc(-1 * var(--orz-list-space)) 0 var(--orz-color-chosen);
+    }
+    .orz-list-item[data-selected]
+      + .orz-list-item--orientation-horizontal[data-selected],
+    li:has(> .orz-list-item[data-selected])
+      + li
+      > .orz-list-item--orientation-horizontal[data-selected] {
+      box-shadow: calc(-1 * var(--orz-list-space)) 0 0 var(--orz-color-chosen);
+    }
+    .orz-list-item[data-selected]:has(+ .orz-list-item[data-selected]),
+    li:has(+ li > .orz-list-item[data-selected])
+      > .orz-list-item[data-selected] {
+      --orz-list-foot: 0px;
+      --orz-list-patch-end: 0px;
+    }
+    .orz-list-item[data-selected] + .orz-list-item[data-current][data-selected],
+    .orz-list-item[data-current][data-selected]:has(
+        + .orz-list-item[data-selected]
+      ),
+    li:has(> .orz-list-item[data-selected])
+      + li
+      > .orz-list-item[data-current][data-selected],
+    li:has(+ li > .orz-list-item[data-selected])
+      > .orz-list-item[data-current][data-selected] {
+      --orz-list-ground: var(--orz-list-open-patch);
+      --orz-list-open-light: none;
+    }
+    /* The keyboard's ring stands where the edge would. */
+    .orz-list-item[data-selected]:is(
+        :focus-visible,
+        [data-highlighted],
+        :has(> a:focus-visible)
+      ) {
+      --orz-list-patch: transparent;
+    }
+  }
+
+  /* The keyboard's place: the ring of every other control, inside the row, as the groove would cut it.
+     A row whose link has the focus wears it whole. */
+  .orz-list-item:is(
+    :focus-visible,
+    [data-highlighted],
+    :has(> a:focus-visible)
+  ) {
+    @apply focus-ring-inset;
+  }
+  @container style(--orz-list-beside: 1) {
+    .orz-list-item[data-current]:is(
+        :focus-visible,
+        [data-highlighted],
+        :has(> a:focus-visible)
+      ) {
+      filter: drop-shadow(1px 0 0 var(--orz-ring))
+        drop-shadow(-1px 0 0 var(--orz-ring))
+        drop-shadow(0 1px 0 var(--orz-ring))
+        drop-shadow(0 -1px 0 var(--orz-ring))
+        drop-shadow(1px 0 0 var(--orz-ring))
+        drop-shadow(-1px 0 0 var(--orz-ring))
+        drop-shadow(0 1px 0 var(--orz-ring))
+        drop-shadow(0 -1px 0 var(--orz-ring)) var(--orz-list-open-cast);
+      @apply outline-none;
+    }
+  }
+
+  .orz-list-item:where(
+    :not(.orz-list-item--variant-collection),
+    button,
+    a[href]
+  ):where(
+    :not(
+      [data-disabled],
+      [aria-disabled="true"],
+      :disabled,
+      :has(:is(.orz-list, .orz-button, [role="checkbox"], input):active)
+    )
+  ):active {
+    --orz-muted-foreground: var(--orz-foreground);
+    @apply bg-pressed shadow-pressed;
+  }
+  /* Held, the open row lies level with the others. Its ground is on the ::before, so the dip is too. */
+  .orz-list-item[data-current]:where(
+    :not(
+      [data-disabled],
+      [aria-disabled="true"],
+      :disabled,
+      :has(:is(.orz-list, .orz-button, [role="checkbox"], input):active)
+    )
+  ):active {
+    @apply bg-transparent shadow-none;
+  }
+  .orz-list-item[data-current]:where(
+    :not(
+      [data-disabled],
+      [aria-disabled="true"],
+      :disabled,
+      :has(:is(.orz-list, .orz-button, [role="checkbox"], input):active)
+    )
+  ):active::before {
+    background-image: linear-gradient(var(--orz-color-pressed) 0 0);
+    box-shadow: var(--orz-shadow-pressed);
+  }
+  .orz-list-item:is([data-disabled], [aria-disabled="true"], :disabled) {
+    --orz-muted-foreground: color-mix(
+      in oklab,
+      var(--orz-foreground) 45%,
+      transparent
+    );
+    @apply text-muted-foreground;
   }
 
   .orz-list-label {
-    @apply m-0 border-b-0 pb-0 group-label;
+    @apply m-0 border-b-0 px-[9px] pt-[9px] pb-1 group-label font-medium;
+  }
+  /* In the groove itself, and not in a row's own list, it is a lid. The lip is the room over the first
+     one; one between two runs has none. */
+  .orz-list[data-framed] .orz-list-label:not(.orz-list-item *) {
+    @apply pt-1 pb-[9px] font-semibold text-foreground;
+  }
+  .orz-list[data-framed]
+    :is(.orz-list-item, li)
+    + .orz-list-label:not(.orz-list-item *) {
+    @apply pt-[9px];
+  }
+
+  @media (forced-colors: active) {
+    .orz-list[data-framed] .orz-list-item:not(:where(.orz-list-item) *) {
+      border-bottom: 1px solid;
+    }
+    .orz-list-item[data-selected] {
+      outline: 1px solid;
+      outline-offset: -1px;
+    }
+    .orz-list-item[data-current]::before {
+      inset: 0;
+      border: 0 solid Highlight;
+      border-inline-start-width: 5px;
+      clip-path: none;
+    }
+    .orz-list-item[data-current],
+    .orz-list-item[data-current]:is(
+        :focus-visible,
+        [data-highlighted],
+        :has(> a:focus-visible)
+      ) {
+      filter: none;
+    }
+    .orz-list-item:is(
+        :focus-visible,
+        [data-highlighted],
+        :has(> a:focus-visible)
+      ),
+    .orz-list-item[data-current]:is(
+        :focus-visible,
+        [data-highlighted],
+        :has(> a:focus-visible)
+      ) {
+      outline: var(--orz-focus-width) solid Highlight;
+      outline-offset: calc(-1 * var(--orz-focus-width));
+    }
+  }
+}
+
+@layer orz.context {
+  .orz-list-item--variant-menu {
+    @apply menu-row-icons;
+  }
+  /* The row wears its link's ring. */
+  .orz-list-item > :where(a):focus-visible {
+    @apply outline-none;
+  }
+  /* Room for a field's own edge between the row's. */
+  .orz-list-item:has(> .orz-input) {
+    @apply py-1;
   }
 }

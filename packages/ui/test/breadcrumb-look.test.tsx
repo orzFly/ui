@@ -422,11 +422,11 @@ describe("Breadcrumb's separator button", () => {
     expect(partCascaded(icon, "rotate")).toBeUndefined();
   });
 
-  it("eases the turn in 100ms, its own rule, which a relayout's freeze stops", async () => {
+  it("eases the turn as a part's state changes, its own rule, which a relayout's freeze stops", async () => {
     const { icon, link, list } = await turnTree();
     for (const [property, from] of [
       ["transition-property", "transition-transform"],
-      ["transition-duration", "duration-100"],
+      ["transition-duration", "duration-(--orz-duration-state)"],
     ] as const) {
       const won = partDeclaration(icon, property);
       expect(won?.value, property).toBe(

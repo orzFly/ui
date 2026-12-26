@@ -203,7 +203,7 @@ function ThreadRow({
             if (selecting && press.current.touch) onToggle();
             else onOpen();
           }}
-          className="grid min-w-0 flex-1 select-none grid-cols-[0.5rem_1fr_auto] items-baseline gap-x-2 gap-y-0.5 px-3 py-2.5 outline-none [-webkit-touch-callout:none] focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          className="grid min-w-0 flex-1 select-none grid-cols-[0.5rem_1fr_auto] items-baseline gap-x-2 gap-y-0.5 px-3 py-2.5 [-webkit-touch-callout:none]"
         >
           {/* The dot carries the state for sight; the hidden word for a screen reader. */}
           <span
@@ -442,7 +442,6 @@ function ThreadList({
         )}
       </Pane>
       <SelectionBar
-        edge="bottom"
         count={shown.length}
         total={threads.length}
         onSelectAll={() => onSelected(new Set(visible.current))}
@@ -522,56 +521,50 @@ function ThreadList({
         />
       )}
       {/* Room under the last row for the phone's Compose button. */}
-      <List
-        variant="listbox"
-        selection={selection}
-        className="flex min-h-0 flex-1 flex-col"
+      <div
+        ref={scrollRef}
+        className="min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-3 max-md:pb-20"
       >
-        <div
-          ref={scrollRef}
-          className="min-h-0 flex-1 overflow-y-auto max-md:pb-20"
-        >
-          {threads.length === 0 ? (
-            place ? (
-              <EmptyState
-                icon={InboxIcon}
-                title={`Nothing in ${place.title}`}
-                // Takes the focus when the last thread shown goes.
-                tabIndex={-1}
-                action={
-                  (place.query === "in:sent" ||
-                    place.query === "in:drafts") && (
-                    <Button variant="outline" onClick={onCompose}>
-                      <SquarePenIcon />
-                      Compose
-                    </Button>
-                  )
-                }
-                className="m-3 outline-none"
-              >
-                {place.empty}
-              </EmptyState>
-            ) : (
-              <EmptyState
-                icon={InboxIcon}
-                title="No conversations match"
-                tabIndex={-1}
-                action={
-                  <Button variant="outline" asChild>
-                    <PlaceLink query={DEFAULT_QUERY} onShow={onSearch}>
-                      Clear search
-                    </PlaceLink>
+        {threads.length === 0 ? (
+          place ? (
+            <EmptyState
+              icon={InboxIcon}
+              title={`Nothing in ${place.title}`}
+              // Takes the focus when the last thread shown goes.
+              tabIndex={-1}
+              action={
+                (place.query === "in:sent" || place.query === "in:drafts") && (
+                  <Button variant="outline" onClick={onCompose}>
+                    <SquarePenIcon />
+                    Compose
                   </Button>
-                }
-                className="m-3 outline-none"
-              >
-                Nothing matches{" "}
-                <code className="font-mono">{search.query}</code>. Try fewer
-                words, or another filter.
-              </EmptyState>
-            )
+                )
+              }
+              className="m-3 outline-none"
+            >
+              {place.empty}
+            </EmptyState>
           ) : (
-            <ul aria-label="Conversations" className="divide-y">
+            <EmptyState
+              icon={InboxIcon}
+              title="No conversations match"
+              tabIndex={-1}
+              action={
+                <Button variant="outline" asChild>
+                  <PlaceLink query={DEFAULT_QUERY} onShow={onSearch}>
+                    Clear search
+                  </PlaceLink>
+                </Button>
+              }
+              className="m-3 outline-none"
+            >
+              Nothing matches <code className="font-mono">{search.query}</code>.
+              Try fewer words, or another filter.
+            </EmptyState>
+          )
+        ) : (
+          <List variant="listbox" framed beside="md" selection={selection}>
+            <ul aria-label="Conversations">
               {threads.map((thread) => (
                 <ThreadRow
                   key={thread.id}
@@ -583,19 +576,19 @@ function ThreadList({
                 />
               ))}
             </ul>
-          )}
-          {(next !== null || paged.error) && (
-            <div className="border-t p-3">
-              <LoadMoreFooter
-                pending={paged.pending}
-                error={paged.error}
-                onLoadMore={loadMore}
-                focusRequested={focusRequested}
-              />
-            </div>
-          )}
-        </div>
-      </List>
+          </List>
+        )}
+        {(next !== null || paged.error) && (
+          <div className="pt-3">
+            <LoadMoreFooter
+              pending={paged.pending}
+              error={paged.error}
+              onLoadMore={loadMore}
+              focusRequested={focusRequested}
+            />
+          </div>
+        )}
+      </div>
     </>
   );
 }

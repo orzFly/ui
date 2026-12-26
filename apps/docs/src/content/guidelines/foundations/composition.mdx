@@ -37,16 +37,29 @@ component made for it:
 - **A list** is `List` with `variant="listbox"` when its rows are things to pick,
   `"menu"` when they are actions, and `"collection"` when they are things the user keeps, each
   row carrying its own actions (access tokens with a Revoke button). Mark a list box's rows with
-  `ListItem`'s props, never a fill of your own: the row whose item is open beside the list takes
+  `ListItem`'s props, never a fill of your own: the row whose item is open takes
   `current`, rows ticked or picked take `selected`, and in a list whose focus stays in a field, as
-  a search box's results, the row the keys are on takes `highlighted`.
-  A list set in the flow of a surface (a card, a sheet, a pane) rather than filling a column, a
-  pull request's commits say, takes `framed` instead of a border of its own. Framed, it is a
-  frame, which never stands on the ground alone: a list there is rows in a `Card`
+  a search box's results, the row the keys are on takes `highlighted`. The three are a shape, a colour
+  and a ring, so one row can wear them all.
+  A list whose rows are each a thing of several parts, a mailbox or a pull request's commits, takes
+  `framed`: its rows are blocks laid in a groove, with its `ListLabel` cut into the groove over them.
+  Rows of a word or two that the surface itself lists, a menu's or a card's checks, take none.
+  Framed, it is a frame, which never stands on the ground alone: a list there is rows in a `Card`
   ([Surfaces](/guidelines/foundations/surfaces/)).
 - **A table's rows** are marked by `TableRow`'s attributes, never a fill of your own: the row
-  whose details are open beside the table takes `aria-current="true"`, and rows picked for an
+  whose details are open takes `aria-current="true"`, and rows picked for an
   action take `data-state="selected"`.
+- **What a row opens** is said on the `List` or the `Table`. Where it stands beside the rows, a message
+  beside its mailbox, write `beside`, and the open row points at it; where the two are side by side
+  only from a breakpoint up, write that one, `beside="md"`. On a phone, or where the item covers the
+  page or takes the list's place, leave it out: the open row stands up from the rest and points at
+  nothing. A list's point is 12px past its edge, so what scrolls it has that much padding, the same on
+  both sides, which keeps the list in the middle; a table keeps the room itself.
+- **Lists that are one**, a mailbox's days, stand in a `ListSet`, so a row open in one of them steps
+  the rows of them all back. Give the set the `selection` too, and Shift and a drag down the boxes cross
+  from one day into the next.
+- **A list or a table that mounts only the rows near the screen** keeps the open one mounted as well: the
+  rest step back from it while it is in the page, and would brighten all at once as it scrolled out.
 - **A region** of an app is a `Pane`, set beside the others in the `PaneGroup` that is the box
   an app's panes sit side by side in. A pane holds what is read, written or worked on (a message,
   a diff, a details column), and a strip or column along one says what it is with `variant`:

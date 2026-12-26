@@ -174,9 +174,6 @@ describe("a row", () => {
     expect(partCascaded(row, "--tw-shadow")).toBe(
       drawn("reorder-item", "shadow-overlay", "--tw-shadow"),
     );
-    expect(partCascaded(row, "--tw-ring-shadow")).toBe(
-      drawn("reorder-item", "ring-1", "--tw-ring-shadow"),
-    );
     expect(partDeclaration(row, "box-shadow")?.layer).toBe("orz.context");
   };
   const slides = (row: Element) => {

@@ -466,14 +466,3 @@
     padding-inline: var(--orz-content-inset, 0.75rem);
   }
 }
-
-/* A chip that is not framed is read as the link it is drawn beside, so it is underlined at rest
-   as one, a button too: that is what a chip is where its file has no address and opens only in
-   the viewer. A chip drawn as a `span` inside a link is not, and a framed one draws its frame
-   instead of an underline. */
-@layer orz.context {
-  .orz-markdown .orz-link-chip:where(a, button):not([data-boxed]) {
-    text-decoration-line: underline;
-    text-underline-offset: 2px;
-  }
-}

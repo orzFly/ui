@@ -7,8 +7,10 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 
 import type { Selection } from "../hooks/use-selection.ts";
+import { windowOf } from "../lib/other-window.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Checkbox } from "./checkbox.tsx";
+import { type Beside, besideFrom } from "./responsive.ts";
 import {
   chain,
   RowSelectionContext,
@@ -28,16 +30,43 @@ import {
 type TableVariant = "data" | "prose";
 
 /**
+ * How much of the scroller's width its scrollbar takes, for what table.css draws over it and ends
+ * where the rows do; nothing where scrollbars float over the page.
+ */
+function useScrollbarWidth(on: boolean) {
+  const scroller = React.useRef<HTMLDivElement>(null);
+  const [width, setWidth] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!on || el === null) return;
+    const read = () => setWidth(el.offsetWidth - el.clientWidth);
+    read();
+    const view = windowOf(el);
+    if (typeof view.ResizeObserver === "undefined") return;
+    // A scrollbar that comes or goes changes the width left inside it.
+    const observer = new view.ResizeObserver(read);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [on]);
+  return [scroller, on ? width : 0] as const;
+}
+
+/**
  * Rows of records, or of prose with `variant="prose"`. Given a `selection` from `useSelection`,
  * each `TableRow` with a `value` takes part in it: a `TableRowSelect` in the row ticks it, Shift
  * ticks the run from the last one, and a press on a box dragged across other rows ticks every
  * row it crosses, or unticks them from a ticked box, scrolling at the scroller's edges on the
  * way. A `TableHeadSelect` ticks them all. With `fill` it takes the height of the pane it fills
  * and scrolls inside it, its header staying at the top.
+ *
+ * The row whose item is open (`aria-current="true"`) stands up from the rest, which step back
+ * while it does; the table knows by the row being in the page, so one that mounts only the rows
+ * near the screen keeps the open one mounted.
  */
 function Table<K extends SelectionKey>({
   variant = "data",
   fill = false,
+  beside = false,
   selection,
   className,
   onPointerDownCapture,
@@ -49,18 +78,35 @@ function Table<K extends SelectionKey>({
    * header that stays at the top: a table filling a pane beside the details of its open row.
    */
   fill?: boolean;
+  /**
+   * What a row opens stands at the end of the table, always or from a breakpoint up: the open row
+   * points at it, in room the table leaves at its end, so a filling one is drawn a step in from its
+   * pane's edges. Left out where the item takes the table's place, on a phone say.
+   */
+  beside?: Beside;
   /** The rows ticked, from `useSelection`: rows with a `value` take part, and sweep. */
   selection?: Selection<K>;
 }) {
   const rows = useRowSelectionRoot(selection);
+  const [scroller, scrollbar] = useScrollbarWidth(fill && beside !== false);
   return (
     <RowSelectionContext.Provider value={rows.selection}>
       <div
         data-slot={slotOf("table-container")}
         data-fill={fill || undefined}
-        className={partClass("table-container")}
+        className={partClass("table-container", {
+          beside: besideFrom(beside),
+        })}
+        style={
+          scrollbar > 0
+            ? ({
+                "--orz-table-scrollbar": `${scrollbar}px`,
+              } as React.CSSProperties)
+            : undefined
+        }
       >
         <div
+          ref={scroller}
           data-slot={slotOf("table-scroller")}
           data-fill={fill || undefined}
           className={partClass("table-scroller")}

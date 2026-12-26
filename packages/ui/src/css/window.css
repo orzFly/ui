@@ -1,128 +1,168 @@
-/* Window's default look: a surface in the popover's colours, shadowed as an overlay is, framed
-   and rounded only where it floats. Its fill is the ground what it holds stands on: a part that
-   paints the ground it sits on (bg-background) paints the window's.
+/* Window's default look: a frame afloat. Its lip and its title bar are one groove, and what it holds lies
+   in that as a block of the card's colour, so neither needs a line between it and the other. That
+   colour is the ground what it holds stands on: a part that paints the ground it sits on
+   (bg-background) paints the window's. The lip is the window's border, transparent, with the groove
+   painted under it, so an app says nothing to get one; an app that lays blocks of its own in it
+   takes the lip away (`border-0`) and the block's own ground with it (`bg-none`).
 
-   Where it is docked it draws no edge and no rounding on the side it is docked against, and none
-   at all where it fills the space it is docked in. `docked` names that side below every
+   Where it is docked it has no corner on the side it is docked against, and where it fills the space it
+   is docked in it is that space, with no lip and no shade. `docked` names that side below every
    breakpoint and `docked-sm` … `docked-xl` the side from each one up; each step draws its frame
    whole, weighs one class, and comes in breakpoint order, so the widest step that holds decides.
    A window carries only the steps it was given, so one given from `md` alone draws no frame
    below `md`.
 
-   Its title bar heads it, so its rule is its own. */
+   Its title bar is the groove at that end, with the window's name cut into it, and cuts the block's
+   upper corners round as a frame's lid does (shared/frame.css): what is left of a square when the
+   corner's round is cut out of it, laid over the block in the groove's colour. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-window {
-    @apply bg-popover shadow-overlay [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
+    background:
+      linear-gradient(var(--orz-card) 0 0) padding-box,
+      var(--orz-color-groove) border-box;
+    @apply border-transparent text-card-foreground [--orz-background:var(--orz-card)];
   }
 
   .orz-window--docked-none {
-    @apply rounded-overlay border;
+    @apply rounded-overlay border-(length:--orz-spacing-lip) shadow-overlay;
   }
   .orz-window--docked-fill {
-    @apply rounded-none border-0;
+    @apply rounded-none border-0 shadow-none;
   }
   .orz-window--docked-top {
-    @apply rounded-overlay rounded-t-none border border-t-0;
+    @apply rounded-overlay rounded-t-none border-(length:--orz-spacing-lip) shadow-overlay;
   }
   .orz-window--docked-bottom {
-    @apply rounded-overlay rounded-b-none border border-b-0;
+    @apply rounded-overlay rounded-b-none border-(length:--orz-spacing-lip) shadow-overlay;
   }
   .orz-window--docked-start {
-    @apply rounded-overlay rounded-s-none border border-s-0;
+    @apply rounded-overlay rounded-s-none border-(length:--orz-spacing-lip) shadow-overlay;
   }
   .orz-window--docked-end {
-    @apply rounded-overlay rounded-e-none border border-e-0;
+    @apply rounded-overlay rounded-e-none border-(length:--orz-spacing-lip) shadow-overlay;
   }
 
   @media (width >= 40rem) {
     .orz-window--docked-sm-none {
-      @apply rounded-overlay border;
+      @apply rounded-overlay border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-sm-fill {
-      @apply rounded-none border-0;
+      @apply rounded-none border-0 shadow-none;
     }
     .orz-window--docked-sm-top {
-      @apply rounded-overlay rounded-t-none border border-t-0;
+      @apply rounded-overlay rounded-t-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-sm-bottom {
-      @apply rounded-overlay rounded-b-none border border-b-0;
+      @apply rounded-overlay rounded-b-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-sm-start {
-      @apply rounded-overlay rounded-s-none border border-s-0;
+      @apply rounded-overlay rounded-s-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-sm-end {
-      @apply rounded-overlay rounded-e-none border border-e-0;
+      @apply rounded-overlay rounded-e-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
   }
 
   @media (width >= 48rem) {
     .orz-window--docked-md-none {
-      @apply rounded-overlay border;
+      @apply rounded-overlay border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-md-fill {
-      @apply rounded-none border-0;
+      @apply rounded-none border-0 shadow-none;
     }
     .orz-window--docked-md-top {
-      @apply rounded-overlay rounded-t-none border border-t-0;
+      @apply rounded-overlay rounded-t-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-md-bottom {
-      @apply rounded-overlay rounded-b-none border border-b-0;
+      @apply rounded-overlay rounded-b-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-md-start {
-      @apply rounded-overlay rounded-s-none border border-s-0;
+      @apply rounded-overlay rounded-s-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-md-end {
-      @apply rounded-overlay rounded-e-none border border-e-0;
+      @apply rounded-overlay rounded-e-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
   }
 
   @media (width >= 64rem) {
     .orz-window--docked-lg-none {
-      @apply rounded-overlay border;
+      @apply rounded-overlay border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-lg-fill {
-      @apply rounded-none border-0;
+      @apply rounded-none border-0 shadow-none;
     }
     .orz-window--docked-lg-top {
-      @apply rounded-overlay rounded-t-none border border-t-0;
+      @apply rounded-overlay rounded-t-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-lg-bottom {
-      @apply rounded-overlay rounded-b-none border border-b-0;
+      @apply rounded-overlay rounded-b-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-lg-start {
-      @apply rounded-overlay rounded-s-none border border-s-0;
+      @apply rounded-overlay rounded-s-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-lg-end {
-      @apply rounded-overlay rounded-e-none border border-e-0;
+      @apply rounded-overlay rounded-e-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
   }
 
   @media (width >= 80rem) {
     .orz-window--docked-xl-none {
-      @apply rounded-overlay border;
+      @apply rounded-overlay border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-xl-fill {
-      @apply rounded-none border-0;
+      @apply rounded-none border-0 shadow-none;
     }
     .orz-window--docked-xl-top {
-      @apply rounded-overlay rounded-t-none border border-t-0;
+      @apply rounded-overlay rounded-t-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-xl-bottom {
-      @apply rounded-overlay rounded-b-none border border-b-0;
+      @apply rounded-overlay rounded-b-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-xl-start {
-      @apply rounded-overlay rounded-s-none border border-s-0;
+      @apply rounded-overlay rounded-s-none border-(length:--orz-spacing-lip) shadow-overlay;
     }
     .orz-window--docked-xl-end {
-      @apply rounded-overlay rounded-e-none border border-e-0;
+      @apply rounded-overlay rounded-e-none border-(length:--orz-spacing-lip) shadow-overlay;
+    }
+  }
+
+  /* A contrast theme gives a transparent border the words' colour, and this one is a lip wide. */
+  .orz-window {
+    @media (forced-colors: active) {
+      border-width: 1px;
     }
   }
 
   .orz-window-title-bar {
-    @apply border-b border-border/60;
+    @apply bg-groove text-ui font-semibold text-foreground select-none forced-colors:border-b [--orz-background:var(--orz-color-groove)];
+  }
+  .orz-window-title-bar::before {
+    --orz-window-corner: calc(
+      var(--orz-radius-overlay) -
+      var(--orz-spacing-lip)
+    );
+    content: "";
+    height: var(--orz-window-corner);
+    background-image:
+      radial-gradient(
+        circle at 100% 100%,
+        transparent calc(var(--orz-window-corner) - 0.5px),
+        var(--orz-color-groove) var(--orz-window-corner)
+      ),
+      radial-gradient(
+        circle at 0 100%,
+        transparent calc(var(--orz-window-corner) - 0.5px),
+        var(--orz-color-groove) var(--orz-window-corner)
+      );
+    background-position:
+      0 0,
+      100% 0;
+    background-size: var(--orz-window-corner) var(--orz-window-corner);
+    @apply pointer-events-none absolute inset-x-0 top-full z-1 bg-no-repeat;
   }
 }
