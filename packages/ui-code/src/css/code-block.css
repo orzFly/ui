@@ -15,7 +15,8 @@
    four bring the whole surface in line, with a palette that has no syntax theme to match too
    (T-144). Line numbers are in the quiet ink every palette holds to 4.5:1, as the code editor draws
    them, where pierre's own mix of the foreground falls short in a dozen palettes; an added or
-   deleted line's number keeps the colour pierre gives it. The element itself is the selector, as an
+   deleted line's is the change's colour mixed toward the ink, and the bar that says how many lines
+   are left out is a cut down to the groove's floor. The element itself is the selector, as an
    app's own pierre surface stands in no part of ours, and it takes the ground it is put on.
 
    Copy is a quiet command, in a column of its own so it never covers a line; a Button at rest is in
@@ -33,6 +34,17 @@
     --diffs-light: var(--orz-foreground);
     --diffs-dark: var(--orz-foreground);
     --diffs-fg-number-override: var(--orz-muted-foreground);
+    --diffs-fg-number-addition-override: color-mix(
+      in oklab,
+      var(--orz-foreground) 75%,
+      var(--orz-diff-addition)
+    );
+    --diffs-fg-number-deletion-override: color-mix(
+      in oklab,
+      var(--orz-foreground) 75%,
+      var(--orz-diff-deletion)
+    );
+    --diffs-bg-separator-override: var(--orz-color-groove);
   }
 
   .orz-code-block {
