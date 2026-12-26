@@ -170,6 +170,10 @@
 /* The runs: each rule after the one it is over. */
 @layer orz.default {
   .orz-ansi-view-run {
+    /* No value at all, not an empty one, unless the run's own style brings it: the chain under
+       `color` falls through what has none. */
+    --orz-ansi-run-fg: initial;
+    --orz-ansi-run-bg: initial;
     --orz-log-run: oklch(
       from var(--orz-ansi-run-fg)
         clamp(var(--orz-log-ink-least), l, var(--orz-log-ink-most))

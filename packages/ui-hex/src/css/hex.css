@@ -66,7 +66,7 @@
   .orz-hex:has(.orz-hex-header)::before {
     content: "";
     position: absolute;
-    top: var(--orz-hex-header-height);
+    top: var(--orz-hex-header-height, 1.375rem);
     inset-inline: 0;
     z-index: 4;
     height: var(--orz-radius-frame);
@@ -107,7 +107,7 @@
     @apply rounded-t-none;
     background-image: linear-gradient(var(--orz-color-groove) 0 0);
     background-repeat: no-repeat;
-    background-size: 100% var(--orz-hex-header-height);
+    background-size: 100% var(--orz-hex-header-height, 1.375rem);
   }
   /* With nothing under it in a surface that frames it, the block runs out to the surface's foot. */
   .orz-hex[data-frame="none"] .orz-hex-scroller:not(:has(+ .orz-hex-status)) {
