@@ -122,7 +122,7 @@
 
   /* The xs rule weighs a class more, so it replaces the width and the room. */
   .orz-breadcrumb-menu-trigger {
-    @apply w-5 text-muted-foreground hover:text-foreground aria-expanded:text-foreground touch:[--orz-hit-room:calc((var(--orz-spacing-touch)-1.25rem)/2)];
+    @apply w-5 text-muted-foreground hover:text-foreground active:text-foreground aria-expanded:text-foreground touch:[--orz-hit-room:calc((var(--orz-spacing-touch)-1.25rem)/2)];
   }
   .orz-breadcrumb-menu-trigger.orz-button--size-icon-xs {
     @apply w-4 touch:[--orz-hit-room:calc((var(--orz-spacing-touch)-1rem)/2)];

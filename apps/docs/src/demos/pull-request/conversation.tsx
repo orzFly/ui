@@ -72,7 +72,7 @@ function Comment({
           <CardHeader>
             <CardTitle
               id={headId}
-              className="flex min-w-0 items-baseline gap-x-1.5 text-ui"
+              className="flex min-w-0 items-baseline gap-x-1.5"
             >
               {author}
               {verb !== "commented" && (

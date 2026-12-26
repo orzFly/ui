@@ -247,7 +247,7 @@
 
 @layer orz.context {
   .orz-json-row-menu {
-    @apply text-muted-foreground hover:text-foreground aria-expanded:text-foreground;
+    @apply text-muted-foreground hover:text-foreground active:text-foreground aria-expanded:text-foreground;
     @variant touch {
       &::before {
         @apply absolute inset-y-0 right-[calc(-1*var(--orz-json-hit,0px))] left-full bg-inherit content-[''];
@@ -275,7 +275,7 @@
   }
 
   .orz-json-view-warning-dismiss {
-    @apply text-inherit hover:text-foreground;
+    @apply text-inherit hover:text-foreground active:text-foreground;
   }
 
   .orz-json-view-inspect-title {

@@ -184,7 +184,7 @@
 
 @layer orz.context {
   .orz-patch-view-fold {
-    @apply text-muted-foreground hover:text-foreground aria-expanded:not-hover:border-transparent aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground aria-expanded:not-hover:not-active:shadow-none;
+    @apply text-muted-foreground hover:text-foreground active:text-foreground aria-expanded:not-hover:border-transparent aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:not-active:text-muted-foreground aria-expanded:not-hover:not-active:shadow-none;
   }
 
   /* The command of the files menu while that is open. On a lid's groove its shade leaves the ink of

@@ -93,6 +93,6 @@
   }
 
   .orz-code-block-copy {
-    @apply text-muted-foreground hover:text-foreground;
+    @apply text-muted-foreground hover:text-foreground active:text-foreground;
   }
 }

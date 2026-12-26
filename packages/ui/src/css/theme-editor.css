@@ -384,7 +384,7 @@
 
   /* The ↺ (a ghost Button) muted, the foreground under the pointer as a ghost button is. */
   .orz-theme-editor-reset {
-    @apply text-muted-foreground hover:text-foreground;
+    @apply text-muted-foreground hover:text-foreground active:text-foreground;
   }
 
   /* The import panel (FileDrop) is a column; a file field (Textarea) is a fixed height, which it

@@ -133,7 +133,7 @@
 
 @layer orz.context {
   .orz-mail-message-details-toggle {
-    @apply shrink-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground;
+    @apply shrink-0 text-muted-foreground hover:text-foreground active:text-foreground aria-expanded:text-foreground;
   }
   .orz-mail-message-details-toggle:first-child {
     @apply -ml-1;

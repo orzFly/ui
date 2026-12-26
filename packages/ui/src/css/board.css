@@ -266,7 +266,7 @@
 
 @layer orz.context {
   .orz-board-column-fold {
-    @apply text-muted-foreground hover:text-foreground;
+    @apply text-muted-foreground hover:text-foreground active:text-foreground;
   }
   .orz-board[data-dragging] .orz-board-column-fold {
     @apply pointer-events-none;
