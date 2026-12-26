@@ -146,11 +146,7 @@ syntax theme and its JSON round trip.
 - `renderDeclarations(tokens, scheme)`, `renderTerminalDeclarations(terminal)` and
   `renderPageAnsiDeclarations(terminal)`, the page's own sixteen beside a terminal theme of its own,
   return the CSS declarations for a rule body (`color-scheme: dark; --orz-background: …;`). After the
-  UI tokens come `--orz-ground-c` and `--orz-ground-h` from `groundOf(tokens)`: the page's OKLCh chroma and
-  hue, which `@orz/ui`'s keys and wells take while stepping their lightness from the card, so a
-  palette with a white card and a tinted page draws its keys in the page's hue. A page with no hue,
-  or one written in a form other than hex or `oklch()`, gives `initial`, and the keys keep the
-  card's own. Then come the words of `inksOf(tokens, scheme)`: `--orz-primary-ink`, `--orz-destructive-ink`,
+  UI tokens come the words of `inksOf(tokens, scheme)`: `--orz-primary-ink`, `--orz-destructive-ink`,
   `--orz-success-ink` and `--orz-warning-ink`, the primary and a status's colour stepped in lightness
   until each reads at 4.5:1 as text on every layer, a status on its own tint as well, where the token
   itself fills a button as the theme publishes it; and `--orz-muted-foreground-raised`, the quiet words of a popover and of a

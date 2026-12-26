@@ -38,29 +38,6 @@ const INTENT_OF = {
   destructive: "danger",
 } as const;
 
-/** The scalars of a side: light's in :root, dark's where .dark sets its own. */
-function scalars(scheme: string) {
-  const get = (name: string) => {
-    if (scheme === "dark") {
-      try {
-        return scalar(".dark", name);
-      } catch {
-        // :root's holds
-      }
-    }
-    return scalar(":root", name);
-  };
-  return {
-    tint: get("share-tint"),
-    tintHover: get("share-tint-hover"),
-    tintHeld: get("share-tint-held"),
-    tintChosen: get("share-tint-chosen"),
-    wash: get("share-wash"),
-    inkLeast: get("tint-ink-least"),
-    inkMost: get("tint-ink-most"),
-  };
-}
-
 // The reversed words' white and near black and the luminance they part at, read
 // off the token rather than transcribed, so retuning it without re-measuring
 // fails here instead of passing on a stale number.
@@ -79,25 +56,13 @@ function reversed(colour: Lab): Lab {
   return greyOf(Math.min(1, Math.max(least, (turn - y) * 10000)));
 }
 
-/** The colours theme.css works out of a palette for one colour in the primary's place. */
+/** A status's fill, the words reversed out of it, and the faces a button's words in its ink stand on. */
 function looks(tokens: Tokens, scheme: ColorScheme, colour: string) {
-  const s = scalars(scheme);
-  const card = oklab(tokens.card);
   const own = oklab(colour);
-  const ink = lch(mix(own, oklab(tokens.foreground), 0.65));
-  const tint = (share: number) => mix(own, card, share);
   return {
     colour: own,
-    card,
-    ink: lab(Math.min(s.inkMost, Math.max(s.inkLeast, ink.l)), ink.c, ink.h),
+    card: oklab(tokens.card),
     reversed: reversed(own),
-    tints: {
-      rest: tint(s.tint),
-      hover: tint(s.tintHover),
-      held: tint(s.tintHeld),
-      chosen: tint(s.tintChosen),
-    },
-    wash: tint(s.wash),
     // What a secondary button and a toggle are filled with, at rest and, on dark, under the pointer.
     raised: surfacesOf(tokens, scheme).raised,
     lifted: oklab(tokens.popover),
@@ -236,17 +201,13 @@ describe("intent and tint looks", () => {
   });
 
   // A frame's and a card's intent draw from `--orz-intent`, which they set
-  // themselves, by the primary's own mixes: what the tint rows measure
-  // measures them too, and the wash is the tint at its own share.
+  // themselves. Their words on the floor it tints are test/groove-contrast.test.ts's to measure.
   it("draw a card's intent and a frame's in their groove, in the status colour", () => {
-    const own = (name: string) =>
-      token(name).replaceAll("--orz-primary", "--orz-intent");
-    expect(token("intent-tint")).toBe(own("tint"));
-    expect(token("intent-edge")).toBe(own("tint-edge"));
-    expect(token("intent-ink")).toBe(own("tint-ink"));
-    expect(token("intent-reversed")).toBe(own("reversed"));
-    expect(token("intent-wash")).toBe(
-      own("tint").replace("--orz-share-tint", "--orz-share-wash"),
+    expect(token("intent-ink")).toBe(
+      "oklch(from color-mix(in oklab, var(--orz-intent), var(--orz-foreground) 35%) clamp(var(--orz-tint-ink-least), l, var(--orz-tint-ink-most)) c h)",
+    );
+    expect(token("intent-reversed")).toBe(
+      token("reversed").replaceAll("--orz-primary", "--orz-intent"),
     );
     for (const status of STATUSES) {
       const intent = INTENT_OF[status];
@@ -280,8 +241,7 @@ describe("intent and tint looks", () => {
           "var(--orz-groove-tint)",
         );
       expect(partCascaded(header, "background-color"), status).toBeUndefined();
-      // Words a caller writes in quiet ink on a lid or a header read in the
-      // ink instead, which these rows measure on the tint.
+      // Words a caller writes in quiet ink on a lid or a header read in the ink instead.
       expect(partCascaded(header, "--orz-muted-foreground"), status).toBe(
         drawn("card-header", QUIET_INK, "--orz-muted-foreground"),
       );
@@ -299,19 +259,6 @@ describe("intent and tint looks", () => {
       );
       for (const el of [card, frame, sample]) el.remove();
     }
-  });
-
-  it("hold a tint's words to AA at rest, under the pointer, held and chosen", () => {
-    const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
-      (["primary", ...STATUSES] as const).flatMap((colour) => {
-        const look = looks(tokens, scheme, tokens[colour]);
-        return Object.entries(look.tints).map(([state, tint]) => ({
-          name: `${name} ${colour} ${state}`,
-          ratio: contrast(look.ink, tint),
-        }));
-      }),
-    );
-    expect(under(rows, AA)).toEqual([]);
   });
 
   // White until a fill's luminance reaches the number our own comparison came
@@ -410,34 +357,6 @@ describe("intent and tint looks", () => {
         return (["shell", "paper", "block", "float"] as const).map((where) => ({
           name: `${name} ${status} ${where}`,
           ratio: contrast(words, over(oklab(tokens[status]), wash, on[where])),
-        }));
-      }),
-    );
-    expect(under(rows, AA)).toEqual([]);
-  });
-});
-
-describe("frame and card intents", () => {
-  it("hold the words on a lid, a header and a foot, and on what they hold, to AA", () => {
-    const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
-      STATUSES.flatMap((status) => {
-        const look = looks(tokens, scheme, tokens[status]);
-        const foreground = oklab(tokens.foreground);
-        // A frame and a card in an intent hand down the raised quiet words, as a
-        // wash lies over the block.
-        const quiet = oklab(inksOf(tokens, scheme)["muted-foreground-raised"]);
-        return (
-          [
-            // The lid's or the header's words, and any quiet ink there.
-            ["lid words", look.ink, look.tints.rest],
-            // A flat command on the lid at rest.
-            ["lid command", foreground, look.tints.rest],
-            ["body words", foreground, look.wash],
-            ["body quiet", quiet, look.wash],
-          ] as const
-        ).map(([what, x, y]) => ({
-          name: `${name} ${status} ${what}`,
-          ratio: contrast(x, y),
         }));
       }),
     );

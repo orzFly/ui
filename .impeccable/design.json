@@ -68,38 +68,6 @@
           "oklch(0.95 0.002 100)"
         ]
       },
-      "tint": {
-        "role": "primary",
-        "displayName": "Primary Tint",
-        "canonical": "color-mix(in oklab, var(--orz-primary) 14%, var(--orz-card))",
-        "dark": "color-mix(in oklab, var(--orz-primary) 14%, var(--orz-card))",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
-      "tint-ink": {
-        "role": "primary",
-        "displayName": "Tint Ink",
-        "canonical": "oklch(from color-mix(in oklab, var(--orz-primary), var(--orz-foreground) 35%) clamp(0, l, 0.4) c h)",
-        "dark": "oklch(from color-mix(in oklab, var(--orz-primary), var(--orz-foreground) 35%) clamp(0.94, l, 1) c h)",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
       "shell": {
         "role": "neutral",
         "displayName": "Shell",
@@ -169,70 +137,6 @@
         "displayName": "Dense Ink",
         "canonical": "#161615",
         "dark": "oklch(0.94 0.003 286)",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
-      "key": {
-        "role": "neutral",
-        "displayName": "Key",
-        "canonical": "var(--orz-card)",
-        "dark": "oklch(from var(--orz-card) calc(l + 0.012) c h)",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
-      "key-hover": {
-        "role": "neutral",
-        "displayName": "Key Hover",
-        "canonical": "oklch(from var(--orz-card) calc(l - 0.015) c h)",
-        "dark": "oklch(from var(--orz-card) calc(l + 0.058) c h)",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
-      "key-held": {
-        "role": "neutral",
-        "displayName": "Key Held",
-        "canonical": "oklch(from var(--orz-card) calc(l - 0.1) c h)",
-        "dark": "oklch(from var(--orz-card) calc(l - 0.076) c h)",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
-      "well": {
-        "role": "neutral",
-        "displayName": "Well",
-        "canonical": "oklch(from var(--orz-card) calc(l - 0.075) c h)",
-        "dark": "oklch(from var(--orz-card) calc(l - 0.104) c h)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -601,16 +505,6 @@
         "name": "shadow-overlay",
         "value": "0 0 0 1px color-mix(in oklab, var(--orz-shadow-tint) 12%, transparent), 0 2px 4px color-mix(in oklab, var(--orz-shadow-tint) 7%, transparent), 0 12px 24px -6px color-mix(in oklab, var(--orz-shadow-tint) 19%, transparent)",
         "purpose": "Everything that floats: menus, selects, popovers, dialogs, sheets, toasts, a floating window, a dragged row. Dark: inset 0 1px 0 tone-3, 0 2px 5px tint 64%, 0 12px 24px -5px tint 64%."
-      },
-      {
-        "name": "state-cue",
-        "value": "linear-gradient(currentColor, currentColor), 2px wide over the middle half of the row",
-        "purpose": "The highlighted or selected row's leading ink tick, paired with the state fill."
-      },
-      {
-        "name": "tab-line-cue",
-        "value": "inset 0 -2px 0 0 var(--orz-primary)",
-        "purpose": "The line the current tab had before it was a block. No look draws it now."
       },
       {
         "name": "focus-ring",
