@@ -1,7 +1,11 @@
 /* Kbd's default look: a key to press as a key cap, the smallest block there is, in the mono face.
    In a tooltip, whose face is dark on a light page, a white cap would be the loudest thing in it:
    there it is a lighter patch of the face, a thinner one on dark, where the face is lighter to start
-   with and the letter on the patch would not read. */
+   with and the letter on the patch would not read.
+
+   On what else floats, which on dark stands a step above a card, a card's colour would sink the cap
+   into it: there the cap steps from the float's own ground, as far as a lit row in it, which its
+   letter reads on in every theme (`lit` of @orz/themes' surfaces.ts). */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -14,6 +18,25 @@
 }
 
 @layer orz.context {
+  :is(
+      .orz-popover-content,
+      .orz-hover-card-content,
+      .orz-dropdown-menu-content,
+      .orz-dropdown-menu-sub-content,
+      .orz-select-content,
+      .orz-query-box-panel,
+      .orz-dialog-content,
+      .orz-sheet-content
+    )
+    .orz-kbd {
+    @variant dark {
+      background-color: color-mix(
+        in srgb,
+        var(--orz-popover),
+        var(--orz-foreground) 6%
+      );
+    }
+  }
   .orz-tooltip-content .orz-kbd {
     @apply bg-[color-mix(in_oklab,currentColor_18%,transparent)] text-[inherit] shadow-none dark:bg-tone-2;
   }

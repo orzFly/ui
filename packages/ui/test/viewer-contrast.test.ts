@@ -203,6 +203,17 @@ const ROWS: [
     ],
   ],
   [
+    "a key cap in a list of keys, on a float",
+    "kbd",
+    "color-mix(in srgb, var(--orz-popover), var(--orz-foreground) 6%)",
+    (at) => [
+      [
+        at.written("muted-foreground-raised"),
+        at.dark ? at.on("lit") : at.on("block"),
+      ],
+    ],
+  ],
+  [
     "a quote",
     "markdown",
     "color-mix(in oklab, var(--orz-foreground), var(--orz-muted-foreground) 60%)",
@@ -236,5 +247,16 @@ describe("in every palette", () => {
         .map((ratio) => `${palette.name} ${ratio.toFixed(2)}`),
     );
     expect(short).toEqual([]);
+  });
+
+  it("a key cap on a dark float stands above it, never sunk in it", () => {
+    const sunk = resolvedPalettes
+      .filter(({ scheme }) => scheme === "dark")
+      .filter((palette) => {
+        const { lit, float } = surfacesOf(palette.tokens, "dark");
+        return lit[0] <= float[0];
+      })
+      .map(({ name }) => name);
+    expect(sunk).toEqual([]);
   });
 });
