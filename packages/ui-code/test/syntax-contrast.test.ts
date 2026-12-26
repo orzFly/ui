@@ -2,11 +2,18 @@
 // The themes of pierre's collection the palettes name, as useSyntaxTheme hands them to pierre: read
 // with pierre's own resolver, as the collection is no part of @orz/themes, whose test measures the
 // syntax drawn for a palette.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { DEFAULT_SYNTAX, syntaxInk } from "@orz/themes";
 import { resolveTheme } from "@pierre/diffs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { contrast, painted, type Rgb, srgb } from "../../themes/src/rgb.ts";
-import { surfacesOf } from "../../themes/src/surfaces.ts";
+import {
+  CHANGES,
+  changeGroundsOf,
+  LINE_SHARE,
+  surfacesOf,
+} from "../../themes/src/surfaces.ts";
 import { resolvedPalettes } from "../../themes/test/palettes.ts";
 import { ensureHeldTheme, loadPierre } from "../src/syntax-registry.ts";
 
@@ -38,10 +45,46 @@ const measured = (rules: Rule[], name: string, grounds: [string, Rgb][]) =>
     }));
   });
 
+// changeGroundsOf works out what pierre draws from outside its shadow root: by the shares its own
+// sheet mixes a tint with, over the properties code-block.css hands it.
+describe("pierre's sheet", () => {
+  const sheet = readFileSync(
+    join(import.meta.dirname, "../node_modules/@pierre/diffs/dist/style.js"),
+    "utf8",
+  );
+
+  it("mixes a changed line and its number by the shares the themes count on", () => {
+    const shares = [...sheet.matchAll(/--mix-light:(\d+)%;--mix-dark:(\d+)%/g)]
+      .slice(-2)
+      .map(([, light, dark]) => [100 - Number(light), 100 - Number(dark)]);
+    expect(shares).toEqual(
+      (["number", "line"] as const).map((part) => [
+        Math.round(LINE_SHARE.light[part] * 100),
+        Math.round(LINE_SHARE.dark[part] * 100),
+      ]),
+    );
+  });
+
+  it("marks a changed word, and reads each property the look sets", () => {
+    for (const name of [
+      "[data-diff-span]",
+      "[data-no-newline]",
+      ...["addition", "deletion"].flatMap((change) => [
+        `[data-line-type=change-${change}]`,
+        `--diffs-${change}-color-override`,
+        `--diffs-bg-${change}-override`,
+        `--diffs-bg-${change}-number-override`,
+        `--diffs-bg-${change}-emphasis-override`,
+      ]),
+    ])
+      expect(sheet, name).toContain(name);
+  });
+});
+
 describe("a syntax theme a palette names", () => {
   beforeAll(loadPierre);
 
-  it("clears 4.5:1 wherever code is drawn, in every palette that names one", async () => {
+  it("clears 4.5:1 wherever code is drawn, a diff's changed words included, in every palette that names one", async () => {
     expect(named.length).toBeGreaterThan(20);
     let published = 0;
     const below: string[] = [];
@@ -52,6 +95,15 @@ describe("a syntax theme a palette names", () => {
           ? (["block", "paper", "field", "groove"] as const)
           : (["block", "paper", "field"] as const)
       ).map((each): [string, Rgb] => [each, srgb(on[each])]);
+      for (const under of ["block", "paper"] as const) {
+        const changed = changeGroundsOf(tokens, scheme, on[under]);
+        for (const change of CHANGES)
+          for (const part of ["line", "word"] as const)
+            grounds.push([
+              `${part} of ${change} on ${under}`,
+              srgb(changed[change][part]),
+            ]);
+      }
       const held = ensureHeldTheme(theme, syntaxInk(tokens, scheme));
       const rows = measured(await rulesOf(held), name, grounds);
       expect(rows.length, name).toBeGreaterThan(10);

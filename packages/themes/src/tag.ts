@@ -2,6 +2,7 @@ import {
   contrast,
   type Lab,
   labOf,
+  labOfLinear,
   linearSrgb,
   oklab,
   type Rgb,
@@ -119,6 +120,53 @@ export function labOfLch([lightness, chroma, hue]: Lab): Lab {
 /** `amount` (0–1) of `to` over `from`, as `color-mix(in oklab, …)` mixes. */
 export function mixOklab(from: Lab, to: Lab, amount: number): Lab {
   return from.map((v, i) => v + (to[i] - v) * amount) as Lab;
+}
+
+// Linear-light sRGB to XYZ under D50, which CIE Lab is measured in, and back: CSS Color 4's
+// matrices, its Bradford adaptation from D65 multiplied in.
+const TO_XYZ = [
+  [0.4360657469, 0.3851514689, 0.1430784408],
+  [0.2224931773, 0.7168870052, 0.0606198175],
+  [0.013923904, 0.0970812802, 0.7140993648],
+] as const;
+const FROM_XYZ = [
+  [3.1341358529, -1.6173863321, -0.490661946],
+  [-0.9787954765, 1.9162544227, 0.0334427327],
+  [0.071955388, -0.2289768264, 1.4053860351],
+] as const;
+const D50 = [0.9642956764, 1, 0.8251046025] as const;
+const KAPPA = 24389 / 27;
+const EPSILON = 216 / 24389;
+
+/** OKLab as CIE Lab. */
+function cieOf(lab: Lab): Lab {
+  const rgb = linearSrgb(lab);
+  const [x, y, z] = TO_XYZ.map((row, i) => {
+    const t = row.reduce((sum, v, j) => sum + v * rgb[j], 0) / D50[i];
+    return t > EPSILON ? Math.cbrt(t) : (KAPPA * t + 16) / 116;
+  });
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+
+/** Back from {@link cieOf}. */
+function labOfCie([l, a, b]: Lab): Lab {
+  const y = (l + 16) / 116;
+  const xyz = [y + a / 500, y, y - b / 200].map((t, i) => {
+    const cubed = t ** 3;
+    return (cubed > EPSILON ? cubed : (116 * t - 16) / KAPPA) * D50[i];
+  });
+  return labOfLinear(
+    FROM_XYZ.map((row) => row.reduce((sum, v, j) => sum + v * xyz[j], 0)) as [
+      number,
+      number,
+      number,
+    ],
+  );
+}
+
+/** `amount` (0–1) of `to` over `from`, as `color-mix(in lab, …)` mixes. */
+export function mixLab(from: Lab, to: Lab, amount: number): Lab {
+  return labOfCie(mixOklab(cieOf(from), cieOf(to), amount));
 }
 
 /**

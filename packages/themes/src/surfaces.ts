@@ -1,5 +1,5 @@
 import { type Lab, labOf, type Rgb, srgb } from "./rgb.ts";
-import { labOfLch, labOfValue, lchOf, mixOklab } from "./tag.ts";
+import { labOfLch, labOfValue, lchOf, mixLab, mixOklab } from "./tag.ts";
 import type { ColorScheme, Tokens } from "./types.ts";
 
 /**
@@ -65,6 +65,57 @@ export function surfacesOf(
         Math.round(v + (srgb(ink)[i] - v) * (dark ? 0.06 : 0.08)),
       ) as Rgb,
     ),
+  };
+}
+
+/** The two colours of a diff. */
+export const CHANGES = ["diff-addition", "diff-deletion"] as const;
+export type Change = (typeof CHANGES)[number];
+
+/**
+ * How a diff tints what changed, as theme.css has it: the lightness its colour is brought to for a
+ * line (`--orz-diff-line-l`) and for the words changed inside one (`--orz-diff-word-l`), and the
+ * share of the second in a word's ground (`--orz-share-diff-word`). Both go away from the words
+ * written on them, so a word stands apart from its line and still reads.
+ */
+export const CHANGE_TINT = {
+  light: { line: 0.72, word: 0.72, share: 0.24 },
+  dark: { line: 0.4, word: 0.15, share: 0.5 },
+} as const satisfies Record<ColorScheme, object>;
+
+/** The shares pierre mixes a changed line's tint by, and the fainter one beside its number. */
+export const LINE_SHARE = {
+  light: { line: 0.12, number: 0.09 },
+  dark: { line: 0.2, number: 0.15 },
+} as const satisfies Record<ColorScheme, object>;
+
+/** The grounds of one change in a diff. */
+export interface ChangeGrounds {
+  line: Lab;
+  number: Lab;
+  word: Lab;
+}
+
+/** What a diff draws its lines, their numbers and the changed words on, over `ground`: a block. */
+export function changeGroundsOf(
+  tokens: Pick<Tokens, "card" | Change>,
+  scheme: ColorScheme,
+  ground: Lab = labOfValue(tokens.card),
+): Record<Change, ChangeGrounds> {
+  const tint = CHANGE_TINT[scheme];
+  const share = LINE_SHARE[scheme];
+  const groundsOf = (change: Change): ChangeGrounds => {
+    const [, chroma, hue] = lchOf(labOfValue(tokens[change]));
+    const at = (lightness: number) => labOfLch([lightness, chroma, hue]);
+    return {
+      line: mixLab(ground, at(tint.line), share.line),
+      number: mixLab(ground, at(tint.line), share.number),
+      word: mixOklab(ground, at(tint.word), tint.share),
+    };
+  };
+  return {
+    "diff-addition": groundsOf("diff-addition"),
+    "diff-deletion": groundsOf("diff-deletion"),
   };
 }
 

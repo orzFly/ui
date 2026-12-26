@@ -1,4 +1,5 @@
 import {
+  PIERRE_DIFF_CSS,
   PIERRE_HIGHLIGHTER,
   PIERRE_THEME_TYPE,
   redrawOnRemount,
@@ -18,6 +19,7 @@ const theme = useSyntaxTheme();
 // Stable per pair, so it can go straight into a memoised pierre options object.`;
 
 const PIERRE_USAGE = `import {
+  PIERRE_DIFF_CSS,
   PIERRE_HIGHLIGHTER,
   PIERRE_THEME_TYPE,
   redrawOnRemount,
@@ -34,6 +36,7 @@ const options = useMemo(
       themeType: PIERRE_THEME_TYPE,
       preferredHighlighter: PIERRE_HIGHLIGHTER,
       onPostRender: redrawOnRemount,
+      unsafeCSS: PIERRE_DIFF_CSS,
     },
   [theme],
 );
@@ -90,7 +93,7 @@ export const Usage: Story = {
  * For a pierre component imported straight from `@pierre/diffs/react` rather than through
  * `LazyMultiFileDiff`: null until pierre has loaded and a palette's own syntax theme is registered
  * with it, as Prohibitorum's are. `redrawOnRemount` redraws a container StrictMode or a Suspense
- * boundary hands to a second instance.
+ * boundary hands to a second instance, and `PIERRE_DIFF_CSS` draws the line under a changed word.
  */
 export const UsePierreSyntaxTheme: Story = {
   name: "usePierreSyntaxTheme",
@@ -105,6 +108,7 @@ export const UsePierreSyntaxTheme: Story = {
           themeType: PIERRE_THEME_TYPE,
           preferredHighlighter: PIERRE_HIGHLIGHTER,
           onPostRender: redrawOnRemount,
+          unsafeCSS: PIERRE_DIFF_CSS,
         },
       [theme],
     );

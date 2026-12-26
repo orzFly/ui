@@ -9,14 +9,14 @@
    each open file would look pressed. A commit's place in its series is a count, drawn as a neutral
    Badge is.
 
-   The counts take the theme's diff colours mixed toward the ink, so small text stays legible. In a
+   The counts are in the ink of the theme's diff colours, as the bar beside a changed line is. In a
    row of the menu that is lit on dark, and in the command whose menu is open, they take the ink
    round them, as every other word there does. A path in that menu gives up its directories, never the
    file's own name.
 
    A row that stands in takes pierre's own shares of the change's colour, in the line and beside its
-   number, over the palette's colours for a change; pierre takes the syntax theme's, which only it
-   knows. The number of a changed line is that colour mixed toward the ink, here and in pierre's own
+   number, over the palette's colours for a change, brought to the lightness code-block.css hands
+   pierre. The number of a changed line is that colour mixed toward the ink, here and in pierre's own
    drawing (code-block.css), as the colour alone reads at 2:1 on its tint. The lines a patch leaves
    out are a cut in the block, down to the groove's floor. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
@@ -66,18 +66,10 @@
     word-spacing: calc(--spacing(1) - 1ch);
   }
   .orz-patch-view-added {
-    color: color-mix(
-      in oklab,
-      var(--orz-foreground) 80%,
-      var(--orz-diff-addition)
-    );
+    color: var(--orz-diff-addition-ink);
   }
   .orz-patch-view-deleted {
-    color: color-mix(
-      in oklab,
-      var(--orz-foreground) 80%,
-      var(--orz-diff-deletion)
-    );
+    color: var(--orz-diff-deletion-ink);
   }
 
   .orz-patch-view-note {
@@ -93,34 +85,32 @@
   .orz-patch-view-stand-in-number {
     @apply text-muted-foreground;
   }
-  /* On a changed line's tint as well, which leaves the quiet ink too little on dark. */
+  /* On a changed line's tint as well, which leaves the quiet ink too little. As pierre's is
+     (diff-css.ts). */
   .orz-patch-view-stand-in-end {
-    @apply text-muted-foreground;
-    @variant dark {
-      color: color-mix(
-        in oklab,
-        var(--orz-muted-foreground),
-        var(--orz-foreground) 80%
-      );
-    }
+    color: color-mix(
+      in oklab,
+      var(--orz-muted-foreground),
+      var(--orz-foreground) 35%
+    );
   }
   .orz-patch-view-stand-in-line--kind-addition,
   .orz-patch-view-stand-in-end--kind-addition {
     background-color: color-mix(
       in lab,
       var(--orz-background) 88%,
-      var(--orz-diff-addition)
+      oklch(from var(--orz-diff-addition) var(--orz-diff-line-l) c h)
     );
     @variant dark {
       background-color: color-mix(
         in lab,
         var(--orz-background) 80%,
-        var(--orz-diff-addition)
+        oklch(from var(--orz-diff-addition) var(--orz-diff-line-l) c h)
       );
     }
   }
   .orz-patch-view-stand-in-number--kind-addition {
-    border-left-color: var(--orz-diff-addition);
+    border-left-color: var(--orz-diff-addition-ink);
     color: color-mix(
       in oklab,
       var(--orz-foreground) 75%,
@@ -129,13 +119,13 @@
     background-color: color-mix(
       in lab,
       var(--orz-background) 91%,
-      var(--orz-diff-addition)
+      oklch(from var(--orz-diff-addition) var(--orz-diff-line-l) c h)
     );
     @variant dark {
       background-color: color-mix(
         in lab,
         var(--orz-background) 85%,
-        var(--orz-diff-addition)
+        oklch(from var(--orz-diff-addition) var(--orz-diff-line-l) c h)
       );
     }
   }
@@ -144,18 +134,18 @@
     background-color: color-mix(
       in lab,
       var(--orz-background) 88%,
-      var(--orz-diff-deletion)
+      oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h)
     );
     @variant dark {
       background-color: color-mix(
         in lab,
         var(--orz-background) 80%,
-        var(--orz-diff-deletion)
+        oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h)
       );
     }
   }
   .orz-patch-view-stand-in-number--kind-deletion {
-    border-left-color: var(--orz-diff-deletion);
+    border-left-color: var(--orz-diff-deletion-ink);
     color: color-mix(
       in oklab,
       var(--orz-foreground) 75%,
@@ -164,13 +154,13 @@
     background-color: color-mix(
       in lab,
       var(--orz-background) 91%,
-      var(--orz-diff-deletion)
+      oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h)
     );
     @variant dark {
       background-color: color-mix(
         in lab,
         var(--orz-background) 85%,
-        var(--orz-diff-deletion)
+        oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h)
       );
     }
   }

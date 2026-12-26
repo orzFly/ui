@@ -16,8 +16,15 @@
    (T-144). Line numbers are in the quiet ink every palette holds to 4.5:1, as the code editor draws
    them, where pierre's own mix of the foreground falls short in a dozen palettes; an added or
    deleted line's is the change's colour mixed toward the ink, and the bar that says how many lines
-   are left out is a cut down to the groove's floor. The element itself is the selector, as an
-   app's own pierre surface stands in no part of ours, and it takes the ground it is put on.
+   are left out is a cut down to the groove's floor. The element itself is the selector, as an app's
+   own pierre surface stands in no part of ours, and it takes the ground it is put on.
+
+   A diff's two colours are the palette's, whatever its syntax theme names. pierre lays more of one
+   under a changed word than under its line, toward the words, which then fall short. Here both take
+   the colour at a lightness of theme.css's that goes away from the words, and the syntax's colours
+   are held to what comes of it (`changeGroundsOf` in @orz/themes, which counts on pierre's own shares).
+   The bar beside a line, a header's counts and the line under a changed word (diff-css.ts) are in
+   the colour's ink.
 
    Copy is a quiet command, in a column of its own so it never covers a line; a Button at rest is in
    the foreground, so the ink it takes under the pointer is written again. */
@@ -43,6 +50,32 @@
       in oklab,
       var(--orz-foreground) 75%,
       var(--orz-diff-deletion)
+    );
+    --diffs-addition-color-override: var(--orz-diff-addition-ink);
+    --diffs-bg-addition-override: oklch(
+      from var(--orz-diff-addition) var(--orz-diff-line-l) c h
+    );
+    --diffs-bg-addition-number-override: oklch(
+      from var(--orz-diff-addition) var(--orz-diff-line-l) c h
+    );
+    --diffs-bg-addition-emphasis-override: color-mix(
+      in oklab,
+      var(--orz-background),
+      oklch(from var(--orz-diff-addition) var(--orz-diff-word-l) c h)
+        var(--orz-share-diff-word)
+    );
+    --diffs-deletion-color-override: var(--orz-diff-deletion-ink);
+    --diffs-bg-deletion-override: oklch(
+      from var(--orz-diff-deletion) var(--orz-diff-line-l) c h
+    );
+    --diffs-bg-deletion-number-override: oklch(
+      from var(--orz-diff-deletion) var(--orz-diff-line-l) c h
+    );
+    --diffs-bg-deletion-emphasis-override: color-mix(
+      in oklab,
+      var(--orz-background),
+      oklch(from var(--orz-diff-deletion) var(--orz-diff-word-l) c h)
+        var(--orz-share-diff-word)
     );
     --diffs-bg-separator-override: var(--orz-color-groove);
   }

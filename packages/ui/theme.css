@@ -914,6 +914,14 @@
        it on a chip there too (test/code-contrast.test.ts). */
     --orz-share-code: 7%;
     --orz-share-code-ink: 20%;
+    /* What a diff lays under what changed: its colour brought to one lightness
+       for a line and to one for the words changed inside it, and how much of
+       the second goes in a word's ground. Both go away from the words written
+       on them, paler on light and deeper on dark, so a changed word reads as
+       its line does (changeGroundsOf in @orz/themes). */
+    --orz-diff-line-l: 0.72;
+    --orz-diff-word-l: 0.72;
+    --orz-share-diff-word: 24%;
     /* How dark (on dark, how light) the words in a status's colour are held on a
        groove tinted with it, to read there in any palette. */
     --orz-tint-ink-least: 0;
@@ -1010,6 +1018,9 @@
        words, for the quiet ones of a picked or a highlighted row. */
     --orz-share-code: 4%;
     --orz-share-code-ink: 60%;
+    --orz-diff-line-l: 0.4;
+    --orz-diff-word-l: 0.15;
+    --orz-share-diff-word: 50%;
     --orz-tint-ink-least: 0.94;
     --orz-tint-ink-most: 1;
   }
@@ -1133,6 +1144,37 @@
   outline-width: var(--orz-focus-width);
   outline-offset: var(--orz-focus-offset);
   outline-color: var(--orz-ring);
+}
+
+/* A word changed between two versions of a text, on an `ins` or a `del`: the
+   ground and the 2px line a code diff draws under one. The line says which
+   words changed where the two colours cannot be told apart, and a contrast
+   theme, which draws neither ground nor shadow, underlines them. */
+@utility diff-word-addition {
+  border-radius: 3px 3px 0 0;
+  background-color: color-mix(
+    in oklab,
+    var(--orz-background),
+    oklch(from var(--orz-diff-addition) var(--orz-diff-word-l) c h)
+      var(--orz-share-diff-word)
+  );
+  box-shadow: inset 0 -2px var(--orz-diff-addition-ink);
+  box-decoration-break: clone;
+  text-decoration-line: none;
+  @media (forced-colors: active) {
+    text-decoration: underline 2px;
+  }
+}
+@utility diff-word-deletion {
+  border-radius: 3px 3px 0 0;
+  background-color: color-mix(
+    in oklab,
+    var(--orz-background),
+    oklch(from var(--orz-diff-deletion) var(--orz-diff-word-l) c h)
+      var(--orz-share-diff-word)
+  );
+  box-shadow: inset 0 -2px var(--orz-diff-deletion-ink);
+  box-decoration-break: clone;
 }
 
 /* The same, drawn inside the edge, for a part that fills a clipping frame. */
@@ -1341,6 +1383,8 @@
   --orz-destructive-ink: #c00e2c;
   --orz-success-ink: #116e37;
   --orz-warning-ink: #8a5200;
+  --orz-diff-addition-ink: oklch(0.496 0.113 159.474);
+  --orz-diff-deletion-ink: oklch(0.535 0.203 24.008);
   --orz-ink-bound: 0.495;
   /* The terminal and ANSI-escape surfaces: VS Code Light+ / Dark+ defaults,
      on the card a log or a recording is read in, and this palette's own
@@ -1420,6 +1464,8 @@
   --orz-destructive-ink: oklch(0.75 0.15 22);
   --orz-success-ink: oklch(0.74 0.15 150);
   --orz-warning-ink: oklch(0.8 0.14 75);
+  --orz-diff-addition-ink: #07c480;
+  --orz-diff-deletion-ink: oklch(0.747 0.152 23.794);
   --orz-ink-bound: 0.725;
   --orz-terminal-background: #0f0f11;
   --orz-terminal-foreground: #ebebed;

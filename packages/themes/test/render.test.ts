@@ -65,7 +65,22 @@ describe("inksOf", () => {
       "destructive-ink": dark.destructive,
       "success-ink": dark.success,
       "warning-ink": dark.warning,
+      "diff-addition-ink": dark["diff-addition"],
+      "diff-deletion-ink": dark["diff-deletion"],
       "ink-bound": "0.94",
+    });
+  });
+
+  it("steps a diff's two colours, one it cannot read costing the others nothing", () => {
+    const inks = inksOf(dark, "dark");
+    // The red reads at 3.69:1 on a card, the green well over.
+    expect(inks["diff-addition-ink"]).toBe(dark["diff-addition"]);
+    expect(inks["diff-deletion-ink"]).toMatch(/^oklch\(0\.7\d* /);
+    const unread = { ...dark, "diff-deletion": "rgb(255 46 63)" };
+    expect(inksOf(unread, "dark")).toEqual({
+      ...inks,
+      "diff-addition-ink": dark["diff-addition"],
+      "diff-deletion-ink": "rgb(255 46 63)",
     });
   });
 

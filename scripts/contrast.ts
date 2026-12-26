@@ -5,6 +5,9 @@ import { inksOf } from "../packages/themes/src/inks.ts";
 import { reversedOn } from "../packages/themes/src/reversed.ts";
 import { contrast, srgb } from "../packages/themes/src/rgb.ts";
 import {
+  CHANGES,
+  type ChangeGrounds,
+  changeGroundsOf,
   type SurfaceName,
   surfacesOf,
 } from "../packages/themes/src/surfaces.ts";
@@ -35,6 +38,10 @@ export const FLOORS = {
   // The library's own: white or near black, whichever our own comparison found clearer on the fill
   // (reversed.ts), which on some fills is not the one with WCAG's higher ratio.
   filled: 3,
+  // A diff: its counts, and the words on a changed line and on a word changed inside one.
+  diff: WCAG_TEXT,
+  // The line under a changed word and the bar beside its line, which say what changed without hue.
+  changed: WCAG_MARK,
   ring: WCAG_MARK,
   chart: WCAG_MARK,
 } as const;
@@ -75,7 +82,7 @@ export function contrastRows(
     contrast(srgb(labOfValue(x)), srgb(labOfValue(y)));
   const rows: ContrastRow[] = [];
   const row = (kind: ContrastKind, drawn: string, on: string, r: number) => {
-    const mark = kind === "ring" || kind === "chart";
+    const mark = kind === "ring" || kind === "chart" || kind === "changed";
     rows.push({
       kind,
       drawn,
@@ -167,6 +174,27 @@ export function contrastRows(
     "primary",
     ratio(tokens["primary-foreground"], tokens.primary),
   );
+  const changed = changeGroundsOf(tokens, scheme);
+  for (const change of CHANGES) {
+    const ink = `${change}-ink` as const;
+    over("diff", ink, inks[ink], ["paper", "groove", "block", "float"]);
+    const at = (
+      kind: ContrastKind,
+      drawn: string,
+      value: string,
+      on: keyof ChangeGrounds,
+    ) =>
+      row(
+        kind,
+        drawn,
+        `${on} of ${change}`,
+        contrast(srgb(labOfValue(value)), srgb(changed[change][on])),
+      );
+    for (const on of ["line", "word"] as const)
+      at("diff", "foreground", tokens.foreground, on);
+    for (const on of ["number", "line", "word"] as const)
+      at("changed", ink, inks[ink], on);
+  }
   over("ring", "ring", tokens.ring, ["shell", "paper", "block", "float"]);
   over("ring", "sidebar-ring", tokens["sidebar-ring"], ["shell"]);
   if (scheme === "dark")

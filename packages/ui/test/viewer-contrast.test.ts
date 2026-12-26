@@ -7,7 +7,14 @@ import {
   type Rgb,
   srgb,
 } from "../../themes/src/rgb.ts";
-import { type SurfaceName, surfacesOf } from "../../themes/src/surfaces.ts";
+import {
+  CHANGES,
+  type Change,
+  type ChangeGrounds,
+  changeGroundsOf,
+  type SurfaceName,
+  surfacesOf,
+} from "../../themes/src/surfaces.ts";
 import { labOfLch, labOfValue, lchOf, mixOklab } from "../../themes/src/tag.ts";
 import { resolvedPalettes } from "../../themes/test/palettes.ts";
 import { compiledParts } from "./compiled-selectors.ts";
@@ -35,6 +42,7 @@ type Palette = (typeof resolvedPalettes)[number];
 function drawing({ tokens, scheme }: Palette) {
   const on = surfacesOf(tokens, scheme);
   const inks = inksOf(tokens, scheme);
+  const changed = changeGroundsOf(tokens, scheme);
   const of = (name: TokenName) => labOfValue(tokens[name]);
   const ink = of("foreground");
   const dark = scheme === "dark";
@@ -59,18 +67,11 @@ function drawing({ tokens, scheme }: Palette) {
     /** `share` of the ink, or of another colour, laid over `ground`. */
     tone: (ground: Lab, share: number, colour = ink) =>
       over(colour, share, ground),
-    /** A changed line's tint, and the fainter one beside its number. */
-    changed: (which: "diff-addition" | "diff-deletion", number = false) =>
-      mixOklab(
-        on.block,
-        of(which),
-        number ? (dark ? 0.15 : 0.09) : dark ? 0.2 : 0.12,
-      ),
+    /** A changed line's ground, the fainter one beside its number, and a changed word's. */
+    changed: (which: Change, part: keyof ChangeGrounds) => changed[which][part],
   };
 }
 type Drawing = ReturnType<typeof drawing>;
-
-const CHANGES = ["diff-addition", "diff-deletion"] as const;
 
 /** What is drawn, the look and the CSS that draw it so, and its words over their ground. */
 const ROWS: [
@@ -110,17 +111,49 @@ const ROWS: [
     (at) =>
       CHANGES.map((each) => [
         at.inked(at.of(each), 0.75),
-        at.changed(each, true),
+        at.changed(each, "number"),
       ]),
+  ],
+  // The syntax's own colours there are in themes' contrast.test.ts and syntax-contrast.test.ts.
+  [
+    "a changed line's words, and the words changed inside it",
+    "code-block",
+    "--diffs-bg-deletion-emphasis-override: color-mix(in oklab, var(--orz-background), oklch(from var(--orz-diff-deletion) var(--orz-diff-word-l) c h) var(--orz-share-diff-word))",
+    (at) =>
+      CHANGES.flatMap((each) =>
+        (["line", "word"] as const).map((part): [Lab, Lab] => [
+          at.ink,
+          at.changed(each, part),
+        ]),
+      ),
+  ],
+  [
+    "the line under a changed word, and the bar beside its line",
+    "code-block",
+    "--diffs-deletion-color-override: var(--orz-diff-deletion-ink)",
+    (at) =>
+      CHANGES.flatMap((each) =>
+        (["word", "line", "number"] as const).map((part): [Lab, Lab] => [
+          at.written(`${each}-ink`),
+          at.changed(each, part),
+        ]),
+      ),
+    LINE,
+  ],
+  [
+    "a file header's counts, as pierre draws them",
+    "code-block",
+    "--diffs-addition-color-override: var(--orz-diff-addition-ink)",
+    (at) => CHANGES.map((each) => [at.written(`${each}-ink`), at.on("block")]),
   ],
   [
     "a patch's counts, on the plate, the lid and the files menu",
     "patch-view",
-    "color-mix(in oklab, var(--orz-foreground) 80%, var(--orz-diff-deletion))",
+    "color: var(--orz-diff-deletion-ink)",
     (at) =>
       CHANGES.flatMap((each) =>
         (["block", "groove", "float"] as const).map((ground): [Lab, Lab] => [
-          at.inked(at.of(each), 0.8),
+          at.written(`${each}-ink`),
           at.on(ground),
         ]),
       ),
@@ -145,13 +178,11 @@ const ROWS: [
   [
     "“No newline at end of file” on a changed line",
     "patch-view",
-    "color-mix(in oklab, var(--orz-muted-foreground), var(--orz-foreground) 80%)",
+    "color-mix(in oklab, var(--orz-muted-foreground), var(--orz-foreground) 35%)",
     (at) =>
       CHANGES.map((each) => [
-        at.dark
-          ? at.inked(at.of("muted-foreground"), 0.8)
-          : at.of("muted-foreground"),
-        at.changed(each),
+        at.inked(at.of("muted-foreground"), 0.35),
+        at.changed(each, "line"),
       ]),
   ],
   [

@@ -17,6 +17,7 @@ export {
   useCodeWorkerFactory,
 } from "./code-worker.tsx";
 export { codeContent } from "./content.tsx";
+export { PIERRE_DIFF_CSS } from "./diff-css.ts";
 export {
   FENCE_COLLAPSE_LINES,
   FenceFrame,

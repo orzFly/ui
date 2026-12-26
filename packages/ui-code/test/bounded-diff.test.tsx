@@ -3,6 +3,7 @@ import { type FileDiffMetadata, parseDiffFromFile } from "@pierre/diffs";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { boundedDiff, wholeFileDiff } from "../src/bounded-diff.tsx";
+import { PIERRE_DIFF_CSS } from "../src/diff-css.ts";
 import { MAX_EDITS } from "../src/edit-path.ts";
 
 const file = (contents: string) => ({ name: "a.ts", contents });
@@ -39,7 +40,11 @@ const NOTE = /^Too many changes to compare line by line/;
 
 describe("a diff of two files", () => {
   it("has pierre compare them with its own library, keeping the caller's options", () => {
-    const options = { theme: "x", parseDiffOptions: { context: 2 } } as never;
+    const options = {
+      theme: "x",
+      parseDiffOptions: { context: 2 },
+      unsafeCSS: "[data-line] { color: red; }",
+    } as never;
     render(
       <Diff
         oldFile={file("a\nb\n")}
@@ -52,6 +57,8 @@ describe("a diff of two files", () => {
     expect(handed.compared?.options).toEqual({
       theme: "x",
       parseDiffOptions: { preferredDiffLib: "@pierre/patches", context: 2 },
+      // The caller's after ours, so it wins.
+      unsafeCSS: `${PIERRE_DIFF_CSS}[data-line] { color: red; }`,
     });
   });
 

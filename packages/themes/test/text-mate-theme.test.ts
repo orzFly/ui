@@ -8,6 +8,7 @@ import {
   textMateTheme,
 } from "../src/index.ts";
 import { contrast, srgb } from "../src/rgb.ts";
+import { changeGroundsOf } from "../src/surfaces.ts";
 import { pierreSyntax } from "../src/syntax.ts";
 import { labOfValue, lchOf } from "../src/tag.ts";
 
@@ -155,8 +156,21 @@ describe("a syntax theme held to a palette", () => {
     expect(on("#5c6370")).toBeLessThan(2.5);
     expect(ink.of("#5c6370")).toMatch(/^#[\da-f]{6}$/);
     expect(on(ink.of("#5c6370"))).toBeGreaterThanOrEqual(4.5);
-    expect(on(ink.of("#5c6370"))).toBeLessThan(4.7);
+    // No further than the hardest ground asks, on dark an added line, lighter than the block.
+    const added = changeGroundsOf(tokens, "dark")["diff-addition"].line;
+    const there = contrast(srgb(labOfValue(ink.of("#5c6370"))), srgb(added));
+    expect(there).toBeGreaterThanOrEqual(4.5);
+    expect(there).toBeLessThan(4.7);
     expect(ink.of("#fafafa")).toBe("#fafafa");
+  });
+
+  it("holds the rest where a diff's colour is in a form it cannot read", () => {
+    const unread = syntaxInk(
+      { ...tokens, "diff-addition": "rgb(7 196 128)" },
+      "dark",
+    );
+    const drawn = srgb(labOfValue(unread.of("#5c6370")));
+    expect(contrast(drawn, srgb(labOfValue(tokens.card)))).toBeGreaterThan(4.5);
   });
 
   it("leaves alone a colour on a ground of its own, and one that is no plain hex", () => {

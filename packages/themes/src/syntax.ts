@@ -1,6 +1,12 @@
-import { hexOf, srgb } from "./rgb.ts";
+import { hexOf, type Lab, srgb } from "./rgb.ts";
 import { reads, settled } from "./settle.ts";
-import { type SurfaceTokens, surfacesOf } from "./surfaces.ts";
+import {
+  CHANGES,
+  type Change,
+  changeGroundsOf,
+  type SurfaceTokens,
+  surfacesOf,
+} from "./surfaces.ts";
 import { labOfValue } from "./tag.ts";
 import type {
   ColorScheme,
@@ -84,9 +90,8 @@ type Rule = [light: string, dark: string, scopes: string, fontStyle?: string];
  * scopes in the same order: one row per colour, the two they draw it in noted above. Each colour is
  * stepped in OKLCH, its hue kept, darker on a light side and lighter on a dark one, until it holds
  * 4.5:1 where code sits in every palette `pierreSyntax` draws for: a card, the page, an editor's
- * field at rest and typed in, and an added or deleted line's tint over the card, on a light side
- * over the page and a popover too, as the palette's muted text does. A changed word's deeper tint is
- * left out, as it is for the muted text, and a colour that already holds is kept. As published,
+ * field at rest and typed in, and an added or deleted line and the words changed inside one. A
+ * colour that already holds is kept. As published,
  * pierre-light's keywords and comments fall short on the page, and most of its other colours on a
  * white card as well, the palest near 2:1; on a dark card pierre-dark's punctuation stands at 2.2:1
  * and its comments at 2.8.
@@ -211,7 +216,7 @@ const PIERRE: Rule[] = [
   ],
   // #a631be #d568ea
   [
-    "#a029b8",
+    "#9f28b7",
     "#ee94ff",
     `storage.type, support.type, entity.name.type, entity.name.class,
     support.class, entity.name.type.class, variable.other.class.js,
@@ -394,7 +399,7 @@ const PIERRE: Rule[] = [
   ],
   // #18a46c #60d199
   [
-    "#007249",
+    "#007148",
     "#60d199",
     `entity.other.attribute-name.class.css, entity.other.attribute-name`,
     "normal",
@@ -459,19 +464,44 @@ export interface SyntaxInk {
 }
 
 /**
+ * The grounds of a diff's lines and changed words, on a block and on the page, where an app may put
+ * a diff of its own; none where the diff's colours are in no form read here.
+ */
+function changedGrounds(
+  tokens: SurfaceTokens & Pick<Tokens, Change>,
+  scheme: ColorScheme,
+): Lab[] {
+  try {
+    const { block, paper } = surfacesOf(tokens, scheme);
+    return [block, paper].flatMap((ground) => {
+      const on = changeGroundsOf(tokens, scheme, ground);
+      return CHANGES.flatMap((change) => [on[change].line, on[change].word]);
+    });
+  } catch {
+    return [];
+  }
+}
+
+/**
  * What steps a syntax colour to where it reads on every ground a side draws code on: a block, the
- * page, and an editor's field at rest and typed in, which on a light side is a block and on a dark
- * one the groove. Its hue is kept.
+ * page, an editor's field at rest and typed in, which on a light side is a block and on a dark
+ * one the groove, and in a diff a changed line and the words changed inside it. Its hue is kept.
  *
  * A theme drawn for its own page may fall short here: on a dark side a block is lighter than the
  * page the theme was made for, and what stood at 3:1 there stands at 2.
  */
 export function syntaxInk(
-  tokens: SurfaceTokens,
+  tokens: SurfaceTokens & Pick<Tokens, Change>,
   scheme: ColorScheme,
 ): SyntaxInk {
   const { block, paper, field, groove } = surfacesOf(tokens, scheme);
-  const grounds = [block, paper, field, ...(scheme === "dark" ? [groove] : [])];
+  const grounds = [
+    block,
+    paper,
+    field,
+    ...(scheme === "dark" ? [groove] : []),
+    ...changedGrounds(tokens, scheme),
+  ];
   const holds = reads(TEXT, grounds);
   const stepped = new Map<string, string>();
   return {

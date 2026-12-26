@@ -40,10 +40,16 @@ export function hexOf(rgb: Rgb): string {
 
 /** sRGB bytes as OKLab, through CSS Color 4's matrices. */
 export function labOf(rgb: Rgb): Lab {
-  const [r, g, b] = rgb.map((v) => {
-    const s = v / 255;
-    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  });
+  return labOfLinear(
+    rgb.map((v) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    }) as [number, number, number],
+  );
+}
+
+/** Back from {@link linearSrgb}, a colour outside the gamut included. */
+export function labOfLinear([r, g, b]: [number, number, number]): Lab {
   const long = Math.cbrt(
     0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
   );

@@ -16,7 +16,7 @@ import {
   srgb,
 } from "../src/rgb.ts";
 import { SELECTION_APART, SELECTION_SURFACES } from "../src/selection.ts";
-import { surfacesOf } from "../src/surfaces.ts";
+import { CHANGES, changeGroundsOf, surfacesOf } from "../src/surfaces.ts";
 import {
   blendOf,
   labOfValue,
@@ -72,36 +72,23 @@ describe("syntax contrast", () => {
     expect(failures("syntax", rows, 4.5)).toEqual([]);
   });
 
-  // pierre tints an added or deleted line with the diff colour the syntax
-  // names, 12% of it on a light side and 20% on a dark one, mixed in Lab,
-  // which OKLab comes near enough to here; one that names none gets pierre's
-  // own pair, which this package cannot see.
-  it("clears 4.5:1 on the tint of a changed line, for a syntax that names its diff colours", () => {
-    const rows = drawn.flatMap(({ name, tokens, syntax, scheme }) => {
-      const tints = [
-        syntax.colors["gitDecoration.addedResourceForeground"],
-        syntax.colors["gitDecoration.deletedResourceForeground"],
-      ].filter((tint) => tint !== undefined);
-      const amount = syntax.type === "light" ? 0.12 : 0.2;
-      // On dark a popover is lighter than a card, and no code lies on one.
-      const grounds =
-        scheme === "light"
-          ? (["background", "card", "popover"] as const)
-          : (["background", "card"] as const);
-      return grounds.flatMap((ground) =>
-        tints.flatMap((tint) =>
-          coloured(
-            syntax,
-            `${name} ${ground} under ${tint}`,
-            srgb(
-              mixOklab(labOfValue(tokens[ground]), labOfValue(tint), amount),
+  it("clears 4.5:1 on a changed line and on the words changed inside it", () => {
+    const rows = drawn.flatMap(({ name, tokens, syntax, scheme }) =>
+      (["card", "background"] as const).flatMap((ground) => {
+        const on = changeGroundsOf(tokens, scheme, labOfValue(tokens[ground]));
+        return CHANGES.flatMap((change) =>
+          (["line", "word"] as const).flatMap((part) =>
+            coloured(
+              syntax,
+              `${name} ${part} of ${change} on ${ground}`,
+              srgb(on[change][part]),
             ),
           ),
-        ),
-      );
-    });
+        );
+      }),
+    );
     expect(rows.length).toBeGreaterThan(0);
-    expect(failures("syntax-tint", rows, 4.5)).toEqual([]);
+    expect(failures("syntax-changed", rows, 4.5)).toEqual([]);
   });
 
   it("draws the library's own palettes in syntax of their own on both sides", () => {

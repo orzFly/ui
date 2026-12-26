@@ -34,6 +34,7 @@ import {
   type CodeWorkerFactory,
   useCodeWorkerFactory,
 } from "./code-worker.tsx";
+import { PIERRE_DIFF_CSS } from "./diff-css.ts";
 import { cls, partClass } from "./names.ts";
 import { useNear } from "./near.ts";
 import { STAND_IN_LINES, useServed } from "./stand-in.ts";
@@ -339,7 +340,8 @@ const SYNTAX_THEMES = new Map<string, SyntaxTheme>();
  * shadow root rather than by a React render. A palette that carries its own
  * theme object has it registered with pierre under its name, and one that names
  * a theme of pierre's collection has that theme with its colours stepped to
- * 4.5:1 on the palette's blocks, under a name made from both.
+ * 4.5:1 on the palette's blocks, a diff's changed lines and words included,
+ * under a name made from both.
  */
 export function useSyntaxTheme(): SyntaxTheme {
   const shown = useTheme();
@@ -756,7 +758,8 @@ function patchOptions(
     parseDiffOptions: DIFF_LIBRARY,
     searchOptions: SEARCH,
     onPostRender: handlePatchPostRender,
-    unsafeCSS: SELECTION_CSS + COMMIT_MESSAGE_CSS + WRAP_INDENT_CSS,
+    unsafeCSS:
+      SELECTION_CSS + PIERRE_DIFF_CSS + COMMIT_MESSAGE_CSS + WRAP_INDENT_CSS,
     layout: { paddingTop: 0, paddingBottom: 0, gap: 8 },
     itemMetrics: { diffHeaderHeight: headerHeight },
     // Each item's header row stays pinned to the top of the box while the

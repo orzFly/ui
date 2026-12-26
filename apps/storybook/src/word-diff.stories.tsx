@@ -39,7 +39,7 @@ function marks(
     const gone = dels[0]?.at === at ? dels.shift() : undefined;
     if (gone !== undefined) {
       parts.push(
-        <del key={`del-${gone.from}`} className="bg-(--orz-diff-deletion)/20">
+        <del key={`del-${gone.from}`} className="diff-word-deletion">
           {oldText.slice(gone.from, gone.to)}
         </del>,
       );
@@ -47,10 +47,7 @@ function marks(
     const born = inss[0]?.start === at ? inss.shift() : undefined;
     if (born !== undefined) {
       parts.push(
-        <ins
-          key={`ins-${born.start}`}
-          className="bg-(--orz-diff-addition)/20 no-underline"
-        >
+        <ins key={`ins-${born.start}`} className="diff-word-addition">
           {newText.slice(born.start, born.end)}
         </ins>,
       );

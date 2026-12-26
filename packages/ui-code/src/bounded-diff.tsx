@@ -8,6 +8,7 @@ import type {
 } from "@pierre/diffs";
 import type { MultiFileDiffProps } from "@pierre/diffs/react";
 import { type ComponentType, useMemo } from "react";
+import { PIERRE_DIFF_CSS } from "./diff-css.ts";
 import { isWithin, MAX_EDITS, replaced } from "./edit-path.ts";
 import { partClass } from "./names.ts";
 
@@ -94,7 +95,8 @@ export function wholeFileDiff(
  * line by line with jsdiff, whose cost is the square of the changed lines: 3,600 rewritten lines
  * held the tab for over three seconds, and twice as many four times as long. Here its own faster
  * library compares, to the same hunks, up to `MAX_EDITS` changed lines; past them the old text
- * stands whole above the new, under a line that says so.
+ * stands whole above the new, under a line that says so. The changed words are marked as every
+ * diff here marks them, the caller's own `unsafeCSS` after that.
  */
 export function boundedDiff(
   pierre: Pierre,
@@ -116,17 +118,17 @@ export function boundedDiff(
         ? undefined
         : wholeFileDiff(pierre, oldFile, newFile, parsing?.context);
     }, [oldFile, newFile, parsing]);
-    const drawn = useMemo(
-      () =>
-        whole === undefined
-          ? {
-              ...options,
-              parseDiffOptions: { ...DIFF_LIBRARY, ...parsing },
-            }
-          : // Two lines that happen to stand opposite are no two versions of one.
-            { ...options, lineDiffType: "none" as const },
-      [options, parsing, whole],
-    );
+    const drawn = useMemo(() => {
+      const unsafeCSS = PIERRE_DIFF_CSS + (options?.unsafeCSS ?? "");
+      return whole === undefined
+        ? {
+            ...options,
+            unsafeCSS,
+            parseDiffOptions: { ...DIFF_LIBRARY, ...parsing },
+          }
+        : // Two lines that happen to stand opposite are no two versions of one.
+          { ...options, unsafeCSS, lineDiffType: "none" as const };
+    }, [options, parsing, whole]);
     if (whole === undefined)
       return <react.MultiFileDiff {...props} options={drawn} />;
     return (

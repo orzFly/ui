@@ -140,10 +140,10 @@ describe("what stands in for a patch until pierre draws it", () => {
       partCascaded(el as Element, "background-color");
     expect(ground(context)).toBeUndefined();
     expect(ground(deletion)).toBe(
-      "color-mix(in lab, var(--orz-background) 88%, var(--orz-diff-deletion))",
+      "color-mix(in lab, var(--orz-background) 88%, oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h))",
     );
     expect(ground(addition)).toBe(
-      "color-mix(in lab, var(--orz-background) 88%, var(--orz-diff-addition))",
+      "color-mix(in lab, var(--orz-background) 88%, oklch(from var(--orz-diff-addition) var(--orz-diff-line-l) c h))",
     );
     const [ofContext, ofDeletion] = all("patch-view-stand-in-end");
     expect(ground(ofContext)).toBeUndefined();
@@ -158,10 +158,10 @@ describe("what stands in for a patch until pierre draws it", () => {
       ]),
     ).toEqual({
       "background-color":
-        "color-mix(in lab, var(--orz-background) 91%, var(--orz-diff-deletion))",
+        "color-mix(in lab, var(--orz-background) 91%, oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h))",
       color:
         "color-mix(in oklab, var(--orz-foreground) 75%, var(--orz-diff-deletion))",
-      "border-left-color": "var(--orz-diff-deletion)",
+      "border-left-color": "var(--orz-diff-deletion-ink)",
       "border-right-color": "var(--orz-background)",
     });
   });
@@ -189,14 +189,14 @@ describe("what stands in for a patch until pierre draws it", () => {
 });
 
 describe("a patch's counts", () => {
-  it("are in the theme's diff colours, mixed toward the ink", () => {
+  it("are in the ink of the theme's diff colours", () => {
     render(<PatchCounts plus={2} minus={1} />);
     expect(one("patch-view-counts").textContent).toBe("+2 −1");
     expect(partCascaded(one("patch-view-added"), "color")).toBe(
-      "color-mix(in oklab, var(--orz-foreground) 80%, var(--orz-diff-addition))",
+      "var(--orz-diff-addition-ink)",
     );
     expect(partCascaded(one("patch-view-deleted"), "color")).toBe(
-      "color-mix(in oklab, var(--orz-foreground) 80%, var(--orz-diff-deletion))",
+      "var(--orz-diff-deletion-ink)",
     );
   });
 

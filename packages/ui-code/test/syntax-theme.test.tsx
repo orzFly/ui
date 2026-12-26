@@ -15,7 +15,7 @@ const registerCustomTheme = vi.hoisted(() => vi.fn());
 /** The names `useSyntaxTheme` gives, a held theme's by the one it is made from. */
 const from = ({ light, dark }: { light: string; dark: string }) => {
   const plain = (name: string) =>
-    /^orz-(.+)-on-[\da-f]{18,24}$/.exec(name)?.[1] ?? name;
+    /^orz-(.+)-on-[\da-f]{66,72}$/.exec(name)?.[1] ?? name;
   return { light: plain(light), dark: plain(dark) };
 };
 vi.mock("@pierre/diffs", () => ({ registerCustomTheme }));

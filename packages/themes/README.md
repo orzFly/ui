@@ -46,9 +46,9 @@ const theme: Theme = {
   collection, or a `TextMateTheme` object drawn for the palette, which `@orz/ui-code` registers
   under its `name`. `textMateTheme()` builds one from a page and a few role colours. Without
   `syntax`, code uses pierre's own colours. A theme object drawn for a built-in palette holds
-  every colour to 4.5:1 where code is read, on a card, the page and a field; the library's own
-  palettes, on which pierre-light's and pierre-dark's colours fall short of that, draw pierre's own
-  rules with each colour stepped, its hue kept, until it holds there and on a diff's changed lines.
+  every colour to 4.5:1 where code is read, on a card, the page and a field, and on a diff's changed
+  lines and words; the library's own palettes, on which pierre-light's and pierre-dark's colours fall
+  short of that, draw pierre's own rules with each colour stepped, its hue kept, until it holds.
   `syntaxInk(tokens, scheme)` steps a colour for a palette the same way, and `settledSyntax()` a whole
   theme, which is what `@orz/ui-code` does with one of the collection.
 - `skin` names a look of the app's own that `@orz/ui`'s theme store draws the side in, with the
@@ -149,7 +149,8 @@ syntax theme and its JSON round trip.
   UI tokens come the words of `inksOf(tokens, scheme)`: `--orz-primary-ink`, `--orz-destructive-ink`,
   `--orz-success-ink` and `--orz-warning-ink`, the primary and a status's colour stepped in lightness
   until each reads at 4.5:1 as text on every layer, a status on its own tint as well, where the token
-  itself fills a button as the theme publishes it; and `--orz-muted-foreground-raised`, the quiet words of a popover and of a
+  itself fills a button as the theme publishes it; `--orz-diff-addition-ink` and `--orz-diff-deletion-ink`,
+  a diff's two colours for its counts and for the line under a changed word; and `--orz-muted-foreground-raised`, the quiet words of a popover and of a
   hovered or picked row. Each is the token itself where that reads already. The last, `--orz-ink-bound`,
   is a lightness for a colour no theme names, a log's: held to it, a colour of any hue reads on a card.
 - `amoled(palette)` derives the AMOLED form of a dark palette, from `oklch()` and `#rrggbb` values.

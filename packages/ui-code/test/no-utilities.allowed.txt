@@ -13,3 +13,4 @@ inline src/patch-view.tsx: word: a source's `kind`
 outline src/file-text.tsx: word: Button's `variant`
 outline src/patch-view.tsx: word: Button's `variant`
 relative src/wrap-indent.ts: word: a line's inline `position`
+underline src/diff-css.ts: word: a declaration in pierre's shadow root

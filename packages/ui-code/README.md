@@ -42,9 +42,15 @@ that loads its stylesheets itself imports `styles.css`.
 - `fence-frame` draws the strip of a block whose one command is Copy, on `@orz/ui`'s `Frame`: a chip
   that hover or focus brings up, or a header where nothing hovers. With it off, the strip is a plain
   row above the block.
-- `patch-view` draws the rows above a patch's diffs, its files menu, its counts, in the theme's
-  `--orz-diff-addition` and `--orz-diff-deletion`, and the rows that stand in for the diffs until pierre has
-  drawn them.
+- `patch-view` draws the rows above a patch's diffs, its files menu, its counts, in the ink of the
+  theme's diff colours (`--orz-diff-addition-ink`, `--orz-diff-deletion-ink`), and the rows that stand
+  in for the diffs until pierre has drawn them.
+
+A diff takes its two colours from the palette, `--orz-diff-addition` and `--orz-diff-deletion`,
+whatever its syntax theme says. A changed line lies on a tint of one and a word changed inside it on
+a stronger one, over a 2px line, so it is found without telling the colours apart. Both tints go
+away from the words on them, paler on a light theme and deeper on a dark one
+(`--orz-diff-line-l`, `--orz-diff-word-l`, `--orz-share-diff-word`).
 
 `orz({ unstyled: ["patch-view"] })` from `@orz/ui/vite` turns one off. A view then keeps the box it
 scrolls in, its `color-scheme`, and text as tall as what pierre draws in its place. The parts they
@@ -58,9 +64,9 @@ Blocks follow `@orz/ui`'s `ThemeProvider`. A palette's `syntax` (or its variant'
 theme for its token colors, or is a theme object of its own, which is registered with pierre under
 its `name` the first time it is picked; a palette without one uses that slot of pierre's own
 light/dark pair. A theme given by name was drawn for a page of its own, so its colours are stepped,
-their hue kept, until each reads at 4.5:1 on the palette's blocks, its page and its fields
-(`syntaxInk` of `@orz/themes`), and it is registered under a name of its own; what already reads is
-left as published. A changed line's tint is not counted. Under `system` each slot comes from its own palette, so Solarized highlights as
+their hue kept, until each reads at 4.5:1 on the palette's blocks, its page and its fields, and on a
+diff's changed lines and words (`syntaxInk` of `@orz/themes`), and it is registered under a name of
+its own; what already reads is left as published. Under `system` each slot comes from its own palette, so Solarized highlights as
 solarized-light by day and solarized-dark at night. A pinned mode or a one-palette theme fills both
 slots from the side on screen. Outside a provider, blocks follow the default theme, as the page
 does.
@@ -69,7 +75,7 @@ does.
 
 | Import | Contents |
 |---|---|
-| `@orz/ui-code` | `CodeBlock`, `CodeDiffBlock`, `CodeWorkerProvider`, `useCodeWorkerFactory`, `fenceFilename`, `codeContent`, `patchContent`, `PatchView`, `PatchCounts`, `FenceFrame`, `useInFenceFrame`, `FENCE_COLLAPSE_LINES`, `useSyntaxTheme`, `usePierreSyntaxTheme`, `redrawOnRemount`, `PIERRE_THEME`, `PIERRE_THEME_TYPE`, `PIERRE_HIGHLIGHTER`, `LazyMultiFileDiff`, `type SyntaxTheme` |
+| `@orz/ui-code` | `CodeBlock`, `CodeDiffBlock`, `CodeWorkerProvider`, `useCodeWorkerFactory`, `fenceFilename`, `codeContent`, `patchContent`, `PatchView`, `PatchCounts`, `FenceFrame`, `useInFenceFrame`, `FENCE_COLLAPSE_LINES`, `useSyntaxTheme`, `usePierreSyntaxTheme`, `redrawOnRemount`, `PIERRE_THEME`, `PIERRE_THEME_TYPE`, `PIERRE_HIGHLIGHTER`, `PIERRE_DIFF_CSS`, `LazyMultiFileDiff`, `type SyntaxTheme` |
 | `@orz/ui-code/word-diff` | `wordDiff`, `coalescedWordDiff`, `wordBag`, `bagWith`, types |
 | `@orz/ui-code/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-code/css/<name>` | `all.css`, `code-block.base.css`, `code-block.css`, `fence-frame.base.css`, `fence-frame.css`, `patch-view.base.css`, `patch-view.css`, `properties.css` |
@@ -326,6 +332,10 @@ const { ins, del } = coalescedWordDiff(oldText, newText);
 anchors lighter than the changes around them into those changes, which is what a reader should see
 for a heavily rewritten line.
 
+Mark an insertion with the class `diff-word-addition` and a deletion with `diff-word-deletion`,
+utilities of `@orz/ui`'s `tailwind.css`, on an `ins` and a `del`: they are the ground and the line a
+code diff draws under a changed word, and the words on them keep their own colour.
+
 Both stop looking at as many words removed and added as a code comparison does lines, about
 a thousand words all rewritten. The result then has `coarse: true`, and everything between what
 the two texts open and close with is one deletion and one insertion; an app that draws it can say
@@ -368,7 +378,7 @@ suspending, like every surface in this package: a page whose first render suspen
 would be rendered again from scratch once it arrived.
 
 A pierre component imported straight from `@pierre/diffs/react` (to take annotations, say, which
-`LazyMultiFileDiff` does not type) needs two more pieces:
+`LazyMultiFileDiff` does not type) needs three more pieces:
 
 - `usePierreSyntaxTheme` in place of `useSyntaxTheme`. A palette's own theme object reaches pierre
   only through this package's loader, and pierre handed the name of a theme it does not know draws
@@ -377,9 +387,12 @@ A pierre component imported straight from `@pierre/diffs/react` (to take annotat
   reattached (StrictMode in dev, a Suspense boundary above re-suspending) hands the same container
   to a new pierre instance, which takes what the old one left there for its own drawing: before
   the highlighter loads, an empty `<pre>` when there is no file header, so nothing is ever drawn.
+- `PIERRE_DIFF_CSS` in `unsafeCSS`, before any of your own: the line under a changed word, which no
+  stylesheet outside pierre's shadow root can draw. `LazyMultiFileDiff` adds it by itself.
 
 ```tsx
 import {
+  PIERRE_DIFF_CSS,
   PIERRE_HIGHLIGHTER,
   PIERRE_THEME_TYPE,
   redrawOnRemount,
@@ -395,6 +408,7 @@ const options = useMemo(
       themeType: PIERRE_THEME_TYPE,
       preferredHighlighter: PIERRE_HIGHLIGHTER,
       onPostRender: redrawOnRemount,
+      unsafeCSS: PIERRE_DIFF_CSS,
     },
   [theme],
 );

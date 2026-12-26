@@ -6,6 +6,7 @@ import {
   PatchFiles,
   PlainCodeFallback,
 } from "../src/code-block.tsx";
+import { PIERRE_DIFF_CSS } from "../src/diff-css.ts";
 import {
   WRAP_INDENT_CSS,
   WRAP_LINE_STYLE,
@@ -173,6 +174,7 @@ describe("wrapped continuation rows", () => {
     await screen.findByTestId("code-view");
     const css = seen.options.at(-1)?.unsafeCSS ?? "";
     expect(css).toContain("hanging");
+    expect(css).toContain(PIERRE_DIFF_CSS);
     // pierre marks a file item's pre with [data-file], and a patch's only
     // file items are its messages.
     expect(css).toContain(

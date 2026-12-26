@@ -8,7 +8,11 @@ import {
 } from "@orz/themes";
 import { describe, expect, it } from "vitest";
 import { srgb } from "../../themes/src/rgb.ts";
-import { surfacesOf, tintedGroove } from "../../themes/src/surfaces.ts";
+import {
+  CHANGE_TINT,
+  surfacesOf,
+  tintedGroove,
+} from "../../themes/src/surfaces.ts";
 import {
   type Lab,
   lab,
@@ -17,6 +21,7 @@ import {
   oklab,
   over,
   read,
+  scalar,
   THEME,
 } from "./theme-colour.ts";
 
@@ -130,6 +135,18 @@ describe("the surfaces the themes' words are held to", () => {
         `${name} lit`,
       ).toBeLessThanOrEqual(1);
     }
+  });
+
+  it("tint a diff's changed lines and words as theme.css has it", () => {
+    for (const [scheme, root] of [
+      ["light", ":root"],
+      ["dark", ".dark"],
+    ] as const)
+      expect(CHANGE_TINT[scheme]).toEqual({
+        line: scalar(root, "diff-line-l"),
+        word: scalar(root, "diff-word-l"),
+        share: scalar(root, "share-diff-word"),
+      });
   });
 
   it("count a tinted groove as groove-tint mixes it", () => {
