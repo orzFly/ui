@@ -79,8 +79,9 @@ function List<K extends SelectionKey>({
   framed?: boolean;
   /**
    * What a row opens stands at the end of the list, always or from a breakpoint up: the open row
-   * points at it. Its point is 12px past the list's own edge, which what scrolls the list leaves
-   * as padding. Left out where the item takes the list's place, on a phone say.
+   * points at it. Its point is 12px past the list's own edge and the focus ring 2px past that, so
+   * what scrolls the list leaves 14px of padding. Left out where the item takes the list's place,
+   * on a phone say.
    */
   beside?: Beside;
   asChild?: boolean;

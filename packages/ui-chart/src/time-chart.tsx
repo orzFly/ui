@@ -45,7 +45,12 @@ import {
   useReading,
   useReadingInput,
 } from "./lib/reading.tsx";
-import { ReadoutBox, ReadoutRows } from "./lib/readout.tsx";
+import {
+  READOUT_EDGE,
+  ReadoutBox,
+  ReadoutRows,
+  roomAbove,
+} from "./lib/readout.tsx";
 import { resolveRows } from "./lib/rows.ts";
 import { niceScale } from "./lib/scale.ts";
 import { type PathSeries, SeriesPaths } from "./lib/step-series.tsx";
@@ -148,6 +153,8 @@ const MARGIN = { top: 6, right: 1, bottom: 0, left: 0 };
 /** How far the readout stands from the row read, and from the plot's top. */
 const READOUT_OFFSET = 12;
 const READOUT_TOP = 4;
+/** How far a touch readout stands over the plot. */
+const READOUT_CLEAR = 8;
 /** The placeholder's bars, their heights in percent. */
 const PLACEHOLDER = [46, 64, 52, 78, 58, 70, 40, 62, 84, 56, 68, 50, 74, 60];
 
@@ -334,9 +341,18 @@ export function TimeChart<Row extends TimeChartRow>({
 
   const readoutRef = React.useRef<HTMLDivElement>(null);
   const [readoutWidth, setReadoutWidth] = React.useState(0);
+  // Where a touch readout's top may go at the highest, from the plot's: undefined where it clears.
+  const [readoutTop, setReadoutTop] = React.useState<number>();
   React.useLayoutEffect(() => {
-    const width = readoutRef.current?.offsetWidth;
-    if (width !== undefined) setReadoutWidth(width);
+    const box = readoutRef.current;
+    if (!box) return;
+    setReadoutWidth(box.offsetWidth);
+    const above = via === "touch" ? roomAbove(plotRef.current) : Infinity;
+    setReadoutTop(
+      box.offsetHeight + READOUT_CLEAR > above
+        ? READOUT_EDGE - above
+        : undefined,
+    );
   });
   let readout: React.ReactNode = null;
   const x = index === null ? undefined : geometry?.xs[index];
@@ -344,12 +360,15 @@ export function TimeChart<Row extends TimeChartRow>({
     const room = geometry.plot.x + geometry.plot.width + MARGIN.right;
     const style: React.CSSProperties = {};
     if (via === "touch") {
-      // Over the chart's top edge, clear of the finger.
+      // Over the chart's top edge, clear of the finger, or as near to it as what the chart stands in
+      // leaves in sight: a card cuts off what stands past its edge.
       style.left = Math.max(
         0,
         Math.min(room - readoutWidth, x - readoutWidth / 2),
       );
-      style.bottom = "calc(100% + 0.5rem)";
+      if (readoutTop === undefined)
+        style.bottom = `calc(100% + ${READOUT_CLEAR}px)`;
+      else style.top = readoutTop;
     } else {
       const right = x + READOUT_OFFSET;
       style.left = Math.max(

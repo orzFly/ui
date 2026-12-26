@@ -1,4 +1,5 @@
 import { Frame } from "@orz/ui/components/frame";
+import { cls as dialogClass } from "@orz/ui/names";
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -190,7 +191,7 @@ describe("a code block", () => {
     expect(framed(view(diff))).toBe(true);
   });
 
-  it("takes the frame it is in for its edge, and fills the viewer's pane with its ground", () => {
+  it("takes the frame it is in for its edge", () => {
     const { container } = render(
       <Frame>
         <CodeBlock filename="a.ts" contents="a" />
@@ -202,16 +203,29 @@ describe("a code block", () => {
     expect(partCascaded(part(container, "code-block"), "border-radius")).toBe(
       "var(--orz-radius-frame)",
     );
-    const { container: pane } = render(
+  });
+
+  it("filling a pane, is read on the page's own ground, and in the viewer on a card's", () => {
+    const pane = (
       <CodeBlock
         filename="a.ts"
         contents="a"
         copy={false}
         className={partClass("code-block-box", { fit: "pane" })}
-      />,
+      />
     );
-    expect(framed(view(pane))).toBe(false);
-    expect(partCascaded(view(pane), "background-color")).toBe(
+    const { container: page } = render(pane);
+    expect(framed(view(page))).toBe(false);
+    expect(partCascaded(view(page), "background-color")).toBe("#0000");
+    expect(partCascaded(view(page), "--orz-background")).toBe("inherit");
+    const { container: viewer } = render(
+      <div className={dialogClass("orz-dialog-content")}>{pane}</div>,
+    );
+    expect(framed(view(viewer))).toBe(false);
+    expect(partCascaded(view(viewer), "background-color")).toBe(
+      "var(--orz-card)",
+    );
+    expect(partCascaded(view(viewer), "--orz-background")).toBe(
       "var(--orz-card)",
     );
   });

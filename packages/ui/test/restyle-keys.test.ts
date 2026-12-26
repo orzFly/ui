@@ -206,7 +206,7 @@ describe("restyle on a state's toggle (UI-508)", () => {
 
   // As nav-list.tsx wrote its links' look, `… ${ROW_ICONS}`, until its look joined the contract.
   it("reads a look built from template strings", () => {
-    const look = `const LINK = \`flex \${ROW_ICONS} data-current:state-cue\`;`;
-    expect(sourceClasses(look)).toEqual(["flex", "data-current:state-cue"]);
+    const look = `const LINK = \`flex \${ROW_ICONS} data-current:bg-card\`;`;
+    expect(sourceClasses(look)).toEqual(["flex", "data-current:bg-card"]);
   });
 });

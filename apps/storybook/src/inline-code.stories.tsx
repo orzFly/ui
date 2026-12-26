@@ -25,11 +25,11 @@ export const InASentence: Story = {
   ),
 };
 
-/** Its chip is laid over whatever it sits on: a tinted row, a highlighted one, a well, a card. */
+/** Its chip is laid over whatever it sits on: a picked row, a highlighted one, a groove, a card. */
 export const OnAFill: Story = {
   render: (args) => (
     <div className="grid gap-2">
-      <p className="rounded-item bg-tint p-2 text-ui">
+      <p className="rounded-item bg-chosen p-2 text-ui">
         Put a secondary line in <InlineCode {...args} />, never a grey of your
         own.
       </p>

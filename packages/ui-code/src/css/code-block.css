@@ -1,8 +1,8 @@
-/* A code view's look. Code always lies on a block, the card's own colour: in a frame, the frame's; on
+/* A code view's look. Code lies on a block, the card's own colour: in a frame, the frame's; on
    its own, a block of its own with a groove round it (`framed-block`), drawn on the outermost of its
-   elements, `code-block` with its Copy or the view alone. In the viewer's pane
-   it is the pane's whole ground, edge to edge. The groove is round the box that scrolls and never on
-   it, so a long file runs under neither.
+   elements, `code-block` with its Copy or the view alone. Filling a pane it is no block but the
+   pane's whole ground, edge to edge: a card's in the viewer, the page's own on a page. The groove
+   is round the box that scrolls and never on it, so a long file runs under neither.
 
    The code and what stands in for it take that ground and its ink, so the plain text a reader starts
    on is what the colours land in, in a box that is there from the first. Their faces are in the base
@@ -78,14 +78,21 @@
   :is(.orz-code-block, .orz-code-block-view) .orz-code-block-view {
     @apply rounded-none border-0 bg-transparent bg-none shadow-none;
   }
-  /* The viewer is a dialog, lighter than a card on dark: the pane is a card's ground across. */
+  /* Filling a pane it is no block: it is read on the pane's own ground. The viewer is a dialog, on
+     dark lighter than a card, and its pane is a card's ground across. */
   :is(.orz-code-block, .orz-code-block-view):has(
     :is(.orz-code-block-box--fit-pane, .orz-patch-view--fit-pane)
   ) {
-    @apply rounded-none border-0 bg-card bg-none shadow-none;
+    @apply rounded-none border-0 bg-transparent bg-none shadow-none [--orz-background:inherit];
+  }
+  .orz-dialog-content
+    :is(.orz-code-block, .orz-code-block-view):has(
+      :is(.orz-code-block-box--fit-pane, .orz-patch-view--fit-pane)
+    ) {
+    @apply bg-card [--orz-background:var(--orz-card)];
   }
 
   .orz-code-block-copy {
-    @apply text-muted-foreground hover:text-foreground;
+    @apply text-muted-foreground hover:text-foreground active:text-foreground;
   }
 }

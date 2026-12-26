@@ -1,6 +1,10 @@
 import { type ColorScheme, inksOf, type Tokens } from "@orz/themes";
 import { describe, expect, it } from "vitest";
-import { type SurfaceName, surfacesOf } from "../../themes/src/surfaces.ts";
+import {
+  type SurfaceName,
+  surfacesOf,
+  tintedGroove,
+} from "../../themes/src/surfaces.ts";
 import { resolvedPalettes as PALETTES } from "../../themes/test/palettes.ts";
 import { partClass } from "../src/names/index.ts";
 import { drawn, partCascaded } from "./part-css.ts";
@@ -39,8 +43,6 @@ function scalars(scheme: string) {
   return {
     code: get("share-code"),
     codeInk: get("share-code-ink"),
-    tint: get("share-tint"),
-    wash: get("share-wash"),
     inkLeast: get("tint-ink-least"),
     inkMost: get("tint-ink-most"),
   };
@@ -58,13 +60,12 @@ interface Ground {
 /** The grounds theme.css works out of a palette for a code span. */
 function grounds(tokens: Tokens, scheme: ColorScheme): Ground[] {
   const s = scalars(scheme);
-  const card = oklab(tokens.card);
   const on = surfacesOf(tokens, scheme);
   const foreground = oklab(tokens.foreground);
   const quiet = oklab(tokens["muted-foreground"]);
   // What lies over the page hands its own quiet words down.
   const raised = oklab(inksOf(tokens, scheme)["muted-foreground-raised"]);
-  // A tint's ink, of the primary or a status colour: tint-ink, intent-ink.
+  // The ink of a lid in an intent, text-intent-ink.
   const inkOf = (colour: string) => {
     const { l, c, h } = lch(mix(oklab(colour), oklab(tokens.foreground), 0.65));
     return lab(Math.min(s.inkMost, Math.max(s.inkLeast, l)), c, h);
@@ -84,29 +85,14 @@ function grounds(tokens: Tokens, scheme: ColorScheme): Ground[] {
     ...(["float", "hover", "chosen", "lit"] as const).map((name) =>
       surface(name, raised),
     ),
-    {
-      name: "tint",
-      under: mix(oklab(tokens.primary), card, s.tint),
-      words: [["tint-ink", inkOf(tokens.primary)]],
-    },
-    ...STATUSES.flatMap((status): Ground[] => {
+    ...STATUSES.map((status): Ground => {
       const ink = inkOf(tokens[status]);
-      return [
-        {
-          name: `${status} lid`,
-          under: mix(oklab(tokens[status]), card, s.tint),
-          words: [["intent-ink", ink]],
-          ink,
-        },
-        {
-          name: `${status} wash`,
-          under: mix(oklab(tokens[status]), card, s.wash),
-          words: [
-            ["foreground", foreground],
-            ["muted-foreground", raised],
-          ],
-        },
-      ];
+      return {
+        name: `${status} lid`,
+        under: tintedGroove(oklab(tokens[status]), oklab(tokens.muted), scheme),
+        words: [["intent-ink", ink]],
+        ink,
+      };
     }),
   ];
 }

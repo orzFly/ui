@@ -160,11 +160,13 @@ export function ConfigTab({
         </Frame>
       )}
       {mode === "changes" && config.before && (
-        <CodeDiffBlock
-          filename="deploy.json"
-          before={config.before}
-          after={text}
-        />
+        <Frame>
+          <CodeDiffBlock
+            filename="deploy.json"
+            before={config.before}
+            after={text}
+          />
+        </Frame>
       )}
     </div>
   );
@@ -228,13 +230,16 @@ export function ArtifactsTab() {
             </FileTree>
           </div>
         </Frame>
-        <HexView
-          key={current}
-          source={current.endsWith(".png") ? PNG : BLOB}
-          rows={12}
-          columns="auto"
-          aria-label={`Bytes of ${current}`}
-        />
+        <Frame>
+          <HexView
+            key={current}
+            source={current.endsWith(".png") ? PNG : BLOB}
+            rows={12}
+            columns="auto"
+            frame={false}
+            aria-label={`Bytes of ${current}`}
+          />
+        </Frame>
       </div>
     </FileDrop>
   );

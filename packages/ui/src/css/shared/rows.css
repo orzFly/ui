@@ -131,5 +131,5 @@
    on every row, or it could never be reached. Applied in `orz.context`, as an attached part on
    the button's look. */
 @utility row-action {
-  @apply -my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible;
+  @apply -my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground active:text-foreground can-hover:invisible;
 }

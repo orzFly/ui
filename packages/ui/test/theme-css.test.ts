@@ -3,7 +3,6 @@ import { join } from "node:path";
 import {
   type ColorScheme,
   defaultTheme,
-  groundOf,
   inksOf,
   type Palette,
   TERMINAL_TOKEN_NAMES,
@@ -32,7 +31,6 @@ function expected(
 ): Record<string, string | undefined> {
   return {
     ...Object.fromEntries(TOKEN_NAMES.map((n) => [n, palette?.tokens[n]])),
-    ...(palette && groundOf(palette.tokens)),
     ...(palette && inksOf(palette.tokens, scheme)),
     ...Object.fromEntries(
       TERMINAL_TOKEN_NAMES.map((n) => [n, palette?.terminal[n]]),

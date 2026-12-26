@@ -2,3 +2,4 @@
 # attribute (test/no-utilities.test.ts): `<class> <file>: word: <what it is>`.
 
 hidden src/calendar-heatmap.tsx: word: an inline `visibility`
+visible src/lib/readout.tsx: word: a computed `overflow-y`

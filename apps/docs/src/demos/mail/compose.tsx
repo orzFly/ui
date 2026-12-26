@@ -90,7 +90,7 @@ export function Compose({
         aria-labelledby="compose-title"
         data-vv-follow=""
         className={clsx(
-          "absolute z-30 flex flex-col overflow-hidden border-0 bg-none",
+          "absolute z-30 flex flex-col overflow-hidden border-0 bg-none forced-colors:border",
           // A phone has room for nothing beside it, and its foot stays over the on-screen keyboard.
           "max-md:inset-x-0 max-md:top-0 max-md:bottom-(--orz-vv-bottom,0px)",
           size !== "expanded" && "md:bottom-0",

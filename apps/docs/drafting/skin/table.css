@@ -456,6 +456,143 @@
     font-size: var(--orz-text-ui-sm);
     background: var(--ds-paper);
   }
+
+  /* A list of files: a table with a head and no columns, ruled in hairlines. */
+  .orz-attachment-list {
+    --orz-background: var(--orz-card);
+    border: var(--ds-object);
+    border-radius: var(--orz-radius-frame);
+    font-size: var(--orz-text-ui-sm);
+    overflow: clip;
+    background: var(--ds-paper);
+  }
+  .orz-attachment-list-lid {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    padding: 0 6px 0 10px;
+    border-bottom: 1px solid var(--ds-ink);
+    font-size: var(--orz-text-ui-xs);
+    color: var(--ds-quiet);
+    background: var(--ds-shade);
+  }
+  .orz-attachment-list-title {
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .orz-attachment-list-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .orz-attachment-list-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .orz-attachment-list-row {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding-inline-end: 4px;
+  }
+  .orz-attachment-list-row + .orz-attachment-list-row {
+    border-top: var(--ds-hair);
+  }
+  .orz-attachment-list-row:hover {
+    background: var(--ds-shade);
+  }
+  .orz-attachment-list-row[data-selected] {
+    background: var(--ds-wash);
+  }
+  .orz-attachment-list-row:has(> .orz-attachment-list-link:focus-visible) {
+    outline: var(--ds-focus);
+    outline-offset: -2px;
+  }
+  .orz-attachment-list-select {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    padding: 0 8px 0 10px;
+    cursor: pointer;
+  }
+  .orz-attachment-list-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 4px 6px 10px;
+    color: var(--ds-ink);
+    text-align: start;
+    text-decoration: none;
+    outline: none;
+  }
+  .orz-attachment-list-name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .orz-attachment-list-name:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .orz-attachment-list-count,
+  .orz-attachment-list-size,
+  .orz-attachment-list-time {
+    font-variant-numeric: tabular-nums;
+    color: var(--ds-quiet);
+  }
+  .orz-attachment-list-icon {
+    color: var(--ds-quiet);
+  }
+
+  /* A task named in a line of words: a label with its outline, or the words alone over a line. Cut
+     to one line it is as tall as the line lets it be; broken over several, each piece is a label. */
+  .orz-link-chip {
+    border-radius: min(var(--orz-radius-chip), 4px);
+    color: var(--ds-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .orz-link-chip:not([data-wrap]) {
+    display: inline-block;
+    max-width: 100%;
+    margin-block: -2px;
+    overflow-x: clip;
+    padding-block: 1px;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .orz-link-chip[data-wrap] {
+    white-space: nowrap;
+    box-decoration-break: clone;
+  }
+  .orz-link-chip[data-wrap] .orz-link-chip-label {
+    white-space: normal;
+  }
+  .orz-link-chip[data-boxed] {
+    padding-inline: 5px;
+    border: var(--ds-edge);
+    background: var(--ds-paper);
+    text-decoration: none;
+  }
+  .orz-link-chip:hover {
+    background: var(--ds-shade);
+  }
+  .orz-link-chip:focus-visible {
+    outline: var(--ds-focus);
+    outline-offset: 1px;
+  }
+  .orz-link-chip-icon {
+    display: inline;
+    width: 1em;
+    height: 1em;
+    margin-inline-end: 0.28em;
+    vertical-align: -0.125em;
+  }
 }
 
 /* The count's figure in the blue of the lines it stands between. The one rule outside the layer

@@ -166,6 +166,24 @@ describe("CalendarHeatmap", () => {
     expect(container.querySelector("[data-slot=chart-readout]")).toBeNull();
   });
 
+  it("keeps the readout inside a card that would cut it off: under the day, and at the edge for a finger", () => {
+    const height = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockReturnValue(34);
+    const { container } = draw();
+    // happy-dom lays everything out at the window's top, so the card leaves no room over any day.
+    container.style.overflowY = "clip";
+    const top = () =>
+      container.querySelector<HTMLElement>("[data-slot=chart-readout]")?.style
+        .top;
+    fireEvent.pointerMove(cell(container, 7), { pointerType: "mouse" });
+    const { bottom } = cell(container, 7).getBoundingClientRect();
+    expect(top()).toBe(`${bottom + 6}px`);
+    fireEvent.pointerUp(cell(container, 8), { pointerType: "touch" });
+    expect(top()).toBe("4px");
+    height.mockRestore();
+  });
+
   it("steps a week with ← and →, a day with ↑ and ↓, and goes to either end with Home and End", () => {
     const { container } = draw();
     const target = image(container);

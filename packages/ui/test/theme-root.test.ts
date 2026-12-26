@@ -62,7 +62,7 @@ describe("theme.css, a root of its own", () => {
     const tokens = keys().map(([key]) => key);
     expect(tokens.length).toBeGreaterThan(150);
     expect(tokens).toContain("--spacing-control");
-    expect(tokens).toContain("--color-key");
+    expect(tokens).toContain("--color-raised");
     expect(tokens).toContain("--radius-md");
     const own = block(`@layer orz.tokens { ${ROOT}`);
     expect([...own.keys()]).toEqual([

@@ -292,12 +292,6 @@ describe("DESIGN.md colours", () => {
   const DERIVED = [
     "primary-hover",
     "primary-held",
-    "tint",
-    "tint-ink",
-    "key",
-    "key-hover",
-    "key-held",
-    "well",
     "code",
     "groove",
     "row-lit",

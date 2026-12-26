@@ -177,10 +177,26 @@
     @apply rounded-[min(var(--orz-radius-chip),3px)] px-[3px] py-px font-medium text-foreground;
   }
   .orz-compare-label--side-before .orz-compare-label-changed {
-    @apply bg-[color-mix(in_oklab,var(--orz-diff-deletion)_14%,transparent)];
+    --orz-compare-mark: var(--orz-diff-deletion);
   }
   .orz-compare-label--side-after .orz-compare-label-changed {
-    @apply bg-[color-mix(in_oklab,var(--orz-diff-addition)_14%,transparent)];
+    --orz-compare-mark: var(--orz-diff-addition);
+  }
+  /* On dark the colour is taken down before it is laid, as a groove's is: laid bright, it raised the
+     ground of a label on a float until its number fell short. */
+  .orz-compare-label .orz-compare-label-changed {
+    background-color: color-mix(
+      in oklab,
+      var(--orz-compare-mark) 14%,
+      transparent
+    );
+    @variant dark {
+      background-color: color-mix(
+        in oklab,
+        oklch(from var(--orz-compare-mark) calc(l * 0.41) c h) 45%,
+        transparent
+      );
+    }
   }
   /* A contrast theme sets the letters of a mark in its ink for marked text, and leaves a thin ground
      thin. */

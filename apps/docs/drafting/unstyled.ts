@@ -1,8 +1,10 @@
 /**
  * The looks the skin draws, so their defaults are off while it shows. Every other look on the two
- * pages keeps its own: the log, the diff, the JSON and what else shows a file.
+ * pages keeps its own, in a frame the skin draws: the log, the diff, the JSON and what else shows a
+ * file.
  */
 export const UNSTYLED = [
+  "attachment-list",
   "avatar",
   "badge",
   "board",
@@ -15,6 +17,7 @@ export const UNSTYLED = [
   "empty-state",
   "field",
   "filter-menu",
+  "frame",
   "group-heading",
   "highlighted-input",
   "hover-card",
@@ -22,6 +25,7 @@ export const UNSTYLED = [
   "input",
   "kbd",
   "label",
+  "link-chip",
   "list",
   "load-more",
   "masthead",

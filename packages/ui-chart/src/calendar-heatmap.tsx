@@ -21,7 +21,7 @@ import { seriesColor } from "./lib/color.ts";
 import { defaultValueWriter, VALUE_LABELS, valueText } from "./lib/format.ts";
 import { levelBounds, levelOf, levelRanges, shadeOf } from "./lib/levels.ts";
 import { keyTarget, useReading } from "./lib/reading.tsx";
-import { ReadoutBox } from "./lib/readout.tsx";
+import { READOUT_EDGE, ReadoutBox, roomAbove } from "./lib/readout.tsx";
 import { DataTable, LiveRegion } from "./lib/table.tsx";
 import type { Weekday } from "./lib/time-ticks.ts";
 import type { Named, RootProps, SeriesColor } from "./lib/types.ts";
@@ -76,6 +76,8 @@ export const CELL_MIN_REM = 0.75;
 export const CELL_MAX_REM = 1.125;
 /** The weekdays' column: their short names, and the room between them and the cells. */
 const LABELS_REM = 2.5;
+/** How far the readout stands from the day read. */
+const READOUT_GAP = 6;
 
 // Drawn once a day, or a week: worked out once.
 const CELL = partClass("calendar-heatmap-cell");
@@ -169,7 +171,9 @@ export function CalendarHeatmap({
   }, [via]);
 
   // The readout over the day read, centred on it and held within the heatmap's width; placed
-  // once a day is read, never while rendering, and again as the weeks scroll.
+  // once a day is read, never while rendering, and again as the weeks scroll. Where a card would
+  // cut it off, over its top days, it stands under the day, or for a finger, which would cover it
+  // there, at the card's edge.
   const [placed, setPlaced] = React.useState<{
     left: number;
     top: number;
@@ -190,13 +194,21 @@ export function CalendarHeatmap({
     }
     const box = root.getBoundingClientRect();
     const rect = cell.getBoundingClientRect();
-    const width = readoutRef.current?.offsetWidth ?? 0;
+    const { offsetWidth: width = 0, offsetHeight: height = 0 } =
+      readoutRef.current ?? {};
     const middle = rect.left + rect.width / 2 - box.left;
+    const over = rect.top - box.top - READOUT_GAP - height;
+    const edge = READOUT_EDGE - roomAbove(root);
     setPlaced({
       left: Math.max(0, Math.min(box.width - width, middle - width / 2)),
-      top: rect.top - box.top,
+      top:
+        over >= edge
+          ? over
+          : via === "touch"
+            ? edge
+            : rect.bottom - box.top + READOUT_GAP,
     });
-  }, [index, scrolled]);
+  }, [index, scrolled, via]);
   // A month whose name the weekdays' column would cut is not named until it is scrolled clear:
   // its last letters beside the weekdays would read as a word of their own.
   React.useLayoutEffect(() => {
@@ -457,7 +469,6 @@ export function CalendarHeatmap({
           style={{
             left: placed?.left ?? 0,
             top: placed?.top ?? 0,
-            transform: "translateY(calc(-100% - 0.375rem))",
             visibility: placed ? undefined : "hidden",
           }}
         >

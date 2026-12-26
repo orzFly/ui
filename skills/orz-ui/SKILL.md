@@ -53,8 +53,8 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 - Mark the open row, never draw it: `ListItem`'s `current`, a `TableRow`'s `aria-current="true"`. Where
   what it opened stands beside the rows, write `beside` on the `List` or the `Table`, with the breakpoint it
   does from (`beside="md"`), and the row points at it; leave it out where the item covers the page.
-  What scrolls such a list pads it 12px at each side, for the point. A list whose rows hold several parts is
-  `framed`, and lists that are one, a mailbox's days, go in a `ListSet`, which takes their `selection`.
+  What scrolls such a list pads it 14px at each side, for the point and its ring. A list whose rows
+  hold several parts is `framed`, and lists that are one, a mailbox's days, go in a `ListSet`, which takes their `selection`.
   Keep the open row mounted in a list that mounts only the rows in view (Composition).
 - A block of content in a card, a pane or a document (a code sample, a file, a diagram, a log)
   comes framed from its renderer: `Markdown`, `FenceFrame`, `attachmentCard`. A block of your

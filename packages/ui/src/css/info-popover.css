@@ -22,7 +22,7 @@
 
 @layer orz.context {
   .orz-info-popover-trigger {
-    @apply -my-1 mx-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground;
+    @apply -my-1 mx-0 text-muted-foreground hover:text-foreground active:text-foreground aria-expanded:text-foreground;
     @variant touch {
       margin-block: var(
         --orz-spacing-hit-field,

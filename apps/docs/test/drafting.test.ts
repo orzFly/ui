@@ -175,10 +175,13 @@ describe("the Drafting skin", () => {
         .flatMap(([, parts = ""]) => parts.split(", "))
         .sort(),
     ).toEqual([
+      ".orz-attachment-list--variant-card",
+      ".orz-attachment-list--variant-frame",
       ".orz-dialog-content",
       ".orz-dropdown-menu-content",
       ".orz-dropdown-menu-sub-content",
       ".orz-empty-state--orientation-vertical",
+      ".orz-frame",
       ".orz-hover-card-content",
       ".orz-masthead",
       ".orz-pane--variant-sidebar",

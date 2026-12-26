@@ -44,7 +44,7 @@ export function ChannelTiers() {
           <ReorderGroup key={tier.id} id={tier.id} name={tier.name} asChild>
             <section>
               <ListLabel asChild>
-                <h3 className="px-2.5 pt-2 pb-1">{tier.name}</h3>
+                <h3>{tier.name}</h3>
               </ListLabel>
               {tier.items.length === 0 && (
                 <p className="px-2.5 pb-2 text-ui-sm text-muted-foreground">

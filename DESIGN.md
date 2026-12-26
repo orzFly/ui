@@ -6,17 +6,11 @@ colors:
   primary-foreground: "#ffffff"
   primary-hover: "#545451"
   primary-held: "#32322f"
-  tint: "#e1e1e1"
-  tint-ink: "#2e2e2c"
   shell: "#ecece8"
   paper: "#f9f9f8"
   groove: "#e6e6e3"
   surface: "#ffffff"
   ink: "#161615"
-  key: "#fffffe"
-  key-hover: "#fafaf9"
-  key-held: "#dededd"
-  well: "#e6e6e5"
   quiet-fill: "#efefec"
   code: "#ececec"
   quiet-ink: "#5b5b57"
@@ -373,7 +367,7 @@ components:
     padding: "0 8px"
     height: "{spacing.row}"
   block-foot-hover:
-    backgroundColor: "{colors.key-hover}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
   block-chip:
     backgroundColor: "{colors.surface}"
@@ -414,8 +408,6 @@ A near-monochrome palette: ink on five layers of warm grey, a graphite primary, 
 ### Primary
 - **Graphite** (primary): the primary button's face, a ticked box, a chosen radio, a switch that is on, a slider's run, a default badge, the focus ring, link text, and a `marker` badge's count. Light enough for a glint along its top and a foot of its own colour taken down to show on it. Dark: `oklch(0.82 0.004 286)`, a light graphite a step under the ink, with near-black text on it. Hover mixes 14% of the card into the face (on dark, lifts it 0.045 L); held, it is shaded with its own colour taken down, never with the ink, whose hue would turn it.
 - **Accents**: the default theme's variants give the primary a hue (Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson; the hue-less default is labelled Graphite), on light dark enough for white words on it, on dark light enough for the ink's. Each moves the ring, the sidebar's primary and the marker tint with it.
-- **Primary Tint** (tint): the primary mixed into the card in OKLab at 14%, for a count that marks what is set.
-- **Tint Ink** (tint-ink): words on a tint, the primary with 35% foreground mixed in, its lightness held to at most 0.4 on light and at least 0.94 on dark, so it reads on the tint in every palette.
 
 ### Neutral
 - **Shell** (shell): the darkest ground, behind the window's masthead, its sidebar and its status bar: the groove with 16% of the rule mixed in. Dark: the theme's own background, `oklch(0.17 0.004 286)`. It hands what an app draws on it in an accent **Shell State Fill** (shell-state-fill), 8% ink over it.
@@ -423,8 +415,6 @@ A near-monochrome palette: ink on five layers of warm grey, a graphite primary, 
 - **Groove** (groove): what is cut into the paper to hold blocks, `bg-groove`: the quiet fill with 3.5% ink. Dark: the quiet fill itself.
 - **Block White** (surface): a card's ground, and a popover's: what stands in a groove or on the paper, and what floats. Dark: `oklch(0.301 0.004 286)` for a card, 17% ink over the shell, and `oklch(0.359 0.004 286)` for a popover, 24.5%. A card, a popover, a dialog and a sheet each hand their own ground to whatever inside paints the page's, so a code block, a diff or a fade paints the surface it sits on. A field's ground, `bg-field`, lies between the block and the groove: the block with 70% quiet fill, on dark the groove with 32% paper.
 - **Dense Ink** (ink): all body text. Dark: `oklch(0.94 0.003 286)`.
-- **Key** (key, key-hover, key-held): the face of a control that is pressed, which is a block now, in the parts not redrawn yet: the card at rest, stepped -0.015 in OKLCH lightness under the pointer and -0.1 held or on. Dark: +0.012, +0.058 and -0.076, so a key catches a little more light than the card it stands on and sinks under it. It has no edge: a block's ring is in its shadow. A part redrawn takes `bg-raised`, `bg-raised-hover` and `bg-raised-held`.
-- **Well** (well): the track of a part not redrawn yet: the card stepped -0.075 (dark -0.104). A slider's and a meter's is the groove.
 - **Quiet Fill** (quiet-fill): `muted`, the groove's own colour before the ink: a row's or a chip's hover fill. Never a card's header, a block's band or a dialog's title bar. Dark: `oklch(0.197 0.004 286)`, under the paper rather than over it.
 - **Code Fill** (code): a code span's chip, the ink laid over whatever it sits on, 7% of it on light and 4% on dark, so it steps a card, a tint, a selected row and a status wash the same way and keeps their hue; its words the line's own colour with 20% ink (60% on dark), which holds every text pair the theme holds to 4.5:1.
 - **Quiet Ink** (quiet-ink): secondary text, inactive tabs, a table's heads, the words on a block's lid, a module's icon and a media length after the time played; held to 4.5:1 on every layer it stands on, a tinted groove included. On what lies higher, a popover, a row under the pointer or a picked one, it is a step lighter on dark (`--orz-muted-foreground-raised`, `oklch(0.775 0.01 286)`), handed down as `--orz-muted-foreground`.
@@ -432,7 +422,7 @@ A near-monochrome palette: ink on five layers of warm grey, a graphite primary, 
 - **Highlight** (`bg-highlight`): the fill of a row of bare words under the pointer, a tree's, and of a highlighted row in a float on dark, the ink laid thin, 8% of it on light and 6% on dark. Laid thin it steps every layer alike; a fill of a colour of its own is lost on the layer that has the same one. Three strengths of the ink are there for anything else that rests, is pointed at or is held (`bg-tone-1`, `bg-tone-2`, `bg-tone-3`: 4.5%, 8%, 13%).
 - **State Fill** (state-fill): `accent`, the same 8% of ink mixed into the card, for a card that is open, which has to stay opaque. On a dark side it is all but the popover's colour, so nothing that floats is highlighted in it.
 - **Hairline Rule** (rule): the edge of what is flat and tiled. Dark: `oklch(0.354 0.004 286)`. The line where tiled regions meet is the **seam** (`bg-seam`, `shadow-seam`), the rule with 25% of the field edge in it on light, the rule itself on dark.
-- **Field Edge** (field-edge): `input`, the darkest line: the edge of a field, a box to tick and a switch. `--orz-color-field-edge` is the line a redrawn field takes: 57% of it mixed into the rule on light, where that is enough to find an empty field by, and the whole of it on dark, where the thinner line all but vanishes.
+- **Field Edge** (field-edge): `input`, the darkest line: the edge of a field, a box to tick and a switch. `--orz-color-field-edge` is the line a field takes: 57% of it mixed into the rule on light, where that is enough to find an empty field by, and the whole of it on dark, where the thinner line all but vanishes.
 - **Marker Tint** (marker-tint): what the primary marks as set by the user, about 12% primary over the quiet fill, on dark over the card: a `marker` badge's fill. A light palette that names none gets `markerOf()`'s mix, stepped down until primary on it holds 4.5:1.
 - **Terminal ground**: a recording is played on the terminal's own, white on light, `#0f0f11` on dark. A log is read on a block as code is, in the page's inks, whatever terminal theme its reader picked.
 
@@ -541,7 +531,7 @@ Round blocks in round grooves. Controls, rows, tabs and viewer frames carry the 
 - **Shape:** a 7px corner, 30px high, 12px side padding, 13px medium text; the small sizes, 24 and 22px, take a 5px corner, 9 and 8px and 12px text; the large one, for a call to action that stands alone, is 36px high with 18px and 14px text. Under touch every size is 32px high, a field's height, with a field's corner and a 36px hit area, and at least 36px wide.
 - **Primary:** a solid block of the primary, its words in the primary's foreground at 600. Hover mixes 14% of the card into it (on dark, lifts it 0.045 L); held or open on its menu, it is shaded 18% with its own colour taken down to 0.38, and takes the solid pressed shade.
 - **Secondary:** a block in the card's colour, raised, its words in ink; a step higher under the pointer (on dark the popover's colour), and held, open on its menu or kept on, it keeps its ring and sinks. It ranks between the primary and an outline. On what floats on dark, a step above a card, it and a select step from the float's own ground instead, 6% ink and 9% under the pointer, so they stand on it as they do on the page.
-- **Outline:** a 1px rim in the redrawn field's edge with nothing in it; the ink at 4.5% under the pointer; held or open, the pressed shade inside its rim.
+- **Outline:** a 1px rim in a field's edge with nothing in it; the ink at 4.5% under the pointer; held or open, the pressed shade inside its rim.
 - **Ghost:** nothing at rest, its words the ink around it a step toward quiet; under the pointer a patch of 8% ink and its words in full ink; held, open on its menu or kept on (`aria-pressed`) it sinks, drawn by the variant itself, so no caller adds a class for it. A ghost link to the page on screen is a raised block.
 - **Destructive:** the primary in the danger intent, for the answer that destroys. The button that opens the question is an outline or a ghost in that intent: red words on a quiet button.
 - **Intent:** `intent` (success, warning, danger) stands the status colour in for the primary. The default button is filled with it, its words white under a relative luminance of 0.30 and near-black over; every other look keeps its own face, with the words and the icon in the colour's ink; an outline and a ghost, which have none, are washed with 8% of the colour under the pointer, their words halfway to the page's ink. A segment with an intent shows its icon in that ink, and chosen its words too, its block with 9% of it. A menu item takes the same intents, `danger` being the destructive item, and a toolbar command or segment that moves into the ⋯ keeps its intent there. A review whose one action is to approve fills Approve and leaves the rest quiet; a verdict chosen and then sent is a segmented control with intents beside a primary Submit.
@@ -583,7 +573,7 @@ Round blocks in round grooves. Controls, rows, tabs and viewer frames carry the 
 - **Internal Padding:** 12px, 8px small; the header pads to the same, so its title lines up with the content.
 
 ### Inputs / Fields
-- **Style:** a 1px rim in the redrawn field's edge (`--orz-color-field-edge`), the full edge under the pointer, on the field ground, between the block and the groove, sunken, 7px radius, 30px high (32px with 16px text under touch). A search's is a groove with no rim: it narrows what is under it and keeps no value.
+- **Style:** a 1px rim in a field's edge (`--orz-color-field-edge`), the full edge under the pointer, on the field ground, between the block and the groove, sunken, 7px radius, 30px high (32px with 16px text under touch). A search's is a groove with no rim: it narrows what is under it and keeps no value.
 - **Focus:** 2px solid ring outline lying on the rim, so the two draw one edge; the ground turns to the block's white, on dark to the groove's floor.
 - **Error / Disabled:** a 1.5px destructive rim over a ground with 6% of it; disabled, a flat patch of 4.5% ink with a faint rim and quiet words.
 - **In a form:** the label over it at 12px and 600, the hint and the error under it at 12px, 5px apart, so the four read as one thing.
@@ -655,10 +645,10 @@ A text editor as a field is a Textarea: the same well, rim and ring. Read-only, 
 - **Axes:** a 1px hairline across the plot at each step of the value axis, the 0 line a seam, with no rules down it; each step's value right-aligned in a column as wide as the widest, its middle on its rule. The time axis writes the labels that fit by their measured width, the first and last flush to the plot's ends, a midnight as its date.
 - **Bars:** a bar is its series colour, solid, as wide as 62% of its bucket and no wider than 40px, filling a narrow bucket but for 2px; its far corners take the chip's corner held to 2px, the near end square. A stack's segments are parted by 2px of the ground, only the top one rounded. 0 is a 2px stub, a value not known nothing. A bucket still counting is a 1.5px outline in the colour, hatched inside at 45° in the colour at 45%.
 - **Lines and areas:** a line is 2px with round joins, broken where a value is not known, its ends round, its stretch into a bucket still counting dashed 3px on 3px; a step line holds each value across its whole bucket, the first and last too. A lone area is its colour at 14% under its line; stacked areas are opaque, 1.5px of the ground between them, the bucket still counting at half strength.
-- **Reading:** the bucket read on bars takes a lit row's fill down its column behind the bars, on which they keep 3:1, with a 2px ink stub under the 0 line as wide as the bar; on lines and areas a 1px line down it in the field edge's full colour, over them, and a 10px dot of each series ringed 2px in the ground. The readout floats: a popover's surface, corner and shadow, the time in quiet ink above a row a series, its swatch, name and value in semibold, beside the line 12px over and 4px down from the plot's top, flipped to the left where it would not fit; read by a finger it floats 8px over the chart's top edge.
+- **Reading:** the bucket read on bars takes a lit row's fill down its column behind the bars, on which they keep 3:1, with a 2px ink stub under the 0 line as wide as the bar; on lines and areas a 1px line down it in the field edge's full colour, over them, and a 10px dot of each series ringed 2px in the ground. The readout floats: a popover's surface, corner and shadow, the time in quiet ink above a row a series, its swatch, name and value in semibold, beside the line 12px over and 4px down from the plot's top, flipped to the left where it would not fit; read by a finger it floats 8px over the chart's top edge, held 4px inside whatever would cut it off, a card's edge say.
 - **Legend:** two series or more are named above the plot, wrapping: an 8px square of a bar's or an area's colour, a 12 × 2px stroke of a line's, then the name in quiet ink; a stack is listed from its top. The swatches keep 3:1 on the groove, and the readout's on its float.
 - **Categories:** a row a category, its name in quiet ink right-aligned in a column at most 40% of the chart, cut with an ellipsis; its bar 72% of the row from there, rounded at its far end; its value 6px past the bar in semibold ink. The row read takes a lit row's fill from the name to the value and 4px past both, and its name the ink. Rows on their way again leave the marks at half strength and the words as they are, in every chart.
-- **Calendar:** a column a week and a row a day of the week, square cells 2px apart and 0.75rem to 1.125rem a side, scrolling past that and opening on the latest weeks. A day is its colour mixed into the ground at 30%, 55%, 80% or 100% by the quartiles of the busy days; a day of none is a pit, the groove's colour with its shade, a day not known nothing. The weekdays' column, Monday, Wednesday and Friday, holds at the left in the ground as the weeks scroll; the months stand over their first weeks; the legend gives each level's range. The day read takes a 2px ink outline and a readout over it.
+- **Calendar:** a column a week and a row a day of the week, square cells 2px apart and 0.75rem to 1.125rem a side, scrolling past that and opening on the latest weeks. A day is its colour mixed into the ground at 30%, 55%, 80% or 100% by the quartiles of the busy days; a day of none is a pit, the groove's colour with its shade, a day not known nothing. The weekdays' column, Monday, Wednesday and Friday, holds at the left in the ground as the weeks scroll; the months stand over their first weeks; the legend gives each level's range. The day read takes a 2px ink outline and a readout over it, or under it where a card would cut the readout off.
 - **Sparkline:** a line tall and 4rem wide beside its figure: a 1.5px line from the least value to the most ending in a 6px dot, or bars from 0 a pixel apart.
 
 ## Do's and Don'ts

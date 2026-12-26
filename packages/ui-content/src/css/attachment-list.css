@@ -228,7 +228,7 @@
   }
 
   .orz-attachment-list-download {
-    @apply ml-1 text-muted-foreground hover:text-foreground;
+    @apply ml-1 text-muted-foreground hover:text-foreground active:text-foreground;
   }
   .orz-attachment-list-thumbnail-select {
     @apply mr-1;
