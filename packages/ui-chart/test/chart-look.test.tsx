@@ -57,6 +57,44 @@ describe("with the look off", () => {
   });
 });
 
+describe("a chart's ground", () => {
+  const edge = (el: Element) => ({
+    floor: partCascaded(el, "background-color"),
+    room: partCascaded(el, "padding-top"),
+  });
+  const block = (el: Element) =>
+    partCascaded(el, "content", { pseudo: "::before" });
+
+  it("is a groove with the plot a block in it on a page, and the card's own on a card", async () => {
+    const container = await chart();
+    const root = container.querySelector(".orz-time-chart") as Element;
+    const plot = container.querySelector(".orz-chart-plot") as Element;
+    expect(edge(root)).toEqual({
+      floor: "var(--orz-color-groove)",
+      room: "var(--orz-spacing-lip)",
+    });
+    expect(block(plot)).toBe('""');
+    // A box in a box would double the card's edge, and take its room from the plot.
+    for (const [part, set] of [
+      ["orz-card", false],
+      ["orz-frame", false],
+      ["orz-frame", true],
+    ] as const) {
+      container.className = part;
+      container.toggleAttribute("data-inset", set);
+      const bare = !set;
+      expect(edge(root), part).toEqual({
+        floor: bare ? "#0000" : "var(--orz-color-groove)",
+        room: bare ? "0" : "var(--orz-spacing-lip)",
+      });
+      expect(block(plot), part).toBe(bare ? "none" : '""');
+      expect(partCascaded(plot, "margin-left"), part).toBe(
+        bare ? "0" : "var(--orz-chart-block-x)",
+      );
+    }
+  });
+});
+
 describe("a series' mark", () => {
   it("is a line for a line and a square for any other, in the legend and the readout", async () => {
     const container = await chart();

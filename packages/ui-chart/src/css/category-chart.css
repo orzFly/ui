@@ -1,5 +1,10 @@
-/* A category chart's look: its type, and a bar in the series' colour with the far corners at the
-   chip's radius held to 2px. A name is muted until its row is read (`data-read`).
+/* A category chart's look: a groove with the plot's block in it, as a time chart is (chart.css), its
+   type, and a bar in the series' colour with the far corners at the chip's radius held to 2px. A name
+   is muted until its row is read (`data-read`). Rows on their way again leave the bars at half
+   strength and the words as they are.
+
+   The chart's height is its rows' and the room this look puts round them, which it says as
+   `--orz-category-chart-edge`, or the rows would give it up.
 
    The names' and the values' columns are as wide as category-chart.tsx measures them: the names in
    the chart's own font, the values in it at 600, which is the weight set here.
@@ -8,13 +13,15 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-category-chart {
-    @apply text-ui-xs;
+    --orz-category-chart-edge: calc(2 * (var(--orz-spacing-lip) + 0.25rem));
+    @apply rounded-[calc(var(--orz-radius-frame)+var(--orz-spacing-lip))] contrast-edge bg-groove p-lip text-ui-xs shadow-groove [--orz-chart-surface:var(--orz-card)];
   }
   .orz-category-chart[data-faded] {
-    @apply opacity-50;
+    --orz-chart-strength: 0.5;
   }
 
   .orz-category-chart-name {
@@ -27,6 +34,7 @@
     --orz-bar-corner: min(var(--orz-radius-chip), 2px);
     clip-path: inset(0 round 0 var(--orz-bar-corner) var(--orz-bar-corner) 0);
     fill: var(--orz-series, var(--orz-chart-1));
+    opacity: var(--orz-chart-strength, 1);
     forced-color-adjust: none;
   }
   .orz-category-chart-value {
@@ -35,6 +43,15 @@
 }
 
 @layer orz.context {
+  /* On a card or in a frame, a block already, with no edge of its own (chart.css). */
+  :is(.orz-card, .orz-frame:not([data-inset])) .orz-category-chart {
+    --orz-category-chart-edge: 0px;
+    @apply rounded-none border-0 bg-transparent p-0 shadow-none;
+  }
+  /* The row read reaches 4px past the plot, and stands as far from the block's edge all round. */
+  .orz-category-chart > .orz-chart-plot {
+    --orz-chart-block-x: 0.5rem;
+  }
   .orz-category-chart-placeholder {
     @apply gap-[28%] py-[2%];
   }

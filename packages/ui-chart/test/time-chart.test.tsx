@@ -365,9 +365,9 @@ describe("TimeChart", () => {
         partCascaded(area, "opacity"),
       ]),
     ).toEqual([
-      ["1", SURFACE, undefined],
+      ["1", SURFACE, "var(--orz-chart-strength, 1)"],
       ["1", SURFACE, ".5"],
-      ["1", SURFACE, undefined],
+      ["1", SURFACE, "var(--orz-chart-strength, 1)"],
       ["1", SURFACE, ".5"],
     ]);
     // Drawn top first, so the lower's edge parts the two.
@@ -461,14 +461,14 @@ describe("TimeChart", () => {
   });
 
   describe("read by a pointer", () => {
-    it("reads the bucket under it, with the accent band, the stub under 0, and the readout", async () => {
+    it("reads the bucket under it, with a lit band, the stub under 0, and the readout", async () => {
       const { container } = await draw();
       point(container, 6);
       expect(readout(container)?.textContent).toBe("Nov 24Sign-ins13");
       const fill = (selector: string) =>
         partCascaded(container.querySelector(selector) as Element, "fill");
       expect(fill(".orz-chart-band-cue")).toBe(
-        drawn("chart-band-cue", "fill-accent", "fill"),
+        drawn("chart-band-cue", "fill-card-hover", "fill"),
       );
       expect(fill(".orz-chart-band-stub")).toBe(
         drawn("chart-band-stub", "fill-foreground", "fill"),
@@ -697,11 +697,18 @@ describe("TimeChart", () => {
       expect(container.textContent).toContain("Nov 18");
     });
 
-    it("fades rows on their way, and holds the place with skeletons where there are none", async () => {
+    it("fades the marks of rows on their way and none of the words, and holds the place with skeletons where there are none", async () => {
       const { container } = await draw({ loading: true });
       const root = container.querySelector("[data-slot=time-chart]");
       expect(root?.getAttribute("aria-busy")).toBe("true");
-      expect(partCascaded(root as Element, "opacity")).toBe(".5");
+      expect(partCascaded(root as Element, "opacity")).toBeUndefined();
+      expect(partCascaded(root as Element, "--orz-chart-strength")).toBe(".5");
+      const strength = (el: Element | null | undefined) =>
+        partCascaded(el as Element, "opacity");
+      expect(strength(bars(container)[0])).toBe("var(--orz-chart-strength, 1)");
+      expect(strength(container.querySelector(".orz-chart-tick"))).toBe(
+        undefined,
+      );
       const none = render(
         inUtc(
           <TimeChart<Day>

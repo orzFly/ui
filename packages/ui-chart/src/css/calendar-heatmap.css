@@ -1,7 +1,8 @@
-/* A calendar heatmap's look. A day, and its level's mark in the legend, is drawn by its share of the
-   series' colour mixed into the ground (`data-shade`, the shares of `SHADES` in lib/levels.ts): a
-   day of none is hollow, and one not known has no share and draws nothing. The day read
-   (`data-active`) is ringed in the ink.
+/* A calendar heatmap's look: days standing on the ground it lies on, with no groove round them. A day,
+   and its level's mark in the legend, is drawn by its share of the series' colour mixed into that
+   ground (`data-shade`, the shares of `SHADES` in lib/levels.ts): a day of none is a pit in it, and one
+   not known has no share and leaves it bare. The day read (`data-active`) is ringed in the ink. Days on
+   their way again (`data-faded`) are at half strength, and the words are as they are.
 
    The weekdays' column covers the weeks that scroll under it, in the ground the heatmap lies on.
 
@@ -10,17 +11,18 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-calendar-heatmap {
     @apply grid gap-2 text-ui-xs [--orz-chart-surface:var(--orz-background)];
   }
   .orz-calendar-heatmap[data-faded] {
-    @apply opacity-50;
+    --orz-chart-strength: 0.5;
   }
 
   .orz-calendar-heatmap-scroller {
-    @apply outline-none focus-visible:focus-ring;
+    @apply rounded-item outline-none focus-visible:focus-ring;
   }
   .orz-calendar-heatmap-grid {
     @apply select-none;
@@ -37,13 +39,14 @@
   }
 
   :is(.orz-calendar-heatmap-cell, .orz-calendar-heatmap-legend-mark) {
-    @apply rounded-[min(var(--orz-radius-chip),2px)] forced-color-adjust-none;
+    opacity: var(--orz-chart-strength, 1);
+    @apply rounded-[min(var(--orz-radius-chip),3px)] forced-color-adjust-none;
   }
   :is(
     .orz-calendar-heatmap-cell,
     .orz-calendar-heatmap-legend-mark
   )[data-shade="0"] {
-    @apply border border-border;
+    @apply contrast-edge bg-groove shadow-sunken;
   }
   :is(
     .orz-calendar-heatmap-cell,
@@ -82,7 +85,7 @@
     background-color: var(--orz-series, var(--orz-chart-1));
   }
   .orz-calendar-heatmap-cell[data-active] {
-    @apply outline-2 outline-foreground;
+    @apply outline-2 -outline-offset-1 outline-foreground;
   }
 }
 
@@ -92,5 +95,8 @@
   }
   .orz-calendar-heatmap-readout {
     @apply whitespace-nowrap;
+  }
+  .orz-calendar-heatmap-placeholder-block {
+    @apply rounded-frame;
   }
 }

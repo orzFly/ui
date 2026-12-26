@@ -1,14 +1,22 @@
-/* What a category chart keeps with its look turned off: a plot as large as the chart, whose height is
-   its rows' (inline, in lines of its own type), and a placeholder of three rows over all of it, on
-   DelayedSkeleton's look, which sets no size. */
+/* What a category chart keeps with its look turned off: a plot as large as the chart leaves it, whose
+   height is its rows' (inline, in lines of its own type), and a placeholder of three rows over all of
+   it, on DelayedSkeleton's look, which sets no size. The row read is marked a little past the chart's
+   two ends, which the svg recharts draws would clip. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
 
 @layer orz.base {
+  .orz-category-chart {
+    display: flex;
+    flex-direction: column;
+  }
   .orz-category-chart > .orz-chart-plot {
-    width: 100%;
-    height: 100%;
+    flex: 1;
+    min-height: 0;
+  }
+  .orz-category-chart > .orz-chart-plot .recharts-surface {
+    overflow: visible;
   }
 
   .orz-category-chart-placeholder {

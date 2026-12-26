@@ -5,8 +5,21 @@
    a mark outside any chart falls back to the first series on the page's ground. A mark that shows
    a series' colour keeps it in forced colours, where the system's own would make every series one.
 
+   A chart is a groove, its legend cut into the floor, and the plot a block standing in it. In a card or
+   a frame, a block already, it has neither and stands on that: a second edge would only double the
+   first. The block
+   reaches past the plot it is drawn under, on a ::before, as the marks and the pointer are both
+   placed from the plot's own corner: the plot's margin is that reach, and the marks and the keyboard's
+   ring keep clear of the block's edge by it. The block is in the colour the chart says its marks lie on
+   (`--orz-chart-surface`), an app's own where it sets one.
+
    The svg recharts draws takes the arrow keys, and the ring from the keyboard alone. recharts gives
    it no class of ours, so its rule starts from the plot.
+
+   The numbers along the axes are the only words a reader measures a mark against, so they are a step
+   nearer the ink than the names in the legend; the lines behind the marks are hairlines, the 0 line
+   alone a seam. The column read takes a row's fill under the pointer, behind its marks, which
+   hold 3:1 on it as they do on the block. What is read is said on a float, its marks the legend's.
 
    A bar's far corners are the chip's radius held to 2px, cut by a clip: its near end is straight,
    and a stack's segment on another (`data-on-another`) leaves 2px of the surface under it. A bucket
@@ -21,15 +34,28 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-chart-plot {
+    --orz-chart-block-x: 0.375rem;
+    --orz-chart-block-y: 0.25rem;
+    margin: var(--orz-chart-block-y) var(--orz-chart-block-x);
     @apply select-none;
+  }
+  .orz-chart-plot::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--orz-chart-block-y))
+      calc(-1 * var(--orz-chart-block-x));
+    pointer-events: none;
+    background-color: var(--orz-chart-surface, var(--orz-card));
+    @apply rounded-frame contrast-edge;
   }
   .orz-chart-plot .recharts-surface {
     outline: none;
     &:focus-visible {
-      @apply focus-ring;
+      @apply rounded-chip focus-ring;
     }
   }
 
@@ -43,22 +69,34 @@
   .orz-chart-legend-item {
     @apply m-0 flex items-center gap-1.5;
   }
+  /* Half, where the rows are on their way again: the chart says so, and its marks read it. */
+  :is(
+    .orz-chart-legend-mark,
+    .orz-chart-bar,
+    .orz-chart-area,
+    .orz-chart-line
+  ) {
+    opacity: var(--orz-chart-strength, 1);
+  }
   .orz-chart-legend-mark {
     background-color: var(--orz-series, var(--orz-chart-1));
     forced-color-adjust: none;
   }
   .orz-chart-legend-mark--mark-square {
+    @apply rounded-[min(var(--orz-radius-chip),2px)];
+  }
+  .orz-chart-legend-mark--mark-line {
     @apply rounded-[min(var(--orz-radius-chip),1px)];
   }
 
   .orz-chart-readout {
-    @apply rounded-overlay border bg-popover px-2.5 py-1.5 text-popover-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-(--orz-shadow-overlay);
+    @apply rounded-overlay contrast-edge bg-popover px-[11px] py-2 text-ui-sm text-popover-foreground [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-overlay;
   }
   .orz-chart-readout-when {
-    @apply text-muted-foreground;
+    @apply text-muted-foreground tabular-nums;
   }
   .orz-chart-readout-rows {
-    @apply mt-0.5 items-center gap-x-2;
+    @apply mt-[3px] items-center gap-x-2 gap-y-0.5;
   }
   .orz-chart-readout-name {
     @apply truncate;
@@ -71,24 +109,32 @@
   }
 
   .orz-chart-tick {
-    @apply fill-muted-foreground tabular-nums;
+    fill: color-mix(
+      in oklab,
+      var(--orz-muted-foreground),
+      var(--orz-foreground) 35%
+    );
+    @apply tabular-nums;
   }
   .orz-chart-grid-line {
-    @apply stroke-border/60;
+    @apply stroke-hairline;
     shape-rendering: crispEdges;
   }
   .orz-chart-grid-line[data-zero] {
-    @apply stroke-border;
+    @apply stroke-seam;
   }
 
+  .orz-chart-row-cue {
+    rx: var(--orz-radius-chip);
+  }
   :is(.orz-chart-band-cue, .orz-chart-row-cue) {
-    @apply fill-accent;
+    @apply fill-card-hover;
   }
   .orz-chart-band-stub {
     @apply fill-foreground forced-color-adjust-none;
   }
   .orz-chart-line-cue {
-    @apply stroke-foreground/45;
+    @apply stroke-input;
   }
   .orz-chart-dot {
     fill: var(--orz-series, var(--orz-chart-1));
@@ -173,7 +219,21 @@
     stroke-linejoin: round;
     forced-color-adjust: none;
   }
+  .orz-chart-line:not([data-partial]) {
+    stroke-linecap: round;
+  }
   .orz-chart-line[data-partial] {
     stroke-dasharray: 3 3;
+  }
+}
+
+@layer orz.context {
+  /* On a block already. */
+  :is(.orz-card, .orz-frame:not([data-inset])) .orz-chart-plot {
+    @apply m-0 before:content-none;
+  }
+  /* A year with no days is a groove with the words on its floor, as nothing else says where it is. */
+  .orz-calendar-heatmap-year > .orz-chart-empty {
+    @apply rounded-frame contrast-edge bg-groove shadow-groove;
   }
 }
