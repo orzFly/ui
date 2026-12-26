@@ -1,10 +1,19 @@
-/* TextLink's default look: underlined, in the link colour. */
+/* TextLink's default look: words in a sentence, in the colour of a link, with a faint line under them,
+   so a palette whose link is all but the ink still tells them. Under the pointer the line goes and a
+   small key comes up around the words; held, the key goes in.
+
+   The key's room is always there, in padding the margin gives back, so nothing in the line moves. A
+   link over two lines is a whole key on each. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 
 @layer orz.default {
   .orz-text-link {
-    @apply font-medium text-link underline underline-offset-4 outline-none focus-visible:focus-ring;
+    transition:
+      background-color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state),
+      text-decoration-color var(--orz-duration-state);
+    @apply -mx-[0.22em] rounded-chip px-[0.22em] py-[0.1em] font-medium text-primary-ink underline decoration-current/36 decoration-1 underline-offset-3 box-decoration-clone outline-none hover:bg-tone-2 hover:decoration-transparent hover:inset-ring hover:inset-ring-tone-1 active:bg-pressed active:decoration-transparent active:inset-ring-0 active:shadow-pressed focus-visible:focus-ring focus-visible:outline-offset-0;
   }
 }

@@ -1,56 +1,57 @@
 /* LinkCard's default look: a link to another place that says what is there, drawn as where it
-   stands. A card on the page's ground stands flat in its hairline, as every card does; under the
-   pointer its edge steps toward the words and it takes a hovered card's fill. A tile inside a surface
-   has no edge: its quiet fill steps as a key's does under the pointer, from the quiet fill rather
-   than the card, since the state fill sits a shade off the quiet fill and barely showed, and its
-   title takes the underline a link takes. A row is one ruled line of a list of pages, its
-   description beside the title from `sm` up; the first row of a list is ruled above too.
+   stands. A card is a block on the page's ground, to be taken up: it rises under the pointer and sinks
+   when held. A tile lies in a surface that is a block already, so it is a shallow groove in it, and
+   comes up out of it under the pointer. A row is one block of a directory, a hair apart from the next, the
+   run of them round at its two ends, its description beside the title from `sm` up; its rows stand in
+   an `li` each, or side by side as they are. The title of a tile and of a row takes the underline a
+   link takes, which does there what the lift does for a card.
 
    `default` sets it in the prose of a page that is read, `sm` in the UI text of an app's own
    views, with a card's or a tile's padding to match. Each size and variant drawn together weighs
    as one class (`:where()` round the variant), after the variants, so a size's padding wins over
    the variant's and the variant's own states still win over the size.
 
-   The one whose place is open beside it (`aria-current="true"`) is marked as a nav marks the
-   place the reader is in: the primary's tint, and the bar in tint ink. It comes after every
-   variant's own fill and hover, so the mark holds under the pointer too.
+   The one whose place is open (`aria-current`) wears a rim along its own edge, inside it, as a card
+   standing by itself has no neighbours to step back from it and its ground is a card's already. The
+   keyboard's ring stands off the edge, outside it, so the two are told apart and a card that is both
+   shows both. The rim is one of the card's shadows, laid over whichever the card has.
 
-   The label's arrow is the label's own size, set apart from its word. In a ModuleGrid a card
-   loses its edge for the seam it draws round itself, and its corners with a tile's, as a card there
-   does. */
+   The label's arrow is the label's own size, set apart from its word. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-link-card {
-    @apply no-underline underline-offset-auto transition-colors outline-none focus-visible:focus-ring;
+    --orz-link-card-rim: 0 0 #0000;
+    --orz-link-card-shadow: 0 0 #0000;
+    transition:
+      background-color var(--orz-duration-state),
+      box-shadow var(--orz-duration-state),
+      translate var(--orz-duration-press);
+    box-shadow: var(--orz-link-card-rim), var(--orz-link-card-shadow);
+    @apply no-underline underline-offset-auto text-foreground outline-none contrast-edge hover:bg-card-hover hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] focus-visible:focus-ring active:translate-y-(--orz-translate-press) active:bg-card-hover active:[--orz-link-card-shadow:var(--orz-shadow-raised-held)];
   }
 
   .orz-link-card--variant-card {
-    @apply gap-1 rounded-surface border bg-card px-4 py-3 hover:border-input hover:bg-card-hover hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
-  }
-  /* Its own transition, in place of the root's: its colours alone, and quicker. */
-  .orz-link-card--variant-card {
-    @apply transition-[color,background-color,border-color] duration-100;
+    @apply gap-1 rounded-surface bg-card px-4 py-3 [--orz-link-card-shadow:var(--orz-shadow-raised)] hover:[--orz-link-card-shadow:var(--orz-shadow-raised-hover)] active:[--orz-link-card-shadow:var(--orz-shadow-raised-held)];
   }
 
-  /* The spaces round calc()'s signs are written as underscores, which Tailwind turns back into
-     the spaces calc() needs. */
   .orz-link-card--variant-tile {
-    @apply gap-1 rounded-surface bg-muted px-4 py-3 hover:bg-[oklch(from_var(--orz-muted)_calc(l_+_var(--orz-step-key-hover)_-_var(--orz-step-key))_c_h)];
-  }
-  @media (hover: hover) {
-    .orz-link-card--variant-tile:hover .orz-link-card-title {
-      @apply underline;
-    }
+    @apply gap-1 rounded-surface bg-groove px-4 py-3 [--orz-link-card-shadow:var(--orz-shadow-groove)] hover:bg-card hover:[--orz-link-card-shadow:var(--orz-shadow-raised)] active:[--orz-link-card-shadow:var(--orz-shadow-raised-held)];
   }
 
   .orz-link-card--variant-row {
-    @apply gap-x-6 gap-y-0.5 border-b px-2 py-2 hover:bg-highlight hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] sm:grid-cols-[11rem_1fr];
+    @apply gap-x-3 gap-y-0.5 rounded-surface bg-card px-3 py-2 sm:grid-cols-[minmax(0,min(34%,11rem))_minmax(0,1fr)];
   }
-  li:first-child > .orz-link-card--variant-row {
-    @apply border-t;
+  .orz-link-card--variant-row + .orz-link-card--variant-row,
+  li:has(> .orz-link-card--variant-row) + li > .orz-link-card--variant-row {
+    @apply mt-px rounded-t-[2px];
+  }
+  .orz-link-card--variant-row:has(+ .orz-link-card--variant-row),
+  li:has(+ li > .orz-link-card--variant-row) > .orz-link-card--variant-row {
+    @apply rounded-b-[2px];
   }
 
   .orz-link-card--size-default:where(
@@ -72,16 +73,31 @@
     @apply gap-1 px-3 py-2;
   }
 
-  .orz-link-card[aria-current="true"] {
-    @apply bg-tint text-tint-ink [--orz-muted-foreground:currentColor] state-cue hover:bg-tint;
+  .orz-link-card:is([aria-current="true"], [aria-current="page"]) {
+    --orz-link-card-rim: inset 0 0 0 2px var(--orz-color-current-ring);
+  }
+  /* A contrast theme drops the rim with every shadow. */
+  @media (forced-colors: active) {
+    .orz-link-card:is([aria-current="true"], [aria-current="page"]) {
+      border: 3px solid Highlight;
+    }
   }
 
   .orz-link-card-title {
-    @apply font-medium;
+    @apply font-semibold decoration-1 underline-offset-3;
+  }
+  @media (hover: hover) {
+    .orz-link-card:where(
+        .orz-link-card--variant-tile,
+        .orz-link-card--variant-row
+      ):hover
+      .orz-link-card-title {
+      @apply underline;
+    }
   }
 
   .orz-link-card-description {
-    @apply text-prose-sm text-muted-foreground;
+    @apply text-prose-sm text-pretty text-muted-foreground;
   }
   /* A card's or a tile's description at the default size takes the prose's looser line. A value,
      not `leading-prose-sm`, whose --tw-leading would hold on to the line a caller's own text size
@@ -113,12 +129,5 @@
   .orz-link-card-label > svg,
   .orz-link-card-label :where(svg) {
     @apply size-3.5 shrink-0;
-  }
-
-  .orz-module-grid > .orz-link-card {
-    @apply rounded-none;
-  }
-  .orz-module-grid > .orz-link-card--variant-card {
-    @apply border-0 shadow-seam;
   }
 }

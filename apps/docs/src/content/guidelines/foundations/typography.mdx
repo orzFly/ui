@@ -33,9 +33,9 @@ the review stops at a readable width however wide the card grows.
 
 | Role | Classes | Size |
 |---|---|---|
-| Body, labels, menu items, button text | `text-ui` | {font("text-ui")}px |
+| Body, labels, menu items, button text, a module's name | `text-ui` | {font("text-ui")}px |
 | A title: a dialog, a sheet or a page's panel | `font-heading text-title font-semibold` | {font("text-title")}px |
-| Secondary: a timestamp, a hint, table text, a module's name in its header | `text-ui-sm text-muted-foreground` | {font("text-ui-sm")}px |
+| Secondary: a timestamp, a hint, table text, a group's label | `text-ui-sm text-muted-foreground` | {font("text-ui-sm")}px |
 | A count after a label: a row's, a segment's, a command's | `text-ui-sm text-muted-foreground tabular-nums` | {font("text-ui-sm")}px |
 | A badge, and nothing else | `text-ui-xs` | {font("text-ui-xs")}px |
 | What a user copies or compares: ids, hashes, paths, code | `font-mono` at the size around it, or `text-ui-sm` inline | — |
@@ -44,17 +44,17 @@ Running text you write yourself, a docs page or a help topic, is prose and has a
 own, set apart from the controls around it: `text-prose` for its paragraphs
 with `leading-prose` between their lines, `text-prose-sm` and `text-prose-xs` for what is
 secondary, `text-prose-lg` for a lead, `text-heading-3` to `text-heading-1` for its headings, and
-`text-display` for a headline. A link in it is a `TextLink`, in `text-link`, which is the text's
-own colour, and a name from code in a sentence an
+`text-display` for a headline. A link in it is a `TextLink`, in the
+primary's ink over a faint line, and a name from code in a sentence an
 `InlineCode`. These docs are set in it; inside a tool, a panel's title is `text-title`. The
 components follow the same scale: `DialogTitle` and `SheetTitle` are
-`font-heading text-title font-semibold`, a `CardTitle` is a module's name in its ruled header,
-`font-heading text-ui-sm font-semibold`, a `Badge` is `text-ui-xs`, a `dot` the size of the words
+`font-heading text-title font-semibold`, a `CardTitle` is a module's name in its header,
+`font-heading text-ui font-semibold`, a `Badge` is `text-ui-xs`, a `dot` the size of the words
 it is set among, and a count after a label is
 a part drawn as the scale says: `NavListCount` and `TreeCount` at a row's end,
 `SegmentedControlCount` and `ToolbarCount` in a segment or a command, those two in the label's own
 colour once it is pressed. A figure read at a glance, a `DescriptionList` with `variant="figures"`,
-steps out of the UI scale into the prose scale's `text-heading-3`, bold and in tabular figures, so
+steps out of the UI scale into the prose scale's `text-heading-3`, semibold and in tabular figures, so
 a dashboard's numbers stand above the controls around them.
 
 Tailwind's own steps, `text-sm` or `text-lg`, are in neither scale, so text set in one matches

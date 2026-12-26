@@ -6,7 +6,12 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { List, ListItem, ListItemSelect } from "../src/components/list.tsx";
+import {
+  List,
+  ListItem,
+  ListItemSelect,
+  ListSet,
+} from "../src/components/list.tsx";
 import { useSelection } from "../src/hooks/use-selection.ts";
 
 // happy-dom lays nothing out: each row stands 30px tall from the top of the
@@ -65,8 +70,31 @@ function Example({
   );
 }
 
+/** The same rows in two lists of one set: the first two, then the rest. */
+function SetExample({ heard }: { heard?: (selected: string[]) => void }) {
+  const selection = useSelection(IDS, { onSelectedChange: heard });
+  return (
+    <ListSet selection={selection} data-testid="frame">
+      {[IDS.slice(0, 2), IDS.slice(2)].map((ids) => (
+        <List key={ids[0]} variant="listbox" framed>
+          {ids.map((id) => (
+            <ListItem key={id} value={id} data-testid={`row-${id}`}>
+              <ListItemSelect aria-label={`Select ${id}`} />
+              <List variant="collection">
+                <ListItem value={id} data-testid={`in-${id}`}>
+                  Kept in {id}
+                </ListItem>
+              </List>
+            </ListItem>
+          ))}
+        </List>
+      ))}
+    </ListSet>
+  );
+}
+
 const rowEls = () => [
-  ...document.querySelectorAll<HTMLElement>("[data-slot=list-item]"),
+  ...document.querySelectorAll<HTMLElement>("[data-testid^=row-]"),
 ];
 const yOf = (id: string) => IDS.indexOf(id) * ROW + ROW / 2;
 const box = (id: string) =>
@@ -186,5 +214,27 @@ describe("a List given a selection", () => {
     ).toThrow(
       "ListItemSelect must be in a ListItem with a value, in a List given a selection.",
     );
+  });
+});
+
+describe("a set's selection", () => {
+  it("ticks a run from one list into the next, with Shift and with a sweep", () => {
+    render(<SetExample />);
+    fireEvent.click(box("drafts"));
+    fireEvent.click(box("spam"), { shiftKey: true });
+    expect(ticked()).toEqual(["drafts", "sent", "spam"]);
+    expect(picked()).toEqual(["drafts", "sent", "spam"]);
+    cleanup();
+    render(<SetExample />);
+    sweep("inbox", "sent");
+    expect(ticked()).toEqual(["inbox", "drafts", "sent"]);
+  });
+
+  it("is its own lists' alone, and none of a list's in one of their rows", () => {
+    render(<SetExample />);
+    fireEvent.click(box("inbox"));
+    const inner = screen.getByTestId("in-inbox");
+    expect(inner.hasAttribute("data-selected")).toBe(false);
+    expect(inner.hasAttribute("data-sweep-key")).toBe(false);
   });
 });

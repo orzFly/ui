@@ -67,31 +67,36 @@ const key = (el: Element, k: string, init: KeyboardEventInit = {}) =>
   fireEvent.keyDown(el, { key: k, ...init });
 
 /** A colour as the class it was written in draws it on `part`. */
-const colour = (
-  part: "file-tree-label" | "file-tree-icon" | "file-status-mark",
-  classes: string,
-) => drawn(part, classes, "color");
+const colour = (part: "file-tree-label" | "file-tree-icon", classes: string) =>
+  drawn(part, classes, "color");
 
-/** Each row with a status, as its path, its name and the colour its name takes. */
-const NAMES: [path: string, name: string, colour: string][] = [
-  ["src/added.ts", "added.ts, Added", "text-success-ink"],
-  ["src/modified.ts", "modified.ts, Modified", "text-warning-ink"],
-  ["src/deleted.ts", "deleted.ts, Deleted", "text-destructive-ink"],
-  ["src/renamed.ts", "renamed.ts, Renamed", "text-success-ink"],
-  ["src/untracked.ts", "untracked.ts, Untracked", "text-success-ink"],
-  ["dist/", "dist, Ignored", "text-muted-foreground"],
-  ["dist/bundle.zip", "bundle.zip, Ignored", "text-muted-foreground"],
+/** Each row with a status, as its path, its name and the ink its name and its mark take. */
+const NAMES: [path: string, name: string, ink: string][] = [
+  ["src/added.ts", "added.ts, Added", "--orz-success-ink"],
+  ["src/modified.ts", "modified.ts, Modified", "--orz-warning-ink"],
+  ["src/deleted.ts", "deleted.ts, Deleted", "--orz-destructive-ink"],
+  ["src/renamed.ts", "renamed.ts, Renamed", "--orz-success-ink"],
+  ["src/untracked.ts", "untracked.ts, Untracked", "--orz-success-ink"],
+  ["dist/", "dist, Ignored", "--orz-muted-foreground"],
+  ["dist/bundle.zip", "bundle.zip, Ignored", "--orz-muted-foreground"],
 ];
+
+/** An ink as a row draws it, taken toward the words' by as much as the row's fill asks. */
+const stepped = (ink: string) =>
+  `color-mix(in oklab, var(${ink}), var(--orz-foreground) var(--orz-file-status-step, 0%))`;
+const flat = (value: string | undefined) =>
+  value?.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
+const nameInk = (label: Element) => flat(partCascaded(label, "color"));
 
 describe("FileTree's look", () => {
   it("colours a row's name by its status", () => {
     files();
-    for (const [, name, classes] of NAMES) {
+    for (const [, name, ink] of NAMES) {
       const row = item(name);
       expect(readPart(row, "file-tree-item"), name).not.toBeNull();
       expect(readPart(labelOf(row), "file-tree-label"), name).not.toBeNull();
-      expect(partCascaded(labelOf(row), "color"), name).toBe(
-        colour("file-tree-label", classes),
+      expect(nameInk(labelOf(row)), name).toBe(
+        ink === "--orz-muted-foreground" ? `var(${ink})` : stepped(ink),
       );
     }
     // A folder holding a change takes a dot, not a colour; a file without a status neither.
@@ -103,18 +108,17 @@ describe("FileTree's look", () => {
 
   it.each(NAMES)(
     "draws the current row's name in the tree's own colour, its mark keeping the status's (%s)",
-    (path, name, classes) => {
+    (path, name, ink) => {
       files({ current: path });
       const row = item(name);
       expect(row.hasAttribute("data-current")).toBe(true);
       expect(partCascaded(labelOf(row), "color")).toBeUndefined();
       expect(partCascaded(labelOf(row), "opacity")).toBeUndefined();
       // An ignored row's mark draws nothing.
-      expect(partCascaded(markOf(row), "color")).toBe(
-        name.endsWith("Ignored")
-          ? undefined
-          : colour("file-status-mark", classes),
-      );
+      if (!name.endsWith("Ignored"))
+        expect(partCascaded(markOf(row), "--orz-file-status-ink")).toBe(
+          `var(${ink})`,
+        );
     },
   );
 
@@ -174,19 +178,20 @@ describe("FileTree's look", () => {
     expect(partCascaded(labelOf(deleted), "text-decoration-line")).toBe(
       drawn("file-tree-label", "line-through", "text-decoration-line"),
     );
-    expect(partCascaded(labelOf(item("modified.ts, Modified")), "color")).toBe(
-      colour("file-tree-label", "text-warning-ink"),
+    expect(nameInk(labelOf(item("modified.ts, Modified")))).toBe(
+      stepped("--orz-warning-ink"),
     );
     const ignored = item("dist, Ignored");
-    expect(partCascaded(labelOf(ignored), "opacity")).toBe(
-      drawn("file-tree-label", "opacity-60", "opacity"),
+    expect(partCascaded(labelOf(ignored), "color")).toBe(
+      colour("file-tree-label", "text-muted-foreground"),
     );
     expect(partCascaded(iconOf(ignored), "opacity")).toBe(
-      drawn("file-tree-icon", "opacity-60", "opacity"),
+      drawn("file-tree-icon", "opacity-75", "opacity"),
     );
   });
 
-  it("fades an ignored row's icon and name further than the muted rows", () => {
+  // A fade over the quiet ink fell to 2.2:1 in the paler palettes, so the name keeps the ink whole.
+  it("quiets an ignored row's name, and fades its icon alone", () => {
     files();
     for (const name of ["dist, Ignored", "bundle.zip, Ignored"]) {
       const row = item(name);
@@ -194,69 +199,45 @@ describe("FileTree's look", () => {
         colour("file-tree-icon", "text-muted-foreground"),
       );
       expect(partCascaded(iconOf(row), "opacity"), name).toBe(
-        drawn("file-tree-icon", "opacity-60", "opacity"),
+        drawn("file-tree-icon", "opacity-75", "opacity"),
       );
-      expect(partCascaded(labelOf(row), "opacity"), name).toBe(
-        drawn("file-tree-label", "opacity-60", "opacity"),
+      expect(partCascaded(labelOf(row), "color"), name).toBe(
+        colour("file-tree-label", "text-muted-foreground"),
       );
+      expect(partCascaded(labelOf(row), "opacity"), name).toBeUndefined();
     }
     // The icon's fade is the look's own, under the tree's fade of a cut or dragged row's icons
-    // (orz.context): written a layer up, it would hold a cut ignored icon at 60%.
+    // (orz.context): written a layer up, it would hold a cut ignored icon at 75%.
     expect(
       partDeclaration(iconOf(item("bundle.zip, Ignored")), "opacity")?.layer,
     ).toBe("orz.default");
     const plain = iconOf(item("modified.ts, Modified"));
     expect(partCascaded(plain, "opacity")).toBeUndefined();
-    expect(partCascaded(plain, "color")).toBeUndefined();
   });
 
   it("leaves the current ignored row's icon and name unfaded", () => {
     files({ current: "dist/bundle.zip" });
     const row = item("bundle.zip, Ignored");
-    for (const el of [iconOf(row), labelOf(row)]) {
+    for (const el of [iconOf(row), labelOf(row)])
       expect(partCascaded(el, "opacity")).toBeUndefined();
-      expect(partCascaded(el, "color")).toBeUndefined();
-    }
+    expect(partCascaded(labelOf(row), "color")).toBeUndefined();
   });
 
-  it("fades a cut ignored name and icon to the tree's half", () => {
+  it("quiets a cut row's name whatever its status, and fades its icon to the tree's half", () => {
     files({ onMove: vi.fn() });
     key(item("bundle.zip, Ignored"), "x", { ctrlKey: true });
     const row = item("bundle.zip, Ignored");
     expect(row.closest("[data-slot=tree-row]")?.hasAttribute("data-cut")).toBe(
       true,
     );
-    const half = drawn("file-tree-label", "opacity-50", "opacity");
-    const name = partDeclaration(labelOf(row), "opacity");
-    expect(name?.value).toBe(half);
-    // Written again over the ignored fade, which a layer up beats the tree's.
+    expect(partCascaded(iconOf(row), "opacity")).toBe(
+      drawn("file-tree-icon", "opacity-50", "opacity"),
+    );
+    key(item("deleted.ts, Deleted"), "x", { ctrlKey: true });
+    const name = partDeclaration(labelOf(item("deleted.ts, Deleted")), "color");
+    expect(name?.value).toBe("var(--orz-muted-foreground)");
+    // Written again over the status's ink, which a layer up beats the tree's.
     expect(name?.layer).toBe("orz.context");
-    expect(partCascaded(iconOf(row), "opacity")).toBe(half);
-  });
-
-  it("fades a dragged ignored name to the tree's half, not its copy in the drag image", () => {
-    files({ onMove: vi.fn() });
-    const data = new FakeDataTransfer();
-    fireDrag("dragStart", item("bundle.zip, Ignored"), data);
-    try {
-      const row = item("bundle.zip, Ignored");
-      expect(
-        row.closest("[data-slot=tree-row]")?.hasAttribute("data-dragging"),
-      ).toBe(true);
-      expect(partCascaded(labelOf(row), "opacity")).toBe(
-        drawn("file-tree-label", "opacity-50", "opacity"),
-      );
-      // The drag image holds a copy of the item alone, faded as ignored.
-      const copy = labelOf(data.image as Element);
-      expect(partCascaded(copy, "opacity")).toBe(
-        drawn("file-tree-label", "opacity-60", "opacity"),
-      );
-      expect(partCascaded(copy, "color")).toBe(
-        colour("file-tree-label", "text-muted-foreground"),
-      );
-    } finally {
-      fireDrag("dragEnd", item("bundle.zip, Ignored"), data);
-    }
   });
 
   it("keeps a dragged row's status colour in the drag image", () => {
@@ -266,8 +247,10 @@ describe("FileTree's look", () => {
     try {
       const copy = labelOf(data.image as Element);
       expect(copy.textContent).toBe("modified.ts");
-      expect(partCascaded(copy, "color")).toBe(
-        colour("file-tree-label", "text-warning-ink"),
+      expect(nameInk(copy)).toBe(stepped("--orz-warning-ink"));
+      // The row it left is quiet.
+      expect(nameInk(labelOf(item("modified.ts, Modified")))).toBe(
+        "var(--orz-muted-foreground)",
       );
     } finally {
       fireDrag("dragEnd", item("modified.ts, Modified"), data);
@@ -413,21 +396,25 @@ describe("FileTree's look", () => {
 
 describe("FileStatusMark's look", () => {
   const STATUSES: [FileRowStatus, string | undefined][] = [
-    ["added", "text-success-ink"],
-    ["modified", "text-warning-ink"],
-    ["deleted", "text-destructive-ink"],
-    ["renamed", "text-success-ink"],
-    ["untracked", "text-success-ink"],
+    ["added", "--orz-success-ink"],
+    ["modified", "--orz-warning-ink"],
+    ["deleted", "--orz-destructive-ink"],
+    ["renamed", "--orz-success-ink"],
+    ["untracked", "--orz-success-ink"],
     ["ignored", undefined],
     ["changes", undefined],
   ];
 
-  it.each(STATUSES)("draws %s in its colour", (status, classes) => {
+  it.each(STATUSES)("draws %s in its colour", (status, ink) => {
     const { container } = render(<FileStatusMark status={status} />);
     const mark = markOf(container);
     expect(readPart(mark, "file-status-mark")?.status).toBe(status);
-    expect(partCascaded(mark, "color")).toBe(
-      classes && colour("file-status-mark", classes),
+    expect(partCascaded(mark, "--orz-file-status-ink")).toBe(
+      ink && `var(${ink})`,
+    );
+    // Taken toward the words' ink by the row it is in, and by none outside a tree.
+    expect(partCascaded(mark, "color")).toContain(
+      "var(--orz-file-status-step, 0%)",
     );
   });
 
@@ -450,7 +437,7 @@ describe("FileStatusMark's look", () => {
       );
   });
 
-  it("draws a folder holding changes as a muted dot", () => {
+  it("draws a folder holding changes as a small muted square", () => {
     const { container } = render(<FileStatusMark status="changes" />);
     const dot = container.querySelector(
       "[data-slot=file-tree-status-dot]",

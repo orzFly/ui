@@ -13,9 +13,9 @@ import {
 } from "./responsive.ts";
 
 /**
- * The side a `Window` is docked against, which draws no edge or rounding
- * there; `"fill"` when it fills the space it is docked in, `"none"` when it
- * floats.
+ * The side a `Window` is docked against, which has no round corner
+ * there; `"fill"` when it fills the space it is docked in, which has neither
+ * lip nor shade, `"none"` when it floats.
  */
 type WindowDocked = "top" | "bottom" | "start" | "end" | "fill" | "none";
 
@@ -37,7 +37,9 @@ function dockedSteps(docked: PaneResponsive<WindowDocked>) {
 
 /**
  * A window of the app's own that floats over the rest (a composer docked in
- * a corner). With `asChild` it is the caller's element.
+ * a corner): a block in a groove, whose lip is the window's border. An app that lays blocks of its own
+ * in it takes the lip away and shows the groove through (`border-0 bg-none`). With `asChild` it is
+ * the caller's element.
  */
 function Window({
   docked = "none",

@@ -38,11 +38,11 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   beside a figure `Sparkline`). A `Toolbar`, a `TabNav` or a `Breadcrumb` moves what
   does not fit into its `⋯` (a `Breadcrumb` into its `…`) in the order you give it: never hide a
   command, a section or a level at a breakpoint by hand.
-- Regions are tiled: an app's panes in a `PaneGroup`, a page's modules in a `ModuleGrid`, each
-  square and meeting its neighbour on one hairline the group or grid draws. Set no gap, margin,
-  corner or shadow between or round them; a pane's `edge` in a group rules off only the phone's
+- An app's panes are tiled in a `PaneGroup`, square and meeting on one hairline the group draws; a
+  page's modules stand in a `ModuleGrid`, one groove with the room between them. Set no gap, margin,
+  corner or shadow between or round either; a pane's `edge` in a group rules off only the phone's
   one sheet, and a `Masthead` heads the window. A `NavList`, a `Board` and a `Table` keep their own
-  room from the edges of the pane they fill, so pad none of them at its sides. A `Card` stands on the page's ground, in a
+  room from the edges of the pane they fill, so pad none of them at its sides. A `Card` stands on the page's ground, or in a
   `ModuleGrid`, never on another card, a pane or a dialog. Inside those go rows (`List`,
   `Table`), links as tiles (`LinkCard variant="tile"`) and blocks in frames; a `LinkCard` drawn
   as a card is for the ground (Surfaces). A `Board` fills a pane, and its cards are blocks lying
@@ -50,6 +50,12 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   (`folded`). Tabs that are one block
   among others are `Tabs variant="framed"`; tabs that switch everything a pane shows are
   `Tabs variant="pane"` under its header, never a framed set filling the pane.
+- Mark the open row, never draw it: `ListItem`'s `current`, a `TableRow`'s `aria-current="true"`. Where
+  what it opened stands beside the rows, write `beside` on the `List` or the `Table`, with the breakpoint it
+  does from (`beside="md"`), and the row points at it; leave it out where the item covers the page.
+  What scrolls such a list pads it 12px at each side, for the point. A list whose rows hold several parts is
+  `framed`, and lists that are one, a mailbox's days, go in a `ListSet`, which takes their `selection`.
+  Keep the open row mounted in a list that mounts only the rows in view (Composition).
 - A block of content in a card, a pane or a document (a code sample, a file, a diagram, a log)
   comes framed from its renderer: `Markdown`, `FenceFrame`, `attachmentCard`. A block of your
   own is a `ContentFrame` under a `ContentHeader`, inside a `ContentCollapse`, and its commands

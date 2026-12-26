@@ -7,12 +7,17 @@
    The status lane's mark is a letter in the UI's smallest text, semibold, its figures one width,
    centred in its lane: added, renamed and untracked in the success colour, modified in the
    warning's, deleted in the destructive's; ignored draws nothing, and a folder holding changes a
-   round dot in the muted colour. Each status is the mark's own class
+   small square in the muted colour, a dot badge's. Each status is the mark's own class
    (`orz-file-status-mark--status-*`), as its `status` prop picks it.
 
+   A status's ink is made for the page and a block, and reads on no other fill in every palette, so a
+   row that has one takes the letter and the name toward the words' ink by as much as it has to
+   (`--orz-file-status-step`, set on the row; test/file-tree-contrast.test.ts): some of the way under the
+   pointer, most of it picked, and all of it where a drop would land and picked under the pointer.
+
    In a row, a merged row's folders are parted by a slash as muted as the words are. An
-   ignored file's icon is muted and faded to 60%, as every row is drawn muted, so an ignored one
-   fades further; on the current row it is not, the place outranking the status. That rule is
+   ignored file is quiet, which its neighbours, a step nearer the ink, are not, and its icon is faded; on
+   the current row neither, the place outranking the status. That rule is
    this look's own, in orz.default, so the tree's fade of a cut or dragged row's icons, a rule of
    the tree's in orz.context, still wins over it, as it did by weight.
 
@@ -22,15 +27,15 @@
      status its item carries (`orz-file-tree-item`, on a TreeItem, with `data-file-status`: worked
      out from the paths, an ignored folder passing it down and a folder holding a change taking
      `changes`, so an attribute rather than a class; not `data-status`, which a router's link
-     drawn as the item may write over, as TanStack Router's does on an active one): the mark's colour, and an ignored name muted
-     and faded to 60%. The current row's name goes back to the tree's own colour, the place
+     drawn as the item may write over, as TanStack Router's does on an active one): the mark's colour, and an ignored name
+     muted. The current row's name goes back to the tree's own colour, the place
      outranking the status; its mark keeps the status's. The item says it is current
      (`data-current`), as its row does, since a pinned copy of the row and the drag image's copy
      of the item carry it too, and the drag image holds the item alone, without its row. A
      deleted name is struck through, on the current row too. The `:not([data-current])` sits in
      `:where()`, so each status's rule weighs what the fade below it does.
-   - The tree fades a cut or dragged row's name to half (tree.css). This look's ignored fade,
-     drawn a layer up, would hold the name at 60%, so the fade is written again here, after the
+   - The tree quiets a cut or dragged row's name (tree.css). This look's colours, drawn a layer up, would
+     hold the name in its status's, so it is written again here, after the
      statuses and at their weight. The row is named plainly, never in `:where()`, so the
      state-shadow inventory reads it as the tree's state written back. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
@@ -39,22 +44,27 @@
 
 @layer orz.default {
   .orz-file-status-mark {
+    color: color-mix(
+      in oklab,
+      var(--orz-file-status-ink, var(--orz-muted-foreground)),
+      var(--orz-foreground) var(--orz-file-status-step, 0%)
+    );
     @apply flex items-center justify-center text-ui-xs font-semibold tabular-nums;
   }
   .orz-file-status-mark--status-added,
   .orz-file-status-mark--status-renamed,
   .orz-file-status-mark--status-untracked {
-    @apply text-success-ink;
+    --orz-file-status-ink: var(--orz-success-ink);
   }
   .orz-file-status-mark--status-modified {
-    @apply text-warning-ink;
+    --orz-file-status-ink: var(--orz-warning-ink);
   }
   .orz-file-status-mark--status-deleted {
-    @apply text-destructive-ink;
+    --orz-file-status-ink: var(--orz-destructive-ink);
   }
 
   .orz-file-tree-status-dot {
-    @apply rounded-full bg-muted-foreground;
+    @apply rounded-[2px] bg-muted-foreground;
   }
 
   .orz-file-tree-separator {
@@ -63,36 +73,70 @@
 
   .orz-file-tree-item[data-file-status="ignored"]:not([data-current])
     > .orz-file-tree-icon {
-    @apply text-muted-foreground opacity-60;
+    @apply text-muted-foreground opacity-75;
   }
 }
 
 @layer orz.context {
+  /* The row's state, for the name and the letter in it. Later wins. */
+  @media (hover: hover) {
+    .orz-tree-row:hover {
+      --orz-file-status-step: 35%;
+    }
+  }
+  .orz-tree-row[data-current] {
+    --orz-file-status-step: 0%;
+  }
+  .orz-tree-row[data-selected] {
+    --orz-file-status-step: 65%;
+  }
+  @media (hover: hover) {
+    .orz-tree-row[data-selected]:hover {
+      --orz-file-status-step: 100%;
+    }
+  }
+  .orz-tree-row[data-drop-target],
+  .orz-tree-row[data-drop-inside] {
+    --orz-file-status-step: 100%;
+  }
+
   .orz-file-tree-item[data-file-status="added"]:where(:not([data-current]))
     > .orz-file-tree-label,
   .orz-file-tree-item[data-file-status="renamed"]:where(:not([data-current]))
     > .orz-file-tree-label,
   .orz-file-tree-item[data-file-status="untracked"]:where(:not([data-current]))
     > .orz-file-tree-label {
-    @apply text-success-ink;
+    color: color-mix(
+      in oklab,
+      var(--orz-success-ink),
+      var(--orz-foreground) var(--orz-file-status-step, 0%)
+    );
   }
   .orz-file-tree-item[data-file-status="modified"]:where(:not([data-current]))
     > .orz-file-tree-label {
-    @apply text-warning-ink;
+    color: color-mix(
+      in oklab,
+      var(--orz-warning-ink),
+      var(--orz-foreground) var(--orz-file-status-step, 0%)
+    );
   }
   .orz-file-tree-item[data-file-status="deleted"]:where(:not([data-current]))
     > .orz-file-tree-label {
-    @apply text-destructive-ink;
+    color: color-mix(
+      in oklab,
+      var(--orz-destructive-ink),
+      var(--orz-foreground) var(--orz-file-status-step, 0%)
+    );
   }
   .orz-file-tree-item[data-file-status="ignored"]:where(:not([data-current]))
     > .orz-file-tree-label {
-    @apply text-muted-foreground opacity-60;
+    @apply text-muted-foreground;
   }
   .orz-file-tree-item[data-file-status="deleted"] > .orz-file-tree-label {
-    @apply line-through;
+    @apply line-through decoration-1;
   }
   .orz-tree-row[data-cut] .orz-file-tree-label,
   .orz-tree-row[data-dragging] .orz-file-tree-label {
-    @apply opacity-50;
+    @apply text-muted-foreground;
   }
 }

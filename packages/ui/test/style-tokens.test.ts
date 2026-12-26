@@ -54,6 +54,112 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "a tag's 7px dot is too small for any corner a token names",
   },
   {
+    file: "ui/src/css/file-tree.css",
+    utility: "rounded-[2px]",
+    reason: "a folder's 6px mark is too small for any corner a token names",
+  },
+  {
+    file: "ui/src/css/link-card.css",
+    utility:
+      "box-shadow: var(--orz-link-card-rim), var(--orz-link-card-shadow)",
+    reason:
+      "the open card's rim laid over whichever of the theme's shadows the card has",
+  },
+  {
+    file: "ui/src/css/link-card.css",
+    utility: "rounded-t-[2px]",
+    reason: "a hair's corner, where two rows of a run meet",
+  },
+  {
+    file: "ui/src/css/link-card.css",
+    utility: "rounded-b-[2px]",
+    reason: "a hair's corner, where two rows of a run meet",
+  },
+  {
+    file: "ui/src/css/list.css",
+    utility:
+      "border-radius: var(--orz-list-head) var(--orz-list-head) var(--orz-list-foot) var(--orz-list-foot)",
+    reason:
+      "the corners a row's place in its run gives it, each a token's or a hair's",
+  },
+  {
+    file: "ui/src/css/list.css",
+    utility:
+      "border-radius: var(--orz-list-head) var(--orz-list-foot) var(--orz-list-foot) var(--orz-list-head)",
+    reason: "the same across the page",
+  },
+  {
+    file: "ui/src/css/list.css",
+    utility:
+      "border-radius: var(--orz-list-foot) var(--orz-list-head) var(--orz-list-head) var(--orz-list-foot)",
+    reason: "the same across the page, right to left",
+  },
+  {
+    file: "ui/src/css/list.css",
+    utility: "box-shadow: var(--orz-list-picked-edge)",
+    reason: "an edge a pixel wide, in no light, that takes no room",
+  },
+  {
+    file: "ui/src/css/list.css",
+    utility: "box-shadow: var(--orz-list-open-light)",
+    reason: "one of the theme's, by whether the row stands in a groove",
+  },
+  {
+    file: "ui/src/css/list.css",
+    utility:
+      "box-shadow: 0 calc(-1 * var(--orz-list-space)) 0 var(--orz-color-chosen)",
+    reason: "fills the room between two picked rows, in no light",
+  },
+  {
+    file: "ui/src/css/list.css",
+    utility:
+      "box-shadow: calc(-1 * var(--orz-list-space)) 0 0 var(--orz-color-chosen)",
+    reason: "the same across the page",
+  },
+  {
+    file: "ui/src/css/preview-card.css",
+    utility: "box-shadow: var(--orz-preview-card-light)",
+    reason: "one of the theme's, by whether the pointer is on the card",
+  },
+  {
+    file: "ui/src/css/reorder.css",
+    utility: "rounded-[2px]",
+    reason: "a hair's corner, where two rows of a run meet",
+  },
+  {
+    file: "ui/src/css/table.css",
+    utility: "rounded-(--orz-table-corner)",
+    reason:
+      "the surface's corner and the lip round it, or none where the groove fills a pane",
+  },
+  {
+    file: "ui/src/css/table.css",
+    utility: "box-shadow: 0 0 0 1px var(--orz-color-card-edge)",
+    reason: "an edge a pixel wide, in no light, that takes no room",
+  },
+  {
+    file: "ui/src/css/table.css",
+    utility: "box-shadow: var(--orz-spacing-lip) 0 0 var(--orz-table-row)",
+    reason: "the open row's own colour over the groove's wall, in no light",
+  },
+  {
+    file: "ui/src/css/table.css",
+    utility:
+      "box-shadow: calc(-1 * var(--orz-spacing-lip)) 0 0 var(--orz-table-row)",
+    reason: "the same, right to left",
+  },
+  {
+    file: "ui/src/css/tree.css",
+    utility:
+      "border-radius: var(--orz-tree-top) var(--orz-tree-top) var(--orz-tree-foot) var(--orz-tree-foot)",
+    reason: "the corners a row's place in a patch gives it, a token's or none",
+  },
+  {
+    file: "ui/src/css/tree.css",
+    utility: "rounded-[2px]",
+    reason: "the stake a drop lays down is 8px tall",
+  },
+  {
     file: "ui/src/css/avatar.base.css",
     utility: "width: 2.5rem",
     reason: "an avatar's sizes are its picture's, not a control's",

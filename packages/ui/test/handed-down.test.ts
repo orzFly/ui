@@ -49,6 +49,8 @@ it("holds what the lint asks of a skin to what the looks do themselves", () => {
       .flatMap(({ on }) => on)
       .filter((on) => !asked.some((each) => each.startsWith(on))),
   ).toEqual([
+    // A card's content is a block only in an intent, and none where a card lies alone in it.
+    ".orz-card--intent-* .orz-card-content",
     // Handed down where the look paints no `background`: what sonner and the terminal paint from
     // variables of their own. A save bar has a fill only while it sticks, which the lint takes for a
     // moment's.
@@ -71,11 +73,14 @@ it("names the part a token is set on, with the value it is set for", () => {
       "--orz-background --orz-accent --orz-accent-foreground --orz-color-groove",
     ],
   ]);
-  // A card's intent hands its own wash down too, which the card's own row says already.
+  // A card's intent hands its floor down too, which the card's own row says already.
   expect(of("card")).toEqual([
-    [".orz-card", "--orz-background"],
     [
-      ".orz-card--intent-*, .orz-card--intent-* .orz-card-header, .orz-card--intent-* .orz-card-footer",
+      ".orz-card, .orz-module-grid, .orz-card--intent-* .orz-card-content",
+      "--orz-background",
+    ],
+    [
+      ".orz-card--intent-* .orz-card-header, .orz-card--intent-* .orz-card-footer",
       "--orz-muted-foreground",
     ],
   ]);

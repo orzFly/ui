@@ -15,7 +15,8 @@
    apart from the rows and the indent from the guides.
 
    The pinned rows are stuck to the scroller's top over the rows, taking no room; each pin is a
-   row tall across the tree, placed down by its inline top. A guide stands in its row from top to
+   row tall across the tree, placed down by its inline top. A row and a heading are what a drop's marks
+   are placed on (tree.css). A guide stands in its row from top to
    foot at its inline place and takes no press. A row, and the item in it, are each a line of
    their parts, here though a part's display is the look's elsewhere: a row of a virtual tree
    cannot grow, so in the flow its toggle, its item and its ⋯ stood one under another over the
@@ -83,6 +84,7 @@
     );
   }
   .orz-tree-heading {
+    position: relative;
     min-height: var(--orz-tree-row);
     padding-left: calc(var(--orz-tree-inset) + var(--orz-tree-toggle));
   }

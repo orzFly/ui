@@ -81,8 +81,8 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 /**
- * The current row, whose details are open, is `aria-current`; picked rows tick their box and take
- * `data-state="selected"`.
+ * The open row, whose details are shown, is `aria-current`: it stands up from the rest, which step
+ * back from it. Picked rows tick their box and take `data-state="selected"`.
  */
 export const CurrentAndSelected: Story = {
   render: (args) => (
@@ -188,8 +188,43 @@ const MANY = Array.from({ length: 40 }, (_, i) => ({
 }));
 
 /**
- * `fill`, as a table filling an app's pane beside the details of its open row: it takes its box's
- * height and scrolls inside it, under a header that stays at the top.
+ * `beside`: what a row opens stands at the end of the table, so the open row runs out of the groove
+ * and points at it, always or from a breakpoint up. The table keeps the room for the point.
+ */
+export const Beside: Story = {
+  args: { beside: true },
+  argTypes: {
+    beside: {
+      control: "inline-radio",
+      options: [false, true, "sm", "md", "lg", "xl"],
+    },
+  },
+  render: (args) => (
+    <Table {...args}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Package</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {ROWS.map((row, i) => (
+          <TableRow key={row.name} aria-current={i === 1 ? "true" : undefined}>
+            <TableCell>
+              <TableRowLink href={`#${row.name}`}>{row.name}</TableRowLink>
+            </TableCell>
+            <TableCell>{row.status}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+};
+
+/**
+ * `fill`, as a table filling an app's pane: it takes its box's
+ * height and scrolls inside it, under a header that stays at the top. With `beside` it stands in from
+ * the pane's edges by a step, or its open row would have nowhere to point.
  */
 export const Fill: Story = {
   args: { fill: true },
@@ -636,6 +671,94 @@ const MATRIX_FILL = Array.from(
   { length: 12 },
   (_, i) => `Fill package ${String(i + 1).padStart(2, "0")}`,
 );
+
+const TOGETHER = [
+  ["Rest", {}],
+  ["Picked", { "data-state": "selected" }],
+  ["Open", { "aria-current": "true" }],
+  ["Open, picked", { "aria-current": "true", "data-state": "selected" }],
+] as const;
+
+/**
+ * Open is a shape and a ground, picked a colour: each alone and both, in a table whose open row points
+ * and in one whose does not, with a status in the row's end; then a filling one that points, scrolled
+ * so its open row runs half under its head.
+ */
+export const States: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid grid-cols-2 items-start gap-6">
+      {[true, false].map((beside) => (
+        <Table
+          {...args}
+          key={String(beside)}
+          beside={beside}
+          aria-label={beside ? "Beside the item" : "With no item beside it"}
+        >
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-8">
+                <Checkbox aria-label="Select all" checked="indeterminate" />
+              </TableHead>
+              <TableHead>State</TableHead>
+              <TableHead>Updated</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {TOGETHER.map(([state, flags], i) => (
+              <TableRow key={state} {...flags}>
+                <TableCell>
+                  <Checkbox
+                    aria-label={`Select ${state.toLowerCase()}`}
+                    checked={"data-state" in flags}
+                  />
+                </TableCell>
+                <TableCell>
+                  <TableRowLink href={`#${i}`}>{state}</TableRowLink>
+                </TableCell>
+                <TableCell className="text-muted-foreground">Oct 27</TableCell>
+                <TableCell>
+                  <Badge variant={i % 2 === 0 ? "destructive" : "success"}>
+                    {i % 2 === 0 ? "Failed" : "Live"}
+                  </Badge>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ))}
+      <div className="col-span-2 h-60">
+        <Table {...args} fill beside aria-label="Filling and beside">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Package</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {MANY.map((row, i) => (
+              <TableRow
+                key={row.name}
+                aria-current={i === 6 ? "true" : undefined}
+                data-state={i === 8 || i === 9 ? "selected" : undefined}
+              >
+                <TableCell>{row.name}</TableCell>
+                <TableCell>{row.status}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole("table", {
+      name: "Filling and beside",
+    });
+    table.parentElement?.scrollTo({ top: 5 * 31 });
+  },
+};
 
 /**
  * Every variant and every state a table draws, each element under a name of its own, so a

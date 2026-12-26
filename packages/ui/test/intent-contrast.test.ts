@@ -226,7 +226,7 @@ describe("intent and tint looks", () => {
   // A frame's and a card's intent draw from `--orz-intent`, which they set
   // themselves, by the primary's own mixes: what the tint rows measure
   // measures them too, and the wash is the tint at its own share.
-  it("draw a card's intent by the tint's mixes, in the status colour, and a frame's in its groove", () => {
+  it("draw a card's intent and a frame's in their groove, in the status colour", () => {
     const own = (name: string) =>
       token(name).replaceAll("--orz-primary", "--orz-intent");
     expect(token("intent-tint")).toBe(own("tint"));
@@ -244,9 +244,10 @@ describe("intent and tint looks", () => {
       const frame = surfaceOf("frame", intent);
       const sample = surfaceOf("frame", intent, true);
       for (const [part, el, fill] of [
-        ["card", card, "bg-intent-wash"],
-        // The colour is in the groove round a frame, or the whole of an inset one; the block a
-        // raised one holds keeps the card's (test/groove-contrast.test.ts measures the floor).
+        // The colour is in the groove: a card's floor, what is round a frame, or the whole of an
+        // inset one. The block either holds keeps the card's (test/groove-contrast.test.ts measures
+        // the floor).
+        ["card", card, "bg-(--orz-groove-tint)"],
         ["frame", frame, "bg-card"],
         ["frame", sample, "bg-(--orz-frame-floor)"],
       ] as const) {
@@ -257,18 +258,16 @@ describe("intent and tint looks", () => {
           drawn(part, fill, "background-color"),
         );
       }
-      // Quiet words on a card's wash are the raised ink. A frame's stand on the card or on the
-      // groove's tint, which the plain one is held on.
-      expect(partCascaded(card, "--orz-muted-foreground"), status).toBe(
-        "var(--orz-muted-foreground-raised)",
-      );
+      // Quiet words stand on the block or on the groove's tint, which the plain ink is held on.
+      expect(
+        partCascaded(card, "--orz-muted-foreground"),
+        status,
+      ).toBeUndefined();
       for (const el of [frame, sample])
         expect(partCascaded(el, "--orz-frame-floor"), status).toBe(
           "var(--orz-groove-tint)",
         );
-      expect(partCascaded(header, "background-color"), status).toBe(
-        drawn("card-header", "bg-intent-tint", "background-color"),
-      );
+      expect(partCascaded(header, "background-color"), status).toBeUndefined();
       // Words a caller writes in quiet ink on a lid or a header read in the
       // ink instead, which these rows measure on the tint.
       expect(partCascaded(header, "--orz-muted-foreground"), status).toBe(

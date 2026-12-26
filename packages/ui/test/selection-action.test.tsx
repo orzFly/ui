@@ -192,9 +192,15 @@ describe("SelectionAction", () => {
         drawn("selection-action", "-translate-x-full", property),
       );
     expect(partCascaded(box, "bottom")).toBeUndefined();
-    // Each action floats as an overlay does, and keeps its own width.
-    expect(partCascaded(button, "box-shadow")).toBe(
-      drawn("selection-action", "shadow-overlay", "box-shadow"),
+    // One float holds every action, each of which keeps its own look and width.
+    expect(partCascaded(box, "--tw-shadow")).toBe(
+      drawn("selection-action", "shadow-overlay", "--tw-shadow"),
+    );
+    expect(partCascaded(box, "background-color")).toBe(
+      drawn("selection-action", "bg-popover", "background-color"),
+    );
+    expect(partCascaded(button, "--tw-shadow")).not.toBe(
+      partCascaded(box, "--tw-shadow"),
     );
     expect(partCascaded(button, "flex")).toBeUndefined();
   });

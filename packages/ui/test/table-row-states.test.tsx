@@ -10,11 +10,12 @@ import {
   TableRow,
 } from "../src/components/table.tsx";
 import { readPart } from "../src/names/index.ts";
-import { drawn, partCascaded } from "./part-css.ts";
+import { partCascaded } from "./part-css.ts";
+import { drawnAs } from "./row-look.ts";
 
 // A table's rows are blocks in its groove, and a row's cells paint it, as a row's own background is
-// not cut to its corners: what a row is, is properties of the row its cells read. Current is a ring
-// and selected a fill, so one row can wear both.
+// not cut to its corners: what a row is, is properties of the row its cells read. The open row is a
+// ground and a shape, a selected one a colour, so one row can wear both.
 
 type RowProps = React.ComponentProps<typeof TableRow>;
 
@@ -37,15 +38,20 @@ function row(props: RowProps = {}, { prose = false } = {}) {
 
 const SELECTED = { "data-state": "selected" } as RowProps;
 const CURRENT = { "aria-current": "true" } as RowProps;
-const RING = { pseudo: "::after" } as const;
+/** The layer over a row that carries its light, or its edge. */
+const OVER = { pseudo: "::after" } as const;
 
 /** What a row's cells paint it. */
-const fill = (tr: Element, looks = {}) =>
-  partCascaded(tr, "--orz-table-row", looks);
+const fill = (tr: Element, looks = {}) => drawnAs(tr, "--orz-table-row", looks);
 
 const REST = "var(--orz-card)";
 const WASHED = "var(--orz-color-card-hover)";
 const CHOSEN = "var(--orz-color-chosen)";
+/** The groove's floor with a share of the block's colour in it, and the selection's. */
+const BACK = /var\(--orz-card\) 34%,\s*var\(--orz-color-groove\)/;
+const BACK_WASHED = /var\(--orz-card\) 62%,\s*var\(--orz-color-groove\)/;
+const BACK_CHOSEN = /var\(--orz-selection\) 82%,\s*var\(--orz-card\)/;
+const OPEN_CHOSEN = /var\(--orz-selection\) 50%,\s*var\(--orz-popover\)/;
 
 describe("a table row's states", () => {
   it("is painted on its cells, each the row's one fill, light and corners", () => {
@@ -68,30 +74,100 @@ describe("a table row's states", () => {
     );
   });
 
-  it("fills a selected row, rings the current one, and draws both on a row that is both", () => {
+  it("fills a selected row, stands the open one up, and draws both on a row that is both", () => {
     const picked = row(SELECTED);
     const current = row(CURRENT);
     const both = row({ ...SELECTED, ...CURRENT });
     // Under the pointer too.
     for (const looks of [{}, { hover: true }]) {
       expect(fill(picked.tr, looks)).toBe(CHOSEN);
-      expect(fill(both.tr, looks)).toBe(CHOSEN);
+      expect(fill(current.tr, looks)).toBe(REST);
+      expect(fill(current.tr, { ...looks, dark: true })).toBe(
+        "var(--orz-popover)",
+      );
+      expect(fill(both.tr, looks)).toMatch(OPEN_CHOSEN);
     }
-    expect(fill(current.tr)).toBe(REST);
     for (const { tr } of [current, both]) {
       expect(readPart(tr, "table-row")).toEqual({});
-      expect(partCascaded(tr, "border-top-width", RING)).toBe(
-        drawn("table-row", "border-2", "border-top-width"),
-      );
-      expect(partCascaded(tr, "border-top-color", RING)).toBe(
-        drawn("table-row", "border-current-ring", "border-top-color"),
+      expect(partCascaded(tr, "box-shadow", OVER)).toBe(
+        "var(--orz-shadow-raised-hover)",
       );
       // It takes no pointer, and lies over the rows round it whole.
-      expect(partCascaded(tr, "pointer-events", RING)).toBe("none");
+      expect(partCascaded(tr, "pointer-events", OVER)).toBe("none");
       expect(partCascaded(tr, "position")).toBe("relative");
       expect(partCascaded(tr, "z-index")).toBe("1");
+      // A ring is the keyboard's place, and never this.
+      expect(partCascaded(tr, "border-top-width", OVER)).toBeUndefined();
     }
-    expect(partCascaded(picked.tr, "content", RING)).toBeUndefined();
+    // A picked one's edge lies on it the same way.
+    expect(partCascaded(picked.tr, "position")).toBe("relative");
+    expect(partCascaded(picked.tr, "box-shadow", OVER)).toBe(
+      "0 0 0 1px var(--orz-color-card-edge)",
+    );
+  });
+
+  it("steps the others back while one is open, and in no table of a cell", () => {
+    const { container } = render(
+      <Table>
+        <TableBody>
+          <TableRow {...CURRENT}>
+            <TableCell>Open</TableCell>
+          </TableRow>
+          <TableRow data-testid="rest">
+            <TableCell>
+              <Table>
+                <TableBody>
+                  <TableRow data-testid="in-a-cell">
+                    <TableCell>Rest</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </TableCell>
+          </TableRow>
+          <TableRow data-testid="picked" {...SELECTED}>
+            <TableCell>Picked</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    const at = (id: string) =>
+      container.querySelector(`[data-testid="${id}"]`) as Element;
+    expect(fill(at("rest"))).toMatch(BACK);
+    expect(fill(at("rest"), { hover: true })).toMatch(BACK_WASHED);
+    expect(fill(at("picked"))).toMatch(BACK_CHOSEN);
+    expect(fill(at("in-a-cell"))).toBe(REST);
+  });
+
+  it("changes nothing that places the rows round an open one", () => {
+    const rowsOf = (open: number) => [
+      ...render(
+        <Table>
+          <TableBody>
+            {[0, 1, 2].map((i) => (
+              <TableRow key={i} {...(i === open ? CURRENT : {})}>
+                <TableCell>Row</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>,
+      ).container.querySelectorAll("tr"),
+    ];
+    const shut = rowsOf(-1);
+    for (const at of [0, 1, 2])
+      for (const [i, tr] of rowsOf(at).entries())
+        for (const [el, was, properties] of [
+          [tr, shut[i], ["--orz-radius-row-top", "--orz-radius-row-end"]],
+          [
+            tr.cells[0],
+            shut[i]?.cells[0],
+            ["height", "padding-top", "padding-left", "border-width"],
+          ],
+        ] as const)
+          for (const property of properties)
+            expect(
+              partCascaded(el as Element, property),
+              `${at} ${i} ${property}`,
+            ).toBe(partCascaded(was as Element, property));
   });
 
   it("washes a row under the pointer and one that holds an open menu", () => {

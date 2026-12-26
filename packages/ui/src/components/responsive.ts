@@ -26,4 +26,22 @@ function steps<T extends string>(
   });
 }
 
-export { BREAKPOINTS, type PaneBreakpoint, type PaneResponsive, steps };
+/**
+ * Whether what a row opens stands beside the list or the table the row is in: always, or from a
+ * breakpoint up, where the two are panes side by side there and one at a time below it.
+ */
+type Beside = boolean | Exclude<PaneBreakpoint, "initial">;
+
+/** The contract's value of `beside`, none where nothing stands there. */
+function besideFrom(beside: Beside) {
+  return beside === true ? "always" : beside || undefined;
+}
+
+export {
+  type Beside,
+  BREAKPOINTS,
+  besideFrom,
+  type PaneBreakpoint,
+  type PaneResponsive,
+  steps,
+};

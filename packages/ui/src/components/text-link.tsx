@@ -7,7 +7,8 @@ import type * as React from "react";
 import { partClass, slotOf } from "../names/index.ts";
 
 /**
- * A link inside a sentence, underlined and in the link colour. `asChild` renders a router's link.
+ * A link inside a sentence, in the primary's ink over a faint line, which gives way to a key round the
+ * words under the pointer. `asChild` renders a router's link.
  * A link that stands on its own line with a description is a `LinkCard`; one that acts rather than
  * goes somewhere is a `Button`.
  */

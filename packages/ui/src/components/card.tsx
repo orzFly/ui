@@ -16,9 +16,9 @@ function Card({
   size?: PartState<"card">["size"];
   /**
    * How the module stands: `success` finished as it should, `warning` wants
-   * the reader before it can go on, `danger` failed. Its edge, header and footer take the status
-   * colour and its body a wash of it; the title takes the colour's ink and
-   * must say the status, which the colour alone does not.
+   * the reader before it can go on, `danger` failed. The card is a groove in the status colour, its
+   * header and footer cut into the groove's two ends and its `CardContent` a block lying between them;
+   * the title takes the colour's ink and must say the status, which the colour alone does not.
    */
   intent?: SurfaceIntent;
 }) {
@@ -32,13 +32,13 @@ function Card({
 }
 
 /**
- * A region of modules, tiled: the cards it holds, link cards and a contact
- * sheet's frames among them, meet on a hairline, with no gap between them and
- * none round the region, which runs to the edges of the box it fills. One
+ * A region of modules: one groove the cards it holds stand in as blocks, link
+ * cards and a contact sheet's frames among them, a strip of its floor between
+ * two of them and round them all. One
  * column unless `className` sets the columns and spans. A `ModuleGrid` inside
- * another is a stack of its own cards on the same seams; what is not a card,
- * a title line, stands on the ground between them. Room a short stack leaves
- * under its cards is ground, not a box.
+ * another is a stack of its own cards on the same floor; what is not a card,
+ * a title line, is cut into the floor between them. Room a short stack leaves
+ * under its cards is the floor, not a box.
  */
 function ModuleGrid({
   className,
@@ -85,7 +85,7 @@ function ModuleMarker({
 }
 
 /**
- * The card's header, ruled off from the content: the module marker, then the
+ * The card's header, at its top: the module marker, then the
  * title and the action. It is at least `--orz-card-header-h` tall, which the
  * `Card` sets to a row: a taller header is set there, on the card. It is the
  * `card-header` container, which what it holds may query by its width.

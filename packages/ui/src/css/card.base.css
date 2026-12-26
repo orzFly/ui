@@ -7,7 +7,8 @@
    its width; the containment sizes it, so it stays with the look off.
 
    The auto margins place a part in the look's flex row and column: the action at the header's
-   end, and an intent card's footer at the card's foot. With the look off they hold wherever a
+   end, and an intent card's footer at the card's foot, under content that takes the height a grid row
+   stretches the card by. With the look off they hold wherever a
    skin lays the card out as a flex column and the header as a row.
 
    The clip is the look's: with it off, a card neither clips nor is a scroller. */
@@ -55,5 +56,13 @@
     )
     > .orz-card-footer {
     margin-top: auto;
+  }
+  :is(
+      .orz-card--intent-success,
+      .orz-card--intent-warning,
+      .orz-card--intent-danger
+    )
+    > .orz-card-content {
+    flex: 1 0 auto;
   }
 }

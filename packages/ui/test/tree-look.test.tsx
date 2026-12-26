@@ -99,14 +99,16 @@ describe("a Tree's rows", () => {
     },
   );
 
-  it("fade a cut row's name and icons, and leave the rest", () => {
+  it("quiet a cut row's name and fade its icons, and leave the rest", () => {
     tree({ onMove: vi.fn() });
     act(() => item("b").focus());
     fireEvent.keyDown(item("b"), { key: "x", ctrlKey: true });
     expect(rowOf("b").hasAttribute("data-cut")).toBe(true);
-    expect(partCascaded(labelOf("b"), "opacity")).toBe(".5");
+    expect(partCascaded(labelOf("b"), "color")).toBe(
+      "var(--orz-muted-foreground)",
+    );
     expect(partCascaded(screen.getByTestId("icon-b"), "opacity")).toBe(".5");
-    expect(partCascaded(labelOf("a1"), "opacity")).toBeUndefined();
+    expect(partCascaded(labelOf("a1"), "color")).toBeUndefined();
     expect(
       partCascaded(screen.getByTestId("icon-a1"), "opacity"),
     ).toBeUndefined();

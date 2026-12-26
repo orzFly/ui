@@ -1,19 +1,22 @@
-/* PreviewCard's default look: a link to another place whose look is the point, a picture of it
-   standing on the page's ground with its name under it. One wrapping row: the picture and the
+/* PreviewCard's default look: a picture of a place with its name under it. The picture is a block lying
+   in a groove, which mats it on every side by the lip; the name, its label and the description are words
+   on the page below. One wrapping row: the picture and the
    description each take a line of their own, and the name and its label share the one between,
    the label going under the name when the two do not fit. The picture's margin makes up the rest
    of its gap to the name.
 
-   The picture's frame is a card on the ground clipped to its corner, what it holds drawn at the
-   frame's width and its own proportions (preview-card.base.css), as a block, so no line's descent
-   shows under it. The link's own pseudo-element takes the pointer over the whole card, so the
-   card's hover is the link's: the picture's edge steps toward the words, as a link card's does,
-   and the name is underlined. The focus ring goes round the picture. The card's hover and its
+   What the picture holds is drawn at the groove's width and its own proportions (preview-card.base.css),
+   as a block, so no line's descent shows under it. The link's own pseudo-element takes the pointer over
+   the whole card, so the card's hover is the link's: the picture lifts, and the name is underlined. The
+   focus ring goes round the groove. The picture's light is a property of the groove, which the hover
+   changes: a rule of the hover's over any `img` in it would restyle every image under whatever the
+   pointer is on. The card's hover and its
    link's focus are read from the card's class, `:where()` round it, so they weigh as the part's
    own state would and each rule's subject is the part it draws. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-preview-card {
@@ -21,15 +24,16 @@
   }
 
   .orz-preview-card-picture {
-    @apply mb-1.5 basis-full overflow-clip rounded-surface border bg-card transition-[border-color] duration-100;
+    --orz-preview-card-light: var(--orz-shadow-raised);
+    @apply mb-1.5 basis-full overflow-clip rounded-surface contrast-edge bg-groove p-lip shadow-groove;
   }
 
   .orz-preview-card-title {
-    @apply m-0 border-b-0 pb-0 font-medium text-foreground text-ui;
+    @apply m-0 border-b-0 pb-0 font-semibold text-foreground text-ui;
   }
 
   .orz-preview-card-link {
-    @apply no-underline underline-offset-auto outline-none;
+    @apply no-underline decoration-1 underline-offset-3 outline-none;
   }
 
   .orz-preview-card-label {
@@ -42,7 +46,7 @@
 
   @media (hover: hover) {
     :where(.orz-preview-card):hover .orz-preview-card-picture {
-      @apply border-input;
+      --orz-preview-card-light: var(--orz-shadow-raised-hover);
     }
     :where(.orz-preview-card):hover .orz-preview-card-link {
       @apply underline;
@@ -56,6 +60,8 @@
 
 @layer orz.context {
   .orz-preview-card-picture img {
-    @apply block;
+    box-shadow: var(--orz-preview-card-light);
+    transition: box-shadow var(--orz-duration-state);
+    @apply block rounded-[calc(var(--orz-radius-surface)-var(--orz-spacing-lip))];
   }
 }

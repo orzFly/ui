@@ -19,8 +19,8 @@
    control (a box, a select, a button, a field, a link Button, a TableRowLink) is at least the
    touch spacing tall, so the hit areas of rows one above the other never meet, and a head holding
    a box or a radio is as tall; these come after the prose heights, which they win over at the
-   forced pointer's weight. The current row is what its ring is placed on (table.css), and stacks over
-   the rows round it, so the ring is whole; it weighs a class less (`:where()`), so a lifted row's
+   forced pointer's weight. The open row and a picked one are what their edge is placed on (table.css),
+   and the open one stacks over the rows round it, so its light is whole; it weighs a class less (`:where()`), so a lifted row's
    stacking (reorder.base.css) wins over it whichever file loads first.
 
    A TableRowLink is positioned, for its hit area: on touch a transparent ::after of the touch
@@ -84,6 +84,9 @@
     z-index: 2;
   }
 
+  :where(.orz-table-row)[data-state="selected"] {
+    position: relative;
+  }
   :where(.orz-table-row)[aria-current="true"] {
     position: relative;
     z-index: 1;

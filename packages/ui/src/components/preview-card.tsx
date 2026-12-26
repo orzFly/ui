@@ -23,8 +23,8 @@ function PreviewCard({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
- * The picture's frame, a card on the ground clipped to its corner; what it holds sets its height,
- * an `img` drawn at the frame's width and its own proportions. Hidden from assistive technology:
+ * The picture's mat, a groove in the ground the picture lies in as a block; what it holds sets its
+ * height, an `img` drawn at the groove's width and its own proportions. Hidden from assistive technology:
  * the name says where the link goes.
  */
 function PreviewCardPicture({

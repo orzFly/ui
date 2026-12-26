@@ -37,7 +37,7 @@ const type = (el: HTMLElement) =>
   );
 
 describe("the heading over a group of rows", () => {
-  it("is set alike in a menu, a FilterMenu, a select and a list", async () => {
+  it("is set alike in a menu, a FilterMenu and a select, and heavier in a list, which stands on no float", async () => {
     render(
       <>
         <DropdownMenu open>
@@ -78,15 +78,16 @@ describe("the heading over a group of rows", () => {
       </>,
     );
     await act(async () => {});
-    const [menu, ...rest] = [
-      "Menu group",
-      "Filter group",
-      "Select group",
-      "List group",
-    ].map((text) => type(screen.getByText(text)));
+    const [menu, ...rest] = ["Menu group", "Filter group", "Select group"].map(
+      (text) => type(screen.getByText(text)),
+    );
     expect(menu["font-weight"]).toBe(
       drawn("dropdown-menu-label", "font-normal", "font-weight"),
     );
     for (const each of rest) expect(each).toEqual(menu);
+    expect(type(screen.getByText("List group"))).toEqual({
+      ...menu,
+      "font-weight": drawn("list-label", "font-medium", "font-weight"),
+    });
   });
 });

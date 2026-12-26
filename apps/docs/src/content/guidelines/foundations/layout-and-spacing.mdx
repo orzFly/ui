@@ -42,7 +42,8 @@ everything:
 |---|---|---|
 | An icon and its label, inside a control | `gap-1.5` | 6px |
 | Controls that act together: a toolbar, a field and its button | `gap-2` | 8px |
-| Modules, and the panes of an app: between two, and round the region they fill | `ModuleGrid`, `PaneGroup` | none: they meet on one hairline |
+| The panes of an app: between two, and round the region they fill | `PaneGroup` | none: they meet on one hairline |
+| Modules: between two, and round them all | `ModuleGrid` | a strip of the groove they stand in |
 | A board's lanes, and round them | `Board` | 10px |
 | The rows of a form, the items of a list with padding of their own | `gap-4` | 16px |
 | Groups: a form's sections, a card's header and body | `gap-6` | 24px |
@@ -70,8 +71,8 @@ label, which `Button` does by itself.
 </DoDont>
 
 A long run of rows alike, a mailbox or a group of settings, is where space is not enough: each row
-holds several parts, and a hairline between the rows says which parts go together. A list's rows
-take it from `List`, a table's from `Table`, whose rows are blocks in one groove; a group of settings
+holds several parts, and an edge between the rows says which parts go together. A `Table`'s rows and a
+framed `List`'s are blocks in one groove, a hair of its floor between two of them; a group of settings
 puts a `Separator` between its rows.
 
 Groups that are not rows of one list take a `Separator` when space is not enough between them:
@@ -94,24 +95,24 @@ beside the `⋯` ([Toolbars](/guidelines/patterns/toolbars/)).
 
 ## Modules
 
-**A page of modules lays them out in a `ModuleGrid`, which tiles them: no gap between them and
-none round the region, which runs to the edges of its box, and one hairline where two meet; the
-page writes no spacing of its own between modules.** Each `Card` lies flat, its corners square here, the grid draws
-its rule as the seam, and the page's ground shows only where a stack runs short of its neighbour.
+**A page of modules lays them out in a `ModuleGrid`, one groove they stand in as blocks: the grid
+sets the room between two of them and round them all, and the
+page writes no spacing of its own between modules.** Its round corners are its cards' and the room
+round them, so the two stay concentric, and its floor shows where a stack runs short of its neighbour.
 
 <Example of={ModuleRegion} ground />
 
 Columns and spans go in the grid's `className` (`md:grid-cols-4`, `col-span-full`). An aside of
-stacked modules is a `ModuleGrid` inside the grid, which tiles its own cards on the same seams.
+stacked modules is a `ModuleGrid` inside the grid, which stands its own cards on the same floor.
 Modules in one row match heights; a stack keeps its modules at their own, and the room it leaves
-under them is ground, not a box. A title line set in the grid, a section's name, stands on the
-ground with padding of its own.
+under them is the floor, not a box. A title line set in the grid, a section's name, is cut into the
+floor with padding of its own.
 
 A reader that fills the height beside a rail gives the grid one row, `grid-rows-[minmax(0,1fr)]`,
 and lets the reader's body (`min-h-0 overflow-y-auto`) and the rail scroll on their own.
 
 Figures that read as one, such as the cells of a single stat strip, are cells ruled off inside one
-`Card`, never a row of cards: tiled, the two look alike, but one card is read as one thing and
+`Card`, never a row of cards: one card is read as one thing and
 holds one header.
 
 ## Panes and frames
@@ -190,7 +191,7 @@ control, a row or a tab, `rounded-chip`, a little less, for a chip, and `rounded
 `rounded-overlay`, a good deal more, for what holds them, a card, a dialog or a menu. **A box inside a
 rounded box takes the parent's corner less the room between the two**, so the curves stay concentric:
 `rounded-surface` with `p-lip` round blocks of `rounded-item` is that sum already. Regions that are tiled,
-panes in a `PaneGroup` and cards in a `ModuleGrid`, are square, but for the corner a pane turns
+the panes of a `PaneGroup`, are square, but for the corner a pane turns
 beside a sidebar.
 
 ## On each platform

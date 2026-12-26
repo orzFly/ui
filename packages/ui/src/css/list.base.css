@@ -1,8 +1,8 @@
-/* What a list keeps with its look turned off: a listbox's open row stacks over the rows round
-   it, so its fill and bar cover the rule or ring a neighbour draws at its edge, weighing a class
-   less (`:where()`) so a lifted row's stacking (reorder.base.css) wins over it whichever file
-   loads first; and on touch a row of a list down the page that is a control, or holds one, is the
-   touch spacing tall, so the targets of rows stacked stand that far apart and none shares a tap.
+/* What a list keeps with its look turned off: its open row stacks over the rows round it, so what it
+   draws past its own edge covers theirs, and the row the keyboard is on over that, so its ring is
+   whole; both weigh a class less (`:where()`) so a lifted row's stacking (reorder.base.css) wins over
+   them whichever file loads first. And on touch a row of a list down the page that is a control, or
+   holds one, is the touch spacing tall, so the targets of rows stacked stand that far apart and none shares a tap.
    That is how a finger reaches a row rather than how it looks, and an app's own skin needs it as
    much. Plain declarations, not @apply, every token read with its theme.css value as a fallback.
 
@@ -13,9 +13,17 @@
 @reference "../../theme.css";
 
 @layer orz.base {
-  :where(.orz-list-item--variant-listbox)[data-current] {
+  :where(.orz-list-item)[data-current] {
     position: relative;
     z-index: 1;
+  }
+  :where(.orz-list-item):is(
+    :focus-visible,
+    [data-highlighted],
+    :has(> a:focus-visible)
+  ) {
+    position: relative;
+    z-index: 2;
   }
 
   .orz-list-item--orientation-vertical:has(

@@ -314,12 +314,12 @@ describe("a component in a document", () => {
     expect(line(at('a[href="/b"]'))).toBeUndefined();
     expect(line(at('a[href="/c"]'))).toBeUndefined();
     expect(partCascaded(at('a[href="/d"]'), "text-underline-offset")).toBe(
-      "4px",
+      "3px",
     );
     expect(partCascaded(at("code"), "font-size")).toBe(".875em");
   });
 
-  it("underlines a chip that is a link or a button, but not one framed or inside a link", () => {
+  it("underlines a chip as it is anywhere, inside a link too, but not one framed", () => {
     const at = drawnIn(
       {
         link: <LinkChip href="/b">b</LinkChip>,
@@ -347,7 +347,7 @@ describe("a component in a document", () => {
     expect(line(at("button"))).toBe("underline");
     expect(line(at("button"), { hover: true })).toBe("underline");
     expect(line(at('a[href="/c"]'))).toBe("none");
-    expect(line(at("#chip"))).toBeUndefined();
+    expect(line(at("#chip"))).toBe("underline");
   });
 
   it("is a Table as it is anywhere, beside a table the text writes", () => {
@@ -808,7 +808,7 @@ describe("a component on a tag the document styles", () => {
     );
     const underlined = [
       ["/a", at('a[href="/a"] > span'), "auto"],
-      ["/b", at('a[href="/b"]'), "auto"],
+      ["/b", at('a[href="/b"]'), "3px"],
       ["/c", at('a[href="/c"]'), "3px"],
     ] as const;
     for (const [href, el, offset] of underlined) {

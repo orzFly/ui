@@ -1,6 +1,7 @@
 /* ModalPage's default look: the scrim dims the page behind, and the page in its column is the app's own background and words. From `md` up the column
-   leaves the scrim showing either side of the page and above it, and the page is a sheet risen
-   from the window's foot, its top corners rounded, ringed and shadowed; on a phone it is the
+   leaves the scrim showing either side of the page and above it, and the page is a sheet of paper risen
+   from the window's foot, in the page's own ground and not a float's, as it holds what any page does:
+   its two free corners are round and its shade is a float's; on a phone it is the
    window. Focused from the keyboard, the page draws its ring inside its edge, which the column
    would otherwise clip at the window's sides.
 
@@ -28,13 +29,13 @@
   }
 
   .orz-modal-page-content {
-    @apply bg-background text-foreground outline-none focus-visible:focus-ring-inset md:rounded-t-surface md:shadow-overlay md:ring-1 md:ring-border;
+    @apply bg-background text-foreground outline-none focus-visible:focus-ring-inset md:rounded-t-surface md:shadow-overlay md:forced-colors:border;
   }
 }
 
 @layer orz.context {
   .orz-modal-page-close {
-    @apply absolute top-1.5 right-2 z-31 touch:right-0;
+    @apply absolute top-2 right-2 z-31 touch:right-0;
     /* `touch:top-hit-field`, written out: the field's touch height it is worked out from is no
        variable an app's page is sure to have. */
     @variant touch {

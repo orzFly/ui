@@ -20,7 +20,12 @@ const windowOf = (props: ComponentProps<typeof Window>) =>
 
 const ROUND = drawn("window", "rounded-overlay", "border-top-left-radius");
 const SQUARE = drawn("window", "rounded-none", "border-top-left-radius");
-const EDGE = drawn("window", "border", "border-top-width");
+/** The lip of the groove round what it holds: the window's border, with the groove painted under it. */
+const EDGE = drawn(
+  "window",
+  "border-(length:--orz-spacing-lip)",
+  "border-top-width",
+);
 const NO_EDGE = drawn("window", "border-0", "border-top-width");
 
 /** Each side's edge and each corner's rounding at `width`. */
@@ -45,7 +50,7 @@ const FILLING = {
 };
 
 describe("Window", () => {
-  it("frames only a window, dropping the frame on the edge it is docked against", () => {
+  it("frames only a window, square on the side it is docked against, and bare where it fills its space", () => {
     const floating = windowOf({});
     for (const width of WIDTHS)
       expect(frameAt(floating, width), width).toEqual(FLOATING);
@@ -54,7 +59,7 @@ describe("Window", () => {
     expect(frameAt(docked, "sm")).toEqual(FILLING);
     for (const width of ["md", "lg", "xl"] as const)
       expect(frameAt(docked, width), width).toEqual({
-        edges: [EDGE, EDGE, NO_EDGE, EDGE],
+        edges: [EDGE, EDGE, EDGE, EDGE],
         corners: [ROUND, ROUND, SQUARE, SQUARE],
       });
     const pane = first(<Pane />);
@@ -68,17 +73,17 @@ describe("Window", () => {
     const moving = windowOf({ docked: { initial: "start", lg: "end" } });
     for (const width of [undefined, "sm", "md"] as const)
       expect(frameAt(moving, width), width).toEqual({
-        edges: [EDGE, EDGE, EDGE, NO_EDGE],
+        edges: [EDGE, EDGE, EDGE, EDGE],
         corners: [SQUARE, ROUND, ROUND, SQUARE],
       });
     for (const width of ["lg", "xl"] as const)
       expect(frameAt(moving, width), width).toEqual({
-        edges: [EDGE, NO_EDGE, EDGE, EDGE],
+        edges: [EDGE, EDGE, EDGE, EDGE],
         corners: [ROUND, SQUARE, SQUARE, ROUND],
       });
     const late = windowOf({ docked: { initial: "top", xl: "fill" } });
     expect(frameAt(late, "lg")).toEqual({
-      edges: [NO_EDGE, EDGE, EDGE, EDGE],
+      edges: [EDGE, EDGE, EDGE, EDGE],
       corners: [SQUARE, SQUARE, ROUND, ROUND],
     });
     expect(frameAt(late, "xl")).toEqual(FILLING);
@@ -93,10 +98,12 @@ describe("Window", () => {
 
   it("hands a window's fill down as the ground", () => {
     const window = windowOf({});
-    expect(partCascaded(window, "--orz-background")).toBe("var(--orz-popover)");
-    expect(partCascaded(window, "background-color")).toBe(
-      drawn("window", "bg-popover", "background-color"),
-    );
+    expect(partCascaded(window, "--orz-background")).toBe("var(--orz-card)");
+    // The block up to its lip, and the groove under the lip.
+    const fill = partCascaded(window, "background")?.replace(/\s+/g, " ");
+    expect(fill).toContain("var(--orz-card)");
+    expect(fill).toContain("padding-box");
+    expect(fill).toMatch(/var\(--orz-color-groove\) border-box$/);
     expect(partCascaded(first(<Pane />), "--orz-background")).toBeUndefined();
   });
 
@@ -109,14 +116,19 @@ describe("Window", () => {
 });
 
 describe("WindowTitleBar", () => {
-  it("rules itself off from the window it heads", () => {
+  it("is the groove at that end, and cuts the block's upper corners round", () => {
     const bar = first(<WindowTitleBar />);
-    expect(partCascaded(bar, "border-bottom-width")).toBe(
-      drawn("window-title-bar", "border-b", "border-bottom-width"),
+    expect(partCascaded(bar, "background-color")).toBe(
+      drawn("window-title-bar", "bg-groove", "background-color"),
     );
-    expect(partCascaded(bar, "border-color")).toBe(
-      drawn("window-title-bar", "border-border/60", "border-color"),
+    expect(partCascaded(bar, "--orz-background")).toBe(
+      "var(--orz-color-groove)",
     );
-    expect(partCascaded(bar, "border-top-width")).toBeUndefined();
+    expect(partCascaded(bar, "border-bottom-width")).toBeUndefined();
+    const CORNERS_CUT = { pseudo: "::before" } as const;
+    expect(partCascaded(bar, "top", CORNERS_CUT)).toBe("100%");
+    expect(partCascaded(bar, "pointer-events", CORNERS_CUT)).toBe("none");
+    // What the corners are placed on, with the look off as well.
+    expect(partCascaded(bar, "position")).toBe("relative");
   });
 });

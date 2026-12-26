@@ -77,28 +77,32 @@ describe("PreviewCard", () => {
       );
   });
 
-  it("steps the picture's edge toward the words and underlines the name under the pointer", () => {
+  it("lifts the picture and underlines the name under the pointer", () => {
     render(<Mail />);
     const card = screen.getByTestId("card");
     const picture = card.querySelector("[data-slot=preview-card-picture]");
     const link = screen.getByRole("link", { name: "Mail" });
     if (!picture) throw new Error("no picture");
-    expect(partCascaded(picture, "border-color", { hover: true })).toBe(
-      drawn("preview-card-picture", "border-input", "border-color"),
-    );
+    const light = (looks: object) =>
+      partCascaded(picture, "--orz-preview-card-light", looks);
+    expect(light({})).toBe("var(--orz-shadow-raised)");
+    expect(light({ hover: true })).toBe("var(--orz-shadow-raised-hover)");
     expect(partCascaded(link, "text-decoration-line", { hover: true })).toBe(
       drawn("preview-card-link", "underline", "text-decoration-line"),
     );
     // Neither on touch, where nothing hovers.
-    expect(
-      partCascaded(picture, "border-color", { hover: true, touch: true }),
-    ).toBeUndefined();
+    expect(light({ hover: true, touch: true })).toBe(
+      "var(--orz-shadow-raised)",
+    );
     expect(
       partCascaded(link, "text-decoration-line", { hover: true, touch: true }),
     ).toBe("none");
-    // The picture is drawn at the frame's width, its own proportions, as a block.
+    // The picture is drawn at the groove's width, its own proportions, as a block standing in it.
     const img = picture.querySelector("img");
     if (!img) throw new Error("no img");
+    expect(partCascaded(img, "box-shadow")).toBe(
+      "var(--orz-preview-card-light)",
+    );
     for (const [property, from] of [
       ["width", "w-full"],
       ["height", "h-auto"],

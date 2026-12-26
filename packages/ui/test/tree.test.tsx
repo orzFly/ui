@@ -1560,41 +1560,34 @@ describe("Tree, dragged", () => {
   // made the scroller of a tree that fits scroll by its half.
   it("draws a line only while a drop has one, and inside the row at the tree's top and bottom", () => {
     render(renderTree({ onMove: vi.fn(), expanded: OPEN }));
-    /** A row's line above it (`::before`) or below it (`::after`): its content and its edge. */
-    const line = (index: number, pseudo: "::before" | "::after") => {
-      const content = partCascaded(rowAt(index), "content", { pseudo });
-      return {
-        drawn:
-          content !== "none" &&
-          partCascaded(rowAt(index), "--tw-content", { pseudo }) !== "none",
-        edge: partCascaded(
-          rowAt(index),
-          pseudo === "::before" ? "top" : "bottom",
-          {
-            pseudo,
-          },
-        ),
-      };
-    };
+    /** A row's line, on its upper edge or its lower one: whether it has any, and how far off it lies. */
+    const line = (index: number, edge: "top" | "bottom") => ({
+      drawn:
+        partCascaded(rowAt(index), "content", { pseudo: "::before" }) !==
+        undefined,
+      edge: partCascaded(rowAt(index), edge, { pseudo: "::before" }),
+    });
     for (const index of [0, 10])
-      for (const pseudo of ["::before", "::after"] as const)
-        expect(line(index, pseudo).drawn, `${index} ${pseudo}`).toBe(false);
+      expect(line(index, "top").drawn, `${index}`).toBe(false);
     fireDrag("dragStart", item("utils"), data);
     fireDrag("dragOver", rowAt(10), data, { clientY: y(10, 0.9) });
     expect(marked("data-drop-after")).toEqual([10]);
     expect(marked("data-drop-edge")).toEqual([10]);
-    expect(line(10, "::after")).toEqual({ drawn: true, edge: "0" });
-    expect(line(10, "::before").drawn).toBe(false);
+    expect(line(10, "bottom")).toEqual({ drawn: true, edge: "0" });
+    expect(line(10, "top").edge).toBeUndefined();
     fireDrag("dragOver", rowAt(0), data, { clientY: y(0, 0.1) });
     expect(marked("data-drop-before")).toEqual([0]);
     expect(marked("data-drop-edge")).toEqual([0]);
-    expect(line(0, "::before")).toEqual({ drawn: true, edge: "0" });
-    expect(line(10, "::after").drawn).toBe(false);
+    expect(line(0, "top")).toEqual({ drawn: true, edge: "0" });
+    expect(line(10, "bottom").drawn).toBe(false);
     fireDrag("dragOver", rowAt(2), data, { clientY: y(2, 0.6) });
     expect(marked("data-drop-after")).toEqual([2]);
     expect(marked("data-drop-edge")).toEqual([]);
     // Between two rows the line straddles their edge.
-    expect(line(2, "::after")).toEqual({ drawn: true, edge: "-3px" });
+    expect(line(2, "bottom")).toEqual({
+      drawn: true,
+      edge: "-.25rem",
+    });
   });
 
   it("falls back to into when canDrop takes nothing else", () => {

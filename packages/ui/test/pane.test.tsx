@@ -298,10 +298,16 @@ describe("PaneGroup", () => {
     expect(partCascaded(ruled, "background-image", { wide: true })).toBe(
       "none",
     );
-    // A window keeps its frame.
+    // A window keeps its lip.
     expect(
       partCascaded(children[5], "border-bottom-width", { wide: true }),
-    ).toBe(drawn("window", "border", "border-bottom-width"));
+    ).toBe(
+      drawn(
+        "window",
+        "border-(length:--orz-spacing-lip)",
+        "border-bottom-width",
+      ),
+    );
   });
 
   it("lays each pane and bar on the page's own ground, but for the shell's own: a sidebar, a status bar, a banner and a masthead", () => {
