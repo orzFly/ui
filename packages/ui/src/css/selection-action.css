@@ -12,16 +12,17 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 @reference "./shared/contrast-edge.css";
+@reference "./shared/float-ground.css";
 
 @layer orz.default {
   .orz-selection-action:not(.orz-pane) {
-    @apply flex items-center gap-1 rounded-[calc(var(--orz-radius-control)+var(--orz-spacing-lip))] contrast-edge bg-popover p-lip text-popover-foreground shadow-overlay [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
+    @apply flex items-center gap-1 rounded-[calc(var(--orz-radius-control)+var(--orz-spacing-lip))] contrast-edge float-ground p-lip shadow-overlay;
   }
 }
 
 @layer orz.context {
   .orz-pane.orz-selection-action {
-    @apply flex items-center gap-2 bg-popover bg-none pt-2 pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] text-popover-foreground shadow-overlay forced-colors:border-t [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
+    @apply flex items-center gap-2 float-ground bg-none pt-2 pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] shadow-overlay forced-colors:border-t;
   }
 
   .orz-pane.orz-selection-action > :not(.orz-badge) {

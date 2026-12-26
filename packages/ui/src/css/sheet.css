@@ -26,6 +26,7 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/float-ground.css";
 
 @layer orz.default {
   .orz-sheet-overlay {
@@ -36,7 +37,7 @@
   }
 
   .orz-sheet-content {
-    @apply gap-2 bg-popover [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)] text-ui text-popover-foreground shadow-overlay outline-none transition-none duration-(--orz-duration-sheet) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-[calc(var(--orz-duration-sheet)*0.75)];
+    @apply gap-2 float-ground text-ui shadow-overlay outline-none transition-none duration-(--orz-duration-sheet) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-[calc(var(--orz-duration-sheet)*0.75)];
   }
   .orz-sheet-content--side-top {
     @apply rounded-b-overlay data-open:slide-in-from-top-sheet data-closed:slide-out-to-top-sheet forced-colors:border-b;

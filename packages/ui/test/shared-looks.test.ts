@@ -29,7 +29,7 @@ async function compiled(source: string): Promise<string> {
 /** `classes` applied to `.probe`, with the shared looks to hand. */
 const applied = (classes: string) =>
   compiled(
-    `${VOCABULARY}\n@reference "./shared/rows.css";\n@reference "./shared/menu-sheet.css";\n.probe { @apply ${classes}; }`,
+    `${VOCABULARY}\n@reference "./shared/rows.css";\n@reference "./shared/float-ground.css";\n@reference "./shared/menu-sheet.css";\n.probe { @apply ${classes}; }`,
   );
 
 /** A selector list's selectors, split at its top-level commas. */

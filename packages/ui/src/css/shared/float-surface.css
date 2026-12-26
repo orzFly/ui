@@ -1,13 +1,12 @@
 /* The surface of what floats over the page beside what opened it, a menu, a popover, a hover card,
    a select's list: the lightest of the five layers, in the largest corner, held off the page by its
    shadow alone. The first of the shadow's layers is the ring round it, so it has no border of its
-   own but in a contrast theme (shared/contrast-edge.css). It hands its colour down as the ground,
-   for a part inside that paints the one it sits on, and brings the quiet words up with it.
+   own but in a contrast theme (shared/contrast-edge.css).
 
    It grows out of its trigger from the side it opened on. The duration is the keyframes', and would
    transition every property besides, as the initial `transition-property` is `all`: a surface that
    changed its size while open would ease. The origin it grows from is each part's own, as Radix
-   names the variable after the part. A part @references contrast-edge.css beside this file. */
+   names the variable after the part. A part @references contrast-edge.css and float-ground.css beside this file. */
 @utility float-surface {
-  @apply contrast-edge rounded-overlay bg-popover text-popover-foreground [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-overlay duration-(--orz-duration-overlay) transition-none outline-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
+  @apply contrast-edge rounded-overlay float-ground shadow-overlay duration-(--orz-duration-overlay) transition-none outline-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--orz-overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--orz-overlay-zoom);
 }

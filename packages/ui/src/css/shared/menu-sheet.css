@@ -19,7 +19,7 @@
    its duration alone would transition every property, visibility with it, and a menu a submenu
    hid would show again late. */
 @utility menu-sheet {
-  @apply rounded-t-overlay border-0 border-transparent border-r-[length:env(safe-area-inset-right)] border-b-[length:env(safe-area-inset-bottom)] border-l-[length:env(safe-area-inset-left)] bg-popover p-0 text-popover-foreground [--orz-background:var(--orz-popover)] [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-overlay outline-none duration-(--orz-duration-sheet) transition-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-sheet data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-sheet data-closed:duration-[calc(var(--orz-duration-sheet)*0.75)];
+  @apply rounded-t-overlay border-0 border-transparent border-r-[length:env(safe-area-inset-right)] border-b-[length:env(safe-area-inset-bottom)] border-l-[length:env(safe-area-inset-left)] float-ground p-0 shadow-overlay outline-none duration-(--orz-duration-sheet) transition-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-sheet data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-sheet data-closed:duration-[calc(var(--orz-duration-sheet)*0.75)];
   &[data-handoff] {
     @apply animate-none;
   }
