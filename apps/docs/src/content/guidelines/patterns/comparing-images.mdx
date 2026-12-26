@@ -41,10 +41,9 @@ The overlay modes line the two up at their top-left corner, as a screenshot is t
 drawn about its centre, as a diagram is, takes `align="center"`. They wait until both sides have
 a size, and a side that failed to load leaves side by side the only mode.
 
-Say each picture's `size` where the app knows it before the picture arrives, with `loading` on the
-side until it has: the comparison is then laid out from the start, nothing below it moves, and
-every mode can be chosen at once. An overlay shows a skeleton until both pictures are there, since
-one alone over nothing would read as a change.
+With both sizes given, and `loading` on a side until its picture has come, every mode can be chosen
+from the start. An overlay shows a skeleton until both pictures are there, since one alone over
+nothing would read as a change.
 
 ## One side alone
 
@@ -52,8 +51,10 @@ Each side's label is a toggle. Pressed, the comparison shows that side alone in 
 shared, whichever mode is chosen; pressed again, or with a mode chosen, both come back. With one
 side alone, pressing the other's label trades the two in place, at one scale and in one position,
 so what changed jumps where it stands. Under a tall picture the labels float over it at the foot of
-the window, so they are at hand all the way down. It earns its place where there is no room for two: on a
-phone, side by side draws both too small, and one above the other too tall to read together.
+the window, so they are at hand all the way down.
+
+One side alone is for where there is no room for two: on a phone, side by side draws both too
+small, and one above the other too tall to read together.
 
 ## Labels and sizes
 
@@ -106,9 +107,9 @@ Only two images are compared. With another file on either side, a source file or
 drawn as they would be on their own, with the arrow between them: `markdownEmbeds` draws them, so
 have `resolve` name each file, or give its type.
 Anywhere else, in a sentence or with a third image, the images stay images: the author chose the
-pair, so never pair images for them. Under an `AttachmentViewerProvider` a click opens the pair in the viewer, paging through
-every comparison below the provider in reading order, the rest of the page's as well as the
-document's own.
+pair, so never pair images for them. Under an `AttachmentViewerProvider` a click opens the pair in
+the viewer, paging through every comparison below the provider in reading order, the rest of the
+page's as well as the document's own.
 
 ## Diagrams
 
