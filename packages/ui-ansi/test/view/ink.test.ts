@@ -1,6 +1,5 @@
 // What a log is drawn in, on the page's block, in every palette: css/ansi-view.base.css's tokens,
-// worked out here as a browser works them out. A terminal theme the reader picked keeps its own
-// colours as they come, and is not measured.
+// worked out here as a browser works them out. A terminal theme the reader picked changes none of it.
 
 import { describe, expect, it } from "vitest";
 import {
