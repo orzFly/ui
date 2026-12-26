@@ -88,7 +88,10 @@ describe("a button's intent", () => {
         face && drawnBy(face, "background-color"),
       );
       // One with no face is washed or shaded in its states, and its words step toward the page's ink.
-      const ink = "var(--orz-button-ink)";
+      // A raised face is lighter on a dark float alone, which hands down how far its words step.
+      const ink = face
+        ? "color-mix(in oklab,var(--orz-button-ink),var(--orz-foreground) var(--orz-raised-ink, 0%))"
+        : "var(--orz-button-ink)";
       const lit = face ? ink : "var(--orz-button-ink-lit)";
       expect(buttonCascaded(button, "--orz-button-ink")).toBe(
         "var(--orz-success-ink)",
