@@ -247,6 +247,9 @@ function ThreadToolbar({
   const folder = folderOf(thread);
   return (
     <Toolbar aria-label="Thread actions" className={clsx("px-0", className)}>
+      {/* Beside the subject the commands stand together at the end; on a row of their own, Star and
+          what follows it keep the far end. */}
+      <ToolbarSpacer className="hidden @min-[34rem]/reader:block" />
       {folder === "archive" || folder === "trash" ? (
         <ActionButton label="Move to Inbox" onClick={actions.onRestore}>
           {folder === "trash" ? <Undo2Icon /> : <InboxIcon />}
@@ -272,7 +275,7 @@ function ThreadToolbar({
       >
         <MailIcon />
       </ActionButton>
-      <ToolbarSpacer />
+      <ToolbarSpacer className="@min-[34rem]/reader:hidden" />
       <ActionButton
         // A toggle keeps one name and says its state as pressed; "Unstar" would read as pressed Unstar.
         label="Star"

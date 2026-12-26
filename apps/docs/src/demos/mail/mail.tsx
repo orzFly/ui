@@ -599,7 +599,7 @@ export function Mail() {
             <SheetDescription className="sr-only">
               Mail's folders and labels
             </SheetDescription>
-            <Brand className="px-4 pt-3 pb-2" />
+            <Brand className="px-4 pt-4.5 pb-2" />
             <Sidebar {...side} />
             <div className="flex flex-row-reverse items-center justify-between px-4 pt-2">
               <Account onKeys={showKeys} />
