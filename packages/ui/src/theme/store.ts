@@ -6,6 +6,7 @@ import {
   isCustomTerminalTheme,
   isUiTheme,
   renderDeclarations,
+  renderPageAnsiDeclarations,
   renderTerminalDeclarations,
   resolvePalette,
   resolveTerminal,
@@ -497,6 +498,9 @@ export function createThemeStore({
       declarations.push(renderDeclarations(uiTokens, resolved.colorScheme));
     }
     declarations.push(renderTerminalDeclarations(terminal.tokens));
+    if (shownTerminal && uiTerminal !== null) {
+      declarations.push(renderPageAnsiDeclarations(uiTerminal));
+    }
     const selector = ownRoot ? `[data-orz-theme-root="${rootId}"]` : ":root";
     styleElement().textContent = `${selector} { ${declarations.join(" ")} }`;
 

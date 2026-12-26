@@ -441,7 +441,10 @@ store.preview({ ui: { theme: composeTheme(draft, themes), mode } }); // an unsav
 The terminal tokens are CSS variables (`--orz-terminal-background`, `--orz-terminal-foreground`,
 `--orz-terminal-cursor`, `--orz-terminal-selection`, and `--orz-ansi-black` through `--orz-ansi-bright-white`), and
 Tailwind classes such as `bg-terminal-background` and `text-ansi-red`. An ANSI-escape renderer can
-use the classes directly. xterm.js takes the resolved tokens:
+use the classes directly. While the user has a terminal theme picked, the UI theme's own sixteen are
+there as well, `--orz-page-ansi-black` through `--orz-page-ansi-bright-white`, for what is drawn on the
+page rather than in a terminal, as a log is: `var(--orz-page-ansi-red, var(--orz-ansi-red))`. xterm.js
+takes the resolved tokens:
 
 ```tsx
 import { xtermTheme } from "@orz/themes";

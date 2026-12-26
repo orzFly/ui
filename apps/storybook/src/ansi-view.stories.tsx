@@ -133,7 +133,7 @@ const MATRIX_RUNS = [
 ].join("\n");
 
 /**
- * Text with ANSI escapes drawn in the theme's terminal colours: palette 0–15 follow the theme,
+ * Text with ANSI escapes drawn on a block: palette 0–15 follow the page's theme,
  * 256-colour and 24-bit stay absolute. `levels` detects each line's log level, colours rows by it
  * and, in file chrome, filters by level and searches.
  */

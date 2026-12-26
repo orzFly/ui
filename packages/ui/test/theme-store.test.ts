@@ -528,6 +528,24 @@ describe("createThemeStore", () => {
       );
     });
 
+    it("keeps the page's own sixteen beside a terminal pick's, for a log", () => {
+      stubDarkQuery(false);
+      const themes = store({ terminalThemes: builtinThemes });
+      themes.setPref({ ui: { theme: "github", mode: "light" } });
+      expect(styleText()).not.toContain("--orz-page-ansi-");
+      themes.setPref({
+        ui: { theme: "github", mode: "light" },
+        terminal: { theme: "dracula", mode: "dark" },
+      });
+      const github = builtinThemes.find(({ id }) => id === "github");
+      expect(styleText()).toContain(
+        `--orz-page-ansi-red: ${github?.light?.terminal["ansi-red"]};`,
+      );
+      expect(styleText()).toContain(
+        `--orz-ansi-red: ${dracula.dark?.terminal["ansi-red"]};`,
+      );
+    });
+
     it("reverts an unknown terminal theme to following", () => {
       stubDarkQuery(false);
       const themes = store({ terminalThemes: builtinThemes });

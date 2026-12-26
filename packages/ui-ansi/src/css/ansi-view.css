@@ -6,15 +6,16 @@
    The root is a Frame where the view draws its own header, and a block of its own where a bar is
    lent to it (`framed-block`), unless something frames it already (`data-framed`).
 
-   Its ground and its inks are the look's own tokens (`--orz-log-*`, ansi-view.base.css): the page's,
-   or, where the reader picked a terminal theme of its own, that terminal's.
+   Its ground and its inks are the page's, whatever terminal theme the reader picked: that one is for
+   what plays a terminal. The levels' colours are the look's own tokens (`--orz-log-*`,
+   ansi-view.base.css).
 
    A run's colours are its own, handed to it as `--orz-ansi-run-fg` and `--orz-ansi-run-bg`. A colour
    brought for the text alone was made for a terminal's black, so its lightness is held to what reads
    on this ground, its hue kept, and what it hides stays hidden. A run that brings a ground too keeps
    the pair as it came, but for a black or a white (`--orz-ansi-run-bw`): a theme's own are what
-   reads on its page, so on a light one its white is a grey that is lost on a red. On the page such
-   a run takes black or white by the ground's lightness, as one that brings a ground alone does.
+   reads on its page, so on a light one its white is a grey that is lost on a red. Such a run takes
+   black or white by the ground's lightness, as one that brings a ground alone does.
    A run without either takes the row's ink, which a debug or a trace line quiets. A level's word
    takes the level's colour, and on a fatal line stands on it. A search's matches are selected text,
    and the current one the primary, over whatever the run brought; in a fatal word a match is
@@ -62,11 +63,6 @@
 @reference "../../../ui/src/css/shared/groove.css";
 
 @layer orz.default {
-  .orz-ansi-view ::selection {
-    background: var(--orz-log-selection);
-    color: currentColor;
-  }
-
   .orz-ansi-lid,
   .orz-ansi-view-head:not(:empty) {
     @apply relative font-ui frame-band frame-lid;
@@ -92,7 +88,11 @@
     @apply rounded-frame px-3 outline-none focus-visible:focus-ring-inset;
   }
   .orz-ansi-view-rows[data-ruled] {
-    --orz-log-margin: color-mix(in oklab, var(--orz-log-ink) 4.5%, transparent);
+    --orz-log-margin: color-mix(
+      in oklab,
+      var(--orz-foreground) 4.5%,
+      transparent
+    );
     box-sizing: content-box;
     margin-left: -0.75rem;
     border-left: 0.75rem solid transparent;
@@ -106,7 +106,7 @@
   }
   .orz-ansi-view-gutter {
     @apply text-right;
-    color: var(--orz-log-quiet);
+    color: var(--orz-muted-foreground-raised);
   }
 }
 
@@ -128,7 +128,7 @@
     --orz-log-level: var(--orz-log-debug);
   }
   :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="trace"] {
-    --orz-log-level: var(--orz-log-quiet);
+    --orz-log-level: var(--orz-muted-foreground-raised);
   }
 
   .orz-ansi-view-row:is(
@@ -155,14 +155,14 @@
   .orz-ansi-view-row:is([data-level="debug"], [data-level="trace"]):not(
     [data-coloured]
   ) {
-    color: var(--orz-log-quiet);
+    color: var(--orz-muted-foreground-raised);
   }
   .orz-ansi-view-row[data-gap]::before {
     content: "";
     position: absolute;
     inset-inline: 0;
     top: 0;
-    border-top: 1px dashed var(--orz-log-quiet);
+    border-top: 1px dashed var(--orz-muted-foreground-raised);
     pointer-events: none;
   }
 }
@@ -181,8 +181,7 @@
     );
     --orz-log-run-on: color-mix(
       in oklab,
-      var(--orz-log-run-plain)
-        calc(var(--orz-ansi-run-bw, 0%) * var(--orz-log-bw)),
+      var(--orz-log-run-plain) var(--orz-ansi-run-bw, 0%),
       var(--orz-ansi-run-fg, var(--orz-log-run-plain))
     );
     color: var(--orz-log-run-on, var(--orz-log-run, inherit));
@@ -246,7 +245,7 @@
   .orz-ansi-view {
     @apply font-mono text-data;
     line-height: 1.125rem;
-    color: var(--orz-log-ink);
+    color: var(--orz-foreground);
   }
   .orz-ansi-view:not(.orz-frame) {
     @apply overflow-hidden;
@@ -257,11 +256,11 @@
   /* Whatever frames it, the ground is the log's: the card's, or the terminal's own. The fence is
      cut over its foot by a fade to it. */
   .orz-ansi-view-scroller {
-    background-color: var(--orz-log-ground);
-    --orz-background: var(--orz-log-ground);
+    background-color: var(--orz-card);
+    --orz-background: var(--orz-card);
   }
   .orz-ansi-view-fence {
-    --orz-background: var(--orz-log-ground);
+    --orz-background: var(--orz-card);
   }
 
   .orz-ansi-view-header {

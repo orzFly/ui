@@ -1,7 +1,7 @@
 # @orz/ui-ansi
 
 Text with ANSI escape sequences, such as CI logs, `ls --color` or `git diff --color`, in the
-active `@orz/ui` terminal's sixteen colours, and plain logs, with each line coloured and filterable by its log
+sixteen colours of `@orz/ui`'s theme, and plain logs, with each line coloured and filterable by its log
 level. The package contributes two renderers to `@orz/ui-content`'s registry, so an
 ```` ```ansi ```` or ```` ```log ```` fence in `@orz/ui-markdown` and an `.ansi` or `.log` file in a
 viewer are drawn without importing this package from either. Its parser and level detector have no
@@ -36,14 +36,12 @@ app's own classes, so a class passed through `className`, and any rule of the ap
 (`.orz-ansi-view-row`), wins over it in every state. `orz({ unstyled: ["ansi-view"] })` from
 `@orz/ui/vite` turns it off and leaves the grid: the rows, the gutter and the scroller.
 
-A log is drawn on a block in the page's inks, as code is. What it reads is the look's own tokens,
-`--orz-log-ground`, `--orz-log-ink`, `--orz-log-quiet`, `--orz-log-selection` and one for each level, on
-the page's root and on any root of its own. A colour a run brings is held between
-`--orz-log-ink-least` and `--orz-log-ink-most` in lightness, so it reads on the block, its hue kept.
-One that brings a ground as well keeps the pair, but a terminal's black or white on it is drawn as
-whichever of the two reads there.
-Where the user picked a terminal theme (`data-terminal-theme`), all of them are that terminal's, and
-its colours are drawn as they come.
+A log is drawn on a block in the page's inks, as code is, whatever terminal theme the user picked.
+Each level's colour is a token of the look, `--orz-log-fatal` to `--orz-log-debug`, on the page's root
+and on any root of its own. A colour a run brings is held between `--orz-log-ink-least` and
+`--orz-log-ink-most` in lightness, so it reads on the block, its hue kept. One that brings a ground as
+well keeps the pair, but a terminal's black or white on it is drawn as whichever of the two reads
+there.
 
 A run's own colours are handed to the look as `--orz-ansi-run-fg` and `--orz-ansi-run-bg` on its
 `.orz-ansi-view-run`, not set, so a level's word and a search's match are drawn over them. A rule of
@@ -174,15 +172,15 @@ therefore stays with its error under the filter, while an unindented `Done in 3.
 does not. Any other line, a blank one included, is "Other" and ends the chain. This applies to a
 custom detector too.
 
-How a level shows, in the theme's terminal palette:
+How a level shows:
 
-- Fatal, error and warn rows get a stripe on the left and a faint tint, so they stand out while
-  scrolling; an inherited line's stripe is fainter.
-- The level word takes the level's colour: bright red (inverted for fatal), red, yellow, green for
-  info, blue for debug and grey for trace.
-- Debug and trace text is dimmed.
-- A line with ANSI colours of its own keeps them: no word colour and no dimming, but still the
-  stripe, the tint and the filter.
+- Fatal, error and warn rows are washed in the level's colour from edge to edge, so they stand out
+  while scrolling; an inherited line's wash is fainter.
+- The level word takes the level's colour, the theme's tag of it: red (on a ground of it for fatal),
+  orange, teal for info, blue for debug and the quiet ink for trace.
+- Debug and trace text is quiet.
+- A line with ANSI colours of its own keeps them: no word colour and no quiet text, but still the
+  wash and the filter.
 
 In file chrome, a chip per level that occurs shows its line count. A click hides or shows that
 level; shift+click shows only that level, and again shows all, as the (i) after the chips explains.
@@ -248,9 +246,9 @@ dropped once it passes 4 KiB, and the text after it is parsed normally.
 
 ## Theming
 
-Palette colours 0–15 are `var(--orz-ansi-*)`, and the default foreground and background are
-`var(--orz-terminal-foreground)` and `var(--orz-terminal-background)`, which `@orz/themes` writes for every
-theme, including the terminal slot. A theme change needs no re-render. The 256-colour palette and
+Palette colours 0–15 are the page theme's own `var(--orz-ansi-*)`, which the store writes as
+`--orz-page-ansi-*` beside a terminal theme the user picked, and the default foreground and background
+are the page's ink and its card. A theme change needs no re-render. The 256-colour palette and
 24-bit colours are absolute, as in every terminal.
 
 ## Large text

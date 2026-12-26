@@ -70,7 +70,7 @@ export function AppearanceSettings() {
           <div className="flex items-center gap-1">
             <Label htmlFor="appearance-terminal-theme">Terminal theme</Label>
             <InfoPopover label="About terminal theme">
-              For logs and recordings, such as a pull request's test output.
+              For recordings and terminals.
             </InfoPopover>
           </div>
           <ThemeMenu

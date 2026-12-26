@@ -2,9 +2,9 @@ import type { CSSProperties } from "react";
 import { PALETTE_NAMES, xterm256 } from "../parse/palette.ts";
 import type { AnsiColor, AnsiStyle, UnderlineStyle } from "../parse/types.ts";
 
-// The log's own ink and ground (css/ansi-view.base.css): the page's, or a picked terminal theme's.
-const FOREGROUND = "var(--orz-log-ink)";
-const BACKGROUND = "var(--orz-log-ground)";
+// A log is read on a block of the page's (css/ansi-view.css).
+const FOREGROUND = "var(--orz-foreground)";
+const BACKGROUND = "var(--orz-card)";
 
 const DECORATION_STYLE: Record<
   UnderlineStyle,
@@ -20,7 +20,11 @@ const DECORATION_STYLE: Record<
 function colorCss(color: AnsiColor): string {
   if (color.kind === "rgb") return `rgb(${color.r} ${color.g} ${color.b})`;
   // 0–15 stay theme variables, so switching the palette needs no re-render.
-  if (color.index < 16) return `var(--orz-ansi-${PALETTE_NAMES[color.index]})`;
+  // The page's own, which the store writes beside a terminal theme the reader picked.
+  if (color.index < 16) {
+    const name = PALETTE_NAMES[color.index];
+    return `var(--orz-page-ansi-${name}, var(--orz-ansi-${name}))`;
+  }
   const { r, g, b } = xterm256(color.index);
   return `rgb(${r} ${g} ${b})`;
 }

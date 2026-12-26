@@ -7,6 +7,7 @@ import {
   INK_NAMES,
   inksOf,
   renderDeclarations,
+  renderPageAnsiDeclarations,
   renderTerminalDeclarations,
   resolvePalette,
   schemesOf,
@@ -136,5 +137,17 @@ describe("renderTerminalDeclarations", () => {
     expect(names).toEqual(TERMINAL_TOKEN_NAMES.map((n) => `--orz-${n}`));
     expect(text.startsWith("--orz-terminal-background: #123456;")).toBe(true);
     expect(text.endsWith("--orz-ansi-bright-white: #ffffff;")).toBe(true);
+  });
+});
+
+describe("renderPageAnsiDeclarations", () => {
+  it("writes the sixteen alone, under names of their own", () => {
+    const text = renderPageAnsiDeclarations(
+      terminal("#123456", { "ansi-red": "#cc0000" }),
+    );
+    const names = [...text.matchAll(/(--[\w-]+):/g)].map((m) => m[1]);
+    expect(names).toHaveLength(16);
+    expect(names[0]).toBe("--orz-page-ansi-black");
+    expect(text).toContain("--orz-page-ansi-red: #cc0000;");
   });
 });

@@ -113,7 +113,9 @@ describe("AnsiRow levels", () => {
     expect(row.hasAttribute("data-coloured")).toBe(true);
     expect(row.querySelector("[data-level-word]")).toBeNull();
     expect(parts(fragments)).toEqual(["ERROR", " connect to host-one"]);
-    expect(inkOf(fragments[0])).toBe("var(--orz-ansi-red)");
+    expect(inkOf(fragments[0])).toBe(
+      "var(--orz-page-ansi-red, var(--orz-ansi-red))",
+    );
   });
 
   it("counts inverse as coloured, and bold as not", () => {
@@ -173,7 +175,9 @@ describe("AnsiRow marks", () => {
       undefined,
       undefined,
     ]);
-    expect(inkOf(fragments[2])).toBe("var(--orz-ansi-green)");
+    expect(inkOf(fragments[2])).toBe(
+      "var(--orz-page-ansi-green, var(--orz-ansi-green))",
+    );
     expect(inkOf(fragments[1])).toBe("");
     expect(text.textContent).toBe(line.text);
   });
@@ -284,14 +288,17 @@ describe("a run's colours", () => {
     // With a ground of its own a run keeps the pair, else its colour held, else the row's ink.
     const chain = "var(--orz-log-run-on, var(--orz-log-run, inherit))";
     expect(drawnIn(plain)).toEqual([chain, "transparent"]);
-    expect(drawnIn(both)).toEqual([chain, "var(--orz-ansi-blue)"]);
+    expect(drawnIn(both)).toEqual([
+      chain,
+      "var(--orz-page-ansi-blue, var(--orz-ansi-blue))",
+    ]);
     expect(property(both, "--orz-log-run")).toBe(
       "oklch(from var(--orz-ansi-run-fg) clamp(var(--orz-log-ink-least), l, var(--orz-log-ink-most)) min(c, var(--orz-log-chroma-most)) h)",
     );
     // Its own ink, unless that is a black or a white: then, on the page, the one that reads on its
     // ground. Neither has a value without a ground to name.
     expect(property(both, "--orz-log-run-on")).toBe(
-      "color-mix(in oklab, var(--orz-log-run-plain) calc(var(--orz-ansi-run-bw, 0%) * var(--orz-log-bw)), var(--orz-ansi-run-fg, var(--orz-log-run-plain)))",
+      "color-mix(in oklab, var(--orz-log-run-plain) var(--orz-ansi-run-bw, 0%), var(--orz-ansi-run-fg, var(--orz-log-run-plain)))",
     );
     expect(property(both, "--orz-log-run-plain")).toMatch(
       /^lab\(from var\(--orz-ansi-run-bg\) clamp\(/,
@@ -331,8 +338,8 @@ describe("a run's colours", () => {
   it("are quiet on the row for debug and trace, but not on a line with its own", () => {
     const ink = (source: string) =>
       partCascaded(renderLine(source, { detect: true }).row, "color");
-    expect(ink("DEBUG x")).toBe("var(--orz-log-quiet)");
-    expect(ink("TRACE x")).toBe("var(--orz-log-quiet)");
+    expect(ink("DEBUG x")).toBe("var(--orz-muted-foreground-raised)");
+    expect(ink("TRACE x")).toBe("var(--orz-muted-foreground-raised)");
     expect(ink("INFO x")).toBeUndefined();
     expect(ink("DEBUG \x1b[32mx")).toBeUndefined();
   });

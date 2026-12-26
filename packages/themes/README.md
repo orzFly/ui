@@ -143,7 +143,8 @@ syntax theme and its JSON round trip.
   terminal-only themes; in AMOLED only its background goes black, unless the side declares its own
   form.
 - `schemesOf(theme)`, `variantsOf(theme)` and `isUiTheme(theme)` describe a theme for a picker.
-- `renderDeclarations(tokens, scheme)` and `renderTerminalDeclarations(terminal)`
+- `renderDeclarations(tokens, scheme)`, `renderTerminalDeclarations(terminal)` and
+  `renderPageAnsiDeclarations(terminal)`, the page's own sixteen beside a terminal theme of its own,
   return the CSS declarations for a rule body (`color-scheme: dark; --orz-background: …;`). After the
   UI tokens come `--orz-ground-c` and `--orz-ground-h` from `groundOf(tokens)`: the page's OKLCh chroma and
   hue, which `@orz/ui`'s keys and wells take while stepping their lightness from the card, so a

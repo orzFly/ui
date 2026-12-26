@@ -108,10 +108,10 @@ describe("AnsiView runs", () => {
       />,
     );
     const inv = styleOf(spanWithText(container, "inv"));
-    expect(inv).toContain("var(--orz-log-ground)");
-    expect(inv).toContain("var(--orz-log-ink)");
+    expect(inv).toContain("var(--orz-card)");
+    expect(inv).toContain("var(--orz-foreground)");
     const dim = styleOf(spanWithText(container, "dim"));
-    expect(dim).toContain("color-mix(in oklab, var(--orz-log-ink)");
+    expect(dim).toContain("color-mix(in oklab, var(--orz-foreground)");
     expect(dim).not.toContain("opacity");
     expect(styleOf(spanWithText(container, "hid"))).toContain("transparent");
   });
@@ -597,7 +597,9 @@ describe("AnsiView gutter never reaches copied text", () => {
       }
       const gutter = container.querySelector("[data-gutter]") as Element;
       expect(partCascaded(gutter, "user-select")).toBe("none");
-      expect(partCascaded(gutter, "color")).toBe("var(--orz-log-quiet)");
+      expect(partCascaded(gutter, "color")).toBe(
+        "var(--orz-muted-foreground-raised)",
+      );
       // A whole-view selection's DOM text equals the model's lines.
       const drawn = rows(container as HTMLElement)
         .map((r) => textOf(r).textContent)
@@ -751,7 +753,7 @@ describe("AnsiView chrome details", () => {
     expect(readPart(root, "ansi-view")).not.toBeNull();
     // The ground a log is read on is drawn on what scrolls, inside the frame's edge.
     expect(partCascaded(screen.getByRole("region"), "background-color")).toBe(
-      "var(--orz-log-ground)",
+      "var(--orz-card)",
     );
     expect(partCascaded(root, "display")).toBe("flex");
     const header = screen.getByRole("toolbar", { name: "build.log" });

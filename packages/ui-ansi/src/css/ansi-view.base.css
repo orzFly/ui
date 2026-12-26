@@ -24,13 +24,10 @@
 
    In a viewer the view fills the pane.
 
-   The look's own tokens stand here, on the page and on each root of its own: the ground a log is
-   read on and its inks. They are the page's: the card's colour, its ink and its tags' colours, and
-   the lightness a run's colour is held between, as far as the palette's blocks ask for any hue to read
-   at 4.5:1 there (`--orz-ink-bound`, test/view/ink.test.ts); a run's black or white on a ground of its
-   own is whichever reads there (`--orz-log-bw`). Where the reader picked a terminal theme of its own
-   (`data-terminal-theme`), someone who keeps a dark terminal under a light page, they are that
-   terminal's, and its colours are drawn as they come. */
+   The look's own tokens stand here, on the page and on each root of its own: a level's colour, its
+   tag's, and the lightness and the chroma a run's own colour is held to, as far as the palette's
+   blocks ask for any hue to read at 4.5:1 there (`--orz-ink-bound`, test/view/ink.test.ts). A log
+   is the page's whatever terminal theme the reader picked, which is for what plays a terminal. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
@@ -39,14 +36,9 @@
 @layer orz.tokens {
   :root,
   [data-orz-theme-root]:where([data-theme]) {
-    --orz-log-ground: var(--orz-card);
-    --orz-log-ink: var(--orz-foreground);
-    --orz-log-quiet: var(--orz-muted-foreground-raised);
-    --orz-log-selection: var(--orz-selection);
     --orz-log-ink-least: 0;
     --orz-log-ink-most: var(--orz-ink-bound);
     --orz-log-chroma-most: 0.16;
-    --orz-log-bw: 1;
     --orz-log-fatal: var(--orz-destructive-ink);
     --orz-log-error: var(--orz-tag-red);
     --orz-log-warn: var(--orz-tag-orange);
@@ -68,25 +60,6 @@
       var(--orz-tag-orange),
       var(--orz-foreground) 20%
     );
-  }
-  [data-terminal-theme] {
-    --orz-log-ground: var(--orz-terminal-background);
-    --orz-log-ink: var(--orz-terminal-foreground);
-    --orz-log-quiet: color-mix(
-      in oklab,
-      var(--orz-terminal-foreground) 60%,
-      var(--orz-terminal-background)
-    );
-    --orz-log-selection: var(--orz-terminal-selection);
-    --orz-log-ink-least: 0;
-    --orz-log-ink-most: 1;
-    --orz-log-chroma-most: 1;
-    --orz-log-bw: 0;
-    --orz-log-fatal: var(--orz-ansi-bright-red);
-    --orz-log-error: var(--orz-ansi-red);
-    --orz-log-warn: var(--orz-ansi-yellow);
-    --orz-log-info: var(--orz-ansi-green);
-    --orz-log-debug: var(--orz-ansi-blue);
   }
 }
 

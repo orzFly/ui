@@ -373,7 +373,7 @@ interface SelectionPoints {
   end: ModelPoint | null;
 }
 
-/** Text with ANSI escapes drawn in the theme's terminal colours. */
+/** Text with ANSI escapes, its sixteen colours the page theme's own. */
 export function AnsiView({
   text,
   chrome,
@@ -1064,8 +1064,7 @@ export function AnsiView({
         <ContentCopy text={copyText} />
       </ContentHeader>
     );
-    // A block like any other: the terminal's ground is inside the frame,
-    // under the header's band.
+    // A block like any other, under the header's band.
     return (
       <ContentFrame
         className={clsx(partClass("ansi-view"), className)}

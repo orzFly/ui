@@ -156,8 +156,7 @@ describe("what stands in for the code until pierre draws it", () => {
 describe("a code block", () => {
   /** Whether `el` is a block of its own, on the card's ground with a groove for its edge. */
   const framed = (el: Element) => {
-    if (partCascaded(el, "border-radius") === "0") {
-      expect(partCascaded(el, "border-width")).toMatch(/^0(px)?$/);
+    if (/^0(px)?$/.test(partCascaded(el, "border-width") ?? "")) {
       expect(partCascaded(el, "background-image")).toBe("none");
       return false;
     }
@@ -199,6 +198,10 @@ describe("a code block", () => {
     );
     expect(framed(part(container, "code-block"))).toBe(false);
     expect(framed(view(container))).toBe(false);
+    // Clipped to the block's corners all the same, which a changed line would be painted over.
+    expect(partCascaded(part(container, "code-block"), "border-radius")).toBe(
+      "var(--orz-radius-frame)",
+    );
     const { container: pane } = render(
       <CodeBlock
         filename="a.ts"

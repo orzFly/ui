@@ -28,3 +28,13 @@ export function renderTerminalDeclarations(terminal: TerminalTokens): string {
     (name) => `--orz-${name}: ${terminal[name]};`,
   ).join(" ");
 }
+
+/**
+ * "--orz-page-ansi-black: #…; …": the page's own sixteen, for what is drawn in the page's colours
+ * (a log) while a terminal theme the reader picked has the `--orz-ansi-*`.
+ */
+export function renderPageAnsiDeclarations(terminal: TerminalTokens): string {
+  return TERMINAL_TOKEN_NAMES.filter((name) => name.startsWith("ansi-"))
+    .map((name) => `--orz-page-${name}: ${terminal[name]};`)
+    .join(" ");
+}
