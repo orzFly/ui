@@ -105,6 +105,16 @@
     --orz-border: var(--ds-rule-ink);
     --orz-ring: var(--ds-blue);
 
+    /* Nor does anything on the sheet stand up from it or lie sunk in it: where a default look casts a
+       shadow, a line is drawn. */
+    --orz-color-groove: var(--ds-shade);
+    --orz-shadow-groove: inset 0 0 0 1px var(--ds-rule-ink);
+    --orz-shadow-sunken: 0 0 transparent;
+    --orz-shadow-raised: 0 0 0 1px var(--ds-edge-ink);
+    --orz-shadow-raised-hover: 0 0 0 1px var(--ds-ink);
+    --orz-shadow-raised-held: inset 0 0 0 1px var(--ds-ink);
+    --orz-shadow-overlay: 0 0 0 1.5px var(--ds-ink), var(--ds-lift);
+
     --orz-radius-control: 0.125rem;
     --orz-radius-item: 0;
     --orz-radius-frame: 0.125rem;

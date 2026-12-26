@@ -67,6 +67,40 @@
     outline-offset: -2px;
   }
 
+  /* What shows a file is an object on the sheet, outlined as the table is, its lid ruled off under
+     the file's name and its foot over what it says. */
+  .orz-frame {
+    --orz-background: var(--orz-card);
+    overflow: clip;
+    border: var(--ds-object);
+    border-radius: var(--orz-radius-frame);
+    background: var(--ds-paper);
+  }
+  .orz-frame[data-inset] {
+    --orz-background: var(--ds-shade);
+    background: var(--ds-shade);
+  }
+  .orz-frame:fullscreen {
+    border: 0;
+    border-radius: 0;
+  }
+  /* What stands on a lid is on the paper's colour still. */
+  .orz-frame-bar {
+    --orz-card: inherit;
+    min-height: 32px;
+    padding: 1px 2px 1px 9px;
+    font-size: var(--orz-text-ui-sm);
+    color: var(--ds-quiet);
+    background: var(--ds-shade);
+    user-select: none;
+  }
+  .orz-frame-bar--side-top {
+    border-bottom: var(--ds-rule);
+  }
+  .orz-frame-bar--side-bottom {
+    border-top: var(--ds-rule);
+  }
+
   .orz-module-marker {
     display: inline-grid;
     flex: none;

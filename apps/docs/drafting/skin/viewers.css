@@ -3,10 +3,6 @@
    part anywhere would undo that. `revert-layer` hands the property back to the viewer, whatever
    it makes of it, now or in a state. */
 @layer components {
-  .orz-toolbar.orz-frame-bar {
-    padding: revert-layer;
-  }
-
   .orz-dialog-body.orz-attachment-viewer-pane {
     margin: revert-layer;
     padding: revert-layer;
