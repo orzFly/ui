@@ -96,12 +96,13 @@ export type FenceFrameProps = {
 };
 
 /**
- * A code block's frame: an edge, and the header every block takes, with its marker, its name (the
- * `title`, else its tag) and its commands in the one order: `actions`, Download, ⤢, Copy. A block
- * whose one command is Copy has a chip in place of the header where the pointer hovers, and the
- * header elsewhere. The content is the children's alone, with no padding or fill of its own, so a
- * highlighted block, a diagram or a diff sits in it on its own terms; a code view inside reads
- * `useInFenceFrame` and leaves the frame and Copy to it.
+ * A code block's frame: the block code lies on with a groove round it, and the header every block
+ * takes, with its marker, its name (the `title`, else its tag) and its commands in the one order:
+ * `actions`, Download, ⤢, Copy. A block whose one command is Copy has a chip over its corner in
+ * place of the header where the pointer hovers, and the header elsewhere. The content is the
+ * children's alone, with no padding or fill of its own, so a highlighted block, a diagram or a diff
+ * sits in it on its own terms; a code view inside reads `useInFenceFrame` and leaves the frame and
+ * Copy to it.
  */
 export function FenceFrame({
   text,

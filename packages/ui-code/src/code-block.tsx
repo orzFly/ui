@@ -6,6 +6,7 @@ import { slotOf } from "@orz/ui/names";
 import {
   DEFAULT_SYNTAX,
   type SyntaxSlots,
+  syntaxInks,
   syntaxSlots,
   useTheme,
 } from "@orz/ui/theme";
@@ -483,6 +484,15 @@ export function PlainCodeFallback({
   );
 }
 
+/** The code unhighlighted for good, on the block a view of it would stand on. */
+function PlainView(props: ComponentProps<typeof PlainCodeFallback>) {
+  return (
+    <div data-slot={slotOf("code-block-view")} className={VIEW}>
+      <PlainCodeFallback {...props} />
+    </div>
+  );
+}
+
 /** Parts whose look caps the height of the view they are on, at every `fit`. */
 const CAPS = new Set<string>([
   cls("orz-code-block-box"),
@@ -849,7 +859,7 @@ class CodeViewBoundary extends Component<
   render() {
     if (this.state.failed) {
       return (
-        <PlainCodeFallback
+        <PlainView
           contents={this.props.contents}
           lineNumbers={this.props.lineNumbers}
           className={this.props.className}
@@ -1098,7 +1108,7 @@ export function CodeBlock({
   // An empty one has nothing for pierre to draw, which never says it has.
   const block =
     degraded || shown === "" ? (
-      <PlainCodeFallback
+      <PlainView
         contents={shown}
         lineNumbers={lineNumbers}
         className={className}
@@ -1192,9 +1202,13 @@ function FenceDiff({
       handlePostRender(container);
     }
   }, []);
-  if (degraded) return <PlainCodeFallback contents={after} />;
+  if (degraded) return <PlainView contents={after} />;
   return (
-    <div ref={containerRef}>
+    <div
+      ref={containerRef}
+      data-slot={slotOf("code-block-view")}
+      className={VIEW}
+    >
       <CodeViewBoundary contents={after}>
         {!ready && <LoadingCodeFallback contents={after} />}
         <div style={ready ? undefined : { visibility: "hidden" }}>
@@ -1387,8 +1401,7 @@ export function PatchFiles({
     },
     [onceFree],
   );
-  if (degraded)
-    return <PlainCodeFallback contents={text} className={className} />;
+  if (degraded) return <PlainView contents={text} className={className} />;
   return (
     <CodeViewBoundary contents={text} className={className}>
       <div ref={nearRef} data-slot={slotOf("code-block-view")} className={VIEW}>

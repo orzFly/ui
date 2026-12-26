@@ -32,10 +32,11 @@ Each component brings its own look with it, in cascade layers under the app's ow
 there is no stylesheet of this package's to import. A page
 that loads its stylesheets itself imports `styles.css`.
 
-- `code-block` draws every code view. It pins each `diffs-container` to the app theme's
+- `code-block` draws every code view. Code lies on a block, the card's own colour: in a `Frame`, the
+  frame's; on its own, a block with a groove round it, Copy inside. It pins each `diffs-container` to the app theme's
   `color-scheme` and paints pierre's background and foreground from `--orz-background` and
-  `--orz-foreground`, so a block matches the page under every theme, including themes with no syntax
-  counterpart. An app's own pierre surface gets that with `useSyntaxTheme` or
+  `--orz-foreground`, so a view matches what it lies on under every theme, including themes with no
+  syntax counterpart. An app's own pierre surface gets that with `useSyntaxTheme` or
   `usePierreSyntaxTheme`, or, using neither, by importing `@orz/ui-code/css/code-block.base.css`
   and `@orz/ui-code/css/code-block.css`.
 - `fence-frame` draws the strip of a block whose one command is Copy, on `@orz/ui`'s `Frame`: a chip

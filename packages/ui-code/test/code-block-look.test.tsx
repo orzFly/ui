@@ -1,3 +1,4 @@
+import { Frame } from "@orz/ui/components/frame";
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -6,7 +7,11 @@ import {
   partCascaded,
 } from "../../ui/test/part-css.ts";
 import { boundedDiff } from "../src/bounded-diff.tsx";
-import { CodeBlock, PlainCodeFallback } from "../src/code-block.tsx";
+import {
+  CodeBlock,
+  CodeDiffBlock,
+  PlainCodeFallback,
+} from "../src/code-block.tsx";
 import { MAX_EDITS } from "../src/edit-path.ts";
 import { partClass, readPart } from "../src/names.ts";
 
@@ -46,7 +51,7 @@ describe("the box a code view is drawn in", () => {
 });
 
 describe("what stands in for the code until pierre draws it", () => {
-  it("is as tall as pierre's drawing, on the page's ground and in its monospace", () => {
+  it("is as tall as pierre's drawing, on the block's ground and in the page's monospace", () => {
     const { container } = render(<PlainCodeFallback contents="a" />);
     expect(
       looks(part(container, "code-block-plain"), [
@@ -149,6 +154,65 @@ describe("what stands in for the code until pierre draws it", () => {
 });
 
 describe("a code block", () => {
+  /** Whether `el` is a block of its own, on the card's ground with a groove for its edge. */
+  const framed = (el: Element) => {
+    if (partCascaded(el, "border-radius") === "0") {
+      expect(partCascaded(el, "border-width")).toMatch(/^0(px)?$/);
+      expect(partCascaded(el, "background-image")).toBe("none");
+      return false;
+    }
+    expect(partCascaded(el, "border")).toBe(
+      "var(--orz-spacing-lip) solid transparent",
+    );
+    expect(partCascaded(el, "border-radius")).toContain("--orz-radius-frame");
+    expect(partCascaded(el, "box-shadow")).toContain("--orz-color-lip");
+    expect(partCascaded(el, "--orz-background")).toBe("var(--orz-card)");
+    expect(partCascaded(el, "overflow")).toBe("clip");
+    return true;
+  };
+  const view = (root: Element) => part(root, "code-block-view");
+
+  it("stands on a block of its own where nothing frames it, one edge round it and its Copy", () => {
+    const { container } = render(<CodeBlock filename="a.ts" contents="a" />);
+    expect(framed(part(container, "code-block"))).toBe(true);
+    expect(framed(view(container))).toBe(false);
+    const { container: bare } = render(
+      <CodeBlock filename="a.ts" contents="a" copy={false} />,
+    );
+    expect(framed(view(bare))).toBe(true);
+    // One with nothing to highlight stands on the same block.
+    const { container: empty } = render(
+      <CodeBlock filename="a.ts" contents="" copy={false} />,
+    );
+    expect(framed(view(empty))).toBe(true);
+    const { container: diff } = render(
+      <CodeDiffBlock filename="a.ts" before="a" after="b" />,
+    );
+    expect(framed(view(diff))).toBe(true);
+  });
+
+  it("takes the frame it is in for its edge, and fills the viewer's pane with its ground", () => {
+    const { container } = render(
+      <Frame>
+        <CodeBlock filename="a.ts" contents="a" />
+      </Frame>,
+    );
+    expect(framed(part(container, "code-block"))).toBe(false);
+    expect(framed(view(container))).toBe(false);
+    const { container: pane } = render(
+      <CodeBlock
+        filename="a.ts"
+        contents="a"
+        copy={false}
+        className={partClass("code-block-box", { fit: "pane" })}
+      />,
+    );
+    expect(framed(view(pane))).toBe(false);
+    expect(partCascaded(view(pane), "background-color")).toBe(
+      "var(--orz-card)",
+    );
+  });
+
   it("has a quiet Copy beside the code, inked under the pointer, its hit area inside on touch", () => {
     const { container } = render(<CodeBlock filename="a.ts" contents="a" />);
     const copy = part(container, "code-block").querySelector(

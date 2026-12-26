@@ -1,23 +1,27 @@
 /* A code block's strip, its tag and its Copy: one element in two forms, picked by CSS alone, so the
    server and the client draw the same thing and nothing moves once the page hydrates. The frame
-   round it is Frame's look; `fence-frame` draws nothing itself and is what the strip is read from.
+   round it is Frame's look, the code on its block and the groove its edge; `fence-frame` draws
+   nothing itself and is what the strip is read from.
 
    Where the pointer hovers it is a chip over the block's corner, brought up by hover or focus, so a
-   block at rest costs no height and covers nothing. Its ground is a popover's rather than the
-   block's own: on dark it stands a step above the code it floats over, and its key steps from it.
+   block at rest costs no height and covers nothing. It is a block standing off the code: a popover's
+   ground, which on dark is a step above it, and its key steps from it.
    It is brought up by the frame's state with the strip as the subject, never through a mark on the
    frame, whose `:is(… *)` restyled the whole block wherever the pointer crossed one. The hover is
    asked of the device as well as of the pointer the page is set to: on a page set to a mouse on a
-   phone, a tap would leave the chip up. Its shadow is named by the token: the `shadow-overlay` utility,
-   as the band's own, reads variables it does not register, and no other rule of this package would.
+   phone, a tap would leave the chip up. Its shadow is named by the token, as a utility's reads
+   variables it does not register, and no other rule of this package would. In a contrast theme,
+   which drops shadows and fills, it has a line round it.
 
-   Elsewhere nothing would ever bring it up, so it is the band every headed block has (`frame-band`
-   and `frame-lid`, shared with Frame's lid), with the marker a chip has no room for.
-   The chip holds it out of its line and out of sight rather than undisplay it: it is Card's part,
-   and a skin that gives every marker a `display` would bring it back. */
+   Elsewhere nothing would ever bring it up, and a chip there for good would lie on the code: it is
+   the lid every headed block has (`frame-band` and `frame-lid`, shared with Frame's). In either form
+   the tag says what the block is, so it has no marker: Card's part, held out of its line and out of
+   sight rather than undisplayed, as a skin that gives every marker a `display` would bring it
+   back. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/contrast-edge.css";
 @reference "../../../ui/src/css/shared/frame.css";
 @reference "../../../ui/src/css/shared/put-away.css";
 
@@ -25,7 +29,7 @@
   .orz-fence-tools {
     @apply flex items-center text-muted-foreground select-none;
     @variant can-hover {
-      @apply absolute top-1 right-1 z-10 w-fit gap-0.5 rounded-control border border-border bg-popover p-px [--orz-muted-foreground:var(--orz-muted-foreground-raised)] opacity-0 shadow-(--orz-shadow-overlay) transition-opacity duration-150 ease-out [--orz-card:var(--orz-popover)] motion-reduce:transition-none;
+      @apply absolute top-1 right-1 z-10 w-fit gap-0.5 rounded-control bg-popover py-px pr-px pl-[3px] contrast-edge [--orz-muted-foreground:var(--orz-muted-foreground-raised)] opacity-0 shadow-(--orz-shadow-raised-hover) transition-opacity duration-(--orz-duration-state) ease-out [--orz-card:var(--orz-popover)] motion-reduce:transition-none;
       :where(.orz-fence-frame):focus-within & {
         @apply opacity-100;
       }
@@ -36,12 +40,12 @@
       }
     }
     @variant no-hover {
-      @apply gap-2 frame-band frame-lid pr-0.5 pl-[9px];
+      @apply gap-1.5 frame-band frame-lid pr-0.5 pl-[9px];
     }
   }
 
   .orz-fence-lang {
-    @apply flex-1 truncate font-mono can-hover:flex-none can-hover:px-1.5 can-hover:text-ui-2xs;
+    @apply flex-1 truncate text-ui-xs can-hover:max-w-64 can-hover:flex-none can-hover:px-1.5;
   }
 }
 
@@ -52,6 +56,6 @@
     }
   }
   .orz-fence-tools > .orz-module-marker {
-    @apply can-hover:put-away;
+    @apply put-away;
   }
 }
