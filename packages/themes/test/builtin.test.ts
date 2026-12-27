@@ -187,7 +187,8 @@ describe("the port from @orz/ui's styles.css", () => {
 
   // Darkened or lightened after the port, by hand or by layered(), to clear AA
   // as text or 3:1 as a focus ring; contrast.test.ts holds them
-  // instead. The fixture stays as scraped.
+  // instead. Gruvbox's added lines were its ink, which change.test.ts keeps
+  // them from. The fixture stays as scraped.
   const RETUNED: Record<string, string[]> = {
     "pico-light": ["destructive"],
     "solarized-light": [
@@ -199,8 +200,8 @@ describe("the port from @orz/ui's styles.css", () => {
     "solarized-dark": ["muted-foreground", "destructive"],
     "vs-dark": ["ring"],
     "github-dark": ["ring"],
-    "gruvbox-light": ["muted-foreground"],
-    "gruvbox-dark": ["muted-foreground", "destructive"],
+    "gruvbox-light": ["muted-foreground", "diff-addition"],
+    "gruvbox-dark": ["muted-foreground", "destructive", "diff-addition"],
     dracula: ["muted-foreground", "destructive", "ring"],
     nord: ["foreground", "muted-foreground", "destructive"],
     "tokyo-night": ["muted-foreground"],

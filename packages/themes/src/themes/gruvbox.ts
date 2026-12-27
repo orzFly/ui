@@ -5,8 +5,8 @@ import type { Palette, Theme } from "../types.ts";
 const lightPalette: Palette = {
   tokens: layered(
     {
-      // Gruvbox intentionally uses near-ink additions, as its code theme does.
-      "diff-addition": "#3c3836",
+      // Upstream's faded_green, its DiffAdd on light: https://raw.githubusercontent.com/morhetz/gruvbox/master/colors/gruvbox.vim
+      "diff-addition": "#79740e",
       "diff-deletion": "#cc241d",
       foreground: "oklch(0.35 0.02 80)",
       card: "oklch(0.95 0.04 95)",
@@ -74,8 +74,8 @@ const lightPalette: Palette = {
 const darkPalette: Palette = {
   tokens: layered(
     {
-      // Preserve the code theme's near-ink addition color here too.
-      "diff-addition": "#ebdbb2",
+      // Upstream's bright_green, its DiffAdd on dark: https://raw.githubusercontent.com/morhetz/gruvbox/master/colors/gruvbox.vim
+      "diff-addition": "#b8bb26",
       "diff-deletion": "#cc241d",
       background: "oklch(0.25 0.008 90)",
       foreground: "oklch(0.89 0.035 95)",
