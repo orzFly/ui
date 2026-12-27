@@ -18,6 +18,7 @@ import {
 import { isElement, lockScroll, otherDocument } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { type PartState, partClass, sel, slotOf } from "../names/index.ts";
 import {
   keysElsewhere,
@@ -73,6 +74,7 @@ function Select({
   "aria-invalid": invalid,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root> & SelectControlProps) {
+  useStandingListeners();
   const [uncontrolled, setUncontrolled] = useState(defaultOpen);
   const open = openProp ?? uncontrolled;
   // Set while this window loses the focus, as the list's own window, the

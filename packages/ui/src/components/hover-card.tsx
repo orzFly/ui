@@ -6,12 +6,14 @@ import type * as React from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
 import { tellRelease } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { KeyedFocusTrigger } from "./tooltip/pressed-focus.tsx";
 
 function HoverCard({
   ...props
 }: React.ComponentProps<typeof HoverCardPrimitive.Root>) {
+  useStandingListeners();
   return (
     <HoverCardPrimitive.Root data-slot={slotOf("hover-card")} {...props} />
   );

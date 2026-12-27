@@ -379,6 +379,11 @@ In `@orz/ui`, and in every package but for the above:
   instead. For the same reason nothing the library writes on `<html>` or `<body>` as something opens is
   inherited, and `<html>` neither gains nor loses a pseudo-element then, which Firefox lays the page
   out afresh for.
+- The root of every overlay calls `useStandingListeners` (`src/lib/standing-listeners.ts`). WebKit keeps
+  which kinds of pointer, touch and wheel listener the document and its window have as a value every
+  element inherits, so the first of a kind to come and the last to go restyle the whole page; the hook
+  has one of each stand there. A kind an overlay newly listens for on either is added to its list, never
+  one that is not passive for `wheel`, `touchstart` or `touchmove`.
 - A word or an icon in a status's colour or the primary is drawn in its ink, `text-destructive-ink`,
   `text-primary-ink`; the token itself fills and edges. What lies higher than a card, an overlay, a row lit or picked, hands its quiet words
   down as `--orz-muted-foreground: var(--orz-muted-foreground-raised)`, beside its fill. A control found
@@ -417,6 +422,10 @@ In `@orz/ui`, and in every package but for the above:
   (`.orz-button:hover`), never `*`, and `restyle-keys.test.ts` reads these files as well. Nor does a
   `*` or a bare tag follow a `:last-child`, `:nth-child()` or their like: what comes after one names a
   class, or a menu opening at the end of `<body>` restyles the whole page. The same test fails on one.
+  Nor does a rule ask every element there is whether it is the first or the last child, as WebKit then
+  restyles the page for that menu: the class that says where stands outside an `:is()` or a `:where()`
+  (`:where(.x) > :where(:not(:last-child))`). Tailwind's `space-*` and `divide-*` put it inside, so
+  neither is used, in a look or in an app of the workspace.
 - Every `var()` a compiled rule reads without a fallback is a contract token, a variable the same
   file declares, one of its look's own tokens, or a `--tw-*` that `properties.css` registers, or
   `scripts/build-css.ts` fails: an app's Tailwind writes a plain `@theme` variable only when the

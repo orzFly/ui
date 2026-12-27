@@ -9,6 +9,7 @@ import { useOpenState } from "../lib/open-state.ts";
 import { isElement } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { SheetFormContext } from "./menu-sheet/form.ts";
@@ -26,6 +27,7 @@ function Popover({
   modal = false,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+  useStandingListeners();
   const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange);
   return (
     <PopoverHolds.Provider value={open && modal}>

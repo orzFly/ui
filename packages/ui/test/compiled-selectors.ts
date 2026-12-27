@@ -351,3 +351,85 @@ export function unkeyedPlaces(selector: string): string[] {
     ...new Set(selectorParser().astSync(selector).nodes.flatMap(placesOver)),
   ];
 }
+
+/** The places WebKit marks an element by as it asks: it is the first child, the last, or the only one. */
+const END = /^:(?:first|last|only)-child$/;
+const NESTED = /^:(?:is|where|not)$/;
+
+/**
+ * Whether a compound names what WebKit can turn an element down by before it asks for its place. A
+ * `div` is no name: most of a page is one, the app's own root with it.
+ */
+function isNamed(compound: readonly selectorParser.Node[]): boolean {
+  return compound.some(
+    (node) =>
+      /^(?:class|id|attribute)$/.test(node.type) ||
+      (node.type === "tag" && node.value !== "div") ||
+      (node.type === "pseudo" &&
+        ALTERNATIVES.test(node.value) &&
+        node.nodes.every((inner) => {
+          const [own = [], ...above] = compoundsOf(inner);
+          return above.length === 0 && isNamed(own);
+        })),
+  );
+}
+
+/** Whether an ancestor is named so that WebKit looks for the name first: not in a list of several. */
+function isAnchor(compound: readonly selectorParser.Node[]): boolean {
+  return compound.some((node) =>
+    node.type === "pseudo" && ALTERNATIVES.test(node.value)
+      ? node.nodes.length === 1 && isNamed(compoundsOf(node.nodes[0])[0])
+      : isNamed([node]),
+  );
+}
+
+function endsAsked(
+  selector: selectorParser.Selector,
+  anchors: boolean,
+): string[] {
+  const compounds = compoundsOf(selector);
+  const joins = selector.nodes
+    .filter((node) => node.type === "combinator")
+    .map((node) => node.value.trim())
+    .reverse();
+  return compounds.flatMap((compound, i) => {
+    if (isNamed(compound)) return [];
+    // Climbing from what it is over, WebKit asks each ancestor in turn, as far as the root.
+    const climbs = joins.slice(0, i).includes("");
+    const anchored =
+      anchors &&
+      !climbs &&
+      compounds.some(
+        (above, j) =>
+          j > i &&
+          isAnchor(above) &&
+          joins.slice(i, j).some((join) => join === "" || join === ">"),
+      );
+    if (anchored) return [];
+    return compound.flatMap((node) => {
+      if (node.type !== "pseudo") return [];
+      if (END.test(node.value)) return [`${node.value} in "${selector}"`];
+      return NESTED.test(node.value)
+        ? node.nodes.flatMap((inner) => endsAsked(inner, false))
+        : [];
+    });
+  });
+}
+
+/**
+ * Where `selector` has WebKit ask an element whether it is the first or the last child before anything
+ * in the selector has turned the element down: then it asks every element there is, the app's root
+ * with them, and restyles all of the page as the root stops being the last. The element's own class,
+ * attribute or tag turns it down, and so does a named ancestor, but only outside the brackets of an
+ * `:is()`, `:where()` or `:not()`: `.x > :last-child` is asked under an `.x` alone,
+ * `:where(.x > :last-child)` everywhere.
+ */
+export function endsAskedOfAll(selector: string): string[] {
+  return [
+    ...new Set(
+      selectorParser()
+        .astSync(selector)
+        .nodes.flatMap((each) => endsAsked(each, true)),
+    ),
+  ].map((each) => each.trim());
+}

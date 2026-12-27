@@ -17,6 +17,7 @@ import {
 } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
@@ -132,6 +133,7 @@ function Dialog({
   modal = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  useStandingListeners();
   // Held here for the content too: a dialog in another window draws its own
   // scrim (UI-232), which has to close in the same render as the content to
   // fade out with it.

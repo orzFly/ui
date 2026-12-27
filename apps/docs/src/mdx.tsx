@@ -428,13 +428,13 @@ export const mdxComponents = {
   ),
   ul: (props: ComponentProps<"ul">) => (
     <ul
-      className="my-4 ml-6 max-w-prose list-disc space-y-1.5 leading-prose"
+      className="my-4 ml-6 max-w-prose list-disc leading-prose [&>li:not(:last-child)]:mb-1.5"
       {...props}
     />
   ),
   ol: (props: ComponentProps<"ol">) => (
     <ol
-      className="my-4 ml-6 max-w-prose list-decimal space-y-1.5 leading-prose"
+      className="my-4 ml-6 max-w-prose list-decimal leading-prose [&>li:not(:last-child)]:mb-1.5"
       {...props}
     />
   ),

@@ -50,7 +50,9 @@ everything:
 | Sections of a page | `gap-8` or more | 32px+ |
 
 Use `gap` on the parent rather than margins on the children: the space then belongs to the layout,
-and a child dropped in or taken out never leaves a double gap behind. Padding inside a panel
+and a child dropped in or taken out never leaves a double gap behind. Tailwind's `space-*` and
+`divide-*` are margins and lines on the children, and dear in WebKit, Safari's engine: one on a page
+has it work out the style of every element again as a menu or a toast opens. Padding inside a panel
 matches the gap between its groups, so a card is `p-4` with `gap-4` inside.
 
 <Example of={AccountSections} />

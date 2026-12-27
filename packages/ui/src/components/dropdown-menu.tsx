@@ -27,6 +27,7 @@ import {
 } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { type PartState, partClass, slotOf } from "../names/index.ts";
 import { CheckboxMark } from "./checkbox/mark.tsx";
@@ -280,6 +281,7 @@ function DropdownMenu({
   modal,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
+  useStandingListeners();
   const [uncontrolled, setUncontrolled] = useState(defaultOpen);
   const open = openProp ?? uncontrolled;
   const live = useRef(open);

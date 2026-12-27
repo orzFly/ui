@@ -8,6 +8,7 @@ import * as React from "react";
 
 import { otherDocument, tellRelease } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { useComposedRef } from "./overflow/util.ts";
 import { KeyedFocusTrigger } from "./tooltip/pressed-focus.tsx";
@@ -82,6 +83,7 @@ function Tooltip({
   disableHoverableContent,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
+  useStandingListeners();
   const container = usePortalContainer();
   const fromProvider = React.useContext(ProviderHoverContext);
   const disabled =

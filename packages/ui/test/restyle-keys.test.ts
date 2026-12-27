@@ -5,6 +5,7 @@ import {
   type CompiledRule,
   compiledCss,
   compiledParts,
+  endsAskedOfAll,
   sourceClasses,
   statesIn,
   unkeyedPlaces,
@@ -110,6 +111,18 @@ function themeSelectors(source: string): string[] {
     const selector = (m[1] ?? m[2] ?? "").replace(/\.?\$\{\w+\}/g, ".x");
     return /[.:]/.test(selector) && !selector.startsWith("@") ? selector : [];
   });
+}
+
+/** The rules of every class with a variant in it, or a name Tailwind reaches children by, in `files`. */
+async function classRules(files: readonly string[]): Promise<CompiledRule[]> {
+  const classes = new Set(
+    files.flatMap((file) => sourceClasses(readFileSync(file, "utf8"))),
+  );
+  return utilityRules(
+    await compiledCss(
+      [...classes].filter((each) => /[:[]|^-?(?:space|divide)-/.test(each)),
+    ),
+  );
 }
 
 let rules: CompiledRule[];
@@ -308,5 +321,100 @@ describe("restyle as a page's first or last element changes (UI-614)", () => {
     expect(
       forms.map(([selector]) => [selector, unkeyedPlaces(selector).length > 0]),
     ).toEqual(forms);
+  });
+});
+
+// WebKit keeps no such keys. It marks an element as it asks whether it is the first or the last child,
+// and restyles all under a marked one that no longer is. Most rules turn the app's root down before
+// they ask, by a class of its own or of an ancestor, but no ancestor is looked for inside the brackets
+// of an `:is()` or a `:where()`. The avatar group's `:where(.orz-avatar-group > :not(:last-child))`, as
+// Tailwind writes `space-*` and `divide-*`, asked the root on every page, and each menu and toast that
+// came to the end of <body> restyled it: 500ms of it on a page of 5,700 elements (UI-627).
+describe("restyle in WebKit as the page's last element changes (UI-627)", () => {
+  const FIX =
+    "a rule may not ask every element on the page whether it is the first or the last child. Keep the class that says where outside the brackets: `:where(.x) > :where(:not(:last-child))` for `:where(.x > :not(:last-child))`; or name what is asked, `li:last-child`. Tailwind's `space-*` and `divide-*` are written the first way: set a `gap`, or `[&>li:not(:last-child)]:`";
+  const APPS = join(PACKAGES, "../apps");
+
+  it("turns the root down before it asks, in a part's CSS, the page's and a source's classes", async () => {
+    const found = [
+      ...LOOKS.map(({ file, rule }) => [file, rule.selector] as const),
+      ...[...(await pageRules())].map(([where, { selector }]) => {
+        return [where.split(":")[0] ?? "", selector] as const;
+      }),
+      ...rules.map(({ selector }) => ["a class", selector] as const),
+      ...themed.map(({ file, selector }) => [file, selector] as const),
+    ];
+    expect(
+      found.flatMap(([file, selector]) =>
+        endsAskedOfAll(selector).map((why) => `${file}: ${selector}: ${why}`),
+      ),
+      FIX,
+    ).toEqual([]);
+  });
+
+  it("and in the classes of the workspace's apps", async () => {
+    const files = readdirSync(APPS).flatMap((app) =>
+      sources(join(APPS, app, "src")),
+    );
+    const found = await classRules(files);
+    expect(
+      found.filter(({ selector }) => selector.includes(":last-child")).length,
+    ).toBeGreaterThan(0);
+    expect(
+      found.flatMap(({ selector }) => endsAskedOfAll(selector)),
+      FIX,
+    ).toEqual([]);
+  });
+
+  // Each as WebKitGTK 2.54 restyles it for a <div> put at the end of <body>, or at its start, on a page
+  // of 3,300 elements that holds a `.y` and no `.x`, its root a `div`.
+  it("tells what asks the root from what does not", async () => {
+    const forms: [selector: string, asked: boolean][] = [
+      [":where(.x > :not(:last-child))", true],
+      [":is(.x > :last-child)", true],
+      [":where(.x > :only-child)", true],
+      [":where(.x > :first-child)", true],
+      [":where(.x > :last-child)::before", true],
+      [":where(.x > *):not(:last-child)", true],
+      [":where(.x > :last-child, .z)", true],
+      [":not(.x > :last-child)", true],
+      ["div:where(.y > :last-child)", true],
+      [":last-child", true],
+      ["div:last-child", true],
+      [":last-child *", true],
+      // The filter that turns an element down by its ancestors looks for one name.
+      [":where(.x, .y) > :last-child", true],
+      [":hover > :last-child", true],
+      [":not(.x) > :last-child", true],
+      [".x + :last-child", true],
+      // Asked of each ancestor of a `.y` in turn, up to the root.
+      [":where(div:last-child) .y", true],
+      [":where(.x) > :where(:not(:last-child))", false],
+      [".x > :last-child", false],
+      [".x > :not(:last-child)::before", false],
+      [":where(.x .z) > :last-child", false],
+      ["ul > :last-child", false],
+      ["[data-x] > :last-child", false],
+      [".x:last-child", false],
+      ["li:last-child", false],
+      [":where(li:last-child) > .y", false],
+      [".x:last-child .y", false],
+      [".x:where(.y > :last-child)", false],
+      [".x > :where(.y > :last-child)", false],
+      ["div:has(> :last-child)", false],
+    ];
+    expect(
+      forms.map(([selector]) => [
+        selector,
+        endsAskedOfAll(selector).length > 0,
+      ]),
+    ).toEqual(forms);
+    const tailwind = utilityRules(
+      await compiledCss(["space-y-2", "divide-x"]),
+    ).filter(({ selector }) => /space-y|divide-x/.test(selector));
+    expect(tailwind.map(({ selector }) => endsAskedOfAll(selector))).toEqual([
+      [':last-child in ":last-child"'],
+      [':last-child in ":last-child"'],
+    ]);
   });
 });

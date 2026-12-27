@@ -74,8 +74,21 @@
 }
 
 @layer orz.context {
-  .orz-avatar-group {
-    @apply -space-x-(--orz-avatar-group-overlap);
+  /* `-space-x-*` in full, but for its selector, `:where(.orz-avatar-group > :not(:last-child))`: with
+     the class inside the brackets WebKit asks every element on the page whether it is the last child,
+     and restyles the whole page as a menu or a toast comes to the end of <body> (UI-627). */
+  :where(.orz-avatar-group) > :where(:not(:last-child)) {
+    --tw-space-x-reverse: 0;
+    margin-inline-start: calc(
+      var(--orz-avatar-group-overlap) *
+      -1 *
+      var(--tw-space-x-reverse)
+    );
+    margin-inline-end: calc(
+      var(--orz-avatar-group-overlap) *
+      -1 *
+      (1 - var(--tw-space-x-reverse))
+    );
   }
   .orz-avatar-group > .orz-avatar {
     @apply not-last:[--orz-avatar-covered:calc(var(--orz-avatar-group-overlap)+2px)];

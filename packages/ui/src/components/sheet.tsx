@@ -9,6 +9,7 @@ import { rememberOpener, returnToOpener } from "../lib/focus-return.ts";
 import { useOpenState } from "../lib/open-state.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
@@ -27,6 +28,7 @@ function Sheet({
   modal = true,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Root>) {
+  useStandingListeners();
   const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange);
   return (
     <SheetHolds.Provider value={open && modal}>
