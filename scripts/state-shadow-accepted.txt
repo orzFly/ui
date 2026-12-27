@@ -33,6 +33,7 @@ apps/docs/src/demos/gallery/primitives.tsx	grid	.orz-popover-content[data-form="
 apps/docs/src/demos/gallery/primitives.tsx	min-w-0	.orz-tab-nav[data-measured]	min-width	# same as before: the caller's min-w-0 stands in for the row's least width (min-w-[min(var(--orz-tab-nav-least),100%)]), which lets a bar short of room fold even the current link; the caller's least width in both states
 apps/docs/src/demos/gallery/primitives.tsx	p-3	.orz-popover-content[data-form="sheet"]	padding	# never enters: not a FilterMenu's popover, the only one drawn as a sheet
 apps/docs/src/demos/gallery/primitives.tsx	w-full	.orz-tab-nav[data-measured]	width	# same as before: the caller's w-full stands in for w-(--orz-tab-nav-full); the row is its box's width, still capped at its links' by its max-width
+apps/docs/src/demos/gallery/tile.tsx	animate-none	@media (prefers-reduced-motion: reduce) .orz-skeleton	animation	# same value: none, as a bar out of view lies still anyway
 apps/docs/src/demos/mail/compose.tsx	bg-card	.orz-textarea:disabled	background-color	# never enters: the editor passes no disabled
 apps/docs/src/demos/mail/compose.tsx	bg-card	.orz-textarea:focus-visible	background-color	# same value: a field typed in is on the card's ground too
 apps/docs/src/demos/mail/compose.tsx	bg-card	.orz-textarea[aria-invalid="true"]	background-color	# never enters: the editor sets no aria-invalid
@@ -250,7 +251,7 @@ packages/ui-content/src/attachment/list.tsx	cls("orz-attachment-list")	.orz-card
 packages/ui-content/src/attachment/list.tsx	cls("orz-attachment-list")	.orz-card:has( > img:first-child)	padding-top	# same value: a card that opens on a picture takes its top padding to 0, as the card list does
 packages/ui-content/src/attachment/list.tsx	cls("orz-attachment-list")	.orz-card:has( > img:last-child)	padding-bottom	# same value: 0, as a card that ends in a footer or a picture takes
 packages/ui-content/src/attachment/list.tsx	cls("orz-attachment-list")	:is(.orz-card--intent-success, .orz-card--intent-warning, .orz-card--intent-danger) > .orz-card-content > .orz-card:only-child	border-radius	# never enters: the list is no card's content
-packages/ui-content/src/attachment/list.tsx	cls("orz-attachment-list-card-header")	:is(.orz-card--intent-success, .orz-card--intent-warning, .orz-card--intent-danger) > :is(.orz-card-header, .orz-card-footer)	padding-inline	# never enters: the card of a list takes no intent
+packages/ui-content/src/attachment/list.tsx	cls("orz-attachment-list-card-header")	:is(.orz-card--intent-success, .orz-card--intent-warning, .orz-card--intent-danger) > .orz-card-header	padding-inline	# never enters: the card of a list takes no intent
 packages/ui-content/src/attachment/list.tsx	cls("orz-attachment-list-download")	.orz-button--variant-ghost[aria-current="page"]	color	# never enters: it is no place, so never aria-current
 packages/ui-content/src/attachment/list.tsx	cls("orz-attachment-list-download")	.orz-button--variant-ghost[aria-expanded="true"]	color	# never enters: it opens no menu or panel, so it is never aria-expanded
 packages/ui-content/src/attachment/list.tsx	cls("orz-attachment-list-download")	.orz-button--variant-ghost[aria-pressed="true"]	color	# never enters: it sets no aria-pressed
