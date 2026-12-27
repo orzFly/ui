@@ -16,6 +16,7 @@ export const meta = {
     "ui/Primitives/HoverCard",
     "ui/Primitives/Tooltip",
     "ui/ConfirmDialog",
+    "ui/Primitives/Table",
     "ui/Primitives/Toaster",
     "ui-content/AttachmentViewerProvider",
   ],
@@ -30,6 +31,7 @@ import { MoveToProject } from "../../../examples/overlays/move-to-project.tsx";
 import { OverlayKinds } from "../../../examples/overlays/overlay-kinds.tsx";
 import { PreviewOnHover } from "../../../examples/overlays/preview-on-hover.tsx";
 import { QuestionDialog } from "../../../examples/overlays/question-dialog.tsx";
+import { RolesDialog } from "../../../examples/overlays/roles-dialog.tsx";
 import { minWidth } from "../../../sizes.ts";
 
 **Pick the overlay that interrupts least. A Popover or a menu keeps the page in reach; a Sheet sets
@@ -63,6 +65,14 @@ A dialog or a sheet never grows past the screen. Wrap the part that can grow, a 
 long form, in `DialogBody` or `SheetBody`: on a short screen or a phone held sideways, that part
 scrolls and the question and its answer stay in view. One without it scrolls whole, which still
 reaches the footer but scrolls the title away.
+
+A long table scrolls inside itself instead, so its column names stay in view with the title. Make the
+body a column, `<DialogBody className="flex flex-col">`, and give the table `fill="inset"`: it takes
+the height that is left and keeps its corners, as it has room on every side. Plain `fill` is square,
+for a table that runs to its pane's edges
+([Layout & spacing](/guidelines/foundations/layout-and-spacing/#panes-and-frames)).
+
+<Example of={RolesDialog} />
 
 ## A page over the work
 

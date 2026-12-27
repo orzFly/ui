@@ -1,5 +1,11 @@
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@orz/ui/components/card";
 import { Checkbox } from "@orz/ui/components/checkbox";
 import { Input } from "@orz/ui/components/input";
 import { RadioGroup, RadioGroupItem } from "@orz/ui/components/radio-group";
@@ -249,6 +255,29 @@ export const Fill: Story = {
       </TableBody>
     </Table>
   ),
+};
+
+/**
+ * `fill="inset"`, the same with room on every side of it, in a card, a dialog or a sheet: it keeps
+ * the corners of a table that does not fill, and its scrollbars stay inside them.
+ */
+export const FillInset: Story = {
+  args: { fill: "inset" },
+  decorators: [
+    (Story) => (
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle>Packages</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex h-60 flex-col">
+            <Story />
+          </div>
+        </CardContent>
+      </Card>
+    ),
+  ],
+  render: Fill.render,
 };
 
 /**

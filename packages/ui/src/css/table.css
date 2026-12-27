@@ -5,7 +5,8 @@
    two of them; the heads, the footer's totals and the caption are words cut into the floor. So
    nothing is ruled off. The outer corners of the first and the last row are as round as the groove's
    less its lip, every other corner a hair's. Filling a pane (`data-fill`), the groove runs to the
-   pane's edges, square, and the rows keep their corners.
+   pane's edges, square, and the rows keep their corners. One that fills with room on every side
+   (`fill="inset"`, on the container), in a dialog or a card, is drawn as one that does not fill.
 
    The open row (`aria-current`, the one whose item is shown) is drawn as a list's is (list.css): it
    stands up from the rest, which take half a step down to the floor while it does, moves no other row,
@@ -117,6 +118,9 @@
     @apply contrast-edge;
   }
   .orz-table-container[data-fill] {
+    --orz-table-lid: 1.5rem;
+  }
+  .orz-table-container[data-fill]:not(.orz-table-container--fill-inset) {
     --orz-table-corner: calc(
       (var(--orz-radius-surface) + var(--orz-spacing-lip) + 1px) *
       var(--orz-table-beside)
@@ -125,7 +129,6 @@
     --orz-table-in: calc(0.5rem * var(--orz-table-beside));
     --orz-table-start: calc(0.875rem * var(--orz-table-beside));
     --orz-table-end: calc(0.125rem * var(--orz-table-beside));
-    --orz-table-lid: 1.5rem;
   }
   .orz-table-container--beside-always {
     --orz-table-beside: 1;
@@ -154,6 +157,14 @@
     padding-inline-end: var(--orz-table-room);
     background-clip: content-box;
     @apply rounded-(--orz-table-corner) bg-groove;
+  }
+  /* A scroller's corners cut what it holds, not its own scrollbars, whose ends stand in them, but
+     where the point has its room, which is outside the groove. The clip would cut off the ring of
+     the scroller itself, which the keyboard may stop on. */
+  .orz-table-container--fill-inset > .orz-table-scroller:not(:focus-visible) {
+    clip-path: inset(
+      0 round calc(var(--orz-table-corner) * (1 - var(--orz-table-beside)))
+    );
   }
 
   .orz-table {

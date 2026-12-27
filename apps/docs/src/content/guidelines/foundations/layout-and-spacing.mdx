@@ -126,7 +126,9 @@ way as the frame narrows. Tabs that switch everything a pane shows are no box in
 `Tabs variant="pane"` runs their strip across the pane under its header, and the current panel fills the rest of the pane and scrolls on its own, padded as the pane's content is. A table that
 fills a pane, as the tasks beside the open one's details do in the [Tasks demo](/demos/tasks/),
 takes `fill`: its groove runs to the pane's edges, it takes the rest of the pane's height and scrolls inside it, its header staying at
-the top, while the pane's toolbars stay put. What stands on the ground and what goes inside what, cards, panes, frames and the links
+the top, while the pane's toolbars stay put. A table that scrolls the same way with room on every side,
+in a dialog, a sheet or a card, takes `fill="inset"`, and keeps the corners a table has in the flow of
+a page ([Overlays](/guidelines/patterns/overlays/#which-one)). What stands on the ground and what goes inside what, cards, panes, frames and the links
 between them, is on [Surfaces](/guidelines/foundations/surfaces/). The pull request demo's
 comments, its checks and its reply box are cards on the ground; every block of code in a document
 is a frame ([Long content](/guidelines/patterns/long-content/)).

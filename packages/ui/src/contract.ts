@@ -667,6 +667,7 @@ export const CONTRACT = {
   "query-highlight-punct": {},
   "query-highlight-value": {},
   "table-container": {
+    fill: { values: ["inset"] },
     beside: { values: ["always", "sm", "md", "lg", "xl"] },
   },
   "table-scroller": {},

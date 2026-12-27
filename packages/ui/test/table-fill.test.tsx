@@ -20,7 +20,7 @@ import { tokenPx } from "./touch-lengths.ts";
 const TOUCH = { touch: true } as const;
 const FILL = ["table-container", "table-scroller", "table"];
 
-function parts(fill: boolean, { box = false } = {}) {
+function parts(fill: boolean | "inset", { box = false } = {}) {
   const { container } = render(
     <Table fill={fill}>
       <TableHeader>
@@ -50,7 +50,7 @@ function parts(fill: boolean, { box = false } = {}) {
 }
 
 describe("a table whose open row points at what it opened", () => {
-  const table = (beside: Beside, fill = false) => {
+  const table = (beside: Beside, fill: boolean | "inset" = false) => {
     const { container } = render(
       <Table beside={beside} fill={fill}>
         <TableBody>
@@ -206,6 +206,52 @@ describe("a table that fills its pane", () => {
     const touch = tokenPx("spacing-touch")[0];
     expect(partPx(scroller, "scroll-padding-top", TOUCH)).toBe(touch);
     expect(partPx(slot("table-head"), "height", TOUCH)).toBe(touch);
+  });
+
+  it("keeps the corners of one that does not fill where it has room on every side", () => {
+    const inset = parts("inset");
+    const plain = parts(false);
+    const container = inset.slot("table-container");
+    expect(readPart(container, "table-container")).toEqual({ fill: "inset" });
+    for (const name of [
+      "--orz-table-corner",
+      "--orz-table-in",
+      "--orz-table-start",
+      "--orz-table-end",
+    ])
+      expect(partCascaded(container, name), name).toBe(
+        partCascaded(plain.slot("table-container"), name),
+      );
+    // It fills as any other does, under a header that stays.
+    for (const name of FILL)
+      expect(inset.slot(name).getAttribute("data-fill"), name).toBe("true");
+    expect(partCascaded(container, "flex-grow")).toBe("1");
+    const scroller = inset.slot("table-scroller");
+    expect(partCascaded(scroller, "overflow-y")).toBe("auto");
+    expect(partCascaded(inset.slot("table-header"), "position")).toBe("sticky");
+    // The corners cut its scrollbars too, which no other table's need.
+    expect(partCascaded(scroller, "clip-path")).toContain(
+      "var(--orz-table-corner)",
+    );
+    for (const other of [parts(true), plain])
+      expect(
+        partCascaded(other.slot("table-scroller"), "clip-path"),
+      ).toBeUndefined();
+  });
+
+  it("stands no further in from its room when its open row points", () => {
+    const { container } = render(
+      <Table fill="inset" beside="md">
+        <TableBody />
+      </Table>,
+    );
+    const box = container.firstElementChild as Element;
+    expect(readPart(box, "table-container")).toEqual({
+      fill: "inset",
+      beside: "md",
+    });
+    for (const name of ["--orz-table-in", "--orz-table-start"])
+      expect(partCascaded(box, name, { width: "md" }), name).toBe("0px");
   });
 
   it("is a table of its rows' height without fill", () => {

@@ -75,9 +75,11 @@ function Table<K extends SelectionKey>({
   variant?: TableVariant;
   /**
    * Take the rest of a flex column's height, or all of its parent's, and scroll inside it under a
-   * header that stays at the top: a table filling a pane beside the details of its open row.
+   * header that stays at the top. Filling a pane, its groove runs to the pane's edges and is
+   * square; `"inset"` is one with room on every side, in a dialog, a sheet or a card, and keeps
+   * its corners.
    */
-  fill?: boolean;
+  fill?: boolean | "inset";
   /**
    * What a row opens stands at the end of the table, always or from a breakpoint up: the open row
    * points at it, in room the table leaves at its end, so a filling one is drawn a step in from its
@@ -88,13 +90,15 @@ function Table<K extends SelectionKey>({
   selection?: Selection<K>;
 }) {
   const rows = useRowSelectionRoot(selection);
-  const [scroller, scrollbar] = useScrollbarWidth(fill && beside !== false);
+  const filling = Boolean(fill);
+  const [scroller, scrollbar] = useScrollbarWidth(filling && beside !== false);
   return (
     <RowSelectionContext.Provider value={rows.selection}>
       <div
         data-slot={slotOf("table-container")}
-        data-fill={fill || undefined}
+        data-fill={filling || undefined}
         className={partClass("table-container", {
+          fill: fill === "inset" ? fill : undefined,
           beside: besideFrom(beside),
         })}
         style={
@@ -108,12 +112,12 @@ function Table<K extends SelectionKey>({
         <div
           ref={scroller}
           data-slot={slotOf("table-scroller")}
-          data-fill={fill || undefined}
+          data-fill={filling || undefined}
           className={partClass("table-scroller")}
         >
           <table
             data-slot={slotOf("table")}
-            data-fill={fill || undefined}
+            data-fill={filling || undefined}
             className={clsx(partClass("table", { variant }), className)}
             onPointerDownCapture={chain(
               onPointerDownCapture,
