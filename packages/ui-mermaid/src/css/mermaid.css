@@ -56,6 +56,28 @@
     }
   }
 
+  /* A pie closes on itself: its last slice lies beside its first. The third series and the fourth are
+     not told from the first in every theme, where a chart never puts them side by side, so a pie of three
+     or four goes on from the first with the fifth and those after it, which are (`BESIDE` in
+     scripts/colour-vision.ts). */
+  .orz-mermaid-diagram .pele-pie,
+  .orz-mermaid-drawing .pele-pie {
+    &:has(
+        .pele-legend-item:nth-child(3):last-child,
+        .pele-legend-item:nth-child(4):last-child
+      ) {
+      --pele-series-2: var(--orz-chart-5-written);
+      --pele-series-3: var(--orz-chart-6);
+      --pele-series-4: var(--orz-chart-7);
+    }
+  }
+  /* The slices are parted by the ground between them as well, 4px of it where pele leaves 1, so where
+     one ends needs no colour. */
+  .orz-mermaid-diagram .pele-slices,
+  .orz-mermaid-drawing .pele-slices {
+    stroke-width: 4px;
+  }
+
   .orz-mermaid-image-place {
     stroke-dasharray: 4 3;
     rx: var(--pele-radius);

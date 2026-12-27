@@ -1,6 +1,10 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { APART, apart, VISIONS } from "../../../scripts/colour-vision.ts";
+import { inksOf } from "../../themes/src/index.ts";
 import { WRITTEN_IN } from "../../themes/src/series.ts";
+import { labOfValue } from "../../themes/src/tag.ts";
+import { resolvedPalettes } from "../../themes/test/palettes.ts";
 import { compiledFile, partCascaded } from "../../ui/test/part-css.ts";
 import {
   ColumnDiagram,
@@ -178,5 +182,64 @@ describe("the words on a fill", () => {
         short(WRITTEN_IN.dark),
       );
     }
+  });
+});
+
+// Its last slice lies beside its first, whichever series that is.
+describe("a pie's slices", () => {
+  const drawnPie = async (count: number) => {
+    const parts = Array.from({ length: count }, (_, i) => ` "Part ${i}" : 9`);
+    const drawn = await renderDiagram(["pie", ...parts].join("\n"), {
+      fontFamily: "sans-serif",
+      fontFamilyMono: "monospace",
+    });
+    if (!drawn.ok) throw new Error(drawn.error);
+    const { container } = render(
+      <ColumnDiagram svg={drawn.svg} width={drawn.width} />,
+    );
+    const pie = container.querySelector("svg.pele-pie") as Element;
+    /** The theme's variable each is filled with, as the pie or its wrapper sets pele's. */
+    const fills = (part: string) =>
+      [...pie.querySelectorAll(part)].map((el) => {
+        const [, name = ""] =
+          /^var\((--pele-series-\d)/.exec(el.getAttribute("fill") ?? "") ?? [];
+        const set =
+          partCascaded(pie, name) ??
+          partCascaded(pie.parentElement as Element, name);
+        return /^var\(--orz-([\w-]+)\)$/.exec(set ?? "")?.[1] ?? `no ${name}`;
+      });
+    return { pie, slices: fills(".pele-slice"), fills };
+  };
+
+  it.each([2, 3, 4, 5, 6, 7, 8])(
+    "are told from the ones on both sides of %i, in every palette",
+    async (count) => {
+      const { slices, fills } = await drawnPie(count);
+      expect(slices).toHaveLength(count);
+      expect(fills(".pele-legend-item > rect")).toEqual(slices);
+      const near = resolvedPalettes.flatMap(({ name, tokens, scheme }) => {
+        const colours = { ...tokens, ...inksOf(tokens, scheme) };
+        const labs = slices.map((slice) =>
+          labOfValue(colours[slice as "chart-6"]),
+        );
+        return VISIONS.flatMap((vision) =>
+          labs.flatMap((lab, i) => {
+            const next = labs[(i + 1) % count] as typeof lab;
+            const distance = apart(lab, next, vision);
+            return distance >= APART[vision]
+              ? []
+              : [`${name} ${i} ${vision} ${distance.toFixed(1)}`];
+          }),
+        );
+      });
+      expect(near).toEqual([]);
+    },
+  );
+
+  it("are parted by 4px of the ground", async () => {
+    const { pie } = await drawnPie(3);
+    const slices = pie.querySelector(".pele-slices") as Element;
+    expect(slices.getAttribute("stroke")).toBe("var(--_bg)");
+    expect(partCascaded(slices, "stroke-width")).toBe("4px");
   });
 });

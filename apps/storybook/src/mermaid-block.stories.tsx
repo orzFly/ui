@@ -104,12 +104,19 @@ const SERVICES = [
   "Sign-in",
 ];
 
-/** Kinds drawn in the series colours, with a part for each of the eight. */
+/** Kinds drawn in the series colours, with a part for each of the eight, and a pie of four. */
 const SERIES: { title: string; source: string }[] = [
   {
     title: "Pie",
     source: `pie
 ${SERVICES.map((name, i) => `  "${name}" : ${[21, 17, 14, 12, 11, 9, 8, 8][i]}`).join("\n")}`,
+  },
+  {
+    title: "Pie of four",
+    source: `pie
+${SERVICES.slice(0, 4)
+  .map((name, i) => `  "${name}" : ${[34, 28, 20, 18][i]}`)
+  .join("\n")}`,
   },
   {
     title: "Timeline",
@@ -221,7 +228,8 @@ export const Kinds: Story = {
 /**
  * A slice, a period or a branch for each of a theme's eight series colours: each told from the one
  * before it and, as a pie closes on it, from the first, by a reader who does not tell red from green
- * too. A ninth is the first again.
+ * too. A ninth is the first again. A pie of four skips the second to the fourth, as its last closes
+ * on its first.
  */
 export const Series: Story = {
   tags: ["edge", "!autodocs"],
