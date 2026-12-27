@@ -509,6 +509,14 @@ function holds(condition: string, looks: PartLooks, el: Element): boolean {
           : at < w;
     return not ? !held : held;
   }
+  const [, first = "", second = ""] =
+    /^@container (style\([^)]+\)) and \(?not (style\([^)]+\))\)?$/.exec(c) ??
+    [];
+  if (first !== "")
+    return (
+      holds(`@container ${first}`, looks, el) &&
+      !holds(`@container ${second}`, looks, el)
+    );
   const [, name = "", value = ""] =
     /^@container style\((--[\w-]+): (.+)\)$/.exec(c) ?? [];
   if (name !== "" && !/^--orz-(?:scheme|pointer)$/.test(name))
@@ -529,8 +537,8 @@ function holds(condition: string, looks: PartLooks, el: Element): boolean {
 }
 
 /**
- * The value a custom property takes on `el`: the cascade's on it, else on the nearest element up
- * to the outermost part around it that sets one.
+ * The value a custom property takes on `el`: its own style's, else the cascade's on it, else on the
+ * nearest element up to the outermost part around it that sets one.
  */
 function inherited(
   el: Element | null,
@@ -538,6 +546,8 @@ function inherited(
   looks: PartLooks,
 ): string | undefined {
   for (let at = el; at && partOf(at); at = at.parentElement) {
+    const own = (at as HTMLElement).style?.getPropertyValue(name);
+    if (own) return own;
     const set = partDeclaration(at, name, { ...looks, pseudo: undefined });
     if (set !== undefined) return set.value;
   }

@@ -71,6 +71,7 @@
 @layer orz.default {
   .orz-table-container {
     --orz-table-beside: 0;
+    --orz-table-scrollbar: 0px;
     --orz-radius-table: calc(var(--orz-radius-surface) + 1px);
     /* The groove's own corner, the room for the point at its end, and what it stands in by. */
     --orz-table-corner: calc(
@@ -94,7 +95,7 @@
       calc(
         var(--orz-table-end) +
         var(--orz-table-room) +
-        var(--orz-table-scrollbar, 0px)
+        var(--orz-table-scrollbar)
       );
     box-shadow:
       var(--orz-shadow-groove),
@@ -157,6 +158,22 @@
     padding-inline-end: var(--orz-table-room);
     background-clip: content-box;
     @apply rounded-(--orz-table-corner) bg-groove;
+  }
+  /* `content-box` leaves out the point's room but counts a scrollbar beside it as content, so the
+     floor would run on past the groove by the scrollbar's width. An image is given the length
+     itself, and only there, as a browser dithers a gradient by a step its colour never takes. */
+  @container style(--orz-table-beside: 1) and (
+    not style(--orz-table-scrollbar: 0px)
+  ) {
+    .orz-table-scroller {
+      background:
+        linear-gradient(var(--orz-color-groove), var(--orz-color-groove))
+        no-repeat border-box 0 0 /
+        calc(100% - var(--orz-table-room) - var(--orz-table-scrollbar)) 100%;
+    }
+    .orz-table-scroller:dir(rtl) {
+      background-position-x: 100%;
+    }
   }
   /* A scroller's corners cut what it holds, not its own scrollbars, whose ends stand in them, but
      where the point has its room, which is outside the groove. The clip would cut off the ring of

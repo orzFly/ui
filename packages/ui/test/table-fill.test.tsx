@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Checkbox } from "../src/components/checkbox.tsx";
 import type { Beside } from "../src/components/list.tsx";
 import {
@@ -100,9 +100,32 @@ describe("a table whose open row points at what it opened", () => {
     );
     // The floor stops where the groove does.
     expect(partCascaded(scroller, "background-clip")).toBe("content-box");
+    expect(partCascaded(scroller, "background")).toBeUndefined();
     expect(partCascaded(box, "inset-inline", { pseudo: "::after" })).toMatch(
-      /var\(--orz-table-room\) \+\s+var\(--orz-table-scrollbar, 0px\)/,
+      /var\(--orz-table-room\) \+\s+var\(--orz-table-scrollbar\)/,
     );
+  });
+
+  it("ends the floor short of a scrollbar that takes room too, which `content-box` counts as content", () => {
+    const outer = vi
+      .spyOn(HTMLElement.prototype, "offsetWidth", "get")
+      .mockReturnValue(210);
+    const inner = vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockReturnValue(200);
+    try {
+      const { box } = table("md", true);
+      expect(box.getAttribute("style")).toContain("--orz-table-scrollbar");
+      const scroller = box.firstElementChild as Element;
+      expect(partCascaded(scroller, "background", { width: "md" })).toMatch(
+        /border-box.*calc\(100% - var\(--orz-table-room\) - var\(--orz-table-scrollbar\)\)\s*100%/s,
+      );
+      // Below the breakpoint nothing points, and the floor is the whole scroller's.
+      expect(partCascaded(scroller, "background")).toBeUndefined();
+    } finally {
+      outer.mockRestore();
+      inner.mockRestore();
+    }
   });
 
   it("runs the row over the groove's wall, its light grown out of the shape", () => {
