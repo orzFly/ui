@@ -148,7 +148,11 @@ export function useMailPartFile(
     if (name === undefined || content === undefined) return;
     const { revoke, ...file } = mailPartFile({ name, mime, content });
     setMade({ content, file });
-    return revoke;
+    return () => {
+      revoke();
+      // Or the same part, shown again, would first be given this one.
+      setMade(null);
+    };
   }, [name, mime, content]);
   // The addresses made for an earlier part are already revoked.
   return made !== null &&

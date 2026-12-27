@@ -225,6 +225,22 @@ describe("useMailPartFile", () => {
     ]);
   });
 
+  it("makes others for a part that comes back, and not those it gave back", () => {
+    const seen: (string | undefined)[] = [];
+    const part = { name: "a.txt", content: FIRST };
+    const { rerender } = renderHook(
+      ({ part }) => seen.push(useMailPartFile(part)?.downloadUrl),
+      { initialProps: { part: part as Unread } },
+    );
+    const [, first] = seen;
+    expect(first).toMatch(/^blob:/);
+    rerender({ part: null });
+    seen.length = 0;
+    rerender({ part });
+    expect(seen).not.toContain(first);
+    expect(blobs.has(seen.at(-1) ?? "")).toBe(true);
+  });
+
   it("makes none while there is no part", () => {
     const { result, rerender } = renderHook(
       ({ part }) => useMailPartFile(part),
