@@ -106,6 +106,14 @@ describe("level chips", () => {
     expect(chip("ERROR").getAttribute("data-level")).toBe("error");
   });
 
+  // Most of a log's levels show, and the strike through a hidden one says which do not.
+  it("draws no line round a chip that is on, as a button that stays on has on dark", () => {
+    renderLog();
+    expect(
+      partCascaded(chip("ERROR"), "--tw-inset-ring-shadow", { dark: true }),
+    ).toContain("inset 0 0 0 0px");
+  });
+
   it("hides a level's rows on click, and says N of M lines", () => {
     const { container } = renderLog();
     expect(screen.getByText("26 lines")).toBeTruthy();

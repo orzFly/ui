@@ -1,0 +1,34 @@
+/* What a control that stays on wears over the sunk face a held one has: a Toggle, a button with
+   `aria-pressed`, a toolbar's toggled command. An @utility each part's file @references and
+   @applies in its state, after the rules that ink its words.
+
+   On light that face says it, shaded into what is round it. On dark it is all but the colour of what
+   it is cut into, and on AMOLED the same black, so there it has the line a box to tick is found by,
+   which holds 3:1 on whatever is round it. The line is a ring inside the edge, and takes no room.
+   One that is only held for a moment, or open on its menu, has none: the pointer or the menu says so.
+
+   A contrast theme paints every fill the page's own colour, so there it is filled in the theme's
+   pair for what is selected, and one that is off as well in the theme's grey (`kept-on-contrast`). It
+   has to opt out of the forcing to be: a browser lays the page's colour straight under forced words,
+   and these are black on black with it. Its shadows and its focus ring are then its own to put right.
+   It is applied in orz.context, as another family's part on the same element, a label or a button in a
+   field, brings an ink of its own there. */
+@utility kept-on {
+  @apply dark:inset-ring dark:inset-ring-control-edge;
+}
+@utility kept-on-contrast {
+  @media (forced-colors: active) {
+    /* As heavy as a dark: rule. */
+    &:is(:root *) {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+      outline-color: CanvasText;
+      box-shadow: none;
+      &:disabled {
+        background-color: GrayText;
+        color: Canvas;
+      }
+    }
+  }
+}

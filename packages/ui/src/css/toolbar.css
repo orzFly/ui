@@ -28,7 +28,8 @@
      `outOfFlow`, which takes the part's own transition off on the element); a search holding
      the bar (`data-search-takeover`) leaves only itself and the rulers in the row;
    - a command that is a toggle of a group with a selection, which Radix marks `data-state=on`,
-     is held down as a block that stays down is, under the pointer and held too;
+     is held down as a block that stays down is, under the pointer and held too, and on dark has
+     its line round it (shared/kept-on.css);
    - a menu button that holds a value names it in quiet words, and its ▾ is quiet unless it is
      in an intent, whose colour the Button's look gives its icons;
    - a command that is off takes the Button's faded ink whatever it is, one held on and a menu
@@ -60,6 +61,7 @@
 @reference "../../theme.css";
 @reference "./shared/toolbar.css";
 @reference "./shared/overflow.css";
+@reference "./shared/kept-on.css";
 
 @layer orz.default {
   .orz-toolbar {
@@ -135,6 +137,10 @@
   }
   .orz-toolbar-button[data-state="on"]:not(:disabled) {
     @apply text-foreground;
+  }
+  /* As heavy as the rule above, whose ink a contrast theme's own has to win over. */
+  .orz-toolbar-button.orz-button[data-state="on"] {
+    @apply kept-on kept-on-contrast dark:disabled:inset-ring-control-edge/50;
   }
 
   .orz-toolbar-menu[data-valued]:not(:disabled) > .orz-toolbar-label {

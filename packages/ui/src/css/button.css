@@ -8,7 +8,8 @@
    A button is a block: the primary and the destructive one filled in their colour, the secondary
    in the card's own. An outline is a rim with nothing in it, and a ghost is bare until the pointer
    comes. Held down, open on its menu or kept on, each of them sinks: its lift goes and a shade
-   pools under its top edge.
+   pools under its top edge. Kept on, one not filled has a line round it on dark as well
+   (shared/kept-on.css); a filled one is a colour, taken down.
 
    Of two rules that clash the later wins, so they come in this order: the base, a look, a size, an
    intent, the states every look shares. What differs on dark is a value, set on the button itself
@@ -19,6 +20,7 @@
 @reference "../../theme.css";
 @reference "./shared/contrast-edge.css";
 @reference "./shared/block.css";
+@reference "./shared/kept-on.css";
 
 @layer orz.default {
   .orz-button {
@@ -207,6 +209,14 @@
     }
   }
 
+  :is(
+    .orz-button--variant-secondary,
+    .orz-button--variant-outline,
+    .orz-button--variant-ghost
+  )[aria-pressed="true"] {
+    @apply kept-on dark:disabled:inset-ring-control-edge/50;
+  }
+
   /* One that is off fades. On dark a bare one goes further, as far from the quiet ink its bar gives
      the ones that are on as it does on light; one with a face is told by that, flat, and keeps its
      words whole on it. */
@@ -230,6 +240,14 @@
 }
 
 @layer orz.context {
+  :is(
+    .orz-button--variant-secondary,
+    .orz-button--variant-outline,
+    .orz-button--variant-ghost
+  )[aria-pressed="true"] {
+    @apply kept-on-contrast;
+  }
+
   /* The quiet ink an intent hands the ends of its card and a lid is all but as light as the words
      beside it on dark, so one that is off fades in it there, as it does on light. */
   :is(

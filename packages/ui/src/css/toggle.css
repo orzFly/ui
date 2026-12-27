@@ -1,7 +1,8 @@
 /* Toggle's default look: a small block, in the chip's corner and the small text, a step quieter
    than the page's ink until the pointer is on it. While on (`aria-pressed`) it stays sunk as a
-   held button does. Tailwind writes aria-* after hover: and active:, so one that is on stays sunk
-   under the pointer. Disabled, it fades whole, so on and off still read apart.
+   held button does, and on dark has a line round it as well (shared/kept-on.css). Tailwind writes
+   aria-* after hover: and active:, so one that is on stays sunk under the pointer. Disabled, it fades
+   whole, so on and off still read apart.
 
    Its icons are as large as its small text and take no pointer. They are any svg in it, so the
    rules about them are the context's, and weigh one class (`:where()`): a part inside the toggle
@@ -10,6 +11,7 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 @reference "./shared/contrast-edge.css";
+@reference "./shared/kept-on.css";
 
 @layer orz.default {
   .orz-toggle {
@@ -20,9 +22,15 @@
       box-shadow var(--orz-duration-state),
       translate var(--orz-duration-press);
   }
+  .orz-toggle[aria-pressed="true"] {
+    @apply kept-on;
+  }
 }
 
 @layer orz.context {
+  .orz-toggle[aria-pressed="true"] {
+    @apply kept-on-contrast;
+  }
   /* On a frame's lid or foot, which the frame clips 2px past it. */
   .orz-frame-bar .orz-toggle {
     outline-offset: 0;

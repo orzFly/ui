@@ -139,8 +139,8 @@ function controlEdge(
  * the pointer and of a picked one are `muted-foreground-raised`, as those lie
  * higher than the page. A diff's two colours have an ink each, for its counts and the bar beside
  * a changed line. `control-edge` is a line, not a word: the rim of a box to tick, a radio and a
- * switch, which until they are on have nothing else to be found by, held to 3:1 where a field's
- * `input` is held to nothing. Each is as the theme has it where that reads already.
+ * switch, which until they are on have nothing else to be found by, and on dark the line round a
+ * control that stays on, held to 3:1 where a field's `input` is held to nothing. Each is as the theme has it where that reads already.
  * `ink-bound` is no colour but a lightness, for a colour no theme names, a log's
  * or one a person picked: held to it, whatever its hue, it reads on a card.
  *

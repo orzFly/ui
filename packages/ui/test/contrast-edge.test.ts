@@ -142,6 +142,40 @@ describe("in a contrast theme", () => {
     ).toBe(true);
   });
 
+  // Its fill is dropped as the off one's is, and both have the border. It opts out of the forcing, as
+  // a browser would lay the page's colour under its words, and the two are one there.
+  it.each([
+    ["toggle", ".orz-toggle"],
+    ["button", ".orz-button--variant-ghost"],
+    ["button", ".orz-button--variant-outline"],
+    ["button", ".orz-button--variant-secondary"],
+    ["toolbar", ".orz-toolbar-button"],
+  ])(
+    "%s fills %s in the pair for what is selected while it stays on",
+    (look, part) => {
+      const on = rulesOf(LOOKS.get(`${look}.css`) ?? "").filter(
+        ({ conditions, selector }) =>
+          conditions.some((each) => each.includes("forced-colors: active")) &&
+          selector.includes(part) &&
+          /\[(aria-pressed|data-state)/.test(selector),
+      );
+      const pair = (off: boolean) =>
+        on
+          .filter(({ selector }) => selector.includes(":disabled") === off)
+          .map(({ declarations }) => [
+            declarations["background-color"]?.toLowerCase(),
+            declarations.color?.toLowerCase(),
+          ]);
+      expect(pair(false)).toContainEqual(["highlight", "highlighttext"]);
+      expect(pair(true)).toContainEqual(["graytext", "canvas"]);
+      expect(
+        on.some(
+          ({ declarations }) => declarations["forced-color-adjust"] === "none",
+        ),
+      ).toBe(true);
+    },
+  );
+
   // As a border takes room between a row's neighbours, and round a word.
   it.each([
     [

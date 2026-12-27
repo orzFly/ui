@@ -67,6 +67,13 @@ follows.
   track's fill says it again, pale while off and the primary while on. On a light theme the pale track
   and the white knob on it are held to no ratio: a darker track would bring off and on closer
   together for everyone who tells them apart by their fill.
+- **A `Toggle` that is on says so by its depth, and on a dark theme by a line round it too.** Off, it
+  is a block standing up; on, it is sunk, its words in full ink, and `aria-pressed` tells a screen
+  reader. On a light theme the shade under its edge shows that. On a dark one the sunk face is nearly
+  the colour of what it is cut into, and in AMOLED the same black, so without the line it would read
+  as a plain word: it is `control-edge`, 3:1 on every surface. A `Button` with `aria-pressed` and a
+  toolbar's command that stays on are drawn alike. One that is only held down, or open on its menu,
+  has no line. In a contrast theme, which draws no depth, what is on is filled in `Highlight`.
 - **A field's edge is held to no ratio.** A field is a groove cut into what holds it, with a label
   over it and room for a line of words, so the line round it is not all there is to find it by, and
   it is drawn thin on purpose. An app whose users need the line itself sets `--orz-color-field-edge`
