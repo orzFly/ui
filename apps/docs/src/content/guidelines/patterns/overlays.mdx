@@ -208,7 +208,8 @@ main window, so the part drawn in the other window asks with a Dialog or a Sheet
 
 A Dialog or a Sheet there is modal to that window alone: it keeps the focus, closes on a press of
 its scrim and holds that window's page still, while the main window scrolls as before. A Popover
-there starts on its first field, keeps Tab to itself and closes on a press outside it, as here.
+there starts on its first field, keeps Tab to itself and closes on a press outside it, as here; a
+modal one, as a `FilterMenu` is on a phone, holds that window alone.
 
 Closed, a menu, a Popover or a `FilterMenu` there hands the focus back to what opened it in that
 window, as it does here, and so does a dialog one of a menu's items opened: Escape or **Cancel** in a
@@ -219,8 +220,8 @@ arrow keys and a typed letter move through it, → enters a submenu, and a press
 While it is open it holds that window as it would hold this one, its page still and out of the
 pointer's reach, and leaves the main window alone.
 
-A `Select` there works as it does here too, but for two things: its list opens under its field rather
-than over it, and turning the wheel over the main window closes it.
+A `Select` there works as it does here too, but for one thing: its list opens under its field rather
+than over it. The main window scrolls while it is open.
 
 ## On each platform
 

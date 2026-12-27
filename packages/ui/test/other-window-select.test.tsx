@@ -145,7 +145,7 @@ describe.each([
     expect(refuse).toHaveBeenCalledTimes(1);
   });
 
-  it("holds its own window's page still, and shuts as this one's wheel turns (UI-624)", async () => {
+  it("holds its own window's page still, and stays open as this one's wheel turns (UI-654)", async () => {
     const { other, trigger } = await pressed();
     release(options(other)[1] as HTMLElement, 100, 100);
     const root = other.documentElement;
@@ -153,6 +153,9 @@ describe.each([
     act(() => {
       window.dispatchEvent(new WheelEvent("wheel", { deltaY: 60 }));
     });
+    await settle();
+    expect(isOpen(trigger)).toBe(true);
+    outside(other);
     await waitFor(() => expect(isOpen(trigger)).toBe(false));
     expect(root.style.overflow).toBe("");
   });

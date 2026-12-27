@@ -29,6 +29,7 @@ import {
 } from "./dropdown-menu/elsewhere.ts";
 import { useFromKeyboard } from "./dropdown-menu/from-keyboard.ts";
 import { type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
+import { FreeThisWindow } from "./menu-sheet/free-this-window.ts";
 import { onceHeard } from "./menu-sheet/heard-press.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
@@ -89,10 +90,6 @@ function Select({
     if (openProp === undefined) setUncontrolled(next);
     onOpenChange?.(next);
   };
-  const latestSetOpen = useRef(setOpen);
-  useLayoutEffect(() => {
-    latestSetOpen.current = setOpen;
-  });
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const press = useRef<PointerEvent | null>(null);
   const [elsewhere, setElsewhere] = useState<Document | null>(null);
@@ -108,17 +105,9 @@ function Select({
     SHUT_BY,
   );
   // Radix holds this window's page still under a list, wherever the list is.
-  // The list's own is held here; and this one's wheel, which would find it
-  // held, shuts the list: whoever turns it has gone on to this window.
+  // The list's own is held here; `FreeThisWindow` lets go of this one.
   useLayoutEffect(() => {
-    if (elsewhere === null || !open) return;
-    const release = lockScroll(elsewhere);
-    const shut = () => latestSetOpen.current(false);
-    window.addEventListener("wheel", shut, { passive: true });
-    return () => {
-      release();
-      window.removeEventListener("wheel", shut);
-    };
+    if (elsewhere !== null && open) return lockScroll(elsewhere);
   }, [elsewhere, open]);
   const fromKeyboard = useRef(false);
   const form = useSheetForm(open, triggerRef);
@@ -427,6 +416,7 @@ function SelectContent({
         </SelectPrimitive.Viewport>
         {/* A finger scrolls the sheet's list itself. */}
         {!sheet && <SelectScrollDownButton />}
+        {form?.elsewhere && <FreeThisWindow locked={form.open} />}
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   );

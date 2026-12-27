@@ -31,6 +31,7 @@ import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { SheetFormContext } from "./menu-sheet/form.ts";
+import { FreeThisWindow } from "./menu-sheet/free-this-window.ts";
 import { usePressOutside } from "./menu-sheet/press-outside.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
@@ -151,7 +152,8 @@ function PopoverContent({
   const owner = otherDocument(container ?? fallback);
   usePageHold(open && modal, container ?? fallback, surface);
   const held = useHeldStyle(owner, open);
-  // Radix's modal popover locks this window's scrolling alone.
+  // Radix's modal popover locks this window's scrolling alone, which
+  // `FreeThisWindow` lets go of.
   useLayoutEffect(() => {
     if (owner !== null && open && modal) return lockScroll(owner);
   }, [owner, open, modal]);
@@ -264,6 +266,7 @@ function PopoverContent({
           props.children
         )}
         <ToastRegionBranches />
+        {owner !== null && modal && <FreeThisWindow locked />}
       </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   );
