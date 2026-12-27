@@ -41,6 +41,16 @@
   );
   --os-handle-min-size: 24px;
 }
+/* A contrast theme paints a fill in the page's own colour, and the browser's bar is hidden already:
+   the handle takes colours of the theme's own, which it leaves (UI-634). Whole ones, as a mix of
+   them is no longer the theme's. */
+@media (forced-colors: active) {
+  .os-scrollbar.os-theme-orz {
+    --os-handle-bg: CanvasText;
+    --os-handle-bg-hover: Highlight;
+    --os-handle-bg-active: Highlight;
+  }
+}
 
 @layer base {
   * {
@@ -125,6 +135,10 @@
 @layer components {
   .anchor-flash {
     animation: anchor-flash 2s ease-out both;
+    /* Its fill and its ring, a shadow, are nothing in a contrast theme. */
+    @media (forced-colors: active) {
+      animation-name: anchor-flash-outline;
+    }
   }
 }
 
@@ -138,6 +152,16 @@
   100% {
     background-color: transparent;
     box-shadow: 0 0 0 2px transparent;
+  }
+}
+
+@keyframes anchor-flash-outline {
+  0%,
+  40% {
+    outline: 2px solid Highlight;
+  }
+  100% {
+    outline: 0 solid Highlight;
   }
 }
 

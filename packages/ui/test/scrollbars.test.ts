@@ -28,6 +28,47 @@ function rule(text: string, head: string, from = 0) {
   };
 }
 
+describe("the overlay bar in a contrast theme (UI-634)", () => {
+  const head = ".os-scrollbar.os-theme-orz";
+  const forced = STYLES.indexOf(
+    "@media (forced-colors: active)",
+    STYLES.indexOf(head),
+  );
+
+  // A fill is painted the page's own colour there, but for one of the theme's own colours; the
+  // browser's bar is hidden, so a handle that goes with it leaves the pointer none.
+  it.each(["", "-hover", "-active"])(
+    "has a handle in one of the theme's own colours: --os-handle-bg%s",
+    (state) => {
+      expect(rule(STYLES, head).get(`--os-handle-bg${state}`)).toContain(
+        "color-mix(",
+      );
+      expect(rule(STYLES, head, forced).get(`--os-handle-bg${state}`)).toBe(
+        state === "" ? "CanvasText" : "Highlight",
+      );
+    },
+  );
+
+  it("follows the theme's own rule, at its weight, whichever the axis", () => {
+    const base = STYLES.indexOf(`${head} {`);
+    const own = STYLES.indexOf(`${head} {`, forced);
+    expect(base).toBeLessThan(forced);
+    expect(own).toBeGreaterThan(forced);
+    expect(STYLES.slice(forced, own)).not.toContain("}");
+  });
+});
+
+describe("a landing's flash in a contrast theme", () => {
+  it("is an outline, as its fill and its shadow are not drawn", () => {
+    expect(STYLES).toMatch(
+      /@media \(forced-colors: active\) \{ animation-name: anchor-flash-outline; \}/,
+    );
+    expect(STYLES).toMatch(
+      /@keyframes anchor-flash-outline \{ 0%, 40% \{ outline: 2px solid Highlight; \}/,
+    );
+  });
+});
+
 describe("scroll bars", () => {
   it("are thin and drawn from the quiet words, on no track, for every element", () => {
     const base = rule(STYLES, ":where(*)");
