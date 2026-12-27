@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { WRITTEN_IN } from "../../themes/src/series.ts";
 import { compiledFile, partCascaded } from "../../ui/test/part-css.ts";
 import {
   ColumnDiagram,
@@ -7,6 +8,7 @@ import {
   ErrorLine,
 } from "../src/diagram-parts.tsx";
 import { partClass } from "../src/names.ts";
+import { renderDiagram } from "../src/render.ts";
 
 const SVG =
   '<svg width="200" height="80"><rect class="orz-mermaid-image-place"/></svg>';
@@ -134,5 +136,47 @@ describe("the parser's complaint", () => {
     expect(
       looks(drawn(partClass("mermaid-failed")), properties)["flex-shrink"],
     ).toBe("0");
+  });
+});
+
+/** A hex as the build writes it. */
+const short = (hex: string) => hex.replace(/^#(.)\1(.)\2(.)\3$/, "#$1$2$3");
+
+// pele writes them in the ground's colour, a grey on a dark card.
+describe("the words on a fill", () => {
+  it.each([
+    ["pie", 'pie\n "Docs" : 45\n "API" : 30\n "Assets" : 25', 3],
+    ["treemap", 'treemap-beta\n"All"\n  "Docs": 10\n  "API": 20', 4],
+    ["git graph", 'gitGraph\n commit id: "one"\n branch next\n commit', 2],
+    ["timeline", "timeline\n 2024 : Draft\n 2025 : Release", 2],
+    [
+      "gantt",
+      "gantt\n dateFormat YYYY-MM-DD\n Build it :2026-01-01, 9d\n Ship it :crit, 2026-01-02, 9d",
+      2,
+    ],
+  ])("are white or near black in a %s", async (_, source, count) => {
+    const drawn = await renderDiagram(source, {
+      fontFamily: "sans-serif",
+      fontFamilyMono: "monospace",
+    });
+    if (!drawn.ok) throw new Error(drawn.error);
+    const { container } = render(
+      <ColumnDiagram svg={drawn.svg} width={drawn.width} />,
+    );
+    const words = [...container.querySelectorAll("text")].filter(
+      (text) =>
+        (text.getAttribute("fill") ??
+          text.closest("g[fill]")?.getAttribute("fill")) === "var(--_bg)",
+    );
+    expect(words).toHaveLength(count);
+    for (const text of words) {
+      const set = text.hasAttribute("fill")
+        ? text
+        : (text.closest("g[fill]") as Element);
+      expect(partCascaded(set, "fill")).toBe(short(WRITTEN_IN.light));
+      expect(partCascaded(set, "fill", { dark: true })).toBe(
+        short(WRITTEN_IN.dark),
+      );
+    }
   });
 });

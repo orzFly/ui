@@ -1,4 +1,10 @@
 import type { Lab } from "./rgb.ts";
+import {
+  type FIVE_SERIES,
+  type MoreSeriesName,
+  WRITTEN_SERIES,
+  writtenSeriesOf,
+} from "./series.ts";
 import { reads, settled } from "./settle.ts";
 import { type Change, type SurfaceTokens, surfacesOf } from "./surfaces.ts";
 import { labOfLch, labOfValue, mixOklab } from "./tag.ts";
@@ -15,6 +21,7 @@ export const INK_NAMES = [
   "diff-deletion-ink",
   "control-edge",
   "ink-bound",
+  ...WRITTEN_SERIES,
 ] as const;
 
 export type InkName = (typeof INK_NAMES)[number];
@@ -142,7 +149,9 @@ function controlEdge(
  * switch, which until they are on have nothing else to be found by, and on dark the line round a
  * control that stays on, held to 3:1 where a field's `input` is held to nothing. Each is as the theme has it where that reads already.
  * `ink-bound` is no colour but a lightness, for a colour no theme names, a log's
- * or one a person picked: held to it, whatever its hue, it reads on a card.
+ * or one a person picked: held to it, whatever its hue, it reads on a card. The last five are no
+ * words but what a diagram writes on: a chart's series, stepped until the words on them read
+ * (`writtenSeriesOf`).
  *
  * They are worked out here, beside the tokens, as CSS cannot measure a ratio.
  * Where a token is written in a form this cannot read (a custom theme's
@@ -159,6 +168,8 @@ export function inksOf(
       | "warning"
       | "input"
       | Change
+      | (typeof FIVE_SERIES)[number]
+      | MoreSeriesName
     >,
   scheme: ColorScheme,
 ): Record<InkName, string> {
@@ -204,6 +215,7 @@ export function inksOf(
       ...changeInks(tokens, scheme),
       "control-edge": controlEdge(tokens, scheme),
       "ink-bound": boundOf([on.block, on.hover, ...washed], scheme),
+      ...writtenSeriesOf(tokens, scheme),
     };
   } catch {
     return {
@@ -215,6 +227,7 @@ export function inksOf(
       ...changeInks(tokens, scheme),
       "control-edge": controlEdge(tokens, scheme),
       "ink-bound": WIDEST[scheme],
+      ...writtenSeriesOf(tokens, scheme),
     };
   }
 }

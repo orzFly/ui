@@ -22,7 +22,7 @@
   .orz-mermaid-drawing {
     /* pele draws only a gantt's task bars in it: chart data, never the
        accent that marks where you are or what you can do. */
-    --pele-accent: var(--orz-chart-1);
+    --pele-accent: var(--orz-chart-1-written);
     --pele-critical: var(--orz-destructive);
     --pele-error: var(--orz-destructive);
     --pele-radius: var(--orz-radius-control);
@@ -30,16 +30,30 @@
     --pele-title-weight: 600;
     --pele-heading-weight: 600;
     --pele-bold-weight: 600;
-    --pele-series-1: var(--orz-chart-1);
-    --pele-series-2: var(--orz-chart-2);
-    --pele-series-3: var(--orz-chart-3);
-    --pele-series-4: var(--orz-chart-4);
-    --pele-series-5: var(--orz-chart-5);
+    /* A chart's five, stepped where a word on one would not read: a slice, a branch and a task
+       carry theirs. */
+    --pele-series-1: var(--orz-chart-1-written);
+    --pele-series-2: var(--orz-chart-2-written);
+    --pele-series-3: var(--orz-chart-3-written);
+    --pele-series-4: var(--orz-chart-4-written);
+    --pele-series-5: var(--orz-chart-5-written);
     /* A chart takes five and stops. A diagram's author may name as many as they like: past the
        eighth, pele starts again. */
     --pele-series-6: var(--orz-chart-6);
     --pele-series-7: var(--orz-chart-7);
     --pele-series-8: var(--orz-chart-8);
+  }
+
+  /* What pele writes on a fill it writes in the colour of the ground round it, and on a dark theme's
+     card that is a grey its mid colours leave too little: white here or near black, as the words on
+     a filled button are (`reversedOn` in @orz/themes). Words whose colour the source sets
+     carry it themselves. */
+  .orz-mermaid-diagram :is(text, g)[fill="var(--_bg)"],
+  .orz-mermaid-drawing :is(text, g)[fill="var(--_bg)"] {
+    fill: #ffffff;
+    @variant dark {
+      fill: #161616;
+    }
   }
 
   .orz-mermaid-image-place {

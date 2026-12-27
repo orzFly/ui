@@ -168,7 +168,9 @@ makes a request.
 pele paints a diagram through CSS variables (`--pele-fg`, `--pele-surface` …), and its look sets
 them on the package's wrappers from the theme tokens where the diagram sits: text, edges and
 messages in `--orz-foreground`, boxes on `--orz-muted` edged in `--orz-input`, a gantt's bars and a chart's
-series in `--orz-chart-1` to `--orz-chart-8`, corners in `--orz-radius-control`.
+series in `--orz-chart-1-written` to `--orz-chart-5-written` and `--orz-chart-6` to `--orz-chart-8`, with
+the words on them in white on a light theme and near black on a dark one, corners in
+`--orz-radius-control`.
 Every `@orz/ui` theme gets its own colours with no table to maintain, and a new theme,
 colour scheme, variant or AMOLED repaints a diagram at once, without drawing it again, inside a
 `ThemeProvider` or not. A `.pele` drawing an app makes itself is left alone.

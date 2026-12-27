@@ -69,6 +69,11 @@ describe("inksOf", () => {
       "diff-deletion-ink": dark["diff-deletion"],
       "control-edge": dark.input,
       "ink-bound": "0.94",
+      "chart-1-written": dark["chart-1"],
+      "chart-2-written": dark["chart-2"],
+      "chart-3-written": dark["chart-3"],
+      "chart-4-written": dark["chart-4"],
+      "chart-5-written": dark["chart-5"],
     });
   });
 

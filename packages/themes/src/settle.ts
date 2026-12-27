@@ -29,7 +29,7 @@ export function settled(
 
 /**
  * `value` at another OKLCH lightness, its hue kept, its chroma no more than sRGB has there: a chart's
- * series that has to stand off the one beside it (scripts/colour-vision.ts).
+ * series that has to stand off the one beside it (vision.ts).
  */
 export function atLightness(value: string, lightness: number): string {
   const [, chroma, hue] = lchOf(labOfValue(value));

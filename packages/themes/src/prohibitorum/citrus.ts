@@ -94,9 +94,9 @@ export const citrus: ProScheme = {
     order: ["success", "warning", "destructive", "info"],
     more: {
       light: [
-        ["purple", 0.54],
-        ["pink", 0.42],
-        ["blue", 0.42],
+        ["purple", 0.26],
+        ["pink", 0.46],
+        ["blue", 0.44],
       ],
       dark: [
         ["purple", 0.9],

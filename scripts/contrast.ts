@@ -5,6 +5,11 @@ import { inksOf } from "../packages/themes/src/inks.ts";
 import { reversedOn } from "../packages/themes/src/reversed.ts";
 import { contrast, type Lab, srgb } from "../packages/themes/src/rgb.ts";
 import {
+  MORE_SERIES,
+  WRITTEN_IN,
+  WRITTEN_SERIES,
+} from "../packages/themes/src/series.ts";
+import {
   CHANGES,
   type ChangeGrounds,
   changeGroundsOf,
@@ -49,8 +54,7 @@ export const FLOORS = {
   changed: WCAG_MARK,
   ring: WCAG_MARK,
   chart: WCAG_MARK,
-  // The page's colour, as a diagram writes a share on a slice and a name on a period or a branch.
-  // Not the first five: a theme picks those for a chart, which writes nothing on them.
+  // What a diagram writes on a series: a share on a slice, a name on a period, a branch or a task.
   written: WCAG_TEXT,
   // The rim of a box to tick, a radio and a switch, on light and dark alike, what one is found by
   // until it is on: a light switch's grey groove holds 1.3:1 to 2:1 inside it. A
@@ -254,13 +258,11 @@ export function contrastRows(
         srgb(surfaces.block),
       ),
     );
-  for (const chart of [6, 7, 8] as const)
-    row(
-      "written",
-      "background",
-      `chart-${chart}`,
-      ratio(tokens.background, tokens[`chart-${chart}`]),
-    );
+  for (const [series, value] of [
+    ...WRITTEN_SERIES.map((name) => [name, inks[name]] as const),
+    ...MORE_SERIES.map((name) => [name, tokens[name]] as const),
+  ])
+    row("written", "reversed", series, ratio(WRITTEN_IN[scheme], value));
   for (const chart of [1, 2, 3, 4, 5, 6, 7, 8] as const)
     over("chart", `chart-${chart}`, tokens[`chart-${chart}`], [
       "paper",

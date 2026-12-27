@@ -1391,8 +1391,9 @@
      well. What is raised off the page, a popover, a hovered or a picked row,
      hands its quiet words down as --orz-muted-foreground. The control edge is
      no word but the rim of a box to tick, --orz-input stepped until it shows on
-     every layer. The last is no colour but a lightness, the darkest (on dark, the lightest) a colour no
-     theme names has to be to read on a card, whatever its hue. */
+     every layer. The bound is no colour but a lightness, the darkest (on dark, the lightest) a colour no
+     theme names has to be to read on a card, whatever its hue. The last are a chart's series as a
+     diagram draws them, deep enough (on dark, pale enough) for the words it writes on them. */
   --orz-muted-foreground-raised: #5b5b57;
   --orz-primary-ink: #3c3c39;
   --orz-destructive-ink: #c00e2c;
@@ -1402,6 +1403,11 @@
   --orz-diff-deletion-ink: oklch(0.535 0.203 24.008);
   --orz-control-edge: oklch(0.606 0.01 106.69);
   --orz-ink-bound: 0.495;
+  --orz-chart-1-written: #2f6fd0;
+  --orz-chart-2-written: oklch(0.55 0.133 152.548);
+  --orz-chart-3-written: oklch(0.468 0.183 337.391);
+  --orz-chart-4-written: oklch(0.553 0.092 194.939);
+  --orz-chart-5-written: oklch(0.574 0.129 64.251);
   /* The terminal and ANSI-escape surfaces: VS Code Light+ / Dark+ defaults,
      on the card a log or a recording is read in, and this palette's own
      foreground. */
@@ -1487,6 +1493,11 @@
   --orz-diff-deletion-ink: oklch(0.747 0.152 23.794);
   --orz-control-edge: oklch(0.63 0.004 286);
   --orz-ink-bound: 0.725;
+  --orz-chart-1-written: oklch(0.72 0.12 255);
+  --orz-chart-2-written: oklch(0.72 0.15 150);
+  --orz-chart-3-written: oklch(0.675 0.16 330);
+  --orz-chart-4-written: oklch(0.755 0.12 195);
+  --orz-chart-5-written: oklch(0.78 0.14 75);
   --orz-terminal-background: #0f0f11;
   --orz-terminal-foreground: #ebebed;
   --orz-terminal-cursor: #ebebed;

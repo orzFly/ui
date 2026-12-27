@@ -54,7 +54,7 @@ const lightPalette: Palette = {
     },
     "light",
     [
-      ["yellow", 0.34],
+      ["yellow", 0.32],
       ["purple", 0.42],
       ["gray", 0.48],
     ],

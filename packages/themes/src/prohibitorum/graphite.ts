@@ -94,14 +94,14 @@ export const graphite: ProScheme = {
     order: ["success", "warning", "info", "destructive"],
     more: {
       light: [
-        ["green", 0.38],
-        ["blue", 0.42],
-        ["pink", 0.42],
+        ["purple", 0.3],
+        ["blue", 0.46],
+        ["pink", 0.4],
       ],
       dark: [
-        ["green", 0.86],
-        ["blue", 0.8],
-        ["pink", 0.76],
+        ["purple", 0.66],
+        ["blue", 0.82],
+        ["pink", 0.67],
       ],
     },
   },
