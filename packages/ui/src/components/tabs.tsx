@@ -25,6 +25,7 @@ import { type TabNavMeta, TabNavStore } from "./tab-nav/store.ts";
 import { ownText, ownWords } from "./tab-nav/words.tsx";
 import { CommandTooltip } from "./toolbar/command.tsx";
 import { useToolbarUnit } from "./toolbar/store.ts";
+import { PressedGroup } from "./tooltip/pressed-focus.tsx";
 
 type TabsVariant = PartState<"tabs">["variant"];
 
@@ -159,6 +160,9 @@ function TabsList({
   variant: asked = "default",
   overflowLabel = "More tabs",
   overflowCurrentLabel = defaultCurrentLabel,
+  asChild,
+  onMouseDown,
+  onFocus,
   children,
   ref,
   ...props
@@ -267,8 +271,15 @@ function TabsList({
             data-slot={slotOf("tabs-list")}
             className={partClass("tabs-list", { variant })}
             {...props}
+            asChild
           >
-            {children}
+            <PressedGroup
+              asChild={asChild}
+              onAnyMouseDown={onMouseDown}
+              onAnyFocus={onFocus}
+            >
+              {children}
+            </PressedGroup>
           </TabsPrimitive.List>
           {folds && (
             <TabsOverflowTrigger

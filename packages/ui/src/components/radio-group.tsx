@@ -5,6 +5,7 @@ import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import type * as React from "react";
 
 import { partClass, slotOf } from "../names/index.ts";
+import { PressedGroup } from "./tooltip/pressed-focus.tsx";
 
 /**
  * Picks exactly one of a few options, all of them in view at once. The arrow
@@ -12,6 +13,10 @@ import { partClass, slotOf } from "../names/index.ts";
  */
 function RadioGroup({
   className,
+  asChild,
+  onMouseDown,
+  onFocus,
+  children,
   ...props
 }: React.ComponentProps<typeof RadioGroupPrimitive.Root>) {
   return (
@@ -19,7 +24,16 @@ function RadioGroup({
       data-slot={slotOf("radio-group")}
       className={clsx(partClass("radio-group"), className)}
       {...props}
-    />
+      asChild
+    >
+      <PressedGroup
+        asChild={asChild}
+        onAnyMouseDown={onMouseDown}
+        onAnyFocus={onFocus}
+      >
+        {children}
+      </PressedGroup>
+    </RadioGroupPrimitive.Root>
   );
 }
 

@@ -84,6 +84,7 @@ import {
   useToolbarItem,
   useToolbarUnit,
 } from "./toolbar/store.ts";
+import { PressedGroup } from "./tooltip/pressed-focus.tsx";
 import { TooltipProvider } from "./tooltip.tsx";
 
 const noSubscribe = () => () => {};
@@ -520,6 +521,8 @@ function GroupBar(props: ToolbarGroupProps) {
     ref,
     // The toolbar's own direction reaches the toggles through Radix.
     dir: _dir,
+    onMouseDown,
+    onFocus,
     ...rest
   } = props;
   const state = useGroupState(props);
@@ -558,7 +561,7 @@ function GroupBar(props: ToolbarGroupProps) {
   if (selection === "none") {
     body = (
       // biome-ignore lint/a11y/useSemanticElements: a fieldset would hold its commands at their min-content width and disable them as a form's
-      <div role="group" {...shared}>
+      <div role="group" onMouseDown={onMouseDown} onFocus={onFocus} {...shared}>
         {children}
       </div>
     );
@@ -566,6 +569,15 @@ function GroupBar(props: ToolbarGroupProps) {
     const Root = unit.internal
       ? ToolbarPrimitive.ToggleGroup
       : ToggleGroupPrimitive.Root;
+    const toggles = (
+      <PressedGroup
+        asChild={false}
+        onAnyMouseDown={onMouseDown}
+        onAnyFocus={onFocus}
+      >
+        {children}
+      </PressedGroup>
+    );
     body =
       selection === "single" ? (
         <Root
@@ -576,8 +588,9 @@ function GroupBar(props: ToolbarGroupProps) {
             if (next) set(next);
           }}
           {...shared}
+          asChild
         >
-          {children}
+          {toggles}
         </Root>
       ) : (
         <Root
@@ -589,8 +602,9 @@ function GroupBar(props: ToolbarGroupProps) {
           value={[...values]}
           onValueChange={(next: string[]) => set(next)}
           {...shared}
+          asChild
         >
-          {children}
+          {toggles}
         </Root>
       );
   }

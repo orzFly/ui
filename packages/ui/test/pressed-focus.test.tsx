@@ -17,6 +17,8 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "../src/components/hover-card.tsx";
+import { RadioGroup, RadioGroupItem } from "../src/components/radio-group.tsx";
+import { Tabs, TabsList, TabsTrigger } from "../src/components/tabs.tsx";
 import {
   Toolbar,
   ToolbarButton,
@@ -325,6 +327,153 @@ describe.each([
       );
     },
   );
+});
+
+const tabs = (activationMode?: "manual") => (
+  <Tabs defaultValue="One" activationMode={activationMode}>
+    <TabsList aria-label="Set">
+      {NAMES.map((name) => (
+        <TabsTrigger key={name} value={name}>
+          {name}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+  </Tabs>
+);
+
+describe.each([
+  { of: "Tabs", group: tabs() },
+  { of: "Tabs changed by Enter", group: tabs("manual") },
+  {
+    of: "a RadioGroup",
+    group: (
+      <RadioGroup aria-label="Set" defaultValue="One">
+        {NAMES.map((name) => (
+          <RadioGroupItem key={name} value={name} aria-label={name} />
+        ))}
+      </RadioGroup>
+    ),
+  },
+  ...(["single", "multiple"] as const).map((selection) => ({
+    of: `a ToolbarGroup of its own, ${selection}`,
+    group: (
+      <ToolbarGroup label="Set" selection={selection}>
+        {NAMES.map((name) => (
+          <ToolbarButton key={name} value={name} aria-label={name}>
+            <svg aria-hidden />
+          </ToolbarButton>
+        ))}
+      </ToolbarGroup>
+    ),
+  })),
+])("$of, a tab stop that hands its focus on (UI-609)", ({ group }) => {
+  const draw = () =>
+    render(
+      <TooltipProvider>
+        <button type="button">Before</button>
+        {group}
+      </TooltipProvider>,
+    );
+  const item = (name: string) =>
+    document.querySelector<HTMLElement>(
+      `[aria-label="${name}"], [role="tab"]:nth-child(${NAMES.indexOf(name) + 1})`,
+    ) as HTMLElement;
+  const set = () => document.querySelector('[aria-label="Set"]') as HTMLElement;
+
+  it.each([
+    ["mouse", 1],
+    ["mouse", 2],
+    ["touch", 1],
+    ["touch", 2],
+  ])(
+    "gives the item a %s pressed the focus, and the arrows, once Tab has left and returned (pressed %i times)",
+    async (pointerType, times) => {
+      draw();
+      for (let i = 0; i < times; i++) pressAndFocus(item("Two"), pointerType);
+      expect(document.activeElement).toBe(item("Two"));
+      await settle();
+      tab(true);
+      expect(document.activeElement).toBe(named(document, "Before"));
+      tab();
+      expect(document.activeElement).toBe(item("Two"));
+      key(item("Two"), "ArrowRight");
+      await waitFor(() => expect(document.activeElement).toBe(item("Three")));
+    },
+  );
+
+  it("keeps the focus a press brings the group itself, as Safari gives it, and hands on the next", async () => {
+    draw();
+    const at = { pointerType: "mouse", button: 0, pointerId: 1 };
+    fireEvent.pointerDown(set(), at);
+    fireEvent.mouseDown(set(), at);
+    act(() => set().focus());
+    fireEvent.pointerUp(set(), at);
+    expect(document.activeElement).toBe(set());
+    await settle();
+    act(() => named(document, "Before").focus());
+    act(() => set().focus());
+    expect(document.activeElement).toBe(item("One"));
+  });
+});
+
+describe("a group's own handlers (UI-609)", () => {
+  it.each([
+    [
+      "TabsList",
+      (props: object) => (
+        <Tabs defaultValue="One">
+          <TabsList {...props}>
+            <TabsTrigger value="One">One</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      ),
+    ],
+    [
+      "RadioGroup",
+      (props: object) => (
+        <RadioGroup {...props}>
+          <RadioGroupItem value="One" aria-label="One" />
+        </RadioGroup>
+      ),
+    ],
+    [
+      "ToolbarGroup",
+      (props: object) => (
+        <ToolbarGroup selection="single" {...props}>
+          <ToolbarButton value="One" aria-label="One" />
+        </ToolbarGroup>
+      ),
+    ],
+    [
+      "ToolbarGroup without a selection",
+      (props: object) => (
+        <ToolbarGroup {...props}>
+          <ToolbarButton aria-label="One" />
+        </ToolbarGroup>
+      ),
+    ],
+  ])("are each heard once, as given to a %s", (_, draw) => {
+    const heard: string[] = [];
+    let node: HTMLElement | null = null;
+    render(
+      <TooltipProvider>
+        {draw({
+          "aria-label": "Set",
+          ref: (el: HTMLElement | null) => {
+            node = el;
+          },
+          onMouseDown: () => heard.push("press"),
+          onFocus: () => heard.push("focus"),
+        })}
+      </TooltipProvider>,
+    );
+    const one = named(document, "One");
+    fireEvent.mouseDown(one, { button: 0 });
+    act(() => one.focus());
+    expect(heard.filter((each) => each === "press")).toHaveLength(1);
+    expect(heard.filter((each) => each === "focus")).toHaveLength(1);
+    expect(node).toBe(document.querySelector('[aria-label="Set"]'));
+  });
 });
 
 describe("the focus a press brought (UI-606)", () => {

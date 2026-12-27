@@ -1,5 +1,5 @@
 import { Slot } from "radix-ui";
-import type * as React from "react";
+import * as React from "react";
 import { isElement } from "../../lib/other-window.ts";
 import { useComposedRef } from "../overflow/util.ts";
 
@@ -88,6 +88,53 @@ export function KeyedFocusTrigger({
         onAnyFocus?.(event as React.FocusEvent<never>);
         if (pressedLast.get(event.currentTarget.ownerDocument) !== true)
           onFocus?.(event);
+      }}
+    />
+  );
+}
+
+/**
+ * The element of a group the arrow keys walk, given as the one child of Radix's own (`asChild`): the
+ * group is a tab stop, and hands the focus a key brings it on to one of its items.
+ *
+ * A press in it may bring the group the focus as well, in Safari, whose buttons take none from a
+ * mouse, and that one stays. Radix tells the two apart by a note it takes as the press comes up and
+ * drops at the next focus. A press on the item that has the focus already brings none, though, and a
+ * tab takes its own before the group has heard the press: the note stood until Tab came back, and left
+ * the focus on the group, where the arrows do nothing (UI-609). Here it lasts no longer than the press.
+ */
+export function PressedGroup({
+  asChild,
+  onAnyMouseDown,
+  onMouseDown: _note,
+  onAnyFocus,
+  onFocus,
+  ...props
+}: React.ComponentProps<typeof Slot.Root> & {
+  asChild: boolean | undefined;
+  /** The caller's own `onMouseDown`: Radix's, which takes the note, is left out. */
+  onAnyMouseDown: React.MouseEventHandler<never> | undefined;
+  /** The caller's own `onFocus`, for every focus. */
+  onAnyFocus: React.FocusEventHandler<never> | undefined;
+}) {
+  const pressing = React.useRef(false);
+  const Element = (asChild ? Slot.Root : "div") as typeof Slot.Root;
+  return (
+    <Element
+      {...props}
+      onMouseDown={(event) => {
+        onAnyMouseDown?.(event as React.MouseEvent<never>);
+        pressing.current = true;
+        // The focus a press brings comes within its own task.
+        setTimeout(() => {
+          pressing.current = false;
+        }, 0);
+      }}
+      onFocus={(event) => {
+        onAnyFocus?.(event as React.FocusEvent<never>);
+        const pressed = pressing.current;
+        pressing.current = false;
+        if (event.target !== event.currentTarget || !pressed) onFocus?.(event);
       }}
     />
   );
