@@ -1,0 +1,237 @@
+import { act, fireEvent, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "../src/components/dialog.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../src/components/dropdown-menu.tsx";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../src/components/select.tsx";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "../src/components/sheet.tsx";
+import {
+  closeWindows,
+  openWindow,
+  ownRealm,
+  renderThere,
+  there,
+} from "./other-window.tsx";
+
+afterEach(closeWindows);
+
+const settle = () => act(() => new Promise((done) => setTimeout(done, 30)));
+
+const LAYERS: { name: string; role: string; draw: () => ReactNode }[] = [
+  {
+    name: "Select",
+    role: "listbox",
+    draw: () => (
+      <Select>
+        <SelectTrigger aria-label="Pick">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper">
+          <SelectItem value="One">One</SelectItem>
+        </SelectContent>
+      </Select>
+    ),
+  },
+  {
+    name: "DropdownMenu",
+    role: "menu",
+    draw: () => (
+      <DropdownMenu>
+        <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>One</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ),
+  },
+];
+
+/** Opens the layer by a press on its trigger, once what holds it stands: the later one is on top. */
+async function openLayer(doc: Document, role: string) {
+  await settle();
+  const trigger = doc.querySelector(`[aria-haspopup=${role}], [role=combobox]`);
+  if (!trigger) throw new Error("no trigger");
+  // Radix takes the pointer's capture back from it, which happy-dom has no part of.
+  Object.assign(trigger, {
+    hasPointerCapture: () => false,
+    releasePointerCapture: () => {},
+  });
+  const at = { button: 0, ctrlKey: false, pointerType: "mouse" };
+  fireEvent.pointerDown(trigger, at);
+  fireEvent.pointerUp(trigger, at);
+  await waitFor(() =>
+    expect(doc.querySelector(`[role=${role}]`)).not.toBeNull(),
+  );
+  await settle();
+}
+
+/** A whole press, by a mouse or a finger, as the browser sends one. */
+function press(el: Element, pointerType: string, button = 0) {
+  const at = { button, pointerType, view: el.ownerDocument.defaultView };
+  fireEvent.pointerDown(el, at);
+  fireEvent.pointerUp(el, at);
+  if (button === 0) fireEvent.click(el, at);
+}
+
+/**
+ * What the browser gives a press on the dialog's blank face or on its scrim: with the content off the
+ * pointer, both come to the scrim. happy-dom tests no hits, so `content` below holds the first half.
+ */
+const scrimOf = (doc: Document) =>
+  doc.querySelector("[data-slot=dialog-overlay]") as HTMLElement;
+
+// Radix has the topmost layer alone take a press outside it. In another window the dialog's scrim is
+// the library's own, and closed the dialog under an open list as well (UI-631).
+// Only as a real window has it, its nodes of a realm of their own: a press on one of this realm's is
+// Radix's to judge.
+describe("a layer open in a dialog in another window (UI-631)", () => {
+  ownRealm();
+
+  describe.each(LAYERS)("a $name", ({ role, draw }) => {
+    const shown = (doc: Document) =>
+      doc.querySelector(`[role=${role}]`) !== null;
+
+    const open = async () => {
+      const other = openWindow();
+      const onOpenChange = vi.fn();
+      const onPointerDownOutside = vi.fn();
+      renderThere(
+        other,
+        <Dialog defaultOpen onOpenChange={onOpenChange}>
+          <DialogContent onPointerDownOutside={onPointerDownOutside}>
+            <DialogTitle>Rename</DialogTitle>
+            <DialogDescription>Old links keep working.</DialogDescription>
+            {draw()}
+          </DialogContent>
+        </Dialog>,
+      );
+      await openLayer(other, role);
+      return { other, onOpenChange, onPointerDownOutside };
+    };
+    const content = (doc: Document) =>
+      doc.querySelector("[data-slot=dialog-content]") as HTMLElement;
+
+    it.each(["mouse", "touch"])(
+      "takes a press outside it alone, by a %s, and the dialog the next",
+      async (pointerType) => {
+        const { other, onOpenChange, onPointerDownOutside } = await open();
+        press(scrimOf(other), pointerType);
+        await waitFor(() => expect(shown(other)).toBe(false));
+        await settle();
+        expect(onOpenChange).not.toHaveBeenCalled();
+        expect(onPointerDownOutside).not.toHaveBeenCalled();
+
+        press(scrimOf(other), pointerType);
+        await settle();
+        expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+        expect(onPointerDownOutside).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it("takes one by the middle button alone too", async () => {
+      const { other, onOpenChange } = await open();
+      press(scrimOf(other), "mouse", 1);
+      await waitFor(() => expect(shown(other)).toBe(false));
+      await settle();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("keeps the pointer from the dialog under it, until it closes", async () => {
+      const { other } = await open();
+      expect(content(other).style.pointerEvents).toBe("none");
+      press(scrimOf(other), "mouse");
+      await waitFor(() => expect(shown(other)).toBe(false));
+      await waitFor(() =>
+        expect(content(other).style.pointerEvents).not.toBe("none"),
+      );
+    });
+
+    it("keeps it from a sheet as well", async () => {
+      const other = openWindow();
+      renderThere(
+        other,
+        <Sheet defaultOpen>
+          <SheetContent style={{ width: 200 }}>
+            <SheetTitle>Panel</SheetTitle>
+            <SheetDescription>Words</SheetDescription>
+            {draw()}
+          </SheetContent>
+        </Sheet>,
+      );
+      await openLayer(other, role);
+      const sheet = other.querySelector(
+        "[data-slot=sheet-content]",
+      ) as HTMLElement;
+      expect(sheet.style.pointerEvents).toBe("none");
+      expect(sheet.style.width).toBe("200px");
+    });
+  });
+
+  // Two menus: the one it was opened from, and one of its own.
+  it("leaves the pointer to a dialog opened from a menu that stays open", async () => {
+    const other = openWindow();
+    const menu = (dialog: ReactNode) => (
+      <DropdownMenu open onOpenChange={() => {}}>
+        <DropdownMenuTrigger>First</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Rename…</DropdownMenuItem>
+        </DropdownMenuContent>
+        {dialog}
+      </DropdownMenu>
+    );
+    const { rerender } = renderThere(other, menu(null));
+    await settle();
+    const again = (own: boolean) =>
+      rerender(
+        there(
+          other,
+          menu(
+            <Dialog open>
+              <DialogContent aria-describedby={undefined}>
+                <DialogTitle>Rename</DialogTitle>
+                <DropdownMenu open={own}>
+                  <DropdownMenuTrigger>Second</DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem>One</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </DialogContent>
+            </Dialog>,
+          ),
+        ),
+      );
+    const pointer = () =>
+      other.querySelector<HTMLElement>("[data-slot=dialog-content]")?.style
+        .pointerEvents;
+    again(false);
+    await settle();
+    expect(pointer()).not.toBe("none");
+    again(true);
+    await settle();
+    expect(pointer()).toBe("none");
+    again(false);
+    await settle();
+    expect(pointer()).not.toBe("none");
+  });
+});

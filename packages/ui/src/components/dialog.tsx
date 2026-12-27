@@ -14,6 +14,7 @@ import {
   loopTab,
   otherDocument,
   releaseFocus,
+  useHeldStyle,
 } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
@@ -22,6 +23,7 @@ import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
+import { useComposedRef } from "./overflow/util.ts";
 import {
   CommandTooltip,
   TITLE_KEEP_CHARS,
@@ -212,18 +214,34 @@ type PointerDownOutside = Parameters<
  *
  * The press is kept from reaching that document, so a Radix that judges it
  * correctly cannot close the dialog a second time.
+ *
+ * With a select's list or a menu open over the dialog the press is theirs, and
+ * closes them alone, as in this window (UI-631): `content` is off the pointer
+ * then, and a press on it comes to the scrim too. Asked as the press sets out,
+ * on the window, since on its way here it closes them.
  */
 function OtherWindowOverlay({
   owner,
   open,
+  content,
   onPress,
   ...props
-}: React.ComponentProps<"div"> & {
+}: Omit<React.ComponentProps<"div">, "content"> & {
   owner: Document;
   open: boolean;
+  content: React.RefObject<HTMLElement | null>;
   onPress: (press: PointerEvent, scrim: HTMLElement) => void;
 }) {
   const pressed = useRef<PointerEvent | null>(null);
+  const covered = useRef(false);
+  useEffect(() => {
+    const view = owner.defaultView;
+    const ask = () => {
+      covered.current = content.current?.style.pointerEvents === "none";
+    };
+    view?.addEventListener("pointerdown", ask, true);
+    return () => view?.removeEventListener("pointerdown", ask, true);
+  }, [owner, content]);
   // For as long as the scrim is drawn, its closing fade included, as
   // Radix's lock is.
   useEffect(() => lockScroll(owner), [owner]);
@@ -239,6 +257,8 @@ function OtherWindowOverlay({
       style={{ pointerEvents: "auto" }}
       onPointerDown={(event) => {
         event.nativeEvent.stopPropagation();
+        pressed.current = null;
+        if (covered.current) return;
         // As Radix's: a primary press closes on its click, any other button
         // at once.
         if (event.button === 0) pressed.current = event.nativeEvent;
@@ -254,7 +274,9 @@ function OtherWindowOverlay({
 }
 
 function DialogContent({
+  ref,
   className,
+  style,
   children,
   showCloseButton = true,
   onWheel,
@@ -284,6 +306,9 @@ function DialogContent({
   const fallback = usePortalContainer();
   const owner = otherDocument(container ?? fallback);
   const state = React.useContext(DialogOpen);
+  const content = useRef<HTMLDivElement | null>(null);
+  const contentRef = useComposedRef(ref, content);
+  const held = useHeldStyle(owner, state?.open ?? false);
   usePageHold(
     state?.open === true && state.modal,
     container ?? fallback,
@@ -295,6 +320,7 @@ function DialogContent({
         <OtherWindowOverlay
           owner={owner}
           open={state.open}
+          content={content}
           onPress={(press, scrim) => {
             // One event for both handlers, dispatched on the scrim as Radix
             // dispatches its own, so `target` and `detail` read the same.
@@ -321,8 +347,10 @@ function DialogContent({
         <DialogOverlay />
       )}
       <DialogPrimitive.Content
+        ref={contentRef}
         data-slot={slotOf("dialog-content")}
         className={clsx(partClass("dialog-content"), className)}
+        style={held ? { ...held, ...style } : style}
         onWheel={(event) => {
           onWheel?.(event);
           if (!event.isPropagationStopped()) releaseShadowWheel(event);

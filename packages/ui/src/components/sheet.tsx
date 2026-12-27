@@ -7,6 +7,7 @@ import * as React from "react";
 import type { PartState } from "../contract.ts";
 import { rememberOpener, returnToOpener } from "../lib/focus-return.ts";
 import { useOpenState } from "../lib/open-state.ts";
+import { otherDocument, useHeldStyle } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
@@ -89,6 +90,7 @@ function SheetOverlay({
 
 function SheetContent({
   className,
+  style,
   children,
   side = "right",
   showCloseButton = true,
@@ -101,13 +103,17 @@ function SheetContent({
   showCloseButton?: boolean;
   overlay?: SheetOverlayKind;
 }) {
-  usePageHold(React.useContext(SheetHolds), usePortalContainer(), "scrim");
+  const container = usePortalContainer();
+  const holds = React.useContext(SheetHolds);
+  const held = useHeldStyle(otherDocument(container), holds);
+  usePageHold(holds, container, "scrim");
   return (
     <SheetPortal>
       <SheetOverlay overlay={overlay} />
       <SheetPrimitive.Content
         data-slot={slotOf("sheet-content")}
         className={clsx(partClass("sheet-content", { side }), className)}
+        style={held ? { ...held, ...style } : style}
         onOpenAutoFocus={(event) => {
           // Before the caller's handler, which may move the focus inside to
           // pick the first one: the opener is read from where the focus is.

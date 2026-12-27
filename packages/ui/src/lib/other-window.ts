@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 
 /**
  * A part may stand in another window's document: one an app portals into a
@@ -309,10 +310,21 @@ export function lockScroll(owner: Document): () => void {
   };
 }
 
+/** The holds on each window's page, by the turn each was taken in, and what lets the page go. */
 const pointerHolds = new WeakMap<
   Document,
-  { count: number; release: () => void }
+  { turns: number[]; release: () => void }
 >();
+/** The turn of the last hold taken, in any window. */
+let lastTurn = 0;
+const pointerHoldsChanged = new Set<() => void>();
+const hearPointerHolds = (changed: () => void) => {
+  pointerHoldsChanged.add(changed);
+  return () => {
+    pointerHoldsChanged.delete(changed);
+  };
+};
+const hearNothing = () => () => {};
 
 /**
  * Takes `owner`'s page off the pointer while a menu holds it, as Radix's
@@ -321,27 +333,53 @@ const pointerHolds = new WeakMap<
  * `lockScroll` is.
  */
 export function holdPointer(owner: Document): () => void {
+  const turn = ++lastTurn;
   const held = pointerHolds.get(owner);
-  if (held !== undefined) held.count++;
+  if (held !== undefined) held.turns.push(turn);
   else {
     const body = owner.body;
     const before = body.style.pointerEvents;
     body.style.pointerEvents = "none";
     pointerHolds.set(owner, {
-      count: 1,
+      turns: [turn],
       release() {
         body.style.pointerEvents = before;
       },
     });
   }
-  let released = false;
+  for (const changed of pointerHoldsChanged) changed();
   return () => {
     const hold = pointerHolds.get(owner);
-    if (released || hold === undefined) return;
-    released = true;
-    hold.count--;
-    if (hold.count > 0) return;
-    hold.release();
-    pointerHolds.delete(owner);
+    const at = hold?.turns.indexOf(turn) ?? -1;
+    if (hold === undefined || at === -1) return;
+    hold.turns.splice(at, 1);
+    if (hold.turns.length === 0) {
+      hold.release();
+      pointerHolds.delete(owner);
+    }
+    for (const changed of pointerHoldsChanged) changed();
   };
+}
+
+/**
+ * What a dialog's or a sheet's content lays over its style in `owner`, another window, while a menu
+ * opened over it holds the page there. Radix gives the content of a modal layer the pointer back, over
+ * the page's, and knows of no menu that holds another window: a press on the dialog beside its open
+ * menu pressed what it landed on as well (UI-631). In this window Radix takes the content under a menu
+ * off the pointer itself. One opened from a menu that stays open is over that menu, and keeps it.
+ */
+export function useHeldStyle(
+  owner: Document | null,
+  open: boolean,
+): React.CSSProperties | undefined {
+  const latest = useSyncExternalStore(
+    owner === null ? hearNothing : hearPointerHolds,
+    () => (owner && pointerHolds.get(owner)?.turns.at(-1)) ?? 0,
+    () => 0,
+  );
+  const [openedAt, setOpenedAt] = useState(Number.POSITIVE_INFINITY);
+  useLayoutEffect(() => {
+    if (owner !== null) setOpenedAt(open ? lastTurn : Number.POSITIVE_INFINITY);
+  }, [owner, open]);
+  return latest > openedAt ? { pointerEvents: "none" } : undefined;
 }

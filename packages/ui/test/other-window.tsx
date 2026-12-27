@@ -63,14 +63,17 @@ export async function closeWindows() {
   for (const view of windows.splice(0)) await view.happyDOM.close();
 }
 
-/** Renders `children` into the other window's body, its overlays with them. */
-export function renderThere(other: Document, children: ReactNode) {
-  return render(
-    createPortal(
-      <PortalContainerContext.Provider value={other.body}>
-        {children}
-      </PortalContainerContext.Provider>,
-      other.body,
-    ),
+/** `children` in the other window's body, their overlays with them. */
+export function there(other: Document, children: ReactNode) {
+  return createPortal(
+    <PortalContainerContext.Provider value={other.body}>
+      {children}
+    </PortalContainerContext.Provider>,
+    other.body,
   );
+}
+
+/** Renders `children` there. */
+export function renderThere(other: Document, children: ReactNode) {
+  return render(there(other, children));
 }
