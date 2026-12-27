@@ -235,3 +235,86 @@ describe("a layer open in a dialog in another window (UI-631)", () => {
     expect(pointer()).not.toBe("none");
   });
 });
+
+// `pointer-events: none` on that window's `<body>` never reached what sets its own (UI-641).
+describe("what sets the pointer for itself in another window (UI-641)", () => {
+  ownRealm();
+
+  const heard = vi.fn();
+  const Bar = () => (
+    <div style={{ pointerEvents: "none" }}>
+      <button
+        type="button"
+        aria-label="Mine"
+        style={{ pointerEvents: "auto" }}
+        ref={(button) => {
+          for (const type of ["pointermove", "pointerdown", "click"])
+            button?.addEventListener(type, heard);
+        }}
+      />
+    </div>
+  );
+  const mine = (doc: Document) =>
+    doc.querySelector("[aria-label=Mine]") as HTMLElement;
+  const move = (el: Element) =>
+    fireEvent.pointerMove(el, { view: el.ownerDocument.defaultView });
+
+  it.each(LAYERS)(
+    "hears nothing under a $name, which a press on it closes",
+    async ({ role, draw }) => {
+      heard.mockClear();
+      const other = openWindow();
+      renderThere(
+        other,
+        <>
+          <Bar />
+          {draw()}
+        </>,
+      );
+      await openLayer(other, role);
+      move(mine(other));
+      expect(mine(other).style.pointerEvents).toBe("none");
+      press(mine(other), "mouse");
+      await waitFor(() =>
+        expect(other.querySelector(`[role=${role}]`)).toBeNull(),
+      );
+      await settle();
+      expect(heard).not.toHaveBeenCalled();
+      expect(mine(other).style.pointerEvents).toBe("auto");
+      press(mine(other), "mouse");
+      expect(heard).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  // The scrim is all that hears a press outside a dialog there, and lies under a bar stacked over it.
+  it.each(["mouse", "touch"])(
+    "hands a dialog's scrim the press on it, by a %s",
+    async (pointerType) => {
+      heard.mockClear();
+      const other = openWindow();
+      const onOpenChange = vi.fn();
+      renderThere(
+        other,
+        <>
+          <Bar />
+          <Dialog defaultOpen onOpenChange={onOpenChange}>
+            <DialogContent>
+              <DialogTitle>Rename</DialogTitle>
+              <DialogDescription>Old links keep working.</DialogDescription>
+            </DialogContent>
+          </Dialog>
+        </>,
+      );
+      await settle();
+      other.elementsFromPoint = () => [
+        mine(other),
+        scrimOf(other),
+        other.documentElement,
+      ];
+      press(mine(other), pointerType);
+      await settle();
+      expect(heard).not.toHaveBeenCalled();
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    },
+  );
+});

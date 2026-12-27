@@ -313,7 +313,7 @@ function DialogContent({
   usePageHold(
     state?.open === true && state.modal,
     container ?? fallback,
-    "scrim",
+    content,
   );
   return (
     <DialogPortal container={container}>

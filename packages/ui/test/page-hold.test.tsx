@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import postcss from "postcss";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Dialog,
@@ -37,6 +38,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "../src/components/sheet.tsx";
+import { PortalContainerContext } from "../src/lib/portal-container.ts";
 
 // A modal overlay takes the page off the pointer without `<body>` changing in anything the page
 // inherits, which would restyle every element of it, twice (UI-616). What it cost, and that a press,
@@ -171,6 +173,8 @@ const OVERLAYS: Overlay[] = [
     ),
   },
 ];
+/** What an open overlay's own words are in. */
+const OPEN = '[data-state="open"], [data-state="open"] *';
 const trigger = () =>
   screen.queryByRole("combobox") ??
   screen.getByRole("button", { name: "Open", hidden: true });
@@ -395,23 +399,209 @@ describe("what the app stacks in front of a menu", () => {
     press(link());
     expect(heard).toEqual(["pointerdown", "mousedown", "click"]);
   });
+});
 
-  it("keeps the pointer where it sets a pointer-events of its own", async () => {
-    render(
-      <Header>
-        <button type="button" style={{ pointerEvents: "auto" }}>
-          Mine
-        </button>
-      </Header>,
+// `pointer-events: none` on `<body>` never reached what sets its own (UI-641): a bar that lets the
+// pointer past between its buttons, whose buttons were pressed by the press that closed a menu.
+describe("what sets the pointer for itself", () => {
+  const heard: string[] = [];
+  const hear = (button: HTMLButtonElement | null) => {
+    for (const type of [
+      "pointerover",
+      "pointermove",
+      "pointerdown",
+      "touchstart",
+      "mousedown",
+      "click",
+      "auxclick",
+    ])
+      button?.addEventListener(type, () => heard.push(type));
+  };
+  const Bar = ({ name = "Mine" }: { name?: string }) => (
+    <div style={{ position: "fixed", zIndex: 60, pointerEvents: "none" }}>
+      <button type="button" style={{ pointerEvents: "auto" }} ref={hear}>
+        {name}
+      </button>
+    </div>
+  );
+  const mine = (name = "Mine") => screen.getByText(name);
+  const point = (el: Element) => {
+    fireEvent.pointerOver(el);
+    fireEvent.pointerMove(el);
+  };
+  beforeEach(() => {
+    heard.length = 0;
+  });
+  // happy-dom has none.
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  describe.each([
+    ["on the page", true, false],
+    ["on someone else's page", false, false],
+    ["with its overlays in a container of their own", true, true],
+  ])("%s", (_, ours, contained) => {
+    it.each(OVERLAYS)(
+      "hears nothing under a $name, which a press on it closes",
+      async ({ draw }) => {
+        if (!ours) sheet.remove();
+        const container = document.createElement("div");
+        document.body.append(container);
+        render(
+          <PortalContainerContext.Provider value={contained ? container : null}>
+            <Bar />
+            {draw()}
+          </PortalContainerContext.Provider>,
+        );
+        press(trigger());
+        await settle();
+        point(mine());
+        expect(getComputedStyle(mine()).pointerEvents).toBe("none");
+        // The overlay is gone by the end of the press, and the browser finds it there again.
+        document.elementsFromPoint = () => [mine(), document.documentElement];
+        press(mine());
+        await settle();
+        expect(heard).toEqual([]);
+        expect(screen.queryByText("One", { selector: OPEN })).toBeNull();
+
+        expect(mine().getAttribute("style")).toBe("pointer-events: auto;");
+        point(mine());
+        press(mine());
+        expect(heard).toEqual([
+          "pointerover",
+          "pointermove",
+          "pointerdown",
+          "mousedown",
+          "click",
+        ]);
+        container.remove();
+      },
     );
-    hear(screen.getByText("Mine"));
+  });
+
+  it("hears nothing of a finger, nor of the middle button", async () => {
+    render(
+      <>
+        <Bar />
+        {MENU.draw()}
+      </>,
+    );
+    for (const pointerType of ["touch", "mouse"]) {
+      press(trigger());
+      await settle();
+      const button = pointerType === "mouse" ? 1 : 0;
+      fireEvent.pointerDown(mine(), { button, pointerType });
+      if (pointerType === "touch") fireEvent.touchStart(mine());
+      fireEvent.mouseDown(mine(), { button });
+      fireEvent.pointerUp(mine(), { button, pointerType });
+      fireEvent.mouseUp(mine(), { button });
+      if (pointerType === "touch") fireEvent.click(mine());
+      else
+        expect(
+          mine().dispatchEvent(
+            new MouseEvent("auxclick", { bubbles: true, cancelable: true }),
+          ),
+        ).toBe(false);
+      await settle();
+      expect(screen.queryByRole("menu")).toBeNull();
+    }
+    expect(heard).toEqual([]);
+  });
+
+  it("lies under the cover as the rest of the page does, and a toast does not", async () => {
+    render(
+      <>
+        <Bar />
+        <ol data-sonner-toaster="">
+          <li style={{ pointerEvents: "auto" }}>Saved</li>
+        </ol>
+        {MENU.draw()}
+      </>,
+    );
     press(trigger());
     await settle();
-    fireEvent.pointerDown(screen.getByText("Mine"), {
-      button: 0,
-      pointerType: "mouse",
-    });
-    expect(heard).toEqual(["pointerdown"]);
+    const root = document.documentElement;
+    const moveOver = (under: Element) => {
+      document.elementsFromPoint = () => [root, under, document.body];
+      fireEvent.pointerMove(root);
+    };
+    moveOver(mine());
+    expect(cover()).toBe("on");
+    moveOver(screen.getByText("Saved"));
+    expect(cover()).toBe("aside");
+    point(screen.getByText("Saved"));
+    expect(getComputedStyle(screen.getByText("Saved")).pointerEvents).toBe(
+      "auto",
+    );
+  });
+
+  it("is under a menu a dialog opens, and not under the dialog, inside it", async () => {
+    render(
+      <Dialog defaultOpen>
+        <DialogContent>
+          <DialogTitle>One</DialogTitle>
+          <DialogDescription>Two</DialogDescription>
+          <Bar />
+          {MENU.draw()}
+        </DialogContent>
+      </Dialog>,
+    );
+    await settle();
+    point(mine());
+    expect(heard.splice(0)).toEqual(["pointerover", "pointermove"]);
+    press(trigger());
+    await settle();
+    point(mine());
+    press(mine());
+    await settle();
+    expect(heard).toEqual([]);
+    expect(screen.queryByRole("menu")).toBeNull();
+    // The dialog still holds the page, and has the pointer back.
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    press(mine());
+    expect(heard).toEqual(["pointerdown", "mousedown", "click"]);
+  });
+
+  it("keeps the pointer where it comes over the overlay, as another library's list does", async () => {
+    const { rerender } = render(OVERLAYS[3].draw());
+    press(trigger());
+    await settle();
+    rerender(
+      <>
+        {OVERLAYS[3].draw()}
+        {createPortal(<Bar name="Theirs" />, document.body)}
+      </>,
+    );
+    press(mine("Theirs"));
+    expect(heard).toEqual(["pointerdown", "mousedown", "click"]);
+  });
+
+  it("does not take a dialog that opens again before it has closed to be under itself", async () => {
+    // Its closing motion keeps it on the page.
+    const moves = document.createElement("style");
+    moves.textContent =
+      '[data-state="open"] { animation-name: enter } [data-state="closed"] { animation-name: exit }';
+    document.head.append(moves);
+    const Again = ({ open }: { open: boolean }) => (
+      <Dialog open={open}>
+        <DialogContent>
+          <DialogTitle>One</DialogTitle>
+          <DialogDescription>Two</DialogDescription>
+          <Bar name="Inside" />
+        </DialogContent>
+      </Dialog>
+    );
+    const { rerender } = render(<Again open />);
+    await settle();
+    rerender(<Again open={false} />);
+    await settle();
+    expect(mine("Inside").closest('[data-state="closed"]')).not.toBeNull();
+    rerender(<Again open />);
+    await settle();
+    moves.remove();
+    press(mine("Inside"));
+    expect(heard).toEqual(["pointerdown", "mousedown", "click"]);
   });
 });
 

@@ -376,7 +376,9 @@ In `@orz/ui`, and in every package but for the above:
 - The content of a modal overlay calls `usePageHold` (`src/lib/page-hold.ts`). Radix takes the page off
   the pointer by a property on `<body>` that every element inherits, which restyled the whole page at
   each opening and each closing; the hook has a scrim, or a cover on the root, take the pointer
-  instead. For the same reason nothing the library writes on `<html>` or `<body>` as something opens is
+  instead. What was on the page as an overlay opened is under it (`src/lib/under-overlays.ts`), and is
+  kept from the pointer though it sets `pointer-events: auto` for itself, in another window and on
+  someone else's page too; a toast, and what came later, keep theirs. For the same reason nothing the library writes on `<html>` or `<body>` as something opens is
   inherited, and `<html>` neither gains nor loses a pseudo-element then, which Firefox lays the page
   out afresh for.
 - An overlay's surface, or the row of buttons at the foot of one that runs the window's height, calls

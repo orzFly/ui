@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { isElement } from "./other-window.ts";
+import { isOverlaid, isUnder, openOver } from "./under-overlays.ts";
 
 /**
  * Keeps a modal overlay from restyling the whole page as it opens, and again as it closes (UI-616).
@@ -13,11 +14,13 @@ import { isElement } from "./other-window.ts";
  * browser, which starts a selection or a click by it, nothing is different.
  *
  * What the app stacks in front of the cover, a header above every menu, is found as the pointer comes
- * to it, and is taken off the pointer by itself.
+ * to it, and is taken off the pointer by itself. So is a part that sets a `pointer-events` of its own,
+ * which none on `<body>` never reached: the cover lets the pointer to a toast and to what opened over
+ * the overlay, and to nothing else (`under-overlays.ts`).
  *
  * The rules are the page's, in tailwind.css. On someone else's page they are not there, nor the
- * variable that says they are, and nothing here runs: all is as Radix has it, as it is for an overlay
- * in a container of its own or in another window.
+ * variable that says they are, and `<body>` is held as Radix holds it, as it is for an overlay in a
+ * container of its own or in another window. Those parts alone are found there as well.
  */
 const HELD = "data-orz-held";
 /**
@@ -53,6 +56,8 @@ const PRESSES = [
   "contextmenu",
 ];
 
+type Styled = HTMLElement | SVGElement;
+
 /** How many overlays hold the page, and how many of those need the cover. */
 let holds = 0;
 let covers = 0;
@@ -61,8 +66,10 @@ let covers = 0;
  * is held, and kept for the next time, when it is from the start.
  */
 const raised = new Set<Element>();
-/** What was found there with a `pointer-events` of its own, which `<body>`'s never reached. */
+/** What came over the overlay since with a `pointer-events` of its own, which `<body>`'s never reached. */
 let live = new WeakSet<Element>();
+/** What lies under an overlay and set its own, with the inline value it had before it was taken off. */
+const taken = new Map<Styled, [value: string, priority: string]>();
 /**
  * A press the page is to hear nothing of: what it began on, and where its events go instead. One that
  * was under way as the overlay opened is none, and is heard to its end where it began: by a card a
@@ -84,15 +91,17 @@ const touches = new WeakMap<Element, Press>();
 let latest: Press | null = null;
 /** While an event of such a press is sent on to the root. */
 let sending = false;
-let listening: AbortController | null = null;
+/** The windows listened in: this one, or another an overlay is open in. */
+const listening = new Map<Window, AbortController>();
 
 /** The outermost ancestor `element` is stacked with, at `least` that high, and the one in `<body>`. */
 function stackOf(element: Element, least = Number.NEGATIVE_INFINITY) {
+  const { body } = element.ownerDocument;
   let outermost = element;
   let stack: Element | undefined;
   for (
     let node: Element | null = element;
-    node !== null && node !== document.body;
+    node !== null && node !== body;
     node = node.parentElement
   ) {
     outermost = node;
@@ -107,7 +116,7 @@ function raise(stack: Element) {
   if (stack.hasAttribute(HELD)) return;
   raised.add(stack);
   stack.setAttribute(HELD, "");
-  askAgain();
+  askAgain(document);
 }
 
 /**
@@ -115,22 +124,75 @@ function raise(stack: Element) {
  * and `pointer-events` lays nothing out: without this, what the pointer had just come to would look
  * pointed at until the next move.
  */
-function askAgain() {
-  const speck = document.createElement("div");
+function askAgain(owner: Document) {
+  const speck = owner.createElement("div");
   speck.style.cssText = "position:fixed;width:1px;height:1px;visibility:hidden";
   // First, not last: WebKit restyles the page for what comes to the end of it.
-  document.body.prepend(speck);
+  owner.body.prepend(speck);
   requestAnimationFrame(() => requestAnimationFrame(() => speck.remove()));
 }
 
 /**
- * Whether `pointer-events: none` on `<body>` would have kept the pointer from `element`. It keeps it
- * from none that sets its own, as Radix does on each overlay and the Toaster on its toasts.
+ * Takes `element`, under an overlay and yet within the pointer's reach, off the pointer: with the
+ * stack it is in, and by itself where it set its own.
+ */
+function takeOff(element: Element) {
+  const { stack, outermost } = stackOf(element);
+  const top = stack ?? outermost;
+  /** The outermost up to `top` that takes the pointer, with nothing between that takes none. */
+  const reach = () => {
+    let start: Element | null = null;
+    for (
+      let node: Element | null = element;
+      node !== null && getComputedStyle(node).pointerEvents !== "none";
+      node = node.parentElement
+    ) {
+      start = node;
+      if (node === top) break;
+    }
+    return start;
+  };
+  let start = reach();
+  // Where `<body>` has the pointer still, all that sets nothing has it too.
+  if (start === top && holds > 0 && top.ownerDocument === document) {
+    raise(top);
+    start = reach();
+  }
+  if (start === null) return;
+  const { style } = start as Styled;
+  if (!taken.has(start as Styled))
+    taken.set(start as Styled, [
+      style.getPropertyValue("pointer-events"),
+      style.getPropertyPriority("pointer-events"),
+    ]);
+  // Inline, as another window or someone else's page may have none of our rules.
+  style.setProperty("pointer-events", "none", "important");
+  askAgain(start.ownerDocument);
+}
+
+/** Gives the pointer back to what no open overlay is over any more. */
+function giveBack() {
+  for (const [element, before] of taken) {
+    if (isUnder(element)) continue;
+    taken.delete(element);
+    if (element.style.getPropertyPriority("pointer-events") === "important")
+      element.style.setProperty("pointer-events", ...before);
+  }
+}
+
+/**
+ * Whether the pointer is to be kept from `element`, which it reached: from all that is under an
+ * overlay, and from what came since as `pointer-events: none` on `<body>` would have kept it. That
+ * keeps it from none that sets its own, as Radix does on each overlay and the Toaster on its toasts.
  */
 function isHeld(element: Element): boolean {
-  const { body } = document;
-  if (!body.contains(element) || element === body || live.has(element))
-    return false;
+  const { body } = element.ownerDocument;
+  if (!body.contains(element) || element === body) return false;
+  if (isUnder(element)) {
+    takeOff(element);
+    return true;
+  }
+  if (holds === 0 || body !== document.body || live.has(element)) return false;
   // Radix's own on `<body>` is the one that is not to count.
   const own = element.closest('[style*="pointer-events"]');
   if (own !== null && own !== body && body.contains(own)) return false;
@@ -142,11 +204,12 @@ function isHeld(element: Element): boolean {
 }
 
 /**
- * Whether `element`, which the pointer can reach, set that itself: inline, as the Toaster does on its
- * toasts, or within something that takes none, as a bar floating over the page does. `<body>` never
- * kept the pointer from one of these, so the cover does not.
+ * Whether `element` is over the overlay and set for itself that the pointer can reach it: inline, as
+ * the Toaster does on its toasts, or within something that takes none. `<body>` never kept the pointer
+ * from one of these, so the cover does not.
  */
 function keepsPointer(element: Element): boolean {
+  if (isUnder(element)) return false;
   if (element.closest('[style*="pointer-events: auto"]') !== null) return true;
   for (
     let node = element.parentElement;
@@ -168,6 +231,20 @@ function setAside({ clientX, clientY }: PointerEvent): Element | undefined {
     return;
   root().setAttribute(COVER, "aside");
   return under;
+}
+
+/**
+ * Where `event` lands with `element`, which it came to, off the pointer: on the root as a rule, or on
+ * a dialog's scrim, which in another window is all that hears a press outside the dialog.
+ */
+function behind(element: Element, { clientX, clientY }: MouseEvent): Element {
+  const owner = element.ownerDocument;
+  return (
+    owner
+      .elementsFromPoint?.(clientX, clientY)
+      .find((each) => each !== owner.body && !isUnder(each)) ??
+    owner.documentElement
+  );
 }
 
 /** Sends a copy of `event` to `target`, and lets nothing hear of the event itself. */
@@ -213,7 +290,7 @@ function isGrabbed(target: Element, event: Event): boolean {
 
 function onHover(event: Event) {
   const { target, type } = event;
-  if (!isElement(target) || holds === 0 || isGrabbed(target, event)) return;
+  if (!isElement(target) || isGrabbed(target, event)) return;
   if (target === root()) {
     if (type === "pointermove" && covers > 0) setAside(event as PointerEvent);
   } else if (layBack(target) || isHeld(target))
@@ -295,8 +372,9 @@ function onPress(event: Event) {
       CSS.supports("-moz-orient: inline")
     )
       selectByDrag();
-    if (holds > 0 && (layBack(target) || isHeld(target))) {
-      latest = { on: target, hears: root() };
+    if (layBack(target) || isHeld(target)) {
+      // Found once: a menu closes by the press itself, and what was under it hears none of the rest.
+      latest = { on: target, hears: behind(target, event as PointerEvent) };
       presses.set(pointerId, latest);
       touches.set(target, latest);
     }
@@ -306,7 +384,7 @@ function onPress(event: Event) {
     : type.startsWith("touch")
       ? touches.get(target)
       : latest;
-  if (press && (target === press.on || (holds > 0 && isHeld(target)))) {
+  if (press && (target === press.on || isHeld(target))) {
     if (["mousedown", "click", "auxclick"].includes(type))
       event.preventDefault();
     if (type.startsWith("touch")) event.stopImmediatePropagation();
@@ -315,20 +393,61 @@ function onPress(event: Event) {
   if (type === "pointerup" || type === "pointercancel")
     presses.delete(pointerId);
   if (type === "click") latest = null;
-  if (holds === 0 && latest === null) stopListening();
+  stopListening();
 }
 
-function listen() {
-  if (listening !== null) return;
-  listening = new AbortController();
-  const options = { capture: true, signal: listening.signal };
-  for (const type of HOVERS) window.addEventListener(type, onHover, options);
-  for (const type of PRESSES) window.addEventListener(type, onPress, options);
+function listen(view: Window) {
+  if (listening.has(view)) return;
+  const over = new AbortController();
+  listening.set(view, over);
+  const options = { capture: true, signal: over.signal };
+  for (const type of HOVERS) view.addEventListener(type, onHover, options);
+  for (const type of PRESSES) view.addEventListener(type, onPress, options);
 }
 
+/** In each window with no overlay open any more, once the press that closed the last has ended. */
 function stopListening() {
-  listening?.abort();
-  listening = null;
+  if (latest !== null) return;
+  for (const [view, over] of listening) {
+    if (isOverlaid(view.document)) continue;
+    over.abort();
+    listening.delete(view);
+  }
+}
+
+/** Where the pointer lies in `owner`, on an overlay's trigger as a rule. */
+const pointedAt = (owner: Document) =>
+  [...owner.querySelectorAll(":hover")].at(-1);
+
+/**
+ * Keeps the pointer from what is on the page now, for an overlay that opens in `container`, until the
+ * returned function is called.
+ */
+function holdUnder(...opens: Parameters<typeof openOver>): () => void {
+  const close = openOver(...opens);
+  const owner = opens[0].ownerDocument;
+  const view = owner.defaultView;
+  if (view) listen(view);
+  // Where the pointer lies there may be no move to find it by. Radix takes `<body>` off it only once
+  // the overlay is there; where the page is held instead, `holdPage` has looked already.
+  const frame = view?.requestAnimationFrame(() => {
+    const at = pointedAt(owner);
+    if (
+      at &&
+      getComputedStyle(owner.body).pointerEvents === "none" &&
+      isUnder(at)
+    )
+      takeOff(at);
+  });
+  return () => {
+    close();
+    if (frame !== undefined) view?.cancelAnimationFrame(frame);
+    // With `holdPage`'s, below.
+    queueMicrotask(() => {
+      giveBack();
+      stopListening();
+    });
+  };
 }
 
 /** `<body>` keeps the pointer, whatever Radix writes on it, until the returned function is called. */
@@ -338,11 +457,13 @@ function holdPage(): () => void {
   for (const stack of raised)
     if (stack.isConnected) stack.setAttribute(HELD, "");
     else raised.delete(stack);
-  // Where the pointer lies now, on the trigger as a rule, there may be no move to find it by.
-  const under = [...document.querySelectorAll(":hover")].at(-1);
+  // Where the pointer lies there may be no move to find it by.
+  const under = pointedAt(document);
   const over = under && stackOf(under, OVERLAY).stack;
-  if (over) raise(over);
-  listen();
+  if (over) {
+    raise(over);
+    if (isUnder(under)) takeOff(under);
+  }
   return () => {
     holds--;
     // After Radix has taken back what it wrote, which it does in the same turn: the other way round,
@@ -352,7 +473,6 @@ function holdPage(): () => void {
       document.body.removeAttribute(HELD);
       for (const stack of raised) stack.removeAttribute(HELD);
       live = new WeakSet();
-      if (latest === null) stopListening();
     });
   };
 }
@@ -394,40 +514,51 @@ function coverPage(): () => void {
 /**
  * For the content of a modal overlay, while it is `open`: see the top of this file. `container` is
  * what it is portalled into, `<body>` when undefined. `surface` is the overlay's own element, null
- * until it is there, or "scrim" for one that draws a scrim over the page and needs no cover.
+ * until it is there, or a ref to it for one that draws a scrim over the page and needs no cover.
  */
 export function usePageHold(
   open: boolean,
   container: Element | DocumentFragment | null | undefined,
-  surface: HTMLElement | null | "scrim",
+  surface: HTMLElement | null | RefObject<HTMLElement | null>,
 ): void {
-  const release = useRef<(() => void)[]>([]);
-  const covered = surface !== "scrim";
+  const page = useRef<(() => void)[]>([]);
+  const under = useRef<(() => void) | null>(null);
+  const scrim = surface !== null && "current" in surface ? surface : null;
+  const covered = scrim === null ? (surface as HTMLElement | null) : null;
+  // One that opens again before it has closed is there already.
+  const already = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    already.current = scrim === null ? covered : scrim.current;
+  });
   // Before Radix's own effect, which writes on `<body>`; and let go of beside the one that takes it
   // back, so the page is the pointer's again when it always was.
   useLayoutEffect(() => {
-    if ((container ?? document.body) !== document.body) return;
+    const into = container ?? document.body;
     if (!open) {
-      if (covered) putUpSoon();
+      if (into === document.body && scrim === null) putUpSoon();
       return;
     }
-    if (release.current.length > 0 || !hasRules()) return;
-    if (covered) {
+    under.current ??= holdUnder(into, already.current);
+    if (into !== document.body || page.current.length > 0 || !hasRules())
+      return;
+    if (scrim === null) {
       if (!putUp()) return;
-      release.current.push(coverPage());
+      page.current.push(coverPage());
     }
-    release.current.push(holdPage());
-  }, [open, container, covered]);
+    page.current.push(holdPage());
+  }, [open, container, scrim]);
   useLayoutEffect(() => {
-    if (!open || surface === null || surface === "scrim") return;
+    if (!open || covered === null) return;
     // One the app stacks lower would lie under the cover itself: that one is left to Radix.
-    if (Number(getComputedStyle(surface).zIndex) >= OVERLAY) return;
-    for (const each of release.current.splice(0)) each();
-  }, [open, surface]);
+    if (Number(getComputedStyle(covered).zIndex) >= OVERLAY) return;
+    for (const each of page.current.splice(0)) each();
+  }, [open, covered]);
   useEffect(() => {
     if (!open) return;
     return () => {
-      for (const each of release.current.splice(0)) each();
+      for (const each of page.current.splice(0)) each();
+      under.current?.();
+      under.current = null;
     };
   }, [open]);
 }

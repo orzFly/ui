@@ -109,15 +109,17 @@ function SheetContent({
   const container = usePortalContainer();
   const holds = React.useContext(SheetHolds);
   const held = useHeldStyle(otherDocument(container), holds);
-  usePageHold(holds, container, "scrim");
+  const content = React.useRef<HTMLDivElement | null>(null);
+  usePageHold(holds, container, content);
   const [surface, setSurface] = React.useState<HTMLDivElement | null>(null);
   // From the bottom edge it leaves room over it; the others run the window's height.
   useKeepClear(side === "bottom" ? surface : null);
+  const contentRef = useComposedRef(useComposedRef(ref, setSurface), content);
   return (
     <SheetPortal>
       <SheetOverlay overlay={overlay} />
       <SheetPrimitive.Content
-        ref={useComposedRef(ref, setSurface)}
+        ref={contentRef}
         data-slot={slotOf("sheet-content")}
         className={clsx(partClass("sheet-content", { side }), className)}
         style={held ? { ...held, ...style } : style}

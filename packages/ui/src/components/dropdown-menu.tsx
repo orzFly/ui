@@ -494,10 +494,13 @@ function DropdownMenuContent({
   useOverlayReturn(surface);
   useFromKeyboard(surface);
   useOpeningPress(menu?.open ?? false, surface, menu?.triggerRef);
-  // One whose trigger is in another window holds that one (`DropdownMenu`).
+  const into = container ?? fallback;
+  // One whose trigger is in another window holds that one (`DropdownMenu`), where it is drawn.
   usePageHold(
-    menu?.open === true && menu.modal && menu.elsewhere === null,
-    container ?? fallback,
+    menu?.open === true &&
+      menu.modal &&
+      (menu.elsewhere === null || otherDocument(into) !== null),
+    into,
     surface,
   );
   const closeAutoFocus = (event: Event, content: EventTarget | null) => {
