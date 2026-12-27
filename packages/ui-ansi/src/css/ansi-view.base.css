@@ -18,6 +18,11 @@
    size there, as a Toggle does, where a button is a field's height, with the rest of the touch
    spacing above and below it.
 
+   On paper the browser wraps a row wherever it still does not fit, as tall as it comes: the view
+   counted the screen's columns, which the paper may not have. Told of the print in time, it draws
+   each line as one row (`data-printed`), whose later ones stand in as they do on the screen, and
+   one that prints whole is no scroller there, nor a column, so a page may break it.
+
    The search is one box as tall as its bar's fields, its parts in a row across it. In an `xs` bar
    its buttons are as tall as its inside, which `icon-xs` ones, as tall as the box, would
    overflow; on touch the box is a field's own height and they are `xs` ones inside it, as in any
@@ -129,6 +134,25 @@
   .orz-ansi-view-row[data-hang] > [data-text] {
     margin-left: var(--orz-ansi-view-hang, 0ch);
   }
+  .orz-ansi-view-row[data-printed] > [data-text] {
+    padding-left: var(--orz-ansi-view-hang, 0ch);
+    text-indent: calc(-1 * var(--orz-ansi-view-hang, 0ch));
+  }
+  @media print {
+    .orz-ansi-view[data-printed] > .orz-ansi-view-scroller {
+      overflow: visible;
+    }
+    .orz-ansi-view-row {
+      height: auto;
+      min-height: var(--orz-ansi-row-height, 1.125rem);
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+    .orz-ansi-view-row > [data-text] {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+  }
   .orz-ansi-view-gutter {
     flex-shrink: 0;
     padding-right: 1ch;
@@ -215,6 +239,11 @@
   .orz-ansi-view {
     display: flex;
     flex-direction: column;
+  }
+  @media print {
+    .orz-ansi-view[data-printed] {
+      display: block;
+    }
   }
   .orz-ansi-search[data-gathered] .orz-ansi-view-search-mode {
     @apply put-away;

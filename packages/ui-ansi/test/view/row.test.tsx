@@ -307,7 +307,7 @@ describe("the rows a wrapped line goes on in", () => {
   it("keep the mark in a contrast theme, which paints every fill its own", () => {
     const [forced] = rulesOf(compiledParts().get("ansi-view.css") ?? "").filter(
       ({ selector, conditions }) =>
-        selector === ".orz-ansi-view-row[data-hang]:after" &&
+        selector.startsWith(".orz-ansi-view-row:is([data-hang]") &&
         conditions.some((each) => each.includes("forced-colors: active")),
     );
     expect(forced?.declarations).toEqual({

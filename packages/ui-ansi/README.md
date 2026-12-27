@@ -115,6 +115,10 @@ import { AnsiView } from "@orz/ui-ansi";
 | `frame` | The ring and rounded corners. Default `true`; `false` inside a surface that frames the view already. A file that draws its own header is always framed. |
 | `className` | On the root. |
 
+On paper the lines wrap to the paper's width, whatever the window's was and whether or not they wrap
+on the screen, and a view with a `maxHeight` or in a `ContentCollapse` prints whole. A view that fills
+a pane, or is virtualised, prints the part it shows.
+
 Copy writes the whole text with its escapes stripped, not only the rows on screen; while a filter
 hides lines, it writes only the shown ones. A selection copied from the view is rebuilt from the
 parsed lines, so a wrapped line copies as one line and a hidden line is never pasted.

@@ -38,6 +38,8 @@ export interface AnsiRowProps {
   gap?: boolean;
   /** Cells the row stands in from the text's edge, on a wrapped line's rows after its first. */
   hang?: number;
+  /** The row is a whole line on paper, whose later rows, as the browser wraps it, stand in by `hang`. */
+  printed?: boolean;
 }
 
 // Worked out once, as a view draws each of them thousands of times over.
@@ -103,6 +105,7 @@ export const AnsiRow = memo(function AnsiRow({
   marks,
   gap,
   hang = 0,
+  printed = false,
 }: AnsiRowProps) {
   const { text, runs } = line;
   const levelName = levelOfCode(level);
@@ -187,7 +190,8 @@ export const AnsiRow = memo(function AnsiRow({
       data-inherited={levelName && level & LEVEL_INHERITED ? "" : undefined}
       data-coloured={coloured ? "" : undefined}
       data-gap={gap && from === 0 ? "" : undefined}
-      data-hang={hang > 0 ? "" : undefined}
+      data-hang={hang > 0 && !printed ? "" : undefined}
+      data-printed={printed ? "" : undefined}
       className={ROW}
       style={
         hang > 0

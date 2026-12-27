@@ -52,6 +52,7 @@ import {
   VIRTUALIZE_ABOVE,
 } from "./geometry.ts";
 import { useCellMetrics } from "./metrics.ts";
+import { usePrinting } from "./printing.ts";
 import { AnsiRow, GUTTER_TEXT_GAP, gutterCells, type RowMark } from "./row.tsx";
 import { createStyleCache } from "./run-style.ts";
 import { appendShownLines, buildShownLines, levelMask } from "./shown-lines.ts";
@@ -143,6 +144,12 @@ const SHOWN_HEIGHT = "70vh";
 
 /** `wrap="narrow"` wraps below this many cells of text, a terminal's own width. */
 const NARROW_CELLS = 80;
+
+/**
+ * The columns a printed line's hang is worked out for. The paper's own are not known, and are more:
+ * the cap keeps half of even a narrow one for a deeply indented line.
+ */
+const PAPER_COLUMNS = 40;
 
 const CONTENT_PADDING = 8;
 
@@ -519,9 +526,25 @@ export function AnsiView({
       ? width > 0 && textWidth < NARROW_CELLS * cellWidth
       : wrapByDefault;
   const wrap = asked ?? byDefault;
+  // Whether a view being printed had nothing to scroll down to.
+  const wasWhole = useRef(false);
+  const printing = usePrinting(scrollRef, () => {
+    const el = scrollRef.current;
+    const { scrollTop = 0, scrollLeft = 0 } = el ?? {};
+    wasWhole.current = el !== null && el.scrollHeight <= el.clientHeight;
+    const row = topRowNow();
+    return () => {
+      if (!el) return;
+      if (virtualRef.current) virtualRef.current.scrollToRow(row, "top");
+      else el.scrollTop = scrollTop;
+      el.scrollLeft = scrollLeft;
+    };
+  });
   // Before it is measured there is no width to wrap to: at the fewest columns there are, a log of a
-  // thousand lines would be drawn as several thousand rows, and then again.
-  const cols = wrap && width > 0 ? columnsFor(textWidth, cellWidth) : null;
+  // thousand lines would be drawn as several thousand rows, and then again. Nor is there one on
+  // paper, whose width is the browser's to know: each line is one row there, which the paper wraps.
+  const cols =
+    wrap && width > 0 && !printing ? columnsFor(textWidth, cellWidth) : null;
 
   const topRowNow = (): number => {
     const handle = virtualRef.current;
@@ -690,7 +713,14 @@ export function AnsiView({
         marks={marksOf(id)}
         // The first shown line has no previous one to be apart from.
         gap={shown !== null && pos > 0 && shown[pos - 1] + 1 !== id}
-        hang={cols !== null && from > 0 ? hangCells(line.text, cols) : 0}
+        hang={
+          printing
+            ? hangCells(line.text, PAPER_COLUMNS)
+            : cols !== null && from > 0
+              ? hangCells(line.text, cols)
+              : 0
+        }
+        printed={printing}
       />
     );
   };
@@ -702,7 +732,7 @@ export function AnsiView({
   };
 
   const contentWidth =
-    cols === null ? gutterWidth + maxCells * cellWidth : undefined;
+    cols === null && !printing ? gutterWidth + maxCells * cellWidth : undefined;
 
   let body: ReactNode;
   if (virtual) {
@@ -1018,6 +1048,14 @@ export function AnsiView({
     field.focus();
   };
 
+  // Paper scrolls nothing, so a height to scroll in is let go of there, and Firefox breaks neither a
+  // scroller nor a column across two pages. A view that fills a pane and scrolls in it prints the
+  // part it shows, as a virtual one does.
+  const printedWhole =
+    printing &&
+    !virtual &&
+    (maxHeight !== undefined || collapse !== null || wasWhole.current);
+
   const scroller = (
     <section
       ref={scrollRef}
@@ -1039,7 +1077,7 @@ export function AnsiView({
                     ? SHOWN_HEIGHT
                     : CUT_HEIGHT),
             }
-          : maxHeight === undefined
+          : maxHeight === undefined || printedWhole
             ? undefined
             : { maxHeight }
       }
@@ -1147,6 +1185,7 @@ export function AnsiView({
     // A block like any other, under the header's band.
     return (
       <ContentFrame
+        data-printed={printedWhole ? "" : undefined}
         className={clsx(partClass("ansi-view"), className)}
         style={rootStyle}
         onKeyDown={onRootKeyDown}
@@ -1169,6 +1208,7 @@ export function AnsiView({
     <div
       data-slot={slotOf("ansi-view")}
       data-framed={frame ? "" : undefined}
+      data-printed={printedWhole ? "" : undefined}
       className={clsx(partClass("ansi-view"), className)}
       style={rootStyle}
       onKeyDown={onRootKeyDown}
