@@ -669,6 +669,9 @@ class Engine {
     // The copy stands out of the board, where its box cannot see the board's ticks.
     if (this.rules.selected.length > 0)
       ghost.setAttribute("data-selecting", "");
+    // Nor its lane's colour, by which its box's edge is drawn.
+    if (card.closest(sel("orz-board-column"))?.hasAttribute("data-color"))
+      ghost.setAttribute("data-color", "");
     const copy = card.cloneNode(true) as HTMLElement;
     copy.setAttribute("data-lifted", "");
     // Floating while the pointer holds it; let go, it eases back to the card's own look.

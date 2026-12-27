@@ -1,5 +1,12 @@
 import { type Lab, labOf, type Rgb, srgb } from "./rgb.ts";
-import { labOfLch, labOfValue, lchOf, mixLab, mixOklab } from "./tag.ts";
+import {
+  LANE_TINT,
+  labOfLch,
+  labOfValue,
+  lchOf,
+  mixLab,
+  mixOklab,
+} from "./tag.ts";
 import type { ColorScheme, Tokens } from "./types.ts";
 
 /**
@@ -122,19 +129,44 @@ export function changeGroundsOf(
 /**
  * The floor of a groove that takes `colour`, a status's or a lane's own, as
  * packages/ui's shared `groove-tint` mixes it: on dark the colour is taken down
- * before it goes in, and the floor's own hue with it.
+ * before it goes in, and the floor's own hue with it. `share` is how much of the
+ * colour it takes, where a part wants another than a lane's.
  */
 export function tintedGroove(
   colour: Lab,
   muted: Lab,
   scheme: ColorScheme,
+  share: number = LANE_TINT[scheme],
 ): Lab {
-  if (scheme === "light") return mixOklab(muted, colour, 0.12);
+  if (scheme === "light") return mixOklab(muted, colour, share);
   const [l, c, h] = lchOf(colour);
   const [ground, chroma, hue] = lchOf(muted);
   return mixOklab(
     labOfLch([ground, chroma * 0.55, hue]),
     labOfLch([l * 0.41, c, h]),
-    0.15,
+    share,
   );
 }
+
+/**
+ * How dark `control-edge` is drawn in a lane that takes a colour, as a share of its lightness:
+ * `inksOf` holds it to the plain groove, and on light an app may hand a lane black, the colour that
+ * takes its floor down furthest. On dark no colour brings the floor near the edge. `@orz/ui`'s board
+ * draws this share.
+ */
+export const LANE_EDGE = { light: 0.87, dark: 1 } as const satisfies Record<
+  ColorScheme,
+  number
+>;
+
+/** The corners of sRGB: black takes a lane's floor furthest down, white or a pale one furthest up. */
+const CORNERS: readonly Lab[] = [0, 255].flatMap((r) =>
+  [0, 255].flatMap((g) => [0, 255].map((b) => labOf([r, g, b]))),
+);
+
+/** A coloured lane's floor in each colour that takes it furthest, as an app may give it any. */
+export const furthestLanes = (
+  muted: Lab,
+  scheme: ColorScheme,
+  share?: number,
+): Lab[] => CORNERS.map((colour) => tintedGroove(colour, muted, scheme, share));

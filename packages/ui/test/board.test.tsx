@@ -18,6 +18,7 @@ import {
 import { createPortal } from "react-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LANE_EDGE } from "../../themes/src/surfaces.ts";
 import {
   Board,
   BoardCard,
@@ -3730,6 +3731,84 @@ describe("Board column colours (UI-485)", () => {
     expect(column({})).toEqual(none);
     expect(column({ color: "nope", exact: true })).toEqual(none);
     expect(column({ color: "nope" }, "header")).toEqual(none);
+  });
+
+  // What an app stands in a lane, or half on it, is found by an edge held to the plain groove's.
+  it("hands a darker edge down in a coloured lane on light, and the ink in a strip under a drag", () => {
+    const edge = (color?: string, over = false) => {
+      render(
+        <Board
+          columns={[{ id: "done", items: [] }]}
+          onMove={() => {}}
+          folded={over ? ["done"] : []}
+        >
+          <BoardColumn id="done" data-testid="done" color={color} />
+        </Board>,
+      );
+      const lane = screen.getByTestId("done");
+      if (over) lane.setAttribute("data-target", "");
+      const read = [false, true].map((dark) => {
+        const own = partCascaded(lane, "--orz-control-edge", { dark });
+        if (own !== "var(--orz-board-lane-edge)") return own;
+        const worked = partCascaded(
+          screen.getByRole("group"),
+          "--orz-board-lane-edge",
+          { dark },
+        );
+        // The share of the theme's edge's lightness it is drawn at.
+        if (worked === "var(--orz-control-edge)") return 1;
+        return Number(
+          /^oklch\(from var\(--orz-control-edge\) calc\(l \* ([\d.]+)\) c h\)$/.exec(
+            worked ?? "",
+          )?.[1],
+        );
+      });
+      cleanup();
+      return read;
+    };
+    for (const color of ["green", "#22c55e"])
+      expect(edge(color)).toEqual([LANE_EDGE.light, LANE_EDGE.dark]);
+    expect(edge("green", true)).toEqual([
+      "var(--orz-foreground)",
+      "var(--orz-foreground)",
+    ]);
+    // A plain lane's is the theme's, folded and under a drag too.
+    expect(edge()).toEqual([undefined, undefined]);
+    expect(edge(undefined, true)).toEqual([undefined, undefined]);
+  });
+
+  it("keeps a card's edge as its lane drew it on the copy a drag holds", async () => {
+    const lift = async (color?: string) => {
+      const { unmount } = render(
+        <Board columns={[{ id: "done", items: ["a"] }]} onMove={() => {}}>
+          <BoardColumn id="done" color={color}>
+            <BoardCards>
+              <BoardCard id="a" data-testid="card">
+                A
+              </BoardCard>
+            </BoardCards>
+          </BoardColumn>
+        </Board>,
+      );
+      fireEvent.pointerDown(screen.getByTestId("card"), {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        pointerType: "mouse",
+        clientX: 10,
+        clientY: 10,
+      });
+      await pointer("pointermove", 40, 40);
+      const copy = document.querySelector(
+        "[data-slot=board-ghost] [data-slot=board-card]",
+      );
+      if (!copy) throw new Error("no copy");
+      const read = partCascaded(copy, "--orz-control-edge");
+      unmount();
+      return read;
+    };
+    expect(await lift("green")).toBe("var(--orz-board-lane-edge)");
+    expect(await lift()).toBeUndefined();
   });
 
   // The cards of every lane start on one line, whatever its colour; a strip is as short as it can be.

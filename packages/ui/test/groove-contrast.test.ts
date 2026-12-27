@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   builtinThemes,
+  inksOf,
   LANE_TARGET,
   LANE_TINT,
   resolvePalette,
@@ -11,6 +12,9 @@ import {
   variantsOf,
 } from "@orz/themes";
 import { describe, expect, it } from "vitest";
+import { hexOf } from "../../themes/src/rgb.ts";
+import { LANE_EDGE } from "../../themes/src/surfaces.ts";
+import { resolvedPalettes } from "../../themes/test/palettes.ts";
 import {
   contrast,
   type Lab,
@@ -148,6 +152,37 @@ describe("a groove's tinted floor", () => {
       ),
     );
     expect(failures(rows, AA)).toEqual([]);
+  });
+
+  // An app hands a lane any colour, so its floor is taken as far as sRGB goes, not only to the
+  // colours a theme draws. The lane darkens the edge (board.css); in a strip under a drag it is ink.
+  it("edges a box in a lane of any colour at 3:1, and in a strip under a drag", () => {
+    const steps = [0, 51, 102, 153, 204, 255];
+    const colours = steps.flatMap((r) =>
+      steps.flatMap((g) => steps.map((b) => hexOf([r, g, b]))),
+    );
+    const least = (edge: Lab, floors: Lab[]) =>
+      Math.min(...floors.map((floor) => contrast(edge, floor)));
+    const rows = resolvedPalettes.flatMap(({ name, scheme, tokens }) => {
+      const edge = lch(oklab(inksOf(tokens, scheme)["control-edge"]));
+      const floors = (share: number) =>
+        colours.map((colour) => floorOf(tokens, scheme, colour, share));
+      return [
+        {
+          name: `${name} lane`,
+          ratio: least(
+            lab(edge.l * LANE_EDGE[scheme], edge.c, edge.h),
+            floors(LANE_TINT[scheme]),
+          ),
+        },
+        {
+          name: `${name} strip`,
+          ratio: least(oklab(tokens.foreground), floors(LANE_TARGET[scheme])),
+        },
+      ];
+    });
+    expect(rows.length).toBeGreaterThan(200);
+    expect(failures(rows, NON_TEXT)).toEqual([]);
   });
 
   it("rings a strip under a drag at 3:1 in its colour", () => {

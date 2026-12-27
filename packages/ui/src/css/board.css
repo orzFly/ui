@@ -17,6 +17,14 @@
    this look off still has it, and each read of it here falls back to what is drawn without one,
    which no rule here draws, all of them being behind `data-color`.
 
+   A coloured floor lies darker than the groove `--orz-control-edge` is held to, so on light such a
+   lane hands a darker edge down to what stands in it: a box in its header, or one an app sets on a
+   card's corner, half on the floor. It is LANE_EDGE's share of the edge's lightness (@orz/themes),
+   which keeps 3:1 on a lane of any colour an app may give, black the furthest; no colour takes a
+   dark floor near it. The board works it out, as a property cannot read what it overrides on the
+   same element, and so does the holder of a copy, whose card keeps the edge it had in its lane. In
+   a strip a drag would drop in, the edge is the ink, as the count is.
+
    A lane's header is words cut into its floor, starting where a card's do: the lane's lip and the
    card's padding. Folded, it runs down the strip, Han upright and Latin on its side, from 5px under
    the strip's top, the stake lying across it, its sides being logical. The title is semibold, the
@@ -92,6 +100,23 @@
     @apply flex snap-x snap-mandatory scroll-px-2.5 gap-2.5 p-2.5 data-dragging:cursor-grabbing data-dragging:snap-none data-sweeping:snap-none md:snap-none;
   }
 
+  .orz-board,
+  .orz-board-ghost {
+    --orz-board-lane-edge: oklch(
+      from var(--orz-control-edge) calc(l * 0.87) c h
+    );
+  }
+  .orz-board,
+  .orz-board-ghost {
+    @variant dark {
+      --orz-board-lane-edge: var(--orz-control-edge);
+    }
+  }
+  .orz-board-column[data-color],
+  .orz-board-ghost[data-color] > .orz-board-card {
+    --orz-control-edge: var(--orz-board-lane-edge);
+  }
+
   .orz-board-column {
     @apply contrast-edge relative isolate flex snap-start flex-col rounded-(--orz-radius-lane) bg-groove shadow-groove before:pointer-events-none before:absolute before:inset-x-px before:top-control-lg before:bottom-px before:-z-1 before:rounded-b-(--orz-radius-lane) before:ribs before:mask-[linear-gradient(transparent_20%,currentColor)];
   }
@@ -114,6 +139,10 @@
     box-shadow:
       inset 0 0 0 2px var(--orz-board-column-ring, var(--orz-ring)),
       var(--orz-shadow-groove);
+  }
+
+  .orz-board-column[data-folded][data-target][data-color] {
+    --orz-control-edge: var(--orz-foreground);
   }
 
   .orz-board-column-header {

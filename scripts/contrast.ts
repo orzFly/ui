@@ -3,16 +3,21 @@
 // page and scripts/contrast-probe.ts read this one table.
 import { inksOf } from "../packages/themes/src/inks.ts";
 import { reversedOn } from "../packages/themes/src/reversed.ts";
-import { contrast, srgb } from "../packages/themes/src/rgb.ts";
+import { contrast, type Lab, srgb } from "../packages/themes/src/rgb.ts";
 import {
   CHANGES,
   type ChangeGrounds,
   changeGroundsOf,
+  furthestLanes,
+  LANE_EDGE,
   type SurfaceName,
   surfacesOf,
 } from "../packages/themes/src/surfaces.ts";
 import {
+  LANE_TARGET,
+  labOfLch,
   labOfValue,
+  lchOf,
   mixOklab,
   onFill,
   TAG_COLORS,
@@ -210,6 +215,29 @@ export function contrastRows(
     "hover",
     "float",
   ]);
+  // In a board's coloured lane the edge is the lane's own, and in a strip a drag would drop in the
+  // ink, whichever colour an app gives the lane.
+  const lane = (on: string, edge: Lab, share?: number) =>
+    row(
+      "edge",
+      "control-edge",
+      on,
+      Math.min(
+        ...furthestLanes(lab("muted"), scheme, share).map((floor) =>
+          contrast(srgb(edge), srgb(floor)),
+        ),
+      ),
+    );
+  const [lightness, chroma, hue] = lchOf(labOfValue(inks["control-edge"]));
+  lane(
+    "a lane of any colour",
+    labOfLch([lightness * LANE_EDGE[scheme], chroma, hue]),
+  );
+  lane(
+    "a strip of any colour, a card over it",
+    lab("foreground"),
+    LANE_TARGET[scheme],
+  );
   over("ring", "ring", tokens.ring, ["shell", "paper", "block", "float"]);
   over("ring", "sidebar-ring", tokens["sidebar-ring"], ["shell"]);
   if (scheme === "dark")
