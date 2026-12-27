@@ -159,7 +159,8 @@ search go into the bar, and the text it copies goes to the bar's one Copy throug
 `ContentTitleBarCopy`, so a bar never shows two. A count of what it holds, a log's lines, goes
 after the card's name through `ContentTitleBarMeta`. What belongs to the content itself and is
 read at a glance stays on the view, a band of its own under the bar: a log's level chips, with its
-line count at their end. The viewer lends its footer too, for what the view reports about what is
+line count at their end. That band is one row at any width, and the levels that do not fit go into
+its own `⋯`, the gravest last. The viewer lends its footer too, for what the view reports about what is
 shown: a renderer asks `useContentStatusBar` for that slot, and a log's line count and a hex
 dump's selection follow the file's type and size there.
 

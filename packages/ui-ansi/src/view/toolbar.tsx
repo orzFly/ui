@@ -9,7 +9,15 @@ import {
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
 import { InfoPopover } from "@orz/ui/components/info-popover";
-import { CommandTooltip, useToolbar } from "@orz/ui/components/toolbar";
+import {
+  CommandTooltip,
+  Toolbar,
+  ToolbarButton,
+  ToolbarItem,
+  ToolbarOverflow,
+  ToolbarSpacer,
+  useToolbar,
+} from "@orz/ui/components/toolbar";
 import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import {
@@ -61,54 +69,89 @@ export function toggleLevel(
   return alone ? new Set() : new Set(LEVEL_KEYS.filter((k) => k !== key));
 }
 
-export interface LevelChipsProps {
+export interface LevelRowProps {
   counts: LevelCounts;
   hidden: ReadonlySet<LevelKey>;
   onChange: (hidden: Set<LevelKey>) => void;
+  /** The line count, at the row's end. */
+  count: string;
+}
+
+/** A finger has no Shift to hold, so there the row says nothing of it. */
+function LevelInfo() {
+  if (useToolbar()?.coarsePointer) return null;
+  return (
+    <ToolbarItem>
+      <InfoPopover label="About the level filter">
+        Shift+click a level to show it alone, and again to show every level.
+      </InfoPopover>
+    </ToolbarItem>
+  );
 }
 
 /**
- * A toggle chip per level that occurs, with its line count, then what a chip's face cannot show
- * (Shift+click) behind an `InfoPopover`.
+ * One row at any width: a toggle chip per level that occurs, with its line count, then what a
+ * chip's face cannot show (Shift+click) behind an `InfoPopover`, and the log's line count at the
+ * end. The levels that do not fit go into a ⋯ as ticked items, Other first and fatal last, and the
+ * ⋯ counts those in it that are hidden.
  */
-export function LevelChips({ counts, hidden, onChange }: LevelChipsProps) {
+export function LevelRow({ counts, hidden, onChange, count }: LevelRowProps) {
   const present = LEVEL_KEYS.filter((key) => counts[key] > 0);
   const onClick = (key: LevelKey) => (event: MouseEvent) =>
     onChange(toggleLevel(hidden, key, event.shiftKey, present));
   return (
-    <div
-      data-slot={slotOf("ansi-view-chips")}
-      className={partClass("ansi-view-chips")}
+    <Toolbar
+      pane={false}
+      size="xs"
+      aria-label="Levels"
+      overflowLabel="More levels"
+      overflowActiveLabel={(n) => `More levels (${n} hidden)`}
+      overflowAlign="start"
+      data-slot={slotOf("ansi-view-strip")}
+      className={partClass("ansi-view-strip")}
     >
-      {present.map((key) => (
-        <Button
-          key={key}
-          size="xs"
-          variant="ghost"
-          aria-pressed={!hidden.has(key)}
-          // The look gives it the level's colour by this, which its dot takes.
-          data-level={key === "other" ? undefined : key}
-          className={partClass("ansi-view-chip")}
-          onClick={onClick(key)}
-        >
-          <span
-            aria-hidden
-            data-slot={slotOf("ansi-view-chip-dot")}
-            className={partClass("ansi-view-chip-dot")}
-          />
-          {key === "other" ? "Other" : key.toUpperCase()}{" "}
-          <span
-            data-slot={slotOf("ansi-view-chip-count")}
-            className={partClass("ansi-view-chip-count")}
+      {present.map((key) => {
+        const off = hidden.has(key);
+        return (
+          <ToolbarButton
+            key={key}
+            // From fatal's down to Other's 0, which goes into the ⋯ first.
+            priority={LEVEL_KEYS.length - 1 - LEVEL_KEYS.indexOf(key)}
+            active={off}
+            aria-pressed={!off}
+            className={partClass("ansi-view-chip")}
+            onClick={onClick(key)}
           >
-            {formatCount(counts[key])}
-          </span>
-        </Button>
-      ))}
-      <InfoPopover label="About the level filter">
-        Shift+click a level to show it alone, and again to show every level.
-      </InfoPopover>
-    </div>
+            <span
+              aria-hidden
+              // The level's colour, on the dot itself, as in the ⋯ there is no chip around it.
+              data-level={key === "other" ? undefined : key}
+              data-off={off ? "" : undefined}
+              data-slot={slotOf("ansi-view-chip-dot")}
+              className={partClass("ansi-view-chip-dot")}
+            />
+            {key === "other" ? "Other" : key.toUpperCase()}{" "}
+            <span
+              data-slot={slotOf("ansi-view-chip-count")}
+              className={partClass("ansi-view-chip-count")}
+            >
+              {formatCount(counts[key])}
+            </span>
+          </ToolbarButton>
+        );
+      })}
+      <ToolbarOverflow />
+      <LevelInfo />
+      <ToolbarSpacer />
+      <ToolbarItem>
+        <span
+          data-slot={slotOf("ansi-view-count")}
+          className={partClass("ansi-view-count")}
+        >
+          {count}
+        </span>
+      </ToolbarItem>
+    </Toolbar>
   );
 }
 

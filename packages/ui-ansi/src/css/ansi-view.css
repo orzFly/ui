@@ -21,8 +21,8 @@
    and the current one the primary, over whatever the run brought; in a fatal word a match is
    underlined, as the word has a ground already.
 
-   A line that calls for something is washed in its level's colour (`--orz-log-level`, on its chip as
-   well), a line that took its level from the one above more faintly. The wash is a ground, so what is
+   A line that calls for something is washed in its level's colour (`--orz-log-level`, on its chip's
+   dot as well), a line that took its level from the one above more faintly. The wash is a ground, so what is
    drawn on the text covers it. Where the filter left lines out, a dashed rule marks the place, over
    the row rather than in it, as its height is counted.
 
@@ -38,12 +38,14 @@
    `--orz-ansi-view-rule`): it runs through the padding too, and adds no node a selection could land
    in.
 
-   The chips' strip under a header of the view's own is the second row of one lid (`ansi-lid`): the
+   The levels' strip under a header of the view's own is the second row of one lid (`ansi-lid`): the
    lid is the groove around both, and the header in it draws nothing of its own. Under a bar of the
-   caller's (`ansi-view-head`) the strip and the bar are the lid the same way.
+   caller's (`ansi-view-head`) the strip and the bar are the lid the same way. The strip is a Toolbar,
+   so it says its own room here, over the bar's.
 
    A chip is a ghost Button. One whose level shows is held in, and one whose level is hidden is struck
-   through, its dot a ring: each of its colours is written for the pointer and for held too, which
+   through, its dot a ring (`data-off`), as it is in the ⋯ menu, where the row's tick says the rest
+   and the count stands at its end: each of a chip's colours is written for the pointer and for held too, which
    the button changes. The strike says which, and most of a log's levels show, so none takes the line
    a button that stays on has on dark.
 
@@ -72,18 +74,17 @@
   .orz-ansi-view-head:not(:empty) {
     @apply relative font-ui frame-band frame-lid;
   }
-  .orz-ansi-view-strip {
-    @apply flex flex-wrap items-center gap-1 px-[var(--orz-content-inset,0.4375rem)] pt-0.5 touch:pt-0;
-  }
   .orz-ansi-view-count {
-    @apply ml-auto ps-1 tabular-nums;
-  }
-  .orz-ansi-view-chips {
-    @apply contents;
+    @apply ps-1 tabular-nums;
   }
   .orz-ansi-view-chip-dot {
     @apply rounded-full forced-color-adjust-none;
     background-color: var(--orz-log-level, var(--orz-muted-foreground));
+  }
+  .orz-ansi-view-chip-dot[data-off] {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px
+      var(--orz-log-level, var(--orz-muted-foreground));
   }
   .orz-ansi-view-chip-count {
     @apply font-normal tabular-nums;
@@ -117,22 +118,22 @@
 
 /* The levels. */
 @layer orz.default {
-  :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="fatal"] {
+  :is(.orz-ansi-view-row, .orz-ansi-view-chip-dot)[data-level="fatal"] {
     --orz-log-level: var(--orz-log-fatal);
   }
-  :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="error"] {
+  :is(.orz-ansi-view-row, .orz-ansi-view-chip-dot)[data-level="error"] {
     --orz-log-level: var(--orz-log-error);
   }
-  :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="warn"] {
+  :is(.orz-ansi-view-row, .orz-ansi-view-chip-dot)[data-level="warn"] {
     --orz-log-level: var(--orz-log-warn);
   }
-  :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="info"] {
+  :is(.orz-ansi-view-row, .orz-ansi-view-chip-dot)[data-level="info"] {
     --orz-log-level: var(--orz-log-info);
   }
-  :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="debug"] {
+  :is(.orz-ansi-view-row, .orz-ansi-view-chip-dot)[data-level="debug"] {
     --orz-log-level: var(--orz-log-debug);
   }
-  :is(.orz-ansi-view-row, .orz-ansi-view-chip)[data-level="trace"] {
+  :is(.orz-ansi-view-row, .orz-ansi-view-chip-dot)[data-level="trace"] {
     --orz-log-level: var(--orz-muted-foreground-raised);
   }
 
@@ -306,13 +307,14 @@
       content: none;
     }
   }
+  .orz-ansi-view-strip {
+    @apply gap-1 px-[var(--orz-content-inset,0.4375rem)] pt-0.5 pb-0 touch:pt-0;
+  }
   .orz-ansi-view-chip {
     @apply gap-[5px] rounded-chip px-[7px] text-ui-xs font-medium text-muted-foreground line-through hover:text-foreground active:text-foreground aria-pressed:bg-field aria-pressed:text-foreground aria-pressed:no-underline aria-pressed:shadow-sunken dark:aria-pressed:inset-ring-0 aria-pressed:hover:bg-card-hover aria-pressed:active:bg-pressed aria-pressed:active:shadow-pressed;
   }
-  .orz-ansi-view-chip[aria-pressed="false"] .orz-ansi-view-chip-dot {
-    background-color: transparent;
-    box-shadow: inset 0 0 0 1px
-      var(--orz-log-level, var(--orz-muted-foreground));
+  .orz-dropdown-menu-checkbox-item .orz-ansi-view-chip-count {
+    @apply ml-auto;
   }
 
   /* A match can part the word in five. It is rounded at its two ends alone. */

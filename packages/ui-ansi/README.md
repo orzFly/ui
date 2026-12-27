@@ -187,9 +187,11 @@ How a level shows:
   wash and the filter.
 
 In file chrome, a chip per level that occurs shows its line count. A click hides or shows that
-level; shift+click shows only that level, and again shows all, as the (i) after the chips explains.
+level; shift+click shows only that level, and again shows all, as the (i) after the chips explains
+where there is a pointer. The chips take one row at any width: those that do not fit go into a `⋯`
+as ticked items, Other first, then trace up to fatal, and the `⋯` counts the hidden ones in it.
 Hidden lines leave the view: line numbers keep their values, a dashed rule marks each gap, and the
-count at the chips' end reads "N of M lines".
+count at the row's end reads "N of M lines".
 
 ## Search
 

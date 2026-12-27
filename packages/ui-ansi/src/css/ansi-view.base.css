@@ -14,9 +14,9 @@
    by a block around it (`data-cut`), a long view scrolls only sideways: down is the block's bar
    to show.
 
-   On touch the strip of chips is as tall as a hit area, since the frame clips; a chip keeps its
+   On touch the strip of levels is as tall as a hit area, since the frame clips; a chip keeps its
    size there, as a Toggle does, where a button is a field's height, with the rest of the touch
-   spacing above and below it, so the lines of chips that wrap share no tap.
+   spacing above and below it.
 
    The search is one box as tall as its bar's fields, its parts in a row across it. In an `xs` bar
    its buttons are as tall as its inside, which `icon-xs` ones, as tall as the box, would

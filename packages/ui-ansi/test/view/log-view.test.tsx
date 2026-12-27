@@ -66,6 +66,12 @@ function row(container: HTMLElement, id: number): HTMLElement {
 const chip = (name: string) =>
   screen.getByRole("button", { name: new RegExp(`^${name} `) });
 
+const dot = (of: HTMLElement) =>
+  of.querySelector("[data-slot=ansi-view-chip-dot]") as HTMLElement;
+
+/** The row the levels stand in, the line count at its end. */
+const levels = () => screen.getByRole("toolbar", { name: "Levels" });
+
 const searchBox = () =>
   screen.getByRole("searchbox", { name: "Search log" }) as HTMLInputElement;
 
@@ -107,7 +113,7 @@ describe("level chips", () => {
       expect(button.textContent).toBe(`${name} ${count}`);
       expect(button.getAttribute("aria-pressed")).toBe("true");
     }
-    expect(chip("ERROR").getAttribute("data-level")).toBe("error");
+    expect(dot(chip("ERROR")).getAttribute("data-level")).toBe("error");
   });
 
   // Most of a log's levels show, and the strike through a hidden one says which do not.
@@ -153,7 +159,10 @@ describe("level chips", () => {
   it("tells of shift+click behind an (i) after the chips", () => {
     renderLog();
     const info = screen.getByRole("button", { name: "About the level filter" });
-    expect(chip("Other").nextElementSibling).toBe(info);
+    const precedes = (a: Element, b: Element) =>
+      (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(precedes(chip("Other"), info)).toBe(true);
+    expect(precedes(info, screen.getByText("26 lines"))).toBe(true);
     expect(screen.queryByText(/Shift\+click/)).toBeNull();
     fireEvent.click(info);
     expect(
@@ -325,8 +334,7 @@ describe("in a bar of the caller's", () => {
   it("keeps the chips, a strip with the line count at its end, which follows the filter", async () => {
     render(<Lent />);
     await act(async () => {});
-    // The chips' own row, in the strip.
-    const strip = chip("ERROR").parentElement?.parentElement as HTMLElement;
+    const strip = levels();
     expect(partCascaded(strip, "padding-left")).toBe(
       "var(--orz-content-inset, .4375rem)",
     );
@@ -416,7 +424,7 @@ describe("its own header", () => {
     expect(
       partCascaded(lid as Element, "background-image", { pseudo: "::before" }),
     ).toContain("radial-gradient");
-    const strip = chip("ERROR").parentElement?.parentElement as HTMLElement;
+    const strip = levels();
     expect(strip.parentElement).toBe(lid);
     expect(partCascaded(strip, "background-color")).toBeUndefined();
     expect(within(strip).getByText("26 lines")).toBeTruthy();

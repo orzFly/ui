@@ -1,6 +1,16 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "../src/components/dialog.tsx";
 import { InfoPopover } from "../src/components/info-popover.tsx";
+import {
+  Toolbar,
+  ToolbarButton,
+  ToolbarItem,
+} from "../src/components/toolbar.tsx";
 import { readPart } from "../src/names/index.ts";
 import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 
@@ -28,6 +38,58 @@ describe("InfoPopover", () => {
     fireEvent.click(trigger);
     expect(screen.getByText("Tidies each file on save.")).toBeTruthy();
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+describe("InfoPopover in a toolbar", () => {
+  const stops = (el: HTMLElement) =>
+    [...el.querySelectorAll<HTMLElement>("button")].filter(
+      (button) => button.tabIndex === 0,
+    );
+  const info = () => screen.getByRole("button", { name: "About sizes" });
+  // The bar picks its stop, and hands the focus on, a tick after.
+  const settle = () => act(() => new Promise((done) => setTimeout(done, 0)));
+
+  it("is one of its commands: the arrows reach it, and it is no Tab stop of its own", async () => {
+    render(
+      <Toolbar aria-label="Bar">
+        <ToolbarButton>Bold</ToolbarButton>
+        <ToolbarItem>
+          <InfoPopover label="About sizes">Why</InfoPopover>
+        </ToolbarItem>
+      </Toolbar>,
+    );
+    const bar = screen.getByRole("toolbar", { name: "Bar" });
+    const bold = screen.getByRole("button", { name: "Bold" });
+    await settle();
+    expect(stops(bar)).toEqual([bold]);
+    bold.focus();
+    fireEvent.keyDown(bold, { key: "ArrowRight" });
+    await settle();
+    expect(document.activeElement).toBe(info());
+    fireEvent.click(info());
+    expect(screen.getByText("Why")).toBeTruthy();
+  });
+
+  // React's context reaches into what a part of the bar opens, where Tab walks each control.
+  it("is a Tab stop of its own in a dialog the bar opened, and outside any bar", async () => {
+    const { unmount } = render(
+      <Toolbar aria-label="Bar">
+        <ToolbarButton>Bold</ToolbarButton>
+        <Dialog open>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Sizes</DialogTitle>
+            <InfoPopover label="About sizes">Why</InfoPopover>
+          </DialogContent>
+        </Dialog>
+      </Toolbar>,
+    );
+    await settle();
+    expect(info().tabIndex).toBe(0);
+    unmount();
+    render(<InfoPopover label="About sizes">Why</InfoPopover>);
+    expect(info().tabIndex).toBe(0);
+    expect(info().hasAttribute("tabindex")).toBe(false);
   });
 });
 

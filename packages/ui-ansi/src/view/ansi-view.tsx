@@ -55,7 +55,7 @@ import { useCellMetrics } from "./metrics.ts";
 import { AnsiRow, GUTTER_TEXT_GAP, gutterCells, type RowMark } from "./row.tsx";
 import { createStyleCache } from "./run-style.ts";
 import { appendShownLines, buildShownLines, levelMask } from "./shown-lines.ts";
-import { LevelChips, type LevelKey, SearchBox } from "./toolbar.tsx";
+import { type LevelKey, LevelRow, SearchBox } from "./toolbar.tsx";
 import { useAnsiLines } from "./use-ansi-lines.ts";
 import { useSearch } from "./use-search.ts";
 import { VirtualRows, type VirtualRowsHandle } from "./virtual-rows.tsx";
@@ -1058,29 +1058,16 @@ export function AnsiView({
     : lineCountLabel(count);
   const countText = done ? countLabel : `Parsing… ${countLabel}`;
   // A pane has no filter: its levels only colour the rows.
-  const chips = searchable && parse.levelCounts && text !== "" && (
-    <LevelChips
+  const levelRow = searchable && parse.levelCounts && text !== "" && (
+    <LevelRow
       counts={parse.levelCounts}
       hidden={hidden}
       onChange={(next) => {
         setHidden(next);
         resetNav();
       }}
+      count={countText}
     />
-  );
-  const strip = chips && (
-    <div
-      data-slot={slotOf("ansi-view-strip")}
-      className={partClass("ansi-view-strip")}
-    >
-      {chips}
-      <span
-        data-slot={slotOf("ansi-view-count")}
-        className={partClass("ansi-view-count")}
-      >
-        {countText}
-      </span>
-    </div>
   );
   // The search's own field, which with its counter and buttons needs more
   // room than a plain one.
@@ -1146,7 +1133,7 @@ export function AnsiView({
           )
         }
         lang={detector ? "log" : "ansi"}
-        meta={chips ? undefined : countText}
+        meta={levelRow ? undefined : countText}
         className={partClass("ansi-view-header")}
       >
         {parts}
@@ -1164,10 +1151,10 @@ export function AnsiView({
         style={rootStyle}
         onKeyDown={onRootKeyDown}
       >
-        {chips ? (
+        {levelRow ? (
           <div data-slot={slotOf("ansi-lid")} className={partClass("ansi-lid")}>
             {header}
-            {strip}
+            {levelRow}
           </div>
         ) : (
           header
@@ -1187,7 +1174,7 @@ export function AnsiView({
       onKeyDown={onRootKeyDown}
     >
       {/* Its parts are drawn in the caller's bar, and what the call returns
-          stands here, which is often nothing; the chips stay with the view. */}
+          stands here, which is often nothing; the levels stay with the view. */}
       {handed && (
         <div
           data-slot={slotOf("ansi-view-head")}
@@ -1195,9 +1182,9 @@ export function AnsiView({
         >
           {toolbar(parts, {
             copy: copyText,
-            count: searchable && !chips ? countText : undefined,
+            count: searchable && !levelRow ? countText : undefined,
           })}
-          {strip}
+          {levelRow}
         </div>
       )}
       {scroller}

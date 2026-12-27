@@ -12,11 +12,12 @@ export const CONTRACT = {
   // On FrameBar's look.
   "ansi-view-header": {},
   "ansi-view-head": {},
+  // On Toolbar's look, as its root.
   "ansi-view-strip": {},
   "ansi-view-count": {},
-  "ansi-view-chips": {},
   // On Button's look.
   "ansi-view-chip": {},
+  // In a chip, or in the ⋯ menu's row for one.
   "ansi-view-chip-dot": {},
   "ansi-view-chip-count": {},
   "ansi-view-scroller": {},
@@ -57,7 +58,6 @@ export const LOOK_OF: {
   "ansi-view-head": "ansi-view",
   "ansi-view-strip": "ansi-view",
   "ansi-view-count": "ansi-view",
-  "ansi-view-chips": "ansi-view",
   "ansi-view-chip": "ansi-view",
   "ansi-view-chip-dot": "ansi-view",
   "ansi-view-chip-count": "ansi-view",

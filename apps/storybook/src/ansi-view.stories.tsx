@@ -7,7 +7,7 @@ import {
   ContentFrame,
 } from "@orz/ui-content/attachment";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fireEvent, fn } from "storybook/test";
+import { fireEvent, fn, within } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
 
 const E = "\x1b[";
@@ -343,8 +343,17 @@ export const MatrixWrap: Story = {
     </div>
   ),
   decorators: [withWidth("max-w-sm")],
-  play: async ({ canvas, userEvent }) => {
-    fireEvent.click(await canvas.findByRole("button", { name: /^TRACE/ }));
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    // In a row this narrow the level is in the ⋯.
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "More levels" }),
+    );
+    const page = within(canvasElement.ownerDocument.body);
+    fireEvent.click(
+      await page.findByRole("menuitemcheckbox", { name: /^TRACE/ }),
+    );
+    await userEvent.keyboard("{Escape}");
+    await canvas.findByRole("button", { name: "More levels (1 hidden)" });
     // The field folds into its icon in a bar this narrow.
     const icon = canvas.queryByRole("button", { name: "Search log" });
     if (icon) await userEvent.click(icon);
