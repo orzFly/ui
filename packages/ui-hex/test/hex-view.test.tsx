@@ -46,6 +46,25 @@ function setup(props: Partial<Parameters<typeof HexView>[0]> = {}) {
 const last = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls.at(-1)?.[0];
 
 describe("HexView", () => {
+  // Painted again at every scroll, the cells in view were half of what one took (UI-676).
+  it("keeps each row's painting to itself, but for a selection's, whose contour stands outside", () => {
+    const { root } = setup({
+      selection: { anchor: 18, focus: 40, pane: "hex" },
+    });
+    const rows = [...root.querySelectorAll(".orz-hex-row")].filter((row) =>
+      row.querySelector("[data-pane=hex]"),
+    );
+    expect(rows.map((row) => partCascaded(row, "contain"))).toEqual([
+      "paint",
+      undefined,
+      undefined,
+      "paint",
+      ...rows.slice(4).map(() => "paint"),
+    ]);
+    const labels = root.querySelector(".orz-hex-header") as HTMLElement;
+    expect(partCascaded(labels, "contain")).toBeUndefined();
+  });
+
   it("renders the column labels and the visible rows' addresses", () => {
     const { root } = setup();
     const header = root.querySelector(".orz-hex-header") as HTMLElement;

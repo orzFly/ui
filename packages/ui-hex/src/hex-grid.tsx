@@ -1641,7 +1641,11 @@ function HexRowImpl({
     );
   }
   return (
-    <div data-slot={slotOf("hex-row")} className={ROW}>
+    <div
+      data-slot={slotOf("hex-row")}
+      data-sel-row={flag(selFrom >= 0)}
+      className={ROW}
+    >
       {address !== undefined && (
         <span data-slot={slotOf("hex-addr")} className={ADDR}>
           {address}

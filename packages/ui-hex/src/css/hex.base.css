@@ -166,6 +166,13 @@
     height: var(--orz-hex-row-height);
     white-space: pre;
   }
+  /* A row's cells are painted together and kept, so a scroll paints the rows it brings in and not
+     the thousand cells in view: half the painting. Not the rows of a selection, whose contour stands a
+     pixel outside its cells and runs behind the row beside it, nor the labels', whose picker's hit
+     area does the same. */
+  .orz-hex-row:not([data-sel-row], .orz-hex-header) {
+    contain: paint;
+  }
   .orz-hex-header {
     position: sticky;
     top: 0;
