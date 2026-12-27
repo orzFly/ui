@@ -126,6 +126,16 @@ describe("a message", () => {
     expect(partCascaded(sent, "font-family")).toContain("--orz-font-mono");
   });
 
+  // Counted, the longest line made an auto column of a grid as wide as itself, and the message ran
+  // off a phone's screen (UI-630).
+  it("asks for no width for the longest line of a body kept as sent", async () => {
+    const block = await drawn(FULL, "orz-mail-message-plain");
+    expect(partCascaded(block, "display")).toBe("grid");
+    expect(partCascaded(block, "grid-template-columns")).toBe(
+      "minmax(0, auto)",
+    );
+  });
+
   it("cuts a sender and the recipients at the end of their line, its look on or off", async () => {
     for (const part of [
       "orz-mail-message-sender",

@@ -12,6 +12,12 @@
    `user-select` and `touch-action` are here as a drag selects bytes, not text, and
    `content-visibility` as it is speed, not looks.
 
+   The view is as wide as its columns where it is given that much, and asks for none of it: its
+   scroller lays its rows in one track, of which nothing is the least. Counted in the least width it
+   can do with, the columns made a grid's `auto` column as wide as themselves, and the view ran off a
+   phone's screen. `contain: inline-size` would ask for nothing either, and leave the view no width of
+   its own.
+
    The component reads `--orz-hex-row-height` and `--orz-hex-header-height` in the scroller's inline
    height, and measures both through the two probes.
 
@@ -42,7 +48,7 @@
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    width: max-content;
+    width: fit-content;
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
@@ -64,9 +70,11 @@
     height: 100%;
   }
   /* As wide as the most columns need, so that a narrower width is the limit the columns are
-     fitted to. */
-  .orz-hex[data-columns-auto] {
-    width: var(--orz-hex-auto-width, max-content);
+     fitted to: a line of no height, in the same kind of track as the rows. */
+  .orz-hex[data-columns-auto]::after {
+    content: "";
+    display: grid;
+    grid-template-columns: minmax(0, var(--orz-hex-auto-width, 0));
   }
   .orz-hex:is(
     .orz-hex--resizable-both,
@@ -86,8 +94,7 @@
     resize: vertical;
   }
   /* In a surface that frames it already: the surface's whole width, whatever its columns need. */
-  .orz-hex[data-frame="none"],
-  .orz-hex[data-frame="none"][data-columns-auto] {
+  .orz-hex[data-frame="none"] {
     width: 100%;
   }
 
@@ -109,8 +116,12 @@
     height: var(--orz-hex-header-height);
   }
 
+  /* One cell, as tall as all there is to scroll: the labels stick to its top for the whole of it. */
   .orz-hex-scroller {
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, auto);
+    align-content: start;
     overflow: auto;
     overscroll-behavior: contain;
     /* Firefox leaves a vertical scrollbar that appears after layout out of the max-content width,
@@ -122,12 +133,19 @@
     min-height: 0;
   }
 
+  .orz-hex-header,
+  .orz-hex-spacer {
+    grid-area: 1 / 1;
+  }
   .orz-hex-spacer {
     position: relative;
     /* As wide as the scroller's room at least, whatever the look pads it with (hex.css). */
     box-sizing: content-box;
     width: max-content;
     min-width: 100%;
+  }
+  .orz-hex-header ~ .orz-hex-spacer {
+    margin-top: var(--orz-hex-header-height);
   }
   /* Every byte is an element or two, so a view out of sight leaves its rows without a style or a
      layout: 60 views of eight rows took a page a second and a half to lay out. The spacer's height
@@ -154,6 +172,7 @@
     z-index: 3;
   }
   .orz-hex-row.orz-hex-header {
+    align-self: start;
     height: var(--orz-hex-header-height);
   }
   /* Wraps the aria-hidden column labels without joining the header's flex row, so the picker

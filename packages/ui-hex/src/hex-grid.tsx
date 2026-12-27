@@ -1222,7 +1222,7 @@ export function HexGrid({
 
 interface ColumnFit {
   columns: number;
-  /** The root's width at `maxColumns`, the most it grows to. */
+  /** The width inside the root's border at `maxColumns`, the most it grows to. */
   width: number;
 }
 
@@ -1261,9 +1261,9 @@ function useColumnFit(
       const padding =
         Number.parseFloat(style.paddingLeft) +
         Number.parseFloat(style.paddingRight);
-      // The border, the scrollbar gutter and the padding.
+      // The scrollbar gutter and the padding.
       const chrome =
-        root.getBoundingClientRect().width - scroller.clientWidth + padding;
+        scroller.getBoundingClientRect().width - scroller.clientWidth + padding;
       const next = {
         columns: fitColumns(
           scroller.clientWidth - padding,

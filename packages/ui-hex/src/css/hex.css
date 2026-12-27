@@ -119,9 +119,10 @@
   }
   /* A cell's outline stands a pixel outside it, and rows left out while they are out of sight are
      cut at the spacer's edge while they are in it: the pixel is the spacer's, taken back from the
-     scroller's padding. */
+     scroller's padding. All of the padding is at the end of a row, where nothing but the spacer
+     brings it along as the rows run past the view. */
   .orz-hex-spacer {
-    @apply -mx-px px-px;
+    @apply -ms-px -me-2.5 ps-px pe-2.5;
   }
   .orz-hex-layer {
     /* Cuts the outlines above the first row and below the last, so that the view's last row ends

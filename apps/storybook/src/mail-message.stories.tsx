@@ -8,6 +8,7 @@ import {
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import { MailMessage } from "@orz/ui-mail";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 import { withRenderers, withWidth } from "./decorators.tsx";
 
 const ENCODED_SNIPPET = `import { MailMessage } from "@orz/ui-mail";
@@ -190,6 +191,26 @@ export const Matrix: Story = {
     const [details] = canvas.getAllByRole("button", { name: "Details" });
     await userEvent.click(details as HTMLElement);
     await canvas.findByText("<both-1@example.com>");
+  },
+};
+
+/** In a grid whose column is `auto`, narrower than a line of the body: the line scrolls in its block. */
+export const InAnAutoColumn: Story = {
+  tags: ["edge", "!autodocs"],
+  decorators: [
+    (Story) => (
+      <div className="grid w-80">
+        <div>
+          <Story />
+        </div>
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const message = await canvas.findByRole("article");
+    const text = canvas.getByRole("region", { name: "Message text" });
+    expect(message.getBoundingClientRect().width).toBe(320);
+    expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
   },
 };
 

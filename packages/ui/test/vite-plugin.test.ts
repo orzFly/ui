@@ -1179,7 +1179,7 @@ describe("an app that loads HexView when it first draws one", () => {
       expect(control).toContain("line-height:1");
       const spacer = rule("orz-hex-spacer");
       expect(spacer).toContain("min-width:100%");
-      expect(spacer).not.toMatch(/padding|margin/);
+      expect(spacer).not.toMatch(/padding|margin(?!-top)/);
       expect(skin).toContain(`.${cell}[data-sel]{`);
     },
     SLOW,

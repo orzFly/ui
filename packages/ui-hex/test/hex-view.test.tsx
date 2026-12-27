@@ -629,6 +629,36 @@ describe("HexView", () => {
     expect(addresses).toEqual(["0000", "0008", "0010", "0018"]);
   });
 
+  // Counted, the columns made an auto column of a grid as wide as themselves, and the view ran off a
+  // phone's screen; left out of the view's own width too, it would have none (UI-630).
+  it.each([16, "auto"] as const)(
+    "is as wide as its columns and asks for none of it, with columns=%s",
+    (columns) => {
+      const { root } = setup({ columns });
+      expect(partCascaded(root, "width")).toBe("fit-content");
+      const scroller = root.querySelector(".orz-hex-scroller") as Element;
+      expect(partCascaded(scroller, "display")).toBe("grid");
+      expect(partCascaded(scroller, "grid-template-columns")).toBe(
+        "minmax(0, auto)",
+      );
+      // In one cell, so the labels stick for all the rows and not for a row of the grid.
+      const header = root.querySelector(".orz-hex-header") as Element;
+      const spacer = root.querySelector(".orz-hex-spacer") as Element;
+      for (const el of [header, spacer])
+        expect(partCascaded(el, "grid-area")).toBe("1 / 1");
+      expect(partCascaded(spacer, "margin-top")).toBe(
+        "var(--orz-hex-header-height)",
+      );
+      const line = (property: string) =>
+        partCascaded(root, property, { pseudo: "::after" });
+      expect(line("grid-template-columns")).toBe(
+        columns === "auto"
+          ? "minmax(0, var(--orz-hex-auto-width, 0))"
+          : undefined,
+      );
+    },
+  );
+
   it("lets a vertical resize handle grow the rows past `rows`", () => {
     const { root } = setup({ resizable: true });
     expect(readHexPart(root, "hex")).toEqual({ resizable: "both" });

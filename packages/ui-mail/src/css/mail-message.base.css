@@ -3,7 +3,10 @@
 
    In a viewer the message fills the pane and scrolls inside it, the pane's height being written on
    it. A body as sent keeps its lines and its columns, so a diffstat stays aligned, and scrolls
-   sideways where they run past the width: its monospaced face is here for that. A flowed one
+   sideways where they run past the width: its monospaced face is here for that. The longest is the
+   scroller's to scroll to: the block round it lays it in a track of which nothing is the least, so
+   the message asks for none of that width, which a grid's `auto` column would grow to, and takes it
+   where there is room. A flowed one
    wraps, and its face is the look's. A sender and the recipients keep to one line, cut where it
    ends: they are spans, and with the look off no flex line makes them the boxes a cut needs. Under Details an address breaks between words where it can, a message's id (`data-mono`),
    which has none, anywhere.
@@ -46,6 +49,10 @@
   .orz-mail-message-flowed {
     overflow-wrap: break-word;
     white-space: pre-wrap;
+  }
+  .orz-mail-message-plain {
+    display: grid;
+    grid-template-columns: minmax(0, auto);
   }
   .orz-mail-message-plain-text {
     overflow-x: auto;

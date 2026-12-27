@@ -288,6 +288,45 @@ export const ReadErrors: Story = {
 };
 
 /**
+ * In a grid whose column is `auto`, straight in it and in a box of the app's: as wide as the columns
+ * where there is room for them, and no wider than the grid where there is not.
+ */
+export const InAnAutoColumn: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { rows: 2 },
+  render: (args) => (
+    <div className="flex flex-col items-start gap-4">
+      {(["w-80", "w-[50rem]"] as const).map((width) =>
+        ([16, "auto"] as const).map((columns) => (
+          <div key={`${width} ${columns}`} className={`grid gap-2 ${width}`}>
+            <HexView {...args} columns={columns} />
+            <div>
+              <HexView {...args} columns={columns} />
+            </div>
+          </div>
+        )),
+      )}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const views = await canvas.findAllByRole("application");
+    const width = (el: Element | null | undefined) =>
+      el?.getBoundingClientRect().width ?? 0;
+    // A fitted view's columns change once it has been measured.
+    await waitFor(() => {
+      const [narrow, wide] = [views.slice(0, 4), views.slice(4)];
+      for (const view of narrow) expect(width(view)).toBe(320);
+      for (const view of wide) {
+        expect(width(view)).toBeLessThan(800);
+        expect(width(view)).toBeGreaterThan(
+          width(view.querySelector(".orz-hex-row:not(.orz-hex-header)")),
+        );
+      }
+    });
+  },
+};
+
+/**
  * Each thing a view draws, once, in rows of four bytes: a range in either pane, glyphs of several
  * bytes, bytes on their way and bytes that failed, each handle, no frame, and each part left out.
  * The play opens the last view's encoding menu on a name that finds one row by its alias, then

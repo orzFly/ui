@@ -217,7 +217,8 @@ A view out of sight keeps its size and leaves its rows without a style or a layo
 near the window, and printed. That needs a width known apart from the rows: with
 `showColumnLabels={false}` and a fixed `columns`, a view lays its rows out from the start.
 
-The view is as wide as its columns, and never wider than its container. With a fixed `columns`, a
+The view is as wide as its columns, and never wider than its container, which it does not widen
+either where that is an `auto` column of a grid. With a fixed `columns`, a
 narrower container scrolls it sideways. With `columns="auto"` it takes the width `maxColumns` need
 and shows the widest of `maxColumns` and the powers of two below it, down to 4, that fits the width
 it gets, so a narrow container or a narrow drag of the handle gets 8 or 4 columns instead of a
