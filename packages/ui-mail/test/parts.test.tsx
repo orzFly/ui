@@ -229,27 +229,46 @@ describe("a part's addresses", () => {
     fireEvent.click(linksOf("report.html").link);
     const viewer = await screen.findByRole("dialog");
     const src = viewer.querySelector("iframe")?.getAttribute("src") ?? "";
-    expect(await framed(src)).toBe(`<base href="about:srcdoc">${SCRIPT}`);
+    const page = (await framed(src)) ?? "";
+    expect(page.startsWith('<base href="about:srcdoc">')).toBe(true);
+    expect(page).toContain(SCRIPT);
   });
 
   it("keep an HTML part to what it brings itself in the viewer, and not in a tab", async () => {
-    await draw(mail([{ name: "report.html", type: "text/html" }]));
+    const ICON = "data:image/png;base64,AAAA";
+    const hosts = (html: string) =>
+      `<link rel="preconnect" href="https://example.com/"><link rel="stylesheet" href="//example.com/a.css"><link rel="icon" href="${ICON}"><meta http-equiv="Refresh" content="0;url=https://example.com/"><iframe src="https://example.com/"></iframe><iframe src="${ICON}"></iframe>${html}`;
+    const inner = hosts("").replace(/"/g, "&quot;");
+    const body = hosts(
+      `<iframe srcdoc="${inner}"></iframe><template shadowrootmode="open">${hosts("")}</template>${SCRIPT}`,
+    );
+    await draw(mail([{ name: "report.html", type: "text/html", body }]));
     const { link } = linksOf("report.html");
     fireEvent.click(link);
     const viewer = await screen.findByRole("dialog");
-    const page = async (url = "") => (await blobs.get(url)?.text()) ?? "";
-    const shown = await page(viewer.querySelector("iframe")?.src);
+    const page = async (url: string) => (await blobs.get(url)?.text()) ?? "";
+    const shown = viewer.querySelector("iframe")?.src ?? "";
     // Before the frame, which inherits it.
-    expect(/^(.*?)<iframe/.exec(shown)?.[1]).toContain(
+    expect(/^(.*?)<iframe/.exec(await page(shown))?.[1]).toContain(
       `<meta http-equiv="Content-Security-Policy" content="default-src data: blob: 'unsafe-inline' 'unsafe-eval'">`,
     );
+    const preview = (await framed(shown)) ?? "";
+    expect(preview).not.toContain("example.com");
+    expect(preview).toContain(SCRIPT);
+    // The page, the frame it writes out and the template.
+    expect(preview.split(`rel="icon"`)).toHaveLength(3);
+    expect(preview.split("rel=&quot;icon&quot;")).toHaveLength(2);
+    expect(preview.split(ICON)).toHaveLength(7);
+    // First of all, as the first "off" holds.
+    expect(preview).toMatch(
+      /^<base href="about:srcdoc"><meta http-equiv="x-dns-prefetch-control" content="off">/,
+    );
+
     const tab = within(viewer).getByRole<HTMLAnchorElement>("link", {
       name: "Open in new tab",
     });
     for (const url of [link.href, tab.href]) {
-      expect(await framed(url)).toBe(
-        await framed(viewer.querySelector("iframe")?.src ?? ""),
-      );
+      expect(await framed(url)).toBe(`<base href="about:srcdoc">${body}`);
       expect(await page(url)).not.toContain("Content-Security-Policy");
     }
   });

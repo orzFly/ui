@@ -34,18 +34,51 @@ function decodeHtml(
   }
 }
 
-/**
- * Only what the page brings itself, its scripts among it: it asks no host for anything. The frame
- * inherits the policy, and cannot leave for an address outside it either.
- */
+/** Only what the page brings itself, its scripts among it. The frame inherits the policy. */
 const OWN_ONLY = `<meta http-equiv="Content-Security-Policy" content="default-src data: blob: 'unsafe-inline' 'unsafe-eval'">`;
+
+/** Addresses of the page's own making, which are of no host. */
+const OWN = /^\s*(?:data|blob|about|javascript):/i;
+
+/**
+ * Takes out what the policy refuses and a browser looks up or connects to a host for all the same:
+ * a `link`, and where a frame or the page itself is to go, which Chromium connects to and then
+ * refuses. A script of the page's can put any of them back, or connect by itself.
+ */
+function takeOutHosts(root: Document | DocumentFragment) {
+  for (const link of root.querySelectorAll("link[href]")) {
+    if (!OWN.test(link.getAttribute("href") ?? "")) link.remove();
+  }
+  for (const meta of root.querySelectorAll("meta[http-equiv]")) {
+    if (/^refresh$/i.test(meta.getAttribute("http-equiv") ?? "")) meta.remove();
+  }
+  for (const frame of root.querySelectorAll("iframe, frame")) {
+    if (!OWN.test(frame.getAttribute("src") ?? "")) {
+      frame.removeAttribute("src");
+    }
+    const srcdoc = frame.getAttribute("srcdoc");
+    if (srcdoc !== null) frame.setAttribute("srcdoc", withoutHosts(srcdoc));
+  }
+  // `shadowrootmode` draws what is in one.
+  for (const { content } of root.querySelectorAll("template")) {
+    takeOutHosts(content);
+  }
+}
+
+function withoutHosts(html: string): string {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  takeOutHosts(doc);
+  // Firefox looks up the host of every link it shows, unless it is told not to first of all.
+  return `<meta http-equiv="x-dns-prefetch-control" content="off">${doc.documentElement.outerHTML}`;
+}
 
 /**
  * A page of ours that shows the sender's in a frame sandboxed to scripts alone, which reaches none
- * of the app's storage or cookies. `preview` is for the viewer, where a look at a part tells its
- * sender nothing; a browser tab shows it as the web page it is. The frame holds the markup itself (`srcdoc`): an object URL of
- * it, opened from the frame's own menu, would run as the app, and Chromium loads no `data:` URL
- * over 2 MB in a frame.
+ * of the app's storage or cookies. `preview` is for the viewer, where the page loads nothing from
+ * elsewhere; a browser tab shows it as the web page it is.
+ *
+ * The frame holds the markup itself (`srcdoc`): an object URL of it, opened from the frame's own
+ * menu, would run as the app, and Chromium loads no `data:` URL over 2 MB in a frame.
  */
 export function htmlPage(
   title: string,
@@ -61,7 +94,7 @@ export function htmlPage(
   return page(
     title,
     "html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}",
-    `<iframe sandbox="allow-scripts" title="${entities(title)}" srcdoc="${entities(base + html)}"></iframe>`,
+    `<iframe sandbox="allow-scripts" title="${entities(title)}" srcdoc="${entities(base + (preview ? withoutHosts(html) : html))}"></iframe>`,
     preview ? OWN_ONLY : "",
   );
 }

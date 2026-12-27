@@ -116,9 +116,10 @@ the sender's host for nothing. It looks the same, except that one that moves sta
 menu's "Save image" saves it in that form; Download saves the file as it was sent.
 
 The viewer shows an HTML page as a preview: it runs the page's own scripts and loads only what the
-page brings itself, so looking at a part tells its sender nothing, and a page that needs a script or
-a picture from elsewhere is shown without it. Opened in a tab it is a web page, and loads whatever it
-names.
+page brings itself, so a page that needs a script or a picture from elsewhere is shown without it.
+Nothing written in the page asks a host for anything or connects to one. A script of the page's
+still can connect to a host, though it can fetch nothing from it, so a page made to can tell that it
+was opened. Opened in a tab it is a web page, and loads whatever it names.
 
 An app with a page of its own for a part gives its address in `viewHref`, on `MailMessage` or on
 `emlContent`, as `AttachmentViewerProvider` takes it for files:
