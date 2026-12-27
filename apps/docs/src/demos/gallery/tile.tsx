@@ -81,17 +81,22 @@ const FIT: Record<Fit, string> = {
   flow: "",
 };
 
-function Fallback() {
+function Fallback({ still = false }: { still?: boolean }) {
+  const bar = clsx("h-3.5", still && "animate-none");
   return (
     <div aria-busy="true" className="grid w-full content-start gap-2 p-3">
-      <Skeleton className="h-3.5 w-3/4" />
-      <Skeleton className="h-3.5 w-1/2" />
-      <Skeleton className="h-3.5 w-2/3" />
+      <Skeleton className={clsx(bar, "w-3/4")} />
+      <Skeleton className={clsx(bar, "w-1/2")} />
+      <Skeleton className={clsx(bar, "w-2/3")} />
     </div>
   );
 }
 
-/** The body once its tile has come within a screen of the sheet's view, and from then on. */
+/**
+ * The body once its tile has come within a screen of the sheet's view, and from then on. Until
+ * then its bars stand still, as nobody sees them: a browser moves a pulse at every frame it draws,
+ * out of view or not, and 126 of them doubled what each frame of a dialog's opening took.
+ */
 function Nearing({
   tile,
   children,
@@ -101,7 +106,7 @@ function Nearing({
 }) {
   const root = useContext(ScrollerContext);
   const near = useFirstInView(tile, { root, rootMargin: "100% 0px" });
-  return near ? children : <Fallback />;
+  return near ? children : <Fallback still />;
 }
 
 /** One frame of the sheet: the export's name in the lid, linking to its page; the export below. */

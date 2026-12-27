@@ -65,6 +65,33 @@ async function draw() {
 }
 
 describe("gallery", () => {
+  // A browser moves a pulse at every frame it draws, out of view or not, and there are over a
+  // hundred bars below the fold: each frame of a dialog's opening took twice as long (UI-667).
+  it("keeps the bars of the tiles nobody has scrolled to still", async () => {
+    const real = globalThis.IntersectionObserver;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    try {
+      const container = await draw();
+      const bars = [
+        ...container.querySelectorAll(
+          "article > div [aria-busy=true] > [data-slot=skeleton]",
+        ),
+      ];
+      expect(bars.length).toBeGreaterThan(60);
+      expect(
+        bars.filter((bar) => !bar.classList.contains("animate-none")),
+      ).toEqual([]);
+    } finally {
+      vi.stubGlobal("IntersectionObserver", real);
+    }
+  });
+
   /** Pages with a face that get no tile, each with the reason. */
   const GALLERY_EXEMPT: Record<string, string> = {
     "ui/Primitives/ModalPage":
