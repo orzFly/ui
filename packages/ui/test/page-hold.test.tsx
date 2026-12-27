@@ -577,6 +577,50 @@ describe("what sets the pointer for itself", () => {
     expect(heard).toEqual(["pointerdown", "mousedown", "click"]);
   });
 
+  describe("keeps the pointer in another library's panel", () => {
+    /** As such a library makes one, by hand, and waits with it. */
+    const panel = (into: Element, style = "") => {
+      const box = document.createElement("div");
+      box.style.cssText = `pointer-events: auto; ${style}`;
+      box.append(document.createElement("button"));
+      hear(box.querySelector("button"));
+      into.append(box);
+      return box;
+    };
+    let place: HTMLElement;
+    beforeEach(() => {
+      place = document.createElement("div");
+      document.body.append(place);
+    });
+    afterEach(() => place.remove());
+    const reaches = async (box: HTMLElement) => {
+      await settle();
+      press(box.querySelector("button") as Element);
+      return heard.splice(0).length > 0;
+    };
+
+    it.each(OVERLAYS)("over a $name", async ({ draw }) => {
+      const { container } = render(draw());
+      const waiting = [
+        panel(place, "display: none"),
+        panel(place, "visibility: hidden"),
+        panel(place, "opacity: 0"),
+      ];
+      const shown = panel(container);
+      press(trigger());
+      await settle();
+      // What was in sight as it opened is the page's, whoever made it.
+      point(shown.querySelector("button") as Element);
+      expect(heard.splice(0)).toEqual([]);
+      for (const box of waiting) {
+        box.style.cssText = "pointer-events: auto";
+        expect(await reaches(box)).toBe(true);
+      }
+      expect(await reaches(panel(place))).toBe(true);
+      expect(await reaches(panel(container))).toBe(true);
+    });
+  });
+
   it("does not take a dialog that opens again before it has closed to be under itself", async () => {
     // Its closing motion keeps it on the page.
     const moves = document.createElement("style");
