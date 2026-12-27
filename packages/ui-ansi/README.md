@@ -66,9 +66,12 @@ the first renderer that accepts wins.
 
 - A fence is a block (`ContentFrame` and `ContentHeader`): its header is named by the fence's
   `title`, or by its tag as written, and holds Wrap lines, Download when it has a title, and Copy.
-  It reads in place, so it has no way to the viewer. In a document, past 30 lines it is cut, and
-  its bar shows the rest in place unless the source's `collapse` is `false`. Lent a title bar (the
-  viewer's), it hands Wrap lines and Copy to that bar and fills the surface.
+  It reads in place, so it has no way to the viewer. In a document, past 30 lines, or once it is
+  drawn clearly taller than the cut, it is cut, and its bar shows the rest in place unless the
+  source's `collapse` is `false`. Lent a title bar (the viewer's), it hands Wrap lines and Copy to
+  that bar and fills the surface.
+- In a document, fences and files alike wrap a line that does not fit; in a viewer they wrap where
+  80 cells of text do not fit (`wrap="narrow"`).
 - A file draws the file chrome, 32rem at most in a document and the attachment pane's height in a
   viewer. Its final newline is dropped, so it does not end on an empty numbered line. While it loads
   `ContentLoading` shows; a file that fails to load shows the message and a Retry button. In a
@@ -105,7 +108,7 @@ import { AnsiView } from "@orz/ui-ansi";
 | `onOpen` | File chrome: opens the file in the viewer, from ⤢ in the header and from a plain click on the name, which links to `href`. |
 | `href` | With `onOpen`: the file's own address (`useViewHref`), which a modified or middle click on the name or ⤢ follows. |
 | `boldIsBright` | Bold text in palette colours 0–7 is drawn in 8–15. Default `false`. |
-| `wrap` | The initial wrap state; Wrap lines toggles it. Default `false`. |
+| `wrap` | Whether a line too long for the view wraps: `true`, `false`, or `"narrow"`, where the text has no room for 80 cells. Once the reader presses Wrap lines, it is as they left it. A line breaks after a space, and its later rows stand two cells past its own indentation behind a ↳, as `@orz/ui-code`'s do. Default `false`. |
 | `maxHeight` | How tall the view may grow before it scrolls. Default: it grows to fit. A view long enough to be virtualised is bounded anyway: a screen while a `ContentCollapse` around it is cut, 70vh once that is shown whole, 32rem elsewhere. |
 | `levels` | `true` colours each line by its detected level and, in file chrome, adds the level filter; a function replaces the detector (see [Logs](#logs)). Default `false`. |
 | `toolbar` | `(parts, lent) => node` hands the view's commands to a bar of the caller's (a fence's header, a card's header, the viewer's title bar), and the view draws no header. `parts` are toolbar parts: in file chrome the search, then Wrap lines. `lent.copy` reads what the bar's Copy copies, for `ContentCopy` or `ContentTitleBarCopy`; `lent.count` is the file's line count when there are no level chips. The level chips stay, a strip atop the view inset by `var(--orz-content-inset, 0.5rem)`, the line count at its end. Ctrl+F in the view focuses the handed search. |
@@ -123,8 +126,9 @@ typed `text/x-log`. A file whose name and type disagree, such as `build.log` typ
 goes to whichever of `logContent` and `ansiContent` is registered first. Both go before
 `codeContent`: it claims the same sources, draws them with a syntax grammar, and stops at 1 MiB.
 Files get everything `ansiContent`'s files get, including the 64 MiB cap. A fence is drawn as
-`ansiContent`'s is, coloured by level but with no level filter or search: fences are short, mount
-every row, and keep the browser's find.
+`ansiContent`'s is, coloured by level but with no level filter or search: up to 5,000 rows it
+mounts every one, which keeps the browser's find. On a phone, where a line wraps onto three or
+four rows, that is some 1,500 lines.
 
 With `levels`, each line's level is read from its text, escapes stripped. A function in its place
 replaces the detector for logs of a shape the rules below miss. Keep its identity across renders,

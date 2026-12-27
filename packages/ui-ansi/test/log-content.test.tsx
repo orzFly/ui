@@ -65,6 +65,7 @@ vi.mock("../src/view/ansi-view.tsx", () => ({
     onOpen?: () => void;
     href?: string;
     maxHeight?: string;
+    wrap?: boolean | "narrow";
     toolbar?: (parts: ReactNode, lent: AnsiViewLent) => ReactNode;
     frame?: boolean;
     className?: string;
@@ -75,6 +76,7 @@ vi.mock("../src/view/ansi-view.tsx", () => ({
       data-levels={String(props.levels)}
       data-filename={props.filename}
       data-max-height={props.maxHeight}
+      data-wrap={String(props.wrap)}
       data-frame={String(props.frame ?? true)}
       data-href={props.href}
       data-opens={String(props.onOpen !== undefined)}
@@ -173,6 +175,53 @@ const commands = (bar: HTMLElement) =>
 const lines = (n: number) =>
   Array.from({ length: n }, (_, i) => `INFO line ${i + 1}`).join("\n");
 
+describe("long lines", () => {
+  const long = file("server.log", { load: async () => "ERROR down\n" });
+  function InBar({
+    source,
+    placement,
+  }: {
+    source: ContentSource;
+    placement: Placement;
+  }) {
+    const slot = useContentTitleBarSlot();
+    return (
+      <ContentTitleBar source={source} slot={slot}>
+        <Content source={source} placement={placement} />
+      </ContentTitleBar>
+    );
+  }
+
+  it.each([
+    ["a file", long],
+    ["a fence", inline("ERROR down", "log")],
+  ])(
+    "of %s wrap in a document, and in a viewer where it is narrow",
+    async (_, source) => {
+      // With a header of its own, and lent a bar.
+      for (const [placement, wrap] of [
+        ["document", "true"],
+        ["viewer", "narrow"],
+      ] as const) {
+        const own = draw(source, placement);
+        expect((await screen.findByTestId("ansi-view")).dataset.wrap).toBe(
+          wrap,
+        );
+        own.unmount();
+        const lent = render(
+          <ContentRenderers renderers={[logContent]}>
+            <InBar source={source} placement={placement} />
+          </ContentRenderers>,
+        );
+        expect((await screen.findByTestId("ansi-view")).dataset.wrap).toBe(
+          wrap,
+        );
+        lent.unmount();
+      }
+    },
+  );
+});
+
 describe("a fence", () => {
   it("is a block: framed, headed by its tag, the pane's commands and Copy in its header", () => {
     draw(inline("INFO up", "log"));
@@ -217,10 +266,25 @@ describe("a fence", () => {
     expect(container.querySelector("[data-cut]")).toBeNull();
   });
 
-  it("is not cut at 30 lines, nor when the source says so, nor in the viewer", () => {
-    const { unmount } = draw(inline(lines(30), "log"));
-    expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
+  it("is cut within 30 lines too, where they wrap to clearly more than the cut", () => {
+    const height = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockReturnValue(2000);
+    const { unmount } = draw(inline(lines(12), "log"));
+    expect(
+      screen.getByRole("button", { name: "Show all 12 lines" }),
+    ).toBeTruthy();
     unmount();
+    height.mockReturnValue(300);
+    draw(inline(lines(30), "log"));
+    expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
+    height.mockRestore();
+  });
+
+  it("is not cut when the source says so, nor in the viewer, however tall", () => {
+    const height = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockReturnValue(2000);
     const long = draw({
       kind: "inline",
       text: lines(40),
@@ -231,6 +295,7 @@ describe("a fence", () => {
     long.unmount();
     draw(inline(lines(40), "log"), "viewer");
     expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
+    height.mockRestore();
   });
 });
 

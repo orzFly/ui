@@ -61,6 +61,11 @@ scrolls sideways instead, keeping each line on one row beside its number. A file
 even with its line numbers, each row hanging the same way, so the line under the caret stays in
 view.
 
+A log wraps the same way in a document, a file with its line numbers included: what a line has to
+say is often at its end, and a cut block's scroll bar is out of sight. The number stands on a line's
+first row alone. The viewer has the room to keep each line on one row, and wraps where 80 characters
+do not fit, as on a phone. **Wrap lines** in the header or the title bar turns it on and off.
+
 A file the reader can change is a `CodeEditor` with `lineNumbers`; one they can only read is a
 `CodeBlock` with `lineNumbers`. The two set a file alike: the same type, the same colours from the
 palette's syntax theme, the same numbers and the same room around them, so a file that turns from

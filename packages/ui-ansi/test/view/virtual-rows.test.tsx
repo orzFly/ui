@@ -377,8 +377,7 @@ describe("wrap geometry", () => {
   });
 
   it("counts a wide character pushed past the cut", () => {
-    // 21 wide characters on 41 columns of a 20-col floor: each row holds 10.
-    metrics.width = 0;
+    metrics.width = 160;
     const wide = "一".repeat(21);
     const big = lines(6000, () => wide);
     const { container } = render(

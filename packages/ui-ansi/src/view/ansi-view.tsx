@@ -80,8 +80,11 @@ export interface AnsiViewProps {
   href?: string;
   /** Bold text in palette colours 0–7 is drawn in 8–15. Default false. */
   boldIsBright?: boolean;
-  /** Initial wrap state; Wrap lines toggles it. Default false. */
-  wrap?: boolean;
+  /**
+   * Whether a line too long for the view wraps: `"narrow"`, where its text has no room for 80 cells.
+   * Once the reader presses Wrap lines, it is as they left it. Default false.
+   */
+  wrap?: boolean | "narrow";
   /**
    * How tall the view may grow before it scrolls. Default: grows to fit. A view long enough to be
    * virtualised has to be bounded: by default a screen while a `ContentCollapse` around it is cut,
@@ -135,6 +138,9 @@ const VIRTUAL_HEIGHT = "32rem";
 const CUT_HEIGHT = "100vh";
 /** Shown whole by a block around it, a scroller that leaves the page room around it. */
 const SHOWN_HEIGHT = "70vh";
+
+/** `wrap="narrow"` wraps below this many cells of text, a terminal's own width. */
+const NARROW_CELLS = 80;
 
 const CONTENT_PADDING = 8;
 
@@ -383,7 +389,7 @@ export function AnsiView({
   onOpen,
   href,
   boldIsBright = false,
-  wrap: initialWrap = false,
+  wrap: wrapByDefault = false,
   maxHeight,
   levels = false,
   toolbar,
@@ -394,7 +400,8 @@ export function AnsiView({
   const parse = useAnsiLines(text, detector);
   const { lines, styles, maxCells, done } = parse;
   const levelCodes = parse.levels;
-  const [wrap, setWrap] = useState(initialWrap);
+  // What the reader pressed last, null until they do.
+  const [asked, setAsked] = useState<boolean | null>(null);
   const scrollRef = useRef<HTMLElement>(null);
   // The search, in a bar that may have folded it into its icon.
   const searchHandle = useRef<ToolbarSearchHandle>(null);
@@ -495,7 +502,15 @@ export function AnsiView({
   const gutterDigits =
     chrome === "file" ? String(Math.max(1, lines.length)).length : 0;
   const gutterWidth = gutterCells(gutterDigits) * cellWidth;
-  const cols = wrap ? columnsFor(width - gutterWidth, cellWidth) : null;
+  const textWidth = width - gutterWidth;
+  const byDefault =
+    wrapByDefault === "narrow"
+      ? width > 0 && textWidth < NARROW_CELLS * cellWidth
+      : wrapByDefault;
+  const wrap = asked ?? byDefault;
+  // Before it is measured there is no width to wrap to: at the fewest columns there are, a log of a
+  // thousand lines would be drawn as several thousand rows, and then again.
+  const cols = wrap && width > 0 ? columnsFor(textWidth, cellWidth) : null;
 
   const topRowNow = (): number => {
     const handle = virtualRef.current;
@@ -675,7 +690,8 @@ export function AnsiView({
     return renderRow(pos, ranges[row - index[pos]]);
   };
 
-  const contentWidth = wrap ? undefined : gutterWidth + maxCells * cellWidth;
+  const contentWidth =
+    cols === null ? gutterWidth + maxCells * cellWidth : undefined;
 
   let body: ReactNode;
   if (virtual) {
@@ -1031,7 +1047,8 @@ export function AnsiView({
       <ToolbarButton
         aria-label="Wrap lines"
         aria-pressed={wrap}
-        onClick={() => setWrap((on) => !on)}
+        active={wrap !== byDefault}
+        onClick={() => setAsked(!wrap)}
       >
         <WrapTextIcon />
       </ToolbarButton>

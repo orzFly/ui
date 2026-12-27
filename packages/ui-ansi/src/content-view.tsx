@@ -45,8 +45,18 @@ type InlineSource = Extract<ContentSource, { kind: "inline" }>;
 
 const DOCUMENT_MAX_HEIGHT = "32rem";
 
-/** Lines past which a fence in a document is cut, as a code fence is (`FENCE_COLLAPSE_LINES`). */
+/**
+ * Lines past which a fence in a document is cut from the first frame, as a code fence is
+ * (`FENCE_COLLAPSE_LINES`). A shorter one is measured: wrapped on a phone, a line is several rows.
+ */
 const FENCE_CUT_LINES = 30;
+
+/**
+ * A document's lines wrap as its code does, and a cut hides the bar that would scroll them. The
+ * viewer has the room, but on a phone.
+ */
+const wrapIn = (placement: ContentProps["placement"]) =>
+  placement === "document" ? true : "narrow";
 
 /**
  * What a view lent a bar puts in it: its parts, in `tools` where they stand ahead of Source, then
@@ -126,6 +136,7 @@ function OwnFile({
       onOpen={open}
       href={open === undefined ? undefined : href}
       text={text}
+      wrap={wrapIn(placement)}
       maxHeight={placement === "document" ? DOCUMENT_MAX_HEIGHT : undefined}
       className={clsx(
         placement === "viewer" && partClass("ansi-view-pane"),
@@ -244,6 +255,7 @@ function LentFile({
           levels={levels}
           filename={source.name}
           text={text}
+          wrap={wrapIn(placement)}
           maxHeight={
             placement === "viewer"
               ? undefined
@@ -283,8 +295,8 @@ function AnsiFile(props: FileProps) {
 
 /**
  * Text written into a document, which reads in place: a block of its own, named by its title or
- * its tag, with no way to the viewer. Past `FENCE_CUT_LINES` it is cut, and its bar shows the rest
- * in place.
+ * its tag, with no way to the viewer. Past `FENCE_CUT_LINES`, or drawn taller than the cut, it is
+ * cut, and its bar shows the rest in place.
  */
 function Fence({
   source,
@@ -294,13 +306,13 @@ function Fence({
 }: ContentProps & { source: InlineSource; levels: boolean }) {
   const slot = useContentTitleBarSlot();
   const lines = source.text.split("\n").length;
-  const cut =
-    placement === "document" &&
-    source.collapse !== false &&
-    lines > FENCE_CUT_LINES;
+  const cuts = placement === "document" && source.collapse !== false;
   return (
     <ContentFrame className={className}>
-      <ContentCollapse collapse={cut} lines={lines}>
+      <ContentCollapse
+        collapse={cuts && (lines > FENCE_CUT_LINES || "measure")}
+        lines={lines}
+      >
         <ContentHeader
           icon={<FileTerminalIcon />}
           name={source.title}
@@ -317,6 +329,7 @@ function Fence({
             chrome="pane"
             levels={levels}
             text={source.text}
+            wrap={wrapIn(placement)}
             toolbar={(parts, lent) => (
               <Lend slot={slot} parts={parts} lent={lent} />
             )}
@@ -359,6 +372,7 @@ function Inline({
         chrome="pane"
         levels={levels}
         text={source.text}
+        wrap={wrapIn(placement)}
         toolbar={(parts, lent) => (
           <Lend slot={titleBar} parts={parts} lent={lent} />
         )}

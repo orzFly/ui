@@ -36,7 +36,9 @@ its frame, with no bar.
 ## When a block is cut
 
 - A code block past {FENCE_COLLAPSE_LINES} lines is cut from the first frame, so a page
-  rendered on the server does not jump. Its bar names how many lines it has.
+  rendered on the server does not jump. Its bar names how many lines it has. A log or a terminal
+  capture of fewer lines is measured, as any other block is: on a phone one of its lines may wrap
+  onto three or four rows.
 - Any other block is measured: a patch, an embedded file, a block of your own. It is cut only
   when it is clearly taller than the cut, since a bar that shows a few lines more costs about
   what they do. It is measured again as it grows (an image arriving, a file unfolding) and as the
