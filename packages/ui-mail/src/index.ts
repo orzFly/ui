@@ -10,3 +10,8 @@ export {
   type MailPart,
   parseMail,
 } from "./parse.ts";
+export {
+  type MailPartFile,
+  mailPartFile,
+  useMailPartFile,
+} from "./part-file.ts";

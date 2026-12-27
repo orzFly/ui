@@ -125,7 +125,13 @@ An app with a page of its own for a part gives its address in `viewHref`, on `Ma
 `emlContent`, as `AttachmentViewerProvider` takes it for files:
 
 ```tsx
-<MailMessage raw={bytes} viewHref={(part) => `/part#${part.rawUrl}`} />;
+<MailMessage
+  raw={bytes}
+  viewHref={(part) => {
+    const file = new URLSearchParams({ name: part.name, type: part.mime ?? "" });
+    return `/part?${file}#${part.rawUrl}`;
+  }}
+/>;
 ```
 
 It says where the list's links and "Open in new tab" go, in this message and in every message within
@@ -133,6 +139,42 @@ it. The viewer still shows the part itself, and Download still saves it. A part 
 for goes where it would without it. `part.rawUrl` is an object URL of its bytes as sent, which a page
 of the app's own origin can fetch while the message is shown. `part.key` is the part's place in its
 own message, from 0, so it does not tell a part from one of a message within.
+
+### A part on a page of the app's own
+
+Such a page takes the part from `useMailPartFile`, given its name, its type as the sender wrote it,
+and its bytes. What comes back is a file for `Content`, the same that `MailMessage`'s list is made of,
+with addresses made by the rule above: the page works out nothing from the type itself.
+
+```tsx
+import { Content } from "@orz/ui-content";
+import { useMailPartFile } from "@orz/ui-mail";
+
+function PartPage({ name, mime, content }: { name: string; mime: string; content: ArrayBuffer }) {
+  const file = useMailPartFile({ name, mime, content });
+  if (file === null) return null;
+  return (
+    <>
+      <a href={file.downloadUrl} download={file.name}>Download</a>
+      <Content source={file} placement="viewer" />
+    </>
+  );
+}
+```
+
+- **`url`** is what draws the part: `Content` hands it to the app's renderers, and a page that draws
+  by itself to an `<img>`, a player or a frame. It is undefined for a part that none of them draws,
+  which can only be saved. An HTML part's is the preview the viewer shows, a page around the
+  sender's.
+- **`downloadUrl`** saves the bytes as they were sent.
+- **`tabUrl`** is for a link that opens the part in a tab of its own, and undefined for a part that a
+  browser would only save. An HTML part is a web page there, which loads whatever it names, so its
+  sender can tell that it was opened: link to it, and draw `url`.
+
+The hook gives null until the addresses are made, and revokes them when the part changes or the page
+goes; the part may be written out in the call, as here. `mailPartFile(part)` makes one outside a
+component, and its caller calls the `revoke` it returns when it is done with. Neither brings in the
+parser or the view of a message: an app's entry chunk grows by about 3 KB gzipped.
 
 An app with a content policy of its own allows `blob:` in `img-src`, `media-src` and `frame-src`,
 and `data:` in `img-src`, which an SVG is drawn from. Firefox keeps the app's policy for a picture
@@ -180,7 +222,7 @@ theme, as mail is written for a white page.
 
 | Import | Contents |
 |---|---|
-| `@orz/ui-mail` | `MailMessage`, `MailMessageProps`, `emlContent`, `EmlContentOptions`, `MAIL_PREVIEW_MAX_BYTES`, `parseMail`, `MailData`, `MailPart`, `MailAddress` |
+| `@orz/ui-mail` | `MailMessage`, `MailMessageProps`, `emlContent`, `EmlContentOptions`, `MAIL_PREVIEW_MAX_BYTES`, `parseMail`, `MailData`, `MailPart`, `MailAddress`, `useMailPartFile`, `mailPartFile`, `MailPartFile` |
 | `@orz/ui-mail/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-mail/css/<name>` | `all.css`, `mail-message.base.css`, `mail-message.css`, `properties.css` |
 | `@orz/ui-mail/contract.json` | its parts, their classes and short names, and the look that draws each |

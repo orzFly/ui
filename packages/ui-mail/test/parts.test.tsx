@@ -29,6 +29,14 @@ import {
   type MailMessageProps,
 } from "../src/index.ts";
 import { svgPicture } from "../src/picture.ts";
+import {
+  harm,
+  keepBlobs,
+  PARTS,
+  type Part,
+  PICTURE,
+  SCRIPT,
+} from "./opened-alone.ts";
 
 const RENDERERS = [
   imageContent(),
@@ -41,29 +49,12 @@ const RENDERERS = [
 ];
 beforeAll(() => preloadRenderers(RENDERERS));
 
-/** Every object URL made, and what it holds. */
-const blobs = new Map<string, Blob>();
-const { createObjectURL } = URL;
+const blobs = keepBlobs();
 beforeEach(() => {
-  blobs.clear();
-  URL.createObjectURL = (blob: Blob) => {
-    const url = createObjectURL.call(URL, blob);
-    blobs.set(url, blob);
-    return url;
-  };
   // happy-dom fetches no object URL, which is how a message within the message is read.
   vi.stubGlobal("fetch", async (url: string) => new Response(blobs.get(url)));
 });
-afterEach(() => {
-  URL.createObjectURL = createObjectURL;
-  vi.unstubAllGlobals();
-});
-
-const SCRIPT = "<script>parent.sender</script>";
-const PICTURE =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><image href="https://example.com/a.png"/><script>parent.sender</script></svg>';
-
-type Part = { name: string; type?: string; body?: string; id?: string };
+afterEach(() => vi.unstubAllGlobals());
 
 const mail = (parts: Part[], html = "<p>Hello</p>") =>
   [
@@ -113,32 +104,6 @@ const addresses = () =>
     .map((el) => el.getAttribute("href") ?? el.getAttribute("src") ?? "")
     .filter((url) => /^(?:blob|data):/.test(url));
 
-/** The types a browser runs nothing of a file's from, whoever wrote the file. */
-const QUIET =
-  /^(?:application\/octet-stream|application\/pdf|text\/plain(?:;charset=utf-8)?|image\/png|audio\/mpeg|video\/mp4)$/;
-
-/** An SVG of ours that holds the sender's as an image, which runs and fetches nothing. */
-const FRAMED =
-  /^data:image\/svg\+xml,%3Csvg(?:%20\w+%3D%22[^%]*%22|%20xmlns%3D%22http%3A%2F%2Fwww\.w3\.org%2F2000%2Fsvg%22)*%20style%3D%22background%3Aurl\(data:image\/svg\+xml;base64,[\w+/=]+\)[^>]*%2F%3E$/;
-
-/** Says why an address opened as a page of its own would run the sender's script or ask its host. */
-async function harm(url: string): Promise<string | null> {
-  if (url.startsWith("data:")) {
-    return FRAMED.test(url) ? null : `an SVG that is not in ours: ${url}`;
-  }
-  const blob = blobs.get(url);
-  if (blob === undefined) return `${url} is no address made here`;
-  if (QUIET.test(blob.type)) return null;
-  if (blob.type !== "text/html") return `served as ${blob.type || "no type"}`;
-  const page = await blob.text();
-  // Neither a tag of the sender's nor a frame that is not shut in.
-  return /^<!doctype html><meta charset="utf-8">(?:<meta http-equiv="Content-Security-Policy" content="[^"<>]*">)?<title>[^<>]*<\/title><style>[^<>]*<\/style>(?:<iframe sandbox="allow-scripts" title="[^"<>]*" srcdoc="[^"<>]*"><\/iframe>|<img src="data:[^"<>]*" alt="[^"<>]*">)$/.test(
-    page,
-  )
-    ? null
-    : `a page that is not ours: ${page}`;
-}
-
 /** The sender's page, out of the frame of the page made around it. */
 async function framed(url: string): Promise<string | undefined> {
   const page = (await blobs.get(url)?.text()) ?? "";
@@ -146,34 +111,6 @@ async function framed(url: string): Promise<string | undefined> {
     .exec(page)?.[1]
     ?.replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)));
 }
-
-const PARTS: Part[] = [
-  { name: "report.html", type: "text/html" },
-  { name: "shout.html", type: "TEXT/HTML; charset=utf-8" },
-  { name: "by-name.html", type: "application/octet-stream" },
-  { name: "page.xhtml", type: "application/xhtml+xml" },
-  { name: "feed.xml", type: "text/xml" },
-  { name: "data.xml", type: "application/xml" },
-  { name: "news.rss", type: "application/rss+xml" },
-  { name: "style.xsl", type: "text/xsl" },
-  { name: "logo.svg", type: "image/svg+xml", body: PICTURE },
-  { name: "named.png", type: "image/svg+xml", body: PICTURE },
-  { name: "by-name.svg", type: "application/octet-stream", body: PICTURE },
-  { name: "broken.svg", type: "image/svg+xml", body: `${PICTURE}<` },
-  { name: "untyped.bin" },
-  { name: "any.bin", type: "*/*" },
-  { name: "accent.bin", type: "application/x-\u00e9" },
-  { name: "new.bin", type: "application/x-not-invented-yet" },
-  { name: "odd.png", type: "image/x+xml" },
-  { name: "odd.mp4", type: "video/x+xml" },
-  { name: "odd.mp3", type: "audio/x+xml" },
-  { name: "not.pdf", type: "application/octet-stream" },
-  { name: "shot.png", type: "image/png" },
-  { name: "clip.mp4", type: "video/mp4" },
-  { name: "song.mp3", type: "audio/mpeg" },
-  { name: "notes.txt", type: "text/plain" },
-  { name: "fwd.eml", type: "message/rfc822" },
-];
 
 describe("a part's addresses", () => {
   it.each(PARTS)(
