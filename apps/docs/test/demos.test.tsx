@@ -17,7 +17,15 @@ import type { Window as HappyWindow } from "happy-dom";
 import { act, type ComponentType, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { toast } from "sonner";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { Admin } from "../src/demos/admin/admin.tsx";
 import { toCsv } from "../src/demos/admin/csv.ts";
 import { LATENCY_MS as ADMIN_LATENCY_MS } from "../src/demos/admin/state.ts";
@@ -925,6 +933,45 @@ describe("mail", () => {
     await click(second);
     expect(container.textContent).toContain("2 selected");
     expect(location.search).toBe("");
+  });
+
+  // Chrome blocks a buzz before the reader has tapped anything on the page, and logs that it did: a
+  // finger held down is no tap until it lifts (UI-604).
+  it.each([
+    ["buzzes as a long press selects", true, [10]],
+    [
+      "does not on the page's first press, which selects all the same",
+      false,
+      [],
+    ],
+  ])("%s", async (_, hasBeenActive, buzzed) => {
+    const own = navigator;
+    onTestFinished(() => void vi.stubGlobal("navigator", own));
+    const vibrate = vi.fn();
+    vi.stubGlobal(
+      "navigator",
+      new Proxy(navigator, {
+        get: (target, key) =>
+          key === "vibrate"
+            ? vibrate
+            : key === "userActivation"
+              ? { hasBeenActive }
+              : Reflect.get(target, key, target),
+      }),
+    );
+    const container = await draw(Mail, WIDTHS.phone);
+    stopClock();
+    await act(async () =>
+      rows(container)[0]?.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          pointerType: "touch",
+        }),
+      ),
+    );
+    await elapse(500);
+    expect(container.textContent).toContain("1 selected");
+    expect(vibrate.mock.calls.flat()).toEqual(buzzed);
   });
 
   it("acts on the selected threads at once", async () => {

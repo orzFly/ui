@@ -132,7 +132,8 @@ function ThreadRow({
     press.current.timer = window.setTimeout(() => {
       press.current.fired = true;
       onToggle();
-      navigator.vibrate?.(10);
+      // Not on the page's first press, which Chrome blocks and says so in the console.
+      if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(10);
     }, LONG_PRESS_MS);
   };
   const select = `Select “${thread.subject}”`;
