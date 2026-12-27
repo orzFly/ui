@@ -275,33 +275,69 @@ const measureRow = (tree: HTMLElement) =>
     .querySelector(`${sel("orz-tree-row")}:not([data-pinned])`)
     ?.getBoundingClientRect().height ?? 0;
 
+/** The part of a tree on screen, and its rows' height; neither until it is measured. */
+interface TreePlace {
+  view?: TreeView;
+  rowHeight?: number;
+}
+const NO_PLACE: TreePlace = {};
+
 /**
  * The part of the tree on screen and its rows' height, followed through the
- * scroller's scrolling and every resize while `enabled`, and `undefined`
+ * scroller's scrolling and every resize while `enabled`, and unknown
  * until measured. `update` reads them again at once, after a scroll the tree
  * made itself, so no frame paints the rows of the place it left.
+ *
+ * It is no state of the caller's: `TreeWindow` hears it, and draws the rows
+ * alone, where a tree that kept it drew itself again at every scroll.
  */
 function useTreeViewport(
   tree: React.RefObject<HTMLDivElement | null>,
   enabled: boolean,
 ) {
-  const [view, setView] = React.useState<TreeView>();
-  const [rowHeight, setRowHeight] = React.useState<number>();
-  const update = React.useRef(() => {});
+  const [viewport] = React.useState(() => {
+    let place = NO_PLACE;
+    const heard = new Set<(place: TreePlace) => void>();
+    return {
+      get place() {
+        return place;
+      },
+      move(next: TreePlace) {
+        const { view = place.view, rowHeight = place.rowHeight } = next;
+        const still =
+          view?.top === place.view?.top && view?.height === place.view?.height;
+        if (still && rowHeight === place.rowHeight) return;
+        place = { view: still ? place.view : view, rowHeight };
+        for (const hear of heard) hear(place);
+      },
+      forget() {
+        place = NO_PLACE;
+        for (const hear of heard) hear(place);
+      },
+      follow(hear: (place: TreePlace) => void) {
+        heard.add(hear);
+        hear(place);
+        return () => {
+          heard.delete(hear);
+        };
+      },
+      update: () => {},
+      /** Reads the rows' height as they are in the document now. */
+      measure: () => {},
+    };
+  });
 
   React.useLayoutEffect(() => {
     const el = tree.current;
     if (!enabled || !el) return;
     const scroller = scrollerOf(el);
     const read = () => {
-      const next = viewOf(el, scroller);
-      setView((prev) =>
-        prev?.top === next.top && prev.height === next.height ? prev : next,
-      );
-      const height = measureRow(el);
-      if (height > 0) setRowHeight(height);
+      const view = viewOf(el, scroller);
+      viewport.move({ view, rowHeight: measureRow(el) || undefined });
     };
-    update.current = read;
+    viewport.update = read;
+    viewport.measure = () =>
+      viewport.move({ rowHeight: measureRow(el) || undefined });
     read();
     const win = el.ownerDocument.defaultView ?? window;
     const target = scroller ?? win;
@@ -319,23 +355,31 @@ function useTreeViewport(
       target.removeEventListener("scroll", read);
       win.removeEventListener("resize", read);
       observer?.disconnect();
-      update.current = () => {};
+      viewport.update = () => {};
+      viewport.measure = () => {};
+      viewport.forget();
     };
-  }, [tree, enabled]);
+  }, [tree, enabled, viewport]);
 
-  // The first rows mount unmeasured; they are measured before they paint.
-  React.useLayoutEffect(() => {
-    const el = tree.current;
-    if (!enabled || !el) return;
-    const height = measureRow(el);
-    if (height > 0) setRowHeight(height);
-  });
+  return viewport;
+}
 
-  return {
-    view: enabled ? view : undefined,
-    rowHeight: enabled ? rowHeight : undefined,
-    update: () => update.current(),
-  };
+/** Draws `children` for the place `viewport` is at, again each time it moves. */
+function TreeWindow({
+  viewport,
+  children,
+}: {
+  viewport: ReturnType<typeof useTreeViewport>;
+  children: (place: TreePlace) => React.ReactNode;
+}) {
+  const [place, setPlace] = React.useState(viewport.place);
+  React.useLayoutEffect(() => viewport.follow(setPlace), [viewport]);
+  // The first rows mount unmeasured; they are measured before they paint. And
+  // at every window after: with the layout asked for as the rows go in, Chromium
+  // lights the one a scroll brings under a still pointer, where it left one in
+  // two unlit until the pointer moved.
+  React.useLayoutEffect(() => viewport.measure());
+  return children(place);
 }
 
 /**
@@ -872,7 +916,7 @@ function Tree<T extends TreeNode<T>>({
     const el = root.current;
     const index = indexOf.get(id);
     if (!el || index === undefined) return;
-    const height = viewport.rowHeight ?? measureRow(el);
+    const height = viewport.place.rowHeight ?? measureRow(el);
     if (!(height > 0)) return;
     const scroller = scrollerOf(el);
     if (!scroller && !page) return;
@@ -1193,7 +1237,7 @@ function Tree<T extends TreeNode<T>>({
   const closeFromPin = (row: TreeRow<T>, slotTop: number) => {
     const el = root.current;
     const index = indexOf.get(row.item.id);
-    const height = viewport.rowHeight;
+    const height = viewport.place.rowHeight;
     if (el && index !== undefined && height) {
       const scroller = scrollerOf(el);
       const view = viewOf(el, scroller);
@@ -1917,63 +1961,120 @@ function Tree<T extends TreeNode<T>>({
       renderItem(row)
     );
 
-  // The rows near the screen, and wherever they are, the rows the keyboard
-  // and the current place need mounted. Until the rows are measured (on the
-  // server, in the first frame) the first few stand in for the window.
-  const { view, rowHeight } = viewport;
-  let segments: TreeSegment[] | undefined;
-  if (virtual) {
-    const range =
-      view && rowHeight
-        ? windowRange(rows.length, rowHeight, view)
-        : { start: 0, end: Math.min(rows.length, TREE_INITIAL_ROWS) };
-    // The rows a rename, a drag and a menu stand on stay mounted too, so
-    // none loses its field, its source or its focus to a scroll.
-    const keep = [
-      tabStop,
-      current,
-      focusId,
-      pendingFocus.current?.id,
-      renaming,
-      ...(dragSource ?? []),
-      menuFor,
-    ].flatMap((id) => (id === undefined ? [] : (indexOf.get(id) ?? [])));
-    segments = mountedSegments(rows.length, range, keep);
-  }
-  const pins =
-    stickyBranches && view && rowHeight
-      ? pinnedRows(
-          rows,
-          rowHeight,
-          view,
-          maxPins(rowHeight, view.height),
-          sectioned,
-        )
-      : [];
-  const lastPin = pins.at(-1);
-  pinsBottom.current = lastPin && rowHeight ? lastPin.top + rowHeight : 0;
+  // A scroll draws the window again and nothing else of the tree, so the rows
+  // still in it are the very elements they were, which React leaves alone.
+  const drawn = new Map<number, React.ReactNode>();
+  const drawnRow = (row: TreeAnyRow<T>, index: number) => {
+    if (!drawn.has(index)) drawn.set(index, renderRow(row, index));
+    return drawn.get(index);
+  };
 
-  // A run of rows as mounted: in one flat list, so a gap appearing before a
-  // run of rows does not remount them.
-  const renderRun = (start: number, end: number) =>
-    segments
-      ? segmentsWithin(segments, start, end).flatMap((segment, i) =>
-          segment.kind === "gap" ? (
-            <div
-              // biome-ignore lint/suspicious/noArrayIndexKey: a gap is only a height
-              key={`gap:${i}`}
-              aria-hidden
-              data-slot={slotOf("tree-gap")}
-              className={partClass("tree-gap")}
-              style={{ height: `calc(var(--orz-tree-row) * ${segment.rows})` }}
-            />
+  const renderWindow = ({ view, rowHeight }: TreePlace) => {
+    // The rows near the screen, and wherever they are, the rows the keyboard
+    // and the current place need mounted. Until the rows are measured (on the
+    // server, in the first frame) the first few stand in for the window.
+    let segments: TreeSegment[] | undefined;
+    if (virtual) {
+      const range =
+        view && rowHeight
+          ? windowRange(rows.length, rowHeight, view)
+          : { start: 0, end: Math.min(rows.length, TREE_INITIAL_ROWS) };
+      // The rows a rename, a drag and a menu stand on stay mounted too, so
+      // none loses its field, its source or its focus to a scroll.
+      const keep = [
+        tabStop,
+        current,
+        focusId,
+        pendingFocus.current?.id,
+        renaming,
+        ...(dragSource ?? []),
+        menuFor,
+      ].flatMap((id) => (id === undefined ? [] : (indexOf.get(id) ?? [])));
+      segments = mountedSegments(rows.length, range, keep);
+    }
+    const pins =
+      stickyBranches && view && rowHeight
+        ? pinnedRows(
+            rows,
+            rowHeight,
+            view,
+            maxPins(rowHeight, view.height),
+            sectioned,
+          )
+        : [];
+    const lastPin = pins.at(-1);
+    pinsBottom.current = lastPin && rowHeight ? lastPin.top + rowHeight : 0;
+
+    // A run of rows as mounted: in one flat list, so a gap appearing before a
+    // run of rows does not remount them.
+    const renderRun = (start: number, end: number) =>
+      segments
+        ? segmentsWithin(segments, start, end).flatMap((segment, i) =>
+            segment.kind === "gap" ? (
+              <div
+                // biome-ignore lint/suspicious/noArrayIndexKey: a gap is only a height
+                key={`gap:${i}`}
+                aria-hidden
+                data-slot={slotOf("tree-gap")}
+                className={partClass("tree-gap")}
+                style={{
+                  height: `calc(var(--orz-tree-row) * ${segment.rows})`,
+                }}
+              />
+            ) : (
+              rows
+                .slice(segment.start, segment.end)
+                .map((row, j) => drawnRow(row, segment.start + j))
+            ),
+          )
+        : rows.slice(start, end).map((row, j) => drawnRow(row, start + j));
+
+    return (
+      <>
+        {pins.length > 0 && (
+          <div
+            aria-hidden
+            data-slot={slotOf("tree-pins")}
+            className={partClass("tree-pins")}
+          >
+            {pins.map((pin, k) => {
+              const row = rows[pin.index] as TreeRow<T> | TreeHeadingRow<T>;
+              return (
+                <div
+                  key={row.item.id}
+                  data-slot={slotOf("tree-pin")}
+                  style={{ top: pin.top, zIndex: pins.length - k }}
+                  className={partClass("tree-pin")}
+                >
+                  {row.kind === "heading"
+                    ? renderHeading(row)
+                    : renderItem(row, pin.top)}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {parts.map(({ section, start, end }) =>
+          section === undefined ? (
+            <React.Fragment key="roots">{renderRun(start, end)}</React.Fragment>
           ) : (
-            rows
-              .slice(segment.start, segment.end)
-              .map((row, j) => renderRow(row, segment.start + j))
+            // Named by its heading's text, which a virtual tree may not have
+            // mounted, rather than pointing at the heading.
+            // biome-ignore lint/a11y/useSemanticElements: a fieldset is not allowed in a tree
+            <div
+              key={`section:${section}`}
+              role="group"
+              aria-label={items.find((item) => item.id === section)?.section}
+              data-slot={slotOf("tree-section")}
+              className={partClass("tree-section")}
+            >
+              {renderRun(start, end)}
+            </div>
           ),
-        )
-      : rows.slice(start, end).map((row, j) => renderRow(row, start + j));
+        )}
+      </>
+    );
+  };
 
   return (
     <div
@@ -2000,47 +2101,7 @@ function Tree<T extends TreeNode<T>>({
       {...props}
       ref={setRoot}
     >
-      {pins.length > 0 && (
-        <div
-          aria-hidden
-          data-slot={slotOf("tree-pins")}
-          className={partClass("tree-pins")}
-        >
-          {pins.map((pin, k) => {
-            const row = rows[pin.index] as TreeRow<T> | TreeHeadingRow<T>;
-            return (
-              <div
-                key={row.item.id}
-                data-slot={slotOf("tree-pin")}
-                style={{ top: pin.top, zIndex: pins.length - k }}
-                className={partClass("tree-pin")}
-              >
-                {row.kind === "heading"
-                  ? renderHeading(row)
-                  : renderItem(row, pin.top)}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {parts.map(({ section, start, end }) =>
-        section === undefined ? (
-          <React.Fragment key="roots">{renderRun(start, end)}</React.Fragment>
-        ) : (
-          // Named by its heading's text, which a virtual tree may not have
-          // mounted, rather than pointing at the heading.
-          // biome-ignore lint/a11y/useSemanticElements: a fieldset is not allowed in a tree
-          <div
-            key={`section:${section}`}
-            role="group"
-            aria-label={items.find((item) => item.id === section)?.section}
-            data-slot={slotOf("tree-section")}
-            className={partClass("tree-section")}
-          >
-            {renderRun(start, end)}
-          </div>
-        ),
-      )}
+      <TreeWindow viewport={viewport}>{renderWindow}</TreeWindow>
     </div>
   );
 }

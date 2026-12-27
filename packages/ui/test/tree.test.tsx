@@ -682,6 +682,41 @@ describe("Tree, scrolled", () => {
   const range = (start: number, end: number) =>
     Array.from({ length: end - start }, (_, i) => start + i);
 
+  it("draws the rows a scroll brings in, and leaves those that stay", () => {
+    const drawn: string[] = [];
+    render(
+      <div data-scroller="" style={{ overflowY: "auto" }}>
+        <Tree
+          aria-label="Files"
+          items={BIG}
+          defaultExpanded={BIG_OPEN}
+          selectable
+          menu={() => null}
+        >
+          {(node) => {
+            drawn.push(node.id);
+            return (
+              <TreeItem href={`#${node.id}`}>
+                <TreeLabel>{node.name}</TreeLabel>
+              </TreeItem>
+            );
+          }}
+        </Tree>
+      </div>,
+    );
+    scrollTo(200 * H);
+    const before = new Set(mounted());
+    drawn.length = 0;
+    scrollTo(203 * H);
+    const came = mounted().filter((index) => !before.has(index));
+    expect(came).toHaveLength(3);
+    expect(drawn).toHaveLength(3);
+    // A part of a row's height away the window is the same, and nothing is drawn.
+    drawn.length = 0;
+    scrollTo(203 * H + 1);
+    expect(drawn.length).toBeLessThanOrEqual(1);
+  });
+
   function big(props: Props = {}, inScroller = true) {
     const tree = (
       <Tree
