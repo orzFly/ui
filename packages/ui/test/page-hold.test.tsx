@@ -7,11 +7,20 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import postcss from "postcss";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import {
   Dialog,
   DialogContent,
@@ -205,6 +214,15 @@ describe.each(OVERLAYS)("$name", ({ covers, draw }) => {
     expect(document.body.style.pointerEvents).toBe("");
     expect(document.body.hasAttribute(HELD)).toBe(false);
     expect(cover()).not.toBe("on");
+
+    // And at every opening after the first (UI-677).
+    press(trigger());
+    await settle();
+    expect(document.body.style.pointerEvents).toBe("none");
+    expect(onBody()).not.toBe("none");
+    expect(cover() === "on").toBe(covers);
+    await pressEscape();
+    expect(document.body.hasAttribute(HELD)).toBe(false);
   });
 
   it("does nothing of it on a page without the library's rules for one", async () => {
@@ -678,6 +696,43 @@ describe("what sets the pointer for itself", () => {
       expect(await reaches(panel(place))).toBe(true);
       expect(await reaches(panel(container))).toBe(true);
     });
+  });
+
+  it("is kept for a select until its sheet has slid away, as Radix keeps it", async () => {
+    const moves = document.createElement("style");
+    moves.textContent =
+      '[data-state="open"] { animation-name: enter } [data-state="closed"] { animation-name: exit }';
+    document.head.append(moves);
+    onTestFinished(() => moves.remove());
+    const { container } = render(
+      <Select defaultValue="one">
+        <SelectTrigger aria-label="Number">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="one">One</SelectItem>
+        </SelectContent>
+      </Select>,
+    );
+    press(within(container).getByRole("combobox"));
+    await settle();
+    expect(onBody()).not.toBe("none");
+    await pressEscape();
+    // On its way out Radix still has the pointer off the page, which must not show on it.
+    const leaving = document.querySelector(
+      '[data-state="closed"][role="listbox"]',
+    );
+    expect(leaving).not.toBeNull();
+    expect(document.body.style.pointerEvents).toBe("none");
+    expect(onBody()).not.toBe("none");
+    expect(cover()).toBe("on");
+
+    fireEvent.animationEnd(leaving as Element, { animationName: "exit" });
+    await settle();
+    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    expect(document.body.style.pointerEvents).toBe("");
+    expect(document.body.hasAttribute(HELD)).toBe(false);
+    expect(cover()).not.toBe("on");
   });
 
   it("does not take a dialog that opens again before it has closed to be under itself", async () => {

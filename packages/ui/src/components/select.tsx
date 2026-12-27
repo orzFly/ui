@@ -334,8 +334,11 @@ function SelectContent({
   useMenuSheetRoom(surface, sheet);
   useKeepClear(surface);
   useFromKeyboard(surface, form?.fromKeyboard);
-  // Radix's select is always modal.
-  usePageHold(form?.open ?? false, container ?? fallback, surface);
+  // Radix's select is always modal, and keeps the page from the pointer until its list has left the
+  // page, where a menu lets go once it is told to close: a sheet slides away in between, and a page
+  // let go of first was styled anew as the sheet set off, and again once it had gone.
+  const [onPage, setOnPage] = useState(false);
+  usePageHold((form?.open ?? false) || onPage, container ?? fallback, surface);
   const tapOutside = useTapOutside(
     form?.open ?? false,
     () => form?.setOpen(false),
@@ -417,9 +420,30 @@ function SelectContent({
         {/* A finger scrolls the sheet's list itself. */}
         {!sheet && <SelectScrollDownButton />}
         {form?.elsewhere && <FreeThisWindow locked={form.open} />}
+        <WhileOnPage opened={form?.open ?? false} onChange={setOnPage} />
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   );
+}
+
+/**
+ * Says while a list that was opened is on the page: it stands in the list, and
+ * leaves with it. (A closed select draws its options still, on no page: there
+ * it is another, which was never open.)
+ */
+function WhileOnPage({
+  opened,
+  onChange,
+}: {
+  opened: boolean;
+  onChange: (onPage: boolean) => void;
+}) {
+  useEffect(() => {
+    if (!opened) return;
+    onChange(true);
+  }, [opened, onChange]);
+  useEffect(() => () => onChange(false), [onChange]);
+  return null;
 }
 
 /**

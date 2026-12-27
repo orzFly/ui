@@ -591,7 +591,9 @@ export function usePageHold(
     page.current.push(holdPage());
   }, [open, container, scrim]);
   useLayoutEffect(() => {
-    if (!open || covered === null) return;
+    // Not the one from the last opening, which Radix's select leaves in the caller's hands as it
+    // closes: off the page it has no `z-index` to read, and every opening but the first let go here.
+    if (!open || !covered?.isConnected) return;
     // One the app stacks lower would lie under the cover itself: that one is left to Radix.
     if (Number(getComputedStyle(covered).zIndex) >= OVERLAY) return;
     for (const each of page.current.splice(0)) each();
