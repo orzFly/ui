@@ -11,6 +11,7 @@ import {
 import { slotOf } from "@orz/ui/names";
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 import {
+  type CSSProperties,
   createContext,
   memo,
   type ReactNode,
@@ -106,9 +107,6 @@ function Highlight({ text, needle }: { text: string; needle: string }) {
 export const indentOf = (depth: number) =>
   `calc(0.25rem * ${1.5 + Math.max(0, depth) * 3})`;
 
-/** The selection's right edge, which the selected rows' content reaches. */
-const REACH_SELECTION = { minWidth: "var(--orz-json-sel-right)" };
-
 /** Asks for the menu of the row with this key, a node's path or a bucket's key, open or closed. */
 export type OnRowMenu = (key: string, open: boolean) => void;
 
@@ -126,6 +124,12 @@ export interface JsonRowViewProps {
   valueSelected: boolean;
   /** The selection goes on into the next row. */
   joinsNext: boolean;
+  /**
+   * The selection's edges, given to the rows in it alone. As a variable over all the rows they
+   * restyled every element in the tree at each move of the selection.
+   */
+  selectionLeft?: string;
+  selectionRight?: string;
   keySelected: boolean;
   focused: boolean;
   /** The row is the one the keyboard and the ⋯ menu follow, or its key is selected: its ⋯ shows. */
@@ -272,6 +276,7 @@ const MenuButton = memo(function MenuButton({
 export function SelectionMenu({
   top,
   height,
+  right,
   wrap,
   label,
   menuKey,
@@ -280,6 +285,8 @@ export function SelectionMenu({
 }: {
   top: number;
   height: number;
+  /** The selection's right edge, once it is measured. */
+  right: string | undefined;
   wrap: boolean;
   label: string;
   menuKey: string;
@@ -293,9 +300,7 @@ export function SelectionMenu({
       style={{
         top,
         height,
-        width: wrap
-          ? "100%"
-          : "calc(var(--orz-json-sel-right) + var(--orz-json-slot))",
+        width: wrap ? "100%" : right && `calc(${right} + var(--orz-json-slot))`,
       }}
     >
       <MenuButton label={label} menuKey={menuKey} open={open} onMenu={onMenu} />
@@ -558,6 +563,8 @@ function JsonRowViewImpl({
   inBlock,
   valueSelected,
   joinsNext,
+  selectionLeft,
+  selectionRight,
   keySelected,
   focused,
   showMenu,
@@ -568,7 +575,12 @@ function JsonRowViewImpl({
   const reach = inBlock || valueSelected;
   // The row's content, up to where the ⋯ follows, is as wide as it is, or as the selection.
   // Under wrap every row's content runs to the ⋯'s room already.
-  const reachStyle = reach && !wrap ? REACH_SELECTION : undefined;
+  const reachStyle = reach
+    ? ({
+        minWidth: wrap ? undefined : selectionRight,
+        "--orz-json-sel-left": inBlock ? selectionLeft : undefined,
+      } as CSSProperties)
+    : undefined;
   const shown = <RowContent row={row} needle={needle} labels={labels} />;
   // The piece of the selection the row draws, and whether the piece goes on below.
   const drawn = {

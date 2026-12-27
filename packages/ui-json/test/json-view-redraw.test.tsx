@@ -93,3 +93,43 @@ it("draws no row again that is only selected, or no longer", () => {
   }
   expect(drawn.chevron).toBe(0);
 });
+
+it("moves the selection without a style written over the rows outside it", async () => {
+  // Rows of different widths, so the selection's right edge moves with it.
+  vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(
+    function (this: HTMLElement) {
+      const height = this.getAttribute("role") === "tree" ? 600 : 22;
+      const right = this.hasAttribute("data-end")
+        ? 100 + 10 * (this.textContent ?? "").length
+        : 800;
+      return { ...rect(height), right, width: right } as DOMRect;
+    },
+  );
+  render(<JsonView value={value} defaultSelection={null} />);
+  const tree = document.querySelector("[role='tree']") as HTMLElement;
+  fireEvent.keyDown(tree, { key: "ArrowDown" });
+
+  const wrote: Element[] = [];
+  const observer = new MutationObserver((records) => {
+    for (const { target } of records) wrote.push(target as Element);
+  });
+  observer.observe(document.body, {
+    subtree: true,
+    attributeFilter: ["style"],
+  });
+  const edges = new Set<string>();
+  for (let i = 0; i < 6; i++) {
+    fireEvent.keyDown(tree, { key: "ArrowDown" });
+    const picked = tree.querySelector("[data-selected] .orz-json-view-content");
+    edges.add((picked as HTMLElement).style.minWidth);
+  }
+  await new Promise((done) => setTimeout(done));
+  observer.disconnect();
+
+  expect(wrote.length).toBeGreaterThan(0);
+  for (const element of wrote) {
+    expect(element.querySelectorAll("[data-row]")).toHaveLength(0);
+  }
+  // The edge did move with the selection.
+  expect(edges.size).toBeGreaterThan(1);
+});

@@ -39,7 +39,6 @@ import {
   WrapTextIcon,
 } from "lucide-react";
 import {
-  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
@@ -1415,6 +1414,11 @@ function JsonViewBody({
     const next = right === null ? null : Math.ceil(right);
     if (next !== selectionRight) setSelectionRight(next);
   });
+  const left = geometry === null ? undefined : indentOf(geometry.depth);
+  const right =
+    selectionRight === null
+      ? undefined
+      : `calc(${selectionRight}px + 0.25rem * 1.5)`;
   const ownValue =
     geometry?.kind === "value" && geometry.ownRow ? geometry.first : -1;
   const keyRow = geometry?.kind === "key" ? geometry.first : -1;
@@ -1561,17 +1565,7 @@ function JsonViewBody({
             ref={rowsBox}
             data-slot={slotOf("json-view-rows")}
             className={partClass("json-view-rows")}
-            style={
-              {
-                height: virtualizer.getTotalSize(),
-                "--orz-json-sel-left":
-                  geometry === null ? undefined : indentOf(geometry.depth),
-                "--orz-json-sel-right":
-                  selectionRight === null
-                    ? undefined
-                    : `calc(${selectionRight}px + 0.25rem * 1.5)`,
-              } as CSSProperties
-            }
+            style={{ height: virtualizer.getTotalSize() }}
           >
             {virtualItems.map((item) => {
               const row = rows[item.index];
@@ -1598,6 +1592,8 @@ function JsonViewBody({
                   inBlock={inBlock}
                   valueSelected={at === ownValue}
                   joinsNext={joinsNext}
+                  selectionLeft={inBlock ? left : undefined}
+                  selectionRight={inSelection ? right : undefined}
                   keySelected={at === keyRow}
                   focused={focused}
                   showMenu={focused || at === keyRow}
@@ -1611,6 +1607,7 @@ function JsonViewBody({
               <SelectionMenu
                 top={selectionBox.top}
                 height={selectionBox.height}
+                right={right}
                 wrap={wrap}
                 label={labels.rowActions(
                   rowName(rowOfKey(selectionBox.key), selectionBox.key),

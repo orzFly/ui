@@ -928,11 +928,12 @@ describe("JsonView wrap", () => {
   it("sets no width on a wrapped selection's rows, which fill the view", () => {
     // At a fractional scale a wrapped row's end lands a fraction past the width set from it,
     // so each rounding up set a wider one, without end.
+    const contentOf = (el: Element) =>
+      el
+        .closest("[data-row]")
+        ?.querySelector(".orz-json-view-content") as HTMLElement;
     const setTo = (el: Element) => {
-      const box = el.closest("[data-row]")?.parentElement as HTMLElement;
-      const width = /calc\(([\d.]+)px/.exec(
-        box.style.getPropertyValue("--orz-json-sel-right"),
-      );
+      const width = /calc\(([\d.]+)px/.exec(contentOf(el).style.minWidth);
       return width ? Number(width[1]) : 700;
     };
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
@@ -949,9 +950,9 @@ describe("JsonView wrap", () => {
         wrap
       />,
     );
-    const box = rowOf("$.system")?.parentElement as HTMLElement;
-    expect(rowOf("$.system")?.getAttribute("aria-selected")).toBe("true");
-    expect(box.style.getPropertyValue("--orz-json-sel-right")).toBe("");
+    const row = rowOf("$.system") as HTMLElement;
+    expect(row.getAttribute("aria-selected")).toBe("true");
+    expect(contentOf(row).style.minWidth).toBe("");
   });
 });
 
