@@ -29,6 +29,6 @@ export const ATTACHMENT_RENDERERS = [
   jsonContent,
   yamlContent,
   tomlContent,
-  emlContent,
+  emlContent(),
   codeContent,
 ];

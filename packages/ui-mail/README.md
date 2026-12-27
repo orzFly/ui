@@ -48,7 +48,7 @@ import { emlContent } from "@orz/ui-mail";
     attachmentCard(),
     imageContent(),
     patchContent,
-    emlContent,
+    emlContent(),
     codeContent,
     hexContent,
   ]}
@@ -78,6 +78,10 @@ file does; Copy copies it in either view. A message over `MAIL_PREVIEW_MAX_BYTES
 download instead in the viewer, and in a card says it is too large to preview; a file that is not a
 message says it could not be read.
 
+`emlContent({ viewHref })` says where the links to a message's parts go, as `MailMessage`'s
+`viewHref` does ([below](#where-an-attachments-links-go)). Make the renderer once, outside a
+component, as the list `ContentRenderers` takes is.
+
 ## `MailMessage`
 
 ```tsx
@@ -104,6 +108,19 @@ text. An HTML page is shown there in a frame sandboxed to scripts alone, which r
 app's storage or cookies, and an SVG as an image, which runs no script. Any other type is saved, and
 so is every download, however its link is opened. The viewer's "Open in new tab" goes where the
 link does.
+
+An app with a page of its own for a part gives its address in `viewHref`, on `MailMessage` or on
+`emlContent`, as `AttachmentViewerProvider` takes it for files:
+
+```tsx
+<MailMessage raw={bytes} viewHref={(part) => `/part#${part.rawUrl}`} />;
+```
+
+It says where the list's links and "Open in new tab" go, in this message and in every message within
+it. The viewer still shows the part itself, and Download still saves it. A part it returns undefined
+for goes where it would without it. `part.rawUrl` is an object URL of its bytes as sent, which a page
+of the app's own origin can fetch while the message is shown. `part.key` is the part's place in its
+own message, from 0, so it does not tell a part from one of a message within.
 
 An app with a content policy of its own allows `blob:` in `img-src`, `media-src` and `frame-src`,
 and `data:` in `img-src`, which an SVG is drawn from.
@@ -148,7 +165,7 @@ theme, as mail is written for a white page.
 
 | Import | Contents |
 |---|---|
-| `@orz/ui-mail` | `MailMessage`, `MailMessageProps`, `emlContent`, `MAIL_PREVIEW_MAX_BYTES`, `parseMail`, `MailData`, `MailPart`, `MailAddress` |
+| `@orz/ui-mail` | `MailMessage`, `MailMessageProps`, `emlContent`, `EmlContentOptions`, `MAIL_PREVIEW_MAX_BYTES`, `parseMail`, `MailData`, `MailPart`, `MailAddress` |
 | `@orz/ui-mail/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-mail/css/<name>` | `all.css`, `mail-message.base.css`, `mail-message.css`, `properties.css` |
 | `@orz/ui-mail/contract.json` | its parts, their classes and short names, and the look that draws each |

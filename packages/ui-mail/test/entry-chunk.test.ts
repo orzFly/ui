@@ -12,7 +12,7 @@ const BUDGET = 6_900;
 it("keeps the renderer's mail reader out of an app's entry chunk", async () => {
   const { bytes, report } = await rendererCost(PACKAGE, {
     imports: [`import { emlContent } from ${JSON.stringify(ENTRY)};`],
-    renderers: "emlContent",
+    renderers: "emlContent()",
   });
   expect(bytes, report).toBeLessThanOrEqual(BUDGET);
 }, 60_000);

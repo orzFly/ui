@@ -23,7 +23,9 @@ import {
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { emlContent, MAIL_PREVIEW_MAX_BYTES } from "../src/index.ts";
 
-beforeAll(() => preloadRenderers([emlContent]));
+const EML = emlContent();
+
+beforeAll(() => preloadRenderers([EML]));
 
 vi.mock("@orz/ui/lib/clipboard", () => ({
   writeClipboard: vi.fn(async () => true),
@@ -85,7 +87,7 @@ afterEach(() => {
 
 function draw(source: ContentSource) {
   return render(
-    <ContentRenderers renderers={[emlContent]}>
+    <ContentRenderers renderers={[EML]}>
       <Content source={source} placement="viewer" />
     </ContentRenderers>,
   );
@@ -134,9 +136,7 @@ describe("emlContent.accepts", () => {
     ["a patch", eml({ name: "fix.patch" }), "viewer", false],
     ["inline text", { kind: "inline", text: RAW }, "viewer", false],
   ] as const)("%s: %s", (_, source, placement, accepted) => {
-    expect(emlContent.accepts(source as ContentSource, placement)).toBe(
-      accepted,
-    );
+    expect(EML.accepts(source as ContentSource, placement)).toBe(accepted);
   });
 });
 
@@ -162,7 +162,7 @@ describe("emlContent", () => {
     );
     // A copy is a renderer of its own, which nothing has fetched yet.
     const { container } = render(
-      <ContentRenderers renderers={[{ ...emlContent }]}>
+      <ContentRenderers renderers={[{ ...EML }]}>
         <Content source={eml()} placement="viewer" />
       </ContentRenderers>,
     );
@@ -324,7 +324,7 @@ describe("emlContent in a card", () => {
       vi.fn(async () => new Response(MULTI)),
     );
     return render(
-      <ContentRenderers renderers={[attachmentCard(), emlContent, code]}>
+      <ContentRenderers renderers={[attachmentCard(), EML, code]}>
         <AttachmentViewerProvider>
           <Content source={source} placement="document" />
         </AttachmentViewerProvider>
@@ -442,7 +442,7 @@ describe("emlContent in a card", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     const { container } = render(
-      <ContentRenderers renderers={[attachmentCard(), emlContent, code]}>
+      <ContentRenderers renderers={[attachmentCard(), EML, code]}>
         <Content
           source={eml({ size: MAIL_PREVIEW_MAX_BYTES + 1 })}
           placement="document"
@@ -496,7 +496,7 @@ describe("emlContent in a card", () => {
       vi.fn(async () => new Response(MULTI)),
     );
     render(
-      <ContentRenderers renderers={[emlContent, code]}>
+      <ContentRenderers renderers={[EML, code]}>
         <Content source={eml()} placement="document" />
       </ContentRenderers>,
     );

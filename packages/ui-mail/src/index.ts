@@ -1,4 +1,8 @@
-export { emlContent, MAIL_PREVIEW_MAX_BYTES } from "./content.tsx";
+export {
+  type EmlContentOptions,
+  emlContent,
+  MAIL_PREVIEW_MAX_BYTES,
+} from "./content.tsx";
 export { MailMessage, type MailMessageProps } from "./mail-message.tsx";
 export {
   type MailAddress,

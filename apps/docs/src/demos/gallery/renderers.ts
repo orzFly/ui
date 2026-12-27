@@ -36,7 +36,7 @@ export const RENDERERS = [
   jsonContent,
   yamlContent,
   tomlContent,
-  emlContent,
+  emlContent(),
   ansiContent,
   logContent,
   codeContent,

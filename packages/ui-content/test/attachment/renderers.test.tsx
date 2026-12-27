@@ -717,6 +717,33 @@ describe("the frame renderers", () => {
     ]);
   });
 
+  it("loads an object URL itself, whatever page the provider's viewHref shows it on", async () => {
+    const at = (name: string) => (
+      <Content
+        source={file(name, { url: `blob:https://app.example/${name}` })}
+        placement="viewer"
+      />
+    );
+    const { container } = render(
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider
+          viewHref={(f) => `https://app.example/view/${f.name}`}
+        >
+          {at("demo.html")}
+          {at("paper.pdf")}
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    expect(
+      [...container.querySelectorAll("iframe")].map((f) =>
+        f.getAttribute("src"),
+      ),
+    ).toEqual([
+      "blob:https://app.example/demo.html",
+      "blob:https://app.example/paper.pdf",
+    ]);
+  });
+
   const edge = (frame: Element | null) =>
     ["--tw-shadow", "border-radius"].map((property) =>
       partCascaded(frame as Element, property),

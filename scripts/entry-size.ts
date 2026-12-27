@@ -313,7 +313,7 @@ const RENDERERS: { name: string; from: string; expression: string }[] = [
     from: "@orz/ui-json/toml/content",
     expression: "tomlContent",
   },
-  { name: "emlContent", from: "@orz/ui-mail", expression: "emlContent" },
+  { name: "emlContent", from: "@orz/ui-mail", expression: "emlContent()" },
   {
     name: "markdownContent",
     from: "@orz/ui-markdown",

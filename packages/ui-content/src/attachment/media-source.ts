@@ -2,7 +2,10 @@ import type { ContentSource } from "../types.ts";
 import type { FileSource } from "./viewer.tsx";
 
 export type FrameContentOptions = {
-  /** Where the frame loads the file from. Default: the provider's `viewHref`, else `url`. */
+  /**
+   * Where the frame loads the file from. Default: the provider's `viewHref`, else `url`; an object
+   * URL (`blob:`) in `url` comes before `viewHref`.
+   */
   src?: (file: FileSource) => string;
 };
 

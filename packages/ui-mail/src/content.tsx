@@ -1,6 +1,12 @@
 import { type ContentRenderer, isMailFile, rawUrlOf } from "@orz/ui-content";
+import type { FileSource } from "@orz/ui-content/attachment";
 
 export { MAIL_PREVIEW_MAX_BYTES } from "./preview-limit.ts";
+
+export type EmlContentOptions = {
+  /** As `MailMessage`'s: where a browser tab shows a part of the message. */
+  viewHref?: (part: FileSource) => string | undefined;
+};
 
 /**
  * The registry entry for mail messages (`.eml`, `message/rfc822`), drawn as `MailMessage`, its
@@ -14,13 +20,16 @@ export { MAIL_PREVIEW_MAX_BYTES } from "./preview-limit.ts";
  * The view is fetched the first time a message opens, then postal-mime beside the message; when
  * postal-mime's fetch fails the message says so, with a Retry.
  */
-export const emlContent: ContentRenderer = {
-  name: "eml",
-  accepts: (source) =>
-    source.kind === "file" &&
-    !source.deleted &&
-    isMailFile(source) &&
-    (rawUrlOf(source) !== undefined || source.load !== undefined),
-  display: "block",
-  loadComponent: () => import("./content-view.tsx").then((view) => view.Eml),
-};
+export function emlContent(options: EmlContentOptions = {}): ContentRenderer {
+  return {
+    name: "eml",
+    accepts: (source) =>
+      source.kind === "file" &&
+      !source.deleted &&
+      isMailFile(source) &&
+      (rawUrlOf(source) !== undefined || source.load !== undefined),
+    display: "block",
+    loadComponent: () =>
+      import("./content-view.tsx").then((view) => view.emlFile(options)),
+  };
+}

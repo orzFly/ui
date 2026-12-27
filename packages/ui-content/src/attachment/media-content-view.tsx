@@ -41,6 +41,17 @@ import {
 } from "./viewer.tsx";
 
 /**
+ * Where a frame loads the file from. An object URL is the file itself, in this page already, and
+ * `viewHref` then says only where a tab shows it, which may be a page of the app's around it.
+ */
+function useFrameSrc(file: FileSource, options: FrameContentOptions): string {
+  const viewHref = useViewHref(file);
+  return (
+    options.src?.(file) ?? (file.url?.startsWith("blob:") ? file.url : viewHref)
+  );
+}
+
+/**
  * The page in its frame: filling the viewer's pane, or as tall as a card's cut and loaded once
  * scrolled near, since a reader scrolling past never asked for it.
  */
@@ -58,7 +69,7 @@ function HtmlFrame({
   flush: boolean;
   className?: string;
 }) {
-  const viewHref = useViewHref(file);
+  const src = useFrameSrc(file, options);
   return (
     // allow-scripts alone keeps the document on an opaque origin: a file
     // served from the app's own origin with allow-same-origin could run
@@ -69,7 +80,7 @@ function HtmlFrame({
     // allow-scripts: mail never needs a script, and the page measures it.
     <iframe
       data-slot={slotOf("attachment-viewer-page")}
-      src={options.src?.(file) ?? viewHref}
+      src={src}
       sandbox={options.sandbox?.(file) ?? "allow-scripts"}
       title={file.name}
       loading={placement === "document" ? "lazy" : undefined}
@@ -168,7 +179,7 @@ export function htmlFile(options: HtmlContentOptions) {
 export function pdfFile(options: FrameContentOptions) {
   return function PdfFile({ source, className }: ContentProps) {
     const file = fileOf(source);
-    const viewHref = useViewHref(file);
+    const src = useFrameSrc(file, options);
     // Lent the viewer's title bar, it fills the pane edge to edge, the pane
     // being its edge.
     const flush = useContentTitleBar(source) !== undefined;
@@ -176,7 +187,7 @@ export function pdfFile(options: FrameContentOptions) {
       // No sandbox: Chromium's PDF viewer refuses to run in a sandboxed frame.
       <iframe
         data-slot={slotOf("attachment-viewer-pdf")}
-        src={options.src?.(file) ?? viewHref}
+        src={src}
         title={file.name}
         data-content-flush={flush ? "" : undefined}
         className={clsx(partClass("attachment-viewer-pdf"), className)}

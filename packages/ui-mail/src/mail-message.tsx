@@ -2,16 +2,18 @@ import "#base/mail-message.css";
 import "#look/mail-message.css";
 import { LoadFailure } from "@orz/ui/components/load-failure";
 import { slotOf } from "@orz/ui/names";
+import type { FileSource } from "@orz/ui-content/attachment";
 import { clsx } from "clsx";
 import {
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useState,
 } from "react";
 import { loadPostalMime } from "./load-postal-mime.ts";
-import { MailView } from "./mail-view.tsx";
+import { MailPartHref, MailView } from "./mail-view.tsx";
 import { partClass } from "./names.ts";
 import { type MailData, parseMail } from "./parse.ts";
 
@@ -151,6 +153,12 @@ export function MailUnavailable({
 export type MailMessageProps = {
   /** The message as sent. Bytes decode each part in its own charset; a string may garble an 8bit body. */
   raw: MailRaw;
+  /**
+   * Where a browser tab shows a part, as `AttachmentViewerProvider`'s `viewHref`: the list's links
+   * and the viewer's "Open in new tab", in this message and in every message within it. Default,
+   * and where it returns undefined: the part itself, or the download of one no browser shows.
+   */
+  viewHref?: (part: FileSource) => string | undefined;
   className?: string;
 };
 
@@ -159,8 +167,9 @@ export type MailMessageProps = {
  * HTML, and its attachments, which open in a viewer of their own over the message. The HTML runs no
  * script and loads nothing remote.
  */
-export function MailMessage({ raw, className }: MailMessageProps) {
+export function MailMessage({ raw, viewHref, className }: MailMessageProps) {
   const parsed = useParsedMail(raw);
+  const outer = useContext(MailPartHref);
   if (parsed.status === "reading") return <MailReading className={className} />;
   if (parsed.status === "unavailable") {
     return <MailUnavailable parsed={parsed} className={className} />;
@@ -168,5 +177,9 @@ export function MailMessage({ raw, className }: MailMessageProps) {
   if (parsed.status === "error") {
     return <MailError error={parsed.error} className={className} />;
   }
-  return <MailView mail={parsed.mail} className={className} />;
+  return (
+    <MailPartHref value={viewHref ?? outer}>
+      <MailView mail={parsed.mail} className={className} />
+    </MailPartHref>
+  );
 }

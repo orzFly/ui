@@ -1,6 +1,7 @@
-import { ContentRenderers, preloadRenderers } from "@orz/ui-content";
+import { Content, ContentRenderers, preloadRenderers } from "@orz/ui-content";
 import {
   audioContent,
+  type FileSource,
   htmlContent,
   imageContent,
   pdfContent,
@@ -22,7 +23,11 @@ import {
   it,
   vi,
 } from "vitest";
-import { emlContent, MailMessage } from "../src/index.ts";
+import {
+  emlContent,
+  MailMessage,
+  type MailMessageProps,
+} from "../src/index.ts";
 
 const RENDERERS = [
   imageContent(),
@@ -31,7 +36,7 @@ const RENDERERS = [
   pdfContent(),
   videoContent(),
   audioContent(),
-  emlContent,
+  emlContent(),
 ];
 beforeAll(() => preloadRenderers(RENDERERS));
 
@@ -80,10 +85,10 @@ const mail = (parts: Part[], html = "<p>Hello</p>") =>
     "",
   ].join("\r\n");
 
-async function draw(raw: string) {
+async function draw(raw: string, viewHref?: MailMessageProps["viewHref"]) {
   render(
     <ContentRenderers renderers={RENDERERS}>
-      <MailMessage raw={raw} />
+      <MailMessage raw={raw} viewHref={viewHref} />
     </ContentRenderers>,
   );
   await screen.findByRole("article");
@@ -283,5 +288,89 @@ describe("a part's addresses", () => {
       expect(await harm(link.href)).toBeNull();
       expect(await harm(saves.href)).toBeNull();
     }
+  });
+});
+
+describe("viewHref", () => {
+  const viewHref = (part: FileSource) =>
+    part.name.endsWith(".zip")
+      ? undefined
+      : `https://app.example/parts/${part.name}`;
+  const at = (name: string) => `https://app.example/parts/${name}`;
+  const INNER = mail([{ name: "inner.html", type: "text/html" }]);
+  const FORWARD: Part = {
+    name: "fwd.eml",
+    type: "application/octet-stream",
+    body: INNER,
+  };
+  const tabOf = (viewer: HTMLElement) =>
+    within(viewer)
+      .getByRole("link", { name: "Open in new tab" })
+      .getAttribute("href");
+
+  it("says where a part's link and the viewer's new tab go, and not what is shown or saved", async () => {
+    await draw(
+      mail([
+        { name: "report.html", type: "text/html" },
+        { name: "paper.pdf", type: "application/pdf" },
+        { name: "shot.png", type: "image/png" },
+      ]),
+      viewHref,
+    );
+    for (const name of ["report.html", "paper.pdf", "shot.png"]) {
+      const { link, saves } = linksOf(name);
+      expect(link.href).toBe(at(name));
+      expect(blobs.get(saves.href)?.type).toBe("application/octet-stream");
+      fireEvent.click(link);
+      const viewer = await screen.findByRole("dialog");
+      expect(tabOf(viewer)).toBe(at(name));
+      const shown = viewer.querySelector("iframe, img")?.getAttribute("src");
+      expect(blobs.has(shown ?? "")).toBe(true);
+      fireEvent.click(within(viewer).getByRole("button", { name: "Close" }));
+    }
+  });
+
+  it("leaves a part it answers nothing for where it goes by itself", async () => {
+    const parts: Part[] = [
+      { name: "report.html", type: "text/html" },
+      { name: "logs.zip", type: "application/zip" },
+    ];
+    await draw(mail(parts), viewHref);
+    expect(linksOf("report.html").link.href).toBe(at("report.html"));
+    const { link } = linksOf("logs.zip");
+    expect(blobs.get(link.href)?.type).toBe("application/octet-stream");
+  });
+
+  it("holds in a message within the message, drawn by emlContent without one", async () => {
+    await draw(mail([FORWARD]), viewHref);
+    fireEvent.click(linksOf("fwd.eml").link);
+    const viewer = await screen.findByRole("dialog");
+    await within(viewer).findByText("inner.html");
+    expect(linksOf("inner.html", viewer).link.href).toBe(at("inner.html"));
+  });
+
+  it("is emlContent's too, at every depth", async () => {
+    const renderers = [emlContent({ viewHref })];
+    await preloadRenderers(renderers);
+    render(
+      <ContentRenderers renderers={renderers}>
+        <Content
+          source={{
+            kind: "file",
+            name: "outer.eml",
+            mime: "message/rfc822",
+            load: async () => mail([FORWARD]),
+          }}
+          placement="viewer"
+        />
+      </ContentRenderers>,
+    );
+    await screen.findByText("fwd.eml");
+    const { link } = linksOf("fwd.eml");
+    expect(link.href).toBe(at("fwd.eml"));
+    fireEvent.click(link);
+    const viewer = await screen.findByRole("dialog");
+    await within(viewer).findByText("inner.html");
+    expect(linksOf("inner.html", viewer).link.href).toBe(at("inner.html"));
   });
 });

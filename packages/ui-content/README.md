@@ -643,7 +643,8 @@ the outer one, so a surface can page through its own set.
 
 - **`viewHref`** is for an app that serves a separate inline-view URL beside the download URL.
   Anchors, the HTML and PDF frames and "Open in new tab" use it; Download uses the file's
-  `downloadUrl`, else its `url`. When it returns undefined, "Open in new tab" is left out.
+  `downloadUrl`, else its `url`. When it returns undefined, "Open in new tab" is left out. A file
+  whose `url` is an object URL is framed from that, and `viewHref` says only where a tab shows it.
 - **`group`** lets a click on one file page through the set it belongs to, positioned on it. A file
   it returns null for opens alone. Find the file by its `key` where it has one: the copy a document
   holds may come from another address than the list's. The viewer takes two files with one `key`

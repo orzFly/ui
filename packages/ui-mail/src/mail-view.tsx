@@ -15,7 +15,14 @@ import {
   type FileSource,
 } from "@orz/ui-content/attachment";
 import { clsx } from "clsx";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
 import { prepareHtml } from "./html.ts";
 import { HtmlBody, PlainBody } from "./mail-body.tsx";
 import { MailHeader } from "./mail-header.tsx";
@@ -24,6 +31,11 @@ import type { MailData } from "./parse.ts";
 import { useMailFiles } from "./parts.ts";
 
 type Format = "text" | "html";
+
+/** The app's `viewHref` for the parts of a message, and of every message within it. */
+export const MailPartHref = createContext<
+  ((part: FileSource) => string | undefined) | undefined
+>(undefined);
 
 /**
  * A parsed message: header, body and attachments. The plain/HTML switch goes into the title-bar
@@ -45,10 +57,12 @@ export function MailView({
     hasText && hasHtml ? chosen : hasHtml ? "html" : "text";
   const made = useMailFiles(mail.parts);
   const files = made?.items ?? null;
+  const partHref = useContext(MailPartHref);
   const viewHref = useCallback(
     (file: FileSource) =>
-      file.key === undefined ? undefined : made?.tabs.get(file.key),
-    [made],
+      partHref?.(file) ??
+      (file.key === undefined ? undefined : made?.tabs.get(file.key)),
+    [partHref, made],
   );
 
   const html = useMemo(() => {

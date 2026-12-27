@@ -23,7 +23,15 @@ import {
   ContentTextGate,
 } from "@orz/ui-content/attachment";
 import { clsx } from "clsx";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { EmlContentOptions } from "./content.tsx";
 import { loadPostalMime } from "./load-postal-mime.ts";
 import {
   MailError,
@@ -32,7 +40,7 @@ import {
   MailUnavailable,
   useParsedMail,
 } from "./mail-message.tsx";
-import { MailView } from "./mail-view.tsx";
+import { MailPartHref, MailView } from "./mail-view.tsx";
 import { partClass } from "./names.ts";
 import { MAIL_PREVIEW_MAX_BYTES } from "./preview-limit.ts";
 
@@ -335,7 +343,7 @@ function MailViews({
   );
 }
 
-export function Eml(props: ContentRendererProps) {
+function Eml(props: ContentRendererProps) {
   const { source, placement, className, Next } = props;
   const slot = useContentTitleBar(source);
   if (source.kind !== "file") return null;
@@ -357,4 +365,17 @@ export function Eml(props: ContentRendererProps) {
   }
   if (slot === undefined) return <LoadedMail {...props} source={source} />;
   return <MailViews {...props} source={source} slot={slot} />;
+}
+
+/** `emlContent`'s component, for the options it was made with. */
+export function emlFile({ viewHref }: EmlContentOptions) {
+  return function EmlFile(props: ContentRendererProps) {
+    // Within a message, the one that message was given, which may have been `MailMessage`'s.
+    const outer = useContext(MailPartHref);
+    return (
+      <MailPartHref value={outer ?? viewHref}>
+        <Eml {...props} />
+      </MailPartHref>
+    );
+  };
 }

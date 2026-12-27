@@ -17,6 +17,14 @@ const raw = new Uint8Array(await response.arrayBuffer());
 
 <MailMessage raw={raw} />`;
 
+const VIEW_HREF_SNIPPET = `import { MailMessage } from "@orz/ui-mail";
+
+// The app's own page, which reads the part from its rawUrl; the viewer and Download keep to the part.
+<MailMessage
+  raw={raw}
+  viewHref={(part) => \`https://app.example/part#\${part.rawUrl}\`}
+/>`;
+
 /**
  * A mail message from its raw text or bytes: the header, the body as plain text or HTML, and the
  * attachments, which open in a viewer of their own over the message and are drawn by the app's
@@ -26,6 +34,8 @@ const meta = {
   title: "ui-mail/MailMessage",
   component: MailMessage,
   args: { raw: SERIES_EML },
+  argTypes: { viewHref: { control: false } },
+  parameters: { guidelines: "/guidelines/patterns/long-content/" },
   decorators: [withWidth("max-w-3xl"), withRenderers(...ATTACHMENT_RENDERERS)],
 } satisfies Meta<typeof MailMessage>;
 
@@ -43,6 +53,19 @@ export const HtmlOnly: Story = {
 /** A `format=flowed` body wraps at the reader's width; quoted lines are muted. */
 export const Flowed: Story = {
   args: { raw: FLOWED_EML },
+};
+
+/**
+ * Each attachment's link goes to a page of the app's, as the viewer's Open in new tab does: point at
+ * a name for its address. A plain click still opens the viewer on the attachment itself.
+ */
+export const ViewHref: Story = {
+  args: {
+    viewHref: (part) => `https://app.example/part#${part.rawUrl}`,
+  },
+  parameters: {
+    docs: { source: { code: VIEW_HREF_SNIPPET, language: "tsx" } },
+  },
 };
 
 /** Encoded words in the header, and an 8bit iso-8859-1 body read from its bytes. */

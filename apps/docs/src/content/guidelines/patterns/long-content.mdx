@@ -12,6 +12,7 @@ export const meta = {
     "ui-code/PatchView",
     "ui-json/JsonView",
     "ui-markdown/Markdown",
+    "ui-mail/MailMessage",
   ],
 };
 
@@ -132,8 +133,10 @@ the next.
 
 The name names and the commands act. A file with an address of its own has a name that is a
 link to it: a plain click opens the viewer and a modified or middle click follows the link, as a
-row in a file list does. Any other name is plain text, with its whole value in a tooltip. A name
-never downloads; **Download** is its own command.
+row in a file list does. A mail message's attachments are files too, their links to the attachment
+itself; an app with a page of its own for one sends them there with `viewHref`, on `emlContent` or
+`MailMessage`. Any other name is plain text, with its whole value in a tooltip. A name never
+downloads; **Download** is its own command.
 
 The viewer's title bar is the same header one step out, at the next size: the same marker, name and
 order, with **Open in new tab** where ⤢ stands, since the reader is in the viewer already, then a

@@ -35,7 +35,7 @@ const meta = {
           renderers: [
             ["@orz/ui-content/attachment", "imageContent()"],
             ["@orz/ui-code", "patchContent"],
-            ["@orz/ui-mail", "emlContent"],
+            ["@orz/ui-mail", "emlContent()"],
           ],
           uses: [
             ["@orz/ui-content/attachment", "AttachmentViewerProvider"],
@@ -80,7 +80,7 @@ export const EmlFileCard: Story = {
         code: registrationSnippet({
           renderers: [
             ["@orz/ui-content/attachment", "attachmentCard()"],
-            ["@orz/ui-mail", "emlContent"],
+            ["@orz/ui-mail", "emlContent()"],
             ["@orz/ui-code", "codeContent"],
           ],
           uses: [
