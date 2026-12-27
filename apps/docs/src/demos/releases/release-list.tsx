@@ -67,7 +67,13 @@ import {
   TagIcon,
   Undo2Icon,
 } from "lucide-react";
-import { Fragment, type ReactNode, type RefObject, useState } from "react";
+import {
+  Fragment,
+  memo,
+  type ReactNode,
+  type RefObject,
+  useState,
+} from "react";
 import {
   ENVS,
   type Env,
@@ -194,7 +200,7 @@ function Filter({
 }
 
 /** The bar over the list: its filters and commands, or what to do with the selection. */
-export function ReleaseBar({
+export const ReleaseBar = memo(function ReleaseBar({
   rows,
   selection,
   filters,
@@ -325,7 +331,7 @@ export function ReleaseBar({
       </ToolbarButton>
     </SelectionBar>
   );
-}
+});
 
 function RowMenu({
   release,
@@ -394,7 +400,9 @@ const COLUMNS = 8;
 const WIDE = "@max-[40rem]:hidden";
 const NARROW = "@min-[40rem]:hidden";
 
-function ReleaseRow({
+// Each row holds a menu, tooltips and a card, 90 components in all, so it is drawn again only for
+// its own release: a check on one row is the Table's and leaves the others alone.
+const ReleaseRow = memo(function ReleaseRow({
   release,
   open,
   counts,
@@ -499,7 +507,7 @@ function ReleaseRow({
       </TableCell>
     </TableRow>
   );
-}
+});
 
 /** Rows standing in for the releases of a place being fetched, in the header's columns. */
 function SkeletonRows() {
@@ -535,7 +543,11 @@ function SkeletonRows() {
   ));
 }
 
-export function ReleaseTable({
+/**
+ * The list. The console holds the details' plan beside it, so a key typed there or a step of a
+ * slider renders the console, and drew these rows again each time, 2,400 components.
+ */
+export const ReleaseTable = memo(function ReleaseTable({
   rows,
   loading,
   grouping,
@@ -668,4 +680,4 @@ export function ReleaseTable({
       </TableBody>
     </Table>
   );
-}
+});

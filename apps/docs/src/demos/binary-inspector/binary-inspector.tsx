@@ -58,6 +58,7 @@ import {
   Undo2Icon,
 } from "lucide-react";
 import {
+  memo,
   type ReactNode,
   useCallback,
   useEffect,
@@ -65,6 +66,7 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
+import { useStableActions } from "../stable-actions.ts";
 import {
   bytes,
   describeEdits,
@@ -234,9 +236,6 @@ export function BinaryInspector() {
     else open();
   };
 
-  const openSample = (name: string) =>
-    guard(() => setFetching({ name, attempt: 0 }));
-
   // Read where it lies, a slice at a time: nothing is uploaded, and a large file opens at once.
   const openFile = (file: File) =>
     guard(() => {
@@ -250,22 +249,26 @@ export function BinaryInspector() {
       : ({ kind: "reading" } as const);
   const regions =
     structureState.kind === "parsed" ? structureState.structure.regions : [];
-  const path = selection
+  const current = selection
     ? regionPath(
         regions,
         Math.min(selection.anchor, selection.focus),
         Math.max(selection.anchor, selection.focus),
-      )
-    : [];
+      ).at(-1)?.id
+    : undefined;
 
-  const pick = (region: Region) => {
-    setSelection({
-      anchor: region.offset,
-      focus: region.offset + Math.max(region.length, 1) - 1,
-      pane: "hex",
-    });
-    editor.current?.scrollToOffset(region.offset, "start");
-  };
+  const { openSample, pick } = useStableActions({
+    openSample: (name: string) =>
+      guard(() => setFetching({ name, attempt: 0 })),
+    pick: (region: Region) => {
+      setSelection({
+        anchor: region.offset,
+        focus: region.offset + Math.max(region.length, 1) - 1,
+        pane: "hex",
+      });
+      editor.current?.scrollToOffset(region.offset, "start");
+    },
+  });
 
   const revert = () => {
     if (!opened) return;
@@ -364,7 +367,7 @@ export function BinaryInspector() {
                   {doc && !fetching && (
                     <StructureList
                       state={structureState}
-                      path={path}
+                      current={current}
                       onPick={pick}
                     />
                   )}
@@ -382,7 +385,7 @@ export function BinaryInspector() {
                 {doc && !fetching && (
                   <StructureSelect
                     state={structureState}
-                    path={path}
+                    current={current}
                     onPick={pick}
                     className="w-full"
                   />
@@ -513,7 +516,9 @@ export function BinaryInspector() {
 /** Stands in for a document before the first file arrives, so the hook's call stays unconditional. */
 const PLACEHOLDER = createHexDocument(bytesSource(new Uint8Array()));
 
-function FilePicker({
+// Beside the bytes, whose caret renders the page at every key: a closed Select draws its items all
+// the same, fifty components a time.
+const FilePicker = memo(function FilePicker({
   name,
   onSample,
 }: {
@@ -545,4 +550,4 @@ function FilePicker({
       </FileDropTrigger>
     </div>
   );
-}
+});

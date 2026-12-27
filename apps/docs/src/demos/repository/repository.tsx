@@ -78,7 +78,7 @@ import {
   SearchXIcon,
   Trash2Icon,
 } from "lucide-react";
-import { type MouseEvent, useMemo, useState } from "react";
+import { type MouseEvent, memo, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ClientOnly } from "../../hydrated.tsx";
 import { hrefOf as pageHref } from "../../routes.ts";
@@ -505,7 +505,8 @@ export function Repository() {
 }
 
 /** The file or folder at `path`: a bar with where it is, and what it holds. */
-function Place({
+// The filter beside it renders the page at every key.
+const Place = memo(function Place({
   path,
   nodes,
   rowStatus,
@@ -594,7 +595,7 @@ function Place({
       </Pane>
     </>
   );
-}
+});
 
 /**
  * An image's change: the committed version beside the one on disk, and both

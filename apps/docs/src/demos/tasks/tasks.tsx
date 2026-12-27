@@ -49,6 +49,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { toast } from "sonner";
+import { useStableActions } from "../stable-actions.ts";
 import {
   boardColumns,
   changeTasks,
@@ -167,7 +168,7 @@ export function Tasks() {
     [search],
   );
   const paged = usePagedAppend<Page>(String(search.n));
-  const pages = [first, ...paged.pages];
+  const pages = useMemo(() => [first, ...paged.pages], [first, paged.pages]);
   const next = pages.at(-1)?.next ?? null;
   const loaded = pages.reduce((sum, page) => sum + page.ids.length, 0);
   const focusRequested = useRef(false);
@@ -177,20 +178,32 @@ export function Tasks() {
     paged.append(() => fetchTasks(search.tasks, search.filters, next));
   };
   // A task that no longer matches leaves the list at once; Undo brings it back to its place.
-  const rows = pages
-    .flatMap((page) => page.ids)
-    .map((id) => tasks.find((task) => task.id === id))
-    .filter(
-      (task): task is Task => task !== undefined && matches(task, filters),
-    );
+  const rows = useMemo(
+    () =>
+      pages
+        .flatMap((page) => page.ids)
+        .map((id) => tasks.find((task) => task.id === id))
+        .filter(
+          (task): task is Task => task !== undefined && matches(task, filters),
+        ),
+    [pages, tasks, filters],
+  );
   // The board holds every match at once, read from the tasks as they stand: a task whose status
   // changes moves to its column there and then.
-  const columns = view === "board" ? boardColumns(tasks, filters) : [];
-  const boardTasks = columns.flatMap((column) => column.tasks);
+  const columns = useMemo(
+    () => (view === "board" ? boardColumns(tasks, filters) : []),
+    [view, tasks, filters],
+  );
+  const boardTasks = useMemo(
+    () => columns.flatMap((column) => column.tasks),
+    [columns],
+  );
   const onBoard = boardTasks.length;
   const shown = view === "board" ? boardTasks : rows;
   // A task that leaves the list or the board leaves the selection with it.
-  const selection = useSelection(shown.map((task) => task.id));
+  const selection = useSelection(
+    useMemo(() => shown.map((task) => task.id), [shown]),
+  );
 
   // A change can take the element that had the focus with it: the row, the row's menu, the bar's
   // buttons, the confirm that asked. The focus goes to the row now in the first changed one's
@@ -305,7 +318,7 @@ export function Tasks() {
     toast(`Deleted ${tasksNamed(deleting)}`);
   };
 
-  const actions: RowActions = {
+  const actions = useStableActions<RowActions>({
     onOpen: openTask,
     onClose: close,
     onReopen: reopen,
@@ -313,7 +326,7 @@ export function Tasks() {
     onCopyLink: copyLink,
     onDelete: askDelete,
     onShowTheirs: (login) => filter({ assignee: login }),
-  };
+  });
 
   const task =
     openId === null ? undefined : tasks.find((each) => each.id === openId);

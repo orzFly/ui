@@ -31,6 +31,7 @@ import { clsx } from "clsx";
 import {
   type ReactNode,
   type RefObject,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -40,6 +41,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { ClientOnly } from "../../hydrated.tsx";
+import { useStableActions } from "../stable-actions.ts";
 import {
   DEFAULT_FILTERS,
   ENV_COLORS,
@@ -217,9 +219,11 @@ export function Releases({
   const searchKey = JSON.stringify([place.view, place.q, filters]);
   const paged = usePagedAppend<number>(searchKey);
   const shown = PAGE + paged.pages.reduce((sum, n) => sum + n, 0);
-  const rows = matching.slice(0, shown);
+  const rows = useMemo(() => matching.slice(0, shown), [matching, shown]);
   const focusRequested = useRef(false);
-  const selection = useSelection(rows.map((row) => row.id));
+  const selection = useSelection(
+    useMemo(() => rows.map((row) => row.id), [rows]),
+  );
   const clearSelection = selection.clear;
 
   // A new place or search is a new list: what was picked in the last one is let go, and the
@@ -242,10 +246,13 @@ export function Releases({
   // once the page is hydrated, or Back to one.
   useEffect(() => setPhoneOpen(place.release !== undefined), [place.release]);
 
-  const counts: Record<string, number> = {};
-  for (const each of releases) {
-    counts[each.author] = (counts[each.author] ?? 0) + 1;
-  }
+  const counts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const each of releases) {
+      counts[each.author] = (counts[each.author] ?? 0) + 1;
+    }
+    return counts;
+  }, [releases]);
 
   const release =
     releases.find((each) => each.id === (place.release ?? FIRST_OPEN)) ??
@@ -267,9 +274,8 @@ export function Releases({
     else next();
   };
 
-  const navigation: Navigation = {
-    place,
-    hrefOf,
+  const { open } = useStableActions({
+    /** Goes to a place, asking first when the open release's plan has unsaved edits. */
     open: (to: Place) => {
       const move = () => {
         if (release && to.release !== place.release) setDraft(null);
@@ -282,7 +288,11 @@ export function Releases({
       if (hrefOf(to) === hrefOf(place)) move();
       else guard(move);
     },
-  };
+  });
+  const navigation = useMemo(
+    (): Navigation => ({ place, hrefOf, open }),
+    [place, hrefOf, open],
+  );
   const openRelease = (id: string) =>
     navigation.open({ ...place, section: "releases", release: id });
 
@@ -318,7 +328,10 @@ export function Releases({
     });
   };
 
-  const nextOf = (each: Release) => nextEnv(each.env, order);
+  const nextOf = useCallback(
+    (each: Release) => nextEnv(each.env, order),
+    [order],
+  );
 
   /** Moves the traffic back to the releases before these: done at once, and Undo moves it again. */
   const rollBack = (ids: readonly string[]) =>
@@ -376,9 +389,8 @@ export function Releases({
     );
   };
 
-  const listActions: ListActions = {
+  const onList = useStableActions<Omit<ListActions, "nextOf">>({
     onOpen: openRelease,
-    nextOf,
     onPromote: promote,
     onRedeploy: (id) =>
       change(
@@ -413,7 +425,57 @@ export function Releases({
       ),
     onDeploy: (env) => deploy(env),
     onSchedule: () => setScheduling(true),
-  };
+  });
+  const listActions = useMemo(
+    (): ListActions => ({ ...onList, nextOf }),
+    [onList, nextOf],
+  );
+  const {
+    onFilter,
+    onServices,
+    onShowAll,
+    onLoadMore,
+    onMenu,
+    onSettings,
+    onShortcuts,
+  } = useStableActions({
+    onMenu: () => setMenu(true),
+    onSettings: () => setSettings(true),
+    onShortcuts: () => setShortcuts(true),
+    onFilter: filter,
+    onServices: (services: Filters["services"]) => filter({ services }),
+    onShowAll: () => {
+      setFilters(DEFAULT_FILTERS);
+      selection.clear();
+    },
+    onLoadMore: () => {
+      focusRequested.current = true;
+      paged.append(
+        () =>
+          new Promise<number>((resolve) =>
+            setTimeout(() => resolve(PAGE), 600),
+          ),
+      );
+    },
+  });
+  const clear = useMemo(
+    () => ({
+      to: { ...place, view: "all" as const, q: "" },
+      onShow: onShowAll,
+    }),
+    [place, onShowAll],
+  );
+  const left = matching.length - rows.length;
+  const more = useMemo(
+    () => ({
+      left,
+      pending: paged.pending,
+      error: paged.error,
+      focusRequested,
+      onLoadMore,
+    }),
+    [left, paged.pending, paged.error, onLoadMore],
+  );
 
   const retry = () => {
     if (release?.status !== "failed") return;
@@ -520,7 +582,7 @@ export function Releases({
     <Sidebar
       releases={releases}
       services={filters.services}
-      onServices={(services) => filter({ services })}
+      onServices={onServices}
       envColors={envColors}
     />
   );
@@ -559,9 +621,9 @@ export function Releases({
                     incidents={openIncidents(INCIDENTS).length}
                     defaultEnv={defaultEnv}
                     onDefaultEnv={setDefaultEnv}
-                    onMenu={() => setMenu(true)}
-                    onSettings={() => setSettings(true)}
-                    onShortcuts={() => setShortcuts(true)}
+                    onMenu={onMenu}
+                    onSettings={onSettings}
+                    onShortcuts={onShortcuts}
                     sidebar={embedded ? ownWide : undefined}
                     className="col-span-full"
                   />
@@ -589,7 +651,7 @@ export function Releases({
                             rows={rows}
                             selection={selection}
                             filters={filters}
-                            onFilter={filter}
+                            onFilter={onFilter}
                             grouping={grouping}
                             onGrouping={setGrouping}
                             live={live}
@@ -606,28 +668,8 @@ export function Releases({
                               openId={release?.id ?? null}
                               counts={counts}
                               actions={listActions}
-                              clear={{
-                                to: { ...place, view: "all", q: "" },
-                                onShow: () => {
-                                  setFilters(DEFAULT_FILTERS);
-                                  selection.clear();
-                                },
-                              }}
-                              more={{
-                                left: matching.length - rows.length,
-                                pending: paged.pending,
-                                error: paged.error,
-                                focusRequested,
-                                onLoadMore: () => {
-                                  focusRequested.current = true;
-                                  paged.append(
-                                    () =>
-                                      new Promise<number>((resolve) =>
-                                        setTimeout(() => resolve(PAGE), 600),
-                                      ),
-                                  );
-                                },
-                              }}
+                              clear={clear}
+                              more={more}
                             />
                           </div>
                         </section>

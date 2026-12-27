@@ -34,7 +34,7 @@ import {
   SearchIcon,
   SettingsIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { memo, useState } from "react";
 import {
   ENVS,
   type Env,
@@ -182,7 +182,7 @@ function Notifications({ releases }: { releases: readonly Release[] }) {
  * The console's bar: its sections as a line of tabs laid on the bar's rule, the search and the
  * account at the end.
  */
-export function TopBar({
+export const TopBar = memo(function TopBar({
   releases,
   incidents,
   defaultEnv,
@@ -303,4 +303,4 @@ export function TopBar({
       </header>
     </Masthead>
   );
-}
+});

@@ -41,7 +41,7 @@ import {
   Trash2Icon,
   UserIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { isOpen, labelColor, taskKey } from "./board.ts";
 import { taskHref } from "./location.ts";
 import { Assignee, StatusDot } from "./parts.tsx";
@@ -151,6 +151,92 @@ export function RowMenu({
  * well, so the details open from the keyboard and in a new tab. A drag down the boxes ticks
  * every row it crosses, as the table's selection does.
  */
+// Each row holds a menu, tooltips and a card, so it is drawn again only for a change to its own
+// task: a key in the search, a check or the details drew all of them again.
+const TaskRow = memo(function TaskRow({
+  task,
+  open,
+  openCount,
+  actions,
+}: {
+  task: Task;
+  /** The details show it. */
+  open: boolean;
+  /** The assignee's open tasks, for the hover card. */
+  openCount: number;
+  actions: RowActions;
+}) {
+  const key = taskKey(task.id);
+  return (
+    <TableRow
+      value={task.id}
+      data-task={task.id}
+      aria-current={open ? "true" : undefined}
+      onClick={(event) => {
+        const target = event.target as Element;
+        // Menus and cards portal out of the row; React still bubbles their clicks here.
+        if (!event.currentTarget.contains(target)) return;
+        if (target.closest("a, button, [role=checkbox]")) return;
+        actions.onOpen(task.id);
+      }}
+      className="cursor-default"
+    >
+      <TableCell>
+        <TableRowSelect aria-label={`Select ${key}`} />
+      </TableCell>
+      <TableCell className="font-mono text-muted-foreground text-ui-sm max-sm:hidden">
+        {key}
+      </TableCell>
+      <TableCell className="max-w-0 max-sm:py-1.5">
+        <TableRowLink
+          href={taskHref(task.id)}
+          onClick={(event) => {
+            if (!isPlainClick(event)) return;
+            event.preventDefault();
+            actions.onOpen(task.id);
+          }}
+          className={clsx(
+            "block truncate touch:overflow-x-clip touch:overflow-y-visible",
+            !isOpen(task) &&
+              "text-muted-foreground line-through hover:[text-decoration-line:underline_line-through] focus-visible:[text-decoration-line:underline_line-through]",
+          )}
+        >
+          {task.title}
+        </TableRowLink>
+        {/* What the hidden columns held, on a screen too narrow for them. */}
+        <span className="mt-0.5 flex items-center gap-2 text-muted-foreground text-ui-sm sm:hidden">
+          <span className="font-mono">{key}</span>
+          <StatusDot status={task.status} />
+        </span>
+      </TableCell>
+      <TableCell className="max-sm:hidden">
+        <StatusDot status={task.status} />
+      </TableCell>
+      <TableCell className="max-md:hidden">
+        <Assignee
+          login={task.assignee}
+          openCount={openCount}
+          onShowTheirs={() =>
+            task.assignee && actions.onShowTheirs(task.assignee)
+          }
+        />
+      </TableCell>
+      <TableCell className="max-lg:hidden">
+        <span className="flex gap-1">
+          {task.labels.map((label) => (
+            <Badge key={label} variant="marker" color={labelColor(label)}>
+              {label}
+            </Badge>
+          ))}
+        </span>
+      </TableCell>
+      <TableCell className="pr-2 text-right">
+        <RowMenu task={task} actions={actions} />
+      </TableCell>
+    </TableRow>
+  );
+});
+
 export function TaskTable({
   tasks,
   selection,
@@ -190,84 +276,15 @@ export function TaskTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {tasks.map((task) => {
-          const key = taskKey(task.id);
-          return (
-            <TableRow
-              key={task.id}
-              value={task.id}
-              data-task={task.id}
-              aria-current={task.id === openId ? "true" : undefined}
-              onClick={(event) => {
-                const target = event.target as Element;
-                // Menus and cards portal out of the row; React still bubbles their clicks here.
-                if (!event.currentTarget.contains(target)) return;
-                if (target.closest("a, button, [role=checkbox]")) return;
-                actions.onOpen(task.id);
-              }}
-              className="cursor-default"
-            >
-              <TableCell>
-                <TableRowSelect aria-label={`Select ${key}`} />
-              </TableCell>
-              <TableCell className="font-mono text-muted-foreground text-ui-sm max-sm:hidden">
-                {key}
-              </TableCell>
-              <TableCell className="max-w-0 max-sm:py-1.5">
-                <TableRowLink
-                  href={taskHref(task.id)}
-                  onClick={(event) => {
-                    if (!isPlainClick(event)) return;
-                    event.preventDefault();
-                    actions.onOpen(task.id);
-                  }}
-                  className={clsx(
-                    "block truncate touch:overflow-x-clip touch:overflow-y-visible",
-                    !isOpen(task) &&
-                      "text-muted-foreground line-through hover:[text-decoration-line:underline_line-through] focus-visible:[text-decoration-line:underline_line-through]",
-                  )}
-                >
-                  {task.title}
-                </TableRowLink>
-                {/* What the hidden columns held, on a screen too narrow for them. */}
-                <span className="mt-0.5 flex items-center gap-2 text-muted-foreground text-ui-sm sm:hidden">
-                  <span className="font-mono">{key}</span>
-                  <StatusDot status={task.status} />
-                </span>
-              </TableCell>
-              <TableCell className="max-sm:hidden">
-                <StatusDot status={task.status} />
-              </TableCell>
-              <TableCell className="max-md:hidden">
-                <Assignee
-                  login={task.assignee}
-                  openCount={
-                    task.assignee ? (openCounts[task.assignee] ?? 0) : 0
-                  }
-                  onShowTheirs={() =>
-                    task.assignee && actions.onShowTheirs(task.assignee)
-                  }
-                />
-              </TableCell>
-              <TableCell className="max-lg:hidden">
-                <span className="flex gap-1">
-                  {task.labels.map((label) => (
-                    <Badge
-                      key={label}
-                      variant="marker"
-                      color={labelColor(label)}
-                    >
-                      {label}
-                    </Badge>
-                  ))}
-                </span>
-              </TableCell>
-              <TableCell className="pr-2 text-right">
-                <RowMenu task={task} actions={actions} />
-              </TableCell>
-            </TableRow>
-          );
-        })}
+        {tasks.map((task) => (
+          <TaskRow
+            key={task.id}
+            task={task}
+            open={task.id === openId}
+            openCount={task.assignee ? (openCounts[task.assignee] ?? 0) : 0}
+            actions={actions}
+          />
+        ))}
         {footer && (
           <TableRow className="hover:bg-transparent">
             <TableCell colSpan={7} className="p-3">

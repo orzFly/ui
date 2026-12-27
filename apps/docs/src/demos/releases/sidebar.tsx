@@ -19,7 +19,7 @@ import {
   RefreshCwIcon,
   UserIcon,
 } from "lucide-react";
-import { useId } from "react";
+import { memo, useId } from "react";
 import {
   ENVS,
   type Env,
@@ -40,7 +40,7 @@ const SAVED: { view: View; title: string; Icon: LucideIcon }[] = [
 ];
 
 /** The environments, the team's saved views and the services: where the list narrows from. */
-export function Sidebar({
+export const Sidebar = memo(function Sidebar({
   releases,
   services,
   onServices,
@@ -134,4 +134,4 @@ export function Sidebar({
       </fieldset>
     </div>
   );
-}
+});

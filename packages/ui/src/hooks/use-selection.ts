@@ -157,16 +157,31 @@ export function useSelection<K>(
 
   const isSelected = useCallback((key: K) => live.has(key), [live]);
 
-  return {
-    keys,
-    selected,
-    isSelected,
-    toggle,
-    toggleAll,
-    toggleGroup,
-    groupState,
-    paint,
-    clear,
-    state: stateOf(selected.length, keys.length),
-  };
+  // One object for as long as the list and what is picked in it stay, so a Table given it, and
+  // the rows that read it, can be left alone by a render of the page around them.
+  return useMemo(
+    () => ({
+      keys,
+      selected,
+      isSelected,
+      toggle,
+      toggleAll,
+      toggleGroup,
+      groupState,
+      paint,
+      clear,
+      state: stateOf(selected.length, keys.length),
+    }),
+    [
+      keys,
+      selected,
+      isSelected,
+      toggle,
+      toggleAll,
+      toggleGroup,
+      groupState,
+      paint,
+      clear,
+    ],
+  );
 }

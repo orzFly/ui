@@ -9,6 +9,7 @@ import { Skeleton } from "@orz/ui/components/skeleton";
 import { Tree, TreeCount, TreeItem, TreeLabel } from "@orz/ui/components/tree";
 import { formatOffset } from "@orz/ui-hex";
 import { clsx } from "clsx";
+import { memo } from "react";
 import { flatten, type Region, type Structure } from "./structure.ts";
 
 /** What the structure panel knows about the open file. */
@@ -22,14 +23,14 @@ export type StructureState =
  * when the caret moves into it, and stays open until the reader closes it; a click on a region
  * selects its bytes.
  */
-export function StructureList({
+export const StructureList = memo(function StructureList({
   state,
-  path,
+  current,
   onPick,
 }: {
   state: StructureState;
-  /** The regions around the caret, outermost first. */
-  path: readonly Region[];
+  /** The innermost region around the caret, by its id. */
+  current: string | undefined;
   onPick: (region: Region) => void;
 }) {
   if (state.kind === "reading") {
@@ -54,7 +55,7 @@ export function StructureList({
     <Tree
       aria-label={structure.format}
       items={structure.regions}
-      current={path.at(-1)?.id}
+      current={current}
       currentToken="location"
     >
       {(region) => (
@@ -74,17 +75,17 @@ export function StructureList({
       )}
     </Tree>
   );
-}
+});
 
 /** The same regions on a phone: one `Select` above the bytes, every field at once, indented. */
-export function StructureSelect({
+export const StructureSelect = memo(function StructureSelect({
   state,
-  path,
+  current,
   onPick,
   className,
 }: {
   state: StructureState;
-  path: readonly Region[];
+  current: string | undefined;
   onPick: (region: Region) => void;
   className?: string;
 }) {
@@ -92,7 +93,7 @@ export function StructureSelect({
   const items = flatten(state.structure.regions);
   return (
     <Select
-      value={path.at(-1)?.id ?? ""}
+      value={current ?? ""}
       onValueChange={(id) => {
         const hit = items.find(({ region }) => region.id === id);
         if (hit) onPick(hit.region);
@@ -118,4 +119,4 @@ export function StructureSelect({
       </SelectContent>
     </Select>
   );
-}
+});

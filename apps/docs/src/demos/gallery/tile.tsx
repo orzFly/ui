@@ -20,6 +20,7 @@ import {
   type RefObject,
   useContext,
   useId,
+  useMemo,
   useRef,
 } from "react";
 import { ClientOnly } from "../../hydrated.tsx";
@@ -109,14 +110,20 @@ export function TileFrame({ tile, query }: { tile: Tile; query: string }) {
   const ref = useRef<HTMLElement>(null);
   const slot = useContentTitleBarSlot();
   const fit = tile.fit ?? "center";
-  const body = tile.client ? (
-    <ClientOnly fallback={<Fallback />}>
-      <Nearing tile={ref}>
+  // The same element at every key of the filter, which only marks the name: a tile's body is a
+  // component's whole demo.
+  const body = useMemo(
+    () =>
+      tile.client ? (
+        <ClientOnly fallback={<Fallback />}>
+          <Nearing tile={ref}>
+            <tile.Body slot={slot} />
+          </Nearing>
+        </ClientOnly>
+      ) : (
         <tile.Body slot={slot} />
-      </Nearing>
-    </ClientOnly>
-  ) : (
-    <tile.Body slot={slot} />
+      ),
+    [tile, slot],
   );
   return (
     <Frame
