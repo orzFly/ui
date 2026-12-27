@@ -2,7 +2,7 @@
   "name": "@orz/ui-code",
   "version": "0.1.2",
   "description": "Highlighted code, diffs and a word differ",
-  "license": "BSD-3-Clause",
+  "license": "BSD-3-Clause AND Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/orzFly/ui.git",
@@ -108,6 +108,8 @@
   },
   "files": [
     "dist",
+    "NOTICE",
+    "LICENSE-Apache-2.0",
     "styles.css"
   ],
   "publishConfig": {

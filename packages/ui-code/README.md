@@ -435,3 +435,8 @@ options === null ? null : (
   naming the file.
 - A highlight that fails in the background leaves the plain text up, with no warning: pierre 1.6
   only logs those itself.
+
+## Licence
+
+BSD-3-Clause, but for a function adapted from `@pierre/diffs`, which is Apache-2.0: `NOTICE` names it
+and says what was changed, and `LICENSE-Apache-2.0` is its licence.

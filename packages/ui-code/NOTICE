@@ -1,0 +1,15 @@
+@orz/ui-code
+
+The parts a change is drawn in (src/change-rows.ts, `partsOf` and `likeness`)
+are adapted from @pierre/diffs 1.7.2, src/utils/realignChangeContent.ts,
+`realignChangeBlock` and `lineSimilarity`,
+https://github.com/pierrecomputer/pierre/tree/main/packages/diffs, licensed
+under the Apache License, Version 2.0 (LICENSE-Apache-2.0 in this package):
+
+    Copyright 2025 Pierre Computer Company
+
+They were modified: they read the lines a change removed and added rather than
+pierre's own record of a parsed diff, give back how many lines each part has
+rather than new blocks of that record, treat whichever side is longer alike,
+and are written over in this package's words. The two bounds, how many pairs
+are looked at and how much alike a pair has to gain, are pierre's.

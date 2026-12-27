@@ -1,4 +1,6 @@
-// The rows of a change, what went over what came, as pierre orders them.
+// The rows of a change, what went over what came, as pierre orders them. `partsOf` and `likeness` are
+// adapted from @pierre/diffs 1.7.2, Copyright 2025 Pierre Computer Company, Apache-2.0; see this
+// package's NOTICE for what was modified.
 import type { OutlineRow } from "./patch-outline.ts";
 
 export interface ChangedLine {
