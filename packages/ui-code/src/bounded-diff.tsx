@@ -68,7 +68,8 @@ export function wholeFileDiff(
       write("+", after.slice(head, head + added)),
       write(" ", trail),
     ].join(""),
-    { oldFile, newFile },
+    // Else pierre may set some of the new lines over the old ones.
+    { oldFile, newFile, disableLineMatching: true },
   );
 }
 

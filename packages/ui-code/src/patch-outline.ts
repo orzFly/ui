@@ -2,6 +2,7 @@
 // chunk that arrives after the page has been drawn, and never on a server; what stands in for the
 // drawn diffs until then has to be as tall as they are, row for row. The reading is pierre's,
 // strict as `parsePatch` asks it to be: `patch-outline.test.ts` holds the two together.
+import { type ChangedLine, putChange } from "./change-rows.ts";
 
 export type OutlineRow =
   | {
@@ -9,6 +10,8 @@ export type OutlineRow =
       /** The line's number on the side the row is numbered by: the new one, or a deletion's old. */
       number: number;
       text: string;
+      /** It starts a change of its own right under another, whose lines it is not set beside. */
+      apart?: true;
     }
   /** Lines between two hunks, or before the first, that the patch leaves out. */
   | { kind: "gap"; lines: number }
@@ -162,11 +165,16 @@ function hunksOf(
     end = newEnd;
     lastLine = Math.max(oldEnd, newEnd);
     let last: "context" | "addition" | "deletion" | undefined;
+    let removed: ChangedLine[] = [];
+    let added: ChangedLine[] = [];
+    // The sides said to end in no newline: said of the hunk, wherever in it the line stands.
+    const open = { removed: false, added: false };
     for (i++; i < lines.length && !lines[i].startsWith("@@ "); i++) {
       const line = lines[i];
       const full = old >= oldEnd && next >= newEnd;
       if (line[0] === "\\") {
-        if (last !== undefined) rows.push({ kind: "no-newline", of: last });
+        if (last !== undefined && last !== "addition") open.removed = true;
+        if (last !== undefined && last !== "deletion") open.added = true;
         continue;
       }
       const body = line[0] === " " || line[0] === "+" || line[0] === "-";
@@ -188,13 +196,16 @@ function hunksOf(
         last = "addition";
         plus++;
         next++;
-        rows.push({ kind: last, number: next, text });
+        added.push({ number: next, text });
       } else if (line[0] === "-") {
         last = "deletion";
         minus++;
         old++;
-        rows.push({ kind: last, number: old, text });
+        removed.push({ number: old, text });
       } else {
+        putChange(rows, removed, added);
+        removed = [];
+        added = [];
         last = "context";
         old++;
         next++;
@@ -203,6 +214,9 @@ function hunksOf(
       if (old > oldEnd || next > newEnd) return null;
     }
     if (old !== oldEnd || next !== newEnd) return null;
+    if (last !== "context") putChange(rows, removed, added, { open });
+    else if (open.removed || open.added)
+      rows.push({ kind: "no-newline", of: "context" });
   }
   return { rows, plus, minus, last: lastLine };
 }

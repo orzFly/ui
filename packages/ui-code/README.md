@@ -395,9 +395,9 @@ A pierre component imported straight from `@pierre/diffs/react` (to take annotat
   to a new pierre instance, which takes what the old one left there for its own drawing: before
   the highlighter loads, an empty `<pre>` when there is no file header, so nothing is ever drawn.
 - `PIERRE_DIFF_CSS` in `unsafeCSS`, before any of your own: what no stylesheet outside pierre's
-  shadow root can draw: a changed word's underline under a contrast theme, and what pierre fades past
-  reading, a renamed file's old name among it, in an ink that reads. `LazyMultiFileDiff` adds it by
-  itself.
+  shadow root can draw: a changed word's underline under a contrast theme, what pierre fades past
+  reading, a renamed file's old name among it, in an ink that reads, and "No newline at end of file"
+  wrapped where the code is. `LazyMultiFileDiff` adds it by itself.
 
 ```tsx
 import {

@@ -1,70 +1,74 @@
 // @vitest-environment node
-import { DiffRowCursor, parseDiffFromFile, processFile } from "@pierre/diffs";
+import { parseDiffFromFile, processFile } from "@pierre/diffs";
 import { describe, expect, it } from "vitest";
-import { wholeFileDiff } from "../src/bounded-diff.tsx";
-import { compare, outlineDiff, splitRows } from "../src/diff-outline.ts";
+import { DIFF_LIBRARY, wholeFileDiff } from "../src/bounded-diff.tsx";
+import { compare, outlineDiff } from "../src/diff-outline.ts";
 import { MAX_EDITS } from "../src/edit-path.ts";
+import {
+  dice,
+  outlinedRows,
+  pierreRows,
+  randomCode,
+  randomEdit,
+} from "./pierre-rows.ts";
+
+type Options = NonNullable<Parameters<typeof outlineDiff>[3]>;
 
 const lines = (count: number, word = "line") =>
   Array.from({ length: count }, (_, i) => `${word} ${i + 1}\n`);
 const text = (...parts: (string | string[])[]) => parts.flat().join("");
 
-/** What pierre walks for a diff, a row each: its number and text on each side, a gap, a missing newline. */
+/** What pierre walks for a diff of two texts, compared as the block has it compare them. */
 function pierre(
   before: string | null,
   after: string | null,
   diffStyle: "unified" | "split",
-  { whole = false, context }: { whole?: boolean; context?: number } = {},
+  { whole = false, ...parsing }: Options = {},
 ) {
   const file = (contents: string | null) =>
     contents === null ? null : { name: "a.txt", contents };
   const [oldFile, newFile] = [file(before), file(after)];
   const far = compare(before, after).far && oldFile && newFile;
   const diff = far
-    ? wholeFileDiff({ processFile }, oldFile, newFile, context)
+    ? wholeFileDiff({ processFile }, oldFile, newFile, parsing.context)
     : parseDiffFromFile(oldFile as never, newFile as never, {
-        preferredDiffLib: "@pierre/patches",
-        ...(context === undefined ? {} : { context }),
+        ...DIFF_LIBRARY,
+        ...parsing,
       });
   if (diff === undefined) throw new Error("no diff");
-  const cursor = new DiffRowCursor({
-    diff,
-    diffStyle,
-    expandedHunks: whole ? true : undefined,
-  });
-  const read = (line: string) => line.replace(/\r?\n$/, "");
-  const out: unknown[] = [];
-  while (cursor.next()) {
-    if (cursor.collapsedBefore > 0) out.push(["gap", cursor.collapsedBefore]);
-    const old = cursor.hasDeletion && [
-      cursor.deletionLineNumber,
-      read(diff.deletionLines[cursor.deletionLineIndex]),
-    ];
-    const next = cursor.hasAddition && [
-      cursor.additionLineNumber,
-      read(diff.additionLines[cursor.additionLineIndex]),
-    ];
-    const context = cursor.type.startsWith("context");
-    if (diffStyle === "unified") out.push(context ? next : old || next);
-    else out.push([old || null, next || null]);
-    const open = [
-      cursor.hasDeletion && cursor.deletionNoEOFCR,
-      cursor.hasAddition && cursor.additionNoEOFCR,
-    ];
-    if (open[0] || open[1])
-      out.push(diffStyle === "unified" ? "open" : ["open", ...open]);
-    if (cursor.collapsedAfter > 0) out.push(["gap", cursor.collapsedAfter]);
-  }
-  return out;
+  return pierreRows(diff, diffStyle, whole);
 }
 
 const ours = (
   before: string | null,
   after: string | null,
-  options: { whole?: boolean; context?: number } = {},
+  options: Options = {},
 ) =>
-  outlineDiff(before ?? "", after ?? "", compare(before, after).path, options)
-    .rows;
+  outlineDiff(before ?? "", after ?? "", compare(before, after), options).rows;
+
+/** A change whose longer side has a line that belongs with none of the other's before those that do. */
+const RETRIED = [
+  text(
+    "export async function fetchTask(id) {\n",
+    "  const response = await fetch(url(id), { headers });\n",
+    "  if (!response.ok) {\n",
+    "    throw new Error(response.statusText);\n",
+    "  }\n",
+    "  return parse(await response.json());\n",
+    "}\n",
+  ),
+  text(
+    "export async function fetchTask(id) {\n",
+    "  return retryOnce(async () => {\n",
+    "    const response = await fetch(url(id), { headers, signal });\n",
+    "    if (!response.ok) {\n",
+    "      throw new HttpError(response.statusText);\n",
+    "    }\n",
+    "    return parse(await response.json(), id);\n",
+    "  });\n",
+    "}\n",
+  ),
+] as const;
 
 const PAIRS: Record<string, [string | null, string | null]> = {
   "a line changed": [
@@ -102,12 +106,31 @@ const PAIRS: Record<string, [string | null, string | null]> = {
   "no newline after a line that stays": ["a\nb", "x\nb"],
   "no newline after the shorter side": ["a\nb", "a\nb1\nb2\nb3"],
   "CRLF lines": ["a\r\nb\r\n", "a\r\nc\r\n"],
+  "a line put over those it goes round": [RETRIED[0], RETRIED[1]],
+  "a line taken from over them": [RETRIED[1], RETRIED[0]],
+  "no newline at the end, and lines put over the last": [
+    "a\nconst value = first;",
+    "a\nimport x;\nconst value = second;",
+  ],
+  "no newline at the end, and lines put under the last": [
+    "a\nconst value = first;",
+    "a\nimport x;\nconst value = second;\nlast",
+  ],
+  "no newline at the end, and lines gone from under the last": [
+    "a\nimport x;\nconst value = second;\nlast",
+    "a\nconst value = first;",
+  ],
   "an empty text": ["", text(lines(3))],
   "a new file": [null, text(lines(3))],
   "a deleted file": [text(lines(3)), null],
   "too far apart": [
     text(lines(9), lines(MAX_EDITS, "old"), lines(9)),
     text(lines(9), lines(MAX_EDITS, "new"), lines(9)),
+  ],
+  // Near enough in length for pierre to look which lines belong together.
+  "too far apart, and a line put over them": [
+    text(lines(9), lines(MAX_EDITS / 2, "old"), lines(9)),
+    text(lines(9), "new\n", lines(MAX_EDITS / 2, "old it"), lines(9)),
   ],
 };
 
@@ -117,29 +140,31 @@ describe("a diff's outline", () => {
       ["with gaps", {}],
       ["whole", { whole: true }],
       ["with one line around a change", { context: 1 }],
+      ["its lines left as they stand", { disableLineMatching: true }],
     ])("has pierre's rows, %s", (_, options) => {
       const rows = ours(before, after, options);
-      expect(
-        rows.map((row) =>
-          row.kind === "gap"
-            ? ["gap", row.lines]
-            : row.kind === "no-newline"
-              ? "open"
-              : [row.number, row.text],
-        ),
-      ).toEqual(pierre(before, after, "unified", options));
-      const side = (each: { number: number; text: string } | undefined) =>
-        each === undefined ? null : [each.number, each.text];
-      expect(
-        splitRows(rows).map((row) =>
-          row.kind === "gap"
-            ? ["gap", row.lines]
-            : row.kind === "no-newline"
-              ? ["open", row.old, row.next]
-              : [side(row.old), side(row.next)],
-        ),
-      ).toEqual(pierre(before, after, "split", options));
+      for (const style of ["unified", "split"] as const)
+        expect(outlinedRows(rows, style), style).toEqual(
+          pierre(before, after, style, options),
+        );
     });
+  });
+
+  it("has pierre's rows of code edited every which way", () => {
+    const roll = dice(610);
+    for (let run = 0; run < 400; run++) {
+      const lines = randomCode(roll, roll(24));
+      const written = (each: string[]) =>
+        each.join("\n") + (roll(3) === 0 ? "" : "\n");
+      const before = written(lines);
+      const after = written(randomEdit(roll, lines));
+      const rows = ours(before, after);
+      for (const style of ["unified", "split"] as const)
+        expect(
+          outlinedRows(rows, style),
+          `run ${run}, ${style}: ${JSON.stringify([before, after])}`,
+        ).toEqual(pierre(before, after, style));
+    }
   });
 
   it("has nothing of two texts alike", () => {
@@ -147,9 +172,7 @@ describe("a diff's outline", () => {
   });
 
   it("says on which number the last change ends, for the column of numbers", () => {
-    const { path } = compare(text(lines(120)), text("x\n", lines(120)));
-    expect(
-      outlineDiff(text(lines(120)), text("x\n", lines(120)), path, {}).last,
-    ).toBe(5);
+    const [before, after] = [text(lines(120)), text("x\n", lines(120))];
+    expect(outlineDiff(before, after, compare(before, after), {}).last).toBe(5);
   });
 });

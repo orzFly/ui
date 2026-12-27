@@ -49,6 +49,37 @@ const many = (word: string) =>
     "\n",
   );
 
+// Lines put round others, which pierre sets beside what they were: the first and the last of the new
+// ones stand above and below the change they would else be the ends of (UI-610).
+const BARE = [
+  "export async function fetchTask(id: string) {",
+  "  const response = await fetch(taskUrl(id), { headers: await authorized(), cache: cacheOf(id) });",
+  "  if (!response.ok) {",
+  "    throw new Error('The task could not be read: ' + response.statusText);",
+  "  }",
+  "  return parseTask(await response.json());",
+  "}",
+];
+const WRAPPED = [
+  BARE[0],
+  "  return retryOnce(async () => {",
+  ...BARE.slice(1, -1).map((line) => `  ${line}`),
+  "  });",
+  BARE[6],
+];
+const ROUND = { before: BARE.join("\n"), after: WRAPPED.join("\n") };
+const ROUND_PATCH = [
+  "diff --git a/src/fetch-task.ts b/src/fetch-task.ts",
+  "--- a/src/fetch-task.ts",
+  "+++ b/src/fetch-task.ts",
+  `@@ -1,${BARE.length} +1,${WRAPPED.length} @@`,
+  ` ${BARE[0]}`,
+  ...BARE.slice(1, -1).map((line) => `-${line}`),
+  ...WRAPPED.slice(1, -1).map((line) => `+${line}`),
+  ` ${BARE[6]}`,
+  "",
+].join("\n");
+
 const hunk = (from: number, word: string) =>
   [
     `@@ -${from},4 +${from},4 @@`,
@@ -126,8 +157,38 @@ export const CASES = {
   ),
   "unified, wrapped": <Lazy diffStyle="unified" overflow="wrap" />,
   "a line around a change": <Lazy parseDiffOptions={{ context: 1 }} />,
+  "split, wrapped, no newline at its end": (
+    <Lazy before={BEFORE} after={AFTER} overflow="wrap" />
+  ),
   "renamed, no newline at its end": (
     <Lazy before={BEFORE} after={AFTER} name="moved.json" />
+  ),
+  "a block with lines put round others": block(ROUND.before, ROUND.after),
+  "a block with lines taken from round others": block(
+    ROUND.after,
+    ROUND.before,
+  ),
+  "a patch with lines put round others": (
+    <PatchView filename="b.diff" text={ROUND_PATCH} eager />
+  ),
+  "split, scrolling, lines put round others": <Lazy {...ROUND} />,
+  "split, wrapped, lines put round others": <Lazy {...ROUND} overflow="wrap" />,
+  "split, wrapped, lines taken from round others": (
+    <Lazy before={ROUND.after} after={ROUND.before} overflow="wrap" />
+  ),
+  "unified, scrolling, lines put round others": (
+    <Lazy {...ROUND} diffStyle="unified" />
+  ),
+  "unified, wrapped, lines put round others": (
+    <Lazy {...ROUND} diffStyle="unified" overflow="wrap" />
+  ),
+  // The last line's missing newline is said of a side that ends in the last part alone.
+  "unified, no newline, lines put under the last": (
+    <Lazy
+      before={"const kept = 1;\nconst value = first;"}
+      after={"const kept = 1;\nimport x;\nconst value = second;\nlast"}
+      diffStyle="unified"
+    />
   ),
   "a block of too many changes": block(many("OLD_"), many("NEW_"), "a.ts"),
 } satisfies Record<string, ReactNode>;

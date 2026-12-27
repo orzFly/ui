@@ -49,7 +49,7 @@ export function DiffStandIn({
   oldFile,
   newFile,
   options = {},
-  comparison: { path, far },
+  comparison,
   hang = false,
   header = options.disableFileHeader !== true,
 }: {
@@ -64,7 +64,7 @@ export function DiffStandIn({
 }) {
   const before = oldFile?.contents ?? "";
   const after = newFile?.contents ?? "";
-  const context = options.parseDiffOptions?.context;
+  const { context, disableLineMatching } = options.parseDiffOptions ?? {};
   const whole = options.expandUnchanged === true;
   const folded = options.collapsed === true;
   const split = (options.diffStyle ?? "split") === "split";
@@ -72,8 +72,12 @@ export function DiffStandIn({
     () =>
       folded
         ? { rows: [], last: 0 }
-        : outlineDiff(before, after, path, { context, whole }),
-    [before, after, path, context, whole, folded],
+        : outlineDiff(before, after, comparison, {
+            context,
+            whole,
+            disableLineMatching,
+          }),
+    [before, after, comparison, context, whole, disableLineMatching, folded],
   );
   const paired = useMemo(() => (split ? splitRows(rows) : null), [split, rows]);
   const layout = {
@@ -86,7 +90,7 @@ export function DiffStandIn({
   const previous = newFile === null ? undefined : oldFile?.name;
   return (
     <>
-      {far && <TooManyChanges />}
+      {comparison.far && <TooManyChanges />}
       <div data-slot={slotOf("code-block-diff")} className={DIFF}>
         {header && (
           <div data-slot={slotOf("code-block-diff-header")} className={HEADER}>

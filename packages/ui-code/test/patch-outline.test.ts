@@ -1,6 +1,14 @@
 import { parsePatchFiles } from "@pierre/diffs";
+import { createTwoFilesPatch } from "diff";
 import { describe, expect, it } from "vitest";
 import { type OutlineFile, outlinePatch } from "../src/patch-outline.ts";
+import {
+  dice,
+  outlinedRows,
+  pierreRows,
+  randomCode,
+  randomEdit,
+} from "./pierre-rows.ts";
 
 const file = (name: string, hunks: string) =>
   `diff --git a/${name} b/${name}\nindex 1111111..2222222 100644\n--- a/${name}\n+++ b/${name}\n${hunks}`;
@@ -26,6 +34,22 @@ const PATCHES: Record<string, string> = {
   "no newline at the end": file(
     "a",
     "@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+c\n\\ No newline at end of file\n",
+  ),
+  "a line put over those it goes round": file(
+    "a.ts",
+    "@@ -1,4 +1,5 @@\n a\n-const one = first;\n-const two = first;\n+wrap(() => {\n+  const one = second;\n+  const two = second;\n d\n",
+  ),
+  "no newline at the end, and lines put under the last": file(
+    "a.ts",
+    "@@ -1,2 +1,4 @@\n a\n-const one = first;\n\\ No newline at end of file\n+import x;\n+const one = second;\n+last\n\\ No newline at end of file\n",
+  ),
+  "what came written over what went": file(
+    "a.ts",
+    "@@ -1,3 +1,3 @@\n a\n+c\n-b\n d\n",
+  ),
+  "a hunk right under another": file(
+    "a.ts",
+    "@@ -1,2 +1,2 @@\n a\n-b\n+c\n@@ -3,2 +3,2 @@\n-d\n+e\n f\n@@ -5 +5,2 @@\n g\n+h\n",
   ),
   "CRLF lines": file("a", "@@ -1,2 +1,2 @@\n a\r\n-b\r\n+c\r\n"),
   "a mail": `From 0123456789abcdef0123456789abcdef01234567 Mon Sep 17 00:00:00 2001\nFrom: alice <noreply@example.com>\nSubject: [PATCH 1/2] one\n\nWhy.\n\n---\n a.ts | 2 +-\n\n${file("a.ts", HUNK)}-- \n2.50.0\n\nFrom 1123456789abcdef0123456789abcdef01234567 Mon Sep 17 00:00:00 2001\nFrom: alice <noreply@example.com>\nSubject: [PATCH 2/2] two\n\n---\n${file("b.ts", LATER)}-- \n2.50.0\n\n`,
@@ -82,9 +106,45 @@ function outline(text: string) {
   );
 }
 
+/** Holds a patch's rows to pierre's, one under another and side by side. */
+function rowsAlike(text: string) {
+  const files = outlinePatch(text)?.flatMap((patch) => patch.files);
+  if (files === undefined) return;
+  const drawn = parsePatchFiles(text).flatMap((patch) => patch.files);
+  for (const style of ["unified", "split"] as const)
+    expect(
+      files.map(({ rows }) => outlinedRows(rows, style)),
+      `${style}: ${text}`,
+    ).toEqual(drawn.map((each) => pierreRows(each, style)));
+}
+
 describe("a patch's outline", () => {
   it.each(Object.entries(PATCHES))("reads %s as pierre does", (_, text) => {
     expect(outline(text)).toEqual(pierre(text));
+  });
+
+  it.each(Object.entries(PATCHES))("has pierre's rows of %s", (_, text) => {
+    rowsAlike(text);
+  });
+
+  it("has pierre's rows of code edited every which way", () => {
+    const roll = dice(610);
+    for (let run = 0; run < 400; run++) {
+      const lines = randomCode(roll, roll(24));
+      const written = (each: string[]) =>
+        each.join("\n") + (roll(3) === 0 ? "" : "\n");
+      rowsAlike(
+        createTwoFilesPatch(
+          "a.ts",
+          "a.ts",
+          written(lines),
+          written(randomEdit(roll, lines)),
+          undefined,
+          undefined,
+          { context: roll(4) },
+        ),
+      );
+    }
   });
 
   it("numbers each line on the side it stands on", () => {

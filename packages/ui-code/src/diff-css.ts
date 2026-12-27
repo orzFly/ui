@@ -3,6 +3,8 @@
  * not draw the ground a changed word is marked by, so it underlines the word. What pierre fades past
  * reading is in the quiet ink: in a file's header the name it had before and the icon of a file
  * shown by itself, and, a step off it, "No newline at end of file", which lies on a changed line.
+ * That line wraps where the code does: kept on one row it made its column that wide, and two columns
+ * side by side ran out of a phone's box.
  *
  * `LazyMultiFileDiff` draws it by itself. For a pierre component an app imports and renders on its
  * own, it goes in the options' `unsafeCSS`.
@@ -18,5 +20,9 @@ export const PIERRE_DIFF_CSS = `
 [data-no-newline] span {
   opacity: 1;
   color: color-mix(in oklab, var(--diffs-fg-number), var(--diffs-fg) 35%);
+}
+[data-overflow=wrap] [data-no-newline] {
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 `;

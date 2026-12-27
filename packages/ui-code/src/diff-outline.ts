@@ -3,6 +3,7 @@
 // until then has to be as tall as it is, row for row (UI-601). The rows are pierre's:
 // `diff-outline.test.ts` walks both.
 import type { ParseDiffOptions } from "@pierre/diffs";
+import { type ChangedLine, putChange } from "./change-rows.ts";
 import { editPath, MAX_EDITS, replaced, type Stretch } from "./edit-path.ts";
 import type { OutlineRow } from "./patch-outline.ts";
 
@@ -55,12 +56,22 @@ export function compare(
   };
 }
 
-/** The rows of a diff, and the number its last change's hunk ends on, on the side that is longer. */
+/**
+ * The rows of a diff as `compare` found it, and the number its last change's hunk ends on, on the
+ * side that is longer.
+ */
 export function outlineDiff(
   before: string,
   after: string,
-  path: readonly Stretch[],
-  { context = CONTEXT, whole = false }: { context?: number; whole?: boolean },
+  { path, far }: Comparison,
+  {
+    context = CONTEXT,
+    whole = false,
+    disableLineMatching = false,
+  }: { whole?: boolean } & Pick<
+    ParseDiffOptions,
+    "context" | "disableLineMatching"
+  >,
 ): { rows: OutlineRow[]; last: number } {
   const old = linesOf(before);
   const next = linesOf(after);
@@ -68,22 +79,16 @@ export function outlineDiff(
   let o = 0;
   let n = 0;
   let last = 0;
-  const put = (
-    kind: "context" | "addition" | "deletion",
-    line: string,
-    number: number,
-    inHunk = true,
-  ) => {
-    rows.push({ kind, number, text: line.replace(/\r?\n$/, "") });
-    if (inHunk && !line.endsWith("\n"))
-      rows.push({ kind: "no-newline", of: kind });
-  };
+  const read = (line: string) => line.replace(/\r?\n$/, "");
   const same = (count: number, inHunk: boolean) => {
     if (count === 0) return;
     for (let i = 0; i < count; i++) {
-      put("context", next[n], n + 1, inHunk);
+      const line = next[n];
       o++;
       n++;
+      rows.push({ kind: "context", number: n, text: read(line) });
+      if (inHunk && !line.endsWith("\n"))
+        rows.push({ kind: "no-newline", of: "context" });
     }
     if (inHunk) last = Math.max(o, n);
   };
@@ -106,15 +111,22 @@ export function outlineDiff(
       at++;
       continue;
     }
-    // All that changed between two lines that stay is one change: what went, then what came.
-    let removed = 0;
-    let added = 0;
+    const removed: ChangedLine[] = [];
+    const added: ChangedLine[] = [];
     for (; at < path.length && path[at].kind !== "same"; at++) {
-      if (path[at].kind === "removed") removed += path[at].count;
-      else added += path[at].count;
+      for (let i = 0; i < path[at].count; i++) {
+        if (path[at].kind === "removed")
+          removed.push({ text: read(old[o]), number: ++o });
+        else added.push({ text: read(next[n]), number: ++n });
+      }
     }
-    for (let i = 0; i < removed; i++, o++) put("deletion", old[o], o + 1);
-    for (let i = 0; i < added; i++, n++) put("addition", next[n], n + 1);
+    const ends = (lines: string[], to: number) =>
+      to === lines.length && !lines[to - 1]?.endsWith("\n");
+    putChange(rows, removed, added, {
+      open: { removed: ends(old, o), added: ends(next, n) },
+      // Texts too far apart are said to stand one after the other.
+      matched: !far && !disableLineMatching,
+    });
     last = Math.max(o, n);
   }
   return { rows, last };
@@ -165,6 +177,7 @@ export function splitRows(rows: readonly OutlineRow[]): SplitRow[] {
     for (; at < rows.length; at++) {
       const each = rows[at];
       if (each.kind === "deletion" || each.kind === "addition") {
+        if (each.apart && each !== row) break;
         sides[each.kind].push(each);
       } else if (each.kind === "no-newline" && each.of !== "context") {
         open[each.of] = true;
