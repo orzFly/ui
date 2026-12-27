@@ -40,6 +40,7 @@ type ContentSource =
       deleted?: boolean; // links and embeds draw it struck through, as deleted
       key?: string | number; // the app's own key: what `group` finds it by, one file across copies
       pending?: boolean; // the app is still looking it up: draw the wait, load nothing
+      scriptsOff?: boolean; // an HTML page with scripts, shown without running them: `htmlContent` says so
       alt?: string; // what the embedding document says it shows, as an <img>'s alt; "" adds nothing
     };
 
@@ -507,6 +508,10 @@ htmlContent({
       : "allow-scripts",
 });
 ```
+
+A file with `scriptsOff` is a page the app will not run the scripts of in place, and knows to have
+some: its frame has an empty `sandbox`, whatever `sandbox` gives, and "Scripts in this page aren't
+run." stands over it. "Open in new tab" goes where it did.
 
 `sandboxedPage`, the page "Open in new tab" can show for a file that is only an object URL so far,
 always frames it with `allow-scripts` alone: an object URL is on the app's own origin. The PDF frame

@@ -2,6 +2,7 @@ import "#base/attachment-viewer.css";
 import "#look/attachment-viewer.css";
 import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
+import { ZapOffIcon } from "lucide-react";
 import { useState } from "react";
 import { formatSize } from "../file-kind.ts";
 import { downloadUrlOf } from "../file-url.ts";
@@ -70,7 +71,7 @@ function HtmlFrame({
   className?: string;
 }) {
   const src = useFrameSrc(file, options);
-  return (
+  const page = (
     // allow-scripts alone keeps the document on an opaque origin: a file
     // served from the app's own origin with allow-same-origin could run
     // scripts that call the app's API with the reader's cookies. Only the
@@ -81,15 +82,40 @@ function HtmlFrame({
     <iframe
       data-slot={slotOf("attachment-viewer-page")}
       src={src}
-      sandbox={options.sandbox?.(file) ?? "allow-scripts"}
+      sandbox={
+        file.scriptsOff ? "" : (options.sandbox?.(file) ?? "allow-scripts")
+      }
       title={file.name}
       loading={placement === "document" ? "lazy" : undefined}
       data-content-flush={flush ? "" : undefined}
       className={clsx(
         partClass("attachment-viewer-page", { placement }),
-        className,
+        file.scriptsOff ? undefined : className,
       )}
     />
+  );
+  if (!file.scriptsOff) return page;
+  return (
+    <div
+      data-slot={slotOf("attachment-viewer-page-view")}
+      data-content-flush={flush ? "" : undefined}
+      className={clsx(
+        partClass("attachment-viewer-page-view", { placement }),
+        className,
+      )}
+    >
+      <p
+        data-slot={slotOf("attachment-viewer-page-note")}
+        className={partClass("attachment-viewer-page-note")}
+      >
+        <ZapOffIcon
+          data-slot={slotOf("attachment-viewer-page-note-icon")}
+          className={partClass("attachment-viewer-page-note-icon")}
+        />
+        Scripts in this page aren't run.
+      </p>
+      {page}
+    </div>
   );
 }
 

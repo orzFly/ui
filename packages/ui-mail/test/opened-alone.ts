@@ -49,7 +49,7 @@ export async function harm(url: string): Promise<string | null> {
   if (blob.type !== "text/html") return `served as ${blob.type || "no type"}`;
   const page = await blob.text();
   // Neither a tag of the sender's nor a frame that is not shut in.
-  return /^<!doctype html><meta charset="utf-8">(?:<meta http-equiv="Content-Security-Policy" content="[^"<>]*">)?<title>[^<>]*<\/title><style>[^<>]*<\/style>(?:<iframe sandbox="allow-scripts" title="[^"<>]*" srcdoc="[^"<>]*"><\/iframe>|<img src="data:[^"<>]*" alt="[^"<>]*">)$/.test(
+  return /^<!doctype html><meta charset="utf-8">(?:<meta http-equiv="Content-Security-Policy" content="[^"<>]*">)?<title>[^<>]*<\/title><style>[^<>]*<\/style>(?:<iframe sandbox="(?:allow-scripts)?" title="[^"<>]*" srcdoc="[^"<>]*"><\/iframe>|<img src="data:[^"<>]*" alt="[^"<>]*">)$/.test(
     page,
   )
     ? null

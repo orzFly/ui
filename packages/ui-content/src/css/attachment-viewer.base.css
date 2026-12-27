@@ -109,10 +109,19 @@
     display: block;
     width: 100%;
   }
-  .orz-attachment-viewer-page--placement-document {
+  .orz-attachment-viewer-page {
+    min-height: 0;
+  }
+  .orz-attachment-viewer-page-view {
+    display: flex;
+    flex-direction: column;
+  }
+  .orz-attachment-viewer-page--placement-document,
+  .orz-attachment-viewer-page-view--placement-document {
     height: min(416px, 50vh);
   }
   .orz-attachment-viewer-page--placement-viewer,
+  .orz-attachment-viewer-page-view--placement-viewer,
   .orz-attachment-viewer-pdf {
     height: var(--orz-attachment-pane-height, auto);
   }
@@ -126,6 +135,11 @@
   /* An icon's own size, over the rule of a row or a button that sizes any icon in it, which weighs
      one class in this layer. */
   .orz-attachment-viewer-action > svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  svg.orz-attachment-viewer-page-note-icon {
+    flex-shrink: 0;
     width: 0.875rem;
     height: 0.875rem;
   }

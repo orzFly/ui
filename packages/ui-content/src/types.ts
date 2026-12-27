@@ -76,6 +76,12 @@ export type ContentSource =
        */
       pending?: boolean;
       /**
+       * The page is shown without running its scripts, and has some: `htmlContent` frames it with
+       * none, whatever its `sandbox` says, and says so over it. For an app that knows a page has
+       * scripts and will not run them in place; a tab still shows what `viewHref` gives.
+       */
+      scriptsOff?: boolean;
+      /**
        * What the document embedding the file says it shows, as an `<img>`'s alt: a markdown
        * image's alt text, say. An empty string says the picture adds nothing to the text around
        * it. Default: the file's name. The viewer names the file by its name, whatever this says.

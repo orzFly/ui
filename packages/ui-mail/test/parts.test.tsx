@@ -185,9 +185,12 @@ describe("a part's addresses", () => {
     const viewer = await screen.findByRole("dialog");
     const page = async (url: string) => (await blobs.get(url)?.text()) ?? "";
     const shown = viewer.querySelector("iframe")?.src ?? "";
+    expect(
+      within(viewer).getByText("Scripts in this page aren't run."),
+    ).toBeTruthy();
     // Before the frame, which inherits it.
     expect(/^(.*?)<iframe/.exec(await page(shown))?.[1]).toContain(
-      `<meta http-equiv="Content-Security-Policy" content="default-src data: blob: 'unsafe-inline' 'unsafe-eval'">`,
+      `<meta http-equiv="Content-Security-Policy" content="default-src data:; style-src data: 'unsafe-inline'; script-src 'none'">`,
     );
     const preview = (await framed(shown)) ?? "";
     expect(preview).not.toContain("example.com");

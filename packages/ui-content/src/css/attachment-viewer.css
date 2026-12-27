@@ -86,6 +86,16 @@
   ) {
     @apply rounded-frame contrast-edge shadow-raised;
   }
+  .orz-attachment-viewer-page-view:not([data-content-flush]) {
+    @apply gap-2;
+  }
+  .orz-attachment-viewer-page-note {
+    @apply m-0 flex items-center gap-1.5 text-muted-foreground text-ui-sm;
+  }
+  .orz-attachment-viewer-page-view[data-content-flush]
+    > .orz-attachment-viewer-page-note {
+    @apply border-b px-[var(--orz-content-inset,0.75rem)] py-1.5;
+  }
   .orz-attachment-viewer-pending {
     @apply p-3;
   }

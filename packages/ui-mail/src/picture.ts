@@ -163,14 +163,30 @@ export const RASTER = [
 /** What no browser shows, whatever the bytes look like: opened, it is saved. */
 export const SAVED = "application/octet-stream";
 
-/** The bytes of a parsed `data:` URL, which is ASCII: each character or escape is one. */
-function bytesOf(data: string, inBase64: boolean): Uint8Array<ArrayBuffer> {
-  const binary = data.replace(/%([\da-f]{2})/gi, (_, hex) =>
-    String.fromCharCode(Number.parseInt(hex, 16)),
-  );
-  return Uint8Array.from(inBase64 ? atob(binary) : binary, (c) =>
-    c.charCodeAt(0),
-  );
+/** What a `data:` URL holds: its type, and its bytes. Null for one without data. */
+export function heldBy(url: URL) {
+  // Parsed, it is ASCII: each character or escape of its data is one byte.
+  const [whole = ""] = url.href.split("#", 1);
+  const comma = whole.indexOf(",");
+  if (comma < 0) return null;
+  const params = whole.slice("data:".length, comma);
+  const data = whole.slice(comma + 1);
+  const inBase64 = /;\s*base64\s*$/i.test(params);
+  return {
+    type: params.split(";", 1)[0]?.trim().toLowerCase() ?? "",
+    charset: /;\s*charset\s*=\s*"?([\w:-]+)/i.exec(params)?.[1],
+    /** The same data under a type no browser shows. */
+    saved: `data:${SAVED}${inBase64 ? ";base64" : ""},${data}`,
+    /** Throws when the data is not the base64 it is said to be. */
+    bytes: () => {
+      const binary = data.replace(/%([\da-f]{2})/gi, (_, hex) =>
+        String.fromCharCode(Number.parseInt(hex, 16)),
+      );
+      return Uint8Array.from(inBase64 ? atob(binary) : binary, (c) =>
+        c.charCodeAt(0),
+      ).buffer;
+    },
+  };
 }
 
 /**
@@ -178,16 +194,13 @@ function bytesOf(data: string, inBase64: boolean): Uint8Array<ArrayBuffer> {
  * browser draws an image whatever its type says it is, and opens it as a page of that type.
  */
 export function dataPicture(url: URL): string {
-  const [whole = ""] = url.href.split("#", 1);
-  const comma = whole.indexOf(",");
-  const params = whole.slice("data:".length, comma);
-  const data = whole.slice(comma + 1);
-  const type = params.split(";", 1)[0]?.trim().toLowerCase() ?? "";
-  if (comma < 0 || type === SAVED || RASTER.includes(type)) return url.href;
-  const inBase64 = /;\s*base64\s*$/i.test(params);
-  if (type !== TYPE) return `data:${SAVED}${inBase64 ? ";base64" : ""},${data}`;
+  const held = heldBy(url);
+  if (held === null || held.type === SAVED || RASTER.includes(held.type)) {
+    return url.href;
+  }
+  if (held.type !== TYPE) return held.saved;
   try {
-    const picture = svgPicture(bytesOf(data, inBase64).buffer);
+    const picture = svgPicture(held.bytes());
     if (picture !== undefined) return picture;
   } catch {
     // Not base64, so no browser draws it.

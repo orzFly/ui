@@ -120,12 +120,18 @@ export const CONTRACT = {
   "attachment-viewer-actions": {},
   "attachment-viewer-action": {},
   "attachment-viewer-spoken": {},
-  // What the media renderers draw: a picture's link in a document, a page's and a PDF's frame.
+  // What the media renderers draw: a picture's link in a document, a page's and a PDF's frame, and
+  // the box of a page with what is said over it.
   "attachment-viewer-image-link": {},
   "attachment-viewer-linked-image": {},
   "attachment-viewer-page": {
     placement: { values: ["document", "viewer"] },
   },
+  "attachment-viewer-page-view": {
+    placement: { values: ["document", "viewer"] },
+  },
+  "attachment-viewer-page-note": {},
+  "attachment-viewer-page-note-icon": {},
   "attachment-viewer-pdf": {},
   "attachment-viewer-pending": {},
   "attachment-viewer-unplayable": {},
@@ -303,6 +309,9 @@ export const LOOK_OF: {
   "attachment-viewer-image-link": "attachment-viewer",
   "attachment-viewer-linked-image": "attachment-viewer",
   "attachment-viewer-page": "attachment-viewer",
+  "attachment-viewer-page-view": "attachment-viewer",
+  "attachment-viewer-page-note": "attachment-viewer",
+  "attachment-viewer-page-note-icon": "attachment-viewer",
   "attachment-viewer-pdf": "attachment-viewer",
   "attachment-viewer-pending": "attachment-viewer",
   "attachment-viewer-unplayable": "attachment-viewer",

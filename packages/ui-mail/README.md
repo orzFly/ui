@@ -115,11 +115,11 @@ to fetch, a link included, is drawn from inside an SVG of the package's, which r
 the sender's host for nothing. It looks the same, except that one that moves stands still, and the
 menu's "Save image" saves it in that form; Download saves the file as it was sent.
 
-The viewer shows an HTML page as a preview: it runs the page's own scripts and loads only what the
-page brings itself, so a page that needs a script or a picture from elsewhere is shown without it.
-Nothing written in the page asks a host for anything or connects to one. A script of the page's
-still can connect to a host, though it can fetch nothing from it, so a page made to can tell that it
-was opened. Opened in a tab it is a web page, and loads whatever it names.
+The viewer shows an HTML page as a preview: it runs none of the page's scripts and loads only what
+the page brings itself, in the pages it frames as well. So opening one tells its sender nothing: the
+page asks no host for anything and connects to none, until the reader follows a link in it. A page
+that has scripts is shown under "Scripts in this page aren't run.", as one that draws itself by them
+is blank there. Opened in a tab it is a web page: it runs its scripts and loads whatever it names.
 
 An app with a page of its own for a part gives its address in `viewHref`, on `MailMessage` or on
 `emlContent`, as `AttachmentViewerProvider` takes it for files:
@@ -166,6 +166,8 @@ function PartPage({ name, mime, content }: { name: string; mime: string; content
   by itself to an `<img>`, a player or a frame. It is undefined for a part that none of them draws,
   which can only be saved. An HTML part's is the preview the viewer shows, a page around the
   sender's.
+- **`scriptsOff`** is true of an HTML part that has scripts, none of which that preview runs.
+  `htmlContent` says so over the page; one that draws by itself says it too.
 - **`downloadUrl`** saves the bytes as they were sent.
 - **`tabUrl`** is for a link that opens the part in a tab of its own, and undefined for a part that a
   browser would only save. An HTML part is a web page there, which loads whatever it names, so its
@@ -174,7 +176,7 @@ function PartPage({ name, mime, content }: { name: string; mime: string; content
 The hook gives null until the addresses are made, and revokes them when the part changes or the page
 goes; the part may be written out in the call, as here. `mailPartFile(part)` makes one outside a
 component, and its caller calls the `revoke` it returns when it is done with. Neither brings in the
-parser or the view of a message: an app's entry chunk grows by about 3 KB gzipped.
+parser or the view of a message: an app's entry chunk grows by about 4 KB gzipped.
 
 An app with a content policy of its own allows `blob:` in `img-src`, `media-src` and `frame-src`,
 and `data:` in `img-src`, which an SVG is drawn from. Firefox keeps the app's policy for a picture

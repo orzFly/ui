@@ -19,7 +19,7 @@ it("keeps the renderer's mail reader out of an app's entry chunk", async () => {
 
 // As measured, plus 1 KiB: the addresses and the file kinds, and none of what reads a message or
 // draws one.
-const PART_FILE_BUDGET = 8_700;
+const PART_FILE_BUDGET = 10_900;
 
 it("gives an app a part as a file without the mail reader or the parser", async () => {
   const { bytes, report } = await rendererCost(PACKAGE, {

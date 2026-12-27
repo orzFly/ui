@@ -9,8 +9,8 @@ import {
 } from "@orz/ui-content";
 import type { FileSource } from "@orz/ui-content/attachment";
 import { useEffect, useState } from "react";
-import { RASTER, SAVED, svgPicture } from "./picture.ts";
-import { htmlPage, imagePage } from "./tab-page.ts";
+import { SAVED, svgPicture } from "./picture.ts";
+import { htmlPage, htmlPreview, INERT, imagePage } from "./tab-page.ts";
 
 /** UTF-8 when the bytes are valid UTF-8, else windows-1252, as postal-mime reads a body. */
 function decodeText(content: ArrayBuffer): string {
@@ -24,31 +24,6 @@ function decodeText(content: ArrayBuffer): string {
 const PDF = "application/pdf";
 const SVG = "image/svg+xml";
 const TEXT = "text/plain;charset=utf-8";
-
-/**
- * The types a browser shows by itself and runs no script of the file's from. An object URL's page
- * is on the app's own origin, and the sender wrote both the type and the bytes, so no other type
- * reaches one: a type missing here costs the reader a view, where one missing from a list of
- * dangerous ones would run the sender's script as the app.
- */
-const INERT = new Set([
-  PDF,
-  ...RASTER,
-  "audio/aac",
-  "audio/flac",
-  "audio/mp3",
-  "audio/mp4",
-  "audio/mpeg",
-  "audio/ogg",
-  "audio/wav",
-  "audio/webm",
-  "audio/x-m4a",
-  "audio/x-wav",
-  "video/mp4",
-  "video/ogg",
-  "video/quicktime",
-  "video/webm",
-]);
 
 /** The declared type alone, spelled as the lists here spell one: an app may hand on a header. */
 const typeOf = ({ mime = "" }: FileLike) =>
@@ -74,8 +49,8 @@ export type MailPartFile = FileSource & {
   /**
    * What an `<img>`, a player or a frame draws the part from, by its kind; undefined for a part
    * that none of them draws. An SVG's is a picture still when it is opened by itself, and an HTML
-   * part's is a page around the sender's that loads only what that brings itself. Neither asks the
-   * sender's host for anything, but a script in an HTML part can still connect to one.
+   * part's is a page around the sender's that runs no script (`scriptsOff` when it has any) and
+   * loads only what it brings itself. Neither asks the sender's host for anything.
    */
   url?: string;
   /** The bytes as sent, which a browser saves however the link is opened. */
@@ -120,14 +95,18 @@ export function mailPartFile(
 function addressesOf(
   part: PartBytes,
   urlOf: (blob: Blob) => string,
-): Pick<MailPartFile, "url" | "tabUrl" | "downloadUrl"> {
+): Pick<MailPartFile, "url" | "tabUrl" | "downloadUrl" | "scriptsOff"> {
   const { name, content } = part;
   const bytes = new Blob([content], { type: SAVED });
   const downloadUrl = urlOf(bytes);
   if (isHtmlFile(part)) {
-    const page = (preview: boolean) =>
-      urlOf(htmlPage(name, content, decodeText, { preview }));
-    return { url: page(true), tabUrl: page(false), downloadUrl };
+    const { page, scripts } = htmlPreview(name, content, decodeText);
+    return {
+      url: urlOf(page),
+      tabUrl: urlOf(htmlPage(name, content, decodeText)),
+      downloadUrl,
+      ...(scripts && { scriptsOff: true }),
+    };
   }
   if (isSvgFile(part)) {
     const url = svgPicture(content);

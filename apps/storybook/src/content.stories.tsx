@@ -603,6 +603,24 @@ export const HtmlSandbox: Story = {
 };
 
 /**
+ * A page the app shows without running its scripts, as a mail message does with its attachments:
+ * the file says so with `scriptsOff`, and the renderer says it over the page.
+ */
+export const HtmlScriptsOff: Story = {
+  args: {
+    source: { ...file("demo.html"), scriptsOff: true },
+    placement: "viewer",
+  },
+  decorators: [withPaneHeight("24rem"), withRenderers(HTML)],
+  parameters: code(
+    frameSnippet("htmlContent()").replace(
+      "{file}",
+      "{{ ...file, scriptsOff: true }}",
+    ),
+  ),
+};
+
+/**
  * An HTML page embedded in a document: `attachmentCard` frames it, the page in a frame the height
  * of the card's cut, so the card draws no bar under it, loaded once scrolled near. Its size is
  * not weighed, the browser streaming the page; Source in the card's header shows the page's text,

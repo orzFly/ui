@@ -693,6 +693,9 @@ const ON_A_TAG: Record<string, ReactNode> = {
       <p className={clsContent("orz-attachment-viewer-unplayable")}>b</p>
     </>
   ),
+  "what is said over a page": (
+    <p className={clsContent("orz-attachment-viewer-page-note")}>a</p>
+  ),
   Tree: (
     <div className={cls("orz-tree-row")}>
       <a

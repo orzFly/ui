@@ -684,6 +684,27 @@ describe("the frame renderers", () => {
     ]);
   });
 
+  it("runs no script of a page whose scripts are off, whatever the app's sandbox, and says so", async () => {
+    const renderers = [htmlContent({ sandbox: () => "allow-scripts" })];
+    await preloadRenderers(renderers);
+    const page = (source: FileSource) =>
+      render(
+        <ContentRenderers renderers={renderers}>
+          <Content source={source} placement="viewer" />
+        </ContentRenderers>,
+      ).container;
+    const off = page({ ...file("demo.html"), scriptsOff: true });
+    expect(off.querySelector("iframe")?.getAttribute("sandbox")).toBe("");
+    expect(
+      within(off).getByText("Scripts in this page aren't run."),
+    ).toBeTruthy();
+    const on = page(file("demo.html"));
+    expect(on.querySelector("iframe")?.getAttribute("sandbox")).toBe(
+      "allow-scripts",
+    );
+    expect(on.textContent).toBe("");
+  });
+
   it("gives the PDF frame no sandbox", () => {
     const { container } = draw(file("paper.pdf"), "viewer");
     const frame = container.querySelector("iframe");
@@ -876,6 +897,24 @@ describe("an HTML page in a document", () => {
     cut.remove();
     expect(partCascaded(frame as Element, "width")).toBe("100%");
     expect(screen.queryByTestId("code")).toBeNull();
+  });
+
+  it("keeps a page whose scripts are off at the cut's height with what is said over it, and says nothing over its source", () => {
+    const { container } = drawPage(
+      file("demo.html", { size: 30, scriptsOff: true }),
+      PAGE,
+      {},
+    );
+    const note = "Scripts in this page aren't run.";
+    const view = within(card(container)).getByText(note)
+      .parentElement as HTMLElement;
+    expect(view.hasAttribute("data-content-flush")).toBe(true);
+    expect(partCascaded(view, "height")).toBe("min(416px, 50vh)");
+    const frame = view.querySelector("iframe") as Element;
+    expect(partCascaded(frame, "min-height")).toBe("0");
+    fireEvent.click(sourceToggle(card(container)));
+    expect(screen.queryByText(note)).toBeNull();
+    expect(screen.getByTestId("code")).toBeTruthy();
   });
 
   it("gives the frame in a card the address and sandbox the app picks for the file", async () => {
