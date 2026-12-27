@@ -24,7 +24,8 @@
    room before the number. The bar's width is here and its colours the look's, so with that off it is
    still drawn, in the colour of the page's borders. The lines left out are pierre's 32px, with 8px on
    a side that has lines, and its header a line and 24px. Lines that do not wrap scroll sideways with
-   no bar, which would take room under the last. The rows are a patch's too (patch-stand-in.tsx).
+   no bar, which would take room under the last. What a screen reader is told of a changed line is no
+   part of its look, so it is here. The rows are a patch's too (patch-stand-in.tsx).
 
    pierre picks its light or dark colours by `color-scheme`, which its own sheet leaves to the
    system: the page's theme says it here, from outside its shadow root, where it wins over the
@@ -185,6 +186,12 @@
     padding-left: calc(2ch - 4px);
     border-left-width: 4px;
     border-left-style: solid;
+  }
+  .orz-code-block-diff-line--kind-addition::before {
+    content: "" / "Added: ";
+  }
+  .orz-code-block-diff-line--kind-deletion::before {
+    content: "" / "Deleted: ";
   }
   .orz-code-block-diff-line {
     overflow-wrap: anywhere;

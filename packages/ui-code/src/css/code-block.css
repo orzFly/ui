@@ -23,8 +23,9 @@
    under a changed word than under its line, toward the words, which then fall short. Here both take
    the colour at a lightness of theme.css's that goes away from the words, and the syntax's colours
    are held to what comes of it (`changeGroundsOf` in @orz/themes, which counts on pierre's own shares).
-   The bar beside a line and a header's counts are in the colour's ink. A contrast theme leaves a line
-   no other mark, so there a deleted one's bar is dotted, as pierre's is (diff-css.ts).
+   The bar beside a line and a header's counts are in the colour's ink, the bar whole on an added line
+   and in dashes on a deleted one, or the two are one to a reader who does not tell red from green; a
+   contrast theme draws no dashes, so there it is dotted, as the drawn diff's is (diff-css.ts).
 
    Copy is a quiet command, in a column of its own so it never covers a line; a Button at rest is in
    the foreground, so the ink it takes under the pointer is written again. */
@@ -168,7 +169,16 @@
     }
   }
   .orz-code-block-diff-number--kind-deletion {
-    border-left-color: var(--orz-diff-deletion-ink);
+    /* Dashes, two to a line, as in the drawn diff: a border has none of a length one could name. A
+       contrast theme draws no gradient, and does draw the border. */
+    border-left-color: transparent;
+    background-image: linear-gradient(
+      var(--orz-diff-deletion-ink) 60%,
+      transparent 0
+    );
+    background-origin: border-box;
+    background-size: 4px 0.5lh;
+    background-repeat: repeat-y;
     @media (forced-colors: active) {
       border-left-style: dotted;
     }

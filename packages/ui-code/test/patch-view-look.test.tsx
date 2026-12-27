@@ -161,7 +161,8 @@ describe("what stands in for a patch until pierre draws it", () => {
         "color-mix(in lab, var(--orz-background) 91%, oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h))",
       color:
         "color-mix(in oklab, var(--orz-foreground) 75%, var(--orz-diff-deletion))",
-      "border-left-color": "var(--orz-diff-deletion-ink)",
+      // Its bar is a picture, in dashes (code-block-look.test.tsx).
+      "border-left-color": "#0000",
       "border-right-color": "var(--orz-background)",
     });
   });

@@ -16,6 +16,7 @@ import {
   PlainCodeFallback,
 } from "../src/code-block.tsx";
 import { PIERRE_DIFF_CSS } from "../src/diff-css.ts";
+import { DiffRows } from "../src/diff-rows.tsx";
 import { TooManyChanges } from "../src/diff-stand-in.tsx";
 import { partClass, readPart } from "../src/names.ts";
 
@@ -264,6 +265,79 @@ describe("the mark of a wrapped line", () => {
       WRAP_MARKER.backgroundColor,
     );
     expect(marker.style.backgroundColor).toBe("");
+  });
+});
+
+// The two grounds are one to a reader who does not tell red from green, and a screen reader is given
+// neither. In pierre's drawing and in what stands in for it, or the dashes would come late.
+describe("a changed line, with no colour to tell it by", () => {
+  const drawn = (selector: string) =>
+    rulesOf(PIERRE_DIFF_CSS).find(
+      (rule) =>
+        rule.conditions.length === 0 &&
+        rule.selector ===
+          `:where([data-diff][data-indicators=bars]) ${selector}`,
+    )?.declarations;
+  const standIn = () => {
+    const { container } = render(
+      <DiffRows
+        rows={[
+          { kind: "deletion", number: 1, text: "a" },
+          { kind: "addition", number: 1, text: "b" },
+        ]}
+        digits={1}
+        overflow="wrap"
+        hang={false}
+        numbers
+      />,
+    );
+    const all = (slot: string) => [
+      ...container.querySelectorAll(`[data-slot="${slot}"]`),
+    ];
+    return {
+      numbers: all("code-block-diff-number"),
+      lines: all("code-block-diff-line"),
+    };
+  };
+
+  it("has a bar in two dashes a line where it was deleted, whole where it was added", () => {
+    const bar = (kind: string) =>
+      drawn(`[data-column-number][data-line-type=change-${kind}]::before`);
+    expect(bar("deletion")).toEqual({
+      background:
+        "linear-gradient(var(--diffs-deletion-base) 60%, transparent 0) 0 0 / 100% 0.5lh",
+    });
+    expect(bar("addition")).toBeUndefined();
+    const [deletion, addition] = standIn().numbers as [Element, Element];
+    expect(partCascaded(deletion, "background-image")).toBe(
+      "linear-gradient(var(--orz-diff-deletion-ink) 60%, transparent 0)",
+    );
+    expect(partCascaded(deletion, "background-size")).toBe("4px .5lh");
+    expect(partCascaded(deletion, "background-origin")).toBe("border-box");
+    expect(partCascaded(addition, "border-left-color")).toBe(
+      "var(--orz-diff-addition-ink)",
+    );
+    expect(partCascaded(addition, "background-image")).toBeUndefined();
+  });
+
+  it.each([
+    ["deletion", "Deleted: ", 0],
+    ["addition", "Added: ", 1],
+  ] as const)("is told to a screen reader: %s", (kind, said, at) => {
+    const content = `"" / "${said}"`;
+    // Its text is all it has: a box of its own, with nothing in it, Chromium leaves out of what it says.
+    const heads = rulesOf(PIERRE_DIFF_CSS).filter(({ selector }) =>
+      /\[data-line\].*::before$/.test(selector),
+    );
+    expect(heads).toHaveLength(2);
+    expect(drawn(`[data-line][data-line-type=change-${kind}]::before`)).toEqual(
+      { content },
+    );
+    const line = standIn().lines[at] as Element;
+    const pseudo = "::before";
+    expect(partCascaded(line, "content", { pseudo })).toBe(content);
+    for (const boxed of ["position", "display", "float"])
+      expect(partCascaded(line, boxed, { pseudo })).toBeUndefined();
   });
 });
 
