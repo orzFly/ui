@@ -2,6 +2,7 @@ import { DelayedSkeletonProvider } from "@orz/ui/components/skeleton";
 import {
   type ComponentType,
   createContext,
+  memo,
   type ReactNode,
   useCallback,
   useContext,
@@ -113,14 +114,36 @@ function firstAccepting(
   return renderers.find((renderer) => renderer.accepts(source, placement));
 }
 
+const sameFields = (
+  a: Readonly<Record<string, unknown>>,
+  b: Readonly<Record<string, unknown>>,
+) => {
+  const names = Object.keys(a);
+  return (
+    names.length === Object.keys(b).length &&
+    names.every((name) => name in b && Object.is(a[name], b[name]))
+  );
+};
+
+/** Whether two renders ask for one thing: a source is a flat record, often written where it is used. */
+const sameContent = (
+  { source: a, ...one }: ContentProps,
+  { source: b, ...other }: ContentProps,
+) => sameFields(one, other) && (a === b || sameFields(a, b));
+
 /**
  * Draws a source with the first registered renderer that accepts it, or the fallback.
  *
  * A file source a renderer draws raises `useContentDepth()` by one for everything below it, once
  * per `<Content>`: a renderer that wraps the file and hands it on through `Next` does not count
  * it twice.
+ *
+ * A source that says what the last one said draws nothing again, though it is another object: a
+ * document parsed anew at each key hands every code block and file in it a new one, and their
+ * frames, bars and menus were most of what a key in an editor beside its preview cost. So a
+ * source is replaced, never changed in place, and a `load` written inline counts as another.
  */
-export function Content(props: ContentProps) {
+export const Content = memo(function Content(props: ContentProps) {
   const { renderers, steps } = useContext(RegistryContext);
   const depth = useContext(DepthContext);
   const First = steps[0] ?? ContentFallback;
@@ -141,7 +164,7 @@ export function Content(props: ContentProps) {
       </DepthContext.Provider>
     </DelayedSkeletonProvider>
   );
-}
+}, sameContent);
 
 /**
  * How the renderer that would draw this source lays out, without rendering anything: `"block"`,

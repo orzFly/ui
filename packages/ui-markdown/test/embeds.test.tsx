@@ -775,3 +775,34 @@ describe("an embedded image", () => {
     });
   });
 });
+
+it("draws no fence or file again for a word typed beside them", async () => {
+  const drawn: string[] = [];
+  const counting: ContentRenderer = {
+    name: "counting",
+    accepts: () => true,
+    display: "block",
+    Component: ({ source }) => {
+      drawn.push(source.kind === "file" ? source.name : source.text);
+      return null;
+    },
+  };
+  const renderers = [counting];
+  const note = (words: string, code = "one") =>
+    `${words}\n\n\`\`\`ts\n${code}\n\`\`\`\n\n![A note](files/lines.md)\n`;
+  const show = (source: string) => (
+    <ContentRenderers renderers={renderers}>
+      <Markdown plugins={PLUGINS}>{source}</Markdown>
+    </ContentRenderers>
+  );
+  const { container, rerender } = render(show(note("Hel")));
+  await settle();
+  expect(drawn).toEqual(["one", "lines.md"]);
+  rerender(show(note("Hello")));
+  await settle();
+  expect(container.textContent).toContain("Hello");
+  expect(drawn).toHaveLength(2);
+  rerender(show(note("Hello", "two")));
+  await settle();
+  expect(drawn.slice(2)).toEqual(["two"]);
+});

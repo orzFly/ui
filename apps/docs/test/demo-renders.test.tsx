@@ -4,11 +4,13 @@
 
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { EditorView } from "@codemirror/view";
 import { act, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { BinaryInspector } from "../src/demos/binary-inspector/binary-inspector.tsx";
 import { Gallery } from "../src/demos/gallery/gallery.tsx";
+import { Notes } from "../src/demos/notes/notes.tsx";
 import { Releases } from "../src/demos/releases/releases.tsx";
 import { Repository } from "../src/demos/repository/repository.tsx";
 import { Tasks } from "../src/demos/tasks/tasks.tsx";
@@ -132,4 +134,19 @@ it("Gallery: a key in the filter draws no tile's demo again", async () => {
   expect(by.get("TileFrame")).toBeGreaterThan(5);
   // Each tile's own component is named for what it shows.
   expect([...by.keys()].filter((name) => /^\w+Body$/.test(name))).toEqual([]);
+});
+
+it("Notes: a key in the editor draws the note's own row, and no file or code block", async () => {
+  const page = await draw(Notes);
+  const content = page.querySelector<HTMLElement>(".cm-content");
+  if (content === null) throw new Error("no editor");
+  const view = EditorView.findFromDOM(content);
+  const { by } = await rendersOf(() =>
+    act(async () => view?.dispatch({ changes: { from: 0, insert: "x" } })),
+  );
+  expect(by.get("Notes")).toBeGreaterThan(0);
+  expect(by.get("NoteRow") ?? 0).toBeLessThanOrEqual(1);
+  // The document is parsed anew, and asks for each of them again.
+  expect(by.get("RegistryFence")).toBeGreaterThan(0);
+  expect(by.get("Content") ?? 0).toBe(0);
 });

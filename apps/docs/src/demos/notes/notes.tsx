@@ -30,6 +30,7 @@ import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { hrefOf } from "../../routes.ts";
 import { setHash, useHash } from "../demo-state.ts";
+import { useStableActions } from "../stable-actions.ts";
 import { useViewerHistory } from "../viewer-history.ts";
 import { noteCompletions } from "./completions.ts";
 import { type ListedNote, NoteList } from "./note-list.tsx";
@@ -126,10 +127,14 @@ export function Notes() {
   const extensions = useMemo(() => noteCompletions(() => tagsNow.current), []);
 
   // A tag no note carries any more has no chip to turn it off with.
-  const active = new Set(
-    [...chosen].filter((tag) => tags.some(([t]) => t === tag)),
+  const active = useMemo(
+    () => new Set([...chosen].filter((tag) => tags.some(([t]) => t === tag))),
+    [chosen, tags],
   );
-  const shown = settled.filter((note) => matches(note.body, query, active));
+  const shown = useMemo(
+    () => settled.filter((note) => matches(note.body, query, active)),
+    [settled, query, active],
+  );
   const note = notes.find(({ id }) => id === shownId) ?? notes[0];
   const preview = settled.find(({ id }) => id === note?.id)?.body ?? "";
 
@@ -179,6 +184,21 @@ export function Notes() {
     });
   };
 
+  const onList = useStableActions({
+    onToggleTag: (tag: string) =>
+      setChosen((was) => {
+        const next = new Set(was);
+        if (!next.delete(tag)) next.add(tag);
+        return next;
+      }),
+    onClear: () => {
+      setQuery("");
+      setChosen(new Set());
+    },
+    onOpen: open,
+    onNew: create,
+  });
+
   const viewer = useViewerHistory(findFile);
 
   const edit = (id: string, body: string) =>
@@ -213,19 +233,7 @@ export function Notes() {
                   onQuery={setQuery}
                   tags={tags}
                   chosen={active}
-                  onToggleTag={(tag) =>
-                    setChosen((was) => {
-                      const next = new Set(was);
-                      if (!next.delete(tag)) next.add(tag);
-                      return next;
-                    })
-                  }
-                  onClear={() => {
-                    setQuery("");
-                    setChosen(new Set());
-                  }}
-                  onOpen={open}
-                  onNew={create}
+                  {...onList}
                 />
               </nav>
             </Pane>

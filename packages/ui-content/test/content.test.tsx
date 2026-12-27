@@ -86,6 +86,44 @@ describe("dispatch", () => {
     ).toBe("local");
   });
 
+  it("draws again only a source that says something else", () => {
+    const drawn: ContentSource[] = [];
+    const counting = toy("counting", () => true, {
+      Component: ({ source }) => {
+        drawn.push(source);
+        return null;
+      },
+    });
+    const renderers = [counting];
+    const page = (source: ContentSource) => (
+      <ContentRenderers renderers={renderers}>
+        <Content source={source} placement="document" />
+      </ContentRenderers>
+    );
+    const load = () => Promise.resolve("a");
+    const file = (name: string, from = load): ContentSource => ({
+      kind: "file",
+      name,
+      load: from,
+    });
+    const { rerender } = render(page(inline("a", "ts")));
+    rerender(page(inline("a", "ts")));
+    expect(drawn).toHaveLength(1);
+    rerender(page(inline("a", "tsx")));
+    expect(drawn).toHaveLength(2);
+    // A field one of them lacks, on either side.
+    rerender(page({ kind: "inline", text: "a", lang: "tsx", title: "a.tsx" }));
+    rerender(page(inline("a", "tsx")));
+    expect(drawn).toHaveLength(4);
+    rerender(page(file("a.txt")));
+    rerender(page(file("a.txt")));
+    expect(drawn).toHaveLength(5);
+    // Another way to the text may be to another text.
+    const other = () => Promise.resolve("b");
+    rerender(page(file("a.txt", other)));
+    expect(drawn.at(-1)).toMatchObject({ load: other });
+  });
+
   it("falls back to <pre><code> for inline text with nothing registered", () => {
     const { container } = render(
       <Content source={inline("let a = 1;", "ts")} placement="document" />,

@@ -7,6 +7,7 @@ import { Timestamp } from "@orz/ui/components/timestamp";
 import { Toggle } from "@orz/ui/components/toggle";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { NotebookIcon, PlusIcon } from "lucide-react";
+import { memo } from "react";
 import { NOTE_FOLDERS, snippetOf, titleOf } from "./notebook.ts";
 
 /** A note as the list shows it: the text as it stands, and when it last changed. */
@@ -17,14 +18,14 @@ export interface ListedNote {
   body: string;
 }
 
-function NoteRow({
+const NoteRow = memo(function NoteRow({
   note,
   selected,
   onOpen,
 }: {
   note: ListedNote;
   selected: boolean;
-  onOpen: () => void;
+  onOpen: (id: string) => void;
 }) {
   return (
     <li>
@@ -35,7 +36,7 @@ function NoteRow({
           onClick={(event) => {
             if (!isPlainClick(event)) return;
             event.preventDefault();
-            onOpen();
+            onOpen(note.id);
           }}
           className="grid w-full grid-cols-[1fr_auto] items-baseline gap-x-2 px-2.5 py-2 text-left touch:min-h-touch"
         >
@@ -54,13 +55,14 @@ function NoteRow({
       </ListItem>
     </li>
   );
-}
+});
 
 /**
  * The notebook's left column: a filter over the notes, the tags to narrow them by, and the notes
- * themselves under their folders, the latest change first.
+ * themselves under their folders, the latest change first. The list follows a key in the editor
+ * once React has time, and the key itself leaves it alone.
  */
-export function NoteList({
+export const NoteList = memo(function NoteList({
   notes,
   selected,
   query,
@@ -166,7 +168,7 @@ export function NoteList({
                           key={note.id}
                           note={note}
                           selected={note.id === selected}
-                          onOpen={() => onOpen(note.id)}
+                          onOpen={onOpen}
                         />
                       ))}
                     </ul>
@@ -179,4 +181,4 @@ export function NoteList({
       </div>
     </>
   );
-}
+});
