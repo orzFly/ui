@@ -1,6 +1,9 @@
+import { WRAP_MARKER, WRAP_MARKER_FORCED } from "@orz/ui/lib/wrap-hang";
 import { render } from "@testing-library/react";
 import type { CSSProperties } from "react";
 import { describe, expect, it } from "vitest";
+import { rulesOf } from "../../../ui/test/cascade.ts";
+import { compiledParts } from "../../../ui/test/compiled-selectors.ts";
 import { drawnInDocument } from "../../../ui/test/in-document.ts";
 import { partCascaded } from "../../../ui/test/part-css.ts";
 import {
@@ -267,6 +270,50 @@ describe("AnsiRow gaps", () => {
       ),
     ).toBe(false);
     expect(renderLine("abc").row.hasAttribute("data-gap")).toBe(false);
+  });
+});
+
+describe("the rows a wrapped line goes on in", () => {
+  const LINE = "    at com.example.api.Handler.load(Handler.java:88)";
+  const goesOn = () => renderLine(LINE, { from: 24, hang: 6 });
+
+  it("stand in as far as they were counted narrower, and the line's first row does not", () => {
+    const { row, text } = goesOn();
+    expect(row.hasAttribute("data-hang")).toBe(true);
+    expect(row.style.getPropertyValue("--orz-ansi-view-hang")).toBe("6ch");
+    expect(partCascaded(text, "margin-left")).toBe(
+      "var(--orz-ansi-view-hang, 0ch)",
+    );
+    const first = renderLine(LINE, { to: 24 });
+    expect(first.row.hasAttribute("data-hang")).toBe(false);
+    expect(first.row.hasAttribute("style")).toBe(false);
+    expect(partCascaded(first.text, "margin-left")).toBeUndefined();
+  });
+
+  it("stand behind the mark a wrapped line of code has, which is no text", () => {
+    const { row, text } = goesOn();
+    const mark = (property: string) =>
+      partCascaded(row, property, { pseudo: "::after" });
+    const plain = (url: string | undefined) => decodeURIComponent(url ?? "");
+    expect(mark("content")).toBe('""');
+    expect(plain(mark("mask-image"))).toBe(plain(WRAP_MARKER.maskImage));
+    expect(mark("background-color")).toBe(WRAP_MARKER.backgroundColor);
+    expect(row.textContent).toBe(text.textContent);
+    expect(
+      partCascaded(renderLine(LINE).row, "content", { pseudo: "::after" }),
+    ).toBeUndefined();
+  });
+
+  it("keep the mark in a contrast theme, which paints every fill its own", () => {
+    const [forced] = rulesOf(compiledParts().get("ansi-view.css") ?? "").filter(
+      ({ selector, conditions }) =>
+        selector === ".orz-ansi-view-row[data-hang]:after" &&
+        conditions.some((each) => each.includes("forced-colors: active")),
+    );
+    expect(forced?.declarations).toEqual({
+      "forced-color-adjust": WRAP_MARKER_FORCED.forcedColorAdjust,
+      "background-color": WRAP_MARKER_FORCED.backgroundColor.toLowerCase(),
+    });
   });
 });
 

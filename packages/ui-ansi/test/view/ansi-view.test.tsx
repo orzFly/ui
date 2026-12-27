@@ -230,9 +230,9 @@ describe("AnsiView chrome", () => {
     expect(screen.getByText("1 line")).toBeTruthy();
   });
 
-  it("toggles wrap: a 300-cell line at 100 columns takes 3 rows", () => {
+  it("toggles wrap: a 296-cell line at 100 columns takes 3 rows", () => {
     const { container } = render(
-      <AnsiView chrome="pane" text={"x".repeat(300)} toolbar={inBar} />,
+      <AnsiView chrome="pane" text={"x".repeat(296)} toolbar={inBar} />,
     );
     expect(rows(container)).toHaveLength(1);
     const wrap = screen.getByRole("button", { name: "Wrap lines" });
@@ -244,7 +244,23 @@ describe("AnsiView chrome", () => {
     expect(wrapped.map((row) => row.getAttribute("data-from"))).toEqual([
       "0",
       "100",
-      "200",
+      "198",
+    ]);
+  });
+
+  it("breaks a line at a space, its later rows as far in as they were counted narrower", () => {
+    const { container } = render(
+      <AnsiView chrome="pane" wrap text={`    at ${"word ".repeat(40)}`} />,
+    );
+    const drawn = rows(container).map((row) => [
+      row.querySelector("[data-text]")?.textContent?.length,
+      row.style.getPropertyValue("--orz-ansi-view-hang"),
+    ]);
+    // 100 columns, then 94: whole words of five cells, the first row's after seven.
+    expect(drawn).toEqual([
+      [97, ""],
+      [90, "6ch"],
+      [20, "6ch"],
     ]);
   });
 
@@ -373,6 +389,25 @@ describe("AnsiView selection copy", () => {
     expect(prevented).toBe(true);
   });
 
+  it("copies wrapped lines as they were written, no break, indentation or mark added", () => {
+    const text = [
+      `  at ${"load ".repeat(60)}end`,
+      "next",
+      `${"path/".repeat(50)}${"to ".repeat(40)}`,
+    ].join("\n");
+    const { container } = render(<AnsiView chrome="file" wrap text={text} />);
+    const all = rows(container);
+    expect(all.filter((row) => "hang" in row.dataset).length).toBeGreaterThan(
+      4,
+    );
+    const { setData } = selectAndCopy(
+      screen.getByRole("region"),
+      [textNode(all[0]), 0],
+      [all.at(-1) as HTMLElement, 2],
+    );
+    expect(setData).toHaveBeenCalledWith("text/plain", text);
+  });
+
   it("separates lines with a newline", () => {
     const { container } = render(
       <AnsiView chrome="pane" text={"\x1b[32mfirst\x1b[0m\nmiddle\nlast"} />,
@@ -435,7 +470,8 @@ const gutterOf = (row: HTMLElement) =>
 
 describe("AnsiView selection endpoints", () => {
   // 800px less a 3ch gutter leaves 97 columns.
-  const LONG = `${"a".repeat(97)}${"b".repeat(97)}${"c".repeat(10)}`;
+  // The rows after a line's first have two fewer.
+  const LONG = `${"a".repeat(97)}${"b".repeat(95)}${"c".repeat(10)}`;
 
   it("starts in a gutter and ends mid-way through a wrapped row", () => {
     const { container } = render(
@@ -457,7 +493,7 @@ describe("AnsiView selection endpoints", () => {
     );
     const all = rows(container);
     const { setData } = copy([firstText(all[0]), 3], [gutterOf(all[2]), 0]);
-    expect(setData).toHaveBeenCalledWith("text/plain", LONG.slice(3, 194));
+    expect(setData).toHaveBeenCalledWith("text/plain", LONG.slice(3, 192));
   });
 
   it("ends in the gutter of the next line, keeping the newline", () => {

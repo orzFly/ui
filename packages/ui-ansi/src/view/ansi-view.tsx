@@ -44,6 +44,7 @@ import type { AnsiLine } from "../parse/types.ts";
 import {
   buildRowIndex,
   columnsFor,
+  hangCells,
   lineAtRow,
   lineIdAt,
   splitRows,
@@ -663,6 +664,7 @@ export function AnsiView({
         marks={marksOf(id)}
         // The first shown line has no previous one to be apart from.
         gap={shown !== null && pos > 0 && shown[pos - 1] + 1 !== id}
+        hang={cols !== null && from > 0 ? hangCells(line.text, cols) : 0}
       />
     );
   };

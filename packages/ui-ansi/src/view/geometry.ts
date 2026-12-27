@@ -16,58 +16,119 @@ export function columnsFor(width: number, cellWidth: number): number {
   return Number.isFinite(cols) && cols > MIN_COLUMNS ? cols : MIN_COLUMNS;
 }
 
+const SPACE = 32;
+
 /**
- * Rows a line of `cells` takes when every cut can fall on any cell. A wide
- * character pushed past a cut can add rows; {@link splitRows} is exact.
+ * The cells a line's rows after its first stand in from the text's edge: two past the line's own
+ * indentation, half the width at most (`@orz/ui/lib/wrap-hang`).
  */
-export function rowsForLine(cells: number, cols: number): number {
-  return cells <= cols ? 1 : Math.ceil(cells / cols);
+export function hangCells(text: string, cols: number): number {
+  const most = cols >> 1;
+  let indent = 0;
+  while (indent < most && text.charCodeAt(indent) === SPACE) indent++;
+  return Math.min(indent + 2, most);
+}
+
+type OnCut = (from: number, to: number, fromCell: number) => void;
+
+/**
+ * The row from `from` ends after the last space before `edge`, or at `edge` where it has none. The
+ * spaces a row starts with are its line's indentation, or what a run of them left over: a cut there
+ * would leave a row of nothing.
+ */
+function cutBefore(text: string, from: number, edge: number): number {
+  let word = from;
+  while (word < edge && text.charCodeAt(word) === SPACE) word++;
+  // Never `lastIndexOf`, which with no space to find reads back to the line's start for each row.
+  for (let i = edge - 1; i > word; i--) {
+    if (text.charCodeAt(i) === SPACE) return i + 1;
+  }
+  return edge;
+}
+
+/** `walkRows` for a text whose every character takes one cell. */
+function walkEvenRows(text: string, cols: number, onCut: OnCut): void {
+  const rest = cols - hangCells(text, cols);
+  let from = 0;
+  let edge = cols;
+  while (edge < text.length) {
+    const to = cutBefore(text, from, edge);
+    onCut(from, to, from);
+    from = to;
+    edge = from + rest;
+  }
+  onCut(from, text.length, from);
 }
 
 function walkRows(
-  text: string,
+  { text, cells }: Pick<AnsiLine, "text" | "cells">,
   cols: number,
-  onCut: (from: number, to: number, fromCell: number) => void,
+  onCut: OnCut,
 ): void {
+  // The count alone is not enough: a mark, which takes none, makes up for a wide character.
+  if (cells === text.length && !MAYBE_WIDE.test(text)) {
+    walkEvenRows(text, cols, onCut);
+    return;
+  }
+  const rest = cols - hangCells(text, cols);
+  let room = cols;
   let rowStart = 0;
   let rowFromCell = 0;
   let rowCells = 0;
+  /** Past the row's last space, or `rowStart` before there is one to cut at. */
+  let cut = 0;
+  let cutCells = 0;
+  let inWord = false;
   let i = 0;
   while (i < text.length) {
     const cp = text.codePointAt(i) as number;
     const w = codePointCells(cp);
-    if (w > 0 && rowCells > 0 && rowCells + w > cols) {
-      onCut(rowStart, i, rowFromCell);
-      rowStart = i;
-      rowFromCell += rowCells;
+    if (w > 0 && rowCells > 0 && rowCells + w > room) {
+      const spaced = cut > rowStart;
+      const to = spaced ? cut : i;
+      onCut(rowStart, to, rowFromCell);
+      rowFromCell += spaced ? cutCells : rowCells;
+      // Read again from the cut: what it leaves over may be more than the next row holds.
+      i = rowStart = cut = to;
       rowCells = 0;
+      inWord = false;
+      room = rest;
+      continue;
     }
+    const next = i + (cp > 0xffff ? 2 : 1);
     rowCells += w;
-    i += cp > 0xffff ? 2 : 1;
+    if (cp !== SPACE) {
+      // A mark on the space goes with it.
+      if (w === 0 && cut === i && cut > rowStart) cut = next;
+      else inWord = true;
+    } else if (inWord) {
+      cut = next;
+      cutCells = rowCells;
+    }
+    i = next;
   }
   onCut(rowStart, text.length, rowFromCell);
 }
 
 /**
  * Each visual row of `line` wrapped at `cols`, as `[fromOffset, toOffset,
- * fromCell]` with UTF-16 offsets into `line.text`. Zero-width code points stay
- * with the character before them; a wide character that would straddle the cut
- * starts the next row.
+ * fromCell]` with UTF-16 offsets into `line.text`. A row ends after the last space that fits, or
+ * at the edge in a word longer than a row; the rows after the first are {@link hangCells} narrower.
+ * Zero-width code points stay with the character before them; a wide character that would straddle
+ * the edge starts the next row.
  */
 export function splitRows(
-  line: Pick<AnsiLine, "text">,
+  line: Pick<AnsiLine, "text" | "cells">,
   cols: number,
 ): Array<[number, number, number]> {
   const rows: Array<[number, number, number]> = [];
-  walkRows(line.text, cols, (from, to, fromCell) =>
-    rows.push([from, to, fromCell]),
-  );
+  walkRows(line, cols, (from, to, fromCell) => rows.push([from, to, fromCell]));
   return rows;
 }
 
-function exactRows(text: string, cols: number): number {
+function rowsOf(line: Pick<AnsiLine, "text" | "cells">, cols: number): number {
   let rows = 0;
-  walkRows(text, cols, () => rows++);
+  walkRows(line, cols, () => rows++);
   return rows;
 }
 
@@ -109,13 +170,7 @@ export function buildRowIndex(
   for (let i = start; i < n; i++) {
     index[i] = row;
     const line = lines[shown ? shown[i] : i];
-    const cells = line.cells;
-    if (cells <= cols) row += 1;
-    // Only a wide character can leave a cell unused at a cut, so the ceil
-    // formula is exact without one; the code-point walk is kept for the rare
-    // wrapped line that may hold one, which keeps a million lines in a few ms.
-    else if (!MAYBE_WIDE.test(line.text)) row += Math.ceil(cells / cols);
-    else row += exactRows(line.text, cols);
+    row += line.cells <= cols ? 1 : rowsOf(line, cols);
   }
   index[n] = row;
   return index;

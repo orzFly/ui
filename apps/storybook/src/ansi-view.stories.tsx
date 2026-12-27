@@ -123,6 +123,18 @@ const MATRIX_LEVELS = [
   `09:14:10 ${E}2mERROR${E}0m a dim level word`,
 ].join("\n");
 
+/** Each way a wrapped line goes on. */
+const MATRIX_WRAP = [
+  '09:14:01 ERROR migration failed: column "owner_id" contains null values, which the new constraint does not allow',
+  "    at com.example.migrate.Runner.apply(Runner.java:212) by way of com.example.migrate.Plan.run(Plan.java:88)",
+  `${" ".repeat(30)}deep enough that the rows after the first start half way across the view`,
+  "09:14:02 TRACE tick",
+  `09:14:03 INFO  /srv/${"releases/".repeat(12)}current`,
+  "09:14:04 WARN  部署已经暂停，等待数据库连接恢复之后再继续执行剩下的步骤 请检查 host-one 的磁盘空间",
+  `09:14:05 DEBUG ${E}44ma ground of its own that runs on past the edge of the view and into the next row${E}0m`,
+  "09:14:06 INFO  retried, and it still contains null values",
+].join("\n");
+
 /** Each way a run is drawn: the palettes, a ground, inverse, hidden, weight, underlines, a link. */
 const MATRIX_RUNS = [
   "plain words",
@@ -198,6 +210,21 @@ export const CustomDetector: Story = {
     levels: lvlPrefix,
   },
   parameters: { docs: { source: { code: DETECTOR_SOURCE, language: "tsx" } } },
+};
+
+/**
+ * Lines too long for the view, wrapped: each breaks at a space, its later rows two cells past its
+ * own indentation behind a ↳. Wrap lines undoes it.
+ */
+export const Wrap: Story = {
+  args: {
+    text: LOG_SAMPLE,
+    chrome: "file",
+    levels: true,
+    filename: "server.log",
+    wrap: true,
+  },
+  decorators: [withWidth("max-w-md")],
 };
 
 /** Bold text in palette colours 0–7 drawn in 8–15, as many terminals do. */
@@ -298,6 +325,34 @@ export const Matrix: Story = {
     fireEvent.click(regex);
     await userEvent.type(invalid, "(");
     await canvas.findByText("Invalid regex");
+  },
+};
+
+/**
+ * Wrapped, each way a row can go on: past an indentation, deep ones to half the width, a word
+ * longer than a row, Chinese, a level's wash and a run's own ground across the break, a match across
+ * it, and the gap a hidden level leaves; numbered, and in a pane without numbers.
+ */
+export const MatrixWrap: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { text: MATRIX_WRAP, levels: true, wrap: true, chrome: "file" },
+  render: (args) => (
+    <div className="grid gap-4">
+      <AnsiView {...args} filename="wrap.log" />
+      <AnsiView {...args} chrome="pane" filename="Wrapped" />
+    </div>
+  ),
+  decorators: [withWidth("max-w-sm")],
+  play: async ({ canvas, userEvent }) => {
+    fireEvent.click(await canvas.findByRole("button", { name: /^TRACE/ }));
+    // The field folds into its icon in a bar this narrow.
+    const icon = canvas.queryByRole("button", { name: "Search log" });
+    if (icon) await userEvent.click(icon);
+    await userEvent.type(
+      await canvas.findByRole("searchbox", { name: "Search log" }),
+      "contains null",
+    );
+    await canvas.findByText("1 / 2");
   },
 };
 

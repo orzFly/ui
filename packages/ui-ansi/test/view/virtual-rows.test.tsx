@@ -335,6 +335,11 @@ describe("wrap geometry", () => {
   // 900 KB: parsed in one go.
   const text = lines(6000, (i) => `${i}:`.padEnd(150, "x"));
 
+  // No space to break at: the first row is full, and the rows after it two cells narrower.
+  const rowCount = (cols: number) => 1 + Math.ceil((150 - cols) / (cols - 2));
+  const startOf = (part: number, cols: number) =>
+    part === 0 ? 0 : cols + (part - 1) * (cols - 2);
+
   function rowsOf(container: HTMLElement) {
     return mounted(container).map((row) => ({
       line: Number(row.dataset.line),
@@ -353,7 +358,7 @@ describe("wrap geometry", () => {
       rerender(<AnsiView chrome="file" maxHeight="400px" wrap text={text} />);
       // 4-digit gutter: 6 cells.
       const cols = Math.max(20, Math.floor((width - 48) / 8));
-      const perLine = Math.ceil(150 / cols);
+      const perLine = cols >= 150 ? 1 : rowCount(cols);
       const total = 6000 * perLine;
       expect(spacer(container).style.height).toBe(`${total * 20 + 2 * PAD}px`);
       const top = Math.floor(total / 2) + 1;
@@ -365,7 +370,7 @@ describe("wrap geometry", () => {
         const line = Math.floor(row / perLine);
         const part = row % perLine;
         expect(drawn[k].line).toBe(line);
-        expect(drawn[k].from).toBe(part * cols);
+        expect(drawn[k].from).toBe(startOf(part, cols));
         expect(drawn[k].text.length).toBeLessThanOrEqual(cols);
       }
     }
@@ -379,7 +384,7 @@ describe("wrap geometry", () => {
     const { container } = render(
       <AnsiView chrome="pane" maxHeight="400px" wrap text={big} />,
     );
-    // 20 columns hold 10 wide characters, so 3 rows a line.
+    // 20 columns hold 10 wide characters, and the 18 after them 9, so 3 rows a line.
     expect(spacer(container).style.height).toBe(`${6000 * 3 * 20 + 2 * PAD}px`);
     const scroller = screen.getByRole("region");
     scrollTo(scroller, 9000 * 20);
@@ -431,11 +436,11 @@ describe("wrap resize", () => {
     // 100 columns: row 6001 is line 3000 from offset 100.
     scrollTo(scroller, 6001 * 20);
     expect(mounted(container)[20].dataset.from).toBe("100");
-    metrics.width = 400; // 50 columns: offset 100 starts line 3000's third row.
+    metrics.width = 400; // 50 columns: offset 100 is in line 3000's third row, from 98.
     rerender(<AnsiView chrome="pane" maxHeight="400px" wrap text={text} />);
     const top = mounted(container)[20];
-    expect([top.dataset.line, top.dataset.from]).toEqual(["3000", "100"]);
-    expect(scroller.scrollTop).toBe(PAD + (3000 * 3 + 2) * 20);
+    expect([top.dataset.line, top.dataset.from]).toEqual(["3000", "98"]);
+    expect(scroller.scrollTop).toBe(PAD + (3000 * 4 + 2) * 20);
   });
 
   it("keeps the top line when a width change re-wraps", () => {
@@ -446,7 +451,7 @@ describe("wrap resize", () => {
     // 100 columns: 2 rows a line; row 6000 is line 3000.
     scrollTo(scroller, 6000 * 20);
     expect(mounted(container)[20].dataset.line).toBe("3000");
-    metrics.width = 400; // 50 columns: 3 rows a line.
+    metrics.width = 400; // 50 columns: 4 rows a line.
     rerender(<AnsiView chrome="pane" maxHeight="400px" wrap text={text} />);
     expect(mounted(container)[20].dataset.line).toBe("3000");
   });

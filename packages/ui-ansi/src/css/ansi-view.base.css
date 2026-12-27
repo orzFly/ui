@@ -6,10 +6,11 @@
    a viewer's pane would be cut off rather than scroll.
 
    A row is as tall as the one the view measured (`--orz-ansi-row-height`), since the virtual list
-   counts rows of that height, and keeps its spaces. The longest one is the scroller's to scroll to and
-   no width the view asks for (`contain`): counted, it made a grid's column as wide as itself, and the
-   view ran off a phone's screen. The number is a pseudo-element, never
-   selected or copied, and the cell after it is counted in the gutter's width (`gutterCells`). Cut
+   counts rows of that height, and keeps its spaces. A wrapped line's rows after its first stand in
+   by the cells the view counted them narrower (`--orz-ansi-view-hang`). The longest row is the
+   scroller's to scroll to and no width the view asks for (`contain`): counted, it made a grid's
+   column as wide as itself, and the view ran off a phone's screen. The number is a pseudo-element,
+   never selected or copied, and the cell after it is counted in the gutter's width (`gutterCells`). Cut
    by a block around it (`data-cut`), a long view scrolls only sideways: down is the block's bar
    to show.
 
@@ -124,6 +125,9 @@
     height: var(--orz-ansi-row-height, 1.125rem);
     line-height: var(--orz-ansi-row-height, 1.125rem);
     white-space: pre;
+  }
+  .orz-ansi-view-row[data-hang] > [data-text] {
+    margin-left: var(--orz-ansi-view-hang, 0ch);
   }
   .orz-ansi-view-gutter {
     flex-shrink: 0;

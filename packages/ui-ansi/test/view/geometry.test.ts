@@ -1,22 +1,41 @@
 import { cellWidth } from "@orz/ui/lib/cell-width";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { parseAnsi } from "../../src/parse/parser.ts";
 import {
   buildRowIndex,
   columnsFor,
+  hangCells,
   lineAtRow,
   lineIdAt,
-  rowsForLine,
   splitRows,
   VIRTUALIZE_ABOVE,
 } from "../../src/view/geometry.ts";
+
+// A plain count, as a spy keeps each of the millions of calls a long line takes.
+const asked = vi.hoisted(() => ({ widths: 0 }));
+
+vi.mock("@orz/ui/lib/cell-width", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@orz/ui/lib/cell-width")>();
+  return {
+    ...actual,
+    cellWidth: (cp: number) => {
+      asked.widths++;
+      return actual.cellWidth(cp);
+    },
+  };
+});
 
 function line(text: string) {
   let cells = 0;
   for (const char of text) cells += cellWidth(char.codePointAt(0) as number);
   return { text, cells };
 }
+
+/** The text of each row of `text` at `cols`. */
+const rowsOf = (text: string, cols: number) =>
+  splitRows(line(text), cols).map(([from, to]) => text.slice(from, to));
 
 describe("columnsFor", () => {
   it("floors the width to whole cells", () => {
@@ -32,16 +51,17 @@ describe("columnsFor", () => {
   });
 });
 
-describe("rowsForLine", () => {
-  it("takes one row for an empty or fitting line", () => {
-    expect(rowsForLine(0, 20)).toBe(1);
-    expect(rowsForLine(20, 20)).toBe(1);
+describe("hangCells", () => {
+  it("is two past the line's own indentation", () => {
+    expect(hangCells("no indentation", 40)).toBe(2);
+    expect(hangCells("    at load", 40)).toBe(6);
+    expect(hangCells("", 40)).toBe(2);
   });
 
-  it("takes a row per started block of columns", () => {
-    expect(rowsForLine(21, 20)).toBe(2);
-    expect(rowsForLine(40, 20)).toBe(2);
-    expect(rowsForLine(41, 20)).toBe(3);
+  it("is half the width at most", () => {
+    expect(hangCells(`${" ".repeat(18)}deep`, 40)).toBe(20);
+    expect(hangCells(`${" ".repeat(19)}deep`, 40)).toBe(20);
+    expect(hangCells(`${" ".repeat(60)}deep`, 41)).toBe(20);
   });
 });
 
@@ -50,72 +70,142 @@ describe("splitRows", () => {
     expect(splitRows(line(""), 20)).toEqual([[0, 0, 0]]);
   });
 
-  it("cuts narrow text at every column count", () => {
-    expect(splitRows(line("abcdefg"), 3)).toEqual([
-      [0, 3, 0],
-      [3, 6, 3],
-      [6, 7, 6],
+  it("breaks after the last space that fits, the rows after the first two cells in", () => {
+    expect(rowsOf("the deploy failed on host-one today", 20)).toEqual([
+      "the deploy failed ",
+      "on host-one today",
     ]);
-    expect(splitRows(line("abcdef"), 3)).toEqual([
-      [0, 3, 0],
-      [3, 6, 3],
+    expect(splitRows(line("ab cd ef gh"), 6)).toEqual([
+      [0, 6, 0],
+      [6, 9, 6],
+      [9, 11, 9],
+    ]);
+  });
+
+  it("cuts a word longer than a row at the edge", () => {
+    expect(splitRows(line("abcdefgh"), 4)).toEqual([
+      [0, 4, 0],
+      [4, 6, 4],
+      [6, 8, 6],
+    ]);
+    // From the row it starts, which the space before it ends.
+    expect(rowsOf(`id ${"x".repeat(30)}`, 20)).toEqual([
+      "id ",
+      "x".repeat(18),
+      "x".repeat(12),
+    ]);
+  });
+
+  it("does not break in the line's own indentation", () => {
+    expect(rowsOf(`    ${"x".repeat(30)}`, 20)).toEqual([
+      `    ${"x".repeat(16)}`,
+      "x".repeat(14),
+    ]);
+  });
+
+  it("hangs past the indentation, half the width at most", () => {
+    // 4 cells of indentation: the rows after the first hold 20 - 6.
+    expect(rowsOf(`    at ${"y".repeat(40)}`, 20)).toEqual([
+      "    at ",
+      "y".repeat(14),
+      "y".repeat(14),
+      "y".repeat(12),
+    ]);
+    expect(rowsOf(`${" ".repeat(16)}${"y".repeat(24)}`, 20)).toEqual([
+      `${" ".repeat(16)}yyyy`,
+      "y".repeat(10),
+      "y".repeat(10),
+    ]);
+  });
+
+  it("breaks a run of spaces at the edge, and leaves what is over with the word after it", () => {
+    expect(rowsOf(`ab${" ".repeat(8)}cd`, 6)).toEqual(["ab    ", "    ", "cd"]);
+    // Six of the nine spaces start the second row, and the word stays with them.
+    expect(
+      rowsOf(`${"a".repeat(17)}${" ".repeat(9)}${"b".repeat(16)}`, 20),
+    ).toEqual([`${"a".repeat(17)}   `, `      ${"b".repeat(12)}`, "bbbb"]);
+  });
+
+  it("takes a space that ends on the edge, and not one past it", () => {
+    expect(rowsOf("abcd efgh", 5)).toEqual(["abcd ", "efg", "h"]);
+    expect(rowsOf("ab cde fgh", 6)).toEqual(["ab ", "cde ", "fgh"]);
+  });
+
+  it("breaks Chinese at the edge and at a space, each character whole", () => {
+    // Rows of 20 cells, then of 18.
+    expect(rowsOf("部署失败了 请检查一下数据库的连接 再试", 20)).toEqual([
+      "部署失败了 ",
+      "请检查一下数据库的",
+      "连接 再试",
     ]);
   });
 
   it("moves a wide character that would straddle the cut to the next row", () => {
-    // "ab" + 中 needs 4 cells; at 3 columns 中 starts row two.
-    expect(splitRows(line("ab中c"), 3)).toEqual([
-      [0, 2, 0],
-      [2, 4, 2],
+    // "abc" + 中 needs 5 cells; at 4 columns 中 starts row two.
+    expect(splitRows(line("abc中d"), 4)).toEqual([
+      [0, 3, 0],
+      [3, 4, 3],
+      [4, 5, 5],
     ]);
   });
 
   it("keeps a wide character that ends exactly at the cut", () => {
-    expect(splitRows(line("a中b"), 3)).toEqual([
-      [0, 2, 0],
-      [2, 3, 3],
+    expect(splitRows(line("ab中c"), 4)).toEqual([
+      [0, 3, 0],
+      [3, 4, 4],
     ]);
   });
 
   it("counts a surrogate pair as one code point", () => {
     // U+1F600 is wide and two UTF-16 units long.
-    expect(splitRows(line("a\u{1F600}\u{1F600}"), 3)).toEqual([
+    expect(splitRows(line("ab\u{1F600}\u{1F600}"), 4)).toEqual([
+      [0, 4, 0],
+      [4, 6, 4],
+    ]);
+  });
+
+  it("keeps a zero-width code point with the character before it", () => {
+    // U+0301 combines with the "d" that fills the first row.
+    expect(splitRows(line("abcd\u0301e"), 4)).toEqual([
+      [0, 5, 0],
+      [5, 6, 4],
+    ]);
+    // With the space a row ends on, too.
+    expect(splitRows(line("ab \u0301cde"), 4)).toEqual([
+      [0, 4, 0],
+      [4, 6, 3],
+      [6, 7, 5],
+    ]);
+  });
+
+  it("keeps a zero-width code point with a pushed wide character", () => {
+    expect(splitRows(line("abc中\u0301"), 4)).toEqual([
       [0, 3, 0],
       [3, 5, 3],
     ]);
   });
 
-  it("keeps a zero-width code point with the character before it", () => {
-    // U+0301 combines with the "c" that fills the first row.
-    expect(splitRows(line("abc\u0301d"), 3)).toEqual([
-      [0, 4, 0],
-      [4, 5, 3],
-    ]);
-  });
-
-  it("keeps a zero-width code point with a pushed wide character", () => {
-    expect(splitRows(line("ab中\u0301"), 3)).toEqual([
-      [0, 2, 0],
-      [2, 4, 2],
-    ]);
-  });
-
   it("keeps a leading zero-width code point on the first row", () => {
-    expect(splitRows(line("\u0301abcd"), 3)).toEqual([
-      [0, 4, 0],
-      [4, 5, 3],
+    expect(splitRows(line("\u0301abcde"), 4)).toEqual([
+      [0, 5, 0],
+      [5, 6, 4],
     ]);
   });
 
   it("never splits a surrogate pair at a cut", () => {
-    expect(splitRows(line("ab\u{1F600}"), 3)).toEqual([
-      [0, 2, 0],
-      [2, 4, 2],
+    expect(splitRows(line("abc\u{1F600}"), 4)).toEqual([
+      [0, 3, 0],
+      [3, 5, 3],
     ]);
   });
 
-  it("splits a 3 MiB line quickly", () => {
-    const big = line("ab中\u{1F600}e\u0301".repeat(500_000));
+  it.each([
+    ["mixed", "ab中\u{1F600}e\u0301".repeat(500_000)],
+    ["with no space", "x".repeat(3 << 20)],
+    ["with no space, and a combining mark", `${"x".repeat(3 << 20)}\u0301`],
+    ["of spaces", " ".repeat(3 << 20)],
+  ])("splits a 3 MiB line %s quickly", (_, text) => {
+    const big = line(text);
     // This thread's CPU time: a loaded machine stretches the wall clock, not the work.
     const start = process.threadCpuUsage();
     const rows = splitRows(big, 80);
@@ -145,18 +235,18 @@ describe("buildRowIndex", () => {
       line(""),
       line("a".repeat(41)),
     ];
+    // The rows after a line's first hold 18.
     expect([...buildRowIndex(lines, 20)]).toEqual([0, 1, 3, 4, 7]);
   });
 
   it("counts the extra row a pushed wide character adds", () => {
-    // 40 cells fill two rows of 20 only if no cut is wasted; 中 leaves cell 20 empty.
-    const pushed = line(`${"a".repeat(19)}中${"b".repeat(19)}`);
-    expect(pushed.cells).toBe(40);
-    expect(rowsForLine(pushed.cells, 20)).toBe(2);
+    // 38 cells fill a row of 20 and one of 18 only if no cut is wasted; 中 leaves cell 20 empty.
+    const pushed = line(`${"a".repeat(19)}中${"b".repeat(17)}`);
+    expect(pushed.cells).toBe(38);
     expect(splitRows(pushed, 20)).toEqual([
       [0, 19, 0],
-      [19, 38, 19],
-      [38, 39, 39],
+      [19, 36, 19],
+      [36, 37, 37],
     ]);
     expect([...buildRowIndex([pushed, line("x")], 20)]).toEqual([0, 3, 4]);
   });
@@ -183,7 +273,16 @@ describe("buildRowIndex", () => {
   });
 
   it("agrees with splitRows on random mixed text at every column count", () => {
-    const pieces = ["a", "b", " ", "中", "\u{1F600}", "\u0301", "\u200d", "é"];
+    const pieces = [
+      "a",
+      "bcd",
+      " ",
+      "中",
+      "\u{1F600}",
+      "\u0301",
+      "\u200d",
+      "é",
+    ];
     let seed = 7;
     const random = () => {
       seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -204,9 +303,11 @@ describe("buildRowIndex", () => {
         expect(rows.map(([from, to]) => l.text.slice(from, to)).join("")).toBe(
           l.text,
         );
-        for (const [from, to] of rows) {
-          expect(line(l.text.slice(from, to)).cells).toBeLessThanOrEqual(cols);
-        }
+        rows.forEach(([from, to], k) => {
+          const most = k === 0 ? cols : cols - hangCells(l.text, cols);
+          expect(line(l.text.slice(from, to)).cells).toBeLessThanOrEqual(most);
+          expect(to > from || l.text === "").toBe(true);
+        });
       });
     }
   });
@@ -308,12 +409,18 @@ describe("buildRowIndex", () => {
     expect(index[lines.length]).toBe(1_100_000);
   });
 
-  // Walking the code points makes a million lines several times slower. Cells
-  // that disagree with the text tell the two counts apart without a clock,
-  // which under load measures the machine rather than the code.
-  it("counts a wrapped line with no wide character from its cells alone", () => {
-    const narrow = { text: "x".repeat(130), cells: 200 };
-    expect([...buildRowIndex([narrow], 80)]).toEqual([0, 3]);
+  // Asking each character's width makes a million lines several times slower. The calls tell
+  // the two ways apart without a clock, which under load measures the machine rather than the
+  // code.
+  it("asks no character's width in a line that takes a cell for each", () => {
+    const narrow = line(`é ${"x".repeat(60)} `.repeat(4));
+    const marked = line(`e\u0301 ${"x".repeat(60)} `.repeat(4));
+    asked.widths = 0;
+    expect([...buildRowIndex([narrow], 80)]).toEqual([0, 4]);
+    expect(asked.widths).toBe(0);
+    // A mark takes none, so its line is not one of them, though nothing in it is wide.
+    expect([...buildRowIndex([marked], 80)]).toEqual([0, 4]);
+    expect(asked.widths).toBeGreaterThan(0);
   });
 });
 
