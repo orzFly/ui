@@ -20,7 +20,6 @@ import {
   documentOf,
   holdPointer,
   isElement,
-  isNode,
   lockScroll,
   otherDocument,
   windowOf,
@@ -33,6 +32,7 @@ import {
   focusFirstItem,
   keysElsewhere,
   useBlurElsewhere,
+  usePressOutsideElsewhere,
 } from "./dropdown-menu/elsewhere.ts";
 import {
   FilterBox,
@@ -241,59 +241,6 @@ function useKeysElsewhere(
       elsewhere.removeEventListener("pointermove", pointer, true);
     };
   }, [elsewhere, usingKeys]);
-}
-
-/**
- * Radix judges a press outside a menu by `instanceof Node` against this
- * realm's `Node`, which no node of another window is, so there a press
- * outside never closed it (UI-465). One that is not of this realm is
- * judged here instead, as Radix would: the caller's handlers first, then
- * the menu closes unless one prevented it.
- */
-function usePressOutsideElsewhere(
-  surface: HTMLElement | null,
-  menu: React.ContextType<typeof OpenContext>,
-  onPointerDownOutside: (
-    event: CustomEvent<{ originalEvent: PointerEvent }>,
-  ) => void,
-  onInteractOutside:
-    | ((event: CustomEvent<{ originalEvent: PointerEvent }>) => void)
-    | undefined,
-) {
-  const latest = useRef({ menu, onPointerDownOutside, onInteractOutside });
-  useLayoutEffect(() => {
-    latest.current = { menu, onPointerDownOutside, onInteractOutside };
-  });
-  const elsewhere = menu?.elsewhere ?? null;
-  const open = menu?.open ?? false;
-  useEffect(() => {
-    if (elsewhere === null || !open || surface === null) return;
-    const press = (event: PointerEvent) => {
-      const target = event.target;
-      // A node of this realm Radix judges itself.
-      if (target instanceof Node || !isNode(target)) return;
-      const { menu, onPointerDownOutside, onInteractOutside } = latest.current;
-      if (
-        surface.contains(target) ||
-        menu?.triggerRef.current?.contains(target) ||
-        (isElement(target) && target.closest("[data-radix-menu-content]"))
-      )
-        return;
-      const view = elsewhere.defaultView ?? window;
-      const outside = new view.CustomEvent(
-        "dismissableLayer.pointerDownOutside",
-        {
-          cancelable: true,
-          detail: { originalEvent: event },
-        },
-      );
-      onPointerDownOutside(outside);
-      onInteractOutside?.(outside);
-      if (!outside.defaultPrevented) menu?.setOpen(false);
-    };
-    elsewhere.addEventListener("pointerdown", press, true);
-    return () => elsewhere.removeEventListener("pointerdown", press, true);
-  }, [elsewhere, open, surface]);
 }
 
 /**

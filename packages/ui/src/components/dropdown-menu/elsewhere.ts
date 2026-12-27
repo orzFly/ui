@@ -1,7 +1,8 @@
 import type * as React from "react";
-import { type RefObject, useLayoutEffect, useRef } from "react";
-import { isElement } from "../../lib/other-window.ts";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import { isElement, isNode } from "../../lib/other-window.ts";
 import { sel } from "../../names/index.ts";
+import type { PointerDownOutsideEvent } from "../menu-sheet/tap-outside.ts";
 
 /**
  * A menu in another window's document (Document Picture-in-Picture, a
@@ -136,6 +137,65 @@ export function keysElsewhere(
   } else return;
   event.preventDefault();
   to?.focus();
+}
+
+/** Radix's word of a press outside a layer, which a caller may refuse. */
+type PressOutside = (event: PointerDownOutsideEvent) => void;
+
+/**
+ * Radix judges a press outside a menu or a select by `instanceof Node`
+ * against this realm's `Node`, which no node of another window is, so there a
+ * press outside never closed it (UI-465, UI-624). One that is not of this
+ * realm is judged here instead, as Radix would: the caller's handlers first,
+ * then it closes unless one prevented it. A menu's submenus are not outside.
+ */
+export function usePressOutsideElsewhere(
+  surface: HTMLElement | null,
+  layer: {
+    elsewhere: Document | null;
+    open: boolean;
+    setOpen: (open: boolean) => void;
+    triggerRef: RefObject<HTMLElement | null>;
+  } | null,
+  onPointerDownOutside: PressOutside,
+  onInteractOutside?: PressOutside,
+): void {
+  const latest = useRef({ layer, onPointerDownOutside, onInteractOutside });
+  useLayoutEffect(() => {
+    latest.current = { layer, onPointerDownOutside, onInteractOutside };
+  });
+  const elsewhere = layer?.elsewhere ?? null;
+  const open = layer?.open ?? false;
+  useEffect(() => {
+    if (elsewhere === null || !open || surface === null) return;
+    const press = (event: PointerEvent) => {
+      const target = event.target;
+      // A node of this realm Radix judges itself.
+      if (target instanceof Node || !isNode(target)) return;
+      const { layer, onPointerDownOutside, onInteractOutside } = latest.current;
+      if (
+        surface.contains(target) ||
+        layer?.triggerRef.current?.contains(target) ||
+        (surface.matches(MENU.content) &&
+          isElement(target) &&
+          target.closest(MENU.content))
+      )
+        return;
+      const view = elsewhere.defaultView ?? window;
+      const outside = new view.CustomEvent(
+        "dismissableLayer.pointerDownOutside",
+        {
+          cancelable: true,
+          detail: { originalEvent: event },
+        },
+      );
+      onPointerDownOutside(outside);
+      onInteractOutside?.(outside);
+      if (!outside.defaultPrevented) layer?.setOpen(false);
+    };
+    elsewhere.addEventListener("pointerdown", press, true);
+    return () => elsewhere.removeEventListener("pointerdown", press, true);
+  }, [elsewhere, open, surface]);
 }
 
 /**

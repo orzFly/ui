@@ -15,13 +15,14 @@ import {
   useRef,
   useState,
 } from "react";
-import { isElement, otherDocument } from "../lib/other-window.ts";
+import { isElement, lockScroll, otherDocument } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { type PartState, partClass, sel, slotOf } from "../names/index.ts";
 import {
   keysElsewhere,
   LIST,
   useBlurElsewhere,
+  usePressOutsideElsewhere,
 } from "./dropdown-menu/elsewhere.ts";
 import { useFromKeyboard } from "./dropdown-menu/from-keyboard.ts";
 import { type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
@@ -39,6 +40,8 @@ const SelectFormContext = createContext<
       fromKeyboard: React.RefObject<boolean>;
       open: boolean;
       setOpen: (open: boolean) => void;
+      /** The other window's document the select is in; `null` in this one. */
+      elsewhere: Document | null;
       control: SelectControlProps;
     } & SheetForm)
   | null
@@ -79,6 +82,10 @@ function Select({
     if (openProp === undefined) setUncontrolled(next);
     onOpenChange?.(next);
   };
+  const latestSetOpen = useRef(setOpen);
+  useLayoutEffect(() => {
+    latestSetOpen.current = setOpen;
+  });
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [elsewhere, setElsewhere] = useState<Document | null>(null);
   useLayoutEffect(() => {
@@ -92,6 +99,19 @@ function Select({
     () => setOpen(false),
     SHUT_BY,
   );
+  // Radix holds this window's page still under a list, wherever the list is.
+  // The list's own is held here; and this one's wheel, which would find it
+  // held, shuts the list: whoever turns it has gone on to this window.
+  useLayoutEffect(() => {
+    if (elsewhere === null || !open) return;
+    const release = lockScroll(elsewhere);
+    const shut = () => latestSetOpen.current(false);
+    window.addEventListener("wheel", shut, { passive: true });
+    return () => {
+      release();
+      window.removeEventListener("wheel", shut);
+    };
+  }, [elsewhere, open]);
   const fromKeyboard = useRef(false);
   const form = useSheetForm(open, triggerRef);
   return (
@@ -101,6 +121,7 @@ function Select({
         fromKeyboard,
         open,
         setOpen,
+        elsewhere,
         control: {
           id,
           "aria-labelledby": labelledBy,
@@ -290,6 +311,11 @@ function SelectContent({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
   /**
+   * Whether the list lies over its field, the picked option on it (`item-aligned`, the default), or
+   * under it (`popper`). In another window it opens under it either way.
+   */
+  position?: "item-aligned" | "popper";
+  /**
    * Where the list is portalled. Default: the portal container of the theme root it is opened in
    * (`usePortalContainer`), else `document.body`; an element in fullscreen needs its own.
    */
@@ -298,9 +324,11 @@ function SelectContent({
   const fallback = usePortalContainer();
   const form = useContext(SelectFormContext);
   const sheet = form?.sheet ?? false;
-  // Aligned to the item, Radix lays the list over the field; a sheet is
-  // placed by menu-sheet.base.css over the popper's place instead.
-  const position = sheet ? "popper" : positionProp;
+  // Aligned to the item, Radix lays the list over the field, by this window's
+  // height: in another window it stood outside it, so there it opens under the
+  // field (UI-624). A sheet is placed by menu-sheet.base.css over the popper's
+  // place instead.
+  const position = sheet || form?.elsewhere ? "popper" : positionProp;
   const titleId = useId();
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useComposedRef(ref, setSurface);
@@ -312,6 +340,7 @@ function SelectContent({
     () => form?.setOpen(false),
     onPointerDownOutside,
   );
+  usePressOutsideElsewhere(surface, form, tapOutside);
   // Radix brings the picked item just into view; in a sheet, as tall as the
   // screen allows, it stands in the middle, the choices around it.
   useEffect(() => {
