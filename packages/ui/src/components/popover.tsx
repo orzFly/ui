@@ -3,9 +3,11 @@ import "#look/popover.css";
 import { clsx } from "clsx";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import type * as React from "react";
-import { useContext, useRef, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
+import { useOpenState } from "../lib/open-state.ts";
 import { isElement } from "../lib/other-window.ts";
+import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
@@ -14,10 +16,28 @@ import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
 import { useComposedRef } from "./overflow/util.ts";
 
+/** Whether the popover is open and modal, for its content to hold the page by. */
+const PopoverHolds = createContext(false);
+
 function Popover({
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  modal = false,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot={slotOf("popover")} {...props} />;
+  const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange);
+  return (
+    <PopoverHolds.Provider value={open && modal}>
+      <PopoverPrimitive.Root
+        data-slot={slotOf("popover")}
+        open={open}
+        onOpenChange={setOpen}
+        modal={modal}
+        {...props}
+      />
+    </PopoverHolds.Provider>
+  );
 }
 
 function PopoverTrigger({
@@ -79,6 +99,7 @@ function PopoverContent({
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useComposedRef(ref, setSurface);
   useMenuSheetRoom(surface, sheet);
+  usePageHold(useContext(PopoverHolds), container ?? fallback, surface);
   return (
     <PopoverPrimitive.Portal container={container ?? fallback}>
       <PopoverPrimitive.Content

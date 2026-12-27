@@ -367,6 +367,12 @@ In `@orz/ui`, and in every package but for the above:
   `--orz-color-raised` and its hover, a step over the float, or a button on it would look sunk, and
   `--orz-color-current`, the same step for the block that marks the current tab, place or segment. Such
   a block is filled by `block-ground` (`src/css/shared/block.css`), never `bg-card`.
+- The content of a modal overlay calls `usePageHold` (`src/lib/page-hold.ts`). Radix takes the page off
+  the pointer by a property on `<body>` that every element inherits, which restyled the whole page at
+  each opening and each closing; the hook has a scrim, or a cover on the root, take the pointer
+  instead. For the same reason nothing the library writes on `<html>` or `<body>` as something opens is
+  inherited, and `<html>` neither gains nor loses a pseudo-element then, which Firefox lays the page
+  out afresh for.
 - A word or an icon in a status's colour or the primary is drawn in its ink, `text-destructive-ink`,
   `text-primary-ink`; the token itself fills and edges. What lies higher than a card, an overlay, a row lit or picked, hands its quiet words
   down as `--orz-muted-foreground: var(--orz-muted-foreground-raised)`, beside its fill. A control found

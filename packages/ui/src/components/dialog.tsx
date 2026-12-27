@@ -4,8 +4,9 @@ import { clsx } from "clsx";
 import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { rememberOpener, returnToOpener } from "../lib/focus-return.ts";
+import { useOpenState } from "../lib/open-state.ts";
 import {
   focusFirst,
   holdFocus,
@@ -14,6 +15,7 @@ import {
   otherDocument,
   releaseFocus,
 } from "../lib/other-window.ts";
+import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
@@ -119,6 +121,7 @@ function releaseShadowDrag(
 
 const DialogOpen = React.createContext<{
   open: boolean;
+  modal: boolean;
   setOpen: (open: boolean) => void;
 } | null>(null);
 
@@ -126,28 +129,24 @@ function Dialog({
   open: openProp,
   defaultOpen = false,
   onOpenChange,
+  modal = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  // Held here, and handed to Radix as controlled, because Radix keeps the
-  // state to its own parts: a dialog in another window draws its own scrim
-  // (UI-232), which has to close in the same render as the content to fade
-  // out with it.
-  const [uncontrolled, setUncontrolled] = useState(defaultOpen);
-  const open = openProp ?? uncontrolled;
-  const setOpen = useCallback(
-    (next: boolean) => {
-      if (openProp === undefined) setUncontrolled(next);
-      onOpenChange?.(next);
-    },
-    [openProp, onOpenChange],
+  // Held here for the content too: a dialog in another window draws its own
+  // scrim (UI-232), which has to close in the same render as the content to
+  // fade out with it.
+  const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange);
+  const state = useMemo(
+    () => ({ open, modal, setOpen }),
+    [open, modal, setOpen],
   );
-  const state = useMemo(() => ({ open, setOpen }), [open, setOpen]);
   return (
     <DialogOpen.Provider value={state}>
       <DialogPrimitive.Root
         data-slot={slotOf("dialog")}
         open={open}
         onOpenChange={setOpen}
+        modal={modal}
         {...props}
       />
     </DialogOpen.Provider>
@@ -283,6 +282,11 @@ function DialogContent({
   const fallback = usePortalContainer();
   const owner = otherDocument(container ?? fallback);
   const state = React.useContext(DialogOpen);
+  usePageHold(
+    state?.open === true && state.modal,
+    container ?? fallback,
+    "scrim",
+  );
   return (
     <DialogPortal container={container}>
       {owner !== null && state !== null ? (

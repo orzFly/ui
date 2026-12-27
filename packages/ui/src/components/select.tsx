@@ -16,6 +16,7 @@ import {
   useState,
 } from "react";
 import { isElement, lockScroll, otherDocument } from "../lib/other-window.ts";
+import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { type PartState, partClass, sel, slotOf } from "../names/index.ts";
 import {
@@ -335,6 +336,7 @@ function SelectContent({
   useMenuSheetRoom(surface, sheet);
   useFromKeyboard(surface, form?.fromKeyboard);
   // Radix's select is always modal.
+  usePageHold(form?.open ?? false, container ?? fallback, surface);
   const tapOutside = useTapOutside(
     form?.open ?? false,
     () => form?.setOpen(false),

@@ -13,6 +13,7 @@ import postcss from "postcss";
 export const OTHERS: Readonly<Record<string, string>> = {
   "--tw-": "Tailwind",
   "--radix-": "Radix",
+  "--removed-body-scroll-bar-size": "react-remove-scroll-bar",
   "--normal-": "sonner",
   "--success-": "sonner",
   "--info-": "sonner",

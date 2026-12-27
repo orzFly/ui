@@ -24,6 +24,7 @@ import {
   otherDocument,
   windowOf,
 } from "../lib/other-window.ts";
+import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { type PartState, partClass, slotOf } from "../names/index.ts";
@@ -492,6 +493,12 @@ function DropdownMenuContent({
   useOverlayReturn(surface);
   useFromKeyboard(surface);
   useOpeningPress(menu?.open ?? false, surface, menu?.triggerRef);
+  // One whose trigger is in another window holds that one (`DropdownMenu`).
+  usePageHold(
+    menu?.open === true && menu.modal && menu.elsewhere === null,
+    container ?? fallback,
+    surface,
+  );
   const closeAutoFocus = (event: Event, content: EventTarget | null) => {
     onCloseAutoFocus?.(event);
     if (event.defaultPrevented) return;

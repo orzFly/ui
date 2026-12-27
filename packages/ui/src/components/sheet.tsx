@@ -3,9 +3,11 @@ import "#look/sheet.css";
 import { clsx } from "clsx";
 import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
-import type * as React from "react";
+import * as React from "react";
 import type { PartState } from "../contract.ts";
 import { rememberOpener, returnToOpener } from "../lib/focus-return.ts";
+import { useOpenState } from "../lib/open-state.ts";
+import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
@@ -15,8 +17,28 @@ import { ModuleMarker } from "./card.tsx";
 type SheetSide = PartState<"sheet-content">["side"];
 type SheetOverlayKind = PartState<"sheet-overlay">["overlay"];
 
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot={slotOf("sheet")} {...props} />;
+/** Whether the sheet is open and modal, for its content to hold the page by. */
+const SheetHolds = React.createContext(false);
+
+function Sheet({
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  modal = true,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Root>) {
+  const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange);
+  return (
+    <SheetHolds.Provider value={open && modal}>
+      <SheetPrimitive.Root
+        data-slot={slotOf("sheet")}
+        open={open}
+        onOpenChange={setOpen}
+        modal={modal}
+        {...props}
+      />
+    </SheetHolds.Provider>
+  );
 }
 
 function SheetTrigger({
@@ -77,6 +99,7 @@ function SheetContent({
   showCloseButton?: boolean;
   overlay?: SheetOverlayKind;
 }) {
+  usePageHold(React.useContext(SheetHolds), usePortalContainer(), "scrim");
   return (
     <SheetPortal>
       <SheetOverlay overlay={overlay} />

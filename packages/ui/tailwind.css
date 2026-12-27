@@ -157,6 +157,43 @@ html[data-header-settling] [data-header-follow] {
   --orz-header-hide: initial;
 }
 
+/* What a modal overlay writes on <body>, kept from every element of the page: each inherited one of
+   them, and the browser styled the page anew as a menu opened and as it closed (UI-616).
+
+   The first is react-remove-scroll-bar's, the width of the scroll bar it took away, under Radix's
+   menus, dialogs and sheets alike. An app that reads it lower than <body> registers it again after
+   this file, with `inherits: true`.
+
+   The second is lib/page-hold.ts's: Radix's own `pointer-events: none`, written inline, is not to
+   reach the page, which a dialog's scrim keeps from the pointer, and under a menu a cover with
+   nothing drawn on it, as high as the overlays and before them. What the app stacks in front of that
+   is held by itself, unless a class of its own says otherwise. */
+@property --removed-body-scroll-bar-size {
+  syntax: "*";
+  inherits: false;
+}
+@layer base {
+  :root {
+    --orz-page-hold: 1;
+  }
+  :where([data-orz-held]) {
+    pointer-events: none;
+  }
+  body[data-orz-held] {
+    pointer-events: auto !important;
+  }
+  :root[data-orz-cover]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+  }
+  :root[data-orz-cover="on"]::before {
+    pointer-events: auto;
+  }
+}
+
 /* Reduced motion (SC 2.3.3): what moves across the screen stops, a fade
    stays, so an overlay still reads as arriving rather than blinking in.
    tw-animate-css draws every animate-in / animate-out from the variables its

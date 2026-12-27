@@ -104,6 +104,7 @@ inline-flex src/hooks/use-cloned-edge-room.ts: word: a computed `display` compar
 resize src/hooks/use-element-height.ts: word: an event's name
 resize src/hooks/viewport-chrome.ts: word: an event's name
 hidden src/lib/other-window.ts: word: an input's `type` compared; an inline `overflow`
+inline src/lib/page-hold.ts: word: a value of `-moz-orient`, which only Firefox knows
 absolute src/lib/wrap-hang.ts: word: `WRAP_MARKER`'s inline `position`
 absolute src/vite/index.ts: word: rolldown's `external`
 hit-area src/vite/contracts.ts: word: what contract.json says a part's pseudo-element is for
