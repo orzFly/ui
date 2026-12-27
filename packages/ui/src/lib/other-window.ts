@@ -75,6 +75,25 @@ export function otherDocument(
 }
 
 /**
+ * For the `onPointerDown` of a part Radix holds as pressed until the pointer
+ * lifts, a tooltip's trigger or a hover card, which it hears on this window's
+ * document alone: in another window the press never ended, so no focus opened
+ * that tooltip again, and the card never closed (UI-607). The lift there is
+ * told to this document's own listeners, and bubbles no further.
+ */
+export function tellRelease(event: React.PointerEvent<Element>): void {
+  const owner = event.currentTarget.ownerDocument;
+  if (owner === document) return;
+  owner.addEventListener(
+    "pointerup",
+    () => {
+      document.dispatchEvent(new PointerEvent("pointerup"));
+    },
+    { capture: true, once: true },
+  );
+}
+
+/**
  * Radix's tabbable candidates: what takes focus from Tab, in document order.
  * No `instanceof`: the nodes are of the other window's realm.
  */

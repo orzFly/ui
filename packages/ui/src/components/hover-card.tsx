@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { HoverCard as HoverCardPrimitive } from "radix-ui";
 import type * as React from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
+import { tellRelease } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { KeyedFocusTrigger } from "./tooltip/pressed-focus.tsx";
@@ -43,6 +44,7 @@ function HoverCardContent({
   // width runs to the viewport's own edge, which a 448px card then sits flush
   // against on a narrow screen.
   collisionPadding = 8,
+  onPointerDown,
   ...props
 }: React.ComponentProps<typeof HoverCardPrimitive.Content>) {
   return (
@@ -53,6 +55,10 @@ function HoverCardContent({
         sideOffset={sideOffset}
         collisionPadding={roundedEdgePadding(collisionPadding)}
         className={clsx(partClass("hover-card-content"), className)}
+        onPointerDown={(event) => {
+          onPointerDown?.(event);
+          tellRelease(event);
+        }}
         {...props}
       />
     </HoverCardPrimitive.Portal>

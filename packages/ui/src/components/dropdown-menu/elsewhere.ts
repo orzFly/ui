@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 import { isElement } from "../../lib/other-window.ts";
 
 /**
@@ -107,3 +108,49 @@ export function keysElsewhere(event: React.KeyboardEvent<HTMLElement>): void {
   event.preventDefault();
   to?.focus();
 }
+
+/**
+ * A menu's or a select's window losing the focus closes it. Radix hears this
+ * window alone, which loses the focus to the other one, or to a frame on the
+ * press into it that opened the menu (UI-465): `thisWindowBlurring` is set
+ * through that blur, for the one that holds `open` to refuse Radix's close.
+ * `events` are what closes it in the window it is in.
+ */
+export function useBlurElsewhere(
+  elsewhere: Document | null,
+  open: boolean,
+  thisWindowBlurring: RefObject<boolean>,
+  close: () => void,
+  events: readonly ("blur" | "resize")[] = JUST_BLUR,
+): void {
+  const latestClose = useRef(close);
+  useLayoutEffect(() => {
+    latestClose.current = close;
+  });
+  // A layout effect, so its listener comes before Radix's, which an effect
+  // adds once the menu is open.
+  useLayoutEffect(() => {
+    if (elsewhere === null || !open) return;
+    const view = elsewhere.defaultView;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const blurring = () => {
+      thisWindowBlurring.current = true;
+      clearTimeout(timer);
+      // Through the rest of this blur's listeners, Radix's among them.
+      timer = setTimeout(() => {
+        thisWindowBlurring.current = false;
+      }, 0);
+    };
+    const closeThere = () => latestClose.current();
+    window.addEventListener("blur", blurring, true);
+    for (const event of events) view?.addEventListener(event, closeThere);
+    return () => {
+      clearTimeout(timer);
+      thisWindowBlurring.current = false;
+      window.removeEventListener("blur", blurring, true);
+      for (const event of events) view?.removeEventListener(event, closeThere);
+    };
+  }, [elsewhere, open, thisWindowBlurring, events]);
+}
+
+const JUST_BLUR = ["blur"] as const;

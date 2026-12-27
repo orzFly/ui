@@ -6,9 +6,10 @@ import { clsx } from "clsx";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import * as React from "react";
 
-import { otherDocument } from "../lib/other-window.ts";
+import { otherDocument, tellRelease } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { partClass, slotOf } from "../names/index.ts";
+import { useComposedRef } from "./overflow/util.ts";
 import { KeyedFocusTrigger } from "./tooltip/pressed-focus.tsx";
 
 /** How long the pointer rests on a trigger before its tooltip opens, in ms. */
@@ -106,6 +107,7 @@ function Tooltip({
 function TooltipTrigger({
   asChild,
   onFocus,
+  onBlur,
   children,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
@@ -115,10 +117,63 @@ function TooltipTrigger({
       {...props}
       asChild
     >
-      <KeyedFocusTrigger as="button" asChild={asChild} onAnyFocus={onFocus}>
+      <TriggerElement asChild={asChild} onAnyFocus={onFocus} onAnyBlur={onBlur}>
         {children}
-      </KeyedFocusTrigger>
+      </TriggerElement>
     </TooltipPrimitive.Trigger>
+  );
+}
+
+/**
+ * The trigger's element, which in another window hears for Radix what it
+ * listens for in this one alone: a press lifting, and a scroll that moves
+ * the trigger, which closes the tooltip (UI-607).
+ */
+function TriggerElement({
+  ref,
+  onAnyBlur,
+  onBlur,
+  onPointerDown,
+  ...props
+}: Omit<React.ComponentProps<typeof KeyedFocusTrigger>, "as"> & {
+  /** The caller's own `onBlur`. */
+  onAnyBlur: React.FocusEventHandler<never> | undefined;
+  /** Radix's, which does no more than close the tooltip: handed down by its trigger. */
+  onBlur?: React.FocusEventHandler<HTMLElement>;
+  "data-state"?: string;
+}) {
+  const own = React.useRef<HTMLElement>(null);
+  const latest = React.useRef(onBlur);
+  React.useLayoutEffect(() => {
+    latest.current = onBlur;
+  });
+  const open = props["data-state"] !== "closed";
+  React.useEffect(() => {
+    const trigger = own.current;
+    const view = otherDocument(trigger)?.defaultView;
+    if (!open || trigger === null || !view) return;
+    const scrolled = (event: Event) => {
+      if ((event.target as Node | null)?.contains(trigger))
+        latest.current?.(event as unknown as React.FocusEvent<HTMLElement>);
+    };
+    view.addEventListener("scroll", scrolled, { capture: true });
+    return () =>
+      view.removeEventListener("scroll", scrolled, { capture: true });
+  }, [open]);
+  return (
+    <KeyedFocusTrigger
+      {...props}
+      as="button"
+      ref={useComposedRef(ref, own)}
+      onPointerDown={(event: React.PointerEvent<HTMLElement>) => {
+        onPointerDown?.(event);
+        tellRelease(event);
+      }}
+      onBlur={(event: React.FocusEvent<HTMLElement>) => {
+        onAnyBlur?.(event as React.FocusEvent<never>);
+        onBlur?.(event);
+      }}
+    />
   );
 }
 

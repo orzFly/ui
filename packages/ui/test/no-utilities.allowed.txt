@@ -17,7 +17,7 @@ outline src/components/confirm-dialog.tsx: word: Button's `variant`
 hidden src/components/dialog.tsx: word: a computed `overflow` compared
 outline src/components/dialog.tsx: word: Button's `variant`
 visible src/components/dialog.tsx: word: a computed `overflow` compared
-blur src/components/dropdown-menu.tsx: word: an event's name
+blur src/components/dropdown-menu/elsewhere.ts: word: an event's name
 outline src/components/file-drop.tsx: word: Button's `variant`, a prop's default
 ease-out src/components/filter-menu.tsx: word: an inline `transition`'s easing
 inline src/components/filter-menu.tsx: word: `submenus` compared
@@ -42,6 +42,8 @@ inline src/components/query-box.tsx: word: `panel` compared
 resize src/components/query-box.tsx: word: an event's name
 filter src/components/query-highlight.tsx: word: a query part's `kind`
 transform src/components/reorder.tsx: word: a style property's name
+blur src/components/select.tsx: word: an event's name
+resize src/components/select.tsx: word: an event's name
 outline src/components/save-bar.tsx: word: Button's `variant`
 hidden src/components/selection-action.tsx: word: an inline `visibility`
 resize src/components/selection-action.tsx: word: an event's name

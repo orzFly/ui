@@ -29,7 +29,11 @@ import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { type PartState, partClass, slotOf } from "../names/index.ts";
 import { CheckboxMark } from "./checkbox/mark.tsx";
-import { focusFirstItem, keysElsewhere } from "./dropdown-menu/elsewhere.ts";
+import {
+  focusFirstItem,
+  keysElsewhere,
+  useBlurElsewhere,
+} from "./dropdown-menu/elsewhere.ts";
 import {
   FilterBox,
   finePointer,
@@ -212,19 +216,13 @@ function useRowProps(props: Parameters<typeof useFilterRow>[0]) {
 }
 
 /**
- * What a menu in another window's document needs of that window, which Radix
- * reads from this one (UI-465): whether the keys are in use there, which
- * decides whether opening puts the focus on an item; and the window losing
- * the focus, which closes the menu, where Radix closes it on this window
- * losing it, as it does to the other window, or to a frame on the press
- * into it that opened the menu.
+ * Whether the keys are in use in another window's document, which decides
+ * whether opening the menu there puts the focus on an item: Radix hears them
+ * in this one alone (UI-465).
  */
-function useElsewhere(
+function useKeysElsewhere(
   elsewhere: Document | null,
-  open: boolean,
   usingKeys: React.RefObject<boolean>,
-  thisWindowBlurring: React.RefObject<boolean>,
-  close: () => void,
 ) {
   useEffect(() => {
     if (elsewhere === null) return;
@@ -243,34 +241,6 @@ function useElsewhere(
       elsewhere.removeEventListener("pointermove", pointer, true);
     };
   }, [elsewhere, usingKeys]);
-  const latestClose = useRef(close);
-  useLayoutEffect(() => {
-    latestClose.current = close;
-  });
-  // A layout effect, so its listener comes before Radix's, which an effect
-  // adds once the menu is open.
-  useLayoutEffect(() => {
-    if (elsewhere === null || !open) return;
-    const view = elsewhere.defaultView;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const blurring = () => {
-      thisWindowBlurring.current = true;
-      clearTimeout(timer);
-      // Through the rest of this blur's listeners, Radix's among them.
-      timer = setTimeout(() => {
-        thisWindowBlurring.current = false;
-      }, 0);
-    };
-    const closeOnBlur = () => latestClose.current();
-    window.addEventListener("blur", blurring, true);
-    view?.addEventListener("blur", closeOnBlur);
-    return () => {
-      clearTimeout(timer);
-      thisWindowBlurring.current = false;
-      window.removeEventListener("blur", blurring, true);
-      view?.removeEventListener("blur", closeOnBlur);
-    };
-  }, [elsewhere, open, thisWindowBlurring]);
 }
 
 /**
@@ -387,9 +357,8 @@ function DropdownMenu({
     if (found !== elsewhere) setElsewhere(found);
   });
   const usingKeys = useRef(false);
-  useElsewhere(elsewhere, open, usingKeys, thisWindowBlurring, () =>
-    setOpen(false),
-  );
+  useKeysElsewhere(elsewhere, usingKeys);
+  useBlurElsewhere(elsewhere, open, thisWindowBlurring, () => setOpen(false));
   // Its content gives it `restore`.
   const [overlayReturn] = useState<MenuReturn>(() => ({
     trigger: () => triggerRef.current,

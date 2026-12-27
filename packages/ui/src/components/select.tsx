@@ -11,11 +11,14 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { isElement, otherDocument } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
-import { type PartState, partClass, slotOf } from "../names/index.ts";
+import { type PartState, partClass, sel, slotOf } from "../names/index.ts";
+import { useBlurElsewhere } from "./dropdown-menu/elsewhere.ts";
 import { useFromKeyboard } from "./dropdown-menu/from-keyboard.ts";
 import { type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
@@ -64,11 +67,27 @@ function Select({
 }: React.ComponentProps<typeof SelectPrimitive.Root> & SelectControlProps) {
   const [uncontrolled, setUncontrolled] = useState(defaultOpen);
   const open = openProp ?? uncontrolled;
+  // Set while this window loses the focus, as the list's own window, the
+  // other, takes it: Radix closes the list on that, which it must not.
+  const thisWindowBlurring = useRef(false);
   const setOpen = (next: boolean) => {
+    if (!next && thisWindowBlurring.current) return;
     if (openProp === undefined) setUncontrolled(next);
     onOpenChange?.(next);
   };
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const [elsewhere, setElsewhere] = useState<Document | null>(null);
+  useLayoutEffect(() => {
+    const found = otherDocument(triggerRef.current);
+    if (found !== elsewhere) setElsewhere(found);
+  });
+  useBlurElsewhere(
+    elsewhere,
+    open,
+    thisWindowBlurring,
+    () => setOpen(false),
+    SHUT_BY,
+  );
   const fromKeyboard = useRef(false);
   const form = useSheetForm(open, triggerRef);
   return (
@@ -94,6 +113,40 @@ function Select({
         {...props}
       />
     </SelectFormContext.Provider>
+  );
+}
+
+/** What of its window closes a list, as Radix has it in this one. */
+const SHUT_BY = ["blur", "resize"] as const;
+
+/**
+ * The mouse press that opens a list ends over the option laid on the field,
+ * and an option takes a release for a choice. Radix drops that release by
+ * this window's document alone, so in another window the list shut again on
+ * it (UI-607). There this does, as Radix would: a release within 10px of the
+ * press picks nothing, and one further off, outside the list, shuts it.
+ */
+function dropReleaseElsewhere(
+  press: React.PointerEvent<HTMLElement>,
+  shut: () => void,
+) {
+  const owner = otherDocument(press.currentTarget);
+  if (owner === null || press.pointerType !== "mouse") return;
+  const { clientX, clientY } = press;
+  owner.addEventListener(
+    "pointerup",
+    (event) => {
+      const near =
+        Math.abs(event.clientX - clientX) <= 10 &&
+        Math.abs(event.clientY - clientY) <= 10;
+      if (near) event.preventDefault();
+      else if (
+        !isElement(event.target) ||
+        event.target.closest(sel("orz-select-content")) === null
+      )
+        shut();
+    },
+    { capture: true, once: true },
   );
 }
 
@@ -130,6 +183,7 @@ function SelectTrigger({
   size = "default",
   onKeyDownCapture,
   onPointerDownCapture,
+  onPointerDown,
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
@@ -156,6 +210,11 @@ function SelectTrigger({
       onPointerDownCapture={(event) => {
         onPointerDownCapture?.(event);
         heard(false);
+      }}
+      onPointerDown={(event) => {
+        onPointerDown?.(event);
+        if (!event.defaultPrevented)
+          dropReleaseElsewhere(event, () => form?.setOpen(false));
       }}
       {...props}
     >
