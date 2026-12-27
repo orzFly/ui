@@ -89,6 +89,34 @@ describe("optimized", () => {
     expect(css).not.toContain("--orz-apart");
   });
 
+  it("files a rule for several classes under each, where they weigh the same", () => {
+    const selectors = (css: string) =>
+      rulesOf(optimized(css)).map((rule) => rule.selector);
+    // What nesting under a list comes to, before a pseudo-element too.
+    expect(selectors(".a, .b[data-x] .c { &:hover { top: 1px } }")).toEqual([
+      ":is(.a, .b[data-x] .c):hover",
+    ]);
+    expect(selectors(".a, .b { &:hover::after { top: 1px } }")).toEqual([
+      ".a:hover:after, .b:hover:after",
+    ]);
+    expect(selectors(".p > :is(.a, [data-b]):not(.c) { top: 1px }")).toEqual([
+      ".p > .a:not(.c), .p > [data-b]:not(.c)",
+    ]);
+    // No weight to a list of its own, so each branch keeps to one.
+    expect(selectors(".p :where(.a, .b > .c) { top: 1px }")).toEqual([
+      ".p :where(.a), .p :where(.b > .c)",
+    ]);
+    // Nor a name to `.b *`, so writing it out would gain nothing.
+    expect(selectors(":where(.b, .b *):hover { top: 1px }")).toEqual([
+      ":where(.b, .b *):hover",
+    ]);
+    expect(selectors(":is(.a, .b .c):hover { top: 1px }")).toEqual([
+      ":is(.a, .b .c):hover",
+    ]);
+    // A subject with a name of its own is filed by that.
+    expect(selectors(".a:is(.b, .c) { top: 1px }")).toEqual([".a:is(.b, .c)"]);
+  });
+
   it("merges no rule over one between, nor a keyframe's steps", () => {
     const css = optimized(`
       .a { top: 1px } .b { top: 2px } .a { left: 1px } .b { right: 2px }

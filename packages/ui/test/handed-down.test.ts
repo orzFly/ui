@@ -12,6 +12,7 @@ import {
   isSurface,
   resetTokens,
 } from "../scripts/handed-down.ts";
+import { merged, spread } from "../scripts/optimize-css.ts";
 import { GROUNDS, type HandedDown, keptGrounds } from "../src/vite/grounds.ts";
 
 const ROOT = join(import.meta.dirname, "../../..");
@@ -21,9 +22,13 @@ const compiled: { look: string; rows: HandedDown[]; css: string }[] = [];
 for (const contract of CONTRACTS)
   for (const look of [...contract.LOOKS].sort()) {
     const file = join(ROOT, contract.dir, `src/css/${look}.css`);
-    const { css } = await compileCss(file);
-    const rows = handedDownIn(postcss.parse(css), contract, look, known);
-    compiled.push({ look, rows, css });
+    // Read with its lists of classes as the look writes them: a value of each of a dimension's is
+    // the dimension's, which the rule for each that ships no longer says.
+    const { css } = await compileCss(file, (built) => merged(built).toString());
+    const root = postcss.parse(css);
+    const rows = handedDownIn(root, contract, look, known);
+    spread(root);
+    compiled.push({ look, rows, css: root.toString() });
   }
 
 it("reads from the looks' sources what they compile to", () => {

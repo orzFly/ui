@@ -76,13 +76,19 @@ export interface Compiled {
   fallbacks: Map<string, string>;
 }
 
-/** Compiles one source file as `pnpm build` does, before it is written out. */
-export async function compileCss(file: string): Promise<Compiled> {
+/**
+ * Compiles one source file as `pnpm build` does, before it is written out. `flatten` is what is
+ * done to what Tailwind makes of it, for a test that reads a step of that.
+ */
+export async function compileCss(
+  file: string,
+  flatten: (css: string) => string = optimized,
+): Promise<Compiled> {
   const compiler = await compile(readFileSync(file, "utf8"), {
     base: dirname(file),
     onDependency() {},
   });
-  const flat = optimized(compiler.build([]));
+  const flat = flatten(compiler.build([]));
   const root = postcss.parse(flat, { from: file });
   const properties = new Map<string, string>();
   const fallbacks = new Map<string, string>();

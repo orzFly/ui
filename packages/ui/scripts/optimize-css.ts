@@ -11,8 +11,11 @@
 // It takes three rules in a row, so lightningcss is never shown three. Something stands between
 // them, and what it would have merged comes together two at a time. A sheet goes out merged as far as
 // it goes: an app's own build runs lightningcss over it again, which then has nothing to merge.
+//
+// Last, a rule for a list of classes is written with one selector for each (`spread` says why).
 import { optimize } from "@tailwindcss/node";
 import postcss, { type ChildNode, type Root, type Rule } from "postcss";
+import selectorParser from "postcss-selector-parser";
 
 /** Names what stands between two rules, for as long as lightningcss runs. */
 const APART = "--orz-apart";
@@ -94,8 +97,96 @@ function mayJoin(node: ChildNode): boolean {
   );
 }
 
+/** What a selector weighs, or null for one that asks something this does not weigh. */
+function weightOf(selector: selectorParser.Selector): string | null {
+  const weight = [0, 0, 0];
+  for (const node of selector.nodes) {
+    if (node.type === "id") weight[0]++;
+    else if (node.type === "class" || node.type === "attribute") weight[1]++;
+    else if (node.type === "tag") weight[2]++;
+    // A pseudo-element cannot stand in a list, and a function here would weigh what is in it.
+    else if (node.type === "pseudo" && node.nodes.length === 0) weight[1]++;
+    else if (node.type !== "combinator" && node.type !== "universal")
+      return null;
+  }
+  return weight.join();
+}
+
+const NAMES = new Set(["class", "id", "attribute", "tag"]);
+
+/** What a selector asks of its subject, its last compound. */
+const subjectOf = ({ nodes }: selectorParser.Selector) =>
+  nodes.slice(nodes.findLastIndex(({ type }) => type === "combinator") + 1);
+const isNamed = (subject: readonly selectorParser.Node[]) =>
+  subject.some(({ type }) => NAMES.has(type));
+
+/**
+ * `selector` as one for each branch of the list its subject is named by. Null where it has no such
+ * list, where a branch names nothing either (`.a *`), so it would be tried on every element all the
+ * same, and where the branches weigh differently, which the list evens out.
+ */
+function branches(selector: selectorParser.Selector) {
+  const { nodes } = selector;
+  const subject = subjectOf(selector);
+  if (isNamed(subject)) return null;
+  const list = subject.find(
+    (node): node is selectorParser.Pseudo =>
+      node.type === "pseudo" &&
+      /^:(is|where)$/i.test(node.value) &&
+      node.nodes.length > 1,
+  );
+  if (list?.nodes.every((branch) => isNamed(subjectOf(branch))) !== true)
+    return null;
+  if (/^:is$/i.test(list.value)) {
+    const [first, ...rest] = list.nodes.map(weightOf);
+    if (first === null || rest.some((weight) => weight !== first)) return null;
+  }
+  const at = nodes.indexOf(list);
+  return list.nodes.map((branch) => {
+    const one = selector.clone() as selectorParser.Selector;
+    const alone = one.at(at) as selectorParser.Pseudo;
+    const only = branch.clone() as selectorParser.Selector;
+    only.first.spaces.before = "";
+    only.last.spaces.after = "";
+    // A class or an attribute says the same outside the list; anything else keeps to it.
+    if (
+      /^:is$/i.test(list.value) &&
+      only.nodes.every(({ type }) => type === "class" || type === "attribute")
+    )
+      alone.replaceWith(...(only.nodes as selectorParser.Node[]));
+    else {
+      alone.removeAll();
+      alone.append(only);
+    }
+    return one.toString().trim();
+  });
+}
+
+/**
+ * Writes `:is(.a, .b):hover`, which is what nesting under `.a, .b` comes to, as
+ * `.a:hover, .b:hover`. They match the same elements and weigh the same, but a browser files a
+ * rule by a name of its subject's, and Chromium finds none in a list: it tried each of these on
+ * every element, at every restyle. With the docs site's two hundred and more written out, a whole
+ * page took a fifth less time to style.
+ */
+export function spread(root: Root) {
+  for (const rule of rulesIn(root)) {
+    if (!/:(is|where)\(/i.test(rule.selector)) continue;
+    const selectors: string[] = [];
+    let spreads = false;
+    selectorParser((all) => {
+      all.each((selector) => {
+        const each = branches(selector);
+        spreads ||= each !== null;
+        selectors.push(...(each ?? [selector.toString().trim()]));
+      });
+    }).processSync(rule.selector);
+    if (spreads) rule.selector = selectors.join(", ");
+  }
+}
+
 /** `css`, as Tailwind compiled it, with its nesting flattened and its rules merged, each one kept. */
-export function optimized(css: string): string {
+export function merged(css: string): Root {
   let root = run(postcss.parse(css));
   for (;;) {
     let blocks = 0;
@@ -113,5 +204,12 @@ export function optimized(css: string): string {
     // Two alike stay two where some browser may not read one's selector.
     if (blocks <= 0) break;
   }
+  return root;
+}
+
+/** `merged`, as it ships: a rule for several classes filed under each. */
+export function optimized(css: string): string {
+  const root = merged(css);
+  spread(root);
   return root.toString();
 }
