@@ -254,8 +254,13 @@ function onPress(event: Event) {
     )
       selectByDrag();
   }
+  // A click no held press led to is an app's own, `field.click()` from a menu's row, or a key's:
+  // `<body>` off the pointer never kept the page from those (UI-645).
+  const byPointer =
+    pressed !== null || (type !== "click" && type !== "auxclick");
   const held =
-    target === pressed || (holds > 0 && (layBack(target) || isHeld(target)));
+    target === pressed ||
+    (byPointer && holds > 0 && (layBack(target) || isHeld(target)));
   if (held) {
     if (type === "pointerdown") pressed = target;
     if (["mousedown", "click", "auxclick"].includes(type))

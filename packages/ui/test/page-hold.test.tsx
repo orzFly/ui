@@ -206,6 +206,51 @@ describe.each(OVERLAYS)("$name", ({ covers, draw }) => {
   });
 });
 
+// An app's own way to the browser's file chooser, or to a download: no pointer is in it.
+describe("what an app presses by script while an overlay is open", () => {
+  it.each(OVERLAYS)("is pressed, under a $name", async ({ draw }) => {
+    const chosen = vi.fn((event: Event) => !event.defaultPrevented);
+    render(
+      <>
+        <input type="file" aria-label="Files" />
+        {draw()}
+      </>,
+    );
+    const field = screen.getByLabelText("Files");
+    field.addEventListener("click", chosen);
+    press(trigger());
+    await settle();
+    field.click();
+    expect(chosen).toHaveReturnedWith(true);
+  });
+
+  it("is pressed from the row of a menu, which closes", async () => {
+    const chosen = vi.fn();
+    render(
+      <>
+        <input type="file" aria-label="Files" />
+        <DropdownMenu>
+          <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem
+              onSelect={() => screen.getByLabelText("Files").click()}
+            >
+              Upload
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </>,
+    );
+    screen.getByLabelText("Files").addEventListener("click", chosen);
+    press(trigger());
+    await settle();
+    fireEvent.click(screen.getByRole("menuitem"));
+    await settle();
+    expect(chosen).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
 describe("the page under a menu", () => {
   it.each(OVERLAYS.filter(({ name }) => name !== "Sheet"))(
     "is held as Radix holds it for a $name in a container of its own, which the cover may stand over",
