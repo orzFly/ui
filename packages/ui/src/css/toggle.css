@@ -23,6 +23,10 @@
 }
 
 @layer orz.context {
+  /* On a frame's lid or foot, which the frame clips 2px past it. */
+  .orz-frame-bar .orz-toggle {
+    outline-offset: 0;
+  }
   .orz-toggle :where(svg) {
     @apply pointer-events-none shrink-0;
   }

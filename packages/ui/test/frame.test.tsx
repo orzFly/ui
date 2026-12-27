@@ -2,12 +2,14 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Button } from "../src/components/button.tsx";
 import { Frame, FrameBar, frameBarClass } from "../src/components/frame.tsx";
+import { SelectButton } from "../src/components/select.tsx";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "../src/components/tabs.tsx";
+import { Toggle } from "../src/components/toggle.tsx";
 import {
   ToolbarButton,
   ToolbarFocusable,
@@ -17,7 +19,13 @@ import {
 import { CONTRACT } from "../src/contract.ts";
 import { readPart, sel } from "../src/names/index.ts";
 import { buttonCascaded, buttonDeclaration } from "./button-css.ts";
-import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
+import {
+  drawn,
+  partCascaded,
+  partDeclaration,
+  partPx,
+  px,
+} from "./part-css.ts";
 
 const classes = (el: Element | null) => el?.className.split(/\s+/) ?? [];
 
@@ -628,5 +636,107 @@ describe("Tabs on a Frame", () => {
       ["--tw-shadow", "shadow-raised"],
       ["border-radius", "rounded-control"],
     ]);
+  });
+});
+
+// The frame clips at its block's edge, and a bar's own box clips at its two ends. A control as tall
+// as the bar leaves stands 2px inside both, so a ring held off it lost the side it stood nearest:
+// its right end on a lid, its foot on a foot (UI-608).
+describe("the focus ring of what stands on a bar", () => {
+  /** How far a control's ring reaches past it while it has the keyboard's focus, in px. */
+  const reach = (el: Element, touch: boolean) => {
+    const focused = { touch, focusVisible: true };
+    const length = (property: string) =>
+      px(
+        partCascaded(el, property, focused) ?? "none",
+        (name) => partCascaded(el, name, focused) ?? TOKENS[name],
+      );
+    return length("outline-width") + length("outline-offset");
+  };
+  const TOKENS: Record<string, string> = {
+    "--orz-focus-width": "2px",
+    "--orz-focus-offset": "2px",
+  };
+
+  const controls = (
+    <>
+      <ToolbarButton>Ghost</ToolbarButton>
+      <ToolbarItem>
+        <Button size="sm">Solid</Button>
+        <Button size="sm" variant="destructive">
+          Destructive
+        </Button>
+        <Toggle>Toggle</Toggle>
+        <SelectButton size="sm">Select</SelectButton>
+      </ToolbarItem>
+      <TabsList>
+        <TabsTrigger value="a">Tab</TabsTrigger>
+      </TabsList>
+    </>
+  );
+
+  it.each([
+    ["a lid", "top", false],
+    ["a lid, on touch", "top", true],
+    ["a foot", "bottom", false],
+    ["a foot, on touch", "bottom", true],
+  ] as const)("fits in the room %s keeps at the clip", (_, side, touch) => {
+    render(
+      <Tabs defaultValue="a">
+        <Frame>
+          <FrameBar side={side} aria-label="Bar">
+            {controls}
+          </FrameBar>
+        </Frame>
+      </Tabs>,
+    );
+    const bar = screen.getByRole("toolbar", { name: "Bar" });
+    const room = Math.min(
+      partPx(bar, `padding-${side}`, { touch }),
+      partPx(bar, "padding-right", { touch }),
+      partPx(bar, "padding-left", { touch }),
+    );
+    expect(room).toBe(2);
+    for (const name of ["Ghost", "Solid", "Destructive", "Toggle", "Select"])
+      expect(
+        reach(screen.getByRole("button", { name }), touch),
+        name,
+      ).toBeLessThanOrEqual(room);
+    expect(
+      reach(screen.getByRole("tab", { name: "Tab" }), touch),
+    ).toBeLessThanOrEqual(room);
+  });
+
+  it("parts from a face in its own colour by a line of the floor inside the edge", () => {
+    render(
+      <>
+        <Frame>
+          <FrameBar side="bottom" aria-label="Foot">
+            <ToolbarItem>
+              <Button>Solid</Button>
+              <Button variant="secondary">Card</Button>
+            </ToolbarItem>
+          </FrameBar>
+        </Frame>
+        <Button>Elsewhere</Button>
+      </>,
+    );
+    const gap = (name: string, focusVisible = true) => {
+      const el = screen.getByRole("button", { name });
+      return ["--tw-inset-ring-shadow", "--tw-inset-ring-color"].map(
+        (property) => partCascaded(el, property, { focusVisible }),
+      );
+    };
+    expect(gap("Solid")).toEqual([
+      expect.stringMatching(/^inset 0 0 0 2px /),
+      // The groove where an app has turned the frame's look off.
+      expect.stringMatching(
+        /^var\(--orz-frame-floor, ?var\(--orz-color-groove\)\)$/,
+      ),
+    ]);
+    const none = [undefined, undefined];
+    expect(gap("Solid", false)).toEqual(none);
+    expect(gap("Card")).toEqual(none);
+    expect(gap("Elsewhere")).toEqual(none);
   });
 });

@@ -131,6 +131,11 @@ describe("FenceFrame", () => {
       expect(partCascaded(copy, "--orz-card", touch)).toBe(
         "var(--orz-frame-band)",
       );
+      // The frame clips 2px past Copy there, as past what stands on any lid (UI-608).
+      const ring = (touch: boolean) =>
+        partCascaded(copy, "outline-offset", { touch, focusVisible: true });
+      expect(ring(true)).toBe("0");
+      expect(ring(false)).toBe("var(--orz-focus-offset)");
     });
 
     it("says what the block is by its tag alone, in the UI's face, and is not printed", () => {

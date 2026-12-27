@@ -245,6 +245,20 @@
     }
   }
 
+  /* On a frame's lid or foot a button is 2px from where the frame clips, so its focus ring stands
+     against it, not 2px off (UI-608). A face in the primary's colour is the ring's own colour, so
+     the gap between the two is drawn inside its edge. */
+  .orz-frame-bar .orz-button {
+    outline-offset: 0;
+  }
+  .orz-frame-bar
+    :is(
+      .orz-button--variant-default,
+      .orz-button--variant-destructive
+    ):focus-visible {
+    @apply inset-ring-2 inset-ring-[color:var(--orz-frame-floor,var(--orz-color-groove))];
+  }
+
   /* On the lid or the foot of a frame in an intent (FrameBar), whose words take the intent's
      ink, a bare command rests in the foreground, so the frame lends it no intent, unless it has
      one of its own. It weighs nothing, `:where()` round all of it: any other look's rule that

@@ -18,10 +18,12 @@
 
 /* Which end of the frame the band stands at: the lip between it and the block, and 2px on the
    frame's own side, which keep the ring and the foot of a block standing on the band clear of the
-   frame's clip. Where the band meets the block it cuts the block's corners round, on a ::before laid
-   over them in the floor's colour (`--orz-frame-floor`, or the plain groove): the band is what that
-   is placed on, so it is positioned in its base. One that scrolls sideways would scroll down to
-   them, and goes without. In a contrast theme, which paints the groove away, a line parts the two. */
+   frame's clip. The ring takes all of the 2px, so what is as tall as the band has it against its
+   edge, with no gap (`outline-offset: 0`, in each such part's file). Where the band meets the
+   block it cuts the block's corners round, on a ::before laid over them in the floor's colour
+   (`--orz-frame-floor`, or the plain groove): the band is what that is placed on, so it is
+   positioned in its base. One that scrolls sideways would scroll down to them, and goes without. In
+   a contrast theme, which paints the groove away, a line parts the two. */
 @utility frame-lid {
   @apply pt-0.5 pb-lip forced-colors:border-b;
   &:not([data-scrollable])::before {

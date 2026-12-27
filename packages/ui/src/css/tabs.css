@@ -29,7 +29,7 @@
      strip under a tab or the ⋯ the overflow machinery holds out of the flow (`data-out-of-flow`,
      overflow/util.ts's `outOfFlow`, which takes the part's own transition off on the element);
    - on a frame's lid a tab is as tall as the room between the lips, so its corners are a small
-     block's;
+     block's, and its focus ring stands against it: the frame clips 2px past it;
    - ThemeEditor's palettes run across their lid, so the list fills the strip for its tabs to
      share (theme-editor.css);
    - an icon in a tab or the ⋯ is 14px, never shrinks and takes no pointer; it is any svg in it,
@@ -112,6 +112,7 @@
   }
 
   .orz-frame-bar :is(.orz-tabs-trigger, .orz-tabs-overflow-trigger) {
+    outline-offset: 0;
     @apply rounded-chip;
   }
 

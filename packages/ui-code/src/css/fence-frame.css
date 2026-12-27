@@ -53,6 +53,8 @@
   .orz-fence-tools > * {
     @variant no-hover {
       --orz-card: var(--orz-frame-band);
+      /* As on any lid, a ring stands against what it rings: the frame clips 2px past it. */
+      outline-offset: 0;
     }
   }
   .orz-fence-tools > .orz-module-marker {

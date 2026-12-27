@@ -41,10 +41,11 @@
 
    Its lid and its foot (`frame-bar`, `side` top or bottom) are the groove's floor. The lip on their
    other side is the room there, so the words stand in the middle of the groove, and 2px on the
-   frame's own side keep the ring and the foot of a block standing there clear of the clip; on touch
-   the bar is as tall as a hit area and that room, since the frame clips. Its floor, the room above
-   and below it and the block's corners it cuts are `frame-band`, `frame-lid` and `frame-foot`,
-   which a strip of another package's draws as well (shared/frame.css).
+   frame's own side keep the foot of a block standing there clear of the clip, and its focus ring,
+   which stands against it for that (button.css, tabs.css, toggle.css, select.css); on touch the bar
+   is as tall as a hit area and that room, since the frame clips. Its floor, the room above and
+   below it and the block's corners it cuts are `frame-band`, `frame-lid` and `frame-foot`, which a
+   strip of another package's draws as well (shared/frame.css).
 
    A bar in an intent (its own frame's, which FrameBar passes it, never an ancestor's) stands on the
    status colour's floor, and its words, the marker and any quiet ink take the colour's ink. The bar

@@ -133,6 +133,10 @@
   :is(.orz-select-trigger, .orz-select-button) {
     @apply [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_:where(svg:not([class*='size-']))]:size-4;
   }
+  /* On a frame's lid or foot, which the frame clips 2px past it. */
+  .orz-frame-bar :is(.orz-select-trigger, .orz-select-button) {
+    outline-offset: 0;
+  }
   /* Any icon in an item, as in any row. */
   .orz-select-item {
     @apply row-icons;
