@@ -290,6 +290,20 @@ describe("AnsiView virtualisation", () => {
     expect(scroller.style.height).toBe("32rem");
   });
 
+  it("in a cut block scrolls only sideways, however few its lines", () => {
+    render(
+      <ContentCollapse collapse>
+        <ContentCollapseBody>
+          <AnsiView chrome="pane" text={"L\n".repeat(200)} />
+        </ContentCollapseBody>
+      </ContentCollapse>,
+    );
+    const scroller = screen.getByRole("region");
+    expect(partCascaded(scroller, "overflow")).toBe("auto hidden");
+    fireEvent.click(screen.getByRole("button", { name: /^Show all/ }));
+    expect(partCascaded(scroller, "overflow")).toBe("auto");
+  });
+
   it("in a cut block takes a screen and scrolls only sideways; shown whole, 70vh", () => {
     const text = Array.from({ length: 10_000 }, (_, i) => `L${i}`).join("\n");
     render(
@@ -318,7 +332,7 @@ describe("AnsiView virtualisation", () => {
     expect(contained()).toBe("inline-size");
   });
 
-  it("keeps a height it was given in a cut block", () => {
+  it("keeps a height it was given in a cut block, and scrolls down it once it is shown whole", () => {
     const text = Array.from({ length: 10_000 }, (_, i) => `L${i}`).join("\n");
     render(
       <ContentCollapse collapse>
@@ -329,7 +343,42 @@ describe("AnsiView virtualisation", () => {
     );
     const scroller = screen.getByRole("region");
     expect(scroller.style.height).toBe("400px");
+    expect(partCascaded(scroller, "overflow")).toBe("auto hidden");
+    fireEvent.click(screen.getByRole("button", { name: /^Show all/ }));
+    expect(scroller.style.height).toBe("400px");
     expect(partCascaded(scroller, "overflow")).toBe("auto");
+  });
+
+  // Held to its own height, it is short of the block's cut: locked, its last lines could never be read.
+  it("scrolls down a height of its own in a block that is not cut", () => {
+    render(
+      <ContentCollapse collapse="measure">
+        <ContentCollapseBody>
+          <AnsiView chrome="pane" maxHeight="400px" text={"L\n".repeat(200)} />
+        </ContentCollapseBody>
+      </ContentCollapse>,
+    );
+    expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
+    const scroller = screen.getByRole("region");
+    expect(scroller.style.maxHeight).toBe("400px");
+    expect(partCascaded(scroller, "overflow")).toBe("auto");
+  });
+
+  it("leaves the wheel to the page while it is cut, though its rows are past a scroller's height", () => {
+    // 800,000 rows of 20px are past the 15 million a scroller holds, so they step by whole rows.
+    const text = "\n".repeat(800_000);
+    render(
+      <ContentCollapse collapse>
+        <ContentCollapseBody>
+          <AnsiView chrome="pane" text={text} />
+        </ContentCollapseBody>
+      </ContentCollapse>,
+    );
+    const scroller = screen.getByRole("region");
+    const taken = () => !fireEvent.wheel(scroller, { deltaY: 200 });
+    expect(taken()).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /^Show all/ }));
+    expect(taken()).toBe(true);
   });
 
   it("moves the window when scrolled", () => {

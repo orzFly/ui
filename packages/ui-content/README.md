@@ -825,8 +825,11 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   for the header and the body inside it; the body cuts at 20 lines' height (or half the screen)
   and fades above a **Show all** bar, which calls `onOpen` or, without it or inside the viewer,
   draws the rest in place. `collapse` is `true` for a length known up front, `"measure"` to cut
-  once the body proves taller than one and a half times the cut. A view that virtualizes against
-  its own box reads **`useContentCollapse()`** to pick that box. `DocumentCard` and
+  once the body proves taller than one and a half times the cut. A view inside reads
+  **`useContentCollapse()`**: `cut`, whether it is cut now, for a view that scrolls down to leave
+  that to the page; `expanded`, for one that virtualizes against its own box to pick that box;
+  `shows(top, bottom)`, whether what stands there in the window shows whole, clear of the fade; and
+  `expand()`, which lifts the cut in place, to take the reader to what does not. `DocumentCard` and
   `@orz/ui-code`'s `FenceFrame` are these parts put together.
 - **`ContentName`** is a block's name, and **`ContentSourceToggle`**, **`ContentDownload`**,
   **`ContentOpen`** and **`ContentCopy`** the commands its header carries, in that order after its

@@ -29,6 +29,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from "react";
@@ -89,6 +90,7 @@ export interface AnsiViewProps {
    * How tall the view may grow before it scrolls. Default: grows to fit. A view long enough to be
    * virtualised has to be bounded: by default a screen while a `ContentCollapse` around it is cut,
    * which then lays out no more rows than that, 70vh once it is shown whole, and 32rem elsewhere.
+   * While the block around is cut the view scrolls only sideways, whatever its height.
    */
   maxHeight?: string;
   /**
@@ -256,6 +258,13 @@ interface ModelPoint {
   at: number;
 }
 
+/** A match on its way to the screen from a cut view. */
+interface Sought extends ModelPoint {
+  /** The block around is being expanded for it, as the cut does not show it. */
+  opens: boolean;
+  redrawn: boolean;
+}
+
 const isBefore = (a: ModelPoint, b: ModelPoint) =>
   a.line < b.line || (a.line === b.line && a.at < b.at);
 
@@ -413,6 +422,8 @@ export function AnsiView({
   // The view's commands are in the caller's bar, and it draws no header.
   const handed = toolbar !== undefined;
   const collapse = useContentCollapse();
+  // Cut by the block around it, the view shows its start: down is the block's bar to show.
+  const cut = collapse?.cut ?? false;
 
   const [hidden, setHidden] = useState<ReadonlySet<LevelKey>>(NO_LEVELS);
   const [query, setQuery] = useState("");
@@ -706,6 +717,7 @@ export function AnsiView({
         layout={layout}
         carryRow={carryRow}
         padding={CONTENT_PADDING}
+        still={cut}
         ruled={gutterDigits > 0}
         style={ruleAt(gutterCells(gutterDigits))}
         handle={virtualRef}
@@ -849,24 +861,49 @@ export function AnsiView({
   const topLineNow = () =>
     lineCount > 0 ? lineIdAt(shown, lineAtRow(index, topRowNow())) : 0;
 
+  /** The row that offset `at` of line `id` is drawn on, or null while the line is not shown. */
+  const rowOf = ({ line: id, at }: ModelPoint): number | null => {
+    const pos = positionOf(shown, id);
+    const line = lines[id];
+    if (!line || pos >= lineCount || lineIdAt(shown, pos) !== id) return null;
+    if (cols === null) return index[pos];
+    const ranges = rowsOfLine(line);
+    let r = 0;
+    while (r + 1 < ranges.length && ranges[r + 1][0] <= at) r++;
+    return index[pos] + r;
+  };
+
+  /** Whether `row` of a cut view shows whole in what the block around leaves of it. */
+  const showsRow = (row: number): boolean => {
+    const el = scrollRef.current;
+    if (!el || !collapse) return true;
+    const y =
+      el.getBoundingClientRect().top +
+      el.clientTop +
+      CONTENT_PADDING +
+      row * rowHeight -
+      el.scrollTop;
+    return collapse.shows(y, y + rowHeight);
+  };
+
+  const sought = useRef<Sought | null>(null);
+
   /** Makes match `k` current and scrolls to it; `reveal` leaves a visible one where it is. */
   const goTo = (k: number, reveal: boolean) => {
     const { matches } = search;
     setNav({ index: k, generation: search.generation, lines });
     const id = matches[3 * k];
-    const pos = positionOf(shown, id);
-    const line = lines[id];
-    if (!line || pos >= lineCount || lineIdAt(shown, pos) !== id) return;
     const from = matches[3 * k + 1];
-    let row = index[pos];
-    if (cols !== null) {
-      const ranges = rowsOfLine(line);
-      let r = 0;
-      while (r + 1 < ranges.length && ranges[r + 1][0] <= from) r++;
-      row += r;
-    }
+    const line = lines[id];
+    const row = rowOf({ line: id, at: from });
+    if (row === null) return;
     const top = topRowNow();
-    if (
+    sought.current = null;
+    if (cut) {
+      const opens = !showsRow(row);
+      sought.current = { line: id, at: from, opens, redrawn: false };
+      if (opens) collapse?.expand();
+    } else if (
       !reveal ||
       row < top ||
       row >= top + rowsInViewport(viewportHeight, rowHeight)
@@ -914,6 +951,47 @@ export function AnsiView({
     scrollToRow(rows[pos], "top");
   });
 
+  // Cut again, or its rows laid out afresh while it is: back at the start, as nothing there would
+  // take the reader up to what had scrolled away.
+  const settled = useRef<Layout | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scrolls when the cut or the rows change, not with each render's functions
+  useLayoutEffect(() => {
+    const first = settled.current === null;
+    settled.current = layout;
+    if (!cut || first) return;
+    sought.current = null;
+    scrollToRow(0, "top");
+  }, [cut, layout]);
+
+  // Expanded for a match, the view takes a new height, which is measured only after this commit,
+  // and with it a new width where a scroll bar comes: the match is brought to the middle again at
+  // each render until the measure is of the box as it stands. Then the page follows, no further
+  // than it takes to show it.
+  const [, drawAgain] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const goal = sought.current;
+    if (goal === null || !el || (goal.opens && cut)) return;
+    if (goal.opens) {
+      const row = rowOf(goal);
+      if (row === null) {
+        sought.current = null;
+        return;
+      }
+      scrollToRow(row, "center");
+      if (viewportHeight !== el.clientHeight) return;
+    }
+    const match = el.querySelector("[data-match=current]");
+    // Virtual, its row is mounted by the scroll just made.
+    if (match === null && !goal.redrawn) {
+      goal.redrawn = true;
+      drawAgain();
+      return;
+    }
+    sought.current = null;
+    match?.scrollIntoView({ block: "nearest" });
+  });
+
   // A new search goes to its first match at or below the top line, so typing
   // does not jump back to the start of the log.
   useLayoutEffect(() => {
@@ -948,11 +1026,7 @@ export function AnsiView({
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region takes focus so the keyboard can scroll it
       tabIndex={0}
       onCopy={onCopy}
-      data-cut={
-        virtual && maxHeight === undefined && collapse && !collapse.expanded
-          ? ""
-          : undefined
-      }
+      data-cut={cut ? "" : undefined}
       className={partClass("ansi-view-scroller")}
       style={
         virtual

@@ -205,3 +205,83 @@ export function largeLog(count: number): string {
   out.length = count;
   return out.join("\n");
 }
+
+const STEPS = [
+  "resolve release 4.2.0 from registry.example",
+  "pull image app:4.2.0",
+  "verify checksum",
+  "render config for region eu-1",
+  "open tunnel to db.example",
+  "warm asset cache",
+  "check health of worker",
+  "copy static files",
+];
+
+/**
+ * A deploy's log, 228 lines of which the last ten say why it failed: long enough for a document to
+ * cut, with a few lines at its top too long for the page, and no level above error.
+ */
+export function deployLog(): string {
+  const random = mulberry32(259);
+  const next = (n: number) => Math.floor(random() * n);
+  const out: string[] = [];
+  let ms = Date.UTC(2026, 9, 23, 9, 14, 2);
+  const line = (level: LogLevel, thread: string, text: string) => {
+    ms += 20 + next(400);
+    const at = new Date(ms).toISOString().slice(0, 23).replace("T", " ");
+    out.push(`${at} ${UPPER[level]} [${thread}] ${text}`);
+  };
+  line("info", "main", "deploy.Runner - deploy 4.2.0 to production, 3 regions");
+  line("info", "main", "deploy.Runner - runner bot-one, node 22.20.0");
+  line("debug", "main", "deploy.Config - loaded 42 keys from deploy.yaml");
+  line(
+    "info",
+    "main",
+    "deploy.Image - pulling registry.example/team/app:4.2.0@sha256:9f2c41d07b6e58a3 (7 layers, 184 MB), cache app-cache-eu-1",
+  );
+  line(
+    "warn",
+    "main",
+    'deploy.Config - "pool.max" is deprecated and will be removed in 5.0, use "db.pool.size" instead (deploy.yaml:31)',
+  );
+  line(
+    "info",
+    "main",
+    "deploy.Http - GET https://registry.example/v2/team/app/manifests/4.2.0?platform=linux/amd64 200 in 212 ms",
+  );
+  for (let i = 0; i < 211; i++) {
+    const step = STEPS[next(STEPS.length)];
+    const roll = next(100);
+    const thread = `pool-${next(4) + 1}`;
+    if (i === 61 || i === 148)
+      line(
+        "warn",
+        thread,
+        `deploy.Step - ${step}: slow, ${800 + next(900)} ms`,
+      );
+    else if (roll < 30)
+      line("debug", thread, `deploy.Step - ${step}: cache hit`);
+    else if (roll < 36)
+      line("trace", thread, `deploy.Step - acquire conn-${next(9)}`);
+    else
+      line(
+        "info",
+        thread,
+        `deploy.Step - ${step}: done in ${40 + next(700)} ms`,
+      );
+  }
+  line("info", "migrate", "db.Migrator - 41 migrations already applied");
+  line("info", "migrate", "db.Migrator - applying 0042_add_owner");
+  line("warn", "migrate", "db.Migrator - table items is locked, waiting");
+  line("error", "migrate", "db.Migrator - migration 0042_add_owner failed");
+  out.push(
+    'java.sql.SQLException: column "owner_id" contains null values',
+    "\tat com.example.db.Migrator.apply(Migrator.java:118)",
+    "\tat com.example.db.Migrator.run(Migrator.java:64)",
+    "\tat com.example.deploy.Runner.main(Runner.java:31)",
+  );
+  line("info", "migrate", "db.Migrator - rolled back to 0041");
+  line("error", "main", "deploy.Runner - 4.2.0 was not released");
+  out.push("Error: Process completed with exit code 1.");
+  return out.join("\n");
+}

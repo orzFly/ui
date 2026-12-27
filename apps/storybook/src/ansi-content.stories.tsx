@@ -1,5 +1,5 @@
 import { textFile } from "@orz/fixtures/files.ts";
-import { largeLog } from "@orz/fixtures/logs.ts";
+import { deployLog, largeLog } from "@orz/fixtures/logs.ts";
 import { ansiContent, logContent } from "@orz/ui-ansi";
 import { codeContent } from "@orz/ui-code";
 import {
@@ -10,6 +10,7 @@ import {
 import { attachmentCard } from "@orz/ui-content/attachment";
 import { Markdown } from "@orz/ui-markdown";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
 import {
   withPaneHeight,
   withRenderers,
@@ -19,6 +20,7 @@ import {
 import { registrationSnippet } from "./snippets.ts";
 
 const SERVER_LOG = textFile("server.log", "text/plain", largeLog(40));
+const DEPLOY_LOG = textFile("deploy.log", "text/plain", deployLog());
 const BUILD_OUTPUT = textFile(
   "build.ansi",
   "text/x-ansi",
@@ -192,6 +194,39 @@ export const LogFileCard: Story = {
         language: "tsx",
       },
     },
+  },
+};
+
+/**
+ * A `.log` file long enough to be cut, what went wrong at its end: searched for `failed`, the card
+ * opens in place, the match mid-way down it. **Show less** goes back to the first line.
+ */
+export const LogFileCardLong: Story = {
+  tags: ["edge", "!autodocs"],
+  render: () => <Content source={DEPLOY_LOG} placement="document" />,
+  decorators: LogFileCard.decorators,
+  parameters: LogFileCard.parameters,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    // A bar short of room has folded the field into its icon.
+    const icon = canvas.queryByRole("button", { name: "Search log" });
+    if (icon) await userEvent.click(icon);
+    await userEvent.type(
+      await canvas.findByRole("searchbox", { name: "Search log" }),
+      "failed",
+    );
+    await waitFor(() => {
+      const match = canvasElement
+        .querySelector("[data-match=current]")
+        ?.getBoundingClientRect();
+      const view = canvas
+        .getByRole("region", { name: "deploy.log" })
+        .getBoundingClientRect();
+      expect(match).toBeDefined();
+      expect(match?.top).toBeGreaterThanOrEqual(view.top);
+      expect(match?.bottom).toBeLessThanOrEqual(
+        Math.min(view.bottom, window.innerHeight),
+      );
+    });
   },
 };
 

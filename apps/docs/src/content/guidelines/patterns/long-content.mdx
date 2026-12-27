@@ -77,7 +77,8 @@ its header has a ⤢.
   viewer's size, with its file list and paging. The bar reads **Show all in the viewer**, with
   the ⤢ of the header's **Open in the viewer**. Give `ContentCollapse` an `onOpen` (a card's
   `onExpand`, a `FenceFrame`'s `openOnCut`) that opens the viewer. A command that takes the reader
-  to something past the cut, such as a patch's files menu, lifts the cut in place all the same.
+  to something past the cut, such as a patch's files menu or a search in a log, lifts the cut in
+  place all the same, and that thing is on the screen.
 - Where there is no viewer to open (no `AttachmentViewerProvider`, a file the viewer cannot
   draw), or the block is already inside the viewer, the bar shows the rest in place. A reader
   can always reach the end of a block.
@@ -91,7 +92,8 @@ its first screen until it is opened: the rest is laid out when the reader asks f
 
 A long file in a box of its own, or a patch shown in place, is another matter: only the lines near
 its window are drawn, and the browser finds no others. With the focus in one, Ctrl+F (⌘F) opens a
-panel that searches all of it, and pressed again it goes to the browser.
+panel that searches all of it, and pressed again it goes to the browser. A log has its search in its
+header, and a cut one stands at its first line and leaves the wheel and the finger to the page.
 
 ## Turning it off
 

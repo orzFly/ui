@@ -109,7 +109,7 @@ import { AnsiView } from "@orz/ui-ansi";
 | `href` | With `onOpen`: the file's own address (`useViewHref`), which a modified or middle click on the name or ⤢ follows. |
 | `boldIsBright` | Bold text in palette colours 0–7 is drawn in 8–15. Default `false`. |
 | `wrap` | Whether a line too long for the view wraps: `true`, `false`, or `"narrow"`, where the text has no room for 80 cells. Once the reader presses Wrap lines, it is as they left it. A line breaks after a space, and its later rows stand two cells past its own indentation behind a ↳, as `@orz/ui-code`'s do. Default `false`. |
-| `maxHeight` | How tall the view may grow before it scrolls. Default: it grows to fit. A view long enough to be virtualised is bounded anyway: a screen while a `ContentCollapse` around it is cut, 70vh once that is shown whole, 32rem elsewhere. |
+| `maxHeight` | How tall the view may grow before it scrolls. Default: it grows to fit. A view long enough to be virtualised is bounded anyway: a screen while a `ContentCollapse` around it is cut, 70vh once that is shown whole, 32rem elsewhere. While the block around is cut, the view shows its start and scrolls only sideways. |
 | `levels` | `true` colours each line by its detected level and, in file chrome, adds the level filter; a function replaces the detector (see [Logs](#logs)). Default `false`. |
 | `toolbar` | `(parts, lent) => node` hands the view's commands to a bar of the caller's (a fence's header, a card's header, the viewer's title bar), and the view draws no header. `parts` are toolbar parts: in file chrome the search, then Wrap lines. `lent.copy` reads what the bar's Copy copies, for `ContentCopy` or `ContentTitleBarCopy`; `lent.count` is the file's line count when there are no level chips. The level chips stay, a strip atop the view inset by `var(--orz-content-inset, 0.5rem)`, the line count at its end. Ctrl+F in the view focuses the handed search. |
 | `frame` | The ring and rounded corners. Default `true`; `false` inside a surface that frames the view already. A file that draws its own header is always framed. |
@@ -200,6 +200,9 @@ through the matches and wrap at the ends; Escape returns to the log and keeps th
 
 - **Aa** matches case, **.\*** reads the query as a regular expression, and **≡** shows only the
   lines with a match.
+- In a block that is cut (a card in a document), a match past the cut opens the block in place and
+  is brought to the middle of the view. **Show less** goes back to the first line, and the next step
+  opens it again.
 - Search sees only the shown lines: a level the filter hides cannot be reached from the box.
 - A match never spans two lines, and it is found in the text with escapes stripped.
 - The scan runs in time slices, so typing stays responsive in a large log; the counter reads

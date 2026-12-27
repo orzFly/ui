@@ -8,6 +8,10 @@ import {
   useContentTitleBarSlot,
 } from "@orz/ui-content";
 import {
+  ContentCollapse,
+  ContentCollapseBody,
+} from "@orz/ui-content/attachment";
+import {
   act,
   fireEvent,
   render,
@@ -16,7 +20,7 @@ import {
   within,
 } from "@testing-library/react";
 import { StrictMode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawn, partCascaded, partPx } from "../../../ui/test/part-css.ts";
 import { touchTextPx } from "../../../ui/test/touch-text.ts";
 
@@ -743,6 +747,133 @@ describe("search", () => {
       "0",
     );
   });
+});
+
+describe("search in a cut block", () => {
+  // The cut from 100 to 500 in the window, the last 48 under the fade, and the log's rows from 140:
+  // rows 0 to 14 show whole.
+  const TOP = 140;
+  const SHOWN = 14;
+  let into: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const { slot } = this.dataset;
+        if (slot === "content-collapse-box")
+          return new DOMRect(0, 100, 800, 400);
+        if (slot === "content-collapse-fade")
+          return new DOMRect(0, 452, 800, 48);
+        if (slot === "ansi-view-scroller") return new DOMRect(0, TOP, 800, 400);
+        return new DOMRect(0, 0, 0, 0);
+      },
+    );
+    // As the metrics say, so the view takes its height for measured.
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
+    into = vi
+      .spyOn(HTMLElement.prototype, "scrollIntoView")
+      .mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function renderCut(text: string) {
+    return render(
+      <ContentCollapse collapse>
+        <ContentCollapseBody>
+          <AnsiView chrome="file" levels wrap text={text} filename="cut.log" />
+        </ContentCollapseBody>
+      </ContentCollapse>,
+    );
+  }
+  const text = (count: number, needles: readonly number[]) =>
+    Array.from({ length: count }, (_, i) =>
+      needles.includes(i) ? `INFO  ${i} needle` : `INFO  ${i} tick`,
+    ).join("\n");
+  const scroller = () => screen.getByRole("region");
+  const cut = () => scroller().hasAttribute("data-cut");
+  const next = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Next match" }));
+  const less = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Show less" }));
+  /** Row `at` mid-way down the view, where a virtual one stands by whole rows. */
+  const middle = (at: number, virtual = false) =>
+    PADDING + (virtual ? (at - 9) * 20 : at * 20 - (400 - 20) / 2);
+
+  it("leaves the block cut for a match that shows, the page going to it where it has to", async () => {
+    const { container } = renderCut(text(200, [3, SHOWN]));
+    type("needle");
+    await counterReads("1 / 2");
+    next();
+    await counterReads("2 / 2");
+    expect(cut()).toBe(true);
+    expect(scroller().scrollTop).toBe(0);
+    expect(into).toHaveBeenLastCalledWith({ block: "nearest" });
+    expect(into.mock.contexts.at(-1)).toBe(
+      row(container, SHOWN).querySelector("[data-match=current]"),
+    );
+  });
+
+  it.each([
+    ["mounted whole", 200],
+    ["virtual", 8000],
+  ])(
+    "opens the block for one that does not, mid-way down the log, %s",
+    async (_, count) => {
+      const { container } = renderCut(text(count, [SHOWN, SHOWN + 1, 150]));
+      type("needle");
+      await counterReads("1 / 3");
+      expect(cut()).toBe(true);
+      // Under the fade.
+      next();
+      await counterReads("2 / 3");
+      expect(cut()).toBe(false);
+      expect(scroller().scrollTop).toBe(middle(SHOWN + 1, count > 5000));
+      expect(into).toHaveBeenCalledWith({ block: "nearest" });
+      expect(into.mock.contexts.at(-1)).toBe(
+        container.querySelector("[data-match=current]"),
+      );
+      next();
+      await counterReads("3 / 3");
+      expect(scroller().scrollTop).toBe(middle(150, count > 5000));
+    },
+  );
+
+  it("Show less goes back to the first line, and the next match opens it again", async () => {
+    const { container } = renderCut(text(200, [120, 150]));
+    type("needle");
+    await counterReads("1 / 2");
+    expect(cut()).toBe(false);
+    less();
+    expect(cut()).toBe(true);
+    expect(scroller().scrollTop).toBe(0);
+    expect(searchBox().value).toBe("needle");
+    next();
+    await counterReads("2 / 2");
+    expect(cut()).toBe(false);
+    expect(scroller().scrollTop).toBe(middle(150));
+    expect(row(container, 150).querySelector("[data-match=current]")).not.toBe(
+      null,
+    );
+  });
+
+  it.each([
+    ["mounted whole", 200],
+    ["virtual", 8000],
+  ])(
+    "a level hidden and shown again keeps the cut log at its start, %s",
+    (_, count) => {
+      const { container } = renderCut(
+        `DEBUG first\nDEBUG second\n${text(count, [])}`,
+      );
+      fireEvent.click(chip("DEBUG"));
+      expect(cut()).toBe(true);
+      expect(lineIds(container)[0]).toBe(2);
+      fireEvent.click(chip("DEBUG"));
+      expect(lineIds(container)[0]).toBe(0);
+      expect(scroller().scrollTop).toBe(0);
+    },
+  );
 });
 
 describe("filtered copy", () => {

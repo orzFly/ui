@@ -51,9 +51,27 @@ function Probe() {
       <span data-testid="probe">
         {state === null ? "none" : String(state.expanded)}
       </span>
+      <span data-testid="cut">
+        {state === null ? "none" : String(state.cut)}
+      </span>
       {state !== null && (
         <button type="button" onClick={state.expand}>
           jump past the cut
+        </button>
+      )}
+      {state !== null && (
+        <button
+          type="button"
+          onClick={(event) => {
+            const [top, bottom] = (event.currentTarget.value || "0 0")
+              .split(" ")
+              .map(Number);
+            event.currentTarget.dataset.shows = String(
+              state.shows(top as number, bottom as number),
+            );
+          }}
+        >
+          shows
         </button>
       )}
     </>
@@ -89,6 +107,28 @@ const fade = () =>
     "[data-slot=content-collapse] > [aria-hidden]",
   );
 const probe = () => screen.getByTestId("probe").textContent;
+/** Whether the hook says the block is cut now. */
+const cutNow = () => screen.getByTestId("cut").textContent;
+/** What `shows` answers for what stands from `top` to `bottom` in the window. */
+const shows = (top: number, bottom: number) => {
+  const button = screen.getByRole("button", {
+    name: "shows",
+  }) as HTMLButtonElement;
+  button.value = `${top} ${bottom}`;
+  fireEvent.click(button);
+  return button.dataset.shows;
+};
+/** The box from 100 to 500 in the window, its fade over the last 48. */
+const placed = () =>
+  vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: HTMLElement) {
+      if (this.dataset.slot === "content-collapse-box")
+        return new DOMRect(0, 100, 300, 400);
+      if (this.dataset.slot === "content-collapse-fade")
+        return new DOMRect(0, 452, 300, 48);
+      return new DOMRect(0, 0, 300, 2000);
+    });
 const jump = () =>
   fireEvent.click(screen.getByRole("button", { name: "jump past the cut" }));
 /** The height the look cuts the body at; undefined where it is drawn whole. */
@@ -297,6 +337,46 @@ describe("ContentCollapse", () => {
       expect(show.textContent).toBe("Show all in the viewer");
       expect(show.getAttribute("aria-haspopup")).toBe("dialog");
     });
+  });
+
+  it("tells a view inside whether it is cut now: once measured tall, and not expanded", () => {
+    // Before it is measured, as a server sends it, nothing is known to be cut.
+    const server = document.createElement("div");
+    server.innerHTML = renderToString(
+      <ContentCollapse collapse="measure">
+        <Probe />
+      </ContentCollapse>,
+    );
+    expect(server.querySelector("[data-testid=cut]")?.textContent).toBe(
+      "false",
+    );
+    height = 600;
+    draw({ collapse: "measure" });
+    expect(cutNow()).toBe("false");
+    resize(601);
+    expect(cutNow()).toBe("true");
+    jump();
+    expect(cutNow()).toBe("false");
+    fireEvent.click(bar() as HTMLButtonElement);
+    expect(cutNow()).toBe("true");
+  });
+
+  it("is cut from the first frame where the length was known", () => {
+    draw({ collapse: true });
+    expect(cutNow()).toBe("true");
+  });
+
+  it("tells a view inside what shows whole: above the fade, and all of it once it is not cut", () => {
+    const boxes = placed();
+    draw({ collapse: true });
+    expect(shows(100, 452)).toBe("true");
+    // Under the fade, past the cut, and over the box's top.
+    expect(shows(440, 460)).toBe("false");
+    expect(shows(900, 920)).toBe("false");
+    expect(shows(90, 110)).toBe("false");
+    jump();
+    expect(shows(900, 920)).toBe("true");
+    boxes.mockRestore();
   });
 
   it("drops the bar and the fade from print, and the cut too", () => {

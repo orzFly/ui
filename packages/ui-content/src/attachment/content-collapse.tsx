@@ -8,6 +8,8 @@ import { ChevronDownIcon, ChevronUpIcon, Maximize2Icon } from "lucide-react";
 import {
   createContext,
   type ReactNode,
+  type RefObject,
+  useCallback,
   useContext,
   useId,
   useLayoutEffect,
@@ -42,6 +44,15 @@ type Collapse = {
   lines: number | undefined;
   expanded: boolean;
   setExpanded: (expanded: boolean) => void;
+  /** Whether the body measured tall, null until it is. */
+  measured: boolean | null;
+  setMeasured: (tall: boolean) => void;
+  /** Long enough for a cut and its bar, expanded or not. */
+  tall: boolean;
+  cut: boolean;
+  /** The cut box, and the fade over its foot while it is cut. */
+  box: RefObject<HTMLDivElement | null>;
+  fade: RefObject<HTMLDivElement | null>;
 };
 
 const CollapseContext = createContext<Collapse | null>(null);
@@ -78,12 +89,32 @@ export function ContentCollapse({
   children,
 }: ContentCollapseProps) {
   const [expanded, setExpanded] = useState(false);
+  // Null until measured. A count known up front is tall from the first frame,
+  // so a prerendered page does not jump.
+  const [measured, setMeasured] = useState<boolean | null>(null);
+  const tall =
+    collapse === true || (collapse === "measure" && measured === true);
+  const cut = tall && !expanded;
+  const box = useRef<HTMLDivElement>(null);
+  const fade = useRef<HTMLDivElement>(null);
   // Already in the viewer, the block is what the viewer would show.
   const inViewer = useViewerImage() !== null;
   const open = inViewer ? undefined : onOpen;
   const value = useMemo(
-    () => ({ collapse, onOpen: open, lines, expanded, setExpanded }),
-    [collapse, open, lines, expanded],
+    () => ({
+      collapse,
+      onOpen: open,
+      lines,
+      expanded,
+      setExpanded,
+      measured,
+      setMeasured,
+      tall,
+      cut,
+      box,
+      fade,
+    }),
+    [collapse, open, lines, expanded, measured, tall, cut],
   );
   return (
     <CollapseContext.Provider value={value}>
@@ -93,25 +124,43 @@ export function ContentCollapse({
 }
 
 /**
- * Whether the block around was expanded in place, and `expand`, which lifts its cut in place
- * even where the bar would open the viewer: for a part that takes the reader to something past
- * the cut, such as a file a patch's files menu jumps to. Null outside a `ContentCollapse`, or in
- * one that never collapses. A virtualized view picks its box by it.
+ * What the block around does with its cut, for a view inside it. `cut` says it is cut now, measured
+ * tall and not expanded: a view that scrolls down leaves that to the page while it is. `expanded`
+ * says it was expanded in place, and `expand` lifts the cut in place even where the bar would open
+ * the viewer: for a part that takes the reader to something past the cut, such as a file a patch's
+ * files menu jumps to. `shows` says whether what stands from `top` to `bottom` in the window shows
+ * whole, clear of the fade, which everything does while the block is not cut; it reads the layout,
+ * so call it in an event or a layout effect. Null outside a `ContentCollapse`, or in one that never
+ * collapses. A virtualized view picks its box by it.
  */
 export function useContentCollapse(): {
+  cut: boolean;
   expanded: boolean;
   expand: () => void;
+  shows: (top: number, bottom: number) => boolean;
 } | null {
   const state = useContext(CollapseContext);
   const expanded = state?.expanded ?? false;
+  const cut = state?.cut ?? false;
   const on = state !== null && state.collapse !== false;
   const setExpanded = state?.setExpanded;
+  const box = state?.box;
+  const fade = state?.fade;
+  const shows = useCallback(
+    (top: number, bottom: number) => {
+      const cutBox = cut ? box?.current?.getBoundingClientRect() : undefined;
+      if (cutBox === undefined) return true;
+      const foot = fade?.current?.getBoundingClientRect().top ?? cutBox.bottom;
+      return top >= cutBox.top && bottom <= foot;
+    },
+    [cut, box, fade],
+  );
   return useMemo(
     () =>
       on && setExpanded !== undefined
-        ? { expanded, expand: () => setExpanded(true) }
+        ? { cut, expanded, expand: () => setExpanded(true), shows }
         : null,
-    [on, expanded, setExpanded],
+    [on, cut, expanded, setExpanded, shows],
   );
 }
 
@@ -153,14 +202,10 @@ export function ContentCollapseBody({
   const state = useContext(CollapseContext);
   const collapse = state?.collapse ?? false;
   const expanded = state?.expanded ?? false;
-  const box = useRef<HTMLDivElement>(null);
+  const setMeasured = state?.setMeasured;
   const inner = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLButtonElement>(null);
   const id = useId();
-  // Null until measured. A count known up front is tall from the first frame,
-  // so a prerendered page does not jump.
-  const [tallByMeasure, setTall] = useState<boolean | null>(null);
-  const tall = collapse === true || (collapse === "measure" && tallByMeasure);
   const shift = useRef<Shift | null>(null);
 
   // Not while expanded: the body may then be drawn in a shorter box than it
@@ -171,12 +216,12 @@ export function ContentCollapseBody({
     const el = inner.current;
     if (!measures || el === null) return undefined;
     const tall = el.offsetHeight > threshold();
-    return () => setTall(tall);
-  }, [measures]);
+    return () => setMeasured?.(tall);
+  }, [measures, setMeasured]);
   useLayoutEffect(() => {
     const el = inner.current;
     if (!measures || el === null) return;
-    const check = () => setTall(el.offsetHeight > threshold());
+    const check = () => setMeasured?.(el.offsetHeight > threshold());
     window.addEventListener("resize", check);
     // Before the frame is painted: a body that has just arrived, its text or its picture, would
     // else show at its whole height for one, and all that stands below it with it.
@@ -189,20 +234,18 @@ export function ContentCollapseBody({
       window.removeEventListener("resize", check);
       observer?.disconnect();
     };
-  }, [measures]);
+  }, [measures, setMeasured]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs on the commit that expanded or cut the body, whose layout the shift is measured against
   useLayoutEffect(() => {
     const move = shift.current;
+    const box = state?.box.current ?? null;
     shift.current = null;
-    if (move === null || box.current === null) return;
+    if (move === null || box === null) return;
     if (move.kind === "down") {
-      scrollPage(box.current, move.by);
+      scrollPage(box, move.by);
     } else if (bar.current !== null) {
-      scrollPage(
-        box.current,
-        bar.current.getBoundingClientRect().top - move.top,
-      );
+      scrollPage(box, bar.current.getBoundingClientRect().top - move.top);
     }
   }, [expanded]);
 
@@ -211,8 +254,7 @@ export function ContentCollapseBody({
   // Once expanded, even where the bar would open the viewer (a part lifted
   // the cut), the bar only cuts it again.
   const opens = state.onOpen !== undefined && !expanded;
-  const cut = tall && !expanded;
-  const lines = state.lines;
+  const { tall, cut, lines, measured, box, fade } = state;
   return (
     <>
       <div
@@ -226,9 +268,7 @@ export function ContentCollapseBody({
           data-slot={slotOf("content-collapse-box")}
           data-cut={cut ? "" : undefined}
           data-measuring={
-            !cut && tallByMeasure === null && collapse === "measure"
-              ? ""
-              : undefined
+            !cut && measured === null && collapse === "measure" ? "" : undefined
           }
           className={BOX}
           onScroll={
@@ -249,6 +289,7 @@ export function ContentCollapseBody({
         </div>
         {cut && (
           <div
+            ref={fade}
             aria-hidden="true"
             data-slot={slotOf("content-collapse-fade")}
             className={FADE}

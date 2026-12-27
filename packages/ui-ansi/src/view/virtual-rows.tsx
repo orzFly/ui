@@ -48,6 +48,8 @@ export interface VirtualRowsProps<L> {
   carryRow: (row: number, from: L, to: L) => number;
   /** Empty space above the first row and below the last, in px. */
   padding?: number;
+  /** Nothing scrolls it down for now: the wheel over it is the page's. */
+  still?: boolean;
   /** Rules the gutter off from the text, where `style` says (`--orz-ansi-view-rule`). */
   ruled?: boolean;
   /** Merged into the spacer's style. */
@@ -89,6 +91,7 @@ export function VirtualRows<L>({
   layout,
   carryRow,
   padding = 0,
+  still = false,
   ruled,
   style,
   handle,
@@ -143,7 +146,7 @@ export function VirtualRows<L>({
   // Scaled, one wheel notch would otherwise cross megabytes of rows.
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el || !geometry.scaled) return;
+    if (!el || !geometry.scaled || still) return;
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey || event.deltaY === 0) return;
       event.preventDefault();
@@ -170,7 +173,7 @@ export function VirtualRows<L>({
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [geometry.scaled, scrollRef]);
+  }, [geometry.scaled, still, scrollRef]);
 
   useImperativeHandle(
     handle,
