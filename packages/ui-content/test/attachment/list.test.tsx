@@ -605,6 +605,28 @@ describe("an attachment list's look", () => {
     expect(partCascaded(card, "padding-top")).toBe(room);
   });
 
+  // A box inside a rounded box takes its corner less the room between the two (UI-625).
+  it("rounds what lies on its floor as a block there is, whichever way it is drawn", () => {
+    const corner = (el: Element) => partCascaded(el, "border-top-left-radius");
+    const { container, unmount } = drawWith(shots(9), {});
+    expect(corner(slot(container, "attachment-list-fold"))).toBe(
+      "var(--orz-radius-surface)",
+    );
+    unmount();
+    const card = slot(
+      drawWith(shots(1), { variant: "card" }).container,
+      "card",
+    );
+    const header = slot(card, "card-header");
+    // Closed, the card's own corner is a block's.
+    expect(corner(header)).toBe("var(--orz-radius-item)");
+    fireEvent.click(slot(card, "attachment-list-toggle"));
+    expect(corner(header)).toBe("var(--orz-radius-surface)");
+    expect(partCascaded(header, "border-radius", { pseudo: "::after" })).toBe(
+      "inherit",
+    );
+  });
+
   it("lays its files in the groove as one run, round at its two ends", () => {
     const { container } = drawWith(shots(3), {});
     const rows = [

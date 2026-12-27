@@ -13,7 +13,9 @@
 
    The fold is bare words on the floor, a key under the pointer. A card's whole header lights as its
    toggle does, which lies under all of it, its chevron over the files' icons, and its focus ring goes round the
-   header above the bar, which would cover it (`::after`).
+   header above the bar, which would cover it (`::after`). Open, the card's corner is the groove's, a lip
+   more than a block's, so the header's is a block's, as the first row's is; a frame's fold, on the same
+   floor, takes it too.
 
    A document it stands in gives a list its markers, its indent and its margins, and a link its
    underline, so the rows and the links say they have none.
@@ -57,7 +59,7 @@
       background-color var(--orz-duration-state),
       color var(--orz-duration-state),
       box-shadow var(--orz-duration-state);
-    @apply mb-1 flex cursor-pointer items-center gap-1.5 rounded-item px-3 py-[5px] text-ui-sm text-muted-foreground outline-none hover:bg-tone-2 hover:text-foreground active:bg-pressed active:text-foreground active:shadow-pressed focus-visible:focus-ring-inset;
+    @apply mb-1 flex cursor-pointer items-center gap-1.5 rounded-surface px-3 py-[5px] text-ui-sm text-muted-foreground outline-none hover:bg-tone-2 hover:text-foreground active:bg-pressed active:text-foreground active:shadow-pressed focus-visible:focus-ring-inset;
   }
 
   .orz-attachment-list-rows {
@@ -197,7 +199,7 @@
     @apply flex-nowrap gap-0 rounded-item py-0 pr-1.5 pl-3 after:pointer-events-none after:absolute after:inset-0 after:z-2 after:rounded-[inherit] after:content-[''];
   }
   .orz-attachment-list[data-state="open"] > .orz-attachment-list-card-header {
-    @apply mb-1;
+    @apply mb-1 rounded-surface;
   }
   .orz-attachment-list-card-header:has(> .orz-attachment-list-toggle:hover) {
     @apply bg-tone-2;
