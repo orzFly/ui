@@ -108,6 +108,14 @@ function drawnOn(
   return over(colour, alpha, ground);
 }
 
+/** Each palette with its inks and its layers, worked out once for every case. */
+const DRAWN = PALETTES.map(({ name, tokens, scheme }) => ({
+  name,
+  scheme,
+  tokens: { ...tokens, ...inksOf(tokens, scheme) },
+  surfaces: surfacesOf(tokens, scheme),
+}));
+
 type Case = [what: string, ui: (disabled: boolean) => ReactNode, at: string];
 
 const inBar = (children: ReactNode) => (
@@ -221,22 +229,15 @@ describe("a control that is off", () => {
     (_what, ui, at) => {
       const on = inksIn(ui(false), at);
       const off = inksIn(ui(true), at);
-      const close = PALETTES.flatMap(({ name, tokens, scheme }) => {
-        const surfaces = surfacesOf(tokens, scheme);
-        const inks = inksOf(tokens, scheme);
+      const close = DRAWN.flatMap(({ name, tokens, scheme, surfaces }) => {
         return LAYERS.flatMap((layer) => {
           const quiet = oklab(
             layer === "float"
-              ? inks["muted-foreground-raised"]
+              ? tokens["muted-foreground-raised"]
               : tokens["muted-foreground"],
           );
           const [is, isNot] = [on, off].map((ink) =>
-            drawnOn(
-              ink[scheme],
-              { ...tokens, ...inks },
-              quiet,
-              surfaces[layer],
-            ),
+            drawnOn(ink[scheme], tokens, quiet, surfaces[layer]),
           ) as [Lab, Lab];
           const ratio = contrast(is, isNot);
           return ratio >= APART ? [] : [`${name} ${layer} ${ratio.toFixed(2)}`];
