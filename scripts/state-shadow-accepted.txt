@@ -104,6 +104,7 @@ apps/docs/src/do-dont.tsx	[--orz-background:var(--orz-ground)]	.orz-frame[data-i
 apps/docs/src/do-dont.tsx	bg-ground	.orz-frame[data-inset]	background-color	# never enters: the stage of a pair is never inset
 apps/docs/src/examples/accessibility/kept-focus-ring.tsx	outline-2	.orz-button:focus-visible	outline-style, outline-width	# same value: the example draws the :focus-visible ring at rest to show it, the same ring
 apps/docs/src/examples/accessibility/kept-focus-ring.tsx	outline-offset-2	.orz-button:focus-visible	outline-offset	# same value: the example draws the :focus-visible ring at rest to show it, the same ring
+apps/docs/src/examples/accessibility/kept-focus-ring.tsx	outline-offset-2	.orz-frame-bar .orz-button	outline-offset	# never enters: the example's button stands on no frame's lid or foot
 apps/docs/src/examples/accessibility/kept-focus-ring.tsx	outline-ring	.orz-button:focus-visible	outline-color	# same value: the example draws the :focus-visible ring at rest to show it, the same ring
 apps/docs/src/examples/accessibility/kept-focus-ring.tsx	outline-solid	.orz-button:focus-visible	outline-style	# same value: the example draws the :focus-visible ring at rest to show it, the same ring
 apps/docs/src/examples/actions-and-buttons/button-variants.tsx	px-0	.orz-button:where(:has([data-icon="inline-end"]))	padding-right	# no [data-icon] child: it holds a link's word, never an icon marked inline-start or inline-end
