@@ -7,6 +7,7 @@ import {
 import type { AttachmentItem } from "@orz/ui-content/attachment";
 import { useEffect, useState } from "react";
 import type { MailPart } from "./parse.ts";
+import { RASTER, SAVED, svgPicture } from "./picture.ts";
 import { htmlPage, imagePage } from "./tab-page.ts";
 
 /** UTF-8 when the bytes are valid UTF-8, else windows-1252, as postal-mime reads a body. */
@@ -17,9 +18,6 @@ function decodeText(content: ArrayBuffer): string {
     return new TextDecoder("windows-1252").decode(content);
   }
 }
-
-/** What no browser shows, whatever the bytes look like: opened, it is saved. */
-const SAVED = "application/octet-stream";
 
 const PDF = "application/pdf";
 const SVG = "image/svg+xml";
@@ -33,16 +31,7 @@ const TEXT = "text/plain;charset=utf-8";
  */
 const INERT = new Set([
   PDF,
-  "image/apng",
-  "image/avif",
-  "image/bmp",
-  "image/gif",
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/vnd.microsoft.icon",
-  "image/webp",
-  "image/x-icon",
+  ...RASTER,
   "audio/aac",
   "audio/flac",
   "audio/mp3",
@@ -69,26 +58,11 @@ function isSvgFile(part: MailPart): boolean {
   );
 }
 
-/** What one call of `fromCharCode` takes without overflowing the stack. */
-const CHUNK = 0x8000;
-
-function base64(bytes: Uint8Array & { toBase64?: () => string }): string {
-  // Measured in Chromium on 8 MiB: 16 ms, and by the loop below, for a browser older than 2025, 300.
-  if (bytes.toBase64 !== undefined) return bytes.toBase64();
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += CHUNK) {
-    binary += String.fromCharCode.apply(
-      null,
-      bytes.subarray(i, i + CHUNK) as unknown as number[],
-    );
-  }
-  return btoa(binary);
-}
-
 /**
  * A part's addresses, none of which runs the sender's script on the app's origin when it is opened
  * as a page: a link can be, and so can the address of an image or a frame, from the browser's own
- * menu. `made` makes an object URL and keeps it to be revoked.
+ * menu. Nor does a picture's then ask its sender's host for anything. `made` makes an object URL
+ * and keeps it to be revoked.
  */
 function addressesOf(part: MailPart, made: (blob: Blob) => string) {
   const { name, content } = part;
@@ -99,8 +73,8 @@ function addressesOf(part: MailPart, made: (blob: Blob) => string) {
     return { saved, url: page, tab: page };
   }
   if (isSvgFile(part)) {
-    // Unlike an object URL's, the page of a data: URL is on an origin of its own.
-    const url = `data:${SVG};base64,${base64(new Uint8Array(content))}`;
+    const url = svgPicture(content);
+    if (url === undefined) return { saved, url: saved, tab: undefined };
     return { saved, url, tab: made(imagePage(name, url)) };
   }
   if (isTextFile(part)) {

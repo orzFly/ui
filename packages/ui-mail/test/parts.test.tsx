@@ -28,6 +28,7 @@ import {
   MailMessage,
   type MailMessageProps,
 } from "../src/index.ts";
+import { svgPicture } from "../src/picture.ts";
 
 const RENDERERS = [
   imageContent(),
@@ -59,6 +60,8 @@ afterEach(() => {
 });
 
 const SCRIPT = "<script>parent.sender</script>";
+const PICTURE =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><image href="https://example.com/a.png"/><script>parent.sender</script></svg>';
 
 type Part = { name: string; type?: string; body?: string; id?: string };
 
@@ -114,10 +117,15 @@ const addresses = () =>
 const QUIET =
   /^(?:application\/octet-stream|application\/pdf|text\/plain(?:;charset=utf-8)?|image\/png|audio\/mpeg|video\/mp4)$/;
 
-/** Says why an address opened as a page of its own would run the sender's script as the app. */
+/** An SVG of ours that holds the sender's as an image, which runs and fetches nothing. */
+const FRAMED =
+  /^data:image\/svg\+xml,%3Csvg(?:%20\w+%3D%22[^%]*%22|%20xmlns%3D%22http%3A%2F%2Fwww\.w3\.org%2F2000%2Fsvg%22)*%20style%3D%22background%3Aurl\(data:image\/svg\+xml;base64,[\w+/=]+\)[^>]*%2F%3E$/;
+
+/** Says why an address opened as a page of its own would run the sender's script or ask its host. */
 async function harm(url: string): Promise<string | null> {
-  // A data: page has an origin of its own.
-  if (url.startsWith("data:")) return null;
+  if (url.startsWith("data:")) {
+    return FRAMED.test(url) ? null : `an SVG that is not in ours: ${url}`;
+  }
   const blob = blobs.get(url);
   if (blob === undefined) return `${url} is no address made here`;
   if (QUIET.test(blob.type)) return null;
@@ -148,9 +156,10 @@ const PARTS: Part[] = [
   { name: "data.xml", type: "application/xml" },
   { name: "news.rss", type: "application/rss+xml" },
   { name: "style.xsl", type: "text/xsl" },
-  { name: "logo.svg", type: "image/svg+xml" },
-  { name: "named.png", type: "image/svg+xml" },
-  { name: "by-name.svg", type: "application/octet-stream" },
+  { name: "logo.svg", type: "image/svg+xml", body: PICTURE },
+  { name: "named.png", type: "image/svg+xml", body: PICTURE },
+  { name: "by-name.svg", type: "application/octet-stream", body: PICTURE },
+  { name: "broken.svg", type: "image/svg+xml", body: `${PICTURE}<` },
   { name: "untyped.bin" },
   { name: "any.bin", type: "*/*" },
   { name: "accent.bin", type: "application/x-\u00e9" },
@@ -188,7 +197,7 @@ describe("a part's addresses", () => {
       await draw(mail([part]));
       const saved = blobs.get(linksOf(part.name).saves.href);
       expect(saved?.type).toBe("application/octet-stream");
-      expect(await saved?.text()).toBe(SCRIPT);
+      expect(await saved?.text()).toBe(part.body ?? SCRIPT);
       cleanup();
     }
   });
@@ -201,9 +210,9 @@ describe("a part's addresses", () => {
       return type;
     };
     expect(await tab({ name: "a.html", type: "text/html" })).toBe("text/html");
-    expect(await tab({ name: "a.svg", type: "image/svg+xml" })).toBe(
-      "text/html",
-    );
+    expect(
+      await tab({ name: "a.svg", type: "image/svg+xml", body: PICTURE }),
+    ).toBe("text/html");
     expect(await tab({ name: "a.pdf", type: "application/octet-stream" })).toBe(
       "application/pdf",
     );
@@ -251,29 +260,42 @@ describe("a part's addresses", () => {
     expect(await shown?.text()).toBe("D\u00e9j\u00e0 vu");
   });
 
-  it("draw an SVG from an address whose page is not the app's, in the list, the viewer and the body", async () => {
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
-    const url = `data:image/svg+xml;base64,${btoa(svg)}`;
-    await draw(
-      mail(
-        [{ name: "logo.svg", type: "image/svg+xml", body: svg, id: "logo@b" }],
-        '<img src="cid:logo@b">',
-      ),
-    );
-    const { link } = linksOf("logo.svg");
-    expect(link.querySelector("img")?.getAttribute("src")).toBe(url);
-    expect(
-      screen.getByTitle<HTMLIFrameElement>("Message").getAttribute("srcdoc"),
-    ).toContain(`<img src="${url}">`);
-    fireEvent.click(link);
-    const viewer = await screen.findByRole("dialog");
-    expect(viewer.querySelector("img")?.getAttribute("src")).toBe(url);
-  });
+  it.each([
+    ["its own", '<svg xmlns="http://www.w3.org/2000/svg"/>'],
+    ["one of ours around it", PICTURE],
+  ])(
+    "draw an SVG from %s, in the list, the viewer and the body",
+    async (_, svg) => {
+      const url = svgPicture(new TextEncoder().encode(svg).buffer) ?? "";
+      await draw(
+        mail(
+          [
+            {
+              name: "logo.svg",
+              type: "image/svg+xml",
+              body: svg,
+              id: "logo@b",
+            },
+          ],
+          '<img src="cid:logo@b">',
+        ),
+      );
+      const { link } = linksOf("logo.svg");
+      expect(link.querySelector("img")?.getAttribute("src")).toBe(url);
+      expect(
+        screen.getByTitle<HTMLIFrameElement>("Message").getAttribute("srcdoc"),
+      ).toContain(`<img src="${url}">`);
+      expect(await blobs.get(link.href)?.text()).toContain(`<img src="${url}"`);
+      fireEvent.click(link);
+      const viewer = await screen.findByRole("dialog");
+      expect(viewer.querySelector("img")?.getAttribute("src")).toBe(url);
+    },
+  );
 
   it("hold for the parts of a message within the message", async () => {
     const inner = mail([
       { name: "inner.html", type: "text/html" },
-      { name: "inner.svg", type: "image/svg+xml" },
+      { name: "inner.svg", type: "image/svg+xml", body: PICTURE },
     ]);
     await draw(
       mail([
@@ -288,6 +310,8 @@ describe("a part's addresses", () => {
       expect(await harm(link.href)).toBeNull();
       expect(await harm(saves.href)).toBeNull();
     }
+    const picture = linksOf("inner.svg", viewer).link.querySelector("img");
+    expect(await harm(picture?.src ?? "")).toBeNull();
   });
 });
 

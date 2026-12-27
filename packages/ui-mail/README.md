@@ -109,6 +109,15 @@ app's storage or cookies, and an SVG as an image, which runs no script. Any othe
 so is every download, however its link is opened. The viewer's "Open in new tab" goes where the
 link does.
 
+A picture in a message has an address of its own, which the browser's menu opens and copies, and
+which can be dragged to a tab. It is still only a picture there: an SVG that holds anything to run or
+to fetch, a link included, is drawn from inside an SVG of the package's, which runs nothing and asks
+the sender's host for nothing. It looks the same, except that one that moves stands still, and the
+menu's "Save image" saves it in that form; Download saves the file as it was sent.
+
+An HTML page is a web page once the reader opens it, in the viewer or in a tab: it loads what it
+names, from the sender's host too. The list alone loads nothing of it.
+
 An app with a page of its own for a part gives its address in `viewHref`, on `MailMessage` or on
 `emlContent`, as `AttachmentViewerProvider` takes it for files:
 
@@ -123,7 +132,9 @@ of the app's own origin can fetch while the message is shown. `part.key` is the 
 own message, from 0, so it does not tell a part from one of a message within.
 
 An app with a content policy of its own allows `blob:` in `img-src`, `media-src` and `frame-src`,
-and `data:` in `img-src`, which an SVG is drawn from.
+and `data:` in `img-src`, which an SVG is drawn from. Firefox keeps the app's policy for a picture
+opened from its menu, and shows one drawn from inside an SVG of the package's only where `style-src`
+allows `'unsafe-inline'`.
 
 `parseMail(raw)` is the parser on its own, resolving to a `MailData`, and rejecting input with no
 headers or past postal-mime's limits.
@@ -146,7 +157,8 @@ the next call.
 
 An HTML body is drawn in an `<iframe sandbox>` without `allow-scripts`, so nothing in it runs, and
 its `srcdoc` opens with a content policy that loads only what the message carries: inline images
-(`cid:`) and `data:` URLs. Remote images, stylesheets and fonts are never fetched, so a tracking
+(`cid:`) and `data:` URLs, each from an address that is only a picture when it is opened by itself,
+as an attachment's is. Remote images, stylesheets and fonts are never fetched, so a tracking
 pixel learns nothing, and the message says that they were not loaded. There is no control to load
 them. A browser also looks hosts up and connects to them before there is a request for a policy to
 refuse, so a message's `<link>`s, frames, `<template>`s and `srcset`s are taken out, and the lookup

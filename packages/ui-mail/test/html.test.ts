@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { prepareHtml } from "../src/html.ts";
+import { dataPicture } from "../src/picture.ts";
 
 const CIDS = new Map([["shot@example.com", "blob:app.example/1"]]);
 
@@ -35,6 +36,32 @@ describe("prepareHtml", () => {
       img.getAttribute("src"),
     );
     expect(srcs).toEqual(["blob:app.example/1", "cid:gone@example.com"]);
+  });
+
+  describe("a picture it holds as a data: URL", () => {
+    const LINKED =
+      '<svg xmlns="http://www.w3.org/2000/svg"><a href="https://example.com"/></svg>';
+    const DATA = `data:image/svg+xml;base64,${btoa(LINKED)}`;
+    const PNG = "data:image/png;base64,AAAA";
+    const OURS = dataPicture(new URL(DATA));
+
+    it("is given an address that is a picture alone when it is opened", () => {
+      const { srcdoc } = prepareHtml(
+        `<img src="${DATA}"><img src=" ${DATA}"><img src="data:text/html,GIF"><img src="${PNG}"><input type="image" src="${DATA}"><svg><image xlink:href="${DATA}"/></svg>`,
+        CIDS,
+      );
+      const doc = read(srcdoc);
+      expect(
+        [...doc.querySelectorAll("[src]")].map((el) => el.getAttribute("src")),
+      ).toEqual([OURS, OURS, "data:application/octet-stream,GIF", PNG, OURS]);
+      expect(doc.querySelector("image")?.getAttribute("xlink:href")).toBe(OURS);
+    });
+
+    it("keeps the address made for a part", () => {
+      const cids = new Map([["shot@example.com", OURS]]);
+      const { srcdoc } = prepareHtml('<img src="cid:shot@example.com">', cids);
+      expect(read(srcdoc).querySelector("img")?.getAttribute("src")).toBe(OURS);
+    });
   });
 
   it("opens every link in a new tab without an opener or a referrer", () => {
@@ -333,6 +360,20 @@ describe("prepareHtml", () => {
       expect(areas.map((area) => area.getAttribute("target"))).toEqual([
         "_blank",
         "_blank",
+      ]);
+    });
+
+    it("has the pictures only a later reading shows given their address too", () => {
+      reveal();
+      const { srcdoc } = prepareHtml(
+        hide(2, '⟦img src="data:text/html,GIF"⟧'),
+        CIDS,
+      );
+      vi.unstubAllGlobals();
+      const images = [...read(srcdoc).querySelectorAll("img")];
+      expect(images.map((img) => img.getAttribute("src"))).toEqual([
+        "data:application/octet-stream,GIF",
+        "data:application/octet-stream,GIF",
       ]);
     });
 

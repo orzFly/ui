@@ -1,3 +1,5 @@
+import { dataPicture } from "./picture.ts";
+
 /**
  * Everything a remote fetch could leak (that the message was opened, when, from where) is
  * refused by this policy, not by rewriting the markup: a reference the scan below misses is still
@@ -177,10 +179,35 @@ function governLinks(doc: Document): boolean {
   return changed;
 }
 
-/** Both of the above, neither skipped for what the other found. */
-function clean(doc: Document): boolean {
-  const removed = removeUngoverned(doc);
-  return governLinks(doc) || removed;
+/**
+ * Gives each picture the message holds as a `data:` URL an address that is only a picture when the
+ * reader opens it by itself, where this document's policy does not follow it. `made` holds the
+ * addresses made so, here and for the parts, and says whether there was another.
+ */
+function governPictures(doc: Document, made: Set<string>): boolean {
+  let changed = false;
+  for (const el of doc.querySelectorAll("[src], image")) {
+    for (const { name, value } of [...el.attributes]) {
+      if (!/^(?:src|(?:xlink:)?href)$/.test(name) || made.has(value)) continue;
+      const url = urlOf(value);
+      if (url?.protocol !== "data:") continue;
+      const picture = dataPicture(url);
+      made.add(picture);
+      if (picture === value) continue;
+      el.setAttribute(name, picture);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/** All of the above, none skipped for what another found. */
+function clean(doc: Document, made: Set<string>): boolean {
+  return [
+    removeUngoverned(doc),
+    governLinks(doc),
+    governPictures(doc, made),
+  ].includes(true);
 }
 
 function openHead(doc: Document) {
@@ -226,7 +253,8 @@ export function prepareHtml(
     );
   }
   const remote = hasRemote(doc);
-  clean(doc);
+  const made = new Set(cidUrls.values());
+  clean(doc, made);
   openHead(doc);
 
   // The frame reads this string, not the tree above, and markup can be written so that the two
@@ -234,7 +262,7 @@ export function prepareHtml(
   let srcdoc = serialize(doc);
   for (let i = 0; i < MAX_REREADS; i++) {
     const reread = parse(srcdoc);
-    if (!clean(reread)) return { srcdoc, remote };
+    if (!clean(reread, made)) return { srcdoc, remote };
     srcdoc = serialize(reread);
   }
 
