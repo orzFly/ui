@@ -555,6 +555,7 @@ function HighlightedInputBody() {
       value={value}
       onValueChange={setValue}
       render={tags}
+      spellCheck
       className="w-full"
     />
   );

@@ -506,7 +506,6 @@ function useSiteSearch(onDone: (ran: "went" | "ran") => void) {
 const INPUT = {
   "aria-label": "Search the docs or run a command",
   placeholder: "Search",
-  spellCheck: false,
 };
 
 /** The key that reaches the box: `/` while character keys are on, else ⌘K or Ctrl K. */

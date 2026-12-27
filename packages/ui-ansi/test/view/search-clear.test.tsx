@@ -33,6 +33,15 @@ function type(query: string) {
   fireEvent.change(field(), { target: { value: query } });
 }
 
+describe("the log search's field", () => {
+  it("keeps the browser's spelling check off a log's words (UI-642)", async () => {
+    renderLog("fine");
+    await settle();
+    expect(field().getAttribute("spellcheck")).toBe("false");
+    expect(field().getAttribute("autocorrect")).toBe("off");
+  });
+});
+
 describe("the log search's clear button", () => {
   it("empties the query and keeps the focus in the field", async () => {
     renderLog("fine");

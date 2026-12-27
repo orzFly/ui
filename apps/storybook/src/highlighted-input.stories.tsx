@@ -30,6 +30,8 @@ const meta = {
   args: {
     "aria-label": "Note",
     value: "Ship the #release after #review",
+    spellCheck: true,
+    autoCorrect: "on",
     render: tags,
     onValueChange: fn(),
     onCaretChange: fn(),
@@ -58,7 +60,8 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * An ordinary input whose text is painted by a function: here, `#tags` in
- * the primary colour. Selection, undo and the caret are the input's own.
+ * the primary colour. Selection, undo and the caret are the input's own. A
+ * note is prose, so it asks for the spelling check, which is off otherwise.
  */
 export const Playground: Story = {};
 

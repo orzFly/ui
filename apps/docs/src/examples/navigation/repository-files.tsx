@@ -41,6 +41,7 @@ export function RepositoryFiles() {
           <Input
             aria-label="Filter files"
             placeholder="Filter files"
+            spellCheck={false}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />

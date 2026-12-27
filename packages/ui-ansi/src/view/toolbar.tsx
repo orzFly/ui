@@ -233,6 +233,8 @@ export function SearchBox({
           data-slot={slotOf("ansi-view-search-input")}
           ref={field}
           type="search"
+          autoCorrect="off"
+          spellCheck={false}
           aria-label="Search log"
           placeholder="Search"
           aria-invalid={invalid || undefined}

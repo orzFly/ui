@@ -21,7 +21,7 @@ export interface SearchInputProps
  * A field to search or filter by: a magnifier on its leading edge, and on its trailing edge a
  * button that empties it, standing whenever there is text. `value` with `onValueChange` controls
  * it, `defaultValue` leaves it to itself; `className` places the whole box, and every other prop
- * goes to the field.
+ * goes to the field. The browser does not check its spelling: a query is names and halves of words.
  */
 function SearchInput({
   className,
@@ -57,6 +57,8 @@ function SearchInput({
         type="search"
         data-slot={slotOf("search-input-field")}
         disabled={disabled}
+        autoCorrect="off"
+        spellCheck={false}
         value={text}
         onChange={(event) => set(event.target.value)}
         // Its base hides the browser's own clear button, which would stand

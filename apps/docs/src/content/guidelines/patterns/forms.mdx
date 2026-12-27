@@ -184,6 +184,10 @@ and the row's spacing and the separators between rows left to the list around it
 - Enter in a single-line field submits the form; Tab moves through the fields in reading order.
 - Two short related fields, a first and last name, may share a row on a wide screen. Everything else
   stays in one column.
+- A browser checks the spelling of what is typed and draws a wave under what it does not know, which
+  a screen reader reads out as misspelled. The library's search, filter and query fields turn that
+  off. Give an `Input` that holds a branch, a path or a code `spellCheck={false}`, and leave it on
+  where people write sentences.
 
 ### Touch
 

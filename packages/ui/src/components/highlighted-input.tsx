@@ -25,7 +25,10 @@ export type CaretPosition = { caret: number };
  *
  * This component does not know what a qualifier is. It takes the string and a
  * function that draws it, and reports where the caret is; what the colours
- * mean belongs to the caller.
+ * mean belongs to the caller. What is coloured is mostly a query or code, in
+ * no dictionary, so the browser neither checks its spelling nor corrects it; a
+ * field of prose, a note with tags in it, asks for `spellCheck` and
+ * `autoCorrect` back.
  *
  * While an IME is composing, the two layers trade places: the input's own
  * text becomes visible and the mirror keeps only its backgrounds. Pre-commit
@@ -125,6 +128,8 @@ export function HighlightedInput({
       </div>
       <input
         data-slot={slotOf("highlighted-input-field")}
+        autoCorrect="off"
+        spellCheck={false}
         {...rest}
         data-composing={composing ? "" : undefined}
         ref={refs}

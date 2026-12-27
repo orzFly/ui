@@ -268,6 +268,8 @@ export function ToolbarSearch({
       />
       <Input
         type="search"
+        autoCorrect="off"
+        spellCheck={false}
         aria-label={label}
         placeholder={placeholder}
         value={text}

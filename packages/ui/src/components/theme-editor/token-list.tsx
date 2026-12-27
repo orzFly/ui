@@ -411,6 +411,8 @@ function TokenListView<N extends string>({
           <Input
             ref={field}
             type="search"
+            autoCorrect="off"
+            spellCheck={false}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {

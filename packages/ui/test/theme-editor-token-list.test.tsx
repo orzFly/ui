@@ -327,6 +327,13 @@ describe("TokenList look", () => {
     }
   });
 
+  it("keeps the browser's spelling check off the names it finds by (UI-642)", () => {
+    render(<Harness initial={based} />);
+    const field = screen.getByRole("searchbox", { name: "Find a colour" });
+    expect(field.getAttribute("spellcheck")).toBe("false");
+    expect(field.getAttribute("autocorrect")).toBe("off");
+  });
+
   it("leaves the finder room for its clear button while it holds a query, the button laid over its end", () => {
     render(<Harness initial={based} />);
     const field = screen.getByRole("searchbox", { name: "Find a colour" });
