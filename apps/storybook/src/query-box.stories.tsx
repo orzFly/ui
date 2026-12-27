@@ -648,6 +648,9 @@ type Story = StoryObj<typeof meta>;
  * the box, Enter submits it, and its × or Shift+Delete forgets it. Escape
  * closes the panel.
  *
+ * A screen reader hears how many rows are offered once the typing rests:
+ * `4 suggestions`, or `No suggestions` over the submit row alone.
+ *
  * Switch to `ShellEscapes` to quote inside values: `label:'In Progress'`
  * or `label:a\,b` hold one value each.
  */
@@ -1060,7 +1063,8 @@ export const Groups: Story = {
  * answers after half a second: type `deploy` and the panel says
  * `Searching…` until the issues arrive, or `xyzzy` for `Nothing matches`.
  * With rows the line comes after them. A screen reader hears the line, and
- * the count once typing rests, from a live region outside the panel.
+ * the count once typing rests, from a live region outside the panel. The
+ * rows are what the search found, so `countLabel` counts issues.
  */
 export const Status: Story = {
   args: {

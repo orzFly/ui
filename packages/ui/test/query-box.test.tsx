@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { Window } from "happy-dom";
 import { type ComponentProps, type FormEvent, useState } from "react";
 import { createPortal } from "react-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { todouSchema } from "../../query/test/fixtures/todou-schema.ts";
 import { Masthead } from "../src/components/masthead.tsx";
 import {
@@ -1979,6 +1979,139 @@ describe("QueryBox · status", () => {
   });
 });
 
+describe("QueryBox · how many suggestions typing left", () => {
+  const said = (box: ReturnType<typeof mount>) =>
+    [...box.container.querySelectorAll('[role="status"]')]
+      .map((r) => r.textContent)
+      .join("");
+  const rest = (ms = 500) => act(() => vi.advanceTimersByTime(ms));
+  /** Every row but the one that submits what is typed. */
+  const offered = (box: ReturnType<typeof mount>) =>
+    box.options().filter((o) => o.getAttribute("data-row") !== "submit").length;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("says it by itself, once the typing rests, and leaves the submit row out (UI-286)", () => {
+    const box = mount();
+    box.type("label:");
+    rest(300);
+    box.type("label:a");
+    rest(499);
+    expect(said(box)).toBe("");
+    rest(1);
+    expect(box.texts()).toEqual(["area:web", "Search for “label:a”"]);
+    expect(said(box)).toBe("1 suggestion");
+    box.type("label:");
+    rest();
+    expect(offered(box)).toBe(2);
+    expect(said(box)).toBe("2 suggestions");
+  });
+
+  it("says there are none at every rest, in words a reader hears again (UI-286)", () => {
+    const box = mount();
+    const regions = () =>
+      [...box.container.querySelectorAll('[role="status"]')].map(
+        (r) => r.textContent,
+      );
+    box.type("xyzzy");
+    rest();
+    expect(box.texts()).toEqual(["Search for “xyzzy”"]);
+    expect(said(box)).toBe("No suggestions");
+    const first = regions();
+    box.type("xyzzy plugh");
+    rest();
+    expect(said(box)).toBe("No suggestions");
+    expect(regions()).toEqual([...first].reverse());
+  });
+
+  it("says so where the panel closed for want of rows, but not of a box emptied again", () => {
+    const box = mount({ noSubmitRow: true });
+    box.type("lab");
+    expect(box.listbox()).not.toBeNull();
+    box.type("xyzzy");
+    rest();
+    expect(box.listbox()).toBeNull();
+    expect(said(box)).toBe("No suggestions");
+    act(() => box.input.blur());
+    expect(said(box)).toBe("");
+    box.unmount();
+
+    const jump = mount({
+      noSubmitRow: true,
+      schema: defineQuerySchema({ qualifiers: {} }),
+    });
+    jump.type("x");
+    jump.type("");
+    rest();
+    expect(jump.listbox()).toBeNull();
+    expect(said(jump)).toBe("");
+  });
+
+  it("is silent until the box is typed in, and over a row the arrows went on to", () => {
+    const box = mount({ past: ["label:kind:bug", "is:open"] });
+    act(() => box.input.focus());
+    box.key("ArrowDown");
+    rest();
+    expect(offered(box)).toBeGreaterThan(0);
+    expect(said(box)).toBe("");
+    box.type("label:");
+    rest(200);
+    box.key("ArrowDown");
+    rest();
+    expect(said(box)).toBe("");
+  });
+
+  it("counts what a row written into the box leads to, untyped", () => {
+    const box = mount();
+    act(() => box.input.focus());
+    const at = box.texts().findIndex((text) => text.startsWith("label:"));
+    expect(at).toBeGreaterThanOrEqual(0);
+    for (let i = 0; i <= at; i++) box.key("ArrowDown");
+    box.key("Enter");
+    expect(box.input.value).toBe("label:");
+    rest();
+    expect(said(box)).toBe("2 suggestions");
+  });
+
+  it("waits for a value list on its way, and counts it once", async () => {
+    let answer = (_: { value: string }[]) => {};
+    const box = mount({
+      providers: {
+        ...PROVIDERS,
+        member: {
+          search: () =>
+            new Promise<{ value: string }[]>((resolve) => {
+              answer = resolve;
+            }),
+        },
+      },
+    });
+    box.type("assignee:");
+    rest(2000);
+    const before = offered(box);
+    expect(said(box)).toBe("");
+    await act(async () => answer([{ value: "alice" }, { value: "bot-one" }]));
+    expect(offered(box)).toBe(before + 2);
+    rest();
+    expect(said(box)).toBe(`${before + 2} suggestions`);
+  });
+
+  it("leaves the count out for a countLabel of no words, at none as well", () => {
+    const box = mount({ extra: { countLabel: () => "" } });
+    box.type("label:");
+    rest();
+    expect(said(box)).toBe("");
+    box.type("xyzzy");
+    rest();
+    expect(said(box)).toBe("");
+  });
+});
+
 describe("QueryBox · highlightFirst", () => {
   const box = () =>
     mount({
@@ -2304,6 +2437,25 @@ describe("QueryBox · commands", () => {
     box.key("Enter");
     expect(onCommand).not.toHaveBeenCalled();
     expect(box.status()).toBe("Theme is already current.");
+  });
+
+  it("speaks why it did not run, with no count of the rows ahead of it (UI-286)", () => {
+    vi.useFakeTimers();
+    try {
+      const box = mountCommands({ onCommand: vi.fn() });
+      const said = () =>
+        [...box.container.querySelectorAll('[role="status"]')]
+          .map((r) => r.textContent)
+          .join("");
+      box.type("/theme current");
+      act(() => vi.advanceTimersByTime(500));
+      expect(said()).toBe("1 suggestion");
+      box.key("Enter");
+      act(() => vi.advanceTimersByTime(500));
+      expect(said()).toBe("Theme is already current.");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("names the nearest command for one that does not exist", () => {

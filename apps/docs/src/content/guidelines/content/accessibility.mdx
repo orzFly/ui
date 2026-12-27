@@ -14,6 +14,7 @@ export const meta = {
     "ui/Primitives/Badge",
     "ui/Primitives/Toaster",
     "ui/FilterMenu",
+    "ui/QueryBox",
     "ui/ThemeEditor",
     "ui/Toolbar",
     "ui/Hooks/useScrollInsets",
@@ -221,7 +222,9 @@ Fix it and save: the toast that confirms it is announced without moving the focu
   `role="status"`; a message of your own that appears after an action needs one of the two. A
   `FilterMenu`, or a submenu with a filter box, says what the typing left once it rests: how many
   rows, or its empty state's words, or while a `loading` menu's rows are on their way its
-  `loadingLabel`.
+  `loadingLabel`. A `QueryBox` says
+  [how many suggestions](/guidelines/patterns/search/#what-a-screen-reader-hears) it left, and its
+  `status`.
 - **An error says what to fix** ([SC 3.3.1](https://www.w3.org/TR/WCAG22/#error-identification)), in
   text beside the field, and the field gets `aria-invalid`, which @orz/ui's inputs draw in red. A
   `Field`'s `error` does both.

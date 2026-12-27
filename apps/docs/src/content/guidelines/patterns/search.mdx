@@ -139,9 +139,19 @@ that fill it out to a few rows stand bare beside them, told apart by their icons
 When the app runs a search of its own as the reader types, say what it is doing in `status`, a
 line in the panel: `Searching…` until it answers, `Nothing matches “…”.` when it found
 nothing, `Search is unavailable right now.` when it failed. The line opens the panel on its own
-and, with rows, comes after them. A screen reader hears it from a region outside the panel, and,
-given `countLabel`, how many rows there are once the typing rests. End it with a full stop, as
+and, with rows, comes after them. A screen reader hears it from a region outside the panel, after
+the [count](#what-a-screen-reader-hears) of the rows. End it with a full stop, as
 [Writing](/guidelines/content/writing/) asks of a sentence.
+
+## What a screen reader hears
+
+The panel changes under the reader's typing while the focus stays in the box, so the box says how
+many rows it offers once the typing rests: `7 suggestions`, then `2 suggestions`, and
+`No suggestions` when nothing is left but the row that submits. A value list still on its way is
+waited for. The arrows read the rows themselves, and the count keeps quiet over them.
+
+Suggestions are ways to go on typing. Where the rows are what the search found, the pages or issues
+a box goes to, call them that in `countLabel`: `1 issue`, `4 issues`.
 
 ## Where the panel goes
 

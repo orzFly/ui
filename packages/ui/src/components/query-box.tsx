@@ -187,6 +187,17 @@ function lineOf<C>(line: RecognizedLine<C>): string {
   return [`/${line.command.name}`, ...line.words.map((w) => w.raw)].join(" ");
 }
 
+/**
+ * What typing left in the panel, as a screen reader hears it. Suggestions, not
+ * results: they are ways to go on typing, and the search itself has not run.
+ */
+const suggestionCount = (count: number) =>
+  count === 0
+    ? "No suggestions"
+    : count === 1
+      ? "1 suggestion"
+      : `${count} suggestions`;
+
 /** A reason as the status line says it: a sentence, ending in a stop. */
 const sentence = (text: string) => (/[.?!]$/.test(text) ? text : `${text}.`);
 
@@ -438,7 +449,7 @@ export function QueryBox<R, C = never>({
   busy = false,
   historyLabel,
   status,
-  countLabel,
+  countLabel = suggestionCount,
   highlightFirst = false,
   commands,
   onCommand,
@@ -516,8 +527,11 @@ export function QueryBox<R, C = never>({
    */
   status?: ReactNode;
   /**
-   * Spoken to a screen reader once typing in the box rests, with the rows
-   * the panel offers: `5 results`. Left out, no count is spoken.
+   * Spoken to a screen reader once typing in the box rests, with how many
+   * rows the panel offers, the submit row aside; `status`, given, is spoken
+   * after it, or alone when there are none. Defaults to `5 suggestions`, and
+   * `No suggestions` at zero. A box whose rows are what the search found
+   * words them so: `5 results`. `() => ""` leaves the count out.
    */
   countLabel?: (count: number) => string;
   /**
@@ -564,7 +578,8 @@ export function QueryBox<R, C = never>({
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const listId = useId();
-  // Typing since the box was focused, which is when a count is worth saying.
+  // Typing since the box was focused, or a row written in, which is typing
+  // too: what makes a count worth saying.
   const [edits, setEdits] = useState(0);
   // The status line's words as drawn, for the live region outside the panel:
   // `status` may be any node, and only its text can be spoken.
@@ -764,6 +779,7 @@ export function QueryBox<R, C = never>({
     emit(apply.value);
     setHighlight(NONE);
     setDismissed(false);
+    setEdits((n) => n + 1);
     pending.current = apply;
   };
   useLayoutEffect(() => {
@@ -1327,10 +1343,18 @@ export function QueryBox<R, C = never>({
         </div>
       )}
       <FilterStatus
-        edits={open ? edits : 0}
+        // A panel that closed for want of rows still left the reader with none.
+        edits={open || (focused && !dismissed && query !== "") ? edits : 0}
         count={rows.filter((row) => row.kind !== "submit").length}
-        empty={statusLine}
-        countLabel={countLabel ?? (() => "")}
+        // Not over a row the keys have gone on to, which is being read out,
+        // nor ahead of why Enter did not run a command.
+        countLabel={
+          refusal === null && (aimed === NONE || pointed)
+            ? countLabel
+            : () => ""
+        }
+        // A value list still on its way would be counted without its rows.
+        loading={loading}
         note={open ? statusText : ""}
       />
     </search>

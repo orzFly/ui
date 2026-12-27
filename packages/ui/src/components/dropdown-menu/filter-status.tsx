@@ -20,8 +20,8 @@ export const resultCount = (count: number) =>
  * until the box is typed in, so opening a menu reads only the box. Rows
  * that arrive late, from a filter that lags the query, are waited for in
  * the same way, and spoken once they are in. A `note`, the box's own words
- * about what it searched, is spoken after the count, or alone in place of
- * the empty state's.
+ * about what it searched, is spoken after the count, or alone where there is
+ * no count to give: over no rows, and while they are on their way.
  *
  * Two regions take turns: a region given the words it already holds has not
  * changed, and a screen reader would stay silent after a letter that leaves
@@ -39,13 +39,16 @@ export function FilterStatus({
   /** Changes the user made in the box since it opened; none means silence. */
   edits: number;
   count: number;
-  /** The empty state as drawn; its text is spoken when no rows are left. */
-  empty: RefObject<HTMLElement | null>;
+  /**
+   * The empty state as drawn; its text is spoken when no rows are left. Left
+   * out, by a box that draws none, `countLabel` words the zero.
+   */
+  empty?: RefObject<HTMLElement | null>;
   countLabel: (count: number) => string;
   /** More rows are on their way; `loadingLabel` is spoken in place of the count. */
   loading?: boolean;
   loadingLabel?: string;
-  /** Spoken after the count, or with no rows in place of the empty state. */
+  /** Spoken after the count, or alone with no rows or while they load. */
   note?: string;
 }) {
   const [said, setSaid] = useState({ text: "", turn: 0 });
@@ -60,9 +63,12 @@ export function FilterStatus({
     }
     const timer = setTimeout(() => {
       const text = loading
-        ? waiting.current
+        ? waiting.current || note
         : count === 0
-          ? note || (empty.current?.textContent?.trim() ?? "")
+          ? note ||
+            (empty === undefined
+              ? label.current(0)
+              : (empty.current?.textContent?.trim() ?? ""))
           : [label.current(count), note].filter(Boolean).join(". ");
       setSaid((now) => ({ text, turn: 1 - now.turn }));
     }, FILTER_STATUS_MS);
