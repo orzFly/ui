@@ -149,7 +149,7 @@ function ThreadRow({
         {thread.unread && (
           <span
             aria-hidden
-            className="absolute top-1/2 left-1 size-1.5 -translate-y-1/2 rounded-full bg-primary @2xl/list:left-1.5"
+            className="absolute top-1/2 left-1 size-1.5 -translate-y-1/2 rounded-full bg-primary forced-colors:bg-[CanvasText] @2xl/list:left-1.5"
           />
         )}
         {/* Over the link, which takes a press anywhere else on the row. */}

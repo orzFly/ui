@@ -215,3 +215,124 @@ describe("the Drafting skin", () => {
     ).toEqual([]);
   });
 });
+
+// A contrast theme paints every fill the page's own colour and draws no gradient and no shadow. What
+// the skin says by one of those alone, contrast.css says again by a line or in a colour it leaves.
+describe("the Drafting skin in a contrast theme", () => {
+  const CONTRAST = "contrast.css";
+  const spelled = (selector: string) =>
+    selector
+      .replace(/\s+/g, " ")
+      .replace(/([(>]) /g, "$1 ")
+      .replace(/\( /g, "(")
+      .replace(/ \)/g, ")")
+      .trim();
+  /** Each selector of a file's rules by itself, with what the rule says. */
+  const rulesOf = (read: (file: string) => boolean) =>
+    sheets
+      .filter(({ file }) => read(file))
+      .flatMap(({ file, root }) => {
+        const found: { at: string; subject: string; says: string }[] = [];
+        root.walkRules((rule) => {
+          const says = rule.nodes
+            .filter((node) => node.type === "decl")
+            .map(({ prop, value }) => `${prop}: ${value.replace(/\s+/g, " ")}`)
+            .join("; ");
+          for (const each of selectorParser().astSync(flatSelector(rule)).nodes)
+            found.push({
+              at: at(file, rule),
+              subject: spelled(`${each}`),
+              says,
+            });
+        });
+        return found;
+      });
+  const contrast = new Map(
+    rulesOf((file) => file === CONTRAST).map(({ subject, says }) => [
+      subject,
+      says,
+    ]),
+  );
+
+  /** What may go: nothing is told by it that is not told beside it. */
+  const LET_GO: Record<string, string> = {
+    ".orz-board": "the squared paper under the columns",
+    ".orz-table-container[data-fill]": "the squared paper past the last row",
+    ".page": "the ruler's strokes, whose figures stay",
+  };
+
+  it("draws every mark that is a gradient, or a pseudo-element's fill", () => {
+    const marks = rulesOf((file) => file !== CONTRAST).filter(
+      ({ subject, says }) => {
+        const [, fill = ""] =
+          /(?:^|; )background(?:-image)?: ([^;]+)/.exec(says) ?? [];
+        return (
+          /gradient\(|--ds-(?:centre|phantom|grip|grid)/.test(fill) ||
+          (/::(?:before|after)$/.test(subject) &&
+            fill !== "" &&
+            !/^(?:none|transparent)$/.test(fill))
+        );
+      },
+    );
+    expect(marks.length).toBeGreaterThan(12);
+    expect(
+      marks
+        .filter(({ subject }) => !contrast.has(subject) && !(subject in LET_GO))
+        .map((each) => `${each.at} ${each.subject}`),
+    ).toEqual([]);
+    const drawn = new Set(marks.map(({ subject }) => subject));
+    expect(Object.keys(LET_GO).filter((each) => !drawn.has(each))).toEqual([]);
+  });
+
+  it.each([
+    [
+      "the place you are",
+      ".orz-nav-list-link[aria-current]::before",
+      "background: Highlight",
+    ],
+    [
+      "the open row",
+      '.orz-table-body > .orz-table-row[aria-current="true"]',
+      "outline: 3px solid Highlight",
+    ],
+    ["the choice made", ".orz-radio-group-indicator", "background: Highlight"],
+    [
+      "a segment inked in",
+      '.orz-segmented-control-item[aria-pressed="true"]',
+      "background: Highlight",
+    ],
+    [
+      "a key that stays on",
+      '.orz-toggle[data-state="on"]',
+      "background: Highlight",
+    ],
+    [
+      "the option lit in a list",
+      ".orz-select-item:focus",
+      "outline: 1px solid",
+    ],
+    [
+      "the option lit in a query box",
+      '.orz-query-box-option[aria-selected="true"]',
+      "outline: 1px solid",
+    ],
+    [
+      "the box of a tooltip",
+      ":is(.orz-avatar-badge, .orz-board-ghost-count, .orz-tooltip-content)",
+      "border: 1px solid",
+    ],
+  ])("shows %s", (_, subject, says) => {
+    expect(contrast.get(subject)).toContain(says);
+  });
+
+  it("does all of it under the query alone, and in no colour but the theme's", () => {
+    const { root } = sheets.find(({ file }) => file === CONTRAST) ?? {};
+    root?.walkRules((rule) => {
+      const query = rule.parent;
+      expect(
+        query?.type === "atrule" && "params" in query && query.params,
+      ).toBe("(forced-colors: active)");
+    });
+    for (const says of contrast.values()) expect(says).not.toContain("var(");
+  });
+});

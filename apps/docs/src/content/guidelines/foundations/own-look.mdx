@@ -445,6 +445,11 @@ not:
   [`orzui skin lint`](#checking-a-skin) reports a rule that paints one. A rule that moves or
   enlarges it, or rounds it, is fine, and so is one in `@media (pointer: fine)` where only touch
   has the hit area.
+- **A contrast theme takes what you fill.** Under `@media (forced-colors: active)` every ground is the
+  page's own colour, and a gradient or a shadow is not drawn. The default looks give what they say by
+  one of those a line there; with a look off, yours has to. A rule, a dot, a slider's track, the bar
+  on the place you are take `CanvasText` or `Highlight`, and what is lit or picked an outline. The
+  Drafting skin keeps all of it in one file, `contrast.css`.
 - **`order` moves what is drawn, not what is read.** The Drafting masthead stands last on the
   screen and first in the page, so Tab and a screen reader still come to it first. That is fine
   for a page's head, which is where a reader expects to start. Do not move anything this way

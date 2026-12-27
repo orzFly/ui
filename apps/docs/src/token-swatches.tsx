@@ -51,7 +51,8 @@ export function TokenPairs({
         return (
           <div key={`${surface} ${text}`} className="min-w-0">
             <div
-              className="flex h-16 items-center justify-between rounded-surface border px-4"
+              // The colour is what is shown, whatever a contrast theme makes of the page.
+              className="flex h-16 items-center justify-between rounded-surface border px-4 forced-color-adjust-none"
               style={{
                 backgroundColor: `var(--orz-${surface})`,
                 color: `var(--orz-${text})`,
@@ -84,7 +85,7 @@ export function TokenSwatches({ tokens }: { tokens: readonly Token[] }) {
       {tokens.map((token) => (
         <div key={token} className="min-w-0">
           <div
-            className="h-10 rounded-control border"
+            className="h-10 rounded-control border forced-color-adjust-none"
             style={{ backgroundColor: `var(--orz-${token})` }}
           />
           <code className="mt-1.5 block truncate font-mono text-prose-xs">

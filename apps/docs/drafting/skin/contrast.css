@@ -1,0 +1,110 @@
+/* What a reader's own colours would put out. A contrast theme (`forced-colors`) paints every ground
+   the page's own colour and draws no gradient and no shadow, and this drawing says a good deal by
+   those three: its centre lines, its dimensions, the ink on the place you are. Here each is said by a
+   line, or in one of the colours the theme keeps for a skin to name: `CanvasText` for what is ink,
+   `Highlight` for what is the blue layer's, a place, a pick, a value.
+
+   A menu's lit row needs none of this, as its transparent outline shows by itself (overlays.css). */
+@layer components {
+  @media (forced-colors: active) {
+    /* Lines, marks and dots that are nothing but their fill. */
+    .orz-separator--orientation-horizontal:not([data-label]),
+    .orz-dropdown-menu-separator,
+    .orz-toolbar-active-mark,
+    .orz-save-bar-status:not(:empty)::before,
+    .orz-avatar--shape-hexagon::before,
+    .orz-board-column[data-color] .orz-board-column-title::before,
+    .orz-board-column-count::before,
+    .orz-board-column-count::after,
+    .orz-table-head[scope="colgroup"] > * > :last-child::before,
+    .orz-table-head[scope="colgroup"] > * > :last-child::after {
+      background: CanvasText;
+    }
+    /* It holds a space, and the plate laid under a word would cover half of it. */
+    .orz-badge--variant-dot::before {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+    [role="group"]:not(:first-child) > .orz-filter-menu-label {
+      border-top: 1px solid;
+    }
+    .orz-board-column + .orz-board-column {
+      border-inline-start: 1px solid;
+    }
+    :is(.orz-avatar-badge, .orz-board-ghost-count, .orz-tooltip-content) {
+      border: 1px solid;
+    }
+
+    /* A value: how far a slider is along, which of a few is chosen. */
+    .orz-slider--orientation-horizontal .orz-slider-track {
+      outline: 1px solid;
+      outline-offset: -1px;
+    }
+    .orz-slider--orientation-horizontal .orz-slider-range,
+    .orz-radio-group-indicator {
+      background: Highlight;
+    }
+    /* Inked in elsewhere: the theme's own two colours for that, a pair it holds legible. */
+    .orz-toggle[data-state="on"],
+    .orz-segmented-control-item[aria-pressed="true"],
+    :is(
+        .orz-button--variant-outline,
+        .orz-button--variant-ghost
+      )[aria-pressed="true"] {
+      color: HighlightText;
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+
+    /* The place you are. A tab's transparent sides show here, on every tab: the one that is open has
+       no foot, as it runs into its sheet. */
+    :is(
+        .orz-tab-nav-link,
+        .orz-tab-nav-overflow-trigger
+      )[data-current]::before {
+      background: Highlight;
+    }
+    .orz-nav-list-link[aria-current]::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      width: 4px;
+      background: Highlight;
+    }
+    :is(.orz-tabs-trigger, .orz-tabs-overflow-trigger)[data-current] {
+      border-color: CanvasText CanvasText Canvas;
+    }
+    .orz-table-body > .orz-table-row[aria-current="true"] {
+      outline: 3px solid Highlight;
+      outline-offset: -3px;
+    }
+
+    /* Lit by the keys, picked, held, or where something would land. */
+    .orz-select-item:focus,
+    .orz-query-box-option[aria-selected="true"],
+    .orz-table-body
+      > .orz-table-row[data-state="selected"]:not([aria-current="true"]),
+    .orz-attachment-list-row[data-selected]:not(
+        :has(> .orz-attachment-list-link:focus-visible)
+      ) {
+      outline: 1px solid;
+      outline-offset: -1px;
+    }
+    .orz-board-card[data-selected="true"]::before {
+      border: 2px solid Highlight;
+    }
+    .orz-board-card[data-held] {
+      border-color: Highlight;
+    }
+    .orz-board-placeholder,
+    .orz-board-column[data-folded][data-target] {
+      outline: 2px dashed Highlight;
+      outline-offset: -2px;
+    }
+    .orz-empty-state--orientation-vertical {
+      outline: 1px dashed;
+      outline-offset: -1px;
+    }
+  }
+}

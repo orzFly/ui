@@ -16,11 +16,13 @@ import { clsx } from "clsx";
 import type { ComponentProps } from "react";
 import { personOf, statusLabel } from "./board.ts";
 
+// A contrast theme paints a fill the page's own colour, and a dot is nothing else.
+const FILLED = "forced-colors:bg-[CanvasText]";
 const DOT: Record<TaskStatus, string> = {
   todo: "border-2 border-muted-foreground",
-  "in-progress": "bg-warning",
-  review: "bg-primary",
-  closed: "bg-success",
+  "in-progress": `bg-warning ${FILLED}`,
+  review: `bg-primary ${FILLED}`,
+  closed: `bg-success ${FILLED}`,
 };
 
 /** The colour is for a glance; the word beside it says the same for everyone. */
