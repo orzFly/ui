@@ -495,6 +495,10 @@ function Actions() {
   );
 }
 
+/** Whether that window's page takes the pointer, whoever holds it. */
+const bodyOf = (other: Document) =>
+  (other.defaultView ?? window).getComputedStyle(other.body).pointerEvents;
+
 const tick = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
 describe.each([
@@ -624,7 +628,7 @@ describe.each([
       renderThere(other, <Actions />);
       await openFromKeys(other);
       expect(other.documentElement.style.overflow).toBe("hidden");
-      expect(other.body.style.pointerEvents).toBe("none");
+      expect(bodyOf(other)).toBe("none");
       const menu = other.querySelector(
         "[data-slot=dropdown-menu-content]",
       ) as HTMLElement;
@@ -637,7 +641,7 @@ describe.each([
         expect(other.querySelector("[role=menu]")).toBeNull(),
       );
       expect(other.documentElement.style.overflow).toBe("");
-      expect(other.body.style.pointerEvents).toBe("");
+      expect(bodyOf(other)).not.toBe("none");
     });
 
     it("leaves this window's scrolling alone", async () => {

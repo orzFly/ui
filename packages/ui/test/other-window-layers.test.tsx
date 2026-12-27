@@ -1,5 +1,5 @@
 import { act, fireEvent, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Dialog,
@@ -317,4 +317,69 @@ describe("what sets the pointer for itself in another window (UI-641)", () => {
       expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
     },
   );
+});
+
+// The menu and the dialog each held the page and each gave it back, in the wrong order: the dialog
+// found the menu's hold there and put it back as its last act (UI-648).
+describe("a dialog a menu opened in another window (UI-648)", () => {
+  ownRealm();
+
+  const Asks = ({ sheet }: { sheet: boolean }) => {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <DropdownMenu>
+          <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem onSelect={() => setOpen(true)}>
+              Rename…
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {sheet ? (
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetContent>
+              <SheetTitle>Rename</SheetTitle>
+              <SheetDescription>Old links keep working.</SheetDescription>
+            </SheetContent>
+          </Sheet>
+        ) : (
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent>
+              <DialogTitle>Rename</DialogTitle>
+              <DialogDescription>Old links keep working.</DialogDescription>
+            </DialogContent>
+          </Dialog>
+        )}
+      </>
+    );
+  };
+  const takesPointer = (doc: Document) =>
+    (doc.defaultView ?? window).getComputedStyle(doc.body).pointerEvents !==
+    "none";
+
+  it.each([
+    ["dialog", false],
+    ["sheet", true],
+  ])("gives the page back as the %s closes", async (_, sheet) => {
+    const other = openWindow();
+    renderThere(other, <Asks sheet={sheet} />);
+    await openLayer(other, "menu");
+    expect(takesPointer(other)).toBe(false);
+    fireEvent.click(other.querySelector("[role=menuitem]") as Element);
+    await waitFor(() =>
+      expect(other.querySelector("[role=dialog]")).not.toBeNull(),
+    );
+    await settle();
+    expect(other.querySelector("[role=menu]")).toBeNull();
+    expect(takesPointer(other)).toBe(false);
+    fireEvent.keyDown(other.querySelector("[role=dialog]") as Element, {
+      key: "Escape",
+    });
+    await waitFor(() =>
+      expect(other.querySelector("[role=dialog]")).toBeNull(),
+    );
+    await settle();
+    expect(takesPointer(other)).toBe(true);
+  });
 });

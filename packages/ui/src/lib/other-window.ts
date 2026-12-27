@@ -331,19 +331,26 @@ const hearNothing = () => () => {};
  * modal menu takes this window's: a press lands on no control of the page,
  * only on the menu, which keeps the pointer for itself. Counted, as
  * `lockScroll` is.
+ *
+ * By a stylesheet of its own rather than inline on `<body>`, where Radix writes
+ * for a dialog. A dialog opened from the menu found the menu's `none` there,
+ * took it for the page's own and put it back as it closed, long after the
+ * menu had: nothing in that window could be pressed again (UI-648).
  */
 export function holdPointer(owner: Document): () => void {
   const turn = ++lastTurn;
   const held = pointerHolds.get(owner);
   if (held !== undefined) held.turns.push(turn);
   else {
-    const body = owner.body;
-    const before = body.style.pointerEvents;
-    body.style.pointerEvents = "none";
+    const sheet = new (windowOf(owner.body).CSSStyleSheet)();
+    sheet.replaceSync("body { pointer-events: none }");
+    owner.adoptedStyleSheets = [...owner.adoptedStyleSheets, sheet];
     pointerHolds.set(owner, {
       turns: [turn],
       release() {
-        body.style.pointerEvents = before;
+        owner.adoptedStyleSheets = owner.adoptedStyleSheets.filter(
+          (each) => each !== sheet,
+        );
       },
     });
   }
