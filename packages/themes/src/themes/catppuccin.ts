@@ -2,6 +2,7 @@ import { amoled } from "../amoled.ts";
 import { grayOf } from "../color.ts";
 import { layered } from "../layers.ts";
 import { markerOf } from "../marker.ts";
+import { atLightness } from "../settle.ts";
 import type {
   ColorScheme,
   Palette,
@@ -65,10 +66,16 @@ type AnsiName =
 type Flavor = Record<ColorName, string> & {
   /** Normal, then bright. */
   ansi: Record<AnsiName, [string, string]>;
+  /**
+   * The lightness a chart draws an accent in, where as published it falls in with the series beside
+   * it for a reader who does not tell red from green.
+   */
+  series?: Partial<Record<ColorName, number>>;
 };
 
 // catppuccin/palette 1.8.0, https://raw.githubusercontent.com/catppuccin/palette/v1.8.0/palette.json
 const latte: Flavor = {
+  series: { green: 0.5, red: 0.57 },
   rosewater: "#dc8a78",
   flamingo: "#dd7878",
   pink: "#ea76cb",
@@ -107,6 +114,7 @@ const latte: Flavor = {
   },
 };
 const frappe: Flavor = {
+  series: { green: 0.872 },
   rosewater: "#f2d5cf",
   flamingo: "#eebebe",
   pink: "#f4b8e4",
@@ -246,6 +254,12 @@ function paletteOf(
   const neutral = (name: ColorName) => gray && NEUTRALS.has(name);
   const color = (name: ColorName) =>
     neutral(name) ? grayOf(flavor[name]) : flavor[name];
+  const series = (name: ColorName) => {
+    const lightness = flavor.series?.[name];
+    return lightness === undefined
+      ? color(name)
+      : atLightness(color(name), lightness);
+  };
   // ANSI black and white are neutrals too (Surface and Subtext shades), but
   // palette.json gives them as plain hex.
   const ansi = (name: AnsiName, bright: 0 | 1) => {
@@ -277,10 +291,10 @@ function paletteOf(
       background: color("base"),
     }),
     "chart-1": color("mauve"),
-    "chart-2": color("green"),
-    "chart-3": color("yellow"),
-    "chart-4": color("red"),
-    "chart-5": color("blue"),
+    "chart-2": series("green"),
+    "chart-3": series("red"),
+    "chart-4": series("blue"),
+    "chart-5": series("yellow"),
     "sidebar-primary": color("mauve"),
     "sidebar-primary-foreground": color("base"),
     "sidebar-border": color("surface0"),

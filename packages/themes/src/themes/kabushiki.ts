@@ -124,9 +124,9 @@ const FIXED: Record<
     warning: "#8a5200",
     "chart-1": "#2f6fd0",
     "chart-2": "#1f8a4c",
-    "chart-3": "#b46a00",
-    "chart-4": "#b03a96",
-    "chart-5": "#0d8585",
+    "chart-3": "#a22c8a",
+    "chart-4": "#228f8f",
+    "chart-5": "#b46a00",
   },
   dark: {
     "diff-addition": "#07c480",
@@ -136,9 +136,9 @@ const FIXED: Record<
     warning: "oklch(0.8 0.14 75)",
     "chart-1": "oklch(0.72 0.12 255)",
     "chart-2": "oklch(0.72 0.15 150)",
-    "chart-3": "oklch(0.78 0.14 75)",
-    "chart-4": "oklch(0.7 0.16 330)",
-    "chart-5": "oklch(0.74 0.12 195)",
+    "chart-3": "oklch(0.675 0.16 330)",
+    "chart-4": "oklch(0.755 0.12 195)",
+    "chart-5": "oklch(0.78 0.14 75)",
   },
 };
 

@@ -90,4 +90,8 @@ export const sand: ProScheme = {
   light,
   dark,
   colours: { light: lightColours, dark: darkColours },
+  series: {
+    order: ["success", "warning", "info", "destructive"],
+    dark: { success: 0.692 },
+  },
 };

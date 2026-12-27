@@ -4,7 +4,7 @@ import { pierreSyntax } from "../syntax.ts";
 import type { Palette, Theme } from "../types.ts";
 
 // Picotera has no upstream terminal palette. The ANSI hues are its own: red =
-// destructive, green = chart-2, yellow = chart-3, blue = primary, cyan = chart-5,
+// destructive, green = chart-2, yellow = chart-4, blue = primary, cyan = chart-5,
 // magenta = 320. Normal colours sit at oklch L 0.55 (Pico) or 0.72 (Tera), C 0.15,
 // and the bright ones 0.08 lighter. Black/bright-black and white/bright-white are
 // foreground/muted-foreground and border/background on Pico, and
@@ -35,8 +35,8 @@ const lightPalette: Palette = {
       selection: "oklch(0.873 0.046 261.857)",
       "chart-1": "oklch(0.54 0.19 262)",
       "chart-2": "oklch(0.62 0.15 155)",
-      "chart-3": "oklch(0.65 0.15 80)",
-      "chart-4": "oklch(0.58 0.19 25)",
+      "chart-3": "oklch(0.52 0.19 25)",
+      "chart-4": "oklch(0.65 0.15 80)",
       "chart-5": "oklch(0.6 0.14 195)",
       "tag-red": "oklch(0.51 0.16 25)",
       "tag-orange": "oklch(0.505 0.125 55)",
@@ -97,9 +97,9 @@ const darkPalette: Palette = {
       ring: "oklch(0.7 0.18 262)",
       selection: "oklch(0.333 0.063 259.449)",
       "chart-1": "oklch(0.72 0.18 262)",
-      "chart-2": "oklch(0.74 0.16 155)",
-      "chart-3": "oklch(0.78 0.15 80)",
-      "chart-4": "oklch(0.72 0.19 25)",
+      "chart-2": "oklch(0.775 0.16 155)",
+      "chart-3": "oklch(0.685 0.19 25)",
+      "chart-4": "oklch(0.78 0.15 80)",
       "chart-5": "oklch(0.74 0.14 195)",
       "tag-red": "oklch(0.72 0.13 25)",
       "tag-orange": "oklch(0.72 0.13 55)",

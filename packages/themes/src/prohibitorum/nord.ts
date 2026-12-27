@@ -91,4 +91,5 @@ export const nord: ProScheme = {
   light,
   dark,
   colours: { light: lightColours, dark: darkColours },
+  series: { order: ["warning", "success", "info", "destructive"] },
 };

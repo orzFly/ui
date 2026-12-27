@@ -16,6 +16,7 @@ import { amoled } from "./amoled.ts";
 import { contrastOf, mixOf } from "./color.ts";
 import { layered } from "./layers.ts";
 import { markerOf } from "./marker.ts";
+import { atLightness } from "./settle.ts";
 import { settledSyntax, syntaxInk, textMateTheme } from "./syntax.ts";
 import type {
   ColorScheme,
@@ -67,6 +68,21 @@ export interface ProSide {
   ansi: AnsiHues;
 }
 
+/** The status colours a scheme's charts draw their series in, after its primary. */
+type SeriesRole = "success" | "warning" | "destructive" | "info";
+
+/**
+ * A scheme's series after the first, in the order that keeps each apart from the ones beside it for a
+ * reader who does not tell red from green, the last beside the primary again. Its primary decides it,
+ * so each scheme has its own, the same on both sides. A side gives a lightness to a colour that no
+ * order parts.
+ */
+export interface ProSeries {
+  order: readonly [SeriesRole, SeriesRole, SeriesRole, SeriesRole];
+  light?: Partial<Record<SeriesRole, number>>;
+  dark?: Partial<Record<SeriesRole, number>>;
+}
+
 /** WCAG 1.4.11's floor for the edge that identifies a field. */
 const FIELD_EDGE = 3;
 
@@ -92,8 +108,11 @@ function fieldEdge(p: Published): string {
  * A chart series is a status fill, or, on a page too light for the fill to
  * clear 3:1, that status's text colour, a darker step of the same hue.
  */
-function series(p: Published, fill: string, text: string): string {
-  return contrastOf(fill, p.background) >= FIELD_EDGE ? fill : text;
+function series(p: Published, role: SeriesRole, lightness?: number): string {
+  const text = role === "info" ? p.info : p[`${role}-foreground`];
+  const reads = contrastOf(p[role], p.background) >= FIELD_EDGE;
+  const colour = reads ? p[role] : text;
+  return lightness === undefined ? colour : atLightness(colour, lightness);
 }
 
 /**
@@ -141,7 +160,11 @@ function paletteOf(
   scheme: ColorScheme,
   slug: string,
   side: ProSide,
+  { order, ...lightness }: ProSeries,
 ): Palette {
+  const [second, third, fourth, fifth] = order.map((role) =>
+    series(p, role, lightness[scheme]?.[role]),
+  ) as [string, string, string, string];
   // Status text is Prohibitorum's `*-foreground`, which is what clears AA on
   // the page; the 500-step fills draw the diff, and the charts where they
   // read on the page.
@@ -164,10 +187,10 @@ function paletteOf(
     ring: p.ring,
     marker: markerOf(p),
     "chart-1": p.primary,
-    "chart-2": series(p, p.success, p["success-foreground"]),
-    "chart-3": series(p, p.warning, p["warning-foreground"]),
-    "chart-4": series(p, p.destructive, p["destructive-foreground"]),
-    "chart-5": p.info,
+    "chart-2": second,
+    "chart-3": third,
+    "chart-4": fourth,
+    "chart-5": fifth,
     "sidebar-primary": p.primary,
     "sidebar-primary-foreground": p["primary-foreground"],
     "sidebar-border": p.border,
@@ -192,6 +215,7 @@ export interface ProScheme {
   light: Published;
   dark: Published;
   colours: { light: ProSide; dark: ProSide };
+  series: ProSeries;
 }
 
 const ID = "prohibitorum";
@@ -208,7 +232,13 @@ export function prohibitorumTheme([
   ...rest
 ]: readonly ProScheme[]): Theme {
   const sideOf = (scheme: ProScheme, side: ColorScheme) =>
-    paletteOf(scheme[side], side, scheme.id, scheme.colours[side]);
+    paletteOf(
+      scheme[side],
+      side,
+      scheme.id,
+      scheme.colours[side],
+      scheme.series,
+    );
   const variants = (side: ColorScheme): Record<string, Variant> =>
     Object.fromEntries(
       rest.map((scheme) => {

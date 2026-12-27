@@ -27,6 +27,15 @@ export function settled(
   }
 }
 
+/**
+ * `value` at another OKLCH lightness, its hue kept, its chroma no more than sRGB has there: a chart's
+ * series that has to stand off the one beside it (scripts/colour-vision.ts).
+ */
+export function atLightness(value: string, lightness: number): string {
+  const [, chroma, hue] = lchOf(labOfValue(value));
+  return `oklch(${lightness} ${gamutChroma(lightness, hue, chroma)} ${round(hue)})`;
+}
+
 /** Holds a colour to a WCAG ratio on each of `grounds`, as a browser draws them. */
 export function reads(
   floor: number,

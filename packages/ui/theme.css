@@ -1356,9 +1356,9 @@
   --orz-selection-foreground: #161615;
   --orz-chart-1: #2f6fd0;
   --orz-chart-2: #1f8a4c;
-  --orz-chart-3: #b46a00;
-  --orz-chart-4: #b03a96;
-  --orz-chart-5: #0d8585;
+  --orz-chart-3: #a22c8a;
+  --orz-chart-4: #228f8f;
+  --orz-chart-5: #b46a00;
   --orz-tag-red: oklch(0.505 0.16 25);
   --orz-tag-orange: oklch(0.495 0.126 55);
   --orz-tag-yellow: oklch(0.485 0.103 88);
@@ -1446,9 +1446,9 @@
   --orz-selection-foreground: oklch(0.94 0.003 286);
   --orz-chart-1: oklch(0.72 0.12 255);
   --orz-chart-2: oklch(0.72 0.15 150);
-  --orz-chart-3: oklch(0.78 0.14 75);
-  --orz-chart-4: oklch(0.7 0.16 330);
-  --orz-chart-5: oklch(0.74 0.12 195);
+  --orz-chart-3: oklch(0.675 0.16 330);
+  --orz-chart-4: oklch(0.755 0.12 195);
+  --orz-chart-5: oklch(0.78 0.14 75);
   --orz-tag-red: oklch(0.72 0.13 25);
   --orz-tag-orange: oklch(0.72 0.13 55);
   --orz-tag-yellow: oklch(0.72 0.13 88);

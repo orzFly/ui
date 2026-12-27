@@ -91,4 +91,9 @@ export const matcha: ProScheme = {
   light,
   dark,
   colours: { light: lightColours, dark: darkColours },
+  series: {
+    order: ["warning", "success", "destructive", "info"],
+    light: { warning: 0.422, success: 0.523, destructive: 0.608 },
+    dark: { warning: 0.902, destructive: 0.855 },
+  },
 };

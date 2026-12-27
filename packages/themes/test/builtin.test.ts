@@ -186,10 +186,10 @@ describe("the port from @orz/ui's styles.css", () => {
   });
 
   // Darkened or lightened after the port, by hand or by layered(), to clear AA
-  // as text or 3:1 as a focus ring or a series; contrast.test.ts holds them
+  // as text or 3:1 as a focus ring; contrast.test.ts holds them
   // instead. The fixture stays as scraped.
   const RETUNED: Record<string, string[]> = {
-    "pico-light": ["destructive", "chart-2", "chart-3", "chart-5"],
+    "pico-light": ["destructive"],
     "solarized-light": [
       "muted-foreground",
       "destructive",
@@ -199,19 +199,13 @@ describe("the port from @orz/ui's styles.css", () => {
     "solarized-dark": ["muted-foreground", "destructive"],
     "vs-dark": ["ring"],
     "github-dark": ["ring"],
-    "gruvbox-light": ["muted-foreground", "chart-3"],
-    "gruvbox-dark": ["muted-foreground", "destructive", "chart-4"],
+    "gruvbox-light": ["muted-foreground"],
+    "gruvbox-dark": ["muted-foreground", "destructive"],
     dracula: ["muted-foreground", "destructive", "ring"],
-    nord: [
-      "foreground",
-      "muted-foreground",
-      "destructive",
-      "chart-4",
-      "chart-5",
-    ],
+    nord: ["foreground", "muted-foreground", "destructive"],
     "tokyo-night": ["muted-foreground"],
-    "one-dark": ["foreground", "muted-foreground", "ring", "chart-4"],
-    monokai: ["muted-foreground", "destructive", "chart-4"],
+    "one-dark": ["foreground", "muted-foreground", "ring"],
+    monokai: ["muted-foreground", "destructive"],
   };
   // Added after the port, so the scraped fixture has no value for them.
   const ADDED = [
@@ -222,6 +216,9 @@ describe("the port from @orz/ui's styles.css", () => {
     "selection-foreground",
     ...TAG_COLORS.map((color) => `tag-${color}`),
   ];
+  // Put in another order and stepped in every palette, so that each stands off
+  // the ones beside it; series.test.ts holds them instead. The first stays.
+  const SERIES = ["chart-2", "chart-3", "chart-4", "chart-5"];
   // Raised in every palette to clear 3:1 as a field's edge;
   // field-contrast.test.ts holds it instead.
   const RAISED = ["input"];
@@ -257,6 +254,7 @@ describe("the port from @orz/ui's styles.css", () => {
       Object.entries(tokens).filter(
         ([name]) =>
           !names.includes(name) &&
+          !SERIES.includes(name) &&
           !ADDED.includes(name) &&
           !RAISED.includes(name) &&
           !LAYERS[scheme].includes(name) &&
