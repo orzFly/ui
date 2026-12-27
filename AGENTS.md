@@ -143,6 +143,12 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   `tags: ["edge", "!autodocs"]`, which keeps them off the docs page and out of the sidebar until its
   tag filter selects `edge`. A story that only repeats another under a fixed theme is not kept; the
   toolbar picks the theme.
+- A story's script (`play`) has to run to its end: CI opens every one in the built Storybook with
+  `pnpm plays` (`scripts/story-plays.ts`) and fails on one that throws; a story id after it opens that
+  one alone, and `--url` a Storybook that runs. The testing library names things otherwise than a
+  browser does: it drops the spaces round a name's pieces (`/sort oldest` drawn in two spans is
+  `/sortoldest`), and what is hidden has no name, so it is found by its label. What a moving pointer
+  changes is drawn a beat after the event in a build, and is waited for.
 - Shared fixtures live in `@orz/fixtures` (`apps/fixtures/src/`), which stories and the docs site's
   demos both import by file (`@orz/fixtures/files.ts`, `@orz/fixtures/asciinema/session.cast?raw`).
   It has no build: its `exports` point straight at `src/`, so only a Vite app can import it, and an

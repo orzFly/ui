@@ -13,6 +13,7 @@
     "test": "vitest run",
     "entry-size": "node scripts/entry-size.ts",
     "visual": "node scripts/visual-check.ts",
+    "plays": "node scripts/story-plays.ts",
     "fonts": "python3 scripts/fonts/build.py"
   },
   "packageManager": "pnpm@10.28.0",

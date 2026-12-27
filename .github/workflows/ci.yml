@@ -30,6 +30,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm test
+      # In the Storybook the build left, with the runner's own Chrome.
+      - run: pnpm plays
       # The project site lives at /ui/, the one place the docs app is not served from the root.
       # Storybook writes only relative URLs, so the copy under storybook/ needs no base of its own.
       - if: inputs.pages
