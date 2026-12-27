@@ -15,6 +15,7 @@ const KINDS: Record<string, AddEventListenerOptions> = {
   pointerenter: {},
   touchstart: { passive: true },
   touchend: {},
+  touchcancel: {},
   wheel: { passive: true },
 };
 

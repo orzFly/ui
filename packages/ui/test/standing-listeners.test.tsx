@@ -269,6 +269,7 @@ describe("the listeners that stand on the document (UI-627)", () => {
       "pointerout!",
       "pointerover!",
       "pointerup!",
+      "touchcancel!",
       "touchend!",
       "touchstart",
       "wheel",

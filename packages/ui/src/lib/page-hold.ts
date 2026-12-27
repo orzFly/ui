@@ -44,8 +44,10 @@ const PRESSES = [
   "mousedown",
   "touchstart",
   "pointerup",
+  "pointercancel",
   "mouseup",
   "touchend",
+  "touchcancel",
   "click",
   "auxclick",
   "contextmenu",
@@ -61,8 +63,25 @@ let covers = 0;
 const raised = new Set<Element>();
 /** What was found there with a `pointer-events` of its own, which `<body>`'s never reached. */
 let live = new WeakSet<Element>();
-/** Where a press began that the page is to hear nothing of, its click included. */
-let pressed: Element | null = null;
+/**
+ * A press the page is to hear nothing of: what it began on, and where its events go instead. One that
+ * was under way as the overlay opened is none, and is heard to its end where it began: by a card a
+ * long press on which opened the menu, by a drag that had captured the pointer (UI-650).
+ */
+interface Press {
+  on: Element;
+  hears: Element;
+}
+/** By their pointer, while it is down: of two fingers one may have been down before. */
+const presses = new Map<number, Press>();
+/** By what they began on, which hears all of a finger's touch events. */
+const touches = new WeakMap<Element, Press>();
+/**
+ * The latest, whose mouse events and click come after its pointer is up. Null when the latest press
+ * was not held, and once the click has come: a click none led to is an app's own, `field.click()` from
+ * a menu's row, or a key's, which `<body>` off the pointer never kept the page from (UI-645).
+ */
+let latest: Press | null = null;
 /** While an event of such a press is sent on to the root. */
 let sending = false;
 let listening: AbortController | null = null;
@@ -173,9 +192,28 @@ function layBack(target: Element): boolean {
   return true;
 }
 
+/** What a drag that was under way as the overlay opened goes on in. */
+let grabbed: Element | null = null;
+
+/**
+ * Whether `event` belongs to such a drag. An element that captured the pointer, as one a finger is on
+ * does of itself, hears it to the end wherever it goes and whatever `pointer-events` says.
+ */
+function isGrabbed(target: Element, event: Event): boolean {
+  if ("pointerId" in event) {
+    const { pointerId } = event as PointerEvent;
+    grabbed =
+      !presses.has(pointerId) && target.hasPointerCapture?.(pointerId)
+        ? target
+        : null;
+  }
+  // A mouse event follows its pointer event, and names no pointer.
+  return target === grabbed;
+}
+
 function onHover(event: Event) {
   const { target, type } = event;
-  if (!isElement(target) || holds === 0) return;
+  if (!isElement(target) || holds === 0 || isGrabbed(target, event)) return;
   if (target === root()) {
     if (type === "pointermove" && covers > 0) setAside(event as PointerEvent);
   } else if (layBack(target) || isHeld(target))
@@ -237,8 +275,12 @@ function selectByDrag() {
 function onPress(event: Event) {
   const { target, type } = event;
   if (sending || !isElement(target)) return;
+  const { pointerId } = event as PointerEvent;
   if (type === "pointerdown") {
-    pressed = null;
+    latest = null;
+    // The first finger down: whatever was not seen to end has.
+    if ((event as PointerEvent).isPrimary) presses.clear();
+    touches.delete(target);
     // A finger comes to a toast with no move to set the cover aside by.
     const under =
       target === root() && covers > 0 && setAside(event as PointerEvent);
@@ -253,23 +295,27 @@ function onPress(event: Event) {
       CSS.supports("-moz-orient: inline")
     )
       selectByDrag();
+    if (holds > 0 && (layBack(target) || isHeld(target))) {
+      latest = { on: target, hears: root() };
+      presses.set(pointerId, latest);
+      touches.set(target, latest);
+    }
   }
-  // A click no held press led to is an app's own, `field.click()` from a menu's row, or a key's:
-  // `<body>` off the pointer never kept the page from those (UI-645).
-  const byPointer =
-    pressed !== null || (type !== "click" && type !== "auxclick");
-  const held =
-    target === pressed ||
-    (byPointer && holds > 0 && (layBack(target) || isHeld(target)));
-  if (held) {
-    if (type === "pointerdown") pressed = target;
+  const press = type.startsWith("pointer")
+    ? presses.get(pointerId)
+    : type.startsWith("touch")
+      ? touches.get(target)
+      : latest;
+  if (press && (target === press.on || (holds > 0 && isHeld(target)))) {
     if (["mousedown", "click", "auxclick"].includes(type))
       event.preventDefault();
     if (type.startsWith("touch")) event.stopImmediatePropagation();
-    else sendTo(root(), event);
+    else sendTo(press.hears, event);
   }
-  if (type === "click") pressed = null;
-  if (holds === 0 && pressed === null) stopListening();
+  if (type === "pointerup" || type === "pointercancel")
+    presses.delete(pointerId);
+  if (type === "click") latest = null;
+  if (holds === 0 && latest === null) stopListening();
 }
 
 function listen() {
@@ -306,7 +352,7 @@ function holdPage(): () => void {
       document.body.removeAttribute(HELD);
       for (const stack of raised) stack.removeAttribute(HELD);
       live = new WeakSet();
-      if (pressed === null) stopListening();
+      if (latest === null) stopListening();
     });
   };
 }

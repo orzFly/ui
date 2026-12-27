@@ -63,6 +63,8 @@ function pageRules(): string {
   });
   // happy-dom inherits no `pointer-events`, which a browser does.
   rules.push(`[${HELD}]:not(body) * { pointer-events: none }`);
+  // Nor has it a `z-index` where none is set, "auto" in a browser.
+  rules.push("* { z-index: auto }");
   // The overlays' own place, from their base stylesheets.
   rules.push('[data-side], [role="listbox"] { z-index: 50 }');
   return rules.join("\n");
@@ -411,6 +413,93 @@ describe("what the app stacks in front of a menu", () => {
     });
     expect(heard).toEqual(["pointerdown"]);
   });
+});
+
+// `<body>` off the pointer never took it from what was being pressed or dragged already (UI-650).
+describe("a press under way as an overlay opens", () => {
+  /** An overlay that opens by itself, as one a timer or a drag opens does. */
+  const Opens = ({ open, dialog }: { open: boolean; dialog: boolean }) => (
+    <>
+      <button type="button">Card</button>
+      {dialog ? (
+        <Dialog open={open}>
+          <DialogContent>
+            <DialogTitle>One</DialogTitle>
+            <DialogDescription>Two</DialogDescription>
+          </DialogContent>
+        </Dialog>
+      ) : (
+        <DropdownMenu open={open}>
+          <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>One</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </>
+  );
+  const start = async (dialog: boolean) => {
+    const heard: string[] = [];
+    const { rerender } = render(<Opens open={false} dialog={dialog} />);
+    const card = screen.getByText("Card");
+    for (const type of ["pointermove", "mousemove", "pointerup", "touchend"])
+      card.addEventListener(type, () => heard.push(type));
+    fireEvent.pointerDown(card, { pointerType: "touch", pointerId: 7 });
+    fireEvent.touchStart(card);
+    rerender(<Opens open dialog={dialog} />);
+    await settle();
+    return { card, heard };
+  };
+
+  it.each([
+    ["menu", false],
+    ["dialog", true],
+  ])(
+    "is heard to its end where it began, over a %s it opened",
+    async (_, dialog) => {
+      const { card, heard } = await start(dialog);
+      fireEvent.pointerUp(card, { pointerType: "touch", pointerId: 7 });
+      fireEvent.touchEnd(card);
+      expect(heard).toEqual(["pointerup", "touchend"]);
+      expect(getComputedStyle(card).pointerEvents).not.toBe("none");
+    },
+  );
+
+  it("is not cut off by another finger's, which the page does not hear", async () => {
+    const { card } = await start(false);
+    const all: string[] = [];
+    for (const type of ["pointerdown", "pointerup", "pointercancel"])
+      card.addEventListener(type, () => all.push(type));
+    // The second finger comes down on the card too, beside the first.
+    fireEvent.pointerDown(card, {
+      pointerType: "touch",
+      pointerId: 8,
+      isPrimary: false,
+    });
+    expect(all).toEqual([]);
+    fireEvent.pointerUp(card, { pointerType: "touch", pointerId: 7 });
+    fireEvent.pointerCancel(card, { pointerType: "touch", pointerId: 8 });
+    expect(all).toEqual(["pointerup"]);
+  });
+
+  it.each([
+    ["menu", false],
+    ["dialog", true],
+  ])(
+    "goes on as a drag that captured the pointer, over a %s",
+    async (_, dialog) => {
+      const { card, heard } = await start(dialog);
+      card.hasPointerCapture = (id) => id === 7;
+      fireEvent.pointerMove(card, { pointerId: 7 });
+      fireEvent.mouseMove(card);
+      expect(heard).toEqual(["pointermove", "mousemove"]);
+      // Let go of, the card is the page's again.
+      card.hasPointerCapture = () => false;
+      fireEvent.pointerMove(card, { pointerId: 7 });
+      fireEvent.mouseMove(card);
+      expect(heard).toHaveLength(2);
+    },
+  );
 });
 
 // Firefox lays the whole page out again when the root gains or loses its `::before`.
