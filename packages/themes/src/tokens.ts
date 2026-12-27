@@ -1,3 +1,4 @@
+import { MORE_SERIES } from "./series.ts";
 import { TAG_COLORS, type TagTokenName } from "./tag.ts";
 import type { TerminalTokenName, TokenName } from "./types.ts";
 
@@ -37,6 +38,7 @@ export const TOKEN_NAMES: readonly TokenName[] = [
   "chart-3",
   "chart-4",
   "chart-5",
+  ...MORE_SERIES,
   ...TAG_TOKEN_NAMES,
   "sidebar",
   "sidebar-foreground",
@@ -58,6 +60,7 @@ export const LATE_TOKEN_NAMES: readonly TokenName[] = [
   "marker",
   "selection",
   "selection-foreground",
+  ...MORE_SERIES,
   ...TAG_TOKEN_NAMES,
 ];
 

@@ -43,6 +43,11 @@ const lightPalette: Palette = {
       "sidebar-ring": "oklch(0.48 0.09 220)",
     },
     "light",
+    [
+      ["blue", 0.34],
+      ["purple", 0.46],
+      ["pink", 0.36],
+    ],
   ),
   syntax: "gruvbox-light-medium",
   terminal: {
@@ -108,6 +113,11 @@ const darkPalette: Palette = {
       "sidebar-ring": "oklch(0.74 0.13 60)",
     },
     "dark",
+    [
+      ["blue", 0.84],
+      ["purple", 0.7],
+      ["pink", 0.92],
+    ],
   ),
   syntax: "gruvbox-dark-medium",
   terminal: {

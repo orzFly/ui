@@ -93,6 +93,39 @@ const GALLERY: { title: string; source: string }[] = [
   },
 ];
 
+const SERVICES = [
+  "Checkout",
+  "Search",
+  "Billing",
+  "Mail",
+  "Upload",
+  "Reports",
+  "Export",
+  "Sign-in",
+];
+
+/** Kinds drawn in the series colours, with a part for each of the eight. */
+const SERIES: { title: string; source: string }[] = [
+  {
+    title: "Pie",
+    source: `pie
+${SERVICES.map((name, i) => `  "${name}" : ${[21, 17, 14, 12, 11, 9, 8, 8][i]}`).join("\n")}`,
+  },
+  {
+    title: "Timeline",
+    source: `timeline
+${SERVICES.map((name, i) => `  ${2019 + i} : ${name}`).join("\n")}`,
+  },
+  {
+    title: "Git graph",
+    source: `gitGraph
+  commit
+${SERVICES.slice(1)
+  .map((name) => `  branch ${name.toLowerCase()}\n  commit`)
+  .join("\n")}`,
+  },
+];
+
 const BROKEN = `flowchart LR
   A[start --> B[[end`;
 
@@ -174,6 +207,28 @@ export const Kinds: Story = {
   render: (args) => (
     <div className="grid gap-8">
       {GALLERY.map(({ title, source }) => (
+        <section key={title} className="flex flex-col gap-2">
+          <GroupHeading asChild>
+            <h3>{title}</h3>
+          </GroupHeading>
+          <MermaidBlock {...args} source={source} />
+        </section>
+      ))}
+    </div>
+  ),
+};
+
+/**
+ * A slice, a period or a branch for each of a theme's eight series colours: each told from the one
+ * before it and, as a pie closes on it, from the first, by a reader who does not tell red from green
+ * too. A ninth is the first again.
+ */
+export const Series: Story = {
+  tags: ["edge", "!autodocs"],
+  decorators: [withWidth("max-w-4xl")],
+  render: (args) => (
+    <div className="grid gap-8">
+      {SERIES.map(({ title, source }) => (
         <section key={title} className="flex flex-col gap-2">
           <GroupHeading asChild>
             <h3>{title}</h3>

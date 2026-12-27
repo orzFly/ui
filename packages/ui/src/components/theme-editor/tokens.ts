@@ -11,7 +11,7 @@ export interface TokenEntry<N extends string> {
 
 /**
  * `pair`: a surface and the text drawn on it, sharing a row with an "Aa"
- * sample. `strip`: swatches side by side (the five charts, one ANSI row).
+ * sample. `strip`: swatches side by side (the eight charts, one ANSI row).
  */
 export type TokenRow<N extends string> =
   | { kind: "pair"; surface: TokenEntry<N>; text: TokenEntry<N> }
@@ -91,7 +91,7 @@ export const UI_TOKEN_GROUPS: readonly TokenGroup<TokenName>[] = [
     rows: [
       {
         kind: "strip",
-        tokens: ([1, 2, 3, 4, 5] as const).map((n) => ({
+        tokens: ([1, 2, 3, 4, 5, 6, 7, 8] as const).map((n) => ({
           name: `chart-${n}` as const,
           label: `Chart ${n}`,
         })),
@@ -215,6 +215,9 @@ export const UI_CONTRAST_WITH: Readonly<
   "chart-3": "background",
   "chart-4": "background",
   "chart-5": "background",
+  "chart-6": "background",
+  "chart-7": "background",
+  "chart-8": "background",
   "diff-addition": "background",
   "diff-deletion": "background",
   "sidebar-border": "sidebar",

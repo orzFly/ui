@@ -16,6 +16,7 @@ import { amoled } from "./amoled.ts";
 import { contrastOf, mixOf } from "./color.ts";
 import { layered } from "./layers.ts";
 import { markerOf } from "./marker.ts";
+import type { MoreSeries } from "./series.ts";
 import { atLightness } from "./settle.ts";
 import { settledSyntax, syntaxInk, textMateTheme } from "./syntax.ts";
 import type {
@@ -81,6 +82,8 @@ export interface ProSeries {
   order: readonly [SeriesRole, SeriesRole, SeriesRole, SeriesRole];
   light?: Partial<Record<SeriesRole, number>>;
   dark?: Partial<Record<SeriesRole, number>>;
+  /** A diagram's sixth to eighth series. */
+  more: Record<ColorScheme, MoreSeries>;
 }
 
 /** WCAG 1.4.11's floor for the edge that identifies a field. */
@@ -160,7 +163,7 @@ function paletteOf(
   scheme: ColorScheme,
   slug: string,
   side: ProSide,
-  { order, ...lightness }: ProSeries,
+  { order, more, ...lightness }: ProSeries,
 ): Palette {
   const [second, third, fourth, fifth] = order.map((role) =>
     series(p, role, lightness[scheme]?.[role]),
@@ -196,7 +199,7 @@ function paletteOf(
     "sidebar-border": p.border,
     "sidebar-ring": p["sidebar-ring"],
   };
-  const tokens: Tokens = layered(own, scheme);
+  const tokens: Tokens = layered(own, scheme, more[scheme]);
   return {
     tokens,
     terminal: terminalOf(p, scheme, side.ansi),

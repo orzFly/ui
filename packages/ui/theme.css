@@ -587,6 +587,9 @@
     --color-tag-purple: --theme(--color-tag-purple inline);
     --color-tag-pink: --theme(--color-tag-pink inline);
     --color-tag-gray: --theme(--color-tag-gray inline);
+    --color-chart-8: --theme(--color-chart-8 inline);
+    --color-chart-7: --theme(--color-chart-7 inline);
+    --color-chart-6: --theme(--color-chart-6 inline);
     --color-chart-5: --theme(--color-chart-5 inline);
     --color-chart-4: --theme(--color-chart-4 inline);
     --color-chart-3: --theme(--color-chart-3 inline);
@@ -1255,6 +1258,9 @@
   --color-tag-purple: var(--orz-tag-purple);
   --color-tag-pink: var(--orz-tag-pink);
   --color-tag-gray: var(--orz-tag-gray);
+  --color-chart-8: var(--orz-chart-8);
+  --color-chart-7: var(--orz-chart-7);
+  --color-chart-6: var(--orz-chart-6);
   --color-chart-5: var(--orz-chart-5);
   --color-chart-4: var(--orz-chart-4);
   --color-chart-3: var(--orz-chart-3);
@@ -1359,6 +1365,9 @@
   --orz-chart-3: #a22c8a;
   --orz-chart-4: #228f8f;
   --orz-chart-5: #b46a00;
+  --orz-chart-6: oklch(0.32 0.092 148);
+  --orz-chart-7: oklch(0.36 0.16 300);
+  --orz-chart-8: oklch(0.44 0.09 88);
   --orz-tag-red: oklch(0.505 0.16 25);
   --orz-tag-orange: oklch(0.495 0.126 55);
   --orz-tag-yellow: oklch(0.485 0.103 88);
@@ -1449,6 +1458,9 @@
   --orz-chart-3: oklch(0.675 0.16 330);
   --orz-chart-4: oklch(0.755 0.12 195);
   --orz-chart-5: oklch(0.78 0.14 75);
+  --orz-chart-6: oklch(0.88 0.104 148);
+  --orz-chart-7: oklch(0.86 0.081 300);
+  --orz-chart-8: oklch(0.64 0.13 88);
   --orz-tag-red: oklch(0.72 0.13 25);
   --orz-tag-orange: oklch(0.72 0.13 55);
   --orz-tag-yellow: oklch(0.72 0.13 88);

@@ -1,6 +1,7 @@
 import { markerOf } from "./marker.ts";
 import { isUiTheme, resolvePalette, resolveTerminal } from "./resolve.ts";
 import { selectionOf } from "./selection.ts";
+import { MORE_SERIES, moreSeriesOf } from "./series.ts";
 import { TAG_COLORS, tagColorsOf } from "./tag.ts";
 import type {
   AnyCustomTheme,
@@ -30,7 +31,7 @@ function withLateTokens(
   const tags = TAG_COLORS.every((color) => tokens[`tag-${color}`])
     ? {}
     : tagColorsOf(tokens, scheme);
-  return {
+  const filled: Tokens = {
     ...tags,
     ...tokens,
     success: tokens.success ?? tokens["diff-addition"],
@@ -39,6 +40,23 @@ function withLateTokens(
     selection: tokens.selection ?? selectionOf(tokens),
     "selection-foreground": tokens["selection-foreground"] ?? tokens.foreground,
   };
+  return MORE_SERIES.every((name) => tokens[name])
+    ? filled
+    : { ...lateSeries(filled, scheme), ...filled };
+}
+
+/**
+ * The first three taken toward the ink, as a diagram drew them before, where a colour is in a form
+ * that cannot be read here.
+ */
+function lateSeries(tokens: Tokens, scheme: ColorScheme) {
+  try {
+    return moreSeriesOf(tokens, scheme);
+  } catch {
+    const toInk = (n: 1 | 2 | 3) =>
+      `color-mix(in oklab, ${tokens[`chart-${n}`]} 60%, ${tokens.foreground})`;
+    return { "chart-6": toInk(1), "chart-7": toInk(2), "chart-8": toInk(3) };
+  }
 }
 
 function resolveCustomTerminal(

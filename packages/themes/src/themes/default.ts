@@ -48,6 +48,11 @@ const lightPalette: Palette = {
       "sidebar-ring": "#3c3c39",
     },
     "light",
+    [
+      ["green", 0.32],
+      ["purple", 0.36],
+      ["yellow", 0.44],
+    ],
   ),
   terminal: {
     // VS Code Light+ terminal defaults, https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts
@@ -113,7 +118,11 @@ const darkOwn = {
 };
 
 const darkPalette: Palette = {
-  tokens: layered(darkOwn, "dark"),
+  tokens: layered(darkOwn, "dark", [
+    ["green", 0.88],
+    ["purple", 0.86],
+    ["yellow", 0.64],
+  ]),
   terminal: {
     // VS Code Dark+ terminal defaults, https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts
     // Cursor falls back to the foreground and selection to editor.selectionBackground's default, as in VS Code: https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/browser/xterm/xtermTerminal.ts

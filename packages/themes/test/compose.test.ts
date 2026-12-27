@@ -12,6 +12,7 @@ import {
   type Tokens,
   tagColorsOf,
 } from "../src/index.ts";
+import { MORE_SERIES, moreSeriesOf } from "../src/series.ts";
 import { duo, ink, night, term, terminal, tokens } from "./fixtures.ts";
 
 const themes = [duo, night, term, ink];
@@ -141,6 +142,40 @@ describe("composeTheme", () => {
       selection: selectionOf(saved),
       "selection-foreground": saved.foreground,
       ...tagColorsOf(saved, "dark"),
+      ...moreSeriesOf(theme?.dark?.tokens as Tokens, "dark"),
+    });
+  });
+
+  it("mixes a detached side's sixth to eighth series where a colour is in a form it cannot read", () => {
+    const own = tokens(0.2, {
+      "chart-1": "rgb(1 2 3)",
+      "tag-teal": "rgb(0 128 128)",
+    });
+    const {
+      "chart-6": _six,
+      "chart-7": _seven,
+      "chart-8": _eight,
+      ...saved
+    } = own;
+    const theme = composeTheme(
+      {
+        id: "c",
+        label: "Custom",
+        dark: {
+          tokens: saved as Tokens,
+          terminal: { tokens: terminal("#777777") },
+        },
+      },
+      themes,
+    );
+    expect(theme?.dark?.tokens).toEqual({
+      ...saved,
+      ...Object.fromEntries(
+        MORE_SERIES.map((name, i) => [
+          name,
+          `color-mix(in oklab, ${own[`chart-${(i + 1) as 1 | 2 | 3}`]} 60%, ${own.foreground})`,
+        ]),
+      ),
     });
   });
 

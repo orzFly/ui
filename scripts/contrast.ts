@@ -49,6 +49,9 @@ export const FLOORS = {
   changed: WCAG_MARK,
   ring: WCAG_MARK,
   chart: WCAG_MARK,
+  // The page's colour, as a diagram writes a share on a slice and a name on a period or a branch.
+  // Not the first five: a theme picks those for a chart, which writes nothing on them.
+  written: WCAG_TEXT,
   // The rim of a box to tick, a radio and a switch, on light and dark alike, what one is found by
   // until it is on: a light switch's grey groove holds 1.3:1 to 2:1 inside it. A
   // field's is held to nothing: it has a label over it, and is drawn thin on purpose.
@@ -251,7 +254,14 @@ export function contrastRows(
         srgb(surfaces.block),
       ),
     );
-  for (const chart of [1, 2, 3, 4, 5] as const)
+  for (const chart of [6, 7, 8] as const)
+    row(
+      "written",
+      "background",
+      `chart-${chart}`,
+      ratio(tokens.background, tokens[`chart-${chart}`]),
+    );
+  for (const chart of [1, 2, 3, 4, 5, 6, 7, 8] as const)
     over("chart", `chart-${chart}`, tokens[`chart-${chart}`], [
       "paper",
       "block",

@@ -47,6 +47,11 @@ const lightPalette: Palette = {
       "sidebar-ring": "#214e42",
     },
     "light",
+    [
+      ["green", 0.32],
+      ["purple", 0.36],
+      ["yellow", 0.44],
+    ],
   ),
   terminal: {
     // VS Code Light+ terminal defaults, https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts
@@ -113,6 +118,11 @@ const darkPalette: Palette = {
       "sidebar-ring": "oklch(0.76 0.09 165)",
     },
     "dark",
+    [
+      ["green", 0.88],
+      ["purple", 0.86],
+      ["yellow", 0.64],
+    ],
   ),
   terminal: {
     // VS Code Dark+ terminal defaults, https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts

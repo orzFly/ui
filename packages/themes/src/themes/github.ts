@@ -42,6 +42,11 @@ const lightPalette: Palette = {
       "sidebar-ring": "oklch(0.55 0.18 255)",
     },
     "light",
+    [
+      ["purple", 0.4],
+      ["red", 0.36],
+      ["gray", 0.46],
+    ],
   ),
   syntax: "github-light",
   terminal: {
@@ -106,6 +111,11 @@ const darkPalette: Palette = {
       "sidebar-ring": "oklch(0.65 0.17 255)",
     },
     "dark",
+    [
+      ["purple", 0.78],
+      ["red", 0.86],
+      ["gray", 0.64],
+    ],
   ),
   syntax: "github-dark",
   terminal: {

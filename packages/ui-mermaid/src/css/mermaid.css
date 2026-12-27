@@ -35,23 +35,11 @@
     --pele-series-3: var(--orz-chart-3);
     --pele-series-4: var(--orz-chart-4);
     --pele-series-5: var(--orz-chart-5);
-    /* Themes hold five chart colours; three more are the first three taken
-       toward the ink, so they part from them in lightness in every theme. */
-    --pele-series-6: color-mix(
-      in oklab,
-      var(--orz-chart-1) 60%,
-      var(--orz-foreground)
-    );
-    --pele-series-7: color-mix(
-      in oklab,
-      var(--orz-chart-2) 60%,
-      var(--orz-foreground)
-    );
-    --pele-series-8: color-mix(
-      in oklab,
-      var(--orz-chart-3) 60%,
-      var(--orz-foreground)
-    );
+    /* A chart takes five and stops. A diagram's author may name as many as they like: past the
+       eighth, pele starts again. */
+    --pele-series-6: var(--orz-chart-6);
+    --pele-series-7: var(--orz-chart-7);
+    --pele-series-8: var(--orz-chart-8);
   }
 
   .orz-mermaid-image-place {

@@ -45,7 +45,11 @@ const own = {
   "sidebar-ring": "oklch(0.8 0.111 78.25)",
 };
 
-const tokens: Tokens = layered(own, "dark");
+const tokens: Tokens = layered(own, "dark", [
+  ["purple", 0.74],
+  ["green", 0.92],
+  ["blue", 0.8],
+]);
 
 const darkPalette: Palette = {
   tokens,

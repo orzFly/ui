@@ -2,6 +2,12 @@ import { markerOf } from "./marker.ts";
 import type { Lab } from "./rgb.ts";
 import { srgb } from "./rgb.ts";
 import { selectionOf } from "./selection.ts";
+import {
+  FIVE_SERIES,
+  type MoreSeries,
+  type MoreSeriesName,
+  moreSeriesOf,
+} from "./series.ts";
 import { reads, settled } from "./settle.ts";
 import { surfacesOf, tintedGroove } from "./surfaces.ts";
 import {
@@ -26,14 +32,6 @@ const FOLLOWS_INK = [
   "sidebar-accent-foreground",
 ] as const satisfies readonly TokenName[];
 
-const CHARTS = [
-  "chart-1",
-  "chart-2",
-  "chart-3",
-  "chart-4",
-  "chart-5",
-] as const satisfies readonly TokenName[];
-
 /** The statuses' colours, which fill a button as the theme names them and are left at that. */
 const STATUSES = [
   "destructive",
@@ -48,12 +46,13 @@ type Settled =
   | (typeof STATUSES)[number]
   | "ring"
   | "sidebar-ring"
-  | (typeof CHARTS)[number];
+  | (typeof FIVE_SERIES)[number];
 
 /** What `layered` gives on either side. */
 type EitherLayer =
   | Settled
   | TagTokenName
+  | MoreSeriesName
   | (typeof FOLLOWS_INK)[number]
   | "sidebar"
   | "background"
@@ -191,23 +190,28 @@ type Layered<Own, Layer extends TokenName> = Omit<Own, Layer> &
  * kept, until they read on every layer they land on, and stay as the theme has
  * them where they do already. A tag's colour the theme does not name is worked
  * out from the layers (`tagColorsOf`). The selected-text fill steps off them
- * (`selectionOf`), from the theme's own where it names one.
+ * (`selectionOf`), from the theme's own where it names one. The sixth to eighth
+ * series are three of the tags at the lightness `more` gives (`moreSeriesOf`).
  */
 export function layered<Own extends LightGrounds>(
   own: Own,
   scheme: "light",
+  more?: MoreSeries,
 ): Layered<Own, EitherLayer>;
 export function layered<Own extends DarkGrounds>(
   own: Own,
   scheme: "dark",
+  more?: MoreSeries,
 ): Layered<Own, DarkLayer>;
 export function layered<Own extends LightGrounds & DarkGrounds>(
   own: Own,
   scheme: ColorScheme,
+  more?: MoreSeries,
 ): Layered<Own, EitherLayer>;
 export function layered(
   own: LightGrounds & DarkGrounds,
   scheme: ColorScheme,
+  more?: MoreSeries,
 ): Partial<Tokens> {
   const dark = scheme === "dark";
   const groundsFor = (ink: string) =>
@@ -249,7 +253,7 @@ export function layered(
         value === undefined ? derived[name] : settled(value, scheme, holds),
       ];
     }),
-  );
+  ) as Record<TagTokenName, string>;
 
   // A frame, a lane and an empty state in a status's or a tag's colour take it
   // into their floor, and hold quiet words on it.
@@ -259,6 +263,15 @@ export function layered(
   ].map((colour) =>
     tintedGroove(labOfValue(colour), labOfValue(grounds.muted), scheme),
   );
+
+  // The marks on a block or the paper, and the swatches that name them in a
+  // groove, the legend's, and on what floats, the readout's.
+  const five = Object.fromEntries(
+    FIVE_SERIES.map((name) => [
+      name,
+      mark(own[name], [on.paper, on.block, on.groove, on.float]),
+    ]),
+  ) as Record<(typeof FIVE_SERIES)[number], string>;
 
   return {
     ...own,
@@ -288,13 +301,11 @@ export function layered(
         (!dark || reads(MARK, [on.block])(mixOklab(on.block, lab, CURRENT))),
     ),
     "sidebar-ring": mark(own["sidebar-ring"], [on.shell]),
-    ...Object.fromEntries(
-      // The marks on a block or the paper, and the swatches that name them in a
-      // groove, the legend's, and on what floats, the readout's.
-      CHARTS.map((name) => [
-        name,
-        mark(own[name], [on.paper, on.block, on.groove, on.float]),
-      ]),
+    ...five,
+    ...moreSeriesOf(
+      { ...grounds, foreground, selection, ...five, ...tags },
+      scheme,
+      more,
     ),
     ...tags,
     ...(dark && {

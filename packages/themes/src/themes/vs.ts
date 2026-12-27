@@ -42,6 +42,11 @@ const lightPalette: Palette = {
       "sidebar-ring": "oklch(0.5 0.16 250)",
     },
     "light",
+    [
+      ["blue", 0.34],
+      ["green", 0.3],
+      ["pink", 0.36],
+    ],
   ),
   syntax: "light-plus",
   terminal: {
@@ -106,6 +111,11 @@ const darkPalette: Palette = {
       "sidebar-ring": "oklch(0.62 0.15 245)",
     },
     "dark",
+    [
+      ["blue", 0.84],
+      ["green", 0.86],
+      ["pink", 0.92],
+    ],
   ),
   syntax: "dark-plus",
   terminal: {

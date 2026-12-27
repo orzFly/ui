@@ -91,5 +91,19 @@ export const lavender: ProScheme = {
   light,
   dark,
   colours: { light: lightColours, dark: darkColours },
-  series: { order: ["success", "warning", "info", "destructive"] },
+  series: {
+    order: ["success", "warning", "info", "destructive"],
+    more: {
+      light: [
+        ["green", 0.34],
+        ["gray", 0.46],
+        ["red", 0.38],
+      ],
+      dark: [
+        ["green", 0.84],
+        ["gray", 0.92],
+        ["red", 0.76],
+      ],
+    },
+  },
 };

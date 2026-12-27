@@ -14,6 +14,7 @@ import {
   variantsOf,
 } from "../src/index.ts";
 import { contrast, labOf, type Rgb, rgbOf } from "../src/rgb.ts";
+import { MORE_SERIES } from "../src/series.ts";
 import { labOfValue, lchOf } from "../src/tag.ts";
 
 const palettes = builtinThemes.flatMap((theme) =>
@@ -210,6 +211,7 @@ describe("the port from @orz/ui's styles.css", () => {
   };
   // Added after the port, so the scraped fixture has no value for them.
   const ADDED = [
+    ...MORE_SERIES,
     "success",
     "warning",
     "marker",

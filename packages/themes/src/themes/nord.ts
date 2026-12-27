@@ -38,6 +38,11 @@ const darkPalette: Palette = {
       "sidebar-ring": "oklch(0.78 0.08 210)",
     },
     "dark",
+    [
+      ["green", 0.92],
+      ["yellow", 0.74],
+      ["purple", 0.9],
+    ],
   ),
   syntax: "nord",
   terminal: {

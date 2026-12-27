@@ -38,6 +38,11 @@ const darkPalette: Palette = {
       "sidebar-ring": "oklch(0.78 0.13 195)",
     },
     "dark",
+    [
+      ["red", 0.8],
+      ["blue", 0.7],
+      ["gray", 0.92],
+    ],
   ),
   syntax: "monokai",
   terminal: {

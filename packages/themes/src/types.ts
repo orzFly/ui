@@ -2,7 +2,7 @@ import type { TagTokenName } from "./tag.ts";
 
 export type ColorScheme = "light" | "dark";
 
-/** The 47 UI custom properties, named as in CSS without the leading `--orz-`. */
+/** The 50 UI custom properties, named as in CSS without the leading `--orz-`. */
 export type TokenName =
   | "background"
   | "foreground"
@@ -32,6 +32,9 @@ export type TokenName =
   | "chart-3"
   | "chart-4"
   | "chart-5"
+  | "chart-6"
+  | "chart-7"
+  | "chart-8"
   | TagTokenName
   | "sidebar"
   | "sidebar-foreground"

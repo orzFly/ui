@@ -53,6 +53,11 @@ const lightPalette: Palette = {
       "sidebar-ring": "oklch(0.54 0.19 262)",
     },
     "light",
+    [
+      ["yellow", 0.34],
+      ["purple", 0.42],
+      ["gray", 0.48],
+    ],
   ),
   terminal: {
     "terminal-background": "#f9fbfc",
@@ -115,6 +120,11 @@ const darkPalette: Palette = {
       "sidebar-ring": "oklch(0.7 0.18 262)",
     },
     "dark",
+    [
+      ["yellow", 0.92],
+      ["purple", 0.86],
+      ["gray", 0.64],
+    ],
   ),
   terminal: {
     "terminal-background": "#0e141d",

@@ -90,5 +90,19 @@ export const graphite: ProScheme = {
   light,
   dark,
   colours: { light: lightColours, dark: darkColours },
-  series: { order: ["success", "warning", "info", "destructive"] },
+  series: {
+    order: ["success", "warning", "info", "destructive"],
+    more: {
+      light: [
+        ["green", 0.38],
+        ["blue", 0.42],
+        ["pink", 0.42],
+      ],
+      dark: [
+        ["green", 0.86],
+        ["blue", 0.8],
+        ["pink", 0.76],
+      ],
+    },
+  },
 };

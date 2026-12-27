@@ -1,7 +1,7 @@
 import type { TagColor } from "@orz/ui/components/badge";
 import type * as React from "react";
 
-/** One of the theme's five series colours, `chart-1` to `chart-5`. */
+/** One of the series colours a theme picks for charts, `chart-1` to `chart-5`. */
 export type ChartColor = 1 | 2 | 3 | 4 | 5;
 
 /**

@@ -242,6 +242,11 @@ function lightOf(dye: Dye): Palette {
       "sidebar-border": n.rule,
     },
     "light",
+    [
+      ["green", 0.32],
+      ["purple", 0.36],
+      ["yellow", 0.44],
+    ],
   );
   const tokens: Tokens = { ...laid, marker: markerOf(laid) };
   return { tokens, terminal: terminalOf("light", n.card, n.ink) };
@@ -253,6 +258,11 @@ function darkOf(dye: Dye): Palette {
   const tokens: Tokens = layered(
     { ...namedOf(dye, "dark", n, n.page), background: n.page },
     "dark",
+    [
+      ["green", 0.88],
+      ["purple", 0.86],
+      ["yellow", 0.64],
+    ],
   );
   return { tokens, terminal: terminalOf("dark", n.page, n.ink) };
 }

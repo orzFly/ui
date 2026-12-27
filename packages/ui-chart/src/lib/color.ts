@@ -1,7 +1,7 @@
 import { tagInk } from "@orz/ui/lib/tag-color";
 import type { SeriesColor } from "./types.ts";
 
-/** The theme holds five series colours. */
+/** A theme picks five series colours for a chart. The three after them are for a diagram's source. */
 export const SERIES_COLORS = 5;
 
 // Only what is read here: the package builds without Node's types.
@@ -45,7 +45,7 @@ export function seriesColors(
     .filter((each) => each.color === undefined)
     .map((each) => each.label);
   if (unnamed.length > 0 && dev()) {
-    const message = `@orz/ui-chart: a theme has ${SERIES_COLORS} series colours, so ${unnamed
+    const message = `@orz/ui-chart: a chart has ${SERIES_COLORS} series colours of its theme's, so ${unnamed
       .map((label) => JSON.stringify(label))
       .join(
         ", ",

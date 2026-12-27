@@ -2,6 +2,7 @@ import { amoled } from "../amoled.ts";
 import { grayOf } from "../color.ts";
 import { layered } from "../layers.ts";
 import { markerOf } from "../marker.ts";
+import type { MoreSeries } from "../series.ts";
 import { atLightness } from "../settle.ts";
 import type {
   ColorScheme,
@@ -71,10 +72,17 @@ type Flavor = Record<ColorName, string> & {
    * it for a reader who does not tell red from green.
    */
   series?: Partial<Record<ColorName, number>>;
+  /** A diagram's sixth to eighth series. */
+  more: MoreSeries;
 };
 
 // catppuccin/palette 1.8.0, https://raw.githubusercontent.com/catppuccin/palette/v1.8.0/palette.json
 const latte: Flavor = {
+  more: [
+    ["yellow", 0.3],
+    ["teal", 0.48],
+    ["orange", 0.42],
+  ],
   series: { green: 0.5, red: 0.57 },
   rosewater: "#dc8a78",
   flamingo: "#dd7878",
@@ -114,6 +122,11 @@ const latte: Flavor = {
   },
 };
 const frappe: Flavor = {
+  more: [
+    ["teal", 0.86],
+    ["yellow", 0.78],
+    ["orange", 0.92],
+  ],
   series: { green: 0.872 },
   rosewater: "#f2d5cf",
   flamingo: "#eebebe",
@@ -153,6 +166,11 @@ const frappe: Flavor = {
   },
 };
 const macchiato: Flavor = {
+  more: [
+    ["yellow", 0.72],
+    ["teal", 0.72],
+    ["purple", 0.92],
+  ],
   rosewater: "#f4dbd6",
   flamingo: "#f0c6c6",
   pink: "#f5bde6",
@@ -191,6 +209,11 @@ const macchiato: Flavor = {
   },
 };
 const mocha: Flavor = {
+  more: [
+    ["yellow", 0.68],
+    ["teal", 0.72],
+    ["orange", 0.8],
+  ],
   rosewater: "#f5e0dc",
   flamingo: "#f2cdcd",
   pink: "#f5c2e7",
@@ -302,7 +325,7 @@ function paletteOf(
   };
   // It names no selected-text fill, so that is Mauve rather than the style guide's
   // Overlay 2, which on Latte all but vanishes into Surface 0, the muted fill.
-  const tokens: Tokens = layered(own, scheme);
+  const tokens: Tokens = layered(own, scheme, flavor.more);
   // Cursor Rosewater and selection Overlay 2 at 30%, per
   // https://github.com/catppuccin/catppuccin/blob/main/docs/style-guide.md
   const terminal: TerminalTokens = {

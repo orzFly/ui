@@ -92,6 +92,18 @@ export const sakura: ProScheme = {
   colours: { light: lightColours, dark: darkColours },
   series: {
     order: ["warning", "success", "destructive", "info"],
+    more: {
+      light: [
+        ["yellow", 0.42],
+        ["blue", 0.42],
+        ["gray", 0.3],
+      ],
+      dark: [
+        ["yellow", 0.9],
+        ["blue", 0.78],
+        ["gray", 0.64],
+      ],
+    },
     light: { warning: 0.592, success: 0.543, destructive: 0.623 },
     dark: { success: 0.732 },
   },

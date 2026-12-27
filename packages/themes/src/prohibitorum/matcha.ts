@@ -93,6 +93,18 @@ export const matcha: ProScheme = {
   colours: { light: lightColours, dark: darkColours },
   series: {
     order: ["warning", "success", "destructive", "info"],
+    more: {
+      light: [
+        ["pink", 0.28],
+        ["teal", 0.38],
+        ["purple", 0.42],
+      ],
+      dark: [
+        ["pink", 0.76],
+        ["teal", 0.9],
+        ["purple", 0.82],
+      ],
+    },
     light: { warning: 0.422, success: 0.523, destructive: 0.608 },
     dark: { warning: 0.902, destructive: 0.855 },
   },

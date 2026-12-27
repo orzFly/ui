@@ -90,5 +90,19 @@ export const lagoon: ProScheme = {
   light,
   dark,
   colours: { light: lightColours, dark: darkColours },
-  series: { order: ["warning", "success", "info", "destructive"] },
+  series: {
+    order: ["warning", "success", "info", "destructive"],
+    more: {
+      light: [
+        ["yellow", 0.42],
+        ["purple", 0.42],
+        ["gray", 0.3],
+      ],
+      dark: [
+        ["yellow", 0.9],
+        ["purple", 0.76],
+        ["gray", 0.64],
+      ],
+    },
+  },
 };
