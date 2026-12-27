@@ -246,7 +246,7 @@ function ThreadToolbar({
 }) {
   const folder = folderOf(thread);
   return (
-    <Toolbar aria-label="Thread actions" className={clsx("px-0", className)}>
+    <Toolbar aria-label="Thread actions" className={clsx("-mx-1", className)}>
       {/* Beside the subject the commands stand together at the end; on a row of their own, Star and
           what follows it keep the far end. */}
       <ToolbarSpacer className="hidden @min-[34rem]/reader:block" />
@@ -350,7 +350,7 @@ export function Thread({
         <ThreadToolbar
           thread={thread}
           actions={actions}
-          className="col-start-2 row-start-1 py-2.5 max-md:pr-2 md:py-2.25 @min-[34rem]/reader:col-start-3"
+          className="col-start-2 row-start-1 py-2.5 max-md:pr-3 md:py-2.25 @min-[34rem]/reader:col-start-3"
         />
       </header>
       <div

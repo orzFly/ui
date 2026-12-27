@@ -138,7 +138,7 @@ export function DemoPage({
           size="sm"
           aria-label="Demo"
           data-pagefind-ignore
-          className="px-0 sm:ml-auto md:min-w-0 md:flex-1"
+          className="-mx-1 sm:ml-auto md:min-w-0 md:flex-1"
         >
           <ToolbarSpacer />
           {drafting && (

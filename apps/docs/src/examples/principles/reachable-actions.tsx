@@ -20,7 +20,7 @@ const ACTIONS = [
 
 export function ReachableActions() {
   return (
-    <Toolbar aria-label="Thread actions" overflowAlign="start" className="p-0">
+    <Toolbar aria-label="Thread actions" overflowAlign="start" className="-m-1">
       {ACTIONS.map(({ label, key, Icon }) => (
         <ToolbarButton key={label} aria-label={label} shortcut={key}>
           <Icon />
