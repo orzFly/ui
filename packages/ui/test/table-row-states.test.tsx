@@ -47,10 +47,6 @@ const fill = (tr: Element, looks = {}) => drawnAs(tr, "--orz-table-row", looks);
 const REST = "var(--orz-card)";
 const WASHED = "var(--orz-color-card-hover)";
 const CHOSEN = "var(--orz-color-chosen)";
-/** The groove's floor with a share of the block's colour in it, and the selection's. */
-const BACK = /var\(--orz-card\) 34%,\s*var\(--orz-color-groove\)/;
-const BACK_WASHED = /var\(--orz-card\) 62%,\s*var\(--orz-color-groove\)/;
-const BACK_CHOSEN = /var\(--orz-selection\) 82%,\s*var\(--orz-card\)/;
 const OPEN_CHOSEN = /var\(--orz-selection\) 50%,\s*var\(--orz-popover\)/;
 
 describe("a table row's states", () => {
@@ -106,36 +102,52 @@ describe("a table row's states", () => {
     );
   });
 
-  it("steps the others back while one is open, and in no table of a cell", () => {
-    const { container } = render(
-      <Table>
-        <TableBody>
-          <TableRow {...CURRENT}>
-            <TableCell>Open</TableCell>
-          </TableRow>
-          <TableRow data-testid="rest">
-            <TableCell>
-              <Table>
-                <TableBody>
-                  <TableRow data-testid="in-a-cell">
-                    <TableCell>Rest</TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </TableCell>
-          </TableRow>
-          <TableRow data-testid="picked" {...SELECTED}>
-            <TableCell>Picked</TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>,
-    );
-    const at = (id: string) =>
-      container.querySelector(`[data-testid="${id}"]`) as Element;
-    expect(fill(at("rest"))).toMatch(BACK);
-    expect(fill(at("rest"), { hover: true })).toMatch(BACK_WASHED);
-    expect(fill(at("picked"))).toMatch(BACK_CHOSEN);
-    expect(fill(at("in-a-cell"))).toBe(REST);
+  it("leaves the rows round an open one as they are with none open", () => {
+    const table = (open: boolean) => {
+      const { container } = render(
+        <Table>
+          <TableBody>
+            <TableRow {...(open ? CURRENT : {})}>
+              <TableCell>Open</TableCell>
+            </TableRow>
+            <TableRow data-testid="rest">
+              <TableCell>Rest</TableCell>
+            </TableRow>
+            <TableRow data-testid="picked" {...SELECTED}>
+              <TableCell>Picked</TableCell>
+            </TableRow>
+            <TableRow data-testid="menu">
+              <TableCell>
+                <button type="button" aria-expanded="true">
+                  Menu
+                </button>
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>,
+      );
+      return (id: string) =>
+        container.querySelector(`[data-testid="${id}"]`) as Element;
+    };
+    const [shut, open] = [table(false), table(true)];
+    for (const id of ["rest", "picked", "menu"])
+      for (const mode of [{}, { dark: true }])
+        for (const state of [{}, { hover: true }]) {
+          const looks = { ...mode, ...state };
+          for (const property of [
+            "--orz-table-row",
+            "--orz-shadow-row",
+            "--orz-muted-foreground",
+          ])
+            expect(
+              drawnAs(open(id), property, looks),
+              `${id} ${property} ${JSON.stringify(looks)}`,
+            ).toBe(drawnAs(shut(id), property, looks));
+        }
+    expect(fill(open("rest"))).toBe(REST);
+    expect(fill(open("rest"), { hover: true })).toBe(WASHED);
+    expect(fill(open("picked"))).toBe(CHOSEN);
+    expect(fill(open("menu"))).toBe(WASHED);
   });
 
   it("changes nothing that places the rows round an open one", () => {

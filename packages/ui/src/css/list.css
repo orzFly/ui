@@ -16,10 +16,8 @@
 
    The open row is drawn under its own words, on a ::before, so it takes no room and moves nothing:
    its words stay in line with the others', and the rows on either side keep the corners their places
-   give them, as it does. While it is open the others of its groove take half a step down to the floor,
-   so it is the one at full light; and so do those of every list of its set (`orz-list-set`). A grey
-   fill would be lost among rows gone grey, so a picked one is then in the selection's colour, which it
-   is on dark anyway.
+   give them, as it does. It changes no other row: at rest, under the pointer and picked they look the
+   same whether one of them is open or not.
 
    On no groove, rows picked one after another are one patch, as a tree's are: one edge round them all
    and its two ends round, whichever of them is open. That one lies level in the patch, a step lighter.
@@ -74,7 +72,7 @@
     @apply text-ui;
   }
   .orz-list {
-    /* A card is hardly lighter there than what the other rows stand on. */
+    /* No line is drawn round a block there, so the open one is lighter than the others too. */
     @variant dark {
       --orz-list-open: var(--orz-popover);
       --orz-list-open-patch: color-mix(
@@ -112,9 +110,9 @@
   .orz-list[data-framed],
   .orz-list[data-framed] .orz-list:not(.orz-list-item .orz-list) {
     --orz-list-loose: 0;
-    --orz-list-row: var(--orz-list-back, var(--orz-card));
-    --orz-list-row-lit: var(--orz-list-back-lit, var(--orz-color-card-hover));
-    --orz-list-row-picked: var(--orz-list-back-picked, var(--orz-color-chosen));
+    --orz-list-row: var(--orz-card);
+    --orz-list-row-lit: var(--orz-color-card-hover);
+    --orz-list-row-picked: var(--orz-color-chosen);
     --orz-list-end: var(--orz-radius-surface);
     --orz-list-middle: 2px;
     --orz-list-seam: 1px;
@@ -122,9 +120,11 @@
     --orz-list-wall: var(--orz-spacing-lip);
     /* A grey row in a grey groove would sink into it and leave the others standing. */
     --orz-list-picked-edge: 0 0 0 1px var(--orz-color-card-edge);
-    --orz-list-open-picked: var(
-      --orz-list-back-open-picked,
-      var(--orz-color-chosen)
+    /* Lighter than a picked one, and on light in the selection's colour rather than grey. */
+    --orz-list-open-picked: color-mix(
+      in oklab,
+      var(--orz-selection) 50%,
+      var(--orz-popover)
     );
     --orz-list-open-light: var(--orz-shadow-raised-hover);
   }
@@ -134,33 +134,6 @@
   }
   .orz-list[data-framed] {
     @apply contrast-edge rounded-[calc(var(--orz-radius-surface)+var(--orz-spacing-lip))] bg-groove p-lip shadow-groove;
-  }
-  .orz-list[data-framed]:where(
-    :has(.orz-list-item[data-current]:not(.orz-list-item .orz-list-item))
-  ),
-  .orz-list-set:where(
-    :has(.orz-list-item[data-current]:not(.orz-list-item .orz-list-item))
-  ) {
-    --orz-list-back: color-mix(
-      in oklab,
-      var(--orz-card) 34%,
-      var(--orz-color-groove)
-    );
-    --orz-list-back-lit: color-mix(
-      in oklab,
-      var(--orz-card) 62%,
-      var(--orz-color-groove)
-    );
-    --orz-list-back-picked: color-mix(
-      in oklab,
-      var(--orz-selection) 82%,
-      var(--orz-card)
-    );
-    --orz-list-back-open-picked: color-mix(
-      in oklab,
-      var(--orz-selection) 50%,
-      var(--orz-popover)
-    );
   }
 
   /* A list across the page has what it opened under it, so only one down the page points. */
@@ -199,11 +172,6 @@
     --orz-list-head: var(--orz-list-end);
     --orz-list-foot: var(--orz-list-end);
     --orz-list-space: 0px;
-    /* A list in this row steps back from its own open row, not from this list's. */
-    --orz-list-back: initial;
-    --orz-list-back-lit: initial;
-    --orz-list-back-picked: initial;
-    --orz-list-back-open-picked: initial;
     border-radius: var(--orz-list-head) var(--orz-list-head)
       var(--orz-list-foot) var(--orz-list-foot);
     background-color: var(--orz-list-row);

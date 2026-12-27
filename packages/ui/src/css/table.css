@@ -9,20 +9,19 @@
    (`fill="inset"`, on the container), in a dialog or a card, is drawn as one that does not fill.
 
    The open row (`aria-current`, the one whose item is shown) is drawn as a list's is (list.css): it
-   stands up from the rest, which take half a step down to the floor while it does, moves no other row,
-   and never sinks. Where what it opened stands beside the table (`beside`, on the container) it runs
-   out over the wall of the groove and ends in a point at it. The scroller cuts off what leaves it, so
-   there it is wider than the groove by as much as the point is long, and by its scrollbar where that
-   takes room (`--orz-table-scrollbar`, table.tsx). The groove's shade, and what is left of a square
-   when its corners are cut out of it, painted in the ground the table stands on (`--orz-background`),
-   then lie on the container's ::before, over every row but the open one, as nothing else clips a row
-   running under them there; the ::after keeps the end that lies over a filling table's head. A filling
-   groove, which now ends short of its pane, stands in from its other edges too, as far at its start as
-   at its end, and is round. Each of
-   these is a length times `--orz-table-beside`, 1 or 0. The run over the wall is a shadow of the
-   row's last cell, which stops on the pixel the cell does where a clipped shape does not, a row being
-   a fraction of a pixel high; the point is that cell's too, placed by the row, as a row's own ::before
-   would be one cell more.
+   stands up from the rest, moves and changes no other row, and never sinks. Where what it opened
+   stands beside the table (`beside`, on the container) it runs out over the wall of the groove and
+   ends in a point at it. The scroller cuts off what leaves it, so there it is wider than the groove by
+   as much as the point is long, and by its scrollbar where that takes room (`--orz-table-scrollbar`,
+   table.tsx). The groove's shade, and what is left of a square when its corners are cut out of it,
+   painted in the ground the table stands on (`--orz-background`), then lie on the container's
+   ::before, over every row but the open one, as nothing else clips a row running under them there; the
+   ::after keeps the end that lies over a filling table's head. A filling groove, which now ends short
+   of its pane, stands in from its other edges too, as far at its start as at its end, and is round.
+   Each of these is a length times `--orz-table-beside`, 1 or 0. The run over the wall is a shadow of
+   the row's last cell, which stops on the pixel the cell does where a clipped shape does not, a row
+   being a fraction of a pixel high; the point is that cell's too, placed by the row, as a row's own
+   ::before would be one cell more.
 
    The floor is the scroller's, opaque, so a browser may scroll the rows apart from it. The shade
    under the groove's lip is drawn on the container, on an ::after over the scroller: a scroller
@@ -185,11 +184,7 @@
   }
 
   .orz-table {
-    /* The other rows' ground while one is open, at rest, under the pointer and picked, which a table
-       in a cell takes none of; and the open one's own, picked or not. */
-    --orz-table-back: initial;
-    --orz-table-back-lit: initial;
-    --orz-table-back-picked: initial;
+    /* The open row's ground, picked or not. */
     --orz-table-open: var(--orz-card);
     --orz-table-open-picked: color-mix(
       in oklab,
@@ -199,27 +194,10 @@
     @apply caption-bottom border-separate border-spacing-x-0 border-spacing-y-px px-lip pt-0 pb-[calc(var(--orz-spacing-lip)-1px)];
   }
   .orz-table {
-    /* A card is hardly lighter there than what the other rows stand on. */
+    /* No line is drawn round a block there, so the open one is lighter than the others too. */
     @variant dark {
       --orz-table-open: var(--orz-popover);
     }
-  }
-  .orz-table:has(> .orz-table-body > .orz-table-row[aria-current="true"]) {
-    --orz-table-back: color-mix(
-      in oklab,
-      var(--orz-card) 34%,
-      var(--orz-color-groove)
-    );
-    --orz-table-back-lit: color-mix(
-      in oklab,
-      var(--orz-card) 62%,
-      var(--orz-color-groove)
-    );
-    --orz-table-back-picked: color-mix(
-      in oklab,
-      var(--orz-selection) 82%,
-      var(--orz-card)
-    );
   }
   .orz-table:not(:has(> .orz-table-header)) {
     @apply pt-[calc(var(--orz-spacing-lip)-1px)];
@@ -232,7 +210,7 @@
   }
 
   .orz-table-row {
-    --orz-table-row: var(--orz-table-back, var(--orz-card));
+    --orz-table-row: var(--orz-card);
     --orz-radius-row-top: 2px;
     --orz-radius-row-end: 2px;
     --orz-shadow-row: 0 0 #0000;
@@ -242,13 +220,13 @@
       --orz-shadow-row: inset 0 1px 0
         color-mix(in oklab, var(--orz-foreground) 3%, transparent);
     }
-    @apply has-aria-expanded:[--orz-table-row:var(--orz-table-back-lit,var(--orz-color-card-hover))] has-aria-expanded:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
+    @apply has-aria-expanded:[--orz-table-row:var(--orz-color-card-hover)] has-aria-expanded:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
   .orz-table--variant-data .orz-table-row {
-    @apply hover:[--orz-table-row:var(--orz-table-back-lit,var(--orz-color-card-hover))] hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
+    @apply hover:[--orz-table-row:var(--orz-color-card-hover)] hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)];
   }
   .orz-table .orz-table-row[data-state="selected"] {
-    --orz-table-row: var(--orz-table-back-picked, var(--orz-color-chosen));
+    --orz-table-row: var(--orz-color-chosen);
     --orz-muted-foreground: color-mix(
       in oklab,
       var(--orz-muted-foreground-raised),

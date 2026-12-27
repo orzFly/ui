@@ -59,9 +59,7 @@ function useScrollbarWidth(on: boolean) {
  * way. A `TableHeadSelect` ticks them all. With `fill` it takes the height of the pane it fills
  * and scrolls inside it, its header staying at the top.
  *
- * The row whose item is open (`aria-current="true"`) stands up from the rest, which step back
- * while it does; the table knows by the row being in the page, so one that mounts only the rows
- * near the screen keeps the open one mounted.
+ * The row whose item is open (`aria-current="true"`) stands up from the rest.
  */
 function Table<K extends SelectionKey>({
   variant = "data",

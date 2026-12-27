@@ -29,10 +29,6 @@ const BEHIND = { pseudo: "::before" } as const;
 const CLEAR = "#0000";
 const CARD = "var(--orz-card)";
 const CHOSEN = "var(--orz-color-chosen)";
-/** The groove's floor with a share of the block's colour in it. */
-const BACK = /var\(--orz-card\) 34%,\s*var\(--orz-color-groove\)/;
-const BACK_LIT = /var\(--orz-card\) 62%,\s*var\(--orz-color-groove\)/;
-const BACK_PICKED = /var\(--orz-selection\) 82%,\s*var\(--orz-card\)/;
 
 type RowProps = React.ComponentProps<typeof ListItem>;
 
@@ -177,45 +173,78 @@ describe("a row's states", () => {
 });
 
 describe("the rows round an open one", () => {
-  it("step back to the floor while it is open, and only in a frame", () => {
-    const [open, rest, picked] = rows(
+  /** A row's looks: its ground at rest, under the pointer and held, its edge and its quiet ink. */
+  const looks = (el: Element) =>
+    [{}, { dark: true }].flatMap((mode) =>
+      [{}, { hover: true }, { hover: true, active: true }].map((state) => ({
+        ground: ground(el, { ...mode, ...state }),
+        edge: read(el, "box-shadow", { ...mode, ...state }),
+        quiet: read(el, "--orz-muted-foreground", { ...mode, ...state }),
+      })),
+    );
+  const REST: RowProps[] = [
+    {},
+    { selected: true },
+    { highlighted: true },
+    { selected: true, highlighted: true },
+  ];
+
+  it.each([
+    ["in a frame", FRAMED],
+    ["on no groove", { variant: "listbox" }],
+    ["in a frame, pointed past", { ...FRAMED, beside: true }],
+  ] as const)("are drawn as they are with none open, %s", (_, list) => {
+    const shut = rows(list, {}, ...REST);
+    const beside = rows(list, { current: true }, ...REST);
+    for (const [i, props] of REST.entries())
+      expect(looks(beside[i + 1] as Element), JSON.stringify(props)).toEqual(
+        looks(shut[i + 1] as Element),
+      );
+  });
+
+  it("are the blocks they always are, a picked one in its own colour", () => {
+    const [, rest, picked] = rows(
       FRAMED,
       { current: true },
       {},
       { selected: true },
     ) as Element[] as [Element, Element, Element];
-    expect(ground(rest)).toMatch(BACK);
-    expect(ground(rest, { hover: true })).toMatch(BACK_LIT);
-    // Grey among grey, a picked one is in the selection's colour.
-    expect(ground(picked)).toMatch(BACK_PICKED);
-    expect(ground(open, BEHIND)).toBe(CARD);
-
-    const loose = rows({ variant: "listbox" }, { current: true }, {});
-    expect(ground(loose[1] as Element)).toBe("transparent");
+    expect(ground(rest)).toBe(CARD);
+    expect(ground(rest, { hover: true })).toBe("var(--orz-color-card-hover)");
+    expect(ground(picked)).toBe(CHOSEN);
+    expect(ground(picked, { hover: true })).toBe(CHOSEN);
   });
 
-  it("step back in every list of a set, and in no list of a row", () => {
-    const { container } = render(
-      <ListSet>
-        <List {...FRAMED}>
-          <ListItem current>Open</ListItem>
-        </List>
-        <List {...FRAMED}>
-          <ListItem data-testid="other-day">Rest</ListItem>
-        </List>
-        <List {...FRAMED}>
-          <ListItem>
-            <List {...FRAMED}>
-              <ListItem data-testid="in-a-row">Rest</ListItem>
-            </List>
-          </ListItem>
-        </List>
-      </ListSet>,
-    );
-    const at = (id: string) =>
-      container.querySelector(`[data-testid="${id}"]`) as Element;
-    expect(ground(at("other-day"))).toMatch(BACK);
-    expect(ground(at("in-a-row"))).toBe(CARD);
+  it("are drawn so in every list of a set, and in a list of a row", () => {
+    const set = (open: boolean) => {
+      const { container } = render(
+        <ListSet>
+          <List {...FRAMED}>
+            <ListItem current={open}>Open</ListItem>
+          </List>
+          <List {...FRAMED}>
+            <ListItem data-testid="rest">Rest</ListItem>
+            <ListItem data-testid="picked" selected>
+              Picked
+            </ListItem>
+          </List>
+          <List {...FRAMED}>
+            <ListItem>
+              <List {...FRAMED}>
+                <ListItem data-testid="in-a-row">Rest</ListItem>
+              </List>
+            </ListItem>
+          </List>
+        </ListSet>,
+      );
+      return (id: string) =>
+        container.querySelector(`[data-testid="${id}"]`) as Element;
+    };
+    const [shut, open] = [set(false), set(true)];
+    for (const id of ["rest", "picked", "in-a-row"])
+      expect(looks(open(id)), id).toEqual(looks(shut(id)));
+    expect(ground(open("rest"))).toBe(CARD);
+    expect(ground(open("picked"))).toBe(CHOSEN);
   });
 });
 
@@ -370,7 +399,7 @@ describe("a list's rows", () => {
       container.querySelector(`[data-testid="${id}"]`) as Element;
     expect(readPart(at("outer"), "list-item")?.variant).toBe("collection");
     expect(readPart(at("inner"), "list-item")?.variant).toBe("listbox");
-    // The outer rows are its blocks, at full light: none of theirs is open.
+    // The outer rows are its blocks, whatever is open in one of them.
     expect(ground(at("outer"))).toBe(CARD);
     expect(ground(at("inner"))).toBe("transparent");
     expect(partCascaded(at("inner-first"), "clip-path", BEHIND)).toBe(

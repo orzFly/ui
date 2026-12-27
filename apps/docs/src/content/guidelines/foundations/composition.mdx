@@ -55,11 +55,8 @@ component made for it:
   page or takes the list's place, leave it out: the open row stands up from the rest and points at
   nothing. A list's point is 12px past its edge and its focus ring 2px more, so what scrolls it has 14px of
   padding, the same on both sides, which keeps the list in the middle; a table keeps the room itself.
-- **Lists that are one**, a mailbox's days, stand in a `ListSet`, so a row open in one of them steps
-  the rows of them all back. Give the set the `selection` too, and Shift and a drag down the boxes cross
-  from one day into the next.
-- **A list or a table that mounts only the rows near the screen** keeps the open one mounted as well: the
-  rest step back from it while it is in the page, and would brighten all at once as it scrolled out.
+- **Lists that are one**, a mailbox's days, stand in a `ListSet`. Give the set the `selection`, and
+  Shift and a drag down the boxes cross from one day into the next.
 - **A region** of an app is a `Pane`, set beside the others in the `PaneGroup` that is the box
   an app's panes sit side by side in. A pane holds what is read, written or worked on (a message,
   a diff, a details column), and a strip or column along one says what it is with `variant`:

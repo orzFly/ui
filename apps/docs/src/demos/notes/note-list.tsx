@@ -1,6 +1,6 @@
 import { Button } from "@orz/ui/components/button";
 import { EmptyState } from "@orz/ui/components/empty-state";
-import { List, ListItem, ListLabel, ListSet } from "@orz/ui/components/list";
+import { List, ListItem, ListLabel } from "@orz/ui/components/list";
 import { Pane } from "@orz/ui/components/pane";
 import { SearchInput } from "@orz/ui/components/search-input";
 import { Timestamp } from "@orz/ui/components/timestamp";
@@ -148,7 +148,7 @@ export function NoteList({
             </EmptyState>
           )
         ) : (
-          <ListSet className="grid gap-3">
+          <div className="grid gap-3">
             {NOTE_FOLDERS.map((folder) => {
               const inFolder = notes
                 .filter((note) => note.folder === folder)
@@ -174,7 +174,7 @@ export function NoteList({
                 </List>
               );
             })}
-          </ListSet>
+          </div>
         )}
       </div>
     </>

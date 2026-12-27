@@ -87,8 +87,8 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 /**
- * The open row, whose details are shown, is `aria-current`: it stands up from the rest, which step
- * back from it. Picked rows tick their box and take `data-state="selected"`.
+ * The open row, whose details are shown, is `aria-current`: it stands up from the rest. Picked rows
+ * tick their box and take `data-state="selected"`.
  */
 export const CurrentAndSelected: Story = {
   render: (args) => (

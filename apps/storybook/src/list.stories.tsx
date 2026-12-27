@@ -285,9 +285,8 @@ function Inbox({ days, open }: { days: Day[]; open: string | null }) {
 }`;
 
 /**
- * `ListSet`: several lists that are one, a mailbox's days. A row open in one of them steps the rows
- * of them all back, and a `selection` given to the set crosses from one list into the next, with
- * Shift or a drag down the boxes.
+ * `ListSet`: several lists that are one, a mailbox's days. A `selection` given to the set crosses
+ * from one list into the next, with Shift or a drag down the boxes.
  */
 export const ListSet: Story = {
   args: { framed: true, beside: true, className: "w-72" },

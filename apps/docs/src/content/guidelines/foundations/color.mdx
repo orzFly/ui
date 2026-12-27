@@ -94,7 +94,7 @@ the contrast of the pair in the theme you are looking at.
 | The one picked in a menu, a `Select`'s list or a `FilterMenu`, beside its check | `bg-chosen` | `text-foreground` |
 | An item of a menu held down | `bg-pressed` with `shadow-pressed` | the item's own |
 | Where you are: a nav's current place, the open row of a list, a table or a tree, a block with `shadow-raised` | `bg-card`; `bg-raised` in a dialog or whatever else floats, where a card's colour would sink on dark | `text-foreground`, semibold |
-| A picked row or card | `bg-chosen`; among rows that have stepped back from an open one, the selection's colour | `text-foreground` |
+| A picked row or card | `bg-chosen` | `text-foreground` |
 | A row under the pointer | `bg-card-hover` on a block, `bg-highlight` where the rows are bare words | `text-foreground` |
 | What rows and cards stand in: a `List framed`, a `Table`, a `ModuleGrid` | `bg-groove` with `shadow-groove` | `text-foreground`, `text-muted-foreground` |
 | Something the user has set that is in force: a `Badge variant="marker"` | `bg-marker` | `text-primary` |
@@ -107,8 +107,8 @@ competing with its fill.
 <Example of={MailSurfaces} />
 
 The Mail demo in miniature, on the surfaces in the table: the folders on the shell, **Compose** on
-`primary`, the current folder a block raised off the shell, the open conversation the one row at full
-light in its groove, names and dates in `foreground` and `muted-foreground`, a code span in `bg-code`,
+`primary`, the current folder a block raised off the shell, the open conversation the row that
+stands up from the rest in its groove, names and dates in `foreground` and `muted-foreground`, a code span in `bg-code`,
 and **More actions** opening on `popover`. The merge box above is the card. On a phone the folders hide, as they do in the demo.
 
 The components already make these choices: a `Card` is `bg-card`, a `Button` is `bg-primary`, and

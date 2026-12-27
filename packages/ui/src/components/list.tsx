@@ -57,10 +57,6 @@ const isSelecting = (
  * in it, as a `Table`'s rows do: a `ListItemSelect` in the row ticks it,
  * Shift the run from the last one, and a drag from it sweeps the rows it
  * crosses.
- *
- * While a row is open (`ListItem`'s `current`) the others of a `framed` list
- * step back from it, which the list knows by the row being in the page: one
- * that mounts only the rows near the screen keeps the open one mounted.
  */
 function List<K extends SelectionKey>({
   variant,
@@ -124,10 +120,9 @@ function List<K extends SelectionKey>({
 }
 
 /**
- * Several framed `List`s that are one: the days of a mailbox, a feed's groups. While a row of one
- * is open the rows of them all step back from it. Given a `selection` it is every list's, so a
- * run ticked with Shift and a drag down the boxes cross from one into the next. With `asChild` it
- * is the caller's own element.
+ * Several framed `List`s that are one: the days of a mailbox, a feed's groups. Given a `selection`
+ * it is every list's, so a run ticked with Shift and a drag down the boxes cross from one into the
+ * next. With `asChild` it is the caller's own element.
  */
 function ListSet<K extends SelectionKey>({
   asChild = false,

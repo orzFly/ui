@@ -12,9 +12,9 @@
    the variant's and the variant's own states still win over the size.
 
    The one whose place is open (`aria-current`) wears a rim along its own edge, inside it, as a card
-   standing by itself has no neighbours to step back from it and its ground is a card's already. The
-   keyboard's ring stands off the edge, outside it, so the two are told apart and a card that is both
-   shows both. The rim is one of the card's shadows, laid over whichever the card has.
+   standing by itself is raised already, and its ground is a card's. The keyboard's ring stands off the
+   edge, outside it, so the two are told apart and a card that is both shows both. The rim is one of
+   the card's shadows, laid over whichever the card has.
 
    The label's arrow is the label's own size, set apart from its word. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
