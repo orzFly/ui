@@ -134,7 +134,7 @@
     content: "";
     block-size: 14px;
     inline-size: 4px;
-    @apply flex-none rounded-full bg-(--orz-board-column-color,transparent);
+    @apply flex-none rounded-full bg-(--orz-board-column-color,transparent) forced-colors:bg-[CanvasText];
   }
 
   .orz-board-column-count {

@@ -108,7 +108,7 @@
     @apply inline-flex items-center gap-1.5;
   }
   .orz-toolbar-active-mark {
-    @apply rounded-full bg-current;
+    @apply rounded-full bg-current forced-colors:bg-[CanvasText];
   }
 
   .orz-toolbar-search {

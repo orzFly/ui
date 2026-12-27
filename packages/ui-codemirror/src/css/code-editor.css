@@ -18,7 +18,11 @@
 
    Every editor starts the three with no value, as they inherit, and an editor can stand in
    another's text, a comment box under a line of code: it would take the code's type. The rules for
-   `cm-code` weigh more, so an editor of code sets its own again. */
+   `cm-code` weigh more, so an editor of code sets its own again.
+
+   What is selected stays marked in an editor without the focus, by a fill a contrast theme paints the
+   page's own colour. With the focus the browser draws its own selection over it there; without, it is
+   outlined, as the words stay in the colour of the rest. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
@@ -56,6 +60,13 @@
     @variant touch {
       --orz-cm-size: initial;
       --orz-cm-leading: 1.5;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .orz-code-editor .cm-editor:not(.cm-focused) .cm-selectionBackground {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
     }
   }
 }

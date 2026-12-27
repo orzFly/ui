@@ -33,7 +33,7 @@
     @apply isolate;
     &::before {
       content: "";
-      @apply absolute inset-0 -z-1 bg-[color-mix(in_oklab,var(--orz-card),var(--orz-foreground)_52%)];
+      @apply absolute inset-0 -z-1 bg-[color-mix(in_oklab,var(--orz-card),var(--orz-foreground)_52%)] forced-colors:bg-[CanvasText];
       mask: var(--orz-avatar-hexagon) center / 100% 100% no-repeat;
     }
   }
@@ -59,7 +59,7 @@
   }
 
   .orz-avatar-badge {
-    @apply inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background select-none;
+    @apply contrast-edge inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background select-none;
   }
 
   /* An avatar loses the overlap and the next one's 2px ring; its fallback keeps its letters out
@@ -69,7 +69,7 @@
   }
 
   .orz-avatar-group-count {
-    @apply flex shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--orz-background),var(--orz-foreground)_8%)] text-ui-sm font-semibold text-muted-foreground tabular-nums ring-2 ring-background;
+    @apply contrast-edge flex shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--orz-background),var(--orz-foreground)_8%)] text-ui-sm font-semibold text-muted-foreground tabular-nums ring-2 ring-background;
   }
 }
 

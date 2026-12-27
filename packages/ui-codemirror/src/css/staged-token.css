@@ -17,7 +17,7 @@
    box to the edge; a face without a name after it has none.
 
    A contrast theme drops the block's fill and its shadow: there it is outlined, as an edge would take
-   room on the line. */
+   room on the line, and a selection over it is the editor's own outline (code-editor.tsx). */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
@@ -86,5 +86,12 @@
   }
   .orz-staged-token-space[data-selected] {
     @apply bg-selection;
+  }
+  @media (forced-colors: active) {
+    .orz-staged-token[data-selected]:not([data-pressed]),
+    .orz-staged-token-space[data-selected] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
   }
 }

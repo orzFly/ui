@@ -92,8 +92,10 @@
     }
   }
   .orz-badge--variant-dot {
-    @apply gap-1.5 rounded-none px-0 text-[length:inherit] font-[weight:inherit] before:size-[7px] before:shrink-0 before:rounded-[2px] before:bg-(--orz-badge-ink) before:leading-[7px] before:whitespace-pre before:content-['_'] [a]:hover:underline;
-    /* The words' own line, as their size and weight are. */
+    @apply gap-1.5 rounded-none px-0 text-[length:inherit] font-[weight:inherit] before:size-[7px] before:shrink-0 before:rounded-[2px] before:bg-(--orz-badge-ink) forced-colors:before:bg-[CanvasText] forced-colors:before:forced-color-adjust-none before:leading-[7px] before:whitespace-pre before:content-['_'] [a]:hover:underline;
+    /* The words' own line, as their size and weight are. The dot holds a space to stand on it, behind
+       which a contrast theme lays a plate, as behind any text, over half the dot: not where the
+       dot's colours are its own. */
     line-height: inherit;
   }
 

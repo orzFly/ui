@@ -278,6 +278,36 @@
     --orz-cell-caret: inset 0 -2px 0 var(--orz-cell-edge);
   }
 
+  /* A contrast theme drops every shadow, and the caret with them: there it is drawn again on a box
+     of its own, which keeps its shadow, in a colour of the theme's. */
+  @media (forced-colors: active) {
+    .orz-hex {
+      --orz-hex-edge: Highlight;
+      --orz-hex-twin-edge: CanvasText;
+    }
+    .orz-hex-cell-content::after,
+    .orz-hex-nibble::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      forced-color-adjust: none;
+      pointer-events: none;
+    }
+    .orz-hex-cell-content::after {
+      box-shadow: var(--orz-cell-caret, none);
+    }
+    .orz-hex-nibble {
+      position: relative;
+    }
+    .orz-hex:focus [data-caret="0"] .orz-hex-nibble:first-child::after,
+    .orz-hex:focus [data-caret="1"] .orz-hex-nibble:last-child::after {
+      box-shadow: inset 0 -2px 0 var(--orz-cell-edge);
+    }
+    .orz-hex[data-mode="insert"]:focus [data-caret="0"] .orz-hex-nibble::after {
+      box-shadow: none;
+    }
+  }
+
   .orz-hex-status {
     @apply flex justify-between gap-4 frame-band px-2.5 pt-lip pb-0.5 whitespace-nowrap touch:items-center forced-colors:border-t;
     font-size: var(--orz-text-ui-2xs);

@@ -12,7 +12,8 @@
 
    A lifted row (`data-lifted`) floats as a menu does, on the popover's ground in its words, a block with
    four corners, and takes that at once: through the ease of a hover it would show the row's own fill for
-   a moment as it lifts. The place it left is a glimpse of the floor. A row that slides (`data-shifting`) does so over 150ms, the
+   a moment as it lifts. The place it left is a glimpse of the floor. In a contrast theme, which draws
+   neither ground nor shadow, it is outlined, as an edge would take room among its neighbours. A row that slides (`data-shifting`) does so over 150ms, the
    transition on the translate the engine sets, as its own transform would be overridden while it
    moves; it jumps where motion is reduced. A row is the list's or the table's row it is set on,
    so these are rules over its host's look, as an attached part's are: they win over the host's
@@ -59,6 +60,10 @@
 @layer orz.context {
   .orz-reorder-item[data-lifted] {
     @apply rounded-control bg-popover text-popover-foreground [--orz-muted-foreground:var(--orz-muted-foreground-raised)] shadow-overlay transition-none;
+    @media (forced-colors: active) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
   }
   .orz-reorder-item[data-shifting] {
     @apply transition-transform duration-150 ease-out motion-reduce:transition-none;

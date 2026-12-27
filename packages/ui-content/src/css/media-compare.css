@@ -14,7 +14,8 @@
 
    In difference the pictures stand on black, a same-coloured opaque ground under both, so a pixel
    transparent in both counts as unchanged. Swipe's split and the crosshair are light or dark on any
-   picture, each with a ring of the other. The split's grip is a block, which sinks while it is
+   picture, each with a ring of the other, in a contrast theme too, which would leave the crosshair one
+   colour and no ring over whatever the picture holds. The split's grip is a block, which sinks while it is
    dragged, and is ringed while the slider that moves it has the focus, which nothing else shows: it is
    unseen on the page and visually hidden in the viewer. The canvas's cursor says what a press would
    do, as a zoom canvas's does, and it is cut into the dialog as one is: whole, or one cut a side.
@@ -267,7 +268,7 @@
     @apply rounded-item object-contain;
   }
   .orz-compare-crosshair {
-    @apply before:absolute before:top-0 before:left-2.5 before:h-[21px] before:w-px before:bg-white before:shadow-[0_0_0_1px_rgb(0_0_0/0.65)] before:content-[''] after:absolute after:top-2.5 after:left-0 after:h-px after:w-[21px] after:bg-white after:shadow-[0_0_0_1px_rgb(0_0_0/0.65)] after:content-[''];
+    @apply forced-color-adjust-none before:absolute before:top-0 before:left-2.5 before:h-[21px] before:w-px before:bg-white before:shadow-[0_0_0_1px_rgb(0_0_0/0.65)] before:content-[''] after:absolute after:top-2.5 after:left-0 after:h-px after:w-[21px] after:bg-white after:shadow-[0_0_0_1px_rgb(0_0_0/0.65)] after:content-[''];
   }
 
   .orz-compare-bar {

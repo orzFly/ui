@@ -64,7 +64,7 @@
   }
 
   .orz-file-tree-status-dot {
-    @apply rounded-[2px] bg-muted-foreground;
+    @apply rounded-[2px] bg-muted-foreground forced-colors:bg-[CanvasText];
   }
 
   .orz-file-tree-separator {

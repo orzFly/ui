@@ -7,7 +7,9 @@
    names the side below every breakpoint and `edge-sm` … `edge-xl` the side from each one up. What
    an edge sets is where the line lies, and every step sets it whole, in breakpoint order at one
    weight, so the widest step that holds decides and none has to undo an earlier one. Each pane
-   sets it afresh, or a pane in a pane would draw its parent's.
+   sets it afresh, or a pane in a pane would draw its parent's. A contrast theme draws no gradient, and
+   no floor to see a sidebar's edge by, so there the edge is a border on that side after all
+   (`--orz-pane-rule-*`).
 
    A sidebar is the shell while it stands beside the rest (start or end), and needs no line there;
    above or below it is no column, and a later step that puts it there gives the shell back
@@ -37,6 +39,8 @@
     --orz-pane-line: 0 0;
     --orz-pane-line-at: 0 0;
     --orz-pane-line-ink: var(--orz-color-hairline);
+    --orz-pane-rule-block: 0;
+    --orz-pane-rule-inline: 0;
     --orz-pane-start: left;
     --orz-pane-end: right;
     background-image: linear-gradient(
@@ -46,6 +50,11 @@
     background-position: var(--orz-pane-line-at);
     background-size: var(--orz-pane-line);
     @apply bg-no-repeat;
+    @media (forced-colors: active) {
+      border-style: solid;
+      border-block-width: var(--orz-pane-rule-block);
+      border-inline-width: var(--orz-pane-rule-inline);
+    }
   }
   .orz-pane:dir(rtl) {
     --orz-pane-start: right;
@@ -58,18 +67,26 @@
   .orz-pane--edge-top {
     --orz-pane-line: calc(100% - 18px) 1px;
     --orz-pane-line-at: center top;
+    --orz-pane-rule-block: 1px 0;
+    --orz-pane-rule-inline: 0;
   }
   .orz-pane--edge-bottom {
     --orz-pane-line: calc(100% - 18px) 1px;
     --orz-pane-line-at: center bottom;
+    --orz-pane-rule-block: 0 1px;
+    --orz-pane-rule-inline: 0;
   }
   .orz-pane--edge-start {
     --orz-pane-line: 1px calc(100% - 18px);
     --orz-pane-line-at: var(--orz-pane-start) center;
+    --orz-pane-rule-block: 0;
+    --orz-pane-rule-inline: 1px 0;
   }
   .orz-pane--edge-end {
     --orz-pane-line: 1px calc(100% - 18px);
     --orz-pane-line-at: var(--orz-pane-end) center;
+    --orz-pane-rule-block: 0;
+    --orz-pane-rule-inline: 0 1px;
   }
   .orz-pane--variant-sidebar:is(.orz-pane--edge-start, .orz-pane--edge-end) {
     --orz-pane-line-ink: transparent;
@@ -80,21 +97,31 @@
     .orz-pane--edge-sm-top {
       --orz-pane-line: calc(100% - 18px) 1px;
       --orz-pane-line-at: center top;
+      --orz-pane-rule-block: 1px 0;
+      --orz-pane-rule-inline: 0;
     }
     .orz-pane--edge-sm-bottom {
       --orz-pane-line: calc(100% - 18px) 1px;
       --orz-pane-line-at: center bottom;
+      --orz-pane-rule-block: 0 1px;
+      --orz-pane-rule-inline: 0;
     }
     .orz-pane--edge-sm-start {
       --orz-pane-line: 1px calc(100% - 18px);
       --orz-pane-line-at: var(--orz-pane-start) center;
+      --orz-pane-rule-block: 0;
+      --orz-pane-rule-inline: 1px 0;
     }
     .orz-pane--edge-sm-end {
       --orz-pane-line: 1px calc(100% - 18px);
       --orz-pane-line-at: var(--orz-pane-end) center;
+      --orz-pane-rule-block: 0;
+      --orz-pane-rule-inline: 0 1px;
     }
     .orz-pane--edge-sm-none {
       --orz-pane-line: 0 0;
+      --orz-pane-rule-block: 0;
+      --orz-pane-rule-inline: 0;
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-sm-start,
@@ -117,21 +144,31 @@
     .orz-pane--edge-md-top {
       --orz-pane-line: calc(100% - 18px) 1px;
       --orz-pane-line-at: center top;
+      --orz-pane-rule-block: 1px 0;
+      --orz-pane-rule-inline: 0;
     }
     .orz-pane--edge-md-bottom {
       --orz-pane-line: calc(100% - 18px) 1px;
       --orz-pane-line-at: center bottom;
+      --orz-pane-rule-block: 0 1px;
+      --orz-pane-rule-inline: 0;
     }
     .orz-pane--edge-md-start {
       --orz-pane-line: 1px calc(100% - 18px);
       --orz-pane-line-at: var(--orz-pane-start) center;
+      --orz-pane-rule-block: 0;
+      --orz-pane-rule-inline: 1px 0;
     }
     .orz-pane--edge-md-end {
       --orz-pane-line: 1px calc(100% - 18px);
       --orz-pane-line-at: var(--orz-pane-end) center;
+      --orz-pane-rule-block: 0;
+      --orz-pane-rule-inline: 0 1px;
     }
     .orz-pane--edge-md-none {
       --orz-pane-line: 0 0;
+      --orz-pane-rule-block: 0;
+      --orz-pane-rule-inline: 0;
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-md-start,
@@ -154,21 +191,31 @@
     .orz-pane--edge-lg-top {
       --orz-pane-line: calc(100% - 18px) 1px;
       --orz-pane-line-at: center top;
+      --orz-pane-rule-block: 1px 0;
+      --orz-pane-rule-inline: 0;
     }
     .orz-pane--edge-lg-bottom {
       --orz-pane-line: calc(100% - 18px) 1px;
       --orz-pane-line-at: center bottom;
+      --orz-pane-rule-block: 0 1px;
+      --orz-pane-rule-inline: 0;
     }
     .orz-pane--edge-lg-start {
       --orz-pane-line: 1px calc(100% - 18px);
       --orz-pane-line-at: var(--orz-pane-start) center;
+      --orz-pane-rule-block: 0;
+      --orz-pane-rule-inline: 1px 0;
     }
     .orz-pane--edge-lg-end {
       --orz-pane-line: 1px calc(100% - 18px);
       --orz-pane-line-at: var(--orz-pane-end) center;
+      --orz-pane-rule-block: 0;
+      --orz-pane-rule-inline: 0 1px;
     }
     .orz-pane--edge-lg-none {
       --orz-pane-line: 0 0;
+      --orz-pane-rule-block: 0;
+      --orz-pane-rule-inline: 0;
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-lg-start,
@@ -191,21 +238,31 @@
     .orz-pane--edge-xl-top {
       --orz-pane-line: calc(100% - 18px) 1px;
       --orz-pane-line-at: center top;
+      --orz-pane-rule-block: 1px 0;
+      --orz-pane-rule-inline: 0;
     }
     .orz-pane--edge-xl-bottom {
       --orz-pane-line: calc(100% - 18px) 1px;
       --orz-pane-line-at: center bottom;
+      --orz-pane-rule-block: 0 1px;
+      --orz-pane-rule-inline: 0;
     }
     .orz-pane--edge-xl-start {
       --orz-pane-line: 1px calc(100% - 18px);
       --orz-pane-line-at: var(--orz-pane-start) center;
+      --orz-pane-rule-block: 0;
+      --orz-pane-rule-inline: 1px 0;
     }
     .orz-pane--edge-xl-end {
       --orz-pane-line: 1px calc(100% - 18px);
       --orz-pane-line-at: var(--orz-pane-end) center;
+      --orz-pane-rule-block: 0;
+      --orz-pane-rule-inline: 0 1px;
     }
     .orz-pane--edge-xl-none {
       --orz-pane-line: 0 0;
+      --orz-pane-rule-block: 0;
+      --orz-pane-rule-inline: 0;
     }
     .orz-pane--variant-sidebar:is(
         .orz-pane--edge-xl-start,

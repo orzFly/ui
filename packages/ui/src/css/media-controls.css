@@ -42,7 +42,7 @@
     @apply mx-1 flex items-center;
   }
   .orz-media-buffered {
-    @apply bg-primary/25;
+    @apply bg-primary/25 forced-colors:bg-[GrayText];
   }
   .orz-media-marker {
     @apply rounded-[min(var(--orz-radius-chip),1px)] bg-[color-mix(in_oklab,var(--orz-foreground)_62%,var(--orz-color-groove))] outline-none hover:bg-foreground focus-visible:focus-ring disabled:opacity-50 forced-colors:bg-[CanvasText];

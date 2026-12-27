@@ -11,7 +11,15 @@ const LOOKS = compiledParts();
 
 const EDGED: [look: string, parts: string[]][] = [
   ["ansi-view", ["ansi-search"]],
-  ["avatar", ["avatar--shape-circle", "avatar--shape-square"]],
+  [
+    "avatar",
+    [
+      "avatar--shape-circle",
+      "avatar--shape-square",
+      "avatar-badge",
+      "avatar-group-count",
+    ],
+  ],
   ["badge", ["badge"]],
   ["button", ["button"]],
   ["checkbox", ["checkbox", "checkbox-mark"]],
@@ -61,6 +69,7 @@ const EDGED: [look: string, parts: string[]][] = [
   ],
   ["toggle", ["toggle"]],
   ["tooltip", ["tooltip-content"]],
+  ["tree", ["tree-drag-image"]],
 ];
 
 describe("in a contrast theme", () => {
@@ -104,6 +113,17 @@ describe("in a contrast theme", () => {
     ["slider", "slider-range", "highlight"],
     ["meter", "meter-fill", "highlight"],
     ["media-controls", "media-marker", "canvastext"],
+    ["media-controls", "media-buffered", "graytext"],
+    // Lines and dots that are nothing but their fill.
+    ["avatar", "avatar--shape-hexagon", "canvastext"],
+    ["badge", "badge--variant-dot", "canvastext"],
+    ["board", "board-column-title", "canvastext"],
+    ["code-block", "code-block-wrap-marker", "graytext"],
+    ["file-tree", "file-tree-status-dot", "canvastext"],
+    ["separator", "separator", "canvastext"],
+    ["separator", "separator-line", "canvastext"],
+    ["toolbar", "toolbar-active-mark", "canvastext"],
+    ["tree", "tree-guide", "canvastext"],
     // Its letters are set in the ink of marked text there, whatever their look says.
     ["matched-text", "matched-text-mark", "mark"],
     ["media-compare", "compare-label-changed", "mark"],
@@ -111,13 +131,100 @@ describe("in a contrast theme", () => {
     ["ansi-view", "ansi-view-run", "mark"],
   ])("%s fills %s in a colour of the theme's", (look, part, colour) => {
     expect(
+      [`${look}.css`, `${look}.base.css`]
+        .flatMap((file) => rulesOf(LOOKS.get(file) ?? ""))
+        .some(
+          ({ conditions, declarations, selector }) =>
+            conditions.some((each) => each.includes("forced-colors: active")) &&
+            declarations["background-color"]?.toLowerCase() === colour &&
+            new RegExp(`\\.orz-${part}(?![\\w-])`).test(selector),
+        ),
+    ).toBe(true);
+  });
+
+  // As a border takes room between a row's neighbours, and round a word.
+  it.each([
+    [
+      "code-editor",
+      ".orz-code-editor .cm-editor:not(.cm-focused) .cm-selectionBackground",
+    ],
+    ["reorder", ".orz-reorder-item[data-lifted]"],
+    ["staged-token", ".orz-staged-token[data-selected]"],
+    ["staged-token", ".orz-staged-token-space[data-selected]"],
+  ])("%s outlines %s in the colour of what is selected", (look, part) => {
+    expect(
       rulesOf(LOOKS.get(`${look}.css`) ?? "").some(
         ({ conditions, declarations, selector }) =>
           conditions.some((each) => each.includes("forced-colors: active")) &&
-          declarations["background-color"]?.toLowerCase() === colour &&
-          new RegExp(`\\.orz-${part}(?![\\w-])`).test(selector),
+          declarations.outline?.toLowerCase() === "2px solid highlight" &&
+          selector.split(/,\s*/).some((each) => each.startsWith(part)),
       ),
     ).toBe(true);
+  });
+
+  // A pane's edge is a gradient or the change of floor, neither of which is drawn there.
+  it.each([
+    ["top", "1px 0", "0"],
+    ["bottom", "0 1px", "0"],
+    ["start", "0", "1px 0"],
+    ["end", "0", "0 1px"],
+    ["none", "0", "0"],
+  ])("a pane's %s edge is a border", (edge, block, inline) => {
+    const rules = rulesOf(LOOKS.get("pane.css") ?? "");
+    const forced = rules.find(
+      ({ conditions, selector }) =>
+        selector === ".orz-pane" &&
+        conditions.some((each) => each.includes("forced-colors: active")),
+    )?.declarations;
+    expect(forced).toMatchObject({
+      "border-style": "solid",
+      "border-block-width": "var(--orz-pane-rule-block)",
+      "border-inline-width": "var(--orz-pane-rule-inline)",
+    });
+    const steps = rules.filter(({ selector }) =>
+      new RegExp(`^\\.orz-pane--edge-(?:(?:sm|md|lg|xl)-)?${edge}$`).test(
+        selector,
+      ),
+    );
+    // Below every breakpoint and from each one up; with no edge to begin with, a pane has no class.
+    expect(steps).toHaveLength(edge === "none" ? 4 : 5);
+    for (const { declarations } of steps)
+      expect(declarations).toMatchObject({
+        "--orz-pane-rule-block": block,
+        "--orz-pane-rule-inline": inline,
+      });
+  });
+
+  // The hex caret is a shadow, which a box that keeps its own colours may still draw.
+  it.each([
+    [".orz-hex-cell-content:after", "var(--orz-cell-caret, none)"],
+    [
+      '.orz-hex:focus [data-caret="0"] .orz-hex-nibble:first-child:after',
+      "inset 0 -2px 0 var(--orz-cell-edge)",
+    ],
+  ])("the hex caret is drawn on %s", (subject, shadow) => {
+    const forced = rulesOf(LOOKS.get("hex.css") ?? "")
+      .filter(({ conditions }) =>
+        conditions.some((each) => each.includes("forced-colors: active")),
+      )
+      .map(({ selector, declarations }) => ({
+        subjects: selector
+          .replaceAll("::", ":")
+          .replaceAll("'", '"')
+          .split(/,\s*/),
+        declarations,
+      }));
+    expect(
+      forced.find(
+        ({ subjects, declarations }) =>
+          subjects.includes(subject) && "box-shadow" in declarations,
+      )?.declarations["box-shadow"],
+    ).toBe(shadow);
+    expect(
+      forced
+        .filter(({ declarations }) => "forced-color-adjust" in declarations)
+        .flatMap(({ subjects }) => subjects),
+    ).toEqual([".orz-hex-cell-content:after", ".orz-hex-nibble:after"]);
   });
 
   // A colour that is the content is left as it is: a swatch, the picker's area and bars.
@@ -129,6 +236,8 @@ describe("in a contrast theme", () => {
     ["chart", "chart-legend-mark"],
     ["chart", "chart-line"],
     ["media-compare", "compare-tick"],
+    // Light in a dark ring, over whatever the picture holds.
+    ["media-compare", "compare-crosshair"],
     ["sparkline", "sparkline-bar"],
     ["color-picker", "color-picker-area"],
     ["color-picker", "color-picker-slider"],

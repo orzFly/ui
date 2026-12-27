@@ -206,7 +206,7 @@
   }
 
   .orz-tree-guide {
-    @apply w-px bg-hairline;
+    @apply w-px bg-hairline forced-colors:bg-[CanvasText];
   }
 
   .orz-tree-toggle {
@@ -329,7 +329,7 @@
   }
 
   .orz-tree-drag-image {
-    @apply flex rounded-control bg-popover py-1 pr-0.5 pl-2.5 text-ui text-popover-foreground shadow-overlay;
+    @apply contrast-edge flex rounded-control bg-popover py-1 pr-0.5 pl-2.5 text-ui text-popover-foreground shadow-overlay;
   }
   .orz-tree-drag-image[data-several] {
     @apply flex-col;

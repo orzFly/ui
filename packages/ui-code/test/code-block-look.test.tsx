@@ -3,6 +3,8 @@ import { WRAP_MARKER } from "@orz/ui/lib/wrap-hang";
 import { cls as dialogClass } from "@orz/ui/names";
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { rulesOf } from "../../ui/test/cascade.ts";
+import { compiledParts } from "../../ui/test/compiled-selectors.ts";
 import {
   compiledFile,
   type PartQuery,
@@ -13,6 +15,7 @@ import {
   CodeDiffBlock,
   PlainCodeFallback,
 } from "../src/code-block.tsx";
+import { PIERRE_DIFF_CSS } from "../src/diff-css.ts";
 import { TooManyChanges } from "../src/diff-stand-in.tsx";
 import { partClass, readPart } from "../src/names.ts";
 
@@ -256,6 +259,43 @@ describe("the mark of a wrapped line", () => {
       plain(WRAP_MARKER.maskImage),
     );
     expect(marker.style.maskImage).toBe("");
+    // Nor its colour: a style on the element would beat the one it takes in a contrast theme.
+    expect(partCascaded(marker, "background-color")).toBe(
+      WRAP_MARKER.backgroundColor,
+    );
+    expect(marker.style.backgroundColor).toBe("");
+  });
+});
+
+// Every fill goes there, and with it all that tells an added line from a deleted one.
+describe("a changed line in a contrast theme", () => {
+  const FORCED = "forced-colors: active";
+
+  it("has a bar that is whole where it was added and dotted where it was deleted", () => {
+    const forced = rulesOf(PIERRE_DIFF_CSS).filter(({ conditions }) =>
+      conditions.some((each) => each.includes(FORCED)),
+    );
+    const bar = (type: string) =>
+      forced.find(
+        ({ selector }) =>
+          selector === `[data-column-number][data-line-type=${type}]::before`,
+      )?.declarations;
+    expect(bar("change-addition")).toEqual({ background: "CanvasText" });
+    expect(bar("change-deletion")).toEqual({
+      background: "none",
+      "border-left": "4px dotted CanvasText",
+    });
+  });
+
+  it("is told apart in what stands in for it as well", () => {
+    const dotted = rulesOf(compiledParts().get("code-block.css") ?? "").filter(
+      ({ conditions, declarations }) =>
+        conditions.some((each) => each.includes(FORCED)) &&
+        declarations["border-left-style"] === "dotted",
+    );
+    expect(dotted.map(({ selector }) => selector)).toEqual([
+      ".orz-code-block-diff-number--kind-deletion",
+    ]);
   });
 });
 
