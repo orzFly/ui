@@ -15,7 +15,8 @@
    toggle does, which lies under all of it, its chevron over the files' icons, and its focus ring goes round the
    header above the bar, which would cover it (`::after`). Open, the card's corner is the groove's, a lip
    more than a block's, so the header's is a block's, as the first row's is; a frame's fold, on the same
-   floor, takes it too.
+   floor, takes it too. The bar clips at its right end, where its last command stands: it takes the room
+   for that command's focus ring out of the header's own, and nothing in it moves.
 
    A document it stands in gives a list its markers, its indent and its margins, and a link its
    underline, so the rows and the links say they have none.
@@ -213,7 +214,7 @@
     @apply focus-ring-inset;
   }
   .orz-toolbar.orz-attachment-list-card-bar {
-    @apply p-0;
+    @apply -me-(--orz-ring-room) p-0 pe-(--orz-ring-room) [--orz-ring-room:calc(var(--orz-focus-offset)+var(--orz-focus-width))];
   }
 
   .orz-selection-bar.orz-attachment-list-bar {

@@ -914,6 +914,36 @@ describe("an attachment list drawn as a card", () => {
     }
   });
 
+  // The bar clips what reaches past its end, where its last command stands (UI-626).
+  it.each([
+    ["a pointer", false],
+    ["touch", true],
+  ])(
+    "keeps room for the focus ring of its last command, under %s",
+    (_, touch) => {
+      const tokens: Record<string, string> = {
+        "--orz-focus-width": "2px",
+        "--orz-focus-offset": "2px",
+      };
+      const { container } = drawCard({
+        listActions: () => <ToolbarButton>Archive</ToolbarButton>,
+      });
+      const bar = container.querySelector("[data-slot=toolbar]") as Element;
+      const length = (el: Element, property: string) =>
+        px(
+          partCascaded(el, property, { touch, focusVisible: true }) ?? "none",
+          (name) => partCascaded(el, name, { touch }) ?? tokens[name],
+        );
+      const command = screen.getByRole("button", { name: "Archive" });
+      const ring =
+        length(command, "outline-width") + length(command, "outline-offset");
+      expect(ring).toBe(4);
+      expect(length(bar, "padding-right")).toBeGreaterThanOrEqual(ring);
+      // Out of the header's own room, so the command stays where it is.
+      expect(length(bar, "margin-right")).toBe(-length(bar, "padding-right"));
+    },
+  );
+
   it("lights and rings its whole header as its toggle does", () => {
     const { container } = drawCard({});
     const lid = container.querySelector("[data-slot=card-header]") as Element;
