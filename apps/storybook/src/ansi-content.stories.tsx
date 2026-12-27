@@ -10,7 +10,7 @@ import {
 import { attachmentCard } from "@orz/ui-content/attachment";
 import { Markdown } from "@orz/ui-markdown";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor } from "storybook/test";
+import { expect, fireEvent, waitFor } from "storybook/test";
 import {
   withPaneHeight,
   withRenderers,
@@ -207,12 +207,20 @@ export const LogFileCardLong: Story = {
   decorators: LogFileCard.decorators,
   parameters: LogFileCard.parameters,
   play: async ({ canvas, canvasElement, userEvent }) => {
-    // A bar short of room has folded the field into its icon.
-    const icon = canvas.queryByRole("button", { name: "Search log" });
-    if (icon) await userEvent.click(icon);
-    await userEvent.type(
-      await canvas.findByRole("searchbox", { name: "Search log" }),
-      "failed",
+    // The log and its bar come after the story does, and a bar short of room folds the empty field
+    // into its icon as it measures itself, and the focus goes with it. So the field is opened,
+    // focused and typed in until it holds the word: once it holds anything it folds no more.
+    await waitFor(
+      async () => {
+        const icon = canvas.queryByRole("button", { name: "Search log" });
+        if (icon) fireEvent.click(icon);
+        const field = canvas.getByRole("searchbox", { name: "Search log" });
+        if (!icon) field.focus();
+        expect(field).toHaveFocus();
+        await userEvent.keyboard("failed");
+        expect(field).toHaveValue("failed");
+      },
+      { timeout: 20_000 },
     );
     await waitFor(() => {
       const match = canvasElement
