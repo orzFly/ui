@@ -21,6 +21,7 @@ function List({ items }: { items: string[] }) {
 
 const meta = {
   title: "ui/Hooks/useOverlayScrollbars",
+  parameters: { guidelines: "/guidelines/platforms/desktop-and-pointer/" },
 } satisfies Meta;
 
 export default meta;

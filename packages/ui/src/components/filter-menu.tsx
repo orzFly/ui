@@ -27,6 +27,7 @@ import {
   useState,
 } from "react";
 import { usePointerHold } from "../hooks/use-pointer-hold.ts";
+import { finePointer } from "../lib/fine-pointer.ts";
 import { isModifiedClick } from "../lib/link.ts";
 import {
   documentOf,
@@ -37,11 +38,7 @@ import {
 import { PortalContainerContext } from "../lib/portal-container.ts";
 import { cls, partClass, slotOf } from "../names/index.ts";
 import { CheckboxMark } from "./checkbox/mark.tsx";
-import {
-  FilterBox,
-  finePointer,
-  isComposing,
-} from "./dropdown-menu/filter-box.tsx";
+import { FilterBox, isComposing } from "./dropdown-menu/filter-box.tsx";
 import { FilterStatus, resultCount } from "./dropdown-menu/filter-status.tsx";
 import { DropdownMenuItem } from "./dropdown-menu.tsx";
 import { useHeldSkin } from "./filter-menu/hold-skin.ts";

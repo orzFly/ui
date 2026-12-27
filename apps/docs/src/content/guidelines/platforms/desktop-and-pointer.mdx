@@ -12,11 +12,13 @@ export const meta = {
     "ui/Primitives/Select",
     "ui/Primitives/Switch",
     "ui/Primitives/RadioGroup",
+    "ui/Primitives/PageScrollbar",
     "ui/Primitives/Toaster",
     "ui/Reorder",
     "ui/Hooks/useSlashShortcut",
     "ui/Hooks/usePointerHold",
     "ui/Hooks/useMediaQuery",
+    "ui/Hooks/useOverlayScrollbars",
     "ui-codemirror/EditorShortcutsHelp",
   ],
 };
@@ -176,6 +178,20 @@ fine and keeps the desktop sizes, which is what the person using it is doing.
   [Reordering](/guidelines/patterns/reordering/).
 - A right-click menu, where an app has one, repeats the `⋯` menu; it adds no action of its own.
   Right-click does not exist on a phone and is not discoverable on a desk.
+
+## Scroll bars
+
+The browser's own bars, which `tailwind.css` thins and colours, are right for most pages: they say at
+a glance that there is more, and how much. In an app that is a frame of panes, a bar in each is a rule
+between things that need none. There a thin one that comes up when it is wanted takes their place.
+
+- `useOverlayScrollbars` draws it for a list or a pane that scrolls by itself, `PageScrollbar` for the
+  window. An app that has one has the other: the browser's bar beside a thin one reads as two apps.
+- Give `PageScrollbar` the column the window scrolls as its `area`, so that a pointer over the sidebar
+  brings up the sidebar's bar and not the window's. Start it below a sticky header, by `top`, as what
+  it scrolls does.
+- It is for a pointer to drag. The keys and the wheel scroll the page as they always do, and where a
+  finger is the pointer it leaves the system's bar alone.
 
 ## On each platform
 

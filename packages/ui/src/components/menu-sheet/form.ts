@@ -6,8 +6,8 @@ import {
   useRef,
 } from "react";
 import { MD_UP } from "../../hooks/use-media-query.ts";
+import { finePointer } from "../../lib/fine-pointer.ts";
 import { windowOf } from "../../lib/other-window.ts";
-import { finePointer } from "../dropdown-menu/filter-box.tsx";
 import { inHandoff } from "./handoff.ts";
 
 /**

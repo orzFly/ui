@@ -131,6 +131,17 @@
   }
 }
 
+/* The window's own bar, out of the way of PageScrollbar's, which writes the attribute on the root while
+   it draws one (lib/page-scrollbar.ts); a page rendered on a server may come with it. Not where a
+   finger is the primary pointer: there the system's stays, and PageScrollbar draws none. */
+@layer base {
+  @media not (pointer: coarse) {
+    :root[data-orz-page-scrollbar] {
+      scrollbar-width: none;
+    }
+  }
+}
+
 /* revealBlock's landing highlight (T-38): a short flash that fades out. */
 @layer components {
   .anchor-flash {

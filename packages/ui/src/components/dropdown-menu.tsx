@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
+import { finePointer } from "../lib/fine-pointer.ts";
 import { type MenuReturn, rememberMenu } from "../lib/focus-return.ts";
 import { isModifiedClick } from "../lib/link.ts";
 import {
@@ -35,11 +36,7 @@ import {
   useBlurElsewhere,
   usePressOutsideElsewhere,
 } from "./dropdown-menu/elsewhere.ts";
-import {
-  FilterBox,
-  finePointer,
-  isComposing,
-} from "./dropdown-menu/filter-box.tsx";
+import { FilterBox, isComposing } from "./dropdown-menu/filter-box.tsx";
 import { FilterStatus, resultCount } from "./dropdown-menu/filter-status.tsx";
 import { useFromKeyboard } from "./dropdown-menu/from-keyboard.ts";
 import { ChoiceMark, MARK_ROOM, MarkPlace } from "./dropdown-menu/mark.tsx";

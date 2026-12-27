@@ -1,0 +1,73 @@
+/* What the page's own bar keeps with its look turned off: where it stands, its measures, and when it is
+   there at all. It is fixed to the window's edge at full height, under what floats (50) and over a
+   page's sticky parts, and the caller moves its ends and its layer.
+
+   Its box is what the pointer can press, so its padding is here and not in the look: the thumb is 6px
+   wide, in from the window's edge by `gap` (`--orz-page-scrollbar-gap`), and that strip is the bar's,
+   as a pointer thrown at the edge finds the browser's own. The thumb takes a press in it too.
+
+   How long the thumb is and how far along is written on it as the page scrolls (lib/page-scrollbar.ts).
+   The bar is `contain: strict`, so what is written there lays out and paints nothing else.
+
+   Right to left, WebKit puts a window's bar on the left; Chromium and Firefox go by the language of the
+   browser, not the page, and leave it on the right. `-webkit-hyphens` is WebKit's alone.
+
+   It takes no pointer of its own: where a scroll lock takes the page off the pointer, it goes with it.
+   It is out of sight, and out of the pointer's way, until it is `data-shown`, and put away on paper and
+   where a finger is the pointer. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+@reference "./shared/put-away.css";
+
+@layer orz.base {
+  .orz-page-scrollbar {
+    --orz-page-scrollbar-gap: 1px;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    box-sizing: content-box;
+    width: 6px;
+    padding: 2px var(--orz-page-scrollbar-gap) 2px 1px;
+    contain: strict;
+    touch-action: none;
+    user-select: none;
+  }
+  .orz-page-scrollbar:not([data-shown]) {
+    visibility: hidden;
+  }
+
+  .orz-page-scrollbar-thumb {
+    position: relative;
+    height: 100%;
+    min-height: 24px;
+  }
+  .orz-page-scrollbar-thumb::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--orz-page-scrollbar-gap) * -1) 0 -1px;
+  }
+
+  @supports (-webkit-hyphens: none) {
+    .orz-page-scrollbar:dir(rtl) {
+      right: auto;
+      left: 0;
+      padding-right: 1px;
+      padding-left: var(--orz-page-scrollbar-gap);
+    }
+    .orz-page-scrollbar:dir(rtl) .orz-page-scrollbar-thumb::before {
+      inset: 0 -1px 0 calc(var(--orz-page-scrollbar-gap) * -1);
+    }
+  }
+
+  .orz-page-scrollbar {
+    @variant touch {
+      @apply put-away;
+    }
+    @media print {
+      @apply put-away;
+    }
+  }
+}

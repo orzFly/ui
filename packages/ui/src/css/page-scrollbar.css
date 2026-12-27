@@ -1,0 +1,51 @@
+/* The look of the page's own bar: the thumb `useOverlayScrollbars` draws, on no track, in the colours,
+   the round ends and the fade of its theme (tailwind.css's `os-theme-orz`, which
+   test/page-scrollbar-look.test.ts holds this to). A contrast theme paints a fill the page's own
+   colour, so there it takes the theme's. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-page-scrollbar {
+    transition:
+      opacity 150ms,
+      visibility 150ms;
+  }
+  .orz-page-scrollbar:not([data-shown]) {
+    opacity: 0;
+  }
+
+  .orz-page-scrollbar-thumb {
+    border-radius: 6px;
+    background-color: color-mix(
+      in oklab,
+      var(--orz-foreground) 20%,
+      transparent
+    );
+    transition: background-color 150ms;
+    @media (forced-colors: active) {
+      background-color: CanvasText;
+    }
+  }
+  .orz-page-scrollbar-thumb:hover {
+    background-color: color-mix(
+      in oklab,
+      var(--orz-foreground) 32%,
+      transparent
+    );
+    @media (forced-colors: active) {
+      background-color: Highlight;
+    }
+  }
+  .orz-page-scrollbar[data-held] .orz-page-scrollbar-thumb {
+    background-color: color-mix(
+      in oklab,
+      var(--orz-foreground) 45%,
+      transparent
+    );
+    @media (forced-colors: active) {
+      background-color: Highlight;
+    }
+  }
+}

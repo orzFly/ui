@@ -1026,6 +1026,30 @@
       "@orz/source": "./src/css/number-input.base.css",
       "default": "./dist/css/number-input.base.css"
     },
+    "#look/page-scrollbar.css": {
+      "orz-unstyled-page-scrollbar": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/page-scrollbar.css",
+      "default": "./dist/css/page-scrollbar.css"
+    },
+    "#base/page-scrollbar.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/page-scrollbar.base.css",
+      "default": "./dist/css/page-scrollbar.base.css"
+    },
     "#look/pane.css": {
       "orz-unstyled-pane": {
         "@orz/source": "./src/look/off.ts",
