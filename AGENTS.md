@@ -373,14 +373,17 @@ In `@orz/ui`, and in every package but for the above:
   `--orz-color-raised` and its hover, a step over the float, or a button on it would look sunk, and
   `--orz-color-current`, the same step for the block that marks the current tab, place or segment. Such
   a block is filled by `block-ground` (`src/css/shared/block.css`), never `bg-card`.
-- The content of a modal overlay calls `usePageHold` (`src/lib/page-hold.ts`). Radix takes the page off
-  the pointer by a property on `<body>` that every element inherits, which restyled the whole page at
-  each opening and each closing; the hook has a scrim, or a cover on the root, take the pointer
-  instead. What was on the page as an overlay opened is under it (`src/lib/under-overlays.ts`), and is
-  kept from the pointer though it sets `pointer-events: auto` for itself, in another window and on
-  someone else's page too; a toast, and what came later, keep theirs. For the same reason nothing the library writes on `<html>` or `<body>` as something opens is
-  inherited, and `<html>` neither gains nor loses a pseudo-element then, which Firefox lays the page
-  out afresh for.
+- The content of a modal overlay calls `usePageHold` (`src/lib/page-hold.ts`). Radix takes the page
+  off the pointer by a property on `<body>` that every element inherits, which restyled the whole
+  page at each opening and each closing; the hook has a scrim, or a cover on the root, take the
+  pointer instead. What was on the page as an overlay opened is under it
+  (`src/lib/under-overlays.ts`), and is kept from the pointer though it sets `pointer-events: auto`
+  for itself, in another window and on someone else's page too; a toast, and what came later, keep
+  theirs. An overlay in a theme root of its own is held the same way, as long as no style of the
+  root's container at the end of `<body>` stacks what it holds by itself (`isOnPage`). For the same
+  reason nothing the library writes on `<html>` or `<body>` as something opens is inherited, and
+  `<html>` neither gains nor loses a pseudo-element then, which Firefox lays the page out afresh
+  for.
 - An overlay's surface, or the row of buttons at the foot of one that runs the window's height, calls
   `useKeepClear` (`src/lib/toast-clearance.ts`), and the Toaster stands its toasts over it. The overlay
   never moves for a toast: a row would slip from under the finger.

@@ -18,9 +18,13 @@ import { isOverlaid, isUnder, openOver } from "./under-overlays.ts";
  * which none on `<body>` never reached: the cover lets the pointer to a toast and to what opened over
  * the overlay, and to nothing else (`under-overlays.ts`).
  *
+ * An overlay in a container at the end of `<body>`, as a theme root of its own gives those opened in
+ * it, stands over the cover as one in `<body>` does, unless something the app wrote for the container
+ * stacks it by itself: the cover would lie over the overlay then (UI-659).
+ *
  * The rules are the page's, in tailwind.css. On someone else's page they are not there, nor the
- * variable that says they are, and `<body>` is held as Radix holds it, as it is for an overlay in a
- * container of its own or in another window. Those parts alone are found there as well.
+ * variable that says they are, and `<body>` is held as Radix holds it, as it is for an overlay deeper
+ * in the page or in another window. Those parts alone are found there as well.
  */
 const HELD = "data-orz-held";
 /**
@@ -477,9 +481,45 @@ function holdPage(): () => void {
   };
 }
 
-/** Whether the page has the rules this counts on. */
-const hasRules = () =>
+/** Whether the page has the rules this counts on, and so is one of the app's own. */
+export const hasRules = () =>
   getComputedStyle(root()).getPropertyValue(RULES).trim() !== "";
+
+/** What makes an element stack what it holds by itself, and its value where it does not. */
+const FLAT: Record<string, string> = {
+  position: "static",
+  "z-index": "auto",
+  opacity: "1",
+  transform: "none",
+  translate: "none",
+  rotate: "none",
+  scale: "none",
+  perspective: "none",
+  filter: "none",
+  "backdrop-filter": "none",
+  "clip-path": "none",
+  "mask-image": "none",
+  "mask-border-source": "none",
+  "mix-blend-mode": "normal",
+  isolation: "auto",
+  contain: "none",
+  "container-type": "normal",
+  "will-change": "auto",
+  "view-transition-name": "none",
+};
+
+/** Whether an overlay portalled into `container` is stacked with the page itself, over the cover. */
+function isOnPage(container: Element | DocumentFragment): boolean {
+  const { body } = document;
+  if (container === body) return true;
+  if (!isElement(container) || container.parentElement !== body) return false;
+  const style = getComputedStyle(container);
+  return Object.entries(FLAT).every(([name, value]) => {
+    const set = style.getPropertyValue(name);
+    // One this browser does not know stacks nothing in it.
+    return set === "" || set === value;
+  });
+}
 
 /** Puts the cover up, unless the app draws something of its own there, and says whether it is. */
 function putUp(): boolean {
@@ -489,6 +529,10 @@ function putUp(): boolean {
   root().setAttribute(COVER, "");
   return true;
 }
+
+/** Whether it may be on the page, without a look at its style: every menu asks as it comes. */
+const isAtEnd = (container: Element | DocumentFragment) =>
+  container === document.body || container.parentNode === document.body;
 
 let toPutUp = false;
 /** The same, for every menu that comes to the page in this turn at once: it reads the page's style. */
@@ -535,12 +579,11 @@ export function usePageHold(
   useLayoutEffect(() => {
     const into = container ?? document.body;
     if (!open) {
-      if (into === document.body && scrim === null) putUpSoon();
+      if (scrim === null && isAtEnd(into)) putUpSoon();
       return;
     }
     under.current ??= holdUnder(into, already.current);
-    if (into !== document.body || page.current.length > 0 || !hasRules())
-      return;
+    if (page.current.length > 0 || !isOnPage(into) || !hasRules()) return;
     if (scrim === null) {
       if (!putUp()) return;
       page.current.push(coverPage());

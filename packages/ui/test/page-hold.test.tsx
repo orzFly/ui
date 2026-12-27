@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import postcss from "postcss";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -258,19 +264,72 @@ describe("what an app presses by script while an overlay is open", () => {
 });
 
 describe("the page under a menu", () => {
-  it.each(OVERLAYS.filter(({ name }) => name !== "Sheet"))(
-    "is held as Radix holds it for a $name in a container of its own, which the cover may stand over",
-    async ({ draw }) => {
-      const container = document.createElement("div");
-      document.body.append(container);
-      render(draw(container));
-      press(trigger());
-      await settle();
-      expect(onBody()).toBe("none");
+  let placed: HTMLElement | undefined;
+  /** Opens it in a container that `place` puts on the page. */
+  const openIn = async (
+    draw: Overlay["draw"],
+    place: (container: HTMLElement) => void,
+  ) => {
+    const container = document.createElement("div");
+    placed = container;
+    place(container);
+    render(
+      <PortalContainerContext.Provider value={container}>
+        {draw(container)}
+      </PortalContainerContext.Provider>,
+    );
+    press(trigger());
+    await settle();
+  };
+  const page = document.createElement("main");
+  afterEach(() => {
+    // Unmounted first: React takes the overlay out of its container itself.
+    cleanup();
+    placed?.remove();
+    page.remove();
+  });
+
+  // A theme root of its own gives its overlays one, on a page that is the app's all the same (UI-659).
+  it.each(OVERLAYS)(
+    "keeps the style it has for a $name in a container at the end of it",
+    async ({ covers, draw }) => {
+      await openIn(draw, (container) => document.body.append(container));
+      expect(onBody()).not.toBe("none");
+      expect(cover() === "on").toBe(covers);
+      await pressEscape();
+      expect(document.body.hasAttribute(HELD)).toBe(false);
       expect(cover()).not.toBe("on");
-      container.remove();
     },
   );
+
+  // The cover, as high as the overlays, would lie over what is stacked by itself lower down.
+  describe.each<[string, (container: HTMLElement) => void]>([
+    [
+      "deeper in the page",
+      (container) => {
+        document.body.append(page);
+        page.append(container);
+      },
+    ],
+    ...["isolation: isolate", "opacity: 0.9", "transform: scale(1)"].map(
+      (style): [string, (container: HTMLElement) => void] => [
+        `at the end of it, with \`${style}\``,
+        (container) => {
+          container.style.cssText = style;
+          document.body.append(container);
+        },
+      ],
+    ),
+  ])("in a container %s", (_, place) => {
+    it.each(OVERLAYS)(
+      "is held as Radix holds it for a $name",
+      async ({ draw }) => {
+        await openIn(draw, place);
+        expect(onBody()).toBe("none");
+        expect(cover()).not.toBe("on");
+      },
+    );
+  });
 
   it("is held as Radix holds it when the app stacks the menu lower than the cover", async () => {
     render(

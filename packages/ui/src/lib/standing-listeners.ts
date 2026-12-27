@@ -1,4 +1,5 @@
 import { useLayoutEffect } from "react";
+import { hasRules } from "./page-hold.ts";
 import { usePortalContainer } from "./portal-container.ts";
 
 /**
@@ -20,6 +21,13 @@ const KINDS: Record<string, AddEventListenerOptions> = {
 };
 
 const listening = new WeakSet<Document>();
+/** Asked once: it reads the page's style, and every tooltip there would ask it again. */
+const ours = new WeakMap<Document, boolean>();
+const isOurs = () => {
+  const known = ours.get(document) ?? hasRules();
+  ours.set(document, known);
+  return known;
+};
 const nothing = () => {};
 
 /**
@@ -37,14 +45,15 @@ const nothing = () => {};
  * finger's move, which a modal overlay holds the page still with, is another kind, and one standing
  * would make every scroll on the page wait for it: those still cost what they did.
  *
- * Someone else's page is left alone: an overlay there has a container of its own.
+ * Someone else's page is left alone: an overlay there has a container of its own, and the page none of
+ * our rules. The app's own page has them, and a theme root of its own in it is no other page (UI-659).
  */
 export function useStandingListeners(): void {
-  const own = usePortalContainer() !== undefined;
+  const contained = usePortalContainer() !== undefined;
   useLayoutEffect(() => {
-    if (own || listening.has(document)) return;
+    if (listening.has(document) || (contained && !isOurs())) return;
     listening.add(document);
     for (const [kind, options] of Object.entries(KINDS))
       document.addEventListener(kind, nothing, options);
-  }, [own]);
+  }, [contained]);
 }
