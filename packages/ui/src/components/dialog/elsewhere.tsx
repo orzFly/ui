@@ -1,6 +1,6 @@
 import type { Dialog } from "radix-ui";
 import type * as React from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { rememberOpener, returnToOpener } from "../../lib/focus-return.ts";
 import {
   focusFirst,
@@ -9,6 +9,7 @@ import {
   loopTab,
   releaseFocus,
 } from "../../lib/other-window.ts";
+import { usePressOutside } from "../menu-sheet/press-outside.ts";
 
 /**
  * What a dialog and a sheet do alike, in this window and, in place of Radix, in another window's
@@ -24,10 +25,23 @@ export interface DialogState {
   open: boolean;
   modal: boolean;
   setOpen: (open: boolean) => void;
+  trigger: React.RefObject<HTMLButtonElement | null>;
+}
+
+export function useDialogState(
+  open: boolean,
+  modal: boolean,
+  setOpen: (open: boolean) => void,
+): DialogState {
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  return useMemo(
+    () => ({ open, modal, setOpen, trigger }),
+    [open, modal, setOpen],
+  );
 }
 
 /**
- * The scrim of a dialog in another window's document (UI-232), in place of
+ * The scrim of a modal dialog in another window's document (UI-232), in place of
  * Radix's: its scroll lock holds this window's document, and it judges a
  * press outside by `instanceof Node` against this realm's `Node`, which no
  * node of another window is, so a press on it never closed the dialog.
@@ -112,6 +126,38 @@ export function OtherWindowScrim({
       }}
     />
   );
+}
+
+/**
+ * For the content of one that is not modal, which has no scrim: closes it on a press outside it in
+ * another window, `owner`. Returned are its handlers, around the caller's own.
+ */
+export function useOutside(
+  owner: Document | null,
+  state: DialogState | null,
+  content: React.RefObject<HTMLElement | null>,
+  own: Pick<
+    Content,
+    "onPointerDownCapture" | "onPointerDownOutside" | "onInteractOutside"
+  >,
+): typeof own {
+  const none = useRef<HTMLElement | null>(null);
+  const pressedInside = usePressOutside({
+    owner: state?.modal === false ? owner : null,
+    open: state?.open ?? false,
+    content,
+    trigger: state?.trigger ?? none,
+    onPointerDownOutside: own.onPointerDownOutside,
+    onInteractOutside: own.onInteractOutside,
+    close: () => state?.setOpen(false),
+  });
+  return {
+    ...own,
+    onPointerDownCapture: (event) => {
+      own.onPointerDownCapture?.(event);
+      pressedInside();
+    },
+  };
 }
 
 /**

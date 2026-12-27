@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { useOpenState } from "../lib/open-state.ts";
 import { otherDocument, useHeldStyle } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
@@ -19,6 +19,8 @@ import {
   type DialogState,
   focusHandlers,
   OtherWindowScrim,
+  useDialogState,
+  useOutside,
 } from "./dialog/elsewhere.tsx";
 import { useComposedRef } from "./overflow/util.ts";
 import {
@@ -133,10 +135,7 @@ function Dialog({
   // scrim (UI-232), which has to close in the same render as the content to
   // fade out with it.
   const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange);
-  const state = useMemo(
-    () => ({ open, modal, setOpen }),
-    [open, modal, setOpen],
-  );
+  const state = useDialogState(open, modal, setOpen);
   return (
     <DialogOpen.Provider value={state}>
       <DialogPrimitive.Root
@@ -151,10 +150,16 @@ function Dialog({
 }
 
 function DialogTrigger({
+  ref,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
+  const trigger = React.useContext(DialogOpen)?.trigger;
   return (
-    <DialogPrimitive.Trigger data-slot={slotOf("dialog-trigger")} {...props} />
+    <DialogPrimitive.Trigger
+      ref={useComposedRef(ref, trigger)}
+      data-slot={slotOf("dialog-trigger")}
+      {...props}
+    />
   );
 }
 
@@ -205,6 +210,7 @@ function DialogContent({
   onKeyDown,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onPointerDownCapture,
   onPointerDownOutside,
   onInteractOutside,
   container,
@@ -234,9 +240,14 @@ function DialogContent({
     container ?? fallback,
     content,
   );
+  const outside = useOutside(owner, state, content, {
+    onPointerDownCapture,
+    onPointerDownOutside,
+    onInteractOutside,
+  });
   return (
     <DialogPortal container={container}>
-      {owner !== null && state !== null ? (
+      {owner !== null && state?.modal ? (
         <OtherWindowScrim
           data-slot={slotOf("dialog-overlay")}
           className={partClass("dialog-overlay")}
@@ -284,8 +295,7 @@ function DialogContent({
           onOpenAutoFocus,
           onCloseAutoFocus,
         })}
-        onPointerDownOutside={onPointerDownOutside}
-        onInteractOutside={onInteractOutside}
+        {...outside}
         {...props}
       >
         {children}

@@ -3,6 +3,13 @@ import type { ComponentProps, ReactNode } from "react";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "../src/components/dialog.tsx";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -13,6 +20,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "../src/components/popover.tsx";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from "../src/components/sheet.tsx";
 import { Toaster } from "../src/components/sonner.tsx";
 import {
   closeWindows,
@@ -23,7 +37,7 @@ import {
 
 // Radix knows a press outside, and the focus, by this window's document and this realm's nodes: a
 // popover in another window closed on no press outside it, opened with the focus on itself and let Tab
-// walk out of it (UI-649).
+// walk out of it (UI-649), and so did a dialog or a sheet that is not modal (UI-640).
 
 ownRealm();
 afterEach(async () => {
@@ -61,7 +75,38 @@ const popover = (modal: boolean): Layer => ({
     </Popover>
   ),
 });
-const LAYERS: Layer[] = [popover(false), popover(true)];
+const LAYERS: Layer[] = [
+  popover(false),
+  popover(true),
+  {
+    name: "dialog that is not modal",
+    modal: false,
+    draw: (inside, outside) => (
+      <Dialog modal={false}>
+        <DialogTrigger>Open</DialogTrigger>
+        <DialogContent showCloseButton={false} {...outside}>
+          <DialogTitle>Layer</DialogTitle>
+          <DialogDescription>Words</DialogDescription>
+          {inBody(inside)}
+        </DialogContent>
+      </Dialog>
+    ),
+  },
+  {
+    name: "sheet that is not modal",
+    modal: false,
+    draw: (inside, outside) => (
+      <Sheet modal={false}>
+        <SheetTrigger>Open</SheetTrigger>
+        <SheetContent showCloseButton={false} {...outside}>
+          <SheetTitle>Layer</SheetTitle>
+          <SheetDescription>Words</SheetDescription>
+          {inBody(inside)}
+        </SheetContent>
+      </Sheet>
+    ),
+  },
+];
 
 /** A whole press, as the browser sends one, by a mouse or a finger. */
 function press(el: Element, pointerType = "mouse") {

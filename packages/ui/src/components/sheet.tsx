@@ -19,6 +19,8 @@ import {
   type DialogState,
   focusHandlers,
   OtherWindowScrim,
+  useDialogState,
+  useOutside,
 } from "./dialog/elsewhere.tsx";
 import { useComposedRef } from "./overflow/util.ts";
 
@@ -36,10 +38,7 @@ function Sheet({
 }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   useStandingListeners();
   const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange);
-  const state = React.useMemo(
-    () => ({ open, modal, setOpen }),
-    [open, modal, setOpen],
-  );
+  const state = useDialogState(open, modal, setOpen);
   return (
     <SheetOpen.Provider value={state}>
       <SheetPrimitive.Root
@@ -54,10 +53,16 @@ function Sheet({
 }
 
 function SheetTrigger({
+  ref,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Trigger>) {
+  const trigger = React.useContext(SheetOpen)?.trigger;
   return (
-    <SheetPrimitive.Trigger data-slot={slotOf("sheet-trigger")} {...props} />
+    <SheetPrimitive.Trigger
+      ref={useComposedRef(ref, trigger)}
+      data-slot={slotOf("sheet-trigger")}
+      {...props}
+    />
   );
 }
 
@@ -108,6 +113,7 @@ function SheetContent({
   onKeyDown,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onPointerDownCapture,
   onPointerDownOutside,
   onInteractOutside,
   ...props
@@ -120,14 +126,18 @@ function SheetContent({
   // Another window's, when the sheet is portalled into one.
   const owner = otherDocument(container);
   const state = React.useContext(SheetOpen);
-  const holds = state?.open === true && state.modal;
-  const held = useHeldStyle(owner, holds);
+  const held = useHeldStyle(owner, state?.open ?? false);
   const content = React.useRef<HTMLDivElement | null>(null);
-  usePageHold(holds, container, content);
+  usePageHold(state?.open === true && state.modal, container, content);
   const [surface, setSurface] = React.useState<HTMLDivElement | null>(null);
   // From the bottom edge it leaves room over it; the others run the window's height.
   useKeepClear(side === "bottom" ? surface : null);
   const contentRef = useComposedRef(useComposedRef(ref, setSurface), content);
+  const outside = useOutside(owner, state, content, {
+    onPointerDownCapture,
+    onPointerDownOutside,
+    onInteractOutside,
+  });
   return (
     <SheetPortal>
       {owner !== null && state?.modal ? (
@@ -153,8 +163,7 @@ function SheetContent({
           onOpenAutoFocus,
           onCloseAutoFocus,
         })}
-        onPointerDownOutside={onPointerDownOutside}
-        onInteractOutside={onInteractOutside}
+        {...outside}
         {...props}
       >
         {children}
