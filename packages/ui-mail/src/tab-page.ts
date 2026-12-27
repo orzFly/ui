@@ -2,10 +2,10 @@
 const entities = (text: string) =>
   text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-const page = (title: string, style: string, body: string) =>
+const page = (title: string, style: string, body: string, policy = "") =>
   new Blob(
     [
-      `<!doctype html><meta charset="utf-8"><title>${entities(title)}</title>`,
+      `<!doctype html><meta charset="utf-8">${policy}<title>${entities(title)}</title>`,
       `<style>${style}</style>${body}`,
     ],
     { type: "text/html" },
@@ -35,8 +35,15 @@ function decodeHtml(
 }
 
 /**
+ * Only what the page brings itself, its scripts among it: it asks no host for anything. The frame
+ * inherits the policy, and cannot leave for an address outside it either.
+ */
+const OWN_ONLY = `<meta http-equiv="Content-Security-Policy" content="default-src data: blob: 'unsafe-inline' 'unsafe-eval'">`;
+
+/**
  * A page of ours that shows the sender's in a frame sandboxed to scripts alone, which reaches none
- * of the app's storage or cookies. The frame holds the markup itself (`srcdoc`): an object URL of
+ * of the app's storage or cookies. `preview` is for the viewer, where a look at a part tells its
+ * sender nothing; a browser tab shows it as the web page it is. The frame holds the markup itself (`srcdoc`): an object URL of
  * it, opened from the frame's own menu, would run as the app, and Chromium loads no `data:` URL
  * over 2 MB in a frame.
  */
@@ -44,6 +51,7 @@ export function htmlPage(
   title: string,
   content: ArrayBuffer,
   decode: (content: ArrayBuffer) => string,
+  { preview = false } = {},
 ): Blob {
   const html = decodeHtml(content, decode);
   // Without it a link to a place in the page is completed with this page's address, and leaves.
@@ -54,6 +62,7 @@ export function htmlPage(
     title,
     "html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}",
     `<iframe sandbox="allow-scripts" title="${entities(title)}" srcdoc="${entities(base + html)}"></iframe>`,
+    preview ? OWN_ONLY : "",
   );
 }
 

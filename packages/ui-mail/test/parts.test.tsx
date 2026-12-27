@@ -132,7 +132,7 @@ async function harm(url: string): Promise<string | null> {
   if (blob.type !== "text/html") return `served as ${blob.type || "no type"}`;
   const page = await blob.text();
   // Neither a tag of the sender's nor a frame that is not shut in.
-  return /^<!doctype html><meta charset="utf-8"><title>[^<>]*<\/title><style>[^<>]*<\/style>(?:<iframe sandbox="allow-scripts" title="[^"<>]*" srcdoc="[^"<>]*"><\/iframe>|<img src="data:[^"<>]*" alt="[^"<>]*">)$/.test(
+  return /^<!doctype html><meta charset="utf-8">(?:<meta http-equiv="Content-Security-Policy" content="[^"<>]*">)?<title>[^<>]*<\/title><style>[^<>]*<\/style>(?:<iframe sandbox="allow-scripts" title="[^"<>]*" srcdoc="[^"<>]*"><\/iframe>|<img src="data:[^"<>]*" alt="[^"<>]*">)$/.test(
     page,
   )
     ? null
@@ -230,6 +230,28 @@ describe("a part's addresses", () => {
     const viewer = await screen.findByRole("dialog");
     const src = viewer.querySelector("iframe")?.getAttribute("src") ?? "";
     expect(await framed(src)).toBe(`<base href="about:srcdoc">${SCRIPT}`);
+  });
+
+  it("keep an HTML part to what it brings itself in the viewer, and not in a tab", async () => {
+    await draw(mail([{ name: "report.html", type: "text/html" }]));
+    const { link } = linksOf("report.html");
+    fireEvent.click(link);
+    const viewer = await screen.findByRole("dialog");
+    const page = async (url = "") => (await blobs.get(url)?.text()) ?? "";
+    const shown = await page(viewer.querySelector("iframe")?.src);
+    // Before the frame, which inherits it.
+    expect(/^(.*?)<iframe/.exec(shown)?.[1]).toContain(
+      `<meta http-equiv="Content-Security-Policy" content="default-src data: blob: 'unsafe-inline' 'unsafe-eval'">`,
+    );
+    const tab = within(viewer).getByRole<HTMLAnchorElement>("link", {
+      name: "Open in new tab",
+    });
+    for (const url of [link.href, tab.href]) {
+      expect(await framed(url)).toBe(
+        await framed(viewer.querySelector("iframe")?.src ?? ""),
+      );
+      expect(await page(url)).not.toContain("Content-Security-Policy");
+    }
   });
 
   it("frame an HTML part of any size, as Chromium loads no data: URL over 2 MB", async () => {

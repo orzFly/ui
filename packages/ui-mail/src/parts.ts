@@ -69,8 +69,9 @@ function addressesOf(part: MailPart, made: (blob: Blob) => string) {
   const bytes = new Blob([content], { type: SAVED });
   const saved = made(bytes);
   if (isHtmlFile(part)) {
-    const page = made(htmlPage(name, content, decodeText));
-    return { saved, url: page, tab: page };
+    const page = (preview: boolean) =>
+      made(htmlPage(name, content, decodeText, { preview }));
+    return { saved, url: page(true), tab: page(false) };
   }
   if (isSvgFile(part)) {
     const url = svgPicture(content);

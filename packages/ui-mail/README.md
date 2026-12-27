@@ -115,8 +115,10 @@ to fetch, a link included, is drawn from inside an SVG of the package's, which r
 the sender's host for nothing. It looks the same, except that one that moves stands still, and the
 menu's "Save image" saves it in that form; Download saves the file as it was sent.
 
-An HTML page is a web page once the reader opens it, in the viewer or in a tab: it loads what it
-names, from the sender's host too. The list alone loads nothing of it.
+The viewer shows an HTML page as a preview: it runs the page's own scripts and loads only what the
+page brings itself, so looking at a part tells its sender nothing, and a page that needs a script or
+a picture from elsewhere is shown without it. Opened in a tab it is a web page, and loads whatever it
+names.
 
 An app with a page of its own for a part gives its address in `viewHref`, on `MailMessage` or on
 `emlContent`, as `AttachmentViewerProvider` takes it for files:
