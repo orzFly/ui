@@ -583,6 +583,30 @@ describe("a HoverCard (UI-606)", () => {
     expect(cards()).toEqual([]);
   });
 
+  it("leaves a finger's touch alone, which the browser would not let it refuse, and tells the caller of it once (UI-611)", () => {
+    const heard: string[] = [];
+    render(
+      <HoverCard>
+        <HoverCardTrigger
+          href="#alice"
+          onTouchStart={() => heard.push("trigger")}
+        >
+          alice
+        </HoverCardTrigger>
+        <HoverCardTrigger asChild onTouchStart={() => heard.push("outer")}>
+          <a href="#bob" onTouchStart={() => heard.push("own")}>
+            bob
+          </a>
+        </HoverCardTrigger>
+        <HoverCardContent>Alice, away</HoverCardContent>
+      </HoverCard>,
+    );
+    // False from a listener that called preventDefault().
+    expect(fireEvent.touchStart(named(document, "alice"))).toBe(true);
+    expect(fireEvent.touchStart(named(document, "bob"))).toBe(true);
+    expect(heard).toEqual(["trigger", "own", "outer"]);
+  });
+
   it("opens for a key's focus and for a mouse", async () => {
     draw();
     const link = named(document, "alice");

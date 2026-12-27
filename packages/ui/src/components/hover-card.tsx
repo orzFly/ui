@@ -20,6 +20,7 @@ function HoverCard({
 function HoverCardTrigger({
   asChild,
   onFocus,
+  onTouchStart,
   children,
   ...props
 }: React.ComponentProps<typeof HoverCardPrimitive.Trigger>) {
@@ -29,10 +30,36 @@ function HoverCardTrigger({
       {...props}
       asChild
     >
-      <KeyedFocusTrigger as="a" asChild={asChild} onAnyFocus={onFocus}>
+      <TriggerElement
+        asChild={asChild}
+        onAnyFocus={onFocus}
+        onAnyTouchStart={onTouchStart}
+      >
         {children}
-      </KeyedFocusTrigger>
+      </TriggerElement>
     </HoverCardPrimitive.Trigger>
+  );
+}
+
+/**
+ * The trigger's element, without Radix's `onTouchStart`: that one refuses the touch, so that no focus
+ * comes of it to open the card, which React's listener, a passive one, never could. All it did was
+ * have the browser log an error at every tap (UI-611). A press's focus opens no card as it is.
+ */
+function TriggerElement({
+  onTouchStart: _refusal,
+  onAnyTouchStart,
+  ...props
+}: Omit<React.ComponentProps<typeof KeyedFocusTrigger>, "as"> & {
+  /** The caller's own `onTouchStart`. */
+  onAnyTouchStart: React.TouchEventHandler<never> | undefined;
+}) {
+  return (
+    <KeyedFocusTrigger
+      {...props}
+      as="a"
+      onTouchStart={onAnyTouchStart as React.TouchEventHandler<HTMLElement>}
+    />
   );
 }
 
