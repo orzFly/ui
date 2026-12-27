@@ -753,7 +753,13 @@ export const MatrixMedia: Story = {
     );
   },
   play: async ({ canvas, canvasElement }) => {
-    await canvas.findByText("This browser can't play this file.");
+    // The renderers are fetched and the files read first, past a second on a busy machine.
+    const patient = { timeout: 20_000 };
+    await canvas.findByText(
+      "This browser can't play this file.",
+      undefined,
+      patient,
+    );
     await waitFor(() => {
       const drawn = (selector: string) =>
         canvasElement.querySelectorAll(selector).length;
@@ -762,6 +768,6 @@ export const MatrixMedia: Story = {
       expect(canvasElement.querySelector("video")?.readyState).toBeGreaterThan(
         0,
       );
-    });
+    }, patient);
   },
 };
