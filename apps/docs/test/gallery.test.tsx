@@ -69,6 +69,8 @@ describe("gallery", () => {
   const GALLERY_EXEMPT: Record<string, string> = {
     "ui/Primitives/ModalPage":
       "it holds the app still and hands the page in it the window to scroll, which a tile, a box of its own on the sheet, has no part of",
+    "ui/Primitives/PageScrollbar":
+      "it is the window's own bar and hides the browser's, so a tile would put it on the whole site",
   };
 
   // A path, not a URL: happy-dom's URL will not read a file: one.
