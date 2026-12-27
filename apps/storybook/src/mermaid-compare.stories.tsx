@@ -16,6 +16,16 @@ const FLOW_AFTER = `flowchart LR
   queue --> merged[Merged]
   review -- request changes --> open`;
 
+const STATES_BEFORE = `stateDiagram-v2
+  Idle --> Busy: start
+  Busy --> Done: finish
+  note right of Idle: one at a time`;
+
+const STATES_AFTER = `stateDiagram-v2
+  Idle --> Running: start
+  Running --> Done: finish
+  note right of Idle: up to three at a time`;
+
 const BROKEN = `flowchart LR
   A[start --> B[[end`;
 
@@ -78,6 +88,15 @@ export const Images: Story = {
       </MermaidImageProvider>
     ),
   ],
+};
+
+/**
+ * Any other type is told apart by its words alone: each with no partner on the other side is
+ * boxed, a state on its shape and a note or an edge's label by itself.
+ */
+export const Boxes: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { before: STATES_BEFORE, after: STATES_AFTER },
 };
 
 /** A side that does not parse shows its error and its source; the other still draws. */

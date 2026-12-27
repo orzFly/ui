@@ -52,8 +52,39 @@ const color = (change: Change) =>
     ? "var(--orz-diff-deletion)"
     : "var(--orz-diff-addition)";
 
-const tint = (change: Change, percent: number) =>
-  `color-mix(in oklab, ${color(change)} ${percent}%, transparent)`;
+const tint = (change: Change, percent: number, ground = "transparent") =>
+  `color-mix(in oklab, ${color(change)} ${percent}%, ${ground})`;
+
+/** A line's colour: the change's ink, as the colour itself fades into some themes' grounds. */
+const inkOf = (change: Change) =>
+  change === "removed"
+    ? "var(--orz-diff-deletion-ink)"
+    : "var(--orz-diff-addition-ink)";
+
+/** A word's, which stands on the change's own tint too (css/mermaid.base.css). */
+const wordsOf = (change: Change) =>
+  change === "removed"
+    ? "var(--orz-mermaid-removed-words)"
+    : "var(--orz-mermaid-added-words)";
+
+/** What `el` is painted with, by its own attribute or style or the nearest above it. */
+function paintOf(el: Element, name: "fill" | "stroke"): string {
+  for (let at: Element | null = el; at !== null; at = at.parentElement) {
+    const own =
+      (at as SVGElement).style?.getPropertyValue(name) || at.getAttribute(name);
+    if (own) return own;
+  }
+  return "";
+}
+
+/**
+ * On a ground the source colours itself, which no theme's ink is held to, pele draws in a light or
+ * a dark that reads there: this is that one with some of the change's colour in it.
+ */
+const onOwnGround = (paint: string, change: Change) =>
+  paint.includes("--pele-fg-on-")
+    ? `color-mix(in oklab, ${color(change)} 35%, ${paint})`
+    : null;
 
 /**
  * The two drawings with what changed between them coloured, red on the old
@@ -152,17 +183,10 @@ function byDataId(svg: Element, selector: string): Map<string, SVGElement[]> {
   return found;
 }
 
-/**
- * Words in the change's colour taken most of the way to the ink, as an
- * intent's words are: the colour itself is too light to read on the page.
- * Semibold, so a mark never rests on its hue alone.
- */
-function ink(text: SVGElement, change: Change) {
+/** Words in the change's colour, semibold, so a mark never rests on its hue alone. */
+function ink(text: SVGElement, change: Change, paint = wordsOf(change)) {
   text.setAttribute("data-change", change);
-  text.style.setProperty(
-    "fill",
-    `color-mix(in oklab, ${color(change)} 35%, var(--orz-foreground))`,
-  );
+  text.style.setProperty("fill", paint);
   text.style.setProperty("font-weight", "600");
 }
 
@@ -176,7 +200,7 @@ function shapes(g: Element, change: Change) {
     // lines, which a fill would close into shapes.
     if (shape.getAttribute("fill") !== "none")
       shape.style.setProperty("fill", tint(change, 16));
-    shape.style.setProperty("stroke", color(change));
+    shape.style.setProperty("stroke", inkOf(change));
     shape.style.setProperty("stroke-width", "2px");
   }
   for (const text of g.querySelectorAll<SVGElement>("text")) ink(text, change);
@@ -185,9 +209,10 @@ function shapes(g: Element, change: Change) {
 /** An edge's or a message's line drawn heavier in the change's colour, with its arrowheads. */
 function line(g: Element, change: Change) {
   g.setAttribute("data-change", change);
+  const paint = onOwnGround(paintOf(g, "stroke"), change) ?? inkOf(change);
   for (const path of g.querySelectorAll<SVGElement>(":scope > path")) {
     if (!path.classList.contains("pele-marker")) {
-      path.style.setProperty("stroke", color(change));
+      path.style.setProperty("stroke", paint);
       path.style.setProperty("stroke-width", "2.5px");
     }
   }
@@ -197,16 +222,17 @@ function line(g: Element, change: Change) {
   )) {
     const fill = marker.getAttribute("fill");
     if (fill !== null && fill !== "none")
-      marker.style.setProperty("fill", color(change));
+      marker.style.setProperty("fill", paint);
     if (marker.getAttribute("stroke") !== "none")
-      marker.style.setProperty("stroke", color(change));
+      marker.style.setProperty("stroke", paint);
   }
 }
 
 function label(g: Element | undefined, change: Change) {
   if (g === undefined) return;
   g.setAttribute("data-change", change);
-  for (const text of g.querySelectorAll<SVGElement>("text")) ink(text, change);
+  for (const text of g.querySelectorAll<SVGElement>("text"))
+    ink(text, change, onOwnGround(paintOf(text, "fill"), change) ?? undefined);
 }
 
 // LINETYPE.NOTE: a note sits among the messages in the model, and is drawn
@@ -388,21 +414,51 @@ function boxUnits(root: Element): Unit[] {
   return collectLabels(root).map(({ element, text }) => ({
     key: text,
     measure: (change) => {
-      const node = element.closest<SVGGraphicsElement>("g.pele-node");
+      // Words cut out of a chart's colour, on a slice, a branch or a year, are
+      // boxed by themselves: that colour may be the change's own.
+      const reversed = paintOf(element, "fill") === "var(--_bg)";
+      const node = reversed
+        ? null
+        : element.closest<SVGGraphicsElement>("g.pele-node");
       if (node !== null) {
         if (boxed.has(node)) return () => {};
         boxed.add(node);
         const rect = markRect(node.getBBox(), 2, change);
-        return () => node.append(rect);
+        // An event is filled with a trace of its year's colour, and its words
+        // fall short on that and the tint together.
+        if (node.querySelector(":scope > [fill-opacity]") !== null)
+          plate(rect, change);
+        const words = [...node.querySelectorAll<SVGElement>("text")];
+        const first = words.find((word) => word.parentNode === node) ?? null;
+        return () => {
+          // Over the node's shape and under its words.
+          node.insertBefore(rect, first);
+          for (const word of words) wordInBox(word, change);
+        };
       }
       const rect = markRect(element.getBBox(), 3, change);
+      if (reversed) plate(rect, change);
       const transform = element.getAttribute("transform");
       if (transform !== null) rect.setAttribute("transform", transform);
-      // Over the label, not under it: edge labels carry an opaque backdrop
-      // that would hide a box drawn beneath them.
-      return () => element.after(rect);
+      return () => {
+        // Straight under the words: an edge's label has an opaque backdrop,
+        // which would hide a box beneath that.
+        element.before(rect);
+        if (reversed) element.style.setProperty("fill", wordsOf(change));
+        else wordInBox(element, change);
+      };
     },
   }));
+}
+
+/** A box that hides what it lies on: the tint on the diagram's own ground. */
+const plate = (rect: SVGRectElement, change: Change) =>
+  rect.style.setProperty("fill", tint(change, 18, "var(--orz-background)"));
+
+/** A boxed word in the change's ink, where it is in one of the theme's and not the source's own. */
+function wordInBox(text: SVGElement, change: Change) {
+  if (["", "var(--_fg)", "var(--_m)"].includes(paintOf(text, "fill")))
+    text.style.setProperty("fill", wordsOf(change));
 }
 
 function markRect(box: DOMRect, pad: number, change: Change): SVGRectElement {
@@ -415,7 +471,7 @@ function markRect(box: DOMRect, pad: number, change: Change): SVGRectElement {
   rect.setAttribute("rx", "4");
   rect.setAttribute(
     "style",
-    `fill:${tint(change, 18)};stroke:${color(change)};stroke-width:1.5px;vector-effect:non-scaling-stroke;pointer-events:none`,
+    `fill:${tint(change, 18)};stroke:${inkOf(change)};stroke-width:1.5px;vector-effect:non-scaling-stroke;pointer-events:none`,
   );
   return rect;
 }

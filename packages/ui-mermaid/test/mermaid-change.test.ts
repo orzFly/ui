@@ -78,8 +78,8 @@ const texts = (svg: Element, selector: string) =>
 const ids = (svg: Element, selector: string) =>
   [...svg.querySelectorAll(selector)].map((el) => el.getAttribute("data-id"));
 
-const ADDED_INK =
-  "color-mix(in oklab, var(--orz-diff-addition) 35%, var(--orz-foreground))";
+const ADDED_LINE = "var(--orz-diff-addition-ink)";
+const ADDED_WORDS = "var(--orz-mermaid-added-words)";
 
 const SEQ_OLD = `sequenceDiagram
   participant U as 作者
@@ -186,33 +186,46 @@ describe("colourChanges: sequence diagrams", () => {
     );
   });
 
-  it("draws what it marks semibold, in ink taken toward the foreground, the line heavier", async () => {
+  it("draws what it marks in a diff's ink, its words semibold and its line heavier", async () => {
     const out = colourChanges(await drawn(SEQ_OLD), await drawn(SEQ_EDIT));
     const after = parse(out.after);
     const text = after.querySelector<SVGElement>(
       "g.pele-edge-label[data-change] text",
     );
     expect(text?.style.getPropertyValue("font-weight")).toBe("600");
-    expect(text?.style.getPropertyValue("fill")).toBe(ADDED_INK);
+    expect(text?.style.getPropertyValue("fill")).toBe(ADDED_WORDS);
     const message = after.querySelector("g.pele-message[data-change]");
     const path = message?.querySelector<SVGElement>(
       ":scope > path:not(.pele-marker)",
     );
-    expect(path?.style.getPropertyValue("stroke")).toBe(
-      "var(--orz-diff-addition)",
-    );
+    expect(path?.style.getPropertyValue("stroke")).toBe(ADDED_LINE);
     expect(path?.style.getPropertyValue("stroke-width")).toBe("2.5px");
     expect(
       message
         ?.querySelector<SVGElement>(".pele-marker")
         ?.style.getPropertyValue("fill"),
-    ).toBe("var(--orz-diff-addition)");
+    ).toBe(ADDED_LINE);
     const box = after.querySelector<SVGElement>(
       "g.pele-actor[data-change] > rect",
     );
     expect(box?.style.getPropertyValue("stroke-width")).toBe("2px");
-    expect(box?.style.getPropertyValue("stroke")).toBe(
-      "var(--orz-diff-addition)",
+    expect(box?.style.getPropertyValue("stroke")).toBe(ADDED_LINE);
+  });
+
+  it("draws a message on a ground the source colours in that ground's own ink", async () => {
+    const on = (text: string) =>
+      `sequenceDiagram\n  participant A\n  participant B\n  A->>B: same\n  rect rgb(200,220,255)\n    A->>B: ${text}\n  end`;
+    const after = parse(
+      colourChanges(await drawn(on("ask")), await drawn(on("ask again"))).after,
+    );
+    const own =
+      "color-mix(in oklab, var(--orz-diff-addition) 35%, var(--pele-fg-on-light,#1f1f1f))";
+    const paint = (selector: string, name: string) =>
+      after.querySelector<SVGElement>(selector)?.style.getPropertyValue(name);
+    expect(paint("g.pele-edge-label[data-change] text", "fill")).toBe(own);
+    expect(paint("g.pele-message[data-change] > path", "stroke")).toBe(own);
+    expect(paint("g.pele-message[data-change] > .pele-marker", "fill")).toBe(
+      own,
     );
   });
 
@@ -387,15 +400,13 @@ describe("colourChanges: flowcharts", () => {
     const shape = after.querySelector<SVGElement>(
       "g.pele-node[data-change] > rect",
     );
-    expect(shape?.style.getPropertyValue("stroke")).toBe(
-      "var(--orz-diff-addition)",
-    );
+    expect(shape?.style.getPropertyValue("stroke")).toBe(ADDED_LINE);
     expect(shape?.style.getPropertyValue("stroke-width")).toBe("2px");
     const label = after.querySelector<SVGElement>(
       "g.pele-node[data-change] text",
     );
     expect(label?.style.getPropertyValue("font-weight")).toBe("600");
-    expect(label?.style.getPropertyValue("fill")).toBe(ADDED_INK);
+    expect(label?.style.getPropertyValue("fill")).toBe(ADDED_WORDS);
     const edge = after.querySelector<SVGElement>(
       'g.pele-edge[data-id="L_pending_wd_0"] > path:not(.pele-marker)',
     );
@@ -454,25 +465,72 @@ describe("colourChanges: boxes", () => {
     const before = parse(out.before);
     const after = parse(out.after);
 
+    // Between a node's shape and its words, which the tint would dull.
     const node = before.querySelector('g.pele-node[data-id="Old"]');
-    expect(node?.lastElementChild?.getAttribute("data-change")).toBe("removed");
-    expect(node?.lastElementChild?.getAttribute("x")).toBe("8");
+    expect([...(node?.children ?? [])].map((el) => el.localName)).toEqual([
+      "rect",
+      "rect",
+      "text",
+    ]);
+    const box = node?.querySelector(":scope > rect[data-change]");
+    expect(box?.getAttribute("data-change")).toBe("removed");
+    expect(box?.nextElementSibling?.textContent).toBe("Old");
+    expect(box?.getAttribute("x")).toBe("8");
     expect(
       after
-        .querySelector('g.pele-node[data-id="New"] > rect:last-child')
+        .querySelector('g.pele-node[data-id="New"] > rect[data-change]')
         ?.getAttribute("data-change"),
     ).toBe("added");
 
-    // The edge's label boxed over it, outside any node.
-    const edge = [...after.querySelectorAll("rect[data-change]")].find(
-      (rect) => rect.closest("g.pele-node") === null,
-    );
-    expect(edge?.previousElementSibling?.textContent).toContain("went");
+    // The edge's label boxed over its backdrop, outside any node.
+    const edge = [
+      ...after.querySelectorAll<SVGElement>("rect[data-change]"),
+    ].find((rect) => rect.closest("g.pele-node") === null);
+    expect(edge?.nextElementSibling?.textContent).toBe("went");
     expect(edge?.getAttribute("x")).toBe("7");
-    expect(edge?.getAttribute("style")).toContain("var(--orz-diff-addition)");
+    expect(edge?.style.getPropertyValue("stroke")).toBe(ADDED_LINE);
+    const words = edge?.nextElementSibling as SVGElement | undefined;
+    expect(words?.style.getPropertyValue("fill")).toBe(ADDED_WORDS);
 
     expect(before.querySelectorAll("[data-change]")).toHaveLength(2);
     expect(after.querySelectorAll("[data-change]")).toHaveLength(2);
+  });
+
+  it("lays a plate under words cut out of a chart's colour, and an event's", async () => {
+    stubBBox(() => ({ x: 0, y: 0, width: 1, height: 1 }));
+    const timeline = (year: string, event: string) =>
+      `timeline\n  2025 : Tokens\n  ${year} : Skins : ${event}`;
+    const out = colourChanges(
+      await drawn(timeline("2026", "Charts")),
+      await drawn(timeline("2027", "Mail")),
+    );
+    const after = parse(out.after);
+    const boxes = [...after.querySelectorAll<SVGElement>("rect[data-change]")];
+    expect(boxes.map((box) => box.nextElementSibling?.textContent)).toEqual([
+      "2027",
+      "Mail",
+    ]);
+    for (const box of boxes) {
+      expect(box.style.getPropertyValue("fill")).toBe(
+        "color-mix(in oklab, var(--orz-diff-addition) 18%, var(--orz-background))",
+      );
+      const words = box.nextElementSibling as SVGElement;
+      expect(words.style.getPropertyValue("fill")).toBe(ADDED_WORDS);
+    }
+  });
+
+  it("leaves words the source coloured as they are", async () => {
+    stubBBox(() => ({ x: 0, y: 0, width: 1, height: 1 }));
+    const styled = (name: string) =>
+      `stateDiagram-v2\n  classDef hot fill:#123,color:#fff\n  Idle --> ${name}\n  class ${name} hot`;
+    const out = colourChanges(
+      await drawn(`${styled("Old")}\n  Idle --> Done`),
+      await drawn(`${styled("New")}\n  Idle --> Done`),
+    );
+    const text = parse(out.after).querySelector<SVGElement>(
+      'g.pele-node[data-id="New"] text',
+    );
+    expect(text?.style.getPropertyValue("fill")).toBe("#fff");
   });
 
   it("leaves both renders alone when nothing can be measured", async () => {

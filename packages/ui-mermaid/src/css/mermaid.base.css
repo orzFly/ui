@@ -42,6 +42,25 @@
     --pele-border: var(--orz-input);
   }
 
+  /* The words a comparison marks (lib/mermaid-change.ts), beside the grounds they are read on: a diff's
+     ink taken toward black or white, as on the change's own tint the ink alone falls short. A comparison
+     lies on a card wherever it stands, in the viewer too. */
+  .orz-mermaid-drawing {
+    --orz-mermaid-added-words: color-mix(
+      in oklab,
+      var(--orz-diff-addition-ink) 60%,
+      var(--orz-mermaid-words-end, black)
+    );
+    --orz-mermaid-removed-words: color-mix(
+      in oklab,
+      var(--orz-diff-deletion-ink) 60%,
+      var(--orz-mermaid-words-end, black)
+    );
+    @variant dark {
+      --orz-mermaid-words-end: white;
+    }
+  }
+
   .orz-mermaid-diagram {
     overflow-x: auto;
   }
