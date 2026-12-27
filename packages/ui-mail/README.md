@@ -95,6 +95,19 @@ Attachments are listed in the message's order, unfolded, images as thumbnails. E
 viewer of its own over the message, paging through all of them, and drawn by the app's renderers:
 render `MailMessage` under `ContentRenderers`.
 
+### Where an attachment's links go
+
+The sender writes an attachment's type as well as its bytes, so none of the addresses made for one
+opens as a page of the app's. Opened in a tab, by a middle click or from the browser's menu, a link
+shows what a browser shows by itself: a picture, a PDF, a sound or a video, and any text as plain
+text. An HTML page is shown there in a frame sandboxed to scripts alone, which reaches none of the
+app's storage or cookies, and an SVG as an image, which runs no script. Any other type is saved, and
+so is every download, however its link is opened. The viewer's "Open in new tab" goes where the
+link does.
+
+An app with a content policy of its own allows `blob:` in `img-src`, `media-src` and `frame-src`,
+and `data:` in `img-src`, which an SVG is drawn from.
+
 `parseMail(raw)` is the parser on its own, resolving to a `MailData`, and rejecting input with no
 headers or past postal-mime's limits.
 

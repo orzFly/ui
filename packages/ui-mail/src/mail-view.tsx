@@ -12,9 +12,10 @@ import {
 import {
   AttachmentList,
   AttachmentViewerProvider,
+  type FileSource,
 } from "@orz/ui-content/attachment";
 import { clsx } from "clsx";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { prepareHtml } from "./html.ts";
 import { HtmlBody, PlainBody } from "./mail-body.tsx";
 import { MailHeader } from "./mail-header.tsx";
@@ -42,7 +43,13 @@ export function MailView({
   const [chosen, setChosen] = useState<Format>("text");
   const format: Format =
     hasText && hasHtml ? chosen : hasHtml ? "html" : "text";
-  const files = useMailFiles(mail.parts);
+  const made = useMailFiles(mail.parts);
+  const files = made?.items ?? null;
+  const viewHref = useCallback(
+    (file: FileSource) =>
+      file.key === undefined ? undefined : made?.tabs.get(file.key),
+    [made],
+  );
 
   const html = useMemo(() => {
     if (!hasHtml || files === null) return null;
@@ -95,7 +102,7 @@ export function MailView({
   return (
     // Its own viewer: an attachment opens over the message, and closing it
     // comes back here, even when the message is itself open in a viewer.
-    <AttachmentViewerProvider>
+    <AttachmentViewerProvider viewHref={viewHref}>
       <article
         data-slot={slotOf("mail-message")}
         className={clsx(partClass("mail-message"), className)}

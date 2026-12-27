@@ -1,0 +1,287 @@
+import { ContentRenderers, preloadRenderers } from "@orz/ui-content";
+import {
+  audioContent,
+  htmlContent,
+  imageContent,
+  pdfContent,
+  videoContent,
+} from "@orz/ui-content/attachment";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { emlContent, MailMessage } from "../src/index.ts";
+
+const RENDERERS = [
+  imageContent(),
+  // What an app that serves its files from a site of their own may give every file.
+  htmlContent({ sandbox: () => "allow-scripts allow-same-origin" }),
+  pdfContent(),
+  videoContent(),
+  audioContent(),
+  emlContent,
+];
+beforeAll(() => preloadRenderers(RENDERERS));
+
+/** Every object URL made, and what it holds. */
+const blobs = new Map<string, Blob>();
+const { createObjectURL } = URL;
+beforeEach(() => {
+  blobs.clear();
+  URL.createObjectURL = (blob: Blob) => {
+    const url = createObjectURL.call(URL, blob);
+    blobs.set(url, blob);
+    return url;
+  };
+  // happy-dom fetches no object URL, which is how a message within the message is read.
+  vi.stubGlobal("fetch", async (url: string) => new Response(blobs.get(url)));
+});
+afterEach(() => {
+  URL.createObjectURL = createObjectURL;
+  vi.unstubAllGlobals();
+});
+
+const SCRIPT = "<script>parent.sender</script>";
+
+type Part = { name: string; type?: string; body?: string; id?: string };
+
+const mail = (parts: Part[], html = "<p>Hello</p>") =>
+  [
+    "From: alice <noreply@example.com>",
+    "Subject: Report",
+    'Content-Type: multipart/mixed; boundary="b"',
+    "",
+    "--b",
+    "Content-Type: text/html",
+    "",
+    html,
+    ...parts.flatMap(({ name, type, body = SCRIPT, id }) => [
+      "--b",
+      ...(type === undefined ? [] : [`Content-Type: ${type}`]),
+      `Content-Disposition: attachment; filename="${name}"`,
+      ...(id === undefined ? [] : [`Content-ID: <${id}>`]),
+      "Content-Transfer-Encoding: base64",
+      "",
+      btoa(body),
+    ]),
+    "--b--",
+    "",
+  ].join("\r\n");
+
+async function draw(raw: string) {
+  render(
+    <ContentRenderers renderers={RENDERERS}>
+      <MailMessage raw={raw} />
+    </ContentRenderers>,
+  );
+  await screen.findByRole("article");
+  await screen.findAllByRole("link");
+}
+
+/** The link that saves a part, and the one its name or its picture is. */
+function linksOf(name: string, root: HTMLElement = document.body) {
+  const saves = within(root).getByRole("link", { name: `download ${name}` });
+  const row = [...root.querySelectorAll("section a:not([download])")].find(
+    (a) => a.textContent?.includes(name),
+  );
+  return { saves: saves as HTMLAnchorElement, link: row as HTMLAnchorElement };
+}
+
+/** Every address on the page: what a link, an image or a frame can be opened from by itself. */
+const addresses = () =>
+  [...document.querySelectorAll("[href], [src]")]
+    .map((el) => el.getAttribute("href") ?? el.getAttribute("src") ?? "")
+    .filter((url) => /^(?:blob|data):/.test(url));
+
+/** The types a browser runs nothing of a file's from, whoever wrote the file. */
+const QUIET =
+  /^(?:application\/octet-stream|application\/pdf|text\/plain(?:;charset=utf-8)?|image\/png|audio\/mpeg|video\/mp4)$/;
+
+/** Says why an address opened as a page of its own would run the sender's script as the app. */
+async function harm(url: string): Promise<string | null> {
+  // A data: page has an origin of its own.
+  if (url.startsWith("data:")) return null;
+  const blob = blobs.get(url);
+  if (blob === undefined) return `${url} is no address made here`;
+  if (QUIET.test(blob.type)) return null;
+  if (blob.type !== "text/html") return `served as ${blob.type || "no type"}`;
+  const page = await blob.text();
+  // Neither a tag of the sender's nor a frame that is not shut in.
+  return /^<!doctype html><meta charset="utf-8"><title>[^<>]*<\/title><style>[^<>]*<\/style>(?:<iframe sandbox="allow-scripts" title="[^"<>]*" srcdoc="[^"<>]*"><\/iframe>|<img src="data:[^"<>]*" alt="[^"<>]*">)$/.test(
+    page,
+  )
+    ? null
+    : `a page that is not ours: ${page}`;
+}
+
+/** The sender's page, out of the frame of the page made around it. */
+async function framed(url: string): Promise<string | undefined> {
+  const page = (await blobs.get(url)?.text()) ?? "";
+  return / srcdoc="([^"]*)"/
+    .exec(page)?.[1]
+    ?.replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)));
+}
+
+const PARTS: Part[] = [
+  { name: "report.html", type: "text/html" },
+  { name: "shout.html", type: "TEXT/HTML; charset=utf-8" },
+  { name: "by-name.html", type: "application/octet-stream" },
+  { name: "page.xhtml", type: "application/xhtml+xml" },
+  { name: "feed.xml", type: "text/xml" },
+  { name: "data.xml", type: "application/xml" },
+  { name: "news.rss", type: "application/rss+xml" },
+  { name: "style.xsl", type: "text/xsl" },
+  { name: "logo.svg", type: "image/svg+xml" },
+  { name: "named.png", type: "image/svg+xml" },
+  { name: "by-name.svg", type: "application/octet-stream" },
+  { name: "untyped.bin" },
+  { name: "any.bin", type: "*/*" },
+  { name: "accent.bin", type: "application/x-\u00e9" },
+  { name: "new.bin", type: "application/x-not-invented-yet" },
+  { name: "odd.png", type: "image/x+xml" },
+  { name: "odd.mp4", type: "video/x+xml" },
+  { name: "odd.mp3", type: "audio/x+xml" },
+  { name: "not.pdf", type: "application/octet-stream" },
+  { name: "shot.png", type: "image/png" },
+  { name: "clip.mp4", type: "video/mp4" },
+  { name: "song.mp3", type: "audio/mpeg" },
+  { name: "notes.txt", type: "text/plain" },
+  { name: "fwd.eml", type: "message/rfc822" },
+];
+
+describe("a part's addresses", () => {
+  it.each(PARTS)(
+    "run no script of the sender's as the app, opened as a page: $name as $type",
+    async (part) => {
+      await draw(mail([part]));
+      const { link } = linksOf(part.name);
+      // The list alone, then the viewer over it where the part opens in one.
+      const seen = new Set(addresses());
+      fireEvent.click(link);
+      for (const url of addresses()) seen.add(url);
+      expect(seen.size).toBeGreaterThan(0);
+      expect(await Promise.all([...seen].map(harm))).toEqual(
+        [...seen].map(() => null),
+      );
+    },
+  );
+
+  it("are saved from one no browser shows, which holds the bytes as sent", async () => {
+    for (const part of PARTS) {
+      await draw(mail([part]));
+      const saved = blobs.get(linksOf(part.name).saves.href);
+      expect(saved?.type).toBe("application/octet-stream");
+      expect(await saved?.text()).toBe(SCRIPT);
+      cleanup();
+    }
+  });
+
+  it("show in a tab what a browser can, and save the rest", async () => {
+    const tab = async (part: Part) => {
+      await draw(mail([part]));
+      const type = blobs.get(linksOf(part.name).link.href)?.type;
+      cleanup();
+      return type;
+    };
+    expect(await tab({ name: "a.html", type: "text/html" })).toBe("text/html");
+    expect(await tab({ name: "a.svg", type: "image/svg+xml" })).toBe(
+      "text/html",
+    );
+    expect(await tab({ name: "a.pdf", type: "application/octet-stream" })).toBe(
+      "application/pdf",
+    );
+    expect(await tab({ name: "a.patch", type: "text/x-patch" })).toBe(
+      "text/plain;charset=utf-8",
+    );
+    expect(await tab({ name: "a.zip", type: "application/zip" })).toBe(
+      "application/octet-stream",
+    );
+  });
+
+  it("frame an HTML part in the viewer in a page of ours, whatever sandbox the app gives", async () => {
+    await draw(mail([{ name: "report.html", type: "text/html" }]));
+    fireEvent.click(linksOf("report.html").link);
+    const viewer = await screen.findByRole("dialog");
+    const src = viewer.querySelector("iframe")?.getAttribute("src") ?? "";
+    expect(await framed(src)).toBe(`<base href="about:srcdoc">${SCRIPT}`);
+  });
+
+  it("frame an HTML part of any size, as Chromium loads no data: URL over 2 MB", async () => {
+    const body = `${SCRIPT}${"x".repeat(3 * 1024 * 1024)}`;
+    await draw(mail([{ name: "report.html", type: "text/html", body }]));
+    const { link } = linksOf("report.html");
+    expect(await framed(link.href)).toBe(`<base href="about:srcdoc">${body}`);
+  });
+
+  it("read an HTML part in the encoding it names, and keep its own base", async () => {
+    // \xb1\xa8\xb8\xe6 in gb2312.
+    const body = '<meta charset="gb2312"><base href="https://example.com/">';
+    await draw(
+      mail([
+        { name: "a.html", type: "text/html", body: `${body}\xb1\xa8\xb8\xe6` },
+      ]),
+    );
+    expect(await framed(linksOf("a.html").link.href)).toBe(
+      `${body}\u62a5\u544a`,
+    );
+  });
+
+  it("show a text part in a tab as the viewer reads it, whatever its encoding", async () => {
+    await draw(
+      mail([{ name: "a.txt", type: "text/plain", body: "D\xe9j\xe0 vu" }]),
+    );
+    const shown = blobs.get(linksOf("a.txt").link.href);
+    expect(await shown?.text()).toBe("D\u00e9j\u00e0 vu");
+  });
+
+  it("draw an SVG from an address whose page is not the app's, in the list, the viewer and the body", async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+    const url = `data:image/svg+xml;base64,${btoa(svg)}`;
+    await draw(
+      mail(
+        [{ name: "logo.svg", type: "image/svg+xml", body: svg, id: "logo@b" }],
+        '<img src="cid:logo@b">',
+      ),
+    );
+    const { link } = linksOf("logo.svg");
+    expect(link.querySelector("img")?.getAttribute("src")).toBe(url);
+    expect(
+      screen.getByTitle<HTMLIFrameElement>("Message").getAttribute("srcdoc"),
+    ).toContain(`<img src="${url}">`);
+    fireEvent.click(link);
+    const viewer = await screen.findByRole("dialog");
+    expect(viewer.querySelector("img")?.getAttribute("src")).toBe(url);
+  });
+
+  it("hold for the parts of a message within the message", async () => {
+    const inner = mail([
+      { name: "inner.html", type: "text/html" },
+      { name: "inner.svg", type: "image/svg+xml" },
+    ]);
+    await draw(
+      mail([
+        { name: "fwd.eml", type: "application/octet-stream", body: inner },
+      ]),
+    );
+    fireEvent.click(linksOf("fwd.eml").link);
+    const viewer = await screen.findByRole("dialog");
+    await within(viewer).findByText("inner.html");
+    for (const name of ["inner.html", "inner.svg"]) {
+      const { link, saves } = linksOf(name, viewer);
+      expect(await harm(link.href)).toBeNull();
+      expect(await harm(saves.href)).toBeNull();
+    }
+  });
+});
