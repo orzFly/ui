@@ -339,6 +339,92 @@ describe("ContentCollapse", () => {
     });
   });
 
+  describe("find in page", () => {
+    // happy-dom, as a browser of before it, knows no `beforematch`.
+    const known = () =>
+      Object.defineProperty(HTMLElement.prototype, "onbeforematch", {
+        configurable: true,
+        value: null,
+      });
+    afterEach(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, "onbeforematch");
+    });
+    const inner = () => box()?.firstElementChild as HTMLElement;
+    /** What a browser does as it lands on something in the cut box, before it scrolls there. */
+    const land = () => {
+      const el = inner();
+      if (el.getAttribute("hidden") !== "until-found") return;
+      act(() => {
+        el.dispatchEvent(new Event("beforematch", { bubbles: true }));
+      });
+      el.removeAttribute("hidden");
+    };
+
+    it.each([
+      ["expands in place", undefined],
+      ["opens the viewer", vi.fn()],
+    ])(
+      "opens a block whose bar %s before the browser scrolls to what it found",
+      (_, onOpen) => {
+        known();
+        draw({ collapse: "measure", onOpen });
+        expect(bar()?.textContent).toContain("Show all");
+        land();
+        expect(cutNow()).toBe("false");
+        expect(bar()?.textContent).toBe("Show less");
+        expect(inner().hasAttribute("hidden")).toBe(false);
+        if (onOpen) expect(onOpen).not.toHaveBeenCalled();
+        // Cut again, it can be found in again.
+        fireEvent.click(bar() as HTMLButtonElement);
+        expect(cutNow()).toBe("true");
+        land();
+        expect(cutNow()).toBe("false");
+      },
+    );
+
+    it("draws what it marks to be found, which the browser would hide", () => {
+      known();
+      draw({ collapse: true });
+      expect(inner().getAttribute("hidden")).toBe("until-found");
+      expect(partCascaded(inner(), "content-visibility")).toBe("visible");
+    });
+
+    it("marks nothing that shows whole, nor in a browser that would only hide it", () => {
+      known();
+      height = 300;
+      const { unmount } = draw({ collapse: "measure" });
+      expect(inner().hasAttribute("hidden")).toBe(false);
+      unmount();
+      Reflect.deleteProperty(HTMLElement.prototype, "onbeforematch");
+      draw({ collapse: true });
+      expect(inner().hasAttribute("hidden")).toBe(false);
+    });
+
+    // Bootstrap's reset, and others', on a page that is not ours.
+    it("takes the mark back where the page's own styles hide whatever has it", () => {
+      known();
+      const real = getComputedStyle;
+      vi.stubGlobal("getComputedStyle", (el: Element) =>
+        el.hasAttribute("hidden")
+          ? ({
+              display: "none",
+              contentVisibility: "visible",
+            } as CSSStyleDeclaration)
+          : real(el),
+      );
+      draw({ collapse: true });
+      expect(cutNow()).toBe("true");
+      expect(inner().hasAttribute("hidden")).toBe(false);
+    });
+  });
+
+  it("scrolls what Tab reaches past the cut clear of the fade", () => {
+    draw({ collapse: true });
+    expect(partCascaded(box() as Element, "scroll-padding-bottom")).toBe(
+      partCascaded(fade() as Element, "height"),
+    );
+  });
+
   it("tells a view inside whether it is cut now: once measured tall, and not expanded", () => {
     // Before it is measured, as a server sends it, nothing is known to be cut.
     const server = document.createElement("div");

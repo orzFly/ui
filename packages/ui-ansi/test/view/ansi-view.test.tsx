@@ -300,8 +300,11 @@ describe("AnsiView virtualisation", () => {
     );
     const scroller = screen.getByRole("region");
     expect(partCascaded(scroller, "overflow")).toBe("auto hidden");
+    // As much as the block's fade is tall, over which a link Tab reaches has to stand.
+    expect(partCascaded(scroller, "scroll-padding-bottom")).toBe("3rem");
     fireEvent.click(screen.getByRole("button", { name: /^Show all/ }));
     expect(partCascaded(scroller, "overflow")).toBe("auto");
+    expect(partCascaded(scroller, "scroll-padding-bottom")).toBeUndefined();
   });
 
   it("in a cut block takes a screen and scrolls only sideways; shown whole, 70vh", () => {

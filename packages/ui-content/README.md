@@ -825,7 +825,9 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   for the header and the body inside it; the body cuts at 20 lines' height (or half the screen)
   and fades above a **Show all** bar, which calls `onOpen` or, without it or inside the viewer,
   draws the rest in place. `collapse` is `true` for a length known up front, `"measure"` to cut
-  once the body proves taller than one and a half times the cut. A view inside reads
+  once the body proves taller than one and a half times the cut. Find in page expands a cut body in
+  place, by `hidden="until-found"` on the box around it, which is drawn all the same: a rule of
+  yours for `[hidden]` that hides it with `!important` turns that off. A view inside reads
   **`useContentCollapse()`**: `cut`, whether it is cut now, for a view that scrolls down to leave
   that to the page; `expanded`, for one that virtualizes against its own box to pick that box;
   `shows(top, bottom)`, whether what stands there in the window shows whole, clear of the fade; and

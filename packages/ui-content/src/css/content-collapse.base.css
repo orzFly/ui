@@ -1,6 +1,9 @@
 /* What a long block keeps with its look turned off: the cut itself. It is a size, and what shows
-   the rest in place works by the cut box scrolling (Tab, find in page or an anchor reaches past the
-   cut), which takes a hidden overflow, not a clip.
+   the rest in place works by the cut box scrolling as Tab reaches past the cut, which takes a hidden
+   overflow, not a clip. It scrolls that far that what it reaches stands clear of the fade.
+
+   What the cut box holds is marked for find in page to tell of (`hidden="until-found"`,
+   found-inside.ts), a mark the browser hides an element by, so here it is drawn again.
 
    Cut (`data-cut`), the body is 20 lines of a code view's 20px and its 8px above and below, or
    half the screen where that is shorter: `CAP_PX` in content-collapse.tsx is the same number. Until
@@ -36,6 +39,10 @@
   .orz-content-collapse-box[data-cut] {
     max-height: min(416px, 50vh);
     overflow: hidden;
+    scroll-padding-bottom: 3rem;
+  }
+  .orz-content-collapse-box > [hidden="until-found"] {
+    content-visibility: visible;
   }
   @media print {
     .orz-content-collapse-box[data-measuring],

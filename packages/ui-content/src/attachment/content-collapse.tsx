@@ -19,6 +19,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { partClass } from "../names.ts";
+import { useFoundInside } from "./found-inside.ts";
 import { useViewerImage } from "./viewer-image.ts";
 
 // The cut: 20 lines of pierre's 20px and its 8px above and below, or half the
@@ -190,7 +191,7 @@ type Shift =
 /**
  * The body of a `ContentCollapse`: cut at `min(416px, 50vh)` with a fade and a bar that shows all
  * of it, in place or in the viewer, its words and icon saying which. Past the cut the content
- * stays in the DOM.
+ * stays in the DOM, and find in page expands it in place, whichever its bar does.
  */
 export function ContentCollapseBody({
   className,
@@ -203,6 +204,7 @@ export function ContentCollapseBody({
   const collapse = state?.collapse ?? false;
   const expanded = state?.expanded ?? false;
   const setMeasured = state?.setMeasured;
+  const setExpanded = state?.setExpanded;
   const inner = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -235,6 +237,8 @@ export function ContentCollapseBody({
       observer?.disconnect();
     };
   }, [measures, setMeasured]);
+
+  useFoundInside(inner, state?.cut ?? false, () => setExpanded?.(true));
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs on the commit that expanded or cut the body, whose layout the shift is measured against
   useLayoutEffect(() => {
@@ -274,8 +278,9 @@ export function ContentCollapseBody({
           onScroll={
             cut && state.onOpen === undefined
               ? (event) => {
-                  // Tab, find in page or an anchor scrolled the cut box to
-                  // something past the cut: show it all, and keep that thing
+                  // Tab scrolled the cut box to something past the cut, or find
+                  // in page or an anchor where the browser does not say so
+                  // first (useFoundInside): show it all, and keep that thing
                   // where it was on screen.
                   const by = event.currentTarget.scrollTop;
                   if (by <= 0) return;

@@ -85,10 +85,18 @@ its header has a ⤢.
 
 ## What stays in the page
 
-What is past the cut stays in the document, so find in page reaches it. When find in page, Tab
-or a link lands on something past the cut of a block that expands in place, the block opens and
-keeps that thing where it was on the screen. A patch or a code file drawn in a card shows only
-its first screen until it is opened: the rest is laid out when the reader asks for it.
+What is past the cut stays in the document, so find in page reaches it. The block that holds what
+it found opens in place, whichever way its bar goes, and the word is on the screen; a link to a
+place in the text opens it the same way. Nothing moves as the find bar closes, and **Show less** cuts
+the block again. Chromium before 102 and Firefox before 139 count the word and show no more of the
+block.
+
+When Tab lands on something past the cut, a block that expands in place opens and keeps that thing
+where it was on the screen. One whose bar goes to the viewer stays cut, and scrolls to it above the
+fade.
+
+A patch or a code file drawn in a card shows only its first screen until it is opened: the rest is
+laid out when the reader asks for it, and until then the browser finds none of it.
 
 A long file in a box of its own, or a patch shown in place, is another matter: only the lines near
 its window are drawn, and the browser finds no others. With the focus in one, Ctrl+F (⌘F) opens a

@@ -4,6 +4,7 @@
 block src/attachment/card-content.tsx: word: a renderer's `display`
 block src/attachment/media-content.tsx: word: the renderers' `display`
 block src/registry.tsx: word: a renderer's `display`, by default
+hidden src/attachment/found-inside.ts: word: the attribute find in page tells by
 hidden src/attachment/viewer.tsx: word: an input's `type`
 inline src/attachment/media-content.tsx: word: the image renderer's `display`
 inline src/attachment/viewer.tsx: word: a source's `kind`

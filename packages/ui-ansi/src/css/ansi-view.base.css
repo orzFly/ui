@@ -12,7 +12,7 @@
    column as wide as itself, and the view ran off a phone's screen. The number is a pseudo-element,
    never selected or copied, and the cell after it is counted in the gutter's width (`gutterCells`). Cut
    by a block around it (`data-cut`), a long view scrolls only sideways: down is the block's bar
-   to show.
+   to show. A link past the cut that Tab reaches still scrolls it there, clear of the block's fade.
 
    On touch the strip of levels is as tall as a hit area, since the frame clips; a chip keeps its
    size there, as a Toggle does, where a button is a field's height, with the rest of the touch
@@ -113,6 +113,7 @@
   }
   .orz-ansi-view-scroller[data-cut] {
     overflow: auto hidden;
+    scroll-padding-bottom: 3rem;
   }
   .orz-ansi-view-rows {
     position: relative;

@@ -188,8 +188,8 @@ an edge, and a strip with the block's marker, its name and its commands, built f
 - `collapsible` cuts the content at 20 lines (or half the screen), fading out above a **Show
   all** bar, as every long block in a document is cut (`ContentCollapse`). `true` cuts from the
   first frame and names `text`'s line count; `"measure"` cuts once the content proves taller than
-  one and a half times the cut. Every line stays in the DOM, so find-in-page still reaches them,
-  and expands the block.
+  one and a half times the cut. Every line stays in the DOM, so find in page still reaches them,
+  and expands the block (Chromium from 102, Firefox from 139, Safari).
 - `onOpen` adds **⤢**, *Open in the viewer*, before Copy; the bar still shows the rest in place,
   as text that reads in place should. `openOnCut` sends the bar to the viewer instead, *Show all
   in the viewer*, for a block the viewer draws better than the page does: a patch passes both.
