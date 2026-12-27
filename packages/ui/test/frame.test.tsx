@@ -597,7 +597,7 @@ describe("Tabs on a Frame", () => {
       const tab = screen.getByRole("tab", { name: "Current" });
       expect(tab.hasAttribute("data-current")).toBe(true);
       tabLooks(tab, "tabs-trigger", [
-        ["background-color", "bg-card"],
+        ["background-color", "bg-[var(--orz-color-current,var(--orz-card))]"],
         ["--tw-shadow", "shadow-raised"],
         ["font-weight", "font-semibold"],
         ["border-radius", "rounded-chip"],
@@ -624,7 +624,7 @@ describe("Tabs on a Frame", () => {
     for (const property of ["border-bottom-width", "background-color"])
       expect(partCascaded(line, property), property).toBeUndefined();
     tabLooks(screen.getByRole("tab"), "tabs-trigger", [
-      ["background-color", "bg-card"],
+      ["background-color", "bg-[var(--orz-color-current,var(--orz-card))]"],
       ["--tw-shadow", "shadow-raised"],
       ["border-radius", "rounded-control"],
     ]);

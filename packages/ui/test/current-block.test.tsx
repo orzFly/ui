@@ -291,10 +291,18 @@ function drawnIn(el: Element, property: string, dark: boolean): string {
     .replace(/,(?=\S)/g, ", ");
 }
 
+/** Each palette's inks, worked out once: that is most of what reading a colour costs. */
+const INKS = new Map(
+  PALETTES.map((palette): [typeof palette, Record<string, string>] => [
+    palette,
+    inksOf(palette.tokens, palette.scheme),
+  ]),
+);
+
 /** A colour in the tokens, `a` or `color-mix(in oklab, a, b 6%)`, in a palette. */
 function colour(value: string, palette: (typeof PALETTES)[number]): Lab {
-  const { tokens, scheme } = palette;
-  const inks: Record<string, string> = inksOf(tokens, scheme);
+  const { tokens } = palette;
+  const inks = INKS.get(palette) ?? {};
   const token = (name: string) =>
     oklab(inks[name] ?? tokens[name as keyof typeof tokens]);
   const [, one] = /^var\(--orz-([\w-]+)\)$/.exec(value) ?? [];
