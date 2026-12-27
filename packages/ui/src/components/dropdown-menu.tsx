@@ -28,6 +28,7 @@ import {
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
+import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { type PartState, partClass, slotOf } from "../names/index.ts";
 import { CheckboxMark } from "./checkbox/mark.tsx";
@@ -489,6 +490,7 @@ function DropdownMenuContent({
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useComposedRef(ref, setSurface);
   useMenuSheetRoom(surface, sheet);
+  useKeepClear(surface);
   useOverlayReturn(surface);
   useFromKeyboard(surface);
   useOpeningPress(menu?.open ?? false, surface, menu?.triggerRef);
@@ -1477,6 +1479,7 @@ function DropdownMenuSubContent({
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useComposedRef(ref, setSurface);
   useOverlayReturn(surface);
+  useKeepClear(surface);
   useFromKeyboard(surface);
   // Opened by a tap, Radix leaves the focus on the trigger, which the sheet
   // now hides; a screen reader would be left in a menu no longer shown.

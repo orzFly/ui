@@ -10,6 +10,7 @@ import { isElement } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
+import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { SheetFormContext } from "./menu-sheet/form.ts";
@@ -101,6 +102,7 @@ function PopoverContent({
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useComposedRef(ref, setSurface);
   useMenuSheetRoom(surface, sheet);
+  useKeepClear(surface);
   usePageHold(useContext(PopoverHolds), container ?? fallback, surface);
   return (
     <PopoverPrimitive.Portal container={container ?? fallback}>

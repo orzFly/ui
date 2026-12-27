@@ -11,10 +11,12 @@ import { otherDocument, useHeldStyle } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
+import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
+import { useComposedRef } from "./overflow/util.ts";
 
 type SheetSide = PartState<"sheet-content">["side"];
 type SheetOverlayKind = PartState<"sheet-overlay">["overlay"];
@@ -89,6 +91,7 @@ function SheetOverlay({
 }
 
 function SheetContent({
+  ref,
   className,
   style,
   children,
@@ -107,10 +110,14 @@ function SheetContent({
   const holds = React.useContext(SheetHolds);
   const held = useHeldStyle(otherDocument(container), holds);
   usePageHold(holds, container, "scrim");
+  const [surface, setSurface] = React.useState<HTMLDivElement | null>(null);
+  // From the bottom edge it leaves room over it; the others run the window's height.
+  useKeepClear(side === "bottom" ? surface : null);
   return (
     <SheetPortal>
       <SheetOverlay overlay={overlay} />
       <SheetPrimitive.Content
+        ref={useComposedRef(ref, setSurface)}
         data-slot={slotOf("sheet-content")}
         className={clsx(partClass("sheet-content", { side }), className)}
         style={held ? { ...held, ...style } : style}
@@ -170,9 +177,16 @@ function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
+function SheetFooter({
+  ref,
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  const [footer, setFooter] = React.useState<HTMLDivElement | null>(null);
+  useKeepClear(footer);
   return (
     <div
+      ref={useComposedRef(ref, setFooter)}
       data-slot={slotOf("sheet-footer")}
       className={clsx(partClass("sheet-footer"), className)}
       {...props}

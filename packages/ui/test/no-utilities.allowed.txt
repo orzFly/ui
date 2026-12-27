@@ -108,6 +108,8 @@ inline src/lib/page-hold.ts: word: a value of `-moz-orient`, which only Firefox 
 visible src/lib/page-scrollbar.ts: word: a computed `overflow`
 hidden src/lib/page-scrollbar.ts: word: a computed `overflow`
 resize src/lib/page-scrollbar.ts: word: the event
+resize src/lib/toast-clearance.ts: word: an event's name
+transform src/lib/toast-clearance.ts: word: a property in an inline `transition`
 absolute src/lib/wrap-hang.ts: word: `WRAP_MARKER`'s inline `position`
 absolute src/vite/index.ts: word: rolldown's `external`
 hit-area src/vite/contracts.ts: word: what contract.json says a part's pseudo-element is for

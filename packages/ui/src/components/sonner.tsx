@@ -13,6 +13,7 @@ import { DismissableLayer } from "radix-ui/internal";
 import { useEffect, useState } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { isElement, isNode } from "../lib/other-window.ts";
+import { keepToastsClear } from "../lib/toast-clearance.ts";
 import { addToastRegion } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { useTheme } from "../theme/index.ts";
@@ -105,12 +106,18 @@ function useFocusReturn(region: HTMLElement | null) {
  * Over an open overlay as anywhere else: a toast takes the pointer and its
  * action runs, a press on it closes no menu or dialog, and the hotkey
  * (Alt+T) takes the focus to the toasts and back past the overlay's trap.
+ * They stand clear of the rows of a menu or a list and of a dialog's or a
+ * sheet's buttons, moving up while one is open under them.
  */
 const Toaster = ({ ...props }: ToasterProps) => {
   const { colorScheme } = useTheme();
   const [region, setRegion] = useState<HTMLElement | null>(null);
   useEffect(
     () => (region === null ? undefined : addToastRegion(region)),
+    [region],
+  );
+  useEffect(
+    () => (region === null ? undefined : keepToastsClear(region)),
     [region],
   );
   useFocusReturn(region);

@@ -19,6 +19,7 @@ import {
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
+import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
@@ -478,6 +479,7 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function DialogFooter({
+  ref,
   className,
   showCloseButton = false,
   children,
@@ -485,8 +487,11 @@ function DialogFooter({
 }: React.ComponentProps<"div"> & {
   showCloseButton?: boolean;
 }) {
+  const [footer, setFooter] = React.useState<HTMLDivElement | null>(null);
+  useKeepClear(footer);
   return (
     <div
+      ref={useComposedRef(ref, setFooter)}
       data-slot={slotOf("dialog-footer")}
       className={clsx(partClass("dialog-footer"), className)}
       {...props}

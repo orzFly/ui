@@ -19,6 +19,7 @@ import { isElement, lockScroll, otherDocument } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
+import { useKeepClear } from "../lib/toast-clearance.ts";
 import { type PartState, partClass, sel, slotOf } from "../names/index.ts";
 import {
   keysElsewhere,
@@ -336,6 +337,7 @@ function SelectContent({
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useComposedRef(ref, setSurface);
   useMenuSheetRoom(surface, sheet);
+  useKeepClear(surface);
   useFromKeyboard(surface, form?.fromKeyboard);
   // Radix's select is always modal.
   usePageHold(form?.open ?? false, container ?? fallback, surface);

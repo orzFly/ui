@@ -131,6 +131,10 @@ only pull them away. Its failure still toasts, since the button cannot say why i
   read and its action taken.
 - A toast shows over every overlay and takes the pointer there too: pressing it, or its action,
   closes nothing beneath it.
+- It never lies on what is pressed there. While a menu, a list, a popover or a sheet from the bottom
+  edge is open where the toasts stand, they move up over it, and over the buttons of a dialog or a
+  side sheet, and go back down as it closes. So put a dialog's buttons in its `DialogFooter` and a
+  sheet's in its `SheetFooter`: one at the end of the body is not known to them.
 - A toast's action is reachable from the keyboard. Alt+T moves the focus to the toasts, from
   inside an open Dialog, Sheet, Popover or menu as well, and Tab past them, Escape or the action
   itself takes it back where it was. Still, anything that matters is also reachable where it
@@ -138,6 +142,7 @@ only pull them away. Its failure still toasts, since the button cannot say why i
 
 ### Touch
 
-- A toast covers part of a small screen. Keep it to one line, and swipe it away to dismiss.
+- A toast covers part of a small screen. Keep it to one line, and swipe it away to dismiss. A menu
+  opened under one keeps every row in reach: the toast stands over the menu's sheet until it closes.
 - An inline error must stay visible above the on-screen keyboard: put it directly under the field,
   not at the top of the form.

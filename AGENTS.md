@@ -379,6 +379,9 @@ In `@orz/ui`, and in every package but for the above:
   instead. For the same reason nothing the library writes on `<html>` or `<body>` as something opens is
   inherited, and `<html>` neither gains nor loses a pseudo-element then, which Firefox lays the page
   out afresh for.
+- An overlay's surface, or the row of buttons at the foot of one that runs the window's height, calls
+  `useKeepClear` (`src/lib/toast-clearance.ts`), and the Toaster stands its toasts over it. The overlay
+  never moves for a toast: a row would slip from under the finger.
 - The root of every overlay calls `useStandingListeners` (`src/lib/standing-listeners.ts`). WebKit keeps
   which kinds of pointer, touch and wheel listener the document and its window have as a value every
   element inherits, so the first of a kind to come and the last to go restyle the whole page; the hook

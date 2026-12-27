@@ -1,4 +1,20 @@
 import { Button } from "@orz/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@orz/ui/components/dropdown-menu";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@orz/ui/components/sheet";
 import { Toaster } from "@orz/ui/components/sonner";
 import { copyToClipboard, offerCopy } from "@orz/ui/lib/clipboard";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -102,6 +118,56 @@ export const Kinds: Story = {
       >
         Copy offer (clipboard helper)
       </Button>
+    </div>
+  ),
+};
+
+/**
+ * Toasts stand clear of what is pressed in an overlay. Show one, then open the menu on a phone, whose
+ * last row would lie under it, or the sheet, whose buttons would: the toast moves up over them, still
+ * there to press or swipe away, and goes back down as the overlay closes.
+ */
+export const OverAnOverlay: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        variant="outline"
+        onClick={() =>
+          toast.success("Assigned to Alice", {
+            duration: 30_000,
+            action: { label: "Undo", onClick: () => {} },
+          })
+        }
+      >
+        Show a toast
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline">Task actions</Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Rename</DropdownMenuItem>
+          <DropdownMenuItem>Copy link</DropdownMenuItem>
+          <DropdownMenuItem variant="destructive">Delete…</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button variant="outline">Task details</Button>
+        </SheetTrigger>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>Task details</SheetTitle>
+            <SheetDescription>Write the release notes</SheetDescription>
+          </SheetHeader>
+          <SheetFooter>
+            <Button>Save</Button>
+            <SheetClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </SheetClose>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
     </div>
   ),
 };
