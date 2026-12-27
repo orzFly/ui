@@ -131,6 +131,28 @@ describe("splitRows", () => {
     expect(rowsOf("ab cde fgh", 6)).toEqual(["ab ", "cde ", "fgh"]);
   });
 
+  it("leaves the space after a word that fills a row at that row's end, where it does not show", () => {
+    expect(rowsOf(`${"a".repeat(20)} b c`, 20)).toEqual([
+      `${"a".repeat(20)} `,
+      "b c",
+    ]);
+    expect(rowsOf(`at ${"a".repeat(18)} by ${"b".repeat(16)}`, 20)).toEqual([
+      "at ",
+      `${"a".repeat(18)} `,
+      "by ",
+      "b".repeat(16),
+    ]);
+    // The line's last, it starts no row of its own.
+    expect(rowsOf(`${"a".repeat(20)} `, 20)).toEqual([`${"a".repeat(20)} `]);
+    expect(rowsOf(`${"部".repeat(10)} `, 20)).toEqual([`${"部".repeat(10)} `]);
+    // Character by character, too: 20 cells, then 18.
+    expect(rowsOf(`${"部".repeat(10)} 请${"检".repeat(8)} b`, 20)).toEqual([
+      `${"部".repeat(10)} `,
+      `请${"检".repeat(8)} `,
+      "b",
+    ]);
+  });
+
   it("breaks Chinese at the edge and at a space, each character whole", () => {
     // Rows of 20 cells, then of 18.
     expect(rowsOf("部署失败了 请检查一下数据库的连接 再试", 20)).toEqual([
@@ -305,7 +327,10 @@ describe("buildRowIndex", () => {
         );
         rows.forEach(([from, to], k) => {
           const most = k === 0 ? cols : cols - hangCells(l.text, cols);
-          expect(line(l.text.slice(from, to)).cells).toBeLessThanOrEqual(most);
+          const text = l.text.slice(from, to);
+          expect(line(text).cells).toBeLessThanOrEqual(
+            text.endsWith(" ") ? most + 1 : most,
+          );
           expect(to > from || l.text === "").toBe(true);
         });
       });

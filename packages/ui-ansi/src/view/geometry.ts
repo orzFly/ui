@@ -34,7 +34,9 @@ type OnCut = (from: number, to: number, fromCell: number) => void;
 /**
  * The row from `from` ends after the last space before `edge`, or at `edge` where it has none. The
  * spaces a row starts with are its line's indentation, or what a run of them left over: a cut there
- * would leave a row of nothing.
+ * would leave a row of nothing. The space after a word that fills the row stays with it: one cell
+ * past the edge, in the view's own padding, where nothing shows, it would else set the next row a
+ * cell in.
  */
 function cutBefore(text: string, from: number, edge: number): number {
   let word = from;
@@ -43,7 +45,7 @@ function cutBefore(text: string, from: number, edge: number): number {
   for (let i = edge - 1; i > word; i--) {
     if (text.charCodeAt(i) === SPACE) return i + 1;
   }
-  return edge;
+  return word < edge && text.charCodeAt(edge) === SPACE ? edge + 1 : edge;
 }
 
 /** `walkRows` for a text whose every character takes one cell. */
@@ -57,7 +59,7 @@ function walkEvenRows(text: string, cols: number, onCut: OnCut): void {
     from = to;
     edge = from + rest;
   }
-  onCut(from, text.length, from);
+  if (from < text.length || from === 0) onCut(from, text.length, from);
 }
 
 function walkRows(
@@ -84,10 +86,15 @@ function walkRows(
     const cp = text.codePointAt(i) as number;
     const w = codePointCells(cp);
     if (w > 0 && rowCells > 0 && rowCells + w > room) {
-      const spaced = cut > rowStart;
-      const to = spaced ? cut : i;
+      if (cut === rowStart) {
+        // As `cutBefore` has it.
+        const over = cp === SPACE && inWord;
+        cut = over ? i + 1 : i;
+        cutCells = over ? rowCells + 1 : rowCells;
+      }
+      const to = cut;
       onCut(rowStart, to, rowFromCell);
-      rowFromCell += spaced ? cutCells : rowCells;
+      rowFromCell += cutCells;
       // Read again from the cut: what it leaves over may be more than the next row holds.
       i = rowStart = cut = to;
       rowCells = 0;
@@ -107,13 +114,16 @@ function walkRows(
     }
     i = next;
   }
-  onCut(rowStart, text.length, rowFromCell);
+  if (rowStart < text.length || rowStart === 0) {
+    onCut(rowStart, text.length, rowFromCell);
+  }
 }
 
 /**
  * Each visual row of `line` wrapped at `cols`, as `[fromOffset, toOffset,
  * fromCell]` with UTF-16 offsets into `line.text`. A row ends after the last space that fits, or
- * at the edge in a word longer than a row; the rows after the first are {@link hangCells} narrower.
+ * at the edge in a word longer than a row, the space after one that fills it a cell over; the rows
+ * after the first are {@link hangCells} narrower.
  * Zero-width code points stay with the character before them; a wide character that would straddle
  * the edge starts the next row.
  */
