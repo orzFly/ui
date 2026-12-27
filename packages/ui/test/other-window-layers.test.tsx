@@ -319,6 +319,61 @@ describe("what sets the pointer for itself in another window (UI-641)", () => {
   );
 });
 
+// Radix takes no node of another realm for one it can be pressed on, so there a sheet closed on
+// Escape and its own button alone (UI-640).
+describe("the scrim of a modal in another window (UI-640)", () => {
+  ownRealm();
+
+  const MODALS: {
+    name: string;
+    Root: typeof Dialog | typeof Sheet;
+    content: ReactNode;
+  }[] = [
+    {
+      name: "dialog",
+      Root: Dialog,
+      content: (
+        <DialogContent>
+          <DialogTitle>Rename</DialogTitle>
+          <DialogDescription>Old links keep working.</DialogDescription>
+        </DialogContent>
+      ),
+    },
+    ...(["right", "left", "top", "bottom"] as const).map((side) => ({
+      name: `sheet from the ${side}`,
+      Root: Sheet,
+      content: (
+        <SheetContent side={side}>
+          <SheetTitle>Panel</SheetTitle>
+          <SheetDescription>Words</SheetDescription>
+        </SheetContent>
+      ),
+    })),
+  ];
+
+  it.each(MODALS)("closes a $name on a press", async ({ Root, content }) => {
+    const other = openWindow();
+    const onOpenChange = vi.fn();
+    renderThere(
+      other,
+      <Root defaultOpen onOpenChange={onOpenChange}>
+        {content}
+      </Root>,
+    );
+    await settle();
+    const scrim = other.querySelector(
+      "[data-slot=dialog-overlay], [data-slot=sheet-overlay]",
+    ) as HTMLElement;
+    press(scrim, "mouse", 2);
+    await settle();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    press(scrim, "touch");
+    await settle();
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(other.querySelector("[role=dialog]")).toBeNull();
+  });
+});
+
 // The menu and the dialog each held the page and each gave it back, in the wrong order: the dialog
 // found the menu's hold there and put it back as its last act (UI-648).
 describe("a dialog a menu opened in another window (UI-648)", () => {

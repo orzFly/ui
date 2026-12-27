@@ -4,18 +4,9 @@ import { clsx } from "clsx";
 import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
-import { useEffect, useMemo, useRef } from "react";
-import { rememberOpener, returnToOpener } from "../lib/focus-return.ts";
+import { useMemo, useRef } from "react";
 import { useOpenState } from "../lib/open-state.ts";
-import {
-  focusFirst,
-  holdFocus,
-  lockScroll,
-  loopTab,
-  otherDocument,
-  releaseFocus,
-  useHeldStyle,
-} from "../lib/other-window.ts";
+import { otherDocument, useHeldStyle } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
@@ -24,6 +15,11 @@ import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
+import {
+  type DialogState,
+  focusHandlers,
+  OtherWindowScrim,
+} from "./dialog/elsewhere.tsx";
 import { useComposedRef } from "./overflow/util.ts";
 import {
   CommandTooltip,
@@ -123,11 +119,7 @@ function releaseShadowDrag(
   releaseShadowScroll(event, horizontal, horizontal ? deltaX : deltaY);
 }
 
-const DialogOpen = React.createContext<{
-  open: boolean;
-  modal: boolean;
-  setOpen: (open: boolean) => void;
-} | null>(null);
+const DialogOpen = React.createContext<DialogState | null>(null);
 
 function Dialog({
   open: openProp,
@@ -201,79 +193,6 @@ function DialogOverlay({
   );
 }
 
-type PointerDownOutside = Parameters<
-  NonNullable<
-    React.ComponentProps<typeof DialogPrimitive.Content>["onPointerDownOutside"]
-  >
->[0];
-
-/**
- * The scrim of a dialog in another window's document (UI-232), in place of
- * Radix's: its scroll lock holds this window's document, and it judges a
- * press outside by `instanceof Node` against this realm's `Node`, which no
- * node of another window is, so a press on it never closed the dialog.
- *
- * The press is kept from reaching that document, so a Radix that judges it
- * correctly cannot close the dialog a second time.
- *
- * With a select's list or a menu open over the dialog the press is theirs, and
- * closes them alone, as in this window (UI-631): `content` is off the pointer
- * then, and a press on it comes to the scrim too. Asked as the press sets out,
- * on the window, since on its way here it closes them.
- */
-function OtherWindowOverlay({
-  owner,
-  open,
-  content,
-  onPress,
-  ...props
-}: Omit<React.ComponentProps<"div">, "content"> & {
-  owner: Document;
-  open: boolean;
-  content: React.RefObject<HTMLElement | null>;
-  onPress: (press: PointerEvent, scrim: HTMLElement) => void;
-}) {
-  const pressed = useRef<PointerEvent | null>(null);
-  const covered = useRef(false);
-  useEffect(() => {
-    const view = owner.defaultView;
-    const ask = () => {
-      covered.current = content.current?.style.pointerEvents === "none";
-    };
-    view?.addEventListener("pointerdown", ask, true);
-    return () => view?.removeEventListener("pointerdown", ask, true);
-  }, [owner, content]);
-  // For as long as the scrim is drawn, its closing fade included, as
-  // Radix's lock is.
-  useEffect(() => lockScroll(owner), [owner]);
-  return (
-    // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: a pointer's way out of the dialog; Escape is the keyboard's, and Radix's scrim carries no role either
-    <div
-      {...props}
-      data-slot={slotOf("dialog-overlay")}
-      data-state={open ? "open" : "closed"}
-      className={partClass("dialog-overlay")}
-      // The page beneath takes no pointer while a modal is open, and the
-      // scrim would inherit that; Radix's turns it back on the same way.
-      style={{ pointerEvents: "auto" }}
-      onPointerDown={(event) => {
-        event.nativeEvent.stopPropagation();
-        pressed.current = null;
-        if (covered.current) return;
-        // As Radix's: a primary press closes on its click, any other button
-        // at once.
-        if (event.button === 0) pressed.current = event.nativeEvent;
-        else onPress(event.nativeEvent, event.currentTarget);
-      }}
-      onClick={(event) => {
-        const press = pressed.current;
-        pressed.current = null;
-        if (press !== null) onPress(press, event.currentTarget);
-      }}
-    />
-  );
-}
-
 function DialogContent({
   ref,
   className,
@@ -318,31 +237,14 @@ function DialogContent({
   return (
     <DialogPortal container={container}>
       {owner !== null && state !== null ? (
-        <OtherWindowOverlay
+        <OtherWindowScrim
+          data-slot={slotOf("dialog-overlay")}
+          className={partClass("dialog-overlay")}
           owner={owner}
-          open={state.open}
+          state={state}
           content={content}
-          onPress={(press, scrim) => {
-            // One event for both handlers, dispatched on the scrim as Radix
-            // dispatches its own, so `target` and `detail` read the same.
-            const view = scrim.ownerDocument.defaultView ?? window;
-            const outside: PointerDownOutside = new view.CustomEvent(
-              "dismissableLayer.pointerDownOutside",
-              { cancelable: true, detail: { originalEvent: press } },
-            );
-            const handle = (event: Event) => {
-              const pressed = event as PointerDownOutside;
-              onPointerDownOutside?.(pressed);
-              // Radix's modal content leaves a right click alone, and a
-              // control-click, which opens the context menu on macOS.
-              if (press.button === 2 || (press.button === 0 && press.ctrlKey))
-                pressed.preventDefault();
-              onInteractOutside?.(pressed);
-            };
-            scrim.addEventListener(outside.type, handle, { once: true });
-            scrim.dispatchEvent(outside);
-            if (!outside.defaultPrevented) state.setOpen(false);
-          }}
+          onPointerDownOutside={onPointerDownOutside}
+          onInteractOutside={onInteractOutside}
         />
       ) : (
         <DialogOverlay />
@@ -377,28 +279,11 @@ function DialogContent({
           if (!event.isPropagationStopped())
             releaseShadowDrag(event, dragOrigin.current);
         }}
-        onKeyDown={(event) => {
-          onKeyDown?.(event);
-          if (owner !== null) loopTab(event);
-        }}
-        onOpenAutoFocus={(event) => {
-          // Before the caller's handler, which may move the focus inside to
-          // pick the first one: the opener is read from where the focus is.
-          rememberOpener(event);
-          onOpenAutoFocus?.(event);
-          if (owner === null) return;
-          holdFocus(event);
-          // Radix finds no candidate there to take the focus, by asking this
-          // document whether one did, and leaves it on the dialog itself.
-          if (event.defaultPrevented) return;
-          event.preventDefault();
-          focusFirst(event.currentTarget as HTMLElement);
-        }}
-        onCloseAutoFocus={(event) => {
-          releaseFocus(event);
-          onCloseAutoFocus?.(event);
-          returnToOpener(event);
-        }}
+        {...focusHandlers(owner, {
+          onKeyDown,
+          onOpenAutoFocus,
+          onCloseAutoFocus,
+        })}
         onPointerDownOutside={onPointerDownOutside}
         onInteractOutside={onInteractOutside}
         {...props}

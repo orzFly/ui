@@ -379,6 +379,8 @@ describe("overlays in another window", () => {
   // portal it opens in, before its theme root's (`usePortalContainer`). A
   // `*Portal` part is that portal, which passes on whatever it is given.
   const takesContainer = new Map<string, boolean>();
+  /** Those that ask for their theme root's container themselves. */
+  const readsContext = new Set<string>();
   for (const file of readdirSync(new URL(`../../../${dir}`, import.meta.url), {
     recursive: true,
     encoding: "utf8",
@@ -387,7 +389,9 @@ describe("overlays in another window", () => {
     const parts = read(`${dir}${file}`).split(
       /^(?:export )?function (\w+)\s*[<(]/m,
     );
-    for (let i = 1; i < parts.length; i += 2)
+    for (let i = 1; i < parts.length; i += 2) {
+      if (parts[i + 1]?.includes("usePortalContainer()"))
+        readsContext.add(parts[i] ?? "");
       takesContainer.set(
         parts[i] ?? "",
         !(parts[i] ?? "").endsWith("Portal") &&
@@ -395,6 +399,7 @@ describe("overlays in another window", () => {
             parts[i + 1] ?? "",
           ),
       );
+    }
   }
 
   it("names every overlay that takes another window's container", () => {
@@ -406,10 +411,22 @@ describe("overlays in another window", () => {
     );
   });
 
-  it("names as main-window only overlays that take none", () => {
+  it("names as opening there by the context alone overlays that take none", () => {
+    const context = named(text, / has no `container`/);
+    expect(context.length).toBeGreaterThan(0);
+    for (const name of context) {
+      expect(takesContainer.get(name), name).toBe(false);
+      expect(readsContext.has(name), name).toBe(true);
+    }
+  });
+
+  it("names as main-window only overlays that read neither", () => {
     const only = named(text, /, opens only in the main window/);
     expect(only.length).toBeGreaterThan(0);
-    for (const name of only) expect(takesContainer.get(name), name).toBe(false);
+    for (const name of only) {
+      expect(takesContainer.get(name), name).toBe(false);
+      expect(readsContext.has(name), name).toBe(false);
+    }
   });
 });
 

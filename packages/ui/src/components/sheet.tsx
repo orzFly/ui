@@ -5,7 +5,6 @@ import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import * as React from "react";
 import type { PartState } from "../contract.ts";
-import { rememberOpener, returnToOpener } from "../lib/focus-return.ts";
 import { useOpenState } from "../lib/open-state.ts";
 import { otherDocument, useHeldStyle } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
@@ -16,13 +15,17 @@ import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
+import {
+  type DialogState,
+  focusHandlers,
+  OtherWindowScrim,
+} from "./dialog/elsewhere.tsx";
 import { useComposedRef } from "./overflow/util.ts";
 
 type SheetSide = PartState<"sheet-content">["side"];
 type SheetOverlayKind = PartState<"sheet-overlay">["overlay"];
 
-/** Whether the sheet is open and modal, for its content to hold the page by. */
-const SheetHolds = React.createContext(false);
+const SheetOpen = React.createContext<DialogState | null>(null);
 
 function Sheet({
   open: openProp,
@@ -33,8 +36,12 @@ function Sheet({
 }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   useStandingListeners();
   const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange);
+  const state = React.useMemo(
+    () => ({ open, modal, setOpen }),
+    [open, modal, setOpen],
+  );
   return (
-    <SheetHolds.Provider value={open && modal}>
+    <SheetOpen.Provider value={state}>
       <SheetPrimitive.Root
         data-slot={slotOf("sheet")}
         open={open}
@@ -42,7 +49,7 @@ function Sheet({
         modal={modal}
         {...props}
       />
-    </SheetHolds.Provider>
+    </SheetOpen.Provider>
   );
 }
 
@@ -98,8 +105,11 @@ function SheetContent({
   side = "right",
   showCloseButton = true,
   overlay = "dim",
+  onKeyDown,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onPointerDownOutside,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: SheetSide;
@@ -107,8 +117,11 @@ function SheetContent({
   overlay?: SheetOverlayKind;
 }) {
   const container = usePortalContainer();
-  const holds = React.useContext(SheetHolds);
-  const held = useHeldStyle(otherDocument(container), holds);
+  // Another window's, when the sheet is portalled into one.
+  const owner = otherDocument(container);
+  const state = React.useContext(SheetOpen);
+  const holds = state?.open === true && state.modal;
+  const held = useHeldStyle(owner, holds);
   const content = React.useRef<HTMLDivElement | null>(null);
   usePageHold(holds, container, content);
   const [surface, setSurface] = React.useState<HTMLDivElement | null>(null);
@@ -117,22 +130,31 @@ function SheetContent({
   const contentRef = useComposedRef(useComposedRef(ref, setSurface), content);
   return (
     <SheetPortal>
-      <SheetOverlay overlay={overlay} />
+      {owner !== null && state?.modal ? (
+        <OtherWindowScrim
+          data-slot={slotOf("sheet-overlay")}
+          className={partClass("sheet-overlay", { overlay })}
+          owner={owner}
+          state={state}
+          content={content}
+          onPointerDownOutside={onPointerDownOutside}
+          onInteractOutside={onInteractOutside}
+        />
+      ) : (
+        <SheetOverlay overlay={overlay} />
+      )}
       <SheetPrimitive.Content
         ref={contentRef}
         data-slot={slotOf("sheet-content")}
         className={clsx(partClass("sheet-content", { side }), className)}
         style={held ? { ...held, ...style } : style}
-        onOpenAutoFocus={(event) => {
-          // Before the caller's handler, which may move the focus inside to
-          // pick the first one: the opener is read from where the focus is.
-          rememberOpener(event);
-          onOpenAutoFocus?.(event);
-        }}
-        onCloseAutoFocus={(event) => {
-          onCloseAutoFocus?.(event);
-          returnToOpener(event);
-        }}
+        {...focusHandlers(owner, {
+          onKeyDown,
+          onOpenAutoFocus,
+          onCloseAutoFocus,
+        })}
+        onPointerDownOutside={onPointerDownOutside}
+        onInteractOutside={onInteractOutside}
         {...props}
       >
         {children}
