@@ -31,6 +31,8 @@
      is held down as a block that stays down is, under the pointer and held too;
    - a menu button that holds a value names it in quiet words, and its ▾ is quiet unless it is
      in an intent, whose colour the Button's look gives its icons;
+   - a command that is off takes the Button's faded ink whatever it is, one held on and a menu
+     button's value and ▾ too, or beside one that is not off it would look the same;
    - a rule between groups stands upright, 18px tall, 6px either side, and in the middle of the
      row: a Separator stretches to its row, and one given a height of its own would stand at the
      row's top;
@@ -129,17 +131,20 @@
   }
 
   .orz-toolbar-button[data-state="on"] {
-    @apply border-transparent bg-pressed text-foreground shadow-pressed;
+    @apply border-transparent bg-pressed shadow-pressed;
+  }
+  .orz-toolbar-button[data-state="on"]:not(:disabled) {
+    @apply text-foreground;
   }
 
-  .orz-toolbar-menu[data-valued] > .orz-toolbar-label {
+  .orz-toolbar-menu[data-valued]:not(:disabled) > .orz-toolbar-label {
     @apply text-muted-foreground;
   }
   /* Open, the button is held down, a deeper ground than quiet words are set for. */
   .orz-toolbar-menu[data-valued][aria-expanded="true"] > .orz-toolbar-label {
     @apply text-[color-mix(in_oklab,var(--orz-muted-foreground),var(--orz-foreground)_35%)];
   }
-  .orz-toolbar-menu:not(.orz-button--intent-success):not(
+  .orz-toolbar-menu:not(:disabled):not(.orz-button--intent-success):not(
       .orz-button--intent-warning
     ):not(.orz-button--intent-danger)
     > .orz-toolbar-menu-chevron {

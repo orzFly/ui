@@ -207,15 +207,18 @@
     }
   }
 
+  /* One that is off fades. On dark a bare one goes further, as far from the quiet ink its bar gives
+     the ones that are on as it does on light; one with a face is told by that, flat, and keeps its
+     words whole on it. */
   .orz-button:disabled {
-    @apply text-muted-foreground/70 shadow-none dark:text-muted-foreground;
+    @apply text-muted-foreground/70 shadow-none dark:text-muted-foreground/55;
   }
   :is(
     .orz-button--variant-default,
     .orz-button--variant-destructive,
     .orz-button--variant-secondary
   ):disabled {
-    @apply bg-tone-2 dark:bg-tone-1;
+    @apply bg-tone-2 dark:bg-tone-1 dark:text-muted-foreground;
   }
   .orz-button--variant-outline:disabled {
     @apply inset-ring-hairline;
