@@ -291,6 +291,17 @@ describe("AnsiView virtualisation", () => {
     expect(partCascaded(scroller, "overflow")).toBe("auto");
   });
 
+  // Counted, a log's longest line made an auto column of a grid as wide as itself, and the view ran
+  // off a phone's screen (UI-602).
+  it("asks for no width for its longest line, whatever its form", () => {
+    const wide = `${"x".repeat(300)}\nshort`;
+    const contained = () => partCascaded(screen.getByRole("region"), "contain");
+    const { rerender } = render(<AnsiView chrome="file" text={wide} />);
+    expect(contained()).toBe("inline-size");
+    rerender(<AnsiView chrome="pane" maxHeight="400px" text={BIG} />);
+    expect(contained()).toBe("inline-size");
+  });
+
   it("keeps a height it was given in a cut block", () => {
     const text = Array.from({ length: 10_000 }, (_, i) => `L${i}`).join("\n");
     render(
