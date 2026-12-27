@@ -41,9 +41,12 @@ const MOVES = "transform 0.4s ease, translate 0.2s ease";
 /** How many frames in a row nothing has to move before it is taken to be at rest. */
 const AT_REST = 10;
 
-/** The list's own lift as it is drawn this moment, halfway through a move too. */
-function drawnLift(list: HTMLElement): number {
-  const [, y = "0"] = getComputedStyle(list).translate.split(" ");
+/**
+ * How far up `style` puts the list. By `getPropertyValue`: an app's tests may run in a DOM whose styles
+ * have no `translate` of their own, where reading it threw at every toast (UI-652).
+ */
+function liftIn(style: CSSStyleDeclaration): number {
+  const [, y = "0"] = style.getPropertyValue("translate").split(" ");
   return -(Number.parseFloat(y) || 0);
 }
 
@@ -69,7 +72,8 @@ function liftOf(list: HTMLElement): number {
   const [front] = toasts;
   if (!front) return 0;
   const box = list.getBoundingClientRect();
-  const foot = box.bottom + drawnLift(list);
+  // As it is drawn this moment, halfway through a move too.
+  const foot = box.bottom + liftIn(getComputedStyle(list));
   const height = heightOf(list, toasts);
   const left = box.left + front.offsetLeft;
   const right = left + front.offsetWidth;
@@ -102,7 +106,7 @@ const placed = new WeakSet<HTMLElement>();
 
 /** Puts a list where it should stand, and says where that is. */
 function place(list: HTMLElement): number {
-  const now = -Number.parseFloat(list.style.translate.split(" ")[1] ?? "0");
+  const now = liftIn(list.style);
   const isNew = !placed.has(list);
   // Under the pointer, or with the focus in them, they stay: a press on Undo is on its way.
   if (!isNew && list.matches(":hover, :focus-within")) return now;
@@ -110,17 +114,14 @@ function place(list: HTMLElement): number {
   if (isNew) list.style.transition = "none";
   if (lift !== now)
     if (lift === 0) list.style.removeProperty("translate");
-    else list.style.translate = `0 ${-lift}px`;
+    else list.style.setProperty("translate", `0 ${-lift}px`);
   if (isNew) {
     // New ones come up where they stand, with no move there.
     placed.add(list);
     list.getBoundingClientRect();
   }
-  list.style.transition = windowOf(list).matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches
-    ? "none"
-    : MOVES;
+  const still = windowOf(list).matchMedia?.("(prefers-reduced-motion: reduce)");
+  list.style.transition = still?.matches ? "none" : MOVES;
   return lift;
 }
 
@@ -159,12 +160,13 @@ export function keepToastsClear(region: HTMLElement): () => void {
     look();
   });
   toasts.observe(region, { childList: true, subtree: true });
-  const sizes = new view.ResizeObserver(wake);
+  // Without one, in an old engine or a test's DOM, a menu that changes its size is not followed.
+  const sizes = view.ResizeObserver ? new view.ResizeObserver(wake) : null;
   const watch = () => {
-    sizes.disconnect();
+    sizes?.disconnect();
     for (const element of kept)
       if (element.ownerDocument === region.ownerDocument)
-        sizes.observe(element);
+        sizes?.observe(element);
     wake();
   };
   watchers.add(watch);
@@ -184,7 +186,7 @@ export function keepToastsClear(region: HTMLElement): () => void {
     over.abort();
     watchers.delete(watch);
     toasts.disconnect();
-    sizes.disconnect();
+    sizes?.disconnect();
     view.cancelAnimationFrame(frame);
   };
 }

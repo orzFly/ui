@@ -225,7 +225,7 @@ const root = () => document.documentElement;
 /** On the cover: sets it aside when what lies under the pointer there keeps the pointer, and says what. */
 function setAside({ clientX, clientY }: PointerEvent): Element | undefined {
   const under = document
-    .elementsFromPoint(clientX, clientY)
+    .elementsFromPoint?.(clientX, clientY)
     .find((element) => element !== root());
   if (under === undefined || under === document.body || !keepsPointer(under))
     return;

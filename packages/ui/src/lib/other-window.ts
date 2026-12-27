@@ -326,6 +326,20 @@ const hearPointerHolds = (changed: () => void) => {
 };
 const hearNothing = () => () => {};
 
+/** `owner`'s page off the pointer, until the returned function is called. */
+function takeNoPointer(owner: Document): () => void {
+  // A test's DOM may have none, nor a pointer to keep off the page.
+  if (!owner.adoptedStyleSheets) return () => {};
+  const sheet = new (windowOf(owner.body).CSSStyleSheet)();
+  sheet.replaceSync("body { pointer-events: none }");
+  owner.adoptedStyleSheets = [...owner.adoptedStyleSheets, sheet];
+  return () => {
+    owner.adoptedStyleSheets = owner.adoptedStyleSheets.filter(
+      (each) => each !== sheet,
+    );
+  };
+}
+
 /**
  * Takes `owner`'s page off the pointer while a menu holds it, as Radix's
  * modal menu takes this window's: a press lands on no control of the page,
@@ -342,17 +356,7 @@ export function holdPointer(owner: Document): () => void {
   const held = pointerHolds.get(owner);
   if (held !== undefined) held.turns.push(turn);
   else {
-    const sheet = new (windowOf(owner.body).CSSStyleSheet)();
-    sheet.replaceSync("body { pointer-events: none }");
-    owner.adoptedStyleSheets = [...owner.adoptedStyleSheets, sheet];
-    pointerHolds.set(owner, {
-      turns: [turn],
-      release() {
-        owner.adoptedStyleSheets = owner.adoptedStyleSheets.filter(
-          (each) => each !== sheet,
-        );
-      },
-    });
+    pointerHolds.set(owner, { turns: [turn], release: takeNoPointer(owner) });
   }
   for (const changed of pointerHoldsChanged) changed();
   return () => {
