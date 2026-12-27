@@ -213,9 +213,16 @@
   .orz-list-item--variant-listbox:where(.orz-list-item--orientation-vertical) {
     --orz-list-space: var(--orz-list-room);
   }
+  /* The row that is the last `li`, or stands in it. Not `:where(li:last-child > *)`: a `*` after a
+     `:last-child` has Chromium restyle the whole page whenever its last element changes, as a menu
+     opens (UI-614). */
   .orz-list-item--variant-listbox:where(
     .orz-list-item--orientation-vertical
-  ):where(li:last-child, li:last-child > *) {
+  ):where(li:last-child),
+  :where(li:last-child)
+    > .orz-list-item--variant-listbox:where(
+      .orz-list-item--orientation-vertical
+    ) {
     margin-block-end: var(--orz-list-room);
   }
   /* The `li` may be the row itself, or hold the link or the button that is. */

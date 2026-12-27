@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import selectorParser from "postcss-selector-parser";
 import { compile } from "tailwindcss";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
+import { compoundsOf } from "../src/vite/selectors.ts";
 import { compiledLooks } from "./compile-looks.ts";
 
 // Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's class.
@@ -278,4 +280,74 @@ export function unkeyedStates(selector: string): string[] {
           .replace(/:(is|not|where)\((:root|\[data-pointer\]) \*\)/g, "")
           .replace(/:(first|last|only|nth)-child(\([^)]*\))?/g, "");
   return [...new Set([...starred.flatMap(statesIn), ...statesIn(above)])];
+}
+
+/** The pseudo-classes that ask which of its siblings an element is. */
+const PLACE = /^:(?:(?:first|last|only)-(?:child|of-type)|nth-[\w-]+)$/;
+const ALTERNATIVES = /^:(?:is|where)$/;
+
+/** What Chromium takes a compound to reach: the elements of a name, of a type, or any. */
+function reachOf(
+  compound: readonly selectorParser.Node[],
+): "named" | "type" | "any" {
+  if (compound.some(({ type }) => /^(?:class|id|attribute)$/.test(type)))
+    return "named";
+  // Read before the alternatives: `svg:where(.x)` reaches every svg.
+  if (compound.some(({ type }) => type === "tag")) return "type";
+  const reaches = compound.flatMap((node) => {
+    if (node.type !== "pseudo" || !ALTERNATIVES.test(node.value)) return [];
+    const each = node.nodes.map((inner) => reachOf(compoundsOf(inner)[0]));
+    return each.includes("any")
+      ? "any"
+      : each.includes("type")
+        ? "type"
+        : "named";
+  });
+  return reaches.includes("named")
+    ? "named"
+    : reaches.includes("type")
+      ? "type"
+      : "any";
+}
+
+/** The places a compound asks for, but in a `:has()`, which marks the elements that ask it. */
+function placesIn(compound: readonly selectorParser.Node[]): string[] {
+  return compound.flatMap((node) => {
+    if (node.type !== "pseudo" || node.value === ":has") return [];
+    if (PLACE.test(node.value)) return node.toString().trim();
+    return node.nodes.flatMap((inner) => compoundsOf(inner).flatMap(placesIn));
+  });
+}
+
+function placesOver(selector: selectorParser.Selector): string[] {
+  const [subject = [], ...above] = compoundsOf(selector);
+  const reach = reachOf(subject);
+  const written = subject.join("").trim();
+  return [
+    ...(reach === "named"
+      ? []
+      : above
+          .flatMap(placesIn)
+          .map(
+            (place) =>
+              `${place} is over "${written}", ${reach === "type" ? "every one on the page" : "every element there is"}`,
+          )),
+    ...subject.flatMap((node) =>
+      node.type === "pseudo" && /^:(?:is|where|not)$/.test(node.value)
+        ? node.nodes.flatMap(placesOver)
+        : [],
+    ),
+  ];
+}
+
+/**
+ * Where `selector` asks for a place among siblings (`:last-child`, `:nth-child()`) above a subject
+ * that names no class, id or attribute, and what Chromium then restyles as the place passes from
+ * one element to another. In an `:is()`, `:where()` or `:not()` of the subject what counts is the
+ * argument's own subject: the class outside, `.x:where(li:last-child > *)`, does not help.
+ */
+export function unkeyedPlaces(selector: string): string[] {
+  return [
+    ...new Set(selectorParser().astSync(selector).nodes.flatMap(placesOver)),
+  ];
 }

@@ -291,9 +291,13 @@ describe("completion rows with an icon of the app's own", () => {
     expect(getComputedStyle(part).width).toBe(getComputedStyle(icon).width);
     expect(getComputedStyle(part).justifyContent).toBe("center");
     expect(getComputedStyle(part).flexShrink).toBe("0");
-    expect([getComputedStyle(svg).width, getComputedStyle(svg).height]).toEqual(
-      ["14px", "14px"],
+    // Read from the theme: happy-dom takes `:not(span ~ .x)` for `:not(.x)`.
+    const sized = themeRule(
+      ".cm-completion-icon > .cm-completionPart:not(:where(span) ~ .cm-completionPart) > svg",
     );
+    expect(sized).toMatch(/[^-]width: 0\.875rem/);
+    expect(sized).toMatch(/[^-]height: 0\.875rem/);
+    expect(part.matches(":first-of-type")).toBe(true);
     const own = task.querySelector(".cm-completionIcon");
     expect(own && getComputedStyle(own).display).toBe("none");
     expect(getComputedStyle(task).gap).toBe(getComputedStyle(plain).gap);

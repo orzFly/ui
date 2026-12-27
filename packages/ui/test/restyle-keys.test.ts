@@ -7,6 +7,7 @@ import {
   compiledParts,
   sourceClasses,
   statesIn,
+  unkeyedPlaces,
   unkeyedStates,
   utilityRules,
 } from "./compiled-selectors.ts";
@@ -82,7 +83,38 @@ const COMPILED = compiledParts();
 const toggled = (rule: CompiledRule) =>
   unkeyedStates(rule.selector).filter((state) => !(state in SET_ONCE));
 
+/** Every rule of the looks, by its file. */
+const LOOKS = [...COMPILED].flatMap(([file, css]) =>
+  utilityRules(css, { layers: true }).map((rule) => ({ file, rule })),
+);
+
+/** The rules of theme.css and of tailwind.css, by file and selector. */
+async function pageRules(): Promise<Map<string, CompiledRule>> {
+  const own = (css: string) => utilityRules(css, { layers: true });
+  // theme.css, which every compile here holds.
+  const base = own(await compiledCss([]));
+  const known = new Set(base.map((rule) => rule.selector));
+  return new Map([
+    ...base.map((rule) => [`theme.css: ${rule.selector}`, rule] as const),
+    ...own(await compiledCss([], ["./tailwind.css"]))
+      .filter((rule) => !known.has(rule.selector))
+      .map((rule) => [`tailwind.css: ${rule.selector}`, rule] as const),
+  ]);
+}
+
+/** The selectors a CodeMirror theme in `source` is keyed by, a name written into one as `.x`. */
+function themeSelectors(source: string): string[] {
+  return [
+    ...source.matchAll(/^\s*(?:"([^"\n]+)"|\[`([^`]+)`\]):\s*\{/gm),
+  ].flatMap((m) => {
+    const selector = (m[1] ?? m[2] ?? "").replace(/\.?\$\{\w+\}/g, ".x");
+    return /[.:]/.test(selector) && !selector.startsWith("@") ? selector : [];
+  });
+}
+
 let rules: CompiledRule[];
+/** The CodeMirror themes' selectors, by the file that writes them. */
+const themed: { file: string; selector: string }[] = [];
 const read: string[] = [];
 beforeAll(async () => {
   const classes = new Set<string>();
@@ -94,9 +126,14 @@ beforeAll(async () => {
       continue;
     }
     for (const file of sources(src)) {
-      read.push(relative(PACKAGES, file));
-      for (const each of sourceClasses(readFileSync(file, "utf8")))
+      const name = relative(PACKAGES, file);
+      const source = readFileSync(file, "utf8");
+      read.push(name);
+      for (const each of sourceClasses(source))
         if (/[:[]/.test(each)) classes.add(each);
+      if (source.includes("EditorView.theme("))
+        for (const selector of themeSelectors(source))
+          themed.push({ file: name, selector });
     }
   }
   rules = utilityRules(await compiledCss([...classes]));
@@ -122,18 +159,11 @@ describe("restyle on a state's toggle (UI-508)", () => {
   // theme.css and the page's own rules. Every part's is in a look, read below, and no sibling's
   // styles.css holds a rule (page-css.test.ts).
   it("nor does the page's own stylesheet", async () => {
-    const own = (css: string) => utilityRules(css, { layers: true });
-    // theme.css, which every compile here holds.
-    const base = own(await compiledCss([]));
-    const seen = new Map<string, CompiledRule>(
-      base.map((rule) => [`theme.css: ${rule.selector}`, rule]),
-    );
-    const known = new Set(base.map((rule) => rule.selector));
-    for (const rule of own(await compiledCss([], ["./tailwind.css"])))
-      if (!known.has(rule.selector))
-        seen.set(`tailwind.css: ${rule.selector}`, rule);
-    expect(known.size).toBeGreaterThan(10);
-    expect(seen.size).toBeGreaterThan(known.size);
+    const seen = await pageRules();
+    const from = (file: string) =>
+      [...seen.keys()].filter((where) => where.startsWith(file)).length;
+    expect(from("theme.css")).toBeGreaterThan(10);
+    expect(from("tailwind.css")).toBeGreaterThan(0);
     const unkeyed = [...seen]
       .filter(([, rule]) => toggled(rule).length > 0)
       .map(([where]) => where);
@@ -144,20 +174,15 @@ describe("restyle on a state's toggle (UI-508)", () => {
   // show, so its compiled rules are read as the build ships them: a state rule's subject is the
   // part itself, `.orz-button:hover`, never a `*` or a type under it.
   it("nor does a part's own CSS", () => {
-    const own = [...COMPILED].flatMap(([file, css]) =>
-      utilityRules(css, { layers: true }).map((rule) => ({ file, rule })),
-    );
-    expect(own.map(({ file }) => file)).toContain("button.css");
+    expect(LOOKS.map(({ file }) => file)).toContain("button.css");
     // It reads the states a part's look turns on.
-    expect(own.some(({ rule }) => statesIn(rule.selector).length > 0)).toBe(
+    expect(LOOKS.some(({ rule }) => statesIn(rule.selector).length > 0)).toBe(
       true,
     );
-    const unkeyed = own
-      .filter(({ rule }) => toggled(rule).length > 0)
-      .map(
-        ({ file, rule }) =>
-          `${file}: ${toggled(rule).join(" ")}: ${rule.selector}`,
-      );
+    const unkeyed = LOOKS.filter(({ rule }) => toggled(rule).length > 0).map(
+      ({ file, rule }) =>
+        `${file}: ${toggled(rule).join(" ")}: ${rule.selector}`,
+    );
     expect(unkeyed).toEqual([]);
     const read = (css: string) =>
       utilityRules(`@layer orz.default { ${css} }`, { layers: true }).some(
@@ -208,5 +233,80 @@ describe("restyle on a state's toggle (UI-508)", () => {
   it("reads a look built from template strings", () => {
     const look = `const LINK = \`flex \${ROW_ICONS} data-current:bg-card\`;`;
     expect(sourceClasses(look)).toEqual(["flex", "data-current:bg-card"]);
+  });
+});
+
+// The same key is asked for as an element's place among its siblings changes hands, and that one
+// changes with every menu, dialog and toast: each comes to the end of <body> and leaves it, and
+// the app's root stops being the last child there. A list's rule for `li:last-child > *`, which
+// names nothing for that, restyled the app's whole page each time, 0.3 to 0.5 seconds of it on a
+// board of 210 cards, and a select's for `span:last-child > svg` every icon (UI-614).
+describe("restyle as a page's first or last element changes (UI-614)", () => {
+  const FIX =
+    "a rule that asks for a place among siblings (:last-child, :nth-child()) has to name a class in what follows it, or Chromium restyles all that could follow, on the whole page, whenever a menu opens. Write `.x:where(li:last-child > *)` as `:where(li:last-child) > .x`, and `.x > span:last-child > svg` as `.x > span:not(.y) > svg`, or give the svg a class";
+
+  const unkeyed = (found: Iterable<{ file: string; selector: string }>) =>
+    [...found].flatMap(({ file, selector }) =>
+      unkeyedPlaces(selector).map((why) => `${file}: ${selector}: ${why}`),
+    );
+
+  it("names what a place among siblings reaches, in a part's CSS and the page's", async () => {
+    const found = [
+      ...LOOKS.map(({ file, rule }) => ({ file, selector: rule.selector })),
+      ...[...(await pageRules())].map(([where, { selector }]) => ({
+        file: where.split(":")[0] ?? "",
+        selector,
+      })),
+    ];
+    expect(
+      found.filter(({ selector }) => selector.includes(":last-child")).length,
+    ).toBeGreaterThan(10);
+    expect(unkeyed(found), FIX).toEqual([]);
+  });
+
+  it("and in a source's classes and an editor's theme", () => {
+    expect(themed.map(({ selector }) => selector)).toContain(
+      ".cm-completion-icon > .x:first-of-type::before",
+    );
+    const classes = rules.map(({ selector }) => ({
+      file: "a class",
+      selector,
+    }));
+    expect(unkeyed([...classes, ...themed]), FIX).toEqual([]);
+  });
+
+  // Each as Chromium 156 restyles it for a <div> put at either end of <body>, on a page of 5,400
+  // elements that holds no part.
+  it("tells what restyles the page from what does not", () => {
+    const forms: [selector: string, unkeyed: boolean][] = [
+      [".x:where(li:last-child, li:last-child > *)", true],
+      [".x:not(li:last-child *)", true],
+      [".x:last-child > *", true],
+      [".x:last-child > :not(.y)", true],
+      [".x:last-child > :hover", true],
+      [".x:last-child > ::before", true],
+      [".x:where(.y:last-child) > *", true],
+      [".x:where(li:nth-child(2) > *)", true],
+      [".x:first-child + div *", true],
+      // Every icon there is, whatever else is asked of it.
+      [".x > span:last-child > svg", true],
+      [".x:last-child > svg:where(.y)", true],
+      ['.x:last-child > :where(svg:not([class*="size-"]))', true],
+      [".x:nth-child(2) svg", true],
+      [":where(li:last-child) > .x", false],
+      [".x:last-child > svg.y", false],
+      [".x:last-child > :is(.y, .z)", false],
+      [".x:last-child > [data-y]::before", false],
+      [".x > span:not(.y) > svg", false],
+      // The place is the styled element's own, or one it asks of what it holds.
+      [".x > :last-child", false],
+      [".x svg:last-child::before", false],
+      [".x:where(.y > :nth-child(odd))", false],
+      [".x:last-child:is(:root *)", false],
+      [".x:has(> :last-child > *)", false],
+    ];
+    expect(
+      forms.map(([selector]) => [selector, unkeyedPlaces(selector).length > 0]),
+    ).toEqual(forms);
   });
 });

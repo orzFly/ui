@@ -307,7 +307,10 @@ export const completionTheme = EditorView.theme({
   // An icon is as wide as the column, whatever size the app drew. A line
   // shorter than that is not stretched by it: the icon reaches past the line
   // evenly, into the row's padding.
-  [`.cm-completion-icon > .${PART}:first-of-type > svg`]: {
+  // The first span again, said without `:first-of-type`: with an `svg` after
+  // that, Chromium restyles every icon of the page whenever the first or the
+  // last element of the page changes (UI-614).
+  [`.cm-completion-icon > .${PART}:not(:where(span) ~ .${PART}) > svg`]: {
     flex: "none",
     width: "0.875rem",
     height: "0.875rem",

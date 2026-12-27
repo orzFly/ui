@@ -261,7 +261,7 @@
     user-select: none;
     outline: none;
   }
-  .orz-select-item > span:last-child {
+  .orz-select-item > span:not(.orz-select-item-indicator) {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -542,7 +542,7 @@
 @layer utilities {
   /* A marker's colour is what it says, so it is kept. */
   .orz-select-item:focus
-    > span:last-child
+    > span:not(.orz-select-item-indicator)
     :not(.orz-badge--variant-marker, .orz-badge--variant-marker *) {
     color: var(--ds-ink);
   }

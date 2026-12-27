@@ -122,9 +122,10 @@
   :is(.orz-select-trigger, .orz-select-button) > span {
     @apply line-clamp-1 flex items-center gap-1.5;
   }
-  /* An item's words, its last span (Radix renders ItemText with no class of its own), and what
-     they hold, on one line. */
-  .orz-select-item > span:last-child {
+  /* An item's words, the span beside its check (Radix renders ItemText with no class of its own),
+     and what they hold, on one line. Not `span:last-child`: with an `svg` after it, Chromium
+     restyles every icon of the page whenever the page's last element changes (UI-614). */
+  .orz-select-item > span:not(.orz-select-item-indicator) {
     @apply flex items-center gap-[9px] [&>svg]:text-muted-foreground;
   }
   /* Any icon in a trigger: its size weighs one class, as a row's does, so a part in the value (a
