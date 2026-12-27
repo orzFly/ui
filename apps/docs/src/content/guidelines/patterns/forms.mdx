@@ -18,6 +18,7 @@ export const meta = {
     "ui/QueryBox",
     "ui/SaveBar",
     "ui/UnsavedChangesDialog",
+    "ui/Hooks/usePictureUrl",
   ],
 };
 
@@ -106,6 +107,8 @@ each puts it in the avatar. A PDF gets the message under the row.
   an avatar is too small a place to aim a dragged file at.
 - Put the zone in a `Field`, which names it by its label. That it takes a drop or a paste is the
   `Field`'s `info`, behind an (i) after the label, not a line beside the controls.
+- Show the chosen picture from `usePictureUrl(file)`, never from an object URL made of the file: the
+  hook's address is only a picture wherever it is opened, an SVG's too, and is given back by itself.
 - Pass `onReject`, and say what the field takes in the `Field`'s `error`: "Choose a PNG, JPEG or
   WebP image." A file the app turns away after reading it, too large or not an image after all, is
   reported the same way, saying what happened (see [Principles](/guidelines/principles/#say-what-happened)).

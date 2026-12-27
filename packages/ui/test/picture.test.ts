@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { dataPicture, svgPicture } from "../src/picture.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { dataPicture, pictureUrl, svgPicture } from "../src/lib/picture.ts";
 
 const NS =
   'xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"';
@@ -203,5 +203,76 @@ describe("dataPicture", () => {
     ["data:image/svg+xml,text", "data:application/octet-stream,"],
   ])("gives %s a type that is saved when it is opened", (address, saved) => {
     expect(picture(address)).toBe(saved);
+  });
+});
+
+describe("pictureUrl", () => {
+  afterEach(() => vi.restoreAllMocks());
+  /** What an object URL was made of: the address itself says nothing. */
+  const held = () => {
+    const made: Blob[] = [];
+    const create = URL.createObjectURL;
+    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      made.push(blob as Blob);
+      return create.call(URL, blob);
+    });
+    return made;
+  };
+  const LINKED = svg(`<a href="${HOST}">${RECT}</a><script>go()</script>`);
+
+  it("gives a plain picture an address of its own type, there at once", async () => {
+    const made = held();
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+    for (const type of ["image/png", "image/jpeg", "image/webp", "image/gif"]) {
+      const file = new File(["bytes"], "shot", { type });
+      const picture = pictureUrl(file);
+      expect(picture.url).toMatch(/^blob:/);
+      expect(made.at(-1)?.type).toBe(type);
+      expect(await made.at(-1)?.text()).toBe("bytes");
+      picture.revoke();
+      expect(revoke).toHaveBeenLastCalledWith(picture.url);
+    }
+  });
+
+  it.each([
+    ["image/svg+xml", "logo.svg"],
+    ["image/svg+xml", "logo.png"],
+    ["", "LOGO.SVG"],
+    ["application/octet-stream", "logo.svg"],
+  ])("reads an SVG and draws it as any SVG is: %s, %s", async (type, name) => {
+    const made = held();
+    const { url } = pictureUrl(new File([LINKED], name, { type }));
+    expect(url).toBeInstanceOf(Promise);
+    expect(await url).toBe(svgPicture(encode(LINKED)));
+    expect(made).toEqual([]);
+  });
+
+  it.each([
+    ["text/html", "page.html"],
+    ["image/x+xml", "odd.png"],
+    ["image/heic", "photo.heic"],
+    ["", "shot.png"],
+  ])(
+    "gives any other file one that no browser opens: %s, %s",
+    async (type, name) => {
+      const made = held();
+      pictureUrl(new File([LINKED], name, { type }));
+      expect(made.map((blob) => blob.type)).toEqual([
+        "application/octet-stream",
+      ]);
+      // An <img> goes by the bytes, so what it could draw it still can.
+      expect(await made[0]?.text()).toBe(LINKED);
+    },
+  );
+
+  it("gives an SVG that is none, or that cannot be read, one no <img> draws", async () => {
+    const type = "image/svg+xml";
+    const nothing = "data:application/octet-stream,";
+    expect(await pictureUrl(new File(["<p>"], "a.svg", { type })).url).toBe(
+      nothing,
+    );
+    const gone = new File([LINKED], "a.svg", { type });
+    gone.arrayBuffer = () => Promise.reject(new Error("The file was moved."));
+    expect(await pictureUrl(gone).url).toBe(nothing);
   });
 });

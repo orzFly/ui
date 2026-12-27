@@ -1,3 +1,4 @@
+import { SAVED, svgPicture } from "@orz/ui/lib/picture";
 import {
   type FileLike,
   isAudioFile,
@@ -9,7 +10,6 @@ import {
 } from "@orz/ui-content";
 import type { FileSource } from "@orz/ui-content/attachment";
 import { useEffect, useState } from "react";
-import { SAVED, svgPicture } from "./picture.ts";
 import { htmlPage, htmlPreview, INERT, imagePage } from "./tab-page.ts";
 
 /** UTF-8 when the bytes are valid UTF-8, else windows-1252, as postal-mime reads a body. */

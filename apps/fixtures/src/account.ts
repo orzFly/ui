@@ -5,7 +5,7 @@ export interface Profile {
   timeZone: string;
   showEmail: boolean;
   /** The address of the profile's picture; null shows the name's initial instead. */
-  avatar: string | null;
+  avatar: File | null;
 }
 
 export const PROFILE: Profile = {

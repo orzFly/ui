@@ -39,6 +39,7 @@ import { Skeleton } from "@orz/ui/components/skeleton";
 import { Switch } from "@orz/ui/components/switch";
 import { ThemeEditor } from "@orz/ui/components/theme-editor";
 import { ThemeMenu } from "@orz/ui/components/theme-menu";
+import { usePictureUrl } from "@orz/ui/hooks/use-picture-url";
 import { useTerminalTheme, useTheme } from "@orz/ui/theme";
 import { clsx } from "clsx";
 import {
@@ -477,6 +478,7 @@ export function ProfileSection({
 }) {
   const [error, setError] = useState<string>();
   const [avatarError, setAvatarError] = useState<string>();
+  const avatar = usePictureUrl(draft.avatar);
   const emailRef = useRef<HTMLInputElement>(null);
   const check = (email: string) =>
     /^\S+@\S+\.\S+$/.test(email)
@@ -522,9 +524,7 @@ export function ProfileSection({
           accept="image/png,image/jpeg,image/webp,image/gif"
           onFile={(file) => {
             setAvatarError(undefined);
-            // Never revoked: the saved profile, the draft and Discard's Undo
-            // may each still hold the address.
-            onDraft({ avatar: URL.createObjectURL(file) });
+            onDraft({ avatar: file });
           }}
           onReject={() =>
             setAvatarError("Choose a PNG, JPEG, WebP or GIF image.")
@@ -532,7 +532,7 @@ export function ProfileSection({
           className="flex items-center gap-3"
         >
           <Avatar size="lg">
-            <AvatarImage src={draft.avatar ?? undefined} alt="Your avatar" />
+            <AvatarImage src={avatar} alt="Your avatar" />
             <AvatarFallback>
               {draft.name.trim().charAt(0).toUpperCase()}
             </AvatarFallback>

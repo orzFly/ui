@@ -2,20 +2,15 @@ import { Avatar, AvatarFallback, AvatarImage } from "@orz/ui/components/avatar";
 import { Button } from "@orz/ui/components/button";
 import { Field } from "@orz/ui/components/field";
 import { FileDrop, FileDropTrigger } from "@orz/ui/components/file-drop";
+import { usePictureUrl } from "@orz/ui/hooks/use-picture-url";
 import { Trash2Icon, UploadIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export function AvatarField() {
-  // A preview of the chosen file, read where it lies; nothing is uploaded.
-  const [src, setSrc] = useState<string>();
+  const [file, setFile] = useState<File>();
   const [error, setError] = useState<string>();
-  // The address holds the file in memory until it is let go.
-  useEffect(
-    () => () => {
-      if (src) URL.revokeObjectURL(src);
-    },
-    [src],
-  );
+  // A preview of the chosen file, read where it lies; nothing is uploaded.
+  const src = usePictureUrl(file);
   return (
     <Field
       label="Avatar"
@@ -28,7 +23,7 @@ export function AvatarField() {
         accept="image/png,image/jpeg,image/webp"
         onFile={(file) => {
           setError(undefined);
-          setSrc(URL.createObjectURL(file));
+          setFile(file);
         }}
         onReject={() => setError("Choose a PNG, JPEG or WebP image.")}
         className="flex items-center gap-3"
@@ -43,8 +38,8 @@ export function AvatarField() {
         </FileDropTrigger>
         <Button
           variant="outline"
-          disabled={!src}
-          onClick={() => setSrc(undefined)}
+          disabled={!file}
+          onClick={() => setFile(undefined)}
         >
           <Trash2Icon />
           Remove

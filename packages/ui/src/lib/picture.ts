@@ -163,6 +163,9 @@ export const RASTER = [
 /** What no browser shows, whatever the bytes look like: opened, it is saved. */
 export const SAVED = "application/octet-stream";
 
+/** What an `<img>` fails on, as on any file that is no picture. */
+const NO_PICTURE = `data:${SAVED},`;
+
 /** What a `data:` URL holds: its type, and its bytes. Null for one without data. */
 export function heldBy(url: URL) {
   // Parsed, it is ASCII: each character or escape of its data is one byte.
@@ -205,5 +208,38 @@ export function dataPicture(url: URL): string {
   } catch {
     // Not base64, so no browser draws it.
   }
-  return `data:${SAVED},`;
+  return NO_PICTURE;
+}
+
+/** An SVG by its type, or by its name where the type says nothing. */
+function isSvg(file: Blob, type: string): boolean {
+  if (type !== "" && type !== SAVED) return type === TYPE;
+  return "name" in file && /\.svg$/i.test(String(file.name));
+}
+
+/**
+ * The address to draw a file from that the reader chose, dropped or pasted. Whatever the file is, the
+ * address is only a picture when it is opened by itself, from the browser's own menu or in a tab: an
+ * object URL is on the app's own origin, and of a file that is no plain picture, a page there. An SVG
+ * is read first, so its address is a promise; any other's is there at once, and one that no browser
+ * draws fails in its `<img>` as it would have. It holds until `revoke`; `usePictureUrl` sees
+ * to both.
+ */
+export function pictureUrl(file: Blob): {
+  url: string | Promise<string>;
+  revoke: () => void;
+} {
+  const type = file.type.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  if (isSvg(file, type)) {
+    const url = file.arrayBuffer().then(
+      (content) => svgPicture(content) ?? NO_PICTURE,
+      () => NO_PICTURE,
+    );
+    return { url, revoke: () => {} };
+  }
+  // A browser goes by the bytes to draw a picture, and by the type to open it.
+  const url = URL.createObjectURL(
+    file.slice(0, file.size, RASTER.includes(type) ? type : SAVED),
+  );
+  return { url, revoke: () => URL.revokeObjectURL(url) };
 }

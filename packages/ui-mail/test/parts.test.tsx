@@ -1,3 +1,4 @@
+import { svgPicture } from "@orz/ui/lib/picture";
 import { Content, ContentRenderers, preloadRenderers } from "@orz/ui-content";
 import {
   audioContent,
@@ -28,7 +29,6 @@ import {
   MailMessage,
   type MailMessageProps,
 } from "../src/index.ts";
-import { svgPicture } from "../src/picture.ts";
 import {
   harm,
   keepBlobs,

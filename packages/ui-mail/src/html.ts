@@ -1,4 +1,4 @@
-import { dataPicture } from "./picture.ts";
+import { dataPicture } from "@orz/ui/lib/picture";
 
 /**
  * Everything a remote fetch could leak (that the message was opened, when, from where) is

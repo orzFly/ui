@@ -1,6 +1,7 @@
 import { redo, undo } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
 import { LinkChip } from "@orz/ui/components/link-chip";
+import { svgPicture } from "@orz/ui/lib/picture";
 import { partClass } from "@orz/ui/names";
 import { act, render, waitFor } from "@testing-library/react";
 import { FileIcon } from "lucide-react";
@@ -854,6 +855,47 @@ describe("a staged file's chip", () => {
     });
     expect(chipsIn(cm)).toHaveLength(1);
     expect(shown(chipIn(cm))).toBe("two lines");
+  });
+
+  it("draws an SVG from an address that is only a picture, once it has read it", async () => {
+    const create = vi.spyOn(URL, "createObjectURL");
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>top.sender</script></svg>';
+    const files = ["logo.svg", "logo.png", "logo"].map((name, i) =>
+      staged(`${i}-abcd`, new File([svg], name, { type: "image/svg+xml" })),
+    );
+    for (const file of files) {
+      const { cm, unmount } = mount(`a ![logo](staged:${file.key}) b`, 0, {
+        files: [file],
+      });
+      const image = () => part(chipIn(cm), "thumbnail") as HTMLImageElement;
+      // No `src` rather than an empty one, whose error would leave the chip its icon.
+      expect(image().hasAttribute("src")).toBe(false);
+      await act(async () => {
+        await file.file.arrayBuffer();
+      });
+      const url = image().getAttribute("src") ?? "";
+      expect(url).toBe(svgPicture(await file.file.arrayBuffer()));
+      expect(url).toMatch(/^data:image\/svg\+xml,/);
+      unmount();
+    }
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("gives any file that is no plain picture an address no browser opens", () => {
+    const create = vi.spyOn(URL, "createObjectURL");
+    for (const [type, opened] of [
+      ["image/png", "image/png"],
+      ["text/html", "application/octet-stream"],
+      ["image/x+xml", "application/octet-stream"],
+    ]) {
+      const file = staged("1-abcd", new File(["<p>"], "a.png", { type }));
+      const { unmount } = mount("a ![a](staged:1-abcd) b", 0, {
+        files: [file],
+      });
+      expect((create.mock.lastCall as [Blob])[0].type).toBe(opened);
+      unmount();
+    }
   });
 
   it("gives back a thumbnail's address once the text no longer places it", () => {

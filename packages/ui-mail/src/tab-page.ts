@@ -1,4 +1,4 @@
-import { dataPicture, heldBy, RASTER } from "./picture.ts";
+import { dataPicture, heldBy, RASTER } from "@orz/ui/lib/picture";
 
 /** Markup as the text of an attribute, whatever the sender wrote. */
 const entities = (text: string) =>

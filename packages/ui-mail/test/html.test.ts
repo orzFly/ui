@@ -1,6 +1,6 @@
+import { dataPicture } from "@orz/ui/lib/picture";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { prepareHtml } from "../src/html.ts";
-import { dataPicture } from "../src/picture.ts";
 
 const CIDS = new Map([["shot@example.com", "blob:app.example/1"]]);
 

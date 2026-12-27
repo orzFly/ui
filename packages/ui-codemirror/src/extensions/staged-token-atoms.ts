@@ -26,6 +26,7 @@ import {
   type ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
+import { pictureUrl } from "@orz/ui/lib/picture";
 import { setSlot } from "@orz/ui/names";
 import {
   CircleAlertIcon,
@@ -370,7 +371,14 @@ class ChipWidget extends WidgetType {
       img.addEventListener("error", () => thumbnailFailed(view, key), {
         once: true,
       });
-      img.src = view.plugin(chipView)?.thumbnail(key, spec.file) ?? "";
+      const url = view.plugin(chipView)?.thumbnail(key, spec.file) ?? "";
+      if (typeof url === "string") img.src = url;
+      else {
+        // An <img> without a `src` reports no error, which would leave the chip its icon for good.
+        url.then((read) => {
+          img.src = read;
+        });
+      }
       face = img;
     } else {
       face = drawn(spec.image ? ImageIcon : FileIcon);
@@ -583,38 +591,47 @@ function pressSpace(view: EditorView, target: EventTarget | null) {
   view.dispatch({ selection: { anchor }, userEvent: "select.pointer" });
 }
 
+/** A thumbnail's address, a promise until an SVG has been read, and what gives it back. */
+type Thumbnail = { file: File } & ReturnType<typeof pictureUrl>;
+
 /**
- * The thumbnails' object URLs by key, given back once the text no longer
+ * The thumbnails' addresses by key, given back once the text no longer
  * places the key; and the chip a press went down on.
  */
 const chipView = ViewPlugin.fromClass(
   class {
-    urls = new Map<string, { file: File; url: string }>();
+    thumbnails = new Map<string, Thumbnail>();
     pressing: { chip: Element; covered: boolean } | null = null;
 
-    thumbnail(key: string, file: File): string {
-      const known = this.urls.get(key);
+    thumbnail(key: string, file: File): string | Promise<string> {
+      const known = this.thumbnails.get(key);
       if (known?.file === file) return known.url;
-      if (known !== undefined) URL.revokeObjectURL(known.url);
-      const url = URL.createObjectURL(file);
-      this.urls.set(key, { file, url });
-      return url;
+      known?.revoke();
+      const made: Thumbnail = { file, ...pictureUrl(file) };
+      this.thumbnails.set(key, made);
+      if (typeof made.url !== "string") {
+        // The chip is drawn anew as its file goes up, and is not to blink then.
+        made.url.then((url) => {
+          made.url = url;
+        });
+      }
+      return made.url;
     }
 
     update(update: ViewUpdate) {
       const ranges = update.state.field(rangesField);
       if (ranges === update.startState.field(rangesField)) return;
       const placed = new Set(ranges.map((r) => r.key));
-      for (const [key, { url }] of this.urls) {
+      for (const [key, { revoke }] of this.thumbnails) {
         if (placed.has(key)) continue;
-        URL.revokeObjectURL(url);
-        this.urls.delete(key);
+        revoke();
+        this.thumbnails.delete(key);
       }
     }
 
     destroy() {
-      for (const { url } of this.urls.values()) URL.revokeObjectURL(url);
-      this.urls.clear();
+      for (const { revoke } of this.thumbnails.values()) revoke();
+      this.thumbnails.clear();
     }
   },
   {
