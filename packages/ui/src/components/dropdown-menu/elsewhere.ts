@@ -1,6 +1,7 @@
 import type * as React from "react";
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { isElement, isNode } from "../../lib/other-window.ts";
+import { inToastRegion } from "../../lib/toast-region.ts";
 import { sel } from "../../names/index.ts";
 import type { PointerDownOutsideEvent } from "../menu-sheet/tap-outside.ts";
 
@@ -147,7 +148,8 @@ type PressOutside = (event: PointerDownOutsideEvent) => void;
  * against this realm's `Node`, which no node of another window is, so there a
  * press outside never closed it (UI-465, UI-624). One that is not of this
  * realm is judged here instead, as Radix would: the caller's handlers first,
- * then it closes unless one prevented it. A menu's submenus are not outside.
+ * then it closes unless one prevented it. A menu's submenus are not outside,
+ * nor is a toast.
  */
 export function usePressOutsideElsewhere(
   surface: HTMLElement | null,
@@ -175,6 +177,7 @@ export function usePressOutsideElsewhere(
       const { layer, onPointerDownOutside, onInteractOutside } = latest.current;
       if (
         surface.contains(target) ||
+        inToastRegion(target) ||
         layer?.triggerRef.current?.contains(target) ||
         (surface.matches(MENU.content) &&
           isElement(target) &&

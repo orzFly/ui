@@ -3,10 +3,27 @@ import "#look/popover.css";
 import { clsx } from "clsx";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import type * as React from "react";
-import { createContext, useContext, useRef, useState } from "react";
+import {
+  createContext,
+  type RefObject,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
 import { useOpenState } from "../lib/open-state.ts";
-import { isElement } from "../lib/other-window.ts";
+import {
+  focusFirst,
+  holdFocus,
+  isElement,
+  lockScroll,
+  loopTab,
+  otherDocument,
+  releaseFocus,
+  useHeldStyle,
+} from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
@@ -14,12 +31,25 @@ import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { SheetFormContext } from "./menu-sheet/form.ts";
+import { usePressOutside } from "./menu-sheet/press-outside.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
 import { useComposedRef } from "./overflow/util.ts";
 
-/** Whether the popover is open and modal, for its content to hold the page by. */
-const PopoverHolds = createContext(false);
+type InteractOutside = Parameters<
+  NonNullable<
+    React.ComponentProps<typeof PopoverPrimitive.Content>["onInteractOutside"]
+  >
+>[0];
+
+/** What the root holds for its content, in another window above all. */
+interface PopoverState {
+  open: boolean;
+  modal: boolean;
+  setOpen: (open: boolean) => void;
+  trigger: RefObject<HTMLElement | null>;
+}
+const PopoverOpen = createContext<PopoverState | null>(null);
 
 function Popover({
   open: openProp,
@@ -30,8 +60,13 @@ function Popover({
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
   useStandingListeners();
   const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange);
+  const trigger = useRef<HTMLElement | null>(null);
+  const state = useMemo(
+    () => ({ open, modal, setOpen, trigger }),
+    [open, modal, setOpen],
+  );
   return (
-    <PopoverHolds.Provider value={open && modal}>
+    <PopoverOpen.Provider value={state}>
       <PopoverPrimitive.Root
         data-slot={slotOf("popover")}
         open={open}
@@ -39,15 +74,17 @@ function Popover({
         modal={modal}
         {...props}
       />
-    </PopoverHolds.Provider>
+    </PopoverOpen.Provider>
   );
 }
 
 function PopoverTrigger({
+  ref,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
   return (
     <PopoverPrimitive.Trigger
+      ref={useComposedRef(ref, useContext(PopoverOpen)?.trigger)}
       data-slot={slotOf("popover-trigger")}
       {...props}
     />
@@ -88,8 +125,11 @@ function PopoverContent({
   sticky = "always",
   collisionPadding = 8,
   avoidCollisions,
+  onKeyDown,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onPointerDownCapture,
+  onPointerDownOutside,
   onInteractOutside,
   container,
   ...props
@@ -100,10 +140,38 @@ function PopoverContent({
   const interactedOutside = useRef(false);
   const sheet = useContext(SheetFormContext);
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
-  const surfaceRef = useComposedRef(ref, setSurface);
+  const content = useRef<HTMLDivElement | null>(null);
+  const surfaceRef = useComposedRef(ref, setSurface, content);
   useMenuSheetRoom(surface, sheet);
   useKeepClear(surface);
-  usePageHold(useContext(PopoverHolds), container ?? fallback, surface);
+  const state = useContext(PopoverOpen);
+  const open = state?.open ?? false;
+  const modal = state?.modal ?? false;
+  // Another window's, when the popover is portalled into one.
+  const owner = otherDocument(container ?? fallback);
+  usePageHold(open && modal, container ?? fallback, surface);
+  const held = useHeldStyle(owner, open);
+  // Radix's modal popover locks this window's scrolling alone.
+  useLayoutEffect(() => {
+    if (owner !== null && open && modal) return lockScroll(owner);
+  }, [owner, open, modal]);
+  const interactOutside = (event: InteractOutside) => {
+    onInteractOutside?.(event);
+    // Mirrors the condition Radix's non-modal branch keeps for itself,
+    // `event.defaultPrevented` check included, so the restore below can
+    // stand aside in exactly the cases Radix would.
+    if (!event.defaultPrevented) interactedOutside.current = true;
+  };
+  const pressedInside = usePressOutside({
+    owner,
+    open,
+    content,
+    trigger: state?.trigger ?? trigger,
+    onPointerDownOutside,
+    onInteractOutside: interactOutside,
+    close: () => state?.setOpen(false),
+  });
+  const styled = sheet ? sheetStyle(style) : style;
   return (
     <PopoverPrimitive.Portal container={container ?? fallback}>
       <PopoverPrimitive.Content
@@ -114,8 +182,25 @@ function PopoverContent({
         sticky={sticky}
         collisionPadding={roundedEdgePadding(collisionPadding)}
         avoidCollisions={sheet ? false : avoidCollisions}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (owner !== null) loopTab(event);
+        }}
+        onPointerDownCapture={(event) => {
+          onPointerDownCapture?.(event);
+          pressedInside();
+        }}
         onOpenAutoFocus={(event) => {
           onOpenAutoFocus?.(event);
+          if (owner !== null) {
+            if (modal) holdFocus(event);
+            // Radix leaves the focus on the popover itself there: it asks this
+            // document whether anything in it took the focus.
+            if (!event.defaultPrevented) {
+              event.preventDefault();
+              focusFirst(event.currentTarget as HTMLElement);
+            }
+          }
           // The trigger has to be found now, while the popover is open: unlike
           // a menu, a popover's content carries no pointer back to it, and the
           // trigger's aria-controls — the only link there is — is dropped the
@@ -132,14 +217,10 @@ function PopoverContent({
                 ) as HTMLElement | undefined) ?? null)
               : null;
         }}
-        onInteractOutside={(event) => {
-          onInteractOutside?.(event);
-          // Mirrors the condition Radix's non-modal branch keeps for itself,
-          // `event.defaultPrevented` check included, so the restore below can
-          // stand aside in exactly the cases Radix would.
-          if (!event.defaultPrevented) interactedOutside.current = true;
-        }}
+        onPointerDownOutside={onPointerDownOutside}
+        onInteractOutside={interactOutside}
         onCloseAutoFocus={(event) => {
+          releaseFocus(event);
           onCloseAutoFocus?.(event);
           // Cleared before anything can return early, which is where Radix
           // clears its own: a close that bails out still ends this cycle, and
@@ -148,6 +229,9 @@ function PopoverContent({
           const outside = interactedOutside.current;
           interactedOutside.current = false;
           if (event.defaultPrevented) return;
+          // Radix never heard of that press in another window, and would
+          // hand the focus back over whatever it went to.
+          if (outside && owner !== null && !modal) event.preventDefault();
           // Every popover here is non-modal, so a click outside reaches what
           // is under it and focus is already wherever the user just put it —
           // a text box, the next field. Radix deliberately skips its
@@ -168,7 +252,7 @@ function PopoverContent({
           element.focus({ preventScroll: true });
         }}
         className={clsx(partClass("popover-content"), className)}
-        style={sheet ? sheetStyle(style) : style}
+        style={held ? { ...held, ...styled } : styled}
         {...props}
         {...(sheet && { "data-form": "sheet", "aria-modal": true })}
       >

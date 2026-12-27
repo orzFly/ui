@@ -207,7 +207,8 @@ each `container` does. An overlay that reads neither, such as a `ModalPageConten
 main window, so the part drawn in the other window asks with a Dialog or a Sheet instead.
 
 A Dialog or a Sheet there is modal to that window alone: it keeps the focus, closes on a press of
-its scrim and holds that window's page still, while the main window scrolls as before.
+its scrim and holds that window's page still, while the main window scrolls as before. A Popover
+there starts on its first field, keeps Tab to itself and closes on a press outside it, as here.
 
 Closed, a menu, a Popover or a `FilterMenu` there hands the focus back to what opened it in that
 window, as it does here, and so does a dialog one of a menu's items opened: Escape or **Cancel** in a
