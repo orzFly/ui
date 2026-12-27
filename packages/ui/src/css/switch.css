@@ -1,10 +1,13 @@
 /* Switch's default look: a groove the knob slides in, filled with the primary while on. The base
-   places the knob a pixel in from inside a 1px edge; there is no edge, so the groove is padded by
-   that pixel instead, and the knob stands 2px off its end either way.
+   places the knob a pixel in from inside a 1px edge; the edge here is a shadow, which takes no room,
+   so the groove is padded by that pixel instead, and the knob stands 2px off its end either way.
 
-   Off, on light its floor is darker than any layer it is cut into. No one colour is that on dark:
-   the layers run from the shell, darker than a groove, to a popover far lighter. So there it is a pit
-   as an empty box to tick is, the field's floor in that box's own edge, which takes that pixel.
+   Off, it is found by that edge, an empty box to tick's own, held to 3:1 on whatever holds it
+   (`--orz-control-edge`); on, its fill is enough. The knob's place says which it is, and the two
+   fills stand far apart to say it again, so on light the groove stays the pale grey it is rather than
+   being the one to reach 3:1, which would bring it close to the primary. There its floor is darker
+   than any layer it is cut into. No one colour is that on dark: the layers run from the shell, darker
+   than a groove, to a popover far lighter. So there it is a pit, the field's floor, as that box is.
 
    On dark the primary is nearly white, and so is the knob: the groove filled with it is taken
    part of the way back to its floor, or the two would read as one shape. There the knob sinks
@@ -23,7 +26,7 @@
     );
     --orz-switch-on: var(--orz-primary);
     --orz-switch-knob: var(--orz-card);
-    @apply contrast-edge inline-flex shrink-0 cursor-pointer items-center rounded-full bg-(--orz-switch-off) px-px shadow-pressed outline-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-(--orz-switch-on) dark:shadow-sunken;
+    @apply contrast-edge inline-flex shrink-0 cursor-pointer items-center rounded-full bg-(--orz-switch-off) px-px inset-ring inset-ring-control-edge shadow-pressed outline-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-(--orz-switch-on) data-[state=checked]:inset-ring-0 dark:shadow-sunken;
     transition:
       background-color var(--orz-duration-state),
       box-shadow var(--orz-duration-state);
@@ -38,7 +41,6 @@
         var(--orz-color-groove)
       );
       --orz-switch-knob: oklch(from var(--orz-foreground) calc(l + 0.035) c h);
-      @apply inset-ring inset-ring-control-edge data-[state=checked]:inset-ring-0;
     }
   }
 

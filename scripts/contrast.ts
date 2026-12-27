@@ -44,7 +44,8 @@ export const FLOORS = {
   changed: WCAG_MARK,
   ring: WCAG_MARK,
   chart: WCAG_MARK,
-  // The rim of a box to tick, a radio and a switch, all there is to find one by until it is on. A
+  // The rim of a box to tick, a radio and a switch, on light and dark alike, what one is found by
+  // until it is on: a light switch's grey groove holds 1.3:1 to 2:1 inside it. A
   // field's is held to nothing: it has a label over it, and is drawn thin on purpose.
   edge: WCAG_MARK,
 } as const;
@@ -198,7 +199,8 @@ export function contrastRows(
     for (const on of ["number", "line"] as const)
       at("changed", ink, inks[ink], on);
   }
-  // On the box's own fill too, `field`. In a menu's lit row the rim is the ink.
+  // On the box's own fill too, `field`, but not on a light switch's groove, which it only has to be
+  // told from what is outside. In a menu's lit row the rim is the ink.
   over("edge", "control-edge", inks["control-edge"], [
     "shell",
     "paper",
