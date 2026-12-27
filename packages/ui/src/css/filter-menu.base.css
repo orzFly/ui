@@ -50,6 +50,19 @@
     min-height: 0;
     flex: 1;
     overflow-y: auto;
+    /* Radix writes these over the surface twice more as it places it, and every element under it
+       inherits them: a Theme menu's 1,250 were each styled three times to open it. No row reads
+       one, so they end here. */
+    --radix-popper-transform-origin: initial;
+    --radix-popper-available-width: initial;
+    --radix-popper-available-height: initial;
+    --radix-popper-anchor-width: initial;
+    --radix-popper-anchor-height: initial;
+    --radix-popover-content-transform-origin: initial;
+    --radix-popover-content-available-width: initial;
+    --radix-popover-content-available-height: initial;
+    --radix-popover-trigger-width: initial;
+    --radix-popover-trigger-height: initial;
   }
 
   .orz-filter-menu-loading-label {

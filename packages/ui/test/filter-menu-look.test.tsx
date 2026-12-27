@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, onTestFinished } from "vitest";
 import {
   FilterMenu,
@@ -491,4 +491,34 @@ describe("FilterMenu's other parts", () => {
     expect(glass.getAttribute("class")).not.toMatch(/(^|\s)size-/);
     expect(drawnIconSize(glass)).toBe("size-4");
   });
+});
+
+it("ends at the list what Radix writes over the surface as it places it", async () => {
+  menu();
+  const list = screen.getByRole("listbox");
+  const wrapper = document.querySelector<HTMLElement>(
+    "[data-radix-popper-content-wrapper]",
+  );
+  if (wrapper === null) throw new Error("no wrapper round the surface");
+  // Placed a moment after it opens, which is when the available room is written.
+  await waitFor(() =>
+    expect(
+      wrapper.style.getPropertyValue("--radix-popper-available-height"),
+    ).not.toBe(""),
+  );
+  const written = new Set<string>();
+  for (let el = list.parentElement; el && el !== document.body; ) {
+    for (const [name] of (el.getAttribute("style") ?? "").matchAll(
+      /--radix-[\w-]+(?=:)/g,
+    ))
+      written.add(name);
+    el = el.parentElement;
+  }
+  expect(written.size).toBeGreaterThan(8);
+  // Each is inherited: a row under one is styled again whenever it is written.
+  for (const name of written)
+    expect([name, partDeclaration(list, name)?.value]).toEqual([
+      name,
+      "initial",
+    ]);
 });
