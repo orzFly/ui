@@ -45,6 +45,7 @@ import { ChoiceMark, MARK_ROOM, MarkPlace } from "./dropdown-menu/mark.tsx";
 import { ItemsOffContext } from "./dropdown-menu/off.ts";
 import { useOpeningPress } from "./dropdown-menu/opening-press.ts";
 import { nameOf, type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
+import { onceHeard } from "./menu-sheet/heard-press.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
 import { useTapOutside } from "./menu-sheet/tap-outside.ts";
@@ -59,6 +60,8 @@ const OpenContext = createContext<
       live: React.RefObject<boolean>;
       /** The trigger, which decides the form and names a sheet. */
       triggerRef: React.RefObject<HTMLElement | null>;
+      /** The last press on the trigger, which opens the menu. */
+      press: React.RefObject<PointerEvent | null>;
       /** Whether the page around it takes no taps while it is open. */
       modal: boolean;
       /** Where a dialog or sheet one of its items opens hands the focus back. */
@@ -299,6 +302,7 @@ function DropdownMenu({
     onOpenChange?.(next);
   };
   const triggerRef = useRef<HTMLElement | null>(null);
+  const press = useRef<PointerEvent | null>(null);
   const [elsewhere, setElsewhere] = useState<Document | null>(null);
   useLayoutEffect(() => {
     const found = otherDocument(triggerRef.current);
@@ -335,6 +339,7 @@ function DropdownMenu({
         setOpen,
         live,
         triggerRef,
+        press,
         modal: held,
         overlayReturn,
         elsewhere,
@@ -345,7 +350,7 @@ function DropdownMenu({
       <DropdownMenuPrimitive.Root
         data-slot={slotOf("dropdown-menu")}
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={onceHeard(press, setOpen)}
         // Radix's modal menu locks this window's scrolling and takes this
         // window's page off the pointer, wherever the menu is; in another
         // window it runs as a plain one.
@@ -397,6 +402,7 @@ function DropdownMenuTrigger({
           return;
         }
         if (event.defaultPrevented || context === null) return;
+        context.press.current = event.nativeEvent;
         // Radix opens on pointerdown, and a finger lands on a trigger at the
         // start of every scroll that crosses one. Wait for the click, which
         // the browser withholds once the touch has become a scroll.

@@ -29,6 +29,7 @@ import {
 } from "./dropdown-menu/elsewhere.ts";
 import { useFromKeyboard } from "./dropdown-menu/from-keyboard.ts";
 import { type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
+import { onceHeard } from "./menu-sheet/heard-press.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
 import { useTapOutside } from "./menu-sheet/tap-outside.ts";
@@ -39,6 +40,8 @@ import { useComposedRef } from "./overflow/util.ts";
 const SelectFormContext = createContext<
   | ({
       triggerRef: React.RefObject<HTMLButtonElement | null>;
+      /** The last press on the trigger, which opens the list. */
+      press: React.RefObject<PointerEvent | null>;
       /** Whether the last thing the trigger took was a key: its list focuses an item either way. */
       fromKeyboard: React.RefObject<boolean>;
       open: boolean;
@@ -91,6 +94,7 @@ function Select({
     latestSetOpen.current = setOpen;
   });
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const press = useRef<PointerEvent | null>(null);
   const [elsewhere, setElsewhere] = useState<Document | null>(null);
   useLayoutEffect(() => {
     const found = otherDocument(triggerRef.current);
@@ -122,6 +126,7 @@ function Select({
     <SelectFormContext.Provider
       value={{
         triggerRef,
+        press,
         fromKeyboard,
         open,
         setOpen,
@@ -138,7 +143,7 @@ function Select({
       <SelectPrimitive.Root
         data-slot={slotOf("select")}
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={onceHeard(press, setOpen)}
         {...props}
       />
     </SelectFormContext.Provider>
@@ -242,6 +247,7 @@ function SelectTrigger({
       }}
       onPointerDown={(event) => {
         onPointerDown?.(event);
+        if (form) form.press.current = event.nativeEvent;
         if (!event.defaultPrevented)
           dropReleaseElsewhere(event, () => form?.setOpen(false));
       }}
