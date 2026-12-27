@@ -275,6 +275,7 @@ function TabsList({
           >
             <PressedGroup
               asChild={asChild}
+              loop={props.loop}
               onAnyMouseDown={onMouseDown}
               onAnyFocus={onFocus}
             >

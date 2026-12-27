@@ -18,7 +18,11 @@ import {
 import { isElement, otherDocument } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { type PartState, partClass, sel, slotOf } from "../names/index.ts";
-import { useBlurElsewhere } from "./dropdown-menu/elsewhere.ts";
+import {
+  keysElsewhere,
+  LIST,
+  useBlurElsewhere,
+} from "./dropdown-menu/elsewhere.ts";
 import { useFromKeyboard } from "./dropdown-menu/from-keyboard.ts";
 import { type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
@@ -281,6 +285,8 @@ function SelectContent({
   avoidCollisions,
   container,
   onPointerDownOutside,
+  onKeyDownCapture,
+  onFocus,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
   /**
@@ -317,6 +323,7 @@ function SelectContent({
     });
     return () => cancelAnimationFrame(frame);
   }, [sheet, surface]);
+  const entered = useRef<HTMLElement | null>(null);
   const title = sheet ? (props["aria-label"] ?? form?.name ?? "") : "";
   const labelledBy = title === "" ? undefined : titleId;
   return (
@@ -330,6 +337,24 @@ function SelectContent({
         align={align}
         avoidCollisions={sheet ? false : avoidCollisions}
         onPointerDownOutside={tapOutside}
+        onKeyDownCapture={(event) => {
+          onKeyDownCapture?.(event);
+          const list = event.currentTarget;
+          if (otherDocument(list) === null) return;
+          keysElsewhere(event, LIST);
+          scrollToEdge(list);
+        }}
+        onFocus={(event) => {
+          onFocus?.(event);
+          // Opening, Radix gives the focus to the picked option, then, by this
+          // window's focus, which has not moved, to the list as well (UI-623).
+          const list = event.currentTarget;
+          if (otherDocument(list) === null || entered.current === list) return;
+          if (event.target !== list) return;
+          entered.current = list;
+          const from = event.relatedTarget;
+          if (isElement(from) && from.matches(LIST.items)) from.focus();
+        }}
         {...props}
         {...(sheet && {
           "data-form": "sheet",
@@ -364,6 +389,19 @@ function SelectContent({
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   );
+}
+
+/**
+ * Scrolls a list whose first or last option has the focus to its very edge, as
+ * Radix does in this window: its padding is in sight, and no scroll button.
+ */
+function scrollToEdge(list: HTMLElement) {
+  const viewport = list.querySelector("[data-radix-select-viewport]");
+  const options = [...list.querySelectorAll(LIST.items)];
+  const at = options.indexOf(list.ownerDocument.activeElement as Element);
+  if (viewport === null || at === -1) return;
+  if (at === 0) viewport.scrollTop = 0;
+  if (at === options.length - 1) viewport.scrollTop = viewport.scrollHeight;
 }
 
 function SelectLabel({

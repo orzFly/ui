@@ -28,6 +28,8 @@ function RadioGroup({
     >
       <PressedGroup
         asChild={asChild}
+        loop={props.loop}
+        picks
         onAnyMouseDown={onMouseDown}
         onAnyFocus={onFocus}
       >

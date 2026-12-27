@@ -1,6 +1,11 @@
 import { Slot } from "radix-ui";
 import * as React from "react";
 import { isElement } from "../../lib/other-window.ts";
+import {
+  arrowGroup,
+  arrowsElsewhere,
+  enterElsewhere,
+} from "../arrow-group/elsewhere.ts";
 import { useComposedRef } from "../overflow/util.ts";
 
 // Per document, whether the reader's last act there was a press rather than a key.
@@ -102,9 +107,15 @@ export function KeyedFocusTrigger({
  * drops at the next focus. A press on the item that has the focus already brings none, though, and a
  * tab takes its own before the group has heard the press: the note stood until Tab came back, and left
  * the focus on the group, where the arrows do nothing (UI-609). Here it lasts no longer than the press.
+ *
+ * In another window it also moves the focus itself (`arrow-group/elsewhere.ts`).
  */
 export function PressedGroup({
   asChild,
+  ref,
+  loop,
+  picks,
+  onKeyDownCapture,
   onAnyMouseDown,
   onMouseDown: _note,
   onAnyFocus,
@@ -116,12 +127,21 @@ export function PressedGroup({
   onAnyMouseDown: React.MouseEventHandler<never> | undefined;
   /** The caller's own `onFocus`, for every focus. */
   onAnyFocus: React.FocusEventHandler<never> | undefined;
+  /** Whether the arrows go round from its last item to its first, as Radix is told. */
+  loop?: boolean;
+  /** Whether an arrow chooses the item it goes to, as it does a radio. */
+  picks?: boolean;
 }) {
   const pressing = React.useRef(false);
   const Element = (asChild ? Slot.Root : "div") as typeof Slot.Root;
   return (
     <Element
       {...props}
+      ref={useComposedRef(ref, arrowGroup)}
+      onKeyDownCapture={(event) => {
+        onKeyDownCapture?.(event);
+        arrowsElsewhere(event, { loop, picks });
+      }}
       onMouseDown={(event) => {
         onAnyMouseDown?.(event as React.MouseEvent<never>);
         pressing.current = true;
@@ -134,7 +154,9 @@ export function PressedGroup({
         onAnyFocus?.(event as React.FocusEvent<never>);
         const pressed = pressing.current;
         pressing.current = false;
-        if (event.target !== event.currentTarget || !pressed) onFocus?.(event);
+        const onGroup = event.target === event.currentTarget;
+        if (onGroup && (pressed || enterElsewhere(event.currentTarget))) return;
+        onFocus?.(event);
       }}
     />
   );

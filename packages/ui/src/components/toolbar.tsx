@@ -12,6 +12,7 @@ import {
 import * as React from "react";
 
 import { cls, partClass, sel, slotOf } from "../names/index.ts";
+import { arrowGroup, arrowsElsewhere } from "./arrow-group/elsewhere.ts";
 import { Button } from "./button.tsx";
 import {
   DropdownMenu,
@@ -122,6 +123,7 @@ function Toolbar({
   ref,
   onFocus,
   onBlur,
+  onKeyDownCapture,
   ...props
 }: Omit<React.ComponentProps<"div">, "dir"> & {
   /** The side that meets the pane beside it, where it is ruled off. */
@@ -240,7 +242,7 @@ function Toolbar({
     },
     [store],
   );
-  const rootRef = useComposedRef(ref, paneRef);
+  const rootRef = useComposedRef(ref, paneRef, arrowGroup);
   const shellRef = React.useCallback(
     (el: HTMLDivElement | null) => {
       store.shell = el;
@@ -277,6 +279,10 @@ function Toolbar({
       onBlur={(event) => {
         onBlur?.(event);
         store.focusOut(event);
+      }}
+      onKeyDownCapture={(event) => {
+        onKeyDownCapture?.(event);
+        arrowsElsewhere(event, { loop });
       }}
       {...props}
     >

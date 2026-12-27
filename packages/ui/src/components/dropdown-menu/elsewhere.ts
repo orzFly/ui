@@ -1,6 +1,7 @@
 import type * as React from "react";
 import { type RefObject, useLayoutEffect, useRef } from "react";
 import { isElement } from "../../lib/other-window.ts";
+import { sel } from "../../names/index.ts";
 
 /**
  * A menu in another window's document (Document Picture-in-Picture, a
@@ -13,21 +14,39 @@ import { isElement } from "../../lib/other-window.ts";
  * on. These do the same in the menu's own document.
  */
 
-const ITEMS =
-  '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
+/** What the keys walk: its items, and what holds them. */
+interface Rows {
+  items: string;
+  content: string;
+  /** Whether Page Up and Page Down go to its ends. */
+  pages: boolean;
+}
 
-/** The items of a menu's content that take the focus, in order: its own, not a submenu's. */
-function itemsOf(content: HTMLElement): HTMLElement[] {
-  return [...content.querySelectorAll<HTMLElement>(ITEMS)].filter(
+const MENU: Rows = {
+  items: '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]',
+  content: "[data-radix-menu-content]",
+  pages: true,
+};
+
+/** A `Select`'s list. */
+export const LIST: Rows = {
+  items: '[role="option"]',
+  content: sel("orz-select-content"),
+  pages: false,
+};
+
+/** The items of a content that take the focus, in order: its own, not a submenu's. */
+function itemsOf(content: HTMLElement, rows: Rows): HTMLElement[] {
+  return [...content.querySelectorAll<HTMLElement>(rows.items)].filter(
     (item) =>
       !item.hasAttribute("data-disabled") &&
-      item.closest("[data-radix-menu-content]") === content,
+      item.closest(rows.content) === content,
   );
 }
 
 /** Focuses the first item of a menu's content; whether there was one. */
 export function focusFirstItem(content: HTMLElement): boolean {
-  const first = itemsOf(content)[0];
+  const first = itemsOf(content, MENU)[0];
   first?.focus({ preventScroll: true });
   return first !== undefined;
 }
@@ -43,7 +62,14 @@ const searches = new WeakMap<
   { text: string; timer: ReturnType<typeof setTimeout> | undefined }
 >();
 
-const textOf = (item: HTMLElement) => item.textContent?.trim() ?? "";
+/** An item's words: of an option, those its value is shown by. */
+const textOf = (item: HTMLElement) => {
+  const named = item.getAttribute("aria-labelledby");
+  const words =
+    (named && item.ownerDocument.getElementById(named)?.textContent) ||
+    item.textContent;
+  return words?.trim() ?? "";
+};
 
 /** Radix's match: from the item after the focused one round, a run of one letter moving on. */
 function nextMatch(
@@ -64,22 +90,25 @@ function nextMatch(
 }
 
 /**
- * For the `onKeyDownCapture` of a menu's content in another window: the
- * arrow keys, Home, End, Page Up and Down, and a typed letter, which it
- * handles itself and keeps from Radix. A key on a submenu's open trigger,
- * or in a filtering submenu's box, is left to them.
+ * For the `onKeyDownCapture` of a menu's content in another window, or a
+ * select's: the arrow keys, Home, End, Page Up and Down, and a typed letter,
+ * which it handles itself and keeps from Radix. A key on a submenu's open
+ * trigger, or in a filtering submenu's box, is left to them.
  */
-export function keysElsewhere(event: React.KeyboardEvent<HTMLElement>): void {
+export function keysElsewhere(
+  event: React.KeyboardEvent<HTMLElement>,
+  rows: Rows = MENU,
+): void {
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey)
     return;
   const content = event.currentTarget;
   const target = event.target;
   if (!isElement(target)) return;
   const onItem =
-    target.matches(ITEMS) &&
-    target.closest("[data-radix-menu-content]") === content;
+    target.matches(rows.items) && target.closest(rows.content) === content;
   if (target !== content && !onItem) return;
-  const items = itemsOf(content);
+  if (!rows.pages && event.key.startsWith("Page")) return;
+  const items = itemsOf(content, rows);
   const current = onItem ? target : undefined;
   const at = current === undefined ? -1 : items.indexOf(current);
   let to: HTMLElement | undefined;
