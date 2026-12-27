@@ -1192,13 +1192,8 @@ export const MatrixMenu: Story = {
   render: Menu.render,
   play: async ({ canvas, canvasElement }) => {
     // Pressed rather than clicked: the ⋯ of a row the pointer is not on is hidden, out of a
-    // pointer's reach.
-    fireEvent.pointerDown(
-      canvas.getByRole("button", {
-        name: "Actions for utils.ts",
-        hidden: true,
-      }),
-    );
+    // pointer's reach. Found by its label, as what is hidden has no name.
+    fireEvent.pointerDown(canvas.getByLabelText("Actions for utils.ts"));
     await within(canvasElement.ownerDocument.body).findByRole("menu");
   },
 };

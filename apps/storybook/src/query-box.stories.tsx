@@ -1383,7 +1383,11 @@ export const MatrixHistory: Story = {
   play: async ({ canvas, userEvent }) => {
     (await canvas.findByRole("combobox", { name: "Search" })).focus();
     await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
-    await canvas.findByRole("option", { name: "/sort oldest", selected: true });
+    // The testing library drops the space between a name's pieces, which a browser keeps.
+    await canvas.findByRole("option", {
+      name: /^\/sort ?oldest$/,
+      selected: true,
+    });
   },
 };
 

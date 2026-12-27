@@ -707,8 +707,11 @@ export const Matrix: Story = {
     await waitFor(() =>
       expect(cut.closest("[data-slot=tree-row]")).toHaveAttribute("data-cut"),
     );
+    // The testing library drops the spaces round a name's pieces, which a browser keeps.
     (
-      await canvas.findByRole("treeitem", { name: /^\.github \/ workflows\b/ })
+      await canvas.findByRole("treeitem", {
+        name: /^\.github ?\/ ?workflows\b/,
+      })
     ).focus();
     await userEvent.keyboard("{F2}");
     const field = await canvas.findByRole("textbox", {

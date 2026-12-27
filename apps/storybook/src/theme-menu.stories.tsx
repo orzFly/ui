@@ -304,7 +304,8 @@ export const MatrixFiltered: Story = {
     const body = await openMenu(context);
     (await body.findByRole("combobox", { name: "Filter themes" })).focus();
     await context.userEvent.keyboard("cha");
-    await body.findByRole("treeitem", { name: "Prohibitorum › Matcha" });
+    // The testing library drops the spaces round a name's pieces, which a browser keeps.
+    await body.findByRole("treeitem", { name: /^Prohibitorum ?› ?Matcha$/ });
     await shows(context, "catppuccin");
   },
 };

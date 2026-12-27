@@ -18,7 +18,7 @@ import {
 } from "@orz/ui-hex";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { expect, fireEvent, fn, within } from "storybook/test";
+import { expect, fireEvent, fn, waitFor, within } from "storybook/test";
 import { argsUpdater } from "./args.ts";
 import { withHeight } from "./decorators.tsx";
 
@@ -401,7 +401,8 @@ export const Matrix: Story = {
     ] as const) {
       const cell = view(name).querySelector(`[data-offset="${offset}"]`);
       if (cell) await fireEvent.pointerMove(cell);
-      expect(cell).toHaveAttribute("data-hover");
+      // Drawn a beat after the move, as React holds back what a moving pointer changes.
+      await waitFor(() => expect(cell).toHaveAttribute("data-hover"));
     }
   },
 };
