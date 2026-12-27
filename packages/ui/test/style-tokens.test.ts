@@ -117,6 +117,18 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "the same across the page",
   },
   {
+    file: "ui/src/css/page-scrollbar.base.css",
+    utility: "min-height: 24px",
+    reason:
+      "the least a scroll bar's thumb shrinks to, as useOverlayScrollbars' does",
+  },
+  {
+    file: "ui/src/css/page-scrollbar.css",
+    utility: "border-radius: 6px",
+    reason:
+      "a scroll bar's thumb, round at its ends as useOverlayScrollbars' is",
+  },
+  {
     file: "ui/src/css/preview-card.css",
     utility: "box-shadow: var(--orz-preview-card-light)",
     reason: "one of the theme's, by whether the pointer is on the card",
