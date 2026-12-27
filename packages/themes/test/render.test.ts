@@ -67,6 +67,7 @@ describe("inksOf", () => {
       "warning-ink": dark.warning,
       "diff-addition-ink": dark["diff-addition"],
       "diff-deletion-ink": dark["diff-deletion"],
+      "control-edge": dark.input,
       "ink-bound": "0.94",
     });
   });
@@ -81,6 +82,18 @@ describe("inksOf", () => {
       ...inks,
       "diff-addition-ink": dark["diff-addition"],
       "diff-deletion-ink": "rgb(255 46 63)",
+    });
+  });
+
+  it("steps a box's edge off its field's, one laid thin costing the others nothing", () => {
+    const inks = inksOf(dark, "dark");
+    // 2.55:1 on a card, 2.04:1 on a menu.
+    expect(dark.input).toBe("oklch(0.53 0.004 286)");
+    expect(inks["control-edge"]).toBe("oklch(0.63 0.004 286)");
+    const thin = "oklch(1 0 0 / 15%)";
+    expect(inksOf({ ...dark, input: thin }, "dark")).toEqual({
+      ...inks,
+      "control-edge": thin,
     });
   });
 

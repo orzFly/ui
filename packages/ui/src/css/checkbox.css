@@ -1,9 +1,10 @@
-/* Checkbox's default look: a small pit in the field's fill, with the full edge colour round it, as
-   its rim is all there is to find it by, and darker still under the pointer. Checked or partly
-   checked, it is a flat chip of the primary, its mark in the primary's foreground: the check, or
-   the dash while partly checked. Invalid, its rim is the destructive colour, and checked, with no
-   rim to colour, the chip itself is. A CheckboxMark is the same box, drawn and not operated, in the
-   state it is given.
+/* Checkbox's default look: a small pit in the field's fill, with an edge of its own round it, held to
+   3:1 on whatever holds the box (`--orz-control-edge`), as its rim is all there is to find it by, and
+   darker still under the pointer. Checked or partly checked, it is a flat chip of the primary, its
+   mark in the primary's foreground: the check, or the dash while partly checked. Invalid, its rim is
+   the destructive colour's ink, which stands off every layer where the colour may not, and checked,
+   with no rim to colour, the chip itself is the colour. A CheckboxMark is the same box, drawn and not
+   operated, in the state it is given.
 
    Inline-level, as Radix expects: inside a form it adds a hidden input after the box and pulls it
    back by its own width, which lands on the box only when the two share a line. After a
@@ -26,7 +27,7 @@
 
 @layer orz.default {
   :is(.orz-checkbox, .orz-checkbox-mark) {
-    @apply contrast-edge inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[min(var(--orz-radius-chip),4px)] bg-field inset-ring inset-ring-input shadow-sunken outline-none enabled:data-[state=unchecked]:hover:bg-card enabled:data-[state=unchecked]:hover:inset-ring-[1.5px] enabled:data-[state=unchecked]:hover:inset-ring-foreground focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50;
+    @apply contrast-edge inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[min(var(--orz-radius-chip),4px)] bg-field inset-ring inset-ring-control-edge shadow-sunken outline-none enabled:data-[state=unchecked]:hover:bg-card enabled:data-[state=unchecked]:hover:inset-ring-[1.5px] enabled:data-[state=unchecked]:hover:inset-ring-foreground focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50;
     transition:
       background-color var(--orz-duration-state),
       box-shadow var(--orz-duration-state);
@@ -34,7 +35,7 @@
   .orz-checkbox[aria-invalid="true"] {
     --orz-primary: var(--orz-destructive);
     --orz-primary-foreground: --theme(--color-reversed inline);
-    @apply bg-[color-mix(in_oklab,var(--orz-color-field),var(--orz-destructive)_6%)] inset-ring-[1.5px] inset-ring-destructive enabled:data-[state=unchecked]:hover:inset-ring-destructive;
+    @apply bg-[color-mix(in_oklab,var(--orz-color-field),var(--orz-destructive)_6%)] inset-ring-[1.5px] inset-ring-destructive-ink enabled:data-[state=unchecked]:hover:inset-ring-destructive-ink;
   }
   :is(.orz-checkbox, .orz-checkbox-mark):is(
     [data-state="checked"],

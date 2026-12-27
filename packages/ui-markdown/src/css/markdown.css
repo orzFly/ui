@@ -249,7 +249,7 @@
     border-radius: min(var(--orz-radius-chip), 4px);
     background-color: var(--orz-color-field);
     box-shadow:
-      inset 0 0 0 1px var(--orz-input),
+      inset 0 0 0 1px var(--orz-control-edge),
       var(--orz-shadow-sunken);
     @media (forced-colors: active) {
       appearance: auto;

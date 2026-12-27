@@ -132,10 +132,13 @@ does.
 <TokenSwatches tokens={["border", "input", "ring"]} />
 
 `border` separates; `input` outlines a field; `ring` draws focus. `input` is the darker of the two
-lines: it is the edge an empty field, an unchecked checkbox and a switch's off track are found by,
-where `border` only has to be seen beside what it divides. Neither is held to a ratio, as a field is
-told by its groove and its label as well; `ring` keeps 3:1 on every surface
-([Accessibility](/guidelines/content/accessibility/#contrast)). Outline a control you build in `input`, and divide in `border`. The base layer
+lines: it is the edge an empty field is found by, where `border` only has to be seen beside what it
+divides. Neither is held to a ratio, as a field is told by its groove and its label as well; `ring`
+keeps 3:1 on every surface ([Accessibility](/guidelines/content/accessibility/#contrast)). A box to
+tick has only its edge, so a checkbox, a radio and a dark theme's switch are outlined in
+`control-edge`, which is `input` stepped until it keeps 3:1 on every surface too. Outline a control you
+build in `input` where it holds words or has a fill, in `control-edge` where the line is all there is
+to see, and divide in `border`. The base layer
 gives every element `border-border`, so a bare `border` class is already the right colour. A line
 is the quietest way to separate two things, and space is quieter still: prefer a gap to a rule
 where the grouping reads without one.

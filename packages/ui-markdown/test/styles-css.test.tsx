@@ -20,6 +20,19 @@ describe("the look", () => {
     expect(LOOK + BASE).not.toMatch(/mermaid/);
   });
 
+  // Unticked, the rim is all there is to see it by, so it is the one a Checkbox has and no field's.
+  it("draws a task's box in a Checkbox's edge", () => {
+    const { container } = render(
+      <Markdown>{"- [ ] to do\n- [x] done"}</Markdown>,
+    );
+    const [open, ticked] = container.querySelectorAll("input");
+    if (!open || !ticked) throw new Error("no boxes");
+    expect(partCascaded(open, "box-shadow")).toMatch(
+      /^inset 0 0 0 1px var\(--orz-control-edge\),/,
+    );
+    expect(partCascaded(ticked, "box-shadow")).toBe("none");
+  });
+
   it("draws inline code with @orz/ui's code tokens", () => {
     const { container } = render(
       <>

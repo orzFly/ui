@@ -44,6 +44,9 @@ export const FLOORS = {
   changed: WCAG_MARK,
   ring: WCAG_MARK,
   chart: WCAG_MARK,
+  // The rim of a box to tick, a radio and a switch, all there is to find one by until it is on. A
+  // field's is held to nothing: it has a label over it, and is drawn thin on purpose.
+  edge: WCAG_MARK,
 } as const;
 export type ContrastKind = keyof typeof FLOORS;
 
@@ -82,7 +85,7 @@ export function contrastRows(
     contrast(srgb(labOfValue(x)), srgb(labOfValue(y)));
   const rows: ContrastRow[] = [];
   const row = (kind: ContrastKind, drawn: string, on: string, r: number) => {
-    const mark = kind === "ring" || kind === "chart" || kind === "changed";
+    const mark = ["ring", "chart", "changed", "edge"].includes(kind);
     rows.push({
       kind,
       drawn,
@@ -195,6 +198,16 @@ export function contrastRows(
     for (const on of ["number", "line"] as const)
       at("changed", ink, inks[ink], on);
   }
+  // On the box's own fill too, `field`. In a menu's lit row the rim is the ink.
+  over("edge", "control-edge", inks["control-edge"], [
+    "shell",
+    "paper",
+    "groove",
+    "block",
+    "field",
+    "hover",
+    "float",
+  ]);
   over("ring", "ring", tokens.ring, ["shell", "paper", "block", "float"]);
   over("ring", "sidebar-ring", tokens["sidebar-ring"], ["shell"]);
   if (scheme === "dark")

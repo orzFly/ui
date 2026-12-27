@@ -369,7 +369,9 @@ In `@orz/ui`, and in every package but for the above:
   a block is filled by `block-ground` (`src/css/shared/block.css`), never `bg-card`.
 - A word or an icon in a status's colour or the primary is drawn in its ink, `text-destructive-ink`,
   `text-primary-ink`; the token itself fills and edges. What lies higher than a card, an overlay, a row lit or picked, hands its quiet words
-  down as `--orz-muted-foreground: var(--orz-muted-foreground-raised)`, beside its fill. Both are worked
+  down as `--orz-muted-foreground: var(--orz-muted-foreground-raised)`, beside its fill. A control found
+  by its edge alone, a box to tick, is edged in `control-edge`, held to 3:1, never in `input`, a
+  field's, which is held to nothing. All are worked
   out by `inksOf` (`@orz/themes`), which the store writes beside the tokens, as CSS cannot measure a ratio.
 - The floors the look is held to are one table, `scripts/contrast.ts`, by WCAG 2's ratio and no other
   measure: every word and mark on every surface it is drawn on (`packages/themes/src/surfaces.ts`,

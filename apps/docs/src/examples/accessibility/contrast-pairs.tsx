@@ -36,6 +36,7 @@ const PAIRS: {
   },
   { fg: "destructive-ink", bg: "background", min: 4.5, use: "Error message" },
   { fg: "ring", bg: "background", min: 3, use: "Focus ring" },
+  { fg: "control-edge", bg: "card", min: 3, use: "Unticked box" },
 ];
 
 export function ContrastPairs() {

@@ -59,7 +59,7 @@ describe("Checkbox", () => {
     const box = screen.getByRole("checkbox");
     for (const [classes, property] of [
       ["bg-field", "background-color"],
-      ["inset-ring-input", RIM],
+      ["inset-ring-control-edge", RIM],
       ["shadow-sunken", "--tw-shadow"],
     ])
       expect(partCascaded(box, property), classes).toBe(
@@ -81,7 +81,7 @@ describe("Checkbox", () => {
     const empty = screen.getByRole("checkbox", { name: "Empty" });
     for (const hover of [false, true])
       expect(partCascaded(empty, RIM, { hover })).toBe(
-        drawn("checkbox", "inset-ring-destructive", RIM),
+        drawn("checkbox", "inset-ring-destructive-ink", RIM),
       );
     const checked = screen.getByRole("checkbox", { name: "Checked" });
     expect(partCascaded(checked, "background-color")).toBe(
@@ -171,7 +171,7 @@ describe("CheckboxMark", () => {
         drawn("checkbox-mark", "inset-ring-0", "--tw-inset-ring-shadow"),
       );
       expect(partCascaded(unlit, RIM)).toBe(
-        drawn("checkbox-mark", "inset-ring-input", RIM),
+        drawn("checkbox-mark", "inset-ring-control-edge", RIM),
       );
     },
   );
@@ -233,7 +233,7 @@ describe("RadioGroupItem", () => {
       );
     for (const [classes, property] of [
       ["bg-field", "background-color"],
-      ["inset-ring-input", RIM],
+      ["inset-ring-control-edge", RIM],
     ])
       expect(partCascaded(other, property), classes).toBe(
         drawn("radio-group-item", classes, property),

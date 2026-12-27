@@ -13,6 +13,7 @@ export const INK_NAMES = [
   "warning-ink",
   "diff-addition-ink",
   "diff-deletion-ink",
+  "control-edge",
   "ink-bound",
 ] as const;
 
@@ -20,6 +21,13 @@ export type InkName = (typeof INK_NAMES)[number];
 
 /** WCAG AA for normal-size text. */
 const TEXT = 4.5;
+
+/**
+ * WCAG 1.4.11's 3:1 for the edge a control is found by, and a hair over: a browser may round a
+ * channel the other way from `srgb`, which takes as much as this off a ratio, and here nothing else
+ * is there to see the control by.
+ */
+const EDGE = 3.04;
 
 /** The share of a status colour in the tint its own words may sit on. */
 const TINT = 0.13;
@@ -95,13 +103,44 @@ function changeInks(
 }
 
 /**
+ * The edge of a box to tick, stepped from `input` until it stands off whatever holds the box, a row
+ * under the pointer too, and off the box's own fill. By itself, as a custom theme's `input` laid thin
+ * (`oklch(… / 15%)`) cannot be read here and leaves the rest as they are.
+ */
+function controlEdge(
+  tokens: SurfaceTokens & Pick<Tokens, "input">,
+  scheme: ColorScheme,
+): string {
+  try {
+    const on = surfacesOf(tokens, scheme);
+    return settled(
+      tokens.input,
+      scheme,
+      reads(EDGE, [
+        on.shell,
+        on.paper,
+        on.groove,
+        on.block,
+        on.field,
+        on.hover,
+        on.float,
+      ]),
+    );
+  } catch {
+    return tokens.input;
+  }
+}
+
+/**
  * The words a side draws where a token's own colour falls short of 4.5:1. The
  * primary and a status's colour fill a button as the theme publishes them, and
  * written on a card or a popover, a link or an error, they are `primary-ink`,
  * `destructive-ink` and the like, the same colour stepped until it reads there. The quiet words of a popover, of a row under
  * the pointer and of a picked one are `muted-foreground-raised`, as those lie
  * higher than the page. A diff's two colours have an ink each, for its counts and the bar beside
- * a changed line. Each is as the theme has it where that reads already.
+ * a changed line. `control-edge` is a line, not a word: the rim of a box to tick, a radio and a
+ * switch, which until they are on have nothing else to be found by, held to 3:1 where a field's
+ * `input` is held to nothing. Each is as the theme has it where that reads already.
  * `ink-bound` is no colour but a lightness, for a colour no theme names, a log's
  * or one a person picked: held to it, whatever its hue, it reads on a card.
  *
@@ -118,6 +157,7 @@ export function inksOf(
       | "destructive"
       | "success"
       | "warning"
+      | "input"
       | Change
     >,
   scheme: ColorScheme,
@@ -162,6 +202,7 @@ export function inksOf(
       "success-ink": inks.success,
       "warning-ink": inks.warning,
       ...changeInks(tokens, scheme),
+      "control-edge": controlEdge(tokens, scheme),
       "ink-bound": boundOf([on.block, on.hover, ...washed], scheme),
     };
   } catch {
@@ -172,6 +213,7 @@ export function inksOf(
       "success-ink": tokens.success,
       "warning-ink": tokens.warning,
       ...changeInks(tokens, scheme),
+      "control-edge": controlEdge(tokens, scheme),
       "ink-bound": WIDEST[scheme],
     };
   }

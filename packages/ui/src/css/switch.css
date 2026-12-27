@@ -4,7 +4,7 @@
 
    Off, on light its floor is darker than any layer it is cut into. No one colour is that on dark:
    the layers run from the shell, darker than a groove, to a popover far lighter. So there it is a pit
-   as an empty box to tick is, the field's floor in the full edge colour, which takes that pixel.
+   as an empty box to tick is, the field's floor in that box's own edge, which takes that pixel.
 
    On dark the primary is nearly white, and so is the knob: the groove filled with it is taken
    part of the way back to its floor, or the two would read as one shape. There the knob sinks
@@ -38,7 +38,7 @@
         var(--orz-color-groove)
       );
       --orz-switch-knob: oklch(from var(--orz-foreground) calc(l + 0.035) c h);
-      @apply inset-ring inset-ring-input data-[state=checked]:inset-ring-0;
+      @apply inset-ring inset-ring-control-edge data-[state=checked]:inset-ring-0;
     }
   }
 

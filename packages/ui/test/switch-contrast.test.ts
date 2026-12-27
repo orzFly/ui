@@ -1,3 +1,4 @@
+import { inksOf } from "@orz/themes";
 import { afterEach, expect, it } from "vitest";
 import { surfacesOf } from "../../themes/src/surfaces.ts";
 import { resolvedPalettes as PALETTES } from "../../themes/test/palettes.ts";
@@ -9,9 +10,10 @@ import { contrast, mix, oklab } from "./theme-colour.ts";
 // setting in a sheet or a popover, on a card, in a bar. On dark one grey met the popover's own colour
 // and left the knob floating, so it is held to every layer of every palette here.
 
-/** The library's own floors: a 1px line needs more contrast to be seen than a fill as wide as the track. */
+/** The library's own floor for a fill as wide as the track. */
 const FILL = 1.2;
-const LINE = 1.4;
+/** WCAG 1.4.11's for an edge, which is what the track is found by on dark. */
+const LINE = 3;
 
 const LAYERS = ["shell", "paper", "groove", "block", "float"] as const;
 const RIM = "--tw-inset-ring-shadow";
@@ -48,18 +50,20 @@ it("a switch's off track parts from every layer it may stand on, in every palett
   expect(partCascaded(off, RIM)).toBeUndefined();
   expect(partCascaded(off, RIM, { dark: true })).toContain("inset 0 0 0 1px");
   expect(partCascaded(off, "--tw-inset-ring-color", { dark: true })).toBe(
-    "var(--orz-input)",
+    "var(--orz-control-edge)",
   );
 
   const lost = PALETTES.flatMap(({ name, scheme, tokens }) => {
     const on = surfacesOf(tokens, scheme);
-    const input = oklab(tokens.input);
+    const rim = oklab(inksOf(tokens, scheme)["control-edge"]);
     const fill =
-      scheme === "dark" ? on.field : mix(input, on.groove, share / 100);
+      scheme === "dark"
+        ? on.field
+        : mix(oklab(tokens.input), on.groove, share / 100);
     return LAYERS.flatMap((layer) => {
       const filled = contrast(fill, on[layer]);
-      const lined = scheme === "dark" ? contrast(input, on[layer]) : 1;
-      return filled >= FILL || lined >= LINE
+      const lined = scheme === "dark" ? contrast(rim, on[layer]) : 1;
+      return (scheme === "dark" ? lined >= LINE : filled >= FILL)
         ? []
         : [`${name} ${layer} ${filled.toFixed(2)} ${lined.toFixed(2)}`];
     });

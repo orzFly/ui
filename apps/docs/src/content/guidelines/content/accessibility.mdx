@@ -58,9 +58,15 @@ follows.
   its box ticked, and the open one stands up from the rest, which step back, in heavier words or on a
   shape of its own, and says `aria-current`. The
   one exception is the item of a menu under the pointer, as the pointer says where it is.
+- **An unticked box's edge: 3:1.** Until it is ticked, a `Checkbox`, a radio or a task in a document
+  has nothing to be found by but the line round it, so that line is a mark like the ones above. It is
+  `control-edge`, held to 3:1 on the page, a card, a row under the pointer and a dialog alike, and on
+  a dark theme a `Switch` that is off has it too. Ticked, a box is a chip of the primary with its tick
+  in it. On a light theme a switch that is off is a grey track with no line round it, held to no ratio.
 - **A field's edge is held to no ratio.** A field is a groove cut into what holds it, with a label
-  over it, and the line round it is drawn thin on purpose. An app whose users need the line itself
-  sets `--orz-color-field-edge` to a colour that holds 3:1 in its themes.
+  over it and room for a line of words, so the line round it is not all there is to find it by, and
+  it is drawn thin on purpose. An app whose users need the line itself sets `--orz-color-field-edge`
+  to a colour that holds 3:1 in its themes, `var(--orz-control-edge)` for one.
 - **Disabled controls are exempt.** They are drawn faint on purpose; do not use the same look for
   anything a reader is meant to read.
 - **Colour reads from the tokens, never a hard-coded value.** A token is held to these numbers in

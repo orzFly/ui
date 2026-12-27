@@ -152,8 +152,9 @@ syntax theme and its JSON round trip.
   `--orz-success-ink` and `--orz-warning-ink`, the primary and a status's colour stepped in lightness
   until each reads at 4.5:1 as text on every layer, a status on its own tint as well, where the token
   itself fills a button as the theme publishes it; `--orz-diff-addition-ink` and `--orz-diff-deletion-ink`,
-  a diff's two colours for its counts and for the bar beside a changed line; and `--orz-muted-foreground-raised`, the quiet words of a popover and of a
-  hovered or picked row. Each is the token itself where that reads already. The last, `--orz-ink-bound`,
+  a diff's two colours for its counts and for the bar beside a changed line; `--orz-muted-foreground-raised`,
+  the quiet words of a popover and of a hovered or picked row; and `--orz-control-edge`, no word but the
+  rim of a box to tick, `input` stepped until it keeps 3:1 on every layer. Each is the token itself where that reads already. The last, `--orz-ink-bound`,
   is a lightness for a colour no theme names, a log's: held to it, a colour of any hue reads on a card.
 - `amoled(palette)` derives the AMOLED form of a dark palette, from `oklch()` and `#rrggbb` values.
   The page becomes pure black, and with it what lies under it, the shell round it and the groove cut
