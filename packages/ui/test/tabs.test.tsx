@@ -174,7 +174,7 @@ describe("TabsList short of room", () => {
     expect(more().hasAttribute("data-current")).toBe(true);
     // Drawn as the current tab is, a block.
     for (const [property, cls] of [
-      ["background-color", "bg-card"],
+      ["background-color", "bg-[var(--orz-color-current,var(--orz-card))]"],
       ["--tw-shadow", "shadow-raised"],
     ] as const)
       expect(partCascaded(more(), property), property).toBe(
@@ -452,7 +452,7 @@ describe("Tabs filling a pane", () => {
     const current = screen.getByRole("tab", { name: "A" });
     expect(current.hasAttribute("data-current")).toBe(true);
     for (const [property, cls] of [
-      ["background-color", "bg-card"],
+      ["background-color", "bg-[var(--orz-color-current,var(--orz-card))]"],
       ["--tw-shadow", "shadow-raised"],
     ] as const)
       expect(partCascaded(current, property), property).toBe(
@@ -686,7 +686,11 @@ describe("Tabs filling a pane", () => {
       expect(readPart(list, "tabs-list")?.variant, name).toBe(variant);
       expect(tab.hasAttribute("data-current"), name).toBe(true);
       expect(partCascaded(tab, "background-color"), name).toBe(
-        drawn("tabs-trigger", "bg-card", "background-color"),
+        drawn(
+          "tabs-trigger",
+          "bg-[var(--orz-color-current,var(--orz-card))]",
+          "background-color",
+        ),
       );
       for (const el of [tab, more]) {
         expect(partCascaded(el, "min-height"), name).toMatch(

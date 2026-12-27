@@ -222,12 +222,15 @@ describe("a segment's intent", () => {
     );
     expect(partCascaded(approve, "background-color")).toBe(
       chosen(
-        "aria-pressed:bg-[color-mix(in_oklab,var(--orz-card),var(--orz-primary)_9%)]",
+        "aria-pressed:bg-[var(--orz-color-current,color-mix(in_oklab,var(--orz-card),var(--orz-primary)_9%))]",
         "background-color",
       ),
     );
     expect(partCascaded(approve, "color")).toBe(
-      chosen("aria-pressed:text-success-ink", "color"),
+      chosen(
+        "aria-pressed:text-[color-mix(in_oklab,var(--orz-success-ink),var(--orz-foreground)_var(--orz-raised-ink,0%))]",
+        "color",
+      ),
     );
     // Not chosen, its words are as quiet as any segment's; its icon says the verdict.
     expect(partCascaded(segment("Reject"), "color")).toBe(
@@ -257,7 +260,10 @@ describe("a segment's intent", () => {
     const comment = segment("Comment");
     expect(comment.getAttribute("aria-pressed")).toBe("true");
     for (const [property, classes] of [
-      ["background-color", "aria-pressed:bg-card"],
+      [
+        "background-color",
+        "aria-pressed:bg-[var(--orz-color-current,var(--orz-card))]",
+      ],
       ["--tw-shadow", "aria-pressed:shadow-raised"],
       ["color", "aria-pressed:text-foreground"],
     ])

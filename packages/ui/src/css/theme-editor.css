@@ -52,6 +52,7 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 @reference "./shared/contrast-edge.css";
+@reference "./shared/block.css";
 @reference "./shared/groove.css";
 
 @layer orz.default {
@@ -131,7 +132,7 @@
       translate var(--orz-duration-press);
   }
   .orz-theme-editor-mode-option[aria-checked="true"] {
-    @apply contrast-edge bg-card font-semibold text-foreground shadow-raised active:shadow-raised-held;
+    @apply contrast-edge block-ground font-semibold text-foreground shadow-raised active:shadow-raised-held;
   }
   /* On the room the groove leaves: held further off, the ring would run over the neighbours. */
   .orz-theme-editor-mode-option {

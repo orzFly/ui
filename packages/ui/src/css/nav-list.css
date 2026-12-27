@@ -129,7 +129,7 @@
       .orz-nav-list-group-content [aria-current]
     )
     .orz-nav-list-group-toggle:not([data-icon-only]) {
-    @apply contrast-edge bg-card font-semibold text-foreground shadow-raised;
+    @apply contrast-edge block-ground font-semibold text-foreground shadow-raised;
   }
   :where(.orz-nav-list-group)[data-state="closed"]:has(
       .orz-nav-list-group-content [aria-current]

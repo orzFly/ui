@@ -364,7 +364,9 @@ In `@orz/ui`, and in every package but for the above:
   and lists those that set a token again only to draw themselves.
 - What floats (a menu, a popover, a dialog, a sheet) takes its ground from the shared `float-ground`,
   never `bg-popover` by itself: on dark a float is lighter than a card, so it also hands down
-  `--orz-color-raised` and its hover, a step over the float, or a button on it would look sunk.
+  `--orz-color-raised` and its hover, a step over the float, or a button on it would look sunk, and
+  `--orz-color-current`, the same step for the block that marks the current tab, place or segment. Such
+  a block is filled by `block-ground` (`src/css/shared/block.css`), never `bg-card`.
 - A word or an icon in a status's colour or the primary is drawn in its ink, `text-destructive-ink`,
   `text-primary-ink`; the token itself fills and edges. What lies higher than a card, an overlay, a row lit or picked, hands its quiet words
   down as `--orz-muted-foreground: var(--orz-muted-foreground-raised)`, beside its fill. Both are worked

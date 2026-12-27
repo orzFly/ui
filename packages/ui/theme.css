@@ -821,6 +821,11 @@
       var(--orz-foreground) 7.5%
     );
     --orz-color-current-ring: var(--orz-ring);
+    /* The block that marks the current one of several places, a tab, a link, a
+       segment, on a surface where the card's colour would sink: what floats on
+       dark sets it. Anywhere else it is that colour, read where the block
+       stands, so a root of its own starts with none. */
+    --orz-color-current: initial;
     /* A block that is pressed: a button, a select, a toggle. */
     --orz-color-raised: var(--orz-card);
     --orz-color-raised-hover: var(--orz-card);

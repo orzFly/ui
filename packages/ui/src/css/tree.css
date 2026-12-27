@@ -79,6 +79,8 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 @reference "./shared/rows.css";
+@reference "./shared/block.css";
+@reference "./shared/contrast-edge.css";
 
 @layer orz.default {
   .orz-tree {
@@ -151,7 +153,7 @@
     --orz-muted-foreground: var(--orz-muted-foreground-raised);
   }
   .orz-tree-row[data-current] {
-    @apply bg-card font-semibold text-foreground shadow-raised hover:bg-card;
+    @apply block-ground font-semibold text-foreground shadow-raised hover:block-ground;
   }
   /* Open and picked by itself, it is the raised block in the colour of the picked ones. */
   .orz-tree-row[data-current][data-selected] {

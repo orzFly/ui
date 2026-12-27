@@ -65,7 +65,11 @@ describe("Masthead", () => {
     );
     const link = getByText("Mail").closest("a") as Element;
     expect(partCascaded(link, "background-color")).toBe(
-      drawn("tab-nav-link", "bg-card", "background-color"),
+      drawn(
+        "tab-nav-link",
+        "bg-[var(--orz-color-current,var(--orz-card))]",
+        "background-color",
+      ),
     );
     expect(partCascaded(link, "background-image")).toBeUndefined();
   });

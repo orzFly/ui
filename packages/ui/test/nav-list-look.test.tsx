@@ -171,7 +171,11 @@ describe("a NavList's places", () => {
     expectDrawnAs(link("inner"), inner);
     // A current place is a block in either.
     expect(partCascaded(link("inner"), "background-color")).toBe(
-      drawn("nav-list-link", "bg-card", "background-color"),
+      drawn(
+        "nav-list-link",
+        "bg-[var(--orz-color-current,var(--orz-card))]",
+        "background-color",
+      ),
     );
   });
 
@@ -203,7 +207,7 @@ describe("a NavList's places", () => {
     const current = place({ current: true });
     for (const looks of [{}, { hover: true }]) {
       for (const [property, cls] of [
-        ["background-color", "bg-card"],
+        ["background-color", "bg-[var(--orz-color-current,var(--orz-card))]"],
         ["color", "text-foreground"],
         ["font-weight", "font-semibold"],
         ["box-shadow", "shadow-raised"],
@@ -239,7 +243,11 @@ describe("a NavList's places", () => {
         drawn("nav-list-link", "text-foreground", "color"),
       );
       expect(partCascaded(current, "background-color", looks)).toBe(
-        drawn("nav-list-link", "bg-card", "background-color"),
+        drawn(
+          "nav-list-link",
+          "bg-[var(--orz-color-current,var(--orz-card))]",
+          "background-color",
+        ),
       );
     }
   });
@@ -447,7 +455,7 @@ describe("a NavList group's head", () => {
 
   it("is drawn as the current place while closed over it, and only then", () => {
     const BLOCK = [
-      ["background-color", "bg-card"],
+      ["background-color", "bg-[var(--orz-color-current,var(--orz-card))]"],
       ["--tw-shadow", "shadow-raised"],
     ] as const;
     const heads = (...given: Parameters<typeof groups>) => {

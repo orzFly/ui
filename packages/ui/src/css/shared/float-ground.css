@@ -1,8 +1,9 @@
 /* The ground of whatever floats, a menu, a popover, a dialog, a sheet, a bar over the page: its fill, handed
    down as the ground for a part inside that paints the one it sits on, and the quiet words brought up
    with it. On dark it stands a step above a card, whose colour would sink a block that is pressed, a
-   button or a select, into it: there such a block steps from this ground, as far as a lit row does,
-   and a little further under the pointer. That is lighter than a status's ink is held to, so words in
+   button or a select, into it, and the one that marks the current of several places as well: there
+   such a block steps from this ground, as far as a lit row does, and one that is pressed a little
+   further under the pointer. That is lighter than a status's ink is held to, so words in
    one go most of the way to the page's (`--orz-raised-ink`, button.css). */
 @utility float-ground {
   --orz-background: var(--orz-popover);
@@ -18,6 +19,7 @@
       var(--orz-popover),
       var(--orz-foreground) 9%
     );
+    --orz-color-current: var(--orz-color-raised);
     --orz-raised-ink: 70%;
   }
   @apply bg-popover text-popover-foreground;

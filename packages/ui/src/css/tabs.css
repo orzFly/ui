@@ -73,7 +73,7 @@
     @apply px-[7px] active:translate-y-0 aria-expanded:bg-pressed aria-expanded:text-foreground aria-expanded:shadow-pressed;
   }
   .orz-tabs-overflow-trigger[data-current] {
-    @apply aria-expanded:bg-card aria-expanded:shadow-raised-held dark:aria-expanded:bg-pressed;
+    @apply aria-expanded:block-ground aria-expanded:shadow-raised-held dark:aria-expanded:bg-pressed;
   }
 
   .orz-tabs-trigger-text[data-cut] {

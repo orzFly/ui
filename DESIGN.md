@@ -399,7 +399,7 @@ Density holds under every pointer. A coarse one draws nothing larger than a fiel
 - A box set in a surface's flow, whether a block in a document or a set of tabs with its panels that is one block among others, is one white block in a groove of its own (`Frame`), with the groove wider at an end that heads it (`FrameBar`, its lid) or closes it (its foot). Tabs that switch everything a pane shows are no box in it: their strip runs across the pane's row under its header, and the panel fills the rest.
 - The main action and what is on are the primary itself, reversed.
 - 13px body text, 30px controls and rows under every pointer; under touch, 16px field text at 32px with every control 32px beside it, 36px hit areas and spacing, and 36px tapped rows.
-- One mark for where you are, wherever you are: the current tab, section or place is a block standing among bare words, in semibold ink. In a run of blocks, a list's or a table's rows, the open one stands up at full light while the others step half a step back to the floor, and points at what it opened where that is beside it; picked is a colour and the keyboard's place a ring, so one row can wear all three.
+- One mark for where you are, wherever you are: the current tab, section or place is a block standing among bare words, in semibold ink. It never sinks, as sunk is what holds things and what is held down: on what floats on dark, where a card's colour would, it is the float's own ground with 6% ink. In a run of blocks, a list's or a table's rows, the open one stands up at full light while the others step half a step back to the floor, and points at what it opened where that is beside it; picked is a colour and the keyboard's place a ring, so one row can wear all three.
 
 ## Colors
 
@@ -658,7 +658,7 @@ A text editor as a field is a Textarea: the same well, rim and ring. Read-only, 
 - **Do** set a block in a document on its plate under its lid: the kind's marker, its name in mono, and its commands in the one order, Copy last.
 - **Do** stand modules in a `ModuleGrid`'s groove and tile an app's panes in a `PaneGroup`, on one seam with no gap or margin, and set a box in a pane's flow in a `Frame`, its heading line on a `FrameBar` lid and its closing actions on its foot; keep figures that read as one inside one module.
 - **Do** draw each part as one of the five layers, by that layer's ground and shade: what is pressed a raised block, what takes a value a sunken field, what holds blocks a groove; and let a press sink.
-- **Do** keep a block lighter than what it stands on: on dark a float is lighter than a card, so what is pressed on one steps from the float.
+- **Do** keep a block lighter than what it stands on: on dark a float is lighter than a card, so what is pressed on one, and what marks the current place, steps from the float.
 - **Do** draw the main action and what is on in the primary itself, reversed.
 - **Do** mark where the reader is as a block among bare words, and in a run of blocks as the one at full light; keep open, picked and the keyboard's place a shape, a colour and a ring, so one row can say all three.
 - **Do** keep the touch room (36px hit areas, 36px between targets, 36px tapped rows), 16px field text and the 32px of every control beside a field under a coarse pointer; draw nothing larger for it.

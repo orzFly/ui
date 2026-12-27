@@ -12,7 +12,9 @@
 
    A key sinks while held, the menu's stays sunk while its menu is open, and the chosen one held
    loses only its lift. A key's intent stands a status colour in for the primary: its icon is in
-   the colour, chosen or not, and chosen its words are too, and its block takes a breath of it. The
+   the colour, chosen or not, and chosen its words are too, and its block takes a breath of it. On a
+   dark float, whose block is lighter than the colour's ink is held to, the block takes none and the
+   words go most of the way to the page's (`--orz-raised-ink`), as a button's do. The
    rule for the icon names no state: `[aria-pressed]` over `svg` would reach every icon under any
    element whose `aria-pressed` changed.
 
@@ -31,6 +33,7 @@
 @reference "../../theme.css";
 @reference "./shared/toolbar.css";
 @reference "./shared/contrast-edge.css";
+@reference "./shared/block.css";
 
 @layer orz.default {
   .orz-segmented-control {
@@ -86,7 +89,7 @@
     @apply contrast-edge;
   }
   .orz-segmented-control-item {
-    @apply active:translate-y-(--orz-translate-press) aria-pressed:bg-card aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:shadow-raised aria-pressed:active:shadow-raised-held;
+    @apply active:translate-y-(--orz-translate-press) aria-pressed:block-ground aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:shadow-raised aria-pressed:active:shadow-raised-held;
   }
   /* Narrower than a key: as narrow as its chevron. */
   .orz-segmented-control-menu {
@@ -99,22 +102,22 @@
 
   .orz-segmented-control-item--intent-success {
     --orz-primary: var(--orz-success);
-    @apply aria-pressed:text-success-ink;
+    @apply aria-pressed:text-[color-mix(in_oklab,var(--orz-success-ink),var(--orz-foreground)_var(--orz-raised-ink,0%))];
   }
   .orz-segmented-control-item--intent-warning {
     --orz-primary: var(--orz-warning);
-    @apply aria-pressed:text-warning-ink;
+    @apply aria-pressed:text-[color-mix(in_oklab,var(--orz-warning-ink),var(--orz-foreground)_var(--orz-raised-ink,0%))];
   }
   .orz-segmented-control-item--intent-danger {
     --orz-primary: var(--orz-destructive);
-    @apply aria-pressed:text-destructive-ink;
+    @apply aria-pressed:text-[color-mix(in_oklab,var(--orz-destructive-ink),var(--orz-foreground)_var(--orz-raised-ink,0%))];
   }
   .orz-segmented-control-item:where(
     .orz-segmented-control-item--intent-success,
     .orz-segmented-control-item--intent-warning,
     .orz-segmented-control-item--intent-danger
   ) {
-    @apply aria-pressed:bg-[color-mix(in_oklab,var(--orz-card),var(--orz-primary)_9%)];
+    @apply aria-pressed:bg-[var(--orz-color-current,color-mix(in_oklab,var(--orz-card),var(--orz-primary)_9%))];
   }
 
   .orz-segmented-control-count {

@@ -18,6 +18,7 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 @reference "./shared/contrast-edge.css";
+@reference "./shared/block.css";
 
 @layer orz.default {
   .orz-button {
@@ -82,7 +83,7 @@
   }
   /* A link to the page on screen is a block, as the current tab is; held, only its lift goes. */
   .orz-button--variant-ghost[aria-current="page"] {
-    @apply bg-card font-semibold text-foreground shadow-raised active:bg-card active:shadow-raised-held;
+    @apply block-ground font-semibold text-foreground shadow-raised active:block-ground active:shadow-raised-held;
   }
   .orz-button--variant-link {
     @apply text-primary-ink decoration-1 underline-offset-[3px] hover:underline;

@@ -2,6 +2,20 @@ import { Button } from "@orz/ui/components/button";
 import { Input } from "@orz/ui/components/input";
 import { Label } from "@orz/ui/components/label";
 import {
+  NavList,
+  NavListCount,
+  NavListGroup,
+  NavListGroupContent,
+  NavListGroupRow,
+  NavListGroupToggle,
+  NavListItem,
+  NavListLink,
+} from "@orz/ui/components/nav-list";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@orz/ui/components/segmented-control";
+import {
   Sheet,
   SheetBody,
   SheetClose,
@@ -12,13 +26,24 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@orz/ui/components/sheet";
+import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@orz/ui/components/tabs";
 import { PortalContainerContext } from "@orz/ui/lib/portal-container";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
+  BellOffIcon,
+  CheckIcon,
+  InboxIcon,
   PanelBottomIcon,
   PanelLeftIcon,
   PanelRightIcon,
   PanelTopIcon,
+  XIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { fn } from "storybook/test";
@@ -185,6 +210,89 @@ export const Matrix: Story = {
       </div>
     );
   },
+};
+
+/**
+ * What marks the current one of several places, on a sheet's ground: on dark it is lighter than a
+ * card, and each has to stand up from it all the same.
+ */
+export const CurrentPlaces: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { defaultOpen: true },
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <Sheet {...args}>
+      <SheetContent side="left">
+        <SheetHeader>
+          <SheetTitle>Places</SheetTitle>
+        </SheetHeader>
+        <SheetBody className="grid content-start gap-4">
+          <NavList className="-mx-2">
+            <NavListItem>
+              <NavListLink href="#inbox" current>
+                <InboxIcon />
+                Inbox
+                <NavListCount>21</NavListCount>
+              </NavListLink>
+            </NavListItem>
+            <NavListItem>
+              <NavListLink href="#muted">
+                <BellOffIcon />
+                Muted
+                <NavListCount>2</NavListCount>
+              </NavListLink>
+            </NavListItem>
+            <NavListItem>
+              <NavListGroup defaultOpen={false}>
+                <NavListGroupRow>
+                  <NavListLink href="#projects">Projects</NavListLink>
+                  <NavListGroupToggle />
+                </NavListGroupRow>
+                <NavListGroupContent>
+                  <NavList>
+                    <NavListItem>
+                      <NavListLink href="#shed" depth={1} current>
+                        Shed
+                      </NavListLink>
+                    </NavListItem>
+                  </NavList>
+                </NavListGroupContent>
+              </NavListGroup>
+            </NavListItem>
+          </NavList>
+          <TabNav aria-label="Project">
+            <TabNavLink href="#code">Code</TabNavLink>
+            <TabNavLink href="#issues" current>
+              Issues
+            </TabNavLink>
+            <TabNavLink href="#settings">Settings</TabNavLink>
+          </TabNav>
+          <Tabs defaultValue="bulk">
+            <TabsList>
+              <TabsTrigger value="browse">Browse</TabsTrigger>
+              <TabsTrigger value="bulk">Bulk</TabsTrigger>
+              <TabsTrigger value="json">JSON</TabsTrigger>
+            </TabsList>
+            <TabsContent value="bulk">Every row at once</TabsContent>
+          </Tabs>
+          <SegmentedControl aria-label="Layout" value="list">
+            <SegmentedControlItem value="list">List</SegmentedControlItem>
+            <SegmentedControlItem value="board">Board</SegmentedControlItem>
+          </SegmentedControl>
+          <SegmentedControl aria-label="Verdict" value="reject">
+            <SegmentedControlItem value="approve" intent="success">
+              <CheckIcon />
+              Approve
+            </SegmentedControlItem>
+            <SegmentedControlItem value="reject" intent="danger">
+              <XIcon />
+              Reject
+            </SegmentedControlItem>
+          </SegmentedControl>
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
+  ),
 };
 
 /** The matrix below the `sm` breakpoint, where a side sheet takes three quarters of the width. */

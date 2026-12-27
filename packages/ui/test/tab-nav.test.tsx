@@ -75,7 +75,7 @@ describe("TabNav", () => {
     await settle();
     const current = link("Board");
     for (const [property, cls] of [
-      ["background-color", "bg-card"],
+      ["background-color", "bg-[var(--orz-color-current,var(--orz-card))]"],
       ["font-weight", "font-semibold"],
       ["--tw-shadow", "shadow-raised"],
     ] as const)
