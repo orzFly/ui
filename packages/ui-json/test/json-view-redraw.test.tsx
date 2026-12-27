@@ -3,7 +3,7 @@
 import { fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const drawn = vi.hoisted(() => ({ chevron: 0, more: 0 }));
+const drawn = vi.hoisted(() => ({ chevron: 0, more: 0, bar: 0 }));
 vi.mock("lucide-react", async (importOriginal) => {
   const icons = await importOriginal<typeof import("lucide-react")>();
   const counted =
@@ -16,6 +16,7 @@ vi.mock("lucide-react", async (importOriginal) => {
     ...icons,
     ChevronRightIcon: counted(icons.ChevronRightIcon, "chevron"),
     MoreHorizontalIcon: counted(icons.MoreHorizontalIcon, "more"),
+    ChevronsDownUpIcon: counted(icons.ChevronsDownUpIcon, "bar"),
   };
 });
 
@@ -70,13 +71,13 @@ it("draws again only the row a toggle changes, and the rows it brings in", () =>
   // Closing the first container moves every row below it up, and draws none of them again.
   fireEvent.click(chevronOf("$.first"));
   expect(document.querySelector("[data-path='$.first.a']")).toBeNull();
-  expect(drawn).toEqual({ chevron: 1, more: 0 });
+  expect(drawn).toMatchObject({ chevron: 1, more: 0 });
 
   // Opening it again draws it and the three rows it brings back, and nothing else.
   drawn.chevron = 0;
   fireEvent.click(chevronOf("$.first"));
   expect(document.querySelectorAll("[data-row]")).toHaveLength(rows);
-  expect(drawn).toEqual({ chevron: 2, more: 3 });
+  expect(drawn).toMatchObject({ chevron: 2, more: 3 });
 });
 
 it("draws no row again that is only selected, or no longer", () => {
@@ -132,4 +133,24 @@ it("moves the selection without a style written over the rows outside it", async
   }
   // The edge did move with the selection.
   expect(edges.size).toBeGreaterThan(1);
+});
+
+// A Toolbar drawn again measures itself: it took a third of every frame of a scroll (UI-675).
+it("leaves its bar alone while the rows scroll, or the selection moves", () => {
+  render(<JsonView value={Array.from({ length: 500 }, (_, i) => i)} />);
+  const tree = document.querySelector("[role='tree']") as HTMLElement;
+  const first = document.querySelector("[data-row='node']")?.id;
+  drawn.bar = 0;
+  tree.scrollTop = 4000;
+  fireEvent.scroll(tree);
+  expect(document.querySelector("[data-row='node']")?.id).not.toBe(first);
+  fireEvent.keyDown(tree, { key: "ArrowDown" });
+  expect(document.querySelector("[data-selected]")).not.toBeNull();
+  expect(drawn.bar).toBe(0);
+  // Its commands still act on the view as it is by now.
+  const wrap = document.querySelector("[aria-label='Wrap lines']") as Element;
+  for (const pressed of ["true", "false"]) {
+    fireEvent.click(wrap);
+    expect(wrap.getAttribute("aria-pressed")).toBe(pressed);
+  }
 });

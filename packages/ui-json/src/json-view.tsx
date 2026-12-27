@@ -1447,76 +1447,113 @@ function JsonViewBody({
   const menuOpen = menuAtRow || menuAtSelection;
   const menuFor = menuAtSelection ? selectionBox.key : menuKey;
 
-  // Inspect is a lens, not ⤢: that means the viewer, and beside the viewer's
-  // own Maximize the two would read as one button.
   const matches = labels.matches(search?.matched.size ?? 0);
-  const parts = (
-    <>
-      <ToolbarSearch
-        ref={searchHandle}
-        value={queryInput}
-        onValueChange={setQueryInput}
-        label={labels.search}
-        placeholder={labels.searchPlaceholder}
-      />
-      {query && (
-        <ToolbarItem
-          overflow={<DropdownMenuLabel>{matches}</DropdownMenuLabel>}
-        >
-          <span
-            role="status"
-            data-slot={slotOf("json-view-matches")}
-            className={partClass("json-view-matches")}
+  // What the bar does, each the same function from render to render.
+  const barActions = {
+    collapseAll,
+    expandAll,
+    toggleWrap: () => setWrap(!wrap),
+    inspectDocument: () => openInspect("$"),
+    documentText,
+  };
+  const latestBar = useRef(barActions);
+  latestBar.current = barActions;
+  const [bar] = useState<typeof barActions>(() => ({
+    collapseAll: () => latestBar.current.collapseAll(),
+    expandAll: () => latestBar.current.expandAll(),
+    toggleWrap: () => latestBar.current.toggleWrap(),
+    inspectDocument: () => latestBar.current.inspectDocument(),
+    documentText: () => latestBar.current.documentText(),
+  }));
+  // The bar above the rows, apart from them: a scroll draws the view again at every frame, and a
+  // Toolbar drawn again measures itself, which took a third of the frame.
+  const header = useMemo(() => {
+    // Inspect is a lens, not ⤢: that means the viewer, and beside the viewer's
+    // own Maximize the two would read as one button.
+    const parts = (
+      <>
+        <ToolbarSearch
+          ref={searchHandle}
+          value={queryInput}
+          onValueChange={setQueryInput}
+          label={labels.search}
+          placeholder={labels.searchPlaceholder}
+        />
+        {query && (
+          <ToolbarItem
+            overflow={<DropdownMenuLabel>{matches}</DropdownMenuLabel>}
           >
-            {matches}
-          </span>
-        </ToolbarItem>
-      )}
-      <ToolbarButton aria-label={labels.collapseAll} onClick={collapseAll}>
-        <ChevronsDownUpIcon />
-      </ToolbarButton>
-      <ToolbarButton aria-label={labels.expandAll} onClick={expandAll}>
-        <ChevronsUpDownIcon />
-      </ToolbarButton>
-      <ToolbarButton
-        aria-label={labels.wrap}
-        aria-pressed={wrap}
-        onClick={() => setWrap(!wrap)}
-      >
-        <WrapTextIcon />
-      </ToolbarButton>
-      {inspectRoot && (
+            <span
+              role="status"
+              data-slot={slotOf("json-view-matches")}
+              className={partClass("json-view-matches")}
+            >
+              {matches}
+            </span>
+          </ToolbarItem>
+        )}
         <ToolbarButton
-          aria-label={labels.inspectDocument}
-          onClick={() => openInspect("$")}
+          aria-label={labels.collapseAll}
+          onClick={bar.collapseAll}
         >
-          <ScanSearchIcon />
+          <ChevronsDownUpIcon />
         </ToolbarButton>
-      )}
-    </>
-  );
-  const copy = (
-    <ContentCopy
-      text={documentText}
-      label={labels.copyDocument}
-      copiedLabel={labels.copied}
-    />
-  );
+        <ToolbarButton aria-label={labels.expandAll} onClick={bar.expandAll}>
+          <ChevronsUpDownIcon />
+        </ToolbarButton>
+        <ToolbarButton
+          aria-label={labels.wrap}
+          aria-pressed={wrap}
+          onClick={bar.toggleWrap}
+        >
+          <WrapTextIcon />
+        </ToolbarButton>
+        {inspectRoot && (
+          <ToolbarButton
+            aria-label={labels.inspectDocument}
+            onClick={bar.inspectDocument}
+          >
+            <ScanSearchIcon />
+          </ToolbarButton>
+        )}
+      </>
+    );
+    const copy = (
+      <ContentCopy
+        text={bar.documentText}
+        label={labels.copyDocument}
+        copiedLabel={labels.copied}
+      />
+    );
+
+    return toolbar !== undefined ? (
+      toolbar(parts, copy)
+    ) : (
+      <ContentHeader
+        icon={<FileBracesIcon />}
+        name={name}
+        lang={name === undefined ? (document.format ?? "json") : undefined}
+      >
+        {parts}
+        {copy}
+      </ContentHeader>
+    );
+  }, [
+    bar,
+    toolbar,
+    name,
+    document.format,
+    labels,
+    queryInput,
+    query,
+    matches,
+    wrap,
+    inspectRoot,
+  ]);
 
   const content = (
     <>
-      {toolbar !== undefined ? (
-        toolbar(parts, copy)
-      ) : (
-        <ContentHeader
-          icon={<FileBracesIcon />}
-          name={name}
-          lang={name === undefined ? (document.format ?? "json") : undefined}
-        >
-          {parts}
-          {copy}
-        </ContentHeader>
-      )}
+      {header}
 
       {warning && !warnDismissed && (
         <WarningStrip
