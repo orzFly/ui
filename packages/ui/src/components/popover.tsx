@@ -197,7 +197,7 @@ function PopoverContent({
         }}
         onPointerDownCapture={(event) => {
           onPointerDownCapture?.(event);
-          pressedInside();
+          pressedInside(event);
         }}
         onOpenAutoFocus={(event) => {
           onOpenAutoFocus?.(event);

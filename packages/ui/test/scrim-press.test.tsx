@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,8 +40,9 @@ import {
   SheetTitle,
 } from "../src/components/sheet.tsx";
 
-// The first press beside a dialog closes it, whatever was open in it before (UI-651). It was found, and
-// is measured, with a real mouse in three browsers; here is what a change could quietly undo.
+// The first press beside a dialog closes it, whatever was open in it before (UI-651), and whatever
+// inside it kept the last press to itself (UI-660). Both were found, and are measured, with a real mouse
+// in three browsers; here is what a change could quietly undo.
 
 // A browser lets React draw what a press changed as soon as React's own listener returns, before the
 // press has gone on to the document. An event a test fires goes the whole way first, and hides it.
@@ -66,8 +73,15 @@ async function press(from: Element, init: object = {}, to: Element = from) {
   await settle();
 }
 
+/** A part that keeps its press to itself, as a handle that is dragged does. */
+const Handle = () => (
+  // biome-ignore lint/a11y/noStaticElementInteractions: see above
+  <div onPointerDown={(event) => event.stopPropagation()}>Handle</div>
+);
+
 const Inside = () => (
   <>
+    <Handle />
     <DropdownMenu>
       <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
       <DropdownMenuContent>
@@ -197,6 +211,136 @@ describe("what does not close a dialog leaves it open once a menu was open in it
     const onOpenChange = await openedAndClosed("dialog", "menu", "Escape");
     await press(screen.getByText("Words"), {}, beside());
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("once a part inside kept a press to itself (UI-660)", () => {
+  const LISTS: Record<string, Outer> = {
+    menu: (props) => (
+      <DropdownMenu defaultOpen {...props}>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>One</DropdownMenuItem>
+          <Handle />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ),
+    select: (props) => (
+      <Select defaultOpen {...props}>
+        <SelectTrigger aria-label="Select">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper">
+          <SelectItem value="One">One</SelectItem>
+          <Handle />
+        </SelectContent>
+      </Select>
+    ),
+  };
+  const draw = async (Outer: Outer) => {
+    const onOpenChange = vi.fn();
+    render(<Outer onOpenChange={onOpenChange} />);
+    await settle();
+    // Twice: the mark a second one leaves is no other than the first's.
+    for (const _ of [1, 2]) await press(screen.getByText("Handle"));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    return onOpenChange;
+  };
+
+  for (const [name, Outer] of Object.entries({ ...OUTERS, ...LISTS })) {
+    it(`the first press beside a ${name} closes it`, async () => {
+      const onOpenChange = await draw(Outer);
+      await press(beside());
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+
+    it(`one inside a ${name} does not, nor is the next one lost`, async () => {
+      const onOpenChange = await draw(Outer);
+      const inside = screen.getByText(name in OUTERS ? "Words" : "One");
+      // Radix picks a row on the release, so the press alone.
+      fireEvent.pointerDown(inside, MOUSE);
+      await settle();
+      expect(onOpenChange).not.toHaveBeenCalled();
+      await press(beside());
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    });
+  }
+
+  it("a right press on the scrim, one with Ctrl held, and a drag out onto it do not close a dialog", async () => {
+    const init = [{ button: 2 }, { ctrlKey: true }];
+    for (const each of init) {
+      const onOpenChange = await draw(OUTERS.dialog as Outer);
+      await press(beside(), each);
+      expect(onOpenChange).not.toHaveBeenCalled();
+      cleanup();
+    }
+    const onOpenChange = await draw(OUTERS.dialog as Outer);
+    await press(screen.getByText("Handle"), {}, beside());
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("a press the caller refuses does not, told of once and as Radix tells of it", async () => {
+    const heard = vi.fn((event: Event) => event.preventDefault());
+    const onOpenChange = await draw((props) => (
+      <Dialog defaultOpen {...props}>
+        <DialogContent
+          aria-describedby={undefined}
+          onPointerDownOutside={heard}
+        >
+          <DialogTitle>Rename</DialogTitle>
+          <Handle />
+        </DialogContent>
+      </Dialog>
+    ));
+    const scrim = beside();
+    await press(scrim);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(heard).toHaveBeenCalledOnce();
+    const [event] = heard.mock.calls[0] as unknown as [
+      CustomEvent<{ originalEvent: Event }>,
+    ];
+    expect(event.target).toBe(scrim);
+    expect(event.detail.originalEvent.target).toBe(scrim);
+  });
+
+  it("a press on a panel another library put there, which keeps the rest of it, does not", async () => {
+    const panel = document.body.appendChild(document.createElement("div"));
+    for (const type of ["mousedown", "click"]) {
+      const keep = (event: Event) => event.stopPropagation();
+      panel.addEventListener(type, keep);
+      const onOpenChange = await draw(OUTERS.popover as Outer);
+      await press(panel);
+      expect(onOpenChange).not.toHaveBeenCalled();
+      panel.removeEventListener(type, keep);
+      cleanup();
+    }
+    const onOpenChange = await draw(OUTERS.popover as Outer);
+    await press(panel);
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    panel.remove();
+  });
+
+  it("the press beside a menu open in it closes the menu alone", async () => {
+    const onOpenChange = await draw(OUTERS.dialog as Outer);
+    await openInner("menu");
+    await press(document.documentElement);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await press(beside());
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  // The focus stays where the press put it, as it does when Radix heard the press.
+  it("a popover leaves the focus on what was pressed", async () => {
+    const field = document.body.appendChild(document.createElement("input"));
+    await draw(OUTERS.popover as Outer);
+    fireEvent.pointerDown(field, MOUSE);
+    act(() => field.focus());
+    fireEvent.click(field, MOUSE);
+    await settle();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(field);
+    field.remove();
   });
 });
 

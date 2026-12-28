@@ -92,19 +92,28 @@ function onceClicked(owner: Document, then: () => void): () => void {
  * In another window that is every one: Radix judges a press by `instanceof Node` against this realm's
  * `Node`, which no node of that window is (UI-649). One of this realm is Radix's to judge there too.
  *
- * In this window it is those beside a layer that Radix has under one in another (UI-661).
+ * In this window it is
+ * - those beside a layer that Radix has under one in another (UI-661);
+ * - the next after a press inside that never came up to the document. Radix marks a press as inside on
+ *   its way down, takes the mark off on the document, and goes by it: with the press stopped on the
+ *   way, by a handle that is dragged say, the mark stood, and the next press outside was taken for
+ *   one inside (UI-660).
  *
  * What the layer opened itself, a menu, a list, is not outside it, wherever it is portalled: that is
  * asked of React, whose events come up through a portal. The function returned is for the content's
  * `onPointerDownCapture`.
  */
-export function usePressOutside(outside: Layer): () => void {
+export function usePressOutside(
+  outside: Layer,
+): (event: React.PointerEvent) => void {
   const { layer, open } = outside;
   const latest = useRef(outside);
   useLayoutEffect(() => {
     latest.current = outside;
   });
   const inside = useRef(false);
+  /** Radix's mark, in this window. */
+  const marked = useRef(false);
   useEffect(() => {
     if (!open) return;
     const { owner: elsewhere } = layer;
@@ -124,10 +133,11 @@ export function usePressOutside(outside: Layer): () => void {
       inside.current = false;
       tapped = null;
       callOff();
-      missed = isPassedOver(layer);
+      missed = marked.current || isPassedOver(layer);
       covered = layer.surface()?.style.pointerEvents === "none";
     };
     const onPress = (event: PointerEvent) => {
+      marked.current = false;
       const { target } = event;
       const own = elsewhere === null ? missed : !(target instanceof Node);
       if (
@@ -159,12 +169,15 @@ export function usePressOutside(outside: Layer): () => void {
     return () => {
       view.clearTimeout(timer);
       callOff();
+      marked.current = false;
       view.removeEventListener("pointerdown", onSetOut, true);
       owner.removeEventListener("pointerdown", onPress);
       owner.removeEventListener("click", onClick);
     };
   }, [layer, open]);
-  return () => {
+  return (event) => {
     inside.current = true;
+    // Radix makes no mark for a press whose own answer something has prevented by then.
+    if (!event.defaultPrevented) marked.current = true;
   };
 }

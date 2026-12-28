@@ -175,7 +175,7 @@ export function useOutside(
     ...own,
     onPointerDownCapture: (event) => {
       own.onPointerDownCapture?.(event);
-      pressedInside();
+      pressedInside(event);
     },
   };
 }

@@ -600,7 +600,7 @@ function DropdownMenuContent({
         avoidCollisions={sheet ? false : avoidCollisions}
         onPointerDownCapture={(event) => {
           onPointerDownCapture?.(event);
-          pressedInside();
+          pressedInside(event);
         }}
         onPointerDownOutside={tapOutside}
         onCloseAutoFocus={(event) => closeAutoFocus(event, event.currentTarget)}

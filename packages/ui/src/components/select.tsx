@@ -390,7 +390,7 @@ function SelectContent({
         avoidCollisions={sheet ? false : avoidCollisions}
         onPointerDownCapture={(event) => {
           onPointerDownCapture?.(event);
-          pressedInside();
+          pressedInside(event);
         }}
         onPointerDownOutside={tapOutside}
         onKeyDownCapture={(event) => {
