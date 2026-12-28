@@ -99,6 +99,56 @@ export const Boxes: Story = {
   args: { before: STATES_BEFORE, after: STATES_AFTER },
 };
 
+const sankey = (name: string, count: number) => `sankey-beta
+
+Search,Sign-up,30
+Ads,Sign-up,${count}
+Ads,Leave,15
+Sign-up,${name},16
+Sign-up,Free,26`;
+
+const venn = (name: string) => `venn-beta
+  set A["Design"]
+  set B["Code"]
+  set C["Docs"]
+  union A,B["${name}"]
+  union B,C["API"]`;
+
+const gantt = (name: string) => `gantt
+  dateFormat YYYY-MM-DD
+  ${name} :active, 2026-01-08, 20d
+  Release notes :active, 2026-01-15, 20d
+  Review :2026-01-20, 20d`;
+
+const treemap = (count: number) => `treemap-beta
+"Storage"
+  "Media": 40
+  "Repos": ${count}
+"Mail"
+  "Inbox": 18
+  "Sent": 9`;
+
+/**
+ * On a diagram's own colours a box hides what is behind it, so its words read in every theme; a sankey's
+ * number is marked with its name, and the two lines of a treemap's leaf share a box.
+ */
+export const BoxesOnColours: Story = {
+  tags: ["edge", "!autodocs"],
+  decorators: [withViewer()],
+  render: (args) => (
+    <div className="grid gap-4">
+      {[
+        [sankey("Paid", 12), sankey("Bought", 14)],
+        [venn("Demos"), venn("Samples")],
+        [gantt("Drafting"), gantt("Writing")],
+        [treemap(14), treemap(24)],
+      ].map(([before = "", after = ""]) => (
+        <MermaidCompare key={after} {...args} before={before} after={after} />
+      ))}
+    </div>
+  ),
+};
+
 /** A side that does not parse shows its error and its source; the other still draws. */
 export const ParseError: Story = {
   tags: ["edge", "!autodocs"],

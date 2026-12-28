@@ -519,6 +519,99 @@ describe("colourChanges: boxes", () => {
     }
   });
 
+  const PLATE =
+    "color-mix(in oklab, var(--orz-diff-addition) 18%, var(--orz-background))";
+  const boxesOf = async (before: string, after: string) => {
+    const out = colourChanges(await drawn(before), await drawn(after));
+    return [
+      ...parse(out.after).querySelectorAll<SVGElement>("rect[data-change]"),
+    ];
+  };
+
+  // On a tint alone the colours behind came through it, and the words fell to 2.4:1 (UI-693).
+  it.each([
+    [
+      "a sankey's links",
+      (name: string) => `sankey-beta\n\nAds,${name},9\nAds,Mail,5\nMail,Free,4`,
+      "Paid 9",
+    ],
+    [
+      "a venn diagram's sets",
+      (name: string) =>
+        `venn-beta\n set A["Code"]\n set B["Docs"]\n union A,B["${name}"]`,
+      "Paid",
+    ],
+    [
+      "a gantt's task under way",
+      (name: string) =>
+        `gantt\n dateFormat YYYY-MM-DD\n ${name} :active, 2026-01-01, 9d\n Same :2026-01-02, 9d`,
+      "Paid",
+    ],
+  ])("lays a plate under words on %s", async (_, source, says) => {
+    stubBBox(() => ({ x: 0, y: 0, width: 1, height: 1 }));
+    const boxes = await boxesOf(source("Free2"), source("Paid"));
+    expect(boxes.map((box) => box.nextElementSibling?.textContent)).toEqual([
+      says,
+    ]);
+    const [box] = boxes as [SVGElement];
+    expect(box.style.getPropertyValue("fill")).toBe(PLATE);
+    const words = box.nextElementSibling as SVGElement;
+    // A sankey's number has a colour of its own, which was left grey.
+    for (const el of [words, ...words.querySelectorAll<SVGElement>("[fill]")])
+      expect(el.style.getPropertyValue("fill")).toBe(ADDED_WORDS);
+  });
+
+  it("leaves the diagram's colours to come through the box elsewhere", async () => {
+    stubBBox(() => ({ x: 0, y: 0, width: 1, height: 1 }));
+    const quadrant = (name: string) =>
+      `quadrantChart\n quadrant-1 ${name}\n quadrant-2 Later\n Point: [0.3, 0.6]`;
+    const [box] = await boxesOf(quadrant("Now"), quadrant("Soon"));
+    expect(box?.style.getPropertyValue("fill")).toContain("transparent");
+  });
+
+  // The two lines of a leaf are closer than a box is tall: one round the number hid half the name.
+  it("puts one box round both lines of a treemap's leaf", async () => {
+    stubBBox(function (this: Element) {
+      return this.classList.contains("pele-value")
+        ? { x: 12, y: 30, width: 6, height: 10 }
+        : { x: 5, y: 10, width: 20, height: 18 };
+    });
+    const treemap = (name: string, size: number) =>
+      `treemap-beta\n"Code"\n  "${name}": ${size}\n  "Docs": 9\n"Mail"\n  "Inbox": 5`;
+    for (const after of [treemap("Repos", 24), treemap("Forks", 14)]) {
+      const boxes = (await boxesOf(treemap("Repos", 14), after)).filter(
+        (box) => box.closest(".pele-leaf") !== null,
+      );
+      expect(boxes).toHaveLength(1);
+      const [box] = boxes as [SVGElement];
+      expect(
+        ["x", "y", "width", "height"].map((name) => box.getAttribute(name)),
+      ).toEqual(["2", "7", "26", "36"]);
+      expect(box.style.getPropertyValue("fill")).toBe(PLATE);
+      const words = [
+        ...(box.parentElement?.querySelectorAll<SVGElement>("text") ?? []),
+      ];
+      expect(words).toHaveLength(2);
+      for (const each of words) {
+        expect(each.style.getPropertyValue("fill")).toBe(ADDED_WORDS);
+        expect(
+          box.compareDocumentPosition(each) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+      }
+    }
+  });
+
+  // They were picked for the ground the source gives them, which a plate would hide.
+  it("lays no plate under words the source coloured", async () => {
+    stubBBox(() => ({ x: 0, y: 0, width: 1, height: 1 }));
+    const venn = (name: string) =>
+      `venn-beta\n set A["Code"]\n set B["Docs"]\n union A,B["${name}"]\n style A,B fill:#ffee00,color:#111111`;
+    const [box] = await boxesOf(venn("Demos"), venn("Samples"));
+    expect(box?.style.getPropertyValue("fill")).toContain("transparent");
+    const words = box?.nextElementSibling as SVGElement;
+    expect(words.style.getPropertyValue("fill")).toBe("#111111");
+  });
+
   it("leaves words the source coloured as they are", async () => {
     stubBBox(() => ({ x: 0, y: 0, width: 1, height: 1 }));
     const styled = (name: string) =>

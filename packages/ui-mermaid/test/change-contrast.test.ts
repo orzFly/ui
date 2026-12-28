@@ -209,6 +209,54 @@ describe("in every palette", () => {
     }
   });
 
+  it("the words boxed on a diagram's own colours read, whichever lies behind", async () => {
+    const pairs: [
+      string,
+      (name: string) => string,
+      share: number,
+      times: number,
+    ][] = [
+      [
+        "sankey",
+        (name) => `sankey-beta\n\nAds,${name},9\nAds,Mail,5\nMail,Free,4`,
+        0.4,
+        2,
+      ],
+      [
+        "venn",
+        (name) =>
+          `venn-beta\n set A["Code"]\n set B["Docs"]\n union A,B["${name}"]`,
+        0.2,
+        3,
+      ],
+      [
+        "gantt",
+        (name) =>
+          `gantt\n dateFormat YYYY-MM-DD\n ${name} :active, 2026-01-01, 9d\n Same :2026-01-02, 9d`,
+        0.25,
+        1,
+      ],
+    ];
+    // The first series over itself, as many times as pele lays one there.
+    const behind =
+      (share: number, times: number) => (palette: Palette, card: Lab) =>
+        Array.from({ length: times }).reduce<Lab>((below) => {
+          const [top, under] = [
+            srgb(labOfValue(palette.inks["chart-1-written"])),
+            srgb(below),
+          ];
+          return labOf(
+            under.map((v, i) => v + ((top[i] ?? v) - v) * share) as Rgb,
+          );
+        }, card);
+    for (const [, source, share, times] of pairs)
+      for (const find of await marked(source("Bought"), source("Paid"))) {
+        const fill = find("rect[data-change]", "fill");
+        const words = find("rect[data-change] + text", "fill");
+        expect(short(TEXT, words, [fill], behind(share, times))).toEqual([]);
+      }
+  });
+
   it("the words boxed in any other type read, and the box round them", async () => {
     const state = (name: string, edge: string) =>
       `stateDiagram-v2\n  Idle --> ${name}: ${edge}\n  Idle --> Done: same`;

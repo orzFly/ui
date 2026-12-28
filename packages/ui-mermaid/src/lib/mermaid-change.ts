@@ -403,6 +403,18 @@ function collectLabels(root: Element): Label[] {
   return labels;
 }
 
+/** The paints pele writes words in that are a theme's, to be the change's: any other is the source's. */
+const THEME_INKS = ["", "var(--_fg)", "var(--_m)"];
+
+/**
+ * Whether a word drawn outside any node stands on a series the diagram lays thin: a gantt's task under
+ * way, beside it in its group, or a venn's sets and a sankey's links, which are drawn before all words.
+ */
+const onThinColour = (text: Element) =>
+  text.parentElement?.querySelector(":scope > [fill-opacity]") != null ||
+  text.closest("svg")?.querySelector(".pele-venn-sets, .pele-sankey-links") !=
+    null;
+
 /**
  * Every label as a unit keyed by its text alone, boxed when it has no
  * partner: it works for every diagram type and is blind to what has
@@ -417,10 +429,8 @@ function boxUnits(root: Element): Unit[] {
       // Words cut out of a chart's colour, on a slice, a branch or a year, are
       // boxed by themselves: that colour may be the change's own.
       const reversed = paintOf(element, "fill") === "var(--_bg)";
-      const node = reversed
-        ? null
-        : element.closest<SVGGraphicsElement>("g.pele-node");
-      if (node !== null) {
+      const node = element.closest<SVGGraphicsElement>("g.pele-node");
+      if (node !== null && !reversed) {
         if (boxed.has(node)) return () => {};
         boxed.add(node);
         const rect = markRect(node.getBBox(), 2, change);
@@ -436,32 +446,72 @@ function boxUnits(root: Element): Unit[] {
           for (const word of words) wordInBox(word, change);
         };
       }
-      const rect = markRect(element.getBBox(), 3, change);
-      if (reversed) plate(rect, change);
+      // A treemap's leaf holds a name over a number, closer than two boxes are
+      // tall: they share one, which would hide half of the other line.
+      const lines =
+        node === null
+          ? [element]
+          : [...node.children].filter(
+              (child): child is SVGGraphicsElement =>
+                child.localName === "text",
+            );
+      const [top = element] = lines;
+      if (boxed.has(top)) return () => {};
+      boxed.add(top);
+      const rect = markRect(
+        around(lines.map((line) => line.getBBox())),
+        3,
+        change,
+      );
+      const own = !reversed && !THEME_INKS.includes(paintOf(element, "fill"));
+      // The colours behind would come through the tint, and there the words
+      // fall short; words the source coloured are picked for what is behind.
+      if (reversed || (!own && onThinColour(element))) plate(rect, change);
       const transform = element.getAttribute("transform");
       if (transform !== null) rect.setAttribute("transform", transform);
       return () => {
         // Straight under the words: an edge's label has an opaque backdrop,
         // which would hide a box beneath that.
-        element.before(rect);
-        if (reversed) element.style.setProperty("fill", wordsOf(change));
-        else wordInBox(element, change);
+        top.before(rect);
+        for (const line of lines)
+          if (reversed) line.style.setProperty("fill", wordsOf(change));
+          else wordInBox(line, change);
       };
     },
   }));
+}
+
+/** The box that holds them all. */
+function around(boxes: readonly DOMRect[]): Box {
+  const x = Math.min(...boxes.map((box) => box.x));
+  const y = Math.min(...boxes.map((box) => box.y));
+  return {
+    x,
+    y,
+    width: Math.max(...boxes.map((box) => box.x + box.width)) - x,
+    height: Math.max(...boxes.map((box) => box.y + box.height)) - y,
+  };
 }
 
 /** A box that hides what it lies on: the tint on the diagram's own ground. */
 const plate = (rect: SVGRectElement, change: Change) =>
   rect.style.setProperty("fill", tint(change, 18, "var(--orz-background)"));
 
-/** A boxed word in the change's ink, where it is in one of the theme's and not the source's own. */
+/**
+ * A boxed word in the change's ink, and what in it has a colour of its own, a sankey's number, where it
+ * is in one of the theme's and not the source's own.
+ */
 function wordInBox(text: SVGElement, change: Change) {
-  if (["", "var(--_fg)", "var(--_m)"].includes(paintOf(text, "fill")))
-    text.style.setProperty("fill", wordsOf(change));
+  if (!THEME_INKS.includes(paintOf(text, "fill"))) return;
+  text.style.setProperty("fill", wordsOf(change));
+  for (const part of text.querySelectorAll<SVGElement>("tspan[fill]"))
+    if (THEME_INKS.includes(part.getAttribute("fill") ?? ""))
+      part.style.setProperty("fill", wordsOf(change));
 }
 
-function markRect(box: DOMRect, pad: number, change: Change): SVGRectElement {
+type Box = Pick<DOMRect, "x" | "y" | "width" | "height">;
+
+function markRect(box: Box, pad: number, change: Change): SVGRectElement {
   const rect = document.createElementNS(SVG_NS, "rect");
   rect.setAttribute("data-change", change);
   rect.setAttribute("x", String(box.x - pad));
