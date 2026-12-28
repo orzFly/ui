@@ -869,7 +869,10 @@ the chosen one, then go into its `⋯`. Each side's label is a toggle showing th
 any mode, until it is pressed again or a mode is chosen (`solo`, `onSoloChange`). A side's `size`
 lays it out, and with both sides' each box has its height before its picture has come, a plain
 `<img>` included, and the overlay modes can be chosen; `loading` draws a skeleton in the box
-meanwhile, and one that failed keeps the box its `size` gave it. `actions` are
+meanwhile, and one that failed keeps the box its `size` gave it. In a row, a table's cell or any box as
+wide as its content, a comparison is as wide as the two side by side where there is room, and as narrow
+as it must be where there is not; `fullWidth` is what a side counts for there when `size` is of a narrower
+drawing of it. `className` goes on the root, which places it. `actions` are
 the comparison's own commands after the modes, and `onOpen` adds ⤢ and makes each side's picture
 open the viewer, on the side shown alone if there is one. `CompareModeProvider` switches every
 comparison below it together.

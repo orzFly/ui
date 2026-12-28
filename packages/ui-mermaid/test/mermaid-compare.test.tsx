@@ -3,6 +3,7 @@ import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
 import { sel as contentSel, readPart } from "@orz/ui-content/names";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -287,6 +288,26 @@ describe("MermaidCompare", () => {
           `${cell("after")} g.pele-node[data-id="queue"][data-change=added]`,
         ),
       ).not.toBeNull();
+    });
+
+    // Asked for the width they were laid out to, a row would shrink with them, and they with the row.
+    it("asks for the pair's width as written, whatever a side is", async () => {
+      const asked = async (side: number) => {
+        cleanup();
+        vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+          side,
+        );
+        const container = mount(
+          <MermaidCompare before={FLOW_BEFORE} after={FLOW_AFTER} />,
+        );
+        await waitFor(() => expect(drawn(container)).toHaveLength(2));
+        return container
+          .querySelector<HTMLElement>('[data-slot="media-compare"]')
+          ?.style.getPropertyValue("--orz-compare-pictures");
+      };
+      const roomy = await asked(1200);
+      expect(roomy).toMatch(/^\d{3,}(\.\d+)?px$/);
+      expect(await asked(280)).toBe(roomy);
     });
 
     it("keeps both as written in a side they fit", async () => {

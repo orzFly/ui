@@ -43,6 +43,11 @@ export type CompareSide = {
   /** Natural size in px; null while it is not known. */
   size: Dimensions | null;
   /**
+   * How wide it is with all the room it could take, where `size` is of a narrower drawing of it, such
+   * as a diagram laid out again to its side: what the comparison asks for in a row or a table's cell.
+   */
+  fullWidth?: number;
+  /**
    * The picture is still on its way, `size` being known without it: a skeleton stands in the box
    * its size gives it. Without a `size` there is no box to hold, and this says nothing.
    */
@@ -84,6 +89,7 @@ const TICK = {
   before: partClass("compare-tick", { side: "before" }),
   after: partClass("compare-tick", { side: "after" }),
 };
+const FRAME = partClass("media-compare-frame");
 const BODY = partClass("compare-body");
 const BOX = partClass("compare-box");
 const PICTURE = partClass("compare-picture");
@@ -91,8 +97,9 @@ const PICTURE = partClass("compare-picture");
 /**
  * The width, in rem, below which a comparison's two sides sit one above the
  * other: on the page, `SideBySide`'s container query; in the viewer, a pair
- * with a drawn side. The query is the look's (css/media-compare.css), and a
- * test holds the two together.
+ * with a drawn side. The query is the look's (css/media-compare.css), and what
+ * a comparison asks for at least is the base's; a test holds the three
+ * together.
  */
 export const STACKED_BELOW_REM = 30;
 
@@ -257,70 +264,83 @@ export function MediaCompare({
     }
   }, [shown]);
   const open = onOpen && (() => onOpen(shown));
+  // The two side by side, whichever mode draws them, or a choice of mode would move the page.
+  const pictures =
+    2 *
+    Math.max(
+      ...[before, after].map(
+        ({ size, fullWidth }) => fullWidth ?? size?.width ?? 0,
+      ),
+    );
   const onSolo = soloable ? changeSolo : undefined;
 
   return (
-    <ContentFrame
+    <div
       ref={frame}
       data-slot={slotOf("media-compare")}
       className={clsx(partClass("media-compare", { backdrop }), className)}
+      style={{ "--orz-compare-pictures": `${pictures}px` } as CSSProperties}
     >
-      {head && (
-        <ContentHeader
-          icon={<Icon />}
-          name={title ?? UNTITLED_COMPARISON}
-          mono={title !== undefined && mono}
-        >
-          {choosable && (
-            <CompareModes
-              mode={replacement === undefined ? mode : null}
-              onModeChange={(next) => {
-                if (solo !== null) changeSolo(null);
-                setMode(next);
-              }}
-              overlayable={overlayable}
-              modes={modes}
-            />
-          )}
-          {actions}
-          {open && <ContentOpen onOpen={open} />}
-        </ContentHeader>
-      )}
-      {/* One wait, whichever mode draws it. */}
-      <DelayedSkeletonProvider>
-        {replacement ??
-          // Both overlays stand in one place, so going alone from swipe or
-          // onion skin and back keeps the split and the fade.
-          (shown !== null && before.size !== null && after.size !== null ? (
-            <Overlay
-              mode={mode}
-              solo={shown}
-              onSolo={onSolo}
-              onOpen={open}
-              before={{ ...before, size: before.size }}
-              after={{ ...after, size: after.size }}
-              align={align}
-            />
-          ) : mode === "2up" || before.size === null || after.size === null ? (
-            <SideBySide
-              before={before}
-              after={after}
-              align={align}
-              onSolo={onSolo}
-              onOpen={onOpen && (() => onOpen(null))}
-            />
-          ) : (
-            <Overlay
-              mode={mode}
-              solo={null}
-              onSolo={onSolo}
-              before={{ ...before, size: before.size }}
-              after={{ ...after, size: after.size }}
-              align={align}
-            />
-          ))}
-      </DelayedSkeletonProvider>
-    </ContentFrame>
+      <ContentFrame data-slot={slotOf("media-compare-frame")} className={FRAME}>
+        {head && (
+          <ContentHeader
+            icon={<Icon />}
+            name={title ?? UNTITLED_COMPARISON}
+            mono={title !== undefined && mono}
+          >
+            {choosable && (
+              <CompareModes
+                mode={replacement === undefined ? mode : null}
+                onModeChange={(next) => {
+                  if (solo !== null) changeSolo(null);
+                  setMode(next);
+                }}
+                overlayable={overlayable}
+                modes={modes}
+              />
+            )}
+            {actions}
+            {open && <ContentOpen onOpen={open} />}
+          </ContentHeader>
+        )}
+        {/* One wait, whichever mode draws it. */}
+        <DelayedSkeletonProvider>
+          {replacement ??
+            // Both overlays stand in one place, so going alone from swipe or
+            // onion skin and back keeps the split and the fade.
+            (shown !== null && before.size !== null && after.size !== null ? (
+              <Overlay
+                mode={mode}
+                solo={shown}
+                onSolo={onSolo}
+                onOpen={open}
+                before={{ ...before, size: before.size }}
+                after={{ ...after, size: after.size }}
+                align={align}
+              />
+            ) : mode === "2up" ||
+              before.size === null ||
+              after.size === null ? (
+              <SideBySide
+                before={before}
+                after={after}
+                align={align}
+                onSolo={onSolo}
+                onOpen={onOpen && (() => onOpen(null))}
+              />
+            ) : (
+              <Overlay
+                mode={mode}
+                solo={null}
+                onSolo={onSolo}
+                before={{ ...before, size: before.size }}
+                after={{ ...after, size: after.size }}
+                align={align}
+              />
+            ))}
+        </DelayedSkeletonProvider>
+      </ContentFrame>
+    </div>
   );
 }
 

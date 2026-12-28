@@ -2,6 +2,12 @@
    two stand in a stage, in the viewer in a canvas, a layer each; the rules for what a mode does to
    the layers name both.
 
+   Its frame answers container queries, and a browser counts nothing in such a box for its width: in a
+   row, an `auto` table or a box as wide as its content it had none. So the root round it asks for one,
+   on a line of no height in a track of which nothing is the least, as a diagram does: the two pictures
+   side by side, with the gap between them, the body's room and the frame's groove, and never less than
+   it takes for them to stand so. Where there is less room, it takes that.
+
    In swipe both layers are cut at `--orz-cut`, the layer and not the picture in it: cutting only the
    newer would let the older show through its transparent pixels, and two pictures of different
    sizes cut by their own boxes would be cut in two places. In difference the newer is blended with
@@ -41,9 +47,23 @@
 
 @layer orz.base {
   .orz-media-compare {
-    container-type: inline-size;
+    display: grid;
+    grid-template-rows: 1fr 0;
+    grid-template-columns: minmax(0, auto);
     -webkit-user-select: none;
     user-select: none;
+  }
+
+  .orz-media-compare::after {
+    content: "";
+    display: grid;
+    grid-template-columns: minmax(
+        0,
+        calc(max(30rem, var(--orz-compare-pictures, 0px) + 2.25rem) + 10px)
+      );
+  }
+  .orz-media-compare-frame {
+    container-type: inline-size;
   }
 
   .orz-compare-cell:is(

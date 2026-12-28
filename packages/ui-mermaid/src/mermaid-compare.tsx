@@ -108,6 +108,7 @@ export function MermaidCompare({
   const side = (
     label: string,
     result: DiagramResult | null,
+    written: DiagramResult | null,
     source: string,
     svg: string | undefined,
   ): CompareSide =>
@@ -115,6 +116,7 @@ export function MermaidCompare({
       ? {
           label,
           size: { width: result.width, height: result.height },
+          fullWidth: written?.ok === true ? written.width : undefined,
           content: <DiagramDrawing svg={svg ?? result.svg} />,
         }
       : {
@@ -156,8 +158,8 @@ export function MermaidCompare({
     // The fonts are read in here.
     <div ref={probe} className={className}>
       <MediaCompare
-        before={side(labels.before, shown.before, before, marked?.before)}
-        after={side(labels.after, shown.after, after, marked?.after)}
+        before={side(labels.before, shown.before, old, before, marked?.before)}
+        after={side(labels.after, shown.after, next, after, marked?.after)}
         modes={["2up"]}
         align="center"
         backdrop="page"

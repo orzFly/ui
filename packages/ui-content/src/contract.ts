@@ -149,10 +149,12 @@ export const CONTRACT = {
   "media-player-start-disc": {},
   "media-player-start-icon": {},
 
-  // On Frame's look.
+  // What asks for its width, round the frame, which answers container queries and can ask for none.
   "media-compare": {
     backdrop: { values: ["checker", "page"], default: "checker" },
   },
+  // On Frame's look.
+  "media-compare-frame": {},
   "compare-body": {},
   "compare-sides": {},
   // None for the cell that holds the stage both sides share.
@@ -325,6 +327,7 @@ export const LOOK_OF: {
   "media-player-start": "media-player",
   "media-player-start-disc": "media-player",
   "media-player-start-icon": "media-player",
+  "media-compare-frame": "media-compare",
   "compare-body": "media-compare",
   "compare-sides": "media-compare",
   "compare-cell": "media-compare",

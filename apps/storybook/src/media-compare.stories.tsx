@@ -141,6 +141,55 @@ export const Loading: Story = {
   args: { after: { ...AFTER, content: null, loading: true } },
 };
 
+/**
+ * In a row, a table and a box as wide as its content: as wide as the two side by side where there is
+ * room for them, and no wider than the room there is, one above the other, where there is not.
+ */
+export const InARow: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="flex flex-col gap-8">
+      {(["w-80", "w-[40rem]"] as const).map((width) => (
+        <div key={width} className={`grid gap-4 ${width}`}>
+          <div className="flex gap-2">
+            <MediaCompare {...args} />
+            <span>beside</span>
+          </div>
+          <div className="flex gap-2">
+            <div>
+              <MediaCompare {...args} mode="swipe" />
+            </div>
+          </div>
+          <table>
+            <tbody>
+              <tr>
+                <td>
+                  <MediaCompare {...args} />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div className="w-fit">
+            <MediaCompare {...args} />
+          </div>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const comparisons = [
+      ...canvasElement.querySelectorAll('[data-slot="media-compare"]'),
+    ];
+    await expect(comparisons).toHaveLength(8);
+    for (const [i, comparison] of comparisons.entries()) {
+      const { width } = comparison.getBoundingClientRect();
+      const room = i < 4 ? 320 : 640;
+      await expect(width).toBeGreaterThan(room - 80);
+      await expect(width).toBeLessThan(room + 1);
+    }
+  },
+};
+
 /** One mode for every comparison under a `CompareModeProvider`. */
 export const SharedMode: Story = {
   render: (args) => (

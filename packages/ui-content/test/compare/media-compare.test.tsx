@@ -215,8 +215,9 @@ describe("MediaCompare", () => {
 
   it("is a block as any other: a frame with a header, the marker first", () => {
     const { container } = renderCompare({ title: "settings.svg" });
-    const frame = container.firstElementChild as HTMLElement;
-    expect(frame.dataset.slot).toBe("media-compare");
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.dataset.slot).toBe("media-compare");
+    const frame = slot("media-compare-frame") as HTMLElement;
     expect(readUiPart(frame, "frame")).toEqual({});
     for (const [property, from] of [
       ["background-color", "bg-card"],
@@ -329,6 +330,60 @@ describe("MediaCompare", () => {
       "class",
       "data-slot",
     ]);
+  });
+
+  // The frame answers container queries, so nothing in it counts for its width: in a row or a table's
+  // cell it was 10px wide (UI-682).
+  it("is as wide in a row as its two pictures side by side, and asks for no less than nothing", () => {
+    const width = (props: Partial<MediaCompareProps> = {}) => {
+      cleanup();
+      renderCompare(props);
+      const root = slot("media-compare") as HTMLElement;
+      return root.style.getPropertyValue("--orz-compare-pictures");
+    };
+    expect(width()).toBe("1440px");
+    // The wider of the two, on either side; and of the one there is.
+    const wide = side("v5", { width: 900, height: 400 });
+    expect(width({ after: wide })).toBe("1800px");
+    expect(width({ before: side("v2", null, true), after: wide })).toBe(
+      "1800px",
+    );
+    // The same whichever mode draws them, so that a choice does not move the page.
+    expect(width({ mode: "swipe" })).toBe("1440px");
+    expect(width({ solo: "after" })).toBe("1440px");
+    expect(width({ before: side("v2", null), after: side("v5", null) })).toBe(
+      "0px",
+    );
+
+    const root = slot("media-compare") as Element;
+    expect(partCascaded(root, "display")).toBe("grid");
+    expect(partCascaded(root, "grid-template-columns")).toBe("minmax(0, auto)");
+    expect(partCascaded(root, "container-type")).toBeUndefined();
+    const frame = slot("media-compare-frame") as Element;
+    expect(frame.parentElement).toBe(root);
+    expect(partCascaded(frame, "container-type")).toBe("inline-size");
+    const asked = partCascaded(root, "grid-template-columns", {
+      pseudo: "::after",
+    });
+    // Never less than it takes to stand side by side, and nothing of it is the least.
+    expect(asked).toContain(`max(${STACKED_BELOW_REM}rem,`);
+    expect(asked).toMatch(/^minmax\(0, .*var\(--orz-compare-pictures, 0px\)/);
+  });
+
+  it("asks for a side's full width where it is drawn in less", () => {
+    renderCompare({
+      before: { ...side("v2", { width: 300, height: 400 }), fullWidth: 1200 },
+      after: { ...side("v5", { width: 280, height: 400 }), fullWidth: 1100 },
+    });
+    expect(
+      slot("media-compare")?.style.getPropertyValue("--orz-compare-pictures"),
+    ).toBe("2400px");
+  });
+
+  it("puts className on its root, which places it", () => {
+    renderCompare({ className: "mt-4" });
+    expect(slot("media-compare")?.classList.contains("mt-4")).toBe(true);
+    expect(slot("media-compare-frame")?.classList.contains("mt-4")).toBe(false);
   });
 
   // The query has to be a literal in a stylesheet; the viewer stacks a drawing at the constant.
@@ -872,8 +927,8 @@ describe("MediaCompare solo", () => {
         }
       },
     );
-    const { container } = renderCompare({ mode: "swipe" });
-    const frame = container.firstElementChild as HTMLElement;
+    renderCompare({ mode: "swipe" });
+    const frame = slot("media-compare-frame") as HTMLElement;
     expect(partCascaded(frame, "overflow")).toBe(
       drawn("frame", "overflow-clip", "overflow"),
     );
