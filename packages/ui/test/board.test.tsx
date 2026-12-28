@@ -427,9 +427,14 @@ describe("Board", () => {
   });
 });
 
-/** Each column's left and right edge as `lay` places them: 200 wide, a folded one 40, 12 apart. */
+/**
+ * Each column's left and right edge as `lay` places them: 200 wide, a folded one 40, 12 apart,
+ * less how far the board has scrolled.
+ */
 function spans() {
-  let left = 0;
+  let left = -(
+    document.querySelector<HTMLElement>("[data-slot=board]")?.scrollLeft ?? 0
+  );
   return [
     ...document.querySelectorAll<HTMLElement>("[data-slot=board-column]"),
   ].map((el) => {
@@ -3654,6 +3659,193 @@ describe("Board folded columns under a drag (UI-486)", () => {
       expect.objectContaining({ left: 200 }),
     );
     await pointer("pointerup", 290, 300);
+  });
+});
+
+describe("Board drag near its end (UI-691)", () => {
+  /** How long a drag rests near the end before the board scrolls, and between two scrolls. */
+  const DWELL_MS = 250;
+  const REST_MS = 1000;
+  /** How long the mocked scroll takes, a column over. */
+  const GLIDE_MS = 320;
+  // Six columns of three cards, 200 wide and 12 apart. The board shows 700: three whole, and
+  // 64 of the fourth, from 636. The band where a drag scrolls it is the last 40, from 660.
+  const VIEW = 700;
+  const SIX = Array.from({ length: 6 }, (_, c) => ({
+    id: `c${c}`,
+    items: [0, 1, 2].map((i) => `c${c}-${i}`),
+  }));
+  const whole = (columns: number) => columns * 212 - 12;
+
+  let restore: () => void;
+  let onMove: ReturnType<typeof vi.fn<(move: BoardMove) => void>>;
+  beforeEach(() => {
+    restore = lay();
+    onMove = vi.fn();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    restore();
+  });
+
+  /** A board that scrolls as a browser's does, over some frames. Read from the right with `rtl`. */
+  function draw(columns = SIX, { at = 0, view = VIEW, rtl = false } = {}) {
+    render(<Example start={columns} onMove={onMove} />);
+    const root = screen.getByRole("group", { name: "Board" });
+    const most = whole(columns.length) - view;
+    if (rtl) {
+      root.style.direction = "rtl";
+      // The first column stands at the board's right end, the last scrolled out to the left.
+      const plain = HTMLElement.prototype.getBoundingClientRect;
+      for (const column of root.querySelectorAll<HTMLElement>(
+        "[data-slot=board-column]",
+      ))
+        column.getBoundingClientRect = function (this: HTMLElement) {
+          const from = plain.call(this).left + root.scrollLeft;
+          const left = view - from - 200 - root.scrollLeft;
+          return { left, right: left + 200, width: 200 } as DOMRect;
+        };
+    }
+    const [from, to] = rtl ? [-most, 0] : [0, most];
+    root.getBoundingClientRect = () =>
+      ({ left: 0, right: view, top: 0, bottom: 612, width: view }) as DOMRect;
+    Object.defineProperty(root, "clientWidth", { value: view });
+    Object.defineProperty(root, "scrollWidth", { value: view + most });
+    root.style.columnGap = "12px";
+    root.scrollLeft = at;
+    const scrollBy = vi.fn(({ left = 0 }: ScrollToOptions) => {
+      const start = root.scrollLeft;
+      const end = Math.min(to, Math.max(from, start + left));
+      for (let ms = 16; ms <= GLIDE_MS; ms += 16)
+        setTimeout(() => {
+          root.scrollLeft = start + ((end - start) * ms) / GLIDE_MS;
+          root.dispatchEvent(new Event("scroll"));
+        }, ms);
+    });
+    root.scrollBy = scrollBy as typeof root.scrollBy;
+    return { root, scrollBy };
+  }
+
+  /** The column the place is drawn open in. */
+  const open = () =>
+    document
+      .querySelector("[data-slot=board-placeholder]")
+      ?.closest<HTMLElement>("[data-slot=board-column]")?.dataset.testid;
+  /** Each column the place is drawn in as the pointer rests for `ms`, in turn. */
+  function rest(ms: number) {
+    const drawn = [open()];
+    for (let gone = 0; gone < ms; gone += 16) {
+      act(() => {
+        vi.advanceTimersByTime(Math.min(16, ms - gone));
+      });
+      if (open() !== drawn.at(-1)) drawn.push(open());
+    }
+    return drawn;
+  }
+  /** Lets go at `x`, and says where the card landed. */
+  async function drop(x: number) {
+    await pointer("pointerup", x, 300);
+    return onMove.mock.lastCall?.[0].to.column;
+  }
+
+  it.each([
+    ["in the band", 690, 0],
+    ["in the band, a moment later", 690, 100],
+    ["in the band, just before the board scrolls", 690, DWELL_MS - 20],
+    ["past the board's end", 760, 0],
+    ["short of the band", 650, 0],
+  ])(
+    "lands in the column peeking in under the pointer, let go %s",
+    async (_, x, ms) => {
+      const { scrollBy } = draw();
+      grab("c1-0", 300, 70);
+      await pointer("pointermove", x, 300);
+      expect(rest(ms)).toEqual(["c3"]);
+      expect(await drop(x)).toBe("c3");
+      expect(scrollBy).not.toHaveBeenCalled();
+    },
+  );
+
+  it("lands in the one peeking in at the left as well", async () => {
+    // The last three whole, and the end of the third: 0 to 52.
+    draw(SIX, { at: whole(6) - VIEW });
+    grab("c4-0", 400, 70);
+    await pointer("pointermove", 10, 300);
+    expect(rest(100)).toEqual(["c2"]);
+    expect(await drop(10)).toBe("c2");
+  });
+
+  it("keeps the place in that column while the scroll brings it in", async () => {
+    const { root, scrollBy } = draw();
+    grab("c1-0", 300, 70);
+    await pointer("pointermove", 690, 300);
+    expect(rest(DWELL_MS + GLIDE_MS + 100)).toEqual(["c3"]);
+    expect(scrollBy).toHaveBeenCalledOnce();
+    expect(root.scrollLeft).toBe(212);
+    expect(await drop(690)).toBe("c3");
+  });
+
+  it("lands in the column the scroll brought in, not the next one peeking in after it", async () => {
+    draw();
+    grab("c1-0", 300, 70);
+    await pointer("pointermove", 690, 300);
+    rest(DWELL_MS + GLIDE_MS + 100);
+    // The fifth now lies under the pointer, which trembles there.
+    await pointer("pointermove", 688, 301);
+    expect(open()).toBe("c3");
+    expect(rest(REST_MS)).toEqual(["c3", "c4"]);
+    expect(await drop(688)).toBe("c4");
+  });
+
+  it("goes by the pointer again once it has left the end and come back", async () => {
+    draw();
+    grab("c1-0", 300, 70);
+    await pointer("pointermove", 690, 300);
+    rest(DWELL_MS + GLIDE_MS + 100);
+    await pointer("pointermove", 500, 300);
+    expect(open()).toBe("c3");
+    await pointer("pointermove", 690, 300);
+    expect(open()).toBe("c4");
+    expect(await drop(690)).toBe("c4");
+  });
+
+  it("leaves a card lifted from the column peeking in where it is", async () => {
+    draw();
+    grab("c3-0", 680, 70);
+    await pointer("pointermove", 690, 60);
+    expect(rest(DWELL_MS + GLIDE_MS + 100)).toEqual(["c3"]);
+  });
+
+  it("scrolls nothing at the board's end, and lands in its last column", async () => {
+    const { scrollBy } = draw(SIX, { at: whole(6) - VIEW });
+    grab("c4-0", 400, 70);
+    await pointer("pointermove", 690, 300);
+    expect(rest(DWELL_MS + REST_MS)).toEqual(["c5"]);
+    expect(await drop(690)).toBe("c5");
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("lands in the second of two columns, the board as wide as one", async () => {
+    draw(SIX.slice(0, 2), { view: 270 });
+    grab("c0-0", 100, 70);
+    await pointer("pointermove", 260, 300);
+    expect(rest(DWELL_MS + GLIDE_MS + REST_MS)).toEqual(["c1"]);
+    expect(await drop(260)).toBe("c1");
+  });
+
+  it("does the same read from the right, and scrolls on to the left there", async () => {
+    const { root } = draw(SIX, { rtl: true });
+    grab("c1-0", 400, 70);
+    // The fourth shows from 0 to 64.
+    await pointer("pointermove", 10, 300);
+    expect(rest(100)).toEqual(["c3"]);
+    expect(rest(DWELL_MS + GLIDE_MS)).toEqual(["c3"]);
+    expect(root.scrollLeft).toBe(-212);
+    expect(await drop(10)).toBe("c3");
   });
 });
 

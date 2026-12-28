@@ -68,3 +68,16 @@ export function edgeScrollBy(y: number, top: number, bottom: number): number {
   if (y > bottom - EDGE_PX) return speed(bottom - y);
   return 0;
 }
+
+/**
+ * Whether `el` has further to scroll sideways, to the left for a negative `by` and to the right
+ * for a positive one. Read right to left, it starts at its right end and counts down from 0.
+ */
+export function roomAcross(el: HTMLElement, by: number): boolean {
+  const most = el.scrollWidth - el.clientWidth;
+  const from =
+    getComputedStyle(el).direction === "rtl"
+      ? most + el.scrollLeft
+      : el.scrollLeft;
+  return by < 0 ? from >= 1 : from < most - 1;
+}

@@ -160,14 +160,17 @@ export function stepCards(
 export const dropIndex = (mids: readonly number[], y: number) =>
   mids.filter((mid) => mid < y).length;
 
+/** Where something stands across the page. */
+export interface Span {
+  left: number;
+  right: number;
+}
+
 /**
  * The column under `x`, or the nearest one beside it: its index in `spans`, each column's
  * left and right edge in order. -1 when there are none.
  */
-export function columnAt(
-  spans: readonly { left: number; right: number }[],
-  x: number,
-): number {
+export function columnAt(spans: readonly Span[], x: number): number {
   let best = -1;
   let gap = Number.POSITIVE_INFINITY;
   spans.forEach(({ left, right }, i) => {
@@ -178,4 +181,52 @@ export function columnAt(
     }
   });
   return best;
+}
+
+/** How much of `span` shows in `view`, of its width: from 0, scrolled out, to 1. */
+export function shareIn(span: Span, view: Span) {
+  const width = span.right - span.left;
+  const shown =
+    Math.min(span.right, view.right) - Math.max(span.left, view.left);
+  return width > 0 ? Math.max(0, shown) / width : 0;
+}
+
+/**
+ * The column a pointer at `x` is on, or nearest to, of those that show in `view`: past the
+ * board's end, the last one seen there and not one scrolled out beyond it.
+ */
+export function columnSeenAt(
+  spans: readonly Span[],
+  view: Span,
+  x: number,
+): number {
+  const seen = spans.flatMap((span, i) =>
+    shareIn(span, view) > 0
+      ? [
+          {
+            i,
+            left: Math.max(span.left, view.left),
+            right: Math.min(span.right, view.right),
+          },
+        ]
+      : [],
+  );
+  // Nothing shows on a board with no box, one not laid out.
+  return seen[columnAt(seen, x)]?.i ?? columnAt(spans, x);
+}
+
+/** Of the columns at least half in `view`, the farthest to the left (-1) or the right (1). */
+export function lastHalfIn(
+  spans: readonly Span[],
+  view: Span,
+  side: number,
+): number {
+  let last = -1;
+  spans.forEach((span, i) => {
+    if (shareIn(span, view) < 0.5) return;
+    const than = spans[last];
+    if (!than || (side < 0 ? span.left < than.left : span.right > than.right))
+      last = i;
+  });
+  return last;
 }

@@ -18,13 +18,17 @@ import {
   boardOrder,
   columnAt,
   columnOf,
+  columnSeenAt,
   dropIndex,
   isMove,
   landingOf,
+  lastHalfIn,
   placeOf,
+  type Span,
+  shareIn,
   stepCards,
 } from "../lib/board-places.ts";
-import { EDGE_PX, edgeScrollBy } from "../lib/edge-scroll.ts";
+import { edgeScrollBy, roomAcross } from "../lib/edge-scroll.ts";
 import { isNode } from "../lib/other-window.ts";
 import { tagInkOf } from "../lib/tag-color.ts";
 import { mergeRefs } from "../lib/utils.ts";
@@ -204,6 +208,18 @@ interface Drag {
   over?: { column: string; since: number; shown: boolean };
 }
 
+/** A drag's stay near one end of the board, from coming within reach of it to leaving it. */
+interface NearEnd {
+  /** The left end (-1) or the right one (1). */
+  side: number;
+  /** Since when, by the frames' clock, so passing by it scrolls nothing. */
+  since?: number;
+  /** Whether the board has scrolled that way since. */
+  scrolled?: boolean;
+  /** The column the drag was over as that scroll began, until half of it shows. */
+  held?: string;
+}
+
 interface Saying {
   ids: readonly string[];
   to: BoardPlace;
@@ -283,8 +299,7 @@ class Engine {
   pending: ReadonlySet<string> = new Set();
   /** When the board last scrolled a column over under a drag. */
   private stepped = Number.NEGATIVE_INFINITY;
-  /** When the pointer came to rest near the board's end, so passing by it scrolls nothing. */
-  private entered: number | undefined;
+  private end: NearEnd | undefined;
   /** Where the cards were laid out before the render that moves the open place. */
   private first: Map<string, number> | undefined;
   private shifting: ReturnType<typeof setTimeout> | undefined;
@@ -552,7 +567,7 @@ class Engine {
     const card = press && this.cards.get(press.id)?.el;
     if (!press || !root || !card) return this.release();
     if (press.timer) clearTimeout(press.timer);
-    this.entered = undefined;
+    this.end = undefined;
     this.stepped = Number.NEGATIVE_INFINITY;
     const ids = this.carried(press.id);
     const own = placeOf(this.rules.columns, press.id, ids);
@@ -727,25 +742,7 @@ class Engine {
       const r = el?.getBoundingClientRect();
       return { left: r?.left ?? 0, right: r?.right ?? 0 };
     });
-    let at = columnAt(spans, drag.x);
-    // Near the board's end, where it scrolls on to the next column, a column peeking in at the
-    // edge is not the target yet: the one nearest that end at least half in view is, so a finger
-    // resting there drops into the column the scroll has just brought in.
-    const box = this.root?.getBoundingClientRect();
-    if (box && (drag.x < box.left + EDGE_PX || drag.x > box.right - EDGE_PX)) {
-      const inView = (i: number) => {
-        const span = spans[i];
-        if (!span || span.right <= span.left) return false;
-        const seen =
-          Math.min(span.right, box.right) - Math.max(span.left, box.left);
-        return seen / (span.right - span.left) >= 0.5;
-      };
-      const order = spans.map((_, i) => i);
-      if (drag.x > box.right - EDGE_PX) order.reverse();
-      const nearest = order.find(inView);
-      if (!inView(at) && nearest !== undefined) at = nearest;
-    }
-    const column = columns[at];
+    const column = columns[this.columnUnder(drag, spans)];
     if (!column) return;
     // A folded column draws no card for the pointer's height to fall between.
     const to = this.isFolded(column.id)
@@ -761,6 +758,39 @@ class Engine {
     this.rules.setDrag({ ids: drag.ids, height: drag.height, to });
     // A column the board's own scroll brought under a still pointer starts its rest too.
     if (entered) this.scrollLoop();
+  }
+
+  /**
+   * The column a drag is over: the one under the pointer, up to the first scroll a rest near
+   * the board's end brings on. From then on the pointer lies over whatever column peeks in after
+   * the one it waited for, and the target is the nearest that end at least half in view, so a
+   * finger resting there drops into the column the scroll has just brought in. That scroll
+   * leaves the column it began on as the target until half of it shows, or the place would go
+   * back a column and return.
+   */
+  private columnUnder(drag: Drag, spans: readonly Span[]) {
+    const box = this.root?.getBoundingClientRect();
+    const end = box && this.nearEnd(drag.x, box);
+    if (!end) return columnAt(spans, drag.x);
+    const at = columnSeenAt(spans, box, drag.x);
+    if (!end.scrolled) return at;
+    if (end.held !== undefined) {
+      const held = this.rules.columns.findIndex(({ id }) => id === end.held);
+      const share = held < 0 ? 0 : shareIn(spans[held], box);
+      if (share > 0 && share < 0.5) return held;
+      end.held = undefined;
+    }
+    if (at >= 0 && shareIn(spans[at], box) >= 0.5) return at;
+    const last = lastHalfIn(spans, box, end.side);
+    return last < 0 ? at : last;
+  }
+
+  /** The end of the board `x` is near, the same stay for as long as it is; none further in. */
+  private nearEnd(x: number, box: Box) {
+    const side = Math.sign(edgeScrollBy(x, box.left, box.right));
+    if (side === 0) this.end = undefined;
+    else if (this.end?.side !== side) this.end = { side };
+    return this.end;
   }
 
   /**
@@ -839,29 +869,28 @@ class Engine {
       if (!d) return;
       d.frame = undefined;
       const box = root.getBoundingClientRect();
-      const across = edgeScrollBy(d.x, box.left, box.right);
+      const end = this.nearEnd(d.x, box);
       const still = win?.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let waiting = false;
-      if (across !== 0) {
-        const room =
-          across < 0
-            ? root.scrollLeft > 0
-            : root.scrollLeft + root.clientWidth < root.scrollWidth - 1;
-        this.entered ??= now;
+      if (end) {
+        const room = roomAcross(root, end.side);
+        end.since ??= now;
         const rested =
-          now - this.entered >= COLUMN_DWELL_MS &&
+          now - end.since >= COLUMN_DWELL_MS &&
           now - this.stepped >= COLUMN_REST_MS;
         if (room && rested) {
           this.stepped = now;
+          end.held = end.scrolled ? undefined : d.to.column;
+          end.scrolled = true;
           const gap = Number.parseFloat(getComputedStyle(root).columnGap) || 0;
-          const by = (this.coming(across, box)?.width ?? box.width) + gap;
+          const by = (this.coming(end.side, box)?.width ?? box.width) + gap;
           root.scrollBy({
-            left: across < 0 ? -by : by,
+            left: end.side * by,
             behavior: still ? "instant" : "smooth",
           });
         }
         waiting ||= room;
-      } else this.entered = undefined;
+      }
       if (d.over?.column !== d.to.column)
         d.over = { column: d.to.column, since: now, shown: false };
       const target = this.rules.columns.find((c) => c.id === d.to.column);
@@ -899,19 +928,21 @@ class Engine {
   }
 
   /**
-   * The box of the column a scroll toward `across` brings in: the first past the board's edge
-   * that way. Columns differ in width once one is folded to a strip.
+   * The box of the column a scroll toward `side` brings in: of those past the board's edge that
+   * way, the nearest. Columns differ in width once one is folded to a strip, and run from the
+   * right where the page is read that way.
    */
-  private coming(across: number, box: DOMRect) {
+  private coming(side: number, box: DOMRect) {
     const boxes = this.rules.columns.flatMap((column) => {
       const el = this.columns.get(column.id)?.el;
       return el ? [el.getBoundingClientRect()] : [];
     });
-    const past =
-      across > 0
-        ? boxes.find((r) => r.right > box.right + 0.5)
-        : boxes.findLast((r) => r.left < box.left - 0.5);
-    return past ?? boxes[0];
+    const past = boxes
+      .filter((r) =>
+        side > 0 ? r.right > box.right + 0.5 : r.left < box.left - 0.5,
+      )
+      .sort((a, b) => side * (a.left - b.left));
+    return past[0] ?? boxes[0];
   }
 
   /**

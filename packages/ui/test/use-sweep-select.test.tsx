@@ -506,6 +506,17 @@ describe("useSweepSelect at a scroller's edge", () => {
     expect(el("root").scrollLeft).toBeGreaterThan(0);
     release(null);
   });
+
+  it("scrolls on to the left where the page is read from the right (UI-691)", () => {
+    setup({ scrollWidth: 900 }, { scrollSideways: true });
+    el("root").style.direction = "rtl";
+    press(1);
+    point(10, yOf(1));
+    tick(0);
+    tick(260);
+    expect(el("root").scrollLeft).toBeLessThan(0);
+    release(null);
+  });
 });
 
 // A list in another window is of that window's realm: this one's `Element`

@@ -2,6 +2,7 @@ import { type PointerEvent, useCallback, useEffect, useRef } from "react";
 
 import {
   edgeScrollBy,
+  roomAcross,
   scrollerEdges,
   tallScrollerOf,
 } from "../lib/edge-scroll.ts";
@@ -212,11 +213,7 @@ export function useSweepSelect<K = string>(
         if (scrollSideways) {
           const box = boxOf(root);
           const by = edgeScrollBy(x, box.left, box.right);
-          const room =
-            by < 0
-              ? root.scrollLeft > 0
-              : root.scrollLeft + root.clientWidth < root.scrollWidth - 1;
-          if (by === 0 || !room) entered = undefined;
+          if (by === 0 || !roomAcross(root, by)) entered = undefined;
           else {
             entered ??= now;
             if (now - entered >= DWELL_MS) root.scrollLeft += by;

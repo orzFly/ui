@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   boardOrder,
   columnAt,
+  columnSeenAt,
   dropIndex,
   isMove,
   landingOf,
+  lastHalfIn,
   moveCards,
   placeOf,
   sameBoard,
+  shareIn,
   stepCards,
 } from "../src/lib/board-places.ts";
 
@@ -279,5 +282,45 @@ describe("dropIndex and columnAt", () => {
 
   it("lists every card column by column", () => {
     expect(boardOrder(BOARD)).toEqual(["a", "b", "c", "d"]);
+  });
+});
+
+describe("the columns a board shows", () => {
+  // 100 wide and 10 apart, in a view that shows 20 of the first and 30 of the fourth.
+  const spans = [0, 110, 220, 330, 440].map((left) => ({
+    left,
+    right: left + 100,
+  }));
+  const view = { left: 80, right: 360 };
+
+  it("says how much of a column shows", () => {
+    expect(spans.map((span) => shareIn(span, view))).toEqual([
+      0.2, 1, 1, 0.3, 0,
+    ]);
+    expect(shareIn({ left: 100, right: 100 }, view)).toBe(0);
+  });
+
+  it("finds the column under the pointer, however little of it shows", () => {
+    expect(columnSeenAt(spans, view, 85)).toBe(0);
+    expect(columnSeenAt(spans, view, 335)).toBe(3);
+  });
+
+  it("takes the last one seen for a pointer past the end, never one out of view", () => {
+    expect(columnSeenAt(spans, view, 470)).toBe(3);
+    expect(columnSeenAt(spans, view, 20)).toBe(0);
+    expect(columnSeenAt(spans, { left: 105, right: 325 }, 470)).toBe(2);
+  });
+
+  it("goes by the pointer alone on a board with no box", () => {
+    expect(columnSeenAt(spans, { left: 0, right: 0 }, 470)).toBe(4);
+  });
+
+  it("finds the farthest column at least half in view, whichever way they run", () => {
+    expect(lastHalfIn(spans, view, 1)).toBe(2);
+    expect(lastHalfIn(spans, view, -1)).toBe(1);
+    const back = [...spans].reverse();
+    expect(lastHalfIn(back, view, 1)).toBe(2);
+    expect(lastHalfIn(back, view, -1)).toBe(3);
+    expect(lastHalfIn(spans, { left: 0, right: 0 }, 1)).toBe(-1);
   });
 });

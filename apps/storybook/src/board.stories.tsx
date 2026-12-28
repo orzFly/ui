@@ -465,7 +465,8 @@ export const EmptyColumn: Story = {
 /**
  * Columns taller than the pane, and a board wider: a sweep held at a column's foot scrolls it
  * down, and one resting at the board's end scrolls the board sideways, ticking the cards they
- * bring in.
+ * bring in. A card let go on a column that only peeks in at that end lands in it, whether at once
+ * or after the scroll has brought the column in.
  */
 export const LongColumns: Story = {
   tags: ["edge", "!autodocs"],
