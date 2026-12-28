@@ -79,6 +79,36 @@ export function surfacesOf(
   };
 }
 
+/**
+ * What a layer carries under a link in the text: the ink laid thin on it, as the pointer comes and as
+ * the link is held (theme.css's `--orz-color-tone-2` and `-tone-3`, which packages/ui/test/surfaces.test.ts
+ * holds the two to).
+ */
+export const LINK_TONES = { pointed: 0.08, held: 0.13 } as const;
+
+/** The layers a link in the text stands on. */
+export const LINK_LAYERS = [
+  "shell",
+  "paper",
+  "groove",
+  "block",
+  "float",
+] as const satisfies readonly SurfaceName[];
+
+/** The ground of a link on `layer` that is pointed at, or held. */
+export function linkGround(
+  surfaces: Record<SurfaceName, Lab>,
+  layer: (typeof LINK_LAYERS)[number],
+  tokens: Pick<Tokens, "foreground">,
+  tone: keyof typeof LINK_TONES,
+): Lab {
+  return laidOn(
+    surfaces[layer],
+    labOfValue(tokens.foreground),
+    LINK_TONES[tone],
+  );
+}
+
 /** The two colours of a diff. */
 export const CHANGES = ["diff-addition", "diff-deletion"] as const;
 export type Change = (typeof CHANGES)[number];

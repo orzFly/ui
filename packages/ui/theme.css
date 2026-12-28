@@ -620,6 +620,7 @@
     --color-success: --theme(--color-success inline);
     --color-destructive: --theme(--color-destructive inline);
     --color-primary-ink: --theme(--color-primary-ink inline);
+    --color-primary-ink-raised: --theme(--color-primary-ink-raised inline);
     --color-warning-ink: --theme(--color-warning-ink inline);
     --color-success-ink: --theme(--color-success-ink inline);
     --color-destructive-ink: --theme(--color-destructive-ink inline);
@@ -1300,6 +1301,7 @@
      button as the theme publishes it, and this is it stepped until it reads as
      text. */
   --color-primary-ink: var(--orz-primary-ink);
+  --color-primary-ink-raised: var(--orz-primary-ink-raised);
   --color-warning-ink: var(--orz-warning-ink);
   --color-success-ink: var(--orz-success-ink);
   --color-destructive-ink: var(--orz-destructive-ink);
@@ -1408,7 +1410,9 @@
   /* The words that read where a token's own colour does not, which CSS cannot
      measure: what @orz/themes' inksOf works out, written beside the tokens as
      well. What is raised off the page, a popover, a hovered or a picked row,
-     hands its quiet words down as --orz-muted-foreground. The control edge is
+     hands its quiet words down as --orz-muted-foreground. A link pointed at or
+     held is in --orz-primary-ink-raised, over the ground that comes up round
+     it. The control edge is
      no word but the rim of a box to tick, --orz-input stepped until it shows on
      every layer. The bound is no colour but a lightness, the darkest (on dark, the lightest) a colour no
      theme names has to be to read on a card, whatever its hue. The last are a chart's series as a
@@ -1416,6 +1420,7 @@
      writes in where it lays one thin. */
   --orz-muted-foreground-raised: #5b5b57;
   --orz-primary-ink: #3c3c39;
+  --orz-primary-ink-raised: #3c3c39;
   --orz-destructive-ink: #c00e2c;
   --orz-success-ink: #116e37;
   --orz-warning-ink: #8a5200;
@@ -1509,6 +1514,7 @@
   --orz-sidebar-ring: oklch(0.82 0.004 286);
   --orz-muted-foreground-raised: oklch(0.775 0.01 286);
   --orz-primary-ink: oklch(0.82 0.004 286);
+  --orz-primary-ink-raised: oklch(0.84 0.004 286);
   --orz-destructive-ink: oklch(0.75 0.15 22);
   --orz-success-ink: oklch(0.74 0.15 150);
   --orz-warning-ink: oklch(0.8 0.14 75);

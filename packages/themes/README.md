@@ -153,7 +153,8 @@ syntax theme and its JSON round trip.
   until each reads at 4.5:1 as text on every layer, a status on its own tint as well, where the token
   itself fills a button as the theme publishes it; `--orz-diff-addition-ink` and `--orz-diff-deletion-ink`,
   a diff's two colours for its counts and for the bar beside a changed line; `--orz-muted-foreground-raised`,
-  the quiet words of a popover and of a hovered or picked row; and `--orz-control-edge`, no word but the
+  the quiet words of a popover and of a hovered or picked row; `--orz-primary-ink-raised`, a link that is
+  pointed at or held, on the ground that comes up round it; and `--orz-control-edge`, no word but the
   rim of a box to tick and, on dark, the line round a control that stays on, `input` stepped until it keeps 3:1 on every layer, which `@orz/ui`'s board draws darker in a
   coloured lane, as its floor is darker than any of them. Each is the token itself where that reads already. `--orz-ink-bound`
   is a lightness for a colour no theme names, a log's: held to it, a colour of any hue reads on a card.

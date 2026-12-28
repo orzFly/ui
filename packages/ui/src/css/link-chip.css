@@ -3,7 +3,7 @@
    says "link" is the colour, the weight and the icon, so a chip without one asks more of the reader
    than a TextLink does. Under the pointer a thin ground comes up round the words, a size larger than
    they are and over the edge of what stands beside them, and held it deepens, with a faint halo round
-   it. Boxed (`data-boxed`), it is a small block in the line from the start, as a key cap is, which
+   it; the words step to an ink that reads on it (`primary-ink-raised`). Boxed (`data-boxed`), it is a small block in the line from the start, as a key cap is, which
    lifts under the pointer and sinks when held.
 
    The ground reaches past the chip's box by a shadow, which takes no room: nothing in the line moves
@@ -99,9 +99,10 @@
     --orz-link-chip-halo: transparent;
     transition:
       background-color 0.25s ease,
-      box-shadow 0.25s ease;
+      box-shadow 0.25s ease,
+      color 0.25s ease;
     /* No line said outright, as a document underlines every link in it. */
-    @apply -mx-[0.22em] px-[0.22em] font-medium no-underline hover:bg-tone-2 active:bg-tone-3 active:duration-(--orz-duration-press);
+    @apply -mx-[0.22em] px-[0.22em] font-medium no-underline hover:bg-tone-2 hover:text-primary-ink-raised active:bg-tone-3 active:text-primary-ink-raised active:duration-(--orz-duration-press);
   }
   .orz-link-chip:not([data-boxed], :focus-visible) {
     @variant hover {
@@ -132,6 +133,8 @@
     --orz-link-chip-past: var(--orz-color-tone-2);
     --orz-link-chip-halo: transparent;
     --orz-link-chip-press: 0;
+    /* The two's ink, which steps as their ground comes up. */
+    --orz-link-chip-ink: var(--orz-primary-ink);
     /* How far the action goes past the chip: it takes the chip's padding at that end. */
     --orz-link-chip-room: 1.38em;
     /* Over what follows it in the line, a part with a place of its own too. */
@@ -160,10 +163,12 @@
       --orz-link-chip-out: 1;
       --orz-link-chip-park: 0s;
       --orz-link-chip-takes: auto;
+      --orz-link-chip-ink: var(--orz-primary-ink-raised);
     }
   }
   .orz-link-chip-group:has(> .orz-link-chip:active) {
     --orz-link-chip-fill: var(--orz-color-tone-3);
+    --orz-link-chip-ink: var(--orz-primary-ink-raised);
     --orz-link-chip-past: color-mix(
       in oklab,
       var(--orz-foreground) 8.9%,
@@ -177,6 +182,10 @@
   }
   .orz-link-chip-group:has(.orz-link-chip-action:active) {
     --orz-link-chip-press: 1;
+  }
+
+  .orz-link-chip-group > .orz-link-chip:not([data-boxed]) {
+    color: var(--orz-link-chip-ink);
   }
 
   .orz-link-chip-end {
@@ -307,7 +316,7 @@
   }
 
   .orz-link-chip-action {
-    @apply appearance-none rounded-[min(var(--orz-radius-chip),6px)] border-0 bg-transparent p-0 text-center [font:inherit] text-primary-ink no-underline outline-none select-none focus-visible:focus-ring-inset;
+    @apply appearance-none rounded-[min(var(--orz-radius-chip),6px)] border-0 bg-transparent p-0 text-center [font:inherit] text-(--orz-link-chip-ink) no-underline outline-none select-none focus-visible:focus-ring-inset;
     @variant can-hover {
       --orz-link-chip-icon: 0.5;
       --orz-link-chip-shut: calc(
@@ -328,6 +337,7 @@
         opacity 0.25s ease,
         clip-path 0.25s ease,
         box-shadow 0.25s ease,
+        color 0.25s ease,
         inset-inline-start 0s var(--orz-link-chip-park);
       pointer-events: var(--orz-link-chip-takes);
       @variant from-right {

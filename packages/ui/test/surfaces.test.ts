@@ -10,6 +10,9 @@ import { describe, expect, it } from "vitest";
 import { srgb } from "../../themes/src/rgb.ts";
 import {
   CHANGE_TINT,
+  LINK_LAYERS,
+  LINK_TONES,
+  linkGround,
   surfacesOf,
   tintedGroove,
 } from "../../themes/src/surfaces.ts";
@@ -134,6 +137,25 @@ describe("the surfaces the themes' words are held to", () => {
         off(over(highlight.lab, highlight.alpha, on.float), on.lit),
         `${name} lit`,
       ).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("lie under a link as theme.css lays its tones on them", () => {
+    const names = { pointed: "color-tone-2", held: "color-tone-3" } as const;
+    for (const { name, scheme, tokens } of SIDES) {
+      const on = surfacesOf(tokens, scheme);
+      for (const tone of ["pointed", "held"] as const) {
+        const laid = drawn(`var(--orz-${names[tone]})`, tokens, scheme);
+        expect(laid.alpha).toBeCloseTo(LINK_TONES[tone], 5);
+        for (const layer of LINK_LAYERS)
+          expect(
+            off(
+              over(laid.lab, laid.alpha, on[layer]),
+              linkGround(on, layer, tokens, tone),
+            ),
+            `${name} ${layer} ${tone}`,
+          ).toBeLessThanOrEqual(1);
+      }
     }
   });
 

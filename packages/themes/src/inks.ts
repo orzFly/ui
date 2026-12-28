@@ -6,7 +6,13 @@ import {
   writtenSeriesOf,
 } from "./series.ts";
 import { reads, settled } from "./settle.ts";
-import { type Change, type SurfaceTokens, surfacesOf } from "./surfaces.ts";
+import {
+  type Change,
+  LINK_LAYERS,
+  linkGround,
+  type SurfaceTokens,
+  surfacesOf,
+} from "./surfaces.ts";
 import { labOfLch, labOfValue, mixOklab } from "./tag.ts";
 import { TINT_INKS, tintInksOf } from "./tints.ts";
 import type { ColorScheme, Tokens } from "./types.ts";
@@ -15,6 +21,7 @@ import type { ColorScheme, Tokens } from "./types.ts";
 export const INK_NAMES = [
   "muted-foreground-raised",
   "primary-ink",
+  "primary-ink-raised",
   "destructive-ink",
   "success-ink",
   "warning-ink",
@@ -37,6 +44,12 @@ const TEXT = 4.5;
  * is there to see the control by.
  */
 const EDGE = 3.04;
+
+/**
+ * WCAG AA, and a hair over, for the words on the ground that comes up round a link: laid thin over a
+ * layer that is mixed itself, it is drawn as much as a channel darker or lighter than worked out here.
+ */
+const ON_TONE = 4.56;
 
 /** The share of a status colour in the tint its own words may sit on. */
 const TINT = 0.13;
@@ -146,7 +159,8 @@ function controlEdge(
  * written on a card or a popover, a link or an error, they are `primary-ink`,
  * `destructive-ink` and the like, the same colour stepped until it reads there. The quiet words of a popover, of a row under
  * the pointer and of a picked one are `muted-foreground-raised`, as those lie
- * higher than the page. A diff's two colours have an ink each, for its counts and the bar beside
+ * higher than the page. A link under the pointer or held is `primary-ink-raised`, the same step for
+ * the ground that comes up round its words. A diff's two colours have an ink each, for its counts and the bar beside
  * a changed line. `control-edge` is a line, not a word: the rim of a box to tick, a radio and a
  * switch, which until they are on have nothing else to be found by, and on dark the line round a
  * control that stays on, held to 3:1 where a field's `input` is held to nothing. Each is as the theme has it where that reads already.
@@ -214,6 +228,17 @@ export function inksOf(
       ),
       // A link and a query's keyword are read in a lit and a picked row too.
       "primary-ink": written("primary", on.hover, on.chosen, on.lit),
+      "primary-ink-raised": settled(
+        written("primary", on.hover, on.chosen, on.lit),
+        scheme,
+        reads(
+          ON_TONE,
+          LINK_LAYERS.flatMap((layer) => [
+            linkGround(on, layer, tokens, "pointed"),
+            linkGround(on, layer, tokens, "held"),
+          ]),
+        ),
+      ),
       "destructive-ink": inks.destructive,
       "success-ink": inks.success,
       "warning-ink": inks.warning,
@@ -226,6 +251,7 @@ export function inksOf(
     return {
       "muted-foreground-raised": tokens["muted-foreground"],
       "primary-ink": tokens.primary,
+      "primary-ink-raised": tokens.primary,
       "destructive-ink": tokens.destructive,
       "success-ink": tokens.success,
       "warning-ink": tokens.warning,

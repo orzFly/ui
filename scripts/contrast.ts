@@ -16,6 +16,9 @@ import {
   furthestLanes,
   HOLE_EDGE,
   LANE_EDGE,
+  LINK_LAYERS,
+  type LINK_TONES,
+  linkGround,
   type SurfaceName,
   surfacesOf,
 } from "../packages/themes/src/surfaces.ts";
@@ -146,6 +149,20 @@ export function contrastRows(
     "chosen",
     "lit",
   ]);
+  for (const tone of [
+    "pointed",
+    "held",
+  ] as const satisfies readonly (keyof typeof LINK_TONES)[])
+    for (const layer of LINK_LAYERS)
+      row(
+        "link",
+        "primary-ink-raised",
+        `${layer}, a link ${tone === "pointed" ? "pointed at" : "held"}`,
+        contrast(
+          srgb(labOfValue(inks["primary-ink-raised"])),
+          srgb(linkGround(surfaces, layer, tokens, tone)),
+        ),
+      );
   for (const status of STATUSES) {
     const ink = inks[`${status}-ink`];
     over("status", `${status}-ink`, ink, [

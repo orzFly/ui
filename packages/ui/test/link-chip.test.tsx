@@ -116,6 +116,9 @@ describe("LinkChip", () => {
 
     const held = { hover: true, active: true };
     expect(read("background-color", held)).toBe("var(--orz-color-tone-3)");
+    expect(read("color")).toBe("var(--orz-primary-ink)");
+    for (const looks of [pointed, held])
+      expect(read("color", looks)).toBe("var(--orz-primary-ink-raised)");
     expect(read(HALO, held)).toBe("var(--orz-color-tone-1)");
 
     // The words keep their place: the padding is given back by the margin, and what is past it is a
@@ -512,6 +515,29 @@ describe("LinkChip action", () => {
     expect(own({ touch: true, active: true })[0]).toBe(
       "var(--orz-color-tone-3)",
     );
+  });
+
+  it("steps the ink of the two with their ground, wherever on them the pointer is", () => {
+    render(
+      <LinkChip href="#" action={download}>
+        notes
+      </LinkChip>,
+    );
+    lay([10, 0, 60]);
+    enter();
+    const ink = (looks = {}) =>
+      partCascaded(group(), "--orz-link-chip-ink", looks);
+    for (const el of [screen.getByRole("link"), action()])
+      for (const looks of [{}, { hover: true }])
+        expect(partCascaded(el, "color", looks)).toBe(
+          "var(--orz-link-chip-ink)",
+        );
+    expect(ink()).toBe("var(--orz-primary-ink)");
+    expect(ink({ hover: true })).toBe("var(--orz-primary-ink-raised)");
+    // On touch, only as the link is held.
+    expect(ink({ touch: true, hover: true })).toBe("var(--orz-primary-ink)");
+    screen.getByRole("link").setAttribute("data-active", "");
+    expect(ink({ touch: true })).toBe("var(--orz-primary-ink-raised)");
   });
 
   it("is tucked over the chip's own end where the line has no room for it", () => {
