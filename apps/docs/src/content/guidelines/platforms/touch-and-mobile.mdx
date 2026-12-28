@@ -346,7 +346,7 @@ const height = useElementHeight(() => header.current, 56);
 - Mount it once, in the app's shell, so whether the header moves never depends on which page the
   reader is on. Pass the route's path as its third argument: each new page then arrives with the
   header in view, as a full load would.
-- A layer pinned under the header (a list's group heading, a toolbar) takes
+- A layer pinned under the header (a list's group heading, a toolbar, a `StickyTitle`) takes
   `top: belowHeader(offset)` and `data-header-follow` too, or a strip of page opens between the two
   while the header moves: the mark is what brings the header's offsets to the layer, and what has
   it settle with the header. Pin it one pixel under the header's height, so it tucks under the

@@ -34,11 +34,20 @@ function useScrolledPast(
     }
     let line = stopLine(element);
     let observer: IntersectionObserver | undefined;
+    // A new observer answers once by itself, after a frame's layout: where
+    // the box stops by then is read there, and costs no layout of its own.
     const observe = () => {
       observer?.disconnect();
       observer = new IntersectionObserver(
         ([entry]) => {
           if (!entry) return;
+          const now = stopLine(element);
+          if (now !== line) {
+            // Asked about a line the box has left.
+            line = now;
+            observe();
+            return;
+          }
           // Past the box, not only out of sight: below the window is not
           // past it, and in a box that scrolls of its own, the heading
           // leaves sight at that box's edge, not at the window's line.
@@ -62,8 +71,21 @@ function useScrolledPast(
       observe();
     };
     addEventListener("resize", onResize);
+    // Nor does it stand still under a header that slides away as the reader
+    // scrolls (`belowHeader`): the box is given each step of the slide in its
+    // own style, and settles with the header by a transition of its `top`. The
+    // heading goes up with the header, past the old line while the box is
+    // still above it, and an observer of that line has no more to say (UI-713).
+    const steps = new MutationObserver(observe);
+    steps.observe(element, { attributeFilter: ["class", "style"] });
+    const onSettled = (event: TransitionEvent) => {
+      if (event.target === element && event.propertyName === "top") observe();
+    };
+    element.addEventListener("transitionend", onSettled);
     return () => {
       removeEventListener("resize", onResize);
+      element.removeEventListener("transitionend", onSettled);
+      steps.disconnect();
       observer?.disconnect();
     };
   }, [box, watch]);

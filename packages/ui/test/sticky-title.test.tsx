@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { useRef } from "react";
+import { type CSSProperties, useRef } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -21,6 +21,8 @@ import {
 class FakeIntersectionObserver {
   static instances: FakeIntersectionObserver[] = [];
   observed: Element[] = [];
+  /** What it last answered, whether the heading is in sight below its line; nothing yet when new. */
+  said: boolean | undefined;
   readonly options: IntersectionObserverInit | undefined;
   private readonly callback: IntersectionObserverCallback;
   constructor(
@@ -56,11 +58,17 @@ const last = () => FakeIntersectionObserver.instances.at(-1);
 /** Where the box sticks, down the window: happy-dom lays nothing out. */
 const LINE = 56;
 
-function Page({ watched = true }: { watched?: boolean }) {
+function Page({
+  watched = true,
+  style,
+}: {
+  watched?: boolean;
+  style?: CSSProperties;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   return (
     <div>
-      <StickyTitle watch={heading} className="top-14">
+      <StickyTitle watch={heading} className="top-14" style={style}>
         <StickyTitleText>Navigation</StickyTitleText>
         <StickyTitleSection>Trees</StickyTitleSection>
         <StickyTitleActions>
@@ -132,6 +140,111 @@ describe("StickyTitle", () => {
       window.dispatchEvent(new Event("resize"));
     });
     expect(last()?.options?.rootMargin).toBe("-56px 0px 0px 0px");
+  });
+
+  describe("under a header that slides away (UI-713)", () => {
+    /** The box as the header leaves it: its line, and the step of the slide written on it. */
+    const lineAt = async (px: number) => {
+      const element = box();
+      if (!element) throw new Error("no box");
+      vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
+        top: px,
+      } as DOMRect);
+      await act(async () => {
+        element.style.top = `${px}px`;
+      });
+    };
+    /**
+     * A frame with the heading's foot at `bottom`. As in a browser, an observer answers once when
+     * it is new, and after that only as the heading crosses its own line.
+     */
+    const frame = (bottom: number) =>
+      act(() => {
+        for (let i = 0; i < 5; i++) {
+          const asked = last();
+          if (!asked) throw new Error("no observer");
+          const line = -Number.parseFloat(asked.options?.rootMargin ?? "0");
+          if (asked.said === bottom > line) return;
+          asked.said = bottom > line;
+          asked.fire({ bottom, line });
+        }
+        throw new Error("asks for ever");
+      });
+
+    /** A page under a header 56 tall, which its box is told of from the start. */
+    const renderUnder = () => {
+      render(<Page style={{ top: "56px" }} />);
+      return lineAt(56);
+    };
+
+    it("shows once the heading is past the line the box has gone up to", async () => {
+      await renderUnder();
+      frame(108);
+      // The header goes with the page, and the heading passes the old line on the way.
+      await lineAt(20);
+      frame(72);
+      await lineAt(0);
+      frame(30);
+      expect(box()?.dataset.state).toBe("hidden");
+      frame(-2);
+      expect(box()?.dataset.state).toBe("shown");
+      // Back up, the header first and the heading after it.
+      await lineAt(56);
+      frame(40);
+      expect(box()?.dataset.state).toBe("shown");
+      frame(60);
+      expect(box()?.dataset.state).toBe("hidden");
+    });
+
+    it("shows where one flick takes the header and the heading away at once", async () => {
+      await renderUnder();
+      frame(108);
+      await lineAt(0);
+      frame(-400);
+      expect(box()?.dataset.state).toBe("shown");
+    });
+
+    it("goes by the line the box settles at, once its transition has ended", async () => {
+      await renderUnder();
+      await lineAt(30);
+      frame(20);
+      expect(box()?.dataset.state).toBe("shown");
+      // Told to settle at 0, it is still where it was in the first frame of the way there.
+      const element = box() as HTMLElement;
+      const settled = () => {
+        const event = new Event("transitionend", { bubbles: true });
+        Object.assign(event, { propertyName: "top" });
+        return event;
+      };
+      element.style.top = "0px";
+      await act(async () => {});
+      const asked = FakeIntersectionObserver.instances.length;
+      // The bar's own transitions pass by.
+      act(() => {
+        bar()?.dispatchEvent(settled());
+      });
+      expect(FakeIntersectionObserver.instances).toHaveLength(asked);
+      vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
+        top: 0,
+      } as DOMRect);
+      act(() => {
+        element.dispatchEvent(settled());
+      });
+      expect(FakeIntersectionObserver.instances).toHaveLength(asked + 1);
+      frame(20);
+      expect(box()?.dataset.state).toBe("hidden");
+    });
+
+    it("asks nothing more while the page scrolls and the header stands", async () => {
+      await renderUnder();
+      await lineAt(0);
+      frame(-10);
+      const asked = FakeIntersectionObserver.instances.length;
+      await act(async () => {
+        for (let i = 0; i < 20; i++) window.dispatchEvent(new Event("scroll"));
+      });
+      expect(FakeIntersectionObserver.instances).toHaveLength(asked);
+    });
   });
 
   it("stays hidden while the heading is below the window, not past the line", () => {
