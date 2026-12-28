@@ -1078,6 +1078,15 @@ class Engine {
       const r = slot?.getBoundingClientRect();
       // A stack still whole, its move yet to show, has its grabbed card's share of the place.
       let into: Box | undefined = r && !strip ? this.share(drag, r) : r;
+      // The board may still be scrolling, the column that scroll brought in with it: the copy goes
+      // along, by its `translate`, while its `transform` glides it to where the place stood here.
+      const from = this.standing(drag.to.column);
+      const gone = () => {
+        const now = this.standing(drag.to.column);
+        return from && now
+          ? { x: now.left - from.left, y: now.top - from.top }
+          : { x: 0, y: 0 };
+      };
       ghost.setAttribute("data-settling", "");
       if (strip) ghost.setAttribute("data-vanishing", "");
       if (into)
@@ -1087,19 +1096,31 @@ class Engine {
       // ticks the board shows now, which the app may have changed on the drop.
       copy?.removeAttribute("data-held");
       copy?.style.removeProperty("box-shadow");
-      const hover = (at: Box | undefined) => {
+      const hover = ({ x, y }: { x: number; y: number }) => {
         under =
           !drag.touch &&
           !strip &&
-          at !== undefined &&
-          drag.x >= at.left &&
-          drag.x < at.right &&
-          drag.y >= at.top &&
-          drag.y < at.bottom;
+          into !== undefined &&
+          drag.x >= into.left + x &&
+          drag.x < into.right + x &&
+          drag.y >= into.top + y &&
+          drag.y < into.bottom + y;
         copy?.toggleAttribute("data-hovered", under);
-        this.retick(drag);
       };
-      hover(into);
+      hover({ x: 0, y: 0 });
+      this.retick(drag);
+      let along = { x: 0, y: 0 };
+      const follow = () => {
+        if (!ghost.isConnected) return;
+        const by = gone();
+        if (by.x !== along.x || by.y !== along.y) {
+          along = by;
+          ghost.style.translate = `${by.x}px ${by.y}px`;
+          hover(by);
+        }
+        requestAnimationFrame(follow);
+      };
+      requestAnimationFrame(follow);
       // From here on the copy follows the ticks the app shows.
       drag.settling = true;
       // The place's dashed edge fades as the copy fills it, or it would show through the card's.
@@ -1158,9 +1179,17 @@ class Engine {
         if (whole && this.landed(drag)) {
           whole = false;
           if (this.unfold(drag)) {
-            const at = this.root
+            const now = this.root
               ?.querySelector<HTMLElement>(sel("orz-board-placeholder"))
               ?.getBoundingClientRect();
+            const by = gone();
+            // Where it stood as the glide began, as `into` says it.
+            const at: Box | undefined = now && {
+              left: now.left - by.x,
+              right: now.right - by.x,
+              top: now.top - by.y,
+              bottom: now.bottom - by.y,
+            };
             if (
               at &&
               into &&
@@ -1172,7 +1201,8 @@ class Engine {
               timer = setTimeout(done, SETTLE_MS);
             }
             into = at ?? into;
-            hover(into);
+            hover(by);
+            this.retick(drag);
           }
         }
         if (then !== undefined) gap = Math.min(gap, now - then);
@@ -1201,6 +1231,17 @@ class Engine {
       };
       frame = requestAnimationFrame(near);
     });
+  }
+
+  /**
+   * Where a column's cards stand on the page: what a scroll of the board, of the column or of the
+   * page moves them by, this moves by. Undefined for a column not drawn.
+   */
+  private standing(column: string) {
+    const el = this.columns.get(column)?.el;
+    if (!el?.isConnected) return undefined;
+    const { left, top } = el.getBoundingClientRect();
+    return { left, top: top - (this.lists.get(column)?.scrollTop ?? 0) };
   }
 
   /** Whether the board shows the move a drop handed over; a drop that handed none shows at once. */

@@ -3693,8 +3693,19 @@ describe("Board drag near its end (UI-691)", () => {
   });
 
   /** A board that scrolls as a browser's does, over some frames. Read from the right with `rtl`. */
-  function draw(columns = SIX, { at = 0, view = VIEW, rtl = false } = {}) {
-    render(<Example start={columns} onMove={onMove} />);
+  function draw(
+    columns = SIX,
+    {
+      at = 0,
+      view = VIEW,
+      rtl = false,
+      ...props
+    }: { at?: number; view?: number; rtl?: boolean } & Omit<
+      Parameters<typeof Example>[0],
+      "start" | "onMove"
+    > = {},
+  ) {
+    render(<Example start={columns} onMove={onMove} {...props} />);
     const root = screen.getByRole("group", { name: "Board" });
     const most = whole(columns.length) - view;
     if (rtl) {
@@ -3747,8 +3758,8 @@ describe("Board drag near its end (UI-691)", () => {
     return drawn;
   }
   /** Lets go at `x`, and says where the card landed. */
-  async function drop(x: number) {
-    await pointer("pointerup", x, 300);
+  async function drop(x: number, y = 300) {
+    await pointer("pointerup", x, y);
     return onMove.mock.lastCall?.[0].to.column;
   }
 
@@ -3835,6 +3846,91 @@ describe("Board drag near its end (UI-691)", () => {
     await pointer("pointermove", 260, 300);
     expect(rest(DWELL_MS + GLIDE_MS + REST_MS)).toEqual(["c1"]);
     expect(await drop(260)).toBe("c1");
+  });
+
+  describe("let go while the board scrolls (UI-697)", () => {
+    const copy = () =>
+      document.querySelector<HTMLElement>("[data-slot=board-ghost]");
+    const numbers = (value = "") =>
+      (value.match(/-?[\d.]+/g) ?? []).map(Number);
+    /** Where the copy glides to: its `transform`, and how far its `translate` takes it along. */
+    const bound = () => {
+      const [x = 0, y = 0] = numbers(copy()?.style.transform);
+      const [dx = 0, dy = 0] = numbers(copy()?.style.translate);
+      return { left: x + dx, top: y + dy };
+    };
+    const place = () => {
+      const slot = document.querySelector("[data-slot=board-placeholder]");
+      const { left, top } = (slot as HTMLElement).getBoundingClientRect();
+      return { left, top };
+    };
+    /** Lets `id` go at 690, a part of the way through the scroll, its glide under way. */
+    async function release(id: string, y: number, to = 300) {
+      grab(id, 300, y);
+      await pointer("pointermove", 690, to);
+      rest(DWELL_MS + 96);
+      copy()?.style.setProperty("transition-property", "transform");
+      copy()?.style.setProperty("transition-duration", "150ms");
+      expect(await drop(690, to)).toBe("c3");
+    }
+    /** What `read` says in each frame until the copy goes. */
+    function frames<T>(read: () => T) {
+      const said: T[] = [];
+      for (let i = 0; i < 20; i++) {
+        act(() => {
+          vi.advanceTimersByTime(16);
+        });
+        if (!copy()) break;
+        said.push(read());
+      }
+      return said;
+    }
+
+    it("takes the copy along to where its place is by then", async () => {
+      const { root } = draw();
+      await release("c1-0", 70);
+      const before = root.scrollLeft;
+      expect(before).toBeGreaterThan(0);
+      expect(before).toBeLessThan(150);
+      const said = frames(() => ({ copy: bound(), place: place() }));
+      expect(copy()).toBeNull();
+      expect(root.scrollLeft).toBeGreaterThan(before + 40);
+      for (const each of said) expect(each.copy).toEqual(each.place);
+      expect(new Set(said.map((each) => each.place.left)).size).toBeGreaterThan(
+        5,
+      );
+    });
+
+    it("takes a stack's copy to its card's place, the move shown on the way", async () => {
+      draw(SIX, { initialSelected: ["c1-0", "c1-1"], late: 64, gap: 8 });
+      await release("c1-1", 118);
+      const said = frames(() => ({
+        copy: bound(),
+        place: place(),
+        shown: order("c3").includes("c1-0"),
+      }));
+      const [first, last] = [said[0], said.at(-1)];
+      expect(first?.shown).toBe(false);
+      // The second of two: its share of the place still whole.
+      expect(first?.copy.top).toBe((first?.place.top ?? 0) + 48);
+      expect(last?.shown).toBe(true);
+      expect(last?.copy).toEqual(last?.place);
+      for (const { copy, place } of said) expect(copy.left).toBe(place.left);
+    });
+
+    it("lets the box go from the copy as the scroll takes it from under the pointer", async () => {
+      draw();
+      // Let go between the column's first two cards, where the place opens under the pointer.
+      await release("c1-0", 70, 110);
+      const hovered = frames(() =>
+        copy()?.firstElementChild?.hasAttribute("data-hovered"),
+      );
+      expect(hovered[0]).toBe(true);
+      expect(hovered.at(-1)).toBe(false);
+      expect(screen.getByTestId("c1-0").hasAttribute("data-hovered")).toBe(
+        false,
+      );
+    });
   });
 
   it("does the same read from the right, and scrolls on to the left there", async () => {
