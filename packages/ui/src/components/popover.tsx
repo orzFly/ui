@@ -13,10 +13,12 @@ import {
   useState,
 } from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
+import { NoteOpener, returnFocusFrom } from "../lib/focus-return.ts";
 import { useOpenState } from "../lib/open-state.ts";
 import {
   focusFirst,
   holdFocus,
+  holdFocusIn,
   isElement,
   lockScroll,
   loopTab,
@@ -217,7 +219,10 @@ function PopoverContent({
             // document whether anything in it took the focus.
             if (!event.defaultPrevented) {
               event.preventDefault();
-              focusFirst(event.currentTarget as HTMLElement);
+              const surface = event.currentTarget as HTMLElement;
+              // Nor does it see a field that has it already.
+              if (!surface.contains(surface.ownerDocument.activeElement))
+                focusFirst(surface);
             }
           }
           // The trigger has to be found now, while the popover is open: unlike
@@ -261,9 +266,15 @@ function PopoverContent({
           // Radix suppresses the restore, moving neither focus nor the page.
           if (outside) return;
           const element = trigger.current;
-          // Without a trigger to hand the focus to, fall through to Radix's
-          // own restore rather than preventDefault() into a focusless document.
-          if (element === null) return;
+          if (element === null) {
+            // Opened by `open` alone, or with an `autoFocus` in it, before
+            // which Radix sends no event to find the trigger at. With nothing
+            // noted either, fall through to Radix's own restore rather than
+            // preventDefault() into a focusless document.
+            if (returnFocusFrom(event.currentTarget as HTMLElement))
+              event.preventDefault();
+            return;
+          }
           event.preventDefault();
           // Radix restores focus with a bare focus(), which lets the browser
           // scroll the trigger back into view — obeying the scroll-padding
@@ -283,6 +294,15 @@ function PopoverContent({
         ) : (
           props.children
         )}
+        <NoteOpener
+          content={content}
+          owner={owner}
+          then={(surface) => {
+            // What the last opening found, should this one find none.
+            trigger.current = null;
+            if (modal) holdFocusIn(surface, () => isLeftUnkept(layer));
+          }}
+        />
         <ToastRegionBranches />
         {owner !== null && modal && <FreeThisWindow locked />}
       </PopoverPrimitive.Content>

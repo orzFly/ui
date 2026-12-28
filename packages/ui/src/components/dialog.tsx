@@ -5,8 +5,9 @@ import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
 import { useRef } from "react";
+import { NoteOpener } from "../lib/focus-return.ts";
 import { useOpenState } from "../lib/open-state.ts";
-import { otherDocument } from "../lib/other-window.ts";
+import { holdFocusIn, otherDocument } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
@@ -23,6 +24,7 @@ import {
   useOutside,
 } from "./dialog/elsewhere.tsx";
 import { pressOnScrim, useFocusHandlers } from "./dialog/hand-back.ts";
+import { isLeftUnkept } from "./menu-sheet/open-layers.ts";
 import { useComposedRef } from "./overflow/util.ts";
 import {
   CommandTooltip,
@@ -310,6 +312,12 @@ function DialogContent({
         {...props}
       >
         {children}
+        <NoteOpener
+          content={content}
+          owner={owner}
+          // Kept in as from Radix's event, which it sends for none that has it.
+          then={(surface) => holdFocusIn(surface, () => isLeftUnkept(layer))}
+        />
         <ToastRegionBranches />
         {showCloseButton && (
           <DialogCloseButton className={partClass("dialog-close")} />

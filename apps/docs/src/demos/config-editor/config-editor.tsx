@@ -298,9 +298,8 @@ export function ConfigEditor() {
           className="sm:max-w-3xl"
           // Radix would focus Discard, first in the footer, and a stray Enter
           // would throw the edits away. Save takes the focus, or the dialog
-          // itself while a problem disables Save. Not autoFocus: it skips
-          // this handler and the dialog's own, which notes the opener to
-          // hand the focus back to.
+          // itself while a problem disables Save, which autoFocus would leave
+          // to Radix.
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             const target = problem === null ? saveButton.current : null;

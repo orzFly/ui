@@ -1,3 +1,5 @@
+import { type RefObject, useEffect, useInsertionEffect, useRef } from "react";
+
 /**
  * How a menu hands the focus back as it closes, kept for a dialog or sheet
  * one of its items opens. The item goes with the menu, which closes as the
@@ -11,12 +13,15 @@ export interface MenuReturn {
   restore: () => void;
 }
 
+/** What opened an overlay, and the menus it stands in. */
+interface Noted {
+  opener: HTMLElement;
+  menus: MenuReturn[];
+}
+
 // Keyed by the overlay's content element, which Radix dispatches both
 // autofocus events on, so the pair needs no state in the component.
-const openers = new WeakMap<
-  Node,
-  { opener: HTMLElement; menus: MenuReturn[] }
->();
+const openers = new WeakMap<Node, Noted>();
 
 // A menu's content, and each of its submenus', to its menu's return.
 const menus = new WeakMap<Node, MenuReturn>();
@@ -97,15 +102,19 @@ if (typeof document !== "undefined") watchPresses(document);
  * took the focus, but Safari focuses neither a button nor a link it presses,
  * and no browser focuses an image, so the focus was on `<body>`, or on a box
  * around the control, and that is where it went back to (UI-249). The press
- * names the control then, unless the focus has moved on since.
+ * names the control then, unless the focus has moved on since. What is in the
+ * overlay itself opened nothing: a field in it had the focus already.
  */
-function openerIn(owner: Document, content: Node): Element | null {
+function openerIn(owner: Document, content: Node | null): Element | null {
   const active = owner.activeElement;
-  const focused = active !== null && active !== owner.body ? active : null;
+  const focused =
+    active !== null && active !== owner.body && !content?.contains(active)
+      ? active
+      : null;
   const pressed = presses.get(owner);
   if (
     pressed?.isConnected &&
-    !content.contains(pressed) &&
+    !content?.contains(pressed) &&
     (focused === null || focused.contains(pressed))
   )
     return pressed;
@@ -164,12 +173,55 @@ export function noteOpener(content: Node): void {
   // to that on close took the focus out of the window in use. That window's
   // elements are of its realm, which this realm's HTMLElement rejects.
   const owner = content.ownerDocument ?? document;
+  // With the focus in there by now, `NoteOpener` has looked while it was not.
+  if (openers.has(content) && content.contains(owner.activeElement)) return;
+  const noted = lookFor(owner, content);
+  if (noted !== null) openers.set(content, noted);
+}
+
+function lookFor(owner: Document, content: Node | null): Noted | null {
   // Another window's presses are watched from its first overlay on.
   watchPresses(owner);
   const opener = openerIn(owner, content);
   const view = owner.defaultView ?? window;
-  if (opener instanceof view.HTMLElement)
-    openers.set(content, { opener, menus: menusAround(opener) });
+  return opener instanceof view.HTMLElement
+    ? { opener, menus: menusAround(opener) }
+    : null;
+}
+
+/**
+ * For an overlay's content, among its children, as it comes to the page with
+ * them: notes what opened the overlay before an `autoFocus` in there takes
+ * the focus (UI-690). React gives it that as it puts the content on the page,
+ * and Radix, finding the focus inside by then, sends no `onOpenAutoFocus`,
+ * where it is noted as a rule. `owner` is the document the overlay is in,
+ * this one when null, and `then` is called with the content once it is there.
+ */
+export function NoteOpener({
+  content,
+  owner,
+  then,
+}: {
+  content: RefObject<HTMLElement | null>;
+  owner: Document | null;
+  then?: (content: HTMLElement) => void;
+}): null {
+  const noted = useRef<Noted | null>(null);
+  // The one effect that runs before anything in the content is focused.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the content comes to the page
+  useInsertionEffect(() => {
+    noted.current = lookFor(owner ?? document, null);
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the content comes to the page
+  useEffect(() => {
+    const surface = content.current;
+    if (surface === null) return;
+    // Radix's event comes after this, and its note goes over this one.
+    if (noted.current !== null && !openers.has(surface))
+      openers.set(surface, noted.current);
+    then?.(surface);
+  }, []);
+  return null;
 }
 
 /**

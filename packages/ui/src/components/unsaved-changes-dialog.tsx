@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { Button } from "./button.tsx";
 import {
   Dialog,
@@ -51,7 +50,6 @@ export function UnsavedChangesDialog({
   onProceed: () => void;
   onStay: () => void;
 }) {
-  const keep = useRef<HTMLButtonElement>(null);
   return (
     <Dialog
       open={open}
@@ -61,18 +59,7 @@ export function UnsavedChangesDialog({
         if (!next) onStay();
       }}
     >
-      <DialogContent
-        // The focus starts on the action that keeps the work, as
-        // ConfirmDialog's starts on Cancel, so a stray Enter stays; it comes
-        // second in the DOM, where the footer draws a primary button. Not
-        // autoFocus: focus already inside stops Radix calling this handler,
-        // and with it the dialog's own, which notes the opener to hand the
-        // focus back to.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          keep.current?.focus();
-        }}
-      >
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Leave with unsaved changes?</DialogTitle>
           <DialogDescription>
@@ -83,7 +70,10 @@ export function UnsavedChangesDialog({
           <Button variant="outline" onClick={onProceed}>
             Discard and leave
           </Button>
-          <Button ref={keep} onClick={onStay}>
+          {/* The focus starts on the action that keeps the work, as
+              ConfirmDialog's starts on Cancel, so a stray Enter stays; it
+              comes second in the DOM, where the footer draws a primary button. */}
+          <Button autoFocus onClick={onStay}>
             Keep editing
           </Button>
         </DialogFooter>

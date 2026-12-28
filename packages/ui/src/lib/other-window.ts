@@ -210,7 +210,9 @@ export function loopTab(event: React.KeyboardEvent<HTMLElement>): void {
 function keepFocus(container: HTMLElement, isLeft: () => boolean): () => void {
   const owner = container.ownerDocument;
   const isElsewhere = owner !== document;
-  let last: HTMLElement | null = null;
+  // A field in it may have the focus already, by its `autoFocus`.
+  const now = owner.activeElement as HTMLElement | null;
+  let last = now !== null && container.contains(now) ? now : null;
   let pressing = false;
   const press = () => {
     pressing = true;
@@ -264,7 +266,11 @@ const keepers = new WeakMap<EventTarget, () => void>();
  */
 export function holdFocus(event: Event, isLeft = () => false): void {
   const content = event.currentTarget as HTMLElement | null;
-  if (content === null) return;
+  if (content !== null) holdFocusIn(content, isLeft);
+}
+
+/** The same, for a content that Radix sends no such event, with the focus inside it already. */
+export function holdFocusIn(content: HTMLElement, isLeft: () => boolean): void {
   keepers.get(content)?.();
   keepers.set(content, keepFocus(content, isLeft));
 }

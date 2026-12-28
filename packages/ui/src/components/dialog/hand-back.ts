@@ -160,7 +160,10 @@ export function useFocusHandlers(
       // document whether one did, and leaves it on the dialog itself.
       if (event.defaultPrevented) return;
       event.preventDefault();
-      focusFirst(event.currentTarget as HTMLElement);
+      const surface = event.currentTarget as HTMLElement;
+      // Nor does it see a field that has it already.
+      if (!surface.contains(surface.ownerDocument.activeElement))
+        focusFirst(surface);
     },
     // Radix's, once it has left the page.
     onCloseAutoFocus: (event) => {
