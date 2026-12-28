@@ -9,7 +9,12 @@ import {
   loopTab,
   releaseFocus,
 } from "../../lib/other-window.ts";
-import { usePressOutside } from "../menu-sheet/press-outside.ts";
+import {
+  isLeftUnkept,
+  type OpenLayer,
+  useOpenLayer,
+} from "../menu-sheet/open-layers.ts";
+import { tellOutside, usePressOutside } from "../menu-sheet/press-outside.ts";
 
 /**
  * What a dialog and a sheet do alike, in this window and, in place of Radix, in another window's
@@ -18,7 +23,6 @@ import { usePressOutside } from "../menu-sheet/press-outside.ts";
  */
 
 type Content = React.ComponentProps<typeof Dialog.Content>;
-type PressOutside = Parameters<NonNullable<Content["onPointerDownOutside"]>>[0];
 
 /** What the root holds for its content, which draws a scrim that has to close with it. */
 export interface DialogState {
@@ -39,6 +43,42 @@ export function useDialogState(
     [open, modal, setOpen],
   );
 }
+
+/** Lists the dialog among the layers that are open; see `useOpenLayer`. */
+export function useDialogLayer(
+  owner: Document | null,
+  state: DialogState | null,
+  content: React.RefObject<HTMLElement | null>,
+  onEscapeKeyDown: Content["onEscapeKeyDown"],
+) {
+  return useOpenLayer({
+    owner,
+    open: state?.open ?? false,
+    modal: state?.modal ?? false,
+    surface: () => content.current,
+    onEscapeKeyDown,
+    close: () => state?.setOpen(false),
+  });
+}
+
+/**
+ * A modal dialog's handlers for a press outside it, around the caller's: Radix's leaves a right click
+ * alone, and a control-click, which opens the context menu on macOS.
+ */
+const ofModal = ({
+  onPointerDownOutside,
+  onInteractOutside,
+}: Pick<Content, "onPointerDownOutside" | "onInteractOutside">): Pick<
+  Content,
+  "onPointerDownOutside" | "onInteractOutside"
+> => ({
+  onPointerDownOutside: (event) => {
+    onPointerDownOutside?.(event);
+    const { button, ctrlKey } = event.detail.originalEvent;
+    if (button === 2 || (button === 0 && ctrlKey)) event.preventDefault();
+  },
+  onInteractOutside,
+});
 
 /**
  * The scrim of a modal dialog in another window's document (UI-232), in place of
@@ -81,26 +121,9 @@ export function OtherWindowScrim({
   // Radix's lock is.
   useEffect(() => lockScroll(owner), [owner]);
 
-  const close = (press: PointerEvent, scrim: HTMLElement) => {
-    // One event for both handlers, dispatched on the scrim as Radix
-    // dispatches its own, so `target` and `detail` read the same.
-    const view = scrim.ownerDocument.defaultView ?? window;
-    const outside: PressOutside = new view.CustomEvent(
-      "dismissableLayer.pointerDownOutside",
-      { cancelable: true, detail: { originalEvent: press } },
-    );
-    const handle = (event: Event) => {
-      const asked = event as PressOutside;
-      onPointerDownOutside?.(asked);
-      // Radix's modal content leaves a right click alone, and a
-      // control-click, which opens the context menu on macOS.
-      if (press.button === 2 || (press.button === 0 && press.ctrlKey))
-        asked.preventDefault();
-      onInteractOutside?.(asked);
-    };
-    scrim.addEventListener(outside.type, handle, { once: true });
-    scrim.dispatchEvent(outside);
-    if (!outside.defaultPrevented) state.setOpen(false);
+  const close = (press: PointerEvent) => {
+    const own = ofModal({ onPointerDownOutside, onInteractOutside });
+    if (tellOutside(press, own)) state.setOpen(false);
   };
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: a pointer's way out of the dialog; Escape is the keyboard's, and Radix's scrim carries no role either
@@ -117,38 +140,35 @@ export function OtherWindowScrim({
         // As Radix's: a primary press closes on its click, any other button
         // at once.
         if (event.button === 0) pressed.current = event.nativeEvent;
-        else close(event.nativeEvent, event.currentTarget);
+        else close(event.nativeEvent);
       }}
-      onClick={(event) => {
+      onClick={() => {
         const press = pressed.current;
         pressed.current = null;
-        if (press !== null) close(press, event.currentTarget);
+        if (press !== null) close(press);
       }}
     />
   );
 }
 
 /**
- * For the content of one that is not modal, which has no scrim: closes it on a press outside it in
- * another window, `owner`. Returned are its handlers, around the caller's own.
+ * For the content: closes it on a press outside it that Radix takes no notice of, except where the
+ * scrim above does. Returned are its handlers, around the caller's own.
  */
 export function useOutside(
-  owner: Document | null,
+  layer: OpenLayer,
   state: DialogState | null,
-  content: React.RefObject<HTMLElement | null>,
   own: Pick<
     Content,
     "onPointerDownCapture" | "onPointerDownOutside" | "onInteractOutside"
   >,
 ): typeof own {
-  const none = useRef<HTMLElement | null>(null);
+  const modal = state?.modal ?? false;
   const pressedInside = usePressOutside({
-    owner: state?.modal === false ? owner : null,
-    open: state?.open ?? false,
-    content,
-    trigger: state?.trigger ?? none,
-    onPointerDownOutside: own.onPointerDownOutside,
-    onInteractOutside: own.onInteractOutside,
+    layer,
+    open: state?.open === true && !(modal && layer.owner !== null),
+    trigger: state?.trigger,
+    ...(modal ? ofModal(own) : own),
     close: () => state?.setOpen(false),
   });
   return {
@@ -162,24 +182,25 @@ export function useOutside(
 
 /**
  * The content's handlers for the focus, around the caller's own: where it goes as the dialog opens and
- * closes, and, with `owner` another window's document, what Radix does with it in this one alone.
+ * closes, and what Radix does with it in this window alone, and there only until a layer opens in another.
  */
 export function focusHandlers(
-  owner: Document | null,
+  layer: OpenLayer,
   own: Pick<Content, "onKeyDown" | "onOpenAutoFocus" | "onCloseAutoFocus">,
 ): Required<typeof own> {
+  const { owner } = layer;
   return {
     onKeyDown: (event) => {
       own.onKeyDown?.(event);
-      if (owner !== null) loopTab(event);
+      if (owner !== null || isLeftUnkept(layer)) loopTab(event);
     },
     onOpenAutoFocus: (event) => {
       // Before the caller's handler, which may move the focus inside to
       // pick the first one: the opener is read from where the focus is.
       rememberOpener(event);
       own.onOpenAutoFocus?.(event);
+      holdFocus(event, () => isLeftUnkept(layer));
       if (owner === null) return;
-      holdFocus(event);
       // Radix finds no candidate there to take the focus, by asking this
       // document whether one did, and leaves it on the dialog itself.
       if (event.defaultPrevented) return;

@@ -31,6 +31,8 @@ import { useFromKeyboard } from "./dropdown-menu/from-keyboard.ts";
 import { type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
 import { FreeThisWindow } from "./menu-sheet/free-this-window.ts";
 import { onceHeard } from "./menu-sheet/heard-press.ts";
+import { useOpenLayer } from "./menu-sheet/open-layers.ts";
+import { usePressOutside } from "./menu-sheet/press-outside.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
 import { useTapOutside } from "./menu-sheet/tap-outside.ts";
@@ -304,6 +306,7 @@ function SelectContent({
   align = "center",
   avoidCollisions,
   container,
+  onPointerDownCapture,
   onPointerDownOutside,
   onKeyDownCapture,
   onFocus,
@@ -339,12 +342,28 @@ function SelectContent({
   // let go of first was styled anew as the sheet set off, and again once it had gone.
   const [onPage, setOnPage] = useState(false);
   usePageHold((form?.open ?? false) || onPage, container ?? fallback, surface);
+  const close = () => form?.setOpen(false);
+  const { layer, held } = useOpenLayer({
+    owner: otherDocument(container ?? fallback),
+    open: form?.open ?? false,
+    modal: true,
+    surface: () => surface,
+    onEscapeKeyDown: props.onEscapeKeyDown,
+    close,
+  });
   const tapOutside = useTapOutside(
     form?.open ?? false,
-    () => form?.setOpen(false),
+    close,
     onPointerDownOutside,
   );
   usePressOutsideElsewhere(surface, form, tapOutside);
+  const pressedInside = usePressOutside({
+    layer,
+    open: form?.open === true && layer.owner === null,
+    atOnce: true,
+    onPointerDownOutside: tapOutside,
+    close,
+  });
   // Radix brings the picked item just into view; in a sheet, as tall as the
   // screen allows, it stands in the middle, the choices around it.
   useEffect(() => {
@@ -365,10 +384,14 @@ function SelectContent({
         data-slot={slotOf("select-content")}
         ref={surfaceRef}
         className={clsx(partClass("select-content", { position }), className)}
-        style={sheet ? sheetStyle(style) : style}
+        style={{ ...held, ...(sheet ? sheetStyle(style) : style) }}
         position={position}
         align={align}
         avoidCollisions={sheet ? false : avoidCollisions}
+        onPointerDownCapture={(event) => {
+          onPointerDownCapture?.(event);
+          pressedInside();
+        }}
         onPointerDownOutside={tapOutside}
         onKeyDownCapture={(event) => {
           onKeyDownCapture?.(event);
@@ -399,11 +422,7 @@ function SelectContent({
         })}
       >
         {sheet ? (
-          <MenuSheetTitleBar
-            id={titleId}
-            title={title}
-            onClose={() => form?.setOpen(false)}
-          />
+          <MenuSheetTitleBar id={titleId} title={title} onClose={close} />
         ) : (
           <SelectScrollUpButton />
         )}

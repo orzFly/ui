@@ -6,7 +6,7 @@ import { Dialog as SheetPrimitive } from "radix-ui";
 import * as React from "react";
 import type { PartState } from "../contract.ts";
 import { useOpenState } from "../lib/open-state.ts";
-import { otherDocument, useHeldStyle } from "../lib/other-window.ts";
+import { otherDocument } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
@@ -19,6 +19,7 @@ import {
   type DialogState,
   focusHandlers,
   OtherWindowScrim,
+  useDialogLayer,
   useDialogState,
   useOutside,
 } from "./dialog/elsewhere.tsx";
@@ -126,14 +127,19 @@ function SheetContent({
   // Another window's, when the sheet is portalled into one.
   const owner = otherDocument(container);
   const state = React.useContext(SheetOpen);
-  const held = useHeldStyle(owner, state?.open ?? false);
   const content = React.useRef<HTMLDivElement | null>(null);
+  const { layer, held } = useDialogLayer(
+    owner,
+    state,
+    content,
+    props.onEscapeKeyDown,
+  );
   usePageHold(state?.open === true && state.modal, container, content);
   const [surface, setSurface] = React.useState<HTMLDivElement | null>(null);
   // From the bottom edge it leaves room over it; the others run the window's height.
   useKeepClear(side === "bottom" ? surface : null);
   const contentRef = useComposedRef(useComposedRef(ref, setSurface), content);
-  const outside = useOutside(owner, state, content, {
+  const outside = useOutside(layer, state, {
     onPointerDownCapture,
     onPointerDownOutside,
     onInteractOutside,
@@ -158,7 +164,7 @@ function SheetContent({
         data-slot={slotOf("sheet-content")}
         className={clsx(partClass("sheet-content", { side }), className)}
         style={held ? { ...held, ...style } : style}
-        {...focusHandlers(owner, {
+        {...focusHandlers(layer, {
           onKeyDown,
           onOpenAutoFocus,
           onCloseAutoFocus,

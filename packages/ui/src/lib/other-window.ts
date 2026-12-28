@@ -1,5 +1,4 @@
 import type * as React from "react";
-import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 
 /**
  * A part may stand in another window's document: one an app portals into a
@@ -204,9 +203,13 @@ export function loopTab(event: React.KeyboardEvent<HTMLElement>): void {
  * nothing here holds it, so a line removed from the dialog took the focus
  * off the field being typed in. A press on the dialog's own blank face still
  * focuses it, as it does here.
+ *
+ * In this window Radix keeps the focus itself, except while `isLeft` says it
+ * does not; what it does there with a removed node is right.
  */
-function keepFocus(container: HTMLElement): () => void {
+function keepFocus(container: HTMLElement, isLeft: () => boolean): () => void {
   const owner = container.ownerDocument;
+  const isElsewhere = owner !== document;
   let last: HTMLElement | null = null;
   let pressing = false;
   const press = () => {
@@ -222,6 +225,7 @@ function keepFocus(container: HTMLElement): () => void {
     if (container.contains(target)) {
       const from = event.relatedTarget as HTMLElement | null;
       if (
+        isElsewhere &&
         target === container &&
         !pressing &&
         from !== null &&
@@ -235,6 +239,7 @@ function keepFocus(container: HTMLElement): () => void {
       last = target;
       return;
     }
+    if (!isElsewhere && !isLeft()) return;
     if (typeof target.closest !== "function") return;
     if (target.closest("[data-aria-hidden]") === null) return;
     if (last?.isConnected && container.contains(last))
@@ -253,12 +258,15 @@ function keepFocus(container: HTMLElement): () => void {
 // autofocus events on, as `rememberOpener` keys its openers.
 const keepers = new WeakMap<EventTarget, () => void>();
 
-/** For `onOpenAutoFocus`: starts keeping the focus inside. */
-export function holdFocus(event: Event): void {
+/**
+ * For `onOpenAutoFocus`: starts keeping the focus inside; in this window only
+ * while `isLeft` says Radix does not.
+ */
+export function holdFocus(event: Event, isLeft = () => false): void {
   const content = event.currentTarget as HTMLElement | null;
   if (content === null) return;
   keepers.get(content)?.();
-  keepers.set(content, keepFocus(content));
+  keepers.set(content, keepFocus(content, isLeft));
 }
 
 /** For `onCloseAutoFocus`: stops, before the focus is handed back. */
@@ -310,21 +318,11 @@ export function lockScroll(owner: Document): () => void {
   };
 }
 
-/** The holds on each window's page, by the turn each was taken in, and what lets the page go. */
+/** How many menus hold each window's page, and what lets it go. */
 const pointerHolds = new WeakMap<
   Document,
-  { turns: number[]; release: () => void }
+  { count: number; release: () => void }
 >();
-/** The turn of the last hold taken, in any window. */
-let lastTurn = 0;
-const pointerHoldsChanged = new Set<() => void>();
-const hearPointerHolds = (changed: () => void) => {
-  pointerHoldsChanged.add(changed);
-  return () => {
-    pointerHoldsChanged.delete(changed);
-  };
-};
-const hearNothing = () => () => {};
 
 /** `owner`'s page off the pointer, until the returned function is called. */
 function takeNoPointer(owner: Document): () => void {
@@ -352,45 +350,19 @@ function takeNoPointer(owner: Document): () => void {
  * menu had: nothing in that window could be pressed again (UI-648).
  */
 export function holdPointer(owner: Document): () => void {
-  const turn = ++lastTurn;
-  const held = pointerHolds.get(owner);
-  if (held !== undefined) held.turns.push(turn);
-  else {
-    pointerHolds.set(owner, { turns: [turn], release: takeNoPointer(owner) });
-  }
-  for (const changed of pointerHoldsChanged) changed();
-  return () => {
-    const hold = pointerHolds.get(owner);
-    const at = hold?.turns.indexOf(turn) ?? -1;
-    if (hold === undefined || at === -1) return;
-    hold.turns.splice(at, 1);
-    if (hold.turns.length === 0) {
-      hold.release();
-      pointerHolds.delete(owner);
-    }
-    for (const changed of pointerHoldsChanged) changed();
+  const hold = pointerHolds.get(owner) ?? {
+    count: 0,
+    release: takeNoPointer(owner),
   };
-}
-
-/**
- * What a dialog's or a sheet's content lays over its style in `owner`, another window, while a menu
- * opened over it holds the page there. Radix gives the content of a modal layer the pointer back, over
- * the page's, and knows of no menu that holds another window: a press on the dialog beside its open
- * menu pressed what it landed on as well (UI-631). In this window Radix takes the content under a menu
- * off the pointer itself. One opened from a menu that stays open is over that menu, and keeps it.
- */
-export function useHeldStyle(
-  owner: Document | null,
-  open: boolean,
-): React.CSSProperties | undefined {
-  const latest = useSyncExternalStore(
-    owner === null ? hearNothing : hearPointerHolds,
-    () => (owner && pointerHolds.get(owner)?.turns.at(-1)) ?? 0,
-    () => 0,
-  );
-  const [openedAt, setOpenedAt] = useState(Number.POSITIVE_INFINITY);
-  useLayoutEffect(() => {
-    if (owner !== null) setOpenedAt(open ? lastTurn : Number.POSITIVE_INFINITY);
-  }, [owner, open]);
-  return latest > openedAt ? { pointerEvents: "none" } : undefined;
+  hold.count++;
+  pointerHolds.set(owner, hold);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    hold.count--;
+    if (hold.count > 0) return;
+    hold.release();
+    pointerHolds.delete(owner);
+  };
 }

@@ -46,6 +46,8 @@ import { ItemsOffContext } from "./dropdown-menu/off.ts";
 import { useOpeningPress } from "./dropdown-menu/opening-press.ts";
 import { nameOf, type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
 import { onceHeard } from "./menu-sheet/heard-press.ts";
+import { useOpenLayer } from "./menu-sheet/open-layers.ts";
+import { usePressOutside } from "./menu-sheet/press-outside.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
 import { useTapOutside } from "./menu-sheet/tap-outside.ts";
@@ -476,6 +478,7 @@ function DropdownMenuContent({
   collisionPadding = 8,
   avoidCollisions,
   onCloseAutoFocus,
+  onPointerDownCapture,
   onPointerDownOutside,
   onKeyDownCapture,
   container,
@@ -541,25 +544,38 @@ function DropdownMenuContent({
         surface,
       );
   });
+  const close = () => menu?.setOpen(false);
+  const { layer, held } = useOpenLayer({
+    owner: otherDocument(into),
+    open: menu?.open ?? false,
+    modal: menu?.modal ?? true,
+    plain: menu?.elsewhere != null,
+    surface: () => surface,
+    onEscapeKeyDown: props.onEscapeKeyDown,
+    close,
+  });
   const tapOutside = useTapOutside(
     (menu?.open ?? false) && (menu?.modal ?? true),
-    () => menu?.setOpen(false),
+    close,
     onPointerDownOutside,
   );
   usePressOutsideElsewhere(surface, menu, tapOutside, props.onInteractOutside);
+  const pressedInside = usePressOutside({
+    layer,
+    open: menu?.open === true && layer.owner === null,
+    trigger: menu?.triggerRef,
+    atOnce: true,
+    onPointerDownOutside: tapOutside,
+    onInteractOutside: props.onInteractOutside,
+    close,
+  });
   const title = sheet ? (props["aria-label"] ?? menu?.name ?? "") : "";
   const sheetForm = sheet
     ? sheetProps({
         title,
         titleId,
         handoff: menu?.handoff ?? false,
-        bar: (
-          <MenuSheetTitleBar
-            id={titleId}
-            title={title}
-            onClose={() => menu?.setOpen(false)}
-          />
-        ),
+        bar: <MenuSheetTitleBar id={titleId} title={title} onClose={close} />,
         children: (
           <div
             data-slot={slotOf("dropdown-menu-sheet-list")}
@@ -582,6 +598,10 @@ function DropdownMenuContent({
         sticky={sticky}
         collisionPadding={roundedEdgePadding(collisionPadding)}
         avoidCollisions={sheet ? false : avoidCollisions}
+        onPointerDownCapture={(event) => {
+          onPointerDownCapture?.(event);
+          pressedInside();
+        }}
         onPointerDownOutside={tapOutside}
         onCloseAutoFocus={(event) => closeAutoFocus(event, event.currentTarget)}
         onKeyDownCapture={(event) => {
@@ -591,7 +611,7 @@ function DropdownMenuContent({
         {...entryElsewhere(menu, false)}
         data-holds-window={holdsWindow(menu)}
         className={clsx(partClass("dropdown-menu-content"), className)}
-        style={sheet ? sheetStyle(style) : style}
+        style={{ ...held, ...(sheet ? sheetStyle(style) : style) }}
         {...props}
         {...sheetForm}
       >
@@ -1514,6 +1534,23 @@ function DropdownMenuSubContent({
       ? "ArrowRight"
       : "ArrowLeft";
   const style = filter?.style ?? props.style;
+  const onEscape = filter
+    ? filter.onEscapeKeyDown
+    : (event: KeyboardEvent) => {
+        props.onEscapeKeyDown?.(event);
+        if (event.defaultPrevented || !sheet) return;
+        // Radix's closes the whole menu; a sheet's goes back a level.
+        event.preventDefault();
+        sub?.leave();
+      };
+  const { held } = useOpenLayer({
+    owner: menu?.elsewhere ?? null,
+    open: sub?.open ?? false,
+    modal: false,
+    surface: () => surface,
+    onEscapeKeyDown: onEscape,
+    close: () => menu?.setOpen(false),
+  });
   return (
     <DropdownMenuPrimitive.SubContent
       data-slot={slotOf("dropdown-menu-sub-content")}
@@ -1526,7 +1563,8 @@ function DropdownMenuSubContent({
       className={clsx(partClass("dropdown-menu-sub-content"), className)}
       {...(filter ? unnamed : props)}
       {...filter}
-      style={sheet ? sheetStyle(style) : style}
+      onEscapeKeyDown={onEscape}
+      style={{ ...held, ...(sheet ? sheetStyle(style) : style) }}
       onKeyDownCapture={(event: React.KeyboardEvent<HTMLDivElement>) => {
         props.onKeyDownCapture?.(event);
         if (menu?.elsewhere) keysElsewhere(event);
@@ -1538,17 +1576,6 @@ function DropdownMenuSubContent({
           if (event.defaultPrevented || event.key !== back) return;
           // Radix's own arrow back focuses the trigger at once, while the
           // menu around it is still hidden.
-          event.preventDefault();
-          sub?.leave();
-        },
-        onEscapeKeyDown: (event: KeyboardEvent) => {
-          if (filter) {
-            filter.onEscapeKeyDown(event);
-            return;
-          }
-          props.onEscapeKeyDown?.(event);
-          if (event.defaultPrevented) return;
-          // Radix's closes the whole menu; a sheet's goes back a level.
           event.preventDefault();
           sub?.leave();
         },

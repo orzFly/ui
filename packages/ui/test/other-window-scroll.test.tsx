@@ -159,6 +159,16 @@ describe.each(Object.entries(LAYERS))("a %s in another window", (_, layer) => {
     expectFree();
   });
 
+  // The last lock alone judges, and to the layer's there all of this window is outside (UI-661).
+  it("leaves what a dialog here holds scrolling, under it", async () => {
+    const { show } = await draw();
+    await show(false, true);
+    await show(true, true);
+    const own = document.querySelector("[role=dialog] h2") as HTMLElement;
+    expect(scrolls(own)).toBe(true);
+    expectLocked();
+  });
+
   it("changes no event for the page's own listeners", async () => {
     const { show } = await draw();
     await show(true, false);

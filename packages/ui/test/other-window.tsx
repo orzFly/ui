@@ -11,10 +11,11 @@ import { PortalContainerContext } from "../src/lib/portal-container.ts";
  * portals into that window's body. happy-dom's second window has a document
  * of its own, with its own focus and ids, but shares this realm's classes,
  * where a real window's nodes are of its own realm. `ownRealm` stands in for
- * that: it swaps this realm's node classes for ones no node is an instance
- * of, so an `instanceof` against them fails as it does for a real other
- * window's node. Everything else about them stands, as it does there: their
- * constants, and the prototypes a library reads a setter from.
+ * that: it swaps this realm's node classes for ones only what is in this
+ * window's document is an instance of, so an `instanceof` against them fails
+ * for the other window's nodes as it does for a real one's. Everything else
+ * about them stands, as it does there: their constants, and the prototypes a
+ * library reads a setter from.
  */
 export function ownRealm() {
   beforeEach(() => {
@@ -27,7 +28,11 @@ export function ownRealm() {
         name,
         new Proxy(real, {
           get: (target, key) =>
-            key === Symbol.hasInstance ? () => false : Reflect.get(target, key),
+            key === Symbol.hasInstance
+              ? (node: Node | null) =>
+                  node instanceof target &&
+                  (node.ownerDocument ?? node) === document
+              : Reflect.get(target, key),
         }),
       );
     }

@@ -22,7 +22,6 @@ import {
   loopTab,
   otherDocument,
   releaseFocus,
-  useHeldStyle,
 } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
@@ -32,6 +31,7 @@ import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { SheetFormContext } from "./menu-sheet/form.ts";
 import { FreeThisWindow } from "./menu-sheet/free-this-window.ts";
+import { isLeftUnkept, useOpenLayer } from "./menu-sheet/open-layers.ts";
 import { usePressOutside } from "./menu-sheet/press-outside.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
@@ -151,7 +151,15 @@ function PopoverContent({
   // Another window's, when the popover is portalled into one.
   const owner = otherDocument(container ?? fallback);
   usePageHold(open && modal, container ?? fallback, surface);
-  const held = useHeldStyle(owner, open);
+  const close = () => state?.setOpen(false);
+  const { layer, held } = useOpenLayer({
+    owner,
+    open,
+    modal,
+    surface: () => content.current,
+    onEscapeKeyDown: props.onEscapeKeyDown,
+    close,
+  });
   // Radix's modal popover locks this window's scrolling alone, which
   // `FreeThisWindow` lets go of.
   useLayoutEffect(() => {
@@ -165,13 +173,12 @@ function PopoverContent({
     if (!event.defaultPrevented) interactedOutside.current = true;
   };
   const pressedInside = usePressOutside({
-    owner,
+    layer,
     open,
-    content,
     trigger: state?.trigger ?? trigger,
     onPointerDownOutside,
     onInteractOutside: interactOutside,
-    close: () => state?.setOpen(false),
+    close,
   });
   const styled = sheet ? sheetStyle(style) : style;
   return (
@@ -186,7 +193,7 @@ function PopoverContent({
         avoidCollisions={sheet ? false : avoidCollisions}
         onKeyDown={(event) => {
           onKeyDown?.(event);
-          if (owner !== null) loopTab(event);
+          if (owner !== null || isLeftUnkept(layer)) loopTab(event);
         }}
         onPointerDownCapture={(event) => {
           onPointerDownCapture?.(event);
@@ -194,8 +201,8 @@ function PopoverContent({
         }}
         onOpenAutoFocus={(event) => {
           onOpenAutoFocus?.(event);
+          if (modal) holdFocus(event, () => isLeftUnkept(layer));
           if (owner !== null) {
-            if (modal) holdFocus(event);
             // Radix leaves the focus on the popover itself there: it asks this
             // document whether anything in it took the focus.
             if (!event.defaultPrevented) {
@@ -231,9 +238,10 @@ function PopoverContent({
           const outside = interactedOutside.current;
           interactedOutside.current = false;
           if (event.defaultPrevented) return;
-          // Radix never heard of that press in another window, and would
-          // hand the focus back over whatever it went to.
-          if (outside && owner !== null && !modal) event.preventDefault();
+          // Radix never heard of that press in another window, nor of one it
+          // missed here (`usePressOutside`), and would hand the focus back
+          // over whatever it went to.
+          if (outside && !modal) event.preventDefault();
           // Every popover here is non-modal, so a click outside reaches what
           // is under it and focus is already wherever the user just put it —
           // a text box, the next field. Radix deliberately skips its

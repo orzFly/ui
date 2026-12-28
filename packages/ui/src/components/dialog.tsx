@@ -6,7 +6,7 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
 import { useRef } from "react";
 import { useOpenState } from "../lib/open-state.ts";
-import { otherDocument, useHeldStyle } from "../lib/other-window.ts";
+import { otherDocument } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
@@ -19,6 +19,7 @@ import {
   type DialogState,
   focusHandlers,
   OtherWindowScrim,
+  useDialogLayer,
   useDialogState,
   useOutside,
 } from "./dialog/elsewhere.tsx";
@@ -234,13 +235,18 @@ function DialogContent({
   const state = React.useContext(DialogOpen);
   const content = useRef<HTMLDivElement | null>(null);
   const contentRef = useComposedRef(ref, content);
-  const held = useHeldStyle(owner, state?.open ?? false);
+  const { layer, held } = useDialogLayer(
+    owner,
+    state,
+    content,
+    props.onEscapeKeyDown,
+  );
   usePageHold(
     state?.open === true && state.modal,
     container ?? fallback,
     content,
   );
-  const outside = useOutside(owner, state, content, {
+  const outside = useOutside(layer, state, {
     onPointerDownCapture,
     onPointerDownOutside,
     onInteractOutside,
@@ -290,7 +296,7 @@ function DialogContent({
           if (!event.isPropagationStopped())
             releaseShadowDrag(event, dragOrigin.current);
         }}
-        {...focusHandlers(owner, {
+        {...focusHandlers(layer, {
           onKeyDown,
           onOpenAutoFocus,
           onCloseAutoFocus,
