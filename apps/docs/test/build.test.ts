@@ -148,9 +148,12 @@ describe("a build under /ui/", () => {
         .map(({ dir }) => `/ui/demos/${dir}/`)
         .sort(),
     );
+    // One that waits its turn is a blank sheet, a data: address, with its file in a noscript.
     const pictures = [
       ...html.matchAll(/<(?:img[^>]*\ssrc|source[^>]*\ssrcset)="([^"]*)"/gi),
-    ].map(([, url]) => url);
+    ]
+      .map(([, url]) => url)
+      .filter((url) => !url.startsWith("data:"));
     expect(pictures.sort()).toEqual(
       shots.map(({ file }) => `/ui/demos/${file}`).sort(),
     );
