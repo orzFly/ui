@@ -12,6 +12,7 @@ import {
   partCascaded,
   partDeclaration,
   partPx,
+  putAway,
   px,
 } from "./part-css.ts";
 import { contrast, mix, oklab } from "./theme-colour.ts";
@@ -245,6 +246,19 @@ describe("a toast's look", () => {
         "--toast-button-margin-end",
       ),
     ).toBeUndefined();
+  });
+
+  it("is put away on paper, where it was on every sheet (UI-714)", async () => {
+    render(<Toaster />);
+    act(() => {
+      toast("Conversation archived", kept);
+      toast.custom(() => <p>Ada is typing</p>, kept);
+    });
+    for (const title of ["Conversation archived", "Ada is typing"]) {
+      const item = await toastTitled(title);
+      expect(putAway(item), title).toBe(false);
+      expect(putAway(item, { print: true }), title).toBe(true);
+    }
   });
 
   it("leaves a toast an app draws whole its corner and its ground alone", async () => {

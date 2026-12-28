@@ -55,7 +55,7 @@ const meta = {
   args: {
     asChild: true,
     className:
-      "sticky top-0 z-40 flex h-14 items-center gap-2 px-3 md:gap-6 md:px-5",
+      "sticky top-0 z-40 print:static flex h-14 items-center gap-2 px-3 md:gap-6 md:px-5",
     children: (
       <header>
         <span className="font-semibold text-ui">Mail</span>

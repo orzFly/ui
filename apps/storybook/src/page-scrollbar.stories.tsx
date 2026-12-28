@@ -87,7 +87,7 @@ function Shell() {
   const height = useElementHeight(() => header.current, 56);
   return (
     <>
-      <Masthead asChild className="sticky top-0 z-40">
+      <Masthead asChild className="sticky top-0 z-40 print:static">
         <header ref={header}>…</header>
       </Masthead>
       <Sidebar />
@@ -118,7 +118,7 @@ export const Area: Story = {
     const { slot, viewport } = useOverlayScrollbars(true, NO_SIDEWAYS);
     return (
       <>
-        <Masthead asChild className="sticky top-0 z-40">
+        <Masthead asChild className="sticky top-0 z-40 print:static">
           <header
             ref={header}
             className="flex flex-wrap items-center gap-2 px-4 py-2"

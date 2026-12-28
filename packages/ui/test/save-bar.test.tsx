@@ -72,6 +72,8 @@ describe("SaveBar", () => {
     expect(partCascaded(bar, "bottom")).toBe("0");
     // Under a finger it stands under the last field; its corners are still placed on it.
     expect(partCascaded(bar, "position", { touch: true })).toBe("relative");
+    // And so it does on paper, where it was printed across the fields it was over (UI-714).
+    expect(partCascaded(bar, "position", { print: true })).toBe("relative");
     expect(partCascaded(bar, "background-color")).toBe(
       drawn("save-bar", "bg-groove", "background-color"),
     );

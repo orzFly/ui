@@ -17,6 +17,11 @@
     @variant touch {
       position: static;
     }
+    /* Under the last field as well: a sheet has no foot of a window, and a page printed from halfway
+       down had the bar across the fields it was over. The look's corners are still placed on it. */
+    @media print {
+      position: relative;
+    }
   }
 
   .orz-save-bar-status {

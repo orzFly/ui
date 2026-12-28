@@ -55,7 +55,7 @@ const title = useRef<HTMLDivElement>(null);
 const heading = useRef<HTMLHeadingElement>(null);
 useScrollInsets({ top: [header, title] });
 
-<Banner asChild className="sticky top-0 z-40 h-14">
+<Banner asChild className="sticky top-0 z-40 h-14 print:static">
   <header ref={header}>…</header>
 </Banner>
 <article>
@@ -242,7 +242,7 @@ export const BelowAHeader: Story = {
       <>
         <Banner
           asChild
-          className="sticky top-0 z-40 flex h-14 items-center gap-2 px-6"
+          className="sticky top-0 z-40 print:static flex h-14 items-center gap-2 px-6"
         >
           <header ref={header}>
             {[1, 4, 7].map((n) => (

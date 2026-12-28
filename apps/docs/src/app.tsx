@@ -61,7 +61,8 @@ const SHEET_INSET =
  * where it meets the shell on two sides. The first column keeps the sidebar's
  * room on a page without one, so the sheet starts at one place on every page,
  * and a sidebar pushes it aside only once the window is too narrow to centre
- * it. On a phone the sheet is the screen.
+ * it. On a phone the sheet is the screen. On paper the article is all there is,
+ * and in no grid: Firefox breaks none across sheets, and left the first empty.
  */
 function ReadingPage({
   sidebar,
@@ -80,16 +81,18 @@ function ReadingPage({
   children: ReactNode;
 }) {
   return (
-    <div className="grid flex-1 grid-cols-1 md:grid-cols-[minmax(15rem,1fr)_2.5rem_minmax(0,48rem)_2.5rem_minmax(max(0px,env(safe-area-inset-right)_-_2.5rem),1fr)] md:bg-sidebar xl:grid-cols-[minmax(15rem,1fr)_2.5rem_minmax(0,48rem)_2.5rem_minmax(14rem,1fr)]">
+    <div className="grid flex-1 grid-cols-1 md:grid-cols-[minmax(15rem,1fr)_2.5rem_minmax(0,48rem)_2.5rem_minmax(max(0px,env(safe-area-inset-right)_-_2.5rem),1fr)] md:bg-sidebar xl:grid-cols-[minmax(15rem,1fr)_2.5rem_minmax(0,48rem)_2.5rem_minmax(14rem,1fr)] print:block">
       {sidebar && (
-        <div className="col-start-1 row-start-1 hidden md:block">{sidebar}</div>
+        <div className="col-start-1 row-start-1 hidden md:block print:hidden">
+          {sidebar}
+        </div>
       )}
       {/* The sheet spans the text and the gaps either side of it, which
           become its padding; below xl it runs to the window's edge. */}
       <main
         className={clsx(
-          "col-span-full row-start-1 flex flex-col md:grid md:grid-cols-subgrid xl:col-end-5",
-          sidebar && "md:ml-60",
+          "col-span-full row-start-1 flex flex-col md:grid md:grid-cols-subgrid xl:col-end-5 print:block",
+          sidebar && "md:ml-60 print:ml-0",
         )}
       >
         <Pane className="flex flex-1 flex-col bg-background md:col-start-2 md:col-end-5 md:rounded-ss-(--orz-radius-paper) md:shadow-seam xl:rounded-se-(--orz-radius-paper)">
@@ -103,7 +106,9 @@ function ReadingPage({
         </Pane>
       </main>
       {toc && (
-        <div className="col-start-5 row-start-1 hidden md:block">{toc}</div>
+        <div className="col-start-5 row-start-1 hidden md:block print:hidden">
+          {toc}
+        </div>
       )}
     </div>
   );

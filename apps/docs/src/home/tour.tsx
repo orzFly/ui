@@ -130,7 +130,8 @@ export function HomeTour({
 
   return (
     <TourContext.Provider value={tour}>
-      <div className="grid xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      {/* No grid on paper: Firefox breaks none across sheets, and left the first empty. */}
+      <div className="grid xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] print:block">
         <div
           ref={column}
           // The room under the last claim: as tall as the window, less the 18vh under the
@@ -149,7 +150,7 @@ export function HomeTour({
           <HomeWindowCard className="mx-5" />
           {children}
         </div>
-        <div className="max-xl:hidden">
+        <div className="max-xl:hidden print:hidden">
           {/* The window floats over the sheet, so its shade needs room on every side. */}
           <div className="sticky top-(--site-header) h-[calc(100dvh-var(--site-header))] py-5 pr-5">
             <HomeWindow

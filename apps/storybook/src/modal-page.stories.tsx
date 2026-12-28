@@ -73,7 +73,7 @@ const USAGE = `import {
 } from "@orz/ui/components/modal-page";
 
 <div className="flex min-h-dvh flex-col">
-  <Masthead asChild className="sticky top-0 z-40 h-14">
+  <Masthead asChild className="sticky top-0 z-40 h-14 print:static">
     <header>…</header>
   </Masthead>
   <ModalPage
@@ -136,7 +136,7 @@ const taskOf = (id: number) => TASKS.find((task) => task.id === id) ?? FIRST;
 /** The app's header, which stays in reach over an open page. */
 function header(ref?: RefObject<HTMLDivElement | null>): ReactNode {
   return (
-    <Masthead ref={ref} asChild className="sticky top-0 z-40 h-14">
+    <Masthead ref={ref} asChild className="sticky top-0 z-40 h-14 print:static">
       <header className="flex items-center gap-2 px-3 md:gap-6 md:px-5">
         <span className="font-semibold text-ui">Tasks</span>
         <TabNav aria-label="Views" className="hidden md:flex">

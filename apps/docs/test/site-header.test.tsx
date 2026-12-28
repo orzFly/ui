@@ -101,6 +101,21 @@ describe("the room the site keeps for a jump (UI-703, UI-719)", () => {
     expect(padding()).toBe(`${NO_TITLE}px`);
   });
 
+  // What sticks to the window is printed where the window was scrolled to, over the page (UI-714).
+  it("is in its place on paper, with the article and nothing beside it", async () => {
+    await hydrate(ROUTE, html);
+    const onPaper = (el: Element | null) =>
+      [...(el?.classList ?? [])].filter((name) => name.startsWith("print:"));
+    expect(onPaper(document.querySelector("header"))).toEqual(["print:static"]);
+    const page = document.querySelector("main")?.parentElement ?? null;
+    expect(onPaper(page)).toEqual(["print:block"]);
+    const beside = [...(page?.children ?? [])].filter(
+      (each) => each.localName !== "main",
+    );
+    expect(beside.length).toBeGreaterThan(0);
+    for (const each of beside) expect(onPaper(each)).toEqual(["print:hidden"]);
+  });
+
   it("gives way to a focus on its way into the header, which scrolls nothing", async () => {
     await hydrate(ROUTE, html);
     const link = document.querySelector<HTMLElement>("header a[href]");

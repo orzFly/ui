@@ -98,7 +98,7 @@ function Document({ file }: { file: File }) {
   const region = useSelectionRegion(file);
   return (
     <>
-      <Banner ref={bar} className="sticky top-0 z-30">
+      <Banner ref={bar} className="sticky top-0 z-30 print:static">
         {file.name}
       </Banner>
       <Pane asChild>
@@ -363,7 +363,7 @@ export const UnderStickyBar: Story = {
       <div className="pb-[100vh]">
         <Banner
           ref={bar}
-          className="sticky top-0 z-30 flex items-center px-3 py-2"
+          className="sticky top-0 z-30 print:static flex items-center px-3 py-2"
         >
           <span className="font-medium">retry.md</span>
         </Banner>

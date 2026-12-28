@@ -1,5 +1,5 @@
 /* A masthead keeps nothing with its look turned off: its place and its height are the caller's
-   (`sticky top-0 z-40 h-14`, or padding). */
+   (`sticky top-0 z-40 h-14 print:static`, or padding). */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";

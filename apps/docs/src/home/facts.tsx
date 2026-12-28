@@ -8,7 +8,7 @@ import { mdxComponents } from "../mdx.tsx";
  */
 export function HomeFacts({ children }: { children: ReactNode }) {
   return (
-    <div className="grid gap-x-16 gap-y-10 px-5 py-10 md:px-10 lg:grid-cols-2 xl:px-8">
+    <div className="grid gap-x-16 gap-y-10 px-5 py-10 md:px-10 lg:grid-cols-2 xl:px-8 print:flex print:flex-col">
       {children}
     </div>
   );
