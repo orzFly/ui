@@ -574,6 +574,23 @@ export async function shippedPseudos(
   return basePseudos(compiled.map(({ css }) => postcss.parse(css)));
 }
 
+/**
+ * The parts `looks` of the package in `dir`, from the repository's root, draw, compiling their
+ * files alone: a rule about a part is in its own look's file, so what these leave out of their own
+ * parts is what its contract.json marks `undrawn`.
+ */
+export async function shippedDrawn(
+  dir: string,
+  looks: readonly string[],
+): Promise<Set<string>> {
+  const compiled = await Promise.all(
+    looks.map((look) => compileCss(join(ROOT, dir, "src/css", `${look}.css`))),
+  );
+  return new Set(
+    compiled.flatMap(({ css }) => [...partsDrawn(postcss.parse(css))]),
+  );
+}
+
 /** Each `orz-` class a compiled file's selectors name that `contract` does not hold, once each. */
 export function strangeNames(
   compiled: Compiled,

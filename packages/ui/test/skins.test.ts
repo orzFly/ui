@@ -2,6 +2,8 @@ import postcss, { type AtRule, type Container, type Rule } from "postcss";
 import selectorParser from "postcss-selector-parser";
 import { describe, expect, it } from "vitest";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
+import { lookIn } from "../src/names/shape.ts";
+import { partsDrawn } from "../src/vite/selectors.ts";
 import { gateLook, holdsLooks, scopeSkin } from "../src/vite/skins.ts";
 import { matches } from "./cascade.ts";
 import { compiledLooks } from "./compile-looks.ts";
@@ -124,6 +126,27 @@ describe("a look turned off while a skin shows", () => {
       });
     },
   );
+
+  // `shippedDrawn` reads which parts a skin is to draw from the files of the looks it turns off
+  // alone: one that only another look's file had a rule for would be left bare with no word of it.
+  it("draws each part in its own look's file, whichever others have a rule for it", () => {
+    const own = new Map(
+      CONTRACTS.flatMap((contract) =>
+        Object.keys(contract.CONTRACT).map((part): [string, string] => [
+          part,
+          `${lookIn(contract, part)}.css`,
+        ]),
+      ),
+    );
+    const by = new Map<string, string[]>();
+    for (const [{ file }, css] of looks)
+      for (const part of partsDrawn(postcss.parse(css)))
+        by.set(part, [...(by.get(part) ?? []), file]);
+    expect(
+      [...by].filter(([part, files]) => !files.includes(own.get(part) ?? "")),
+    ).toEqual([]);
+    expect(by.size).toBeGreaterThan(400);
+  });
 
   // A root of its own answers to its own `data-skin` inside it, never on it: a look's rule for
   // the root itself would stay, or go, with the page's.
