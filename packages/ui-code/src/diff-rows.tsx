@@ -37,6 +37,11 @@ const END = {
   addition: partClass("code-block-diff-end", { kind: "addition" }),
   deletion: partClass("code-block-diff-end", { kind: "deletion" }),
 } as const;
+const END_GUTTER = {
+  context: partClass("code-block-diff-end-gutter", { kind: "context" }),
+  addition: partClass("code-block-diff-end-gutter", { kind: "addition" }),
+  deletion: partClass("code-block-diff-end-gutter", { kind: "deletion" }),
+} as const;
 
 export interface RowsLayout {
   overflow: "wrap" | "scroll";
@@ -116,9 +121,9 @@ function EndCells({
   return (
     <>
       <span
-        data-slot={slotOf("code-block-diff-number")}
+        data-slot={slotOf("code-block-diff-end-gutter")}
         aria-hidden
-        className={NUMBER[of ?? "context"]}
+        className={END_GUTTER[of ?? "context"]}
         style={numberStyle(layout, side)}
       />
       <span

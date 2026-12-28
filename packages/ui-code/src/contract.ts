@@ -35,6 +35,8 @@ export const CONTRACT = {
   "code-block-diff-number": { kind: KIND },
   "code-block-diff-line": { kind: KIND },
   "code-block-diff-end": { kind: KIND },
+  // Beside it, where the numbers are.
+  "code-block-diff-end-gutter": { kind: KIND },
   "code-block-diff-gap": {},
   "code-block-diff-gap-text": {},
 
@@ -100,6 +102,7 @@ export const LOOK_OF: {
   "code-block-diff-number": "code-block",
   "code-block-diff-line": "code-block",
   "code-block-diff-end": "code-block",
+  "code-block-diff-end-gutter": "code-block",
   "code-block-diff-gap": "code-block",
   "code-block-diff-gap-text": "code-block",
   "fence-tools": "fence-frame",

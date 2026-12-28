@@ -167,6 +167,28 @@ describe("what stands in for a patch until pierre draws it", () => {
     });
   });
 
+  // As pierre draws it: the ground goes on under a changed line, and its bar ends with the line.
+  it("draws no bar beside what is said under a changed line", () => {
+    draw();
+    const numbers = all("code-block-diff-number");
+    const gutters = all("code-block-diff-end").map(
+      (end) => end.previousElementSibling as Element,
+    );
+    const [ofContext, ofDeletion, ofAddition] = gutters;
+    const box = ["padding-left", "border-right-width", "box-sizing"];
+    for (const gutter of gutters) {
+      expect(partCascaded(gutter, "border-left-width")).toBeUndefined();
+      expect(partCascaded(gutter, "background-image")).toBeUndefined();
+      expect(looks(gutter, box)).toEqual(looks(numbers[0] as Element, box));
+      expect(gutter.getAttribute("aria-hidden")).toBe("true");
+    }
+    const ground = (el: Element | undefined) =>
+      partCascaded(el as Element, "background-color");
+    expect(ground(ofContext)).toBeUndefined();
+    expect(ground(ofDeletion)).toBe(ground(numbers[1]));
+    expect(ground(ofAddition)).toBe(ground(numbers[2]));
+  });
+
   it("takes back what a document gives a commit's message, a pre", () => {
     draw();
     expect(

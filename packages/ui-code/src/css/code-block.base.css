@@ -21,11 +21,12 @@
 
    So is a diff's stand-in, row for row: its numbers in a column of their own, 2ch before and 1ch
    after, then 2px of the ground, as pierre leaves them, and a changed line's bar taken out of the
-   room before the number. The bar's width is here and its colours the look's, so with that off it is
-   still drawn, in the colour of the page's borders. The lines left out are pierre's 32px, with 8px on
-   a side that has lines, and its header a line and 24px. Lines that do not wrap scroll sideways with
-   no bar, which would take room under the last. What a screen reader is told of a changed line is no
-   part of its look, so it is here. The rows are a patch's too (patch-stand-in.tsx).
+   room before the number. "No newline at end of file" under such a line has its ground and no bar.
+   The bar's width is here and its colours the look's, so with that off it is still drawn, in the
+   colour of the page's borders. The lines left out are pierre's 32px, with 8px on a side that has
+   lines, and its header a line and 24px. Lines that do not wrap scroll sideways with no bar, which
+   would take room under the last. What a screen reader is told of a changed line is no part of its
+   look, so it is here. The rows are a patch's too (patch-stand-in.tsx).
 
    pierre picks its light or dark colours by `color-scheme`, which its own sheet leaves to the
    system: the page's theme says it here, from outside its shadow root, where it wins over the
@@ -172,7 +173,8 @@
     scrollbar-width: none;
   }
 
-  .orz-code-block-diff-number {
+  .orz-code-block-diff-number,
+  .orz-code-block-diff-end-gutter {
     box-sizing: content-box;
     padding-inline: 2ch 1ch;
     border-right-width: 2px;

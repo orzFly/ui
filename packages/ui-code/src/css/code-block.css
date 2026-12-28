@@ -133,13 +133,8 @@
       );
     }
   }
-  .orz-code-block-diff-number--kind-addition {
-    border-left-color: var(--orz-diff-addition-ink);
-    color: color-mix(
-      in oklab,
-      var(--orz-foreground) 75%,
-      var(--orz-diff-addition)
-    );
+  .orz-code-block-diff-number--kind-addition,
+  .orz-code-block-diff-end-gutter--kind-addition {
     background-color: color-mix(
       in lab,
       var(--orz-background) 91%,
@@ -153,6 +148,14 @@
       );
     }
   }
+  .orz-code-block-diff-number--kind-addition {
+    border-left-color: var(--orz-diff-addition-ink);
+    color: color-mix(
+      in oklab,
+      var(--orz-foreground) 75%,
+      var(--orz-diff-addition)
+    );
+  }
   .orz-code-block-diff-line--kind-deletion,
   .orz-code-block-diff-end--kind-deletion {
     background-color: color-mix(
@@ -164,6 +167,21 @@
       background-color: color-mix(
         in lab,
         var(--orz-background) 80%,
+        oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h)
+      );
+    }
+  }
+  .orz-code-block-diff-number--kind-deletion,
+  .orz-code-block-diff-end-gutter--kind-deletion {
+    background-color: color-mix(
+      in lab,
+      var(--orz-background) 91%,
+      oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h)
+    );
+    @variant dark {
+      background-color: color-mix(
+        in lab,
+        var(--orz-background) 85%,
         oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h)
       );
     }
@@ -187,18 +205,6 @@
       var(--orz-foreground) 75%,
       var(--orz-diff-deletion)
     );
-    background-color: color-mix(
-      in lab,
-      var(--orz-background) 91%,
-      oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h)
-    );
-    @variant dark {
-      background-color: color-mix(
-        in lab,
-        var(--orz-background) 85%,
-        oklch(from var(--orz-diff-deletion) var(--orz-diff-line-l) c h)
-      );
-    }
   }
   .orz-code-block-diff-gap {
     @apply text-muted-foreground;
