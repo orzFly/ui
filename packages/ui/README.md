@@ -856,6 +856,26 @@ a row of badges before it growing) moves no row out from under the pointer; once
 gone, it slides over to the trigger. The hold is `usePointerHold` from
 `@orz/ui/hooks/use-pointer-hold`, for a part of an app's own that moves as it is used.
 
+## Jumps under pinned bars
+
+`useScrollInsets` from `@orz/ui/hooks/scroll-insets` is told which bars are pinned over the page, and
+every `scrollIntoView`, anchor and `revealBlock` then lands clear of them, and of an on-screen
+keyboard. Typing in a bar, or dragging over its words, does not scroll the page. It writes the page's
+`scroll-padding`, and measures the bars itself as they come, go and grow.
+
+```tsx
+import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";
+
+useScrollInsets({
+  top: [header, { ref: toolbar, gap: 20 }],
+  bottom: [composer],
+});
+```
+
+An entry is a bar's ref, or `{ ref, gap }` where the bar fades out the text beside it: `gap` is how
+far the fade runs past the bar, in pixels, below one at the top and above one at the bottom. Add no
+element of the fade's own. A `StickyTitle` is given by its ref alone.
+
 ## A picture the reader chose
 
 `usePictureUrl(file)` from `@orz/ui/hooks/use-picture-url` is the address to draw a chosen, dropped or

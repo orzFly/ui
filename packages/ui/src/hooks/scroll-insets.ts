@@ -366,17 +366,31 @@ export function useOwnHold(): (release: () => void) => void {
   }, []);
 }
 
+/** An overlay's ref, or its ref with a `gap` where the page beside it is not to be read either. */
+export type ScrollInsetOverlay =
+  | RefObject<HTMLElement | null>
+  | {
+      ref: RefObject<HTMLElement | null>;
+      /**
+       * How far past the overlay's inner edge a target is kept, in pixels: the length of a fade the
+       * app draws there, below an overlay at the top and above one at the bottom. It takes the place
+       * of the 8 pixels kept below any overlay at the top, where it is more. Of several overlays at
+       * one edge, the largest is kept, once, past them all.
+       */
+      gap: number;
+    };
+
 export type ScrollInsetSources = {
   /** Overlays pinned to the viewport's top edge, a fixed app header and a `StickyTitle` included. */
-  top?: ReadonlyArray<RefObject<HTMLElement | null>>;
+  top?: ReadonlyArray<ScrollInsetOverlay>;
   /** Those pinned to its bottom edge, which the toasts keep off as well. */
-  bottom?: ReadonlyArray<RefObject<HTMLElement | null>>;
+  bottom?: ReadonlyArray<ScrollInsetOverlay>;
 };
 
-type InsetEntry = {
-  top: ReadonlyArray<RefObject<HTMLElement | null>>;
-  bottom: ReadonlyArray<RefObject<HTMLElement | null>>;
-};
+type InsetEntry = Required<ScrollInsetSources>;
+
+const elementOf = (overlay: ScrollInsetOverlay) =>
+  ("ref" in overlay ? overlay.ref : overlay).current;
 
 /**
  * Every mounted `useScrollInsets`'s overlays, measured and written as one.
@@ -415,8 +429,10 @@ function install(): () => void {
   const holderOf = (node: Node | null) => {
     if (node === null) return null;
     for (const { top, bottom } of entries)
-      for (const { current } of [...top, ...bottom])
-        if (current?.contains(node)) return current;
+      for (const overlay of [...top, ...bottom]) {
+        const el = elementOf(overlay);
+        if (el?.contains(node)) return el;
+      }
     if (known?.node !== node) known = { node, pin: pinAround(node) };
     return known.pin !== null && isInSight(known.pin) ? known.pin.el : null;
   };
@@ -450,37 +466,46 @@ function install(): () => void {
       edge: "top" | "bottom",
       share: (el: HTMLElement) => number,
     ) => {
-      let total = 0;
+      let height = 0;
+      let gap = 0;
       for (const entry of entries) {
-        for (const ref of entry[edge]) {
-          const el = ref.current;
-          if (el === null || counted.has(el)) continue;
-          counted.add(el);
+        for (const overlay of entry[edge]) {
+          const el = elementOf(overlay);
+          if (el === null) continue;
           const part = coveringPart(el);
           watch(part);
           // The page a ModalPage holds still behind it is inert, and what
           // stands over that page covers nothing the window scrolls.
-          if (el.closest("[inert]") === null) total += share(part);
+          if (el.closest("[inert]") !== null) continue;
+          const own = share(part);
+          // One that is not drawn, or is all behind the keyboard, has no edge.
+          if (own > 0) {
+            if ("gap" in overlay) gap = Math.max(gap, overlay.gap);
+            if (edge === "top") gap = Math.max(gap, fadeBelow(part));
+          }
+          if (!counted.has(el)) height += own;
+          counted.add(el);
         }
       }
-      return total;
+      return { height, gap };
     };
-    let gap = BREATHING_ROOM;
-    const overlays = cover("top", (el) => {
-      gap = Math.max(gap, fadeBelow(el));
-      return el.getBoundingClientRect().height;
-    });
+    const overTop = cover("top", (el) => el.getBoundingClientRect().height);
     // A keyboard covers the layout viewport's bottom and can pan its top
     // out of view; sticky edges follow it, and so must the padding, or a
     // reveal would centre its target behind the keyboard. A header
     // useAutoHideHeader has slid partly away covers that much less.
     const edges = visualViewportInsets();
-    let topInset = gap + edges.top + Math.max(0, overlays - headerHidden());
+    let topInset =
+      Math.max(BREATHING_ROOM, overTop.gap) +
+      edges.top +
+      Math.max(0, overTop.height - headerHidden());
     const floor = edges.bottom;
     const pinned = new Set<HTMLElement>();
     for (const { bottom } of entries)
-      for (const { current } of bottom)
-        if (current !== null) pinned.add(current);
+      for (const overlay of bottom) {
+        const el = elementOf(overlay);
+        if (el !== null) pinned.add(el);
+      }
     for (const [el, letGo] of clear)
       if (!pinned.has(el)) {
         clear.delete(el);
@@ -490,11 +515,11 @@ function install(): () => void {
     // A bottom overlay stands on that floor, as a composer riding the
     // keyboard does. One pinned lower, behind a keyboard it does not ride,
     // is partly covered already: only what shows above the floor adds.
-    const under = cover("bottom", (el) => {
+    const overFoot = cover("bottom", (el) => {
       const below = Math.max(0, floor - (pinnedBottom(el) ?? floor));
       return Math.max(0, el.getBoundingClientRect().height - below);
     });
-    let bottomInset = floor + under;
+    let bottomInset = floor + overFoot.height + overFoot.gap;
     for (const el of held) {
       const room = roomBeside(el);
       topInset = Math.min(topInset, room.top);
@@ -719,6 +744,7 @@ function register(entry: InsetEntry): () => void {
  * No overlay is added implicitly: a fixed header is one more ref in `top`, and
  * a `StickyTitle` another. Its bar counts before it shows as well, as the jump
  * is what shows it, and so does the stretch below it where the text fades out.
+ * An app's own bar with such a stretch says how long it is, `{ ref, gap: 20 }`.
  * What an on-screen keyboard covers is counted on its own, from the visual
  * viewport: it is the floor a bottom overlay stands on. One pinned below that
  * floor by its own `bottom`, behind a keyboard it does not ride, adds only

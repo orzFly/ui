@@ -305,6 +305,92 @@ describe("useScrollInsets (T-299)", () => {
     });
   });
 
+  describe("a gap past an overlay (UI-715)", () => {
+    /** A header, a bar with `gaps[0]` past it, and a composer with `gaps[1]`, each `h` tall. */
+    function Gapped({
+      gaps,
+      h = "40",
+    }: {
+      gaps: [number, number];
+      h?: string;
+    }) {
+      const header = useRef<HTMLElement>(null);
+      const bar = useRef<HTMLDivElement>(null);
+      const composer = useRef<HTMLDivElement>(null);
+      useScrollInsets({
+        top: [header, { ref: bar, gap: gaps[0] }],
+        bottom: [{ ref: composer, gap: gaps[1] }],
+      });
+      return createElement(
+        "div",
+        null,
+        createElement("header", { ref: header, "data-h": "57" }),
+        createElement(
+          "div",
+          { ref: bar, "data-h": h, "data-y": "57" },
+          "words of the bar",
+        ),
+        createElement(
+          "div",
+          { ref: composer, "data-h": h === "0" ? "0" : "93", "data-foot": "0" },
+          createElement("textarea", { "aria-label": "draft" }),
+        ),
+      );
+    }
+
+    beforeEach(stubHeights);
+
+    it("keeps a target past both edges, in place of the 8px at the top", () => {
+      const view = render(createElement(Gapped, { gaps: [20, 24] }));
+      expect(insets()).toEqual({ top: "117px", bottom: "117px" });
+      view.rerender(createElement(Gapped, { gaps: [32, 0] }));
+      expect(insets()).toEqual({ top: "129px", bottom: "93px" });
+      // Never nearer than any overlay's.
+      view.rerender(createElement(Gapped, { gaps: [4, 0] }));
+      expect(insets().top).toBe("105px");
+    });
+
+    it("is none where the overlay is not drawn", () => {
+      render(createElement(Gapped, { gaps: [20, 24], h: "0" }));
+      expect(insets()).toEqual({ top: "65px", bottom: "0px" });
+    });
+
+    it("gives way with the rest to a caret or a press in the overlay", () => {
+      const view = render(createElement(Gapped, { gaps: [20, 24] }));
+      const words = view.getByText("words of the bar");
+      fireEvent.pointerDown(words, { pointerType: "mouse" });
+      // Short of the bar, which stands at 57, by the breathing room.
+      expect(insets().top).toBe("49px");
+      fireEvent.pointerUp(words, { pointerType: "mouse" });
+      expect(insets().top).toBe("117px");
+      view.getByLabelText("draft").focus();
+      expect(insets().bottom).toBe("0px");
+    });
+
+    it("is kept once, the largest of them, whoever declares the overlay", () => {
+      const shared = { current: null as HTMLElement | null };
+      function Shell({ gap }: { gap?: number }) {
+        useScrollInsets({
+          top: [gap === undefined ? shared : { ref: shared, gap }],
+        });
+        return null;
+      }
+      shared.current = document.createElement("header");
+      shared.current.dataset.h = "57";
+      document.body.append(shared.current);
+      render(
+        createElement(
+          "div",
+          null,
+          createElement(Shell),
+          createElement(Shell, { gap: 20 }),
+          createElement(Shell, { gap: 12 }),
+        ),
+      );
+      expect(insets().top).toBe("77px");
+    });
+  });
+
   it("counts a ref pointing at nothing as no overlay", () => {
     stubHeights();
     // A read-only view renders no composer at all, and a fallback height would

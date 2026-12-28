@@ -37,6 +37,14 @@ function Page() {
   );
 }`;
 
+const WITH_A_GAP = `const toolbar = useRef<HTMLDivElement>(null);
+useScrollInsets({ top: [{ ref: toolbar, gap: 24 }] });
+
+<div ref={toolbar} className="sticky top-0 bg-background">
+  …
+  <div aria-hidden className="pointer-events-none absolute inset-x-0 top-full h-6 bg-linear-to-b from-background to-transparent" />
+</div>`;
+
 const HELD = `import { holdRevealed, landAtBottom, revealBlock, useOwnHold } from "@orz/ui/hooks/scroll-insets";
 
 function Page() {
@@ -164,6 +172,47 @@ export const Usage: Story = {
             />
           </Window>
         )}
+      </>
+    );
+  },
+};
+
+/**
+ * A toolbar in the page's own colour, the text fading out into it over 24 pixels below its foot. Its
+ * `gap` says so, and a section jumped to lands below the fade, where it is read whole.
+ */
+export const WithAGap: Story = {
+  parameters: { docs: { source: { code: WITH_A_GAP, language: "tsx" } } },
+  render: function Render() {
+    const toolbar = useRef<HTMLDivElement>(null);
+    useScrollInsets({ top: [{ ref: toolbar, gap: 24 }] });
+    return (
+      <>
+        <div
+          ref={toolbar}
+          className="sticky top-0 z-10 flex gap-2 bg-background px-4 py-2"
+        >
+          {[3, 12, 25].map((n) => (
+            <Button key={n} variant="outline" size="sm" asChild>
+              <a href={`#gap-${n}`}>Section {n}</a>
+            </Button>
+          ))}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-full h-6 bg-linear-to-b from-background to-transparent"
+          />
+        </div>
+        <main className="px-4 pb-[100vh]">
+          {SECTIONS.map((n) => (
+            <section key={n} id={`gap-${n}`} className="pb-4">
+              <h2 className="font-semibold text-heading-3">Section {n}</h2>
+              <p>
+                What a jump lands on is read whole, its heading the first thing
+                under the toolbar.
+              </p>
+            </section>
+          ))}
+        </main>
       </>
     );
   },
