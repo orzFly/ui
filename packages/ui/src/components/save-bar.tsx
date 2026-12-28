@@ -1,10 +1,11 @@
 import "#base/save-bar.css";
 import "#look/save-bar.css";
 import { clsx } from "clsx";
-import type * as React from "react";
-
+import * as React from "react";
+import { useKeepClear } from "../lib/toast-clearance.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
+import { useComposedRef } from "./overflow/util.ts";
 
 /**
  * The foot of a form that is saved by hand: what is unsaved, then Discard and Save. Save is the
@@ -17,8 +18,8 @@ import { Button } from "./button.tsx";
  * finger it stays under the last field, where the on-screen keyboard does not cover it. Laid out
  * in a column that fills the box (`flex min-h-full flex-col`), it sits at the box's foot while the
  * form is shorter. `sticky={false}` is the row of buttons at the end of a short form, with no
- * ground. Its buttons are two Tab stops, as a dialog's footer's are, and wrap when the row is too
- * narrow for them.
+ * ground. The toasts keep off a sticky one. Its buttons are two Tab stops, as a dialog's footer's
+ * are, and wrap when the row is too narrow for them.
  */
 function SaveBar({
   dirty,
@@ -28,6 +29,7 @@ function SaveBar({
   saveLabel = "Save",
   discardLabel = "Discard",
   dirtyLabel = "Unsaved changes",
+  ref,
   className,
   ...props
 }: Omit<React.ComponentProps<"div">, "children"> & {
@@ -40,8 +42,11 @@ function SaveBar({
   discardLabel?: React.ReactNode;
   dirtyLabel?: React.ReactNode;
 }) {
+  const [bar, setBar] = React.useState<HTMLDivElement | null>(null);
+  useKeepClear(sticky ? bar : null);
   return (
     <div
+      ref={useComposedRef(ref, setBar)}
       data-slot={slotOf("save-bar")}
       data-sticky={sticky || undefined}
       className={clsx(partClass("save-bar"), className)}

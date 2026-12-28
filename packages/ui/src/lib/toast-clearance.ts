@@ -1,35 +1,55 @@
 import { useLayoutEffect } from "react";
+import { visualViewportInsets } from "../hooks/viewport-chrome.ts";
+import { sel } from "../names/index.ts";
 import { windowOf } from "./other-window.ts";
 
 /**
- * Keeps the toasts off what is pressed at the foot of an open overlay (UI-632).
+ * Keeps the toasts off what is pressed at the foot of the window: of an open overlay (UI-632), and of
+ * the page (UI-692).
  *
  * The Toaster stands over every overlay, at the foot of the window, where a phone's menu has its last
- * rows and a dialog or a sheet its buttons: a toast lay on them until it left. Now the toasts move up
- * and stand over it: over a menu, a list or a popover whole, and a sheet from the bottom edge, and over
- * the row of buttons of a dialog or a side sheet, on the body, which scrolls. They go back down as it
- * closes. The overlay itself never moves: a row that did would slip from under the finger.
+ * rows and a dialog or a sheet its buttons, and a page the box a comment is written in: a toast lay on
+ * them until it left. Now the toasts move up and stand over it: over a menu, a list or a popover whole,
+ * and a sheet from the bottom edge, over the row of buttons of a dialog or a side sheet, on the body,
+ * which scrolls, and over a bar the page has there. They go back down as it closes. The overlay itself
+ * never moves: a row that did would slip from under the finger.
+ *
+ * A page's bar is known by itself where `useScrollInsets` is told of it, and a `SaveBar`'s is.
  *
  * Kept here rather than in the Toaster's own module, as toast-region.ts is, so no overlay brings sonner
  * into a bundle.
  */
-const kept = new Set<HTMLElement>();
+/** Each with how many keep it: a bar may be told of twice. */
+const kept = new Map<HTMLElement, number>();
 const watchers = new Set<() => void>();
 const changed = () => {
   for (const watcher of watchers) watcher();
 };
 
-/** For what is not to be covered, while it is there: an overlay's surface, or its row of buttons. */
-export function useKeepClear(element: HTMLElement | null): void {
-  useLayoutEffect(() => {
-    if (element === null) return;
-    kept.add(element);
+/** Keeps the toasts off `element` until the returned function is called. */
+export function keepClear(element: HTMLElement): () => void {
+  kept.set(element, (kept.get(element) ?? 0) + 1);
+  changed();
+  return () => {
+    const more = (kept.get(element) ?? 1) - 1;
+    if (more > 0) kept.set(element, more);
+    else kept.delete(element);
     changed();
-    return () => {
-      kept.delete(element);
-      changed();
-    };
-  }, [element]);
+  };
+}
+
+/**
+ * Keeps the toasts off `element` while it is there: an overlay's surface or its row of buttons, or a bar
+ * a page holds to its foot, whose buttons a toast in the corner would lie on. For a bar that
+ * `useScrollInsets` is not told of, as one in a box that scrolls by itself: the toasts keep off those it
+ * is told of already. Null while there is none, so an element's state can be handed on as it is
+ * (`const [bar, setBar] = useState<HTMLElement | null>(null)`, `ref={setBar}`).
+ */
+export function useKeepClear(element: HTMLElement | null): void {
+  useLayoutEffect(
+    () => (element === null ? undefined : keepClear(element)),
+    [element],
+  );
 }
 
 /** Between the toasts and what they stand over. */
@@ -62,6 +82,9 @@ function heightOf(list: HTMLElement, toasts: HTMLElement[]): number {
     : front.offsetHeight + STACK_GAP * (toasts.length - 1);
 }
 
+/** What a dialog or a side sheet lays over the page, and over what was opened before it. */
+const SCRIM = `:is(${sel("orz-dialog-overlay")}, ${sel("orz-sheet-overlay")})[data-state="open"]`;
+
 /** How far up a list has to stand to be off all that is kept clear, and what that was read from. */
 function liftOf(list: HTMLElement): number {
   const toasts = [
@@ -77,27 +100,48 @@ function liftOf(list: HTMLElement): number {
   const height = heightOf(list, toasts);
   const left = box.left + front.offsetLeft;
   const right = left + front.offsetWidth;
-  const off = [...kept].flatMap((element) => {
-    // One on its way out is let go of already.
+  const scrims = [...list.ownerDocument.querySelectorAll(SCRIM)];
+  /** What can be pressed, and what a scrim lies over, which comes after it on the page. */
+  const inReach: DOMRect[] = [];
+  const behind: DOMRect[] = [];
+  for (const element of kept.keys()) {
+    // One on its way out is let go of already, and so is a page with another open over it.
     if (
       element.ownerDocument !== list.ownerDocument ||
-      element.closest('[data-state="closed"]') !== null
+      element.closest('[data-state="closed"], [inert]') !== null
     )
-      return [];
+      continue;
     const rect = element.getBoundingClientRect();
-    return rect.height > 0 && rect.left < right && rect.right > left
-      ? rect
-      : [];
-  });
-  let bottom = foot;
-  // Over one, it may stand on another: a menu open over the buttons of its dialog.
-  for (let i = 0; i < off.length; i++) {
-    const met = off.filter(
-      (rect) => rect.top < bottom && rect.bottom > bottom - height,
+    if (rect.height === 0 || rect.left >= right || rect.right <= left) continue;
+    const isBehind = scrims.some(
+      (scrim) =>
+        scrim.compareDocumentPosition(element) &
+        Node.DOCUMENT_POSITION_PRECEDING,
     );
-    if (met.length === 0) break;
-    bottom = Math.min(...met.map(({ top }) => top)) - GAP;
+    (isBehind ? behind : inReach).push(rect);
   }
+  // Over the on-screen keyboard, which covers the window's foot and leaves its size alone.
+  const view = windowOf(list);
+  const shown = view.innerHeight - visualViewportInsets(view).bottom;
+  const start = shown < view.innerHeight ? Math.min(foot, shown - GAP) : foot;
+  /** From `start` up, past each of `off` in the way. */
+  const climb = (off: DOMRect[]) => {
+    let bottom = start;
+    // Over one, it may stand on another: a menu open over the buttons of its dialog.
+    for (let i = 0; i < off.length; i++) {
+      const met = off.filter(
+        (rect) => rect.top < bottom && rect.bottom > bottom - height,
+      );
+      if (met.length === 0) break;
+      bottom = Math.min(...met.map(({ top }) => top)) - GAP;
+    }
+    return bottom;
+  };
+  // A bar behind a dialog cannot be pressed, and they keep off it only so as not to move as the dialog
+  // opens and closes: not where that has them on something in front.
+  const over = climb(behind);
+  const bottom =
+    climb([...inReach, ...behind]) === over ? over : climb(inReach);
   // As high as they go: over one as tall as the window there is no room.
   return Math.round(foot - Math.max(bottom, Math.min(foot, height)));
 }
@@ -128,13 +172,16 @@ function place(list: HTMLElement): number {
 /**
  * For the `Toaster`: keeps the toasts in its region off what is to stay clear, until the returned
  * function is called. What it stands over is placed a moment after it opens, slides in, is moved by a
- * scroll or a keyboard, so it is looked at each frame until it is at rest.
+ * scroll or a keyboard, so it is looked at each frame until it is at rest. With no toast on the page
+ * nothing is listened to: a page's bar is there all the time, and scrolls by for as long.
  */
 export function keepToastsClear(region: HTMLElement): () => void {
   const view = windowOf(region);
   let frame = 0;
   let still = 0;
   let last = "";
+  /** While there are toasts. */
+  let listening: AbortController | null = null;
   const look = () => {
     view.cancelAnimationFrame(frame);
     frame = 0;
@@ -143,7 +190,11 @@ export function keepToastsClear(region: HTMLElement): () => void {
         '[data-sonner-toaster][data-y-position="bottom"]',
       ),
     ];
-    if (lists.length === 0) return;
+    if (lists.length === 0) {
+      stop();
+      return;
+    }
+    if (listening === null) listen();
     const now = lists.map(place).join();
     still = now === last ? still + 1 : 0;
     last = now;
@@ -154,39 +205,50 @@ export function keepToastsClear(region: HTMLElement): () => void {
     still = 0;
     if (frame === 0) frame = view.requestAnimationFrame(look);
   };
+  // Without one, in an old engine or a test's DOM, a menu that changes its size is not followed.
+  const sizes = view.ResizeObserver ? new view.ResizeObserver(wake) : null;
+  const follow = () => {
+    sizes?.disconnect();
+    for (const element of kept.keys())
+      if (element.ownerDocument === region.ownerDocument)
+        sizes?.observe(element);
+  };
+  const watch = () => {
+    follow();
+    wake();
+  };
+  function listen() {
+    listening = new AbortController();
+    const { signal } = listening;
+    watchers.add(watch);
+    follow();
+    view.addEventListener("resize", wake, { signal });
+    view.addEventListener("scroll", wake, {
+      signal,
+      capture: true,
+      passive: true,
+    });
+    for (const type of ["resize", "scroll"])
+      view.visualViewport?.addEventListener(type, wake, { signal });
+    region.addEventListener("mouseleave", wake, { signal });
+    region.addEventListener("focusout", wake, { signal });
+  }
+  function stop() {
+    listening?.abort();
+    listening = null;
+    watchers.delete(watch);
+    sizes?.disconnect();
+  }
   // Before the frame that first draws a new toast.
   const toasts = new view.MutationObserver(() => {
     still = 0;
     look();
   });
   toasts.observe(region, { childList: true, subtree: true });
-  // Without one, in an old engine or a test's DOM, a menu that changes its size is not followed.
-  const sizes = view.ResizeObserver ? new view.ResizeObserver(wake) : null;
-  const watch = () => {
-    sizes?.disconnect();
-    for (const element of kept)
-      if (element.ownerDocument === region.ownerDocument)
-        sizes?.observe(element);
-    wake();
-  };
-  watchers.add(watch);
-  watch();
-  const over = new AbortController();
-  const { signal } = over;
-  view.addEventListener("resize", wake, { signal });
-  view.addEventListener("scroll", wake, {
-    signal,
-    capture: true,
-    passive: true,
-  });
-  view.visualViewport?.addEventListener("resize", wake, { signal });
-  region.addEventListener("mouseleave", wake, { signal });
-  region.addEventListener("focusout", wake, { signal });
+  look();
   return () => {
-    over.abort();
-    watchers.delete(watch);
+    stop();
     toasts.disconnect();
-    sizes?.disconnect();
     view.cancelAnimationFrame(frame);
   };
 }

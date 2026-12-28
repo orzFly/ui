@@ -135,6 +135,22 @@ only pull them away. Its failure still toasts, since the button cannot say why i
   edge is open where the toasts stand, they move up over it, and over the buttons of a dialog or a
   side sheet, and go back down as it closes. So put a dialog's buttons in its `DialogFooter` and a
   sheet's in its `SheetFooter`: one at the end of the body is not known to them.
+- A bar of your own at the foot of the page, such as the box a comment is written in, has its buttons
+  just where the toasts stand, so tell them of it. `useScrollInsets({ bottom: [bar] })` does, which a
+  page with such a bar has already for its scrolling
+  ([Touch & mobile](/guidelines/platforms/touch-and-mobile/#the-on-screen-keyboard)), and a `SaveBar`
+  does by itself. For one in a box that scrolls by itself, hand the element to `useKeepClear`:
+
+  ```tsx
+  import { useKeepClear } from "@orz/ui/lib/toast-clearance";
+
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  useKeepClear(bar);
+  <form ref={setBar} className="sticky bottom-0">…</form>
+  ```
+
+  They follow the bar as it grows, and lie where they did before once it is gone or the page is
+  scrolled past it.
 - A toast's action is reachable from the keyboard. Alt+T moves the focus to the toasts, from
   inside an open Dialog, Sheet, Popover or menu as well, and Tab past them, Escape or the action
   itself takes it back where it was. Still, anything that matters is also reachable where it
@@ -144,5 +160,7 @@ only pull them away. Its failure still toasts, since the button cannot say why i
 
 - A toast covers part of a small screen. Keep it to one line, and swipe it away to dismiss. A menu
   opened under one keeps every row in reach: the toast stands over the menu's sheet until it closes.
+- It comes up with the on-screen keyboard, which would hide it, and stands over a bar that rides the
+  keyboard too.
 - An inline error must stay visible above the on-screen keyboard: put it directly under the field,
   not at the top of the form.

@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
+import { keepClear } from "../lib/toast-clearance.ts";
 import {
   headerHidden,
   VIEWPORT_CHROME_EVENT,
@@ -254,6 +255,7 @@ export function useOwnHold(): (release: () => void) => void {
 export type ScrollInsetSources = {
   /** Overlays pinned to the viewport's top edge, a fixed app header included. */
   top?: ReadonlyArray<RefObject<HTMLElement | null>>;
+  /** Those pinned to its bottom edge, which the toasts keep off as well. */
   bottom?: ReadonlyArray<RefObject<HTMLElement | null>>;
 };
 
@@ -279,6 +281,8 @@ function install(): () => void {
   let observer: ResizeObserver | null = null;
   let pressed: Node | null = null;
   let last = "";
+  /** The bottom overlays the toasts are kept off, each with what lets go of it. */
+  const clear = new Map<HTMLElement, () => void>();
 
   const watch = (el: Element) => {
     if (observed.has(el)) return;
@@ -329,6 +333,16 @@ function install(): () => void {
     const topInset =
       BREATHING_ROOM + edges.top + Math.max(0, overlays - headerHidden());
     const floor = edges.bottom;
+    const pinned = new Set<HTMLElement>();
+    for (const { bottom } of entries)
+      for (const { current } of bottom)
+        if (current !== null) pinned.add(current);
+    for (const [el, letGo] of clear)
+      if (!pinned.has(el)) {
+        clear.delete(el);
+        letGo();
+      }
+    for (const el of pinned) if (!clear.has(el)) clear.set(el, keepClear(el));
     // A bottom overlay stands on that floor, as a composer riding the
     // keyboard does. One pinned lower, behind a keyboard it does not ride,
     // is partly covered already: only what shows above the floor adds.
@@ -395,6 +409,8 @@ function install(): () => void {
     window.removeEventListener("pointercancel", release, true);
     window.removeEventListener("blur", release);
     observer?.disconnect();
+    for (const letGo of clear.values()) letGo();
+    clear.clear();
     remeasure = () => {};
     root.style.removeProperty("scroll-padding-top");
     root.style.removeProperty("scroll-padding-bottom");
@@ -434,8 +450,8 @@ function register(entry: InsetEntry): () => void {
  * What an on-screen keyboard covers is counted on its own, from the visual
  * viewport: it is the floor a bottom overlay stands on. One pinned below that
  * floor by its own `bottom`, behind a keyboard it does not ride, adds only
- * what shows above it. The landing flash is `.anchor-flash` from
- * `@orz/ui/tailwind.css` (or `page.css`).
+ * what shows above it. The toasts keep off the bottom ones too. The landing
+ * flash is `.anchor-flash` from `@orz/ui/tailwind.css` (or `page.css`).
  *
  * Any number may be mounted at once, each page declaring its own: the padding
  * sums what all of them declare, an element declared twice counted once, and

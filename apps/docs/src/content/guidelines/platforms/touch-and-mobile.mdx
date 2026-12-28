@@ -283,7 +283,8 @@ A keyboard opening shrinks only the visual viewport: the page keeps its height, 
   edge without working out the rest of the page's style again.
 - **`useScrollInsets({ top, bottom })`** declares the page's sticky header and composer, so every
   `scrollIntoView`, and the anchor and step landings of `revealBlock`, stop clear of them and of
-  the keyboard.
+  the keyboard. The [toasts](/guidelines/patterns/feedback/#desktop--pointer) keep off the bottom
+  ones as well.
 
 ```tsx
 import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
-import type { ReactElement } from "react";
+import { type ReactElement, useRef, useState } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -19,6 +19,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "../src/components/popover.tsx";
+import { SaveBar } from "../src/components/save-bar.tsx";
 import {
   Select,
   SelectContent,
@@ -33,6 +34,8 @@ import {
   SheetTitle,
 } from "../src/components/sheet.tsx";
 import { Toaster } from "../src/components/sonner.tsx";
+import { useScrollInsets } from "../src/hooks/scroll-insets.ts";
+import { useKeepClear } from "../src/lib/toast-clearance.ts";
 import { dismissToasts } from "./toasts.ts";
 
 // happy-dom lays nothing out: a phone's window, 390 by 844, with the toasts' list at its foot, 16px in,
@@ -325,5 +328,172 @@ describe("the toasts over an open overlay (UI-632)", () => {
     await say();
     await stands(FOOT - 614 + GAP);
     expect(list().style.transition).toBe("none");
+  });
+});
+
+/** Told of by `useScrollInsets`, which a page with a bar has for its scrolling. */
+function Told({ there = true }: { there?: boolean }) {
+  const bar = useRef<HTMLDivElement>(null);
+  useScrollInsets({ bottom: [bar] });
+  return there ? <div ref={bar} data-slot="page-bar" /> : null;
+}
+/** Told of by `useKeepClear`, as one in a box that scrolls by itself. */
+function Kept({ there = true }: { there?: boolean }) {
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  useKeepClear(bar);
+  return there ? <div ref={setBar} data-slot="page-bar" /> : null;
+}
+
+describe("the toasts over a bar at the page's foot (UI-692)", () => {
+  const BAR = "page-bar";
+  const [, , , DIALOG] = CASES as [Case, Case, Case, Case];
+
+  it.each([
+    ["useScrollInsets", Told],
+    ["useKeepClear", Kept],
+  ])("stand clear of one %s is told of, while it is there", async (_, Bar) => {
+    places[BAR] = [0, 790, 390, 844];
+    const { rerender, unmount } = render(page(<Bar />));
+    await say();
+    await stands(FOOT - 790 + GAP);
+    // Growing, as a draft in it does.
+    places[BAR] = [0, 600, 390, 844];
+    fireEvent(window, new Event("resize"));
+    await stands(FOOT - 600 + GAP);
+    // At the page's end, over what comes after it.
+    places[BAR] = [0, 500, 390, 554];
+    fireEvent.scroll(window);
+    await stands(0);
+
+    places[BAR] = [0, 790, 390, 844];
+    rerender(page(<Bar there={false} />));
+    await rest();
+    expect(lift()).toBe(0);
+    rerender(page(<Bar />));
+    await stands(FOOT - 790 + GAP);
+    unmount();
+  });
+
+  it("stand clear of a SaveBar held there, and of no other", async () => {
+    places["save-bar"] = [0, 790, 390, 844];
+    const { rerender } = render(page(<SaveBar dirty onDiscard={() => {}} />));
+    await say();
+    await stands(FOOT - 790 + GAP);
+    rerender(page(<SaveBar sticky={false} dirty onDiscard={() => {}} />));
+    await stands(0);
+  });
+
+  it("keep off one that is told of twice until both have let go", async () => {
+    function Twice({ too }: { too: boolean }) {
+      const ref = useRef<HTMLDivElement>(null);
+      const [bar, setBar] = useState<HTMLElement | null>(null);
+      useScrollInsets({ bottom: [ref] });
+      useKeepClear(too ? bar : null);
+      return (
+        <div
+          ref={(el) => {
+            ref.current = el;
+            setBar(el);
+          }}
+          data-slot="page-bar"
+        />
+      );
+    }
+    places[BAR] = [0, 790, 390, 844];
+    const { rerender } = render(page(<Twice too />));
+    await say();
+    await stands(FOOT - 790 + GAP);
+    rerender(page(<Twice too={false} />));
+    await rest();
+    expect(lift()).toBe(FOOT - 790 + GAP);
+  });
+
+  it("stay as a dialog opens over it, unless that has them on the dialog's buttons", async () => {
+    places[BAR] = [0, 790, 390, 844];
+    places[DIALOG.slot] = [16, 480, 374, 530];
+    const drawn = (open: boolean) =>
+      page(
+        <>
+          <Told />
+          {DIALOG.draw(open)}
+        </>,
+      );
+    const { rerender } = render(drawn(false));
+    await say();
+    await stands(FOOT - 790 + GAP);
+    rerender(drawn(true));
+    await rest();
+    expect(lift()).toBe(FOOT - 790 + GAP);
+
+    // A tall one, over which they would come to lie on the dialog's foot.
+    places[BAR] = [0, 524, 390, 844];
+    fireEvent(window, new Event("resize"));
+    await stands(0);
+    rerender(drawn(false));
+    await stands(FOOT - 524 + GAP);
+  });
+
+  it("leave the bar of a page that another is open over", async () => {
+    places[BAR] = [0, 790, 390, 844];
+    render(
+      page(
+        <div inert>
+          <Told />
+        </div>,
+      ),
+    );
+    await say();
+    await rest();
+    expect(lift()).toBe(0);
+  });
+
+  it("come up with the on-screen keyboard, over a bar that rides it too", async () => {
+    let keyboard = 0;
+    const view = Object.assign(new EventTarget(), {
+      scale: 1,
+      offsetTop: 0,
+      width: 390,
+    });
+    Object.defineProperty(view, "height", {
+      get: () => window.innerHeight - keyboard,
+    });
+    vi.stubGlobal("visualViewport", view);
+    vi.stubGlobal("innerHeight", 844);
+    const { rerender } = render(page(<Told there={false} />));
+    await say();
+    await rest();
+    expect(lift()).toBe(0);
+    keyboard = 330;
+    act(() => void view.dispatchEvent(new Event("resize")));
+    await stands(FOOT - (844 - 330) + GAP);
+
+    places[BAR] = [0, 460, 390, 514];
+    rerender(page(<Told />));
+    await stands(FOOT - 460 + GAP);
+    vi.unstubAllGlobals();
+  });
+
+  it("ask for nothing while there are none, however the page scrolls", async () => {
+    places[BAR] = [0, 790, 390, 844];
+    render(page(<Told />));
+    await rest();
+    const asked = vi.spyOn(window, "requestAnimationFrame");
+    const scroll = async () => {
+      asked.mockClear();
+      fireEvent.scroll(window);
+      await rest();
+      return asked.mock.calls.length;
+    };
+    expect(await scroll()).toBe(0);
+    await say();
+    await stands(FOOT - 790 + GAP);
+    await rest();
+    expect(await scroll()).toBeGreaterThan(0);
+    await dismissToasts();
+    await waitFor(() =>
+      expect(document.querySelector("[data-sonner-toaster]")).toBeNull(),
+    );
+    await rest();
+    expect(await scroll()).toBe(0);
   });
 });

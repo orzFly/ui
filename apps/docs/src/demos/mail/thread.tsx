@@ -27,6 +27,7 @@ import {
   TooltipTrigger,
 } from "@orz/ui/components/tooltip";
 import { isPlainClick } from "@orz/ui/lib/link";
+import { useKeepClear } from "@orz/ui/lib/toast-clearance";
 import {
   MarkdownEditor,
   type MarkdownEditorHandle,
@@ -109,6 +110,9 @@ function Composer({
 }) {
   const editor = useRef<MarkdownEditorHandle>(null);
   useImperativeHandle(ref, () => ({ focus: () => editor.current?.focus() }));
+  // The thread scrolls in a box of its own, so no `useScrollInsets` tells the toasts of it.
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  useKeepClear(box);
   // Send is never greyed out unexplained: with nothing written it lands on the box, whose
   // placeholder says what goes there.
   const send = (value: string) => {
@@ -131,7 +135,10 @@ function Composer({
       className="sticky z-10 mt-auto bg-linear-to-t from-[calc(100%-0.875rem)] from-background to-transparent pt-4 pb-3 md:mt-0 md:pb-5 md:pl-10"
       style={{ bottom: "var(--orz-vv-bottom, 0px)" }}
     >
-      <div className="flex items-end gap-2 rounded-[calc(var(--orz-radius-control)+0.375rem)] bg-groove p-1.5 shadow-groove has-[[contenteditable]:focus]:focus-ring forced-colors:border">
+      <div
+        ref={setBox}
+        className="flex items-end gap-2 rounded-[calc(var(--orz-radius-control)+0.375rem)] bg-groove p-1.5 shadow-groove has-[[contenteditable]:focus]:focus-ring forced-colors:border"
+      >
         <MarkdownEditor
           ref={editor}
           ariaLabel="Reply"

@@ -16,9 +16,11 @@ import {
   SheetTrigger,
 } from "@orz/ui/components/sheet";
 import { Toaster } from "@orz/ui/components/sonner";
+import { Textarea } from "@orz/ui/components/textarea";
 import { copyToClipboard, offerCopy } from "@orz/ui/lib/clipboard";
+import { useKeepClear } from "@orz/ui/lib/toast-clearance";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 const USAGE = `import { Toaster } from "@orz/ui/components/sonner";
@@ -170,6 +172,37 @@ export const OverAnOverlay: Story = {
       </Sheet>
     </div>
   ),
+};
+
+/**
+ * Toasts stand clear of a bar the page holds to its foot, given to `useKeepClear`; one that
+ * `useScrollInsets` is told of, or a `SaveBar`, needs nothing more. Post a comment, and write a longer
+ * one: the toast stands over the box as it grows.
+ */
+export const OverAPagesBar: Story = {
+  parameters: { docs: { story: { inline: false, height: "22rem" } } },
+  render: function Render() {
+    const [bar, setBar] = useState<HTMLElement | null>(null);
+    useKeepClear(bar);
+    return (
+      <form
+        ref={setBar}
+        aria-label="Comment"
+        className="fixed inset-x-0 bottom-0 flex items-end gap-2 border-t bg-background p-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          toast.success("Comment posted", { duration: 30_000 });
+        }}
+      >
+        <Textarea
+          aria-label="Comment"
+          defaultValue="Looks good to me."
+          rows={1}
+        />
+        <Button type="submit">Post</Button>
+      </form>
+    );
+  },
 };
 
 /**
