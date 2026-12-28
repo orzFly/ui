@@ -189,9 +189,8 @@ export function splitRows(rows: readonly OutlineRow[]): SplitRow[] {
     for (let i = 0; i < count; i++) {
       out.push({ kind: "lines", old: deletion[i], next: addition[i] });
     }
-    // pierre says it under the last row alone, so of a side that ends above that it does not.
-    const old = open.deletion && deletion.length === count;
-    const next = open.addition && addition.length === count;
+    // In a row of its own under both sides, of one that ends above the other too.
+    const { deletion: old, addition: next } = open;
     if (old || next) out.push({ kind: "no-newline", of: "change", old, next });
   }
   return out;

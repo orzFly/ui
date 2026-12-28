@@ -41,12 +41,23 @@ export function pierreRows(
     const once =
       diffStyle === "unified" && cursor.type.startsWith("context") ? null : old;
     out.push([once, next]);
+    // Beside each other, a change's two sides are said of under both, whichever ends first, though
+    // the cursor tells it of a side whose last line is in the last row alone: see below.
+    const beside = diffStyle === "split" && cursor.type === "change";
     const open = [
-      cursor.hasDeletion && cursor.deletionNoEOFCR,
-      cursor.hasAddition && cursor.additionNoEOFCR,
+      !beside && cursor.hasDeletion && cursor.deletionNoEOFCR,
+      !beside && cursor.hasAddition && cursor.additionNoEOFCR,
     ] as const;
     if (open[0] || open[1]) out.push(["open", ...open]);
     if (cursor.collapsedAfter > 0) out.push(["gap", cursor.collapsedAfter]);
+  }
+  // As pierre draws it, which diff-stand-in.test.tsx reads.
+  const hunk = diff.hunks.at(-1);
+  const end = hunk?.hunkContent.at(-1);
+  if (diffStyle === "split" && hunk && end?.type === "change") {
+    const old = end.deletions > 0 && hunk.noEOFCRDeletions;
+    const next = end.additions > 0 && hunk.noEOFCRAdditions;
+    if (old || next) out.push(["open", old, next]);
   }
   return out;
 }

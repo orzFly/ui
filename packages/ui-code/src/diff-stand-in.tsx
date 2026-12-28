@@ -67,7 +67,9 @@ export function DiffStandIn({
   const { context, disableLineMatching } = options.parseDiffOptions ?? {};
   const whole = options.expandUnchanged === true;
   const folded = options.collapsed === true;
-  const split = (options.diffStyle ?? "split") === "split";
+  // A text beside nothing has pierre's one column, the whole width of it.
+  const split =
+    (options.diffStyle ?? "split") === "split" && before !== "" && after !== "";
   const { rows, last } = useMemo(
     () =>
       folded
