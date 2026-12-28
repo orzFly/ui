@@ -5,7 +5,11 @@
 
    A diagram in a column shrinks with it, but never below 75% of its natural width
    (`--orz-diagram-width`): past that its labels stop being readable, so it scrolls instead (T-523). It is
-   never enlarged. The room round it (`data-padded`) is here and not the look's, as the diagram is
+   never enlarged. What scrolls, a diagram or its source, is laid in one track of which nothing is the
+   least (`mermaid-column`): counted, it made a grid's `auto` column and a table's as wide as itself, and
+   the page ran off its side. At most it asks for a diagram's width as written, on a line of no height
+   (`--orz-diagram-natural-width`), so in a row it is as wide as there is room for; `contain: inline-size`
+   would leave it none there. The room round it (`data-padded`) is here and not the look's, as the diagram is
    laid out to the column less that (`ColumnWidth`). A drawing the box around it sizes, a comparison's
    side or the viewer's zoom, is as wide as that and as tall as it follows; one that has to fill its
    box both ways says so (`data-fill`). The svg is pele's: it carries its natural width as an
@@ -61,8 +65,19 @@
     }
   }
 
+  .orz-mermaid-column {
+    display: grid;
+    grid-template-columns: minmax(0, auto);
+    align-content: start;
+  }
+
   .orz-mermaid-diagram {
     overflow-x: auto;
+  }
+  .orz-mermaid-diagram::after {
+    content: "";
+    display: grid;
+    grid-template-columns: minmax(0, var(--orz-diagram-natural-width, 0));
   }
   .orz-mermaid-diagram[data-padded] {
     padding: 1rem;

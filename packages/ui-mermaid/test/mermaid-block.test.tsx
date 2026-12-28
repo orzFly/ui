@@ -386,6 +386,13 @@ describe("a block drawing again", () => {
     await resize(400);
     await waitFor(() => expect(width(container)).toBe("380px"));
     expect(fitted()).toEqual([400]);
+    // Laid out in less, it still asks for its width as written, or a row it stands in would shrink
+    // with it, and it with the row (UI-671).
+    expect(
+      container
+        .querySelector<HTMLElement>(sel("orz-mermaid-diagram"))
+        ?.style.getPropertyValue("--orz-diagram-natural-width"),
+    ).toBe("1360px");
     // Within the step: nothing drawn again.
     await resize(439);
     expect(fitted()).toEqual([400]);

@@ -1,4 +1,5 @@
 import { Button } from "@orz/ui/components/button";
+import { slotOf } from "@orz/ui/names";
 import { FENCE_COLLAPSE_LINES } from "@orz/ui-code";
 import {
   ContentFallback,
@@ -18,6 +19,7 @@ import {
   ContentSourceToggle,
   useViewerImage,
 } from "@orz/ui-content/attachment";
+import { clsx } from "clsx";
 import {
   type ComponentType,
   type ReactNode,
@@ -25,7 +27,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ColumnDiagram, ErrorLine } from "./diagram-parts.tsx";
+import { COLUMN, ColumnDiagram, ErrorLine } from "./diagram-parts.tsx";
 import { MermaidBlock } from "./mermaid-block.tsx";
 import { MermaidCanvas } from "./mermaid-canvas.tsx";
 import { ColumnWidth, useDiagram } from "./use-diagram.ts";
@@ -81,8 +83,9 @@ function MermaidCardBody({
       {/* The fonts are read in here, and the column is this element's width. */}
       <div
         ref={probe}
+        data-slot={slotOf("mermaid-column")}
         data-content-flush={drawn ? undefined : ""}
-        className={className}
+        className={clsx(COLUMN, className)}
       >
         <ContentTitleBarControls slot={slot}>
           {switchable && (
@@ -95,7 +98,11 @@ function MermaidCardBody({
         <ContentTitleBarCopy slot={slot} text={source} />
         {result?.ok === false && <ErrorLine error={result.error} />}
         {drawn ? (
-          <ColumnDiagram svg={diagram.svg} width={diagram.width} />
+          <ColumnDiagram
+            svg={diagram.svg}
+            width={diagram.width}
+            natural={diagram.natural}
+          />
         ) : (
           sourceView
         )}

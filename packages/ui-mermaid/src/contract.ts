@@ -2,6 +2,8 @@ import type { ContractParts } from "@orz/ui/names";
 
 /** Each part of the package's components, with the dimensions its look draws. */
 export const CONTRACT = {
+  // What a diagram, or its source, stands in: as wide as it is given.
+  "mermaid-column": {},
   "mermaid-diagram": {},
   "mermaid-drawing": {},
   "mermaid-error": {},
@@ -21,6 +23,7 @@ export const LOOKS = ["mermaid"] as const;
 export const LOOK_OF: {
   readonly [P in keyof typeof CONTRACT]?: (typeof LOOKS)[number];
 } = {
+  "mermaid-column": "mermaid",
   "mermaid-diagram": "mermaid",
   "mermaid-drawing": "mermaid",
   "mermaid-error": "mermaid",

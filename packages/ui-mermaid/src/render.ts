@@ -9,6 +9,8 @@ export type DiagramResult =
       svg: string;
       width: number;
       height: number;
+      /** Its width as written, where it was laid out again within a column's. */
+      natural?: number;
       /** What `image` answered for each address it was asked about. */
       images?: ReadonlyMap<string, string | null>;
     }

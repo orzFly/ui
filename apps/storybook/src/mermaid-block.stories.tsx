@@ -344,6 +344,66 @@ const diagrams = (root: HTMLElement, count: number) =>
     { timeout: 20_000 },
   );
 
+/** Eight things a year: too wide for a phone, whatever it is laid out to. */
+const RIGID = `timeline
+${SERVICES.map((name, i) => `  ${2019 + i} : ${name} : Rewritten`).join("\n")}`;
+const LONG_AND_BROKEN = `flowchart LR
+  A[start --> B[[${"end ".repeat(60)}`;
+
+/**
+ * In a grid whose column is `auto`, a table and a row, straight in it and in a box of the app's: a
+ * diagram too wide and a source that does not parse scroll in their block and widen nothing, and a
+ * small one in a row is as wide as it is.
+ */
+export const InAnAutoColumn: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="flex w-80 flex-col gap-4">
+      {[RIGID, LONG_AND_BROKEN, FLOWCHART].map((source) => (
+        <div key={source} className="grid gap-2">
+          <MermaidBlock {...args} source={source} />
+          <div>
+            <MermaidBlock {...args} source={source} />
+          </div>
+          <table>
+            <tbody>
+              <tr>
+                <td>
+                  <MermaidBlock {...args} source={source} />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      ))}
+      <div className="flex">
+        <MermaidBlock {...args} source={STEP} />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await diagrams(canvasElement, 7);
+    const blocks = [
+      ...canvasElement.querySelectorAll('[data-slot="fence-frame"]'),
+    ];
+    const width = (el: Element | undefined) =>
+      el?.getBoundingClientRect().width ?? 0;
+    // A diagram too wide is laid out once more, to the column it finds.
+    await waitFor(() => {
+      expect(blocks).toHaveLength(10);
+      for (const block of blocks) expect(width(block)).toBeLessThan(321);
+    });
+    const small = blocks.at(-1);
+    expect(width(small)).toBeGreaterThan(
+      width(
+        small?.querySelector('[data-slot="mermaid-diagram"] > svg') ??
+          undefined,
+      ),
+    );
+    expect(width(small)).toBeLessThan(320);
+  },
+};
+
 /**
  * A diagram, one whose picture is left out, and a source that does not parse, over itself; the
  * first and the last as files in a card; and a comparison whose older side does not parse.

@@ -5,6 +5,8 @@ import type { CSSProperties } from "react";
 import { partClass } from "./names.ts";
 import { errorSummary } from "./render.ts";
 
+/** The box a `ColumnDiagram` stands in, or the source in its place; `ColumnWidth` measures it. */
+export const COLUMN = partClass("mermaid-column");
 const DIAGRAM = partClass("mermaid-diagram");
 const DRAWING = partClass("mermaid-drawing");
 const ERROR = partClass("mermaid-error");
@@ -16,10 +18,16 @@ const ERROR = partClass("mermaid-error");
 export function ColumnDiagram({
   svg,
   width,
+  natural = width,
   padded = false,
 }: {
   svg: string;
   width: number;
+  /**
+   * Its width as written, where that is another: what it asks for in a row or a table's cell, which
+   * are as wide as what they hold. Asked for less, it would be laid out to that, and ask for less again.
+   */
+  natural?: number;
   /** Room round it, which `ColumnWidth` takes off the column it is laid out to. */
   padded?: boolean;
 }) {
@@ -28,7 +36,12 @@ export function ColumnDiagram({
       data-slot={slotOf("mermaid-diagram")}
       data-padded={padded ? "" : undefined}
       className={DIAGRAM}
-      style={{ "--orz-diagram-width": `${width}px` } as CSSProperties}
+      style={
+        {
+          "--orz-diagram-width": `${width}px`,
+          "--orz-diagram-natural-width": `${natural}px`,
+        } as CSSProperties
+      }
       // pele's own output: it escapes every label, filters links and styles,
       // and writes no script, handler or HTML tag.
       // biome-ignore lint/security/noDangerouslySetInnerHtml: escaped by pele, see above

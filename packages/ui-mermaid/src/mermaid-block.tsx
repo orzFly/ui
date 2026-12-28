@@ -10,7 +10,7 @@ import {
 } from "@orz/ui-content/attachment";
 import { WorkflowIcon } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
-import { ColumnDiagram, ErrorLine } from "./diagram-parts.tsx";
+import { COLUMN, ColumnDiagram, ErrorLine } from "./diagram-parts.tsx";
 import { diagramType } from "./lib/diagram-type.ts";
 import { partClass } from "./names.ts";
 import { ColumnWidth, useDiagram } from "./use-diagram.ts";
@@ -112,10 +112,15 @@ export function MermaidBlock({
       className={className}
     >
       {/* The fonts are read in here, and the column is this element's width. */}
-      <div ref={probe}>
+      <div ref={probe} data-slot={slotOf("mermaid-column")} className={COLUMN}>
         {result?.ok === false && <ErrorLine error={result.error} />}
         {drawn ? (
-          <ColumnDiagram svg={diagram.svg} width={diagram.width} padded />
+          <ColumnDiagram
+            svg={diagram.svg}
+            width={diagram.width}
+            natural={diagram.natural}
+            padded
+          />
         ) : (
           sourceShown
         )}

@@ -176,7 +176,10 @@ export function useDiagram(
       within: number | undefined,
       result: DiagramResult,
     ) => {
-      if (live) setDrawing({ key, image, natural, fit: within, result });
+      if (!live) return;
+      if (natural.ok && result.ok && result !== natural)
+        result = { ...result, natural: natural.width };
+      setDrawing({ key, image, natural, fit: within, result });
     };
     const layOut = (natural: DiagramResult, within: number | undefined) => {
       if (within === undefined) {

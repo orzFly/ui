@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { APART, apart, VISIONS } from "../../../scripts/colour-vision.ts";
 import { inksOf } from "../../themes/src/index.ts";
@@ -11,6 +11,7 @@ import {
   DiagramDrawing,
   ErrorLine,
 } from "../src/diagram-parts.tsx";
+import { MermaidBlock } from "../src/mermaid-block.tsx";
 import { partClass } from "../src/names.ts";
 import { renderDiagram } from "../src/render.ts";
 
@@ -53,6 +54,57 @@ describe("a diagram in a column", () => {
     );
     // `ColumnWidth inset={32}` in mermaid-block.tsx.
     expect(partCascaded(first(container), "padding-left")).toBe("1rem");
+  });
+});
+
+// Counted, a wide diagram and a long line of a source made an auto column of a grid as wide as
+// themselves; left out of the block's own width too, a diagram in a row would have none (UI-671).
+describe("the column a diagram stands in", () => {
+  const column = async (source: string) => {
+    const { container } = render(<MermaidBlock source={source} />);
+    await waitFor(() =>
+      expect(
+        container.querySelector(
+          ".orz-mermaid-diagram > svg, .orz-mermaid-error",
+        ),
+      ).not.toBeNull(),
+    );
+    return container.querySelector(".orz-mermaid-column") as Element;
+  };
+
+  it.each([
+    ["a diagram", "flowchart LR\n  a --> b"],
+    ["a source that does not parse", "flowchart LR\n  a[start --> b[[end"],
+  ])(
+    "asks for no width for %s, and for all of it at most",
+    async (_, source) => {
+      const el = await column(source);
+      expect(looks(el, ["display", "grid-template-columns"])).toEqual({
+        display: "grid",
+        "grid-template-columns": "minmax(0, auto)",
+      });
+      // One track, whose rows are no taller than what stands in them.
+      expect(partCascaded(el, "align-content")).toBe("start");
+      for (const child of el.children)
+        expect(partCascaded(child, "contain")).toBeUndefined();
+    },
+  );
+
+  it("is asked for a diagram's width as written, though it was laid out again in less", () => {
+    const { container } = render(
+      <ColumnDiagram svg={SVG} width={200} natural={900} />,
+    );
+    const diagram = first(container);
+    expect(diagram.style.getPropertyValue("--orz-diagram-natural-width")).toBe(
+      "900px",
+    );
+    const line = (property: string) =>
+      partCascaded(diagram, property, { pseudo: "::after" });
+    expect(line("content")).toBe('""');
+    expect(line("display")).toBe("grid");
+    expect(line("grid-template-columns")).toBe(
+      "minmax(0, var(--orz-diagram-natural-width, 0))",
+    );
   });
 });
 

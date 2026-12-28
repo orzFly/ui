@@ -68,7 +68,9 @@ A diagram that its column, a block's or a card's, would shrink below 75% is laid
 the column's width instead of scrolling: its labels wrap, its spacing closes up, and a
 left-to-right flowchart in a narrow column turns top to bottom. The width is taken in 40px steps,
 so a few pixels' change lays nothing out again. What still does not fit shrinks to 75%,
-then scrolls. The viewer and a comparison draw a diagram as its author wrote it.
+then scrolls, within the block: in a grid whose column is `auto`, a table's cell or a row, a block is
+never wider than the room it finds, and there it is as wide as its diagram as written. The viewer and
+a comparison draw a diagram as its author wrote it.
 
 Within an `AttachmentViewerProvider`, the block's header also has **Open in the viewer**, which
 opens its source in the viewer as an inline source named by its `title`, else its tag, showing the
