@@ -117,14 +117,14 @@ describe("what stands in for the code until pierre draws it", () => {
         "box-sizing",
         "padding-left",
         "padding-right",
-        "border-right",
+        "border-inline-end",
         "color",
       ]),
     ).toEqual({
       "box-sizing": "content-box",
       "padding-left": "2ch",
       "padding-right": "1ch",
-      "border-right": "2px solid #0000",
+      "border-inline-end": "2px solid #0000",
       color: "var(--orz-muted-foreground)",
     });
   });
@@ -365,7 +365,7 @@ describe("a changed line in a contrast theme", () => {
     const dotted = rulesOf(compiledParts().get("code-block.css") ?? "").filter(
       ({ conditions, declarations }) =>
         conditions.some((each) => each.includes(FORCED)) &&
-        declarations["border-left-style"] === "dotted",
+        declarations["border-inline-start-style"] === "dotted",
     );
     expect(dotted.map(({ selector }) => selector)).toEqual([
       ".orz-code-block-diff-number--kind-deletion",
