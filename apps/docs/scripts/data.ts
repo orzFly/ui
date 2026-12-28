@@ -616,6 +616,8 @@ const LENGTHS = {
   pressSink: ["theme.css", /--orz-translate-press: (\d+)px/],
   /** How fast it does, in ms. */
   pressTime: ["theme.css", /--orz-duration-press: (\d+)ms/],
+  /** The page fading over to another theme, in ms. */
+  themeFade: ["src/theme/fade.ts", /const FADE_MS = (\d+);/],
   /** `revealBlock`'s tint, in s. */
   anchorFlash: ["tailwind.css", /animation: anchor-flash (\d+(?:\.\d+)?)s/],
   /** tw-animate-css's `animate-in` and `animate-out` without a `duration-*`, in s. */

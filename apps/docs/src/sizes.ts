@@ -13,7 +13,7 @@ import type { ButtonSize } from "@orz/ui/components/button";
 
 /**
  * Lengths from the stylesheets that no class carries: `radius` in rem, `pressSink` in px,
- * `headerSettle` and `pressTime` in ms, `anchorFlash` and tw-animate-css's `animateDefault` in s.
+ * `headerSettle`, `pressTime` and `themeFade` in ms, `anchorFlash` and tw-animate-css's `animateDefault` in s.
  */
 export const css = source.css;
 

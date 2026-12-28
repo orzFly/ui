@@ -45,6 +45,7 @@ The components already animate, and an app adds little to them. This is how they
 | A menu, `FilterMenu` or select on a phone | {entrance([classes.menuSheet, classes.sheetContent], "up from the bottom edge")}, as a sheet does; a submenu takes its place without moving, and one sheet handing over to another plays nothing | {same(ms(classes.menuSheet), ms(classes.sheetContent))}ms |
 | A block held down: a button, a tab, a card that is a link | Sinks {css.pressSink}px, its words with it, and loses its lift; one that opens something stays put | {css.pressTime}ms |
 | An auto-hiding header, once scrolling stops | Settles fully in or out | {css.headerSettle}ms |
+| The page, as another theme is picked | The page as it was fades out over the new one, which takes presses at once; a preview in the menu changes with no fade | {css.themeFade}ms |
 | A block a link jumps to (`revealBlock`) | A tint that fades out | {css.anchorFlash}s |
 | A `Skeleton` | Pulses until the content arrives | until then |
 | A `DelayedSkeleton` | Fades in once the wait has lasted {delay(classes.delayedSkeleton)}ms; a quicker load shows nothing | {ms(classes.delayedSkeleton)}ms |
@@ -97,6 +98,8 @@ one of the rules on [Accessibility](/guidelines/content/accessibility/#motion-an
   snaps instead of settling. It comes with `@orz/ui/tailwind.css` and `page.css`, with nothing to turn on, and
   covers any markup of your own drawn with the same `animate-in` / `animate-out` classes
   (`slide-in-from-*`, `zoom-in-*`, `spin-in-*`, `blur-in-*`).
+- **Another theme comes at once.** The fade between two themes is left out: it goes over the whole
+  page.
 - **Reduced means a fade, not nothing.** Opacity still changes, so something appearing reads as
   arriving rather than blinking in; translation, scale, rotation, blur and parallax go.
 - **Motion you add any other way is yours to gate.** A transform transition, a keyframe of your

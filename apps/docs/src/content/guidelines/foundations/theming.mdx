@@ -91,7 +91,8 @@ a cookie by which its server paints the background.
 <DoDont>
   <Do show={<TestBarFromTheme />}>
     Draw every colour from a token, and read `useTheme()` or `useTerminalTheme()` when a script needs
-    the colours, such as a canvas or xterm.js. Both re-render when the pick changes.
+    the colours, such as a canvas or xterm.js. Both re-render as the page changes, which is a moment
+    after the pick: the page fades over to a new theme.
   </Do>
   <Dont show={<TestBarReadOnce />}>
     Style by theme id with `[data-theme="dracula"]`, or read a colour from CSS once and keep it. The

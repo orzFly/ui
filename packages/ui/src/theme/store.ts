@@ -16,6 +16,7 @@ import {
   type Tokens,
 } from "@orz/themes";
 import { parseCustomThemes } from "./custom.ts";
+import { atOnce, fadeOver } from "./fade.ts";
 import {
   optionsOf,
   type PaintCache,
@@ -130,7 +131,11 @@ export interface ThemeStore {
   getThemes(): readonly Theme[];
   /** [] without a terminal slot. The composed custom themes first (UI ones only when there is a UI slot too), then the base list. */
   getTerminalThemes(): readonly TerminalTheme[];
-  /** Normalizes, persists, applies, notifies. Clears the preview. */
+  /**
+   * Normalizes, persists, applies, notifies. Clears the preview. Where the page can be faded over to
+   * the new theme, it is on screen, on the root and in `getResolved()` a frame later, and
+   * subscribers are told again then.
+   */
   setPref(next: ThemePref): void;
   /**
    * Shows `next` without persisting it; `null` shows the committed pick again.
@@ -199,6 +204,18 @@ function find<T extends TerminalTheme>(
   return { theme, pick: fitPick(fitted, theme) };
 }
 
+/** What is drawn, and what it was chosen from. */
+interface Screen {
+  ui: Shown<Theme> | null;
+  resolved: ResolvedTheme | null;
+  uiTokens: Tokens | null;
+  uiTerminal: TerminalTokens | null;
+  /** null for a terminal that follows the UI. */
+  ownTerminal: Shown<TerminalTheme> | null;
+  /** null until the store has drawn once. */
+  terminal: ResolvedTerminalTheme | null;
+}
+
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 
@@ -249,19 +266,22 @@ export function createThemeStore({
   // arrives later through setThemes (a custom one) gets its pick back.
   let requested: ThemePref = {};
   let pref: ThemePref = {};
-  let resolved: ResolvedTheme | null = null;
-  let terminal = null as unknown as ResolvedTerminalTheme;
-  let uiTokens: Tokens | null = null;
-  let uiTerminal: TerminalTokens | null = null;
+  let screen: Screen = {
+    ui: null,
+    resolved: null,
+    uiTokens: null,
+    uiTerminal: null,
+    ownTerminal: null,
+    terminal: null,
+  };
+  // Whether the page is about to change, once the browser has its picture of it as it is.
+  let changing = false;
   let shown: ThemePreview | null = null;
   // The UI pick asked for, which is not on screen while its skin's stylesheet is on its way.
   let wantedUi: Shown<Theme> | null = null;
   let waitingFor: string | null = null;
   // The stylesheet that did not come for the pick on screen, which only another pick asks for again.
   let gaveUp: string | null = null;
-  // What resolve() last chose to show for each slot; a null terminal follows.
-  let shownUi: Shown<Theme> | null = null;
-  let shownTerminal: Shown<TerminalTheme> | null = null;
 
   const slots = () => ({ themes, terminalThemes });
   // A missing pick falls back to the first base theme: adding a custom theme
@@ -377,10 +397,10 @@ export function createThemeStore({
   }
 
   /**
-   * Puts the UI pick asked for on screen, its colours and its skin together. False while the skin's
+   * Puts the UI pick asked for in `next`, its colours and its skin together. False while the skin's
    * stylesheet is on its way: what is on screen stays whole, and `onSkin` tries again.
    */
-  function resolveUi(): boolean {
+  function resolveUi(next: Screen): boolean {
     waitingFor = null;
     if (wantedUi === null) return true;
     const { theme, pick } = wantedUi;
@@ -400,12 +420,12 @@ export function createThemeStore({
       waitingFor = href;
       loadSkin(skin, onSkin);
       // As a store starts there is nothing on screen to keep.
-      if (resolved !== null) return false;
+      if (next.resolved !== null) return false;
     }
-    shownUi = wantedUi;
-    uiTokens = palette.tokens;
-    uiTerminal = palette.terminal;
-    const next: ResolvedTheme = {
+    next.ui = wantedUi;
+    next.uiTokens = palette.tokens;
+    next.uiTerminal = palette.terminal;
+    const resolved: ResolvedTheme = {
       theme,
       colorScheme,
       variant: palette.variant,
@@ -415,23 +435,25 @@ export function createThemeStore({
     };
     // Keep the old object when nothing moved, so useSyncExternalStore
     // readers do not re-render on an OS switch that changes nothing.
-    if (!sameResolved(resolved, next)) resolved = next;
+    if (!sameResolved(next.resolved, resolved)) next.resolved = resolved;
     return true;
   }
 
   function onSkin(href: string, ok: boolean) {
     if (disposed || waitingFor !== href) return;
     if (!ok) gaveUp = href;
-    apply(false);
+    show(shown === null);
     notify();
   }
 
-  function resolve() {
+  /** What the picks, and the preview over them, ask to have on screen. */
+  function resolve(): Screen {
+    const next = { ...screen };
     wantedUi = themes ? pickFor(themes, shown?.ui, pref.ui) : null;
-    const isShown = resolveUi();
+    const isShown = resolveUi(next);
     const terminalPreview = shown?.terminal;
     // Following needs a UI to follow; a terminal-only store ignores it.
-    const nextShown =
+    const own =
       !terminalThemes || (terminalPreview === "follow" && themes)
         ? null
         : pickFor(
@@ -440,39 +462,40 @@ export function createThemeStore({
             pref.terminal,
           );
     // One that follows waits with the UI, or it would change twice.
-    if (nextShown === null && !isShown) return;
-    shownTerminal = nextShown;
+    if (own === null && !isShown) return next;
+    next.ownTerminal = own;
 
-    let nextTerminal: ResolvedTerminalTheme;
-    if (shownTerminal) {
-      const { theme, pick } = shownTerminal;
+    let terminal: ResolvedTerminalTheme;
+    if (own) {
+      const { theme, pick } = own;
       const colorScheme = schemeOf(pick.mode);
-      const own = resolveTerminal(
+      const palette = resolveTerminal(
         theme,
         colorScheme,
         pick.variant,
         optionsOf(pick),
       );
-      nextTerminal = {
+      terminal = {
         following: false,
         theme,
         colorScheme,
-        variant: own?.variant ?? "default",
-        amoled: own?.amoled ?? false,
-        tokens: own?.terminal ?? (uiTerminal as TerminalTokens),
+        variant: palette?.variant ?? "default",
+        amoled: palette?.amoled ?? false,
+        tokens: palette?.terminal ?? (next.uiTerminal as TerminalTokens),
       };
     } else {
-      const ui = resolved as ResolvedTheme;
-      nextTerminal = {
+      const ui = next.resolved as ResolvedTheme;
+      terminal = {
         following: true,
         theme: ui.theme,
         colorScheme: ui.colorScheme,
         variant: ui.variant,
         amoled: ui.amoled,
-        tokens: uiTerminal as TerminalTokens,
+        tokens: next.uiTerminal as TerminalTokens,
       };
     }
-    if (!sameTerminal(terminal, nextTerminal)) terminal = nextTerminal;
+    if (!sameTerminal(next.terminal, terminal)) next.terminal = terminal;
+    return next;
   }
 
   let style: HTMLStyleElement | null = null;
@@ -492,29 +515,35 @@ export function createThemeStore({
   }
 
   function paint() {
-    if (target === null) return;
+    if (target === null || screen.terminal === null) return;
+    const { resolved, uiTokens, uiTerminal, ownTerminal, terminal } = screen;
     const declarations: string[] = [];
     if (resolved !== null && uiTokens !== null) {
       declarations.push(renderDeclarations(uiTokens, resolved.colorScheme));
     }
     declarations.push(renderTerminalDeclarations(terminal.tokens));
-    if (shownTerminal && uiTerminal !== null) {
+    if (ownTerminal && uiTerminal !== null) {
       declarations.push(renderPageAnsiDeclarations(uiTerminal));
     }
     const selector = ownRoot ? `[data-orz-theme-root="${rootId}"]` : ":root";
-    styleElement().textContent = `${selector} { ${declarations.join(" ")} }`;
+    const rule = `${selector} { ${declarations.join(" ")} }`;
+    const element = styleElement();
+    // The same rule written again restyles the page all the same, as a pick of what the menu
+    // previews would.
+    if (element.textContent !== rule) element.textContent = rule;
 
     mark(target);
     if (portal !== null) mark(portal);
   }
 
   function mark(el: HTMLElement) {
+    const { ui, resolved, ownTerminal } = screen;
     if (ownRoot) el.setAttribute("data-orz-theme-root", rootId);
     // A terminal-only store leaves the page's own colours alone.
-    if (resolved !== null && shownUi) {
+    if (resolved !== null && ui) {
       el.classList.toggle("dark", resolved.colorScheme === "dark");
       el.dataset.theme = resolved.theme.id;
-      if (shownUi.pick.variant) el.dataset.variant = shownUi.pick.variant;
+      if (ui.pick.variant) el.dataset.variant = ui.pick.variant;
       else delete el.dataset.variant;
       // An element of its own says it wears none: what a look asks is its nearest root's.
       const skin = resolved.skin ?? (ownRoot ? "" : undefined);
@@ -522,7 +551,7 @@ export function createThemeStore({
       if (skin === undefined) delete el.dataset.skin;
       else if (el.dataset.skin !== skin) el.dataset.skin = skin;
     }
-    if (shownTerminal) el.dataset.terminalTheme = shownTerminal.theme.id;
+    if (ownTerminal) el.dataset.terminalTheme = ownTerminal.theme.id;
     else delete el.dataset.terminalTheme;
   }
 
@@ -590,12 +619,38 @@ export function createThemeStore({
     )}; path=/; max-age=31536000; samesite=lax`;
   }
 
-  /** `committed: false` for a preview, which the next load must not paint. */
-  function apply(committed = true) {
-    resolve();
-    if (!browser) return;
-    paint();
-    if (committed) writePaintCache();
+  /** Puts what is asked for on screen: at once, or, where `fades`, as the page fades over to it. */
+  function show(fades: boolean) {
+    const next = resolve();
+    const moves =
+      next.resolved !== screen.resolved || next.terminal !== screen.terminal;
+    if (browser && moves && fades && target !== null) {
+      if (changing || fadeOver(target, onPicture)) {
+        changing = true;
+        return;
+      }
+    }
+    changing = false;
+    const draw = () => {
+      screen = next;
+      if (browser) paint();
+    };
+    if (browser && moves && screen.terminal !== null && target !== null) {
+      atOnce(portal === null ? [target] : [target, portal], draw);
+    } else draw();
+  }
+
+  /** The browser has its picture: the page takes what is asked for by now, which may be a later pick. */
+  function onPicture() {
+    if (!changing) return;
+    show(false);
+    notify();
+  }
+
+  /** Shows the commit, and keeps it for the next load to paint. */
+  function apply(fades = false) {
+    show(fades);
+    if (browser) writePaintCache();
   }
 
   function notify() {
@@ -605,9 +660,9 @@ export function createThemeStore({
   const onMediaChange = () => {
     if (
       wantedUi?.pick.mode === "system" ||
-      shownTerminal?.pick.mode === "system"
+      screen.ownTerminal?.pick.mode === "system"
     ) {
-      apply();
+      apply(true);
       notify();
     }
   };
@@ -617,7 +672,7 @@ export function createThemeStore({
       gaveUp = null;
       requested = readStored();
       renormalize();
-      apply();
+      apply(true);
       notify();
     } else if (persistsCustom && e.key === customStorageKey) {
       customs = readCustom();
@@ -655,14 +710,15 @@ export function createThemeStore({
         // preference just won't persist
       }
     }
-    apply();
+    apply(true);
     notify();
   }
 
   return {
     getPref: () => pref,
-    getResolved: () => resolved,
-    getTerminal: () => terminal,
+    getResolved: () => screen.resolved,
+    // There from the store's first draw, which it makes as it is created.
+    getTerminal: () => screen.terminal as ResolvedTerminalTheme,
     getThemes: () => themes ?? NO_THEMES,
     getTerminalThemes: () => terminalThemes ?? NO_TERMINAL_THEMES,
     setPref,
@@ -693,7 +749,7 @@ export function createThemeStore({
         throw new Error(`preview: ${ui.theme.id} is not a UI theme`);
       }
       shown = next;
-      apply(false);
+      show(false);
       notify();
     },
     getPreview: () => shown,
@@ -737,9 +793,9 @@ export function createThemeStore({
     getPortalContainer: () => (browser ? portalContainer() : null),
     dispose() {
       disposed = true;
-      if (shown !== null) {
+      if (shown !== null || changing) {
         shown = null;
-        apply(false);
+        show(false);
       }
       media?.removeEventListener("change", onMediaChange);
       if (browser) window.removeEventListener("storage", onStorage);
