@@ -42,6 +42,8 @@
 
   .orz-cast-screen {
     position: relative;
+    /* What a terminal prints reads from the left on any page. */
+    direction: ltr;
   }
   .orz-asciinema-player--fit-both > .orz-cast-screen {
     min-height: 0;

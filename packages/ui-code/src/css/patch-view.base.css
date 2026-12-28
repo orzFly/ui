@@ -32,6 +32,8 @@
 @layer orz.base {
   .orz-patch-view {
     --orz-patch-header-height: 36px;
+    /* Source text reads from the left on any page. */
+    direction: ltr;
   }
   .orz-patch-view {
     @variant touch {

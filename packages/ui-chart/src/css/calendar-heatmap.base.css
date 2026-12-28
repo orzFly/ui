@@ -18,6 +18,8 @@
   }
 
   .orz-calendar-heatmap-scroller {
+    /* Time runs from the left on any page, and ← and → with it. */
+    direction: ltr;
     display: flex;
     flex-direction: row-reverse;
     overflow-x: auto;

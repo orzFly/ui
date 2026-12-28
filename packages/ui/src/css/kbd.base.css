@@ -7,6 +7,9 @@
 
 @layer orz.base {
   .orz-kbd {
+    /* Keys are named in one order on any page: loose in a line read from the right, ⌘C is C⌘. */
+    direction: ltr;
+    unicode-bidi: isolate;
     min-width: 1.25rem;
     height: 1.25rem;
   }

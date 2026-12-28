@@ -110,6 +110,8 @@
   }
 
   .orz-mermaid-source {
+    /* Source text reads from the left on any page. */
+    direction: ltr;
     overflow-x: auto;
   }
 

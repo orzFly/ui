@@ -24,6 +24,11 @@
     }
   }
 
+  /* Source text reads from the left on any page; a document in Markdown reads as the page does. */
+  .orz-code-editor:not(.orz-markdown-editor) {
+    direction: ltr;
+  }
+
   .orz-code-editor-stand-in {
     visibility: hidden;
     flex: 1 1 auto;

@@ -106,6 +106,8 @@
 
   .orz-ansi-view-scroller {
     position: relative;
+    /* What a terminal prints reads from the left on any page. */
+    direction: ltr;
     flex: 1 1 auto;
     min-height: 0;
     contain: inline-size;

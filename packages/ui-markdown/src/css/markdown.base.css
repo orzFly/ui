@@ -42,6 +42,11 @@
   :where(.orz-markdown) pre {
     overflow-x: auto;
   }
+  /* Source text reads from the left on any page, and apart from the sentence it is in. */
+  :where(.orz-markdown) :where(pre, code) {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
 
   .orz-markdown-frontmatter {
     width: 100%;

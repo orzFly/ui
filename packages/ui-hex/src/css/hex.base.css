@@ -119,6 +119,8 @@
   /* One cell, as tall as all there is to scroll: the labels stick to its top for the whole of it. */
   .orz-hex-scroller {
     position: relative;
+    /* Bytes read from the left on any page. */
+    direction: ltr;
     display: grid;
     grid-template-columns: minmax(0, auto);
     align-content: start;
@@ -275,6 +277,10 @@
     transform: scaleX(var(--orz-hex-glyph-squeeze, 1));
   }
 
+  /* An offset and a size read by their own words, whichever way the bar runs. */
+  .orz-hex-status span {
+    unicode-bidi: plaintext;
+  }
   .orz-hex-status {
     flex: none;
     @variant touch {

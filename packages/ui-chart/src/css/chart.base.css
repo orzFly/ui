@@ -23,6 +23,8 @@
 @layer orz.base {
   .orz-chart-plot {
     position: relative;
+    /* Time runs from the left on any page, and ← and → with it. */
+    direction: ltr;
     touch-action: pan-y;
   }
 

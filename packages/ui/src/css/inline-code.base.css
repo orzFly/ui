@@ -1,5 +1,13 @@
-/* An inline code chip keeps nothing with its look turned off: it is words on the line, sized
-   and placed by the text around it. */
+/* An inline code chip keeps its reading with its look turned off: from the left on any page, and
+   apart from the sentence it is in. The rest is words on the line, sized and placed by the text
+   around it. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+
+@layer orz.base {
+  .orz-inline-code {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+}

@@ -54,6 +54,11 @@
     flex: 1;
   }
 
+  /* Source text reads from the left on any page. */
+  :is(.orz-code-block-view, .orz-code-block-plain, .orz-code-block-diff) {
+    direction: ltr;
+  }
+
   /* What pierre mounts in, unseen, is laid over the stand-in. */
   .orz-code-block-view {
     position: relative;
