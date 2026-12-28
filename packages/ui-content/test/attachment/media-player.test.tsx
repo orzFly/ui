@@ -1,5 +1,6 @@
 import { FrameBar } from "@orz/ui/components/frame";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawnIconSize } from "../../../ui/test/icon-size.ts";
 import {
@@ -505,6 +506,26 @@ describe("the keys at the ends of a player's bar", () => {
         ? partPx(bar(), "padding-bottom")
         : lip,
     );
+  });
+
+  // Its hidden element comes after it, or the frame would take that for a block above the bar and
+  // keep its corners round for it (UI-708).
+  it("lie on the floor of a sound's frame, whole at its four corners, unless a block is above", () => {
+    const corners = (header?: ReactElement) => {
+      const { unmount } = render(
+        <AudioPlayer src="tone.ogg" title="tone.ogg" header={header} />,
+      );
+      const frame = bar().parentElement as Element;
+      const found = ["--orz-frame-lid", "--orz-frame-foot"].map((each) =>
+        partCascaded(frame, each),
+      );
+      unmount();
+      return found;
+    };
+    const floor = "var(--orz-frame-floor)";
+    expect(corners()).toEqual([floor, floor]);
+    expect(corners(lid)).toEqual([floor, floor]);
+    expect(corners(<div>tone.ogg</div>)).toEqual(["transparent", floor]);
   });
 
   it.each([false, true])(

@@ -57,9 +57,7 @@
   .orz-audio-player.orz-frame > .orz-media-controls {
     @apply p-0.5;
   }
-  .orz-audio-player.orz-frame
-    > :not(.orz-frame-bar, [hidden])
-    ~ .orz-media-controls {
+  .orz-audio-player.orz-frame > :not(.orz-frame-bar) ~ .orz-media-controls {
     @apply pt-lip;
   }
   .orz-audio-player

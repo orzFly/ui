@@ -147,13 +147,21 @@
     background-repeat: no-repeat;
   }
   /* A lid lies over the block's lit edge, which would show as a hair where the frame's round clip
-     cuts the lid between two of the screen's pixels. */
-  .orz-frame:has(> .orz-frame-bar--side-top) {
+     cuts the lid between two of the screen's pixels. So does a foot or a player's bar with nothing
+     above it. That it stands first weighs nothing, as full screen, below, has to win. */
+  .orz-frame:has(
+    > .orz-frame-bar--side-top,
+    > :is(.orz-frame-bar--side-bottom, .orz-media-controls):where(:first-child)
+  ) {
     --orz-frame-lid: var(--orz-frame-floor);
     box-shadow: 0 1px 0 var(--orz-color-lip);
   }
-  /* A player's bar, along its foot, is a strip of the groove as a foot is (media-controls.css). */
-  .orz-frame:has(> :is(.orz-frame-bar--side-bottom, .orz-media-controls)) {
+  /* A player's bar, along its foot, is a strip of the groove as a foot is (media-controls.css), and so
+     is a lid with nothing under it. */
+  .orz-frame:has(
+    > :is(.orz-frame-bar--side-bottom, .orz-media-controls),
+    > .orz-frame-bar--side-top:where(:last-child)
+  ) {
     --orz-frame-foot: var(--orz-frame-floor);
   }
   .orz-frame[data-inset] {

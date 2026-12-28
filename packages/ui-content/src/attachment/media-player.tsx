@@ -213,7 +213,7 @@ function MediaFrame({
       onKeyDown={onKeyDown}
     >
       {header}
-      {video ? (
+      {video && (
         <section
           data-slot={slotOf("media-screen")}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the picture is where the keyboard shortcuts start, as a native video's is
@@ -262,7 +262,10 @@ function MediaFrame({
             </>
           )}
         </section>
-      ) : (
+      )}
+      {!video && media.failed ? unplayable : controls}
+      {/* After the bar, which stands first in its frame where there is no header. */}
+      {!video && (
         // biome-ignore lint/a11y/useMediaCaption: an uploaded file carries no caption track to offer
         <audio
           ref={setElement}
@@ -274,7 +277,6 @@ function MediaFrame({
           hidden
         />
       )}
-      {!video && media.failed ? unplayable : controls}
     </ContentFrame>
   );
 }

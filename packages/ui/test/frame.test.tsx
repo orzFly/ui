@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react";
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { Button } from "../src/components/button.tsx";
 import { Frame, FrameBar, frameBarClass } from "../src/components/frame.tsx";
+import { MediaControls } from "../src/components/media-controls.tsx";
 import { SelectButton } from "../src/components/select.tsx";
 import {
   Tabs,
@@ -268,6 +270,67 @@ describe("FrameBar", () => {
       // One that scrolls would scroll down to them.
       bar.setAttribute("data-scrollable", "");
       expect(partCascaded(bar, "content", corners), side).toBeUndefined();
+    }
+  });
+
+  // The frame clips at the round of its block's corners, through which the block's own colour would
+  // show along the cut of a bar: a bright hair in each corner (UI-708).
+  it("has the floor whole under each corner a bar lies on, the frame's other end's too where nothing parts them", () => {
+    const lid = <FrameBar aria-label="Lid">Words</FrameBar>;
+    const foot = (
+      <FrameBar side="bottom" aria-label="Foot">
+        Words
+      </FrameBar>
+    );
+    const player = (
+      <MediaControls
+        playing={false}
+        time={0}
+        duration={60}
+        speed={1}
+        onToggle={() => {}}
+        onSeek={() => {}}
+        onSpeed={() => {}}
+      />
+    );
+    // A sound's, whose element is after the bar and draws nothing.
+    const sound = <span hidden />;
+    const block = <div>A block</div>;
+    const floor = "var(--orz-frame-floor)";
+    const lit = partCascaded(
+      render(<Frame>{block}</Frame>).container.firstElementChild as Element,
+      "box-shadow",
+      { dark: true },
+    );
+    for (const [name, held, top, bottom] of [
+      ["a block", [block], false, false],
+      ["a lid over a block", [lid, block], true, false],
+      ["a block over a foot", [block, foot], false, true],
+      ["a block over a player's bar", [block, player], false, true],
+      ["a lid and a foot", [lid, foot], true, true],
+      ["a lid alone", [lid], true, true],
+      ["a foot alone", [foot], true, true],
+      ["a player's bar alone", [player], true, true],
+      ["a sound's bar", [player, sound], true, true],
+      ["a sound's bar under a lid", [lid, player, sound], true, true],
+      ["a sound's bar under a block", [block, player, sound], false, true],
+    ] as const) {
+      const { container, unmount } = render(
+        createElement(Frame, null, ...held),
+      );
+      const frame = container.firstElementChild as Element;
+      expect(partCascaded(frame, "--orz-frame-lid"), name).toBe(
+        top ? floor : "transparent",
+      );
+      expect(partCascaded(frame, "--orz-frame-foot"), name).toBe(
+        bottom ? floor : "transparent",
+      );
+      // The light along the block's upper edge, which a bar there lies over.
+      expect(
+        partCascaded(frame, "box-shadow", { dark: true }) === lit,
+        name,
+      ).toBe(!top);
+      unmount();
     }
   });
 
