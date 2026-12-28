@@ -486,20 +486,29 @@ describe("themePaintGuardScript", () => {
       new Function(
         themePaintGuardScript({ storageKey: "app-theme", ...options }),
       )();
-    /** Runs it as the page's own inline script, where the parser stands at it: nothing comes after. */
-    function runInline(options: Options = {}, script = inlineScript()) {
+    /**
+     * Runs it as the page's own inline script, where the parser stands at it: nothing comes after.
+     * `written` is what the browser does with what it writes.
+     */
+    function runInline(
+      options: Options = {},
+      script: HTMLScriptElement | null = pageScript(),
+      written = (markup: string) =>
+        document.head.insertAdjacentHTML("beforeend", markup),
+    ) {
       vi.spyOn(document, "currentScript", "get").mockReturnValue(script);
       vi.spyOn(document, "readyState", "get").mockReturnValue("loading");
-      const write = vi
-        .spyOn(document, "write")
-        .mockImplementation((markup) =>
-          document.head.insertAdjacentHTML("beforeend", markup),
-        );
+      const write = vi.spyOn(document, "write").mockImplementation(written);
       run(options);
       return write;
     }
-    function inlineScript(): HTMLScriptElement {
+    /** The last element of the page as it runs, as one the parser waits for is. */
+    function pageScript(
+      attributes: Record<string, string> = {},
+    ): HTMLScriptElement {
       const script = document.createElement("script");
+      for (const [name, value] of Object.entries(attributes))
+        script.setAttribute(name, value);
       document.body.append(script);
       return script;
     }
@@ -529,19 +538,34 @@ describe("themePaintGuardScript", () => {
       expect(html.dataset.skin).toBe(name);
     });
 
+    // Where a policy forbids inline scripts.
+    it("writes it from a file the page is parsed with too", () => {
+      cache({ name: "retro", href: HREF });
+      const script = pageScript({ src: "/guard.js" });
+      // What a tag manager adds while the file is on its way.
+      document.body.append(document.createElement("script"));
+      const write = runInline({}, script);
+      expect(write).toHaveBeenCalledOnce();
+      expect(sheets.asked()).toEqual([HREF]);
+      expect(html.dataset.skin).toBe("retro");
+    });
+
     // There `document.write` clears the page, or is ignored.
     it.each([
-      ["a module, or once the page is parsed", () => null],
+      ["a module", () => null],
+      ["an `async` file", () => pageScript({ src: "/guard.js", async: "" })],
+      ["a `defer` file", () => pageScript({ src: "/guard.js", defer: "" })],
       [
-        "a script of another file",
+        "a file another script added",
         () => {
-          const script = inlineScript();
-          script.setAttribute("src", "/guard.js");
+          const script = pageScript({ src: "/guard.js" });
+          // A browser says so of any script made by hand.
+          script.async = true;
           return script;
         },
       ],
       [
-        "a script another added, the parser past it",
+        "an inline script another added, the parser past it",
         () => {
           const script = document.createElement("script");
           document.head.append(script);
@@ -550,10 +574,37 @@ describe("themePaintGuardScript", () => {
       ],
     ])("adds the stylesheet itself when it runs in %s", (_, script) => {
       cache({ name: "retro", href: HREF });
-      const write = runInline({}, script() as HTMLScriptElement);
+      const write = runInline({}, script());
       expect(write).not.toHaveBeenCalled();
       expect(sheets.asked()).toEqual([HREF]);
       expect(html.dataset.skin).toBe("retro");
+    });
+
+    it("writes nothing once the page is parsed", () => {
+      cache({ name: "retro", href: HREF });
+      vi.spyOn(document, "currentScript", "get").mockReturnValue(pageScript());
+      const write = vi.spyOn(document, "write").mockImplementation(() => {});
+      run();
+      expect(write).not.toHaveBeenCalled();
+      expect(sheets.asked()).toEqual([HREF]);
+    });
+
+    it.each([
+      // A file another script added in order, `async = false`, looks like the page's own.
+      ["ignores what it writes", () => {}],
+      [
+        "refuses it, as under Trusted Types",
+        () => {
+          throw new TypeError("This document requires 'TrustedHTML'");
+        },
+      ],
+    ])("adds the stylesheet itself when the browser %s", (_, written) => {
+      cache({ name: "retro", href: HREF });
+      const write = runInline({}, pageScript({ src: "/guard.js" }), written);
+      expect(write).toHaveBeenCalledOnce();
+      expect(sheets.asked()).toEqual([HREF]);
+      expect(html.dataset.skin).toBe("retro");
+      expect(html.dataset.theme).toBe("retro");
     });
 
     it("adds none for a skin the page has already", () => {

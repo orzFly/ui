@@ -113,12 +113,13 @@ function firstPaint(slots: ThemeSlots): PaintCache | null {
 }
 
 /**
- * An inline script for `<head>` that paints the persisted theme before the
+ * A script for `<head>` that paints the persisted theme before the
  * bundle loads, so a dark-theme reload never flashes white. It replays the
  * declarations the store cached under `paintKey`, so neither it nor the page
  * needs the list it was picked from; the store adopts the `<style>` it inserts. A
  * theme's skin comes with it: the first frame waits for its stylesheet as for the
- * page's own, where this is a plain inline script the page is parsed with.
+ * page's own, where the page is parsed with this script, inline or from a file that is
+ * neither `async`, `defer` nor a module.
  *
  * A reader without a cache, on a first visit or where storage is off, is shown what the
  * store will show them, the first theme by the system's side, where the guard is given
@@ -142,8 +143,12 @@ export function themePaintGuardScript({
   skins?: Readonly<Record<string, string>>;
 }): string {
   // `parsing`: of all that adds a stylesheet from a script, only a written one holds the first
-  // frame in every browser. Writing clears the page, or does nothing, unless the parser stands at
-  // this very script, which is then the last element there is.
+  // frame in every browser, and only while the parser stands at this very script. Written from an
+  // inline script at any other time it clears the page, so such a script has to be the last element
+  // there is. From a file it is ignored then, never destructive, so `async` and `defer` are asked
+  // only to spare the console a warning, and a write that left no link is made good below: a file
+  // another script added in order (`async = false`) looks like one the parser waits for.
+  // `document.write` throws where a page enforces Trusted Types.
   // `kind`: a pick without a cache was kept by a store that did not cache its declarations yet.
   // This one caches them as it is created, so such a page is painted late once.
   // On `error` the skin comes off, or its parts would be drawn by nobody; the store, once it is
@@ -156,8 +161,9 @@ export function themePaintGuardScript({
     const parsing =
       document.readyState === "loading" &&
       script &&
-      !script.src &&
-      all[all.length - 1] === script;
+      (script.src
+        ? !script.async && !script.defer
+        : all[all.length - 1] === script);
     const read = (key) => {
       try {
         return localStorage.getItem(key);
@@ -203,11 +209,14 @@ export function themePaintGuardScript({
         if (parsing) {
           const text = (value) =>
             String(value).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
-          document.write(
-            '<link rel="stylesheet" data-orz-skin="' + text(name) + '" href="' + text(href) + '">',
-          );
+          try {
+            document.write(
+              '<link rel="stylesheet" data-orz-skin="' + text(name) + '" href="' + text(href) + '">',
+            );
+          } catch {}
           link = document.querySelector("link[data-orz-skin]");
-        } else {
+        }
+        if (!link) {
           link = document.createElement("link");
           link.rel = "stylesheet";
           link.setAttribute("data-orz-skin", name);
