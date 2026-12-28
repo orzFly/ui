@@ -28,6 +28,11 @@ export type RevealMode = "auto" | "start";
 /** Gap between an overlay's edge and whatever lands against it. */
 const BREATHING_ROOM = 8;
 
+/** How long after a key or the window's focus something on the page may still take it. */
+const ENTERING_MS = 200;
+/** By when the browser has scrolled for what took the focus: WebKit does so in a turn of its own. */
+const SCROLLED_MS = 50;
+
 /** Which `scrollIntoView` alignment reveals as much of `block` as it can. */
 export function blockFor(
   block: ScrollBlock,
@@ -78,6 +83,8 @@ function pinnedBottom(el: HTMLElement): number | null {
  * `scroll-padding` is already the value the engine itself obeys.
  */
 export function usableViewport(doc: Document = document): UsableViewport {
+  // It gives way for a moment to a focus that goes into an overlay.
+  if (doc === document) remeasure();
   const view = doc.defaultView ?? window;
   const style = view.getComputedStyle(doc.documentElement);
   const top = pixelsOf(style.scrollPaddingTop);
@@ -289,7 +296,8 @@ function install(): () => void {
     observed.add(el);
     observer?.observe(el);
   };
-  const measure = () => {
+  /** `to`: what the focus is on its way to, where it is moving. */
+  const measure = (to: Node | null = null) => {
     // A caret inside a sticky overlay always sits within that overlay's own
     // inset, and Chrome's caret reveal honours scroll-padding: it scrolled
     // the page on every typed character, the overlay riding along, so the
@@ -298,7 +306,7 @@ function install(): () => void {
     // pointer in that inset, and the page ran to one end of the document.
     // Nothing inside an overlay can be hidden behind it, so the one holding
     // focus or the press under way stops counting.
-    const focused = document.activeElement;
+    const focused = to ?? document.activeElement;
     const extent = (el: HTMLElement) =>
       (focused !== null && el.contains(focused)) ||
       (pressed !== null && el.contains(pressed))
@@ -324,14 +332,25 @@ function install(): () => void {
       }
       return total;
     };
+    // Chromium and WebKit scroll what takes the focus into the strip the
+    // padding leaves, a control in an overlay too, which is seen wherever the
+    // page stands: the page ran some hundred pixels up at each Tab. While the focus is on
+    // its way into one there is no padding on that edge, for one of several
+    // stacked lies in the others' insets as well (UI-695).
+    const intoOne = (edge: "top" | "bottom") =>
+      to !== null &&
+      [...entries].some((entry) =>
+        entry[edge].some(({ current }) => current?.contains(to)),
+      );
     const overlays = cover("top", extent);
     // A keyboard covers the layout viewport's bottom and can pan its top
     // out of view; sticky edges follow it, and so must the padding, or a
     // reveal would centre its target behind the keyboard. A header
     // useAutoHideHeader has slid partly away covers that much less.
     const edges = visualViewportInsets();
-    const topInset =
-      BREATHING_ROOM + edges.top + Math.max(0, overlays - headerHidden());
+    const topInset = intoOne("top")
+      ? 0
+      : BREATHING_ROOM + edges.top + Math.max(0, overlays - headerHidden());
     const floor = edges.bottom;
     const pinned = new Set<HTMLElement>();
     for (const { bottom } of entries)
@@ -346,12 +365,11 @@ function install(): () => void {
     // A bottom overlay stands on that floor, as a composer riding the
     // keyboard does. One pinned lower, behind a keyboard it does not ride,
     // is partly covered already: only what shows above the floor adds.
-    const bottomInset =
-      floor +
-      cover("bottom", (el) => {
-        const under = Math.max(0, floor - (pinnedBottom(el) ?? floor));
-        return Math.max(0, extent(el) - under);
-      });
+    const under = cover("bottom", (el) => {
+      const below = Math.max(0, floor - (pinnedBottom(el) ?? floor));
+      return Math.max(0, extent(el) - below);
+    });
+    const bottomInset = intoOne("bottom") ? 0 : floor + under;
     // It measures on every scroll of the visual viewport: a write of the
     // same padding would have the page's style worked out again for
     // nothing, all through the scroll. Written again where anything else
@@ -377,18 +395,77 @@ function install(): () => void {
     measure();
   };
 
+  const again = () => measure();
+  const isIn = (target: Node) =>
+    [...entries].some(({ top, bottom }) =>
+      [...top, ...bottom].some(({ current }) => current?.contains(target)),
+    );
+  let settled = 0;
+  /** Measures for a focus on its way to `to`, and for where it is once the browser has scrolled for it. */
+  const follow = (to: Node | null) => {
+    measure(to);
+    window.clearTimeout(settled);
+    settled = window.setTimeout(again, SCROLLED_MS);
+  };
+  // Chromium scrolls between this and `focusin`, WebKit a moment after both.
+  const leave = ({ relatedTarget }: FocusEvent) =>
+    follow(relatedTarget instanceof Node ? relatedTarget : null);
+  // With nothing focused nothing loses it, and Chromium scrolls by the
+  // padding for all of them, on the way in from the browser's own bar before
+  // the page hears of anything. Where it stood is noted as Tab goes down, and
+  // for as long as the window is without the focus, and it is put back there
+  // when it was for a control in an overlay.
+  let stood: { left: number; top: number } | null = null;
+  let entering = 0;
+  const note = () => {
+    window.clearTimeout(entering);
+    stood = { left: window.scrollX, top: window.scrollY };
+  };
+  const forget = () => {
+    window.clearTimeout(entering);
+    entering = window.setTimeout(() => {
+      stood = null;
+    }, ENTERING_MS);
+  };
+  const enter = ({ key }: KeyboardEvent) => {
+    const active = document.activeElement;
+    if (key !== "Tab" || (active !== null && active !== document.body)) return;
+    note();
+    forget();
+  };
+  const away = () => {
+    if (!document.hasFocus()) note();
+  };
+  const arrive = ({ target }: FocusEvent) => {
+    const from = stood;
+    stood = null;
+    if (!(target instanceof Node) || !isIn(target)) {
+      measure();
+      return;
+    }
+    follow(target);
+    if (from === null || !document.hasFocus()) return;
+    if (window.scrollX === from.left && window.scrollY === from.top) return;
+    window.scrollTo({ ...from, behavior: "instant" });
+  };
+
   observer =
-    typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-  remeasure = measure;
+    typeof ResizeObserver === "undefined" ? null : new ResizeObserver(again);
+  remeasure = again;
   measure();
-  window.addEventListener("resize", measure);
-  window.addEventListener(VIEWPORT_CHROME_EVENT, measure);
+  window.addEventListener("resize", again);
+  window.addEventListener(VIEWPORT_CHROME_EVENT, again);
   // A keyboard opening resizes only the visual viewport, never the window.
   const vv = window.visualViewport;
-  vv?.addEventListener("resize", measure);
-  vv?.addEventListener("scroll", measure);
-  document.addEventListener("focusin", measure);
-  document.addEventListener("focusout", measure);
+  vv?.addEventListener("resize", again);
+  vv?.addEventListener("scroll", again);
+  document.addEventListener("focusin", arrive);
+  document.addEventListener("focusout", leave);
+  window.addEventListener("keydown", enter, true);
+  away();
+  window.addEventListener("blur", away);
+  window.addEventListener("scroll", away, { passive: true });
+  window.addEventListener("focus", forget);
   const pointer = { capture: true, passive: true };
   window.addEventListener("pointerdown", press, pointer);
   window.addEventListener("pointerup", release, pointer);
@@ -398,12 +475,18 @@ function install(): () => void {
   // press any reveal could park its target behind the overlay.
   window.addEventListener("blur", release);
   return () => {
-    window.removeEventListener("resize", measure);
-    window.removeEventListener(VIEWPORT_CHROME_EVENT, measure);
-    vv?.removeEventListener("resize", measure);
-    vv?.removeEventListener("scroll", measure);
-    document.removeEventListener("focusin", measure);
-    document.removeEventListener("focusout", measure);
+    window.removeEventListener("resize", again);
+    window.removeEventListener(VIEWPORT_CHROME_EVENT, again);
+    vv?.removeEventListener("resize", again);
+    vv?.removeEventListener("scroll", again);
+    document.removeEventListener("focusin", arrive);
+    document.removeEventListener("focusout", leave);
+    window.removeEventListener("keydown", enter, true);
+    window.removeEventListener("blur", away);
+    window.removeEventListener("scroll", away);
+    window.removeEventListener("focus", forget);
+    window.clearTimeout(settled);
+    window.clearTimeout(entering);
     window.removeEventListener("pointerdown", press, true);
     window.removeEventListener("pointerup", release, true);
     window.removeEventListener("pointercancel", release, true);
@@ -452,6 +535,10 @@ function register(entry: InsetEntry): () => void {
  * floor by its own `bottom`, behind a keyboard it does not ride, adds only
  * what shows above it. The toasts keep off the bottom ones too. The landing
  * flash is `.anchor-flash` from `@orz/ui/tailwind.css` (or `page.css`).
+ *
+ * A control in an overlay is in sight wherever the page stands, so the focus
+ * coming to one scrolls nothing, and to one on the page scrolls it clear of
+ * them all.
  *
  * Any number may be mounted at once, each page declaring its own: the padding
  * sums what all of them declare, an element declared twice counted once, and

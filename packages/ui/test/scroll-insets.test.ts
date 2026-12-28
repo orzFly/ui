@@ -1,6 +1,6 @@
 import { fireEvent, render } from "@testing-library/react";
 import { createElement, type RefObject, StrictMode, useRef } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockFor,
   holdRevealed,
@@ -272,6 +272,133 @@ describe("useScrollInsets (T-299)", () => {
     // A right-click's menu may keep the pointerup from the page.
     fireEvent.pointerDown(quote, { pointerType: "mouse", button: 2 });
     expect(insets().bottom).toBe("93px");
+  });
+
+  describe("the focus on its way (UI-695)", () => {
+    const control = (name: string) =>
+      createElement("button", { type: "button", key: name }, name);
+    /** Two bars at the page's top, one at its foot, and a link between them. */
+    function Pinned() {
+      const head = useRef<HTMLElement>(null);
+      const tools = useRef<HTMLDivElement>(null);
+      const foot = useRef<HTMLDivElement>(null);
+      useScrollInsets({ top: [head, tools], bottom: [foot] });
+      return createElement(
+        "div",
+        null,
+        createElement("header", { ref: head, "data-h": "57" }, [
+          control("Home"),
+          control("Search"),
+        ]),
+        createElement("div", { ref: tools, "data-h": "40" }, control("Next")),
+        createElement("a", { href: "#text" }, "in the text"),
+        createElement("div", { ref: foot, "data-h": "93" }, control("Send")),
+      );
+    }
+
+    /** Focuses `name`, and says by what padding Chromium scrolls to it, and WebKit, a moment later. */
+    const focusOn = (view: ReturnType<typeof render>, name: string) => {
+      const seen: ReturnType<typeof insets>[] = [];
+      const look = () => seen.push(insets());
+      for (const type of ["focusout", "focusin"])
+        window.addEventListener(type, look);
+      view.getByText(name).focus();
+      for (const type of ["focusout", "focusin"])
+        window.removeEventListener(type, look);
+      return seen;
+    };
+    const rest = () => vi.advanceTimersByTime(60);
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      stubHeights();
+    });
+
+    it("finds no padding where an overlay it goes into is, and all of it for the page", () => {
+      const view = render(createElement(Pinned));
+      focusOn(view, "in the text");
+      rest();
+      const none = { top: "0px", bottom: "93px" };
+      for (const name of ["Next", "Home", "Search"]) {
+        expect(focusOn(view, name)).toEqual([none, none]);
+        rest();
+      }
+      // Within the first, the second is counted still.
+      expect(insets()).toEqual({ top: "48px", bottom: "93px" });
+
+      const atFoot = { top: "105px", bottom: "0px" };
+      expect(focusOn(view, "Send")).toEqual([atFoot, atFoot]);
+      rest();
+      const all = { top: "105px", bottom: "93px" };
+      expect(focusOn(view, "in the text")).toEqual([all, all]);
+    });
+
+    it("leaves a landing in that moment the strip there is", () => {
+      const view = render(createElement(Pinned));
+      focusOn(view, "in the text");
+      focusOn(view, "Search");
+      expect(insets().top).toBe("0px");
+      expect(usableViewport().top).toBe(48);
+    });
+
+    /** The page at `y`, and what puts it elsewhere. */
+    const standAt = (y: number) => {
+      let now = y;
+      vi.spyOn(window, "scrollY", "get").mockImplementation(() => now);
+      const to = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+      return {
+        to,
+        move: (next: number) => {
+          now = next;
+        },
+      };
+    };
+
+    it("puts the page back where it stood when nothing had the focus", () => {
+      const view = render(createElement(Pinned));
+      const page = standAt(2400);
+      const tab = () => fireEvent.keyDown(document.body, { key: "Tab" });
+      tab();
+      page.move(1952);
+      view.getByText("Home").focus();
+      expect(page.to).toHaveBeenCalledWith({
+        left: 0,
+        top: 2400,
+        behavior: "instant",
+      });
+
+      // Not for a link, which the browser has scrolled to.
+      page.to.mockClear();
+      view.getByText("Home").blur();
+      page.move(2400);
+      tab();
+      page.move(1200);
+      view.getByText("in the text").focus();
+      // Nor for a scroll of the app's own, with no key.
+      view.getByText("in the text").blur();
+      page.move(300);
+      view.getByText("Home").focus();
+      expect(page.to).not.toHaveBeenCalled();
+    });
+
+    it("puts it back for a focus from the browser's own bar, wherever it was scrolled meanwhile", () => {
+      const view = render(createElement(Pinned));
+      const page = standAt(1000);
+      const has = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+      fireEvent.blur(window);
+      page.move(2400);
+      fireEvent.scroll(window);
+      // The browser scrolls before the page hears that it has the focus.
+      page.move(1955);
+      has.mockReturnValue(true);
+      fireEvent.focus(window);
+      view.getByText("Search").focus();
+      expect(page.to).toHaveBeenCalledWith({
+        left: 0,
+        top: 2400,
+        behavior: "instant",
+      });
+    });
   });
 
   it("keeps reveals clear of an on-screen keyboard", () => {
