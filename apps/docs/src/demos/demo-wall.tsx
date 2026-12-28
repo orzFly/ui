@@ -94,6 +94,9 @@ const ratio = ({ size: [width, height] }: DemoPicture) =>
  * One picture, given its address when its turn comes (`usePictureTurn`): until then, and while it
  * is on its way, a blank sheet of the same size lies in its place. One that waits is in the HTML
  * as well for a page without scripts, where no turn comes.
+ *
+ * On paper the place takes the shape of the picture that is there. Chromium sizes the page by the
+ * paper, where `md` may not hold, and keeps the picture it chose for the window.
  */
 function Picture({
   desktop,
@@ -146,7 +149,7 @@ function Picture({
           loading={inPage ? "lazy" : undefined}
           src={isDrawn ? src(desktop) : NOTHING}
           className={clsx(
-            "aspect-(--phone) md:aspect-(--desktop)",
+            "aspect-(--phone) md:aspect-(--desktop) print:aspect-auto",
             isBlank && "bg-card",
           )}
           onLoad={settled}
@@ -213,6 +216,8 @@ export function DemoWall({ children }: { children?: ReactNode }) {
           <li
             key={route}
             className={clsx(
+              // Or its frame is left at a sheet's foot, the picture on the next.
+              "break-inside-avoid",
               index === 0 && "md:col-span-2 lg:row-span-2",
               // The foot of the lead's right column: what the lead's picture has over the
               // column falls between that column's two pictures.

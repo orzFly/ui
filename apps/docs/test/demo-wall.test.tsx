@@ -90,6 +90,26 @@ describe("the demo wall", () => {
     ]).toEqual(["390", "844"]);
   });
 
+  // A browser may lay the page out by the paper's width and keep the picture of the window's: a place
+  // held at either's shape is wrong for the other (UI-722).
+  it("holds a place at a picture's shape on a screen, and at none on paper", () => {
+    const held = [...wall().querySelectorAll("li picture > img")].filter(
+      (img) => img.closest("noscript") === null,
+    );
+    expect(held.length).toBeGreaterThan(demoRoutes.length);
+    for (const img of held)
+      expect(
+        [...img.classList].filter((name) => name.includes("aspect-")),
+      ).toEqual([
+        "aspect-(--phone)",
+        "md:aspect-(--desktop)",
+        "print:aspect-auto",
+      ]);
+    // Nor is a card cut in two, its frame on one sheet and its picture on the next.
+    for (const card of wall().querySelectorAll("li"))
+      expect([...card.classList]).toContain("break-inside-avoid");
+  });
+
   it("gives the lead a light picture and a dark one, the page's side showing one", () => {
     const lead = wall().querySelector("li");
     const pictures = [...(lead?.querySelectorAll("picture") ?? [])];
