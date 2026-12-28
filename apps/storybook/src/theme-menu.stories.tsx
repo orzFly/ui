@@ -192,9 +192,11 @@ async function openMenu(
 ) {
   await userEvent.click(await canvas.findByRole("button", { name: label }));
   const body = within(canvasElement.ownerDocument.body);
-  await body.findByRole("tree", {
+  const menu = await body.findByRole("dialog", {
     name: label === "Theme" ? "Themes" : "Terminal themes",
   });
+  // Not by its own name: it has none while it holds the focus, as on touch.
+  await within(menu).findByRole("tree");
   return body;
 }
 
