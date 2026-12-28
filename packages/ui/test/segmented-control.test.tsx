@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../src/components/button.tsx";
@@ -356,7 +362,8 @@ describe("SegmentedControlMenu", () => {
     await settle();
     expect(onAmoled).toHaveBeenCalledWith(true);
     expect(trigger.getAttribute("data-state")).toBe("closed");
-    expect(document.activeElement).toBe(trigger);
+    // Radix hands the focus back on a timer.
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
   it("in a Toolbar's dropdown, follows the choices after a separator", async () => {
