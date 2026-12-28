@@ -89,37 +89,37 @@
   }
   .orz-filter-menu-row:not([data-split]),
   .orz-filter-menu-placeholder {
-    @apply pr-8;
+    @apply pe-8;
   }
   .orz-filter-menu-list--selection-multiple
     .orz-filter-menu-row:not([data-split]),
   .orz-filter-menu-list--selection-multiple .orz-filter-menu-placeholder {
-    @apply pr-[9px];
+    @apply pe-[9px];
   }
   .orz-filter-menu-list--selection-single[data-gutter]
     .orz-filter-menu-row:not([data-split]) {
-    @apply pr-13;
+    @apply pe-13;
   }
   .orz-filter-menu-list--selection-multiple[data-gutter]
     .orz-filter-menu-row:not([data-split]) {
-    @apply pr-8;
+    @apply pe-8;
   }
   .orz-filter-menu-list--selection-single:is(
       .orz-filter-menu-list--open-submenu-on-click,
       .orz-filter-menu-list--submenus-inline
     )[data-gutter]
     .orz-filter-menu-row:not([data-split]) {
-    @apply touch:pr-15.5;
+    @apply touch:pe-15.5;
   }
   .orz-filter-menu-list--selection-multiple:is(
       .orz-filter-menu-list--open-submenu-on-click,
       .orz-filter-menu-list--submenus-inline
     )[data-gutter]
     .orz-filter-menu-row:not([data-split]) {
-    @apply touch:pr-10.5;
+    @apply touch:pe-10.5;
   }
   .orz-filter-menu-row:not([data-split])[aria-level="2"] {
-    @apply pl-[34px];
+    @apply ps-[34px];
   }
   .orz-filter-menu-row[data-disabled] {
     @apply opacity-50;
@@ -133,13 +133,18 @@
     @apply gap-0 p-0;
   }
   .orz-filter-menu-submenu-action {
-    @apply flex items-center gap-[9px] self-stretch py-1 pr-6.5 pl-[9px];
+    @apply flex items-center gap-[9px] self-stretch py-1 ps-[9px] pe-6.5;
   }
   .orz-filter-menu-list--selection-multiple .orz-filter-menu-submenu-action {
-    @apply pr-[9px];
+    @apply pe-[9px];
   }
   .orz-filter-menu-submenu-trigger {
-    @apply flex items-center justify-end self-stretch pr-[9px] text-muted-foreground;
+    @apply flex items-center justify-end self-stretch pe-[9px] text-muted-foreground;
+  }
+  .orz-filter-menu-list--submenus-beside
+    .orz-filter-menu-submenu-trigger:dir(rtl)
+    > svg {
+    @apply rotate-180;
   }
   .orz-filter-menu-group-chevron {
     transition: rotate var(--orz-duration-state);
@@ -161,14 +166,14 @@
       .orz-filter-menu-list--submenus-inline
     )
     .orz-filter-menu-submenu-action {
-    @apply rounded-l-item rounded-r-[min(var(--orz-radius-item),2px)];
+    @apply rounded-s-item rounded-e-[min(var(--orz-radius-item),2px)];
   }
   :is(
       .orz-filter-menu-list--open-submenu-on-click,
       .orz-filter-menu-list--submenus-inline
     )
     .orz-filter-menu-submenu-trigger {
-    @apply justify-center rounded-l-[min(var(--orz-radius-item),2px)] rounded-r-item pr-0 hover:bg-(--orz-menu-row-lit) hover:text-foreground active:menu-row-held;
+    @apply justify-center rounded-s-[min(var(--orz-radius-item),2px)] rounded-e-item pe-0 hover:bg-(--orz-menu-row-lit) hover:text-foreground active:menu-row-held;
   }
   .orz-filter-menu-row[aria-expanded="true"] .orz-filter-menu-submenu-trigger {
     @apply text-foreground;

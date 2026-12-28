@@ -215,8 +215,8 @@ describe("a FilterMenu row's room after its words", () => {
     if (!check) return;
     const mark = slot(pear, "filter-menu-check");
     expect(partCascaded(mark, "position")).toBe("absolute");
-    expect(partCascaded(mark, "right")).toBe(check);
-    expect(partCascaded(mark, "right", TOUCH)).toBe(touchCheck);
+    expect(partCascaded(mark, "inset-inline-end")).toBe(check);
+    expect(partCascaded(mark, "inset-inline-end", TOUCH)).toBe(touchCheck);
   });
 
   it.each([
@@ -311,12 +311,22 @@ describe("a FilterMenu row whose highlight opens its submenu", () => {
     expect(partCascaded(action, "padding-right")).toBe(
       drawn("filter-menu-submenu-action", "pr-6.5", "padding-right"),
     );
-    expect(partCascaded(slot(action, "filter-menu-check"), "right")).toBe(
-      ".125rem",
-    );
+    expect(
+      partCascaded(slot(action, "filter-menu-check"), "inset-inline-end"),
+    ).toBe(".125rem");
     expect(partCascaded(trigger, "width")).toBe("1.625rem");
     expect(partCascaded(trigger, "justify-content")).toBe("flex-end");
     expect(partCascaded(trigger, "padding-right")).toBe("9px");
+  });
+
+  it("points its chevron left where the menu starts at the right (UI-709)", () => {
+    menu({ submenu: true });
+    const chevron = slot(row("Apple"), "filter-menu-submenu-trigger")
+      .lastElementChild as Element;
+    expect(partCascaded(chevron, "rotate")).toBeUndefined();
+    (row("Apple").closest("[data-slot=filter-menu-list]") as HTMLElement).dir =
+      "rtl";
+    expect(partCascaded(chevron, "rotate")).toBe("180deg");
   });
 
   it("leaves a multiple row's action half the room a box's row leaves", () => {

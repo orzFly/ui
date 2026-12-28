@@ -35,6 +35,16 @@ export function withResizable(width: number): Decorator {
   );
 }
 
+/**
+ * A part of the page read from the right, the page around it from the left: as wide as what it
+ * holds, which would run out of the window at the left otherwise.
+ */
+export const withRtl: Decorator = (Story) => (
+  <div dir="rtl" className="w-max min-w-full">
+    <Story />
+  </div>
+);
+
 /** A fixed height, for a view that fills its parent (the hex views). */
 export function withHeight(height: number): Decorator {
   return (Story) => (

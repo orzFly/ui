@@ -23,7 +23,7 @@
     flex-shrink: 0;
   }
   .orz-file-tree-item > .orz-file-status-mark {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   .orz-file-tree-status-dot {

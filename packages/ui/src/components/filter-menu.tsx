@@ -27,6 +27,7 @@ import {
   useState,
 } from "react";
 import { usePointerHold } from "../hooks/use-pointer-hold.ts";
+import { arrowAlong, isRtl } from "../lib/direction.ts";
 import { finePointer } from "../lib/fine-pointer.ts";
 import { isModifiedClick } from "../lib/link.ts";
 import {
@@ -894,6 +895,8 @@ export function FilterMenu<R extends FilterMenuRow>({
   // Radix only flips a side submenu to the other side and never shifts it
   // sideways, so where neither side has room it opens below the row instead.
   const [subBelow, setSubBelow] = useState(false);
+  // Beside the menu, it is on the side a row's › is: the left where the menu starts at the right.
+  const [subLeft, setSubLeft] = useState(false);
   const placeSubmenu = useCallback(() => {
     const surface = content.current?.getBoundingClientRect();
     const width = submenu.current?.offsetWidth;
@@ -901,6 +904,7 @@ export function FilterMenu<R extends FilterMenuRow>({
     // The menu's own window's: a Picture-in-Picture window is not this one.
     const room = documentOf(content.current).documentElement.clientWidth;
     setSubBelow(surface.right + width > room && surface.left - width < 0);
+    setSubLeft(isRtl(content.current));
   }, []);
   // Not an effect on opening: the portal mounts the submenu a commit later.
   const submenuRef = useCallback(
@@ -1353,7 +1357,7 @@ export function FilterMenu<R extends FilterMenuRow>({
     const from = inSubmenu ? subRows : rows;
     const at = inSubmenu ? subIndex : highlightIndex;
     let next: R | undefined;
-    switch (event.key) {
+    switch (arrowAlong(event.key, content.current) ?? event.key) {
       case "ArrowDown":
         next = step(from, at < 0 ? -1 : at, 1);
         break;
@@ -1366,7 +1370,7 @@ export function FilterMenu<R extends FilterMenuRow>({
       case "End":
         next = step(from, from.length, -1);
         break;
-      case "ArrowRight": {
+      case "on": {
         if (inSubmenu || field === null) return;
         if (field.selectionStart !== field.value.length) return;
         if (inline) {
@@ -1387,9 +1391,9 @@ export function FilterMenu<R extends FilterMenuRow>({
         else setExpanded(parent.id);
         return;
       }
-      case "ArrowLeft": {
+      case "back": {
         if (inline) {
-          // From the box's start only, as → acts from its end.
+          // From the box's start only, as the arrow on acts from its end.
           if (field === null || field.selectionEnd !== 0 || !parent) return;
           const head = parentOf.get(parent.id);
           // A group's row goes back to the row it belongs to, the group
@@ -1405,7 +1409,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           return;
         }
         if (!inSubmenu) return;
-        // The submenu's own box moves its caret first, as → does in the menu's.
+        // The submenu's own box moves its caret first, as the arrow on does in the menu's.
         if (
           box === "submenu" &&
           field !== null &&
@@ -1469,8 +1473,8 @@ export function FilterMenu<R extends FilterMenuRow>({
    * list does, into the submenu's box if it has one, and from here without.
    */
   const onSubListKeyDown = (event: KeyboardEvent) => {
-    // ← goes back from the list itself, wherever the box's caret is.
-    if (event.key === "ArrowLeft") {
+    // The arrow back goes from the list itself, wherever the box's caret is.
+    if (arrowAlong(event.key, content.current) === "back") {
       onKeyDown(event, "submenu", null);
       return;
     }
@@ -2196,7 +2200,7 @@ export function FilterMenu<R extends FilterMenuRow>({
                 ref={submenuRef}
                 id={submenuSurfaceId}
                 role={undefined}
-                side={subBelow ? "bottom" : "right"}
+                side={subBelow ? "bottom" : subLeft ? "left" : "right"}
                 align="start"
                 sideOffset={0}
                 // The side asked for, which Radix's placed side is not: a

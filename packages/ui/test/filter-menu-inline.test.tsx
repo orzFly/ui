@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useMemo, useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   FilterMenu,
   type FilterMenuSection,
@@ -244,6 +244,25 @@ describe('FilterMenu, submenus="inline"', () => {
     // A closed row has nowhere to go back to.
     key(box, "ArrowLeft");
     expect(highlighted()).toBe("Apple");
+  });
+
+  it("opens with ← and goes back with → where the menu is read from the right (UI-709)", () => {
+    document.body.style.direction = "rtl";
+    onTestFinished(() => {
+      document.body.style.direction = "";
+    });
+    render(<Harness selectedId="apple" />);
+    const box = open();
+    key(box, "ArrowRight");
+    expect(rows()).not.toContain("Fuji");
+    key(box, "ArrowLeft");
+    expect(rows()).toContain("Fuji");
+    key(box, "ArrowDown");
+    expect(highlighted()).toBe("Gala");
+    key(box, "ArrowRight");
+    expect(highlighted()).toBe("Apple");
+    key(box, "ArrowRight");
+    expect(rows()).not.toContain("Fuji");
   });
 
   it("puts the highlight on the row when its ▾ closes the group around it", () => {

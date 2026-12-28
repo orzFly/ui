@@ -216,12 +216,15 @@
     transition: rotate var(--orz-duration-state);
     @apply text-muted-foreground motion-reduce:transition-none;
   }
+  .orz-tree-row:dir(rtl) .orz-tree-chevron {
+    @apply rotate-180;
+  }
   .orz-tree-row[data-expanded] .orz-tree-chevron {
     @apply rotate-90;
   }
 
   .orz-tree-item {
-    @apply items-center gap-2 self-stretch pr-2.5 text-left text-inherit no-underline outline-none;
+    @apply items-center gap-2 self-stretch pe-2.5 text-start text-inherit no-underline outline-none;
   }
 
   .orz-tree-label {
@@ -236,15 +239,15 @@
   }
 
   .orz-tree-count {
-    @apply ml-auto row-count;
+    @apply ms-auto row-count;
   }
 
   .orz-tree-loading {
-    @apply flex items-center pr-2.5;
+    @apply flex items-center pe-2.5;
   }
 
   .orz-tree-heading {
-    @apply flex items-end rounded-item pr-2.5 pb-1 text-ui-sm font-medium text-muted-foreground select-none;
+    @apply flex items-end rounded-item pe-2.5 pb-1 text-ui-sm font-medium text-muted-foreground select-none;
   }
   .orz-tree-heading-text {
     @apply text-ellipsis;
@@ -291,7 +294,7 @@
   .orz-tree-row[data-drop-before]::before,
   .orz-tree-row[data-drop-after]::before {
     content: "";
-    left: calc(
+    inset-inline-start: calc(
       var(--orz-tree-inset, 0.5rem) +
       (var(--orz-tree-level, 1) - 1) *
       var(--orz-tree-step, 1rem) +
@@ -300,7 +303,10 @@
     background:
       linear-gradient(var(--orz-ring) 0 0) left / 4px 100% no-repeat,
       linear-gradient(var(--orz-ring) 0 0) center / 100% 2px no-repeat;
-    @apply pointer-events-none absolute right-0 z-10 h-2 rounded-[2px];
+    @apply pointer-events-none absolute end-0 z-10 h-2 rounded-[2px];
+  }
+  .orz-tree-row:dir(rtl):is([data-drop-before], [data-drop-after])::before {
+    background-position: right, center;
   }
   .orz-tree-row[data-drop-before]::before {
     @apply -top-1;
@@ -325,17 +331,17 @@
   }
 
   .orz-tree-row-menu-cell {
-    @apply flex items-center pr-1;
+    @apply flex items-center pe-1;
   }
 
   .orz-tree-drag-image {
-    @apply contrast-edge flex rounded-control bg-popover py-1 pr-0.5 pl-2.5 text-ui text-popover-foreground shadow-overlay;
+    @apply contrast-edge flex rounded-control bg-popover py-1 ps-2.5 pe-0.5 text-ui text-popover-foreground shadow-overlay;
   }
   .orz-tree-drag-image[data-several] {
     @apply flex-col;
   }
   .orz-tree-drag-count {
-    @apply mr-2 rounded-full bg-primary px-1.5 text-ui-xs font-semibold text-primary-foreground tabular-nums;
+    @apply me-2 rounded-full bg-primary px-1.5 text-ui-xs font-semibold text-primary-foreground tabular-nums;
   }
 
   /* Which paints no gradient either: a bar in the theme's own colour, and the stake a bar as well. */

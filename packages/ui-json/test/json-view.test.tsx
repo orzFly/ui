@@ -233,6 +233,12 @@ describe("JsonView keyboard", () => {
     expect(paths()).not.toContain("$.metadata.tier");
   });
 
+  // Source text: from the right, `[2 items]` read "[items 2]" and the keys pointed away.
+  it("reads from the left on any page, so its arrows stand as they are (UI-709)", () => {
+    renderControlled({ type: "value", path: "$.metadata" });
+    expect(tree().getAttribute("dir")).toBe("ltr");
+  });
+
   it("extends with Shift+↓, selects all with Ctrl+A, and goes Home and End", () => {
     const { last } = renderControlled({ type: "value", path: "$.model" });
     key("ArrowDown", { shiftKey: true });

@@ -50,6 +50,8 @@ const rowOf = (name: string) =>
 const labelOf = (name: string) =>
   item(name).querySelector("[data-slot=tree-label]") as HTMLElement;
 const root = () => screen.getByRole("tree");
+const slotIn = (el: Element, slot: string) =>
+  el.querySelector(`[data-slot=${slot}]`) as HTMLElement;
 
 /**
  * `property` of `el` in px, its variables read from `el`'s inline style (a row's
@@ -75,6 +77,20 @@ describe("a Tree's rows", () => {
     expect(treePx(rowOf("a 1"), "min-height", { touch: true })).toBe(36);
     // Not virtual: a row grows with what it holds.
     expect(partCascaded(rowOf("a 1"), "height")).toBeUndefined();
+  });
+
+  it("point a closed toggle into the row from the right too, and draw the guides from there (UI-709)", () => {
+    const { container } = tree();
+    const guide = slotIn(rowOf("a1"), "tree-guide");
+    expect(guide.style.getPropertyValue("inset-inline-start")).toMatch(/^calc/);
+    const turn = () =>
+      partCascaded(slotIn(rowOf("a 1"), "tree-chevron"), "rotate");
+    fireEvent.keyDown(item("a 1"), { key: "ArrowLeft" });
+    expect(turn()).toBeUndefined();
+    container.dir = "rtl";
+    expect(turn()).toBe("180deg");
+    fireEvent.keyDown(item("a 1"), { key: "ArrowRight" });
+    expect(turn()).toBe("90deg");
   });
 
   it("are exactly a row tall in a virtual tree, as its gaps are", () => {

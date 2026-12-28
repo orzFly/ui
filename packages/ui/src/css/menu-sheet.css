@@ -19,10 +19,10 @@
 
 @layer orz.default {
   .orz-menu-sheet-title-bar {
-    @apply flex shrink-0 items-center gap-2 py-[5px] pr-lip pl-[14px] text-foreground;
+    @apply flex shrink-0 items-center gap-2 py-[5px] ps-[14px] pe-lip text-foreground;
   }
   .orz-menu-sheet-title-bar[data-back] {
-    @apply pl-lip;
+    @apply ps-lip;
   }
   .orz-menu-sheet-title {
     @apply truncate font-heading text-title font-semibold;

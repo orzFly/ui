@@ -28,6 +28,7 @@ import {
   shareIn,
   stepCards,
 } from "../lib/board-places.ts";
+import { arrowAlong } from "../lib/direction.ts";
 import { edgeScrollBy, roomAcross } from "../lib/edge-scroll.ts";
 import { isNode } from "../lib/other-window.ts";
 import { tagInkOf } from "../lib/tag-color.ts";
@@ -138,10 +139,7 @@ const FRAME_MS = 1000 / 60;
 // The box's room around it as well as the box: a press there sweeps, never drags.
 const NO_DRAG = `button, input, select, textarea, label, [role=checkbox], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], ${sel("orz-board-card-select")}, [data-board-no-drag]`;
 
-/** What each arrow does to a card: up and down its column, or a column to that side of the page. */
-const KEYS: Record<string, "up" | "down" | -1 | 1> = {
-  ArrowLeft: -1,
-  ArrowRight: 1,
+const KEYS: Record<string, BoardStep> = {
   ArrowUp: "up",
   ArrowDown: "down",
 };
@@ -437,11 +435,9 @@ class Engine {
   stepOf(event: React.KeyboardEvent): BoardStep | undefined {
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
       return undefined;
-    const way = KEYS[event.key];
-    if (typeof way !== "number") return way;
-    const rtl =
-      this.root !== null && getComputedStyle(this.root).direction === "rtl";
-    return way > 0 === rtl ? "previous" : "next";
+    const way = arrowAlong(event.key, this.root);
+    if (way === undefined) return KEYS[event.key];
+    return way === "on" ? "next" : "previous";
   }
 
   /** The cards of the columns not folded, column by column, as a range of ticks runs. */

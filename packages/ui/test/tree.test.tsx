@@ -228,6 +228,23 @@ describe("Tree", () => {
       expect(document.activeElement).toBe(item("src 2"));
     });
 
+    // The rows start at the right there: a closed toggle points left, into its row.
+    it("opens with ← and closes with → where the tree is read from the right (UI-709)", () => {
+      render(renderTree());
+      screen.getByRole("tree").style.direction = "rtl";
+      item("src 2").focus();
+      key(item("src 2"), "ArrowRight");
+      expect(item("src 2").getAttribute("aria-expanded")).toBe("false");
+      key(item("src 2"), "ArrowLeft");
+      expect(item("src 2").getAttribute("aria-expanded")).toBe("true");
+      key(item("src 2"), "ArrowLeft");
+      expect(document.activeElement).toBe(item("components 2"));
+      key(item("components 2"), "ArrowRight");
+      expect(document.activeElement).toBe(item("src 2"));
+      key(item("src 2"), "ArrowRight");
+      expect(item("src 2").getAttribute("aria-expanded")).toBe("false");
+    });
+
     it("opens every sibling with *", () => {
       render(renderTree({ defaultExpanded: ["src"] }));
       key(item("components 2"), "*");
@@ -1299,6 +1316,36 @@ describe("Tree, renamed", () => {
     expect(item("readme").tabIndex).toBe(-1);
   });
 
+  // A row 200 wide, its name 60 of it after a 40 indent, its count 20 before the end.
+  it.each([
+    ["ltr", 40],
+    ["rtl", 100],
+  ] as const)(
+    "lays the field from the name's start to its count, %s (UI-709)",
+    (direction, x) => {
+      const boxes: Record<string, DOMRect> = {
+        "tree-row": new DOMRect(0, 0, 200, 30),
+        "tree-item": new DOMRect(0, 0, 200, 30),
+        "tree-label": new DOMRect(x, 0, 60, 30),
+        "tree-count": new DOMRect(direction === "ltr" ? 170 : 20, 0, 10, 30),
+      };
+      vi.spyOn(
+        HTMLElement.prototype,
+        "getBoundingClientRect",
+      ).mockImplementation(function (this: HTMLElement) {
+        return boxes[this.dataset.slot ?? ""] ?? new DOMRect();
+      });
+      render(renderTree({ onRename: vi.fn() }));
+      screen.getByRole("tree").style.direction = direction;
+      key(item("src 2"), "F2");
+      const { style: place } = rowOf("src 2").querySelector(
+        "[data-slot=tree-rename-box]",
+      ) as HTMLElement;
+      expect(place.getPropertyValue("inset-inline-start")).toBe("35px");
+      expect(place.getPropertyValue("inset-inline-end")).toBe("34px");
+    },
+  );
+
   it("starts from renameValue and selects what renameSelection says", () => {
     render(
       renderTree({
@@ -1696,7 +1743,15 @@ describe("Tree, dragged", () => {
     expect(data.types).toContain("application/x-orz-tree");
     expect(data.effectAllowed).toBe("all");
     expect(data.image?.textContent).toBe("readme");
+    expect(data.image?.hasAttribute("dir")).toBe(false);
     expect(rowOf("readme").hasAttribute("data-dragging")).toBe(true);
+  });
+
+  it("draws the dragged row from the right where the tree alone is read so (UI-709)", () => {
+    render(renderTree({ onMove: vi.fn(), expanded: OPEN }));
+    screen.getByRole("tree").style.direction = "rtl";
+    fireDrag("dragStart", item("readme"), data);
+    expect(data.image?.getAttribute("dir")).toBe("rtl");
   });
 
   it("makes a grouping node draggable, and nothing without onMove", () => {

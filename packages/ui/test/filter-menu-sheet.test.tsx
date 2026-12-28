@@ -1,6 +1,14 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useMemo, useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { DropdownMenuItem } from "../src/components/dropdown-menu.tsx";
 import {
   FilterMenu,
@@ -193,6 +201,20 @@ describe("FilterMenu on a phone", () => {
         fireEvent.keyDown(document.activeElement ?? sheet, {
           key: "ArrowLeft",
         });
+        return sheet;
+      },
+    ],
+    [
+      "→ where the page is read from the right (UI-709)",
+      (sheet: HTMLElement) => {
+        document.body.style.direction = "rtl";
+        onTestFinished(() => {
+          document.body.style.direction = "";
+        });
+        const list = document.activeElement ?? sheet;
+        fireEvent.keyDown(list, { key: "ArrowLeft" });
+        expect(screen.getByRole("listbox", { name: "Apple" })).toBeTruthy();
+        fireEvent.keyDown(list, { key: "ArrowRight" });
         return sheet;
       },
     ],

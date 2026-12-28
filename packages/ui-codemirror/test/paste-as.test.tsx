@@ -490,6 +490,24 @@ describe("Escaped", () => {
     });
     expect(document.activeElement).toBe(button(view.container, "Escaped"));
   });
+
+  it("goes the way the arrow points where the editor is read from the right (UI-709)", () => {
+    const view = render(<MarkdownEditor />);
+    paste(view.container, { "text/plain": CHAT });
+    press(view.container, ".", 190, { ctrlKey: true });
+    const at = () => document.activeElement as HTMLElement;
+    (toolbar(view.container) as HTMLElement).style.direction = "rtl";
+    const arrow = (key: string) =>
+      act(() => {
+        at().dispatchEvent(
+          new KeyboardEvent("keydown", { key, bubbles: true }),
+        );
+      });
+    arrow("ArrowLeft");
+    expect(at()).toBe(button(view.container, "Escaped"));
+    arrow("ArrowRight");
+    expect(at()).toBe(button(view.container, "Plain text"));
+  });
 });
 
 describe("Mod-Alt-V", () => {

@@ -17,6 +17,7 @@ import {
   type TokenName,
 } from "@orz/themes";
 import { type Dispatch, type ReactNode, useId, useRef, useState } from "react";
+import { arrowAlong } from "../../lib/direction.ts";
 import { partClass, slotOf } from "../../names/index.ts";
 import { Button } from "../button.tsx";
 import { FrameBar } from "../frame.tsx";
@@ -176,10 +177,10 @@ interface ModeOption<M extends string> {
   disabled?: boolean;
 }
 
-const NEXT_KEYS: Record<string, number> = {
-  ArrowRight: 1,
+const STEPS: Record<string, number> = {
+  on: 1,
   ArrowDown: 1,
-  ArrowLeft: -1,
+  back: -1,
   ArrowUp: -1,
 };
 
@@ -218,7 +219,8 @@ function ModeControl<M extends string>({
       data-slot={slotOf("theme-editor-mode")}
       className={partClass("theme-editor-mode")}
       onKeyDown={(event) => {
-        const step = NEXT_KEYS[event.key];
+        const step =
+          STEPS[arrowAlong(event.key, event.currentTarget) ?? event.key];
         if (step === undefined || enabled.length === 0) return;
         event.preventDefault();
         const at = enabled.findIndex(

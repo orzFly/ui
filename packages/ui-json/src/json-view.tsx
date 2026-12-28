@@ -1568,6 +1568,9 @@ function JsonViewBody({
       <div
         ref={scroller}
         role="tree"
+        // Source text, read from the left on any page: from the right its brackets and colons
+        // would stand on the wrong side of what they belong to.
+        dir="ltr"
         tabIndex={0}
         aria-label={labels.toolbar}
         aria-multiselectable

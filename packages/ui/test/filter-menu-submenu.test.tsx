@@ -111,6 +111,7 @@ const ids = (fn: ReturnType<typeof vi.fn>) =>
   fn.mock.calls.map(([row]) => (row as Row | null)?.id ?? null);
 
 afterEach(() => {
+  document.body.style.direction = "";
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -282,6 +283,40 @@ describe("FilterMenu submenus", () => {
       "apple:fuji",
       "apple",
     ]);
+  });
+
+  // The menu starts at the right there: a row's › points left, and the submenu opens beside it.
+  it("enters with ← and comes back with → where the menu is read from the right (UI-709)", async () => {
+    document.body.style.direction = "rtl";
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(
+      1000,
+    );
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(240);
+    render(<Harness />);
+    const box = open() as HTMLInputElement;
+    const surface = box.closest('[data-slot="popover-content"]') as HTMLElement;
+    vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 400, y: 20, width: 256, height: 300 }),
+    );
+    fireEvent.change(box, { target: { value: "ap" } });
+    expect(highlighted()).toBe("Apple");
+    // The caret's first, until it stands at the end of the text.
+    box.setSelectionRange(0, 0);
+    key(box, "ArrowLeft");
+    expect(highlighted()).toBe("Apple");
+    box.setSelectionRange(2, 2);
+    key(box, "ArrowRight");
+    expect(highlighted()).toBe("Apple");
+    key(box, "ArrowLeft");
+    expect(highlighted()).toBe("Gala");
+    const sub = screen
+      .getByRole("listbox", { name: "Apple varieties" })
+      .closest('[data-slot="popover-content"]') as HTMLElement;
+    await waitFor(() => expect(sub.dataset.side).toBe("left"));
+    key(box, "ArrowLeft");
+    expect(highlighted()).toBe("Gala");
+    key(box, "ArrowRight");
+    expect(highlighted()).toBe("Apple");
   });
 
   it("goes back to the parent on Escape, and closes on the next", async () => {

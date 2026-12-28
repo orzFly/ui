@@ -767,6 +767,21 @@ describe("ThemeEditor: sides", () => {
     ).toBe("true");
   });
 
+  it("moves through a mode control the way the arrow points where it is read from the right (UI-709)", () => {
+    setup({ customs: [sunrise], themeId: sunrise.id });
+    screen.getByRole("radiogroup", { name: "Light side" }).style.direction =
+      "rtl";
+    fireEvent.keyDown(radio("Light side", "Based on a theme"), {
+      key: "ArrowLeft",
+    });
+    const custom = radio("Light side", "Fully custom");
+    expect(custom.getAttribute("aria-checked")).toBe("true");
+    fireEvent.keyDown(custom, { key: "ArrowRight" });
+    expect(
+      radio("Light side", "Based on a theme").getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
   it("offers to keep a side whose base disappeared as fully custom", () => {
     const { themes } = setup({ customs: [sunrise], themeId: sunrise.id });
     const before = previewed(themes)?.theme.light;

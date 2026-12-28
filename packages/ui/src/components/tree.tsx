@@ -6,6 +6,7 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 
 import { useSweepSelect } from "../hooks/use-sweep-select.ts";
+import { arrowAlong, isRtl } from "../lib/direction.ts";
 import {
   edgeScrollBy,
   roomAlong,
@@ -246,8 +247,8 @@ function iconPlace(row: Element) {
   const gap = Number.parseFloat(getComputedStyle(item).columnGap) || 0;
   const rect = first.getBoundingClientRect();
   if (first.classList.contains(cls("orz-tree-label"))) {
-    const right = rect.left - gap;
-    return { left: right - ICON_PX, right, gap };
+    const left = isRtl(item) ? rect.right + gap : rect.left - gap - ICON_PX;
+    return { left, right: left + ICON_PX, gap };
   }
   return { left: rect.left, right: rect.right, gap };
 }
@@ -1570,7 +1571,7 @@ function Tree<T extends TreeNode<T>>({
     };
     const opens = row.branch && !locked;
 
-    switch (event.key) {
+    switch (arrowAlong(event.key, event.currentTarget) ?? event.key) {
       case "ArrowDown":
         go(itemRows[index + 1]);
         break;
@@ -1583,7 +1584,7 @@ function Tree<T extends TreeNode<T>>({
       case "End":
         go(itemRows.at(-1));
         break;
-      case "ArrowRight":
+      case "on":
         if (!row.branch) break;
         if (!row.expanded) {
           if (opens) setOpen(id, true);
@@ -1591,7 +1592,7 @@ function Tree<T extends TreeNode<T>>({
           go(itemRows[index + 1]);
         }
         break;
-      case "ArrowLeft":
+      case "back":
         if (row.expanded && opens) setOpen(id, false);
         else go(itemRows.find((r) => r.item.id === row.parentId));
         break;
@@ -1864,6 +1865,8 @@ function Tree<T extends TreeNode<T>>({
     image.setAttribute("aria-hidden", "true");
     setSlot(image, "tree-drag-image");
     image.className = partClass("tree-drag-image");
+    // At the end of the page, it stands in no direction of the tree's.
+    if (isRtl(el) !== isRtl(doc.body)) image.dir = isRtl(el) ? "rtl" : "ltr";
     image.style.width = `${rect.width}px`;
     if (group.length === 1) {
       image.style.height = `${rect.height}px`;
@@ -2249,7 +2252,7 @@ function Guides({ continues }: { continues: readonly boolean[] }) {
       aria-hidden
       data-slot={slotOf("tree-guide")}
       style={{
-        left: `calc(var(--orz-tree-inset) + ${k} * var(--orz-tree-step) + var(--orz-tree-line))`,
+        insetInlineStart: `calc(var(--orz-tree-inset) + ${k} * var(--orz-tree-step) + var(--orz-tree-line))`,
       }}
       className={partClass("tree-guide")}
     />
@@ -2313,7 +2316,7 @@ function ItemRow({
     >
       <Guides continues={row.continues} />
       {/* Pointer only, and kept off the focus: the treeitem's aria-expanded
-          says what the toggle shows, and → and ← work it. */}
+          says what the toggle shows, and ← and → work it. */}
       <span
         aria-hidden
         data-slot={slotOf("tree-toggle")}
@@ -2454,7 +2457,10 @@ function RenameField({
   onFinish: (name: string | undefined, focus: boolean) => void;
 }) {
   const [value, setValue] = React.useState(initial);
-  const [place, setPlace] = React.useState<{ left: number; right: number }>();
+  const [place, setPlace] = React.useState<{
+    insetInlineStart: number;
+    insetInlineEnd: number;
+  }>();
   const box = React.useRef<HTMLSpanElement>(null);
   const input = React.useRef<HTMLInputElement>(null);
   const done = React.useRef(false);
@@ -2483,25 +2489,33 @@ function RenameField({
       const start = label?.querySelector("[data-rename-from]") ?? label;
       const rowRect = row.getBoundingClientRect();
       const itemRect = item.getBoundingClientRect();
-      const left = start
-        ? start.getBoundingClientRect().left
-        : (item.firstElementChild?.getBoundingClientRect().right ??
-          itemRect.left);
-      let right =
-        itemRect.right -
-        (Number.parseFloat(getComputedStyle(item).paddingRight) || 0);
+      const rtl = isRtl(item);
+      // How far an edge of `box` is into the row, along the line.
+      const startOf = (box: DOMRect) =>
+        rtl ? rowRect.right - box.right : box.left - rowRect.left;
+      const endOf = (box: DOMRect) =>
+        rtl ? rowRect.right - box.left : box.right - rowRect.left;
+      const lead = item.firstElementChild?.getBoundingClientRect();
+      const from = start
+        ? startOf(start.getBoundingClientRect())
+        : lead
+          ? endOf(lead)
+          : startOf(itemRect);
+      let to =
+        endOf(itemRect) -
+        (Number.parseFloat(getComputedStyle(item).paddingInlineEnd) || 0);
       // The first thing drawn after the name; a screen reader's text
       // (sr-only, absolute) takes no room.
       for (let el = label?.nextElementSibling; el; el = el.nextElementSibling) {
         if (getComputedStyle(el).position === "absolute") continue;
-        right = el.getBoundingClientRect().left - RENAME_GAP;
+        to = startOf(el.getBoundingClientRect()) - RENAME_GAP;
         break;
       }
       setPlace({
         // Over a whole label its text starts where the name's did; from a
         // part of one it keeps clear of the part before.
-        left: left - rowRect.left - (start === label ? RENAME_INSET : 0),
-        right: rowRect.right - right,
+        insetInlineStart: from - (start === label ? RENAME_INSET : 0),
+        insetInlineEnd: rowRect.width - to,
       });
     };
     measure();

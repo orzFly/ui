@@ -132,8 +132,8 @@ describe("Tree", () => {
     const field = screen.getByRole("textbox", { name: "Rename beta" });
     expect((field as HTMLInputElement).value).toBe("beta");
     const box = field.closest<HTMLElement>(sel("orz-tree-rename-box"));
-    expect(box?.style.left).not.toBe("");
-    expect(Number.parseFloat(box?.style.left ?? "0")).toBeGreaterThan(30);
+    const start = box?.style.getPropertyValue("inset-inline-start") ?? "";
+    expect(Number.parseFloat(start)).toBeGreaterThan(30);
     expect(slots()).toBe(0);
   });
 

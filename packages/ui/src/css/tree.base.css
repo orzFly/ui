@@ -77,7 +77,7 @@
     position: relative;
     display: flex;
     min-height: var(--orz-tree-row);
-    padding-left: calc(
+    padding-inline-start: calc(
       var(--orz-tree-inset) +
       (var(--orz-tree-level, 1) - 1) *
       var(--orz-tree-step)
@@ -86,7 +86,7 @@
   .orz-tree-heading {
     position: relative;
     min-height: var(--orz-tree-row);
-    padding-left: calc(var(--orz-tree-inset) + var(--orz-tree-toggle));
+    padding-inline-start: calc(var(--orz-tree-inset) + var(--orz-tree-toggle));
   }
   .orz-tree[data-virtual] .orz-tree-row,
   .orz-tree[data-virtual] .orz-tree-heading {
@@ -118,7 +118,7 @@
     display: flex;
   }
   .orz-tree-item[data-selectable]:has(> .orz-tree-label:first-child) {
-    padding-left: 1.5rem;
+    padding-inline-start: 1.5rem;
   }
 
   .orz-tree-label,

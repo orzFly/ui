@@ -18,7 +18,7 @@ import { FileIcon, FolderIcon, FolderOpenIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { expect, fireEvent, fn, waitFor, within } from "storybook/test";
 import { argsUpdater } from "./args.ts";
-import { withScroller, withWidth } from "./decorators.tsx";
+import { withRtl, withScroller, withWidth } from "./decorators.tsx";
 
 interface FileNode extends TreeNode<FileNode> {
   name: string;
@@ -1182,6 +1182,19 @@ export const Matrix: Story = {
       "A name cannot contain “/”.",
     );
   },
+};
+
+/**
+ * `Matrix` read from the right: a level steps left, a closed toggle points left, into its row, and
+ * the counts, the line of a drop, the checkboxes and the rename field stand the other way round.
+ */
+export const MatrixRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: Matrix.parameters,
+  args: Matrix.args,
+  render: Matrix.render,
+  play: Matrix.play,
+  decorators: [withRtl],
 };
 
 /** A row's ⋯ menu held open, on a row neither current nor focused. */

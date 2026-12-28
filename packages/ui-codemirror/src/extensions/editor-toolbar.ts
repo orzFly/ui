@@ -1,6 +1,7 @@
 import "#base/editor-toolbar.css";
 import "#look/editor-toolbar.css";
 import { EditorView, type Tooltip, type TooltipView } from "@codemirror/view";
+import { arrowAlong } from "@orz/ui/lib/direction";
 import { setSlot } from "@orz/ui/names";
 import { partClass } from "../names.ts";
 
@@ -138,12 +139,13 @@ export function wireToolbar(
     const visible = visibleButtons(dom);
     const index = visible.indexOf(document.activeElement as HTMLButtonElement);
     const mod = event.metaKey || event.ctrlKey;
+    const way = arrowAlong(event.key, dom);
     if (event.key === "Escape" || (mod && event.key === ".")) {
       event.preventDefault();
       onReturn();
-    } else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+    } else if (way !== undefined) {
       event.preventDefault();
-      const step = event.key === "ArrowRight" ? 1 : -1;
+      const step = way === "on" ? 1 : -1;
       visible[(index + step + visible.length) % visible.length]?.focus();
     }
   });
