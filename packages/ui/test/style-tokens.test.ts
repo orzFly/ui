@@ -19,6 +19,13 @@ const PACKAGES = join(import.meta.dirname, "../..");
  */
 const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   {
+    file: "ui/src/css/link-chip.css",
+    utility:
+      "box-shadow: 0 0 0 var(--orz-link-chip-reach) var(--orz-link-chip-past), 0 0 0 calc(var(--orz-link-chip-reach) + 4px) var(--orz-link-chip-halo)",
+    reason:
+      "a plain chip's ground past its box, and the halo round it: flat, and thinner than any layer's shadow",
+  },
+  {
     file: "ui/src/css/avatar.base.css",
     utility: "width: 1.5rem",
     reason: "an avatar's sizes are its picture's, not a control's",

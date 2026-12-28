@@ -1,10 +1,14 @@
-import { render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { FileTextIcon } from "lucide-react";
 import { type ComponentProps, createRef } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LinkChip } from "../src/components/link-chip.tsx";
 import { drawnIconSize } from "./icon-size.ts";
 import { drawn, partCascaded } from "./part-css.ts";
+
+const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 
 /** Whether each class sets on `el`'s part what the cascade gives it, property by property. */
 function drawsAs(
@@ -87,29 +91,79 @@ describe("LinkChip", () => {
       );
   });
 
-  it("is underlined until the pointer brings its key up, unless boxed", () => {
-    const { rerender } = render(<LinkChip href="#">plain</LinkChip>);
+  it("has no line and no ground until the pointer brings one up, past its box", () => {
+    render(<LinkChip href="#">plain</LinkChip>);
     const link = screen.getByRole("link");
-    expect(partCascaded(link, "text-decoration-line")).toBe("underline");
-    expect(partCascaded(link, "background-color")).toBeUndefined();
-    drawsAs(
-      link,
-      "hover:bg-tone-2 hover:decoration-transparent",
-      ["background-color", "text-decoration-color"],
-      { hover: true },
+    const read = (property: string, looks = {}) =>
+      partCascaded(link, property, looks);
+    for (const looks of [{}, { hover: true }, { active: true }])
+      expect(read("text-decoration-line", looks)).toBe("none");
+
+    const PAST = "--orz-link-chip-past";
+    const HALO = "--orz-link-chip-halo";
+    expect(read("background-color")).toBeUndefined();
+    expect([read(PAST), read(HALO)]).toEqual(["transparent", "transparent"]);
+
+    const pointed = { hover: true };
+    expect(read("background-color", pointed)).toBe("var(--orz-color-tone-2)");
+    expect(read(PAST, pointed)).toBe("var(--orz-color-tone-2)");
+    expect(read(HALO, pointed)).toBe("transparent");
+
+    const held = { hover: true, active: true };
+    expect(read("background-color", held)).toBe("var(--orz-color-tone-3)");
+    expect(read(HALO, held)).toBe("var(--orz-color-tone-1)");
+
+    // The words keep their place: the padding is given back by the margin, and what is past it is a
+    // shadow.
+    expect(read("margin-left")).toBe(`-${read("padding-left")}`);
+    expect(read("box-shadow")).toContain("var(--orz-link-chip-reach)");
+  });
+
+  it("goes to the ground held in the same strength all over, over the halo and off it", () => {
+    render(<LinkChip href="#">plain</LinkChip>);
+    const past = partCascaded(
+      screen.getByRole("link"),
+      "--orz-link-chip-past",
+      { active: true },
     );
-    // The key's room is always there, given back by the margin.
-    expect(partCascaded(link, "margin-left")).toBe(
-      `-${partCascaded(link, "padding-left")}`,
-    );
-    rerender(
+    const share = Number(/([\d.]+)%/.exec(past ?? "")?.[1]) / 100;
+    const tone = (step: number) =>
+      Number(
+        new RegExp(
+          `--orz-color-tone-${step}: color-mix\\(\\s*in oklab,\\s*var\\(--orz-foreground\\) ([\\d.]+)%`,
+        ).exec(THEME)?.[1],
+      ) / 100;
+    expect(1 - (1 - share) * (1 - tone(1))).toBeCloseTo(tone(3), 3);
+  });
+
+  it("has a ring round the words and nothing past it when focused from the keyboard", () => {
+    render(<LinkChip href="#">plain</LinkChip>);
+    const link = screen.getByRole("link");
+    for (const looks of [{}, { hover: true }, { active: true }]) {
+      const focused = { ...looks, focusVisible: true };
+      expect(partCascaded(link, "--orz-link-chip-past", focused)).toBe(
+        "transparent",
+      );
+      expect(partCascaded(link, "--orz-link-chip-halo", focused)).toBe(
+        "transparent",
+      );
+      expect(partCascaded(link, "outline-color", focused)).toBe(
+        "var(--orz-ring)",
+      );
+    }
+  });
+
+  it("boxed, has no line either, and nothing past its block", () => {
+    render(
       <LinkChip href="#" boxed>
         plain
       </LinkChip>,
     );
-    expect(link.hasAttribute("data-boxed")).toBe(true);
-    for (const looks of [{}, { hover: true }])
+    const link = screen.getByRole("link");
+    for (const looks of [{}, { hover: true }, { active: true }]) {
       expect(partCascaded(link, "text-decoration-line", looks)).toBe("none");
+      expect(partCascaded(link, "--orz-link-chip-past", looks)).toBe(undefined);
+    }
   });
 
   it("draws the icon before the label", () => {
@@ -180,6 +234,34 @@ describe("LinkChip wrap", () => {
     expect(link.hasAttribute("data-boxed")).toBe(true);
     expect(partCascaded(link, "border-width")).toBeUndefined();
     expect(partCascaded(link, "padding-top")).toBeUndefined();
+  });
+
+  it("reaches less far, with no halo, while it is broken over two lines", () => {
+    const onPointerEnter = vi.fn();
+    render(
+      <LinkChip href="#" wrap onPointerEnter={onPointerEnter}>
+        a label long enough to wrap
+      </LinkChip>,
+    );
+    const link = screen.getByRole("link");
+    const pieces = vi.spyOn(link, "getClientRects");
+    const reach = () => partCascaded(link, "--orz-link-chip-reach");
+    const enterWith = (count: number) => {
+      pieces.mockReturnValue(
+        Array.from({ length: count }, () => new DOMRect()) as never,
+      );
+      fireEvent.pointerEnter(link);
+    };
+    enterWith(2);
+    expect(onPointerEnter).toHaveBeenCalledTimes(1);
+    expect(link.hasAttribute("data-broken")).toBe(true);
+    expect(reach()).toBe("1.5px");
+    expect(
+      partCascaded(link, "--orz-link-chip-halo", { hover: true, active: true }),
+    ).toBe("transparent");
+    enterWith(1);
+    expect(link.hasAttribute("data-broken")).toBe(false);
+    expect(reach()).toBe("4px");
   });
 
   it("keeps the caller's parts of the label as they are", () => {

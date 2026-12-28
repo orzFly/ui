@@ -423,7 +423,7 @@ describe("a component in a document", () => {
     expect(partCascaded(at("code"), "font-size")).toBe(".875em");
   });
 
-  it("underlines a chip as it is anywhere, inside a link too, but not one framed", () => {
+  it("has no line under a chip, as it has none anywhere, inside a link either", () => {
     const at = drawnIn(
       {
         link: <LinkChip href="/b">b</LinkChip>,
@@ -447,11 +447,10 @@ describe("a component in a document", () => {
       },
       "[a](#link) [a](#framed) [a](#button) [a](#inside)",
     );
-    expect(line(at('a[href="/b"]'))).toBe("underline");
-    expect(line(at("button"))).toBe("underline");
-    expect(line(at("button"), { hover: true })).toBe("underline");
-    expect(line(at('a[href="/c"]'))).toBe("none");
-    expect(line(at("#chip"))).toBe("underline");
+    for (const chip of ['a[href="/b"]', 'a[href="/c"]', "button", "#chip"]) {
+      expect(line(at(chip)), chip).toBe("none");
+      expect(line(at(chip), { hover: true }), chip).toBe("none");
+    }
   });
 
   it("is a Table as it is anywhere, beside a table the text writes", () => {

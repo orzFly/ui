@@ -15,7 +15,10 @@ export const isPlainLeftClick = isPlainClick;
 export type LinkChipProps = React.ComponentProps<"a"> & {
   /** Drawn before the label, at the label's font size. */
   icon?: React.ComponentType<{ className?: string }>;
-  /** A bordered chip; default false, underlined on hover. */
+  /**
+   * A bordered chip; default false: words in the colour of a link, round which
+   * a ground comes up under the pointer.
+   */
   boxed?: boolean;
   /**
    * The label breaks across lines with the text around it rather than being
@@ -45,6 +48,7 @@ export function LinkChip({
   className,
   children,
   ref,
+  onPointerEnter,
   ...props
 }: LinkChipProps) {
   const room = useClonedEdgeRoom(wrap);
@@ -73,6 +77,15 @@ export function LinkChip({
     className: clsx(partClass("link-chip"), className),
     ref: chipRef,
     ...props,
+    onPointerEnter: (event: React.PointerEvent<HTMLAnchorElement>) => {
+      onPointerEnter?.(event);
+      if (!wrap) return;
+      // Read as the pointer comes rather than kept up to date: only the ground
+      // it brings up asks, and a page of chips would be measured at each
+      // resize for one of them.
+      const chip = event.currentTarget;
+      chip.toggleAttribute("data-broken", chip.getClientRects().length > 1);
+    },
   };
 
   if (

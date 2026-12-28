@@ -1,9 +1,19 @@
-/* LinkChip's default look, an inline link that sits on the line of the text around it. Plain, it is a
-   TextLink with an icon: words in the colour of a link over a faint line, a key that comes up around
-   them under the pointer and goes in when held; the key's room is always there, in padding the margin
-   gives back, so nothing in the line moves. Boxed (`data-boxed`), it is a small block in the line from
-   the start, as a key cap is, which lifts under the pointer and sinks when held; a block says
-   "clickable" by itself, so it has no line under it.
+/* LinkChip's default look, an inline link that sits on the line of the text around it. Plain, it is
+   words in the colour of a link, spaced as the text is, with no ground, edge or line of its own: what
+   says "link" is the colour, the weight and the icon, so a chip without one asks more of the reader
+   than a TextLink does. Under the pointer a thin ground comes up round the words, a size larger than
+   they are and over the edge of what stands beside them, and held it deepens, with a faint halo round
+   it. Boxed (`data-boxed`), it is a small block in the line from the start, as a key cap is, which
+   lifts under the pointer and sinks when held.
+
+   The ground reaches past the chip's box by a shadow, which takes no room: nothing in the line moves
+   and no scroller at the chip's side gains a scrollbar. The halo is a second shadow, which lies under
+   the first: the first is that much thinner then (8.9% over the halo's 4.5% is the 13% of a ground
+   held), or the ground would show a frame in itself. It takes the ground 0.25s to come up and to go,
+   longer than a control's own state: it is as large as the words, and comes and goes in the middle of
+   what is being read. Broken over two lines (`data-broken`), it reaches only as far as the lines
+   leave between them, and has no halo, or one line's would lie on the other's. Focused from the
+   keyboard it has the ring round the words and no ground past it.
 
    Cut to one line, it is inline-block, not inline-flex: Chromium copies each flex item as a
    block of its own, so a sentence with a chip in it pasted with a line break before and after
@@ -40,9 +50,7 @@
    chip without, and with it a piece would overlap the one on the line above. No
    `overflow-wrap`: a word wider than the column breaks or overflows inside the chip as it would
    outside it. The icon's `-0.125em` sinks it until its middle sits about 0.375em above the
-   baseline, half a capital's height.
-
-   The line is on the chip, not the label, as the chip's clip is what ends a cut label in an ellipsis. */
+   baseline, half a capital's height. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -62,16 +70,45 @@
     @apply bg-card px-[0.36em] text-foreground no-underline shadow-raised hover:shadow-raised-hover active:bg-raised-held active:shadow-raised-held dark:bg-card-hover dark:active:bg-pressed;
   }
   .orz-link-chip:not([data-boxed]) {
+    --orz-link-chip-reach: 4px;
+    --orz-link-chip-past: transparent;
+    --orz-link-chip-halo: transparent;
+    box-shadow:
+      0 0 0 var(--orz-link-chip-reach) var(--orz-link-chip-past),
+      0 0 0 calc(var(--orz-link-chip-reach) + 4px) var(--orz-link-chip-halo);
     transition:
-      background-color var(--orz-duration-state),
-      box-shadow var(--orz-duration-state),
-      text-decoration-color var(--orz-duration-state);
-    @apply -mx-[0.22em] px-[0.22em] font-medium underline decoration-current/36 decoration-1 underline-offset-3 hover:bg-tone-2 hover:decoration-transparent hover:inset-ring hover:inset-ring-tone-1 active:bg-pressed active:decoration-transparent active:inset-ring-0 active:shadow-pressed;
+      background-color 0.25s ease,
+      box-shadow 0.25s ease;
+    /* No line said outright, as a document underlines every link in it. */
+    @apply -mx-[0.22em] px-[0.22em] font-medium no-underline hover:bg-tone-2 active:bg-tone-3 active:duration-(--orz-duration-press);
   }
-  /* A contrast theme drops the block's fill and its shadow. An outline, as an edge would take room on
-     the line. */
+  .orz-link-chip:not([data-boxed], :focus-visible) {
+    @variant hover {
+      --orz-link-chip-past: var(--orz-color-tone-2);
+    }
+    &:active {
+      --orz-link-chip-past: color-mix(
+        in oklab,
+        var(--orz-foreground) 8.9%,
+        transparent
+      );
+      --orz-link-chip-halo: var(--orz-color-tone-1);
+    }
+    &[data-broken] {
+      --orz-link-chip-reach: 1.5px;
+      &:active {
+        --orz-link-chip-past: var(--orz-color-tone-3);
+        --orz-link-chip-halo: transparent;
+      }
+    }
+  }
+  /* A contrast theme drops a ground and its shadow. An outline, as an edge would take room on the
+     line. */
   @media (forced-colors: active) {
     .orz-link-chip[data-boxed]:not(:focus-visible) {
+      outline: 1px solid;
+    }
+    .orz-link-chip:not([data-boxed], :focus-visible):is(:hover, :active) {
       outline: 1px solid;
     }
   }
@@ -91,5 +128,9 @@
 @layer orz.context {
   .orz-link-chip .orz-link-chip-icon {
     @apply size-[1em] opacity-75;
+  }
+  /* The one shape that says a plain chip is a link: at 75% it is under 3:1 in some palettes. */
+  .orz-link-chip:not([data-boxed]) .orz-link-chip-icon {
+    @apply opacity-80;
   }
 }
