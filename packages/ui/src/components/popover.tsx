@@ -113,6 +113,9 @@ function PopoverAnchor({
  * as `DropdownMenuContent`'s is, at the sheet's own size whatever width
  * `className` gives the floating surface; a popover inside it is a popover
  * again.
+ *
+ * A dialog to a screen reader, which says its `aria-label` as it opens, and
+ * "dialog" alone without one.
  */
 function PopoverContent({
   ref,

@@ -81,7 +81,8 @@ function open(name = "Theme") {
   fireEvent.click(screen.getByRole("button", { name }));
   pass(1);
 }
-const list = () => screen.getByRole("tree", { name: /[Tt]hemes$/ });
+const list = () =>
+  within(screen.getByRole("dialog", { name: /[Tt]hemes$/ })).getByRole("tree");
 function row(text: string) {
   const found = within(list())
     .getAllByRole("treeitem")

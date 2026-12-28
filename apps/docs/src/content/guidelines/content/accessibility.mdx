@@ -10,10 +10,12 @@ export const meta = {
     "ui/Primitives/Label",
     "ui/Primitives/Dialog",
     "ui/Primitives/DropdownMenu",
+    "ui/Primitives/Popover",
     "ui/Primitives/Input",
     "ui/Primitives/Badge",
     "ui/Primitives/Toaster",
     "ui/FilterMenu",
+    "ui/Primitives/InfoPopover",
     "ui/QueryBox",
     "ui/ThemeEditor",
     "ui/Toolbar",
@@ -217,6 +219,11 @@ Fix it and save: the toast that confirms it is announced without moving the focu
   label names it; an icon-only button gets an `aria-label`, and the same words in a `Tooltip` for sighted
   readers. A placeholder is not a name: it is gone once the reader types. A task's box in a document is
   named by its own line, which `Markdown` puts in a `<label>` with it.
+- **Every overlay says what it is** as it opens, or a screen reader says "dialog" and nothing more. A
+  `Dialog` and a `Sheet` are named by their title, a `FilterMenu` by its `listLabel`, or its trigger's
+  name without one, and an `InfoPopover` by its `label`. A `PopoverContent` of your own shows no title,
+  so give it an `aria-label`: what its trigger says, `Set width`, or what it holds, `Labels`. It is read
+  just before what takes the focus in it, so choose words the first field or list does not say again.
 - **The visible words start the name** ([SC 2.5.3](https://www.w3.org/TR/WCAG22/#label-in-name)): a
   button that shows "Save" is not named "Submit form", or a speech user saying "click Save" misses
   it.

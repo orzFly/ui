@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import {
   createRef,
   type ReactNode,
@@ -1349,7 +1349,9 @@ describe("FilterMenu in a Toolbar", () => {
     await settle();
     await settle();
     expect(document.activeElement).toBe(
-      screen.getByRole("listbox", { name: "Status" }),
+      within(screen.getByRole("dialog", { name: "Status" })).getByRole(
+        "listbox",
+      ),
     );
   });
 });

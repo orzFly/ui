@@ -204,7 +204,7 @@ export interface FilterMenuBaseProps<R extends FilterMenuRow> {
   getSubmenu?: (row: R, query: string) => readonly R[] | undefined;
   /** Gives a row's submenu its own filter box; undefined = none. */
   submenuFilter?: (row: R) => FilterMenuSubmenuFilter | undefined;
-  /** Accessible name of a row's submenu listbox. */
+  /** Accessible name of a row's submenu listbox; the row's own by default. */
   submenuLabel?: (row: R) => string;
   /**
    * What opens a row's submenu beside the menu. `"highlight"` (the default):
@@ -231,6 +231,10 @@ export interface FilterMenuBaseProps<R extends FilterMenuRow> {
   footer?: ReactNode;
   placeholder?: string;
   inputLabel?: string;
+  /**
+   * What the menu is of (`Labels`): the name of its surface, the title of a
+   * phone's sheet and the name of its list. The trigger's own name by default.
+   */
   listLabel?: string;
   empty?: (query: string) => ReactNode;
   /**
@@ -504,6 +508,8 @@ export function FilterMenu<R extends FilterMenuRow>({
   // A sheet's height before the first keystroke: with fewer rows it would
   // shrink, and the box drop down the screen under the finger.
   const [sheetHeight, setSheetHeight] = useState<number | null>(null);
+  // The focus has gone from the list since the menu opened with it there.
+  const [listLeft, setListLeft] = useState(false);
   const emptyRow = useRef<HTMLDivElement>(null);
   const subEmptyRow = useRef<HTMLDivElement>(null);
   // The submenu's filter box has focus, and with it the keys.
@@ -843,6 +849,7 @@ export function FilterMenu<R extends FilterMenuRow>({
     setExpanded(null);
     if (!open) report(null, "reset");
     else {
+      setListLeft(false);
       setKeyed(openedByKey.current);
       openedByKey.current = false;
       // Only on opening: closing groups the user opened would fold the list
@@ -1534,6 +1541,9 @@ export function FilterMenu<R extends FilterMenuRow>({
     </PopoverTrigger>
   );
   const titleId = `${base}-title`;
+  const submenuSurfaceId = `${base}-submenu-surface`;
+  const name = listLabel ?? form.name;
+  const listNamed = form.fine || listLeft;
   const parentRow =
     sheetSub && highlightIndex >= 0
       ? documentOf(list.current).getElementById(optionId(highlightIndex))
@@ -1542,7 +1552,7 @@ export function FilterMenu<R extends FilterMenuRow>({
     ? ""
     : sheetSub && parent
       ? (submenuLabel?.(parent) ?? nameOf(parentRow))
-      : (listLabel ?? form.name);
+      : name;
   const sheetLock = sheetSub ? (ownQuery?.height ?? null) : sheetHeight;
   // ‹ out of a submenu, or out of a sheet the ⋯ menu's handed over to.
   const sheetBack = sheetSub
@@ -1750,12 +1760,9 @@ export function FilterMenu<R extends FilterMenuRow>({
         ref={listRef}
         id={listId}
         role={inline ? "tree" : "listbox"}
-        aria-label={listLabel}
-        aria-labelledby={
-          sheet && listLabel === undefined && sheetTitle !== ""
-            ? titleId
-            : undefined
-        }
+        // Not yet where the menu opens with the focus on it: a screen reader
+        // has just said the surface's name, which is the same.
+        aria-label={name === "" || !listNamed ? undefined : name}
         aria-multiselectable={multiple || undefined}
         aria-busy={loading || undefined}
         // Where the focus lands without a fine pointer.
@@ -1770,6 +1777,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           "open-submenu-on": openSubmenuOn,
         })}
         onKeyDown={onListKeyDown}
+        onBlur={() => setListLeft(true)}
         onWheel={stopRevealOnResize}
         onTouchMove={stopRevealOnResize}
         // Where a drag of the scrollbar starts, too.
@@ -1930,6 +1938,11 @@ export function FilterMenu<R extends FilterMenuRow>({
         id={submenuId}
         role="listbox"
         aria-label={parent ? submenuLabel?.(parent) : undefined}
+        aria-labelledby={
+          submenuLabel !== undefined || highlightIndex < 0
+            ? undefined
+            : optionId(highlightIndex)
+        }
         aria-multiselectable={multiple || undefined}
         data-slot={slotOf("filter-menu-list")}
         className={partClass("filter-menu-list", { selection })}
@@ -2054,6 +2067,11 @@ export function FilterMenu<R extends FilterMenuRow>({
           side={side}
           sideOffset={sideOffset}
           className={clsx(cls("orz-filter-menu-content"), className)}
+          aria-label={sheet || name === "" ? undefined : name}
+          // Portalled away from the menu, a submenu would read as a place of
+          // its own: going back to its row, a screen reader would say the
+          // menu's name again, and its list's after it.
+          aria-owns={!sheet && submenuOpen ? submenuSurfaceId : undefined}
           {...(sheet && {
             "aria-labelledby": sheetTitle === "" ? undefined : titleId,
             "data-handoff": form.handoff ? "" : undefined,
@@ -2171,8 +2189,13 @@ export function FilterMenu<R extends FilterMenuRow>({
             // pressing in it is not "outside" the menu.
             <Popover open={submenuOpen}>
               <PopoverAnchor virtualRef={anchor} />
+              {/* Its list, with the box over it, is all there is to it, and
+                  carries the name: a dialog round it would say it twice. */}
+              {/* biome-ignore lint/a11y/useValidAriaRole: undefined takes Radix's dialog off, and draws no role */}
               <PopoverContent
                 ref={submenuRef}
+                id={submenuSurfaceId}
+                role={undefined}
                 side={subBelow ? "bottom" : "right"}
                 align="start"
                 sideOffset={0}

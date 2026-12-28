@@ -895,9 +895,7 @@ describe("FilterMenu without a fine pointer", () => {
     stubTouchScreen();
     render(<Harness selectedId="pear" />);
     const box = open();
-    expect(document.activeElement).toBe(
-      screen.getByRole("listbox", { name: "Fruit" }),
-    );
+    expect(document.activeElement).toBe(screen.getByRole("listbox"));
     expect(highlighted()).toBe("Pear");
     // A tap on a row leaves the focus there; one on the box moves it in.
     const apple = screen.getByRole("option", { name: "Apple" });
@@ -931,7 +929,7 @@ describe("FilterMenu without a fine pointer", () => {
     const onSelect = vi.fn();
     render(<Harness selectedId="pear" onSelect={onSelect} />);
     const box = open();
-    const list = screen.getByRole("listbox", { name: "Fruit" });
+    const list = screen.getByRole("listbox");
 
     // Neither types nor moves anything.
     key(list, "Shift");

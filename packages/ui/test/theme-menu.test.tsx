@@ -90,7 +90,9 @@ function open(slot: "ui" | "terminal" = "ui") {
 }
 
 function list() {
-  return screen.getByRole("tree", { name: /^(Terminal )?[Tt]hemes$/ });
+  return within(
+    screen.getByRole("dialog", { name: /^(Terminal )?[Tt]hemes$/ }),
+  ).getByRole("tree");
 }
 
 /** The main list's rows, by visible text. */

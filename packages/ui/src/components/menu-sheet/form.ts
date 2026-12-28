@@ -26,9 +26,9 @@ export function sheetFormAt(trigger: Element | null): boolean {
 }
 
 /**
- * What a sheet's title bar calls the menu: the element's `aria-label`, the
- * text its `aria-labelledby` points to, its `<label>`s', or its own text,
- * whichever comes first; "" with none.
+ * What a menu is called after the element that opens it: the element's
+ * `aria-label`, the text its `aria-labelledby` points to, its `<label>`s', or
+ * its own text, whichever comes first; "" with none.
  */
 export function nameOf(el: Element | null): string {
   if (el === null) return "";
@@ -75,12 +75,15 @@ function hiddenWithin(from: Element | null, root: Element): boolean {
 export interface SheetForm {
   /** Opened as a sheet: decided as it opens, and kept until it opens again, through its closing. */
   sheet: boolean;
+  /** The trigger had a fine pointer as it opened, so the focus went to what takes typing. */
+  fine: boolean;
   /** Its last opening or closing was one side of a handover (`markHandoff`). */
   handoff: boolean;
   /**
-   * The trigger's name as the sheet opened (`nameOf`), its title unless the
-   * caller gives one. Read then: a modal surface hides the rest of the page,
-   * its trigger included, from assistive technology once it is open.
+   * The trigger's name as the surface opened (`nameOf`), what a sheet's title
+   * bar says and a `FilterMenu` is called unless the caller names it. Read
+   * then: a modal surface hides the rest of the page, its trigger included,
+   * from assistive technology once it is open.
    */
   name: string;
 }
@@ -98,6 +101,7 @@ export function useSheetForm(
   const state = useRef({
     open: false,
     sheet: false,
+    fine: true,
     handoff: false,
     name: "",
     pending: false,
@@ -109,8 +113,9 @@ export function useSheetForm(
     state.current = {
       open,
       sheet,
+      fine: open ? finePointer(at) : now.fine,
       handoff: inHandoff(),
-      name: open ? (sheet ? nameOf(at) : "") : now.name,
+      name: open ? nameOf(at) : now.name,
       pending: open && at === null,
     };
   }
@@ -121,14 +126,22 @@ export function useSheetForm(
     if (!decided.pending || at === null) return;
     decided.pending = false;
     const sheet = sheetFormAt(at);
-    const name = sheet ? nameOf(at) : "";
-    if (sheet === decided.sheet && name === decided.name) return;
+    const fine = finePointer(at);
+    const name = nameOf(at);
+    if (
+      sheet === decided.sheet &&
+      fine === decided.fine &&
+      name === decided.name
+    ) {
+      return;
+    }
     decided.sheet = sheet;
+    decided.fine = fine;
     decided.name = name;
     rerender();
   });
-  const { sheet, handoff, name } = state.current;
-  return { sheet, handoff, name };
+  const { sheet, fine, handoff, name } = state.current;
+  return { sheet, fine, handoff, name };
 }
 
 /**

@@ -1662,8 +1662,8 @@ export interface ColorPickerPopoverProps extends ColorPickerProps {
   /** Replaces the default trigger; rendered through PopoverTrigger asChild, so one element. */
   children?: ReactElement;
   /**
-   * On the trigger. Default "Pick colour"; the default trigger follows it with the value it
-   * shows ("Pick colour: #3b82f6").
+   * On the trigger and on the popover. Default "Pick colour"; the default trigger follows it with
+   * the value it shows ("Pick colour: #3b82f6").
    */
   "aria-label"?: string;
 }
@@ -1718,6 +1718,7 @@ export function ColorPickerPopover({
       <PopoverContent
         align={align}
         side={side}
+        aria-label={ariaLabel}
         className={cls("orz-color-picker-content")}
       >
         <ColorPicker {...picker} />

@@ -206,7 +206,11 @@ export function OverlayKinds() {
                   </TooltipTrigger>
                   <TooltipContent>Rename</TooltipContent>
                 </Tooltip>
-                <PopoverContent align="end" className="w-64">
+                <PopoverContent
+                  align="end"
+                  aria-label="Rename the token"
+                  className="w-64"
+                >
                   <form
                     className="grid gap-2"
                     onSubmit={(event) => {

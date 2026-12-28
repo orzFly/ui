@@ -13,10 +13,10 @@ import { ToolbarInternalContext } from "./toolbar/store.ts";
  * An (i) button that opens a line or two of explanation in a popover. Put it right after the label
  * or title it explains; `children` is the explanation, which may hold a link.
  *
- * `label` names the button for a screen reader, "More information" when left out; name what it
- * explains ("About format on save") when a view holds several. `side` and `align` place the
- * popover; `className` goes on the popover. In a `Toolbar` the arrow keys reach it, as they do the
- * bar's commands.
+ * `label` names the button and its popover for a screen reader, "More information" when left out;
+ * name what it explains ("About format on save") when a view holds several. `side` and `align`
+ * place the popover; `className` goes on the popover. In a `Toolbar` the arrow keys reach it, as
+ * they do the bar's commands.
  */
 function InfoPopover({
   label = "More information",
@@ -60,6 +60,7 @@ function InfoPopover({
         data-slot={slotOf("info-popover-content")}
         side={side}
         align={align}
+        aria-label={label}
         className={clsx(cls("orz-info-popover-content"), className)}
       >
         {children}

@@ -535,6 +535,8 @@ function VolumeControl({
           container={portal}
           side="top"
           align="center"
+          // Not its slider's name, which is read right after it.
+          aria-label="Sound"
           className={partClass("media-controls-volume-popover")}
         >
           <Slider

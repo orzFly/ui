@@ -25,7 +25,7 @@ const meta = {
       <PopoverTrigger asChild>
         <Button variant="outline">Set width</Button>
       </PopoverTrigger>
-      <PopoverContent className="grid gap-2 p-3">
+      <PopoverContent aria-label="Set width" className="grid gap-2 p-3">
         <Label htmlFor="popover-width">Width</Label>
         <Input id="popover-width" defaultValue="100%" />
         <PopoverClose asChild>
@@ -49,7 +49,7 @@ export const LongList: Story = {
       <PopoverTrigger asChild>
         <Button variant="outline">Pick a label</Button>
       </PopoverTrigger>
-      <PopoverContent>
+      <PopoverContent aria-label="Labels">
         <List variant="menu">
           <ul>
             {Array.from({ length: 60 }, (_, i) => (
@@ -93,7 +93,10 @@ export const Anchor: Story = {
             onFocus={() => setOpen(true)}
           />
         </PopoverAnchor>
-        <PopoverContent onOpenAutoFocus={(e) => e.preventDefault()}>
+        <PopoverContent
+          aria-label="About this label"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
           Positioned against the input, with no trigger.
         </PopoverContent>
       </Popover>

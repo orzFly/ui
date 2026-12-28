@@ -432,7 +432,7 @@ describe("FilterMenu with multiple selection", () => {
       </div>,
     );
     open();
-    const list = screen.getByRole("listbox", { name: "Labels" });
+    const list = screen.getByRole("listbox");
     expect(document.activeElement).toBe(list);
     key(list, "Enter");
     expect(onSelect).not.toHaveBeenCalled();

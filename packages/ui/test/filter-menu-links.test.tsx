@@ -261,7 +261,7 @@ describe("FilterMenu link rows", () => {
       </div>,
     );
     open();
-    const list = screen.getByRole("listbox", { name: "Projects" });
+    const list = screen.getByRole("listbox");
     expect(document.activeElement).toBe(list);
     const atlas = row("Atlas");
     fireEvent.pointerDown(atlas, { pointerType: "mouse" });

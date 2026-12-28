@@ -892,7 +892,7 @@ function PopoverBody() {
       <PopoverTrigger asChild>
         <Button variant="outline">Set width</Button>
       </PopoverTrigger>
-      <PopoverContent className="grid gap-2 p-3">
+      <PopoverContent aria-label="Set width" className="grid gap-2 p-3">
         <Label htmlFor="gs-width">Width</Label>
         <Input id="gs-width" defaultValue="100%" />
         <PopoverClose asChild>

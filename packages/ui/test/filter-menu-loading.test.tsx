@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FilterMenu } from "../src/components/filter-menu.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
@@ -62,7 +62,8 @@ function open() {
   return screen.getByRole("combobox", { name: "Filter issues" });
 }
 
-const list = () => screen.getByRole("listbox", { name: "Issues" });
+const list = () =>
+  within(screen.getByRole("dialog", { name: "Issues" })).getByRole("listbox");
 const placeholder = () =>
   list().querySelector<HTMLElement>("[data-slot=filter-menu-loading]");
 const placeholderRows = () => [

@@ -1234,6 +1234,6 @@ export const MatrixOnAToolbar: Story = {
     await userEvent.click(
       await body.findByRole("menuitem", { name: /^Reviewer/ }),
     );
-    await body.findByRole("listbox", { name: "Reviewer" });
+    await body.findByRole("dialog", { name: "Reviewer" });
   },
 };

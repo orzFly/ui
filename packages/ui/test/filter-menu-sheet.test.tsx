@@ -141,9 +141,8 @@ describe("FilterMenu on a phone", () => {
     const sheet = open();
     expect(sheetNamed("Fruit")).toBe(sheet);
     expect(sheet.getAttribute("data-slot")).toBe("popover-content");
-    expect(document.activeElement).toBe(
-      screen.getByRole("listbox", { name: "Fruit" }),
-    );
+    // Named by the sheet alone until the focus has left it (dialog-names.test.tsx).
+    expect(document.activeElement).toBe(screen.getByRole("listbox"));
     expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
   });
 
