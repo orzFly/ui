@@ -55,15 +55,36 @@ shadows part them, until the user lightens `card` in the `ThemeEditor`.
 
 - **Pass the themes you offer.** `createThemeStore({ themes })` takes the list, so the bundle
   carries only those; the first is the default for a new user.
-- **Paint before the first frame.** `themePaintGuardScript({ storageKey, themes })` in an inline
+- **Paint before the first frame.** `themePaintGuardScript({ storageKey, themes })` in a
   `<script>` in `<head>` paints the saved theme before the bundle loads, so a reload in a dark theme
   never flashes white. A first visit has nothing saved: `themes`, the list the store is given, tells
-  the script what the store will show, its first theme on the system's side.
+  the script what the store will show, its first theme on the system's side. It goes
+  [inline or in a file](#where-the-paint-guard-goes).
 - **Give a terminal its own slot** with `terminalThemes` when the app shows terminal output, so
   someone who likes a light UI can keep a dark terminal.
 - **Give a theme a skin** when it should change shapes as well as colours. Its `skin` names a look of
   your own, which the store shows with the theme:
   [A look for one theme](/guidelines/foundations/own-look/#a-look-for-one-theme).
+
+### Where the paint guard goes
+
+The first frame waits for the script in any of these, and for the stylesheet of the theme's skin:
+
+- **Inline,** as every page of this site has it: `<script>…</script>` in `<head>`.
+- **In a file of your own origin,** where a Content Security Policy forbids inline scripts:
+  `<script src="/theme-guard.js"></script>` in `<head>`, without `async`, `defer` or
+  `type="module"`, and never added by another script, or the page may be drawn first. Have the build
+  write the file from `themePaintGuardScript()`, so it changes with the library and your themes.
+- **Inline, with its hash or a nonce** in the policy's `script-src`.
+
+The policy's `style-src` needs `'unsafe-inline'`, wherever the script is: the store writes a theme's
+colours in a `<style>`. Without it only the default theme's light and dark are drawn, and every other
+theme is left without its colours, on the first frame and after. Beside a nonce or a hash in
+`style-src`, browsers ignore `'unsafe-inline'`.
+
+[The README of `@orz/ui`](https://github.com/orzFly/ui/blob/master/packages/ui/README.md#paint-guard-under-a-content-security-policy)
+has a Vite plugin that writes the file, and, for a page that can run the script in none of these ways,
+a cookie by which its server paints the background.
 
 ## What the app does not do
 

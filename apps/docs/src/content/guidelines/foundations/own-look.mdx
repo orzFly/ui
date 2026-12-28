@@ -383,8 +383,9 @@ or preview of the theme tries again.
 On a reload the [paint guard](/guidelines/foundations/theming/#setting-it-up) puts the skin back with
 the theme, and the first frame waits for its stylesheet. It uses the address the store last loaded,
 which a deploy may have removed. A server that renders `<head>` can pass the address of the current
-build: `themePaintGuardScript({ storageKey, themes, skins: { retro: href } })`. A page that runs no
-inline script draws its first frame in the default look.
+build: `themePaintGuardScript({ storageKey, themes, skins: { retro: href } })`. The guard may be inline
+or [in a file](/guidelines/foundations/theming/#where-the-paint-guard-goes) the page waits for; one that
+comes later, or none, leaves the first frame in the default look.
 
 ### When only the colours change
 

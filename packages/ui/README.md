@@ -489,9 +489,11 @@ not have a second source, such as one held in the URL.
 
 Without a guard, a page in a dark theme flashes white before the bundle runs. The store caches
 the declarations it painted under `paintKey` (default `` `${storageKey}-paint` ``), one per side the
-slot's mode can show. `themePaintGuardScript()` returns an inline script that replays them before
+slot's mode can show. `themePaintGuardScript()` returns a script that replays them before
 the bundle loads, choosing the side from the OS when both are cached. The store adopts the guard's
-`<style>` element when it starts. Give the guard the same keys and the same lists as the store:
+`<style>` element when it starts. Put it in `<head>`, inline or, where
+[a policy forbids that](#paint-guard-under-a-content-security-policy), in a file, and give it the same
+keys and the same lists as the store:
 
 ```ts
 // vite.config.ts
@@ -528,23 +530,77 @@ On the first load after an upgrade the pick is there and the cache is not. The g
 from the `` `${storageKey}-kind` `` value earlier versions stored, and the store writes the cache.
 
 Under a theme with a [skin](#a-look-for-one-theme), the guard also sets `data-skin` and adds the skin's
-stylesheet, and the first frame waits for it. This takes a plain inline script in the page's HTML: a
-script added later adds the stylesheet too, and the page may be drawn before it is there. The address is
-the one the store last loaded. `skins: { retro: href }` gives the current build's, for a server that
-renders `<head>`, as a deploy may have removed the old file.
+stylesheet, and the first frame waits for it. This takes a script the page is parsed with, inline or a
+plain `<script src>`: a later one adds the stylesheet too, and the page may be drawn before it is there.
+The address is the one the store last loaded. `skins: { retro: href }` gives the current build's, for a
+server that renders `<head>`, as a deploy may have removed the old file.
 
 Under a UI pick, the guard's rule also sets `background-color: var(--orz-background)` on `<html>`, so
 frames painted before the stylesheet loads already show the theme's background. The store's rule
 leaves it out, so once the store starts, `body`'s background reaches the canvas as usual.
 
-A page that cannot run an inline script, under a Content Security Policy without
-`'unsafe-inline'` for example, can have its server paint the background instead. Given
-`paintCookie: "app-theme-paint"`, the store also writes the committed UI pick's background for each
-side it can show to that cookie (path `/`, one year, `SameSite=Lax`). `themePaintCookieStyle(value)`
-turns the cookie's value, URL-encoded or not, into CSS for a `<style>` in `<head>`: the background
-and `color-scheme` on `html`, with the dark side under `@media (prefers-color-scheme: dark)` when
-both are stored. A side whose colour could break out of the rule is dropped, and a missing or
-malformed value gives `""`.
+#### Paint guard under a Content Security Policy
+
+A policy whose `script-src` leaves out `'unsafe-inline'` blocks the script above, and the page flashes
+again. Either of these brings it back, with the policy as strict as it was:
+
+- **A file of your own origin,** in `<head>` as a plain `<script src>`. The page waits for it as for a
+  stylesheet. With `async`, `defer` or `type="module"`, or when another script adds it, the page may be
+  drawn first. Have the build write the file, as below: a copy made by hand falls behind the library
+  and your themes. An app that works offline caches it with the rest.
+- **Inline, with its hash or a nonce.** `script-src` takes `'sha256-…'` with
+  `createHash("sha256").update(guard).digest("base64")`, which changes whenever the script does, or
+  the nonce of the response, which goes on the tag as well.
+
+```ts
+// vite.config.ts
+import { createHash } from "node:crypto";
+import { builtinThemes } from "@orz/themes";
+import { themePaintGuardScript } from "@orz/ui/theme";
+
+const guard = themePaintGuardScript({
+  storageKey: "app-theme",
+  themes: builtinThemes,
+});
+// Named by its contents, so no cache answers with the last version's.
+const hash = createHash("sha256").update(guard).digest("hex").slice(0, 8);
+const file = `theme-guard-${hash}.js`;
+
+export default defineConfig({
+  plugins: [
+    {
+      name: "theme-paint-guard",
+      generateBundle() {
+        this.emitFile({ type: "asset", fileName: file, source: guard });
+      },
+      configureServer({ middlewares }) {
+        middlewares.use(`/${file}`, (_request, response) => {
+          response.setHeader("Content-Type", "text/javascript");
+          response.end(guard);
+        });
+      },
+      // An app under a `base` puts it before this address and the dev server's.
+      transformIndexHtml: () => [
+        { tag: "script", attrs: { src: `/${file}` }, injectTo: "head-prepend" },
+      ],
+    },
+  ],
+});
+```
+
+**`style-src` needs `'unsafe-inline'`,** for the store as much as for the guard: a theme's colours are
+in a `<style>` they write, which no hash covers, as it changes with the pick. Without it the page has
+the default theme's light and dark, which `theme.css` holds, and no other theme shows its colours, with
+the app running or not. Browsers ignore `'unsafe-inline'` beside a nonce or a hash, so `style-src` takes
+neither. A skin's stylesheet is a file, allowed as the app's own are.
+
+A page that can run the script in none of these ways can have its server paint the background
+instead. Given `paintCookie: "app-theme-paint"`, the store also writes the committed UI pick's
+background for each side it can show to that cookie (path `/`, one year, `SameSite=Lax`).
+`themePaintCookieStyle(value)` turns the cookie's value, URL-encoded or not, into CSS for a `<style>`
+in `<head>`: the background and `color-scheme` on `html`, with the dark side under
+`@media (prefers-color-scheme: dark)` when both are stored. A side whose colour could break out of the
+rule is dropped, and a missing or malformed value gives `""`.
 
 ```ts
 // a server template

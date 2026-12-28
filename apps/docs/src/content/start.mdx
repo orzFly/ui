@@ -122,7 +122,9 @@ createRoot(document.getElementById("root")!).render(
 `<ThemeMenu />` from `@orz/ui/components/theme-menu` is a ready-made picker; the one in this site's
 top bar is it. To keep a page in a dark theme from flashing white as it opens, put
 `themePaintGuardScript({ storageKey: "app-theme", themes: builtinThemes })`, the store's own options,
-in an inline `<script>` in `<head>`, as every page of this site does.
+in an inline `<script>` in `<head>`, as every page of this site does. Where a Content Security Policy
+forbids inline scripts, it goes
+[in a file, or inline with its hash](/guidelines/foundations/theming/#where-the-paint-guard-goes).
 
 ## A first component
 

@@ -118,7 +118,11 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   stylesheets itself.
 - Put `themePaintGuardScript()` from `@orz/ui/theme` in an inline `<script>` in `<head>`, with the
   theme store's own `storageKey` and `themes`. Without it a page in a dark theme flashes white as it
-  opens, and without `themes` it does on a first visit (Theming, **Setting it up**).
+  opens, and without `themes` it does on a first visit (Theming, **Setting it up**). Under a Content
+  Security Policy that forbids inline scripts, have the build write it to a file and load that with a
+  plain `<script src>`, no `async`, `defer` or `type="module"`, or allow the inline one by its hash or
+  a nonce. `style-src` needs `'unsafe-inline'`, or no theme but the default has its colours (Theming,
+  **Where the paint guard goes**).
 - A widget or an extension on someone else's page imports `@orz/ui/theme.css` instead, or
   `@orz/ui/tokens.css` without Tailwind, with `@orz/ui/embed.css` beside either, and gives its theme
   store its own element as `root`. It loads its stylesheets after the host's, and its own Tailwind
