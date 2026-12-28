@@ -225,6 +225,43 @@ describe.each(OVERLAYS)("$name", ({ covers, draw }) => {
     expect(document.body.hasAttribute(HELD)).toBe(false);
   });
 
+  // A dialog or a menu gives the page the pointer back as it is told to close, a select or a modal
+  // popover once it has left, a phone's sheet slid away (UI-677, UI-684): on `<body>`, neither shows.
+  it("leaves it so while it goes away", async () => {
+    const moves = document.createElement("style");
+    moves.textContent =
+      '[data-state="open"] { animation-name: enter } [data-state="closed"] { animation-name: exit }';
+    document.head.append(moves);
+    onTestFinished(() => moves.remove());
+    render(draw());
+    const surface = () =>
+      document.querySelector(
+        '[role="dialog"], [role="menu"], [role="listbox"]',
+      );
+    // Once more after the first: each opening is held afresh.
+    for (let time = 0; time < 2; time++) {
+      press(trigger());
+      await settle();
+      expect(onBody()).not.toBe("none");
+      await pressEscape();
+      const leaving = surface();
+      expect(leaving?.getAttribute("data-state")).toBe("closed");
+      expect(onBody()).not.toBe("none");
+      if (covers)
+        expect(cover() === "on").toBe(
+          document.body.style.pointerEvents === "none",
+        );
+
+      for (const each of document.querySelectorAll('[data-state="closed"]'))
+        fireEvent.animationEnd(each, { animationName: "exit" });
+      await settle();
+      expect(surface()).toBeNull();
+      expect(document.body.style.pointerEvents).toBe("");
+      expect(document.body.hasAttribute(HELD)).toBe(false);
+      expect(cover()).not.toBe("on");
+    }
+  });
+
   it("does nothing of it on a page without the library's rules for one", async () => {
     sheet.remove();
     render(draw());
@@ -696,43 +733,6 @@ describe("what sets the pointer for itself", () => {
       expect(await reaches(panel(place))).toBe(true);
       expect(await reaches(panel(container))).toBe(true);
     });
-  });
-
-  it("is kept for a select until its sheet has slid away, as Radix keeps it", async () => {
-    const moves = document.createElement("style");
-    moves.textContent =
-      '[data-state="open"] { animation-name: enter } [data-state="closed"] { animation-name: exit }';
-    document.head.append(moves);
-    onTestFinished(() => moves.remove());
-    const { container } = render(
-      <Select defaultValue="one">
-        <SelectTrigger aria-label="Number">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="one">One</SelectItem>
-        </SelectContent>
-      </Select>,
-    );
-    press(within(container).getByRole("combobox"));
-    await settle();
-    expect(onBody()).not.toBe("none");
-    await pressEscape();
-    // On its way out Radix still has the pointer off the page, which must not show on it.
-    const leaving = document.querySelector(
-      '[data-state="closed"][role="listbox"]',
-    );
-    expect(leaving).not.toBeNull();
-    expect(document.body.style.pointerEvents).toBe("none");
-    expect(onBody()).not.toBe("none");
-    expect(cover()).toBe("on");
-
-    fireEvent.animationEnd(leaving as Element, { animationName: "exit" });
-    await settle();
-    expect(document.querySelector('[role="listbox"]')).toBeNull();
-    expect(document.body.style.pointerEvents).toBe("");
-    expect(document.body.hasAttribute(HELD)).toBe(false);
-    expect(cover()).not.toBe("on");
   });
 
   it("does not take a dialog that opens again before it has closed to be under itself", async () => {

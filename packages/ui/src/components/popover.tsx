@@ -153,7 +153,14 @@ function PopoverContent({
   const modal = state?.modal ?? false;
   // Another window's, when the popover is portalled into one.
   const owner = otherDocument(container ?? fallback);
-  usePageHold(open && modal, container ?? fallback, surface);
+  // Until it has left the page, not until it is told to close: Radix keeps the
+  // page off the pointer while a modal one fades or slides away, and a page let
+  // go of first was styled anew as it set off, and again once it had gone.
+  usePageHold(
+    modal && (open || surface !== null),
+    container ?? fallback,
+    surface,
+  );
   const close = () => state?.setOpen(false);
   const { layer, held } = useOpenLayer({
     owner,
