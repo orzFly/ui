@@ -208,7 +208,7 @@
   }
 
   :where(.orz-markdown) :is(ul, ol) {
-    padding-left: 1.55em;
+    padding-inline-start: 1.55em;
   }
   :where(.orz-markdown) li::marker {
     color: var(--orz-muted-foreground);
@@ -230,11 +230,29 @@
      control that is off is. A contrast theme paints its own. */
   :where(.orz-markdown) li:where(.task-list-item) {
     list-style-type: none;
-    padding-left: 1.7em;
+    padding-inline-start: 1.7em;
   }
-  /* After the lists' own padding, which it weighs the same as. */
-  :where(.orz-markdown) ul:where(.contains-task-list) {
-    padding-left: 0;
+  /* After the lists' own padding, which it weighs the same as. A numbered list has the boxes in the
+     numbers' room only where it has numbers. */
+  :where(.orz-markdown) ul:where(.contains-task-list),
+  :where(.orz-markdown)
+    ol:where(.contains-task-list:has(> li:not(.task-list-item))) {
+    padding-inline-start: 0;
+  }
+  /* An ordinary item among tasks has its marker where any list has it, which for a bullet is over the
+     middle of the boxes, and its words in line with theirs: a box, its margin and a space in. */
+  :where(.orz-markdown .contains-task-list) > li:where(:not(.task-list-item)) {
+    margin-inline-start: 1.55em;
+    padding-inline-start: 0.43em;
+  }
+  /* Firefox draws a bullet nearer the words. */
+  @supports (-moz-appearance: none) {
+    :where(.orz-markdown)
+      ul:where(.contains-task-list)
+      > li:where(:not(.task-list-item)) {
+      margin-inline-start: 1.26em;
+      padding-inline-start: 0.72em;
+    }
   }
   /* The words are text to select, where a browser gives a label an arrow. */
   :where(.orz-markdown .task-list-item) label {
@@ -246,7 +264,8 @@
     place-items: center;
     width: 1.15em;
     height: 1.15em;
-    margin: 0 0.55em 0 -1.7em;
+    margin-block: 0;
+    margin-inline: -1.7em 0.55em;
     /* With no baseline of its own, ticked or not, it stands on its foot. */
     contain: layout;
     vertical-align: -0.19em;

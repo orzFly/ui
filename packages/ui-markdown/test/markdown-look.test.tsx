@@ -225,6 +225,64 @@ describe("the blocks' margins", () => {
   });
 });
 
+describe("a list with tasks among its items (UI-716)", () => {
+  /** An item's room before its words and before its marker, and its list's, in em. */
+  const room = (item: Element) => {
+    const em = (el: Element, property: string) =>
+      Number.parseFloat(partCascaded(el, property) ?? "0");
+    const list = em(item.parentElement as Element, "padding-left");
+    const marker = list + em(item, "margin-left");
+    return { marker, words: marker + em(item, "padding-left") };
+  };
+  /** A task's box and its margin, then the space the text begins with. */
+  const TASK = 1.7;
+  const SPACE = 0.28;
+  const ORDINARY = 1.55;
+
+  it("has an ordinary item's marker where any list has it, and its words in line with a task's", () => {
+    const at = drawnIn({}, "- a\n- [ ] b\n  - c\n  - [x] d");
+    for (const list of ["ul", "ul ul"]) {
+      const plain = room(at(`${list} > li:not(.task-list-item)`));
+      const task = room(at(`${list} > li.task-list-item`));
+      expect(task).toEqual({ marker: 0, words: TASK });
+      expect(plain.marker).toBe(ORDINARY);
+      expect(plain.words).toBeCloseTo(TASK + SPACE);
+    }
+  });
+
+  it("has the boxes in the numbers' room where only some items are numbered", () => {
+    const at = drawnIn({}, "1. a\n2. [ ] b");
+    expect(room(at("ol > li.task-list-item"))).toEqual({
+      marker: 0,
+      words: TASK,
+    });
+    expect(room(at("ol > li:not(.task-list-item)")).marker).toBe(ORDINARY);
+  });
+
+  it("leaves a list of tasks alone, and one of none, as they are", () => {
+    const at = drawnIn({}, "- [ ] a\n\n1. [ ] b\n\n<!-- -->\n\n- c\n");
+    expect(room(at("ul > li.task-list-item"))).toEqual({
+      marker: 0,
+      words: TASK,
+    });
+    expect(room(at("ol > li")).marker).toBe(ORDINARY);
+    expect(room(at("ul:not(.contains-task-list) > li"))).toEqual({
+      marker: ORDINARY,
+      words: ORDINARY,
+    });
+  });
+
+  it("gives every list its room on the side its text begins at", () => {
+    const sided = LOOK.filter(
+      ({ selector, properties }) =>
+        /\b(ul|ol|li|input)\b|task-list/.test(selector) &&
+        !selector.includes("::") &&
+        properties.some((each) => /^(padding|margin)-(left|right)$/.test(each)),
+    );
+    expect(sided.map(({ selector }) => selector)).toEqual([]);
+  });
+});
+
 describe("a fold", () => {
   it("turns its own marker as it opens, and no other's", () => {
     const at = drawnIn(

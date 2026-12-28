@@ -1290,6 +1290,41 @@ export const Tasks: Story = {
   },
 };
 
+const MIXED_LISTS_DOC = `- An ordinary item, whose words run on for long enough to go over to a second line where the column is a narrow one
+- [ ] A task to tick
+- [x] One done
+  - [ ] A task under it
+  - An ordinary item beside that one
+    - Deeper
+    - [ ] And a task there
+- Last
+
+1. A numbered item
+2. [ ] A task to tick
+3. Another numbered one
+   - Under it
+
+> - An ordinary item
+> - [ ] A task
+`;
+
+/**
+ * Tasks and ordinary items in one list: a bullet stands over the middle of the boxes, a number in
+ * their room, and the words of all are in one line, in a page read from the right as well.
+ */
+export const MixedLists: Story = {
+  args: { children: MIXED_LISTS_DOC },
+  render: (args) => (
+    <div className="grid grid-cols-2 gap-8">
+      <Markdown {...args} />
+      <div dir="rtl">
+        <Markdown {...args} />
+      </div>
+    </div>
+  ),
+  tags: ["edge", "!autodocs"],
+};
+
 /**
  * Each thing markdown can write, once, with no renderer for its code: what the computed-style
  * probe reads before and after the typography moves.

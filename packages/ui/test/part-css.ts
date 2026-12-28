@@ -533,6 +533,8 @@ function holds(condition: string, looks: PartLooks, el: Element): boolean {
   if (BACKDROP_FILTER.test(c)) return true;
   // Tailwind's fallback for a browser without @property, which every browser here has.
   if (c.startsWith("@supports ((-webkit-hyphens: none)")) return false;
+  // Firefox's own.
+  if (/^@supports \(+-moz-appearance: none\)+$/.test(c)) return false;
   throw new Error(`unread condition: ${condition}`);
 }
 
