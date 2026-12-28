@@ -19,6 +19,8 @@
   }
 
   .orz-content-frame-meta {
+    /* `10 KB`, not `KB 10`, on a page read from the right. */
+    unicode-bidi: plaintext;
     flex-shrink: 0;
   }
 

@@ -1,3 +1,4 @@
+import { MIXED_NAMES } from "@orz/fixtures/names.ts";
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -719,4 +720,30 @@ export const Matrix: Story = {
     });
     await waitFor(() => expect(field).toHaveFocus());
   },
+};
+
+const MIXED = [...MIXED_NAMES, ".github/workflows/ci.yml", "مجلد/فرعي/ملف."];
+
+/**
+ * Names in scripts read from either side, on a page read from the left and in a part read from the
+ * right: each keeps its marks at its own end, and folders drawn as one row stand in their own order.
+ */
+export const MixedNames: Story = {
+  tags: ["edge", "!autodocs"],
+  args: {
+    paths: MIXED,
+    current: undefined,
+    defaultExpanded: ["مجلد/فرعي", ".github/workflows"],
+  },
+  render: (args) => (
+    <div className="grid gap-4">
+      {["ltr", "rtl"].map((dir) => (
+        <div key={dir} dir={dir}>
+          <FileTree {...args} aria-label={`Files, ${dir}`}>
+            {(file) => <FileTreeItem href={`#${file.path}`} />}
+          </FileTree>
+        </div>
+      ))}
+    </div>
+  ),
 };

@@ -9,6 +9,7 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
 @reference "../../../ui/src/css/shared/contrast-edge.css";
+@reference "../../../ui/src/css/shared/page-side.css";
 
 @layer orz.default {
   .orz-hex-inspector {
@@ -33,7 +34,7 @@
     @apply text-muted-foreground;
   }
   .orz-hex-inspector-value {
-    @apply m-0 wrap-anywhere;
+    @apply m-0 wrap-anywhere page-side;
     font-family: var(--orz-hex-font);
   }
   .orz-hex-inspector-label[data-dimmed],

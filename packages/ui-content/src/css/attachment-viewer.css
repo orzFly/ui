@@ -29,6 +29,7 @@
 @reference "@orz/ui/theme.css";
 @reference "../../../ui/src/css/shared/contrast-edge.css";
 @reference "../../../ui/src/css/shared/groove.css";
+@reference "../../../ui/src/css/shared/page-side.css";
 
 @layer orz.default {
   .orz-attachment-viewer-title[data-mono] {
@@ -52,13 +53,13 @@
     @apply flex items-center;
   }
   .orz-attachment-viewer-meta {
-    @apply truncate;
+    @apply page-side truncate;
   }
   .orz-viewer-status {
     @apply whitespace-pre tabular-nums empty:hidden;
   }
   .orz-attachment-viewer-meta:not(:empty) + .orz-viewer-status {
-    @apply before:content-['_·_'];
+    @apply before:content-['_·_'] from-right:before:content-none from-right:after:content-['_·_'];
   }
   .orz-attachment-viewer-actions {
     @apply -me-1.5 flex items-center gap-1;

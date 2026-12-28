@@ -106,6 +106,9 @@
   }
 
   .orz-avatar-group-count {
+    /* `+4`, not `4+`, on a page read from the right. Its text is loose in a flex box, which
+       `unicode-bidi` does not reach. */
+    direction: ltr;
     position: relative;
     width: 2rem;
     height: 2rem;

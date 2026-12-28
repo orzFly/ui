@@ -582,7 +582,8 @@ describe("a page from the server, read from the right", () => {
     page.dir = "rtl";
     const root = document.createElement("div");
     root.innerHTML = renderToString(tree);
-    expect(root.querySelector("[dir]")).toBeNull();
+    // A name reads by itself (`auto`), whichever way the page does.
+    expect(root.querySelector('[dir]:not([dir="auto"])')).toBeNull();
     document.body.append(root);
     // The range is written from the left until the slider has read the page, and turned over.
     const track = root.querySelector("[data-slot=slider-track]") as Element;

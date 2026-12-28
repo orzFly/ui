@@ -46,6 +46,7 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 @reference "./shared/contrast-edge.css";
+@reference "./shared/page-side.css";
 
 @layer orz.default {
   .orz-color-picker {
@@ -151,7 +152,7 @@
       var(--orz-color-picker-chip) 12%,
       var(--orz-card)
     );
-    @apply contrast-edge rounded-chip bg-(--orz-color-picker-chip-fill) px-[7px] py-0.5 font-semibold text-(--orz-color-picker-chip-ink) text-ellipsis;
+    @apply page-side contrast-edge rounded-chip bg-(--orz-color-picker-chip-fill) px-[7px] py-0.5 font-semibold text-(--orz-color-picker-chip-ink) text-ellipsis;
   }
   .orz-color-picker-chip {
     @variant dark {
@@ -218,11 +219,21 @@
     @apply h-control-sm rounded-chip px-1 text-center font-mono text-base md:text-ui-sm touch:h-field-touch touch:rounded-control touch:text-base;
   }
 
+  /* The value is source text, `#ff0`, not `ff0#`, and loose in the button, whose own direction it takes:
+     from the right the row is turned instead, and the room beside the swatch with it. */
   .orz-color-picker-trigger {
     @apply justify-start gap-1.5 ps-[3px] font-mono font-normal;
+    @variant from-right {
+      direction: ltr;
+      flex-direction: row-reverse;
+      @apply ps-(--orz-button-pad,--spacing(3)) pe-[3px];
+    }
   }
   .orz-color-picker-trigger:is(.orz-button--size-xs, .orz-button--size-sm) {
     @apply ps-0.5 touch:ps-[3px];
+    @variant from-right {
+      @apply ps-(--orz-button-pad,--spacing(3)) pe-0.5 touch:ps-(--orz-button-pad,--spacing(3)) touch:pe-[3px];
+    }
   }
   :is(.orz-button--size-xs, .orz-button--size-sm)
     > .orz-color-picker-trigger-swatch {

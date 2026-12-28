@@ -1169,6 +1169,7 @@ function ToolbarMenuButton({
           {named && (
             <span
               id={`${id}-value`}
+              dir="auto"
               data-slot={slotOf("toolbar-menu-value")}
               className={partClass("toolbar-menu-value")}
             >
@@ -1535,6 +1536,7 @@ function ToolbarItemText({
   });
   return (
     <span
+      dir="auto"
       {...props}
       ref={composed}
       data-slot={slotOf("toolbar-item-text")}

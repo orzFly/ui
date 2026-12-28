@@ -58,6 +58,7 @@ export function LinkChip({
         />
       )}
       <span
+        dir="auto"
         data-slot={slotOf("link-chip-label")}
         className={partClass("link-chip-label")}
       >

@@ -84,7 +84,12 @@ export function DiagramDrawing({
  */
 export function ErrorLine({ error }: { error: string }) {
   return (
-    <p data-slot={slotOf("mermaid-error")} className={ERROR} title={error}>
+    <p
+      dir="auto"
+      data-slot={slotOf("mermaid-error")}
+      className={ERROR}
+      title={error}
+    >
       {errorSummary(error)}
     </p>
   );

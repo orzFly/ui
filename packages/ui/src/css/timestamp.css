@@ -1,11 +1,16 @@
-/* TimestampRange's default look: its digits tabular. A <time> draws its digits tabular in the
+/* A Timestamp's and a TimestampRange's default look: a range's digits tabular, and either, which reads by
+   itself, at the side its box starts from where that is wider than it. A <time> draws its digits tabular in the
    base layer (tailwind.css); the parts both ends share sit outside one. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/page-side.css";
 
 @layer orz.default {
+  .orz-timestamp {
+    @apply page-side;
+  }
   .orz-timestamp-range {
-    @apply tabular-nums;
+    @apply page-side tabular-nums;
   }
 }

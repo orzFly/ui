@@ -209,8 +209,12 @@ component, and no `DirectionProvider`. One you give still wins.
   `side` you name, on any page.
 - **Words among other words read by themselves.** A name, a title or a value a reader typed may be in
   a script read the other way from the line it stands in, and then takes the marks beside it along: a
-  full stop to the wrong end, a count to the wrong side. Put it in a `<bdi>`, and keep the quotes and
-  the brackets round it outside, as a `JsonView` does its keys and its strings.
+  full stop to the wrong end, a count to the wrong side. A figure with its unit does the same in a
+  line read from the right: `10 KB` is drawn `KB 10`. Put it in a `<bdi>`, and keep the quotes and the
+  brackets round it outside, as a `JsonView` does its keys and its strings. A component does so with
+  what it prints itself: the names in an `AttachmentList` or a `FileTree`, a size, a `Timestamp`, how
+  many are selected. What you put into one is yours to wrap: the `48 kB` in a `TableCell`, the name in a
+  `ListItem` or a `NavListLink`, the `9+` in a `Badge`.
 
 ## Target size
 

@@ -16,6 +16,7 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
+@reference "../../../ui/src/css/shared/page-side.css";
 
 @layer orz.default {
   .orz-mermaid-diagram,
@@ -123,7 +124,7 @@
       var(--orz-destructive) 8%,
       var(--orz-card)
     );
-    @apply m-0 px-[var(--orz-content-inset,0.75rem)] py-1.5 text-ui-sm break-words text-destructive-ink forced-colors:border-b;
+    @apply m-0 px-[var(--orz-content-inset,0.75rem)] py-1.5 text-ui-sm page-side break-words text-destructive-ink forced-colors:border-b;
   }
 
   .orz-mermaid-source {

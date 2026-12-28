@@ -121,6 +121,10 @@
     flex-shrink: 0;
   }
 
+  .orz-theme-editor-group-count {
+    /* `1 overridden`, not `overridden 1`, on a page read from the right. */
+    unicode-bidi: plaintext;
+  }
   .orz-theme-editor-group-toggle {
     width: 100%;
     min-height: var(--orz-spacing-row, 1.875rem);

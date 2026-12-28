@@ -11,6 +11,7 @@
 @reference "../../theme.css";
 @reference "./shared/field.css";
 @reference "./shared/contrast-edge.css";
+@reference "./shared/page-side.css";
 
 @layer orz.default {
   .orz-number-input {
@@ -31,7 +32,7 @@
   }
 
   .orz-number-input-field {
-    @apply flex-1 bg-transparent px-(--orz-value-pad) py-1 tabular-nums outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed;
+    @apply page-side flex-1 bg-transparent px-(--orz-value-pad) py-1 tabular-nums outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed;
   }
 
   .orz-number-input-steps {

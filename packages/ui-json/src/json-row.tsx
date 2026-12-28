@@ -8,6 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
+import { isolates } from "@orz/ui/lib/bidi";
 import type { Direction } from "@orz/ui/lib/direction";
 import { slotOf } from "@orz/ui/names";
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
@@ -32,7 +33,6 @@ import {
   labelKey,
 } from "./tree.ts";
 import type { JsonSummary, JsonSummaryToken } from "./types.ts";
-import { isolates } from "./words.ts";
 
 // Drawn once a row or more, so none is worked out as a row is.
 const ROW = partClass("json-row");

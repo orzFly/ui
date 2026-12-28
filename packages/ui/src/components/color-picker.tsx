@@ -1303,6 +1303,7 @@ export function ColorPicker({
           className={partClass("color-picker-gamut-row")}
         >
           <span
+            dir="auto"
             data-slot={slotOf("color-picker-chip")}
             data-gamut={colorGamut}
             title={
@@ -1342,6 +1343,7 @@ export function ColorPicker({
             className={partClass("color-picker-contrast-row")}
           >
             <span
+              dir="auto"
               data-slot={slotOf("color-picker-chip")}
               data-contrast={contrast.key}
               title={`WCAG 2 contrast against ${against}`}

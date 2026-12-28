@@ -27,6 +27,7 @@
 @reference "@orz/ui/theme.css";
 @reference "../../../ui/src/css/shared/contrast-edge.css";
 @reference "../../../ui/src/css/shared/groove.css";
+@reference "../../../ui/src/css/shared/page-side.css";
 
 @layer orz.default {
   .orz-mail-message {
@@ -58,7 +59,7 @@
     @apply flex flex-col gap-2;
   }
   .orz-mail-message-subject {
-    @apply m-0 border-b-0 pb-0 text-heading-3 font-semibold text-balance wrap-anywhere;
+    @apply m-0 border-b-0 pb-0 text-heading-3 font-semibold text-balance wrap-anywhere page-side;
   }
   .orz-mail-message-no-subject {
     @apply text-muted-foreground;
@@ -74,7 +75,7 @@
   }
   .orz-mail-message-sender,
   .orz-mail-message-recipients {
-    @apply text-ellipsis;
+    @apply text-ellipsis page-side;
   }
   .orz-mail-message-sender-name {
     @apply font-semibold;
@@ -93,6 +94,9 @@
   }
   .orz-mail-message-details-term {
     @apply text-muted-foreground;
+  }
+  .orz-mail-message-details-value {
+    @apply page-side;
   }
   .orz-mail-message-details-value[data-mono] {
     @apply font-mono;

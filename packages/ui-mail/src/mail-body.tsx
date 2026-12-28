@@ -57,6 +57,7 @@ export function PlainBody({ text, flowed }: { text: string; flowed: boolean }) {
   if (flowed) {
     return (
       <div
+        dir="auto"
         data-slot={slotOf("mail-message-flowed")}
         className={partClass("mail-message-flowed")}
       >
@@ -73,6 +74,7 @@ export function PlainBody({ text, flowed }: { text: string; flowed: boolean }) {
         aria-label="Message text"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls sideways takes focus so the keyboard can scroll it
         tabIndex={0}
+        dir="auto"
         data-slot={slotOf("mail-message-plain-text")}
         className={partClass("mail-message-plain-text")}
       >

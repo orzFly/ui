@@ -48,6 +48,9 @@ describe("MatchedText", () => {
 
   it("is one element with nothing marked when nothing matches", () => {
     const { container } = render(<MatchedText text="Pineapple" query="fig" />);
-    expect(container.innerHTML).toBe("<span>Pineapple</span>");
+    expect(container.children).toHaveLength(1);
+    expect(container.firstElementChild?.outerHTML).toBe(
+      '<span class="orz-matched-text">Pineapple</span>',
+    );
   });
 });

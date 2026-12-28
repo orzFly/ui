@@ -240,7 +240,7 @@ describe("Timestamp", () => {
     expect(time?.textContent).toBe("Nov 27, 5:30 PM");
     expect(time?.getAttribute("datetime")).toBe("2026-11-27T17:30:00.000Z");
     expect(time?.getAttribute("title")).toBe("Nov 27, 2026, 5:30:00 PM UTC");
-    expect(time?.className).toBe("text-ui-sm");
+    expect(time?.className).toBe("orz-timestamp text-ui-sm");
   });
 
   it("writes the time alone, and still titles the instant in full", () => {

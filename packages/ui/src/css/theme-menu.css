@@ -43,6 +43,7 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 @reference "./shared/rows.css";
+@reference "./shared/page-side.css";
 
 @layer orz.default {
   .orz-theme-menu-swatch {
@@ -63,7 +64,7 @@
   }
 
   .orz-theme-menu-row-label {
-    @apply flex-1 text-ellipsis;
+    @apply flex-1 text-ellipsis page-side;
   }
   .orz-theme-menu-row-detail {
     @apply text-muted-foreground;

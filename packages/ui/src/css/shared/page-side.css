@@ -1,0 +1,9 @@
+/* Where words that take their direction from themselves (`dir="auto"`) stand in a box wider than they
+   are: where the box round them has its own, at the side the page starts from, or in the middle or at
+   the end where it says so. Without it `start` is the words' own, and a name in English leaves its icon
+   for the other side of a page read from the right. Chromium knows it by the older name alone. */
+@utility page-side {
+  text-align: -webkit-match-parent;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is the fallback, as Chromium takes no other */
+  text-align: match-parent;
+}

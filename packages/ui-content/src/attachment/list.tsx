@@ -12,6 +12,7 @@ import {
 } from "@orz/ui/components/toolbar";
 import { type Selection, useSelection } from "@orz/ui/hooks/use-selection";
 import { useSweepSelect } from "@orz/ui/hooks/use-sweep-select";
+import { isolates } from "@orz/ui/lib/bidi";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { cls, slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
@@ -23,6 +24,7 @@ import {
   PaperclipIcon,
 } from "lucide-react";
 import {
+  Fragment,
   type ReactNode,
   useEffect,
   useId,
@@ -134,6 +136,19 @@ const THUMBNAIL_DETAILS = partClass("attachment-list-thumbnail-details");
 const THUMBNAIL_SELECT = partClass("attachment-list-thumbnail-select");
 const THUMBNAIL_DOWNLOAD = partClass("attachment-list-thumbnail-download");
 
+/** The files' names in a line; one in a script read from the right apart from the commas round it. */
+function Names({ items }: { items: readonly { name: string }[] }) {
+  if (!items.some(({ name }) => isolates(name)))
+    return items.map(({ name }) => name).join(", ");
+  return items.map(({ name }, i) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: two files may share a name
+    <Fragment key={i}>
+      {i > 0 && ", "}
+      {isolates(name) ? <bdi>{name}</bdi> : name}
+    </Fragment>
+  ));
+}
+
 /** Rows a folded list keeps on screen — its newest end. */
 const CAP = 5;
 /**
@@ -171,7 +186,11 @@ function AttachmentRow({
   const label = (
     <>
       {!selection && icon}
-      <span data-slot={slotOf("attachment-list-name")} className={NAME}>
+      <span
+        dir="auto"
+        data-slot={slotOf("attachment-list-name")}
+        className={NAME}
+      >
         {item.name}
       </span>
       {item.size !== undefined && (
@@ -304,6 +323,7 @@ function AttachmentThumbnail({
           />
         </span>
         <span
+          dir="auto"
           data-slot={slotOf("attachment-list-thumbnail-name")}
           className={THUMBNAIL_NAME}
         >
@@ -581,9 +601,11 @@ export function AttachmentList({
           // the first name.
           <ToolbarItemText
             id={summaryId}
+            // `auto` reads past what is in a `<bdi>`.
+            dir={isolates(items[0]?.name ?? "") ? "rtl" : "auto"}
             className={partClass("attachment-list-names")}
           >
-            {items.map((item) => item.name).join(", ")}
+            <Names items={items} />
           </ToolbarItemText>
         )}
       </ToolbarItem>

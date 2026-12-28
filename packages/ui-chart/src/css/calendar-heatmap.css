@@ -35,7 +35,7 @@
   }
 
   .orz-calendar-heatmap-legend-item {
-    @apply m-0 flex items-center gap-1;
+    @apply m-0 flex items-center gap-1 from-right:flex-row-reverse;
   }
 
   :is(.orz-calendar-heatmap-cell, .orz-calendar-heatmap-legend-mark) {

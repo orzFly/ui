@@ -145,6 +145,10 @@
   .orz-color-picker-contrast-row {
     height: 1.25rem;
   }
+  .orz-color-picker-channel-label {
+    /* `A%`, not `%A`, on a page read from the right. */
+    unicode-bidi: plaintext;
+  }
   .orz-color-picker-chip {
     min-width: 0;
     overflow: hidden;

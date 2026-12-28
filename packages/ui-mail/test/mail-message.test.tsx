@@ -217,6 +217,37 @@ describe("MailMessage", () => {
     expect(screen.getByText("(no subject)")).toBeTruthy();
   });
 
+  // UI-721: on an English page `سامي!` stood with its mark in front, and an English mail on a page
+  // read from the right ran from the wrong side.
+  it("lets each name and each line of the body read by itself, with no element more in English", async () => {
+    const { container } = render(
+      <MailMessage
+        raw={[
+          "From: Alice <alice@example.com>",
+          `To: =?utf-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode("سامي!")))}?= <s@example.com>, bot-one@example.com`,
+          "Subject: [draft] plan",
+          "",
+          "Hello.",
+        ].join("\r\n")}
+      />,
+    );
+    const subject = await screen.findByRole("heading", {
+      name: "[draft] plan",
+    });
+    expect(subject.dir).toBe("auto");
+    const slot = (name: string) =>
+      container.querySelector(`[data-slot=${name}]`) as HTMLElement;
+    expect(slot("mail-message-sender").dir).toBe("auto");
+    const to = slot("mail-message-recipients");
+    expect(to.textContent).toBe("to سامي!, bot-one@example.com");
+    expect([...to.children].map((el) => el.outerHTML)).toEqual([
+      "<bdi>سامي!</bdi>",
+    ]);
+    const body = slot("mail-message-plain-text");
+    expect(body.dir).toBe("auto");
+    expect(partCascaded(body, "unicode-bidi")).toBe("plaintext");
+  });
+
   it("says when there is no text", async () => {
     await draw(mail("From: noreply@example.com", "Subject: empty", "", ""));
     expect(screen.getByText("This message has no text.")).toBeTruthy();

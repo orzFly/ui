@@ -46,6 +46,11 @@
     word-break: break-all;
   }
 
+  /* Each line of a body reads by itself, as in any mail program: an English mail from the left on a
+     page read from the right, and a line in Arabic among English ones from the right. */
+  :is(.orz-mail-message-flowed, .orz-mail-message-plain-text) {
+    unicode-bidi: plaintext;
+  }
   .orz-mail-message-flowed {
     overflow-wrap: break-word;
     white-space: pre-wrap;

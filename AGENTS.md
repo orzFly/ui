@@ -476,7 +476,11 @@ In `@orz/ui`, and in every package but for the above:
   a component and an icon that points to a side too; what does mean a side of the screen is listed
   there, with why. An element with a direction of its own (a field's `dir="auto"`, a pinned one) takes a
   start and an end from that, so room it keeps for the page's side is by left and right, turned under
-  `from-right:`. Source text and data keep `direction: ltr` in the base file (`source-text.test.ts`), the frame round them turns.
+  `from-right:`. A name or a figure a component prints itself reads by itself, with no element more on
+  an English page: `unicode-bidi: plaintext` in the base file (`direction: ltr` where the text is loose
+  in a flex box), `dir="auto"` where it is cut with an ellipsis, which plaintext loses in Firefox and
+  WebKit, with `page-side` (`src/css/shared/`) where a caller may give it a box wider than it; one among a sentence's
+  words goes in a `<bdi>` where `isolates` of `src/lib/bidi.ts` says so. Source text and data keep `direction: ltr` in the base file (`source-text.test.ts`), the frame round them turns.
   In a component, a key reads the direction as it is pressed (`arrowAlong` of `src/lib/direction.ts`),
   a Radix part is given what `useGivenDirection` says, and an overlay's surface takes the `dir` of
   `useOverlayDirection`: nothing asks for one while a page read from the left is drawn.

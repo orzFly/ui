@@ -1,5 +1,6 @@
 import logo from "@orz/fixtures/attachment/logo.svg?raw";
 import {
+  ARABIC_EML,
   ENCODED_EML,
   ENCODED_EML_BYTES,
   FLOWED_EML,
@@ -162,6 +163,24 @@ export const Encoded: Story = {
 export const EncodedAsString: Story = {
   tags: ["edge", "!autodocs"],
   args: { raw: ENCODED_EML },
+};
+
+/**
+ * A message in Arabic and one in English, on a page read from the left and in a part read from the
+ * right: each line of a body from its own side, each name with its marks.
+ */
+export const EitherWay: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-8">
+      {["ltr", "rtl"].map((dir) => (
+        <div key={dir} dir={dir} className="grid gap-8">
+          <MailMessage {...args} raw={ARABIC_EML} />
+          <MailMessage {...args} raw={SERIES_EML} />
+        </div>
+      ))}
+    </div>
+  ),
 };
 
 /** Text that is not a message. */

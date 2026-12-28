@@ -517,6 +517,7 @@
   /* Indentation and line breaks are the whole of what a nested map or a block scalar shows, since
      the value is never parsed (T-240). */
   .orz-markdown-frontmatter td {
+    text-align: left;
     white-space: pre-wrap;
   }
   /* A field with no key at all: TOML's `[section]`, or a line ahead of the first field. Its key

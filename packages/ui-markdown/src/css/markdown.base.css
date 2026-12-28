@@ -55,6 +55,11 @@
     overflow-x: visible;
   }
 
+  .orz-markdown-frontmatter td {
+    /* A value in Arabic or Hebrew keeps its marks at its own end. */
+    unicode-bidi: plaintext;
+  }
+
   .orz-markdown-image-pair {
     display: contents;
   }

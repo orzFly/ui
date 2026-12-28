@@ -30,6 +30,7 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
 @reference "../../../ui/src/css/shared/contrast-edge.css";
+@reference "../../../ui/src/css/shared/page-side.css";
 
 @layer orz.default {
   .orz-attachment-list--variant-frame {
@@ -117,7 +118,7 @@
     @apply text-muted-foreground;
   }
   .orz-attachment-list-name {
-    @apply truncate font-medium underline-offset-3 hover:underline;
+    @apply page-side truncate font-medium underline-offset-3 hover:underline;
   }
   .orz-attachment-list-size,
   .orz-attachment-list-time {
@@ -143,7 +144,7 @@
     @apply overflow-hidden rounded-[calc(var(--orz-radius-surface)-var(--orz-spacing-lip))] shadow-sunken;
   }
   .orz-attachment-list-thumbnail-name {
-    @apply truncate px-1 font-medium text-ui-sm underline-offset-3;
+    @apply truncate px-1 font-medium text-ui-sm underline-offset-3 page-side;
   }
   .orz-attachment-list-thumbnail:has([data-state="checked"]) {
     @apply bg-chosen [--orz-muted-foreground:var(--orz-muted-foreground-raised)];
@@ -226,8 +227,9 @@
   .orz-attachment-list-card-bar .orz-attachment-list-heading {
     @apply self-stretch;
   }
+  /* The room before it by left and right: its own start is that of the first name. */
   .orz-attachment-list-names {
-    @apply ms-1 text-ui-sm text-muted-foreground;
+    @apply ml-1 from-right:ml-0 from-right:mr-1 text-ui-sm text-muted-foreground page-side;
   }
 
   .orz-attachment-list-download {

@@ -48,6 +48,13 @@
   .orz-attachment-list-icon {
     flex-shrink: 0;
   }
+  /* `10 KB`, not `KB 10`, on a page read from the right, in a row and under a picture. */
+  :is(
+    .orz-attachment-list-size,
+    .orz-attachment-list-thumbnail-details > span
+  ) {
+    unicode-bidi: plaintext;
+  }
   .orz-attachment-list-size {
     margin-inline-start: auto;
     flex-shrink: 0;

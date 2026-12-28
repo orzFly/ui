@@ -252,3 +252,29 @@ export const ENCODED_EML = lines(
 export const ENCODED_EML_BYTES = Uint8Array.from(ENCODED_EML, (c) =>
   c.charCodeAt(0),
 );
+
+/** In Arabic, among the English of its header, with a line of code and one of English in its body. */
+export const ARABIC_EML = lines(
+  "From: =?utf-8?B?" + base64Text("ليلى (الدعم)") + "?= <noreply@example.com>",
+  "To: =?utf-8?B?" +
+    base64Text("سامي!") +
+    "?= <alice@example.com>, bot-one@example.com",
+  "Date: Tue, 20 Oct 2026 16:04:27 +0000",
+  "Subject: =?utf-8?B?" + base64Text("إصدار 0.9.0: جاهز!") + "?=",
+  "MIME-Version: 1.0",
+  "Content-Type: text/plain; charset=utf-8",
+  "Content-Transfer-Encoding: base64",
+  "",
+  wrap(
+    base64Text(
+      lines(
+        "مرحبا سامي،",
+        "",
+        "الإصدار 0.9.0 جاهز.",
+        "The tag goes out tomorrow.",
+        "",
+        "ليلى",
+      ),
+    ),
+  ),
+);

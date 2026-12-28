@@ -135,6 +135,8 @@
   }
 
   .orz-toolbar-label {
+    /* `3 files`, not `files 3`, on a page read from the right. */
+    unicode-bidi: plaintext;
     white-space: nowrap;
   }
 
@@ -148,6 +150,11 @@
   }
   .orz-toolbar-overflow-name {
     flex: 1;
+  }
+  .orz-toolbar-overflow-count {
+    /* `9+`, not `+9`, on a page read from the right. Its text is loose in a flex box, which
+       `unicode-bidi` does not reach. */
+    direction: ltr;
   }
   .orz-toolbar-active-mark {
     width: 0.375rem;

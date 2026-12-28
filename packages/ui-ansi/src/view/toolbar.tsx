@@ -282,6 +282,8 @@ export function SearchBox({
           placeholder="Search"
           aria-invalid={invalid || undefined}
           value={query}
+          // What is typed reads its own way; empty, the field reads as the page does.
+          dir={query === "" ? undefined : "auto"}
           onChange={(event) => onQuery(event.target.value)}
           onKeyDown={onKeyDown}
           className={partClass("ansi-view-search-input")}

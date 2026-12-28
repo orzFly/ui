@@ -92,6 +92,7 @@ export const CONTRACT = {
   kbd: {},
   label: {},
   "text-link": {},
+  timestamp: {},
   "timestamp-range": {},
   separator: {
     orientation: {
@@ -468,6 +469,7 @@ export const CONTRACT = {
   // Attached: on a Skeleton, as `filter-menu-content` and `filter-menu-submenu-content` are on a
   // PopoverContent.
   "filter-menu-placeholder-bar": {},
+  "matched-text": {},
   "matched-text-mark": {},
   "theme-menu-swatch": {},
   "theme-menu-swatch-scheme": {},

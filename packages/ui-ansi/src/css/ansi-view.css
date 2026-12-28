@@ -268,8 +268,10 @@
   .orz-ansi-view-search-input {
     @apply bg-transparent px-1 text-foreground outline-none placeholder:text-muted-foreground aria-invalid:text-destructive-ink touch:text-base;
   }
+  /* The clear button's room, at the page's end of the field, by left and right: the field reads as what
+     is typed does. */
   .orz-ansi-search[data-filled] .orz-ansi-view-search-input {
-    @apply pe-6;
+    @apply pr-6 from-right:pr-1 from-right:pl-6;
   }
   .orz-ansi-view-search-count {
     @apply text-end text-muted-foreground tabular-nums;

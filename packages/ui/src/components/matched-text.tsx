@@ -1,5 +1,6 @@
 import "#base/matched-text.css";
 import "#look/matched-text.css";
+import { isolates } from "../lib/bidi.ts";
 import { partClass, slotOf } from "../names/index.ts";
 
 /** Case-folded, with diacritics dropped, so `frappe` finds `Frappé`. */
@@ -57,9 +58,13 @@ export function matchText(
  */
 export function MatchedText({ text, query }: { text: string; query: string }) {
   const range = matchText(text, query);
-  if (!range || range.start === range.end) return <span>{text}</span>;
+  const own = {
+    className: partClass("matched-text"),
+    "data-apart": isolates(text) ? "" : undefined,
+  };
+  if (!range || range.start === range.end) return <span {...own}>{text}</span>;
   return (
-    <span>
+    <span {...own}>
       {text.slice(0, range.start)}
       <mark
         data-slot={slotOf("matched-text-mark")}

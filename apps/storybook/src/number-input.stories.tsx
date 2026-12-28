@@ -3,7 +3,7 @@ import { NumberInput } from "@orz/ui/components/number-input";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { fn } from "storybook/test";
-import { withWidth } from "./decorators.tsx";
+import { withRtl, withWidth } from "./decorators.tsx";
 
 const meta = {
   title: "ui/Primitives/NumberInput",
@@ -90,4 +90,11 @@ export const States: Story = {
       </div>
     </div>
   ),
+};
+
+/** In a part of the page read from the right a number still reads from the left, its minus before it. */
+export const BelowZeroRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { defaultValue: -5, min: -10 },
+  decorators: [withRtl],
 };

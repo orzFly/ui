@@ -40,7 +40,11 @@ function UnopenableMark({
         data-slot={slotOf("attachment-mark-icon")}
         className={ICON}
       />
-      <span data-slot={slotOf("attachment-mark-name")} className={NAME}>
+      <span
+        dir="auto"
+        data-slot={slotOf("attachment-mark-name")}
+        className={NAME}
+      >
         {name}
       </span>
       <span>{word}</span>

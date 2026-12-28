@@ -82,6 +82,12 @@
   .orz-patch-view-menu-directory {
     min-width: 0;
   }
+  /* A path and the counts of a diff are data, and read from the left in a menu or a bar of any page. */
+  .orz-patch-view-menu-path,
+  .orz-patch-view-counts {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
   .orz-patch-view-series,
   .orz-patch-view-file-end,
   .orz-patch-view-menu-name,

@@ -1,6 +1,7 @@
 import pngDataUrl from "@orz/fixtures/attachment/gradient.png?inline";
 import { dataUrlBytes, file, servedApart, tile } from "@orz/fixtures/files.ts";
 import { ENCODED_EML_BYTES } from "@orz/fixtures/mail.ts";
+import { MIXED_NAMES } from "@orz/fixtures/names.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import { Button } from "@orz/ui/components/button";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
@@ -511,6 +512,38 @@ export const MatrixRightToLeft: Story = {
   tags: ["edge", "!autodocs"],
   render: Matrix.render,
   decorators: [withRtl],
+};
+
+const MIXED: AttachmentItem[] = MIXED_NAMES.map((name, i) => ({
+  ...file("guide.md"),
+  key: name,
+  name,
+  size: 10_240 * (i + 1),
+  createdAt: `2026-09-01T0${i}:15:00Z`,
+}));
+
+/**
+ * Names in scripts read from either side, on a page read from the left and in a part read from the
+ * right: each keeps its marks at its own end, a size its unit after it.
+ */
+export const MixedNames: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-4">
+      {["ltr", "rtl"].map((dir) => (
+        <div key={dir} dir={dir} className="grid gap-4">
+          <AttachmentList {...args} items={MIXED} title={`Files, ${dir}`} />
+          <AttachmentList
+            {...args}
+            items={MIXED}
+            variant="card"
+            open={false}
+            title={`A card, ${dir}`}
+          />
+        </div>
+      ))}
+    </div>
+  ),
 };
 
 /** On a phone a row leaves out its time. */

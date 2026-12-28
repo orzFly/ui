@@ -29,6 +29,9 @@
   }
 
   .orz-selection-bar[data-selecting] .orz-selection-bar-count {
+    /* Its number and its word read by themselves: loose on a page read from the right, `2 selected` is
+       drawn `selected 2`. */
+    unicode-bidi: plaintext;
     flex-shrink: 0;
   }
   .orz-selection-bar:not([data-selecting]) .orz-selection-bar-count {

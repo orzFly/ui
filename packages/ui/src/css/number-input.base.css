@@ -28,6 +28,8 @@
   }
 
   .orz-number-input-field {
+    /* A number is typed and read from the left on any page: from the right, `-5` is drawn `5-`. */
+    direction: ltr;
     width: 0;
     min-width: 0;
     @variant touch {

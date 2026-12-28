@@ -81,6 +81,7 @@
 @reference "./shared/rows.css";
 @reference "./shared/block.css";
 @reference "./shared/contrast-edge.css";
+@reference "./shared/page-side.css";
 
 @layer orz.default {
   .orz-tree {
@@ -228,7 +229,7 @@
   }
 
   .orz-tree-label {
-    @apply text-ellipsis;
+    @apply page-side text-ellipsis;
   }
   .orz-tree-row[data-renaming] .orz-tree-label {
     @apply invisible;

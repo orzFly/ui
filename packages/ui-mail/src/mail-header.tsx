@@ -2,6 +2,7 @@ import "#base/mail-message.css";
 import "#look/mail-message.css";
 import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
 import { Button } from "@orz/ui/components/button";
+import { isolates } from "@orz/ui/lib/bidi";
 import { slotOf } from "@orz/ui/names";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Fragment, type ReactNode, useId, useState } from "react";
@@ -28,17 +29,41 @@ function initial(address: MailAddress): string {
   return (shortName(address).trim()[0] ?? "?").toUpperCase();
 }
 
+/** A name or an address among other words, apart from them in a script read from the right. */
+const apart = (text: string): ReactNode =>
+  isolates(text) ? <bdi>{text}</bdi> : text;
+
+const listed = (list: MailAddress[], say: (address: MailAddress) => string) =>
+  list.map((address, i) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: one address may be listed twice
+    <Fragment key={i}>
+      {i > 0 && ", "}
+      {apart(say(address))}
+    </Fragment>
+  ));
+
 /** "to a, b, cc c and 2 more": the first few names across To and Cc. */
-function recipientSummary(mail: MailData): string | null {
+function recipientSummary(mail: MailData): ReactNode {
   const total = mail.to.length + mail.cc.length;
   if (total === 0) return null;
   const to = mail.to.slice(0, SUMMARY_NAMES);
   const cc = mail.cc.slice(0, SUMMARY_NAMES - to.length);
-  const parts: string[] = [];
-  if (to.length > 0) parts.push(`to ${to.map(shortName).join(", ")}`);
-  if (cc.length > 0) parts.push(`cc ${cc.map(shortName).join(", ")}`);
   const more = total - to.length - cc.length;
-  return `${parts.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+  if (![...to, ...cc].some((address) => isolates(shortName(address)))) {
+    // One text, as its letters are spaced across the names in it.
+    const parts: string[] = [];
+    if (to.length > 0) parts.push(`to ${to.map(shortName).join(", ")}`);
+    if (cc.length > 0) parts.push(`cc ${cc.map(shortName).join(", ")}`);
+    return `${parts.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+  }
+  return (
+    <>
+      {to.length > 0 && <>to {listed(to, shortName)}</>}
+      {to.length > 0 && cc.length > 0 && ", "}
+      {cc.length > 0 && <>cc {listed(cc, shortName)}</>}
+      {more > 0 && ` and ${more} more`}
+    </>
+  );
 }
 
 function Field({
@@ -59,6 +84,7 @@ function Field({
         {label}
       </dt>
       <dd
+        dir="auto"
         data-mono={mono || undefined}
         data-slot={slotOf("mail-message-details-value")}
         className={partClass("mail-message-details-value")}
@@ -70,13 +96,7 @@ function Field({
 }
 
 function Addresses({ list }: { list: MailAddress[] }) {
-  return list.map((address, i) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: one address may be listed twice
-    <Fragment key={i}>
-      {i > 0 && ", "}
-      {fullName(address)}
-    </Fragment>
-  ));
+  return listed(list, fullName);
 }
 
 /** Subject, sender, date and a summary of the recipients; Details lists every header as written. */
@@ -90,6 +110,7 @@ export function MailHeader({ mail }: { mail: MailData }) {
       className={partClass("mail-message-header")}
     >
       <h2
+        dir="auto"
         data-slot={slotOf("mail-message-subject")}
         className={partClass("mail-message-subject")}
       >
@@ -121,6 +142,7 @@ export function MailHeader({ mail }: { mail: MailData }) {
           >
             {mail.from !== undefined && (
               <span
+                dir="auto"
                 data-slot={slotOf("mail-message-sender")}
                 className={partClass("mail-message-sender")}
               >
@@ -164,6 +186,7 @@ export function MailHeader({ mail }: { mail: MailData }) {
           >
             {summary !== null && (
               <span
+                dir="auto"
                 data-slot={slotOf("mail-message-recipients")}
                 className={partClass("mail-message-recipients")}
               >

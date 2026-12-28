@@ -53,6 +53,7 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
 @reference "../../../ui/src/css/shared/contrast-edge.css";
+@reference "../../../ui/src/css/shared/page-side.css";
 
 @layer orz.default {
   .orz-json-view {
@@ -271,7 +272,7 @@
   }
 
   .orz-json-view-menu-label {
-    @apply truncate font-mono font-normal;
+    @apply truncate font-mono font-normal page-side;
   }
 
   .orz-json-view-warning-dismiss {

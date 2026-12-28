@@ -2595,6 +2595,7 @@ function RenameField({
             onBlur={(event) => {
               if (event.currentTarget.ownerDocument.hasFocus()) finish("blur");
             }}
+            dir="auto"
             className={cls("orz-tree-rename")}
           />
         </PopoverAnchor>
@@ -2837,6 +2838,7 @@ function TreeItem({
 function TreeLabel({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
+      dir="auto"
       data-slot={slotOf("tree-label")}
       className={clsx(partClass("tree-label"), className)}
       {...props}

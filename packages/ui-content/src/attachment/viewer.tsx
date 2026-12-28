@@ -472,6 +472,7 @@ function DownloadOnlyPane({ file }: { file: FileSource }) {
         className={partClass("attachment-viewer-no-preview-icon")}
       />
       <span
+        dir="auto"
         data-slot={slotOf("attachment-viewer-no-preview-name")}
         className={partClass("attachment-viewer-no-preview-name")}
       >
@@ -655,6 +656,7 @@ function FooterRow({
         className={partClass("attachment-viewer-report")}
       >
         <span
+          dir="auto"
           data-slot={slotOf("attachment-viewer-meta")}
           className={partClass("attachment-viewer-meta")}
         >
@@ -1138,6 +1140,7 @@ export function AttachmentViewer({
                 icon={createElement(iconFor({ file, inline, pair }))}
               >
                 <span
+                  dir="auto"
                   data-slot={slotOf("attachment-viewer-title")}
                   title={title}
                   data-mono={mono ? "" : undefined}

@@ -398,6 +398,10 @@
     position: relative;
     width: 100%;
   }
+  .orz-json-view-inspect-size {
+    /* `210 chars`, not `chars 210`, on a page read from the right. */
+    unicode-bidi: plaintext;
+  }
   .orz-json-view-inspect-line {
     position: absolute;
     top: 0;

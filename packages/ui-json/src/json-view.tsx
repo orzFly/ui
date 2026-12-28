@@ -825,7 +825,10 @@ function JsonViewBody({
     const subtree = onBucket ? bucket : node?.expandable ? node : undefined;
     return (
       <>
-        <DropdownMenuLabel className={cls("orz-json-view-menu-label")}>
+        <DropdownMenuLabel
+          dir="auto"
+          className={cls("orz-json-view-menu-label")}
+        >
           {header}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

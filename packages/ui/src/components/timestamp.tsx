@@ -525,6 +525,7 @@ function showAll() {
 function Timestamp({
   value,
   format: kind = "datetime",
+  className,
   ...props
 }: Omit<React.ComponentProps<"time">, "dateTime" | "children"> & {
   value: TimestampValue;
@@ -550,7 +551,12 @@ function Timestamp({
   React.useEffect(() => (live ? listenForShow(tick) : undefined), [live]);
   if (Number.isNaN(time)) {
     return (
-      <time data-slot={slotOf("timestamp")} {...props}>
+      <time
+        dir="auto"
+        data-slot={slotOf("timestamp")}
+        {...props}
+        className={clsx(partClass("timestamp"), className)}
+      >
         {String(value)}
       </time>
     );
@@ -567,8 +573,10 @@ function Timestamp({
   }
   return (
     <time
+      dir="auto"
       data-slot={slotOf("timestamp")}
       {...props}
+      className={clsx(partClass("timestamp"), className)}
       dateTime={new Date(time).toISOString()}
       title={title}
       // Should the browser's zone data put a named zone's clock elsewhere than the server's,
@@ -641,6 +649,7 @@ function TimestampRange({
   if (Number.isNaN(from) || Number.isNaN(last)) {
     return (
       <span
+        dir="auto"
         data-slot={slotOf("timestamp-range")}
         {...props}
         className={classes}
@@ -671,6 +680,7 @@ function TimestampRange({
   // day, and so cut other runs, still fails hydration.
   return (
     <span
+      dir="auto"
       data-slot={slotOf("timestamp-range")}
       {...props}
       className={classes}

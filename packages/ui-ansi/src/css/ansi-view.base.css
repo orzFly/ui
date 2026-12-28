@@ -81,6 +81,8 @@
     }
   }
   .orz-ansi-view-count {
+    /* `26 lines`, not `lines 26`, on a page read from the right. */
+    unicode-bidi: plaintext;
     flex-shrink: 0;
   }
   .orz-button.orz-ansi-view-chip {

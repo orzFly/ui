@@ -65,6 +65,7 @@ const SIDED: [file: string, held: string, why: string][] = [
     "a play mark, which points right on any page",
   ],
   ["json-view.css", ".orz-json-view-chevron", SOURCE],
+  ["markdown.css", ".orz-markdown-frontmatter td", SOURCE],
 ];
 
 /** What a side is set to that is the same from either: the middle, and a phone's own edges. */
@@ -80,6 +81,10 @@ const MOVE = /^(?:translate|--tw-(?:enter-|exit-)?translate-x)$/;
 /** The variant as compiled, and as markdown.css has it for a rule that names a tag, at no weight. */
 const FROM_RIGHT =
   /:is\(\[dir="?rtl"?\], \[dir="?rtl"?\] \*\):not\(:where\([^()]*\)\)|:where\(:is\(\[dir="?rtl"?\], \[dir="?rtl"?\] \*\):not\([^()]*\)\)/;
+
+/** A selector without the variant, on each of those it lists. */
+const plain = (selector: string) =>
+  selector.replace(new RegExp(FROM_RIGHT, "g"), "");
 
 const swapped = (side: string) =>
   side.replace(/left|right/, (at) => (at === "left" ? "right" : "left"));
@@ -133,7 +138,7 @@ function turned(file: postcss.Root, { prop, parent }: postcss.Declaration) {
   const { selector } = parent as postcss.Rule;
   let found = false;
   file.walkRules(FROM_RIGHT, (rule) => {
-    if (!rule.selector.replace(FROM_RIGHT, "").endsWith(selector)) return;
+    if (!plain(rule.selector).endsWith(selector)) return;
     rule.walkDecls((decl) => {
       if ([prop, swapped(prop), "scale"].includes(decl.prop)) found = true;
       if (decl.prop.startsWith(`${prop}-`)) found = true;
@@ -353,7 +358,7 @@ describe("an icon that points to a side", () => {
     const turns = LOOK_FILES.some(({ file }) => {
       let found = false;
       postcss.parse(compiledFile(file)).walkRules(FROM_RIGHT, (rule) => {
-        if (rule.selector.replace(FROM_RIGHT, "").endsWith(by))
+        if (plain(rule.selector).endsWith(by))
           rule.walkDecls("rotate", ({ value }) => {
             if (value === "180deg") found = true;
           });

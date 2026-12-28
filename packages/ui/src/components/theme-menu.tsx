@@ -664,6 +664,7 @@ export function ThemeMenu({
             className={partClass("theme-menu-customize-icon")}
           />
           <span
+            dir="auto"
             data-slot={slotOf("theme-menu-row-label")}
             className={partClass("theme-menu-row-label")}
           >
@@ -677,6 +678,7 @@ export function ThemeMenu({
         <>
           <Swatch theme={ui.theme} variant={ui.variant} />
           <span
+            dir="auto"
             data-slot={slotOf("theme-menu-row-label")}
             className={partClass("theme-menu-row-label")}
           >
@@ -698,6 +700,7 @@ export function ThemeMenu({
         <>
           <Swatch theme={theme as Theme} variant={variant.id} />
           <span
+            dir="auto"
             data-slot={slotOf("theme-menu-row-label")}
             className={partClass("theme-menu-row-label")}
           >

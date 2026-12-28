@@ -10,6 +10,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@orz/ui/components/dialog";
+import { isolates } from "@orz/ui/lib/bidi";
 import { slotOf } from "@orz/ui/names";
 import { ContentFrame } from "@orz/ui-content/attachment";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -32,7 +33,6 @@ import {
   prettyJsonOf,
   rawTextOf,
 } from "./tree.ts";
-import { isolates } from "./words.ts";
 
 /**
  * Characters per rendered segment: large enough that the segment count stays sane, small enough

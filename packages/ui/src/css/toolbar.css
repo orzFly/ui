@@ -62,6 +62,7 @@
 @reference "./shared/toolbar.css";
 @reference "./shared/overflow.css";
 @reference "./shared/kept-on.css";
+@reference "./shared/page-side.css";
 
 @layer orz.default {
   .orz-toolbar {
@@ -91,13 +92,13 @@
     @apply items-center;
   }
   .orz-toolbar-item-text {
-    @apply text-ellipsis;
+    @apply page-side text-ellipsis;
   }
   .orz-toolbar-count {
     @apply toolbar-count;
   }
   .orz-toolbar-menu-value {
-    @apply -mx-0.5 px-0.5 text-ellipsis;
+    @apply page-side -mx-0.5 px-0.5 text-ellipsis;
   }
 
   .orz-toolbar-overflow-name[data-marked] {
