@@ -1938,6 +1938,7 @@
   "dependencies": {
     "@orz/query": "workspace:^",
     "@orz/themes": "workspace:^",
+    "aria-hidden": "^1.2.4",
     "clsx": "^2.1.1",
     "culori": "^4.0.2",
     "postcss": "^8.5.31",

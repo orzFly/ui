@@ -1,3 +1,4 @@
+import { hideOthers } from "aria-hidden";
 import type * as React from "react";
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { isElement, isNode } from "../../lib/other-window.ts";
@@ -138,6 +139,19 @@ export function keysElsewhere(
   } else return;
   event.preventDefault();
   to?.focus();
+}
+
+/**
+ * Hides the rest of a menu's window from a screen reader for as long as the menu is on the page, as
+ * Radix hides this one's under its modal menu (UI-662). Null for one that holds no other window.
+ *
+ * By what Radix itself does it with, which counts who hid what: of a dialog opened from the menu, and
+ * of the menu, either may go first, and the page is found again once both have.
+ */
+export function useHiddenElsewhere(surface: HTMLElement | null): void {
+  useEffect(() => {
+    if (surface !== null) return hideOthers(surface);
+  }, [surface]);
 }
 
 /** Radix's word of a press outside a layer, which a caller may refuse. */

@@ -36,6 +36,7 @@ import {
   focusFirstItem,
   keysElsewhere,
   useBlurElsewhere,
+  useHiddenElsewhere,
   usePressOutsideElsewhere,
 } from "./dropdown-menu/elsewhere.ts";
 import { FilterBox, isComposing } from "./dropdown-menu/filter-box.tsx";
@@ -502,6 +503,7 @@ function DropdownMenuContent({
   useKeepClear(surface);
   useOverlayReturn(surface);
   useFromKeyboard(surface);
+  useHiddenElsewhere(menu?.elsewhere && menu.modal ? surface : null);
   useOpeningPress(menu?.open ?? false, surface, menu?.triggerRef);
   const into = container ?? fallback;
   // One whose trigger is in another window holds that one (`DropdownMenu`), where it is drawn.

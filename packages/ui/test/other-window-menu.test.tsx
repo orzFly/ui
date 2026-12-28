@@ -11,6 +11,11 @@ import {
 } from "../src/components/breadcrumb.tsx";
 import { ConfirmDialog } from "../src/components/confirm-dialog.tsx";
 import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "../src/components/dialog.tsx";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -760,5 +765,122 @@ describe.each([
     act(() => more.blur());
     await tick();
     expect(tooltips(there)).toEqual([]);
+  });
+});
+
+// Radix runs a menu in another window as a plain one, which hides no page (UI-662).
+describe("what a screen reader finds with a menu open in another window", () => {
+  const settle = () => act(() => new Promise((done) => setTimeout(done, 20)));
+  const isHidden = (el: Element | null) =>
+    el?.closest("[aria-hidden=true]") != null;
+  const words = (other: Document) => other.querySelector("p");
+  const pressEscape = async (other: Document) => {
+    fireEvent.keyDown(other.activeElement ?? other.body, { key: "Escape" });
+    await settle();
+  };
+  /** The trigger with some words beside it, and a dialog the menu's item opens. */
+  const Page = ({ modal }: { modal?: boolean }) => {
+    const [asking, setAsking] = useState(false);
+    return (
+      <>
+        <p>Words behind it</p>
+        <div aria-live="polite">Spoken</div>
+        <DropdownMenu modal={modal}>
+          <DropdownMenuTrigger>More</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem onSelect={() => setAsking(true)}>
+              Delete…
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <ConfirmDialog
+          open={asking}
+          onOpenChange={setAsking}
+          title="Delete it?"
+          onConfirm={() => {}}
+        />
+      </>
+    );
+  };
+  const open = async (other: Document) =>
+    openMenu(other, button(other, "More") as HTMLElement);
+
+  it("is the menu alone, each time it opens, and the page again once it closes", async () => {
+    const other = openWindow();
+    renderThere(other, <Page />);
+    for (const _ of [1, 2, 3]) {
+      await open(other);
+      await settle();
+      expect(isHidden(words(other))).toBe(true);
+      expect(isHidden(button(other, "More"))).toBe(true);
+      expect(isHidden(other.querySelector("[role=menu]"))).toBe(false);
+      // Words that are spoken as they change are found whatever is open, as in this window.
+      expect(isHidden(other.querySelector("[aria-live]"))).toBe(false);
+      // This window is no page of the menu's.
+      expect(isHidden(opener)).toBe(false);
+      await pressEscape(other);
+      expect(other.querySelector("[role=menu]")).toBeNull();
+      expect(isHidden(words(other))).toBe(false);
+      expect(isHidden(button(other, "More"))).toBe(false);
+    }
+  });
+
+  it("is the page as well with a menu that does not hold it", async () => {
+    const other = openWindow();
+    renderThere(other, <Page modal={false} />);
+    await open(other);
+    await settle();
+    expect(isHidden(words(other))).toBe(false);
+  });
+
+  it("is the dialog alone that one of its items opened, until that closes", async () => {
+    const other = openWindow();
+    renderThere(other, <Page />);
+    for (const _ of [1, 2]) {
+      await open(other);
+      fireEvent.click(byRole(other, "menuitem", "Delete…") as HTMLElement);
+      await settle();
+      expect(other.querySelector("[role=menu]")).toBeNull();
+      const dialog = other.querySelector("[role=dialog], [role=alertdialog]");
+      expect(isHidden(dialog)).toBe(false);
+      expect(isHidden(words(other))).toBe(true);
+      await pressEscape(other);
+      expect(isHidden(words(other))).toBe(false);
+      expect(isHidden(button(other, "More"))).toBe(false);
+    }
+  });
+
+  it("is the menu alone in a dialog too, and the dialog again once the menu closes", async () => {
+    const other = openWindow();
+    renderThere(
+      other,
+      <>
+        <p>Words behind it</p>
+        <Dialog defaultOpen>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Rename</DialogTitle>
+            <DropdownMenu>
+              <DropdownMenuTrigger>More</DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem>One</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </DialogContent>
+        </Dialog>
+      </>,
+    );
+    await settle();
+    const dialog = other.querySelector("[role=dialog]");
+    for (const _ of [1, 2]) {
+      await open(other);
+      await settle();
+      expect(isHidden(dialog)).toBe(true);
+      expect(isHidden(other.querySelector("[role=menu]"))).toBe(false);
+      await pressEscape(other);
+      expect(other.querySelector("[role=menu]")).toBeNull();
+      expect(isHidden(dialog)).toBe(false);
+      expect(isHidden(words(other))).toBe(true);
+      expect(other.activeElement).toBe(button(other, "More"));
+    }
   });
 });
