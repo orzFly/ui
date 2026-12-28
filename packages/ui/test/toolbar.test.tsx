@@ -827,6 +827,22 @@ describe("Toolbar", () => {
 });
 
 describe("ToolbarSearch", () => {
+  // Read by what is typed, not by the page; empty, as the page is, or its placeholder and its
+  // caret would stand away from the icon on a page read from the right (UI-709).
+  it("takes the direction of what is typed in it, and the page's while it is empty", () => {
+    render(
+      <Toolbar>
+        <ToolbarSearch label="Search" defaultValue="" />
+      </Toolbar>,
+    );
+    const box = screen.getByRole("searchbox");
+    expect(box.hasAttribute("dir")).toBe(false);
+    fireEvent.change(box, { target: { value: "مرحبا!" } });
+    expect(box.getAttribute("dir")).toBe("auto");
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(box.hasAttribute("dir")).toBe(false);
+  });
+
   function Search({ initial = "" }: { initial?: string }) {
     const [value, setValue] = useState(initial);
     return (

@@ -28,8 +28,10 @@ import {
   type JsonKind,
   type JsonNodeRow,
   type JsonRow,
+  labelKey,
 } from "./tree.ts";
 import type { JsonSummary, JsonSummaryToken } from "./types.ts";
+import { isolates } from "./words.ts";
 
 // Drawn once a row or more, so none is worked out as a row is.
 const ROW = partClass("json-row");
@@ -78,29 +80,80 @@ function endsInInk({ summary }: JsonNodeRow): boolean {
   return Boolean(summary.tags.at(-1)?.emphasis);
 }
 
+/** Where in a text the document's own words stand, between its marks: [from, to). */
+type Words = readonly [from: number, to: number];
+
+const ALL: Words = [0, Number.POSITIVE_INFINITY];
+
+/** A string's words as the view writes it: within its quotes, and before the `…` of a cut one. */
+function wordsOf(text: string, truncated = false): Words {
+  const quote = text[0];
+  const quoted = quote === '"' || quote === "'" || quote === "`";
+  const closed = quoted && text.length > 1 && text.at(-1) === quote;
+  return [
+    quoted && (closed || truncated) ? 1 : 0,
+    truncated || closed ? text.length - 1 : text.length,
+  ];
+}
+
+/** A comment's words, after what marks it as one. */
+const afterMark = (text: string): Words => [
+  /^(?:\/\/|\/\*+|\*|#)*\s*/.exec(text)?.[0].length ?? 0,
+  text.length,
+];
+
 /**
- * Splits text on the search needle, marking each match as FilterMenu marks its own. Runs only for
- * the rows on screen.
+ * A run of text, each match of the search needle in it marked as FilterMenu marks its own. Runs
+ * only for the rows on screen.
+ *
+ * `words` are the document's, and take their direction from themselves (`isolates`). What marks them
+ * stays outside, and a match over both is marked in each.
  */
-function Highlight({ text, needle }: { text: string; needle: string }) {
-  if (!needle) return <>{text}</>;
-  const lower = text.toLowerCase();
-  const parts: ReactNode[] = [];
-  let cursor = 0;
-  for (;;) {
-    const at = lower.indexOf(needle, cursor);
-    if (at < 0) break;
-    if (at > cursor) parts.push(text.slice(cursor, at));
-    parts.push(
-      <mark key={at} className={MATCH}>
-        {text.slice(at, at + needle.length)}
-      </mark>,
-    );
-    cursor = at + needle.length;
+function Highlight({
+  text,
+  needle,
+  words,
+}: {
+  text: string;
+  needle: string;
+  words?: Words;
+}) {
+  const matches: number[] = [];
+  if (needle) {
+    const lower = text.toLowerCase();
+    for (let at = lower.indexOf(needle); at >= 0; ) {
+      matches.push(at);
+      at = lower.indexOf(needle, at + needle.length);
+    }
   }
-  if (parts.length === 0) return <>{text}</>;
-  if (cursor < text.length) parts.push(text.slice(cursor));
-  return <>{parts}</>;
+  const run = (from: number, to: number): ReactNode => {
+    if (matches.length === 0) return text.slice(from, to);
+    const parts: ReactNode[] = [];
+    let cursor = from;
+    for (const at of matches) {
+      const start = Math.max(at, from);
+      const end = Math.min(at + needle.length, to);
+      if (start >= end) continue;
+      if (start > cursor) parts.push(text.slice(cursor, start));
+      parts.push(
+        <mark key={at} className={MATCH}>
+          {text.slice(start, end)}
+        </mark>,
+      );
+      cursor = end;
+    }
+    if (cursor < to) parts.push(text.slice(cursor, to));
+    return parts;
+  };
+  if (words === undefined || !isolates(text)) return <>{run(0, text.length)}</>;
+  const [from, to] = [words[0], Math.min(words[1], text.length)];
+  return (
+    <>
+      {run(0, from)}
+      <bdi dir="auto">{run(from, to)}</bdi>
+      {run(to, text.length)}
+    </>
+  );
 }
 
 /** The left edge of a row's content at `depth`: 6px, then 12px a level. */
@@ -356,6 +409,46 @@ export function PointMenu({
   );
 }
 
+/** A piece of a call's summary: a value written as code has the words within its quotes alone, each string's own. */
+function Token({ text }: { text: string }) {
+  if (!isolates(text)) return text;
+  if (!/^["[{]/.test(text))
+    return <Highlight text={text} needle="" words={ALL} />;
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  for (const found of text.matchAll(/"((?:[^"\\]|\\.)*)"?/g)) {
+    const from = found.index + 1;
+    const said = found[1] as string;
+    parts.push(
+      text.slice(cursor, from),
+      <bdi key={from} dir="auto">
+        {said}
+      </bdi>,
+    );
+    cursor = from + said.length;
+  }
+  return (
+    <>
+      {parts}
+      {text.slice(cursor)}
+    </>
+  );
+}
+
+/** The first and the last key of a bucket, in the order the document has them. */
+function KeyRange({
+  ends: [first, last],
+}: {
+  ends: readonly [string, string];
+}) {
+  return (
+    <>
+      <Highlight text={labelKey(first)} needle="" words={ALL} /> …{" "}
+      <Highlight text={labelKey(last)} needle="" words={ALL} />
+    </>
+  );
+}
+
 function Summary({ row }: { row: JsonNodeRow }) {
   const summary = row.summary;
   if (!summary) return null;
@@ -368,17 +461,25 @@ function Summary({ row }: { row: JsonNodeRow }) {
           className={TAG}
           data-emphasis={tag.emphasis || undefined}
         >
-          {tag.text}
+          <Highlight text={tag.text} needle="" words={ALL} />
         </span>
       ))}
-      {summary.name && <span className={NAME}>{summary.name}</span>}
+      {summary.name && (
+        <span className={NAME}>
+          <Highlight text={summary.name} needle="" words={ALL} />
+        </span>
+      )}
       {summary.args?.map((token, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: tokens are positional
         <span key={`a${i}`} className={ARG[token.kind]}>
-          {token.text}
+          {token.kind === "punct" ? token.text : <Token text={token.text} />}
         </span>
       ))}
-      {summary.text && <span className={SNIPPET}>"{summary.text}"</span>}
+      {summary.text && (
+        <span className={SNIPPET}>
+          "<Highlight text={summary.text} needle="" words={ALL} />"
+        </span>
+      )}
     </>
   );
 }
@@ -473,7 +574,11 @@ const RowContent = memo(function RowContent({
           style={{ width: `calc(${indentOf(row.depth)} + 0.875rem)` }}
         />
         <span data-end className={COMMENT}>
-          <Highlight text={row.text} needle={needle} />
+          <Highlight
+            text={row.text}
+            needle={needle}
+            words={afterMark(row.text)}
+          />
         </span>
       </>
     );
@@ -486,7 +591,7 @@ const RowContent = memo(function RowContent({
         <span className={VALUE_BOX}>
           {/* Structure, not data: an index's grey, no key colour, no search marks. */}
           <span data-part="value" data-end className={RANGE}>
-            {row.label}
+            {row.keys === null ? row.label : <KeyRange ends={row.keys} />}
           </span>
         </span>
       </>
@@ -502,7 +607,7 @@ const RowContent = memo(function RowContent({
         <>
           <span data-part="key" className={KEY}>
             <span className={KEY_TEXT}>
-              <Highlight text={row.key as string} needle={needle} />
+              <Highlight text={row.key as string} needle={needle} words={ALL} />
             </span>
           </span>
           <span data-part="gutter" className={COLON}>
@@ -534,7 +639,15 @@ const RowContent = memo(function RowContent({
               <Summary row={row} />
             </>
           ) : (
-            <Highlight text={row.preview} needle={needle} />
+            <Highlight
+              text={row.preview}
+              needle={needle}
+              words={
+                row.kind === "string"
+                  ? wordsOf(row.preview, row.truncated)
+                  : undefined
+              }
+            />
           )}
           {row.truncated && (
             <Badge variant="outline" className={CUT}>
@@ -544,7 +657,11 @@ const RowContent = memo(function RowContent({
         </span>
         {row.trailing !== null && (
           <span data-part="value" data-end className={TRAILING}>
-            <Highlight text={row.trailing} needle={needle} />
+            <Highlight
+              text={row.trailing}
+              needle={needle}
+              words={afterMark(row.trailing)}
+            />
           </span>
         )}
       </span>

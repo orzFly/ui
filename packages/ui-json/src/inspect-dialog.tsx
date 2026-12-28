@@ -32,6 +32,7 @@ import {
   prettyJsonOf,
   rawTextOf,
 } from "./tree.ts";
+import { isolates } from "./words.ts";
 
 /**
  * Characters per rendered segment: large enough that the segment count stays sane, small enough
@@ -129,6 +130,8 @@ function TextSegments({ text, wrap }: { text: string; wrap: boolean }) {
     <ContentFrame className={cls("orz-json-view-inspect-plate")}>
       <div
         ref={scroller}
+        // As the tree is: a line's words alone take their own direction.
+        dir="ltr"
         data-slot={slotOf("json-inspect-text")}
         data-wrap={wrap || undefined}
         className={partClass("json-inspect-text")}
@@ -147,7 +150,7 @@ function TextSegments({ text, wrap }: { text: string; wrap: boolean }) {
               className={LINE}
               style={{ transform: `translateY(${item.start}px)` }}
             >
-              {segments[item.index]}
+              <Line text={segments[item.index] as string} />
             </div>
           ))}
         </div>
@@ -155,6 +158,9 @@ function TextSegments({ text, wrap }: { text: string; wrap: boolean }) {
     </ContentFrame>
   );
 }
+
+const Line = ({ text }: { text: string }) =>
+  isolates(text) ? <bdi dir="auto">{text}</bdi> : text;
 
 export interface InspectTarget {
   value: unknown;

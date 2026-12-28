@@ -193,8 +193,10 @@ Put `dir="rtl"` on `<html>`, or on the one part of a page that is read from the 
   other. From the right the rows start at the right and a submenu opens on the left, so the two keys
   change places. Do the same with a key of your own that goes along a line: read the direction of what
   it moves in, not the page's, as the key is pressed.
-- **Source text is read from the left everywhere.** A `JsonView` keeps its rows and its keys as they
-  are, or a colon would stand before its key.
+- **The frame turns with the page, source text and data do not.** A `JsonView` keeps its rows and its
+  keys as they are, or a colon would stand before its key; its bar turns with the page. Words in it
+  that are read from the right take their own direction (`<bdi dir="auto">`), and the quotes and
+  brackets round them stay outside.
 
 ## Target size
 

@@ -7,6 +7,7 @@ import {
   largeArray,
   largeObject,
 } from "@orz/fixtures/json/large.ts";
+import rightToLeftJson5 from "@orz/fixtures/json/right-to-left.json5?raw";
 import manifestsYaml from "@orz/fixtures/yaml/manifests.yaml?raw";
 import pipelineYaml from "@orz/fixtures/yaml/pipeline.yaml?raw";
 import {
@@ -21,7 +22,7 @@ import { parseYaml } from "@orz/ui-json/yaml";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fireEvent, fn, within } from "storybook/test";
 import { argsUpdater } from "./args.ts";
-import { withHeight, withWidth } from "./decorators.tsx";
+import { withHeight, withRtl, withWidth } from "./decorators.tsx";
 
 const REQUEST = JSON.parse(requestText) as Record<string, unknown>;
 // The Playground's value, short enough that Show code stays readable.
@@ -40,6 +41,7 @@ const json5Document = (text: string): JsonDocument => {
 };
 
 const DOCUMENT = json5Document(requestJson5);
+const RIGHT_TO_LEFT = json5Document(rightToLeftJson5);
 
 const JSON5_COMMENTS = `import { JsonView, parseJson } from "@orz/ui-json";
 
@@ -659,4 +661,20 @@ export const MatrixInspectTree: Story = {
   ...MatrixInspectText,
   args: { value: { inside: [1] }, defaultExpandDepth: 1 },
   play: inspect(),
+};
+
+/**
+ * Keys, strings and comments in Arabic and Hebrew on a page read from the right: the bar turns
+ * with the page, the rows are read from the left as any source text is, and each key and string
+ * takes its own direction, its colon and its quotes in their places.
+ */
+export const RightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  args: {
+    value: undefined,
+    document: RIGHT_TO_LEFT,
+    defaultExpandDepth: 1,
+    summary: agentTraceSummary,
+  },
+  decorators: [withRtl],
 };

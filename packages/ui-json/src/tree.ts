@@ -498,7 +498,8 @@ function noteOf(facts: NodeFacts | undefined): string | null {
 const commentKey = (member: string, n: number) => `${member}#c${n}`;
 
 /** A key in a bucket's label, cut short. */
-const labelKey = (key: string) =>
+/** A key as a bucket's range names it, cut short. */
+export const labelKey = (key: string) =>
   key.length > BUCKET_KEY_LIMIT ? `${cutText(key, BUCKET_KEY_LIMIT)}…` : key;
 
 const memberPath = (

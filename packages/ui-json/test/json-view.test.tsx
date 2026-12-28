@@ -27,6 +27,7 @@ import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import { JsonView } from "../src/json-view.tsx";
 import { sel } from "../src/names.ts";
 import { parseJson } from "../src/parse.ts";
+import { agentTraceSummary } from "../src/summary.ts";
 import { ROW_BUDGET } from "../src/tree.ts";
 import type { JsonSelection } from "../src/types.ts";
 import { readYaml } from "../src/yaml-reader.ts";
@@ -157,6 +158,114 @@ describe("JsonView rows", () => {
     expect(paths()).toContain("$.metadata.user_id");
     pressOn(part("$.metadata", "value"));
     expect(paths()).not.toContain("$.metadata.user_id");
+  });
+});
+
+// The document's words take their direction from themselves, each apart from what marks them: loose
+// in a row read from the left, a mark at the end of Arabic stood on the wrong side of it (UI-709).
+describe("JsonView words in any script", () => {
+  /** What `el` says, each run that takes its own direction in ‹›. */
+  const said = (el: Element | null | undefined): string =>
+    [...(el?.childNodes ?? [])]
+      .map((node) =>
+        node.nodeName === "BDI"
+          ? `‹${node.textContent}›`
+          : node.childNodes.length > 0
+            ? said(node as Element)
+            : (node.textContent ?? ""),
+      )
+      .join("");
+  const cell = (path: string) =>
+    said(rowOf(path)?.querySelector(sel("orz-json-view-content")));
+
+  it("sets a key and a string's words apart, the colon and the quotes outside", () => {
+    render(
+      <JsonView
+        value={{ الاسم: "مرحبا!", said: 'هو "نعم"', note: "Hi!", n: 3 }}
+        defaultExpandDepth={1}
+      />,
+    );
+    expect(cell("$.الاسم") || cell('$["الاسم"]')).toBe(
+      '‹الاسم›:\u00a0"‹مرحبا!›"',
+    );
+    expect(cell("$.said")).toBe('said:\u00a0"‹هو \\"نعم\\"›"');
+    // Read from the left as the row is, a text needs no element more.
+    expect(cell("$.note")).toBe('note:\u00a0"Hi!"');
+    expect(cell("$.n")).toBe("n:\u00a03");
+    for (const el of tree().querySelectorAll("bdi"))
+      expect(el.getAttribute("dir")).toBe("auto");
+  });
+
+  it("leaves out the … of a string cut short, and a literal's own quotes", () => {
+    const parsed = parseJson("{ a: 'شكرا.', b: \"plain\" }", {
+      dialect: "json5",
+    });
+    if (!parsed.ok) throw new Error();
+    const { unmount } = render(<JsonView document={parsed.document} />);
+    expect(cell("$.a")).toBe("a:\u00a0'‹شكرا.›'");
+    unmount();
+    render(<JsonView value={{ long: "ن".repeat(400) }} />);
+    expect(cell("$.long")).toContain(`long:\u00a0‹${"ن".repeat(160)}›…`);
+  });
+
+  it("sets a comment's words apart from its mark", () => {
+    const parsed = parseJson("// تعليق!\n{ n: 1 /* هنا؟ */ }", {
+      dialect: "json5",
+    });
+    if (!parsed.ok) throw new Error();
+    render(<JsonView document={parsed.document} />);
+    expect(cell("$#c0")).toBe("// ‹تعليق!›");
+    expect(cell("$.n")).toMatch(/1\/\* ‹هنا؟/);
+  });
+
+  it("marks a match over a quote in both, and one within the words whole", async () => {
+    // Only a string holding a quote is found by one, and is then marked at its own as well.
+    render(<JsonView value={{ a: 'نعم "نعم' }} />);
+    const marks = async (text: string, expected: string[]) => {
+      fireEvent.change(screen.getByRole("searchbox"), {
+        target: { value: text },
+      });
+      await waitFor(() =>
+        expect(
+          [...(rowOf("$.a")?.querySelectorAll("mark") ?? [])].map(
+            (el) => el.textContent,
+          ),
+        ).toEqual(expected),
+      );
+      expect(cell("$.a")).toBe('a:\u00a0"‹نعم \\"نعم›"');
+    };
+    await marks('"نع', ['"', "نع", '"نع']);
+    await marks("عم", ["عم", "عم"]);
+  });
+
+  it("sets each string of a call's summary apart, in the order it is written", () => {
+    render(
+      <JsonView
+        value={{
+          call: {
+            type: "tool_use",
+            name: "بحث",
+            input: { مدن: ["دبي", "عمان"], n: 2 },
+          },
+        }}
+        defaultExpandDepth={1}
+        summary={agentTraceSummary}
+      />,
+    );
+    const text = cell("$.call");
+    expect(text).toContain("‹بحث›");
+    expect(text).toContain('["‹دبي›", "‹عمان›"]');
+  });
+
+  it("sets the two keys of a bucket's range apart", () => {
+    const many = Object.fromEntries(
+      Array.from({ length: 1200 }, (_, i) => [`مفتاح ${i}`, i]),
+    );
+    render(<JsonView value={many} />);
+    const bucket = document.querySelector('[data-row="bucket"]');
+    expect(said(bucket?.querySelector(sel("orz-json-view-range")))).toMatch(
+      /^‹مفتاح 0› … ‹مفتاح \d+›$/,
+    );
   });
 });
 

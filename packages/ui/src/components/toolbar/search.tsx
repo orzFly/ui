@@ -273,6 +273,9 @@ export function ToolbarSearch({
         aria-label={label}
         placeholder={placeholder}
         value={text}
+        // What is typed reads its own way; empty, the field reads as the page does. The room at
+        // its two ends is one then, for the icon and the clear button, whichever way it reads.
+        dir={clearable && !empty ? "auto" : undefined}
         onChange={(event) => set(event.target.value)}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing || event.keyCode === 229) return;
