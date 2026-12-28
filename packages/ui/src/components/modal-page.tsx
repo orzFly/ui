@@ -554,6 +554,11 @@ function ModalPageContent({
         data-slot={slotOf("modal-page-scrim")}
         data-state={state}
         className={partClass("modal-page-scrim")}
+        // The focus stays in the page, as in a dialog whose scrim is pressed.
+        onMouseDown={(event) => {
+          event.preventDefault();
+          if (phase === "open") surface.current?.focus({ preventScroll: true });
+        }}
         onClick={(event) => {
           // A right click, or a control-click, which opens the context menu
           // on macOS, leaves it open, as a dialog's scrim does.

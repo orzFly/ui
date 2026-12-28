@@ -17,12 +17,12 @@ import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
 import {
   type DialogState,
-  focusHandlers,
   OtherWindowScrim,
   useDialogLayer,
   useDialogState,
   useOutside,
 } from "./dialog/elsewhere.tsx";
+import { pressOnScrim, useFocusHandlers } from "./dialog/hand-back.ts";
 import { useComposedRef } from "./overflow/util.ts";
 
 type SheetSide = PartState<"sheet-content">["side"];
@@ -116,6 +116,7 @@ function SheetContent({
   onCloseAutoFocus,
   onPointerDownCapture,
   onPointerDownOutside,
+  onFocusOutside,
   onInteractOutside,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
@@ -139,9 +140,15 @@ function SheetContent({
   // From the bottom edge it leaves room over it; the others run the window's height.
   useKeepClear(side === "bottom" ? surface : null);
   const contentRef = useComposedRef(useComposedRef(ref, setSurface), content);
+  const focus = useFocusHandlers(layer, state, content, {
+    onKeyDown,
+    onOpenAutoFocus,
+    onCloseAutoFocus,
+  });
   const outside = useOutside(layer, state, {
     onPointerDownCapture,
     onPointerDownOutside,
+    onFocusOutside,
     onInteractOutside,
   });
   return (
@@ -157,18 +164,17 @@ function SheetContent({
           onInteractOutside={onInteractOutside}
         />
       ) : (
-        <SheetOverlay overlay={overlay} />
+        <SheetOverlay
+          overlay={overlay}
+          onMouseDown={(event) => pressOnScrim(event, state, content)}
+        />
       )}
       <SheetPrimitive.Content
         ref={contentRef}
         data-slot={slotOf("sheet-content")}
         className={clsx(partClass("sheet-content", { side }), className)}
         style={held ? { ...held, ...style } : style}
-        {...focusHandlers(layer, {
-          onKeyDown,
-          onOpenAutoFocus,
-          onCloseAutoFocus,
-        })}
+        {...focus}
         {...outside}
         {...props}
       >

@@ -54,8 +54,8 @@ export function ConfirmDialog({
   /** The element the dialog is portalled into, `document.body` by default. */
   container?: ComponentProps<typeof DialogContent>["container"];
   /**
-   * Runs as the dialog closes, before it hands the focus back to what opened
-   * it. When the confirmed action took that away with it (a row's menu item
+   * Runs as the dialog begins to close, before it hands the focus back to what
+   * opened it, and still on the page. When the confirmed action took that away with it (a row's menu item
    * that deleted the row), call `preventDefault()` and focus what stands in
    * its place.
    */

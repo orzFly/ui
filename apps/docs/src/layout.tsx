@@ -452,7 +452,7 @@ export function PageContents({
   const toc = usePageToc(headings, route);
   const active = useActiveHeading(toc);
   const [open, setOpen] = useState(false);
-  // The sheet locks the page's scroll until it has closed, so the jump waits for that.
+  // The sheet keeps the focus until it closes, so the jump waits for that.
   const target = useRef<string | null>(null);
   const api = meta.api ?? [];
   if (toc.length === 0 && api.length === 0) return null;

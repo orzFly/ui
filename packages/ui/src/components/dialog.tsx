@@ -17,12 +17,12 @@ import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
 import {
   type DialogState,
-  focusHandlers,
   OtherWindowScrim,
   useDialogLayer,
   useDialogState,
   useOutside,
 } from "./dialog/elsewhere.tsx";
+import { pressOnScrim, useFocusHandlers } from "./dialog/hand-back.ts";
 import { useComposedRef } from "./overflow/util.ts";
 import {
   CommandTooltip,
@@ -213,6 +213,7 @@ function DialogContent({
   onCloseAutoFocus,
   onPointerDownCapture,
   onPointerDownOutside,
+  onFocusOutside,
   onInteractOutside,
   container,
   ...props
@@ -246,9 +247,15 @@ function DialogContent({
     container ?? fallback,
     content,
   );
+  const focus = useFocusHandlers(layer, state, content, {
+    onKeyDown,
+    onOpenAutoFocus,
+    onCloseAutoFocus,
+  });
   const outside = useOutside(layer, state, {
     onPointerDownCapture,
     onPointerDownOutside,
+    onFocusOutside,
     onInteractOutside,
   });
   return (
@@ -264,7 +271,9 @@ function DialogContent({
           onInteractOutside={onInteractOutside}
         />
       ) : (
-        <DialogOverlay />
+        <DialogOverlay
+          onMouseDown={(event) => pressOnScrim(event, state, content)}
+        />
       )}
       <DialogPrimitive.Content
         ref={contentRef}
@@ -296,11 +305,7 @@ function DialogContent({
           if (!event.isPropagationStopped())
             releaseShadowDrag(event, dragOrigin.current);
         }}
-        {...focusHandlers(layer, {
-          onKeyDown,
-          onOpenAutoFocus,
-          onCloseAutoFocus,
-        })}
+        {...focus}
         {...outside}
         {...props}
       >

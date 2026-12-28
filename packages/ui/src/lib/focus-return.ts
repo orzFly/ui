@@ -47,6 +47,9 @@ const FOCUSABLE =
 const presses = new WeakMap<Document, Element | null>();
 const watched = new WeakSet<Document>();
 
+// The documents where a key is down that would press a button the focus came to.
+const down = new WeakSet<Document>();
+
 function watchPresses(owner: Document): void {
   if (watched.has(owner)) return;
   watched.add(owner);
@@ -56,9 +59,19 @@ function watchPresses(owner: Document): void {
       // No `instanceof`: another window's nodes are of its realm.
       const target = event.target as Partial<Element> | null;
       presses.set(owner, target?.closest?.(FOCUSABLE) ?? null);
+      // One whose release another window heard.
+      down.delete(owner);
     },
     { capture: true, passive: true },
   );
+  owner.addEventListener(
+    "keydown",
+    ({ key }) => {
+      if (key === "Enter" || key === " ") down.add(owner);
+    },
+    true,
+  );
+  owner.addEventListener("keyup", () => down.delete(owner), true);
   owner.addEventListener(
     "focusin",
     (event) => {
@@ -100,6 +113,44 @@ function openerIn(owner: Document, content: Node): Element | null {
 }
 
 /**
+ * Calls `then` at once, or, while Enter or Space is down, when it is let go.
+ * What a dialog's button or field did on the way down goes on: the press
+ * comes after it, to whatever has the focus by then, and a key held down
+ * comes again, so a dialog that handed the focus back meanwhile opened again
+ * by the same key. Returned is what calls it off.
+ */
+export function onceKeysAreUp(owner: Document, then: () => void): () => void {
+  if (!down.has(owner)) {
+    then();
+    return () => {};
+  }
+  const over = new AbortController();
+  // Its own: this window may lie behind it, where its timers wait.
+  const view = owner.defaultView ?? window;
+  let timer = 0;
+  // After the key's own click, which its release sends.
+  owner.addEventListener(
+    "keyup",
+    () => {
+      timer = view.setTimeout(then);
+    },
+    { capture: true, once: true, signal: over.signal },
+  );
+  return () => {
+    over.abort();
+    view.clearTimeout(timer);
+  };
+}
+
+/** An overlay on its way out, which takes what stands in it along. */
+const LEAVING =
+  ':is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])[data-state="closed"]';
+
+/** Whether `el` can take the focus back: on the page, and to stay there. */
+export const isStaying = (el: Element): boolean =>
+  el.isConnected && el.closest(LEAVING) === null;
+
+/**
  * Notes what opened the overlay whose content is `content`, before the
  * overlay takes the focus; `returnFocusFrom` hands it back. The pair
  * `rememberOpener` and `returnToOpener` call for a Radix overlay, given its
@@ -125,14 +176,22 @@ export function noteOpener(content: Node): void {
  * Hands the focus back to what `noteOpener` noted for `content`, or, when
  * that was a menu's item gone with its menu, as the menu's closing would
  * have. True when the focus went somewhere; false when what opened it has
- * left the page with nothing to stand in for it. The note is used up either
- * way.
+ * left the page, or is about to, with nothing to stand in for it. The note is
+ * used up either way, unless `keep` asks for it again. `before` is told what
+ * is to take the focus.
  */
-export function returnFocusFrom(content: Node): boolean {
+export function returnFocusFrom(
+  content: Node,
+  {
+    keep = false,
+    before,
+  }: { keep?: boolean; before?: (to: Element) => void } = {},
+): boolean {
   const noted = openers.get(content);
-  openers.delete(content);
+  if (!keep) openers.delete(content);
   if (noted === undefined) return false;
-  if (noted.opener.isConnected) {
+  if (isStaying(noted.opener)) {
+    before?.(noted.opener);
     // A bare focus() scrolls the opener into view under the scroll-padding
     // useScrollInsets writes, as PopoverContent explains (T-388).
     noted.opener.focus({ preventScroll: true });
@@ -142,10 +201,16 @@ export function returnFocusFrom(content: Node): boolean {
   // its trigger gone too, the menu it stood in.
   const owner = content.ownerDocument ?? document;
   for (const menu of noted.menus) {
-    const before = owner.activeElement;
+    const was = owner.activeElement;
+    const trigger = menu.trigger();
+    if (trigger) before?.(trigger);
     menu.restore();
     const now = owner.activeElement;
-    if (now !== null && now !== before && now !== owner.body) return true;
+    if (now !== null && now !== was && now !== owner.body) return true;
+    // It finds its trigger by an id, which the app may have set another of.
+    if (trigger === null || !isStaying(trigger)) continue;
+    trigger.focus({ preventScroll: true });
+    return true;
   }
   return false;
 }

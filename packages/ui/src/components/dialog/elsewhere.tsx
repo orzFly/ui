@@ -1,20 +1,10 @@
 import type { Dialog } from "radix-ui";
 import type * as React from "react";
 import { useEffect, useMemo, useRef } from "react";
-import { rememberOpener, returnToOpener } from "../../lib/focus-return.ts";
-import {
-  focusFirst,
-  holdFocus,
-  lockScroll,
-  loopTab,
-  releaseFocus,
-} from "../../lib/other-window.ts";
-import {
-  isLeftUnkept,
-  type OpenLayer,
-  useOpenLayer,
-} from "../menu-sheet/open-layers.ts";
+import { lockScroll } from "../../lib/other-window.ts";
+import { type OpenLayer, useOpenLayer } from "../menu-sheet/open-layers.ts";
 import { tellOutside, usePressOutside } from "../menu-sheet/press-outside.ts";
+import { pressOnScrim } from "./hand-back.ts";
 
 /**
  * What a dialog and a sheet do alike, in this window and, in place of Radix, in another window's
@@ -22,7 +12,7 @@ import { tellOutside, usePressOutside } from "../menu-sheet/press-outside.ts";
  * no press of its scrim there, and let the focus and the scrolling go (UI-640).
  */
 
-type Content = React.ComponentProps<typeof Dialog.Content>;
+export type Content = React.ComponentProps<typeof Dialog.Content>;
 
 /** What the root holds for its content, which draws a scrim that has to close with it. */
 export interface DialogState {
@@ -142,6 +132,7 @@ export function OtherWindowScrim({
         if (event.button === 0) pressed.current = event.nativeEvent;
         else close(event.nativeEvent);
       }}
+      onMouseDown={(event) => pressOnScrim(event, state, content)}
       onClick={() => {
         const press = pressed.current;
         pressed.current = null;
@@ -160,10 +151,16 @@ export function useOutside(
   state: DialogState | null,
   own: Pick<
     Content,
-    "onPointerDownCapture" | "onPointerDownOutside" | "onInteractOutside"
+    | "onPointerDownCapture"
+    | "onPointerDownOutside"
+    | "onFocusOutside"
+    | "onInteractOutside"
   >,
 ): typeof own {
   const modal = state?.modal ?? false;
+  /** The focus is handed back while the dialog goes, which is no one's leaving it. */
+  const isHandBack = (event: { detail: { originalEvent: Event } }) =>
+    state?.open !== true && event.detail.originalEvent.type === "focusin";
   const pressedInside = usePressOutside({
     layer,
     open: state?.open === true && !(modal && layer.owner !== null),
@@ -173,44 +170,16 @@ export function useOutside(
   });
   return {
     ...own,
+    onFocusOutside: (event) => {
+      if (isHandBack(event)) event.preventDefault();
+      else own.onFocusOutside?.(event);
+    },
+    onInteractOutside: (event) => {
+      if (!isHandBack(event)) own.onInteractOutside?.(event);
+    },
     onPointerDownCapture: (event) => {
       own.onPointerDownCapture?.(event);
       pressedInside(event);
-    },
-  };
-}
-
-/**
- * The content's handlers for the focus, around the caller's own: where it goes as the dialog opens and
- * closes, and what Radix does with it in this window alone, and there only until a layer opens in another.
- */
-export function focusHandlers(
-  layer: OpenLayer,
-  own: Pick<Content, "onKeyDown" | "onOpenAutoFocus" | "onCloseAutoFocus">,
-): Required<typeof own> {
-  const { owner } = layer;
-  return {
-    onKeyDown: (event) => {
-      own.onKeyDown?.(event);
-      if (owner !== null || isLeftUnkept(layer)) loopTab(event);
-    },
-    onOpenAutoFocus: (event) => {
-      // Before the caller's handler, which may move the focus inside to
-      // pick the first one: the opener is read from where the focus is.
-      rememberOpener(event);
-      own.onOpenAutoFocus?.(event);
-      holdFocus(event, () => isLeftUnkept(layer));
-      if (owner === null) return;
-      // Radix finds no candidate there to take the focus, by asking this
-      // document whether one did, and leaves it on the dialog itself.
-      if (event.defaultPrevented) return;
-      event.preventDefault();
-      focusFirst(event.currentTarget as HTMLElement);
-    },
-    onCloseAutoFocus: (event) => {
-      releaseFocus(event);
-      own.onCloseAutoFocus?.(event);
-      returnToOpener(event);
     },
   };
 }
