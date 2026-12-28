@@ -117,7 +117,8 @@ export function isMove(
   return !sameBoard(columns, moveCards(columns, ids, to));
 }
 
-export type BoardStep = "left" | "right" | "up" | "down";
+/** A place up or down a column, or a column over, in the order the board has them. */
+export type BoardStep = "previous" | "next" | "up" | "down";
 
 /**
  * Where a key press sends `ids` from the card `id`: a column over, at the index `id` holds
@@ -135,8 +136,8 @@ export function stepCards(
   const own = placeOf(columns, id, ids);
   if (!own) return undefined;
   const at = columns.findIndex((column) => column.id === own.column);
-  if (step === "left" || step === "right") {
-    const next = columns[at + (step === "left" ? -1 : 1)];
+  if (step === "previous" || step === "next") {
+    const next = columns[at + (step === "previous" ? -1 : 1)];
     if (!next) return undefined;
     const landing = landingOf(next, ids);
     if (landing !== undefined) return { column: next.id, index: landing };

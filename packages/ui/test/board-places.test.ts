@@ -136,22 +136,22 @@ describe("placeOf", () => {
 
 describe("stepCards", () => {
   it("goes a column over at the card's own index, clamped to the column's length", () => {
-    expect(stepCards(BOARD, "c", ["c"], "right")).toEqual({
+    expect(stepCards(BOARD, "c", ["c"], "next")).toEqual({
       column: "doing",
       index: 1,
     });
-    expect(stepCards(BOARD, "a", ["a"], "right")).toEqual({
+    expect(stepCards(BOARD, "a", ["a"], "next")).toEqual({
       column: "doing",
       index: 0,
     });
-    expect(stepCards(BOARD, "d", ["d"], "left")).toEqual({
+    expect(stepCards(BOARD, "d", ["d"], "previous")).toEqual({
       column: "todo",
       index: 0,
     });
   });
 
   it("stops at the board's ends and at the column's", () => {
-    expect(stepCards(BOARD, "a", ["a"], "left")).toBeUndefined();
+    expect(stepCards(BOARD, "a", ["a"], "previous")).toBeUndefined();
     expect(stepCards(BOARD, "a", ["a"], "up")).toBeUndefined();
     expect(stepCards(BOARD, "c", ["c"], "down")).toBeUndefined();
     expect(stepCards(BOARD, "b", ["b"], "down")).toEqual({
@@ -185,15 +185,15 @@ describe("stepCards in columns with their own order", () => {
   ];
 
   it("goes a column over to where the column says cards land", () => {
-    expect(stepCards(SORTED, "c", ["c"], "right")).toEqual({
+    expect(stepCards(SORTED, "c", ["c"], "next")).toEqual({
       column: "doing",
       index: 0,
     });
-    expect(stepCards(SORTED, "e", ["e"], "right")).toEqual({
+    expect(stepCards(SORTED, "e", ["e"], "next")).toEqual({
       column: "done",
       index: 1,
     });
-    expect(stepCards(SORTED, "d", ["d"], "left")).toEqual({
+    expect(stepCards(SORTED, "d", ["d"], "previous")).toEqual({
       column: "todo",
       index: 0,
     });
@@ -216,11 +216,11 @@ describe("stepCards into a folded column", () => {
       { id: "todo", items: ["a", "b", "c"] },
       { id: "doing", items: ["d", "e", "f"] },
     ];
-    expect(stepCards(tall, "c", ["c"], "right", FOLDED)).toEqual({
+    expect(stepCards(tall, "c", ["c"], "next", FOLDED)).toEqual({
       column: "doing",
       index: 0,
     });
-    expect(stepCards(BOARD, "d", ["d"], "right", FOLDED)).toEqual({
+    expect(stepCards(BOARD, "d", ["d"], "next", FOLDED)).toEqual({
       column: "done",
       index: 0,
     });
@@ -231,7 +231,7 @@ describe("stepCards into a folded column", () => {
       { id: "todo", items: ["a", "b", "c"] },
       { id: "doing", items: ["d", "e"], landsAt: () => 2 },
     ];
-    expect(stepCards(sorted, "a", ["a"], "right", FOLDED)).toEqual({
+    expect(stepCards(sorted, "a", ["a"], "next", FOLDED)).toEqual({
       column: "doing",
       index: 2,
     });
@@ -242,7 +242,7 @@ describe("stepCards into a folded column", () => {
       { id: "todo", items: ["a", "b", "c"] },
       { id: "doing", items: ["d", "e", "f"] },
     ];
-    expect(stepCards(tall, "c", ["b", "c"], "right", FOLDED)).toEqual({
+    expect(stepCards(tall, "c", ["b", "c"], "next", FOLDED)).toEqual({
       column: "doing",
       index: 0,
     });
@@ -255,7 +255,7 @@ describe("stepCards into a folded column", () => {
       index: 2,
     });
     expect(stepCards(BOARD, "a", ["a"], "up", FOLDED)).toBeUndefined();
-    expect(stepCards(BOARD, "c", ["c"], "right", open)).toEqual({
+    expect(stepCards(BOARD, "c", ["c"], "next", open)).toEqual({
       column: "doing",
       index: 1,
     });

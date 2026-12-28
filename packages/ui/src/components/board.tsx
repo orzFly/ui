@@ -138,9 +138,10 @@ const FRAME_MS = 1000 / 60;
 // The box's room around it as well as the box: a press there sweeps, never drags.
 const NO_DRAG = `button, input, select, textarea, label, [role=checkbox], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], ${sel("orz-board-card-select")}, [data-board-no-drag]`;
 
-const KEYS: Record<string, BoardStep> = {
-  ArrowLeft: "left",
-  ArrowRight: "right",
+/** What each arrow does to a card: up and down its column, or a column to that side of the page. */
+const KEYS: Record<string, "up" | "down" | -1 | 1> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
   ArrowUp: "up",
   ArrowDown: "down",
 };
@@ -427,6 +428,20 @@ class Engine {
 
   isFolded(column: string) {
     return this.rules.folded.has(column);
+  }
+
+  /**
+   * The step Alt and the arrow `event` is of takes a card, undefined for any other key. ← and →
+   * are the page's, so where it is read from the right ← goes to the next column.
+   */
+  stepOf(event: React.KeyboardEvent): BoardStep | undefined {
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      return undefined;
+    const way = KEYS[event.key];
+    if (typeof way !== "number") return way;
+    const rtl =
+      this.root !== null && getComputedStyle(this.root).direction === "rtl";
+    return way > 0 === rtl ? "previous" : "next";
   }
 
   /** The cards of the columns not folded, column by column, as a range of ticks runs. */
@@ -2051,15 +2066,8 @@ function BoardColumnFold() {
           onClick={() => engine.fold(column)}
           onBlur={() => engine.leftFold(column)}
           onKeyDown={(event) => {
-            const step = KEYS[event.key];
-            if (
-              (step !== "left" && step !== "right") ||
-              !event.altKey ||
-              event.ctrlKey ||
-              event.metaKey ||
-              event.shiftKey
-            )
-              return;
+            const step = engine.stepOf(event);
+            if (step !== "previous" && step !== "next") return;
             const carried = engine.carry;
             if (carried?.column !== column) return;
             event.preventDefault();
@@ -2366,15 +2374,8 @@ function BoardCard({
       onKeyDown={(event) => {
         onKeyDown?.(event);
         if (event.defaultPrevented || !within(event)) return;
-        const step = KEYS[event.key];
-        if (
-          !step ||
-          !event.altKey ||
-          event.ctrlKey ||
-          event.metaKey ||
-          event.shiftKey
-        )
-          return;
+        const step = engine.stepOf(event);
+        if (!step) return;
         // Alt and an arrow on a card are the board's, as its link's aria-keyshortcuts says,
         // whether or not the card can move now: let through, Alt+← would take the browser Back.
         event.preventDefault();

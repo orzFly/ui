@@ -305,6 +305,27 @@ describe("Board", () => {
     expect(order("doing")).toEqual(["b", "d"]);
   });
 
+  // Read from the right, the board's first column stands at its right end.
+  it("moves a card to the side of the page the arrow points to where it is read from the right (UI-702)", () => {
+    const onMove = vi.fn();
+    render(<Example onMove={onMove} />);
+    screen.getByRole("group", { name: "Board" }).style.direction = "rtl";
+    const press = (key: string) =>
+      fireEvent.keyDown(link("b"), { key, altKey: true });
+    link("b").focus();
+    press("ArrowRight");
+    expect(onMove).not.toHaveBeenCalled();
+    press("ArrowLeft");
+    expect(order("doing")).toEqual(["d", "b"]);
+    expect(said()).toBe("Card b moved to Doing, 2 of 2");
+    expect(document.activeElement).toBe(link("b"));
+    press("ArrowLeft");
+    expect(order("done")).toEqual(["b"]);
+    press("ArrowRight");
+    press("ArrowUp");
+    expect(order("doing")).toEqual(["b", "d"]);
+  });
+
   it("leaves a plain arrow and the board's ends alone", () => {
     const onMove = vi.fn();
     render(<Example onMove={onMove} />);
@@ -3448,6 +3469,25 @@ describe("Board folded columns, by key (UI-486)", () => {
     onMove.mockClear();
     fireEvent.keyDown(done, { key: "ArrowLeft", altKey: true });
     expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("moves it on to the side the arrow points to where the board is read from the right (UI-702)", () => {
+    render(<Example foldable initialFolded={["doing", "done"]} />);
+    screen.getByRole("group", { name: "Board" }).style.direction = "rtl";
+    link("a").focus();
+    fireEvent.keyDown(link("a"), { key: "ArrowLeft", altKey: true });
+    const doing = foldButton("Unfold Doing");
+    expect(document.activeElement).toBe(doing);
+    fireEvent.keyDown(doing, { key: "ArrowLeft", altKey: true });
+    expect(said()).toBe("Card a moved to Done, 1 of 1");
+    fireEvent.keyDown(foldButton("Unfold Done"), {
+      key: "ArrowRight",
+      altKey: true,
+    });
+    expect(document.activeElement).toBe(doing);
+    fireEvent.keyDown(doing, { key: "ArrowRight", altKey: true });
+    expect(order("todo")).toContain("a");
+    expect(document.activeElement).toBe(link("a"));
   });
 
   it("stops moving the card on after a press anywhere", () => {
