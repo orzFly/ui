@@ -8,6 +8,7 @@ import {
   landAtBottom,
   releaseHold,
   restingScrollY,
+  revealBlock,
   usableViewport,
   useScrollInsets,
 } from "../src/hooks/scroll-insets.ts";
@@ -125,13 +126,19 @@ describe("usableViewport (T-299)", () => {
 /**
  * happy-dom answers 0 from every `getBoundingClientRect()`, so heights only
  * reach the hook when the element carries one. `data-h` puts each test's
- * numbers in the markup instead of in a lookup table beside it.
+ * numbers in the markup instead of in a lookup table beside it, `data-y` how
+ * far down the window it stands, and `data-foot` how far above its foot.
  */
 function stubHeights() {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
-      const height = Number((this as HTMLElement).dataset?.h ?? 0);
-      return { height, width: 0, top: 0, left: 0 } as DOMRect;
+      const { h = 0, y = 0, foot } = (this as HTMLElement).dataset ?? {};
+      const height = Number(h);
+      const top =
+        foot === undefined
+          ? Number(y)
+          : window.innerHeight - Number(foot) - height;
+      return { height, width: 0, top, left: 0 } as DOMRect;
     },
   );
 }
@@ -145,11 +152,11 @@ function Harness({ composer }: { composer: "mounted" | "absent" }) {
     "div",
     null,
     createElement("header", { ref: header, "data-h": "57" }),
-    createElement("div", { ref: bar, "data-h": "40" }),
+    createElement("div", { ref: bar, "data-h": "40", "data-y": "57" }),
     composer === "mounted"
       ? createElement(
           "div",
-          { ref: composerRef, "data-h": "93" },
+          { ref: composerRef, "data-h": "93", "data-foot": "0" },
           createElement("textarea", { "aria-label": "draft" }),
           createElement("div", null, "quoted line"),
         )
@@ -290,9 +297,17 @@ describe("useScrollInsets (T-299)", () => {
           control("Home"),
           control("Search"),
         ]),
-        createElement("div", { ref: tools, "data-h": "40" }, control("Next")),
+        createElement(
+          "div",
+          { ref: tools, "data-h": "40", "data-y": "57" },
+          control("Next"),
+        ),
         createElement("a", { href: "#text" }, "in the text"),
-        createElement("div", { ref: foot, "data-h": "93" }, control("Send")),
+        createElement(
+          "div",
+          { ref: foot, "data-h": "93", "data-foot": "0" },
+          control("Send"),
+        ),
       );
     }
 
@@ -314,22 +329,26 @@ describe("useScrollInsets (T-299)", () => {
       stubHeights();
     });
 
-    it("finds no padding where an overlay it goes into is, and all of it for the page", () => {
+    it("finds no padding over an overlay it goes into, and all of it for the page", () => {
       const view = render(createElement(Pinned));
+      const all = { top: "105px", bottom: "93px" };
       focusOn(view, "in the text");
       rest();
-      const none = { top: "0px", bottom: "93px" };
-      for (const name of ["Next", "Home", "Search"]) {
-        expect(focusOn(view, name)).toEqual([none, none]);
+      // Next is in the second bar, which stands at 57.
+      for (const [name, top] of [
+        ["Next", "49px"],
+        ["Home", "0px"],
+        ["Search", "0px"],
+      ] as const) {
+        const short = { top, bottom: "93px" };
+        expect(focusOn(view, name)).toEqual([short, short]);
         rest();
+        expect(insets()).toEqual(all);
       }
-      // Within the first, the second is counted still.
-      expect(insets()).toEqual({ top: "48px", bottom: "93px" });
 
       const atFoot = { top: "105px", bottom: "0px" };
       expect(focusOn(view, "Send")).toEqual([atFoot, atFoot]);
       rest();
-      const all = { top: "105px", bottom: "93px" };
       expect(focusOn(view, "in the text")).toEqual([all, all]);
     });
 
@@ -338,7 +357,7 @@ describe("useScrollInsets (T-299)", () => {
       focusOn(view, "in the text");
       focusOn(view, "Search");
       expect(insets().top).toBe("0px");
-      expect(usableViewport().top).toBe(48);
+      expect(usableViewport().top).toBe(105);
     });
 
     /** The page at `y`, and what puts it elsewhere. */
@@ -398,6 +417,206 @@ describe("useScrollInsets (T-299)", () => {
         top: 2400,
         behavior: "instant",
       });
+    });
+  });
+
+  // What a jump lands on is to clear every bar, the one it was made from among them. What the
+  // browser goes after, a caret or the end of a drag, is not to be under any part of the padding.
+  describe("a caret, a press and a jump in one of several overlays (UI-704)", () => {
+    const field = (label: string) =>
+      createElement("input", { "aria-label": label, key: label });
+    /** A button that leaves the focus, and the caret, where it is. */
+    const quiet = createElement(
+      "button",
+      {
+        type: "button",
+        key: "quiet",
+        onMouseDown: (event: { preventDefault: () => void }) =>
+          event.preventDefault(),
+      },
+      "Next match",
+    );
+    /** Two bars at the page's top and two at its foot, a field in each and one on the page. */
+    function Stacked() {
+      const head = useRef<HTMLDivElement>(null);
+      const tools = useRef<HTMLDivElement>(null);
+      const status = useRef<HTMLDivElement>(null);
+      const composer = useRef<HTMLDivElement>(null);
+      useScrollInsets({ top: [head, tools], bottom: [status, composer] });
+      return createElement(
+        "div",
+        null,
+        createElement(
+          "div",
+          { ref: head, "data-h": "52", "data-y": "0" },
+          createElement("span", null, "words in the header"),
+          createElement("button", { type: "button" }, "Down"),
+          field("search"),
+          quiet,
+        ),
+        createElement(
+          "div",
+          { ref: tools, "data-h": "40", "data-y": "52" },
+          field("find"),
+        ),
+        createElement("p", { id: "far" }, field("on the page")),
+        createElement(
+          "div",
+          { ref: composer, "data-h": "48", "data-foot": "30" },
+          createElement("textarea", { "aria-label": "draft" }),
+        ),
+        createElement(
+          "div",
+          { ref: status, "data-h": "30", "data-foot": "0" },
+          field("rename"),
+        ),
+      );
+    }
+    /** 8 and both bars at the top, both at the foot. */
+    const ALL = { top: "100px", bottom: "78px" };
+    const mouse = { pointerType: "mouse", button: 0 };
+    let view: ReturnType<typeof render>;
+    const into = (label: string) => {
+      view.getByLabelText(label).focus();
+      vi.advanceTimersByTime(60);
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      stubHeights();
+      view = render(createElement(Stacked));
+    });
+
+    it("ends the padding short of the overlay a caret is in", () => {
+      into("search");
+      expect(insets()).toEqual({ top: "0px", bottom: "78px" });
+      into("find");
+      expect(insets()).toEqual({ top: "44px", bottom: "78px" });
+      into("draft");
+      expect(insets()).toEqual({ top: "100px", bottom: "22px" });
+      into("rename");
+      expect(insets()).toEqual({ top: "100px", bottom: "0px" });
+      // Under a bar, a caret on the page is to be brought out.
+      into("on the page");
+      expect(insets()).toEqual(ALL);
+    });
+
+    it("writes nothing as the reader types", () => {
+      into("search");
+      const writes = new MutationObserver(() => {});
+      writes.observe(document.documentElement, { attributes: true });
+      const search = view.getByLabelText("search");
+      for (const key of ["a", "b", "ArrowLeft", "Backspace"])
+        fireEvent.keyDown(search, { key });
+      expect(writes.takeRecords()).toEqual([]);
+      writes.disconnect();
+    });
+
+    it("counts them all with the focus on a button, and from its click on", () => {
+      const down = view.getByText("Down");
+      down.focus();
+      expect(insets().top).toBe("0px");
+      vi.advanceTimersByTime(60);
+      expect(insets()).toEqual(ALL);
+
+      // Pressed and let go sooner than the browser is given to scroll for the focus.
+      into("on the page");
+      fireEvent.pointerDown(down, mouse);
+      down.focus();
+      fireEvent.pointerUp(down, mouse);
+      expect(insets().top).toBe("0px");
+      let landing: ReturnType<typeof insets> | undefined;
+      down.addEventListener("click", () => {
+        landing = insets();
+      });
+      fireEvent.click(down);
+      expect(landing).toEqual(ALL);
+    });
+
+    it("counts them all for a button that leaves the caret in its field, until the next key", () => {
+      into("search");
+      const next = view.getByText("Next match");
+      fireEvent.pointerDown(next, mouse);
+      expect(insets().top).toBe("0px");
+      fireEvent.pointerUp(next, mouse);
+      fireEvent.click(next);
+      expect(insets()).toEqual(ALL);
+
+      const search = view.getByLabelText("search");
+      expect(document.activeElement).toBe(search);
+      fireEvent.keyDown(search, { key: "a" });
+      expect(insets().top).toBe("0px");
+      // A press in the field itself puts the caret somewhere, and jumps nowhere.
+      fireEvent.click(search);
+      expect(insets().top).toBe("0px");
+      // Pasted from a menu, with no key.
+      fireEvent.click(next);
+      fireEvent(
+        search,
+        new InputEvent("beforeinput", {
+          inputType: "insertFromPaste",
+          bubbles: true,
+        }),
+      );
+      expect(insets().top).toBe("0px");
+    });
+
+    it("takes Enter in a one-line field for a jump, and in a text for a line", () => {
+      into("search");
+      const search = view.getByLabelText("search");
+      fireEvent.keyDown(search, { key: "Enter", isComposing: true });
+      expect(insets().top).toBe("0px");
+      fireEvent.keyDown(search, { key: "Enter" });
+      fireEvent(
+        search,
+        new InputEvent("beforeinput", {
+          inputType: "insertLineBreak",
+          bubbles: true,
+        }),
+      );
+      expect(insets()).toEqual(ALL);
+
+      into("draft");
+      fireEvent.keyDown(view.getByLabelText("draft"), { key: "Enter" });
+      expect(insets().bottom).toBe("22px");
+    });
+
+    it("counts them all for a landing made as the reader types, and only for it", async () => {
+      into("search");
+      let landing: ReturnType<typeof insets> | undefined;
+      const far = document.getElementById("far") as HTMLElement;
+      far.scrollIntoView = () => {
+        landing = insets();
+      };
+      revealBlock(far);
+      expect(landing).toEqual(ALL);
+      await Promise.resolve();
+      expect(insets().top).toBe("0px");
+    });
+
+    it("ends it short of an overlay under a drag, whatever has the focus", () => {
+      const words = view.getByText("words in the header");
+      fireEvent.pointerDown(words, mouse);
+      expect(insets()).toEqual({ top: "0px", bottom: "78px" });
+      fireEvent.pointerUp(words, mouse);
+      expect(insets()).toEqual(ALL);
+
+      // A drag from the page down onto a bar is what the padding is there to scroll.
+      into("draft");
+      fireEvent.pointerDown(
+        document.getElementById("far") as HTMLElement,
+        mouse,
+      );
+      expect(insets()).toEqual(ALL);
+    });
+
+    it("takes a sticky overlay not yet at its edge to be there", () => {
+      const tools = view.getByLabelText("find").parentElement as HTMLElement;
+      tools.style.position = "sticky";
+      tools.style.top = "52px";
+      tools.dataset.y = "300";
+      into("find");
+      expect(insets().top).toBe("44px");
     });
   });
 
