@@ -8,11 +8,12 @@ import {
   PreviewCardTitle,
 } from "@orz/ui/components/preview-card";
 import { clsx } from "clsx";
-import type { ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import type { DemoLook } from "../page.ts";
 import { nav, pages } from "../pages.ts";
 import { BASE, Link } from "../router.tsx";
 import { type DemoPicture, picturesOf, SITE_THEME } from "./demo-pictures.ts";
+import { usePictureTurn } from "./picture-queue.ts";
 
 type Worn = Exclude<DemoLook, "site">;
 
@@ -44,12 +45,23 @@ function demos() {
 
 const src = ({ file }: DemoPicture) => `${BASE}demos/${file}`;
 
+/** How many of the first cards a window shows as the page opens. */
+const FIRST = 3;
+
 /**
  * A demo's picture: the desktop one, and the phone one below `md`. The lead's pair comes twice,
  * light and dark, and the page's own side shows one: `dark:` is a style query, so a browser that
  * cannot ask it keeps the light picture and never fetches the dark one.
  */
-function Pictures({ dir, look }: { dir: string; look: DemoLook }) {
+function Pictures({
+  dir,
+  look,
+  inPage,
+}: {
+  dir: string;
+  look: DemoLook;
+  inPage: boolean;
+}) {
   const pictures = picturesOf(dir, look);
   const sides = look === "site" ? (["light", "dark"] as const) : [look.mode];
   return sides.map((mode) => {
@@ -57,30 +69,100 @@ function Pictures({ dir, look }: { dir: string; look: DemoLook }) {
     const phone = pictures.find((p) => p.phone && p.look.mode === mode);
     if (!desktop || !phone) return null;
     return (
-      <picture
+      <Picture
         key={mode}
+        desktop={desktop}
+        phone={phone}
+        inPage={inPage}
         className={clsx(
           look === "site" && mode === "dark" ? "hidden dark:block" : "block",
           look === "site" && mode === "light" && "dark:hidden",
         )}
-      >
-        <source
-          media="(width < 48rem)"
-          srcSet={src(phone)}
-          width={phone.size[0]}
-          height={phone.size[1]}
-        />
-        <img
-          src={src(desktop)}
-          width={desktop.size[0]}
-          height={desktop.size[1]}
-          alt=""
-          loading="lazy"
-          decoding="async"
-        />
-      </picture>
+      />
     );
   });
+}
+
+/** A clear pixel: with no address at all, Chromium draws a broken picture. */
+const NOTHING =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+const ratio = ({ size: [width, height] }: DemoPicture) =>
+  `${width} / ${height}`;
+
+/**
+ * One picture, given its address when its turn comes (`usePictureTurn`): until then, and while it
+ * is on its way, a blank sheet of the same size lies in its place. One that waits is in the HTML
+ * as well for a page without scripts, where no turn comes.
+ */
+function Picture({
+  desktop,
+  phone,
+  inPage,
+  className,
+}: {
+  desktop: DemoPicture;
+  phone: DemoPicture;
+  inPage: boolean;
+  className: string;
+}) {
+  const { ref, isDrawn, onSettled } = usePictureTurn(inPage);
+  const [isBlank, setBlank] = useState(!isDrawn);
+  const settled = () => {
+    if (!isDrawn) return;
+    setBlank(false);
+    onSettled();
+  };
+  const source = (
+    <source
+      media="(width < 48rem)"
+      srcSet={src(phone)}
+      width={phone.size[0]}
+      height={phone.size[1]}
+    />
+  );
+  const sized = {
+    width: desktop.size[0],
+    height: desktop.size[1],
+    decoding: "async",
+  } as const;
+  return (
+    <>
+      <picture
+        ref={ref}
+        className={clsx(className, !inPage && "noscript:hidden")}
+        style={
+          {
+            "--phone": ratio(phone),
+            "--desktop": ratio(desktop),
+          } as CSSProperties
+        }
+      >
+        {isDrawn && source}
+        <img
+          {...sized}
+          alt=""
+          // The lead's other side is out of sight, and not to be fetched.
+          loading={inPage ? "lazy" : undefined}
+          src={isDrawn ? src(desktop) : NOTHING}
+          className={clsx(
+            "aspect-(--phone) md:aspect-(--desktop)",
+            isBlank && "bg-card",
+          )}
+          onLoad={settled}
+          onError={settled}
+        />
+      </picture>
+      {!inPage && (
+        <noscript>
+          <picture className={className}>
+            {source}
+            <img {...sized} alt="" loading="lazy" src={src(desktop)} />
+          </picture>
+        </noscript>
+      )}
+    </>
+  );
 }
 
 function Label({ look }: { look: DemoLook }) {
@@ -140,7 +222,7 @@ export function DemoWall({ children }: { children?: ReactNode }) {
             {demo.look !== undefined && (
               <PreviewCard>
                 <PreviewCardPicture>
-                  <Pictures dir={dir} look={demo.look} />
+                  <Pictures dir={dir} look={demo.look} inPage={index < FIRST} />
                 </PreviewCardPicture>
                 <PreviewCardTitle asChild>
                   <h2>
