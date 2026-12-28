@@ -1,5 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { CheckboxMark } from "../src/components/checkbox/mark.tsx";
+import { Checkbox, SelectSlot } from "../src/components/checkbox.tsx";
 import {
   type Beside,
   List,
@@ -138,7 +140,9 @@ describe("a row's states", () => {
     expect(ground(picked, { hover: true })).toBe(CHOSEN);
     const both = row({ selected: true, current: true }, FRAMED);
     expect(ground(both)).toBe(CLEAR);
-    expect(ground(both, BEHIND)).toMatch(
+    // One fill says picked, open or not; on dark the open one is a step lighter, as it is unpicked.
+    expect(ground(both, BEHIND)).toBe(CHOSEN);
+    expect(ground(both, { ...BEHIND, dark: true })).toMatch(
       /var\(--orz-selection\) 50%,\s*var\(--orz-popover\)/,
     );
     // The keyboard's place is the ring, on top of either.
@@ -249,48 +253,215 @@ describe("the rows round an open one", () => {
 });
 
 describe("an open row that points at what it opened", () => {
-  const point = (beside: Beside, query: PartQuery = {}, list = {}) =>
-    partCascaded(
-      row({ current: true }, { ...FRAMED, beside, ...list }),
-      "clip-path",
-      { ...BEHIND, ...query },
-    );
+  /** What draws the point, and fills the notch where the row shows a box. */
+  const POINT = { pseudo: "::after" } as const;
+  const POINTS = { ...FRAMED, beside: true } as const;
+  const shape = (beside: Beside, query: PartQuery = {}, list = {}) => {
+    const open = row({ current: true }, { ...FRAMED, beside, ...list });
+    return {
+      point: partCascaded(open, "clip-path", { ...POINT, ...query }),
+      notch: partCascaded(open, "clip-path", { ...BEHIND, ...query }),
+      holed: read(open, "--orz-row-holed", query),
+      hole: read(open, "--orz-row-hole", query),
+    };
+  };
+  const NONE = {
+    point: undefined,
+    notch: undefined,
+    holed: undefined,
+    hole: undefined,
+  };
 
   it("does where its list says so, from the breakpoint it names", () => {
     const { container } = render(<List variant="listbox" beside="md" />);
     expect(
       readPart(container.firstElementChild as Element, "list")?.beside,
     ).toBe("md");
-    expect(point(true)).toContain("polygon(");
-    expect(point(false)).toBeUndefined();
+    const points = shape(true);
+    expect(points.point).toContain("polygon(");
+    expect(points.notch).toContain("polygon(");
+    expect(points.hole).toBe("var(--orz-color-floor, var(--orz-color-groove))");
+    expect(shape(false)).toEqual(NONE);
     const widths = ["sm", "md", "lg", "xl"] as const;
     for (const [i, from] of widths.entries()) {
-      expect(point(from), from).toBeUndefined();
+      expect(shape(from), from).toEqual(NONE);
       for (const [j, width] of widths.entries())
-        expect(
-          point(from, { width }) !== undefined,
-          `${from} at ${width}`,
-        ).toBe(j >= i);
+        expect(shape(from, { width }), `${from} at ${width}`).toEqual(
+          j >= i ? points : NONE,
+        );
     }
   });
 
   it("does not in a list across the page, whose item is under it", () => {
-    expect(point(true, {}, { orientation: "horizontal" })).toBeUndefined();
+    expect(shape(true, {}, { orientation: "horizontal" })).toEqual(NONE);
   });
 
-  it("runs over the groove's wall and 12px on, its light and its ring grown out of the shape", () => {
-    const open = row({ current: true }, { ...FRAMED, beside: true });
-    expect(read(open, "--orz-list-open-out")).toBe(
-      "calc(var(--orz-spacing-lip) + 12px)",
+  it("stays the block it is, a point of 90 degrees 10px out of its end", () => {
+    const [open, rest] = rows(POINTS, { current: true }, {}) as [
+      HTMLElement,
+      HTMLElement,
+    ];
+    expect(partCascaded(open, "inset", BEHIND)).toBe("0");
+    const at = (property: string) => partCascaded(open, property, POINT);
+    expect(at("top")).toBe("calc(50% - 10px)");
+    expect(at("height")).toBe("20px");
+    expect(at("inset-inline")).toBe("12px -10px");
+    expect(at("clip-path")?.replace(/\s+/g, " ")).toBe(
+      "polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%)",
     );
+    // The line runs round block and point alike. Chromium drops a blur under 0.8px where it draws
+    // without a GPU, and the line with it.
+    const blur = /^drop-shadow\(0 0 ([\d.]+)px /.exec(
+      read(open, "filter") ?? "",
+    );
+    expect(Number(blur?.[1])).toBeGreaterThanOrEqual(0.8);
+    // The shape under the words takes no press.
     expect(read(open, "box-shadow", BEHIND)).toBe("none");
-    expect(read(open, "filter")).toContain("drop-shadow");
-    const ring = read(open, "filter", { focusVisible: true });
-    expect(ring?.match(/var\(--orz-ring\)/g)).toHaveLength(8);
-    // The ring round the box would cut across the point.
-    expect(partCascaded(open, "outline-style", { focusVisible: true })).toBe(
-      "none",
+    expect(at("z-index")).toBe("-1");
+    expect(at("pointer-events")).toBe("none");
+    expect(partCascaded(rest, "content", POINT)).toBeUndefined();
+  });
+
+  it("paints the point in the row's ground, held down too", () => {
+    for (const props of [{}, { selected: true }]) {
+      const open = row({ current: true, ...props }, POINTS);
+      expect(ground(open, POINT)).toBe(ground(open, BEHIND));
+      const held = (query: PartQuery) =>
+        read(open, "background-image", { ...query, active: true });
+      expect(held(POINT)).toContain("var(--orz-color-pressed)");
+      expect(held(POINT)).toBe(held(BEHIND));
+    }
+  });
+
+  it("wears the keyboard's ring round the block, not the point", () => {
+    const open = row({ current: true }, POINTS);
+    const ringed = row({ current: true, highlighted: true }, POINTS);
+    expect(partCascaded(ringed, "outline-width")).toBe(
+      "var(--orz-focus-width)",
     );
+    expect(partCascaded(ringed, "outline-style")).toBe(
+      "var(--orz-focus-style)",
+    );
+    expect(read(ringed, "filter")).toBe(read(open, "filter"));
+  });
+
+  it("gives up the height of a round corner to the point and the notch", () => {
+    const [first, middle] = rows(POINTS, { current: true }, { current: true });
+    const corner = (el: Element | undefined) =>
+      read(el as Element, "border-top-right-radius");
+    const straight = "max(0px, 50% - 10px)";
+    const end = "var(--orz-radius-surface)";
+    expect(corner(first)).toBe(`${end} min(${end}, ${straight})`);
+    expect(corner(middle)).toBe(`2px min(2px, ${straight})`);
+    expect(partCascaded(first as Element, "border-radius", BEHIND)).toBe(
+      "inherit",
+    );
+  });
+
+  describe("with a box to tick", () => {
+    const boxed = (
+      box: React.ReactNode,
+      list: Omit<React.ComponentProps<typeof List>, "children"> = POINTS,
+      props: RowProps = { current: true },
+    ) => {
+      const { container } = render(
+        <List {...list}>
+          <ListItem {...props}>{box}</ListItem>
+        </List>,
+      );
+      return {
+        row: container.querySelector("[data-slot=list-item]") as Element,
+        box: container.querySelector("[data-slot=checkbox]") as Element,
+        slot: container.querySelector("[data-slot=select-slot-box]") as Element,
+      };
+    };
+    /** Whether the notch is filled, as it is in a row that shows a box. */
+    const filled = (el: Element, query: PartQuery = {}) => {
+      const start = partCascaded(el, "inset-inline-start", {
+        ...POINT,
+        ...query,
+      });
+      expect(start === undefined || start === "0", start).toBe(true);
+      return start === "0";
+    };
+
+    it("fills the notch by a box that is drawn", () => {
+      const open = boxed(<Checkbox aria-label="Pick" />).row;
+      expect(partCascaded(open, "inset-inline", POINT)).toBe("12px -10px");
+      expect(filled(open)).toBe(true);
+      open.querySelector("[role=checkbox]")?.setAttribute("data-undrawn", "");
+      expect(filled(open)).toBe(false);
+      // Two forms of one row, by the room it has, each with a box: the one drawn counts.
+      for (const [undrawn, notched] of [
+        ["[data-slot=select-slot] [role=checkbox]", false],
+        [":not([data-slot=select-slot-box]) > [role=checkbox]", true],
+      ] as const) {
+        const { row: two } = boxed(
+          <>
+            <SelectSlot icon={<svg />} aria-label="In a column" />
+            <span>
+              <Checkbox aria-label="Across the page" />
+            </span>
+          </>,
+        );
+        two.querySelector(undrawn)?.setAttribute("data-undrawn", "");
+        expect(filled(two), undrawn).toBe(!notched);
+      }
+      expect(filled(boxed(<span>Row</span>).row)).toBe(false);
+      expect(filled(boxed(<CheckboxMark state="unchecked" />).row)).toBe(true);
+    });
+
+    it("counts a box its icon stands in for only while the box is up", () => {
+      const at = (
+        props: Partial<React.ComponentProps<typeof SelectSlot>>,
+        query: PartQuery = {},
+      ) => {
+        const { row: open, slot } = boxed(
+          <SelectSlot icon={<svg />} aria-label="Pick" {...props} />,
+        );
+        const shown = filled(open, query);
+        expect(partCascaded(slot, "opacity", query)).toBe(shown ? "1" : "0");
+        return shown;
+      };
+      expect(at({})).toBe(false);
+      expect(at({}, { hover: true })).toBe(true);
+      expect(at({}, { hover: true, touch: true })).toBe(false);
+      for (const props of [
+        { revealed: true },
+        { checked: true },
+        { checked: "indeterminate" },
+      ] as const)
+        expect(at(props), JSON.stringify(props)).toBe(true);
+      const { row: open } = boxed(
+        <SelectSlot icon={<svg />} aria-label="Pick" />,
+      );
+      open.closest("[data-slot=list]")?.setAttribute("data-selecting", "");
+      expect(filled(open)).toBe(false);
+      expect(filled(open, { touch: true })).toBe(true);
+    });
+
+    it("shows the floor in the hole: the groove's, or the ground a list on none stands on", () => {
+      const hole = (
+        list: typeof POINTS | { variant: "listbox"; beside: true },
+      ) => ground(boxed(<Checkbox aria-label="Pick" />, list).box, BEHIND);
+      expect(hole(POINTS)).toBe(
+        "var(--orz-color-floor, var(--orz-color-groove))",
+      );
+      expect(hole({ variant: "listbox", beside: true })).toBe(
+        "var(--orz-color-floor, var(--orz-background))",
+      );
+    });
+
+    it("turns no box of a list in the open row", () => {
+      const { box } = boxed(
+        <List variant="listbox">
+          <ListItem>
+            <Checkbox aria-label="Inner" />
+          </ListItem>
+        </List>,
+      );
+      expect(partCascaded(box, "rotate", BEHIND)).toBeUndefined();
+    });
   });
 });
 
@@ -443,13 +614,15 @@ describe("a list's frame", () => {
     ).container.querySelector('[data-slot="list"]') as Element;
     expect(framed.hasAttribute("data-framed")).toBe(true);
     for (const [property, cls] of [
-      ["background-color", "bg-groove"],
       ["padding-top", "p-lip"],
       ["--tw-shadow", "shadow-groove"],
     ] as const)
       expect(partCascaded(framed, property), property).toBe(
         drawn("list", cls, property),
       );
+    expect(ground(framed)).toBe(
+      "var(--orz-color-floor, var(--orz-color-groove))",
+    );
     // A clip would cut the point an open row runs out in.
     expect(partCascaded(framed, "overflow")).toBeUndefined();
   });

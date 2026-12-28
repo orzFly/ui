@@ -1,8 +1,8 @@
 import { type PartQuery, partCascaded } from "./part-css.ts";
 
-/** The measures a list, a table and a tree hand their rows, which the rows are drawn in. */
+/** The measures a list, a table and a tree hand their rows, and an open row its box, which these are drawn in. */
 const OWN =
-  /var\((--orz-(?:list|table|tree|file-status)-[\w-]+)(?:, ((?:[^()]|\([^()]*\))*))?\)/;
+  /var\((--orz-(?:list|table|tree|row|file-status)-[\w-]+)(?:, ((?:[^()]|\([^()]*\))*))?\)/;
 
 /**
  * `value` with each measure of the family's own it reads worked out where `el` stands, or its

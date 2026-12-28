@@ -160,6 +160,10 @@ row as well where the keys brought the highlight to it, which every row of a men
 `FilterMenu` and a `QueryBox` says with `data-from-keyboard`. `:focus-visible` cannot tell: it matches
 a menu's row the pointer moved onto too, and in the last two the focus stays in the box.
 
+An app colours the floor of one list or table, a group's by its status, by setting `--orz-color-floor`.
+Where your skin fills the groove their rows lie in, read it first, with your own colour after it:
+`background: var(--orz-color-floor, var(--orz-color-groove))`.
+
 <DoDont>
   <Do>
     Select a part and its values by their classes, `.orz-button--variant-ghost`, and a state by

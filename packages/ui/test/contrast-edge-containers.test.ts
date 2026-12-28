@@ -102,6 +102,37 @@ describe("in a contrast theme", () => {
     expect(lines.some(({ selector }) => named.test(selector))).toBe(true);
   });
 
+  // The open row that points is its shape, which a filter's line runs round, and its box has a line of
+  // its own.
+  it.each([
+    ["list", ".orz-list-item[data-current]"],
+    ["table", '.orz-table-row[aria-current="true"]'],
+  ])("%s draws a line round the point and the notch", (look, row) => {
+    const forced = rulesOf(LOOKS.get(`${look}.css`) ?? "").filter(
+      ({ conditions }) =>
+        conditions.some((each) => each.includes("forced-colors: active")) &&
+        conditions.some((each) => each.includes(`--orz-${look}-beside: 1`)),
+    );
+    const of = (selector: string, property: string) =>
+      forced.find(
+        (rule) =>
+          colons(rule.selector) === colons(selector) &&
+          property in rule.declarations,
+      )?.declarations[property];
+    expect(of(row, "filter")?.match(/highlight/gi)).toHaveLength(4);
+  });
+
+  it("draws a line round the hole", () => {
+    const hole = rulesOf(LOOKS.get("checkbox.css") ?? "").filter(
+      ({ conditions, selector, declarations }) =>
+        conditions.some((each) => each.includes("forced-colors: active")) &&
+        conditions.some((each) => each.includes("--orz-row-holed: 1")) &&
+        colons(selector).includes(".orz-checkbox:before") &&
+        declarations.border === "1px solid",
+    );
+    expect(hole).toHaveLength(1);
+  });
+
   // Open, picked and the keyboard's place are a shape, a colour and a ring elsewhere, and there have
   // to be told apart as well: a bar down the row's start, a hairline round it and a wider ring.
   it.each([

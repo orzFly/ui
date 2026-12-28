@@ -459,7 +459,7 @@ export function ThreadList({
           className="px-4 pb-3 md:px-6"
         />
       )}
-      {/* From md the room at the sides is the point's, which an open row makes at what it opened. */}
+      {/* From md the room at the sides is for the point an open row has at its end, toward what it opened. */}
       <div
         ref={scrollRef}
         className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 md:px-4"

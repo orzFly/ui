@@ -159,6 +159,13 @@ export const LANE_EDGE = { light: 0.87, dark: 1 } as const satisfies Record<
   number
 >;
 
+/**
+ * How far toward the ink the line round the open row's hole is taken from `control-edge` (`@orz/ui`'s
+ * checkbox.css): the row stands higher than any surface the edge itself is held to, and picked it is
+ * lighter still on dark.
+ */
+export const HOLE_EDGE = 0.3;
+
 /** The corners of sRGB: black takes a lane's floor furthest down, white or a pale one furthest up. */
 const CORNERS: readonly Lab[] = [0, 255].flatMap((r) =>
   [0, 255].flatMap((g) => [0, 255].map((b) => labOf([r, g, b]))),

@@ -10,6 +10,7 @@ import type { Selection } from "../hooks/use-selection.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Checkbox, SelectSlot } from "./checkbox.tsx";
 import { type Beside, besideFrom } from "./responsive.ts";
+import { useUndrawnBoxes } from "./row-box.ts";
 import {
   chain,
   RowSelectionContext,
@@ -75,9 +76,10 @@ function List<K extends SelectionKey>({
   framed?: boolean;
   /**
    * What a row opens stands at the end of the list, always or from a breakpoint up: the open row
-   * points at it. Its point is 12px past the list's own edge and the focus ring 2px past that, so
-   * what scrolls the list leaves 14px of padding. Left out where the item takes the list's place,
-   * on a phone say.
+   * points at it. Its point and the shade round it are 8px past the list's own edge at most, so what
+   * scrolls the list leaves that much padding. Its box to tick turns into a hole in it; without one it
+   * has a notch 10px deep in its start, so a row with no box sets its words 12px in. Left out where
+   * the item takes the list's place, on a phone say.
    */
   beside?: Beside;
   asChild?: boolean;
@@ -158,8 +160,8 @@ function ListSet<K extends SelectionKey>({
  * ticked or picked, and `highlighted` the row the keys are on in a list whose
  * focus stays in a field, as a search box's results: a shape, a colour and a
  * ring, so one row can wear all three. The open one stands up from the rest,
- * and where its list says so (`beside`) points at what it opened; it moves no
- * other row. None of them speaks to a screen reader: the caller
+ * and where its list says so (`beside`) has a point at its end toward what it
+ * opened; it moves no other row. None of them speaks to a screen reader: the caller
  * still sets `aria-current` on the row's link or button, `aria-selected`, or a
  * checkbox. With `asChild` the row is the caller's button or `li`; a
  * collection's row is the `li`, the rule between rows going on each one after
@@ -172,6 +174,7 @@ function ListItem({
   asChild = false,
   value,
   className,
+  ref: given,
   ...props
 }: React.ComponentProps<"div"> & {
   /** The row whose item is open: the mail being read. */
@@ -186,9 +189,11 @@ function ListItem({
 }) {
   const { variant, orientation } = React.useContext(ListContext);
   const state = useRowState(value);
+  const ref = useUndrawnBoxes(current, given);
   const Comp = asChild ? Slot.Root : "div";
   const row = (
     <Comp
+      ref={ref}
       data-slot={slotOf("list-item")}
       data-sweep-key={state.sweepKey}
       data-current={current || undefined}

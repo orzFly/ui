@@ -11,6 +11,7 @@ import { windowOf } from "../lib/other-window.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Checkbox } from "./checkbox.tsx";
 import { type Beside, besideFrom } from "./responsive.ts";
+import { useUndrawnBoxes } from "./row-box.ts";
 import {
   chain,
   RowSelectionContext,
@@ -81,7 +82,8 @@ function Table<K extends SelectionKey>({
   /**
    * What a row opens stands at the end of the table, always or from a breakpoint up: the open row
    * points at it, in room the table leaves at its end, so a filling one is drawn a step in from its
-   * pane's edges. Left out where the item takes the table's place, on a phone say.
+   * pane's edges. The box in its first cell turns into a hole in the row; without one it has a notch in
+   * its start, which the words of the first column stand clear of. Left out where the item takes the table's place, on a phone say.
    */
   beside?: Beside;
   /** The rows ticked, from `useSelection`: rows with a `value` take part, and sweep. */
@@ -162,14 +164,18 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
 function TableRow({
   value,
   className,
+  ref: given,
   ...props
 }: React.ComponentProps<"tr"> & {
   /** The row's key in the table's `selection`. */
   value?: SelectionKey;
 }) {
   const { sweepKey, selected } = useRowState(value);
+  const current = props["aria-current"];
+  const ref = useUndrawnBoxes(current === true || current === "true", given);
   const row = (
     <tr
+      ref={ref}
       data-slot={slotOf("table-row")}
       data-sweep-key={sweepKey}
       data-state={selected ? "selected" : undefined}

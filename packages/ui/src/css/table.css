@@ -10,18 +10,23 @@
 
    The open row (`aria-current`, the one whose item is shown) is drawn as a list's is (list.css): it
    stands up from the rest, moves and changes no other row, and never sinks. Where what it opened
-   stands beside the table (`beside`, on the container) it runs out over the wall of the groove and
-   ends in a point at it. The scroller cuts off what leaves it, so there it is wider than the groove by
-   as much as the point is long, and by its scrollbar where that takes room (`--orz-table-scrollbar`,
+   stands beside the table (`beside`, on the container) a point stands out of its end, over the wall of
+   the groove, and the box in its first cell turns into a hole, or its start has a notch
+   (shared/open-row.css), which shows the floor (`--orz-color-floor`, a groove's where an app gives it
+   none of its own). A box in any other cell is a value, and stays as it is. So in every row of a table
+   that points, and in its head, the first cell's words start 12px in, clear of the notch.
+
+   The scroller cuts off what leaves it, so there it is wider than the groove by as much as the point is
+   past it, and by its scrollbar where that takes room (`--orz-table-scrollbar`,
    table.tsx). The groove's shade, and what is left of a square when its corners are cut out of it,
    painted in the ground the table stands on (`--orz-background`), then lie on the container's
    ::before, over every row but the open one, as nothing else clips a row running under them there; the
    ::after keeps the end that lies over a filling table's head. A filling groove, which now ends short
    of its pane, stands in from its other edges too, as far at its start as at its end, and is round.
-   Each of these is a length times `--orz-table-beside`, 1 or 0. The run over the wall is a shadow of
-   the row's last cell, which stops on the pixel the cell does where a clipped shape does not, a row
-   being a fraction of a pixel high; the point is that cell's too, placed by the row, as a row's own
-   ::before would be one cell more.
+   Each of these is a length times `--orz-table-beside`, 1 or 0. The point is the row's own ::after. The
+   ground the notch is cut out of is the first cell's ::before, placed by the row and lying under all its
+   cells, as a row's own ::before would be one cell more; that cell's own fill is held to its words,
+   which hide it, rather than taken away, or it would fade in from the floor as the row closes.
 
    The floor is the scroller's, opaque, so a browser may scroll the rows apart from it. The shade
    under the groove's lip is drawn on the container, on an ::after over the scroller: a scroller
@@ -37,7 +42,7 @@
    sets, so a table in a cell reads none from the row around it; its corners and its light go the
    same way. No rule over a row's state names a
    cell, or toggling it would restyle everything under any element that has that state (UI-508), but
-   the point's, which names the open row's last alone. The
+   the point's, which names the open row's first and last alone. The
    pointer over a row, and a menu open from it (`aria-expanded`), wash it; a selected row
    (`data-state="selected"`) takes a fill, and an edge, as a grey one in a grey groove would sink into
    it. That edge, and the open row's light, are on the row's ::after. On dark a block
@@ -66,19 +71,27 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 @reference "./shared/contrast-edge.css";
+@reference "./shared/open-row.css";
 
 @layer orz.default {
   .orz-table-container {
     --orz-table-beside: 0;
     --orz-table-scrollbar: 0px;
     --orz-radius-table: calc(var(--orz-radius-surface) + 1px);
-    /* The groove's own corner, the room for the point at its end, and what it stands in by. */
+    /* What the rows lie on, and no hole in any of them until one that points says so. */
+    --orz-table-floor: var(--orz-color-floor, var(--orz-color-groove));
+    --orz-row-holed: 0;
+    /* The groove's own corner, the room at its end for the point, 10px from the row's, and its shade,
+       and what it stands in by. */
     --orz-table-corner: calc(
       var(--orz-radius-surface) +
       var(--orz-spacing-lip) +
       1px
     );
-    --orz-table-room: calc(12px * var(--orz-table-beside));
+    --orz-table-room: calc(
+      (12px - var(--orz-spacing-lip)) *
+      var(--orz-table-beside)
+    );
     --orz-table-in: 0px;
     --orz-table-start: 0px;
     --orz-table-end: 0px;
@@ -118,7 +131,12 @@
     @apply contrast-edge;
   }
   .orz-table-container[data-fill] {
-    --orz-table-lid: 1.5rem;
+    --orz-table-lid: var(--orz-spacing-row-head);
+  }
+  .orz-table-container[data-fill]:has(
+    thead > tr > th > :is([role="checkbox"], [role="radio"])
+  ) {
+    @apply touch:[--orz-table-lid:var(--orz-spacing-touch)];
   }
   .orz-table-container[data-fill]:not(.orz-table-container--fill-inset) {
     --orz-table-corner: calc(
@@ -128,7 +146,11 @@
     /* As far from the pane at its end, past the point, as at its start. */
     --orz-table-in: calc(0.5rem * var(--orz-table-beside));
     --orz-table-start: calc(0.875rem * var(--orz-table-beside));
-    --orz-table-end: calc(0.125rem * var(--orz-table-beside));
+    --orz-table-end: calc(
+      0.875rem *
+      var(--orz-table-beside) -
+      var(--orz-table-room)
+    );
   }
   .orz-table-container--beside-always {
     --orz-table-beside: 1;
@@ -156,7 +178,7 @@
   .orz-table-scroller {
     padding-inline-end: var(--orz-table-room);
     background-clip: content-box;
-    @apply rounded-(--orz-table-corner) bg-groove;
+    @apply rounded-(--orz-table-corner) bg-(--orz-table-floor);
   }
   /* `content-box` leaves out the point's room but counts a scrollbar beside it as content, so the
      floor would run on past the groove by the scrollbar's width. An image is given the length
@@ -166,7 +188,7 @@
   ) {
     .orz-table-scroller {
       background:
-        linear-gradient(var(--orz-color-groove), var(--orz-color-groove))
+        linear-gradient(var(--orz-table-floor), var(--orz-table-floor))
         no-repeat border-box 0 0 /
         calc(100% - var(--orz-table-room) - var(--orz-table-scrollbar)) 100%;
     }
@@ -186,17 +208,18 @@
   .orz-table {
     /* The open row's ground, picked or not. */
     --orz-table-open: var(--orz-card);
-    --orz-table-open-picked: color-mix(
-      in oklab,
-      var(--orz-selection) 50%,
-      var(--orz-popover)
-    );
+    --orz-table-open-picked: var(--orz-color-chosen);
     @apply caption-bottom border-separate border-spacing-x-0 border-spacing-y-px px-lip pt-0 pb-[calc(var(--orz-spacing-lip)-1px)];
   }
   .orz-table {
     /* No line is drawn round a block there, so the open one is lighter than the others too. */
     @variant dark {
       --orz-table-open: var(--orz-popover);
+      --orz-table-open-picked: color-mix(
+        in oklab,
+        var(--orz-selection) 50%,
+        var(--orz-popover)
+      );
     }
   }
   .orz-table:not(:has(> .orz-table-header)) {
@@ -259,45 +282,79 @@
   }
   @container style(--orz-table-beside: 1) {
     .orz-table-row[aria-current="true"] {
-      filter: drop-shadow(
-          0 0 0.75px color-mix(in oklab, var(--orz-foreground) 55%, transparent)
-        )
-        drop-shadow(
-          0 1.5px 2px
-            color-mix(in oklab, var(--orz-shadow-tint) 22%, transparent)
-        );
+      @apply open-row-cast open-row-point;
     }
     .orz-table-row[aria-current="true"]::after {
-      box-shadow: none;
+      background-color: var(--orz-table-row);
+    }
+    /* Its first cell shows a box, as a list's row does (list.css). */
+    .orz-table-row[aria-current="true"]:has(
+        > :first-child
+          :is(.orz-checkbox, .orz-checkbox-mark):not(
+            [data-undrawn],
+            .orz-select-slot *
+          )
+      ) {
+      @apply open-row-boxed;
+    }
+    .orz-table-row[aria-current="true"]:has(
+        > :first-child
+          .orz-select-slot[data-revealed]
+          .orz-checkbox:not([data-undrawn])
+      ) {
+      @apply open-row-boxed;
+    }
+    .orz-table-row[aria-current="true"]:has(
+        > :first-child
+          .orz-select-slot
+          .orz-checkbox:is(
+            :focus-visible,
+            [data-state="checked"],
+            [data-state="indeterminate"]
+          ):not([data-undrawn])
+      ) {
+      @apply open-row-boxed;
+    }
+    [data-selecting]
+      .orz-table-row[aria-current="true"]:has(
+        > :first-child .orz-select-slot .orz-checkbox:not([data-undrawn])
+      ) {
+      @apply touch:open-row-boxed;
     }
   }
   @media (forced-colors: active) {
     .orz-table-row[data-state="selected"]::after {
       border: 1px solid;
     }
-    .orz-table-row[aria-current="true"] {
-      filter: none;
-    }
     .orz-table-row[aria-current="true"]::after {
       border-inline-start: 5px solid Highlight;
+    }
+    @container style(--orz-table-beside: 1) {
+      .orz-table-row[aria-current="true"]::after {
+        border: 0;
+      }
+      .orz-table-row[aria-current="true"][data-state="selected"] {
+        outline: 1px solid;
+        outline-offset: -1px;
+      }
     }
   }
 
   .orz-table-head {
-    @apply px-2 text-left align-middle text-ui-sm font-medium whitespace-nowrap text-muted-foreground forced-colors:border-b;
+    @apply px-2 text-start align-middle text-ui-sm font-medium whitespace-nowrap text-muted-foreground forced-colors:border-b;
   }
   .orz-table--variant-prose .orz-table-head {
     @apply px-3 py-1.5 whitespace-normal;
   }
   /* After the prose padding, which it takes the end of. */
   .orz-table-head:has([role="checkbox"]) {
-    @apply pr-0;
+    @apply pe-0;
   }
   .orz-table-head:has(> :is([role="checkbox"], [role="radio"])) {
     line-height: 1;
   }
   .orz-table-head:first-child:has(> :is([role="checkbox"], [role="radio"])) {
-    @apply touch:pl-[calc((var(--orz-spacing-touch)-1rem)/2)];
+    @apply touch:ps-[calc((var(--orz-spacing-touch)-1rem)/2)];
   }
   .orz-table-head:last-child:has(
     button:not(
@@ -307,7 +364,7 @@
         .orz-button--size-icon-lg
       )
   ) {
-    @apply touch:pr-hit-xs;
+    @apply touch:pe-hit-xs;
   }
 
   .orz-table-cell {
@@ -318,45 +375,57 @@
   .orz-table--variant-prose .orz-table-cell {
     @apply px-3 py-2 align-top whitespace-normal;
   }
-  @container style(--orz-table-beside: 1) {
-    .orz-table-row[aria-current="true"] > .orz-table-cell:last-child {
-      border-start-end-radius: 0;
-      border-end-end-radius: 0;
-      box-shadow: var(--orz-spacing-lip) 0 0 var(--orz-table-row);
-    }
-    .orz-table-row[aria-current="true"] > .orz-table-cell:last-child::before {
-      content: "";
-      position: absolute;
-      inset-block: 0;
-      inset-inline-start: calc(100% + var(--orz-spacing-lip) - 1.5px);
-      width: 13.5px;
-      background-color: var(--orz-table-row);
-      clip-path: polygon(0 0, 1.5px 0, 100% 50%, 1.5px 100%, 0 100%);
-      pointer-events: none;
-    }
-    .orz-table-row[aria-current="true"] > .orz-table-cell:last-child:dir(rtl) {
-      box-shadow: calc(-1 * var(--orz-spacing-lip)) 0 0 var(--orz-table-row);
-    }
-    .orz-table-row[aria-current="true"]
-      > .orz-table-cell:last-child:dir(rtl)::before {
-      clip-path: polygon(
-        100% 0,
-        calc(100% - 1.5px) 0,
-        0 50%,
-        calc(100% - 1.5px) 100%,
-        100% 100%
-      );
-    }
-  }
   .orz-table-cell:first-child {
     @apply rounded-ss-(--orz-radius-row-top) rounded-es-(--orz-radius-row-end);
   }
   .orz-table-cell:last-child {
     @apply rounded-se-(--orz-radius-row-top) rounded-ee-(--orz-radius-row-end);
   }
+  @container style(--orz-table-beside: 1) {
+    :is(.orz-table-head, .orz-table-cell):first-child:not(
+        :has(> :is([role="checkbox"], [role="radio"]))
+      ) {
+      padding-inline-start: 0.75rem;
+    }
+    /* A round corner gives up the height the point and the notch stand on, as a list's does. */
+    .orz-table-row[aria-current="true"] {
+      --orz-table-straight: max(0px, 50% - 10px);
+    }
+    .orz-table-row[aria-current="true"]
+      > :is(.orz-table-cell, .orz-table-head):first-child {
+      --orz-row-holed: 1;
+      --orz-row-hole: var(--orz-table-floor);
+      background-clip: text;
+      @apply open-row-notch;
+    }
+    .orz-table-row[aria-current="true"]
+      > :is(.orz-table-cell, .orz-table-head):first-child::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius:
+        var(--orz-radius-row-top) var(--orz-radius-row-top)
+        var(--orz-radius-row-end) var(--orz-radius-row-end) /
+        min(var(--orz-radius-row-top), var(--orz-table-straight))
+        min(var(--orz-radius-row-top), var(--orz-table-straight))
+        min(var(--orz-radius-row-end), var(--orz-table-straight))
+        min(var(--orz-radius-row-end), var(--orz-table-straight));
+      background-color: var(--orz-table-row);
+      transition: background-color var(--orz-duration-state);
+      pointer-events: none;
+    }
+    .orz-table-row[aria-current="true"]
+      > :is(.orz-table-cell, .orz-table-head):last-child {
+      border-start-end-radius: var(--orz-radius-row-top)
+        min(var(--orz-radius-row-top), var(--orz-table-straight));
+      border-end-end-radius: var(--orz-radius-row-end)
+        min(var(--orz-radius-row-end), var(--orz-table-straight));
+    }
+  }
   /* After the prose padding, which it takes the end of. */
   .orz-table-cell:has([role="checkbox"]) {
-    @apply pr-0;
+    @apply pe-0;
   }
   .orz-table-cell:has(> :is([role="checkbox"], [role="radio"])) {
     line-height: 1;
@@ -379,7 +448,7 @@
     @apply touch:py-2;
   }
   .orz-table-cell:first-child:has(> :is([role="checkbox"], [role="radio"])) {
-    @apply touch:pl-[calc((var(--orz-spacing-touch)-1rem)/2)];
+    @apply touch:ps-[calc((var(--orz-spacing-touch)-1rem)/2)];
   }
   .orz-table-cell:last-child:has(
     button:not(
@@ -389,7 +458,7 @@
         .orz-button--size-icon-lg
       )
   ) {
-    @apply touch:pr-hit-xs;
+    @apply touch:pe-hit-xs;
   }
 
   .orz-table-footer {
@@ -401,7 +470,7 @@
   }
 
   .orz-table-caption {
-    @apply px-[calc(var(--orz-spacing-lip)+0.5rem)] pt-1 pb-2.5 text-left text-ui-sm text-muted-foreground;
+    @apply px-[calc(var(--orz-spacing-lip)+0.5rem)] pt-1 pb-2.5 text-start text-ui-sm text-muted-foreground;
   }
 }
 
@@ -442,7 +511,39 @@
 
   /* The heads stay over the rows that run under them, so they are the floor, not bare words on it. */
   .orz-table[data-fill] > .orz-table-header .orz-table-head {
-    @apply bg-groove;
+    @apply bg-(--orz-table-floor);
+  }
+  /* In a table that points they reach past the rows' ends, over the groove's walls and the point's room
+     beyond, or the point of a row under them would stand out beside them. */
+  @container style(--orz-table-beside: 1) {
+    .orz-table[data-fill] > .orz-table-header .orz-table-head:first-child {
+      --orz-table-lap-start: calc(-1 * var(--orz-spacing-lip)) 0 0
+        var(--orz-table-floor);
+    }
+    .orz-table[data-fill] > .orz-table-header .orz-table-head:last-child {
+      --orz-table-lap-end:
+        var(--orz-spacing-lip) 0 0 var(--orz-table-floor),
+        12px 0 0 var(--orz-background);
+    }
+    .orz-table[data-fill]
+      > .orz-table-header
+      .orz-table-head:first-child:dir(rtl) {
+      --orz-table-lap-start: var(--orz-spacing-lip) 0 0 var(--orz-table-floor);
+    }
+    .orz-table[data-fill]
+      > .orz-table-header
+      .orz-table-head:last-child:dir(rtl) {
+      --orz-table-lap-end:
+        calc(-1 * var(--orz-spacing-lip)) 0 0 var(--orz-table-floor),
+        -12px 0 0 var(--orz-background);
+    }
+    .orz-table[data-fill]
+      > .orz-table-header
+      .orz-table-head:is(:first-child, :last-child) {
+      box-shadow:
+        var(--orz-table-lap-start, 0 0 #0000),
+        var(--orz-table-lap-end, 0 0 #0000);
+    }
   }
 }
 

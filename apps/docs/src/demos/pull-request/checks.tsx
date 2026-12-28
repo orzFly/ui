@@ -35,7 +35,7 @@ function JobList({
                   href={jobHref(job.id)}
                   aria-current={job.id === selected ? "true" : undefined}
                   onClick={inPlace(() => onSelect(job.id))}
-                  className="flex min-h-8 w-full items-center gap-2 px-2.5 text-left text-ui touch:min-h-touch"
+                  className="flex min-h-8 w-full items-center gap-2 px-3 text-left text-ui touch:min-h-touch"
                 >
                   <StatusIcon status={job.status} />
                   <span className="flex-1">{job.name}</span>

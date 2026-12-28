@@ -194,8 +194,9 @@ const MANY = Array.from({ length: 40 }, (_, i) => ({
 }));
 
 /**
- * `beside`: what a row opens stands at the end of the table, so the open row runs out of the groove
- * and points at it, always or from a breakpoint up. The table keeps the room for the point.
+ * `beside`: what a row opens stands at the end of the table, so the open row has a point at its end
+ * toward it, always or from a breakpoint up. The box in its first cell is a hole in the row; without one
+ * its start has a notch. The table keeps the room for the point and the notch.
  */
 export const Beside: Story = {
   args: { beside: true },
@@ -787,6 +788,65 @@ export const States: Story = {
     });
     table.parentElement?.scrollTo({ top: 5 * 31 });
   },
+};
+
+/** What an open row that points may start with: no box, its box, one the app hides, and a head. */
+const LEADS = ["none", "box", "ticked", "hidden", "head"] as const;
+
+/**
+ * A row that points: the point at its end, and at its start the box of its first cell as a hole, or a
+ * notch where that cell shows none; a box in another cell is a value, and stays as it is. Each row is
+ * open, to be looked over side by side: in a groove, in one whose floor has a colour of its own, from
+ * right to left, and in prose; then one row alone.
+ */
+export const OpenRow: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid grid-cols-2 items-start gap-6">
+      {[
+        { name: "In a groove" },
+        {
+          name: "On a floor of its own colour",
+          className:
+            "[--orz-color-floor:color-mix(in_oklab,var(--orz-success)_18%,var(--orz-muted))]",
+        },
+        { name: "From right to left", dir: "rtl" },
+        { name: "In prose", variant: "prose" as const },
+        { name: "One row", leads: ["none"] as const },
+        { name: "One row with its box", leads: ["box"] as const },
+      ].map(({ name, className, dir, leads = LEADS, variant }) => (
+        <div key={name} className={className} dir={dir}>
+          <Table {...args} variant={variant} beside aria-label={name}>
+            <TableBody>
+              {leads.map((lead) => (
+                <TableRow key={lead} aria-current="true">
+                  {lead === "head" ? (
+                    <TableHead scope="row">{lead}</TableHead>
+                  ) : (
+                    <TableCell>
+                      {lead === "none" ? (
+                        name
+                      ) : (
+                        <Checkbox
+                          aria-label={`${name}, ${lead}`}
+                          checked={lead === "ticked"}
+                          className={lead === "hidden" ? "hidden" : undefined}
+                        />
+                      )}
+                    </TableCell>
+                  )}
+                  <TableCell>{lead}</TableCell>
+                  <TableCell>
+                    <Checkbox aria-label={`${name}, ${lead}, value`} checked />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      ))}
+    </div>
+  ),
 };
 
 /**

@@ -14,6 +14,7 @@ import {
   type ChangeGrounds,
   changeGroundsOf,
   furthestLanes,
+  HOLE_EDGE,
   LANE_EDGE,
   type SurfaceName,
   surfacesOf,
@@ -245,6 +246,26 @@ export function contrastRows(
     lab("foreground"),
     LANE_TARGET[scheme],
   );
+  // The open row's box is a hole in it, its line told from the row outside, picked or not, and from
+  // the floor inside: the groove's, or the paper's for a list on none.
+  const hole = mixOklab(
+    labOfValue(inks["control-edge"]),
+    lab("foreground"),
+    HOLE_EDGE,
+  );
+  const open = scheme === "dark" ? surfaces.float : surfaces.block;
+  for (const [on, ground] of [
+    ["the open row", open],
+    [
+      "the open row, picked",
+      scheme === "dark"
+        ? mixOklab(surfaces.float, lab("selection"), 0.5)
+        : surfaces.chosen,
+    ],
+    ["the floor in the open row's hole", surfaces.groove],
+    ["the paper in the open row's hole", surfaces.paper],
+  ] as const)
+    row("edge", "control-edge", on, contrast(srgb(hole), srgb(ground)));
   over("ring", "ring", tokens.ring, ["shell", "paper", "block", "float"]);
   over("ring", "sidebar-ring", tokens["sidebar-ring"], ["shell"]);
   if (scheme === "dark")

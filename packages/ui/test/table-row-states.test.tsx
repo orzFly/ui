@@ -47,6 +47,7 @@ const fill = (tr: Element, looks = {}) => drawnAs(tr, "--orz-table-row", looks);
 const REST = "var(--orz-card)";
 const WASHED = "var(--orz-color-card-hover)";
 const CHOSEN = "var(--orz-color-chosen)";
+/** On dark, a step lighter than a picked row's. */
 const OPEN_CHOSEN = /var\(--orz-selection\) 50%,\s*var\(--orz-popover\)/;
 
 describe("a table row's states", () => {
@@ -81,7 +82,8 @@ describe("a table row's states", () => {
       expect(fill(current.tr, { ...looks, dark: true })).toBe(
         "var(--orz-popover)",
       );
-      expect(fill(both.tr, looks)).toMatch(OPEN_CHOSEN);
+      expect(fill(both.tr, looks)).toBe(CHOSEN);
+      expect(fill(both.tr, { ...looks, dark: true })).toMatch(OPEN_CHOSEN);
     }
     for (const { tr } of [current, both]) {
       expect(readPart(tr, "table-row")).toEqual({});

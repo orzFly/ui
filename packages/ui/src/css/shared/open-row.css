@@ -1,0 +1,92 @@
+/* The open row of a list or a table that points at what it opened beside it: @utilities list.css and
+   table.css @reference and @apply. No part class and no file of its own: build-css.ts compiles only
+   src/css/ itself.
+
+   The row is the block it always is, with a point of 90 degrees standing 10px out of the middle of its
+   end, and the same square taken out of its start: a notch in the row's edge, or, where the row shows a
+   box to tick, the box itself, turned into a hole of that size (checkbox.css, by the `--orz-row-hole`
+   the row hands down). `open-row-notch` cuts the notch out of the row's own ground, the ::before of the
+   element it is applied to, whatever colour lies under it showing through. `open-row-point` is one bar
+   on the ::after, in that ground's colour, behind the row's words: its end is the point, and its start
+   lies on the ground, 12px in. `open-row-boxed` runs it to the row's edge, and the notch is filled.
+
+   A box may be there and not seen: under its icon, in a SelectSlot, which each look asks as the slot's
+   own look does, or put away by the app, on touch or for want of room, which the row finds out and marks
+   on the box (`data-undrawn`, row-box.ts). An anchor on the box would tell both, but while one places anything, WebKit lays the
+   whole table out afresh each time a row under the pointer changes.
+
+   What the row casts is a filter over the whole of it, so the line round the block runs on round the
+   point and into the notch, and nothing is clipped along the block's own edges, which a browser puts on
+   whole pixels and a clip does not. The line's blur is 0.8px and no less: where a page is drawn without
+   a GPU, Chromium rounds a smaller one to none at 1x, and the line is gone. */
+@utility open-row-notch {
+  &::before {
+    clip-path: polygon(
+      -1px -1px,
+      calc(100% + 1px) -1px,
+      calc(100% + 1px) calc(100% + 1px),
+      -1px calc(100% + 1px),
+      -1px calc(50% + 11px),
+      10px 50%,
+      -1px calc(50% - 11px)
+    );
+  }
+  &:dir(rtl)::before {
+    clip-path: polygon(
+      calc(100% + 1px) -1px,
+      -1px -1px,
+      -1px calc(100% + 1px),
+      calc(100% + 1px) calc(100% + 1px),
+      calc(100% + 1px) calc(50% + 11px),
+      calc(100% - 10px) 50%,
+      calc(100% + 1px) calc(50% - 11px)
+    );
+  }
+}
+
+@utility open-row-point {
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: calc(50% - 10px);
+    bottom: auto;
+    height: 20px;
+    inset-inline: 12px -10px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    clip-path: polygon(
+      0 0,
+      calc(100% - 10px) 0,
+      100% 50%,
+      calc(100% - 10px) 100%,
+      0 100%
+    );
+    pointer-events: none;
+  }
+  &:dir(rtl)::after {
+    clip-path: polygon(100% 0, 10px 0, 0 50%, 10px 100%, 100% 100%);
+  }
+}
+
+@utility open-row-boxed {
+  &::after {
+    inset-inline-start: 0;
+  }
+}
+
+/* A contrast theme drops fills and shadows but not a filter: there the line round the whole shape is
+   drawn by itself, in the colour that marks what is chosen. */
+@utility open-row-cast {
+  filter: drop-shadow(
+      0 0 0.8px color-mix(in oklab, var(--orz-foreground) 60%, transparent)
+    )
+    drop-shadow(
+      0 1.5px 2px color-mix(in oklab, var(--orz-shadow-tint) 22%, transparent)
+    );
+  @media (forced-colors: active) {
+    filter: drop-shadow(1px 0 0 Highlight) drop-shadow(-1px 0 0 Highlight)
+      drop-shadow(0 1px 0 Highlight) drop-shadow(0 -1px 0 Highlight);
+  }
+}

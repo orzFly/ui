@@ -38,7 +38,7 @@ const NoteRow = memo(function NoteRow({
             event.preventDefault();
             onOpen(note.id);
           }}
-          className="grid w-full grid-cols-[1fr_auto] items-baseline gap-x-2 px-2.5 py-2 text-left touch:min-h-touch"
+          className="grid w-full grid-cols-[1fr_auto] items-baseline gap-x-2 px-3 py-2 text-left touch:min-h-touch"
         >
           <span className="truncate font-semibold text-ui">
             {titleOf(note.body)}
@@ -120,7 +120,7 @@ export const NoteList = memo(function NoteList({
           </fieldset>
         )}
       </Pane>
-      {/* The room at the sides is for the point an open note makes at the text beside it, and its ring. */}
+      {/* The room at the sides is for the point an open note has at its end, toward the text beside it. */}
       <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3">
         {notes.length === 0 ? (
           filtered ? (

@@ -830,6 +830,11 @@
        dark sets it. Anywhere else it is that colour, read where the block
        stands, so a root of its own starts with none. */
     --orz-color-current: initial;
+    /* The floor a list's or a table's rows lie on, where an app gives it a
+       colour of its own, a group's by its status: set on the list or round it,
+       it fills the groove, and the hole in the open row shows it. Nothing sets
+       it otherwise, and the floor is a groove's. */
+    --orz-color-floor: initial;
     /* A block that is pressed: a button, a select, a toggle. */
     --orz-color-raised: var(--orz-card);
     --orz-color-raised-hover: var(--orz-card);

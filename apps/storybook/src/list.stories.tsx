@@ -1,5 +1,5 @@
 import { Button } from "@orz/ui/components/button";
-import { Checkbox } from "@orz/ui/components/checkbox";
+import { Checkbox, SelectSlot } from "@orz/ui/components/checkbox";
 import { Input } from "@orz/ui/components/input";
 import {
   List,
@@ -12,7 +12,7 @@ import { useSelection } from "@orz/ui/hooks/use-selection";
 import { isPlainClick } from "@orz/ui/lib/link";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileTextIcon, InboxIcon, SendIcon, StarIcon } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 const ROWS = [
   { label: "Inbox", Icon: InboxIcon },
@@ -45,6 +45,9 @@ const THREADS = DAYS.flatMap(({ threads }) => threads);
 
 /** An `li` that is the row itself, where `row` is the button or link inside one. */
 const cell = "flex min-h-row items-center gap-2 px-2.5";
+
+/** An `li` that is the row, its words clear of the notch an open one has. */
+const pointing = "flex min-h-row items-center gap-2 px-3";
 
 type Orientation = "vertical" | "horizontal";
 
@@ -206,10 +209,10 @@ const BESIDE = `<div className="flex gap-6">
 </div>`;
 
 /**
- * `beside`: what a row opens stands at the end of the list, so the open row runs out of the groove
- * and points at it. From a breakpoint (`"md"`), it does where the two are side by side and only
- * stands up below that, where the item takes the list's place. The point is 12px past the list's
- * own edge, room the layout leaves.
+ * `beside`: what a row opens stands at the end of the list, so the open row has a point at its end
+ * toward it, and a notch in its start. From a breakpoint (`"md"`), it does where the two are side by
+ * side and only stands up below that, where the item takes the list's place. The point is 5px past the
+ * list's own edge, room the layout leaves, and the notch 10px deep, so the words start 12px in.
  */
 export const Beside: Story = {
   args: { framed: true, beside: "md", className: "w-64" },
@@ -238,7 +241,7 @@ export const Beside: Story = {
                       event.preventDefault();
                       setOpen(id);
                     }}
-                    className="block px-2.5 py-2"
+                    className="block px-3 py-2"
                   >
                     <span className="block truncate">{subject}</span>
                     <span className="block font-normal text-muted-foreground text-ui-sm">
@@ -286,7 +289,8 @@ function Inbox({ days, open }: { days: Day[]; open: string | null }) {
 
 /**
  * `ListSet`: several lists that are one, a mailbox's days. A `selection` given to the set crosses
- * from one list into the next, with Shift or a drag down the boxes.
+ * from one list into the next, with Shift or a drag down the boxes. The open row's box is a hole in it,
+ * as large as the point at its end.
  */
 export const ListSet: Story = {
   args: { framed: true, beside: true, className: "w-72" },
@@ -474,12 +478,141 @@ export const States: Story = {
             {(place === "only" ? ["only"] : ["first", "middle", "last"]).map(
               (each) => (
                 <ListItem key={each} asChild current={each === place}>
-                  <li className={cell}>The {each} row</li>
+                  <li className={pointing}>The {each} row</li>
                 </ListItem>
               ),
             )}
           </ul>
         </List>
+      ))}
+    </div>
+  ),
+};
+
+/** What an open row that points may start with: no box, its box in every state, and one not in sight. */
+const LEADS: [name: string, lead: ReactNode][] = [
+  ["No box", null],
+  ["A box", <Checkbox key="box" aria-label="A box" checked={false} />],
+  ["Ticked", <Checkbox key="box" aria-label="Ticked" checked />],
+  [
+    "Partly ticked",
+    <Checkbox key="box" aria-label="Partly ticked" checked="indeterminate" />,
+  ],
+  [
+    "Disabled",
+    <Checkbox key="box" aria-label="Disabled" checked={false} disabled />,
+  ],
+  [
+    "Disabled, ticked",
+    <Checkbox key="box" aria-label="Both" checked disabled />,
+  ],
+  [
+    "Invalid",
+    <Checkbox key="box" aria-label="Invalid" checked={false} aria-invalid />,
+  ],
+  [
+    "Invalid, ticked",
+    <Checkbox key="box" aria-label="Invalid, ticked" checked aria-invalid />,
+  ],
+  [
+    "Its icon, the box out of sight",
+    <SelectSlot
+      key="box"
+      aria-label="Its icon"
+      checked={false}
+      icon={<InboxIcon className="size-4" />}
+    />,
+  ],
+  [
+    "The box in its icon's place",
+    <SelectSlot
+      key="box"
+      aria-label="The box"
+      checked={false}
+      revealed
+      icon={<InboxIcon className="size-4" />}
+    />,
+  ],
+  [
+    "A box the app hides",
+    <Checkbox
+      key="box"
+      aria-label="Hidden"
+      checked={false}
+      className="hidden"
+    />,
+  ],
+];
+
+/**
+ * A row that points: the point at its end, and at its start its box as a hole, or a notch where it
+ * shows none. Each row of the first three lists is open, to be looked over side by side: in a groove,
+ * in one whose floor has a colour of its own and from right to left; then rows as short as their words
+ * and a few lines tall, alone and in a run, and on no groove.
+ */
+export const OpenRow: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="flex flex-wrap items-start gap-8">
+      {[
+        { name: "In a groove", className: "w-64" },
+        {
+          name: "On a floor of its own colour",
+          className:
+            "w-64 [--orz-color-floor:color-mix(in_oklab,var(--orz-success)_18%,var(--orz-muted))]",
+        },
+        { name: "From right to left", className: "w-64", dir: "rtl" },
+      ].map(({ name, ...list }) => (
+        <List key={name} {...args} framed beside {...list}>
+          <ListLabel>{name}</ListLabel>
+          <ul>
+            {LEADS.map(([lead, box]) => (
+              <ListItem key={lead} asChild current>
+                <li className={pointing}>
+                  {box}
+                  {lead}
+                </li>
+              </ListItem>
+            ))}
+          </ul>
+        </List>
+      ))}
+      {[true, false].map((framed) => (
+        <div key={String(framed)} className="grid gap-4">
+          {[
+            ["short", "flex items-center gap-2 px-3"],
+            ["one line", pointing],
+            ["tall", "flex min-h-24 items-start gap-2 px-3 pt-2"],
+          ].map(([size, className]) => (
+            <div key={size} className="flex items-start gap-8">
+              {[["only"], ["first", "middle", "last"]].map((rows) => (
+                <List
+                  key={rows.length}
+                  {...args}
+                  framed={framed}
+                  beside
+                  className="w-52"
+                >
+                  <ul>
+                    {rows.map((each) => (
+                      <ListItem key={each} asChild current>
+                        <li className={className}>
+                          {each === "middle" && (
+                            <Checkbox
+                              aria-label={`${size}, ${each}, framed ${framed}`}
+                              checked={false}
+                            />
+                          )}
+                          The {each} row, {size}
+                        </li>
+                      </ListItem>
+                    ))}
+                  </ul>
+                </List>
+              ))}
+            </div>
+          ))}
+        </div>
       ))}
     </div>
   ),

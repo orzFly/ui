@@ -53,8 +53,15 @@ component made for it:
   beside its mailbox, write `beside`, and the open row points at it; where the two are side by side
   only from a breakpoint up, write that one, `beside="md"`. On a phone, or where the item covers the
   page or takes the list's place, leave it out: the open row stands up from the rest and points at
-  nothing. A list's point is 12px past its edge and its focus ring 2px more, so what scrolls it has 14px of
-  padding, the same on both sides, which keeps the list in the middle; a table keeps the room itself.
+  nothing. Its point is a small one at the middle of its end, and the box the row is ticked by turns into a
+  hole of the same size in it; a row that shows no box has a notch in its start instead. A list's point is
+  5px past its edge and the shade round it 2px more, so what scrolls it has 8px of
+  padding or more, the same on both sides, which keeps the list in the middle; a table keeps the room
+  itself. The notch is 10px deep, so a row with no box sets its words 12px in, `px-3`, as a table's first
+  column does by itself.
+- **A floor of its own colour**, a group's by its status, is `--orz-color-floor`, set on the `List` or
+  round it, or round a `Table`, never a background: the groove is filled with it, and the hole in the open
+  row shows it.
 - **Lists that are one**, a mailbox's days, stand in a `ListSet`. Give the set the `selection`, and
   Shift and a drag down the boxes cross from one day into the next.
 - **A region** of an app is a `Pane`, set beside the others in the `PaneGroup` that is the box

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HOLE_EDGE } from "../../themes/src/surfaces.ts";
 import { CheckboxMark } from "../src/components/checkbox/mark.tsx";
 import { Checkbox, SelectSlot } from "../src/components/checkbox.tsx";
 import {
@@ -9,11 +10,12 @@ import {
   DropdownMenuTrigger,
 } from "../src/components/dropdown-menu.tsx";
 import { FilterMenu } from "../src/components/filter-menu.tsx";
+import { List, ListItem } from "../src/components/list.tsx";
 import { RadioGroup, RadioGroupItem } from "../src/components/radio-group.tsx";
 import { Switch } from "../src/components/switch.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { cls, readPart } from "../src/names/index.ts";
-import { drawn, partCascaded, putAway } from "./part-css.ts";
+import { drawn, type PartQuery, partCascaded, putAway } from "./part-css.ts";
 
 // What the checkbox, radio and switch looks draw, read from their CSS (part-css.ts) and held to
 // the classes they were written in.
@@ -109,6 +111,95 @@ describe("Checkbox", () => {
       expect(el, icon).not.toBeNull();
       expect(putAway(el), icon).toBe(icon !== shown);
     }
+  });
+});
+
+// The row that points at what it opened takes the box as a hole in it (shared/open-row.css).
+describe("Checkbox in the open row that points", () => {
+  const box = (props: React.ComponentProps<typeof Checkbox> = {}) =>
+    render(
+      <List variant="listbox" framed beside>
+        <ListItem current>
+          <Checkbox aria-label="Pick" {...props} />
+        </ListItem>
+      </List>,
+    ).container.querySelector("[data-slot=checkbox]") as Element;
+  const HOLE = { pseudo: "::before" } as const;
+
+  it("turns the drawing and nothing else: not the button, its hit area or its mark", () => {
+    const el = box({ checked: true });
+    expect(partCascaded(el, "rotate", HOLE)).toBe("45deg");
+    // A square whose diagonal is the point's 20px, in the middle of the box.
+    expect(partCascaded(el, "inset", HOLE)).toBe("calc(50% - 7.071px)");
+    expect(partCascaded(el, "pointer-events", HOLE)).toBe("none");
+    for (const part of [el, ...el.querySelectorAll("*")])
+      expect(partCascaded(part, "rotate")).toBeUndefined();
+    expect(
+      partCascaded(el, "rotate", { pseudo: "::after", touch: true }),
+    ).toBeUndefined();
+    // Behind the mark, and in the box's own stack, or a table's cell would cover it.
+    expect(partCascaded(el, "z-index", HOLE)).toBe("-1");
+    expect(partCascaded(el, "isolation")).toBe("isolate");
+  });
+
+  it("turns as the row opens, and stands turned at once where motion is reduced", () => {
+    const el = box();
+    expect(partCascaded(el, "rotate", { ...HOLE, starting: true })).toMatch(
+      /^0(?:deg)?$/,
+    );
+    expect(partCascaded(el, "transition", HOLE)).toMatch(/^rotate \.18s/);
+    expect(
+      partCascaded(el, "transition-property", { ...HOLE, reduce: true }),
+    ).toBe("none");
+  });
+
+  it("draws every state on the hole, and none on the square it was", () => {
+    const line = (el: Element, query: PartQuery = {}) =>
+      partCascaded(el, "--orz-checkbox-line", query);
+    const empty = box();
+    for (const query of [{}, { hover: true }, { focusVisible: true }]) {
+      expect(partCascaded(empty, "background-color", query)).toBe("#0000");
+      expect(partCascaded(empty, "box-shadow", query)).toBe("none");
+      expect(partCascaded(empty, "outline-style", query)).toBe("none");
+    }
+    expect(line(empty)?.replace(/\s+/g, " ")).toBe(
+      `color-mix(in oklab, var(--orz-foreground) ${HOLE_EDGE * 100}%, var(--orz-control-edge))`,
+    );
+    expect(line(empty, { hover: true })).toBe("var(--orz-foreground)");
+    const shadow = partCascaded(empty, "box-shadow", HOLE);
+    expect(shadow).toContain("var(--orz-checkbox-line)");
+    expect(shadow).toContain("var(--orz-checkbox-shade)");
+    expect(partCascaded(empty, "outline-width", HOLE)).toBeUndefined();
+    expect(
+      partCascaded(empty, "outline-width", { ...HOLE, focusVisible: true }),
+    ).toBe("var(--orz-focus-width)");
+
+    for (const hover of [false, true])
+      expect(line(box({ "aria-invalid": true }), { hover })).toBe(
+        "var(--orz-destructive-ink)",
+      );
+    for (const checked of [true, "indeterminate"] as const) {
+      const ticked = box({ checked });
+      expect(partCascaded(ticked, "background-color", HOLE)).toBe(
+        "var(--orz-primary)",
+      );
+      expect(partCascaded(ticked, "box-shadow", HOLE)).toBe("none");
+    }
+  });
+
+  it("stays the square it is in a row that does not point", () => {
+    const { container } = render(
+      <List variant="listbox" framed>
+        <ListItem current>
+          <Checkbox aria-label="Pick" />
+        </ListItem>
+      </List>,
+    );
+    const el = container.querySelector("[data-slot=checkbox]") as Element;
+    expect(partCascaded(el, "content", HOLE)).toBeUndefined();
+    expect(partCascaded(el, "background-color")).toBe(
+      drawn("checkbox", "bg-field", "background-color"),
+    );
   });
 });
 

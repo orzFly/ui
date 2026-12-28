@@ -76,6 +76,25 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "a hair's corner, where two rows of a run meet",
   },
   {
+    file: "ui/src/css/checkbox.css",
+    utility: "border-radius: 1.5px",
+    reason: "the hole's corners, all but sharp, as the point it matches is",
+  },
+  {
+    file: "ui/src/css/checkbox.css",
+    utility:
+      "box-shadow: inset 0 0 0 var(--orz-checkbox-rim, 1px) var(--orz-checkbox-line), inset 2.5px 2.5px 2.5px -1px var(--orz-checkbox-shade)",
+    reason:
+      "the line round the open row's hole and the shade in it, which turn with the box: down is a corner",
+  },
+  {
+    file: "ui/src/css/list.css",
+    utility:
+      "border-radius: var(--orz-list-head) var(--orz-list-head) var(--orz-list-foot) var(--orz-list-foot) / min(var(--orz-list-head), var(--orz-list-straight)) min(var(--orz-list-head), var(--orz-list-straight)) min(var(--orz-list-foot), var(--orz-list-straight)) min(var(--orz-list-foot), var(--orz-list-straight))",
+    reason:
+      "the row's own corners, as low as the point and the notch leave them room for",
+  },
+  {
     file: "ui/src/css/list.css",
     utility:
       "border-radius: var(--orz-list-head) var(--orz-list-head) var(--orz-list-foot) var(--orz-list-foot)",
@@ -151,14 +170,17 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   },
   {
     file: "ui/src/css/table.css",
-    utility: "box-shadow: var(--orz-spacing-lip) 0 0 var(--orz-table-row)",
-    reason: "the open row's own colour over the groove's wall, in no light",
+    utility:
+      "border-radius: var(--orz-radius-row-top) var(--orz-radius-row-top) var(--orz-radius-row-end) var(--orz-radius-row-end) / min(var(--orz-radius-row-top), var(--orz-table-straight)) min(var(--orz-radius-row-top), var(--orz-table-straight)) min(var(--orz-radius-row-end), var(--orz-table-straight)) min(var(--orz-radius-row-end), var(--orz-table-straight))",
+    reason:
+      "the row's own corners, as low as the point and the notch leave them room for",
   },
   {
     file: "ui/src/css/table.css",
     utility:
-      "box-shadow: calc(-1 * var(--orz-spacing-lip)) 0 0 var(--orz-table-row)",
-    reason: "the same, right to left",
+      "box-shadow: var(--orz-table-lap-start, 0 0 #0000), var(--orz-table-lap-end, 0 0 #0000)",
+    reason:
+      "a head's own floor past its ends, over the point of a row under it, in no light",
   },
   {
     file: "ui/src/css/tree.css",
