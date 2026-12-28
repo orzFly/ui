@@ -8,10 +8,17 @@ import {
   ColorPickerPopover,
   type ColorPickerProps,
 } from "../src/components/color-picker.tsx";
+import { Input } from "../src/components/input.tsx";
 import { maxChroma, parseColor } from "../src/lib/color.ts";
 import { readPart } from "../src/names/index.ts";
 import { buttonCascaded } from "./button-css.ts";
-import { drawn, partCascaded, partDeclaration, partPx } from "./part-css.ts";
+import {
+  drawn,
+  partCascaded,
+  partDeclaration,
+  partPx,
+  px,
+} from "./part-css.ts";
 import { tokenPx } from "./touch-lengths.ts";
 
 function renderPicker(props: Partial<ColorPickerProps> & { value: string }) {
@@ -1054,6 +1061,40 @@ describe("ColorPickerPopover", () => {
     // wins over it.
     expect(buttonCascaded(trigger, "justify-content")).toBe("flex-start");
   });
+
+  it("draws the default trigger as tall as an Input beside it", () => {
+    render(
+      <>
+        <Input aria-label="Name" />
+        <ColorPickerPopover value="#3b82f6" />
+      </>,
+    );
+    const trigger = screen.getByRole("button");
+    const input = screen.getByRole("textbox", { name: "Name" });
+    for (const touch of [false, true])
+      expect(partPx(trigger, "height", { touch })).toBe(
+        partPx(input, "height", { touch }),
+      );
+  });
+
+  it.each(["xs", "sm", "default", "lg"] as const)(
+    "at %s is a Button of that size, its swatch in an even room and concentric with it",
+    (size) => {
+      render(<ColorPickerPopover value="#3b82f6" size={size} />);
+      const trigger = screen.getByRole("button");
+      expect(readPart(trigger, "button")).toMatchObject({ size });
+      const swatch = trigger.firstElementChild as Element;
+      for (const touch of [false, true]) {
+        const tall = partPx(trigger, "height", { touch });
+        const room = partPx(trigger, "padding-left", { touch });
+        const height = partCascaded(swatch, "height", { touch }) ?? "";
+        expect(px(height.replace("100%", `${tall}px`))).toBe(tall - 2 * room);
+        expect(partPx(swatch, "border-radius", { touch })).toBe(
+          partPx(trigger, "border-radius", { touch }) - room,
+        );
+      }
+    },
+  );
 
   it("names the default trigger by its label and the value it shows", () => {
     render(<ColorPickerPopover value="#3b82f6" aria-label="Colour of Bug" />);

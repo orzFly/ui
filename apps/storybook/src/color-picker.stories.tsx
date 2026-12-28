@@ -3,6 +3,7 @@ import {
   ColorPickerPopover as ColorPickerPopoverView,
 } from "@orz/ui/components/color-picker";
 import { Frame } from "@orz/ui/components/frame";
+import { Input } from "@orz/ui/components/input";
 import { Label } from "@orz/ui/components/label";
 import { List, ListItem } from "@orz/ui/components/list";
 import { Slider } from "@orz/ui/components/slider";
@@ -188,6 +189,27 @@ export const ColorPickerPopover: Story = {
   },
 };
 
+/**
+ * The default trigger's sizes, a Button's, beside an Input: the default is as tall as the field,
+ * and on touch each of them is.
+ */
+export const PopoverSizes: Story = {
+  args: { value: "#3b82f6", format: "hex", alpha: false, swatches: PRESETS },
+  render: (args) => (
+    <div className="flex flex-wrap items-center gap-2">
+      <Input aria-label="Name" defaultValue="bug" className="w-32" />
+      {(["xs", "sm", "default", "lg"] as const).map((size) => (
+        <ColorPickerPopoverView
+          {...args}
+          key={size}
+          size={size}
+          aria-label={`Colour, ${size}`}
+        />
+      ))}
+    </div>
+  ),
+};
+
 /** A round trigger of the consumer's own, which closes the popover on commit. */
 export const CustomTrigger: Story = {
   args: {
@@ -264,6 +286,7 @@ export const TokenList: Story = {
                   }
                   format="oklch"
                   align="end"
+                  size="sm"
                   contrastWith={values[pair]}
                   contrastLabel={pair}
                   resetValue={original}

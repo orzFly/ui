@@ -35,9 +35,9 @@
      below `md` and on touch, which iOS Safari needs not to zoom the page into a focused field, the
      smaller UI size on a wide screen, and a field's height and corner on touch, all written again
      here over Input's own;
-   - the default trigger, an outline small Button, starts its swatch and value at its leading
-     edge, as a select does when a form stretches it, with as much room before the swatch as over it,
-     the value in the mono face at its own weight;
+   - the default trigger, an outline Button, starts its swatch and value at its leading edge, as a
+     select does when a form stretches it, with as much room before the swatch as the base file
+     leaves over it, the value in the mono face at its own weight;
    - the popover round the panel is as wide as the panel, with 10px of room.
 
    The checkerboard, the rainbow, the gradients and each swatch's colour are worked out on the
@@ -199,7 +199,7 @@
   }
 
   .orz-color-picker-trigger-swatch {
-    @apply overflow-hidden rounded-[calc(var(--orz-radius-chip)-2px)] ring ring-tone-3 forced-color-adjust-none;
+    @apply overflow-hidden rounded-[calc(var(--orz-radius-control)-3px)] ring ring-tone-3 forced-color-adjust-none;
   }
   .orz-color-picker-trigger-fill {
     @apply block;
@@ -219,7 +219,14 @@
   }
 
   .orz-color-picker-trigger {
-    @apply justify-start gap-1.5 pl-0.5 font-mono font-normal touch:pl-1.5;
+    @apply justify-start gap-1.5 pl-[3px] font-mono font-normal;
+  }
+  .orz-color-picker-trigger:is(.orz-button--size-xs, .orz-button--size-sm) {
+    @apply pl-0.5 touch:pl-[3px];
+  }
+  :is(.orz-button--size-xs, .orz-button--size-sm)
+    > .orz-color-picker-trigger-swatch {
+    @apply rounded-[calc(var(--orz-radius-chip)-2px)] touch:rounded-[calc(var(--orz-radius-control)-3px)];
   }
 
   .orz-color-picker-content {

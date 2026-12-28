@@ -31,7 +31,7 @@ import {
   parseColor,
 } from "../lib/color.ts";
 import { cls, partClass, slotOf } from "../names/index.ts";
-import { Button } from "./button.tsx";
+import { Button, type ButtonSize } from "./button.tsx";
 import { Input } from "./input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
 import {
@@ -1659,6 +1659,12 @@ export interface ColorPickerPopoverProps extends ColorPickerProps {
   /** Passed to PopoverContent. Defaults are PopoverContent's. */
   align?: "start" | "center" | "end";
   side?: "top" | "right" | "bottom" | "left";
+  /**
+   * The default trigger's size, one of a Button's text sizes: by default as tall as an Input, for a
+   * field in a form; `sm` for one repeated on every row of a list. It changes nothing on a trigger
+   * of your own.
+   */
+  size?: Exclude<ButtonSize, `icon${string}`>;
   /** Replaces the default trigger; rendered through PopoverTrigger asChild, so one element. */
   children?: ReactElement;
   /**
@@ -1675,6 +1681,7 @@ export function ColorPickerPopover({
   onOpenChange,
   align,
   side,
+  size,
   children,
   "aria-label": ariaLabel = "Pick colour",
   ...picker
@@ -1692,7 +1699,7 @@ export function ColorPickerPopover({
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size={size}
             className={cls("orz-color-picker-trigger")}
           >
             <span

@@ -882,7 +882,8 @@ allows `blob:` and `data:` in `img-src`.
 ## Colour picker
 
 `ColorPicker` is the panel, rendered inline; `ColorPickerPopover` puts it behind a trigger that
-shows the value, or behind your own trigger passed as `children`. Both come from
+shows the value, or behind your own trigger passed as `children`. Its own is as tall as an `Input`;
+`size` takes another of a `Button`'s text sizes, `sm` for one on every row of a list. Both come from
 `@orz/ui/components/color-picker`. The colour maths they use is `@orz/ui/lib/color`: `parseColor`,
 `formatColor`, `gamutOf`, `mapToSrgb`, `maxChroma` and `contrastRatio`, on oklch values.
 `maxChroma(l, h, gamut)` is the largest chroma at a lightness and hue that stays inside `"srgb"` or

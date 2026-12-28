@@ -41,6 +41,7 @@ export function LabelColours() {
                 alpha={false}
                 swatches={PALETTE}
                 align="end"
+                size="sm"
                 aria-label={`Colour of ${label}`}
               />
             </li>

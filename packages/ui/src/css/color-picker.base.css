@@ -37,6 +37,11 @@
    size, are the look's, as Slider's thumb's is: a skin gives them a display. A chip's ellipsis
    is the look's too; its one clipped line is here.
 
+   The trigger's swatch is square, as tall as the button less the room round it, whatever size the
+   button is: 3px, and 2px in the small sizes, whose corner is a chip's; on touch, where every
+   size is a field's height and has a field's corner, 3px in each. The look keeps the same room
+   before it.
+
    What this family draws on another's part, the value and channel fields' heights among it, is
    in color-picker.css's orz.context: a host's own base sets those properties, and a rule here
    would meet it in the same layer, settled by file order. So with the look off the fields take
@@ -181,11 +186,21 @@
 
   .orz-color-picker-trigger-swatch {
     flex-shrink: 0;
-    width: 1.25rem;
-    height: 1.25rem;
+    height: calc(100% - 6px);
+    aspect-ratio: 1;
   }
   .orz-color-picker-trigger-fill {
     width: 100%;
     height: 100%;
+  }
+}
+
+@layer orz.context {
+  :is(.orz-button--size-xs, .orz-button--size-sm)
+    > .orz-color-picker-trigger-swatch {
+    height: calc(100% - 4px);
+    @variant touch {
+      height: calc(100% - 6px);
+    }
   }
 }
