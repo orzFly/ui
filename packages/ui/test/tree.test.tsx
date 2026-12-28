@@ -741,6 +741,152 @@ describe("Tree, scrolled", () => {
     );
   }
 
+  // Firefox tells of a drag at rest only every few hundred milliseconds, and the scroll near an
+  // edge carries a row past the pointer every other frame.
+  describe("scrolling under a drag at rest (UI-698)", () => {
+    let data: FakeDataTransfer;
+    const row = (index: number) =>
+      document.querySelector(
+        `[data-slot=tree-row][data-index="${index}"]`,
+      ) as HTMLElement;
+    const under = (y: number) =>
+      row(Math.floor((y + layout.state.scrollTop) / H));
+    beforeEach(() => {
+      vi.useFakeTimers();
+      data = new FakeDataTransfer();
+      Object.defineProperty(document, "elementFromPoint", {
+        configurable: true,
+        value: (_x: number, y: number) => under(y),
+      });
+    });
+    afterEach(() => {
+      fireDrag("dragEnd", screen.getByRole("tree"), data);
+      Reflect.deleteProperty(document, "elementFromPoint");
+      vi.useRealTimers();
+    });
+    /** Every row's drop marks, by its index. */
+    const marks = () =>
+      [...document.querySelectorAll<HTMLElement>("[data-slot=tree-row]")]
+        .map((el) => [
+          Number(el.dataset.index),
+          el
+            .getAttributeNames()
+            .filter((name) => name.startsWith("data-drop-"))
+            .join(" "),
+        ])
+        .filter(([, marked]) => marked);
+    const frame = () => act(() => vi.advanceTimersByTime(16));
+    /** The id of the item `el` draws: `f<f>` leads the fifty rows of its folder. */
+    const idAt = (el: HTMLElement) => {
+      const index = Number(el.dataset.index);
+      const f = Math.floor(index / 50);
+      return index % 50 === 0 ? `f${f}` : `f${f}.${(index % 50) - 1}`;
+    };
+
+    it("marks where a drop would go as each step brings the rows past, and drops there", () => {
+      const onMove = vi.fn();
+      render(big({ onMove }));
+      fireDrag("dragStart", rowItem(3), data);
+      const y = VIEWPORT - 4;
+      fireDrag("dragOver", under(y), data, { clientY: y });
+      const seen = new Set<string>();
+      for (let i = 0; i < 24; i++) {
+        frame();
+        const shown = marks();
+        expect(shown).not.toEqual([]);
+        seen.add(JSON.stringify(shown));
+        // A drag that moved there would say the same.
+        fireDrag("dragOver", under(y), data, { clientY: y });
+        expect(marks()).toEqual(shown);
+      }
+      expect(layout.state.scrollTop).toBeGreaterThan(20 * H);
+      expect(seen.size).toBeGreaterThan(12);
+      fireDrag("drop", under(y), data, { clientY: y });
+      expect(onMove).toHaveBeenCalledOnce();
+      expect(onMove.mock.calls[0]?.[1].over).toBe(idAt(under(y)));
+    });
+
+    // Chromium asks only `dragenter` as a drag comes onto another row, which every step here has
+    // it do, and hands the drop to the row it last asked.
+    it("takes a drag as it comes onto a row, and drops where the pointer is", () => {
+      const onMove = vi.fn();
+      const onDragEnter = vi.fn();
+      render(big({ onMove, onDragEnter }));
+      fireDrag("dragStart", rowItem(3), data);
+      const y = VIEWPORT - 4;
+      const last = under(y);
+      expect(fireDrag("dragEnter", last, data, { clientY: y })).toBe(false);
+      expect(onDragEnter).toHaveBeenCalledOnce();
+      expect(data.dropEffect).toBe("move");
+      for (let i = 0; i < 5; i++) frame();
+      expect(under(y)).not.toBe(last);
+      const shown = marks();
+      const over = idAt(under(y));
+      fireDrag("drop", last, data, { clientY: y });
+      expect(onMove.mock.lastCall?.[1].over).toBe(over);
+      expect(shown).toEqual([[expect.any(Number), expect.any(String)]]);
+    });
+
+    // Firefox asks nothing more once the pointer rests, and goes by the answer it had.
+    it("takes a drag near an edge on its own row too, as other rows come under it", () => {
+      const onMove = vi.fn();
+      render(big({ onMove }));
+      Object.defineProperty(scroller(), "scrollHeight", { value: 1001 * H });
+      const y = VIEWPORT - 4;
+      fireDrag("dragStart", rowItem(9), data);
+      expect(fireDrag("dragOver", row(9), data, { clientY: y })).toBe(false);
+      expect(marks()).toEqual([]);
+      // Let go there, it moves nothing.
+      fireDrag("drop", row(9), data, { clientY: y });
+      expect(onMove).not.toHaveBeenCalled();
+      // Away from the edge its own row takes none, nor where there is no more to scroll.
+      fireDrag("dragEnd", rowItem(9), data);
+      fireDrag("dragStart", rowItem(5), data);
+      expect(fireDrag("dragOver", row(5), data, { clientY: 5 * H + 5 })).toBe(
+        true,
+      );
+      expect(data.dropEffect).toBe("none");
+      fireDrag("dragEnd", rowItem(5), data);
+      fireDrag("dragStart", rowItem(1), data);
+      expect(fireDrag("dragOver", row(1), data, { clientY: H + 5 })).toBe(true);
+    });
+
+    it("draws no row's contents again, whichever rows it marks", () => {
+      const drawn: string[] = [];
+      render(
+        <div data-scroller="" style={{ overflowY: "auto" }}>
+          <Tree
+            aria-label="Files"
+            items={BIG}
+            defaultExpanded={BIG_OPEN}
+            onMove={() => {}}
+          >
+            {(node) => {
+              drawn.push(node.id);
+              return (
+                <TreeItem href={`#${node.id}`}>
+                  <TreeLabel>{node.name}</TreeLabel>
+                </TreeItem>
+              );
+            }}
+          </Tree>
+        </div>,
+      );
+      scrollTo(200 * H);
+      fireDrag("dragStart", rowItem(203), data);
+      drawn.length = 0;
+      for (const y of [52, 58, 64, VIEWPORT - 4])
+        fireDrag("dragOver", under(y), data, { clientY: y });
+      expect(drawn).toEqual([]);
+      const before = new Set(mounted());
+      for (let i = 0; i < 5; i++) frame();
+      expect(marks()).not.toEqual([]);
+      const came = mounted().filter((index) => !before.has(index));
+      expect(came.length).toBeGreaterThan(0);
+      expect(drawn).toHaveLength(came.length);
+    });
+  });
+
   describe("virtualized", () => {
     it("mounts the rows on screen and the overscan, a gap standing for the rest", () => {
       render(big());

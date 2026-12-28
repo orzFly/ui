@@ -4,6 +4,7 @@ import {
   EDGE_SPEED,
   edgeScrollBy,
   roomAcross,
+  roomAlong,
   scrollerEdges,
   scrollerOf,
   tallScrollerOf,
@@ -84,6 +85,21 @@ describe("tallScrollerOf", () => {
     outer.style.overflowY = "visible";
     expect(tallScrollerOf(el)).toBeUndefined();
     outer.remove();
+  });
+});
+
+describe("roomAlong", () => {
+  it("has none past either end, nor for a pointer near neither", () => {
+    const el = document.createElement("div");
+    Object.defineProperty(el, "clientHeight", { value: 300 });
+    Object.defineProperty(el, "scrollHeight", { value: 700 });
+    const room = (at: number) => {
+      el.scrollTop = at;
+      return [-1, 0, 1].map((by) => roomAlong(el, el, by));
+    };
+    expect(room(0)).toEqual([false, false, true]);
+    expect(room(200)).toEqual([true, false, true]);
+    expect(room(400)).toEqual([true, false, false]);
   });
 });
 

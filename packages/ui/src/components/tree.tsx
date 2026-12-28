@@ -6,7 +6,12 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 
 import { useSweepSelect } from "../hooks/use-sweep-select.ts";
-import { edgeScrollBy, scrollerEdges, scrollerOf } from "../lib/edge-scroll.ts";
+import {
+  edgeScrollBy,
+  roomAlong,
+  scrollerEdges,
+  scrollerOf,
+} from "../lib/edge-scroll.ts";
 import { isPlainPress } from "../lib/link.ts";
 import { documentOf, isElement, isNode } from "../lib/other-window.ts";
 import {
@@ -364,6 +369,65 @@ function useTreeViewport(
   return viewport;
 }
 
+/** What a drop where a drag is would do. */
+interface TreeDrop {
+  target: TreeMoveTarget;
+  /** The row whose upper edge takes the line for a drop first into an open branch. */
+  first?: string;
+}
+
+/** The `data-drop-*` marks a drop draws, by row: an item's id, a section's, or `loading:` and its branch's. */
+type DropMarks = ReadonlyMap<string, readonly string[]>;
+const NO_MARKS: DropMarks = new Map();
+
+/**
+ * The drop a drag is over, and the marks it draws. No state of the tree's: each row hears its
+ * own, so a drag, and the scroll near an edge that carries the rows under it, draws again only
+ * the rows whose marks change.
+ */
+function useTreeDrop() {
+  const [drops] = React.useState(() => {
+    let marks = NO_MARKS;
+    const heard = new Set<() => void>();
+    return {
+      drop: undefined as TreeDrop | undefined,
+      draw(next: DropMarks) {
+        if (next === marks) return;
+        marks = next;
+        for (const hear of heard) hear();
+      },
+      // A text, so a row whose marks are the same is left alone.
+      marksOf: (row: string) => marks.get(row)?.join(" ") ?? "",
+      follow(hear: () => void) {
+        heard.add(hear);
+        return () => {
+          heard.delete(hear);
+        };
+      },
+    };
+  });
+  return drops;
+}
+
+/** The marks on `row` as attributes. A pinned copy shows only a drop into its branch. */
+function useDropMarks(
+  drops: ReturnType<typeof useTreeDrop>,
+  row: string,
+  pinned = false,
+) {
+  const marks = React.useSyncExternalStore(
+    drops.follow,
+    () => drops.marksOf(row),
+    () => "",
+  );
+  return Object.fromEntries(
+    marks
+      .split(" ")
+      .filter((mark) => mark !== "" && (!pinned || mark === "target"))
+      .map((mark) => [`data-drop-${mark}`, ""]),
+  );
+}
+
 /** Draws `children` for the place `viewport` is at, again each time it moves. */
 function TreeWindow({
   viewport,
@@ -478,6 +542,7 @@ function Tree<T extends TreeNode<T>>({
   onPointerDownCapture,
   onClickCapture,
   onDragStart,
+  onDragEnter,
   onDragOver,
   onDragLeave,
   onDrop,
@@ -678,17 +743,16 @@ function Tree<T extends TreeNode<T>>({
     /** The row the drag started on. */
     from: string;
     sources: readonly string[];
+    x: number;
     y: number;
+    /** Where the tree stood as the drop was last worked out. */
+    top?: number;
     hover?: { key: string; timer: ReturnType<typeof setTimeout> };
     frame?: number;
     image?: HTMLElement;
   }>(undefined);
   const [dragSource, setDragSource] = React.useState<readonly string[]>();
-  const [drop, setDrop] = React.useState<{
-    target: TreeMoveTarget;
-    /** The row whose upper edge takes the line for a drop first into an open branch. */
-    first?: string;
-  }>();
+  const drops = useTreeDrop();
   const pinsBottom = React.useRef(0);
 
   const visible = (id: string | undefined) =>
@@ -1578,7 +1642,10 @@ function Tree<T extends TreeNode<T>>({
   // Where a drag over `target` would drop: by the pointer's height on a row,
   // and only into the branch a pinned copy stands for, since its real row is
   // under the pins.
-  const dropAt = (target: EventTarget | null, clientY: number): typeof drop => {
+  const dropAt = (
+    target: EventTarget | null,
+    clientY: number,
+  ): TreeDrop | undefined => {
     const session = drag.current;
     const source = itemsOf(session?.sources);
     const el = isElement(target)
@@ -1633,6 +1700,59 @@ function Tree<T extends TreeNode<T>>({
     return { target: found, first };
   };
 
+  // What a drop would do, drawn on the rows: the branch it goes into and
+  // what that branch holds, or the line where it goes between two rows.
+  const marksOf = ({ target, first }: TreeDrop): DropMarks => {
+    const marks = new Map<string, string[]>();
+    const mark = (row: string, as: string) =>
+      marks.set(row, [...(marks.get(row) ?? []), as]);
+    if (target.position === "into" && target.parentId !== undefined) {
+      const into = target.parentId;
+      mark(into, "target");
+      const at = indexOf.get(into) ?? headingAt.get(into);
+      const level = at === undefined ? 0 : (rows[at]?.level ?? 0);
+      for (let i = (at ?? rows.length) + 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || r.level <= level) break;
+        mark(
+          r.kind === "loading" ? `loading:${r.parentId}` : r.item.id,
+          "inside",
+        );
+      }
+    }
+    // A line on the tree's top or bottom edge has no row beyond it.
+    const line = (row: string, as: string, end: number) => {
+      mark(row, as);
+      if (indexOf.get(row) === end) mark(row, "edge");
+    };
+    const before =
+      first ?? (target.position === "before" ? target.over : undefined);
+    if (before !== undefined) line(before, "before", 0);
+    if (target.position === "after")
+      line(target.over, "after", rows.length - 1);
+    return marks;
+  };
+
+  const showDrop = (next: TreeDrop | undefined) => {
+    const now = drops.drop;
+    if (
+      now?.first === next?.first &&
+      now?.target.parentId === next?.target.parentId &&
+      now?.target.index === next?.target.index &&
+      now?.target.over === next?.target.over &&
+      now?.target.position === next?.target.position
+    )
+      return;
+    drops.drop = next;
+    drops.draw(next ? marksOf(next) : NO_MARKS);
+  };
+
+  // The rows a drop marks change with the tree: a branch it rests on opens.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `marksOf` reads the rows of this render
+  React.useLayoutEffect(() => {
+    if (drops.drop) drops.draw(marksOf(drops.drop));
+  }, [drops, rows]);
+
   const stopHover = () => {
     const session = drag.current;
     if (session?.hover) clearTimeout(session.hover.timer);
@@ -1645,21 +1765,72 @@ function Tree<T extends TreeNode<T>>({
     if (session) session.frame = undefined;
   };
 
-  // Scrolls while the pointer rests near the scroller's edge, the top one
-  // below the pins, faster the nearer it is.
-  const edgeScroll = () => {
-    const el = root.current;
+  /** Works out what a drop on `target`, under the pointer, would do, and shows it. */
+  const judge = (target: EventTarget | null) => {
     const session = drag.current;
-    if (!el || !session || session.frame !== undefined) return;
+    if (!session) return undefined;
+    session.top = root.current?.getBoundingClientRect().top;
+    const found = dropAt(target, session.y);
+    showDrop(found);
+    if (!found) {
+      stopHover();
+      return undefined;
+    }
+    // Resting on a closed branch the drop goes into opens it.
+    const parent =
+      found.target.position === "into" && found.target.parentId !== undefined
+        ? rows[indexOf.get(found.target.parentId) ?? -1]
+        : undefined;
+    const opens =
+      !locked &&
+      parent?.kind === "item" &&
+      parent.branch &&
+      !parent.expanded &&
+      found.target.parentId;
+    if (!opens) stopHover();
+    else if (session.hover?.key !== opens) {
+      stopHover();
+      session.hover = {
+        key: opens,
+        timer: setTimeout(
+          () => latest.current.setOpen(opens, true),
+          HOVER_OPEN_MS,
+        ),
+      };
+    }
+    return found;
+  };
+  const judging = React.useRef(judge);
+  judging.current = judge;
+
+  const rowUnder = ({ x, y }: { x: number; y: number }) =>
+    root.current?.ownerDocument.elementFromPoint?.(x, y) ?? null;
+
+  // How far a pointer at `y` scrolls the tree in a frame: near the scroller's
+  // edge, the top one below the pins, faster the nearer it is.
+  const edgeBy = (y: number) => {
+    const el = root.current;
+    if (!el) return 0;
+    const { top, bottom } = scrollerEdges(el, scrollerOf(el));
+    return edgeScrollBy(y, top + pinsBottom.current, bottom);
+  };
+
+  // Scrolls while the pointer rests near an edge.
+  const edgeScroll = () => {
+    const session = drag.current;
+    if (!session || session.frame !== undefined) return;
     const step = () => {
+      const el = root.current;
       const now = drag.current;
-      if (!now) return;
+      if (!el || !now) return;
       now.frame = undefined;
-      const scroller = scrollerOf(el);
-      const { top, bottom } = scrollerEdges(el, scroller);
-      const by = edgeScrollBy(now.y, top + pinsBottom.current, bottom);
+      const by = edgeBy(now.y);
       if (by === 0) return;
-      scrollBy(el, scroller, by);
+      scrollBy(el, scrollerOf(el), by);
+      // The rows have moved under a pointer at rest, which the browser tells of only every few
+      // hundred milliseconds, or not at all. At the scroll's end they stand still, as the drop does.
+      if (el.getBoundingClientRect().top !== now.top)
+        judging.current(rowUnder(now));
       now.frame = requestAnimationFrame(step);
     };
     session.frame = requestAnimationFrame(step);
@@ -1668,7 +1839,7 @@ function Tree<T extends TreeNode<T>>({
   const clearDrop = () => {
     stopHover();
     stopScroll();
-    setDrop(undefined);
+    showDrop(undefined);
   };
 
   const handleDragStart = (event: React.DragEvent<HTMLDivElement>) => {
@@ -1719,12 +1890,18 @@ function Tree<T extends TreeNode<T>>({
       event.clientY - rect.top,
     );
     const sources = group.map((g) => g.id);
-    drag.current = { from: id as string, sources, y: event.clientY, image };
+    drag.current = {
+      from: id as string,
+      sources,
+      x: event.clientX,
+      y: event.clientY,
+      image,
+    };
     setDragSource(sources);
   };
 
-  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
-    onDragOver?.(event);
+  // Says whether a drop here is taken, and shows where it would go.
+  const takeDrag = (event: React.DragEvent<HTMLDivElement>) => {
     const session = drag.current;
     // Another tree's drag, a file from the desktop, text from a page: not
     // this tree's to take.
@@ -1734,50 +1911,29 @@ function Tree<T extends TreeNode<T>>({
       !event.dataTransfer.types.includes(DRAG_TYPE)
     )
       return;
+    session.x = event.clientX;
     session.y = event.clientY;
     edgeScroll();
-    const found = dropAt(event.target, event.clientY);
-    if (!found) {
-      stopHover();
-      setDrop(undefined);
-      event.dataTransfer.dropEffect = "none";
-      return;
-    }
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
-    const { target } = found;
-    setDrop((prev) =>
-      prev &&
-      prev.first === found.first &&
-      prev.target.parentId === target.parentId &&
-      prev.target.index === target.index &&
-      prev.target.over === target.over &&
-      prev.target.position === target.position
-        ? prev
-        : found,
-    );
-    // Resting on a closed branch the drop goes into opens it.
-    const parent =
-      target.position === "into" && target.parentId !== undefined
-        ? rows[indexOf.get(target.parentId) ?? -1]
-        : undefined;
-    const opens =
-      !locked &&
-      parent?.kind === "item" &&
-      parent.branch &&
-      !parent.expanded &&
-      target.parentId;
-    if (!opens) stopHover();
-    else if (session.hover?.key !== opens) {
-      stopHover();
-      session.hover = {
-        key: opens,
-        timer: setTimeout(
-          () => latest.current.setOpen(opens, true),
-          HOVER_OPEN_MS,
-        ),
-      };
-    }
+    // A scroll near an edge carries other rows under a pointer at rest, and the browser goes by
+    // the answer it last had, for as long as the rest lasts in Firefox: so while there is more to
+    // scroll it is taken on any row, and a release where nothing is marked moves nothing.
+    const el = event.currentTarget;
+    const taken =
+      judge(event.target) !== undefined ||
+      roomAlong(el, scrollerOf(el), edgeBy(session.y));
+    if (taken) event.preventDefault();
+    event.dataTransfer.dropEffect = taken ? "move" : "none";
+  };
+
+  // Chromium asks only here as a drag comes onto another row, as each step of the scroll has it do.
+  const handleDragEnter = (event: React.DragEvent<HTMLDivElement>) => {
+    onDragEnter?.(event);
+    takeDrag(event);
+  };
+
+  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    onDragOver?.(event);
+    takeDrag(event);
   };
 
   const handleDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
@@ -1797,7 +1953,11 @@ function Tree<T extends TreeNode<T>>({
     )
       return;
     event.preventDefault();
-    const found = dropAt(event.target, event.clientY);
+    // Chromium hands the drop to the row it last told of the drag, which the scroll may have
+    // carried on since.
+    session.x = event.clientX;
+    session.y = event.clientY;
+    const found = judge(rowUnder(session) ?? event.target);
     const sources = itemsOf(session.sources);
     clearDrop();
     if (found && sources) move(sources, found.target, session.from);
@@ -1812,26 +1972,6 @@ function Tree<T extends TreeNode<T>>({
     setDragSource(undefined);
   };
 
-  // What a drop would do, drawn on the rows: the branch it goes into and
-  // what that branch holds, or the line where it goes between two rows.
-  const dropInto =
-    drop?.target.position === "into" ? drop.target.parentId : undefined;
-  const inside = new Set<string>();
-  if (dropInto !== undefined) {
-    const at = indexOf.get(dropInto) ?? headingAt.get(dropInto);
-    const level = at === undefined ? 0 : (rows[at]?.level ?? 0);
-    for (let i = (at ?? rows.length) + 1; i < rows.length; i++) {
-      const r = rows[i];
-      if (!r || r.level <= level) break;
-      inside.add(r.kind === "loading" ? `loading:${r.parentId}` : r.item.id);
-    }
-  }
-  const lineBefore =
-    drop?.first ??
-    (drop?.target.position === "before" ? drop.target.over : undefined);
-  const lineAfter =
-    drop?.target.position === "after" ? drop.target.over : undefined;
-
   // `pin` is the copy's top within the pins, for a row drawn pinned.
   const renderItem = (row: TreeRow<T>, pin?: number) => {
     const pinned = pin !== undefined;
@@ -1845,6 +1985,7 @@ function Tree<T extends TreeNode<T>>({
       <ItemRow
         key={id}
         row={row}
+        drops={drops}
         index={pinned ? undefined : indexOf.get(id)}
         toggle={() => toggle(row, pin)}
         rowRef={(el) => {
@@ -1858,15 +1999,6 @@ function Tree<T extends TreeNode<T>>({
           "data-icon-hover": id === iconHover,
           "data-cut": !pinned && cut?.includes(id) === true,
           "data-dragging": !pinned && dragSource?.includes(id) === true,
-          "data-drop-target": id === dropInto,
-          "data-drop-inside": !pinned && inside.has(id),
-          "data-drop-before": !pinned && id === lineBefore,
-          "data-drop-after": !pinned && id === lineAfter,
-          // The line on the tree's top or bottom edge, with no row beyond.
-          "data-drop-edge":
-            !pinned &&
-            ((id === lineBefore && indexOf.get(id) === 0) ||
-              (id === lineAfter && indexOf.get(id) === rows.length - 1)),
         }}
         context={{
           row,
@@ -1939,7 +2071,8 @@ function Tree<T extends TreeNode<T>>({
       key={`heading:${row.section}`}
       title={row.item.section ?? ""}
       index={index}
-      dropTarget={row.section === dropInto}
+      section={row.section}
+      drops={drops}
       rowRef={(el) => {
         if (el) rowIds.set(el, row.section);
       }}
@@ -1953,7 +2086,7 @@ function Tree<T extends TreeNode<T>>({
         row={row}
         index={index}
         label={loadingLabel}
-        dropInside={inside.has(`loading:${row.parentId}`)}
+        drops={drops}
       />
     ) : row.kind === "heading" ? (
       renderHeading(row, index)
@@ -2090,6 +2223,7 @@ function Tree<T extends TreeNode<T>>({
       onKeyDown={handleKeyDown}
       onContextMenu={handleContextMenu}
       onDragStart={handleDragStart}
+      onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
@@ -2126,6 +2260,7 @@ type RowMarks = Record<`data-${string}`, boolean>;
 
 function ItemRow({
   row,
+  drops,
   index,
   toggle,
   rowRef,
@@ -2135,6 +2270,7 @@ function ItemRow({
   children,
 }: {
   row: TreeRow<{ id: string; children?: readonly unknown[] }>;
+  drops: ReturnType<typeof useTreeDrop>;
   /** Its place among the visible rows; none for a pinned copy. */
   index: number | undefined;
   toggle: () => void;
@@ -2147,10 +2283,12 @@ function ItemRow({
 }) {
   const kids = row.item.children;
   const opens = row.branch && (kids === undefined || kids.length > 0);
+  const dropMarks = useDropMarks(drops, row.item.id, context.pinned);
   return (
     <div
       ref={rowRef}
       role="none"
+      {...dropMarks}
       {...Object.fromEntries(
         Object.entries(marks).map(([k, on]) => [k, on ? "" : undefined]),
       )}
@@ -2209,13 +2347,14 @@ function LoadingRow({
   row,
   index,
   label,
-  dropInside,
+  drops,
 }: {
   row: TreeLoadingRow;
   index: number;
   label: string;
-  dropInside: boolean;
+  drops: ReturnType<typeof useTreeDrop>;
 }) {
+  const dropMarks = useDropMarks(drops, `loading:${row.parentId}`);
   return (
     <div
       role="none"
@@ -2224,7 +2363,7 @@ function LoadingRow({
       data-loading=""
       data-level={row.level}
       data-last=""
-      data-drop-inside={dropInside ? "" : undefined}
+      {...dropMarks}
       style={{ "--orz-tree-level": row.level } as React.CSSProperties}
       className={partClass("tree-row")}
     >
@@ -2263,15 +2402,18 @@ function LoadingRow({
 function HeadingRow({
   title,
   index,
-  dropTarget,
+  section,
+  drops,
   rowRef,
 }: {
   title: string;
   /** Its place among the visible rows; none for a pinned copy. */
   index: number | undefined;
-  dropTarget: boolean;
+  section: string;
+  drops: ReturnType<typeof useTreeDrop>;
   rowRef: (el: HTMLDivElement | null) => void;
 }) {
+  const dropMarks = useDropMarks(drops, section);
   return (
     <div
       ref={rowRef}
@@ -2279,7 +2421,7 @@ function HeadingRow({
       data-slot={slotOf("tree-heading")}
       data-index={index}
       data-pinned={index === undefined ? "" : undefined}
-      data-drop-target={dropTarget ? "" : undefined}
+      {...dropMarks}
       className={partClass("tree-heading")}
     >
       <span

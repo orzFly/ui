@@ -81,3 +81,15 @@ export function roomAcross(el: HTMLElement, by: number): boolean {
       : el.scrollLeft;
   return by < 0 ? from >= 1 : from < most - 1;
 }
+
+/** Whether `scroller`, the page when there is none, has further to go up for a negative `by`, down for a positive one. */
+export function roomAlong(
+  el: HTMLElement,
+  scroller: HTMLElement | undefined,
+  by: number,
+): boolean {
+  const box = scroller ?? el.ownerDocument.documentElement;
+  return by < 0
+    ? box.scrollTop > 0
+    : by > 0 && box.scrollTop + box.clientHeight < box.scrollHeight - 1;
+}
