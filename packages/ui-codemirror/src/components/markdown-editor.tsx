@@ -36,6 +36,7 @@ import {
 import { STAGED_FILE_TYPE } from "../extensions/staged-tokens.ts";
 import { trimTrailingSpaceOnEnter } from "../extensions/trim-trailing-space.ts";
 import type { StagedFile } from "../hooks/use-staged-files.ts";
+import { lineDirection } from "../lib/line-direction.ts";
 import { partClass } from "../names.ts";
 import {
   CodeEditor,
@@ -300,7 +301,8 @@ export const markdownHighlightStyle = HighlightStyle.define([
  * selected lines; `EditorShortcutsHelp` lists these keys. Two images with an
  * arrow between them, alone in a paragraph, get a green arrow, and a paste or
  * drop that lands one image beside another offers to join them that way
- * (`imagePairs`).
+ * (`imagePairs`). Each line reads by its first word, an Arabic one from the right
+ * among English ones, and a code block from the left.
  *
  * The document is deliberately *not* React state — the EditorView owns it and
  * callers read through the ref at submit time. onChange exists only for
@@ -447,6 +449,7 @@ function CodeMirrorMarkdownEditor({
         onChange?.(value);
       }}
       extensions={[
+        lineDirection,
         pasteAs(),
         imagePairs({ offers: imagePairOffers, isImage }),
         dropCursorExtension,

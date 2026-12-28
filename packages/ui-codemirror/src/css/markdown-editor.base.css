@@ -9,6 +9,8 @@
 
 @layer orz.base {
   .orz-textarea.orz-markdown-editor {
+    /* Each line reads by itself, as the CodeMirror editor's do; empty, the box reads as the page does. */
+    unicode-bidi: plaintext;
     min-height: 0;
     overflow: auto;
   }

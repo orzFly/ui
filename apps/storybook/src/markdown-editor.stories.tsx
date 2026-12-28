@@ -1036,6 +1036,39 @@ const matrixRegistry = createCommandRegistry<DemoCommand>([
 ]);
 const matrixCommands = commandDecoration(() => matrixRegistry, getProviders);
 
+const EITHER_WAY_DOC = `# Release notes
+
+The fetch task now retries once before it gives up.
+مهمة الجلب تعيد المحاولة مرة واحدة قبل أن تتوقف، ثم تكتب السبب في السجل، وهذا السطر طويل يلتف إلى سطر ثان.
+\`fetch-task.ts\` هو الملف الذي تغيّر.
+
+- An item
+- עוד פריט ברשימה.
+> اقتباس.
+
+\`\`\`ts
+const greeting = "مرحبا";
+\`\`\`
+`;
+
+/**
+ * English, Arabic and Hebrew in one document, on a page read from the left and in a part read from the
+ * right, and in the native textarea: each line starts at its own side, code from the left.
+ */
+export const EitherWay: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { initialValue: EITHER_WAY_DOC, className: "min-h-32" },
+  render: (args) => (
+    <div className="grid gap-4">
+      <MarkdownEditor {...args} ariaLabel="From the left" />
+      <div dir="rtl" className="grid gap-4">
+        <MarkdownEditor {...args} ariaLabel="From the right" />
+        <MarkdownEditor {...args} plain ariaLabel="A textarea" />
+      </div>
+    </div>
+  ),
+};
+
 /**
  * Each frame, plain and read-only, as CodeMirror and as a textarea, and each way a command line
  * is marked, for the computed-style probe.
