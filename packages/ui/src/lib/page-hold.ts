@@ -28,9 +28,9 @@ import { isOverlaid, isUnder, openOver } from "./under-overlays.ts";
  */
 const HELD = "data-orz-held";
 /**
- * On the root, once the page has a menu: "" while the cover lets the pointer through, "on", or "aside"
- * for something under it that keeps the pointer. It stands there from then on, as Firefox lays the
- * whole page out afresh when the root gains or loses a `::before`, which came to as much as it saved.
+ * On the root, once the page has a menu: "" while none is open and the cover is out of sight, "on", or
+ * "aside" for something under it that keeps the pointer. It stands there from then on, as Firefox lays
+ * the whole page out afresh when the root gains or loses a `::before`, which came to as much as it saved.
  */
 const COVER = "data-orz-cover";
 const RULES = "--orz-page-hold";

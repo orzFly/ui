@@ -864,6 +864,34 @@ it("a menu's cover stands on the page before the menu ever opens, and after", as
   expect(cover()).toBe("");
 });
 
+// Safari on a phone takes the colour of its status bar from what is fixed at the window's edge, one
+// that takes no pointer among them: a cover left standing there hid the header from it for good, once
+// a menu or a dialog had been open (UI-727).
+it("a menu's cover is out of sight while no menu is open", () => {
+  const drawn = (value: string) => {
+    const root = document.createElement("html");
+    root.setAttribute("data-orz-cover", value);
+    const set: Record<string, string> = {};
+    TAILWIND.walkRules(/data-orz-cover/, (rule) => {
+      const [of, pseudo] = rule.selector.split("::");
+      expect(pseudo).toBe("before");
+      if (root.matches(of.replace(":root", "html")))
+        rule.walkDecls((decl) => {
+          set[decl.prop] = decl.value;
+        });
+    });
+    return set;
+  };
+  // Standing all the same, as Firefox needs it to be.
+  expect(drawn("")).toMatchObject({
+    content: '""',
+    position: "fixed",
+    visibility: "hidden",
+  });
+  for (const value of ["on", "aside"])
+    expect(drawn(value)).not.toHaveProperty("visibility");
+});
+
 it("a press on the cover that is dragged selects the words it crosses, where the browser would not", async () => {
   // Firefox, which begins no selection on the root's `::before`.
   vi.spyOn(CSS, "supports").mockReturnValue(true);

@@ -227,6 +227,12 @@ html[data-header-settling] [data-header-follow] {
   :root[data-orz-cover="on"]::before {
     pointer-events: auto;
   }
+  /* With no menu open it stands there out of sight: Safari on a phone colours its status bar by what is
+     fixed at the window's edge, whether or not it takes the pointer, and would find this and not the
+     header (UI-727). Not `content: none`, which has Firefox lay the page out afresh. */
+  :root[data-orz-cover=""]::before {
+    visibility: hidden;
+  }
 }
 
 /* Reduced motion (SC 2.3.3): what moves across the screen stops, a fade
