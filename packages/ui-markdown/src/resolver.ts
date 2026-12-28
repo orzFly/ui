@@ -1,5 +1,6 @@
 import type { ContentSource } from "@orz/ui-content";
 import type { FileSource } from "@orz/ui-content/attachment";
+import type { ReactNode } from "react";
 
 /**
  * What the app knows of an address `resolve` turned into a source, read during render: the
@@ -22,6 +23,17 @@ export type FileResolver = {
   resolve: (href: string) => ContentSource | null;
   /** What the app knows of it now. Without it, `resolve`'s source is drawn as it is. */
   useSource?: SourceLookup;
+};
+
+/** What the plugins that draw a file as a link to it take besides; one object serves both. */
+export type FileLinkOptions = {
+  /**
+   * What stands at the end of a file's link, such as `AttachmentLinkDownload`. Called while the app
+   * is still looking the file up too, so the words after the link stay where they are once it is
+   * found. Not called for a deleted or missing file, nor for one inside a link of the document's
+   * own, which can hold no control.
+   */
+  action?: (file: FileSource) => ReactNode;
 };
 
 /** The lookup of a plugin given no `useSource`: `resolve`'s source is all there is. No hook. */

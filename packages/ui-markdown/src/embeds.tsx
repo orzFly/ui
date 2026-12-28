@@ -24,7 +24,13 @@ import { isSoftBreak } from "./lib/markdown-processor.ts";
 import { isPairImage } from "./lib/rehype-image-pairs.ts";
 import { partClass } from "./names.ts";
 import type { ElementProps, MarkdownPlugin } from "./plugin.ts";
-import { type FileResolver, looked, lookupOf, markName } from "./resolver.ts";
+import {
+  type FileLinkOptions,
+  type FileResolver,
+  looked,
+  lookupOf,
+  markName,
+} from "./resolver.ts";
 
 type DisplayOf = ReturnType<typeof useContentDisplayOf>;
 
@@ -78,7 +84,7 @@ function soleImage(link: Element): Element | undefined {
     : undefined;
 }
 
-export type MarkdownEmbedsOptions = FileResolver;
+export type MarkdownEmbedsOptions = FileResolver & FileLinkOptions;
 
 type ImageProps = ElementProps<"img">;
 
@@ -90,7 +96,8 @@ type ImageProps = ElementProps<"img">;
  * An image file inside a link stays a plain image of the file, and a click on it is the link's.
  * A source with `dimensions` holds the image's place until it arrives (`ImagePlace`).
  * A file drawn as a block where the markdown holds only text, in emphasis, a heading or a link, is
- * an `AttachmentLink`, and inside a link the same chip with no link of its own.
+ * an `AttachmentLink`, and inside a link the same chip with no link of its own. `action` gives each
+ * `AttachmentLink` its own, as it does those `attachmentLinks` draws.
  *
  * With `useSource`, the file is drawn as the app knows it: marked `pending` for the renderers
  * while the lookup runs, a `MissingAttachmentMark` when there is no such file, a
@@ -102,6 +109,7 @@ type ImageProps = ElementProps<"img">;
 export function markdownEmbeds({
   resolve,
   useSource,
+  action,
 }: MarkdownEmbedsOptions): MarkdownPlugin {
   const useLookup = lookupOf(useSource);
   const sourceOf = (src: unknown): ContentSource | null =>
@@ -172,7 +180,14 @@ export function markdownEmbeds({
       // An <img> of a file that is no image is a broken picture: the file
       // nothing draws is a link to it, as `<Content>` draws one (UI-298).
       if (source.kind === "file" && !isImageFile(source)) {
-        return <FileLink file={source} linked={linked} className={className} />;
+        return (
+          <FileLink
+            file={source}
+            linked={linked}
+            action={action}
+            className={className}
+          />
+        );
       }
       return (
         <ImagePlace
@@ -221,7 +236,14 @@ export function markdownEmbeds({
     // as a link to the file, never as a box inside text.
     if (display === "block" && (!room || !isBlockSource(resolved, displayOf))) {
       if (source.kind !== "file") return <Next node={node} {...props} />;
-      return <FileLink file={source} linked={linked} className={className} />;
+      return (
+        <FileLink
+          file={source}
+          linked={linked}
+          action={action}
+          className={className}
+        />
+      );
     }
     // The <img>'s class survives the swap: a decoration pass marks the
     // element the embed was written as (T-223). Its alt goes along, so the
@@ -322,13 +344,23 @@ export function markdownEmbeds({
 function FileLink({
   file,
   linked,
+  action,
   className,
 }: {
   file: FileSource;
   linked: boolean;
+  action: FileLinkOptions["action"];
   className?: string;
 }) {
-  if (!linked) return <AttachmentLink file={file} className={className} />;
+  if (!linked) {
+    return (
+      <AttachmentLink
+        file={file}
+        action={action?.(file)}
+        className={className}
+      />
+    );
+  }
   return (
     <LinkChip
       asChild

@@ -1,7 +1,11 @@
 import { ContentRenderers, type ContentSource } from "@orz/ui-content";
-import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
+import {
+  AttachmentLinkDownload,
+  AttachmentViewerProvider,
+  type FileSource,
+} from "@orz/ui-content/attachment";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { attachmentLinks, Markdown, markdownContent } from "../src/index.ts";
 
 function resolve(href: string): ContentSource | null {
@@ -69,5 +73,60 @@ describe("attachmentLinks", () => {
     expect(screen.queryByRole("link")).toBeNull();
     const mark = document.querySelector("[data-attachment-deleted]");
     expect(mark?.textContent).toBe("notes.mddeleted");
+  });
+});
+
+describe("attachmentLinks action", () => {
+  const drawAs = (known: "found" | "looking" | "missing" | "deleted") => {
+    const action = vi.fn((of: FileSource) => (
+      <AttachmentLinkDownload file={of} />
+    ));
+    render(
+      <Markdown
+        plugins={[
+          attachmentLinks({
+            resolve,
+            useSource: (_href, source) =>
+              known === "found"
+                ? source
+                : known === "looking"
+                  ? undefined
+                  : known === "missing"
+                    ? null
+                    : { ...(source as FileSource), deleted: true },
+            action,
+          }),
+        ]}
+      >
+        {"See [the notes](files/notes.md) and [elsewhere](/page)."}
+      </Markdown>,
+    );
+    return action;
+  };
+  const download = () =>
+    screen.queryByRole("link", { name: "Download notes.md" });
+
+  it("stands at the end of a file's link, and is handed the file", () => {
+    const action = drawAs("found");
+    expect(download()?.getAttribute("href")).toBe(
+      "https://app.example/files/notes.md",
+    );
+    expect(new Set(action.mock.calls.map(([of]) => of.name))).toEqual(
+      new Set(["notes.md"]),
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(3);
+  });
+
+  it("is there already while the app looks the file up", () => {
+    drawAs("looking");
+    expect(download()).not.toBeNull();
+  });
+
+  it("is not on the mark of a file that is missing or deleted", () => {
+    for (const known of ["missing", "deleted"] as const) {
+      const action = drawAs(known);
+      expect(action).not.toHaveBeenCalled();
+      expect(download()).toBeNull();
+    }
   });
 });

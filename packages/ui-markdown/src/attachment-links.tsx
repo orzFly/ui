@@ -7,12 +7,18 @@ import {
 } from "@orz/ui-content/attachment";
 import type { ComponentType } from "react";
 import type { ElementProps, MarkdownPlugin } from "./plugin.ts";
-import { type FileResolver, looked, lookupOf } from "./resolver.ts";
+import {
+  type FileLinkOptions,
+  type FileResolver,
+  looked,
+  lookupOf,
+} from "./resolver.ts";
 
-export type AttachmentLinksOptions = FileResolver & {
-  /** Draw the chips with a border. Default false: underlined on hover. */
-  boxed?: boolean;
-};
+export type AttachmentLinksOptions = FileResolver &
+  FileLinkOptions & {
+    /** Draw the chips with a border. Default false: links with a ground under the pointer. */
+    boxed?: boolean;
+  };
 
 type AnchorProps = ElementProps<"a">;
 
@@ -32,6 +38,7 @@ export function attachmentLinks({
   resolve,
   useSource,
   boxed,
+  action,
 }: AttachmentLinksOptions): MarkdownPlugin {
   const useLookup = lookupOf(useSource);
 
@@ -67,7 +74,12 @@ export function attachmentLinks({
     const source: ContentSource = look.source;
     if (source.kind !== "file") return <Next node={node} {...props} />;
     return (
-      <AttachmentLink file={source} boxed={boxed} className={className}>
+      <AttachmentLink
+        file={source}
+        boxed={boxed}
+        action={action?.(source)}
+        className={className}
+      >
         {children}
       </AttachmentLink>
     );

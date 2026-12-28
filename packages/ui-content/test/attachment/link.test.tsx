@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { partCascaded } from "../../../ui/test/part-css.ts";
 import {
   AttachmentLink,
+  AttachmentLinkDownload,
   AttachmentViewerProvider,
   type FileSource,
 } from "../../src/attachment/index.ts";
@@ -187,5 +188,53 @@ describe("AttachmentLink", () => {
     expect(
       link.querySelector("svg")?.classList.contains("lucide-file-archive"),
     ).toBe(true);
+  });
+});
+
+describe("AttachmentLinkDownload", () => {
+  const drawn = (target: FileSource) =>
+    render(
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider>
+          <AttachmentLink
+            file={target}
+            action={<AttachmentLinkDownload file={target} />}
+          />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+
+  it("saves the file under its name, and opens nothing", () => {
+    drawn({ ...NOTES, downloadUrl: "https://app.example/save/notes.txt" });
+    const download = screen.getByRole("link", { name: "Download notes.txt" });
+    expect(download.getAttribute("href")).toBe(
+      "https://app.example/save/notes.txt",
+    );
+    expect(download.getAttribute("download")).toBe("notes.txt");
+    fireEvent.click(download);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "notes.txt" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("saves from the file's own address where it has no other", () => {
+    drawn(NOTES);
+    expect(
+      screen
+        .getByRole("link", { name: "Download notes.txt" })
+        .getAttribute("href"),
+    ).toBe("https://app.example/files/notes.txt");
+  });
+
+  it("is not drawn beside a file with nowhere to save it from", () => {
+    const { url: _, ...unaddressed } = NOTES;
+    drawn(unaddressed);
+    expect(screen.getByRole("button", { name: "notes.txt" })).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("is not drawn beside a deleted file", () => {
+    drawn({ ...NOTES, deleted: true });
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });

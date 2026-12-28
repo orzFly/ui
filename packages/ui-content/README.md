@@ -754,13 +754,16 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
 
 ### Links, lists, cards and icons
 
-- **`<AttachmentLink file boxed? className?>`** is an inline link wearing the file's type icon. It is
+- **`<AttachmentLink file boxed? action? className?>`** is an inline link wearing the file's type icon. It is
   a real anchor to `useViewHref(file)`, so copy-link and middle-click work; a plain left click on a
   file `useCanPreview` accepts opens the viewer. With no address, such a file is a button that
   opens the viewer, so the keyboard reaches it. `boxed` draws it as a bordered chip. It is a
   `LinkChip` from `@orz/ui/components/link-chip`, which also exports the chip's classes. A file
   marked `deleted` is a `DeletedAttachmentMark`, named by the file rather than by `children`. A
   `pending` one is the same chip, a link to its `url` that a plain click leaves to the browser.
+  `action` stands at its end, a control apart from the link, as a `LinkChip`'s does:
+  **`<AttachmentLinkDownload file>`** saves the file from its `downloadUrl`, else its `url`, and draws
+  nothing for one with neither.
 - **`<AttachmentList items actions? listActions? selectable? selectionActions? title? id?
   variant? open? defaultOpen? onOpenChange? fold? thumbnails? className?>`** lists files
   (`FileSource` plus a `key` and an optional ISO `createdAt`) with their icon, size, time and a

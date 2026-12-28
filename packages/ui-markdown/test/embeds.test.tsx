@@ -5,6 +5,7 @@ import {
   type ContentSource,
 } from "@orz/ui-content";
 import {
+  AttachmentLinkDownload,
   AttachmentViewerProvider,
   imageContent,
 } from "@orz/ui-content/attachment";
@@ -314,6 +315,33 @@ describe("paragraphs carrying embeds", () => {
     const link = container.querySelector("p > a");
     expect(link?.getAttribute("href")).toBe("/files/outer.md");
     expect(link?.textContent).toBe("outer.md");
+  });
+
+  it("puts `action` at the end of a file's link, and none on one inside a link", () => {
+    const plugins = [
+      markdownEmbeds({
+        resolve,
+        action: (file) => <AttachmentLinkDownload file={file} />,
+      }),
+    ];
+    render(
+      <Markdown plugins={plugins}>
+        {
+          "See ![outer](files/outer.md) and [![inner](files/inner.md)](https://example.com/)"
+        }
+      </Markdown>,
+    );
+    expect(
+      screen
+        .getByRole("link", { name: "Download outer.md" })
+        .getAttribute("href"),
+    ).toBe("/files/outer.md");
+    expect(
+      screen.queryByRole("link", { name: /inner\.md$/ })?.children,
+    ).toHaveLength(1);
+    expect(
+      screen.queryByRole("link", { name: "Download inner.md" }),
+    ).toBeNull();
   });
 
   it("keeps an image nothing registered accepts the markdown's own <img>", () => {

@@ -49,7 +49,11 @@ export {
   type ImagePlaceProps,
   type PlacedImageProps,
 } from "./image-place.tsx";
-export { AttachmentLink, type AttachmentLinkProps } from "./link.tsx";
+export {
+  AttachmentLink,
+  AttachmentLinkDownload,
+  type AttachmentLinkProps,
+} from "./link.tsx";
 export {
   type AttachmentItem,
   AttachmentList,

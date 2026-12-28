@@ -194,7 +194,7 @@ function Doc({ source }: { source: string }) {
 </ContentRenderers>;
 ```
 
-- **`markdownEmbeds({ resolve, useSource? })`.** `resolve(href)` turns an image address into a
+- **`markdownEmbeds({ resolve, useSource?, action? })`.** `resolve(href)` turns an image address into a
   `ContentSource`, or null to leave the `<img>` alone. It must be synchronous and pure. An image
   whose source some registered renderer accepts is drawn by it, keeping the `<img>`'s class. A file
   no renderer accepts is an `AttachmentLink`, or inside a link the same chip with no link of its
@@ -235,7 +235,7 @@ function Doc({ source }: { source: string }) {
   card shows. A document over `MARKDOWN_RENDER_MAX_CHARS` (128K characters) opens as source, with
   "Too large to render automatically.", since rendering it would hold the tab for seconds; with no title bar lent, such a document is framed as a `DocumentCard`
   of its own, which carries Source and Copy.
-- **`attachmentLinks({ resolve, useSource?, boxed? })`** draws a link whose address `resolve` turns
+- **`attachmentLinks({ resolve, useSource?, boxed?, action? })`** draws a link whose address `resolve` turns
   into a file as an `AttachmentLink` chip from `@orz/ui-content/attachment`, which opens the
   nearest `AttachmentViewerProvider`'s viewer on a plain click. Every other link goes on to the
   next plugin. It takes the same resolver as `markdownEmbeds`, so one object serves both:
@@ -243,7 +243,12 @@ function Doc({ source }: { source: string }) {
   `DeletedAttachmentMark` in either plugin, inline in its paragraph, rather than a link to nothing
   or a broken image. While `useSource` is still looking, the link is the chip it will be, but a
   plain click on it is the browser's, to the address `resolve` gave; `null` is a
-  `MissingAttachmentMark`. Using it means installing what `@orz/ui-content/attachment` needs (its
+  `MissingAttachmentMark`. `action(file)` is what stands at the end of a file's link, a control apart
+  from it, such as `@orz/ui-content/attachment`'s download:
+  `action: (file) => <AttachmentLinkDownload file={file} />`. `markdownEmbeds` takes it too, for the
+  files it draws as links, so it goes in the one object both are given; it is asked while a lookup
+  runs as well, and never for a file that is missing, deleted or inside a link of the document's own.
+  Using the plugin means installing what `@orz/ui-content/attachment` needs (its
   README, "Attachments").
 - **`imagePairs({ resolve?, useSource? })`** draws a paragraph, or a list item's opening line, that
   is exactly two images with `→` or `->` between them as one `MediaCompare` from
