@@ -5,21 +5,27 @@ import { act } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { hydrate, prerendered } from "./hydrate.tsx";
 
+/** A page whose title is held under the header, and one that has none. */
 const ROUTE = "/start/";
+const BARE = "/demos/mail/";
 const ROOT_PX = 16;
 let html = "";
+let bare = "";
 beforeAll(async () => {
-  html = (await prerendered([ROUTE])).get(ROUTE)?.html ?? "";
+  const pages = await prerendered([ROUTE, BARE]);
+  html = pages.get(ROUTE)?.html ?? "";
+  bare = pages.get(BARE)?.html ?? "";
 });
 
-/** What `styles.css` gives the root at its top, with no safe area. */
-function stylesheetPadding(): number {
-  const css = readFileSync(
-    join(import.meta.dirname, "../src/styles.css"),
-    "utf8",
-  );
-  const value = /scroll-padding-top: calc\(([^;]+)\);/.exec(css)?.[1];
-  if (value === undefined) throw new Error("no scroll-padding-top");
+const read = (path: string) =>
+  readFileSync(join(import.meta.dirname, path), "utf8");
+
+/** What `styles.css` gives the root at its top, in the order it says so, with no safe area. */
+const [NO_TITLE = 0, HELD = 0, HELD_ON_TOUCH = 0] = [
+  ...read("../src/styles.css").matchAll(
+    /scroll-padding-top: calc\(([^;]+)\);/g,
+  ),
+].map(([, value = ""]) => {
   // A `var()` here would restyle the whole page as the script writes over it.
   expect(value).not.toContain("var(");
   return value
@@ -30,23 +36,34 @@ function stylesheetPadding(): number {
       if (part === null) throw new Error(`cannot read ${value}`);
       return sum + Number(part[1]) * (part[2] === "rem" ? ROOT_PX : 1);
     }, 0);
-}
+});
+
+/** How far the text fades out below the held title. */
+const FADE =
+  /--orz-foot-fade: (\d+px)/.exec(
+    read("../../../packages/ui/src/css/shared/foot-fade.css"),
+  )?.[1] ?? "";
+/** The held title's bar: a 24px key, on touch a 32px one, and 8px over and under it. */
+const BAR = 24 + 2 * 8;
+const BAR_ON_TOUCH = 32 + 2 * 8;
 
 const padding = () => document.documentElement.style.scrollPaddingTop;
 
 // A page opened at a heading is scrolled by the stylesheet's padding, before any script, and a
 // jump made later by what `useScrollInsets` writes over it. The two are one number, or a heading
 // would land elsewhere by where it was opened from.
-describe("the room the site header keeps for a jump (UI-703)", () => {
+describe("the room the site keeps for a jump (UI-703, UI-719)", () => {
+  let bar = BAR;
   beforeEach(() => {
+    bar = BAR;
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
       function (this: Element) {
-        const header = this === document.querySelector("header");
-        // The header at its 3.5rem and a pixel, and any other box by its `h-<n>`.
-        const steps = /(?:^| )h-(\d+)(?: |$)/.exec(
-          this.getAttribute("class") ?? "",
-        )?.[1];
-        const height = header ? 57 : (Number(steps ?? 0) * ROOT_PX) / 4;
+        const height =
+          this === document.querySelector("header")
+            ? 57
+            : this.matches("[data-slot=sticky-title-bar]")
+              ? bar
+              : 0;
         return {
           left: 0,
           top: 0,
@@ -59,23 +76,29 @@ describe("the room the site header keeps for a jump (UI-703)", () => {
     );
   });
 
-  it("is what the stylesheet keeps before the script runs", async () => {
-    expect(await hydrate(ROUTE, html)).toEqual([]);
-    expect(padding()).toBe(`${stylesheetPadding()}px`);
-  });
+  it.each([
+    ["", BAR, HELD],
+    [" on touch", BAR_ON_TOUCH, HELD_ON_TOUCH],
+  ])(
+    "is what the stylesheet keeps before the script runs%s",
+    async (_, tall, room) => {
+      bar = tall;
+      expect(await hydrate(ROUTE, html)).toEqual([]);
+      // No stylesheet is read here: what the look says of its fade is said by hand.
+      document
+        .querySelector<HTMLElement>("[data-slot=sticky-title-bar]")
+        ?.style.setProperty("--orz-foot-fade", FADE);
+      act(() => {
+        window.dispatchEvent(new Event("resize"));
+      });
+      expect(padding()).toBe(`${room}px`);
+    },
+  );
 
-  it("is clear of the held title and of the text fading out below it (UI-706)", () => {
-    const look = readFileSync(
-      join(
-        import.meta.dirname,
-        "../../../packages/ui/src/css/shared/foot-fade.css",
-      ),
-      "utf8",
-    );
-    const fade = Number(/--orz-foot-fade: (\d+)px/.exec(look)?.[1]);
-    // The bar at its tallest, on touch: a 32px key and 8px over and under it.
-    const bar = 32 + 2 * 8;
-    expect(stylesheetPadding()).toBeGreaterThanOrEqual(57 + bar + fade);
+  it("is the header's alone on a page with no held title", async () => {
+    expect(await hydrate(BARE, bare)).toEqual([]);
+    expect(document.querySelector("[data-held-title]")).toBeNull();
+    expect(padding()).toBe(`${NO_TITLE}px`);
   });
 
   it("gives way to a focus on its way into the header, which scrolls nothing", async () => {

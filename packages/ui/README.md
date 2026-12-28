@@ -860,8 +860,8 @@ gone, it slides over to the trigger. The hold is `usePointerHold` from
 
 `useScrollInsets` from `@orz/ui/hooks/scroll-insets` is told which bars are pinned over the page, and
 every `scrollIntoView`, anchor and `revealBlock` then lands clear of them, and of an on-screen
-keyboard. Typing in a bar, or dragging over its words, does not scroll the page. It writes the page's
-`scroll-padding`, and measures the bars itself as they come, go and grow.
+keyboard. Typing in a bar, or selecting text in it or right beside it, does not scroll the page. It
+writes the page's `scroll-padding`, and measures the bars itself as they come, go and grow.
 
 ```tsx
 import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";

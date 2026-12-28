@@ -459,7 +459,38 @@ function install(): () => void {
     const caret = typing ? document.activeElement : null;
     return [heading, pressed, caret].flatMap((node) => holderOf(node) ?? []);
   };
-  const measure = (held: readonly HTMLElement[] = holders()) => {
+  /**
+   * The insets of what the overlays leave in sight now, to their very edges. A title that does not
+   * show yet, a toolbar still on its way up the page, a fade: a landing keeps clear of each, and the
+   * reader reads and selects the text there.
+   */
+  const uncovered = () => {
+    const boxes = (edge: "top" | "bottom") =>
+      [...entries]
+        .flatMap((entry) => entry[edge])
+        .flatMap((overlay) => {
+          const el = elementOf(overlay);
+          const part = el && coveringPart(el);
+          return part === null || part.closest("[inert]") !== null
+            ? []
+            : part.getBoundingClientRect();
+        })
+        .sort((a, b) => a.top - b.top);
+    const edges = visualViewportInsets();
+    let top = edges.top;
+    // Each stands on the one before, or floats a little off it.
+    for (const box of boxes("top"))
+      if (box.top <= top + BREATHING_ROOM)
+        top = Math.max(top, box.top + box.height);
+    let foot = window.innerHeight - edges.bottom;
+    for (const box of boxes("bottom").reverse())
+      if (box.top + box.height >= foot - BREATHING_ROOM)
+        foot = Math.min(foot, box.top);
+    return { top, bottom: window.innerHeight - foot };
+  };
+  /** Writes the padding: all of it `landing`, else as much as what the browser follows allows. */
+  const measure = (landing = false) => {
+    const held = landing ? [] : holders();
     // An overlay two pages both declare, a shared header, covers once.
     const counted = new Set<HTMLElement>();
     const cover = (
@@ -520,6 +551,14 @@ function install(): () => void {
       return Math.max(0, el.getBoundingClientRect().height - below);
     });
     let bottomInset = floor + overFoot.height + overFoot.gap;
+    // A mouse is pressed on the page, and may be selecting. The browser takes a pointer in the
+    // padding for one at the window's edge, and ran the page up from the first lines under a bar
+    // (UI-719). Past the bars themselves it is right to.
+    if (!landing && pressed !== null && held.length === 0) {
+      const seen = uncovered();
+      topInset = Math.min(topInset, seen.top);
+      bottomInset = Math.min(bottomInset, seen.bottom);
+    }
     for (const el of held) {
       const room = roomBeside(el);
       topInset = Math.min(topInset, room.top);
@@ -562,6 +601,8 @@ function install(): () => void {
   // A press that leaves the caret where it is, on a button that keeps the
   // focus from moving or under a finger on iOS, is for what the button does.
   const click = ({ target }: MouseEvent) => {
+    // No press is under way, though nothing may have told of its end: a scroll bar's has none.
+    release();
     const active = document.activeElement;
     jump(
       !holdsCaret(active) ||
@@ -647,7 +688,7 @@ function install(): () => void {
   remeasure = again;
   land = () => {
     const before = last;
-    measure([]);
+    measure(true);
     // The turn is over before the browser goes after the caret of a letter
     // typed in it.
     if (last !== before) queueMicrotask(again);
@@ -755,7 +796,8 @@ function register(entry: InsetEntry): () => void {
  * coming to one scrolls nothing, nor a caret in one, and to one on the page it
  * scrolls clear of them all. The same goes for a control in anything else
  * pinned to the window: a column beside the text covers none of it, and is not
- * to be declared.
+ * to be declared. Text selected with a mouse right beside an overlay scrolls
+ * nothing either, and a drag on past the overlay's edge does.
  *
  * Any number may be mounted at once, each page declaring its own: the padding
  * sums what all of them declare, an element declared twice counted once, and

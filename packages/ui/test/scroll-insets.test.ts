@@ -214,11 +214,12 @@ describe("useScrollInsets (T-299)", () => {
       spy.mock.calls.filter(([type]) => type === "pointerdown").length;
     expect(presses(added) - presses(removed)).toBe(1);
     expect(insets()).toEqual({ top: "105px", bottom: "93px" });
-    // A press on the page outside every overlay leaves them counted.
+    // One press on the page is one press, and let go of.
     const outside = view.getByText("elsewhere");
     fireEvent.pointerDown(outside, { pointerType: "mouse" });
-    expect(insets()).toEqual({ top: "105px", bottom: "93px" });
+    expect(insets()).toEqual({ top: "97px", bottom: "93px" });
     fireEvent.pointerUp(outside, { pointerType: "mouse" });
+    expect(insets()).toEqual({ top: "105px", bottom: "93px" });
 
     view.unmount();
     expect(presses(added) - presses(removed)).toBe(0);
@@ -391,6 +392,106 @@ describe("useScrollInsets (T-299)", () => {
     });
   });
 
+  // The browser takes a pointer pressed in the padding for one at the window's edge, and scrolls.
+  describe("a mouse pressed on the page's own text (UI-719)", () => {
+    const mouse = { pointerType: "mouse" };
+    /** A header, what stands under it, a composer with a gap, and the text. */
+    function Page({ y, title }: { y?: string; title?: boolean }) {
+      const header = useRef<HTMLElement>(null);
+      const bar = useRef<HTMLDivElement>(null);
+      const composer = useRef<HTMLDivElement>(null);
+      const heading = useRef<HTMLHeadingElement>(null);
+      useScrollInsets({
+        top: [header, title ? bar : { ref: bar, gap: 20 }],
+        bottom: [{ ref: composer, gap: 24 }],
+      });
+      return createElement(
+        "div",
+        null,
+        createElement("header", { ref: header, "data-h": "57" }),
+        title
+          ? createElement(
+              StickyTitle,
+              { ref: bar, watch: heading },
+              createElement(StickyTitleText, null, "Navigation"),
+            )
+          : createElement("div", { ref: bar, "data-h": "40", "data-y": y }),
+        createElement("h1", { ref: heading }, "Navigation"),
+        createElement("p", null, "text"),
+        createElement("div", {
+          ref: composer,
+          "data-h": "93",
+          "data-foot": "0",
+        }),
+      );
+    }
+    const text = (view: ReturnType<typeof render>) => view.getByText("text");
+    const AT_REST = { top: "117px", bottom: "117px" };
+
+    beforeEach(stubHeights);
+
+    it("finds the padding at the bars' own edges, and all of it once let go", () => {
+      const view = render(createElement(Page, { y: "57" }));
+      expect(insets()).toEqual(AT_REST);
+      fireEvent.pointerDown(text(view), mouse);
+      expect(insets()).toEqual({ top: "97px", bottom: "93px" });
+      fireEvent.pointerUp(text(view), mouse);
+      expect(insets()).toEqual(AT_REST);
+      // One floating a little off the header covers the page as well.
+      view.unmount();
+      const floating = render(createElement(Page, { y: "65" }));
+      fireEvent.pointerDown(text(floating), mouse);
+      expect(insets().top).toBe("105px");
+    });
+
+    it("finds none over the text beside a bar still on its way up the page", () => {
+      const view = render(createElement(Page, { y: "300" }));
+      expect(insets()).toEqual(AT_REST);
+      fireEvent.pointerDown(text(view), mouse);
+      expect(insets().top).toBe("57px");
+    });
+
+    it("counts a StickyTitle's bar only while it shows", () => {
+      const view = render(createElement(Page, { title: true }));
+      const bar = view.container.querySelector<HTMLElement>(
+        "[data-slot=sticky-title-bar]",
+      );
+      if (bar === null) throw new Error("no bar");
+      Object.assign(bar.dataset, { h: "40", y: "57" });
+      fireEvent(window, new Event("resize"));
+      expect(insets().top).toBe("105px");
+      fireEvent.pointerDown(text(view), mouse);
+      expect(insets().top).toBe("57px");
+      fireEvent.pointerUp(text(view), mouse);
+      bar.inert = false;
+      fireEvent.pointerDown(text(view), mouse);
+      expect(insets().top).toBe("97px");
+    });
+
+    it("leaves a landing made meanwhile all of it", async () => {
+      const view = render(createElement(Page, { y: "57" }));
+      fireEvent.pointerDown(text(view), mouse);
+      expect(usableViewport().top).toBe(117);
+      expect(insets().top).toBe("117px");
+      await Promise.resolve();
+      expect(insets().top).toBe("97px");
+    });
+
+    it("is over by a click, where nothing told of its end, as after a scroll bar's", () => {
+      const view = render(createElement(Page, { y: "57" }));
+      fireEvent.pointerDown(document.documentElement, mouse);
+      expect(insets().top).toBe("97px");
+      fireEvent.click(text(view));
+      expect(insets()).toEqual(AT_REST);
+    });
+
+    it("is left to a finger, whose press may have no end", () => {
+      const view = render(createElement(Page, { y: "57" }));
+      fireEvent.pointerDown(text(view), { pointerType: "touch" });
+      expect(insets()).toEqual(AT_REST);
+    });
+  });
+
   it("counts a ref pointing at nothing as no overlay", () => {
     stubHeights();
     // A read-only view renders no composer at all, and a fallback height would
@@ -428,11 +529,12 @@ describe("useScrollInsets (T-299)", () => {
     fireEvent.pointerUp(quote, { pointerType: "mouse" });
     expect(insets().bottom).toBe("93px");
 
-    // A press outside every overlay leaves them all counted: a drag from the
-    // page down onto the composer is what the inset is there to scroll.
+    // A press outside every overlay leaves them all counted, to their edges: a
+    // drag from the page down onto the composer is what the inset is there to
+    // scroll.
     const outside = view.getByText("elsewhere");
     fireEvent.pointerDown(outside, { pointerType: "mouse" });
-    expect(insets()).toEqual({ top: "105px", bottom: "93px" });
+    expect(insets()).toEqual({ top: "97px", bottom: "93px" });
     fireEvent.pointerUp(outside, { pointerType: "mouse" });
 
     // Dragging a selection starts a drag and drop instead, and Chromium and
@@ -793,13 +895,13 @@ describe("useScrollInsets (T-299)", () => {
       fireEvent.pointerUp(words, mouse);
       expect(insets()).toEqual(ALL);
 
-      // A drag from the page down onto a bar is what the padding is there to scroll.
+      // A drag from the page onto a bar is what the padding is there to scroll, from the bar's edge on.
       into("draft");
       fireEvent.pointerDown(
         document.getElementById("far") as HTMLElement,
         mouse,
       );
-      expect(insets()).toEqual(ALL);
+      expect(insets()).toEqual({ top: "92px", bottom: "78px" });
     });
 
     it("takes a sticky overlay not yet at its edge to be there", () => {

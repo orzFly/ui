@@ -8,6 +8,7 @@ import {
   StickyTitleTop,
 } from "@orz/ui/components/sticky-title";
 import { TextLink } from "@orz/ui/components/text-link";
+import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";
 import { clsx } from "clsx";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { SiteBreadcrumb } from "./crumbs.tsx";
@@ -126,8 +127,12 @@ function PageStickyTitle({
   const entries = usePageToc(toc, route);
   const active = useActiveHeading(entries);
   const section = entries.find((entry) => entry.id === active)?.text;
+  const title = useRef<HTMLDivElement>(null);
+  useScrollInsets({ top: [title] });
   return (
     <StickyTitle
+      ref={title}
+      data-held-title=""
       watch={heading}
       className="top-(--site-header)"
       barClassName={SHEET_INSET}
