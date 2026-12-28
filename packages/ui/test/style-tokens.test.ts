@@ -26,6 +26,25 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "a plain chip's ground past its box, and the halo round it: flat, and thinner than any layer's shadow",
   },
   {
+    file: "ui/src/css/link-chip.css",
+    utility:
+      "box-shadow: 0 0 0 var(--orz-link-chip-reach) var(--orz-color-tone-1)",
+    reason: "the same ground, deeper under an action that is held",
+  },
+  {
+    file: "ui/src/css/link-chip.css",
+    utility:
+      "box-shadow: inset 0 0 0 2em var(--orz-link-chip-fill), inset 0 0 0 2em var(--orz-link-chip-dip)",
+    reason:
+      "a fill, laid as a shadow so it fades: the ground's own tint over an action that hides the chip's words",
+  },
+  {
+    file: "ui/src/css/link-chip.base.css",
+    utility: "width: 24px",
+    reason:
+      "an action in a line of text, whose touch height would lie over the links on the lines round it",
+  },
+  {
     file: "ui/src/css/avatar.base.css",
     utility: "width: 1.5rem",
     reason: "an avatar's sizes are its picture's, not a control's",

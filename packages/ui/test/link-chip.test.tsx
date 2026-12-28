@@ -1,10 +1,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { FileTextIcon } from "lucide-react";
+import { DownloadIcon, FileTextIcon } from "lucide-react";
 import { type ComponentProps, createRef } from "react";
-import { describe, expect, it, vi } from "vitest";
-import { LinkChip } from "../src/components/link-chip.tsx";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+} from "../src/components/dropdown-menu.tsx";
+import { LinkChip, LinkChipAction } from "../src/components/link-chip.tsx";
+import { sel } from "../src/names/index.ts";
 import { drawnIconSize } from "./icon-size.ts";
 import { drawn, partCascaded } from "./part-css.ts";
 
@@ -317,5 +322,313 @@ describe("LinkChip wrap", () => {
       expect(partCascaded(el, "display") ?? "inline").not.toMatch(
         /^(inline-)?(block|flex|grid)$/,
       );
+  });
+});
+
+describe("LinkChip action", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const download = (
+    <LinkChipAction aria-label="Download notes">
+      <DownloadIcon />
+    </LinkChipAction>
+  );
+  const part = (name: Parameters<typeof sel>[0]) => {
+    const found = document.querySelector(sel(name));
+    if (found === null) throw new Error(`no ${name}`);
+    return found;
+  };
+  const group = () => part("orz-link-chip-group");
+  const action = () => part("orz-link-chip-action");
+
+  /** Stands the chip's pieces on lines, as a browser lays them out, with the mark after the last. */
+  function lay(...pieces: [left: number, top: number, width: number][]) {
+    const rects = pieces.map(
+      ([left, top, width]) => new DOMRect(left, top, width, 20),
+    );
+    const last = rects.at(-1) as DOMRect;
+    vi.spyOn(screen.getByRole("link"), "getClientRects").mockReturnValue(
+      rects as never,
+    );
+    vi.spyOn(
+      part("orz-link-chip-end"),
+      "getBoundingClientRect",
+    ).mockReturnValue(new DOMRect(last.right, last.top, 0, 20));
+    vi.spyOn(action() as HTMLElement, "offsetWidth", "get").mockReturnValue(22);
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(
+      400,
+    );
+  }
+  const enter = (init = {}) => fireEvent.pointerEnter(group(), init);
+
+  it("draws one chip and nothing round it without one", () => {
+    const { container, rerender } = render(<LinkChip href="#">a</LinkChip>);
+    const alone = container.innerHTML;
+    for (const none of [undefined, null, false]) {
+      rerender(
+        <LinkChip href="#" action={none}>
+          a
+        </LinkChip>,
+      );
+      expect(container.innerHTML).toBe(alone);
+    }
+    expect(container.firstElementChild).toBe(screen.getByRole("link"));
+  });
+
+  it("is a control of its own: a press on it is none on the link, whose props stay the link's", () => {
+    const onLink = vi.fn((event) => event.preventDefault());
+    const onAction = vi.fn();
+    const ref = createRef<HTMLAnchorElement>();
+    render(
+      <LinkChip
+        href="#"
+        ref={ref}
+        className="font-bold"
+        title="notes.md"
+        onClick={onLink}
+        action={
+          <LinkChipAction aria-label="More" onClick={onAction}>
+            <DownloadIcon />
+          </LinkChipAction>
+        }
+      >
+        notes
+      </LinkChip>,
+    );
+    const link = screen.getByRole("link", { name: "notes" });
+    const button = screen.getByRole("button", { name: "More" });
+    expect(ref.current).toBe(link);
+    expect(link.classList).toContain("font-bold");
+    expect(link.title).toBe("notes.md");
+    expect(button.getAttribute("type")).toBe("button");
+    fireEvent.click(button);
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onLink).not.toHaveBeenCalled();
+    fireEvent.click(link);
+    expect(onLink).toHaveBeenCalledTimes(1);
+  });
+
+  it("with asChild, is the caller's link, drawn with no line of its own", () => {
+    render(
+      <LinkChip
+        href="#"
+        action={
+          <LinkChipAction asChild aria-label="Download notes">
+            <a href="/notes.md" download>
+              <DownloadIcon />
+            </a>
+          </LinkChipAction>
+        }
+      >
+        notes
+      </LinkChip>,
+    );
+    const link = screen.getByRole("link", { name: "Download notes" });
+    expect(link.getAttribute("href")).toBe("/notes.md");
+    expect(link.hasAttribute("type")).toBe(false);
+    expect(partCascaded(link, "text-decoration-line")).toBe("none");
+  });
+
+  // UI-292: what is laid out as a block, or can be selected, comes along with a copied sentence.
+  it("puts nothing in the line that a copy of the sentence takes along", () => {
+    render(
+      <LinkChip href="#" icon={FileTextIcon} action={download}>
+        notes
+      </LinkChip>,
+    );
+    for (const touch of [false, true]) {
+      for (const el of [group(), part("orz-link-chip-end")])
+        expect(partCascaded(el, "display", { touch }) ?? "inline").toBe(
+          "inline",
+        );
+      expect(partCascaded(action(), "display", { touch }) ?? "").not.toMatch(
+        /flex|grid|^block/,
+      );
+      for (const el of [action(), part("orz-link-chip-ground")])
+        expect(partCascaded(el, "user-select", { touch })).toBe("none");
+      expect(
+        partCascaded(action().firstElementChild as Element, "display", {
+          touch,
+        }),
+      ).toBe("inline");
+    }
+  });
+
+  const SHOWN = "--orz-link-chip-shown";
+  const shown = (looks = {}) => partCascaded(group(), SHOWN, looks);
+
+  it("waits for the pointer, then stands at the end of the chip's last line", () => {
+    render(
+      <LinkChip href="#" wrap action={download}>
+        notes
+      </LinkChip>,
+    );
+    lay([200, 0, 100], [10, 22, 60]);
+    // Not placed, it has nowhere to stand, whatever the pointer does.
+    expect(shown({ hover: true })).toBe("0");
+    expect(document.querySelectorAll(sel("orz-link-chip-ground"))).toHaveLength(
+      1,
+    );
+    enter();
+    expect(shown()).toBe("0");
+    expect(shown({ hover: true })).toBe("1");
+    expect(partCascaded(action(), "opacity")).toBe(`var(${SHOWN})`);
+    expect(partCascaded(action(), "position")).toBe("absolute");
+    expect(group().hasAttribute("data-broken")).toBe(true);
+    // One ground to a line, the last one's with the action.
+    const grounds = [...document.querySelectorAll(sel("orz-link-chip-ground"))];
+    expect(grounds.map((el) => el.hasAttribute("data-end"))).toEqual([
+      false,
+      true,
+    ]);
+    const start = (el: Element) =>
+      (el as HTMLElement).style.getPropertyValue("--orz-link-chip-start");
+    expect(start(grounds[0] as Element)).toBe("130px");
+    expect(start(part("orz-link-chip-end"))).toBe("-60px");
+    expect(group().hasAttribute("data-tucked")).toBe(false);
+  });
+
+  it("leaves the ground to the group, which draws the two as one", () => {
+    render(
+      <LinkChip href="#" action={download}>
+        notes
+      </LinkChip>,
+    );
+    lay([10, 0, 60]);
+    const link = screen.getByRole("link");
+    const own = (looks: object) => [
+      partCascaded(link, "background-color", looks),
+      partCascaded(link, "--orz-link-chip-past", looks),
+      partCascaded(link, "--orz-link-chip-halo", looks),
+    ];
+    const held = { hover: true, active: true };
+    expect(own(held)[0]).toBe("var(--orz-color-tone-3)");
+    enter();
+    for (const looks of [{ hover: true }, held])
+      expect(own(looks)).toEqual(["#0000", "transparent", "transparent"]);
+    // On touch the action stands beside the chip, and the chip draws its own.
+    expect(own({ touch: true, active: true })[0]).toBe(
+      "var(--orz-color-tone-3)",
+    );
+  });
+
+  it("is tucked over the chip's own end where the line has no room for it", () => {
+    render(
+      <LinkChip href="#" action={download}>
+        notes
+      </LinkChip>,
+    );
+    lay([300, 0, 90]);
+    enter();
+    expect(group().hasAttribute("data-tucked")).toBe(true);
+    expect(partCascaded(group(), "--orz-link-chip-room")).toBe("0px");
+    expect(partCascaded(action(), "background-color")).toBe(
+      "var(--orz-background)",
+    );
+  });
+
+  it("stays away from a pointer that comes selecting text", () => {
+    render(
+      <LinkChip href="#" action={download}>
+        notes
+      </LinkChip>,
+    );
+    lay([10, 0, 60]);
+    enter({ buttons: 1 });
+    expect(shown({ hover: true })).toBe("0");
+    enter();
+    expect(shown({ hover: true })).toBe("1");
+    enter({ buttons: 1 });
+    expect(shown({ hover: true })).toBe("0");
+  });
+
+  it("shows for the focus on the link or on itself, and while its menu is open", () => {
+    const menu = (open: boolean) => (
+      <DropdownMenu open={open}>
+        <LinkChip
+          href="#"
+          action={
+            <DropdownMenuTrigger asChild>
+              <LinkChipAction aria-label="More">
+                <DownloadIcon />
+              </LinkChipAction>
+            </DropdownMenuTrigger>
+          }
+        >
+          notes
+        </LinkChip>
+      </DropdownMenu>
+    );
+    const { rerender } = render(menu(false));
+    lay([10, 0, 60]);
+    fireEvent.focus(screen.getByRole("link"));
+    expect(group().hasAttribute("data-placed")).toBe(true);
+    expect(shown()).toBe("0");
+    for (const inside of [screen.getByRole("link"), action()]) {
+      // How part-css.ts marks a part focused from the keyboard, on one the part read holds.
+      inside.setAttribute("data-focus-visible", "");
+      expect(shown()).toBe("1");
+      inside.removeAttribute("data-focus-visible");
+    }
+    rerender(menu(true));
+    expect(action().getAttribute("aria-expanded")).toBe("true");
+    expect(shown()).toBe("1");
+    expect(partCascaded(action(), "--orz-link-chip-icon")).toBe("1");
+    // A press on the arrow that goes on into the menu is no selection of text.
+    enter({ buttons: 1 });
+    expect(shown()).toBe("1");
+  });
+
+  it("stands in the line on touch, whole, and as wide as a finger hits there", () => {
+    render(
+      <LinkChip href="#" action={download}>
+        notes
+      </LinkChip>,
+    );
+    lay([10, 0, 60]);
+    enter();
+    const touch = { touch: true, hover: true };
+    expect(shown(touch)).toBe("0");
+    expect(partCascaded(action(), "opacity", touch)).toBeUndefined();
+    expect(partCascaded(action(), "position", touch)).toBeUndefined();
+    expect(partCascaded(action(), "width", touch)).toBe("24px");
+    expect(
+      partCascaded(action(), "--orz-link-chip-icon", touch),
+    ).toBeUndefined();
+    expect(partCascaded(group(), "white-space", touch)).toBe("nowrap");
+    expect(partCascaded(screen.getByRole("link"), "max-width", touch)).toMatch(
+      /100% - 24px/,
+    );
+  });
+
+  it("only fades in where less motion is asked for, and is left off paper", () => {
+    render(
+      <LinkChip href="#" action={download}>
+        notes
+      </LinkChip>,
+    );
+    const out = (looks = {}) =>
+      partCascaded(group(), "--orz-link-chip-out", looks);
+    expect(out()).toBe("0");
+    expect(out({ reduce: true })).toBe("1");
+    expect(shown({ reduce: true })).toBe("0");
+    expect(
+      partCascaded(part("orz-link-chip-end"), "visibility", { print: true }),
+    ).toBe("hidden");
+  });
+
+  it("boxed, is a block of its own beside the chip's", () => {
+    render(
+      <LinkChip href="#" boxed action={download}>
+        notes
+      </LinkChip>,
+    );
+    expect(document.querySelector(sel("orz-link-chip-ground"))).toBeNull();
+    expect(partCascaded(action(), "background-color")).toBe("var(--orz-card)");
+    expect(partCascaded(action(), "--tw-shadow")).toBe(
+      "var(--orz-shadow-raised)",
+    );
   });
 });

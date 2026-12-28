@@ -593,6 +593,40 @@
     margin-inline-end: 0.28em;
     vertical-align: -0.125em;
   }
+  /* What goes with the task, always in the line after it: a mark in the quiet ink, held to the
+     label's last word. The ground the default look draws round the two is no part of this one. */
+  .orz-link-chip-group {
+    white-space: nowrap;
+  }
+  .orz-link-chip-end::before,
+  .orz-link-chip-end::after {
+    content: "\2060";
+  }
+  .orz-link-chip-action {
+    padding: 0;
+    padding-inline: 3px;
+    border: 0;
+    border-radius: min(var(--orz-radius-chip), 4px);
+    background: none;
+    font: inherit;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    color: var(--ds-quiet);
+    user-select: none;
+  }
+  .orz-link-chip-action:is(:hover, [aria-expanded="true"]) {
+    color: var(--ds-ink);
+    background: var(--ds-shade);
+  }
+  .orz-link-chip-action:focus-visible {
+    outline: var(--ds-focus);
+    outline-offset: -1px;
+  }
+  .orz-link-chip-action > svg {
+    display: inline;
+    vertical-align: -0.14em;
+  }
 }
 
 /* The count's figure in the blue of the lines it stands between. The one rule outside the layer

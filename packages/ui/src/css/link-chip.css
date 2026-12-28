@@ -15,6 +15,24 @@
    leave between them, and has no halo, or one line's would lie on the other's. Focused from the
    keyboard it has the ring round the words and no ground past it.
 
+   With an action at its end the two share one ground, drawn by parts of its own
+   (`link-chip-ground`, one for each line the chip is on) and not by the chip: two grounds that meet
+   show a line there, at a scale that puts their edges between pixels. link-chip/group.tsx says where
+   the chip's lines stand (`--orz-link-chip-start` and the rest). The ground lies under the chip's
+   words and over the words after it, which a plain fill in the page's own colour hides from the
+   action (`link-chip-end`'s `::before`); being the page's colour, its own edges are never seen. With
+   no room past the chip (`data-tucked`) the action stands over the end of the chip's own words, on a
+   fill of the same two layers.
+
+   The action waits for the pointer or the focus, and what it draws hangs on two numbers of the
+   group's: `--orz-link-chip-shown`, how far it is faded in, and `--orz-link-chip-out`, how far it has
+   slid out, which a reader who asked for less motion never sees change. At rest it is parked over the
+   chip, where it makes no scroller scroll, but only once it has faded (`--orz-link-chip-park`). A
+   pointer that cannot hover has it in the line instead, held to the chip's last word and to the comma
+   after it.
+
+   Boxed, the action is a small block of its own beside the chip's, a pixel from it.
+
    Cut to one line, it is inline-block, not inline-flex: Chromium copies each flex item as a
    block of its own, so a sentence with a chip in it pasted with a line break before and after
    the label (UI-292). Everything inside is inline, and the chip itself is what truncates.
@@ -69,13 +87,16 @@
     transition: box-shadow var(--orz-duration-state);
     @apply bg-card px-[0.36em] text-foreground no-underline shadow-raised hover:shadow-raised-hover active:bg-raised-held active:shadow-raised-held dark:bg-card-hover dark:active:bg-pressed;
   }
-  .orz-link-chip:not([data-boxed]) {
+  .orz-link-chip:not([data-boxed]),
+  .orz-link-chip-ground {
     --orz-link-chip-reach: 4px;
-    --orz-link-chip-past: transparent;
-    --orz-link-chip-halo: transparent;
     box-shadow:
       0 0 0 var(--orz-link-chip-reach) var(--orz-link-chip-past),
       0 0 0 calc(var(--orz-link-chip-reach) + 4px) var(--orz-link-chip-halo);
+  }
+  .orz-link-chip:not([data-boxed]) {
+    --orz-link-chip-past: transparent;
+    --orz-link-chip-halo: transparent;
     transition:
       background-color 0.25s ease,
       box-shadow 0.25s ease;
@@ -102,14 +123,286 @@
       }
     }
   }
+  .orz-link-chip-group {
+    --orz-link-chip-shown: 0;
+    --orz-link-chip-out: 0;
+    --orz-link-chip-park: 0.25s;
+    --orz-link-chip-takes: none;
+    --orz-link-chip-fill: var(--orz-color-tone-2);
+    --orz-link-chip-past: var(--orz-color-tone-2);
+    --orz-link-chip-halo: transparent;
+    --orz-link-chip-press: 0;
+    /* How far the action goes past the chip: it takes the chip's padding at that end. */
+    --orz-link-chip-room: 1.38em;
+    /* Over what follows it in the line, a part with a place of its own too. */
+    z-index: var(--orz-link-chip-shown);
+    transition: z-index 0s var(--orz-link-chip-park);
+    @apply no-hover:whitespace-nowrap;
+  }
+  .orz-link-chip-group[data-boxed] {
+    --orz-link-chip-room: calc(1.6em + 1px);
+  }
+  .orz-link-chip-group[data-tucked] {
+    --orz-link-chip-room: 0px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .orz-link-chip-group {
+      --orz-link-chip-out: 1;
+    }
+  }
+  .orz-link-chip-group[data-placed]:is(
+    :hover,
+    :has(:focus-visible),
+    :has(.orz-link-chip-action[aria-expanded="true"])
+  ) {
+    @variant can-hover {
+      --orz-link-chip-shown: 1;
+      --orz-link-chip-out: 1;
+      --orz-link-chip-park: 0s;
+      --orz-link-chip-takes: auto;
+    }
+  }
+  .orz-link-chip-group:has(> .orz-link-chip:active) {
+    --orz-link-chip-fill: var(--orz-color-tone-3);
+    --orz-link-chip-past: color-mix(
+      in oklab,
+      var(--orz-foreground) 8.9%,
+      transparent
+    );
+    --orz-link-chip-halo: var(--orz-color-tone-1);
+  }
+  .orz-link-chip-group[data-broken]:has(> .orz-link-chip:active) {
+    --orz-link-chip-past: var(--orz-color-tone-3);
+    --orz-link-chip-halo: transparent;
+  }
+  .orz-link-chip-group:has(.orz-link-chip-action:active) {
+    --orz-link-chip-press: 1;
+  }
+
+  .orz-link-chip-end {
+    /* Where the action starts, past the mark this is. Not shown, it ends there, over the chip. */
+    --orz-link-chip-at: calc(
+      (
+        var(--orz-link-chip-start, 0px) +
+        var(--orz-link-chip-width, 0px) +
+        var(--orz-link-chip-room)
+      ) *
+      var(--orz-link-chip-shown) -
+      1.6em
+    );
+    /* A joiner on either side, which is copied with nothing: the action stays with the chip's last
+       word, and the comma after it with the action. */
+    @variant no-hover {
+      &::before,
+      &::after {
+        content: "\2060";
+      }
+    }
+  }
+
+  .orz-link-chip-ground {
+    position: absolute;
+    z-index: -1;
+    top: var(--orz-link-chip-top, 0);
+    height: var(--orz-link-chip-height, 0);
+    inset-inline-start: calc(
+      var(--orz-link-chip-start, 0px) *
+      var(--orz-link-chip-shown)
+    );
+    width: calc(var(--orz-link-chip-width, 0px) * var(--orz-link-chip-shown));
+    background-color: var(--orz-link-chip-fill);
+    opacity: var(--orz-link-chip-shown);
+    transition:
+      opacity 0.25s ease,
+      clip-path 0.25s ease,
+      background-color 0.25s ease,
+      box-shadow 0.25s ease,
+      inset-inline-start 0s var(--orz-link-chip-park),
+      width 0s var(--orz-link-chip-park);
+    @apply pointer-events-none rounded-[min(var(--orz-radius-chip),6px)] select-none starting:opacity-0;
+  }
+  .orz-link-chip-group[data-broken] .orz-link-chip-ground {
+    --orz-link-chip-reach: 1.5px;
+  }
+  .orz-link-chip-group:has(:focus-visible) .orz-link-chip-ground {
+    --orz-link-chip-past: transparent;
+    --orz-link-chip-halo: transparent;
+  }
+  .orz-link-chip-group:has(> .orz-link-chip:active) .orz-link-chip-ground {
+    transition-duration:
+      0.25s, 0.25s, var(--orz-duration-press), var(--orz-duration-press), 0s, 0s;
+  }
+
+  /* The last line's, as wide as the chip there and the action. It opens from where the chip's own
+     would end, its corners round all the way. */
+  .orz-link-chip-ground[data-end] {
+    --orz-link-chip-shut: calc(
+      (var(--orz-link-chip-room) - var(--orz-link-chip-reach)) *
+      (1 - var(--orz-link-chip-out)) -
+      9px *
+      var(--orz-link-chip-out)
+    );
+    width: calc(
+      (var(--orz-link-chip-width, 0px) + var(--orz-link-chip-room)) *
+      var(--orz-link-chip-shown)
+    );
+    clip-path: inset(-9px var(--orz-link-chip-shut) -9px -9px round 14px);
+    @variant from-right {
+      clip-path: inset(-9px -9px -9px var(--orz-link-chip-shut) round 14px);
+    }
+    /* The action's half of it, which deepens by itself under a press on the action. Its outer edges
+       are the ground's own. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      width: 1.6em;
+      border-start-end-radius: inherit;
+      border-end-end-radius: inherit;
+      background-color: var(--orz-color-tone-1);
+      box-shadow: 0 0 0 var(--orz-link-chip-reach) var(--orz-color-tone-1);
+      clip-path: inset(-9px -9px -9px 0);
+      opacity: var(--orz-link-chip-press);
+      transition: opacity var(--orz-duration-press);
+    }
+    @variant from-right {
+      &::after {
+        clip-path: inset(-9px 0 -9px -9px);
+      }
+    }
+  }
+  .orz-link-chip-group:has(:focus-visible) .orz-link-chip-ground::after {
+    @apply shadow-none;
+  }
+
+  /* The page's colour over the words the action covers, and the 4px past it. */
+  .orz-link-chip-group:not([data-tucked]) .orz-link-chip-end {
+    @variant can-hover {
+      &::before {
+        --orz-link-chip-shut: calc(100% * (1 - var(--orz-link-chip-out)));
+        content: "";
+        position: absolute;
+        z-index: -2;
+        top: var(--orz-link-chip-top, 0);
+        height: var(--orz-link-chip-height, 0);
+        inset-inline-start: calc(var(--orz-link-chip-at) - 1px);
+        width: calc((1.6em + 5px) * var(--orz-link-chip-shown));
+        background-color: var(--orz-background);
+        opacity: var(--orz-link-chip-shown);
+        clip-path: inset(0 var(--orz-link-chip-shut) 0 0);
+        transition:
+          opacity 0.25s ease,
+          clip-path 0.25s ease,
+          inset-inline-start 0s var(--orz-link-chip-park),
+          width 0s var(--orz-link-chip-park);
+        @apply pointer-events-none rounded-e-[min(var(--orz-radius-chip),6px)];
+      }
+      @variant from-right {
+        &::before {
+          clip-path: inset(0 0 0 var(--orz-link-chip-shut));
+        }
+      }
+    }
+  }
+
+  .orz-link-chip-action {
+    @apply appearance-none rounded-[min(var(--orz-radius-chip),6px)] border-0 bg-transparent p-0 text-center [font:inherit] text-primary-ink no-underline outline-none select-none focus-visible:focus-ring-inset;
+    @variant can-hover {
+      --orz-link-chip-icon: 0.5;
+      --orz-link-chip-shut: calc(
+        100% *
+        (1 - var(--orz-link-chip-out)) -
+        9px *
+        var(--orz-link-chip-out)
+      );
+      position: absolute;
+      top: var(--orz-link-chip-top, 0);
+      inset-inline-start: var(--orz-link-chip-at);
+      width: 1.6em;
+      height: var(--orz-link-chip-height, 1.2em);
+      line-height: var(--orz-link-chip-height, 1.2em);
+      opacity: var(--orz-link-chip-shown);
+      clip-path: inset(-9px var(--orz-link-chip-shut) -9px 0);
+      transition:
+        opacity 0.25s ease,
+        clip-path 0.25s ease,
+        box-shadow 0.25s ease,
+        inset-inline-start 0s var(--orz-link-chip-park);
+      pointer-events: var(--orz-link-chip-takes);
+      @variant from-right {
+        clip-path: inset(-9px 0 -9px var(--orz-link-chip-shut));
+      }
+      &:focus-visible {
+        clip-path: none;
+      }
+      &:is(:hover, :focus-visible, [aria-expanded="true"]) {
+        --orz-link-chip-icon: 1;
+      }
+    }
+    /* As tall as a chip, and taking no more of the line than one. */
+    @variant no-hover {
+      line-height: calc(1.2em + 4px);
+      @apply -my-[2px] ms-[0.1em] inline-block h-[calc(1.2em+4px)] text-muted-foreground active:bg-tone-3;
+    }
+  }
+  /* Over the chip's own words: the page's colour, and on it what the ground lays there, or its edges
+     would show. */
+  .orz-link-chip-group[data-tucked]:not([data-boxed]) .orz-link-chip-action {
+    @variant can-hover {
+      --orz-link-chip-dip: transparent;
+      background-color: var(--orz-background);
+      box-shadow:
+        inset 0 0 0 2em var(--orz-link-chip-fill),
+        inset 0 0 0 2em var(--orz-link-chip-dip);
+      &:active {
+        --orz-link-chip-dip: var(--orz-color-tone-1);
+      }
+    }
+  }
+  .orz-link-chip-group[data-boxed] .orz-link-chip-action {
+    @apply bg-card text-foreground shadow-raised hover:shadow-raised-hover active:bg-raised-held active:shadow-raised-held dark:bg-card-hover dark:active:bg-pressed;
+  }
+  /* A broken chip's piece is as tall as its font, which a line of that font's own height is too. */
+  .orz-link-chip[data-wrap] + .orz-link-chip-end .orz-link-chip-action {
+    @variant no-hover {
+      height: auto;
+      line-height: normal;
+    }
+  }
+  /* Under the ring round the chip, which reaches past the pixel between the two. */
+  .orz-link-chip-group[data-boxed]:has(> .orz-link-chip:focus-visible)
+  .orz-link-chip-action {
+    @apply can-hover:-z-1;
+  }
+
+  .orz-link-chip-action > svg {
+    opacity: var(--orz-link-chip-icon, 1);
+    @apply inline align-[-0.14em];
+    @variant can-hover {
+      translate: calc(-0.8em * (1 - var(--orz-link-chip-out)));
+      transition:
+        opacity 0.25s ease,
+        translate 0.25s ease;
+      @variant from-right {
+        translate: calc(0.8em * (1 - var(--orz-link-chip-out)));
+      }
+    }
+  }
+
   /* A contrast theme drops a ground and its shadow. An outline, as an edge would take room on the
      line. */
   @media (forced-colors: active) {
-    .orz-link-chip[data-boxed]:not(:focus-visible) {
+    .orz-link-chip[data-boxed]:not(:focus-visible),
+    .orz-link-chip-group[data-boxed] .orz-link-chip-action:not(:focus-visible) {
       outline: 1px solid;
     }
-    .orz-link-chip:not([data-boxed], :focus-visible):is(:hover, :active) {
+    .orz-link-chip:not([data-boxed], :focus-visible):is(:hover, :active),
+    .orz-link-chip-ground {
       outline: 1px solid;
+    }
+    .orz-link-chip-action > svg {
+      opacity: 1;
     }
   }
 
@@ -128,6 +421,21 @@
 @layer orz.context {
   .orz-link-chip .orz-link-chip-icon {
     @apply size-[1em] opacity-75;
+  }
+  /* The group draws the chip's ground. */
+  .orz-link-chip-group[data-placed] > .orz-link-chip:not([data-boxed]) {
+    @variant can-hover {
+      --orz-link-chip-past: transparent;
+      --orz-link-chip-halo: transparent;
+      background-color: transparent;
+      &:not(:focus-visible) {
+        outline: none;
+      }
+    }
+  }
+  /* Cut to one line, it leaves the action room on that line. */
+  .orz-link-chip-group > .orz-link-chip:not([data-wrap]) {
+    @apply no-hover:max-w-[calc(100%-24px-0.1em)];
   }
   /* The one shape that says a plain chip is a link: at 75% it is under 3:1 in some palettes. */
   .orz-link-chip:not([data-boxed]) .orz-link-chip-icon {

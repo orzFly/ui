@@ -28,6 +28,7 @@ import {
 } from "../src/components/breadcrumb.tsx";
 import { Button } from "../src/components/button.tsx";
 import { FileDrop } from "../src/components/file-drop.tsx";
+import { LinkChip, LinkChipAction } from "../src/components/link-chip.tsx";
 import { QueryBox } from "../src/components/query-box.tsx";
 import { TabNav, TabNavLink } from "../src/components/tab-nav.tsx";
 import { Tabs, TabsList, TabsTrigger } from "../src/components/tabs.tsx";
@@ -402,4 +403,26 @@ it("FileDrop gives a drop on a nested zone to the inner one alone", () => {
   expect(inner).toHaveBeenCalledTimes(1);
   expect(outer).not.toHaveBeenCalled();
   expect(slots()).toBe(0);
+});
+
+describe("LinkChip", () => {
+  it("finds its action, and has it stand at the chip's end", () => {
+    render(
+      <LinkChip
+        href="#a"
+        action={<LinkChipAction aria-label="More">m</LinkChipAction>}
+      >
+        a
+      </LinkChip>,
+    );
+    const link = screen.getByRole("link");
+    vi.spyOn(link, "getClientRects").mockReturnValue([
+      new DOMRect(0, 0, 50, 20),
+    ] as never);
+    const group = link.parentElement as HTMLElement;
+    expect(group.hasAttribute("data-placed")).toBe(false);
+    fireEvent.pointerEnter(group);
+    expect(group.hasAttribute("data-placed")).toBe(true);
+    expect(slots()).toBe(0);
+  });
 });

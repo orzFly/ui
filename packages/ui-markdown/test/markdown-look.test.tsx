@@ -20,7 +20,7 @@ import {
   LinkCardDescription,
   LinkCardTitle,
 } from "@orz/ui/components/link-card";
-import { LinkChip } from "@orz/ui/components/link-chip";
+import { LinkChip, LinkChipAction } from "@orz/ui/components/link-chip";
 import { List, ListItem, ListLabel } from "@orz/ui/components/list";
 import {
   NavList,
@@ -358,7 +358,7 @@ describe("the arrow on an external link", () => {
     expect(arrow(picture as Element)).toBeUndefined();
   });
 
-  it("stays off a Button, a Badge and a table row's link", () => {
+  it("stays off a Button, a Badge, a table row's link and a LinkChip's action", () => {
     const at = drawnIn(
       {
         button: (
@@ -380,10 +380,25 @@ describe("the arrow on an external link", () => {
             d
           </TableRowLink>
         ),
+        chip: (
+          <LinkChip
+            href="/e"
+            action={
+              <LinkChipAction asChild aria-label="Open in a new tab">
+                <a href="/f" target="_blank" rel="noopener">
+                  f
+                </a>
+              </LinkChipAction>
+            }
+          >
+            e
+          </LinkChip>
+        ),
       },
-      "[a](#button) [a](#badge) [a](#row)",
+      "[a](#button) [a](#badge) [a](#row) [a](#chip)",
     );
-    for (const href of ["/b", "/c", "/d"]) {
+    expect(line(at('a[href="/f"]'))).toBe("none");
+    for (const href of ["/b", "/c", "/d", "/f"]) {
       const link = at(`a[href="${href}"]`);
       expect(arrow(link), href).toBeUndefined();
       // On touch a button's and a row link's is their hit area.

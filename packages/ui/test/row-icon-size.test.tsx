@@ -34,7 +34,7 @@ import {
 } from "../src/components/dropdown-menu.tsx";
 import { FilterMenu } from "../src/components/filter-menu.tsx";
 import { LinkCardLabel } from "../src/components/link-card.tsx";
-import { LinkChip } from "../src/components/link-chip.tsx";
+import { LinkChip, LinkChipAction } from "../src/components/link-chip.tsx";
 import {
   NavList,
   NavListItem,
@@ -289,6 +289,18 @@ const PARTS: Record<string, React.ReactElement> = {
   ),
   "a wrapped LinkChip": (
     <LinkChip href="#a" icon={StarIcon} wrap>
+      chip
+    </LinkChip>
+  ),
+  "a LinkChip's action": (
+    <LinkChip
+      href="#a"
+      action={
+        <LinkChipAction aria-label="More">
+          <StarIcon />
+        </LinkChipAction>
+      }
+    >
       chip
     </LinkChip>
   ),

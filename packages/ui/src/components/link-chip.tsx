@@ -8,6 +8,8 @@ import { useClonedEdgeRoom } from "../hooks/use-cloned-edge-room.ts";
 import { isPlainClick } from "../lib/link.ts";
 import { mergeRefs } from "../lib/utils.ts";
 import { partClass, slotOf } from "../names/index.ts";
+import { LinkChipGroup } from "./link-chip/group.tsx";
+import { CommandTooltip } from "./toolbar/command.tsx";
 
 /** @deprecated Use `isPlainClick` from `@orz/ui/lib/link`. */
 export const isPlainLeftClick = isPlainClick;
@@ -33,18 +35,26 @@ export type LinkChipProps = React.ComponentProps<"a"> & {
    * own children become the label.
    */
   asChild?: boolean;
+  /**
+   * A control of its own at the chip's end: a `LinkChipAction`, or a menu whose
+   * trigger is one. A pointer that hovers slides it out of the label's end over
+   * the words after it; on touch it stands in the line. Everything else given
+   * here (`className`, `ref`) stays the link's.
+   */
+  action?: React.ReactNode;
 };
 
 /**
  * An inline link that sits on the line of the text around it, with an
  * optional icon and a label cut to one line, or, with `wrap`, broken across
- * lines with the text around it.
+ * lines with the text around it. `action` puts one control after it.
  */
 export function LinkChip({
   icon: Icon,
   boxed = false,
   wrap = false,
   asChild = false,
+  action,
   className,
   children,
   ref,
@@ -88,11 +98,9 @@ export function LinkChip({
     },
   };
 
-  if (
+  const chip =
     asChild &&
-    React.isValidElement<{ children?: React.ReactNode }>(children)
-  ) {
-    return (
+    React.isValidElement<{ children?: React.ReactNode }>(children) ? (
       <Slot.Root {...chipProps}>
         {React.cloneElement(
           children,
@@ -100,7 +108,49 @@ export function LinkChip({
           content(children.props.children),
         )}
       </Slot.Root>
+    ) : (
+      <a {...chipProps}>{content(children)}</a>
     );
-  }
-  return <a {...chipProps}>{content(children)}</a>;
+  // A boolean too, so a caller may write `action={canDownload && …}`.
+  if (action == null || typeof action === "boolean") return chip;
+  return (
+    <LinkChipGroup boxed={boxed} action={action}>
+      {chip}
+    </LinkChipGroup>
+  );
+}
+
+export type LinkChipActionProps = React.ComponentProps<"button"> & {
+  /** What it does and to what: it is read on its own, after the link. */
+  "aria-label": string;
+  /** Default: the `aria-label`. */
+  tooltip?: React.ReactNode;
+  /**
+   * Render the single child element as the action: an `a[href]`, for one that
+   * goes somewhere or downloads.
+   */
+  asChild?: boolean;
+};
+
+/**
+ * The control at a `LinkChip`'s end, given to it as `action`: one icon. A press
+ * on it is not a press on the link.
+ */
+export function LinkChipAction({
+  tooltip,
+  asChild = false,
+  className,
+  ...props
+}: LinkChipActionProps) {
+  const Comp = asChild ? Slot.Root : "button";
+  return (
+    <CommandTooltip enabled text={tooltip ?? props["aria-label"]}>
+      <Comp
+        {...(asChild ? {} : { type: "button" })}
+        {...props}
+        data-slot={slotOf("link-chip-action")}
+        className={clsx(partClass("link-chip-action"), className)}
+      />
+    </CommandTooltip>
+  );
 }

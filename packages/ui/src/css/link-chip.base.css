@@ -1,6 +1,36 @@
-/* A link chip keeps nothing with its look turned off: whether it is cut to one line or breaks
-   with the words around it, its box and its icon's are how it is drawn on the line, and a skin
-   draws them its own way (`data-wrap`, `data-boxed`). */
+/* What a link chip keeps with its look turned off: the action at its end stays in the line after it, as
+   wide on touch as a finger hits there, its icon at the size of the words, and is left off paper. It
+   takes 24px and no hit area round that, which would lie over the links on the lines above and below.
+   All the rest is how the chip is drawn on the line, and a skin draws it its own way (`data-wrap`,
+   `data-boxed`): whether it is cut to one line or breaks with the words around it, its box and its
+   icon's, and how the action waits for the pointer, its places among them. The marks of the ground the
+   two share (`link-chip-ground`) are empty and take no room. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/put-away.css";
+
+@layer orz.base {
+  .orz-link-chip-group,
+  .orz-link-chip-end {
+    position: relative;
+  }
+  .orz-link-chip-action {
+    @variant no-hover {
+      width: 24px;
+    }
+  }
+  @media print {
+    .orz-link-chip-end {
+      @apply put-away;
+    }
+  }
+}
+
+/* Over the rule of a row or a trigger that sizes any icon in it, which weighs one class. */
+@layer orz.context {
+  .orz-link-chip-action > svg {
+    width: 1em;
+    height: 1em;
+  }
+}
