@@ -21,8 +21,16 @@ import { isPlainClick } from "@orz/ui/lib/link";
 import { EditorShortcutsHelp } from "@orz/ui-codemirror/components/editor-shortcuts-help";
 import { MarkdownEditor } from "@orz/ui-codemirror/components/markdown-editor";
 import { ContentRenderers } from "@orz/ui-content";
-import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
-import { attachmentLinks, Markdown, markdownEmbeds } from "@orz/ui-markdown";
+import {
+  AttachmentLinkDownload,
+  AttachmentViewerProvider,
+} from "@orz/ui-content/attachment";
+import {
+  attachmentLinks,
+  type FileLinkOptions,
+  Markdown,
+  markdownEmbeds,
+} from "@orz/ui-markdown";
 import { mermaidContent } from "@orz/ui-mermaid";
 import { clsx } from "clsx";
 import { ArrowLeftIcon, PlusIcon, Trash2Icon } from "lucide-react";
@@ -47,7 +55,12 @@ import {
 // A mermaid fence is a diagram before it is code; files a note embeds or links go to the rest.
 const RENDERERS = [mermaidContent, ...ATTACHMENT_RENDERERS];
 
-const PLUGINS = [markdownEmbeds(FILE_RESOLVER), attachmentLinks(FILE_RESOLVER)];
+// A click on a file's name opens it here; the icon at its end saves it.
+const FILES = {
+  ...FILE_RESOLVER,
+  action: (file) => <AttachmentLinkDownload file={file} />,
+} satisfies FileLinkOptions & typeof FILE_RESOLVER;
+const PLUGINS = [markdownEmbeds(FILES), attachmentLinks(FILES)];
 
 /** What a wide screen shows of the open note. */
 type Mode = "edit" | "split" | "preview";

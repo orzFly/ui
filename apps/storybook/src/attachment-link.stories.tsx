@@ -2,6 +2,7 @@ import { BROKEN_PICTURE, file, group } from "@orz/fixtures/files.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import {
   AttachmentLink,
+  AttachmentLinkDownload,
   DeletedAttachmentMark as DeletedAttachmentMarkView,
   type FileSource,
   MissingAttachmentMark as MissingAttachmentMarkView,
@@ -48,6 +49,7 @@ const meta = {
   title: "ui-content/AttachmentLink",
   component: AttachmentLink,
   args: { file: file("guide.md"), boxed: false },
+  argTypes: { action: { control: false } },
   decorators: [
     withWidth("max-w-xl text-prose-sm leading-prose-sm"),
     withViewer({ group }),
@@ -66,6 +68,11 @@ export const Boxed: Story = { args: { boxed: true } };
 /** Children replace the file name as the label. */
 export const Children: Story = {
   args: { file: file("gradient.png"), children: "the gradient" },
+};
+
+/** With the file's download at its end: a click on the name opens it, one on the icon saves it. */
+export const Download: Story = {
+  args: { action: <AttachmentLinkDownload file={file("guide.md")} /> },
 };
 
 /**

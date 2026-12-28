@@ -66,6 +66,18 @@ added. A part of the label the reader would not want in a copy, such as the titl
 number, takes `select-none`, the space before it included; a part that must not break, such as
 the number, takes `whitespace-nowrap`.
 
+A `LinkChip` has no line under it, and at rest no ground. Its icon says it is a link to a reader who
+cannot tell its colour from the text's; without one only the colour and a heavier weight do, and in
+most themes the colour stands close to the ink. Where a link has to be seen at a glance, give it its
+icon, or use a `TextLink`, which has a line.
+
+One thing more to do with what a chip points at goes at its end, as its `action`: a
+`LinkChipAction` that downloads the file, or the arrow of a menu. A press on the words still goes to
+the place. The action waits for the pointer or the focus, so what the reader has to find without
+looking for it stands elsewhere: on the page the link goes to, or as a button beside the text. Give
+it the thing's name in its `aria-label`, "Download guide.md", as it is read apart from the link, and
+a short `tooltip`.
+
 `Tabs` switch panels and keep the page's URL; `TabNav` and `NavList` go somewhere, and each place
 is a link to its URL, so a middle click, a modified click and the context menu all work as they
 do on any link ([A place is a link](/guidelines/principles/#a-place-is-a-link)). Pass a router's

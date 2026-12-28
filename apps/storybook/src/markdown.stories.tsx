@@ -27,6 +27,7 @@ import { TextLink } from "@orz/ui/components/text-link";
 import { codeContent, FenceFrame } from "@orz/ui-code";
 import type { ContentRenderer, ContentSource } from "@orz/ui-content";
 import {
+  AttachmentLinkDownload,
   ContentDownload,
   ContentFrame,
   ContentHeader,
@@ -241,7 +242,12 @@ const EMBED_PLUGINS = [
   markdownEmbeds({ resolve }),
   attachmentLinks({ resolve }),
 ];
-const LINK_PLUGINS = [attachmentLinks({ resolve })];
+const LINK_PLUGINS = [
+  attachmentLinks({
+    resolve,
+    action: (file) => <AttachmentLinkDownload file={file} />,
+  }),
+];
 const PAIR_PLUGINS = [
   imagePairs({ resolve }),
   markdownEmbeds({ resolve }),
@@ -940,11 +946,18 @@ const plugins = [imagePairs({ resolve }), markdownEmbeds({ resolve })];
   <Markdown plugins={plugins}>{source}</Markdown>
 </AttachmentViewerProvider>`;
 
-const LINKS_SNIPPET = `import { attachmentLinks, Markdown } from "@orz/ui-markdown";
+const LINKS_SNIPPET = `import { AttachmentLinkDownload } from "@orz/ui-content/attachment";
+import { attachmentLinks, Markdown } from "@orz/ui-markdown";
 
-// A link that resolves to a file becomes an AttachmentLink chip; boxed draws a border.
-// Any other link is left to the plugins after this one.
-const plugins = [attachmentLinks({ resolve, boxed: false })];
+// A link that resolves to a file becomes an AttachmentLink chip; boxed draws a border, and action
+// stands at its end. Any other link is left to the plugins after this one.
+const plugins = [
+  attachmentLinks({
+    resolve,
+    boxed: false,
+    action: (file) => <AttachmentLinkDownload file={file} />,
+  }),
+];
 
 <Markdown plugins={plugins}>{source}</Markdown>`;
 
@@ -1127,7 +1140,10 @@ export const ImagePairs: Story = {
   parameters: code(PAIRS_SNIPPET),
 };
 
-/** Links to files become attachment chips that open the viewer; other links stay links. */
+/**
+ * Links to files become attachment chips that open the viewer, each with its download at the end;
+ * other links stay links.
+ */
 export const AttachmentLinks: Story = {
   args: { children: LINKS_DOC },
   render: (args) => <Markdown {...args} plugins={LINK_PLUGINS} />,

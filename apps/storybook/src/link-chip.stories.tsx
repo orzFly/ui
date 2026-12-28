@@ -1,6 +1,18 @@
-import { LinkChip } from "@orz/ui/components/link-chip";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@orz/ui/components/dropdown-menu";
+import { LinkChip, LinkChipAction } from "@orz/ui/components/link-chip";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { CircleDotIcon, FileTextIcon, GlobeIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  CircleDotIcon,
+  DownloadIcon,
+  FileTextIcon,
+  GlobeIcon,
+} from "lucide-react";
 import { withWidth } from "./decorators.tsx";
 
 const meta = {
@@ -14,7 +26,7 @@ const meta = {
     boxed: false,
     wrap: false,
   },
-  argTypes: { icon: { control: false } },
+  argTypes: { icon: { control: false }, action: { control: false } },
 } satisfies Meta<typeof LinkChip>;
 
 export default meta;
@@ -92,6 +104,51 @@ export const Wrap: Story = {
   decorators: [withSentence, withWidth("max-w-sm")],
 };
 
+/**
+ * A control of its own at the end: a press on the words opens the guide, one on the icon saves it.
+ * It slides out under a pointer or on focus, and stands in the line on touch.
+ */
+export const Action: Story = {
+  args: {
+    action: (
+      <LinkChipAction
+        asChild
+        aria-label="Download Release guide"
+        tooltip="Download"
+      >
+        <a href="#download" download="release.md">
+          <DownloadIcon />
+        </a>
+      </LinkChipAction>
+    ),
+  },
+  decorators: [withSentence, withWidth("max-w-xl")],
+};
+
+/** A menu at the end, whose trigger is the action. It stays out while the menu is open. */
+export const ActionMenu: Story = {
+  args: {
+    wrap: true,
+    icon: CircleDotIcon,
+    href: "#",
+    children: "Make the attachment viewer remember its zoom between files",
+    action: (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <LinkChipAction aria-label="More for this issue">
+            <ChevronDownIcon />
+          </LinkChipAction>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Copy link</DropdownMenuItem>
+          <DropdownMenuItem>Close issue</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ),
+  },
+  decorators: [withSentence, withWidth("max-w-sm")],
+};
+
 /** A router's link as the chip. */
 export const AsChild: Story = {
   render: (args) => (
@@ -101,7 +158,10 @@ export const AsChild: Story = {
   ),
 };
 
-/** Plain and boxed, cut and wrapped, with an icon and without, for the computed-style probe. */
+/**
+ * Plain and boxed, cut and wrapped, with an icon and without, then with an action at the end, for the
+ * computed-style probe.
+ */
 export const Matrix: Story = {
   tags: ["edge", "!autodocs"],
   decorators: [withWidth("max-w-xl")],
@@ -125,6 +185,27 @@ export const Matrix: Story = {
             </p>
           )),
         ),
+      )}
+      {[false, true].flatMap((boxed) =>
+        [false, true].map((wrap) => (
+          <p key={`${boxed}-${wrap}`}>
+            Read{" "}
+            <LinkChip
+              {...args}
+              boxed={boxed}
+              wrap={wrap}
+              href="#chip"
+              action={
+                <LinkChipAction aria-label="Download">
+                  <DownloadIcon />
+                </LinkChipAction>
+              }
+            >
+              {`${boxed ? "boxed" : "plain"} ${wrap ? "wrapped" : "cut"} action`}
+            </LinkChip>{" "}
+            first.
+          </p>
+        )),
       )}
     </div>
   ),

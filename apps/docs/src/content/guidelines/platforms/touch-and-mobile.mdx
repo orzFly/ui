@@ -207,7 +207,9 @@ Four cases may stand closer:
 - **Links in running text.** A link inside a sentence stands where the words put it, and the line
   height of the text decides how far it is from a link on the next line, as WCAG's inline exception
   allows ([2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)). A list
-  of links on their own lines is not running text: its rows take `touch:min-h-touch`.
+  of links on their own lines is not running text: its rows take `touch:min-h-touch`. The action at
+  a `LinkChip`'s end, which waits for the pointer on a desktop, stands in the line on touch, 24px
+  wide and with no hit area round it, so it takes no tap from the lines above and below.
 
 Inside a box that clips or scrolls (`overflow-hidden`, `overflow-auto`), a hit area that crosses the
 box's edge is cut off there; it never makes the box scroll. An icon button's own room already keeps

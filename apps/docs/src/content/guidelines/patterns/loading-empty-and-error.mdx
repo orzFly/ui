@@ -169,7 +169,9 @@ reads like a picture or a text file, is an `AttachmentLink` wherever it was embe
 broken picture.
 
 A link is the same chip whether the lookup has answered or not; only what a click does changes,
-so nothing on the line moves when the answer comes. A picture and a card's body wait as
+so nothing on the line moves when the answer comes. A download at a link's end
+(`action: (file) => <AttachmentLinkDownload file={file} />` in the plugins' options) is there from
+the start for the same reason, and a file that is not found or was deleted has none. A picture and a card's body wait as
 **Loading, short** says above: a lookup that answers quickly never shows a placeholder.
 Looking a file up, fetching the renderer that draws it and reading its text are one wait to the
 reader, so a card draws the same lines for all three, and they fade in once, however the wait

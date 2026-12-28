@@ -912,6 +912,40 @@ component, `pictureUrl(file)` from `@orz/ui/lib/picture` returns the `url`, a pr
 a `revoke`; `svgPicture(bytes)` is the address of an SVG already read. An app with a content policy
 allows `blob:` and `data:` in `img-src`.
 
+## A control at a link's end
+
+`LinkChip`, from `@orz/ui/components/link-chip`, takes an `action`: one control of its own at the
+chip's end, a `LinkChipAction` or a menu whose trigger is one. A press on the words goes to the place,
+a press on the icon does the other thing.
+
+```tsx
+import { LinkChip, LinkChipAction } from "@orz/ui/components/link-chip";
+
+<LinkChip
+  href="/files/guide.md"
+  icon={FileTextIcon}
+  action={
+    <LinkChipAction asChild aria-label="Download guide.md" tooltip="Download">
+      <a href="/files/guide.md?raw" download>
+        <DownloadIcon />
+      </a>
+    </LinkChipAction>
+  }
+>
+  guide.md
+</LinkChip>;
+```
+
+- With a pointer that hovers, the action slides out over the words after the link while the pointer or
+  the focus is on either, and while a menu it opens is open. At the end of a line with no room for it,
+  it stands over the end of the link's own words. It moves nothing, and scrolls nothing.
+- It covers those words with `--orz-background`, so a surface of the app's own that fills itself hands
+  its colour down in that variable, as the library's do.
+- On touch it stands in the line after the link, always there, and goes to the next line with the
+  link's last word.
+- `className`, `ref` and every other prop stay the link's. With no `action`, or `null`, the chip is the
+  link alone.
+
 ## Colour picker
 
 `ColorPicker` is the panel, rendered inline; `ColorPickerPopover` puts it behind a trigger that
