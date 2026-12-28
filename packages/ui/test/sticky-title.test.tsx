@@ -9,7 +9,13 @@ import {
   StickyTitleText,
   StickyTitleTop,
 } from "../src/components/sticky-title.tsx";
-import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
+import {
+  drawn,
+  partCascaded,
+  partDeclaration,
+  partDeclarations,
+  putAway,
+} from "./part-css.ts";
 
 /** happy-dom's observer never calls back: this one is fired by hand. */
 class FakeIntersectionObserver {
@@ -175,6 +181,47 @@ describe("StickyTitle", () => {
     expect(partCascaded(shown, "visibility")).toBeUndefined();
     expect(partCascaded(shown, "opacity")).toBeUndefined();
     expect(partCascaded(shown, "--tw-translate-y")).toBeUndefined();
+  });
+
+  it("has the text go out into its own ground below its foot, and takes no press there (UI-706)", () => {
+    renderStuck();
+    act(() => last()?.fire({ bottom: 20 }));
+    const shown = part("sticky-title-bar");
+    const fade = Object.fromEntries(
+      [
+        ...partDeclarations(
+          shown,
+          ["content", "position", "top", "height", "pointer-events"],
+          { pseudo: "::after" },
+        ),
+      ].map(([name, { value }]) => [name, value]),
+    );
+    // Below the bar's box: what the pointer meets there is the text.
+    expect(fade).toEqual({
+      content: '""',
+      position: "absolute",
+      top: "100%",
+      height: "var(--orz-foot-fade)",
+      "pointer-events": "none",
+    });
+    expect(partCascaded(shown, "--orz-foot-fade")).toBe("20px");
+    // From the colour the bar itself is filled with to none of it, so over blank page it is nothing.
+    expect(partCascaded(shown, "background-color")).toBe(
+      "var(--orz-background)",
+    );
+    expect(
+      partCascaded(shown, "background-image", { pseudo: "::after" }),
+    ).toMatch(
+      /^linear-gradient\(\s*var\(--orz-background\),.*7px, transparent\s*\)$/,
+    );
+    expect(partCascaded(shown, "box-shadow")).toBeUndefined();
+  });
+
+  it("is put away on paper, where it would lie over the page's own title", () => {
+    renderStuck();
+    act(() => last()?.fire({ bottom: 20 }));
+    expect(putAway(part("sticky-title-bar"))).toBe(false);
+    expect(putAway(part("sticky-title-bar"), { print: true })).toBe(true);
   });
 
   it("gives room from the section first and never from the commands", () => {

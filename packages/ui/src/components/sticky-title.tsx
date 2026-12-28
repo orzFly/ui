@@ -77,6 +77,10 @@ function useScrolledPast(
  * nor its going moves the page; `className` gives the box its `top`, below
  * anything stuck above it, and `barClassName` the bar's inline padding, to
  * stand its words over the column's.
+ *
+ * The text that runs under the bar fades out in a short stretch below it. In
+ * the window's own scroll, hand `ref` to `useScrollInsets` after the header's,
+ * and a jump lands clear of both.
  */
 function StickyTitle({
   watch,

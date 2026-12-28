@@ -64,6 +64,20 @@ describe("the room the site header keeps for a jump (UI-703)", () => {
     expect(padding()).toBe(`${stylesheetPadding()}px`);
   });
 
+  it("is clear of the held title and of the text fading out below it (UI-706)", () => {
+    const look = readFileSync(
+      join(
+        import.meta.dirname,
+        "../../../packages/ui/src/css/shared/foot-fade.css",
+      ),
+      "utf8",
+    );
+    const fade = Number(/--orz-foot-fade: (\d+)px/.exec(look)?.[1]);
+    // The bar at its tallest, on touch: a 32px key and 8px over and under it.
+    const bar = 32 + 2 * 8;
+    expect(stylesheetPadding()).toBeGreaterThanOrEqual(57 + bar + fade);
+  });
+
   it("gives way to a focus on its way into the header, which scrolls nothing", async () => {
     await hydrate(ROUTE, html);
     const link = document.querySelector<HTMLElement>("header a[href]");

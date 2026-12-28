@@ -1,10 +1,10 @@
 /* StickyTitle's default look: a band of the ground of the surface it is placed on, which a document hands
-   down (`--orz-background`), folded over the words that run under it, a shade at its foot keeping the
-   two lines of type apart. It holds the
-   page's title, semibold and cut short to one line, then the section being read after a ›, in
-   quiet words, then the commands at its end. As the page's heading scrolls past, the bar fades
-   in and slides down a step into place; as the heading comes back, it slides back up and fades
-   out. With reduced motion it comes and goes at once.
+   down (`--orz-background`), the words that run under it going out into that ground below its foot
+   (shared/foot-fade.css). It holds the page's title, semibold and cut short to one line, then the
+   section being read after a ›, in quiet words, then the commands at its end. As the page's heading
+   scrolls past, the bar fades in and slides down a step into place, and the text's fade with it; as
+   the heading comes back, it slides back up and fades out. With reduced motion it comes and goes at
+   once.
 
    The hidden bar reads the state by the title's class, as a child of it, never through
    `group-…/sticky-title:`, whose `.part:is(… *)` restyled everything under any element whose
@@ -12,16 +12,11 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/foot-fade.css";
 
 @layer orz.default {
   .orz-sticky-title-bar {
-    box-shadow: 0 5px 6px -5px
-      color-mix(in oklab, var(--orz-shadow-tint) 24%, transparent);
-    @variant dark {
-      box-shadow: 0 5px 6px -5px
-        color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent);
-    }
-    @apply flex items-center gap-1.5 bg-background py-2 text-ui forced-colors:border-b transition-[opacity,translate,visibility] duration-150 ease-out motion-reduce:transition-none;
+    @apply foot-fade flex items-center gap-1.5 bg-background py-2 text-ui forced-colors:border-b transition-[opacity,translate,visibility] duration-150 ease-out motion-reduce:transition-none;
   }
   :where(.orz-sticky-title)[data-state="hidden"] > .orz-sticky-title-bar {
     @apply -translate-y-1 opacity-0;

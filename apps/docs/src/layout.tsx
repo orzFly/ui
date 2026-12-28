@@ -142,10 +142,10 @@ export function SiteHeader({ section }: { section: NavNode | undefined }) {
       className="sticky top-0 z-40 h-(--site-header) pt-[env(safe-area-inset-top)]"
     >
       <header ref={header}>
-        {/* The room of the page's title held under the header, on every page as in styles.css:
-            the held bar itself counts for nothing until it shows, and a jump is what shows it. With
-            the 8px the hook adds, it makes the 3.5rem there. */}
-        <div ref={held} aria-hidden className="absolute h-12" />
+        {/* The room of the page's title held under the header and of the text fading out below it,
+            on every page as in styles.css, where a page with no held title keeps it too. With the 8px
+            the hook adds, it makes the 4.25rem there. */}
+        <div ref={held} aria-hidden className="absolute h-15" />
         <div className="flex h-full items-center gap-2 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] md:gap-6 md:pr-[max(1.25rem,env(safe-area-inset-right))] md:pl-[max(1.25rem,env(safe-area-inset-left))]">
           <MobileNav
             section={section}

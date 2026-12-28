@@ -4,7 +4,8 @@
    the line it sticks at, below anything stuck above it. Hidden (`data-state="hidden"`, until the
    page's own heading has scrolled past), the bar is out of sight: with the look off it would
    otherwise stand over the top of the page with no ground, its words over the page's own title.
-   The look's fade and slide ease it in and out.
+   The look's fade and slide ease it in and out. On paper it is put away: a page printed from
+   halfway down has the bar at the top of its first sheet, over the page's own title.
 
    Which part gives room first is here too, so an app's own skin of the bar as a row cuts it short
    as this one does: the title may shrink below its words' width, the section gives room before
@@ -13,6 +14,7 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/put-away.css";
 
 @layer orz.base {
   .orz-sticky-title {
@@ -31,6 +33,12 @@
      did, and the look's offset and fade beside it. */
   :where(.orz-sticky-title)[data-state="hidden"] > .orz-sticky-title-bar {
     visibility: hidden;
+  }
+
+  .orz-sticky-title-bar {
+    @media print {
+      @apply put-away;
+    }
   }
 
   .orz-sticky-title-text {

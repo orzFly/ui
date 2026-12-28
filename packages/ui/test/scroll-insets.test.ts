@@ -8,6 +8,10 @@ import {
 } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  StickyTitle,
+  StickyTitleText,
+} from "../src/components/sticky-title.tsx";
+import {
   blockFor,
   holdRevealed,
   isHoldingTarget,
@@ -219,6 +223,86 @@ describe("useScrollInsets (T-299)", () => {
     view.unmount();
     expect(presses(added) - presses(removed)).toBe(0);
     expect(insets()).toEqual({ top: "", bottom: "" });
+  });
+
+  describe("a bar the text fades out below (UI-706)", () => {
+    /** A header, and under it a bar with `fade` pixels of it, by the property foot-fade.css writes. */
+    function Fading({ fade }: { fade: string }) {
+      const header = useRef<HTMLElement>(null);
+      const bar = useRef<HTMLDivElement>(null);
+      useScrollInsets({ top: [header, bar] });
+      return createElement(
+        "div",
+        null,
+        createElement("header", { ref: header, "data-h": "57" }),
+        createElement("div", {
+          ref: bar,
+          "data-h": "40",
+          "data-y": "57",
+          style: { "--orz-foot-fade": fade } as CSSProperties,
+        }),
+      );
+    }
+
+    it("lands a target where the fade has ended", () => {
+      stubHeights();
+      render(createElement(Fading, { fade: "20px" }));
+      expect(insets().top).toBe("117px");
+    });
+
+    it("keeps the breathing gap where the fade is shorter, or there is none", () => {
+      stubHeights();
+      const view = render(createElement(Fading, { fade: "4px" }));
+      expect(insets().top).toBe("105px");
+      view.unmount();
+      render(createElement(Fading, { fade: "0px" }));
+      expect(insets().top).toBe("105px");
+    });
+
+    /** A header, and a StickyTitle under it, whose own box is of no height. */
+    function Titled() {
+      const header = useRef<HTMLElement>(null);
+      const title = useRef<HTMLDivElement>(null);
+      const heading = useRef<HTMLHeadingElement>(null);
+      useScrollInsets({ top: [header, title] });
+      return createElement(
+        "div",
+        null,
+        createElement("header", { ref: header, "data-h": "57" }),
+        createElement(
+          StickyTitle,
+          { ref: title, watch: heading },
+          createElement(StickyTitleText, null, "Navigation"),
+        ),
+        createElement("h1", { ref: heading }, "Navigation"),
+      );
+    }
+
+    it("counts a StickyTitle's bar, though it does not show before the jump", () => {
+      stubHeights();
+      const view = render(createElement(Titled));
+      const bar = view.container.querySelector<HTMLElement>(
+        "[data-slot=sticky-title-bar]",
+      );
+      if (bar === null) throw new Error("no bar");
+      // Hidden, it is out of reach, and its box is laid out all the same.
+      expect(bar.inert).toBe(true);
+      bar.dataset.h = "40";
+      bar.style.setProperty("--orz-foot-fade", "20px");
+      fireEvent(window, new Event("resize"));
+      expect(insets().top).toBe("117px");
+      expect(usableViewport().top).toBe(117);
+
+      // A drag begun on its words has the browser scroll by the padding: the fade is no more over
+      // them than the bar is.
+      const box = bar.parentElement as HTMLElement;
+      box.dataset.y = "57";
+      const words = bar.querySelector("[data-slot=sticky-title-text]");
+      fireEvent.pointerDown(words as Element, { pointerType: "mouse" });
+      expect(insets().top).toBe("49px");
+      fireEvent.pointerUp(words as Element, { pointerType: "mouse" });
+      expect(insets().top).toBe("117px");
+    });
   });
 
   it("counts a ref pointing at nothing as no overlay", () => {

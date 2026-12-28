@@ -1,4 +1,5 @@
 import { INBOX_PEOPLE, INBOX_THREADS } from "@orz/fixtures/inbox.ts";
+import { Banner } from "@orz/ui/components/banner";
 import { Button } from "@orz/ui/components/button";
 import { Pane } from "@orz/ui/components/pane";
 import {
@@ -8,6 +9,7 @@ import {
   StickyTitleText,
   StickyTitleTop,
 } from "@orz/ui/components/sticky-title";
+import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";
 import { Markdown } from "@orz/ui-markdown";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ArrowLeftIcon, ReplyIcon } from "lucide-react";
@@ -47,6 +49,25 @@ const WITH_ACTIONS = `<StickyTitle watch={heading} className="top-0" barClassNam
     <StickyTitleTop />
   </StickyTitleActions>
 </StickyTitle>`;
+
+const BELOW_A_HEADER = `const header = useRef<HTMLElement>(null);
+const title = useRef<HTMLDivElement>(null);
+const heading = useRef<HTMLHeadingElement>(null);
+useScrollInsets({ top: [header, title] });
+
+<Banner asChild className="sticky top-0 z-40 h-14">
+  <header ref={header}>…</header>
+</Banner>
+<article>
+  <StickyTitle ref={title} watch={heading} className="top-14" barClassName="px-6">
+    <StickyTitleText>Inbox</StickyTitleText>
+    <StickyTitleActions>
+      <StickyTitleTop />
+    </StickyTitleActions>
+  </StickyTitle>
+  <h1 ref={heading}>Inbox</h1>
+  …
+</article>`;
 
 /** The subject of the last thread scrolled up under the bar, as an app's contents would mark it. */
 function useReading(page: RefObject<HTMLElement | null>) {
@@ -200,6 +221,69 @@ export const WithActions: Story = {
           </div>
         </article>
       </Pane>
+    );
+  },
+};
+
+/**
+ * Under a header that is pinned too, both handed to `useScrollInsets`: a link in the header goes to
+ * its thread, and the thread's subject lands below the bar and the stretch where the text fades
+ * out, also from the top of the page, where the bar does not show before the jump.
+ */
+export const BelowAHeader: Story = {
+  args: { className: "top-14" },
+  parameters: { docs: { source: { code: BELOW_A_HEADER, language: "tsx" } } },
+  render: function Render(args) {
+    const header = useRef<HTMLElement>(null);
+    const title = useRef<HTMLDivElement>(null);
+    const heading = useRef<HTMLHeadingElement>(null);
+    useScrollInsets({ top: [header, title] });
+    return (
+      <>
+        <Banner
+          asChild
+          className="sticky top-0 z-40 flex h-14 items-center gap-2 px-6"
+        >
+          <header ref={header}>
+            {[1, 4, 7].map((n) => (
+              <Button key={n} variant="outline" size="sm" asChild>
+                <a href={`#thread-${n}`}>Thread {n}</a>
+              </Button>
+            ))}
+          </header>
+        </Banner>
+        <article className="bg-background">
+          <StickyTitle {...args} ref={title} watch={heading}>
+            <StickyTitleText>Inbox</StickyTitleText>
+            <StickyTitleActions>
+              <StickyTitleTop />
+            </StickyTitleActions>
+          </StickyTitle>
+          <div className="px-6 pt-8 pb-[100vh]">
+            <h1
+              ref={heading}
+              className="font-semibold text-heading-1 tracking-tight"
+            >
+              Inbox
+            </h1>
+            {THREADS.map((thread, i) => (
+              <section key={thread.id} className="mt-8">
+                <h2
+                  id={`thread-${i + 1}`}
+                  className="font-semibold text-heading-3"
+                >
+                  {thread.subject}
+                </h2>
+                {thread.messages.map((message) => (
+                  <Markdown key={message.at} className="mt-3">
+                    {message.body}
+                  </Markdown>
+                ))}
+              </section>
+            ))}
+          </div>
+        </article>
+      </>
     );
   },
 };

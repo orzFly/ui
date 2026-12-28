@@ -7,6 +7,7 @@ import {
 } from "react";
 import { isElement } from "../lib/other-window.ts";
 import { keepClear } from "../lib/toast-clearance.ts";
+import { sel } from "../names/index.ts";
 import {
   headerHidden,
   VIEWPORT_CHROME_EVENT,
@@ -76,6 +77,22 @@ function pinnedBottom(el: HTMLElement): number | null {
   if (style.position !== "fixed" && style.position !== "sticky") return null;
   const bottom = Number.parseFloat(style.bottom);
   return Number.isFinite(bottom) ? bottom : null;
+}
+
+/**
+ * What of `overlay` covers the page: itself, or, of a `StickyTitle`, whose box is of no height, the
+ * bar that hangs below it. It is as tall while it does not show yet, and a jump is what shows it.
+ */
+function coveringPart(overlay: HTMLElement): HTMLElement {
+  if (!overlay.matches(sel("orz-sticky-title"))) return overlay;
+  return (
+    overlay.querySelector<HTMLElement>(sel("orz-sticky-title-bar")) ?? overlay
+  );
+}
+
+/** How far below `bar` the text goes out into its ground (css/shared/foot-fade.css), in pixels. */
+function fadeBelow(bar: HTMLElement): number {
+  return pixelsOf(getComputedStyle(bar).getPropertyValue("--orz-foot-fade"));
 }
 
 /** Input types with no caret. */
@@ -350,7 +367,7 @@ export function useOwnHold(): (release: () => void) => void {
 }
 
 export type ScrollInsetSources = {
-  /** Overlays pinned to the viewport's top edge, a fixed app header included. */
+  /** Overlays pinned to the viewport's top edge, a fixed app header and a `StickyTitle` included. */
   top?: ReadonlyArray<RefObject<HTMLElement | null>>;
   /** Those pinned to its bottom edge, which the toasts keep off as well. */
   bottom?: ReadonlyArray<RefObject<HTMLElement | null>>;
@@ -431,7 +448,7 @@ function install(): () => void {
     const counted = new Set<HTMLElement>();
     const cover = (
       edge: "top" | "bottom",
-      share = (el: HTMLElement) => el.getBoundingClientRect().height,
+      share: (el: HTMLElement) => number,
     ) => {
       let total = 0;
       for (const entry of entries) {
@@ -439,22 +456,26 @@ function install(): () => void {
           const el = ref.current;
           if (el === null || counted.has(el)) continue;
           counted.add(el);
-          watch(el);
+          const part = coveringPart(el);
+          watch(part);
           // The page a ModalPage holds still behind it is inert, and what
           // stands over that page covers nothing the window scrolls.
-          if (el.closest("[inert]") === null) total += share(el);
+          if (el.closest("[inert]") === null) total += share(part);
         }
       }
       return total;
     };
-    const overlays = cover("top");
+    let gap = BREATHING_ROOM;
+    const overlays = cover("top", (el) => {
+      gap = Math.max(gap, fadeBelow(el));
+      return el.getBoundingClientRect().height;
+    });
     // A keyboard covers the layout viewport's bottom and can pan its top
     // out of view; sticky edges follow it, and so must the padding, or a
     // reveal would centre its target behind the keyboard. A header
     // useAutoHideHeader has slid partly away covers that much less.
     const edges = visualViewportInsets();
-    let topInset =
-      BREATHING_ROOM + edges.top + Math.max(0, overlays - headerHidden());
+    let topInset = gap + edges.top + Math.max(0, overlays - headerHidden());
     const floor = edges.bottom;
     const pinned = new Set<HTMLElement>();
     for (const { bottom } of entries)
@@ -695,7 +716,9 @@ function register(entry: InsetEntry): () => void {
  * whose state holds a fallback for one commit — 56 against a real 93 on a
  * narrow screen, exactly across the frame a hard refresh lands in.
  *
- * No overlay is added implicitly: a fixed header is one more ref in `top`.
+ * No overlay is added implicitly: a fixed header is one more ref in `top`, and
+ * a `StickyTitle` another. Its bar counts before it shows as well, as the jump
+ * is what shows it, and so does the stretch below it where the text fades out.
  * What an on-screen keyboard covers is counted on its own, from the visual
  * viewport: it is the floor a bottom overlay stands on. One pinned below that
  * floor by its own `bottom`, behind a keyboard it does not ride, adds only

@@ -1,0 +1,31 @@
+/* The foot of a bar that hangs over a text scrolling under it: an @utility the bar's file @references
+   and @applies. The lines that run up to the bar go out into its own ground (`--orz-background`),
+   quickly at first, so the one the bar cuts is gone before its cut edge shows, then slowly.
+
+   It is the bar's ground laid thinner and thinner, so over blank page it draws nothing: it shows as
+   much as there is of a text under it. A bar that takes it comes only once something has run under
+   it, or a text at rest beside the bar would be dimmed for no reason. The bar is positioned, and
+   nothing else is pinned right under it, which would be dimmed with the text.
+
+   It lies outside the bar's box and takes no press and no selection. `--orz-foot-fade` is how far it
+   runs, in pixels, for `useScrollInsets`, which keeps what it lands clear of it. A contrast theme draws
+   no gradient: the bar has a line there, and nothing below it to keep clear of. */
+@utility foot-fade {
+  --orz-foot-fade: 20px;
+  @media (forced-colors: active) {
+    --orz-foot-fade: 0px;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: var(--orz-foot-fade);
+    background-image: linear-gradient(
+      var(--orz-background),
+      color-mix(in oklab, var(--orz-background) 72%, transparent) 7px,
+      transparent
+    );
+    pointer-events: none;
+  }
+}
