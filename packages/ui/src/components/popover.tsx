@@ -36,6 +36,7 @@ import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
+import { MenuSheetEdge } from "./dialog/bar-edges.tsx";
 import { SheetFormContext } from "./menu-sheet/form.ts";
 import { FreeThisWindow } from "./menu-sheet/free-this-window.ts";
 import { isLeftUnkept, useOpenLayer } from "./menu-sheet/open-layers.ts";
@@ -333,6 +334,13 @@ function PopoverContent({
         />
         <ToastRegionBranches />
         {owner !== null && modal && <FreeThisWindow locked />}
+        {sheet && (
+          <MenuSheetEdge
+            open={open}
+            surface={surface}
+            into={container ?? fallback}
+          />
+        )}
       </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   );

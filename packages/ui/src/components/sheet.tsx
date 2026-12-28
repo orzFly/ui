@@ -17,6 +17,7 @@ import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
+import { ScrimEdges, SurfaceEdges } from "./dialog/bar-edges.tsx";
 import {
   type DialogState,
   OtherWindowScrim,
@@ -154,6 +155,15 @@ function SheetContent({
     onFocusOutside,
     onInteractOutside,
   });
+  const edges = owner === null && (
+    <SurfaceEdges
+      open={state?.open ?? true}
+      surface={content}
+      side={side}
+      trigger={state?.trigger}
+      into={container}
+    />
+  );
   return (
     <SheetPortal>
       {owner !== null && state?.modal ? (
@@ -170,7 +180,16 @@ function SheetContent({
         <SheetOverlay
           overlay={overlay}
           onMouseDown={(event) => pressOnScrim(event, state, content)}
-        />
+        >
+          {overlay === "dim" && (
+            <ScrimEdges
+              open={state?.open ?? true}
+              trigger={state?.trigger}
+              covered={side}
+            />
+          )}
+          {state?.modal && edges}
+        </SheetOverlay>
       )}
       <SheetPrimitive.Content
         ref={contentRef}
@@ -194,6 +213,7 @@ function SheetContent({
           then={(surface) => holdFocusIn(surface, () => isLeftUnkept(layer))}
         />
         <ToastRegionBranches />
+        {!state?.modal && edges}
         {showCloseButton && <SheetCloseButton />}
       </SheetPrimitive.Content>
     </SheetPortal>

@@ -26,6 +26,7 @@ import {
 import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { type PartState, partClass, sel, slotOf } from "../names/index.ts";
+import { MenuSheetEdge } from "./dialog/bar-edges.tsx";
 import {
   keysElsewhere,
   LIST,
@@ -459,6 +460,13 @@ function SelectContent({
         {!sheet && <SelectScrollDownButton />}
         {form?.elsewhere && <FreeThisWindow locked={form.open} />}
         <WhileOnPage opened={form?.open ?? false} onChange={setOnPage} />
+        {sheet && (
+          <MenuSheetEdge
+            open={form?.open ?? false}
+            surface={surface}
+            into={container ?? fallback}
+          />
+        )}
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   );

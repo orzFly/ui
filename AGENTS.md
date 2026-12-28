@@ -388,6 +388,13 @@ In `@orz/ui`, and in every package but for the above:
   reason nothing the library writes on `<html>` or `<body>` as something opens is inherited, and
   `<html>` neither gains nor loses a pseudo-element then, which Firefox lays the page out afresh
   for.
+- An overlay that dims the page lays `ScrimEdges` in its scrim, and one that may stand on the window's
+  upper or lower edge lays `SurfaceEdges` there too, or in its content where it has no scrim
+  (`src/components/dialog/bar-edges.tsx`; a menu's sheet, `MenuSheetEdge`). Safari on a phone colours its bars by what is fixed at the window's edges: a scrim
+  over the whole window leaves a bar the colour it had, a strip along the edge is read each time. They
+  draw nothing, only a touch screen has them, and a change to them is looked at on a phone or its
+  simulator, as no other browser shows it. For the same reason nothing that fills the window is left
+  standing in sight while it waits.
 - An overlay's surface, or the row of buttons at the foot of one that runs the window's height, calls
   `useKeepClear` (`src/lib/toast-clearance.ts`), and the Toaster stands its toasts over it. The overlay
   never moves for a toast: a row would slip from under the finger.

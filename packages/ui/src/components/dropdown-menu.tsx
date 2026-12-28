@@ -36,6 +36,7 @@ import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { type PartState, partClass, slotOf } from "../names/index.ts";
 import { CheckboxMark } from "./checkbox/mark.tsx";
+import { MenuSheetEdge } from "./dialog/bar-edges.tsx";
 import {
   focusFirstItem,
   keysElsewhere,
@@ -628,6 +629,13 @@ function DropdownMenuContent({
       >
         {sheetForm === null ? props.children : sheetForm.children}
         <ToastRegionBranches />
+        {sheet && (
+          <MenuSheetEdge
+            open={menu?.open ?? false}
+            surface={surface}
+            into={into}
+          />
+        )}
       </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   );

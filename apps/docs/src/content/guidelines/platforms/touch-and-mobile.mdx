@@ -273,6 +273,19 @@ the inset with it, so add the inset there yourself. What is left to the app is i
 sticky bars and its page gutters; anything that sticks under a header padded this way is offset by
 the same `env(safe-area-inset-top)`.
 
+## The browser's bars
+
+Safari on an iPhone colours its status bar and its toolbar by what is fixed or sticky at that edge of
+the window, so a `Masthead` carries on into the status bar. `Dialog`, `Sheet` and a menu's sheet see
+to both while they are open: a bar dims with the page beside it, and takes the sheet's own colour
+where the sheet stands on that edge.
+
+- A scrim or a full-window layer an app draws itself has none of that, and leaves the bars as they
+  were over a dimmed page. Use a `Dialog` or a `Sheet` for it.
+- A layer over the whole window that draws nothing while it waits is found before the header under it,
+  though it takes no taps, and the status bar loses its colour. Take it off the page, or set it to
+  `visibility: hidden`.
+
 ## The on-screen keyboard
 
 A keyboard opening shrinks only the visual viewport: the page keeps its height, and a sticky

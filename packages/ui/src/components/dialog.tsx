@@ -17,6 +17,7 @@ import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
+import { ScrimEdges, SurfaceEdges } from "./dialog/bar-edges.tsx";
 import {
   type DialogState,
   OtherWindowScrim,
@@ -191,14 +192,21 @@ function DialogClose({
 
 function DialogOverlay({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+  const state = React.useContext(DialogOpen);
   return (
     <DialogPrimitive.Overlay
       data-slot={slotOf("dialog-overlay")}
       className={clsx(partClass("dialog-overlay"), className)}
       {...props}
-    />
+    >
+      {children}
+      {!props.asChild && (
+        <ScrimEdges open={state?.open ?? true} trigger={state?.trigger} />
+      )}
+    </DialogPrimitive.Overlay>
   );
 }
 
@@ -261,6 +269,14 @@ function DialogContent({
     onFocusOutside,
     onInteractOutside,
   });
+  const edges = owner === null && (
+    <SurfaceEdges
+      open={state?.open ?? true}
+      surface={content}
+      trigger={state?.trigger}
+      into={container ?? fallback}
+    />
+  );
   return (
     <DialogPortal container={container}>
       {owner !== null && state?.modal ? (
@@ -276,7 +292,9 @@ function DialogContent({
       ) : (
         <DialogOverlay
           onMouseDown={(event) => pressOnScrim(event, state, content)}
-        />
+        >
+          {state?.modal && edges}
+        </DialogOverlay>
       )}
       <DialogPrimitive.Content
         ref={contentRef}
@@ -325,6 +343,7 @@ function DialogContent({
           then={(surface) => holdFocusIn(surface, () => isLeftUnkept(layer))}
         />
         <ToastRegionBranches />
+        {!state?.modal && edges}
         {showCloseButton && (
           <DialogCloseButton className={partClass("dialog-close")} />
         )}
