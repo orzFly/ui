@@ -267,6 +267,20 @@ describe("FrameBar", () => {
       expect(partCascaded(bar, "background-image", corners), side).toContain(
         `var(${FLOOR},`,
       );
+      // Each runs 1px past the bar's end and under the bar, as the frame's own do: rounded to the
+      // screen's pixels one that ended there left a column of what it holds showing (UI-711).
+      const layers = (property: string) =>
+        (partCascaded(bar, property, corners) ?? "")
+          .replace(/\s+/g, " ")
+          .split(", ");
+      const tile = "calc(var(--orz-radius-frame) + 1px)";
+      const at = side === "top" ? "100%" : "0";
+      expect(layers("background-size"), side).toEqual([`${tile} ${tile}`]);
+      expect(layers("background-position"), side).toEqual([
+        `-1px ${at}`,
+        `calc(100% + 1px) ${at}`,
+      ]);
+      expect(partCascaded(bar, "inset-inline", corners), side).toBe("0");
       // One that scrolls would scroll down to them.
       bar.setAttribute("data-scrollable", "");
       expect(partCascaded(bar, "content", corners), side).toBeUndefined();

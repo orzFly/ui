@@ -22,8 +22,11 @@
    edge, with no gap (`outline-offset: 0`, in each such part's file). Where the band meets the
    block it cuts the block's corners round, on a ::before laid over them in the floor's colour
    (`--orz-frame-floor`, or the plain groove): the band is what that is placed on, so it is
-   positioned in its base. One that scrolls sideways would scroll down to them, and goes without. In
-   a contrast theme, which paints the groove away, a line parts the two. */
+   positioned in its base. Each corner runs 1px past the block's side and under the band, where the
+   ::before ends and cuts it: a screen of 1.25 or 1.75 pixels to one rounds the corner's size and its
+   place apart, and one that ended there left a column of the block. One that scrolls sideways would
+   scroll down to them, and goes without. In a contrast theme, which paints the groove away, a line
+   parts the two. */
 @utility frame-lid {
   @apply pt-0.5 pb-lip forced-colors:border-b;
   &:not([data-scrollable])::before {
@@ -47,9 +50,10 @@
           calc(var(--orz-radius-frame) + 0.5px)
       );
     background-position:
-      0 0,
-      100% 0;
-    background-size: var(--orz-radius-frame) var(--orz-radius-frame);
+      -1px 100%,
+      calc(100% + 1px) 100%;
+    background-size: calc(var(--orz-radius-frame) + 1px)
+      calc(var(--orz-radius-frame) + 1px);
     background-repeat: no-repeat;
   }
 }
@@ -76,9 +80,10 @@
           calc(var(--orz-radius-frame) + 0.5px)
       );
     background-position:
-      0 0,
-      100% 0;
-    background-size: var(--orz-radius-frame) var(--orz-radius-frame);
+      -1px 0,
+      calc(100% + 1px) 0;
+    background-size: calc(var(--orz-radius-frame) + 1px)
+      calc(var(--orz-radius-frame) + 1px);
     background-repeat: no-repeat;
   }
 }
