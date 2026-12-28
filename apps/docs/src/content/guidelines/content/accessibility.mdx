@@ -215,7 +215,8 @@ Fix it and save: the toast that confirms it is announced without moving the focu
 - **Every control has a name** a screen reader can announce
   ([SC 4.1.2](https://www.w3.org/TR/WCAG22/#name-role-value)). A field sits in a `Field`, whose
   label names it; an icon-only button gets an `aria-label`, and the same words in a `Tooltip` for sighted
-  readers. A placeholder is not a name: it is gone once the reader types.
+  readers. A placeholder is not a name: it is gone once the reader types. A task's box in a document is
+  named by its own line, which `Markdown` puts in a `<label>` with it.
 - **The visible words start the name** ([SC 2.5.3](https://www.w3.org/TR/WCAG22/#label-in-name)): a
   button that shows "Save" is not named "Submit form", or a speech user saying "click Save" misses
   it.

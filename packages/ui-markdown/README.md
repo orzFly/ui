@@ -49,7 +49,7 @@ import { Markdown } from "@orz/ui-markdown";
 
 The fixed chain is: GFM; links whose protocol react-markdown refuses, drawn as their source text;
 YAML and TOML frontmatter as a two-column table; raw HTML escaped to its source except
-`<details>`/`<summary>` folds. Plugins append to it and cannot remove any of it. A consumer who needs
+`<details>`/`<summary>` folds; a task's box named by its line. Plugins append to it and cannot remove any of it. A consumer who needs
 a different chain composes react-markdown with the `lib/*` pieces below.
 
 `headingLevel` is the level a `#` heading is drawn at, 1 by default; every deeper heading moves down
@@ -61,6 +61,11 @@ rather than as a space; a hard break (two trailing spaces, or a backslash) is on
 code is left alone. A file embedded in such a text keeps its newlines spaces. Where a soft break
 follows a block embed, `markdownEmbeds` drops it: the embed already ends its line. An image pair may
 still run across lines.
+
+A task list's box and the words after it share a `<label>`, so the box is named by them, whether it is
+the document's own, which takes no press, or an `input` a plugin draws in its place. The lists under it
+are outside, and so is a picture, which may be drawn as a block; a task that is a picture alone is named
+by its alt.
 
 A `<pre>` holding one `<code>` is a code block. It renders inside the `markdown-fence` part, a
 `<div>` that carries the `<pre>`'s classes and, under `rehypeSourceLines`, its `data-loc` stamp plus
@@ -102,7 +107,7 @@ type MarkdownPlugin = {
   name: string;
   inherited?: boolean; // false: a document embedded in this one is drawn without it
   remarkPlugins?: PluggableList; // after the fixed syntax chain
-  rehypePlugins?: PluggableList; // after rehypeDetails and rehypeHeadingLevels
+  rehypePlugins?: PluggableList; // after rehypeDetails and rehypeHeadingLevels, before the labels
   finalRehypePlugins?: PluggableList; // after every plugin's rehypePlugins
   components?: { [Tag]?: ComponentType<ElementProps<Tag> & { Next }> }; // any tag but pre
   fence?: ComponentType<FenceProps & { Next: ComponentType<FenceProps> }>;
@@ -284,6 +289,7 @@ refuses is drawn as source text before `resolve` sees it: use relative addresses
 | `@orz/ui-markdown/lib/rehype-source-lines` | `rehypeSourceLines`, `SOURCE_LINE_ATTR`, `CODE_CONTENT_START_ATTR`, `parseSourceLoc` |
 | `@orz/ui-markdown/lib/rehype-details` | `rehypeDetails` |
 | `@orz/ui-markdown/lib/rehype-heading-levels` | `rehypeHeadingLevels`, `RehypeHeadingLevelsOptions` |
+| `@orz/ui-markdown/lib/rehype-task-labels` | `rehypeTaskLabels` |
 | `@orz/ui-markdown/lib/rehype-image-pairs` | `rehypeImagePairs`, `imagePairOf`, `isPairImage`, `pairLabel`, `PAIR_ATTR`, `PAIR_BEFORE_SRC_ATTR`, `PAIR_BEFORE_ALT_ATTR`, `PAIR_BEFORE_AT_ATTR` |
 | `@orz/ui-markdown/lib/fence-meta` | `fenceTitle` |
 | `@orz/ui-markdown/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |

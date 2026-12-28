@@ -236,6 +236,10 @@
   :where(.orz-markdown) ul:where(.contains-task-list) {
     padding-left: 0;
   }
+  /* The words are text to select, where a browser gives a label an arrow. */
+  :where(.orz-markdown .task-list-item) label {
+    cursor: auto;
+  }
   :where(.orz-markdown .task-list-item) input:where([type="checkbox"]) {
     appearance: none;
     display: inline-grid;

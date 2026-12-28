@@ -27,6 +27,7 @@ import {
   parseSourceLoc,
   SOURCE_LINE_ATTR,
 } from "./lib/rehype-source-lines.ts";
+import { rehypeTaskLabels } from "./lib/rehype-task-labels.ts";
 import { partClass } from "./names.ts";
 import type {
   ElementProps,
@@ -375,7 +376,8 @@ export const Markdown = memo(function Markdown({
   // reader will get, rather than one where a fold is still a pair of raw HTML
   // strings; for the same reason a plugin's pass sees the headings at the
   // levels they are drawn at, and the final passes see what every plugin's
-  // own pass has left. The memos are the identity rule above, applied to the
+  // own pass has left. `rehypeTaskLabels` goes between: a plugin's own pass
+  // finds a task's pictures where the author put them, in the item. The memos are the identity rule above, applied to the
   // plugin lists react-markdown compares.
   const remarkPlugins = useMemo<PluggableList>(
     () => [
@@ -389,6 +391,7 @@ export const Markdown = memo(function Markdown({
       rehypeDetails,
       [rehypeHeadingLevels, { level }],
       ...plugins.flatMap((plugin) => plugin.rehypePlugins ?? []),
+      rehypeTaskLabels,
       ...plugins.flatMap((plugin) => plugin.finalRehypePlugins ?? []),
     ],
     [plugins, level],

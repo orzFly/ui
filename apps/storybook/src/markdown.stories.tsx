@@ -52,8 +52,8 @@ import {
 } from "@orz/ui-markdown/lib/rehype-source-lines";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CircleDotIcon, FileTextIcon } from "lucide-react";
-import { type ReactElement, type ReactNode, useContext } from "react";
-import { fn } from "storybook/test";
+import { type ReactElement, type ReactNode, useContext, useState } from "react";
+import { expect, fn } from "storybook/test";
 import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
 
 const GFM = `# Release notes
@@ -857,13 +857,6 @@ ${LONG_FENCE}
 \`\`\`
 `;
 
-// remark-gfm draws a task list's boxes as disabled, unlabelled <input>s, as
-// GitHub does: the item's text is the label a reader sees, but not one axe can
-// associate with the box.
-const TASK_LIST_A11Y = {
-  a11y: { context: { exclude: [".task-list-item > input"] } },
-};
-
 const PLUGINS_SNIPPET = `import { Markdown, type MarkdownPlugin } from "@orz/ui-markdown";
 
 const decorate: MarkdownPlugin = {
@@ -1036,7 +1029,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {
   decorators: [CODE],
-  parameters: TASK_LIST_A11Y,
 };
 
 export const FrontmatterYaml: Story = { args: { children: FRONTMATTER_YAML } };
@@ -1090,7 +1082,7 @@ export const Breaks: Story = {
 export const RawHtmlAndRefusedLinks: Story = { args: { children: UNSAFE } };
 
 /** With no code renderer registered, every fence is the registry's plain `<pre><code>`. */
-export const WithoutRenderers: Story = { parameters: TASK_LIST_A11Y };
+export const WithoutRenderers: Story = {};
 
 /** A plugin that wraps `h2` through `components` and every code block through `fence`. */
 export const Plugins: Story = {
@@ -1226,6 +1218,78 @@ export const LinkedImage: Story = {
   tags: ["edge", "!autodocs"],
 };
 
+const TASKS_DOC = `Before the release:
+
+- [x] Write the notes
+- [ ] Book the room
+  - [x] Ask the [team](https://example.com/team)
+  - [ ] Pay the \`deposit\`
+- [ ] Send them
+
+And after it, a line apart:
+
+- [ ] Thank everyone
+
+  By name.
+
+- [ ] ![The board as it was](files/settings-before.svg)
+`;
+
+/** A plugin of the app's that lets a reader tick a task's box. */
+const ticks: MarkdownPlugin = {
+  name: "ticks",
+  components: {
+    input: function Tick({ Next, node: _node, ...props }) {
+      const [on, setOn] = useState(props.checked === true);
+      return (
+        <Next
+          {...props}
+          disabled={false}
+          checked={on}
+          onChange={() => setOn(!on)}
+        />
+      );
+    },
+  },
+};
+const TICKS = [ticks, ...EMBED_PLUGINS];
+
+/**
+ * A task's box is named by its own line, once: not by the tasks under it, nor by a second paragraph.
+ * Below, a plugin draws boxes that can be ticked, by their words too.
+ */
+export const Tasks: Story = {
+  args: { children: TASKS_DOC },
+  render: (args) => (
+    <div className="grid gap-8">
+      <Markdown {...args} plugins={EMBED_PLUGINS} />
+      <Markdown {...args} plugins={TICKS} />
+    </div>
+  ),
+  decorators: [EMBED_RENDERERS, withWidth("max-w-xl")],
+  tags: ["edge", "!autodocs"],
+  play: async ({ canvas, userEvent }) => {
+    const names = [
+      "Write the notes",
+      "Book the room",
+      "Ask the team",
+      "Pay the deposit",
+      "Send them",
+      "Thank everyone",
+      "The board as it was",
+    ];
+    for (const name of names)
+      await expect(canvas.getAllByRole("checkbox", { name })).toHaveLength(2);
+    const [still, live] = canvas.getAllByRole("checkbox", {
+      name: "Send them",
+    });
+    for (const words of canvas.getAllByText("Send them"))
+      await userEvent.click(words);
+    await expect(still).not.toBeChecked();
+    await expect(live).toBeChecked();
+  },
+};
+
 /**
  * Each thing markdown can write, once, with no renderer for its code: what the computed-style
  * probe reads before and after the typography moves.
@@ -1234,7 +1298,6 @@ export const Matrix: Story = {
   args: { children: MATRIX_DOC },
   render: (args) => <Markdown {...args} plugins={MATRIX_PLUGINS} />,
   decorators: [withRenderers(nameOnly), withWidth("max-w-xl")],
-  parameters: TASK_LIST_A11Y,
   tags: ["edge", "!autodocs"],
 };
 

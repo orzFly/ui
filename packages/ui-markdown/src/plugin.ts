@@ -37,7 +37,10 @@ export type MarkdownPlugin = {
   inherited?: boolean;
   /** Appended, in list order, after the fixed syntax chain. */
   remarkPlugins?: PluggableList;
-  /** Appended, in list order, after `rehypeDetails` and `rehypeHeadingLevels`. */
+  /**
+   * Appended, in list order, after `rehypeDetails` and `rehypeHeadingLevels`. A task's words are still
+   * straight in its item here; `rehypeTaskLabels` comes next.
+   */
   rehypePlugins?: PluggableList;
   /**
    * Appended, in list order, after every plugin's `rehypePlugins`. A pass that marks where an
