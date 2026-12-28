@@ -5,6 +5,13 @@
    words hold their contrast. The message is a paragraph and says it has no margin, as a document it
    stands in gives every paragraph one.
 
+   A sound has no picture, so the keys at its bar's ends stand in the frame's own corners. They lie 2px
+   inside the lip, which makes a small key's corner concentric with the frame's; under a lid or
+   nothing at all the bar has the same 2px above them, and under a block of the app's own a lip. The
+   frame clips at those 2px, so a key's focus ring stands against it as on a frame's lid, and the gap
+   on Play, which is the ring's own colour, is drawn inside its edge (@orz/ui's button.css). A video's
+   keys keep the bar's own room and the ring held off them.
+
    The play disc floats over the video, light on any frame of it, and is held off it by a float's
    shadow; it clears under the pointer and sinks while it is held. Its triangle is set a hair to the
    right, where a triangle looks centred. */
@@ -45,5 +52,24 @@
 @layer orz.context {
   .orz-video-player:not([data-failed]) {
     @apply bg-black;
+  }
+
+  .orz-audio-player.orz-frame > .orz-media-controls {
+    @apply p-0.5;
+  }
+  .orz-audio-player.orz-frame
+    > :not(.orz-frame-bar, [hidden])
+    ~ .orz-media-controls {
+    @apply pt-lip;
+  }
+  .orz-audio-player
+    > .orz-media-controls
+    :is(.orz-button, .orz-select-trigger) {
+    outline-offset: 0;
+  }
+  .orz-audio-player
+    > .orz-media-controls
+    .orz-button--variant-default:focus-visible {
+    @apply inset-ring-2 inset-ring-[color:var(--orz-frame-floor,var(--orz-color-groove))];
   }
 }

@@ -107,6 +107,7 @@ apps/docs/src/demos/tasks/tasks.tsx	gap-2	.orz-toolbar:has(:is(.orz-button--vari
 apps/docs/src/do-dont.tsx	[--orz-background:var(--orz-ground)]	.orz-frame[data-inset]	--orz-background	# never enters: the stage of a pair is never inset
 apps/docs/src/do-dont.tsx	bg-ground	.orz-frame[data-inset]	background-color	# never enters: the stage of a pair is never inset
 apps/docs/src/examples/accessibility/kept-focus-ring.tsx	outline-2	.orz-button:focus-visible	outline-style, outline-width	# same value: the example draws the :focus-visible ring at rest to show it, the same ring
+apps/docs/src/examples/accessibility/kept-focus-ring.tsx	outline-offset-2	.orz-audio-player > .orz-media-controls .orz-button	outline-offset	# never enters: the example's button stands on no sound's bar
 apps/docs/src/examples/accessibility/kept-focus-ring.tsx	outline-offset-2	.orz-button:focus-visible	outline-offset	# same value: the example draws the :focus-visible ring at rest to show it, the same ring
 apps/docs/src/examples/accessibility/kept-focus-ring.tsx	outline-offset-2	.orz-frame-bar .orz-button	outline-offset	# never enters: the example's button stands on no frame's lid or foot
 apps/docs/src/examples/accessibility/kept-focus-ring.tsx	outline-ring	.orz-button:focus-visible	outline-color	# same value: the example draws the :focus-visible ring at rest to show it, the same ring

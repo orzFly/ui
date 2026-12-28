@@ -63,8 +63,9 @@
   .orz-frame:fullscreen > .orz-media-controls {
     @apply p-lip;
   }
-  .orz-frame:not(:fullscreen)
-    > :not(.orz-media-controls)
+  /* No heavier than the rule above, so a player's own look, in another file, settles over either. */
+  .orz-frame:where(:not(:fullscreen))
+    > :where(:not(.orz-media-controls))
     ~ .orz-media-controls {
     @apply frame-foot pb-1;
   }

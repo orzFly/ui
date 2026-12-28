@@ -1,3 +1,4 @@
+import { FrameBar } from "@orz/ui/components/frame";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawnIconSize } from "../../../ui/test/icon-size.ts";
@@ -7,7 +8,7 @@ import {
   ownRealm,
   renderThere,
 } from "../../../ui/test/other-window.tsx";
-import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
+import { drawn, partCascaded, partPx } from "../../../ui/test/part-css.ts";
 import { AudioPlayer, VideoPlayer } from "../../src/attachment/index.ts";
 import { partClass } from "../../src/names.ts";
 
@@ -462,6 +463,76 @@ describe("AudioPlayer", () => {
     expect(screen.getByText("This browser can't play this file.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
   });
+});
+
+// A sound's bar is the groove of its frame, so the keys at its two ends stand in the frame's own
+// corners; a video's stand under a picture, and keep the room a ring held off its key takes.
+describe("the keys at the ends of a player's bar", () => {
+  const bar = () =>
+    document.querySelector("[data-slot=media-controls]") as HTMLElement;
+  const ends = () => [
+    screen.getByRole("button", { name: "Play" }),
+    screen.getByRole("combobox", { name: "Speed" }),
+  ];
+  /** How far a key's focus ring reaches past it, in px. */
+  const reach = (key: Element, touch: boolean) => {
+    const focused = { touch, focusVisible: true };
+    return (
+      partPx(key, "outline-width", focused) +
+      partPx(key, "outline-offset", focused)
+    );
+  };
+  const lid = <FrameBar aria-label="File">tone.ogg</FrameBar>;
+
+  it.each([
+    ["alone", undefined],
+    ["under a lid", lid],
+    ["under a block of the app's own", <div key="own">tone.ogg</div>],
+  ])("are concentric with a sound's frame, %s", (_, header) => {
+    render(<AudioPlayer src="tone.ogg" title="tone.ogg" header={header} />);
+    const frame = bar().parentElement as Element;
+    const corner = partPx(frame, "border-radius");
+    const lip = partPx(frame, "border-left-width");
+    for (const key of ends())
+      for (const side of ["left", "right", "bottom"])
+        expect(partPx(key, "border-radius"), side).toBe(
+          corner - lip - partPx(bar(), `padding-${side}`),
+        );
+    // Whatever stands above, the keys are in the middle of the groove they lie in.
+    const above = partPx(bar(), "padding-top");
+    expect(above).toBe(
+      header === undefined || header === lid
+        ? partPx(bar(), "padding-bottom")
+        : lip,
+    );
+  });
+
+  it.each([false, true])(
+    "keep their focus ring whole where the frame clips (touch: %s)",
+    (touch) => {
+      const { unmount } = render(
+        <AudioPlayer src="tone.ogg" title="tone.ogg" />,
+      );
+      const room = () =>
+        Math.min(
+          ...["left", "right", "bottom"].map((side) =>
+            partPx(bar(), `padding-${side}`, { touch }),
+          ),
+        );
+      for (const key of ends())
+        expect(reach(key, touch)).toBeLessThanOrEqual(room());
+      // Play is the ring's own colour, so a line of the floor parts the two inside its edge.
+      const focused = { touch, focusVisible: true };
+      expect(
+        partCascaded(ends()[0] as Element, "--tw-inset-ring-shadow", focused),
+      ).toBe(drawn("button", "inset-ring-2", "--tw-inset-ring-shadow"));
+      unmount();
+
+      render(<VideoPlayer src="clip.webm" title="clip.webm" />);
+      expect(room()).toBe(4);
+      for (const key of ends()) expect(reach(key, touch)).toBe(4);
+    },
+  );
 });
 
 describe.each([
