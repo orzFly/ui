@@ -31,7 +31,7 @@ const BREATHING_ROOM = 8;
 
 /** How long after a key or the window's focus something on the page may still take it. */
 const ENTERING_MS = 200;
-/** By when the browser has scrolled for what took the focus: WebKit does so in a turn of its own. */
+/** How long the browser is given at least to scroll for what took the focus, and then a frame. */
 const SCROLLED_MS = 50;
 
 /** Which `scrollIntoView` alignment reveals as much of `block` as it can. */
@@ -535,15 +535,26 @@ function install(): () => void {
     );
   };
   let settled = 0;
+  let drawn = 0;
+  const unsettle = () => {
+    window.clearTimeout(settled);
+    window.cancelAnimationFrame(drawn);
+  };
   /** Measures for a focus on its way to `to`, and for where it is once the browser has scrolled for it. */
   const follow = (to: Node | null) => {
     heading = to;
     jumping = false;
     measure();
-    window.clearTimeout(settled);
+    unsettle();
+    // WebKit scrolls in the first frame after the focus, which a busy page may be long in coming
+    // to, and in it after the callbacks.
     settled = window.setTimeout(() => {
-      heading = null;
-      measure();
+      drawn = window.requestAnimationFrame(() => {
+        settled = window.setTimeout(() => {
+          heading = null;
+          measure();
+        });
+      });
     }, SCROLLED_MS);
   };
   // Chromium scrolls between this and `focusin`, WebKit a moment after both.
@@ -639,7 +650,7 @@ function install(): () => void {
     window.removeEventListener("blur", away);
     window.removeEventListener("scroll", away);
     window.removeEventListener("focus", forget);
-    window.clearTimeout(settled);
+    unsettle();
     window.clearTimeout(entering);
     window.removeEventListener("pointerdown", press, true);
     window.removeEventListener("pointerup", release, true);

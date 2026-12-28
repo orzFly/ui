@@ -329,7 +329,7 @@ describe("useScrollInsets (T-299)", () => {
         window.removeEventListener(type, look);
       return seen;
     };
-    const rest = () => vi.advanceTimersByTime(60);
+    const rest = () => vi.advanceTimersByTime(100);
 
     beforeEach(() => {
       vi.useFakeTimers();
@@ -357,6 +357,21 @@ describe("useScrollInsets (T-299)", () => {
       expect(focusOn(view, "Send")).toEqual([atFoot, atFoot]);
       rest();
       expect(focusOn(view, "in the text")).toEqual([all, all]);
+    });
+
+    it("waits for a frame, in which WebKit scrolls, however long the page is in drawing it", () => {
+      const view = render(createElement(Pinned));
+      const frames: FrameRequestCallback[] = [];
+      vi.spyOn(window, "requestAnimationFrame").mockImplementation((frame) =>
+        frames.push(frame),
+      );
+      focusOn(view, "Home");
+      vi.advanceTimersByTime(500);
+      expect(insets().top).toBe("0px");
+      for (const frame of frames) frame(0);
+      expect(insets().top).toBe("0px");
+      vi.advanceTimersByTime(0);
+      expect(insets().top).toBe("105px");
     });
 
     it("leaves a landing in that moment the strip there is", () => {
@@ -485,7 +500,7 @@ describe("useScrollInsets (T-299)", () => {
     let view: ReturnType<typeof render>;
     const into = (label: string) => {
       view.getByLabelText(label).focus();
-      vi.advanceTimersByTime(60);
+      vi.advanceTimersByTime(100);
     };
 
     beforeEach(() => {
@@ -523,7 +538,7 @@ describe("useScrollInsets (T-299)", () => {
       const down = view.getByText("Down");
       down.focus();
       expect(insets().top).toBe("0px");
-      vi.advanceTimersByTime(60);
+      vi.advanceTimersByTime(100);
       expect(insets()).toEqual(ALL);
 
       // Pressed and let go sooner than the browser is given to scroll for the focus.
@@ -684,7 +699,7 @@ describe("useScrollInsets (T-299)", () => {
       window.addEventListener("focusin", look);
       view.getByText(name).focus();
       window.removeEventListener("focusin", look);
-      vi.advanceTimersByTime(60);
+      vi.advanceTimersByTime(100);
       expect(insets().top).toBe(ALL);
       return seen;
     };
@@ -750,7 +765,7 @@ describe("useScrollInsets (T-299)", () => {
       const view = render(createElement(Beside, { style: STICKY }));
       const filter = view.getByLabelText("filter");
       filter.focus();
-      vi.advanceTimersByTime(60);
+      vi.advanceTimersByTime(100);
       expect(insets().top).toBe("44px");
 
       over = document.getElementById("head");
