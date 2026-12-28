@@ -85,7 +85,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { within } from "storybook/test";
-import { withResizable } from "./decorators.tsx";
+import { withResizable, withRtl } from "./decorators.tsx";
 
 const meta = {
   title: "ui/Toolbar",
@@ -1297,6 +1297,13 @@ export const Matrix: Story = {
       </div>
     );
   },
+};
+
+/** `Matrix` in a part of the page read from the right, and what it opens with it. */
+export const MatrixRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  render: Matrix.render,
+  decorators: [withRtl],
 };
 
 /**

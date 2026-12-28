@@ -154,6 +154,8 @@ export function MediaControls({
   return (
     <TooltipProvider>
       <div
+        // A recording runs from the left on any page, and ← and → seek along it.
+        dir="ltr"
         data-slot={slotOf("media-controls")}
         className={clsx(partClass("media-controls", { keys }), className)}
       >

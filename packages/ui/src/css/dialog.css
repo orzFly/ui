@@ -68,7 +68,7 @@
     @apply flex items-center gap-2 font-heading text-title font-semibold;
   }
   .orz-dialog-title:not([data-in-bar]) {
-    @apply pr-8;
+    @apply pe-8;
   }
   .orz-dialog-title[data-in-bar] {
     @apply text-foreground;
@@ -91,7 +91,7 @@
   }
 
   .orz-dialog-close {
-    @apply absolute top-[19px] right-4 touch:right-3;
+    @apply absolute end-4 top-[19px] touch:end-3;
     /* Half the field's touch height above the middle, written out: it is no variable an app's page
        is sure to have. */
     @variant touch {
@@ -107,7 +107,7 @@
   }
 
   .orz-dialog-title-bar {
-    @apply -my-[7px] -mr-3.5 -ml-5 flex items-center gap-0.5 py-1.5 pr-2.5 pl-5 text-muted-foreground touch:-my-[11px] touch:pr-1.5;
+    @apply -my-[7px] -ms-5 -me-3.5 flex items-center gap-0.5 py-1.5 ps-5 pe-2.5 text-muted-foreground touch:-my-[11px] touch:pe-1.5;
   }
   .orz-dialog-title-text {
     @apply -my-1 py-1;

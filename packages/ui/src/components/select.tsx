@@ -15,9 +15,14 @@ import {
   useRef,
   useState,
 } from "react";
+import type { Direction } from "../lib/direction.ts";
 import { isElement, lockScroll, otherDocument } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import {
+  useGivenDirection,
+  useStandingDirection,
+} from "../lib/standing-direction.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { type PartState, partClass, sel, slotOf } from "../names/index.ts";
@@ -53,6 +58,8 @@ const SelectFormContext = createContext<
       listId: string;
       /** The other window's document the select is in; `null` in this one. */
       elsewhere: Document | null;
+      /** The direction the app gave it, which alone its trigger has a `dir` from. */
+      given: Direction | undefined;
       control: SelectControlProps;
     } & SheetForm)
   | null
@@ -81,6 +88,7 @@ function Select({
   "aria-labelledby": labelledBy,
   "aria-describedby": describedBy,
   "aria-invalid": invalid,
+  dir,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root> & SelectControlProps) {
   useStandingListeners();
@@ -116,6 +124,8 @@ function Select({
   const fromKeyboard = useRef(false);
   const listId = useId();
   const form = useSheetForm(open, triggerRef);
+  const given = useGivenDirection(dir);
+  const standing = useStandingDirection(open, () => triggerRef.current);
   return (
     <SelectFormContext.Provider
       value={{
@@ -126,6 +136,7 @@ function Select({
         setOpen,
         listId,
         elsewhere,
+        given,
         control: {
           id,
           "aria-labelledby": labelledBy,
@@ -139,6 +150,7 @@ function Select({
         data-slot={slotOf("select")}
         open={open}
         onOpenChange={onceHeard(press, setOpen)}
+        dir={given ?? standing}
         {...props}
       />
     </SelectFormContext.Provider>
@@ -232,6 +244,8 @@ function SelectTrigger({
       aria-haspopup={form?.sheet ? "dialog" : undefined}
       {...(form?.sheet && form.open && { "aria-controls": form.listId })}
       {...form?.control}
+      // In place of Radix's own, which with none given is a guess.
+      dir={form?.given}
       data-slot={slotOf("select-trigger")}
       className={clsx(partClass("select-trigger", { size }), className)}
       onKeyDownCapture={(event) => {

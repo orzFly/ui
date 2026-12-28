@@ -192,8 +192,10 @@
         no-repeat border-box 0 0 /
         calc(100% - var(--orz-table-room) - var(--orz-table-scrollbar)) 100%;
     }
-    .orz-table-scroller:dir(rtl) {
-      background-position-x: 100%;
+    .orz-table-scroller {
+      @variant from-right {
+        background-position-x: 100%;
+      }
     }
   }
   /* A scroller's corners cut what it holds, not its own scrollbars, whose ends stand in them, but
@@ -525,17 +527,17 @@
         var(--orz-spacing-lip) 0 0 var(--orz-table-floor),
         12px 0 0 var(--orz-background);
     }
-    .orz-table[data-fill]
-      > .orz-table-header
-      .orz-table-head:first-child:dir(rtl) {
-      --orz-table-lap-start: var(--orz-spacing-lip) 0 0 var(--orz-table-floor);
+    .orz-table[data-fill] > .orz-table-header .orz-table-head:first-child {
+      @variant from-right {
+        --orz-table-lap-start: var(--orz-spacing-lip) 0 0 var(--orz-table-floor);
+      }
     }
-    .orz-table[data-fill]
-      > .orz-table-header
-      .orz-table-head:last-child:dir(rtl) {
-      --orz-table-lap-end:
-        calc(-1 * var(--orz-spacing-lip)) 0 0 var(--orz-table-floor),
-        -12px 0 0 var(--orz-background);
+    .orz-table[data-fill] > .orz-table-header .orz-table-head:last-child {
+      @variant from-right {
+        --orz-table-lap-end:
+          calc(-1 * var(--orz-spacing-lip)) 0 0 var(--orz-table-floor),
+          -12px 0 0 var(--orz-background);
+      }
     }
     .orz-table[data-fill]
       > .orz-table-header

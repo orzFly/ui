@@ -1,5 +1,6 @@
 import { Slot } from "radix-ui";
 import * as React from "react";
+import type { Direction } from "../../lib/direction.ts";
 import { isElement } from "../../lib/other-window.ts";
 import {
   arrowGroup,
@@ -115,13 +116,14 @@ export function PressedGroup({
   ref,
   loop,
   picks,
+  dir,
   onKeyDownCapture,
   onAnyMouseDown,
   onMouseDown: _note,
   onAnyFocus,
   onFocus,
   ...props
-}: React.ComponentProps<typeof Slot.Root> & {
+}: Omit<React.ComponentProps<typeof Slot.Root>, "dir"> & {
   asChild: boolean | undefined;
   /** The caller's own `onMouseDown`: Radix's, which takes the note, is left out. */
   onAnyMouseDown: React.MouseEventHandler<never> | undefined;
@@ -131,16 +133,22 @@ export function PressedGroup({
   loop?: boolean;
   /** Whether an arrow chooses the item it goes to, as it does a radio. */
   picks?: boolean;
+  /**
+   * The direction the app gave the group (`useGivenDirection`), and so Radix. It is written on the
+   * group in place of the one Radix hands down, which with none given is a guess, not the page's.
+   */
+  dir: Direction | undefined;
 }) {
   const pressing = React.useRef(false);
   const Element = (asChild ? Slot.Root : "div") as typeof Slot.Root;
   return (
     <Element
       {...props}
+      dir={dir}
       ref={useComposedRef(ref, arrowGroup)}
       onKeyDownCapture={(event) => {
         onKeyDownCapture?.(event);
-        arrowsElsewhere(event, { loop, picks });
+        arrowsElsewhere(event, { loop, picks, told: dir });
       }}
       onMouseDown={(event) => {
         onAnyMouseDown?.(event as React.MouseEvent<never>);

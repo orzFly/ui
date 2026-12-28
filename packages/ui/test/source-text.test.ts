@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 const PACKAGES = join(import.meta.dirname, "../..");
 
 const PINNED: [file: string, part: string][] = [
+  ["ui/src/css/dropdown-menu.base.css", ".orz-dropdown-menu-shortcut"],
   ["ui/src/css/inline-code.base.css", ".orz-inline-code"],
   ["ui/src/css/kbd.base.css", ".orz-kbd"],
   ["ui-ansi/src/css/ansi-view.base.css", ".orz-ansi-view-scroller"],

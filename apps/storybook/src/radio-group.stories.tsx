@@ -2,6 +2,7 @@ import { Label } from "@orz/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@orz/ui/components/radio-group";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
+import { withRtl } from "./decorators.tsx";
 
 const DENSITIES = [
   ["compact", "Compact"],
@@ -111,4 +112,12 @@ export const Matrix: Story = {
       ))}
     </div>
   ),
+};
+
+/** `Matrix` in a part of the page read from the right, and what it opens with it. */
+export const MatrixRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  args: Matrix.args,
+  render: Matrix.render,
+  decorators: [withRtl],
 };

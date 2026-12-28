@@ -8,6 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
+import type { Direction } from "@orz/ui/lib/direction";
 import { slotOf } from "@orz/ui/names";
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 import {
@@ -205,6 +206,7 @@ const MenuIdContext = createContext("");
 export function RowMenu({
   id,
   open,
+  dir,
   label,
   items,
   onClose,
@@ -213,6 +215,8 @@ export function RowMenu({
 }: {
   id: string;
   open: boolean;
+  /** The view's own: the ⋯ stands among rows read from the left on any page. */
+  dir: Direction | undefined;
   /** What a phone's sheet calls the menu; elsewhere it is named by its ⋯. */
   label: string;
   /** The items, asked for only while the menu is open. */
@@ -223,7 +227,11 @@ export function RowMenu({
 }) {
   return (
     <MenuIdContext.Provider value={id}>
-      <DropdownMenu open={open} onOpenChange={(next) => !next && onClose()}>
+      <DropdownMenu
+        open={open}
+        onOpenChange={(next) => !next && onClose()}
+        dir={dir}
+      >
         {children}
         {open && (
           <DropdownMenuContent

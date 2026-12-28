@@ -23,6 +23,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { expect, fn, waitFor, within } from "storybook/test";
 import { argsUpdater } from "./args.ts";
+import { withRtl } from "./decorators.tsx";
 
 interface Place {
   id: string;
@@ -820,6 +821,15 @@ export const Matrix: Story = {
     await userEvent.keyboard("o");
     await body.findByRole("option", { name: /^Porto/, selected: true });
   },
+};
+
+/** `Matrix` in a part of the page read from the right, and what it opens with it. */
+export const MatrixRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: Matrix.parameters,
+  render: Matrix.render,
+  play: Matrix.play,
+  decorators: [withRtl],
 };
 
 /**

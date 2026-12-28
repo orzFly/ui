@@ -36,8 +36,14 @@
   }
   .orz-switch-thumb[data-state="unchecked"] {
     translate: 1px;
+    @variant from-right {
+      translate: -1px;
+    }
   }
   .orz-switch-thumb[data-state="checked"] {
     translate: calc(100% + 1px);
+    @variant from-right {
+      translate: calc(-100% - 1px);
+    }
   }
 }

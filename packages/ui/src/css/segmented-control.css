@@ -173,6 +173,6 @@
   }
 
   .orz-segmented-control-count {
-    @apply in-[.orz-dropdown-menu-item,.orz-dropdown-menu-checkbox-item,.orz-dropdown-menu-radio-item]:ml-auto;
+    @apply in-[.orz-dropdown-menu-item,.orz-dropdown-menu-checkbox-item,.orz-dropdown-menu-radio-item]:ms-auto;
   }
 }

@@ -31,16 +31,18 @@
       -1px calc(50% - 11px)
     );
   }
-  &:dir(rtl)::before {
-    clip-path: polygon(
-      calc(100% + 1px) -1px,
-      -1px -1px,
-      -1px calc(100% + 1px),
-      calc(100% + 1px) calc(100% + 1px),
-      calc(100% + 1px) calc(50% + 11px),
-      calc(100% - 10px) 50%,
-      calc(100% + 1px) calc(50% - 11px)
-    );
+  @variant from-right {
+    &::before {
+      clip-path: polygon(
+        calc(100% + 1px) -1px,
+        -1px -1px,
+        -1px calc(100% + 1px),
+        calc(100% + 1px) calc(100% + 1px),
+        calc(100% + 1px) calc(50% + 11px),
+        calc(100% - 10px) 50%,
+        calc(100% + 1px) calc(50% - 11px)
+      );
+    }
   }
 }
 
@@ -65,8 +67,10 @@
     );
     pointer-events: none;
   }
-  &:dir(rtl)::after {
-    clip-path: polygon(100% 0, 10px 0, 0 50%, 10px 100%, 100% 100%);
+  @variant from-right {
+    &::after {
+      clip-path: polygon(100% 0, 10px 0, 0 50%, 10px 100%, 100% 100%);
+    }
   }
 }
 

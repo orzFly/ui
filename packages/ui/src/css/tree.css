@@ -216,8 +216,8 @@
     transition: rotate var(--orz-duration-state);
     @apply text-muted-foreground motion-reduce:transition-none;
   }
-  .orz-tree-row:dir(rtl) .orz-tree-chevron {
-    @apply rotate-180;
+  .orz-tree-row:not([data-expanded]) .orz-tree-chevron {
+    @apply from-right:rotate-180;
   }
   .orz-tree-row[data-expanded] .orz-tree-chevron {
     @apply rotate-90;
@@ -305,8 +305,12 @@
       linear-gradient(var(--orz-ring) 0 0) center / 100% 2px no-repeat;
     @apply pointer-events-none absolute end-0 z-10 h-2 rounded-[2px];
   }
-  .orz-tree-row:dir(rtl):is([data-drop-before], [data-drop-after])::before {
-    background-position: right, center;
+  .orz-tree-row:is([data-drop-before], [data-drop-after]) {
+    @variant from-right {
+      &::before {
+        background-position: right, center;
+      }
+    }
   }
   .orz-tree-row[data-drop-before]::before {
     @apply -top-1;

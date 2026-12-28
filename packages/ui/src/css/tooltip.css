@@ -26,7 +26,7 @@
     }
   }
   .orz-tooltip-content:has(.orz-kbd) {
-    @apply pr-[5px];
+    @apply pe-[5px];
   }
 
   .orz-tooltip-arrow {

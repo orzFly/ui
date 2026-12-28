@@ -469,6 +469,14 @@ In `@orz/ui`, and in every package but for the above:
   go are `NavList` and `TabNav`, a window of the app's own and its `docked` a `Window`). A
   hand-written list, nav, toolbar or reading pane in an app or demo uses these components rather
   than bare markup.
+- A look drawn on a page read from the right turns by itself: it names a start and an end
+  (`ps-2`, `inset-inline-start`), never a left or a right, and what a side alone cannot turn, an icon that
+  points along the line, a translate, takes a rule under `from-right:` (`theme.css`), never `:dir()`,
+  which a build writes as `:lang()`. `mirrored-looks.test.ts` holds the looks it lists. Source text
+  and data keep `direction: ltr` in the base file (`source-text.test.ts`), the frame round them turns.
+  In a component, a key reads the direction as it is pressed (`arrowAlong` of `src/lib/direction.ts`),
+  a Radix part is given what `useGivenDirection` says, and an overlay's surface takes the `dir` of
+  `useOverlayDirection`: nothing asks for one while a page read from the left is drawn.
 - A surface sizes from what it holds: padding around its controls, not a fixed height (`py-2.5`,
   not `h-12`), so the control sizes, and the touch sizes, carry it.
 - A well drawn with an inset shadow (a sunken pane, a list box) is the frame around a scroller,

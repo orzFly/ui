@@ -31,6 +31,7 @@ import {
 } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import { useOverlayDirection } from "../lib/standing-direction.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
@@ -55,6 +56,8 @@ interface PopoverState {
   modal: boolean;
   setOpen: (open: boolean) => void;
   trigger: RefObject<HTMLElement | null>;
+  /** What it is placed against, where that is an element of its own. */
+  anchor: RefObject<HTMLElement | null>;
 }
 const PopoverOpen = createContext<PopoverState | null>(null);
 
@@ -68,8 +71,9 @@ function Popover({
   useStandingListeners();
   const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange);
   const trigger = useRef<HTMLElement | null>(null);
+  const anchor = useRef<HTMLElement | null>(null);
   const state = useMemo(
-    () => ({ open, modal, setOpen, trigger }),
+    () => ({ open, modal, setOpen, trigger, anchor }),
     [open, modal, setOpen],
   );
   return (
@@ -107,10 +111,15 @@ function PopoverClose({
 }
 
 function PopoverAnchor({
+  ref,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
   return (
-    <PopoverPrimitive.Anchor data-slot={slotOf("popover-anchor")} {...props} />
+    <PopoverPrimitive.Anchor
+      ref={useComposedRef(ref, useContext(PopoverOpen)?.anchor)}
+      data-slot={slotOf("popover-anchor")}
+      {...props}
+    />
   );
 }
 
@@ -197,11 +206,17 @@ function PopoverContent({
     close,
   });
   const styled = sheet ? sheetStyle(style) : style;
+  const dir = useOverlayDirection(
+    open,
+    () => state?.trigger.current ?? state?.anchor.current,
+    container ?? fallback,
+  );
   return (
     <PopoverPrimitive.Portal container={container ?? fallback}>
       <PopoverPrimitive.Content
         data-slot={slotOf("popover-content")}
         ref={surfaceRef}
+        dir={dir}
         align={align}
         sideOffset={sideOffset}
         sticky={sticky}

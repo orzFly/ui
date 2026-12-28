@@ -3,7 +3,12 @@ import "#look/slider.css";
 import { clsx } from "clsx";
 import { Slider as SliderPrimitive } from "radix-ui";
 import * as React from "react";
+import {
+  useGivenDirection,
+  useStandingDirection,
+} from "../lib/standing-direction.ts";
 import { partClass, slotOf } from "../names/index.ts";
+import { useComposedRef } from "./overflow/util.ts";
 
 /** Which of several thumbs this is, in the words Radix gives an unnamed one. */
 function thumbPart(index: number, count: number) {
@@ -24,6 +29,8 @@ function Slider({
   onValueChange,
   trackChildren,
   valueText,
+  dir,
+  ref,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root> & {
   /** Drawn inside the track, under the range: a media bar's buffered ranges. */
@@ -37,9 +44,18 @@ function Slider({
   const values = value ?? moved ?? [min];
   const id = React.useId();
 
+  // Radix places the range and the thumbs by it, from the left or from the right.
+  const given = useGivenDirection(dir);
+  const root = React.useRef<HTMLSpanElement>(null);
+  const across = orientation === "horizontal" && given === undefined;
+  const standing = useStandingDirection(across, () => root.current);
+  const reads = given ?? (across ? standing : undefined);
+
   return (
     <SliderPrimitive.Root
+      ref={useComposedRef(ref, root)}
       data-slot={slotOf("slider")}
+      dir={reads}
       defaultValue={defaultValue}
       value={value}
       min={min}
@@ -51,46 +67,51 @@ function Slider({
         onValueChange?.(next);
       }}
       {...props}
+      asChild
     >
-      <SliderPrimitive.Track
-        data-slot={slotOf("slider-track")}
-        className={partClass("slider-track")}
-      >
-        {trackChildren}
-        <SliderPrimitive.Range
-          data-slot={slotOf("slider-range")}
-          className={partClass("slider-range")}
-        />
-      </SliderPrimitive.Track>
-      {values.map((current, index) => {
-        // The thumb is what carries role="slider"; named on the root, it
-        // would be announced without a name. Several thumbs sharing that
-        // name could not be told apart, so each adds which one it is; under
-        // aria-labelledby a thumb lists itself after the label, and its own
-        // aria-label is read there.
-        const part = thumbPart(index, values.length);
-        const thumbId = `${id}-thumb-${index}`;
-        const name =
-          part === undefined
-            ? { "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy }
-            : ariaLabelledBy
-              ? {
-                  id: thumbId,
-                  "aria-label": part,
-                  "aria-labelledby": `${ariaLabelledBy} ${thumbId}`,
-                }
-              : { "aria-label": ariaLabel && `${ariaLabel} ${part}` };
-        return (
-          <SliderPrimitive.Thumb
-            data-slot={slotOf("slider-thumb")}
-            {...name}
-            aria-valuetext={valueText?.(current, index)}
-            // biome-ignore lint/suspicious/noArrayIndexKey: thumbs are positional, one per value
-            key={index}
-            className={partClass("slider-thumb")}
+      {/* Its `dir` says it is drawn from the right, or as it was given: without one, a page read
+          from the right has not been read yet (css/slider.base.css). */}
+      <span dir={given ?? (reads === "rtl" ? reads : undefined)}>
+        <SliderPrimitive.Track
+          data-slot={slotOf("slider-track")}
+          className={partClass("slider-track")}
+        >
+          {trackChildren}
+          <SliderPrimitive.Range
+            data-slot={slotOf("slider-range")}
+            className={partClass("slider-range")}
           />
-        );
-      })}
+        </SliderPrimitive.Track>
+        {values.map((current, index) => {
+          // The thumb is what carries role="slider"; named on the root, it
+          // would be announced without a name. Several thumbs sharing that
+          // name could not be told apart, so each adds which one it is; under
+          // aria-labelledby a thumb lists itself after the label, and its own
+          // aria-label is read there.
+          const part = thumbPart(index, values.length);
+          const thumbId = `${id}-thumb-${index}`;
+          const name =
+            part === undefined
+              ? { "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy }
+              : ariaLabelledBy
+                ? {
+                    id: thumbId,
+                    "aria-label": part,
+                    "aria-labelledby": `${ariaLabelledBy} ${thumbId}`,
+                  }
+                : { "aria-label": ariaLabel && `${ariaLabel} ${part}` };
+          return (
+            <SliderPrimitive.Thumb
+              data-slot={slotOf("slider-thumb")}
+              {...name}
+              aria-valuetext={valueText?.(current, index)}
+              // biome-ignore lint/suspicious/noArrayIndexKey: thumbs are positional, one per value
+              key={index}
+              className={partClass("slider-thumb")}
+            />
+          );
+        })}
+      </span>
     </SliderPrimitive.Root>
   );
 }

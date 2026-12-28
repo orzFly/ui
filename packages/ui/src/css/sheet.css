@@ -68,7 +68,7 @@
   }
 
   .orz-sheet-title {
-    @apply flex items-center gap-2 pr-8 font-heading text-title font-semibold text-foreground;
+    @apply flex items-center gap-2 pe-8 font-heading text-title font-semibold text-foreground;
   }
 
   .orz-sheet-description {
@@ -82,7 +82,7 @@
   }
 
   .orz-sheet-close {
-    @apply absolute top-[19px] right-4 touch:right-3;
+    @apply absolute end-4 top-[19px] touch:end-3;
     /* Half the field's touch height above the middle, written out: it is no variable an app's page
        is sure to have. */
     @variant touch {
@@ -99,7 +99,7 @@
   /* The theme editor's head is closer, a title and its list's keys in a lip of groove: the X is on
      the middle of that title's line. */
   .orz-theme-editor > .orz-sheet-close {
-    @apply top-[11px] right-3 touch:right-2;
+    @apply end-3 top-[11px] touch:end-2;
     @variant touch {
       top: calc(
         23px -

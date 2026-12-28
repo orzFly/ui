@@ -89,7 +89,8 @@ describe("the bar and the one useOverlayScrollbars draws", () => {
     expect(
       rulesOf(LOOKS.get("page-scrollbar.base.css") ?? "").find(
         ({ selector, declarations }) =>
-          selector === ".orz-page-scrollbar:dir(rtl)" && "left" in declarations,
+          selector.startsWith('.orz-page-scrollbar:is([dir="rtl"]') &&
+          "left" in declarations,
       ),
     ).toMatchObject({
       conditions: expect.arrayContaining([

@@ -18,6 +18,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Fragment, useState } from "react";
 import { fn } from "storybook/test";
+import { withRtl } from "./decorators.tsx";
 
 const FRUIT_ITEMS = (
   <>
@@ -323,6 +324,14 @@ export const Matrix: Story = {
       </Select>
     </div>
   ),
+};
+
+/** `Matrix` in a part of the page read from the right, and what it opens with it. */
+export const MatrixRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: Matrix.parameters,
+  render: Matrix.render,
+  decorators: [withRtl],
 };
 
 /**

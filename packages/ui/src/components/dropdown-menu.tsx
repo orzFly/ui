@@ -27,6 +27,10 @@ import {
 } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import {
+  useGivenDirection,
+  useStandingDirection,
+} from "../lib/standing-direction.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
@@ -286,6 +290,7 @@ function DropdownMenu({
   defaultOpen = false,
   onOpenChange,
   modal,
+  dir,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
   useStandingListeners();
@@ -320,6 +325,8 @@ function DropdownMenu({
     restore: () => triggerRef.current?.focus({ preventScroll: true }),
   }));
   const form = useSheetForm(open, triggerRef);
+  const given = useGivenDirection(dir);
+  const standing = useStandingDirection(open, () => triggerRef.current);
   // A sheet covers the page: what it covers takes no tap, no focus and no
   // scrolling. Radix's own default is modal too.
   const held = form.sheet || modal !== false;
@@ -358,6 +365,7 @@ function DropdownMenu({
         // window's page off the pointer, wherever the menu is; in another
         // window it runs as a plain one.
         modal={held && elsewhere === null}
+        dir={given ?? standing}
         {...props}
       />
     </OpenContext.Provider>

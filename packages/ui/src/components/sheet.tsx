@@ -10,6 +10,7 @@ import { useOpenState } from "../lib/open-state.ts";
 import { holdFocusIn, otherDocument } from "../lib/other-window.ts";
 import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import { useOverlayDirection } from "../lib/standing-direction.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
@@ -173,6 +174,11 @@ function SheetContent({
       )}
       <SheetPrimitive.Content
         ref={contentRef}
+        dir={useOverlayDirection(
+          state?.open === true,
+          () => state?.trigger.current,
+          container,
+        )}
         data-slot={slotOf("sheet-content")}
         className={clsx(partClass("sheet-content", { side }), className)}
         style={held ? { ...held, ...style } : style}

@@ -71,6 +71,13 @@
   .orz-slider--orientation-vertical .orz-slider-range {
     width: 100%;
   }
+  /* Its place is written from the left until the slider has read the page's direction and says so
+     (slider.tsx), which a page from the server does as it hydrates. The thumbs wait for that too. */
+  .orz-slider--orientation-horizontal:not([dir]) .orz-slider-track {
+    @variant from-right {
+      scale: -1 1;
+    }
+  }
 
   /* The thumb takes a press half a step past each edge (::after) under any pointer, and on touch
      the hit area of P in its place. */

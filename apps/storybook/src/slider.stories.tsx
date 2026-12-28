@@ -1,7 +1,7 @@
 import { Slider } from "@orz/ui/components/slider";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
-import { withWidth } from "./decorators.tsx";
+import { withRtl, withWidth } from "./decorators.tsx";
 
 const meta = {
   title: "ui/Primitives/Slider",
@@ -92,4 +92,11 @@ export const Matrix: Story = {
       </div>
     </div>
   ),
+};
+
+/** `Matrix` in a part of the page read from the right, and what it opens with it. */
+export const MatrixRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  render: Matrix.render,
+  decorators: [withRtl],
 };

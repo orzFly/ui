@@ -127,6 +127,9 @@
   .orz-attachment-viewer-pages {
     @apply gap-1;
   }
+  .orz-attachment-viewer-pages-icon {
+    @apply from-right:rotate-180;
+  }
   .orz-attachment-viewer-pages-label {
     @apply tabular-nums;
   }

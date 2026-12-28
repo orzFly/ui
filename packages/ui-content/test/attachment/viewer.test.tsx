@@ -115,6 +115,17 @@ describe("AttachmentViewer paging", () => {
     expect(title()).toBe("b.txt");
   });
 
+  // The bar turns there: the file before is at its right, behind a › (UI-710).
+  it("pages the way ← and → point on a page read from the right", () => {
+    render(<Controlled initial={{ items: ITEMS, index: 0 }} />);
+    const dialog = screen.getByRole("dialog");
+    dialog.style.direction = "rtl";
+    fireEvent.keyDown(dialog, { key: "ArrowLeft" });
+    expect(title()).toBe("b.txt");
+    fireEvent.keyDown(dialog, { key: "ArrowRight" });
+    expect(title()).toBe("a.txt");
+  });
+
   it("lays its X out as the title row's last control", () => {
     render(<Controlled initial={{ items: ITEMS, index: 0 }} />);
     const row = screen

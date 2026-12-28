@@ -140,9 +140,14 @@
   .orz-dropdown-menu-mark-room {
     position: relative;
   }
+  /* Keys are named in one order on any page: loose in a line read from the right, ⌘C is C⌘. */
+  .orz-dropdown-menu-shortcut {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
   .orz-dropdown-menu-mark-place {
     position: absolute;
-    right: 0.5rem;
+    inset-inline-end: 0.5rem;
     pointer-events: none;
   }
 

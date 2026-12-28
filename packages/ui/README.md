@@ -128,6 +128,16 @@ scrolls and while the pointer is over `main`. The window goes on scrolling by it
 `data-orz-page-scrollbar` on `<html>`; a page rendered on a server may carry the attribute from the start,
 so a platform whose bars take room lays it out once.
 
+### Pages read from the right
+
+`dir="rtl"` on `<html>`, or on a part of a page, is all the components need: they turn with it, their
+arrow keys too, and follow a change of it. A menu, a popover or a dialog is read as the trigger that
+opened it stands. A component given a `dir` of its own, or in a `DirectionProvider` of Radix's, keeps
+to that.
+
+A page from a server is drawn right from its first frame, with one part to wait for: the thumbs of a
+`Slider` come as the page hydrates, as they do on any page.
+
 ### Parts, layers and the Vite plugin
 
 The components draw their parts against a contract, `@orz/ui/contract.json`: the parts, the
@@ -1006,7 +1016,7 @@ import { MediaControls } from "@orz/ui/components/media-controls";
 |---|---|
 | `@orz/ui/components/<name>` | `avatar`, `badge`, `banner`, `board`, `breadcrumb`, `button`, `card`, `checkbox`, `color-picker`, `confirm-dialog`, `copy-button`, `description-list`, `dialog`, `dropdown-menu`, `empty-state`, `field`, `file-drop`, `file-tree`, `filter-menu`, `frame`, `group-heading`, `highlighted-input`, `hover-card`, `info-popover`, `inline-code`, `input`, `kbd`, `label`, `link-card`, `link-chip`, `list`, `load-failure`, `load-more`, `masthead`, `matched-text`, `media-controls`, `meter`, `modal-page`, `nav-list`, `number-input`, `page-scrollbar`, `pane`, `password-input`, `popover`, `preview-card`, `query-box`, `query-highlight`, `radio-group`, `reorder`, `save-bar`, `search-input`, `segmented-control`, `select`, `selection-action`, `selection-bar`, `separator`, `sheet`, `skeleton`, `slider`, `sonner`, `split-button`, `sticky-title`, `switch`, `tab-nav`, `table`, `tabs`, `text-link`, `textarea`, `theme-editor`, `theme-menu`, `timestamp`, `toggle`, `toolbar`, `tooltip`, `tree`, `unsaved-changes-dialog`, `window` |
 | `@orz/ui/hooks/<name>` | `scroll-insets`, `use-cloned-edge-room`, `use-element-height`, `use-media-query`, `use-overlay-scrollbars`, `use-paged-append`, `use-picture-url`, `use-pointer-hold`, `use-query-completion`, `use-query-history`, `use-selection`, `use-slash-shortcut`, `use-sweep-select`, `viewport-chrome` |
-| `@orz/ui/lib/<name>` | `board-places`, `cell-width`, `cell-width-table`, `clipboard`, `collision-padding`, `color`, `direction`, `edge-scroll`, `file-tree`, `fine-pointer`, `focus-return`, `link`, `open-state`, `other-window`, `page-hold`, `page-scrollbar`, `picture`, `platform`, `portal-container`, `read-layout`, `reorder-places`, `scroll-map`, `standing-listeners`, `tag-color`, `text-metrics`, `theme-file`, `toast-clearance`, `toast-region`, `tree-rows`, `tree-window`, `under-overlays`, `unsaved-guard`, `utils`, `wrap-hang` |
+| `@orz/ui/lib/<name>` | `board-places`, `cell-width`, `cell-width-table`, `clipboard`, `collision-padding`, `color`, `direction`, `edge-scroll`, `file-tree`, `fine-pointer`, `focus-return`, `link`, `open-state`, `other-window`, `page-hold`, `page-scrollbar`, `picture`, `platform`, `portal-container`, `read-layout`, `reorder-places`, `scroll-map`, `standing-direction`, `standing-listeners`, `tag-color`, `text-metrics`, `theme-file`, `toast-clearance`, `toast-region`, `tree-rows`, `tree-window`, `under-overlays`, `unsaved-guard`, `utils`, `wrap-hang` |
 | `@orz/ui/names` | `cls`, `sel`, `partClass`, `readPart`: the class names the components carry, as the build spells them (readable, or short in a hashed build); `namesOf`: the same four for another contract's parts; `slotOf`, `setSlot`: a part's `data-slot`, which a hashed build leaves out |
 | `@orz/ui/vite` | `orz`, `layerStatement`, `OrzOptions`: the Vite plugin that orders the layers, turns a part's look off and gives the classes short names in a build |
 | `@orz/ui/theme` | `createThemeStore`, `ThemeProvider`, `useTheme`, `useTerminalTheme`, `useThemeSlots`, `syntaxSlots`, `DEFAULT_SYNTAX`, `themePaintGuardScript`, `themePaintCookieStyle`, `normalizePref`, `parseStoredPref`, types (the theme data types re-exported from `@orz/themes`) |

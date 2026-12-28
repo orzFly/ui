@@ -28,7 +28,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 import { within } from "storybook/test";
-import { withResizable, withWidth } from "./decorators.tsx";
+import { withResizable, withRtl, withWidth } from "./decorators.tsx";
 
 const SEVEN = [
   "Summary",
@@ -663,6 +663,13 @@ export const Matrix: Story = {
       ))}
     </div>
   ),
+};
+
+/** `Matrix` in a part of the page read from the right, and what it opens with it. */
+export const MatrixRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  render: Matrix.render,
+  decorators: [withRtl],
 };
 
 /**

@@ -364,7 +364,10 @@ export function ToolbarSearch({
                 aria-label="Back"
                 onClick={close}
               >
-                <ArrowLeftIcon />
+                <ArrowLeftIcon
+                  data-slot={slotOf("toolbar-search-back-icon")}
+                  className={partClass("toolbar-search-back-icon")}
+                />
               </Button>
             </CommandTooltip>
           </Roving>

@@ -2201,6 +2201,8 @@ export function FilterMenu<R extends FilterMenuRow>({
                 id={submenuSurfaceId}
                 role={undefined}
                 side={subBelow ? "bottom" : subLeft ? "left" : "right"}
+                // The menu's, which no trigger or anchor of its own tells it.
+                dir={subLeft ? "rtl" : undefined}
                 align="start"
                 sideOffset={0}
                 // The side asked for, which Radix's placed side is not: a

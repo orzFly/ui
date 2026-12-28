@@ -101,6 +101,20 @@
   }
 }
 
+/* Read from the right, as the nearest `dir` says: a part of a page read from the
+   left that is, but not one read from the left again inside that. `:dir(rtl)`
+   asks the same and reaches no built app: a bundler that aims at a browser
+   before Chrome 120, as Vite does unless told, writes it as a list of
+   `:lang()`, which a `dir` alone never matches. It weighs a class, as that
+   does. */
+@custom-variant from-right {
+  &:is([dir="rtl"], [dir="rtl"] *):not(
+    :where([dir="rtl"] [dir="ltr"], [dir="rtl"] [dir="ltr"] *)
+  ) {
+    @slot;
+  }
+}
+
 /* A hit area of P, the touch spacing (`--orz-spacing-touch`), around a control
    drawn smaller, for `touch:hit-area`. It is a transparent ::after, so the
    drawn size stays as it is. No two small controls share one: an icon button

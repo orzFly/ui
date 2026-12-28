@@ -19,8 +19,12 @@ import {
 // or `data-cut`, a Board's root say. The look is tree.css and tree.base.css, read as the build
 // ships them and their selectors read as text, as both ways of writing one match the same elements.
 
-/** The variants' own scaffolding, keyed on the root and set once a page, not a row's state. */
-const SCAFFOLDING = /^(:root|\[data-pointer\]) \*$/;
+/**
+ * The variants' own scaffolding, keyed on the root and set once a page, not a row's state. So is a
+ * `dir`: whatever stands under one that changes is laid out again as it is.
+ */
+const SCAFFOLDING =
+  /^(:root|\[data-pointer\]|(\[dir="?rtl"?\] ?)(\[dir="?ltr"?\])?) ?\*$/;
 
 // Compiled as the file loads: `compiledParts` compiles every look in src/css/, and inside a test
 // it runs into the test's timeout.

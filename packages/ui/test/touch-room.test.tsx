@@ -422,7 +422,7 @@ describe("room on touch", () => {
           "var(--orz-hit-room)",
         );
     const overhang = Math.max(...tokenPx("spacing-hit-field"));
-    for (const side of ["top", "right"] as const)
+    for (const side of ["top", "inset-inline-end"] as const)
       for (const length of buttonLengths(close, side, TOUCH) ?? [Number.NaN])
         expect(length, side).toBeGreaterThanOrEqual(overhang);
   });

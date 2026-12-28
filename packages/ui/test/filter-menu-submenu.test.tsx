@@ -313,6 +313,8 @@ describe("FilterMenu submenus", () => {
       .getByRole("listbox", { name: "Apple varieties" })
       .closest('[data-slot="popover-content"]') as HTMLElement;
     await waitFor(() => expect(sub.dataset.side).toBe("left"));
+    // At the end of a page that may be read the other way, with nothing to tell it.
+    expect(sub.dir).toBe("rtl");
     key(box, "ArrowLeft");
     expect(highlighted()).toBe("Gala");
     key(box, "ArrowRight");

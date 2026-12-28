@@ -186,17 +186,25 @@ this.
 
 ## Right to left
 
-Put `dir="rtl"` on `<html>`, or on the one part of a page that is read from the right.
+Put `dir="rtl"` on `<html>`, or on the one part of a page that is read from the right. The components
+in it turn by themselves, and what they open is read as they are, though a menu or a dialog is drawn at
+the end of the page. A change of `dir` is followed at once. Nothing else is needed: no `dir` on a
+component, and no `DirectionProvider`. One you give still wins.
 
 - **← and → point where they point.** These pages name the two keys as a page read from the left has
   them: → opens a branch of a `Tree` and enters a submenu, ← closes the one and comes back from the
   other. From the right the rows start at the right and a submenu opens on the left, so the two keys
   change places. Do the same with a key of your own that goes along a line: read the direction of what
   it moves in, not the page's, as the key is pressed.
-- **The frame turns with the page, source text and data do not.** A `JsonView` keeps its rows and its
-  keys as they are, or a colon would stand before its key; its bar turns with the page. Words in it
-  that are read from the right take their own direction (`<bdi dir="auto">`), and the quotes and
-  brackets round them stay outside.
+- **The frame turns with the page, source text and data do not.** A toolbar and a title bar turn, and
+  the code, the diff, the log, the bytes or the JSON under them reads from the left as everywhere:
+  from the right, `if (a) {` ends in its opening brace. An `InlineCode` in a sentence does the same,
+  and so does time: a chart's axis and a player's bar run from the left, and ← and → with them. Do so
+  with a viewer of your own: `dir="ltr"` on what it shows, none on its bar.
+- **Words among other words read by themselves.** A name, a title or a value a reader typed may be in
+  a script read the other way from the line it stands in, and then takes the marks beside it along: a
+  full stop to the wrong end, a count to the wrong side. Put it in a `<bdi>`, and keep the quotes and
+  the brackets round it outside, as a `JsonView` does its keys and its strings.
 
 ## Target size
 

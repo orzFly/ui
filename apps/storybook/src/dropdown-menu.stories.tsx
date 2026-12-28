@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { fn, within } from "storybook/test";
+import { withRtl } from "./decorators.tsx";
 
 const meta = {
   title: "ui/Primitives/DropdownMenu",
@@ -563,6 +564,14 @@ export const Matrix: Story = {
       </DropdownMenu>
     </div>
   ),
+};
+
+/** `Matrix` in a part of the page read from the right, and what it opens with it. */
+export const MatrixRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: Matrix.parameters,
+  render: Matrix.render,
+  decorators: [withRtl],
 };
 
 /**

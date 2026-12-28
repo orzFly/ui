@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { type Direction, isRtl } from "../../lib/direction.ts";
 import { isElement, otherDocument } from "../../lib/other-window.ts";
 
 /**
@@ -7,6 +8,10 @@ import { isElement, otherDocument } from "../../lib/other-window.ts";
  * this window's `document.activeElement` changes, which nothing there
  * changes: every move ran on to the last item, and Tab came in at it
  * (UI-623). These make the same moves in the group's own document.
+ *
+ * In this one they make those of ← and → where the group is drawn the other
+ * way from what Radix was told (`useGivenDirection`), as it is on a page read
+ * from the right.
  */
 
 const ITEM = "[data-radix-collection-item]";
@@ -85,22 +90,28 @@ function intentOf(
 
 /**
  * For the group's `onKeyDownCapture`: the arrow keys, Home, End, Page Up and
- * Down, on one of its items. In this window it does nothing, and Radix moves
- * the focus. `loop` is the group's own; `picks` that an arrow chooses the
- * item it goes to, as it does a radio, which Radix does on hearing the key in
- * this window alone.
+ * Down, on one of its items. In this window Radix moves the focus, but for ←
+ * and → where the group is not drawn as `told`, the direction Radix was. `loop`
+ * is the group's own; `picks` that an arrow chooses the item it goes to, as it
+ * does a radio, which Radix does only for a move of its own.
  */
 export function arrowsElsewhere(
   event: React.KeyboardEvent<HTMLElement>,
-  { loop = true, picks = false }: { loop?: boolean; picks?: boolean } = {},
+  {
+    loop = true,
+    picks = false,
+    told = "ltr",
+  }: { loop?: boolean; picks?: boolean; told?: Direction } = {},
 ): void {
   const group = event.currentTarget;
   const { target, key } = event;
-  if (otherDocument(group) === null || event.defaultPrevented) return;
+  const here = otherDocument(group) === null;
+  if ((here && ARROWS[key] !== "x") || event.defaultPrevented) return;
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
   if (!isElement(target) || !target.matches(ITEM) || groupOf(target) !== group)
     return;
-  const rtl = target.closest("[dir]")?.getAttribute("dir") === "rtl";
+  const rtl = isRtl(group);
+  if (here && rtl === (told === "rtl")) return;
   const intent = intentOf(key, target.getAttribute("data-orientation"), rtl);
   if (intent === undefined) return;
   event.preventDefault();

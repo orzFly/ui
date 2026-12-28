@@ -142,9 +142,9 @@
     @apply flex items-center justify-end self-stretch pe-[9px] text-muted-foreground;
   }
   .orz-filter-menu-list--submenus-beside
-    .orz-filter-menu-submenu-trigger:dir(rtl)
+    .orz-filter-menu-submenu-trigger
     > svg {
-    @apply rotate-180;
+    @apply from-right:rotate-180;
   }
   .orz-filter-menu-group-chevron {
     transition: rotate var(--orz-duration-state);

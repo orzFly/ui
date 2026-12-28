@@ -56,9 +56,11 @@
       border-inline-width: var(--orz-pane-rule-inline);
     }
   }
-  .orz-pane:dir(rtl) {
-    --orz-pane-start: right;
-    --orz-pane-end: left;
+  .orz-pane {
+    @variant from-right {
+      --orz-pane-start: right;
+      --orz-pane-end: left;
+    }
   }
   .orz-pane--variant-statusbar {
     @apply bg-sidebar text-ui-sm text-muted-foreground shell-ground;

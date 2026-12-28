@@ -22,6 +22,7 @@ import {
   useContentTitleBarSlot,
 } from "@orz/ui-content";
 import { buttonCascaded } from "../../ui/test/button-css.ts";
+import { readsDirections } from "../../ui/test/directions.ts";
 import { ownRealm } from "../../ui/test/other-window.tsx";
 import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import { JsonView } from "../src/json-view.tsx";
@@ -502,6 +503,22 @@ describe("JsonView menu", () => {
     expect(items()).toContain("Copy 2 membersCtrl+C");
     expect(items()).toContain("Copy source");
     expect(items()).not.toContain("Copy path");
+  });
+});
+
+// The rows are read from the left on any page, the ⋯ among them; its menu is the page's (UI-710).
+describe("JsonView's menu on a page read from the right", () => {
+  readsDirections();
+
+  it("opens as the view stands, not as its rows do", () => {
+    render(
+      <div dir="rtl">
+        <JsonView value={value} defaultExpandDepth={1} />
+      </div>,
+    );
+    pressOn(part("$.model", "value"));
+    key("F10", { shiftKey: true });
+    expect(screen.getByRole("menu").getAttribute("dir")).toBe("rtl");
   });
 });
 

@@ -4,10 +4,12 @@ import "#base/tabs.css";
 import "#look/tabs.css";
 import { clsx } from "clsx";
 import { EllipsisIcon } from "lucide-react";
-import { Tabs as TabsPrimitive } from "radix-ui";
+import { Slot, Tabs as TabsPrimitive } from "radix-ui";
 import * as React from "react";
 
 import type { PartState } from "../contract.ts";
+import type { Direction } from "../lib/direction.ts";
+import { useGivenDirection } from "../lib/standing-direction.ts";
 import { cls, partClass, slotOf } from "../names/index.ts";
 import {
   DropdownMenu,
@@ -35,13 +37,19 @@ const TabsVariantContext = React.createContext<TabsVariant>("default");
 
 /**
  * The set's value and its setter, which the ⋯ menu picks a folded tab with,
- * and whether its tabs run down rather than across.
+ * whether its tabs run down rather than across, and the direction it was given.
  */
 const TabsValueContext = React.createContext<{
   value: string | undefined;
   change: (value: string) => void;
   vertical: boolean;
-}>({ value: undefined, change: () => {}, vertical: false });
+  given: Direction | undefined;
+}>({
+  value: undefined,
+  change: () => {},
+  vertical: false,
+  given: undefined,
+});
 
 /** A strip's row of tabs, for its tabs to fold into its ⋯; `null` for one that never folds. */
 const TabsStripContext = React.createContext<TabsStore | null>(null);
@@ -93,10 +101,14 @@ function Tabs({
   defaultValue,
   onValueChange,
   orientation,
+  dir,
+  asChild,
+  children,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Root> & {
   variant?: TabsVariant;
 }) {
+  const given = useGivenDirection(dir);
   // Held here, not left to Radix, so the ⋯ menu can read the value and set it.
   const [own, setOwn] = React.useState(defaultValue);
   const value = controlled ?? own;
@@ -108,15 +120,19 @@ function Tabs({
     [onValueChange],
   );
   const shared = React.useMemo(
-    () => ({ value, change, vertical: orientation === "vertical" }),
-    [value, change, orientation],
+    () => ({ value, change, vertical: orientation === "vertical", given }),
+    [value, change, orientation, given],
   );
   const root = {
     value: value ?? "",
     onValueChange: change,
     orientation,
+    dir: given,
     ...props,
   };
+  const Element = asChild ? Slot.Root : "div";
+  // Its own `dir`, in place of Radix's (`useGivenDirection`).
+  const element = <Element dir={given}>{children}</Element>;
   return (
     <TabsVariantContext.Provider value={variant}>
       <TabsValueContext.Provider value={shared}>
@@ -125,14 +141,19 @@ function Tabs({
             asChild
             className={clsx(partClass("tabs", { variant }), className)}
           >
-            <TabsPrimitive.Root data-slot={slotOf("tabs")} {...root} />
+            <TabsPrimitive.Root data-slot={slotOf("tabs")} {...root} asChild>
+              {element}
+            </TabsPrimitive.Root>
           </Frame>
         ) : (
           <TabsPrimitive.Root
             data-slot={slotOf("tabs")}
             className={clsx(partClass("tabs", { variant }), className)}
             {...root}
-          />
+            asChild
+          >
+            {element}
+          </TabsPrimitive.Root>
         )}
       </TabsValueContext.Provider>
     </TabsVariantContext.Provider>
@@ -275,6 +296,7 @@ function TabsList({
           >
             <PressedGroup
               asChild={asChild}
+              dir={(props.dir as Direction | undefined) ?? tabs.given}
               loop={props.loop}
               onAnyMouseDown={onMouseDown}
               onAnyFocus={onFocus}

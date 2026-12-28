@@ -51,14 +51,16 @@
   }
 
   @supports (-webkit-hyphens: none) {
-    .orz-page-scrollbar:dir(rtl) {
-      right: auto;
-      left: 0;
-      padding-right: 1px;
-      padding-left: var(--orz-page-scrollbar-gap);
-    }
-    .orz-page-scrollbar:dir(rtl) .orz-page-scrollbar-thumb::before {
-      inset: 0 -1px 0 calc(var(--orz-page-scrollbar-gap) * -1);
+    .orz-page-scrollbar {
+      @variant from-right {
+        right: auto;
+        left: 0;
+        padding-right: 1px;
+        padding-left: var(--orz-page-scrollbar-gap);
+        .orz-page-scrollbar-thumb::before {
+          inset: 0 -1px 0 calc(var(--orz-page-scrollbar-gap) * -1);
+        }
+      }
     }
   }
 

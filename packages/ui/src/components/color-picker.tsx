@@ -1033,6 +1033,8 @@ export function ColorPicker({
       <div
         ref={areaRef}
         data-slot={slotOf("color-picker-area")}
+        // A map of the colours, and the axes named on it, the same on any page.
+        dir="ltr"
         role="slider"
         tabIndex={disabled ? -1 : 0}
         aria-label="Colour"
@@ -1234,6 +1236,7 @@ export function ColorPicker({
         </div>
         <Input
           aria-label="Colour value"
+          dir="ltr"
           spellCheck={false}
           autoComplete="off"
           disabled={disabled}
@@ -1426,6 +1429,8 @@ function TrackSlider({
   return (
     <SliderPrimitive.Root
       data-slot={slotOf("color-picker-slider")}
+      // As its track and the area over it run, whichever way the page is read.
+      dir="ltr"
       value={[value]}
       min={0}
       max={max}

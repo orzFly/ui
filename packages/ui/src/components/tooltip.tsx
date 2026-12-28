@@ -8,6 +8,7 @@ import * as React from "react";
 
 import { otherDocument, tellRelease } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import { useOverlayDirection } from "../lib/standing-direction.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { useComposedRef } from "./overflow/util.ts";
@@ -24,6 +25,10 @@ const TOOLTIP_SKIP_DELAY_MS = 300;
 
 /** The nearest provider's `disableHoverableContent`; null outside any. */
 const ProviderHoverContext = React.createContext<boolean | null>(null);
+
+/** The tooltip's trigger, for the tooltip to be read as what it stands in is. */
+const TriggerContext =
+  React.createContext<React.RefObject<HTMLElement | null> | null>(null);
 
 /** Whether this tooltip's content takes the pointer. */
 const HoverableContext = React.createContext(false);
@@ -91,11 +96,13 @@ function Tooltip({
     (otherDocument(container) !== null || (fromProvider ?? true));
   return (
     <HoverableContext.Provider value={!disabled}>
-      <TooltipPrimitive.Root
-        data-slot={slotOf("tooltip")}
-        disableHoverableContent={disabled}
-        {...props}
-      />
+      <TriggerContext.Provider value={React.useRef<HTMLElement>(null)}>
+        <TooltipPrimitive.Root
+          data-slot={slotOf("tooltip")}
+          disableHoverableContent={disabled}
+          {...props}
+        />
+      </TriggerContext.Provider>
     </HoverableContext.Provider>
   );
 }
@@ -166,7 +173,11 @@ function TriggerElement({
     <KeyedFocusTrigger
       {...props}
       as="button"
-      ref={useComposedRef(ref, own)}
+      ref={useComposedRef(
+        ref,
+        own,
+        React.useContext(TriggerContext) ?? undefined,
+      )}
       onPointerDown={(event: React.PointerEvent<HTMLElement>) => {
         onPointerDown?.(event);
         tellRelease(event);
@@ -180,10 +191,6 @@ function TriggerElement({
 }
 
 function TooltipContent({
-  className,
-  style,
-  sideOffset = 2,
-  children,
   container,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Content> & {
@@ -191,40 +198,63 @@ function TooltipContent({
    * Where the tooltip is portalled. Default: the portal container of the theme root it is opened
    * in (`usePortalContainer`), else `document.body`; an element in fullscreen needs its own.
    */
-  container?: React.ComponentProps<typeof TooltipPrimitive.Portal>["container"];
+  container?: TooltipContainer;
 }) {
   const fallback = usePortalContainer();
-  const hoverable = React.useContext(HoverableContext);
   return (
     <TooltipPrimitive.Portal container={container ?? fallback}>
-      <TooltipPrimitive.Content
-        data-slot={slotOf("tooltip-content")}
-        data-hoverable={hoverable || undefined}
-        sideOffset={sideOffset}
-        className={clsx(partClass("tooltip-content"), className)}
-        // One that takes no pointer takes it inline, which outweighs the
-        // `pointer-events: auto` Radix writes inline on it while a modal
-        // dialog holds the pointer off the page: Radix lays this style over
-        // its own, and no look may be !important. Its base takes
-        // the pointer from the wrapper Radix places it in.
-        style={hoverable ? style : { pointerEvents: "none", ...style }}
-        {...props}
-      >
-        {children}
-        <TooltipPrimitive.Arrow asChild width={10} height={7}>
-          <svg
-            data-slot={slotOf("tooltip-arrow")}
-            aria-hidden="true"
-            width={10}
-            height={7}
-            viewBox="0 0 10 7"
-            className={partClass("tooltip-arrow")}
-          >
-            <path d="M0 0 H10 V2 L5 7 L0 2 Z" />
-          </svg>
-        </TooltipPrimitive.Arrow>
-      </TooltipPrimitive.Content>
+      <TooltipSurface into={container ?? fallback} {...props} />
     </TooltipPrimitive.Portal>
+  );
+}
+
+type TooltipContainer = React.ComponentProps<
+  typeof TooltipPrimitive.Portal
+>["container"];
+
+/** The tooltip itself, on the page only while it is open. */
+function TooltipSurface({
+  into,
+  className,
+  style,
+  sideOffset = 2,
+  children,
+  ...props
+}: React.ComponentProps<typeof TooltipPrimitive.Content> & {
+  into: TooltipContainer;
+}) {
+  const hoverable = React.useContext(HoverableContext);
+  const trigger = React.useContext(TriggerContext);
+  const dir = useOverlayDirection(true, () => trigger?.current, into);
+  return (
+    <TooltipPrimitive.Content
+      data-slot={slotOf("tooltip-content")}
+      data-hoverable={hoverable || undefined}
+      dir={dir}
+      sideOffset={sideOffset}
+      className={clsx(partClass("tooltip-content"), className)}
+      // One that takes no pointer takes it inline, which outweighs the
+      // `pointer-events: auto` Radix writes inline on it while a modal
+      // dialog holds the pointer off the page: Radix lays this style over
+      // its own, and no look may be !important. Its base takes
+      // the pointer from the wrapper Radix places it in.
+      style={hoverable ? style : { pointerEvents: "none", ...style }}
+      {...props}
+    >
+      {children}
+      <TooltipPrimitive.Arrow asChild width={10} height={7}>
+        <svg
+          data-slot={slotOf("tooltip-arrow")}
+          aria-hidden="true"
+          width={10}
+          height={7}
+          viewBox="0 0 10 7"
+          className={partClass("tooltip-arrow")}
+        >
+          <path d="M0 0 H10 V2 L5 7 L0 2 Z" />
+        </svg>
+      </TooltipPrimitive.Arrow>
+    </TooltipPrimitive.Content>
   );
 }
 

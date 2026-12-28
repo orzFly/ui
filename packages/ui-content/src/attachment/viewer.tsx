@@ -22,6 +22,7 @@ import {
 } from "@orz/ui/components/toolbar";
 import { usePointerHold } from "@orz/ui/hooks/use-pointer-hold";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
+import { arrowAlong } from "@orz/ui/lib/direction";
 import { isElement } from "@orz/ui/lib/other-window";
 import { slotOf } from "@orz/ui/names";
 import {
@@ -823,6 +824,17 @@ function OpenInNewTab({ href }: { href: string }) {
   );
 }
 
+/** ‹ or ›, towards the file before or the one after: the other way round on a page read from the right. */
+function PageIcon({ back = false }: { back?: boolean }) {
+  const Icon = back ? ChevronLeftIcon : ChevronRightIcon;
+  return (
+    <Icon
+      data-slot={slotOf("attachment-viewer-pages-icon")}
+      className={partClass("attachment-viewer-pages-icon")}
+    />
+  );
+}
+
 /** One of the paging arrows, named by its tooltip. */
 function PageButton({
   name,
@@ -1112,8 +1124,8 @@ export function AttachmentViewer({
             !e.currentTarget.contains(e.target as Node)
           )
             return;
-          if (e.key === "ArrowLeft") step(-1);
-          if (e.key === "ArrowRight") step(1);
+          const way = arrowAlong(e.key, e.currentTarget);
+          if (way !== undefined) step(way === "on" ? 1 : -1);
         }}
         // Filling the window, it stays a modal: Esc still closes it.
         data-maximized={maximized ? "" : undefined}
@@ -1167,11 +1179,11 @@ export function AttachmentViewer({
                         {position}
                       </DropdownMenuLabel>
                       <DropdownMenuItem onSelect={() => step(-1)}>
-                        <ChevronLeftIcon />
+                        <PageIcon back />
                         Previous {noun}
                       </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => step(1)}>
-                        <ChevronRightIcon />
+                        <PageIcon />
                         Next {noun}
                       </DropdownMenuItem>
                     </>
@@ -1181,7 +1193,7 @@ export function AttachmentViewer({
                     name={`Previous ${noun}`}
                     onClick={() => step(-1)}
                   >
-                    <ChevronLeftIcon />
+                    <PageIcon back />
                   </PageButton>
                   <span
                     data-slot={slotOf("attachment-viewer-position")}
@@ -1190,7 +1202,7 @@ export function AttachmentViewer({
                     {position}
                   </span>
                   <PageButton name={`Next ${noun}`} onClick={() => step(1)}>
-                    <ChevronRightIcon />
+                    <PageIcon />
                   </PageButton>
                 </ToolbarItem>
               )}

@@ -11,6 +11,8 @@ import {
 } from "radix-ui";
 import * as React from "react";
 
+import type { Direction } from "../lib/direction.ts";
+import { useGivenDirection } from "../lib/standing-direction.ts";
 import { cls, partClass, sel, slotOf } from "../names/index.ts";
 import { arrowGroup, arrowsElsewhere } from "./arrow-group/elsewhere.ts";
 import { Button } from "./button.tsx";
@@ -157,6 +159,7 @@ function Toolbar({
   overflowAlign?: "start" | "end";
   /** The arrow keys wrap from the last command to the first. */
   loop?: boolean;
+  /** Default: the page's, where it stands. */
   dir?: "ltr" | "rtl";
 }) {
   const [store] = React.useState(() => new ToolbarStore());
@@ -256,11 +259,12 @@ function Toolbar({
     [store],
   );
 
+  const given = useGivenDirection(dir);
   const root = (
     <ToolbarPrimitive.Root
       ref={rootRef}
       loop={loop}
-      dir={dir}
+      dir={given}
       // Not a Tab stop: standing before all its parts, it would hand the
       // focus on past a search's field to the commands. They hold their
       // stop themselves (`ToolbarStore.stop`).
@@ -282,22 +286,26 @@ function Toolbar({
       }}
       onKeyDownCapture={(event) => {
         onKeyDownCapture?.(event);
-        arrowsElsewhere(event, { loop });
+        arrowsElsewhere(event, { loop, told: given });
       }}
       {...props}
+      asChild
     >
-      <div
-        ref={rowRef}
-        data-slot={slotOf("toolbar-row")}
-        // Set once the bar is measured: on a prerendered page, before, what
-        // does not fit wraps onto a line of its own, cut off, rather than
-        // show half a button (css/toolbar.base.css).
-        data-measured={hydrated ? "" : undefined}
-        className={partClass("toolbar-row")}
-      >
-        {children}
-        {result.trigger?.at === "end" && <OverflowTrigger />}
-        <Rulers />
+      {/* Its own `dir`, in place of Radix's (`useGivenDirection`). */}
+      <div dir={given}>
+        <div
+          ref={rowRef}
+          data-slot={slotOf("toolbar-row")}
+          // Set once the bar is measured: on a prerendered page, before, what
+          // does not fit wraps onto a line of its own, cut off, rather than
+          // show half a button (css/toolbar.base.css).
+          data-measured={hydrated ? "" : undefined}
+          className={partClass("toolbar-row")}
+        >
+          {children}
+          {result.trigger?.at === "end" && <OverflowTrigger />}
+          <Rulers />
+        </div>
       </div>
     </ToolbarPrimitive.Root>
   );
@@ -525,8 +533,7 @@ function GroupBar(props: ToolbarGroupProps) {
     className,
     children,
     ref,
-    // The toolbar's own direction reaches the toggles through Radix.
-    dir: _dir,
+    dir,
     onMouseDown,
     onFocus,
     ...rest
@@ -553,6 +560,10 @@ function GroupBar(props: ToolbarGroupProps) {
   });
   const overflowed = unit.view === "overflow";
   const composed = useComposedRef(ref, unit.ref);
+  // On a toolbar the arrows are the bar's, and so is the direction they go by.
+  const given = useGivenDirection(
+    unit.internal ? undefined : (dir as Direction | undefined),
+  );
   const group: GroupState = { selection, values, toggle: state.toggle };
   const shared = {
     ...rest,
@@ -578,6 +589,7 @@ function GroupBar(props: ToolbarGroupProps) {
     const toggles = (
       <PressedGroup
         asChild={false}
+        dir={given}
         onAnyMouseDown={onMouseDown}
         onAnyFocus={onFocus}
       >
@@ -594,6 +606,7 @@ function GroupBar(props: ToolbarGroupProps) {
             if (next) set(next);
           }}
           {...shared}
+          dir={given}
           asChild
         >
           {toggles}
@@ -608,6 +621,7 @@ function GroupBar(props: ToolbarGroupProps) {
           value={[...values]}
           onValueChange={(next: string[]) => set(next)}
           {...shared}
+          dir={given}
           asChild
         >
           {toggles}

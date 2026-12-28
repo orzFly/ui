@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import type * as React from "react";
 
+import { useGivenDirection } from "../lib/standing-direction.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import { PressedGroup } from "./tooltip/pressed-focus.tsx";
 
@@ -14,20 +15,24 @@ import { PressedGroup } from "./tooltip/pressed-focus.tsx";
 function RadioGroup({
   className,
   asChild,
+  dir,
   onMouseDown,
   onFocus,
   children,
   ...props
 }: React.ComponentProps<typeof RadioGroupPrimitive.Root>) {
+  const given = useGivenDirection(dir);
   return (
     <RadioGroupPrimitive.Root
       data-slot={slotOf("radio-group")}
       className={clsx(partClass("radio-group"), className)}
       {...props}
+      dir={given}
       asChild
     >
       <PressedGroup
         asChild={asChild}
+        dir={given}
         loop={props.loop}
         picks
         onAnyMouseDown={onMouseDown}

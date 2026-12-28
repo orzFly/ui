@@ -17,6 +17,10 @@ import {
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import { isElement } from "@orz/ui/lib/other-window";
 import { useLayoutRead } from "@orz/ui/lib/read-layout";
+import {
+  useGivenDirection,
+  useStandingDirection,
+} from "@orz/ui/lib/standing-direction";
 import { slotOf } from "@orz/ui/names";
 import {
   ContentCopy,
@@ -1445,6 +1449,9 @@ function JsonViewBody({
   const menuAtSelection =
     menuKey !== null && !menuAtRow && selectionBox !== null;
   const menuOpen = menuAtRow || menuAtSelection;
+  const given = useGivenDirection(undefined);
+  const standing = useStandingDirection(menuOpen, () => scroller.current);
+  const menuDirection = given ?? standing;
   const menuFor = menuAtSelection ? selectionBox.key : menuKey;
 
   const matches = labels.matches(search?.matched.size ?? 0);
@@ -1592,6 +1599,7 @@ function JsonViewBody({
         <RowMenu
           id={`${baseId}-menu`}
           open={menuOpen}
+          dir={menuDirection}
           label={
             menuFor === null
               ? ""

@@ -128,7 +128,7 @@
     @apply dark:[--orz-menu-item-lit:1];
   }
   .orz-dropdown-menu-sub-trigger-icon {
-    @apply ml-auto;
+    @apply ms-auto from-right:rotate-180;
   }
   /* As far in as the words after an icon. */
   :is(
@@ -137,7 +137,7 @@
     .orz-dropdown-menu-sub-trigger,
     .orz-dropdown-menu-label
   )[data-inset] {
-    @apply pl-[34px];
+    @apply ps-[34px];
   }
 
   :is(
@@ -241,8 +241,9 @@
     @apply menu-separator;
   }
 
+  /* Its own start is at the left on any page (the base file), and its row's may be at the right. */
   .orz-dropdown-menu-shortcut {
-    @apply ml-auto pl-3 text-ui-sm text-muted-foreground;
+    @apply ms-auto ps-3 text-ui-sm text-muted-foreground from-right:ms-0 from-right:me-auto from-right:ps-0 from-right:pe-3;
   }
 
   .orz-dropdown-menu-filter-box {
@@ -284,7 +285,7 @@
   }
 
   .orz-dropdown-menu-mark-room {
-    @apply pr-8;
+    @apply pe-8;
   }
 }
 

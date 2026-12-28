@@ -37,7 +37,7 @@
 
 @layer orz.default {
   :is(.orz-select-trigger, .orz-select-button) {
-    @apply contrast-edge items-center justify-between gap-2 rounded-control bg-raised pr-[9px] pl-2.5 text-ui font-medium text-foreground shadow-raised outline-none select-none hover:bg-raised-hover hover:shadow-raised-hover focus-visible:focus-ring active:bg-raised-held active:shadow-raised-held aria-expanded:bg-raised-held aria-expanded:shadow-raised-held aria-invalid:inset-ring-[1.5px] aria-invalid:inset-ring-destructive data-placeholder:text-muted-foreground touch:text-base;
+    @apply contrast-edge items-center justify-between gap-2 rounded-control bg-raised ps-2.5 pe-[9px] text-ui font-medium text-foreground shadow-raised outline-none select-none hover:bg-raised-hover hover:shadow-raised-hover focus-visible:focus-ring active:bg-raised-held active:shadow-raised-held aria-expanded:bg-raised-held aria-expanded:shadow-raised-held aria-invalid:inset-ring-[1.5px] aria-invalid:inset-ring-destructive data-placeholder:text-muted-foreground touch:text-base;
     transition:
       background-color var(--orz-duration-state),
       box-shadow var(--orz-duration-state);
@@ -48,7 +48,7 @@
     @apply text-[color-mix(in_oklab,var(--orz-muted-foreground),var(--orz-foreground)_var(--orz-raised-ink,0%))];
   }
   :is(.orz-select-trigger--size-sm, .orz-select-button--size-sm) {
-    @apply gap-1.5 rounded-chip pr-[7px] pl-[9px] text-ui-sm touch:rounded-control;
+    @apply gap-1.5 rounded-chip ps-[9px] pe-[7px] text-ui-sm touch:rounded-control;
   }
   :is(.orz-select-trigger, .orz-select-button):disabled {
     @apply cursor-not-allowed bg-tone-2 text-muted-foreground/70 shadow-none dark:bg-tone-1 dark:text-muted-foreground;
@@ -88,7 +88,7 @@
   }
 
   .orz-select-item {
-    @apply menu-row flex pr-8 data-disabled:opacity-50;
+    @apply menu-row flex pe-8 data-disabled:opacity-50;
   }
   .orz-select-item:focus {
     @apply menu-row-lit dark:[--orz-select-item-lit:1];

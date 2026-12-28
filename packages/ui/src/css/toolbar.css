@@ -119,6 +119,9 @@
   .orz-toolbar-search-field {
     @apply flex items-center;
   }
+  .orz-toolbar-search-back-icon {
+    @apply from-right:rotate-180;
+  }
   .orz-toolbar-search-glass {
     @apply text-muted-foreground;
   }
@@ -178,7 +181,7 @@
   }
 
   .orz-toolbar-count {
-    @apply in-[.orz-dropdown-menu-item,.orz-dropdown-menu-checkbox-item,.orz-dropdown-menu-radio-item]:ml-auto;
+    @apply in-[.orz-dropdown-menu-item,.orz-dropdown-menu-checkbox-item,.orz-dropdown-menu-radio-item]:ms-auto;
   }
 
   :where(.orz-toolbar:not(.orz-frame-bar)) .orz-toolbar-search-input {

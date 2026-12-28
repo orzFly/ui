@@ -15,6 +15,7 @@ import {
   ToolbarButton,
   ToolbarGroup,
 } from "../src/components/toolbar.tsx";
+import { readsDirections } from "./directions.ts";
 import {
   closeWindows,
   openWindow,
@@ -80,6 +81,8 @@ const buttons = (value: boolean) =>
     />
   ));
 
+const asked = readsDirections();
+
 /** The same act in this window, by Radix, and in another. */
 const here = (ui: ReactElement) => {
   render(ui);
@@ -87,6 +90,7 @@ const here = (ui: ReactElement) => {
 };
 const there = (ui: ReactElement) => {
   const other = openWindow();
+  asked.in(other);
   renderThere(other, ui);
   return other;
 };

@@ -28,7 +28,7 @@
     @apply truncate font-heading text-title font-semibold;
   }
   .orz-menu-sheet-back-icon {
-    @apply rtl:rotate-180;
+    @apply from-right:rotate-180;
   }
   [data-radix-popper-content-wrapper]:has(
     > [data-form="sheet"]:not(.orz-dropdown-menu-sub-content)
