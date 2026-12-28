@@ -1,6 +1,7 @@
 import type * as React from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
+  focusWanted,
   isStaying,
   onceKeysAreUp,
   rememberOpener,
@@ -102,14 +103,27 @@ export function useFocusHandlers(
   };
   /** As it begins to close, still on the page. */
   const handBack = (surface: HTMLElement) => {
-    const event = tell(surface, "dialog.closeAutoFocus", closing);
-    const byCaller = event.defaultPrevented;
     let hide = () => {};
     const before = (to: Element) => {
-      hide = show(to);
+      const [one, other] = [hide, show(to)];
+      hide = () => {
+        one();
+        other();
+      };
     };
-    if (byCaller) hide = show(surface.ownerDocument.activeElement);
-    else if (
+    // Ahead of a dialog around this one, in another window: a focus on what is still hidden is one
+    // that left it, which it takes back.
+    const over = new AbortController();
+    surface.ownerDocument.addEventListener(
+      "focusin",
+      (event) => before(event.target as Element),
+      { capture: true, signal: over.signal },
+    );
+    const event = tell(surface, "dialog.closeAutoFocus", closing);
+    over.abort();
+    const byCaller = event.defaultPrevented;
+    if (
+      !byCaller &&
       !isElsewhere(surface) &&
       !returnFocusFrom(surface, { keep: true, before })
     ) {
@@ -126,7 +140,7 @@ export function useFocusHandlers(
     handedBack.current?.hide();
     handedBack.current = null;
     const event = tell(surface, "dialog.openAutoFocus", opening);
-    if (!event.defaultPrevented) focusFirst(surface);
+    if (!event.defaultPrevented && !focusWanted(surface)) focusFirst(surface);
   };
 
   const latest = useRef({ handBack, takeBack });
@@ -155,14 +169,21 @@ export function useFocusHandlers(
     onOpenAutoFocus: (event) => {
       handedBack.current = null;
       opening(event);
-      if (owner === null) return;
+      if (event.defaultPrevented) return;
+      const surface = event.currentTarget as HTMLElement;
+      if (owner === null) {
+        // Else Radix goes on to the first control.
+        if (focusWanted(surface)) event.preventDefault();
+        return;
+      }
       // Radix finds no candidate there to take the focus, by asking this
       // document whether one did, and leaves it on the dialog itself.
-      if (event.defaultPrevented) return;
       event.preventDefault();
-      const surface = event.currentTarget as HTMLElement;
       // Nor does it see a field that has it already.
-      if (!surface.contains(surface.ownerDocument.activeElement))
+      if (
+        !surface.contains(surface.ownerDocument.activeElement) &&
+        !focusWanted(surface)
+      )
         focusFirst(surface);
     },
     // Radix's, once it has left the page.

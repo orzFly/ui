@@ -34,6 +34,12 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "../src/components/sheet.tsx";
+import {
+  closeWindows,
+  openWindow,
+  ownRealm,
+  renderThere,
+} from "./other-window.tsx";
 
 // The focus goes from a dialog to what opened it as the dialog begins to close, and is on `<body>` at no
 // time (UI-685). Where it was was seen in the browsers; here is what a change could quietly undo.
@@ -391,4 +397,49 @@ it("keeps the focus in a ModalPage through a press on its scrim", async () => {
   const under = document.querySelector("[data-slot=modal-page-scrim]");
   expect(fireEvent.mouseDown(under as Element, { button: 0 })).toBe(false);
   expect(document.activeElement).toBe(surface());
+});
+
+describe("in another window", () => {
+  ownRealm();
+  afterEach(closeWindows);
+
+  // Where the library keeps the focus in a dialog, Radix not looking there, the outermost took a focus
+  // on what the last had hidden for one that had left it.
+  it("goes back one dialog at a time, with a third over the second", async () => {
+    function Deeper({ names }: { names: string[] }) {
+      const [open, setOpen] = useState(false);
+      const [name, ...more] = names;
+      if (name === undefined) return null;
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            {name}
+          </button>
+          <Plain title={name} open={open} onOpenChange={setOpen}>
+            <button type="button">First</button>
+            <Deeper names={more} />
+          </Plain>
+        </>
+      );
+    }
+    const other = openWindow();
+    other.head.append(other.importNode(motion, true));
+    renderThere(other, <Deeper names={["One", "Two", "Three"]} />);
+    const of = (name: string) =>
+      [...other.querySelectorAll("button")].find(
+        (each) => each.textContent === name,
+      ) as HTMLElement;
+    for (const name of ["One", "Two", "Three"]) {
+      act(() => of(name).focus());
+      fireEvent.click(of(name));
+      await settle();
+    }
+    expect(other.querySelectorAll("[role=dialog]")).toHaveLength(3);
+    fireEvent.keyDown(other.activeElement as Element, { key: "Escape" });
+    await settle();
+    expect(
+      other.querySelectorAll('[role=dialog][data-state="closed"]'),
+    ).toHaveLength(1);
+    expect(other.activeElement).toBe(of("Three"));
+  });
 });

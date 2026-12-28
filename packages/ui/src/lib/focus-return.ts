@@ -189,6 +189,20 @@ function lookFor(owner: Document, content: Node | null): Noted | null {
     : null;
 }
 
+// By an overlay's content, what in it an `autoFocus` gave the focus, or would have.
+const wanted = new WeakMap<Node, HTMLElement>();
+
+/**
+ * For an overlay's `onOpenAutoFocus`, in place of its first control: gives the
+ * focus to the `autoFocus` in `content`, and says whether there is one.
+ */
+export function focusWanted(content: Node): boolean {
+  const field = wanted.get(content);
+  if (field === undefined || !content.contains(field)) return false;
+  field.focus({ preventScroll: true });
+  return field.ownerDocument.activeElement === field;
+}
+
 /**
  * For an overlay's content, among its children, as it comes to the page with
  * them: notes what opened the overlay before an `autoFocus` in there takes
@@ -196,6 +210,11 @@ function lookFor(owner: Document, content: Node | null): Noted | null {
  * and Radix, finding the focus inside by then, sends no `onOpenAutoFocus`,
  * where it is noted as a rule. `owner` is the document the overlay is in,
  * this one when null, and `then` is called with the content once it is there.
+ *
+ * Within another modal overlay the `autoFocus` comes to nothing: that one
+ * keeps the focus in itself until this one's own scope stands, and in Chromium
+ * and WebKit takes it back before the field has it. What it was is noted from
+ * the focus leaving for it, for `focusWanted` (UI-694).
  */
 export function NoteOpener({
   content,
@@ -207,15 +226,35 @@ export function NoteOpener({
   then?: (content: HTMLElement) => void;
 }): null {
   const noted = useRef<Noted | null>(null);
+  const gone = useRef<{ to: EventTarget[]; over: AbortController } | null>(
+    null,
+  );
   // The one effect that runs before anything in the content is focused.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the content comes to the page
   useInsertionEffect(() => {
-    noted.current = lookFor(owner ?? document, null);
+    const doc = owner ?? document;
+    noted.current = lookFor(doc, null);
+    const over = new AbortController();
+    const to: EventTarget[] = [];
+    gone.current = { to, over };
+    const hear = (event: FocusEvent) => {
+      const at = event.type === "focusin" ? event.target : event.relatedTarget;
+      if (at !== null) to.push(at);
+    };
+    const options = { capture: true, signal: over.signal };
+    doc.addEventListener("focusin", hear, options);
+    doc.addEventListener("focusout", hear, options);
+    return () => over.abort();
   }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the content comes to the page
   useEffect(() => {
+    gone.current?.over.abort();
     const surface = content.current;
     if (surface === null) return;
+    const field = gone.current?.to.findLast((each) =>
+      surface.contains(each as Node),
+    );
+    if (field !== undefined) wanted.set(surface, field as HTMLElement);
     // Radix's event comes after this, and its note goes over this one.
     if (noted.current !== null && !openers.has(surface))
       openers.set(surface, noted.current);

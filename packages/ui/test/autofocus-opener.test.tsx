@@ -189,20 +189,38 @@ describe.each(KINDS)("%s", (kind, Kind) => {
     expect(own).toHaveBeenCalledOnce();
   });
 
-  it("goes back a level at a time with one in another", async () => {
+  // The one around it keeps the focus in itself, and took it back from the field (UI-694).
+  it("starts on the field in one opened from another, and goes back a level at a time", async () => {
     render(
       <Opened>
-        <Opened name="More" />
+        <Opened name="More">
+          <Opened name="Last" />
+        </Opened>
+      </Opened>,
+    );
+    for (const name of ["Open", "More", "Last"]) {
+      await byKey(button(name));
+      expect(document.activeElement).toBe(
+        screen.getByLabelText(`${name} name`),
+      );
+    }
+    for (const name of ["Last", "More", "Open"]) {
+      await pressEscape();
+      expect(document.activeElement).toBe(button(name));
+    }
+  });
+
+  it("starts on the first control where there is no such field, in one opened from another", async () => {
+    render(
+      <Opened>
+        <Opened name="More" auto={false} />
       </Opened>,
     );
     await byKey(button("Open"));
     await byKey(button("More"));
     const [, inner] = document.querySelectorAll("[role=dialog]");
     expect(inner?.contains(document.activeElement)).toBe(true);
-    await pressEscape();
-    expect(document.activeElement).toBe(button("More"));
-    await pressEscape();
-    expect(document.activeElement).toBe(button("Open"));
+    expect(document.activeElement).not.toBe(screen.getByLabelText("More name"));
   });
 
   // A popover that is not modal closes as the menu, on its way out, hands the focus back.

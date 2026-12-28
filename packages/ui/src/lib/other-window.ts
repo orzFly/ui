@@ -243,7 +243,9 @@ function keepFocus(container: HTMLElement, isLeft: () => boolean): () => void {
     }
     if (!isElsewhere && !isLeft()) return;
     if (typeof target.closest !== "function") return;
-    if (target.closest("[data-aria-hidden]") === null) return;
+    // Hidden still: a dialog that closes over it shows it first, and hands the focus there.
+    if (target.closest('[data-aria-hidden][aria-hidden="true"]') === null)
+      return;
     if (last?.isConnected && container.contains(last))
       last.focus({ preventScroll: true });
     else focusFirst(container);

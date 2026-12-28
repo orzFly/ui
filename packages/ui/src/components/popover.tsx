@@ -13,7 +13,11 @@ import {
   useState,
 } from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
-import { NoteOpener, returnFocusFrom } from "../lib/focus-return.ts";
+import {
+  focusWanted,
+  NoteOpener,
+  returnFocusFrom,
+} from "../lib/focus-return.ts";
 import { useOpenState } from "../lib/open-state.ts";
 import {
   focusFirst,
@@ -221,9 +225,18 @@ function PopoverContent({
               event.preventDefault();
               const surface = event.currentTarget as HTMLElement;
               // Nor does it see a field that has it already.
-              if (!surface.contains(surface.ownerDocument.activeElement))
+              if (
+                !surface.contains(surface.ownerDocument.activeElement) &&
+                !focusWanted(surface)
+              )
                 focusFirst(surface);
             }
+          } else if (
+            !event.defaultPrevented &&
+            focusWanted(event.currentTarget as HTMLElement)
+          ) {
+            // Else Radix goes on to the first control.
+            event.preventDefault();
           }
           // The trigger has to be found now, while the popover is open: unlike
           // a menu, a popover's content carries no pointer back to it, and the
