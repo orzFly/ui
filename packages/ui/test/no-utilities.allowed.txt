@@ -114,6 +114,7 @@ resize src/lib/toast-clearance.ts: word: an event's name
 transform src/lib/toast-clearance.ts: word: a property in an inline `transition`
 absolute src/lib/wrap-hang.ts: word: `WRAP_MARKER`'s inline `position`
 ease-in-out src/theme/fade.ts: word: an animation's `easing`
+isolate src/theme/fade.ts: word: the inline `isolation` of a part that goes without its name
 visible src/theme/fade.ts: word: the document's `visibilityState` compared
 absolute src/vite/index.ts: word: rolldown's `external`
 hit-area src/vite/contracts.ts: word: what contract.json says a part's pseudo-element is for

@@ -251,9 +251,11 @@ wheel all the while, and none of its parts eases its own colours beside.
   hook, not in the line after `setPref`.
 - It changes at once, with no fade, for `preview`, as the store starts and while the page loads, on a
   `root` other than `<html>`, in a frame, in a page out of sight, for a reader who asked the system for
-  less motion, where a transition of the app's is on, where the app gives a part of the page a
-  `view-transition-name`, and in a browser without view transitions or slow with the first: it takes
-  Chrome 125, Safari 18 or Firefox 144.
+  less motion, where a transition of the app's is on, and in a browser without view transitions or
+  slow with the first: it takes Chrome 125, Safari 18 or Firefox 144.
+- A part the app gives a `view-transition-name` fades with the page. It goes without its name for the
+  frame or two in which the browser takes its picture, so that it is not lifted over the menu the
+  theme is picked in; a transition of the app's has it, whenever it starts.
 - An app that wants none sets `:root { view-transition-name: none }`.
 
 A store with a UI slot makes its own `root` a root of its own: what is inside it wears that store's

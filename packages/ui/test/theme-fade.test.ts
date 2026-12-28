@@ -129,6 +129,8 @@ function fakeTransitions() {
 
 let browser: ReturnType<typeof fakeTransitions>;
 let still = false;
+/** Whether the browser can keep the names of the page's parts inside the body. */
+let scopes = false;
 let store: ThemeStore;
 const more: ThemeStore[] = [];
 
@@ -149,6 +151,10 @@ const rule = () =>
 
 beforeEach(() => {
   still = false;
+  scopes = false;
+  vi.stubGlobal("CSS", {
+    supports: (name: string) => scopes && name === "view-transition-scope",
+  });
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("reduced-motion") && still,
     addEventListener() {},
@@ -420,7 +426,104 @@ describe("beside what else is on the page", () => {
     expect(shows()).toBe("github true");
   });
 
-  it("does not fade a page with a part named for transitions of the app's", async () => {
+  // Lifted out of the page, it would lie over the menu the theme is picked in for as long as the
+  // page fades (UI-707).
+  describe("a part named for transitions of the app's", () => {
+    /** What the page's stylesheets say of `part`, as the browser works it out with its own styles. */
+    const sheet = new Map<Element, { name?: string; display?: string }>();
+    const asked = vi.fn((part: Element) => {
+      const { style } = part as HTMLElement;
+      const { name = "none", display = "block" } = sheet.get(part) ?? {};
+      return {
+        display,
+        viewTransitionName:
+          style.getPropertyValue("view-transition-name") || name,
+      } as CSSStyleDeclaration;
+    });
+    const part = (
+      parent: Element,
+      says: { name?: string; display?: string },
+    ) => {
+      const made = parent.appendChild(document.createElement("div"));
+      sheet.set(made, says);
+      return made;
+    };
+    const nameOf = (each: Element) => asked(each).viewTransitionName;
+    beforeEach(() => {
+      sheet.clear();
+      asked.mockClear();
+      vi.stubGlobal("getComputedStyle", asked);
+    });
+
+    it("fades with the page, without its name until the browser has its picture", async () => {
+      const header = part(document.body, { name: "app-header" });
+      const row = part(part(document.body, {}), { name: "match-element" });
+      const own = part(document.body, {});
+      own.style.setProperty("view-transition-name", "mine", "important");
+      const plain = part(document.body, {});
+      store.setPref(DARK);
+      expect([header, row, own].map(nameOf)).toEqual(["none", "none", "none"]);
+      // A name makes a layer of its part, as this does, so nothing in it comes to stand elsewhere.
+      expect(header.style.isolation).toBe("isolate");
+      expect(plain.hasAttribute("style")).toBe(false);
+
+      const { current } = browser;
+      await current.picture();
+      expect([header, row, own].map(nameOf)).toEqual([
+        "app-header",
+        "match-element",
+        "mine",
+      ]);
+      expect(own.style.getPropertyPriority("view-transition-name")).toBe(
+        "important",
+      );
+      expect(own.style.isolation).toBe("");
+      expect(header.hasAttribute("style")).toBe(false);
+      expect(browser.log).toContain("play ::view-transition-old(root)");
+      expect(shows()).toBe("github true");
+    });
+
+    it("is left as it is where the names can be kept inside the body", async () => {
+      scopes = true;
+      const header = part(document.body, { name: "app-header" });
+      store.setPref(DARK);
+      const scope = () =>
+        document.body.style.getPropertyValue("view-transition-scope");
+      expect(scope()).toBe("all");
+      expect(header.hasAttribute("style")).toBe(false);
+      // Asking each part would cost a large page more than the rest of the pick.
+      expect(asked).not.toHaveBeenCalled();
+      await browser.current.picture();
+      expect(document.body.hasAttribute("style")).toBe(false);
+    });
+
+    it("has its name again for a transition of the app's that comes in between", async () => {
+      for (const each of [false, true]) {
+        scopes = each;
+        const header = part(document.body, { name: "app-header" });
+        const card = part(document.body, { name: "card" });
+        store.setPref(each ? LIGHT : DARK);
+        // As a framework names what it is about to move.
+        card.style.setProperty("view-transition-name", "moved");
+        document.startViewTransition(() => {});
+        await settled();
+        expect(nameOf(header)).toBe("app-header");
+        expect(nameOf(card)).toBe("moved");
+        expect(document.body.hasAttribute("style")).toBe(false);
+        await browser.finish();
+      }
+    });
+
+    it("is not looked for in what the page does not draw", () => {
+      const closed = part(document.body, { name: "panel", display: "none" });
+      const inside = part(closed, { name: "row" });
+      store.setPref(DARK);
+      expect(asked).toHaveBeenCalledWith(closed);
+      expect(asked).not.toHaveBeenCalledWith(inside);
+    });
+  });
+
+  it("does not fade a page with a name it cannot take away, a ::before's", async () => {
     browser.name("app-header");
     store.setPref(DARK);
     const { current } = browser;
