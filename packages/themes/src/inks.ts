@@ -8,6 +8,7 @@ import {
 import { reads, settled } from "./settle.ts";
 import { type Change, type SurfaceTokens, surfacesOf } from "./surfaces.ts";
 import { labOfLch, labOfValue, mixOklab } from "./tag.ts";
+import { TINT_INKS, tintInksOf } from "./tints.ts";
 import type { ColorScheme, Tokens } from "./types.ts";
 
 /** The custom properties `inksOf` writes, in the order it writes them. */
@@ -22,6 +23,7 @@ export const INK_NAMES = [
   "control-edge",
   "ink-bound",
   ...WRITTEN_SERIES,
+  ...TINT_INKS,
 ] as const;
 
 export type InkName = (typeof INK_NAMES)[number];
@@ -149,9 +151,10 @@ function controlEdge(
  * switch, which until they are on have nothing else to be found by, and on dark the line round a
  * control that stays on, held to 3:1 where a field's `input` is held to nothing. Each is as the theme has it where that reads already.
  * `ink-bound` is no colour but a lightness, for a colour no theme names, a log's
- * or one a person picked: held to it, whatever its hue, it reads on a card. The last five are no
+ * or one a person picked: held to it, whatever its hue, it reads on a card. The five after it are no
  * words but what a diagram writes on: a chart's series, stepped until the words on them read
- * (`writtenSeriesOf`).
+ * (`writtenSeriesOf`). The last three are what it writes in where it lays a series thin
+ * (`tintInksOf`).
  *
  * They are worked out here, beside the tokens, as CSS cannot measure a ratio.
  * Where a token is written in a form this cannot read (a custom theme's
@@ -173,6 +176,8 @@ export function inksOf(
     >,
   scheme: ColorScheme,
 ): Record<InkName, string> {
+  const series = writtenSeriesOf(tokens, scheme);
+  const drawn = { ...series, ...tintInksOf(tokens, scheme, series) };
   try {
     const on = surfacesOf(tokens, scheme);
     const written = (
@@ -215,7 +220,7 @@ export function inksOf(
       ...changeInks(tokens, scheme),
       "control-edge": controlEdge(tokens, scheme),
       "ink-bound": boundOf([on.block, on.hover, ...washed], scheme),
-      ...writtenSeriesOf(tokens, scheme),
+      ...drawn,
     };
   } catch {
     return {
@@ -227,7 +232,7 @@ export function inksOf(
       ...changeInks(tokens, scheme),
       "control-edge": controlEdge(tokens, scheme),
       "ink-bound": WIDEST[scheme],
-      ...writtenSeriesOf(tokens, scheme),
+      ...drawn,
     };
   }
 }

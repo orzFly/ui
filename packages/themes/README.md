@@ -157,9 +157,11 @@ syntax theme and its JSON round trip.
   rim of a box to tick and, on dark, the line round a control that stays on, `input` stepped until it keeps 3:1 on every layer, which `@orz/ui`'s board draws darker in a
   coloured lane, as its floor is darker than any of them. Each is the token itself where that reads already. `--orz-ink-bound`
   is a lightness for a colour no theme names, a log's: held to it, a colour of any hue reads on a card.
-  The last five, `--orz-chart-1-written` to `--orz-chart-5-written`, are a chart's series as a diagram
+  `--orz-chart-1-written` to `--orz-chart-5-written` are a chart's series as a diagram
   draws them, stepped until words on them read at 4.5:1, white on light and near black on dark, and
-  each still told from the one beside it by a reader who does not tell red from green.
+  each still told from the one beside it by a reader who does not tell red from green. The last three
+  are what a diagram writes in where it lays a series thin: `--orz-chart-tint-ink`, a name,
+  `--orz-chart-tint-quiet`, an aside, and `--orz-chart-tint-count`, what a treemap's section comes to.
 - `amoled(palette)` derives the AMOLED form of a dark palette, from `oklch()` and `#rrggbb` values.
   The page becomes pure black, and with it what lies under it, the shell round it and the groove cut
   into it. What stands on it (`card`, `popover`), its highlights, fills and opaque borders

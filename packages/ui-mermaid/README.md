@@ -171,8 +171,10 @@ pele paints a diagram through CSS variables (`--pele-fg`, `--pele-surface` …),
 them on the package's wrappers from the theme tokens where the diagram sits: text, edges and
 messages in `--orz-foreground`, boxes on `--orz-muted` edged in `--orz-input`, a gantt's bars and a chart's
 series in `--orz-chart-1-written` to `--orz-chart-5-written` and `--orz-chart-6` to `--orz-chart-8`, with
-the words on them in white on a light theme and near black on a dark one, corners in
-`--orz-radius-control`. A pie's last slice lies beside its first, so a pie of three or four goes on from
+the words on them in white on a light theme and near black on a dark one, those on a series laid thin in
+`--orz-chart-tint-ink`, `--orz-chart-tint-quiet` and `--orz-chart-tint-count`, corners in
+`--orz-radius-control`. Where thin colours lie over each other, a venn diagram's overlap and a sankey's
+links, the words have the ground's colour round them, unless the source colours them. A pie's last slice lies beside its first, so a pie of three or four goes on from
 the first series with the fifth, the sixth and the seventh, which are told from it in every theme.
 Every `@orz/ui` theme gets its own colours with no table to maintain, and a new theme,
 colour scheme, variant or AMOLED repaints a diagram at once, without drawing it again, inside a

@@ -74,6 +74,9 @@ describe("inksOf", () => {
       "chart-3-written": dark["chart-3"],
       "chart-4-written": dark["chart-4"],
       "chart-5-written": dark["chart-5"],
+      "chart-tint-ink": dark.foreground,
+      "chart-tint-quiet": dark["muted-foreground"],
+      "chart-tint-count": dark["muted-foreground"],
     });
   });
 

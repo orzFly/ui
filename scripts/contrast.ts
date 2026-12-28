@@ -28,6 +28,7 @@ import {
   onFill,
   TAG_COLORS,
 } from "../packages/themes/src/tag.ts";
+import { TINT_INKS, tintGroundsOf } from "../packages/themes/src/tints.ts";
 import type { ColorScheme, Tokens } from "../packages/themes/src/types.ts";
 
 /** WCAG 2's floors: text (SC 1.4.3), and an edge or a mark (SC 1.4.11, 2.4.13). */
@@ -55,7 +56,8 @@ export const FLOORS = {
   changed: WCAG_MARK,
   ring: WCAG_MARK,
   chart: WCAG_MARK,
-  // What a diagram writes on a series: a share on a slice, a name on a period, a branch or a task.
+  // What a diagram writes on a series, a share on a slice, a name on a period, a branch or a task, and
+  // on one laid thin.
   written: WCAG_TEXT,
   // The rim of a box to tick, a radio and a switch, on light and dark alike, what one is found by
   // until it is on: a light switch's grey groove holds 1.3:1 to 2:1 inside it. A
@@ -284,6 +286,19 @@ export function contrastRows(
     ...MORE_SERIES.map((name) => [name, tokens[name]] as const),
   ])
     row("written", "reversed", series, ratio(WRITTEN_IN[scheme], value));
+  // Two of a treemap's sections in one another: in a few palettes no ink reads on three.
+  const tints = tintGroundsOf(tokens, scheme, inks, 2);
+  for (const ink of TINT_INKS)
+    row(
+      "written",
+      ink,
+      "a series laid thin",
+      Math.min(
+        ...tints[ink].map((ground) =>
+          contrast(srgb(labOfValue(inks[ink])), srgb(ground)),
+        ),
+      ),
+    );
   for (const chart of [1, 2, 3, 4, 5, 6, 7, 8] as const)
     over("chart", `chart-${chart}`, tokens[`chart-${chart}`], [
       "paper",

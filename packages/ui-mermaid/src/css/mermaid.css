@@ -56,6 +56,40 @@
     }
   }
 
+  /* On a series laid thin pele writes in the page's ink and its quiet one, which are held to the card: a
+     branch, a task under way, a set and a section take theirs from `tintInksOf` in @orz/themes. */
+  .orz-mermaid-diagram,
+  .orz-mermaid-drawing {
+    &
+      :is(
+        .pele-branch > .pele-node:not(.pele-shape-text) > .pele-label,
+        .pele-task.pele-active > .pele-label,
+        .pele-venn-region > .pele-label,
+        .pele-treemap .pele-section > text
+      ) {
+      fill: var(--orz-chart-tint-ink);
+    }
+    & .pele-treemap .pele-section > .pele-value {
+      fill: var(--orz-chart-tint-count);
+    }
+    & .pele-cynefin-subtitle {
+      fill: var(--orz-chart-tint-quiet);
+    }
+    /* Where two sets lie over each other, and on a sankey's links, the ground is in many themes a middle
+       tone neither black nor white reads on: there the words bring the card's colour round them, and are
+       read on that. Words whose colour the source sets are left as they are. */
+    &
+      :is(
+        .pele-venn-region[data-id*="|"] > .pele-label,
+        .pele-sankey .pele-label > text
+      ):not([style]) {
+      paint-order: stroke;
+      stroke: var(--orz-background);
+      stroke-width: 3px;
+      stroke-linejoin: round;
+    }
+  }
+
   /* A pie closes on itself: its last slice lies beside its first. The third series and the fourth are
      not told from the first in every theme, where a chart never puts them side by side, so a pie of three
      or four goes on from the first with the fifth and those after it, which are (`BESIDE` in

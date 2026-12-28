@@ -133,6 +133,84 @@ ${SERVICES.slice(1)
   },
 ];
 
+/** Kinds that lay a series colour thin and write on it, and lay one over another. */
+const THIN: { title: string; source: string }[] = [
+  {
+    title: "Treemap",
+    source: `treemap-beta
+"Storage"
+  "Media"
+    "Photos": 40
+    "Clips": 26
+  "Code"
+    "Builds"
+      "Cache": 22
+    "Repos": 14
+"Mail"
+  "Inbox": 18
+  "Sent": 9`,
+  },
+  {
+    title: "Venn",
+    source: `venn-beta
+  set A["Design"]
+  set B["Code"]
+  set C["Docs"]
+  union A,B["Demos"]
+  union B,C["API"]
+  union A,C["Guide"]
+  union A,B,C["Site"]`,
+  },
+  {
+    title: "Sankey",
+    source: `sankey-beta
+
+Search,Sign-up,30
+Search,Leave,18
+Ads,Sign-up,12
+Ads,Leave,15
+Sign-up,Paid,16
+Sign-up,Free,26
+Leave,Return,9`,
+  },
+  {
+    title: "Cynefin",
+    source: `cynefin-beta
+  clear
+    "Checklist"
+  complicated
+    "Review"
+  complex
+    "Trial"
+  chaotic
+    "Outage"`,
+  },
+  {
+    title: "Mindmap",
+    source: `mindmap
+  root((Site))
+    Guides
+      Start
+    Demos
+      Mail
+    Packages
+      Icons
+    Themes
+      Dark`,
+  },
+  {
+    title: "Gantt",
+    source: `gantt
+  dateFormat YYYY-MM-DD
+  section Build
+  Outline :done, 2026-01-03, 12d
+  Drafting pages :active, 2026-01-08, 20d
+  Urgent fixes :active, crit, 2026-01-12, 20d
+  section Ship
+  Release notes :active, 2026-01-15, 20d`,
+  },
+];
+
 const BROKEN = `flowchart LR
   A[start --> B[[end`;
 
@@ -237,6 +315,27 @@ export const Series: Story = {
   render: (args) => (
     <div className="grid gap-8">
       {SERIES.map(({ title, source }) => (
+        <section key={title} className="flex flex-col gap-2">
+          <GroupHeading asChild>
+            <h3>{title}</h3>
+          </GroupHeading>
+          <MermaidBlock {...args} source={source} />
+        </section>
+      ))}
+    </div>
+  ),
+};
+
+/**
+ * Words on a series colour laid thin: in an ink stepped until it reads there. Where two lie over each
+ * other, on a venn diagram's overlaps and a sankey's links, they have the ground's colour round them.
+ */
+export const ThinColours: Story = {
+  tags: ["edge", "!autodocs"],
+  decorators: [withWidth("max-w-4xl")],
+  render: (args) => (
+    <div className="grid gap-8">
+      {THIN.map(({ title, source }) => (
         <section key={title} className="flex flex-col gap-2">
           <GroupHeading asChild>
             <h3>{title}</h3>

@@ -39,6 +39,14 @@ export type SurfaceTokens = Pick<
   | "foreground"
 >;
 
+/** `colour` laid on `ground` this thin, as a browser blends the two: in sRGB, to a whole channel. */
+export function laidOn(ground: Lab, colour: Lab, share: number): Lab {
+  const over = srgb(colour);
+  return labOf(
+    srgb(ground).map((v, i) => Math.round(v + (over[i] - v) * share)) as Rgb,
+  );
+}
+
 /**
  * Every surface of a side, in the shares theme.css mixes them by
  * (`--orz-color-groove`, `-raised`, `-field`, `-card-hover`, `-chosen`, and
@@ -67,11 +75,7 @@ export function surfacesOf(
       ? mixOklab(block, labOfValue(tokens.selection), 0.82)
       : mixOklab(block, ink, 0.075),
     // Laid thin, which a browser blends in sRGB rather than in OKLab.
-    lit: labOf(
-      srgb(float).map((v, i) =>
-        Math.round(v + (srgb(ink)[i] - v) * (dark ? 0.06 : 0.08)),
-      ) as Rgb,
-    ),
+    lit: laidOn(float, ink, dark ? 0.06 : 0.08),
   };
 }
 
