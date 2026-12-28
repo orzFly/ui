@@ -65,6 +65,11 @@ const SIDED: [file: string, held: string, why: string][] = [
     "a play mark, which points right on any page",
   ],
   ["json-view.css", ".orz-json-view-chevron", SOURCE],
+  [
+    "fence-frame.css",
+    ".orz-fence-tools",
+    "over code, which is read from the left on any page: at the end of its lines",
+  ],
   ["markdown.css", ".orz-markdown-frontmatter td", SOURCE],
 ];
 

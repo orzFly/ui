@@ -79,6 +79,9 @@ describe("FenceFrame", () => {
     it("is a chip over the corner where the pointer hovers, up only while the block is hovered or holds the focus", () => {
       const { frame, tools } = draw();
       expect(partCascaded(tools, "position")).toBe("absolute");
+      // On the right on a page read from the right too: code starts at the left on any (UI-725).
+      expect(partCascaded(tools, "right")).toBe(".25rem");
+      expect(partCascaded(tools, "inset-inline-end")).toBeUndefined();
       expect(partCascaded(tools, "background-color")).toBe(
         "var(--orz-popover)",
       );
