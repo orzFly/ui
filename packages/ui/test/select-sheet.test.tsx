@@ -74,8 +74,14 @@ describe("Select on a phone", () => {
     expect(sheet.getAttribute("data-form")).toBe("sheet");
     expect(sheet.getAttribute("aria-modal")).toBe("true");
     expect(screen.getByRole("dialog", { name: "Time zone" })).toBe(sheet);
-    const list = screen.getByRole("listbox", { name: "Time zone" });
+    // Named by the sheet alone, or a screen reader would say the name twice in a row (UI-688).
+    const list = screen.getByRole("listbox");
     expect(sheet.contains(list)).toBe(true);
+    expect(list.hasAttribute("aria-label")).toBe(false);
+    expect(list.hasAttribute("aria-labelledby")).toBe(false);
+    // What a list without a name has to be: a combobox's.
+    expect(trigger().getAttribute("role")).toBe("combobox");
+    expect(trigger().getAttribute("aria-controls")).toBe(list.id);
     expect(list.textContent).toBe(ZONES.join(""));
     expect(trigger().getAttribute("aria-haspopup")).toBe("dialog");
     // A finger scrolls the list itself.

@@ -49,6 +49,8 @@ const SelectFormContext = createContext<
       fromKeyboard: React.RefObject<boolean>;
       open: boolean;
       setOpen: (open: boolean) => void;
+      /** The list's within its sheet. */
+      listId: string;
       /** The other window's document the select is in; `null` in this one. */
       elsewhere: Document | null;
       control: SelectControlProps;
@@ -112,6 +114,7 @@ function Select({
     if (elsewhere !== null && open) return lockScroll(elsewhere);
   }, [elsewhere, open]);
   const fromKeyboard = useRef(false);
+  const listId = useId();
   const form = useSheetForm(open, triggerRef);
   return (
     <SelectFormContext.Provider
@@ -121,6 +124,7 @@ function Select({
         fromKeyboard,
         open,
         setOpen,
+        listId,
         elsewhere,
         control: {
           id,
@@ -223,8 +227,10 @@ function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       ref={triggerRef}
-      // A sheet is a dialog around the list.
+      // A sheet is a dialog around the list. The list has no name but the
+      // dialog's, which it may as long as a combobox names it as its own.
       aria-haspopup={form?.sheet ? "dialog" : undefined}
+      {...(form?.sheet && form.open && { "aria-controls": form.listId })}
       {...form?.control}
       data-slot={slotOf("select-trigger")}
       className={clsx(partClass("select-trigger", { size }), className)}
@@ -429,10 +435,9 @@ function SelectContent({
         <SelectPrimitive.Viewport
           data-slot={slotOf("select-viewport")}
           className={partClass("select-viewport", { position })}
-          {...(sheet && {
-            role: "listbox",
-            "aria-labelledby": labelledBy,
-          })}
+          // Not named again: the focus goes to an option, and a screen reader
+          // says what holds it from the outside in.
+          {...(sheet && { role: "listbox", id: form?.listId })}
         >
           {children}
         </SelectPrimitive.Viewport>

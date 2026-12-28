@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -155,8 +156,11 @@ describe("DropdownMenu on a phone", () => {
     expect(sheetNamed("Actions for T-58")).toBe(sheet);
     expect(sheet.getAttribute("data-slot")).toBe("dropdown-menu-content");
     expect(sheet.hasAttribute("aria-orientation")).toBe(false);
-    const menu = screen.getByRole("menu", { name: "Actions for T-58" });
+    // Named by the sheet alone, or a screen reader would say the name twice in a row (UI-688).
+    const menu = screen.getByRole("menu");
     expect(sheet.contains(menu)).toBe(true);
+    expect(menu.hasAttribute("aria-label")).toBe(false);
+    expect(menu.hasAttribute("aria-labelledby")).toBe(false);
     expect(
       menu.contains(screen.getByRole("menuitem", { name: "Show details" })),
     ).toBe(true);
@@ -191,7 +195,6 @@ describe("DropdownMenu on a phone", () => {
     render(<RowMenu label="Task T-58" />);
     openMenu();
     sheetNamed("Task T-58");
-    expect(screen.getByRole("menu", { name: "Task T-58" })).toBeTruthy();
   });
 
   it.each([
@@ -272,7 +275,9 @@ describe("A submenu in a phone's sheet", () => {
     tap(assignTo());
     const sub = sheetNamed("Assign to");
     expect(sub.getAttribute("data-slot")).toBe("dropdown-menu-sub-content");
-    expect(screen.getByRole("menu", { name: "Assign to" })).toBeTruthy();
+    const list = within(sub).getByRole("menu");
+    expect(list.hasAttribute("aria-label")).toBe(false);
+    expect(list.hasAttribute("aria-labelledby")).toBe(false);
     expect(screen.getByRole("menuitemradio", { name: "bot-one" })).toBeTruthy();
     expect(sub.getAttribute("data-state")).toBe("open");
     // Out of sight and out of a screen reader's reach alike, the submenu shown.
@@ -360,7 +365,9 @@ describe("A submenu in a phone's sheet", () => {
     const box = screen.getByRole("combobox", { name: "Filter" });
     const bar = sub.querySelector('[data-slot="menu-sheet-title-bar"]');
     expect(bar?.nextElementSibling?.contains(box)).toBe(true);
-    expect(screen.getByRole("listbox", { name: "Assign to" })).toBeTruthy();
+    const list = within(sub).getByRole("listbox");
+    expect(list.hasAttribute("aria-labelledby")).toBe(false);
+    expect(box.getAttribute("aria-controls")).toBe(list.id);
     act(() => vi.advanceTimersByTime(1000));
     expect(document.activeElement).not.toBe(box);
     // What typing left is still spoken.

@@ -431,7 +431,9 @@ function DropdownMenuTrigger({
 /**
  * What a menu's or a submenu's content lays over its props as a sheet: a
  * dialog named by its title bar, around a menu its rows stay in, so the
- * title bar's buttons are no menu items.
+ * title bar's buttons are no menu items. The menu has no name of its own: the
+ * focus goes to a row of it, and a screen reader says what holds the row from
+ * the outside in, which came to the one name twice.
  */
 function sheetProps({
   title,
@@ -582,7 +584,6 @@ function DropdownMenuContent({
           <div
             data-slot={slotOf("dropdown-menu-sheet-list")}
             role="menu"
-            aria-labelledby={title === "" ? undefined : titleId}
             className={partClass("dropdown-menu-sheet-list")}
           >
             {props.children}
@@ -1129,7 +1130,6 @@ function useSubFilter(
   // Changes typed into the box since the submenu opened, for its status.
   const [edits, setEdits] = useState(0);
   const emptyRow = useRef<HTMLDivElement>(null);
-  const [labelledBy, setLabelledBy] = useState<string>();
   // What the last press on the submenu came from: only a mouse drags a link.
   const pressedWith = useRef<string | null>(null);
   const pressing = useRef(false);
@@ -1176,9 +1176,6 @@ function useSubFilter(
     }
     const options = list.querySelectorAll('[role="option"]').length;
     if (options !== count) setCount(options);
-    const label =
-      list.parentElement?.getAttribute("aria-labelledby") ?? undefined;
-    if (label !== labelledBy) setLabelledBy(label);
   });
 
   // A mouse resting on the trigger means to go on into the submenu; one
@@ -1424,8 +1421,8 @@ function useSubFilter(
           ref={setList}
           data-slot={slotOf("dropdown-menu-filter-list")}
           id={listId}
+          // Named by the dialog it is in, as a sheet's menu is (`sheetProps`).
           role="listbox"
-          aria-labelledby={labelledBy}
           className={partClass("dropdown-menu-filter-list")}
         >
           <FilterContext.Provider
@@ -1526,7 +1523,7 @@ function DropdownMenuSubContent({
       surface.focus({ preventScroll: true });
     }
   }, [sheet, surface, elsewhere, usingKeys]);
-  // A filtering submenu is named after its trigger, as its list is.
+  // A filtering submenu is named after its trigger.
   const { role: _role, "aria-labelledby": _labelledBy, ...unnamed } = props;
   const title = sheet
     ? (props["aria-label"] ?? nameOf(sub?.trigger.current ?? null))
@@ -1599,7 +1596,6 @@ function DropdownMenuSubContent({
             <div
               data-slot={slotOf("dropdown-menu-sheet-list")}
               role="menu"
-              aria-labelledby={title === "" ? undefined : titleId}
               className={partClass("dropdown-menu-sheet-list")}
             >
               {props.children}

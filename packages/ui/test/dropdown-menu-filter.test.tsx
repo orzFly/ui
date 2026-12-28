@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -575,10 +575,13 @@ describe("DropdownMenuSubContent with a query: what it shows", () => {
     openMenu();
     expect(trigger().getAttribute("aria-haspopup")).toBe("dialog");
     fireEvent.keyDown(trigger(), { key: "ArrowRight" });
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    const sub = screen.getByRole("dialog", { name: "Move to project" });
     expect(box().getAttribute("aria-expanded")).toBe("true");
     expect(box().getAttribute("aria-autocomplete")).toBe("list");
-    const list = screen.getByRole("listbox", { name: "Move to project" });
+    // Named by the dialog alone, which a screen reader says just before it (UI-688).
+    const list = within(sub).getByRole("listbox");
+    expect(list.hasAttribute("aria-label")).toBe(false);
+    expect(list.hasAttribute("aria-labelledby")).toBe(false);
     expect(box().getAttribute("aria-controls")).toBe(list.id);
     expect(option("Atlas").getAttribute("aria-selected")).toBe("true");
     expect(option("Beacon").getAttribute("aria-selected")).toBe("false");
