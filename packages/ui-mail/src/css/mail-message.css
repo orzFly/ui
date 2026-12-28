@@ -35,7 +35,7 @@
   }
   .orz-mail-message-reading,
   .orz-mail-message-no-text {
-    @apply m-0 text-ui text-muted-foreground;
+    @apply page-side m-0 text-ui text-muted-foreground;
   }
   .orz-mail-message-unavailable {
     @apply grid content-center justify-items-center gap-3 p-4;
@@ -49,10 +49,10 @@
     @apply grid gap-1 rounded-frame contrast-edge px-3 py-2.5 text-ui;
   }
   .orz-mail-message-error-title {
-    @apply m-0 font-semibold text-destructive-ink;
+    @apply page-side m-0 font-semibold text-destructive-ink;
   }
   .orz-mail-message-error-detail {
-    @apply m-0 text-foreground wrap-anywhere;
+    @apply page-side m-0 text-foreground wrap-anywhere;
   }
 
   .orz-mail-message-header {

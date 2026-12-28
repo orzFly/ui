@@ -28,6 +28,7 @@ import {
   SOURCE_LINE_ATTR,
 } from "./lib/rehype-source-lines.ts";
 import { rehypeTaskLabels } from "./lib/rehype-task-labels.ts";
+import { rehypeTextDirection } from "./lib/rehype-text-direction.ts";
 import { partClass } from "./names.ts";
 import type {
   ElementProps,
@@ -327,7 +328,8 @@ export type MarkdownProps = {
 
 /**
  * GitHub-style markdown: GFM, refused links drawn as their source, YAML and TOML frontmatter as a
- * two-column table, and raw HTML escaped to its source except `<details>`/`<summary>` folds.
+ * two-column table, and raw HTML escaped to its source except `<details>`/`<summary>` folds. Each
+ * block reads by its first word, whichever way the page does: `dir` on it says `ltr` or `rtl`.
  * Plugins append remark and rehype passes to that chain and wrap elements and code blocks; they
  * cannot remove any of it. Code blocks are drawn through `@orz/ui-content`'s registry.
  *
@@ -392,6 +394,7 @@ export const Markdown = memo(function Markdown({
       [rehypeHeadingLevels, { level }],
       ...plugins.flatMap((plugin) => plugin.rehypePlugins ?? []),
       rehypeTaskLabels,
+      rehypeTextDirection,
       ...plugins.flatMap((plugin) => plugin.finalRehypePlugins ?? []),
     ],
     [plugins, level],

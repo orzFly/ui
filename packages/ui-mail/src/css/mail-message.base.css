@@ -51,6 +51,14 @@
   :is(.orz-mail-message-flowed, .orz-mail-message-plain-text) {
     unicode-bidi: plaintext;
   }
+  /* A sentence of this component's own, with its full stop at its own end on any page. */
+  :is(
+    .orz-mail-message-no-text,
+    .orz-mail-message-error-title,
+    .orz-mail-message-error-detail
+  ) {
+    unicode-bidi: plaintext;
+  }
   .orz-mail-message-flowed {
     overflow-wrap: break-word;
     white-space: pre-wrap;

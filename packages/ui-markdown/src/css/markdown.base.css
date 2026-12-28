@@ -30,6 +30,8 @@
     display: block;
     width: max-content;
     max-width: 100%;
+    /* At the side its own words start from, as a paragraph's stand, where the page starts from the other. */
+    margin-inline-end: auto;
     overflow-x: auto;
   }
   :where(.orz-markdown) hr {

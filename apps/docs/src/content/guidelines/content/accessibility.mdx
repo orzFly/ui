@@ -207,6 +207,10 @@ component, and no `DirectionProvider`. One you give still wins.
   start cannot turn, turn under `from-right:`: an arrow or a › that points along the line
   (`from-right:rotate-180`), a `translate-x`. A side of the screen stays one: a `Sheet` comes from the
   `side` you name, on any page.
+- **A document reads block by block.** `Markdown` has each paragraph, heading, list, quote and table read
+  by its first word and stand at its side, as on GitHub, so an English document on a page read from the
+  right is drawn as on any other. The `MarkdownEditor` does so line by line, and the text of a
+  `MailMessage` too. Text a reader writes elsewhere does with `dir="auto"` on its element.
 - **Words among other words read by themselves.** A name, a title or a value a reader typed may be in
   a script read the other way from the line it stands in, and then takes the marks beside it along: a
   full stop to the wrong end, a count to the wrong side. A figure with its unit does the same in a

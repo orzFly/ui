@@ -164,9 +164,11 @@ describe("<details> folds", () => {
     expect(plain.querySelector("details")?.hasAttribute("open")).toBe(false);
   });
 
-  it("gives a fold no attribute but `open`", () => {
+  it("gives a fold no attribute but `open`, and the way it reads", () => {
     const names = (el: Element | null) =>
-      [...(el?.attributes ?? [])].map((attribute) => attribute.name);
+      [...(el?.attributes ?? [])]
+        .map((attribute) => attribute.name)
+        .filter((name) => name !== "dir");
     const plain = mount(BLOCK);
     expect(names(plain.querySelector("details"))).toEqual([]);
     expect(names(plain.querySelector("summary"))).toEqual([]);

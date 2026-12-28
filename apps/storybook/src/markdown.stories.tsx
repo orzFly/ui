@@ -1324,6 +1324,16 @@ const MIXED_LISTS_DOC = `- An ordinary item, whose words run on for long enough 
 > - [ ] A task
 `;
 
+const MIXED_LISTS_ARABIC_DOC = `- عنصر عادي كلماته طويلة بما يكفي لتنتقل إلى سطر ثان حيث يكون العمود ضيقا
+- [ ] مهمة لم تنجز
+- [x] مهمة منجزة
+  - [ ] مهمة تحتها
+  - عنصر عادي بجانبها
+
+1. عنصر مرقم
+2. [ ] مهمة لم تنجز
+`;
+
 /**
  * Tasks and ordinary items in one list: a bullet stands over the middle of the boxes, a number in
  * their room, and the words of all are in one line, in a page read from the right as well.
@@ -1334,7 +1344,7 @@ export const MixedLists: Story = {
     <div className="grid grid-cols-2 gap-8">
       <Markdown {...args} />
       <div dir="rtl">
-        <Markdown {...args} />
+        <Markdown {...args}>{MIXED_LISTS_ARABIC_DOC}</Markdown>
       </div>
     </div>
   ),
@@ -1394,6 +1404,65 @@ export const RightToLeft: Story = {
     </div>
   ),
   decorators: [EMBED_RENDERERS, withWidth("max-w-xl")],
+  tags: ["edge", "!autodocs"],
+};
+
+const EITHER_WAY_DOC = `## Release notes
+
+The fetch task now retries once before it gives up. See [the report](https://example.com/spec), and \`pnpm test\`.
+
+مهمة الجلب تعيد المحاولة مرة واحدة قبل أن تتوقف. راجع [التقرير](https://example.com/spec) و\`pnpm test\`.
+
+\`fetch-task.ts\` هو الملف الذي تغيّر.
+
+> A quote, with its bar at its own start.
+
+> اقتباس، وخطه عند بدايته.
+
+- An item
+- [x] A task
+
+1. عنصر
+2. [x] مهمة
+
+| Setting | Default |
+| --- | --- |
+| retries | 3 |
+
+| الإعداد | القيمة |
+| --- | --- |
+| المحاولات | 3 |
+
+<details>
+<summary>A fold</summary>
+
+Inside it.
+
+</details>
+
+<details>
+<summary>قسم مغلق</summary>
+
+داخله.
+
+</details>
+`;
+
+/**
+ * English and Arabic in one document, on a page read from the left and in a part read from the right:
+ * each block starts at its own side, its bullets, its bar, its box and its arrow with it, and the two
+ * documents are drawn the same.
+ */
+export const EitherWay: Story = {
+  args: { children: EITHER_WAY_DOC },
+  render: (args) => (
+    <div className="grid grid-cols-2 gap-8">
+      <Markdown {...args} plugins={EXTERNAL_PLUGINS} />
+      <div dir="rtl">
+        <Markdown {...args} plugins={EXTERNAL_PLUGINS} />
+      </div>
+    </div>
+  ),
   tags: ["edge", "!autodocs"],
 };
 

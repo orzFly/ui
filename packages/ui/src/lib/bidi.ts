@@ -11,3 +11,16 @@ const FROM_THE_RIGHT =
  * for that.
  */
 export const isolates = (text: string): boolean => FROM_THE_RIGHT.test(text);
+
+/** The first letter of a text, of whatever script, or a mark that sets a direction by itself. */
+const FIRST_LETTER = /[\p{L}\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
+
+/**
+ * The way a text reads, by its first letter, as `dir="auto"` has it; undefined for one with none, `3.` or
+ * `—`, which reads as what is round it does.
+ */
+export function directionOf(text: string): "ltr" | "rtl" | undefined {
+  const first = FIRST_LETTER.exec(text)?.[0];
+  if (first === undefined) return undefined;
+  return FROM_THE_RIGHT.test(first) ? "rtl" : "ltr";
+}

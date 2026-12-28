@@ -236,7 +236,7 @@ describe("a document read from the right (UI-718)", () => {
 
   it("points a closed fold's arrow into its words, and an open one's down", () => {
     const folds =
-      "<details open>\n<summary>a</summary>\n\n<details>\n<summary>b</summary>\n\nc\n\n</details>\n\n</details>";
+      "<details open>\n<summary>ملف</summary>\n\n<details>\n<summary>ملف</summary>\n\nc\n\n</details>\n\n</details>";
     const fold = (el: Element) => partCascaded(el, "--orz-markdown-fold");
     const at = from("rtl", folds);
     expect(fold(at("details"))).toBe("90deg");
@@ -244,17 +244,19 @@ describe("a document read from the right (UI-718)", () => {
   });
 
   it("points the mark of a link out of the site away from the link", () => {
-    const at = from("rtl", "[a](https://example.com)");
+    const at = from("ltr", "[ملف](https://example.com)");
     const link = at("a");
     link.setAttribute("target", "_blank");
     const mark = () => partCascaded(link, "scale", { pseudo: "::after" });
     expect(mark()).toBe("-1 1");
-    document.body.dir = "ltr";
-    expect(mark()).toBeUndefined();
+    // By the text it stands in, whichever way the page reads.
+    const plain = from("rtl", "[a](https://example.com)")("a");
+    plain.setAttribute("target", "_blank");
+    expect(partCascaded(plain, "scale", { pseudo: "::after" })).toBeUndefined();
   });
 
   it("turns the arrow back from a footnote, but not one with a number after it", () => {
-    const at = from("rtl", "a[^1] b[^2] c[^2]\n\n[^1]: d\n[^2]: e");
+    const at = from("ltr", "a[^1] b[^2] c[^2]\n\n[^1]: ملف\n[^2]: ملف");
     const back = (li: number) => [
       ...at(`li:nth-child(${li})`).querySelectorAll("[data-footnote-backref]"),
     ];
