@@ -227,6 +227,12 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "the before/after preview, two halves side by side, not a control's height; its height is the value field's",
   },
   {
+    file: "ui/src/css/color-picker.base.css",
+    utility: "height: calc(100% - 6px)",
+    reason:
+      "the trigger's swatch, its button's height less the room round it, not a size of its own; the button takes the touch height",
+  },
+  {
     file: "ui/src/css/number-input.base.css",
     utility:
       "min-width: calc(var(--orz-value-room, 0px) + 2 * var(--orz-value-pad, 0.625rem))",
