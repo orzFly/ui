@@ -49,6 +49,8 @@
   }
 
   .orz-markdown-frontmatter {
+    /* Its keys and values are the file's own source, and read from the left as it does. */
+    direction: ltr;
     width: 100%;
     overflow-x: visible;
   }

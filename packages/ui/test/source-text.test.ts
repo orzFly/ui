@@ -27,6 +27,7 @@ const PINNED: [file: string, part: string][] = [
   ["ui-codemirror/src/css/code-editor.base.css", ".orz-code-editor"],
   ["ui-hex/src/css/hex.base.css", ".orz-hex-scroller"],
   ["ui-markdown/src/css/markdown.base.css", ":where(pre, code)"],
+  ["ui-markdown/src/css/markdown.base.css", ".orz-markdown-frontmatter"],
   ["ui-mermaid/src/css/mermaid.base.css", ".orz-mermaid-source"],
 ];
 

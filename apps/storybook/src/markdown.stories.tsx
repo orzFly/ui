@@ -1325,6 +1325,62 @@ export const MixedLists: Story = {
   tags: ["edge", "!autodocs"],
 };
 
+const RIGHT_TO_LEFT_DOC = `---
+title: ملاحظات الإصدار
+tags: [release, notes]
+---
+
+## ملاحظات الإصدار
+
+النص يبدأ من اليمين، ومعه [رابط إلى موقع آخر](https://example.com/spec) ورمز \`pnpm test\`.[^one]
+
+> اقتباس: يقف الخط عند بداية السطر.
+>
+> - [x] مهمة منجزة
+
+- [ ] مهمة فيها صورة ![شعار](files/logo.svg)
+- [x] مهمة منجزة
+- عنصر عادي
+
+| الإعداد | القيمة |
+| --- | --- |
+| المحاولات | 3 |
+| المهلة | 30 |
+| اللون | نعم |
+
+<details>
+<summary>قسم مغلق</summary>
+
+داخل القسم.
+
+</details>
+
+<details open>
+<summary>قسم مفتوح</summary>
+
+داخل القسم المفتوح.
+
+</details>
+
+[^one]: حاشية في آخر الصفحة.
+`;
+
+/**
+ * A document in Arabic: a quote's bar, a table's round corners, a fold's arrow and the mark of a link
+ * out of the site stand where the text begins or point the way it runs. The file's own source, its
+ * frontmatter and its code, reads from the left.
+ */
+export const RightToLeft: Story = {
+  args: { children: RIGHT_TO_LEFT_DOC },
+  render: (args) => (
+    <div dir="rtl">
+      <Markdown {...args} plugins={[externalLinks(), ...EMBED_PLUGINS]} />
+    </div>
+  ),
+  decorators: [EMBED_RENDERERS, withWidth("max-w-xl")],
+  tags: ["edge", "!autodocs"],
+};
+
 /**
  * Each thing markdown can write, once, with no renderer for its code: what the computed-style
  * probe reads before and after the typography moves.

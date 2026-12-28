@@ -35,6 +35,19 @@
 @reference "../../../ui/src/css/shared/contrast-edge.css";
 @reference "../../../ui/src/css/shared/groove.css";
 
+/* `from-right:` of theme.css at no weight, for a rule that names a tag: one that weighed a class
+   would beat the class of a component put into the document. */
+@custom-variant from-right-tag {
+  &:where(
+    :is([dir="rtl"], [dir="rtl"] *):not(
+      [dir="rtl"] [dir="ltr"],
+      [dir="rtl"] [dir="ltr"] *
+    )
+  ) {
+    @slot;
+  }
+}
+
 /* The blocks' margins, in the order that settles them. */
 @layer orz.base {
   /* `div.orz-markdown-paragraph` stands in for a <p> that carries a block-level embed: block
@@ -95,6 +108,11 @@
      under whatever else carries the attribute (UI-508), and a fold in a fold says its own. */
   :where(.orz-markdown) details {
     --orz-markdown-fold: 0deg;
+  }
+  :where(.orz-markdown) details {
+    @variant from-right-tag {
+      --orz-markdown-fold: 180deg;
+    }
   }
   :where(.orz-markdown) details:where([open]) {
     --orz-markdown-fold: 90deg;
@@ -197,14 +215,30 @@
       .orz-table-row-link,
       .orz-tree-item
     ):not(.orz-nav-list-heading *)
-  )::after {
-    content: "↗";
-    /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is the fallback where content takes no alt text */
-    content: "↗" / "";
-    display: inline-block;
-    margin-left: 0.1em;
-    font-size: 0.8em;
-    text-decoration: none;
+  ) {
+    &::after {
+      content: "↗";
+      /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is the fallback where content takes no alt text */
+      content: "↗" / "";
+      display: inline-block;
+      margin-inline-start: 0.1em;
+      font-size: 0.8em;
+      text-decoration: none;
+    }
+    @variant from-right-tag {
+      &::after {
+        scale: -1 1;
+      }
+    }
+  }
+
+  /* The way back from a footnote is an arrow in the text, `↩`. One with a number after it, for a second
+     reference to the note, is left as written: the number would turn with it. */
+  :where(.orz-markdown) a:where([data-footnote-backref]:not(:has(sup))) {
+    @variant from-right-tag {
+      display: inline-block;
+      scale: -1 1;
+    }
   }
 
   :where(.orz-markdown) :is(ul, ol) {
@@ -298,7 +332,7 @@
   /* Another's words, a step quieter than the text's own, beside a bar with round ends. */
   :where(.orz-markdown) blockquote {
     position: relative;
-    padding-left: 1em;
+    padding-inline-start: 1em;
     color: color-mix(
       in oklab,
       var(--orz-foreground),
@@ -309,7 +343,7 @@
     content: "";
     position: absolute;
     inset-block: 0.18em;
-    left: 1px;
+    inset-inline-start: 1px;
     width: 3px;
     border-radius: min(var(--orz-radius-chip), 2px);
     background-color: var(--orz-color-field-edge);
@@ -366,21 +400,21 @@
     --orz-markdown-row-end: calc(var(--orz-radius-surface) + 1px);
   }
   :where(.orz-markdown) td:where(:first-child:not(.orz-table-cell)) {
-    border-top-left-radius: var(
+    border-start-start-radius: var(
       --orz-markdown-row-top,
       min(var(--orz-radius-chip), 2px)
     );
-    border-bottom-left-radius: var(
+    border-end-start-radius: var(
       --orz-markdown-row-end,
       min(var(--orz-radius-chip), 2px)
     );
   }
   :where(.orz-markdown) td:where(:last-child:not(.orz-table-cell)) {
-    border-top-right-radius: var(
+    border-start-end-radius: var(
       --orz-markdown-row-top,
       min(var(--orz-radius-chip), 2px)
     );
-    border-bottom-right-radius: var(
+    border-end-end-radius: var(
       --orz-markdown-row-end,
       min(var(--orz-radius-chip), 2px)
     );
@@ -464,7 +498,7 @@
     border: 0;
     border-radius: 0;
     padding: 0.125rem 0;
-    text-align: left;
+    text-align: start;
     font-size: inherit;
     font-weight: 400;
     color: inherit;
@@ -473,7 +507,7 @@
   }
   /* `--orz-font-mono` is @orz/ui's; the fallback serves a page without it. */
   .orz-markdown-frontmatter th {
-    padding-right: 1.125rem;
+    padding-inline-end: 1.125rem;
     font-family: var(--orz-font-mono, ui-monospace, monospace);
     font-size: 0.8125em;
     line-height: 1.7;

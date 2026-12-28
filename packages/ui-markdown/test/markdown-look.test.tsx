@@ -65,7 +65,7 @@ import { MediaCompare } from "@orz/ui-content/compare";
 import { cls as clsContent } from "@orz/ui-content/names";
 import { render } from "@testing-library/react";
 import { Fragment, type ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { matches, rulesOf } from "../../ui/test/cascade.ts";
 import { compiledFile, partCascaded, partOf } from "../../ui/test/part-css.ts";
 import {
@@ -222,6 +222,47 @@ describe("the blocks' margins", () => {
     );
     expect(margins(first as Element)).toEqual(["0", GAP]);
     expect(margins(last as Element)).toEqual(["0", "0"]);
+  });
+});
+
+describe("a document read from the right (UI-718)", () => {
+  const from = (dir: string, source: string) => {
+    document.body.dir = dir;
+    return drawnIn({}, source);
+  };
+  afterEach(() => {
+    document.body.removeAttribute("dir");
+  });
+
+  it("points a closed fold's arrow into its words, and an open one's down", () => {
+    const folds =
+      "<details open>\n<summary>a</summary>\n\n<details>\n<summary>b</summary>\n\nc\n\n</details>\n\n</details>";
+    const fold = (el: Element) => partCascaded(el, "--orz-markdown-fold");
+    const at = from("rtl", folds);
+    expect(fold(at("details"))).toBe("90deg");
+    expect(fold(at("details details"))).toBe("180deg");
+  });
+
+  it("points the mark of a link out of the site away from the link", () => {
+    const at = from("rtl", "[a](https://example.com)");
+    const link = at("a");
+    link.setAttribute("target", "_blank");
+    const mark = () => partCascaded(link, "scale", { pseudo: "::after" });
+    expect(mark()).toBe("-1 1");
+    document.body.dir = "ltr";
+    expect(mark()).toBeUndefined();
+  });
+
+  it("turns the arrow back from a footnote, but not one with a number after it", () => {
+    const at = from("rtl", "a[^1] b[^2] c[^2]\n\n[^1]: d\n[^2]: e");
+    const back = (li: number) => [
+      ...at(`li:nth-child(${li})`).querySelectorAll("[data-footnote-backref]"),
+    ];
+    expect(back(1).map((el) => partCascaded(el, "scale"))).toEqual(["-1 1"]);
+    expect(back(2).map((el) => partCascaded(el, "scale"))).toEqual([
+      "-1 1",
+      undefined,
+    ]);
   });
 });
 

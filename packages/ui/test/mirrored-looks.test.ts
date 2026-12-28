@@ -65,7 +65,6 @@ const SIDED: [file: string, held: string, why: string][] = [
     "a play mark, which points right on any page",
   ],
   ["json-view.css", ".orz-json-view-chevron", SOURCE],
-  ["markdown.css", "", "not turned yet: UI-718"],
 ];
 
 /** What a side is set to that is the same from either: the middle, and a phone's own edges. */
@@ -78,8 +77,9 @@ const FOUR =
   /^(?:(?:scroll-)?(?:padding|margin)|inset|border-(?:width|style|color))$/;
 const MOVE = /^(?:translate|--tw-(?:enter-|exit-)?translate-x)$/;
 
+/** The variant as compiled, and as markdown.css has it for a rule that names a tag, at no weight. */
 const FROM_RIGHT =
-  /:is\(\[dir="?rtl"?\], \[dir="?rtl"?\] \*\):not\(:where\([^()]*\)\)/;
+  /:is\(\[dir="?rtl"?\], \[dir="?rtl"?\] \*\):not\(:where\([^()]*\)\)|:where\(:is\(\[dir="?rtl"?\], \[dir="?rtl"?\] \*\):not\([^()]*\)\)/;
 
 const swapped = (side: string) =>
   side.replace(/left|right/, (at) => (at === "left" ? "right" : "left"));
