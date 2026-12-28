@@ -385,6 +385,41 @@ it("leaves the focus in what the reader pressed beside one that is not modal", a
   expect(document.activeElement).toBe(screen.getByLabelText("Beside"));
 });
 
+// The first, once it had gone, took the focus back to its own button from inside the second, which
+// closed for it (UI-696).
+it.each([
+  ["Dialog", Dialog, DialogTrigger, DialogContent, DialogTitle],
+  ["Sheet", Sheet, SheetTrigger, SheetContent, SheetTitle],
+] as const)(
+  "keeps a %s open that is opened beside another, neither modal",
+  async (_, Root, Trigger, Content, Title) => {
+    render(
+      <main>
+        {["One", "Two"].map((name) => (
+          <Root key={name} modal={false}>
+            <Trigger>{name}</Trigger>
+            <Content aria-describedby={undefined}>
+              <Title>{name}</Title>
+              <input aria-label={`${name} name`} />
+            </Content>
+          </Root>
+        ))}
+      </main>,
+    );
+    const heard = () => act(() => new Promise((done) => setTimeout(done, 5)));
+    press(button("One"));
+    await heard();
+    press(button("Two"));
+    await heard();
+    await go();
+    await heard();
+    expect(screen.queryByRole("dialog", { name: "One" })).toBeNull();
+    const second = screen.getByRole("dialog", { name: "Two" });
+    expect(second.dataset.state).toBe("open");
+    expect(second.contains(document.activeElement)).toBe(true);
+  },
+);
+
 it("keeps the focus in a ModalPage through a press on its scrim", async () => {
   render(
     <ModalPage defaultOpen>
