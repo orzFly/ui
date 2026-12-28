@@ -33,6 +33,7 @@ import {
 } from "@orz/ui/components/sheet";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { ThemeMenu } from "@orz/ui/components/theme-menu";
+import { usableViewport, useScrollInsets } from "@orz/ui/hooks/scroll-insets";
 import { useSlashShortcut } from "@orz/ui/hooks/use-slash-shortcut";
 import { useVisualViewportInsets } from "@orz/ui/hooks/viewport-chrome";
 import { isApplePlatform } from "@orz/ui/lib/platform";
@@ -124,6 +125,9 @@ function useSearchKey(onKey: () => void) {
 export function SiteHeader({ section }: { section: NavNode | undefined }) {
   const box = useRef<HTMLInputElement>(null);
   const sheetBox = useRef<HTMLInputElement>(null);
+  const header = useRef<HTMLElement>(null);
+  const held = useRef<HTMLDivElement>(null);
+  useScrollInsets({ top: [header, held] });
   const [nav, setNav] = useState<NavOpen>(false);
   // The top bar's box is hidden on a phone; there the key opens the nav at its box.
   const openSearch = () => {
@@ -137,7 +141,11 @@ export function SiteHeader({ section }: { section: NavNode | undefined }) {
       asChild
       className="sticky top-0 z-40 h-(--site-header) pt-[env(safe-area-inset-top)]"
     >
-      <header>
+      <header ref={header}>
+        {/* The room of the page's title held under the header, on every page as in styles.css:
+            the held bar itself counts for nothing until it shows, and a jump is what shows it. With
+            the 8px the hook adds, it makes the 3.5rem there. */}
+        <div ref={held} aria-hidden className="absolute h-12" />
         <div className="flex h-full items-center gap-2 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] md:gap-6 md:pr-[max(1.25rem,env(safe-area-inset-right))] md:pl-[max(1.25rem,env(safe-area-inset-left))]">
           <MobileNav
             section={section}
@@ -339,16 +347,13 @@ export function Sidebar({ section }: { section: NavNode }) {
 
 /**
  * The heading the reader is in: the last one scrolled up to where a jump to a heading lands it,
- * the root's `scroll-padding-top`, under the header and the page's held title.
+ * under the header and the page's held title.
  */
 export function useActiveHeading(toc: TocEntry[]): string | undefined {
   const [active, setActive] = useState<string>();
   useEffect(() => {
     const onScroll = () => {
-      const line =
-        Number.parseFloat(
-          getComputedStyle(document.documentElement).scrollPaddingTop,
-        ) || 96;
+      const line = usableViewport().top || 96;
       let current: string | undefined;
       for (const { id } of toc) {
         const element = document.getElementById(id);
