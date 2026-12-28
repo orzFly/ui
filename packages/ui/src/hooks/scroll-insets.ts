@@ -93,6 +93,60 @@ function holdsCaret(el: Element | null): el is HTMLElement {
   );
 }
 
+/** The `overflow` of a box that scrolls what it holds, by script alone or not. */
+const SCROLLS = /\b(?:auto|scroll|hidden|overlay)\b/;
+
+/** Something pinned to the window, and the part of it a node there is seen by. */
+interface Pin {
+  el: HTMLElement;
+  part: Element;
+}
+
+/**
+ * What `node` is in that is pinned to the window, whether it lies over the text or stands beside
+ * it, as a column of links does.
+ *
+ * A scroller within it brings what it holds into its own box, so that box is the part to be seen;
+ * and what is `sticky` in a scroller is pinned to it, not to the window.
+ */
+function pinAround(node: Node): Pin | null {
+  const own = isElement(node) ? node : node.parentElement;
+  let pin: HTMLElement | null = null;
+  let part: Element | null = own;
+  const { body } = document;
+  for (let el = own; el !== null && el !== body; el = el.parentElement) {
+    const { position, overflowX, overflowY } = getComputedStyle(el);
+    const scrolls = SCROLLS.test(`${overflowX} ${overflowY}`);
+    if (scrolls && el !== own) {
+      part = el;
+      pin = null;
+    }
+    if (position === "sticky" || position === "fixed") pin = el;
+    if (position === "fixed") break;
+  }
+  return pin === null || part === null ? null : { el: pin, part };
+}
+
+/**
+ * Whether the part stands in the window with nothing over it. A pinned column may lie behind a
+ * bar, or still be on its way in, and there the browser is right to scroll.
+ */
+function isInSight({ el, part }: Pin): boolean {
+  const { left, top, width, height } = part.getBoundingClientRect();
+  const [x0, x1] = [
+    Math.max(0, left),
+    Math.min(window.innerWidth, left + width),
+  ];
+  const [y0, y1] = [
+    Math.max(0, top),
+    Math.min(window.innerHeight, top + height),
+  ];
+  if (x0 >= x1 || y0 >= y1) return false;
+  return el.contains(
+    document.elementFromPoint?.((x0 + x1) / 2, (y0 + y1) / 2) ?? null,
+  );
+}
+
 /**
  * The most the page's insets can be at its top and foot and leave `el`, pinned over it, out of
  * both, with the breathing room for what a control at its edge asks for around itself. One that is
@@ -338,20 +392,25 @@ function install(): () => void {
   let heading: Node | null = null;
   /** Whether the reader has turned from the caret to a jump: pressed a button beside it, or Enter. */
   let jumping = false;
-  /** The overlay `node` is in, none for one on the page. */
+  /** What the last node asked of is pinned in, as it is asked again at every measure. */
+  let known: { node: Node; pin: Pin | null } | null = null;
+  /** What `node` is in that is in sight wherever the page stands, an overlay or not; none for one in the text. */
   const holderOf = (node: Node | null) => {
     if (node === null) return null;
     for (const { top, bottom } of entries)
       for (const { current } of [...top, ...bottom])
         if (current?.contains(node)) return current;
-    return null;
+    if (known?.node !== node) known = { node, pin: pinAround(node) };
+    return known.pin !== null && isInSight(known.pin) ? known.pin.el : null;
   };
   /**
-   * The overlays with something in them that the browser would scroll into sight: what the focus
-   * is on its way to, what a mouse is pressed on, and the caret.
+   * The overlays, and whatever else is pinned and in sight, with something in them that the
+   * browser would scroll into sight: what the focus is on its way to, what a mouse is pressed on,
+   * and the caret.
    *
    * It scrolls each into the strip the padding leaves, and what is in an overlay is in sight
-   * wherever the page stands, rides along, and never gets there. Chromium and WebKit ran the page
+   * wherever the page stands, rides along, and never gets there. Nor does what stands at the top
+   * of a column beside the text, in a strip as wide as the window (UI-705). Chromium and WebKit ran the page
    * up by some hundred pixels at each Tab along a header (UI-695), and by some eighty at each
    * letter typed in the upper of two bars (UI-704), and every engine's autoscroll ran it to one
    * end of the document under a drag begun on an overlay's own text. So the padding ends short of
@@ -465,6 +524,8 @@ function install(): () => void {
   };
   // Enter puts nothing in a one-line field, and may well search from it.
   const type = (event: KeyboardEvent | InputEvent) => {
+    // A pinned column may have come into sight since, or gone.
+    if (known?.pin && known.node === document.activeElement) measure();
     const enter =
       "key" in event
         ? event.key === "Enter"
@@ -535,7 +596,12 @@ function install(): () => void {
     if (last !== before) queueMicrotask(again);
   };
   measure();
-  window.addEventListener("resize", again);
+  // At another width what was pinned may not be.
+  const resized = () => {
+    known = null;
+    measure();
+  };
+  window.addEventListener("resize", resized);
   window.addEventListener(VIEWPORT_CHROME_EVENT, again);
   // A keyboard opening resizes only the visual viewport, never the window.
   const vv = window.visualViewport;
@@ -560,7 +626,7 @@ function install(): () => void {
   // press any reveal could park its target behind the overlay.
   window.addEventListener("blur", release);
   return () => {
-    window.removeEventListener("resize", again);
+    window.removeEventListener("resize", resized);
     window.removeEventListener(VIEWPORT_CHROME_EVENT, again);
     vv?.removeEventListener("resize", again);
     vv?.removeEventListener("scroll", again);
@@ -626,8 +692,10 @@ function register(entry: InsetEntry): () => void {
  * flash is `.anchor-flash` from `@orz/ui/tailwind.css` (or `page.css`).
  *
  * A control in an overlay is in sight wherever the page stands, so the focus
- * coming to one scrolls nothing, and to one on the page scrolls it clear of
- * them all.
+ * coming to one scrolls nothing, nor a caret in one, and to one on the page it
+ * scrolls clear of them all. The same goes for a control in anything else
+ * pinned to the window: a column beside the text covers none of it, and is not
+ * to be declared.
  *
  * Any number may be mounted at once, each page declaring its own: the padding
  * sums what all of them declare, an element declared twice counted once, and

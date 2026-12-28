@@ -1,5 +1,11 @@
 import { fireEvent, render } from "@testing-library/react";
-import { createElement, type RefObject, StrictMode, useRef } from "react";
+import {
+  type CSSProperties,
+  createElement,
+  type RefObject,
+  StrictMode,
+  useRef,
+} from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockFor,
@@ -127,18 +133,19 @@ describe("usableViewport (T-299)", () => {
  * happy-dom answers 0 from every `getBoundingClientRect()`, so heights only
  * reach the hook when the element carries one. `data-h` puts each test's
  * numbers in the markup instead of in a lookup table beside it, `data-y` how
- * far down the window it stands, and `data-foot` how far above its foot.
+ * far down the window it stands, or `data-foot` how far above its foot, and
+ * `data-x` how far in. Each is 100 wide.
  */
 function stubHeights() {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
-      const { h = 0, y = 0, foot } = (this as HTMLElement).dataset ?? {};
+      const { h = 0, x = 0, y = 0, foot } = (this as HTMLElement).dataset ?? {};
       const height = Number(h);
       const top =
         foot === undefined
           ? Number(y)
           : window.innerHeight - Number(foot) - height;
-      return { height, width: 0, top, left: 0 } as DOMRect;
+      return { height, width: 100, top, left: Number(x) } as DOMRect;
     },
   );
 }
@@ -616,6 +623,141 @@ describe("useScrollInsets (T-299)", () => {
       tools.style.top = "52px";
       tools.dataset.y = "300";
       into("find");
+      expect(insets().top).toBe("44px");
+    });
+  });
+
+  // A column beside the text covers none of it and is not declared, and yet what stands at its top
+  // is in the padding's strip, as wide as the window.
+  describe("something else pinned to the window (UI-705)", () => {
+    const button = (name: string, y: number) =>
+      createElement(
+        "button",
+        { type: "button", key: name, "data-h": "30", "data-y": String(y) },
+        name,
+      );
+    const at = (h: number, y: number) => ({
+      "data-h": String(h),
+      "data-y": String(y),
+    });
+    /** A header of 52 and a bar of 88 under it over the text, and a column from 52 down beside it. */
+    function Beside({ style }: { style: CSSProperties }) {
+      const head = useRef<HTMLDivElement>(null);
+      const tools = useRef<HTMLDivElement>(null);
+      useScrollInsets({ top: [head, tools] });
+      return createElement(
+        "div",
+        null,
+        createElement("div", { ref: head, ...at(52, 0), id: "head" }),
+        createElement("aside", { ...at(500, 52), style }, [
+          button("Inbox", 60),
+          button("Archive", 900),
+          createElement("input", {
+            "aria-label": "filter",
+            key: "f",
+            ...at(30, 100),
+          }),
+        ]),
+        createElement("div", { ref: tools, ...at(88, 52), "data-x": "100" }),
+        createElement(
+          "div",
+          { style: { overflowY: "auto" }, ...at(300, 200), "data-x": "100" },
+          createElement(
+            "div",
+            { style: { position: "sticky", top: "0px" }, ...at(30, 200) },
+            button("Sort", 200),
+          ),
+        ),
+        createElement("a", { href: "#text", ...at(20, 400) }, "in the text"),
+      );
+    }
+    const ALL = "148px";
+    const STICKY: CSSProperties = { position: "sticky", top: "52px" };
+    /** What lies at a point: the last drawn that covers it, unless `over` does. */
+    let over: Element | null = null;
+    /** The padding at the top as the browser goes after `name`, which has just been given the focus. */
+    const goesTo = (view: ReturnType<typeof render>, name: string) => {
+      let seen = "";
+      const look = () => {
+        seen = insets().top;
+      };
+      window.addEventListener("focusin", look);
+      view.getByText(name).focus();
+      window.removeEventListener("focusin", look);
+      vi.advanceTimersByTime(60);
+      expect(insets().top).toBe(ALL);
+      return seen;
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      stubHeights();
+      over = null;
+      Object.defineProperty(document, "elementFromPoint", {
+        configurable: true,
+        value: (x: number, y: number) =>
+          over ??
+          [...document.querySelectorAll("[data-h]")].findLast((el) => {
+            const { left, top, width, height } = el.getBoundingClientRect();
+            return (
+              left <= x && x < left + width && top <= y && y < top + height
+            );
+          }) ??
+          null,
+      });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(document, "elementFromPoint");
+    });
+
+    it.each([
+      ["sticky", STICKY],
+      ["fixed", { position: "fixed", top: "52px" }],
+    ] as const)(
+      "finds no padding over a control in sight in a %s column",
+      (_, style) => {
+        const view = render(createElement(Beside, { style }));
+        expect(goesTo(view, "Inbox")).toBe("44px");
+        expect(goesTo(view, "in the text")).toBe(ALL);
+      },
+    );
+
+    it("finds all of it for one that is not pinned, out of the window, or under a bar", () => {
+      const view = render(createElement(Beside, { style: {} }));
+      expect(goesTo(view, "Inbox")).toBe(ALL);
+      view.rerender(createElement(Beside, { style: STICKY }));
+      window.dispatchEvent(new Event("resize"));
+      view.getByText("Inbox").blur();
+      expect(goesTo(view, "Inbox")).toBe("44px");
+      expect(goesTo(view, "Archive")).toBe(ALL);
+      over = document.getElementById("head");
+      expect(goesTo(view, "Inbox")).toBe(ALL);
+    });
+
+    it("goes by a column that scrolls, whose own scroll brings the control in", () => {
+      const view = render(
+        createElement(Beside, { style: { ...STICKY, overflowY: "auto" } }),
+      );
+      expect(goesTo(view, "Archive")).toBe("44px");
+    });
+
+    it("leaves out what is sticky in a scroller on the page", () => {
+      const view = render(createElement(Beside, { style: STICKY }));
+      expect(goesTo(view, "Sort")).toBe(ALL);
+    });
+
+    it("ends the padding short of a caret there, for as long as the column is in sight", () => {
+      const view = render(createElement(Beside, { style: STICKY }));
+      const filter = view.getByLabelText("filter");
+      filter.focus();
+      vi.advanceTimersByTime(60);
+      expect(insets().top).toBe("44px");
+
+      over = document.getElementById("head");
+      fireEvent.keyDown(filter, { key: "a" });
+      expect(insets().top).toBe(ALL);
+      over = null;
+      fireEvent.keyDown(filter, { key: "b" });
       expect(insets().top).toBe("44px");
     });
   });
