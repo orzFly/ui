@@ -73,7 +73,7 @@ describe("AttachmentLink", () => {
     );
     const button = screen.getByRole("button", { name: "notes.txt" });
     expect(partCascaded(button, "cursor")).toBe("pointer");
-    expect(partCascaded(button, "text-align")).toBe("left");
+    expect(partCascaded(button, "text-align")).toBe("start");
     expect(
       partCascaded(screen.getByRole("link", { name: "log.txt" }), "cursor"),
     ).toBeUndefined();
