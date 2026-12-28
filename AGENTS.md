@@ -75,7 +75,11 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   (`process.threadCpuUsage()`), not the wall clock, which other runs on the machine stretch. A
   test gets 20 seconds, set once in `vitest.shared.ts`, which every package's config spreads into
   its `test` (`packages/ui/test/test-timeout.test.ts` fails on one that does not); the docs site
-  sets its own 300. Never pass `--testTimeout` to the whole run: it overrides both.
+  sets its own 300. Never pass `--testTimeout` to the whole run: it overrides both. A test reads the
+  compiled looks through `packages/ui/test/compile-looks.ts`, which keeps them in
+  `node_modules/.cache/orz-looks` (`looks-cache.ts`), filed under a hash of every file a compile
+  reads and taken once two processes have made the same of them: a script or a stylesheet a compile
+  comes to read from a new place goes into `lookInputs`, which its test holds to the imports.
 - Stories live in `apps/storybook/src`, one file and one docs page per export family: a component
   with its parts and the hooks or helpers that only make sense with it. Two pages never document the
   same export. A page's `title` is `<pkg-dir>/[Group/]<Export>`, the last segment being the
