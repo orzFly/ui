@@ -373,6 +373,7 @@ export function TerminalPane({
       </CardHeader>
       <CardContent>
         <pre
+          dir="ltr"
           className="overflow-x-auto rounded-md p-3 font-mono text-data leading-relaxed"
           style={{
             backgroundColor: tokens["terminal-background"],

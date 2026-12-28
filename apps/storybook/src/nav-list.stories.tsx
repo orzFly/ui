@@ -24,7 +24,7 @@ import {
   TagIcon,
 } from "lucide-react";
 import { type MouseEvent, useState } from "react";
-import { withWidth } from "./decorators.tsx";
+import { withRtl, withWidth } from "./decorators.tsx";
 
 const FOLDERS = [
   { title: "Inbox", Icon: InboxIcon, count: 8 },
@@ -619,4 +619,11 @@ export const Matrix: Story = {
       ))}
     </div>
   ),
+};
+
+/** `Matrix` in a part of the page read from the right: indents from there, counts at the other end. */
+export const MatrixRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  render: Matrix.render,
+  decorators: [withRtl],
 };

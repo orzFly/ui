@@ -199,8 +199,14 @@ component, and no `DirectionProvider`. One you give still wins.
 - **The frame turns with the page, source text and data do not.** A toolbar and a title bar turn, and
   the code, the diff, the log, the bytes or the JSON under them reads from the left as everywhere:
   from the right, `if (a) {` ends in its opening brace. An `InlineCode` in a sentence does the same,
-  and so does time: a chart's axis and a player's bar run from the left, and ← and → with them. Do so
-  with a viewer of your own: `dir="ltr"` on what it shows, none on its bar.
+  and so does time: a chart's axis and a player's bar run from the left, and ← and → with them. The
+  side before of a comparison stays at the left, in pictures as in code. Do so with a viewer of your
+  own: `dir="ltr"` on what it shows, none on its bar.
+- **Name a start and an end, not a left and a right.** In your own styles write `ps-2` and `ms-auto`
+  for `pl-2` and `ml-auto`, and `text-start` for `text-left`, and they turn with the page. What a
+  start cannot turn, turn under `from-right:`: an arrow or a › that points along the line
+  (`from-right:rotate-180`), a `translate-x`. A side of the screen stays one: a `Sheet` comes from the
+  `side` you name, on any page.
 - **Words among other words read by themselves.** A name, a title or a value a reader typed may be in
   a script read the other way from the line it stands in, and then takes the marks beside it along: a
   full stop to the wrong end, a count to the wrong side. Put it in a `<bdi>`, and keep the quotes and

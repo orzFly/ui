@@ -35,7 +35,7 @@
 
 @layer orz.context {
   .orz-modal-page-close {
-    @apply absolute top-2 right-2 z-31 touch:right-0;
+    @apply absolute top-2 end-2 z-31 touch:end-0;
     /* `touch:top-hit-field`, written out: the field's touch height it is worked out from is no
        variable an app's page is sure to have. */
     @variant touch {

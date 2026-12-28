@@ -51,7 +51,7 @@ const meta = {
         <TableRow>
           <TableHead>Package</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead className="text-right">Size</TableHead>
+          <TableHead className="text-end">Size</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -66,14 +66,14 @@ const meta = {
                 {row.status}
               </Badge>
             </TableCell>
-            <TableCell className="text-right">{row.size}</TableCell>
+            <TableCell className="text-end">{row.size}</TableCell>
           </TableRow>
         ))}
       </TableBody>
       <TableFooter>
         <TableRow>
           <TableCell colSpan={2}>Total</TableCell>
-          <TableCell className="text-right">48 kB</TableCell>
+          <TableCell className="text-end">48 kB</TableCell>
         </TableRow>
       </TableFooter>
     </Table>
@@ -556,7 +556,7 @@ export const ControlsInRows: Story = {
                 </SelectContent>
               </Select>
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-end">
               <Button
                 variant="ghost"
                 size="icon-sm"

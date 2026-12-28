@@ -23,7 +23,7 @@
     flex-shrink: 0;
   }
   .orz-attachment-list-actions {
-    margin-left: auto;
+    margin-inline-start: auto;
     flex-shrink: 0;
   }
   .orz-attachment-list-fold {
@@ -49,7 +49,7 @@
     flex-shrink: 0;
   }
   .orz-attachment-list-size {
-    margin-left: auto;
+    margin-inline-start: auto;
     flex-shrink: 0;
   }
   .orz-attachment-list-time {
@@ -79,7 +79,7 @@
     object-fit: contain;
   }
   .orz-attachment-list-thumbnail-download {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   .orz-attachment-list-card-header {

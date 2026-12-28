@@ -111,7 +111,7 @@
 
   /* An icon carries its own air, so the side it stands on gives some back. */
   .orz-badge {
-    @apply has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5;
+    @apply has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5;
   }
 
   .orz-badge--intent-success {

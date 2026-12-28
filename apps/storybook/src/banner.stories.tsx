@@ -36,7 +36,7 @@ export const Playground: Story = {
         <SearchInput
           aria-label="Search mail"
           placeholder="Search"
-          className="ml-auto w-56"
+          className="ms-auto w-56"
         />
         <Button variant="ghost" size="icon" aria-label="Theme">
           <SunIcon />

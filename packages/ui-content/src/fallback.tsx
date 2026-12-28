@@ -9,7 +9,7 @@ import type { ContentProps } from "./types.ts";
 export function ContentFallback({ source, className }: ContentProps) {
   if (source.kind === "inline") {
     return (
-      <pre className={className}>
+      <pre dir="ltr" className={className}>
         <code
           className={
             source.lang === undefined ? undefined : `language-${source.lang}`

@@ -38,5 +38,6 @@
         transparent var(--orz-meter-cell)
       )
       0 0 / calc(100% + 1px) 100% no-repeat;
+    @apply from-right:-scale-x-100;
   }
 }

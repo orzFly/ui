@@ -131,14 +131,14 @@
   }
 
   .orz-hex-addr {
-    @apply pr-3;
+    @apply pe-3;
     color: var(--orz-hex-label);
   }
   .orz-hex-header .orz-hex-addr {
     @apply flex items-center;
   }
   .orz-hex-text-label {
-    @apply flex items-center pl-[0.2ch];
+    @apply flex items-center ps-[0.2ch];
   }
 
   .orz-hex-encoding-value {
@@ -151,7 +151,7 @@
     @apply truncate;
   }
   .orz-hex-encoding-alias {
-    @apply ml-auto text-muted-foreground;
+    @apply ms-auto text-muted-foreground;
     font-size: var(--orz-text-ui-sm);
   }
 
@@ -221,11 +221,11 @@
     @apply py-[0.15em] font-medium;
   }
   .orz-hex-control b {
-    @apply block px-[0.15em] text-left;
+    @apply block px-[0.15em] text-start;
     font-weight: inherit;
   }
   .orz-hex-control b + b {
-    @apply text-right;
+    @apply text-end;
   }
 
   .orz-hex-cell[data-faded]:not([data-sel]):not([data-hover]),
@@ -320,7 +320,7 @@
     .orz-hex--resizable-horizontal,
     .orz-hex--resizable-vertical
   ) .orz-hex-status {
-    @apply pr-5;
+    @apply pe-5;
   }
   .orz-hex-status-end {
     @apply flex items-center gap-3;

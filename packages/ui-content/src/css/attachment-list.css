@@ -37,7 +37,7 @@
   }
 
   .orz-attachment-list-lid {
-    @apply flex items-center gap-2 pt-px pr-1 pb-1.5 pl-3 text-ui;
+    @apply flex items-center gap-2 pt-px pe-1 pb-1.5 ps-3 text-ui;
   }
   .orz-attachment-list-clip {
     @apply text-muted-foreground;
@@ -70,7 +70,7 @@
     transition:
       background-color var(--orz-duration-state),
       box-shadow var(--orz-duration-state);
-    @apply m-0 flex items-center rounded-[min(var(--orz-radius-chip),2px)] bg-card pr-1.5 first:rounded-t-surface last:rounded-b-surface;
+    @apply m-0 flex items-center rounded-[min(var(--orz-radius-chip),2px)] bg-card pe-1.5 first:rounded-t-surface last:rounded-b-surface;
   }
   @media (hover: hover) {
     .orz-attachment-list-row:hover {
@@ -102,16 +102,16 @@
     }
   }
   .orz-attachment-list-select {
-    @apply flex cursor-pointer items-center self-stretch pr-[9px] pl-3;
+    @apply flex cursor-pointer items-center self-stretch pe-[9px] ps-3;
   }
   .orz-attachment-list-link {
-    @apply flex items-center gap-[9px] py-2 pr-1 pl-3 text-ui no-underline underline-offset-auto outline-none;
+    @apply flex items-center gap-[9px] py-2 pe-1 ps-3 text-ui no-underline underline-offset-auto outline-none;
   }
   .orz-attachment-list-select + .orz-attachment-list-link {
-    @apply pl-0;
+    @apply ps-0;
   }
   button.orz-attachment-list-link {
-    @apply cursor-pointer text-left;
+    @apply cursor-pointer text-start;
   }
   .orz-attachment-list-icon {
     @apply text-muted-foreground;
@@ -169,14 +169,14 @@
     @apply flex items-center gap-1 px-1 text-muted-foreground text-ui-sm tabular-nums;
   }
   .orz-attachment-list-thumbnail-download {
-    @apply -mr-1 rounded-chip p-1 no-underline underline-offset-auto outline-none hover:bg-tone-2 hover:text-foreground active:bg-pressed active:shadow-pressed focus-visible:focus-ring-inset;
+    @apply -me-1 rounded-chip p-1 no-underline underline-offset-auto outline-none hover:bg-tone-2 hover:text-foreground active:bg-pressed active:shadow-pressed focus-visible:focus-ring-inset;
   }
 
   .orz-attachment-list-toggle {
     @apply flex cursor-pointer items-center self-stretch text-muted-foreground outline-none hover:text-foreground;
   }
   .orz-attachment-list-chevron {
-    @apply transition-transform duration-(--orz-duration-state) motion-reduce:transition-none;
+    @apply from-right:rotate-180 transition-transform duration-(--orz-duration-state) motion-reduce:transition-none;
   }
   .orz-attachment-list-toggle[aria-expanded="true"]
     > .orz-attachment-list-chevron {
@@ -197,7 +197,7 @@
     transition:
       background-color var(--orz-duration-state),
       box-shadow var(--orz-duration-state);
-    @apply flex-nowrap gap-0 rounded-item py-0 pr-1.5 pl-3 after:pointer-events-none after:absolute after:inset-0 after:z-2 after:rounded-[inherit] after:content-[''];
+    @apply flex-nowrap gap-0 rounded-item py-0 pe-1.5 ps-3 after:pointer-events-none after:absolute after:inset-0 after:z-2 after:rounded-[inherit] after:content-[''];
   }
   .orz-attachment-list[data-state="open"] > .orz-attachment-list-card-header {
     @apply mb-1 rounded-surface;
@@ -227,13 +227,13 @@
     @apply self-stretch;
   }
   .orz-attachment-list-names {
-    @apply ml-1 text-ui-sm text-muted-foreground;
+    @apply ms-1 text-ui-sm text-muted-foreground;
   }
 
   .orz-attachment-list-download {
-    @apply ml-1 text-muted-foreground hover:text-foreground active:text-foreground;
+    @apply ms-1 text-muted-foreground hover:text-foreground active:text-foreground;
   }
   .orz-attachment-list-thumbnail-select {
-    @apply mr-1;
+    @apply me-1;
   }
 }

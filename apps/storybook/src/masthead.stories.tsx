@@ -70,7 +70,7 @@ const meta = {
             </TabNavLink>
           ))}
         </TabNav>
-        <div className="ml-auto flex items-center gap-1 md:gap-2">
+        <div className="ms-auto flex items-center gap-1 md:gap-2">
           <SearchInput
             aria-label="Search mail"
             placeholder="Search"

@@ -181,7 +181,7 @@
     --orz-color-picker-chip-ink: var(--orz-destructive-ink);
   }
   .orz-color-picker-map {
-    @apply ml-auto rounded-[min(var(--orz-radius-chip),4px)] font-medium underline decoration-current/50 underline-offset-3 outline-none hover:decoration-current focus-visible:focus-ring disabled:opacity-50;
+    @apply ms-auto rounded-[min(var(--orz-radius-chip),4px)] font-medium underline decoration-current/50 underline-offset-3 outline-none hover:decoration-current focus-visible:focus-ring disabled:opacity-50;
   }
 
   .orz-color-picker-swatch-group {
@@ -219,10 +219,10 @@
   }
 
   .orz-color-picker-trigger {
-    @apply justify-start gap-1.5 pl-[3px] font-mono font-normal;
+    @apply justify-start gap-1.5 ps-[3px] font-mono font-normal;
   }
   .orz-color-picker-trigger:is(.orz-button--size-xs, .orz-button--size-sm) {
-    @apply pl-0.5 touch:pl-[3px];
+    @apply ps-0.5 touch:ps-[3px];
   }
   :is(.orz-button--size-xs, .orz-button--size-sm)
     > .orz-color-picker-trigger-swatch {

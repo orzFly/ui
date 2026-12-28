@@ -29,7 +29,7 @@
   .orz-fence-tools {
     @apply flex items-center text-muted-foreground select-none;
     @variant can-hover {
-      @apply absolute top-1 right-1 z-10 w-fit gap-0.5 rounded-control bg-popover py-px pr-px pl-[3px] contrast-edge [--orz-muted-foreground:var(--orz-muted-foreground-raised)] opacity-0 shadow-(--orz-shadow-raised-hover) transition-opacity duration-(--orz-duration-state) ease-out [--orz-card:var(--orz-popover)] motion-reduce:transition-none;
+      @apply absolute top-1 end-1 z-10 w-fit gap-0.5 rounded-control bg-popover py-px pe-px ps-[3px] contrast-edge [--orz-muted-foreground:var(--orz-muted-foreground-raised)] opacity-0 shadow-(--orz-shadow-raised-hover) transition-opacity duration-(--orz-duration-state) ease-out [--orz-card:var(--orz-popover)] motion-reduce:transition-none;
       :where(.orz-fence-frame):focus-within & {
         @apply opacity-100;
       }
@@ -40,7 +40,7 @@
       }
     }
     @variant no-hover {
-      @apply gap-1.5 frame-band frame-lid pr-0.5 pl-[9px];
+      @apply gap-1.5 frame-band frame-lid pe-0.5 ps-[9px];
     }
   }
 

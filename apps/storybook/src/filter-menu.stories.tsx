@@ -186,7 +186,7 @@ function matrixRow(row: Place, state: FilterMenuRowState) {
       {Icon && <Icon aria-hidden />}
       <MatchedText text={row.label} query={state.query} />
       {row.count !== undefined && (
-        <Badge variant="secondary" className="ml-auto">
+        <Badge variant="secondary" className="ms-auto">
           {row.count}
         </Badge>
       )}

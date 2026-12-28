@@ -71,7 +71,7 @@
   }
 
   .orz-query-box-option {
-    @apply menu-row text-left no-underline;
+    @apply menu-row text-start no-underline;
   }
   .orz-query-box-option[aria-selected="true"] {
     @apply menu-row-lit dark:[--orz-muted-foreground:var(--orz-foreground)] dark:[--orz-warning-ink:var(--orz-foreground)];
@@ -102,7 +102,7 @@
     @apply flex justify-center;
   }
   .orz-query-value-trailing {
-    @apply ml-auto flex text-muted-foreground;
+    @apply ms-auto flex text-muted-foreground;
   }
 
   .orz-query-status {
@@ -134,8 +134,10 @@
       @apply field-off-invalid;
     }
   }
+  /* The room is at the icon, where the page starts, by left and right: the field and its mirror
+     have a direction of their own, that of what is typed. */
   .orz-query-box-input {
-    @apply pl-[29px];
+    @apply pl-[29px] from-right:pr-[29px] from-right:pl-2.5;
   }
 
   .orz-query-history-remove {

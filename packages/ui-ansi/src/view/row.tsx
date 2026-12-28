@@ -208,7 +208,7 @@ export const AnsiRow = memo(function AnsiRow({
           className={GUTTER}
           style={{
             width: `${gutterCells(gutterDigits) - GUTTER_TEXT_GAP}ch`,
-            marginRight: `${GUTTER_TEXT_GAP}ch`,
+            marginInlineEnd: `${GUTTER_TEXT_GAP}ch`,
           }}
         />
       )}

@@ -101,8 +101,8 @@
     box-sizing: content-box;
     flex-shrink: 0;
     padding-inline: 2ch 1ch;
-    border-right: 2px solid transparent;
-    text-align: right;
+    border-inline-end: 2px solid transparent;
+    text-align: end;
     user-select: none;
   }
   .orz-code-block-plain-text {
@@ -147,7 +147,8 @@
     gap: 0.5rem;
     min-width: 0;
     /* Past the icon pierre puts before the name. */
-    padding: 0.75rem 1rem 0.75rem calc(1rem + 16px + 0.5rem);
+    padding-block: 0.75rem;
+    padding-inline: calc(1rem + 16px + 0.5rem) 1rem;
     font-family: var(--orz-font-ui);
     white-space: pre;
   }
@@ -163,10 +164,10 @@
   }
   /* 1px of the ground on each side of the middle, as pierre leaves it. */
   .orz-code-block-diff-sides > :first-child {
-    border-right: 1px solid var(--orz-background);
+    border-inline-end: 1px solid var(--orz-background);
   }
   .orz-code-block-diff-sides > :last-child {
-    border-left: 1px solid var(--orz-background);
+    border-inline-start: 1px solid var(--orz-background);
   }
   .orz-code-block-diff-rows {
     display: grid;
@@ -182,17 +183,17 @@
   .orz-code-block-diff-end-gutter {
     box-sizing: content-box;
     padding-inline: 2ch 1ch;
-    border-right-width: 2px;
-    border-right-style: solid;
-    border-right-color: var(--orz-background);
-    text-align: right;
+    border-inline-end-width: 2px;
+    border-inline-end-style: solid;
+    border-inline-end-color: var(--orz-background);
+    text-align: end;
     user-select: none;
   }
   .orz-code-block-diff-number--kind-addition,
   .orz-code-block-diff-number--kind-deletion {
-    padding-left: calc(2ch - 4px);
-    border-left-width: 4px;
-    border-left-style: solid;
+    padding-inline-start: calc(2ch - 4px);
+    border-inline-start-width: 4px;
+    border-inline-start-style: solid;
   }
   .orz-code-block-diff-line--kind-addition::before {
     content: "" / "Added: ";

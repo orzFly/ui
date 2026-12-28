@@ -16,7 +16,12 @@ import { DownloadIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { fireEvent } from "storybook/test";
 import { argsUpdater } from "./args.ts";
-import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
+import {
+  withRenderers,
+  withRtl,
+  withViewer,
+  withWidth,
+} from "./decorators.tsx";
 
 const LISTED: AttachmentItem[] = [
   "gradient.png",
@@ -104,7 +109,7 @@ export const Actions: Story = {
       <Button
         variant="ghost"
         size="icon-xs"
-        className="mr-1.5"
+        className="me-1.5"
         aria-label={`delete ${item.name}`}
       >
         <Trash2Icon />
@@ -499,6 +504,13 @@ export const Matrix: Story = {
       .getByRole("button", { name: /^A closed card/ })
       .focus({ preventScroll: true });
   },
+};
+
+/** `Matrix` in a part of the page read from the right: sizes, times and commands at the other end. */
+export const MatrixRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  render: Matrix.render,
+  decorators: [withRtl],
 };
 
 /** On a phone a row leaves out its time. */

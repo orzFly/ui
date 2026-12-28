@@ -149,7 +149,7 @@
     }
   }
   .orz-code-block-diff-number--kind-addition {
-    border-left-color: var(--orz-diff-addition-ink);
+    border-inline-start-color: var(--orz-diff-addition-ink);
     color: color-mix(
       in oklab,
       var(--orz-foreground) 75%,
@@ -189,7 +189,7 @@
   .orz-code-block-diff-number--kind-deletion {
     /* Dashes, two to a line, as in the drawn diff: a border has none of a length one could name. A
        contrast theme draws no gradient, and does draw the border. */
-    border-left-color: transparent;
+    border-inline-start-color: transparent;
     background-image: linear-gradient(
       var(--orz-diff-deletion-ink) 60%,
       transparent 0
@@ -198,7 +198,7 @@
     background-size: 4px 0.5lh;
     background-repeat: repeat-y;
     @media (forced-colors: active) {
-      border-left-style: dotted;
+      border-inline-start-style: dotted;
     }
     color: color-mix(
       in oklab,

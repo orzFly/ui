@@ -79,8 +79,12 @@
     @apply inline-flex items-center justify-center text-muted-foreground;
   }
 
+  .orz-breadcrumb-separator-icon {
+    @apply from-right:rotate-180;
+  }
+
   .orz-breadcrumb-menu-icon {
-    @apply transition-transform duration-(--orz-duration-state) motion-reduce:transition-none;
+    @apply from-right:rotate-180 transition-transform duration-(--orz-duration-state) motion-reduce:transition-none;
   }
   @media (hover: hover) {
     .orz-breadcrumb-item:hover .orz-breadcrumb-menu-icon {

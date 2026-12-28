@@ -7,6 +7,6 @@
 
 @layer orz.context {
   button.orz-attachment-link {
-    @apply cursor-pointer text-left;
+    @apply cursor-pointer text-start;
   }
 }

@@ -28,7 +28,7 @@
     @apply select-none;
   }
   .orz-calendar-heatmap-weekday {
-    @apply flex items-center bg-(--orz-chart-surface) pr-3.5 leading-none text-muted-foreground;
+    @apply flex items-center bg-(--orz-chart-surface) pe-3.5 leading-none text-muted-foreground;
   }
   .orz-calendar-heatmap-month {
     @apply whitespace-nowrap text-muted-foreground;

@@ -472,8 +472,11 @@ In `@orz/ui`, and in every package but for the above:
 - A look drawn on a page read from the right turns by itself: it names a start and an end
   (`ps-2`, `inset-inline-start`), never a left or a right, and what a side alone cannot turn, an icon that
   points along the line, a translate, takes a rule under `from-right:` (`theme.css`), never `:dir()`,
-  which a build writes as `:lang()`. `mirrored-looks.test.ts` holds the looks it lists. Source text
-  and data keep `direction: ltr` in the base file (`source-text.test.ts`), the frame round them turns.
+  which a build writes as `:lang()`. `mirrored-looks.test.ts` holds every look to it, a style written in
+  a component and an icon that points to a side too; what does mean a side of the screen is listed
+  there, with why. An element with a direction of its own (a field's `dir="auto"`, a pinned one) takes a
+  start and an end from that, so room it keeps for the page's side is by left and right, turned under
+  `from-right:`. Source text and data keep `direction: ltr` in the base file (`source-text.test.ts`), the frame round them turns.
   In a component, a key reads the direction as it is pressed (`arrowAlong` of `src/lib/direction.ts`),
   a Radix part is given what `useGivenDirection` says, and an overlay's surface takes the `dir` of
   `useOverlayDirection`: nothing asks for one while a page read from the left is drawn.

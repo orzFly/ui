@@ -124,7 +124,7 @@
   .orz-ansi-view-window {
     position: absolute;
     top: 0;
-    left: 0;
+    inset-inline-start: 0;
     width: 100%;
   }
   .orz-ansi-view-row {
@@ -135,10 +135,10 @@
     white-space: pre;
   }
   .orz-ansi-view-row[data-hang] > [data-text] {
-    margin-left: var(--orz-ansi-view-hang, 0ch);
+    margin-inline-start: var(--orz-ansi-view-hang, 0ch);
   }
   .orz-ansi-view-row[data-printed] > [data-text] {
-    padding-left: var(--orz-ansi-view-hang, 0ch);
+    padding-inline-start: var(--orz-ansi-view-hang, 0ch);
     text-indent: calc(-1 * var(--orz-ansi-view-hang, 0ch));
   }
   @media print {
@@ -158,7 +158,7 @@
   }
   .orz-ansi-view-gutter {
     flex-shrink: 0;
-    padding-right: 1ch;
+    padding-inline-end: 1ch;
     -webkit-user-select: none;
     user-select: none;
     &::before {

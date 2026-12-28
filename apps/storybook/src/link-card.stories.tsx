@@ -89,7 +89,7 @@ export const Small: Story = {
 export const Label: Story = {
   args: {
     href: "#density",
-    className: "items-end text-right",
+    className: "items-end text-end",
     children: (
       <>
         <LinkCardLabel>

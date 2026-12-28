@@ -62,6 +62,7 @@ const wrapToggle: ContentRenderer = {
           </div>
         ) : (
           <pre
+            dir="ltr"
             className={
               wrap
                 ? "text-ui-sm whitespace-pre-wrap"
@@ -95,7 +96,7 @@ const lineCount: ContentRenderer = {
             {said}
           </ContentTitleBarControls>
         )}
-        <pre className="overflow-x-auto text-ui-sm whitespace-pre">
+        <pre dir="ltr" className="overflow-x-auto text-ui-sm whitespace-pre">
           {text.status === "ready" ? text.text : "loading…"}
         </pre>
         {status === undefined && said !== null && (
@@ -157,7 +158,7 @@ const wrapToggle: ContentRenderer = {
         ) : (
           <ContentTitleBarControls slot={slot}>{toggle}</ContentTitleBarControls>
         )}
-        <pre>{text.text}</pre>
+        <pre dir="ltr">{text.text}</pre>
       </>
     );
   },
@@ -210,7 +211,7 @@ if (text.status === "error") {
     </div>
   );
 }
-return <pre>{text.status === "ready" ? text.text : "loading…"}</pre>;`;
+return <pre dir="ltr">{text.status === "ready" ? text.text : "loading…"}</pre>;`;
 
 const STATUS_BAR = `import {
   Content,
@@ -253,7 +254,7 @@ const lineCount: ContentRenderer = {
         {status !== undefined && (
           <ContentTitleBarControls slot={status}>{said}</ContentTitleBarControls>
         )}
-        <pre>{text.text}</pre>
+        <pre dir="ltr">{text.text}</pre>
         {status === undefined && <p>{said}</p>}
       </>
     );

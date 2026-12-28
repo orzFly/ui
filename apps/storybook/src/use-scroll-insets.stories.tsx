@@ -124,7 +124,7 @@ export const Usage: Story = {
           <Button
             variant="outline"
             size="sm"
-            className="ml-auto"
+            className="ms-auto"
             onClick={() => setComposing((v) => !v)}
           >
             {composing ? "Close composer" : "Open composer"}

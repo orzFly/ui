@@ -105,7 +105,7 @@
     @apply font-semibold tabular-nums;
   }
   .orz-chart-readout-rows > .orz-chart-readout-value {
-    @apply text-right;
+    @apply text-end;
   }
 
   .orz-chart-tick {

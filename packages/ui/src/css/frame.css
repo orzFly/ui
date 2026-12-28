@@ -243,7 +243,7 @@
     @apply frame-foot;
   }
   .orz-toolbar.orz-frame-bar {
-    @apply pr-0.5 pl-[9px];
+    @apply pe-0.5 ps-[9px];
   }
   /* The theme editor's palettes share the whole of their lid, blocks from end to end, so they stand
      as far from the one end as from the other. */

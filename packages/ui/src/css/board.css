@@ -146,12 +146,12 @@
   }
 
   .orz-board-column-header {
-    @apply flex items-center gap-2 pr-1 pl-[calc(var(--orz-spacing-lip)+0.625rem)] text-ui;
+    @apply flex items-center gap-2 pe-1 ps-[calc(var(--orz-spacing-lip)+0.625rem)] text-ui;
   }
   /* On its side the header's logical sides turn with it: `padding-inline` is its top and bottom,
-     so the open header's room at its left and right is taken away by name. */
+     whichever of the two the page starts at, so each side's room is set by name. */
   .orz-board-column[data-folded] .orz-board-column-header {
-    @apply pt-lip pr-0 pl-0 [writing-mode:vertical-rl];
+    @apply pt-lip pr-0 pb-0 pl-0 [writing-mode:vertical-rl];
   }
 
   .orz-board-column-title {
@@ -301,7 +301,7 @@
     @apply pointer-events-none;
   }
   .orz-board-column:not([data-folded]) .orz-board-column-fold {
-    @apply ml-auto duration-100 motion-reduce:transition-none can-hover:opacity-0 can-hover:focus-visible:opacity-100;
+    @apply ms-auto duration-100 motion-reduce:transition-none can-hover:opacity-0 can-hover:focus-visible:opacity-100;
   }
   .orz-board-column[data-folded] .orz-board-column-fold {
     @apply static order-first translate-none touch:contain-none before:absolute before:inset-0 before:rounded-(--orz-radius-lane);

@@ -156,24 +156,24 @@
   }
 
   .orz-theme-editor-group-toggle {
-    @apply flex items-center gap-1.5 rounded-item py-1 pr-[9px] pl-1.5 text-left text-ui font-medium outline-none hover:bg-tone-2 hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] focus-visible:focus-ring-inset active:bg-pressed active:shadow-pressed;
+    @apply flex items-center gap-1.5 rounded-item py-1 ps-1.5 pe-[9px] text-start text-ui font-medium outline-none hover:bg-tone-2 hover:[--orz-muted-foreground:var(--orz-muted-foreground-raised)] focus-visible:focus-ring-inset active:bg-pressed active:shadow-pressed;
     transition:
       background-color var(--orz-duration-state),
       box-shadow var(--orz-duration-state);
   }
   .orz-theme-editor-group-chevron {
     transition: rotate var(--orz-duration-state);
-    @apply text-muted-foreground motion-reduce:transition-none;
+    @apply from-right:rotate-180 text-muted-foreground motion-reduce:transition-none;
   }
   .orz-theme-editor-group-toggle[aria-expanded="true"]
     > .orz-theme-editor-group-chevron {
     @apply rotate-90;
   }
   .orz-theme-editor-group-count {
-    @apply ml-auto text-ui-sm font-normal text-muted-foreground tabular-nums;
+    @apply ms-auto text-ui-sm font-normal text-muted-foreground tabular-nums;
   }
   .orz-theme-editor-group-rows {
-    @apply mt-0.5 mb-2.5 grid gap-3 py-1 pr-[9px] pl-1.5;
+    @apply mt-0.5 mb-2.5 grid gap-3 py-1 ps-1.5 pe-[9px];
   }
 
   .orz-theme-editor-token {
@@ -319,7 +319,7 @@
     @apply gap-2.5 px-3 pt-3 pb-2.5;
   }
   .orz-theme-editor-title {
-    @apply pl-1;
+    @apply ps-1;
   }
   /* The body (SheetBody) takes what the header and footer leave, and scrolls it, as a SheetBody
      does (sheet.base.css), from no least height of its own. With no footer after it (the import and

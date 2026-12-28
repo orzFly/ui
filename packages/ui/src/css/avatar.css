@@ -43,7 +43,7 @@
   }
 
   .orz-avatar-fallback {
-    @apply rounded-[inherit] bg-primary pr-(--orz-avatar-covered,0px) text-ui font-semibold text-primary-foreground;
+    @apply rounded-[inherit] bg-primary pe-(--orz-avatar-covered,0px) text-ui font-semibold text-primary-foreground;
   }
   .orz-avatar--shape-square .orz-avatar-fallback {
     @apply bg-[color-mix(in_oklab,var(--orz-card),var(--orz-foreground)_12%)] text-foreground;

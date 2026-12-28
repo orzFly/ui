@@ -15,7 +15,7 @@
     @apply flex flex-wrap items-center justify-end gap-2;
   }
   .orz-save-bar[data-sticky] {
-    @apply bg-groove pt-2 pr-[7px] pb-lip pl-3 [--orz-background:var(--orz-color-groove)] touch:relative forced-colors:border-t;
+    @apply bg-groove pt-2 pe-[7px] pb-lip ps-3 [--orz-background:var(--orz-color-groove)] touch:relative forced-colors:border-t;
   }
   .orz-save-bar[data-sticky]::before {
     content: "";

@@ -500,9 +500,9 @@ export function QueryBox<R, C = never>({
   onOpenChange?: (open: boolean) => void;
   /**
    * Where the panel grows from: `centered` about the box, for a box that
-   * sits in the middle of its row; `start` from the box's left edge, for one
-   * that starts at the edge of the screen; `end` from its right edge, for one
-   * that ends at the edge of its bar.
+   * sits in the middle of its row; `start` from the box's start, for one that
+   * starts at the edge of the screen; `end` from its end, for one that ends at
+   * the edge of its bar.
    */
   listAlign?: QueryBoxListAlign;
   /**

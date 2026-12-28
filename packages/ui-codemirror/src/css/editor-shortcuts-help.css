@@ -19,7 +19,7 @@
     @apply bg-transparent;
   }
   .orz-editor-shortcuts-help-keys {
-    @apply border-0 bg-transparent py-1 pr-4 pl-0 text-left font-normal whitespace-nowrap text-inherit;
+    @apply border-0 bg-transparent py-1 pe-4 ps-0 text-start font-normal whitespace-nowrap text-inherit;
   }
   .orz-editor-shortcuts-help-caps {
     @apply inline-flex gap-1;

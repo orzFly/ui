@@ -601,7 +601,12 @@ function BreadcrumbSeparator({
       className={clsx(partClass("breadcrumb-separator"), className)}
       {...props}
     >
-      {children ?? <ChevronRightIcon />}
+      {children ?? (
+        <ChevronRightIcon
+          data-slot={slotOf("breadcrumb-separator-icon")}
+          className={partClass("breadcrumb-separator-icon")}
+        />
+      )}
     </span>
   );
 }

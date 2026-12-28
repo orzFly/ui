@@ -55,10 +55,10 @@
   }
   /* An icon carries its own air, so the side it stands on gives some back. */
   .orz-button:where(:has([data-icon="inline-start"])) {
-    padding-left: calc(var(--orz-button-pad) - --spacing(0.75));
+    padding-inline-start: calc(var(--orz-button-pad) - --spacing(0.75));
   }
   .orz-button:where(:has([data-icon="inline-end"])) {
-    padding-right: calc(var(--orz-button-pad) - --spacing(0.75));
+    padding-inline-end: calc(var(--orz-button-pad) - --spacing(0.75));
   }
   /* The whole key drops, its words with it, and nothing round it moves. One that opens something
      stays put: what it opens is placed on it while it is held, and would land a pixel off. */

@@ -159,18 +159,18 @@ export const ModuleGrid: Story = {
               <TableHeader>
                 <TableRow>
                   <TableHead>Account</TableHead>
-                  <TableHead className="text-right">Requests</TableHead>
-                  <TableHead className="text-right">Share</TableHead>
+                  <TableHead className="text-end">Requests</TableHead>
+                  <TableHead className="text-end">Share</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {ACCOUNTS.map((row) => (
                   <TableRow key={row.name}>
                     <TableCell>{row.name}</TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="text-end tabular-nums">
                       {row.requests}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="text-end tabular-nums">
                       {row.share}
                     </TableCell>
                   </TableRow>

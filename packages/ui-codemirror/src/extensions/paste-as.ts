@@ -476,19 +476,21 @@ function createToolbar(view: EditorView): TooltipView {
 const formsTheme = EditorView.theme({
   ".cm-paste-forms": {
     display: "flex",
-    paddingRight: "0.25rem",
-    marginRight: "0.125rem",
-    borderRight: "1px solid var(--orz-color-hairline)",
+    paddingInlineEnd: "0.25rem",
+    marginInlineEnd: "0.125rem",
+    borderInlineEnd: "1px solid var(--orz-color-hairline)",
   },
   // The line before the offer stands in the gap, so a row of its own, on a
   // phone, starts with none: there it falls outside the toolbar.
   ".cm-paste-options": { overflowX: "clip" },
-  ".cm-paste-options [data-quote]:not(:last-child)": { marginRight: "0.25rem" },
+  ".cm-paste-options [data-quote]:not(:last-child)": {
+    marginInlineEnd: "0.25rem",
+  },
   ".cm-paste-offer": {
     display: "flex",
-    marginLeft: "-0.25rem",
-    paddingLeft: "calc(0.25rem - 1px)",
-    borderLeft: "1px solid var(--orz-color-hairline)",
+    marginInlineStart: "-0.25rem",
+    paddingInlineStart: "calc(0.25rem - 1px)",
+    borderInlineStart: "1px solid var(--orz-color-hairline)",
   },
   ".cm-paste-forms[hidden]": { display: "none" },
 });

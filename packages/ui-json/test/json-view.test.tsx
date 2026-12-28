@@ -425,7 +425,7 @@ describe("JsonView menu", () => {
     expect(partCascaded(box, "--orz-json-end")).toBe(".125rem");
     for (const touch of [false, true])
       for (const [property, held] of [
-        ["right", "var(--orz-json-hit)"],
+        ["inset-inline-end", "var(--orz-json-hit)"],
         ["margin-right", "var(--orz-json-end)"],
         ["margin-left", "0"],
       ] as const)

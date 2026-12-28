@@ -48,7 +48,7 @@
   .orz-query-box-leading {
     position: absolute;
     top: calc(50% + var(--orz-sunken-centre, 1px));
-    left: 0.5rem;
+    inset-inline-start: 0.5rem;
     z-index: 10;
     translate: 0 -50%;
     pointer-events: none;
@@ -63,7 +63,7 @@
   }
   .orz-query-box--panel-float.orz-query-box--list-align-start
     > .orz-query-box-panel {
-    left: 0;
+    inset-inline-start: 0;
     width: 100%;
     min-width: min(20rem, 100vw - 2rem);
   }
@@ -76,7 +76,7 @@
   }
   .orz-query-box--panel-float.orz-query-box--list-align-end
     > .orz-query-box-panel {
-    right: 0;
+    inset-inline-end: 0;
     width: 28rem;
   }
 

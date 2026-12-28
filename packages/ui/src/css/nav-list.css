@@ -67,20 +67,20 @@
     .orz-nav-list-link:not(
       :where(.orz-nav-list--variant-rows) :where(.orz-nav-list--variant-rail) *
     ) {
-    @apply items-center gap-2.5 rounded-item px-2.5 py-1 text-left text-ui font-medium text-[color-mix(in_oklab,var(--orz-foreground),var(--orz-muted-foreground)_40%)] select-none block-rest focus-visible:focus-ring-inset data-current:block-current;
+    @apply items-center gap-2.5 rounded-item px-2.5 py-1 text-start text-ui font-medium text-[color-mix(in_oklab,var(--orz-foreground),var(--orz-muted-foreground)_40%)] select-none block-rest focus-visible:focus-ring-inset data-current:block-current;
   }
   :where(.orz-nav-list--variant-rail)
     .orz-nav-list-link:not(
       :where(.orz-nav-list--variant-rail) :where(.orz-nav-list--variant-rows) *
     ) {
-    @apply w-full items-center gap-2.5 rounded-item px-2.5 py-1 text-left font-medium text-muted-foreground block-rest focus-visible:focus-ring-inset data-current:block-current;
+    @apply w-full items-center gap-2.5 rounded-item px-2.5 py-1 text-start font-medium text-muted-foreground block-rest focus-visible:focus-ring-inset data-current:block-current;
   }
   .orz-nav-list-group-row .orz-nav-list-link {
-    @apply flex-1 pr-1;
+    @apply flex-1 pe-1;
   }
 
   .orz-nav-list-count {
-    @apply ml-auto row-count;
+    @apply ms-auto row-count;
   }
 
   .orz-nav-list-heading {
@@ -101,13 +101,13 @@
     @apply flex shrink-0 items-center justify-center hover:bg-tone-2 active:bg-pressed active:text-foreground active:shadow-pressed;
   }
   .orz-nav-list-group-toggle:not([data-icon-only]) {
-    @apply -mx-2.5 -my-1 flex flex-1 items-center gap-2 py-1 pl-2.5 text-left;
+    @apply -mx-2.5 -my-1 flex flex-1 items-center gap-2 py-1 ps-2.5 text-start;
   }
   .orz-nav-list-group-toggle-text {
     @apply text-ellipsis;
   }
   .orz-nav-list-group-toggle-box {
-    @apply ml-auto flex shrink-0 items-center justify-center;
+    @apply ms-auto flex shrink-0 items-center justify-center;
   }
 
   .orz-nav-list-group-chevron {

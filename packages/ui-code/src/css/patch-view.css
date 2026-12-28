@@ -29,7 +29,7 @@
     @apply gap-2 px-3 text-ui;
   }
   .orz-patch-view-header[data-foldable] {
-    @apply pl-1.5;
+    @apply ps-1.5;
   }
   .orz-patch-view-commit-icon {
     @apply text-muted-foreground;
@@ -41,16 +41,16 @@
     @apply font-medium;
   }
   .orz-patch-view-byline {
-    @apply ml-auto text-ui-sm text-muted-foreground;
+    @apply ms-auto text-ui-sm text-muted-foreground;
   }
   .orz-patch-view-hash {
-    @apply ml-2 font-mono;
+    @apply ms-2 font-mono;
   }
   .orz-patch-view-file-name {
     @apply font-mono text-ui-sm;
   }
   .orz-patch-view-file-end {
-    @apply ml-auto flex items-center gap-2;
+    @apply ms-auto flex items-center gap-2;
   }
 
   .orz-patch-view-menu-path {

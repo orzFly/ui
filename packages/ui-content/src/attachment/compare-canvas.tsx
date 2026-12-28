@@ -383,6 +383,7 @@ export function CompareCanvas({
       {controls}
       <div
         ref={zoom.canvasRef}
+        dir="ltr"
         data-slot={slotOf("compare-canvas")}
         data-testid="compare-canvas"
         data-mode={mode}
@@ -599,6 +600,7 @@ export function CompareBar({
       className={partClass("compare-bar-box")}
     >
       <div
+        dir="ltr"
         data-slot={slotOf("compare-bar")}
         data-mode={mode}
         className={partClass("compare-bar")}

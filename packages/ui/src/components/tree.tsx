@@ -14,7 +14,12 @@ import {
   scrollerOf,
 } from "../lib/edge-scroll.ts";
 import { isPlainPress } from "../lib/link.ts";
-import { documentOf, isElement, isNode } from "../lib/other-window.ts";
+import {
+  documentOf,
+  isElement,
+  isNode,
+  windowOf,
+} from "../lib/other-window.ts";
 import {
   ancestorsOf,
   matchAncestors,
@@ -238,19 +243,26 @@ const ICON_PX = 16;
 
 /**
  * Where a row's leading icon stands, across: the item's first child, or the room a selectable
- * tree keeps before a label that leads. Viewport coordinates, with the item's gap.
+ * tree keeps before a label that leads. Viewport coordinates, with the item's gap, and how far
+ * in from the row's start that is.
  */
 function iconPlace(row: Element) {
   const item = row.querySelector(sel("orz-tree-item"));
   const first = item?.firstElementChild;
   if (!item || !first) return undefined;
-  const gap = Number.parseFloat(getComputedStyle(item).columnGap) || 0;
+  const style = windowOf(item).getComputedStyle(item);
+  const gap = Number.parseFloat(style.columnGap) || 0;
+  const rtl = style.direction === "rtl";
   const rect = first.getBoundingClientRect();
-  if (first.classList.contains(cls("orz-tree-label"))) {
-    const left = isRtl(item) ? rect.right + gap : rect.left - gap - ICON_PX;
-    return { left, right: left + ICON_PX, gap };
-  }
-  return { left: rect.left, right: rect.right, gap };
+  const labelled = first.classList.contains(cls("orz-tree-label"));
+  const left = !labelled
+    ? rect.left
+    : rtl
+      ? rect.right + gap
+      : rect.left - gap - ICON_PX;
+  const right = labelled ? left + ICON_PX : rect.right;
+  const box = row.getBoundingClientRect();
+  return { left, right, gap, start: rtl ? box.right - right : left - box.left };
 }
 
 /** Whether a point is on a row's icon, or within half a gap of it, at the row's full height. */
@@ -2618,7 +2630,10 @@ function SelectBox({
   revealed: boolean;
 }) {
   const box = React.useRef<HTMLSpanElement>(null);
-  const [place, setPlace] = React.useState<{ left: number; width: number }>();
+  const [place, setPlace] = React.useState<{
+    insetInlineStart: number;
+    width: number;
+  }>();
 
   React.useLayoutEffect(() => {
     const row = box.current?.parentElement;
@@ -2627,10 +2642,11 @@ function SelectBox({
     const measure = () => {
       const icon = iconPlace(row);
       if (!icon) return;
-      const left = icon.left - row.getBoundingClientRect().left;
       const width = icon.right - icon.left;
       setPlace((prev) =>
-        prev?.left === left && prev.width === width ? prev : { left, width },
+        prev?.insetInlineStart === icon.start && prev.width === width
+          ? prev
+          : { insetInlineStart: icon.start, width },
       );
     };
     measure();

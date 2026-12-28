@@ -52,7 +52,7 @@
     @apply block;
   }
   .orz-staged-token-alert {
-    @apply mr-[0.28em];
+    @apply me-[0.28em];
   }
   .orz-staged-token:not([data-selected]) .orz-staged-token-alert {
     @apply text-destructive-ink;
@@ -73,12 +73,12 @@
   }
   .orz-staged-token[data-named] > .orz-staged-token-icon,
   .orz-staged-token[data-named] > .orz-staged-token-face {
-    @apply mr-[0.28em];
+    @apply me-[0.28em];
   }
   .orz-staged-token[data-named] > .orz-staged-token-thumbnail,
   .orz-staged-token[data-named]
     > .orz-staged-token-face:has(> .orz-staged-token-thumbnail) {
-    @apply mr-[0.3em];
+    @apply me-[0.3em];
   }
 
   .orz-staged-token-name-head {

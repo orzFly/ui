@@ -104,7 +104,7 @@ export const Usage: Story = {
                   <ListItem asChild>
                     <button
                       type="button"
-                      className="flex w-full items-baseline gap-2 px-2 py-1 text-left"
+                      className="flex w-full items-baseline gap-2 px-2 py-1 text-start"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => {
                         const at = row.apply.caret;

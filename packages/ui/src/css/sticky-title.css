@@ -30,6 +30,10 @@
     @apply flex items-center gap-1.5 overflow-hidden text-muted-foreground;
   }
 
+  .orz-sticky-title-section-icon {
+    @apply from-right:rotate-180;
+  }
+
   .orz-sticky-title-section-text {
     @apply truncate;
   }

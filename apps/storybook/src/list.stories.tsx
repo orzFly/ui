@@ -21,7 +21,7 @@ const ROWS = [
   { label: "Drafts", Icon: FileTextIcon },
 ];
 
-const row = "flex min-h-row w-full items-center gap-2 px-2.5 text-left";
+const row = "flex min-h-row w-full items-center gap-2 px-2.5 text-start";
 
 /** Mail by the day, a line of it as an inbox shows it. */
 const DAYS = [
@@ -170,7 +170,7 @@ export const Current: Story = {
             current={i === 0}
             selected={i === 2 || i === 3}
           >
-            <li className="flex items-center gap-2 pl-2.5">
+            <li className="flex items-center gap-2 ps-2.5">
               <Checkbox
                 checked={i === 2 || i === 3}
                 aria-label={`Select ${label}`}

@@ -37,28 +37,28 @@ interface Pull {
 
 /** Pull requests waiting on someone, a column for each stage. */
 const PULLS: Record<string, Pull> = {
-  "pr-81": {
+  "pe-81": {
     title: "Retry a failed fetch once",
     label: "bug",
     checks: "failing",
   },
-  "pr-79": {
+  "pe-79": {
     title: "Fold diacritics in the filter menu",
     label: "feature",
     checks: "passing",
   },
-  "pr-77": { title: "Smaller font files", label: "perf", checks: "running" },
-  "pr-74": {
+  "pe-77": { title: "Smaller font files", label: "perf", checks: "running" },
+  "pe-74": {
     title: "Keyboard help for the demos",
     label: "docs",
     checks: "passing",
   },
-  "pr-70": {
+  "pe-70": {
     title: "Undo after closing a task",
     label: "feature",
     checks: "passing",
   },
-  "pr-66": {
+  "pe-66": {
     title: "Tag a release from the mirror",
     label: "chore",
     checks: "running",
@@ -119,9 +119,9 @@ const CARDS: Record<string, Pull> = {
   ),
 };
 const COLUMNS = [
-  { id: "draft", items: ["pr-81", "pr-79", "pr-77"] },
-  { id: "review", items: ["pr-74", "pr-70"] },
-  { id: "merging", items: ["pr-66"] },
+  { id: "draft", items: ["pe-81", "pe-79", "pe-77"] },
+  { id: "review", items: ["pe-74", "pe-70"] },
+  { id: "merging", items: ["pe-66"] },
 ];
 /** Everything shipped, read three at a time. */
 const SHIPPED = LONG.find((column) => column.id === "shipped")?.items ?? [];
@@ -306,7 +306,7 @@ export const Playground: Story = {};
  * ticked box, the drag unticks them.
  */
 export const Selected: Story = {
-  args: { selected: ["pr-81", "pr-77"] },
+  args: { selected: ["pe-81", "pe-77"] },
 };
 
 /**
@@ -455,8 +455,8 @@ export const HeaderTint: Story = {
 export const EmptyColumn: Story = {
   args: {
     columns: [
-      { id: "draft", items: ["pr-81", "pr-79", "pr-77", "pr-74"] },
-      { id: "review", items: ["pr-70", "pr-66"] },
+      { id: "draft", items: ["pe-81", "pe-79", "pe-77", "pe-74"] },
+      { id: "review", items: ["pe-70", "pe-66"] },
       { id: "merging", items: [] },
     ],
   },
@@ -516,7 +516,7 @@ export const LateMoves: Story = {
     columns: COLUMNS.map((column) =>
       column.id === "review" ? { ...column, landsAt: 0 } : column,
     ),
-    selected: ["pr-81", "pr-79"],
+    selected: ["pe-81", "pe-79"],
   },
   parameters: { late: true },
 };
@@ -524,7 +524,7 @@ export const LateMoves: Story = {
 /** An app that clears the ticks as it moves the cards they marked. */
 export const ClearedTicks: Story = {
   tags: ["edge", "!autodocs"],
-  args: { selected: ["pr-81", "pr-79"] },
+  args: { selected: ["pe-81", "pe-79"] },
   parameters: { clears: true },
 };
 
@@ -535,25 +535,25 @@ export const ClearedTicks: Story = {
  */
 export const LateClearedTicks: Story = {
   tags: ["edge", "!autodocs"],
-  args: { selected: ["pr-81", "pr-79"] },
+  args: { selected: ["pe-81", "pe-79"] },
   parameters: { late: true, clears: true },
 };
 
 /** The matrix's pull requests: those above and four more, each under a title of its own. */
 const MATRIX_PULLS: Record<string, Pull> = {
   ...PULLS,
-  "pr-63": {
+  "pe-63": {
     title: "Sort the inbox by sender",
     label: "feature",
     checks: "failing",
   },
-  "pr-61": { title: "Wrap long table cells", label: "bug", checks: "passing" },
-  "pr-56": {
+  "pe-61": { title: "Wrap long table cells", label: "bug", checks: "passing" },
+  "pe-56": {
     title: "Name the default theme",
     label: "docs",
     checks: "running",
   },
-  "pr-54": {
+  "pe-54": {
     title: "Show the offset column in hex",
     label: "feature",
     checks: "passing",
@@ -615,15 +615,15 @@ const MATRIX = [
       {
         id: "draft",
         title: "Draft",
-        cards: [{ id: "pr-81" }, { id: "pr-79", actions: true }],
+        cards: [{ id: "pe-81" }, { id: "pe-79", actions: true }],
       },
       {
         id: "review",
         title: "In review",
         color: "blue",
         cards: [
-          { id: "pr-77", current: true },
-          { id: "pr-74", icon: true },
+          { id: "pe-77", current: true },
+          { id: "pe-74", icon: true },
         ],
         more: true,
       },
@@ -632,13 +632,13 @@ const MATRIX = [
         title: "Testing",
         color: "orange",
         folded: true,
-        cards: [{ id: "pr-60" }, { id: "pr-59" }],
+        cards: [{ id: "pe-60" }, { id: "pe-59" }],
       },
       {
         id: "merging",
         title: "Merging",
         folded: true,
-        cards: [{ id: "pr-57" }],
+        cards: [{ id: "pe-57" }],
       },
       { id: "shipped", title: "Shipped", cards: [], empty: "Nothing shipped" },
     ],
@@ -646,25 +646,25 @@ const MATRIX = [
   matrixBoard(
     "Pull requests, headers tinted",
     "header",
-    ["pr-70", "pr-66"],
+    ["pe-70", "pe-66"],
     [
       {
         id: "triage",
         title: "Triage",
         color: "red",
         cards: [
-          { id: "pr-70" },
-          { id: "pr-66", current: true },
-          { id: "pr-63", actions: true },
+          { id: "pe-70" },
+          { id: "pe-66", current: true },
+          { id: "pe-63", actions: true },
         ],
       },
       {
         id: "planned",
         title: "Planned",
         cards: [
-          { id: "pr-61" },
-          { id: "pr-56", current: true },
-          { id: "pr-54", icon: true },
+          { id: "pe-61" },
+          { id: "pe-56", current: true },
+          { id: "pe-54", icon: true },
         ],
       },
       {
@@ -672,13 +672,13 @@ const MATRIX = [
         title: "Building",
         color: "green",
         folded: true,
-        cards: [{ id: "pr-53" }, { id: "pr-52" }],
+        cards: [{ id: "pe-53" }, { id: "pe-52" }],
       },
       {
         id: "blocked",
         title: "Blocked",
         folded: true,
-        cards: [{ id: "pr-51" }],
+        cards: [{ id: "pe-51" }],
       },
       { id: "done", title: "Done", cards: [], empty: "Nothing done" },
     ],
@@ -707,7 +707,7 @@ const matrixCard = ({ id, current, actions, icon }: MatrixCard) => {
         <span className="font-mono">#{id.slice(3)}</span>
         <Badge variant="dot">{pull?.label}</Badge>
         {actions && (
-          <BoardCardActions className="-my-1 ml-auto">
+          <BoardCardActions className="-my-1 ms-auto">
             <Button
               variant="ghost"
               size="icon-sm"

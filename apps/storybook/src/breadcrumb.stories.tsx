@@ -20,7 +20,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DownloadIcon } from "lucide-react";
 import { expect, waitFor, within } from "storybook/test";
-import { withWidth } from "./decorators.tsx";
+import { withRtl, withWidth } from "./decorators.tsx";
 
 /** The pages under Guidelines, Patterns a folder the path goes through. */
 const GUIDELINES = (
@@ -335,6 +335,13 @@ export const Matrix: Story = {
       })}
     </div>
   ),
+};
+
+/** `Matrix` in a part of the page read from the right: each › points on to the next level. */
+export const MatrixRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  render: Matrix.render,
+  decorators: [withRtl],
 };
 
 /**

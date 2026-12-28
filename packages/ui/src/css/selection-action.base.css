@@ -1,6 +1,7 @@
 /* What a selection action keeps with its look turned off: it is fixed in the window, over the
    page and what is fixed on it. For a mouse it floats moved left by its own width, so the `left`
-   the component writes inline is its right edge, under the selection's last line or over its
+   the component writes inline is its right edge (its left one read from the right, where it is not
+   moved), under the selection's last line or over its
    first; the translate is Tailwind's pair of variables, so a caller's `translate-y-*` moves the
    other axis and keeps this one. For touch it runs along the window's foot from edge to edge.
    Where it sits is how it stays clear of the selection and of a thumb, whoever draws it. Plain
@@ -20,6 +21,11 @@
   .orz-selection-action:not(.orz-pane) {
     --tw-translate-x: -100%;
     translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .orz-selection-action:not(.orz-pane) {
+    @variant from-right {
+      --tw-translate-x: 0px;
+    }
   }
   .orz-pane.orz-selection-action {
     inset-inline: 0;

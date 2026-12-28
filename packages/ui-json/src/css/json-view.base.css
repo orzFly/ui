@@ -141,7 +141,7 @@
 
   .orz-json-row {
     position: absolute;
-    left: 0;
+    inset-inline-start: 0;
     display: flex;
     align-items: center;
     width: max-content;
@@ -269,8 +269,8 @@
   .orz-json-view-menu-room {
     width: var(--orz-spacing-control-xs, 1.375rem);
     flex: none;
-    margin-right: var(--orz-json-end);
-    margin-left: 0.125rem;
+    margin-inline-end: var(--orz-json-end);
+    margin-inline-start: 0.125rem;
     @variant touch {
       width: var(
         --orz-spacing-field-touch,
@@ -281,12 +281,12 @@
 
   .orz-button.orz-json-row-menu {
     position: sticky;
-    right: var(--orz-json-hit);
+    inset-inline-end: var(--orz-json-hit);
     z-index: 3;
     flex: none;
     align-self: center;
-    margin-right: var(--orz-json-end);
-    margin-left: 0.125rem;
+    margin-inline-end: var(--orz-json-end);
+    margin-inline-start: 0.125rem;
   }
   .orz-json-selection-menu > .orz-json-row-menu,
   .orz-json-view-tree[data-wrap] .orz-json-row-menu {
@@ -298,7 +298,7 @@
   }
   .orz-json-selection-menu {
     position: absolute;
-    left: 0;
+    inset-inline-start: 0;
     z-index: 3;
     display: flex;
     flex-direction: column;
@@ -308,7 +308,7 @@
   }
   .orz-json-selection-menu > .orz-button.orz-json-row-menu {
     align-self: auto;
-    margin-left: 0;
+    margin-inline-start: 0;
     pointer-events: auto;
   }
   /* Over the button's border box: an absolute box starts inside the border. */
@@ -401,7 +401,7 @@
   .orz-json-view-inspect-line {
     position: absolute;
     top: 0;
-    left: 0;
+    inset-inline-start: 0;
     min-height: 1lh;
     line-height: 1.5;
     white-space: pre;

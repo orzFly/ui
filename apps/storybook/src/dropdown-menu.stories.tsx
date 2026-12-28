@@ -223,7 +223,7 @@ export const FilteredSubmenu: Story = {
                 <DropdownMenuItem key={project.key} asChild>
                   <a href={`#${project.key.toLowerCase()}`}>
                     <MatchedText text={project.name} query={query} />
-                    <span className="ml-auto text-ui-sm text-muted-foreground">
+                    <span className="ms-auto text-ui-sm text-muted-foreground">
                       <MatchedText text={project.key} query={query} />
                     </span>
                   </a>
@@ -615,7 +615,7 @@ export const MatrixFilter: Story = {
                   <DropdownMenuItem key={project.key} asChild>
                     <a href={`#${project.key.toLowerCase()}`}>
                       <MatchedText text={project.name} query={query} />
-                      <span className="ml-auto text-ui-sm text-muted-foreground">
+                      <span className="ms-auto text-ui-sm text-muted-foreground">
                         <MatchedText text={project.key} query={query} />
                       </span>
                     </a>

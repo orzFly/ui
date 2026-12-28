@@ -13,7 +13,7 @@ import { WorkflowIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import { expect, fn, waitFor } from "storybook/test";
 import { argsUpdater } from "./args.ts";
-import { withWidth } from "./decorators.tsx";
+import { withRtl, withWidth } from "./decorators.tsx";
 
 const BEFORE: CompareSide = {
   label: "v1",
@@ -115,6 +115,13 @@ export const TitleAndActions: Story = {
     title: "settings.svg",
     actions: <ContentSourceToggle on={false} onToggle={fn()} />,
   },
+};
+
+/** In a part of the page read from the right the side before stays at the left, and its label with it. */
+export const SwipeRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { mode: "swipe" },
+  decorators: [withRtl],
 };
 
 /**

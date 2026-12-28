@@ -79,13 +79,16 @@
   .orz-avatar-fallback-glyph {
     position: absolute;
     top: 50%;
-    left: calc(50% - var(--orz-avatar-covered, 0px) / 2);
+    inset-inline-start: calc(50% - var(--orz-avatar-covered, 0px) / 2);
     translate: -50% -50%;
+    @variant from-right {
+      translate: 50% -50%;
+    }
   }
 
   .orz-avatar-badge {
     position: absolute;
-    right: 0;
+    inset-inline-end: 0;
     bottom: 0;
     z-index: 10;
   }

@@ -153,6 +153,14 @@ describe("the viewer's comparison", () => {
     expect(b).toBe(a);
   });
 
+  it("keeps the side before at the left on any page, its label with it", () => {
+    render(<Viewer pairs={[pair("shot.png")]} />);
+    expect(canvas().getAttribute("dir")).toBe("ltr");
+    expect(
+      document.querySelector("[data-slot=compare-bar]")?.getAttribute("dir"),
+    ).toBe("ltr");
+  });
+
   it("draws an image at its own size once it is there, whatever the pair said", () => {
     render(<Viewer pairs={[pair("shot.png", "next.png")]} />);
     const sizes = () =>

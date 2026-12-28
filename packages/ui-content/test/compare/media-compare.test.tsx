@@ -128,6 +128,16 @@ describe("MediaCompare", () => {
     );
   });
 
+  // From the right a range counts from its right end, and the cut from the left: the line ran away
+  // from the pointer, and each side's label stood under the other's picture (UI-720).
+  it("keeps the side before at the left of the side after, on any page", () => {
+    renderCompare();
+    for (const name of ["Side by side", "Swipe", "Onion skin"]) {
+      fireEvent.click(mode(name));
+      expect(slot("compare-body")?.getAttribute("dir"), name).toBe("ltr");
+    }
+  });
+
   it("fades the newer side in onion skin", () => {
     renderCompare({ mode: "onion" });
     expect(screen.getByRole("slider", { name: "Opacity of v5" })).toBeTruthy();

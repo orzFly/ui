@@ -41,7 +41,7 @@
   }
 
   .orz-card-action {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   .orz-card-footer {

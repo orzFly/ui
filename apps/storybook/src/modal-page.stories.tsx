@@ -106,7 +106,7 @@ function TaskPage({ task }) {
       </StickyTitle>
       {/* The first row is the title's; the corner X stands at its end. */}
       <ModalPageTitle asChild>
-        <h1 ref={heading} className="py-1.5 pr-10 pl-5 font-semibold text-heading-3">
+        <h1 ref={heading} className="py-1.5 pe-10 ps-5 font-semibold text-heading-3">
           {task.title}
         </h1>
       </ModalPageTitle>
@@ -145,7 +145,7 @@ function header(ref?: RefObject<HTMLDivElement | null>): ReactNode {
           </TabNavLink>
           <TabNavLink href="#board">Board</TabNavLink>
         </TabNav>
-        <div className="ml-auto flex items-center gap-1 md:gap-2">
+        <div className="ms-auto flex items-center gap-1 md:gap-2">
           <SearchInput
             aria-label="Search tasks"
             placeholder="Search"
@@ -244,7 +244,7 @@ function taskPage({
 }): ReactNode {
   return (
     <>
-      <StickyTitle watch={heading} className="top-14" barClassName="pr-2 pl-5">
+      <StickyTitle watch={heading} className="top-14" barClassName="pe-2 ps-5">
         <StickyTitleText>{task.title}</StickyTitleText>
         <StickyTitleActions>
           <StickyTitleTop />
@@ -254,7 +254,7 @@ function taskPage({
       <ModalPageTitle asChild>
         <h1
           ref={heading}
-          className="py-1.5 pr-10 pl-5 font-semibold text-heading-3"
+          className="py-1.5 pe-10 ps-5 font-semibold text-heading-3"
         >
           {task.title}
         </h1>
@@ -457,7 +457,7 @@ export const ScrollInsets: Story = {
     useScrollInsets({ top: [top], bottom: [composer] });
     const { showCloseButton, onOpenChange, ...root } = args;
     const tools = (
-      <div className="ml-auto flex gap-2">
+      <div className="ms-auto flex gap-2">
         <Button
           variant="outline"
           size="sm"
@@ -535,7 +535,7 @@ export const EscapeInFields: Story = {
     const heading = useRef<HTMLHeadingElement>(null);
     const { showCloseButton, onOpenChange, ...root } = args;
     const tools = (
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ms-auto flex items-center gap-2">
         <Input aria-label="Title" defaultValue={FIRST.title} className="w-64" />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

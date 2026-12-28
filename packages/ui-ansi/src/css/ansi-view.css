@@ -101,18 +101,18 @@
       transparent
     );
     box-sizing: content-box;
-    margin-left: -0.75rem;
-    border-left: 0.75rem solid transparent;
+    margin-inline-start: -0.75rem;
+    border-inline-start: 0.75rem solid transparent;
     background:
       linear-gradient(var(--orz-log-margin), var(--orz-log-margin)) 0 0 /
       calc(var(--orz-ansi-view-rule, 0ch) + 0.75rem) 100% no-repeat border-box;
     @media (forced-colors: active) {
-      margin-left: 0;
-      border-left-width: 0;
+      margin-inline-start: 0;
+      border-inline-start-width: 0;
     }
   }
   .orz-ansi-view-gutter {
-    @apply text-right;
+    @apply text-end;
     color: var(--orz-muted-foreground-raised);
   }
 }
@@ -180,7 +180,7 @@
     content: "";
     position: absolute;
     inset-block: 0;
-    left: calc(
+    inset-inline-start: calc(
       var(--orz-ansi-view-rule, -1ch) +
       var(--orz-ansi-view-hang, 0ch) -
       1ch
@@ -257,7 +257,7 @@
 /* The search. */
 @layer orz.default {
   .orz-ansi-search {
-    @apply field-well gap-0.5 pl-[7px];
+    @apply field-well gap-0.5 ps-[7px];
     &:has(.orz-ansi-view-search-input:focus-visible) {
       @apply field-typing;
     }
@@ -272,7 +272,7 @@
     @apply pe-6;
   }
   .orz-ansi-view-search-count {
-    @apply text-right text-muted-foreground tabular-nums;
+    @apply text-end text-muted-foreground tabular-nums;
   }
   .orz-ansi-search[data-invalid] .orz-ansi-view-search-count {
     @apply text-destructive-ink;
@@ -318,7 +318,7 @@
     @apply gap-[5px] rounded-chip px-[7px] text-ui-xs font-medium text-muted-foreground line-through hover:text-foreground active:text-foreground aria-pressed:bg-field aria-pressed:text-foreground aria-pressed:no-underline aria-pressed:shadow-sunken dark:aria-pressed:inset-ring-0 aria-pressed:hover:bg-card-hover aria-pressed:active:bg-pressed aria-pressed:active:shadow-pressed;
   }
   .orz-dropdown-menu-checkbox-item .orz-ansi-view-chip-count {
-    @apply ml-auto;
+    @apply ms-auto;
   }
 
   /* A match can part the word in five. It is rounded at its two ends alone. */

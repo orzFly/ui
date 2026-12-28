@@ -57,8 +57,8 @@ function numbersWidth({ numbers }: RowsLayout, digits: number): string {
 }
 
 // Between the two sides pierre leaves 1px of the ground at the end of one and before the other.
-const BEFORE_MIDDLE = { marginRight: 1 } satisfies CSSProperties;
-const AFTER_MIDDLE = { marginLeft: 1 } satisfies CSSProperties;
+const BEFORE_MIDDLE = { marginInlineEnd: 1 } satisfies CSSProperties;
+const AFTER_MIDDLE = { marginInlineStart: 1 } satisfies CSSProperties;
 
 /** One line with its number; without one, the room beside a line only the other side has. */
 function LineCells({

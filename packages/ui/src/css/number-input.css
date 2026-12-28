@@ -35,7 +35,7 @@
   }
 
   .orz-number-input-steps {
-    @apply m-px flex flex-col overflow-hidden rounded-e-[calc(var(--orz-radius-control)-1px)] border-l border-hairline touch:flex-row-reverse;
+    @apply m-px flex flex-col overflow-hidden rounded-e-[calc(var(--orz-radius-control)-1px)] border-s border-hairline touch:flex-row-reverse;
   }
 
   .orz-number-input-step {

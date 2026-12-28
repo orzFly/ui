@@ -76,7 +76,7 @@ export const Usage: Story = {
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
-          <Label className="ml-auto">
+          <Label className="ms-auto">
             <Checkbox
               checked={fail}
               onCheckedChange={(checked) => setFail(checked === true)}

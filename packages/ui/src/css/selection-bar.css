@@ -19,7 +19,7 @@
 
 @layer orz.default {
   .orz-selection-bar[data-selecting] .orz-selection-bar-count {
-    @apply pr-1.5 pl-0.5 font-semibold tabular-nums;
+    @apply pe-1.5 ps-0.5 font-semibold tabular-nums;
   }
 }
 

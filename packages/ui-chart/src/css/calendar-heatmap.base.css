@@ -26,7 +26,7 @@
   }
   :is(.orz-calendar-heatmap-year, .orz-calendar-heatmap-grid) {
     flex-shrink: 0;
-    margin-right: auto;
+    margin-inline-end: auto;
   }
   .orz-calendar-heatmap-year {
     position: relative;
@@ -46,7 +46,7 @@
   }
   .orz-calendar-heatmap-weekday {
     position: sticky;
-    left: 0;
+    inset-inline-start: 0;
     z-index: 1;
   }
   .orz-calendar-heatmap-cell {

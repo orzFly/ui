@@ -45,6 +45,7 @@ export function HighlightedInput({
   inputRef,
   padding,
   className,
+  dir = value === "" ? undefined : "auto",
   ref,
   ...rest
 }: Omit<ComponentProps<"input">, "value" | "onChange" | "children"> & {
@@ -58,7 +59,10 @@ export function HighlightedInput({
   /** Where the caret is, after anything that could have moved it. */
   onCaretChange?: (position: CaretPosition) => void;
   inputRef?: RefObject<HTMLInputElement | null>;
-  /** Extra padding, applied to both layers so they keep measuring alike. */
+  /**
+   * Extra padding, applied to both layers so they keep measuring alike. By left and right, turned
+   * under `from-right:`: a start and an end would be those of what is typed, not of the page.
+   */
   padding?: string;
 }) {
   const own = useRef<HTMLInputElement>(null);
@@ -109,6 +113,7 @@ export function HighlightedInput({
     >
       <div
         aria-hidden
+        dir={dir}
         data-slot={slotOf("highlighted-input-mirror")}
         data-composing={composing ? "" : undefined}
         className={clsx(partClass("highlighted-input-mirror"), padding)}
@@ -131,6 +136,7 @@ export function HighlightedInput({
         autoCorrect="off"
         spellCheck={false}
         {...rest}
+        dir={dir}
         data-composing={composing ? "" : undefined}
         ref={refs}
         value={value}

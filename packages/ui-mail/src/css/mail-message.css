@@ -83,7 +83,7 @@
     @apply text-ui-sm text-muted-foreground;
   }
   .orz-mail-message-date {
-    @apply ml-auto shrink-0 basis-auto text-ui-sm text-muted-foreground tabular-nums @max-[22rem]/mail-byline:ml-0 @max-[22rem]/mail-byline:basis-full;
+    @apply ms-auto shrink-0 basis-auto text-ui-sm text-muted-foreground tabular-nums @max-[22rem]/mail-byline:ms-0 @max-[22rem]/mail-byline:basis-full;
   }
   .orz-mail-message-recipients-line {
     @apply flex items-center gap-2 text-ui-sm text-muted-foreground;
@@ -136,6 +136,6 @@
     @apply shrink-0 text-muted-foreground hover:text-foreground active:text-foreground aria-expanded:text-foreground;
   }
   .orz-mail-message-details-toggle:first-child {
-    @apply -ml-1;
+    @apply -ms-1;
   }
 }

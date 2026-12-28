@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 
 import { usableViewport } from "../hooks/scroll-insets.ts";
 import { POINTER_FINE } from "../hooks/use-media-query.ts";
+import { directionIn } from "../lib/direction.ts";
 import {
   documentOf,
   isCharacterData,
@@ -13,6 +14,7 @@ import {
   isShadowRoot,
 } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
+import { useOverlayDirection } from "../lib/standing-direction.ts";
 import { cls, partClass, slotOf } from "../names/index.ts";
 import { Pane } from "./pane.tsx";
 
@@ -445,7 +447,8 @@ type Places = {
   below: number;
   /** The bottom of the place over its first line. */
   above: number;
-  /** The right edge the action lines up to: the region's. */
+  /** The edges the action lines up to, one or the other by where the region is read from: its own. */
+  left: number;
   right: number;
   /** The selection's own top and bottom. */
   top: number;
@@ -491,6 +494,7 @@ function placesOf(pieces: Range[], region: Element): Places {
       Math.min(bottom, scrolls ? start + region.scrollHeight : frame.bottom) +
       GAP,
     above: Math.max(first.top, scrolls ? start : frame.top) - GAP,
+    left: frame.left,
     right: frame.right,
     top,
     bottom,
@@ -549,7 +553,7 @@ type Clippers = { first: Element[]; last: Element[]; whole: Element[] };
 type Clips = { first: Band | null; last: Band | null; whole: Band | null };
 
 /**
- * The action's top and right edge: under the selection's last line, over its first when the
+ * The action's top and its edge at the region's end, the right one or, `fromRight`, the left: under the selection's last line, over its first when the
  * window, short of the page's sticky bars (`inset`, its `scroll-padding`), ends below, and,
  * when neither fits while the selection is in sight, as far down as it lets it. A line counts
  * where it can be seen: below the bars and inside every box around it that clips (`clips`). A
@@ -562,7 +566,8 @@ function place(
   view: { width: number; height: number },
   inset: Band,
   clips: Clips,
-): { top: number; right: number; hidden: boolean } {
+  fromRight: boolean,
+): { top: number; edge: number; hidden: boolean } {
   const within = (clip: Band | null): Band => ({
     top: Math.max(inset.top, clip?.top ?? Number.NEGATIVE_INFINITY),
     bottom: Math.min(
@@ -599,17 +604,16 @@ function place(
   } else {
     hidden = seen.top > 0 || seen.bottom < view.height;
   }
-  const right = Math.min(
-    Math.max(at.right, size.width + EDGE),
-    view.width - EDGE,
-  );
-  return { top, right, hidden };
+  const edge = fromRight
+    ? Math.max(Math.min(at.left, view.width - EDGE - size.width), EDGE)
+    : Math.min(Math.max(at.right, size.width + EDGE), view.width - EDGE);
+  return { top, edge, hidden };
 }
 
 /**
  * An action over text the reader selected inside one region (`useSelectionRegion`): a Quote
  * reply, a Comment, a Copy link to here. With a mouse it floats under the selection's last line
- * at the region's right edge, or over its first line when the window ends below it, and stays
+ * at the region's end (its right edge, or its left one read from the right), or over its first line when the window ends below it, and stays
  * inside the window and off the page's sticky bars, as far as `scroll-padding` on `<html>` tells
  * them (`useScrollInsets` sets it). A selection scrolled under a bar, or out of a box it scrolls
  * in, takes it out of sight. On touch, where the platform's own bubble floats against the
@@ -795,6 +799,12 @@ function SelectionAction<T>({
     };
   }, [decide, ownerOf]);
 
+  const dir = useOverlayDirection(
+    shown !== null,
+    () => shown?.region,
+    container,
+  );
+
   // Placed once drawn, before it is painted: where it fits takes its size.
   const floating = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
@@ -807,7 +817,7 @@ function SelectionAction<T>({
     const view = owner.defaultView ?? window;
     const root = owner.documentElement;
     const usable = usableViewport(owner);
-    const { top, right, hidden } = place(
+    const { top, edge, hidden } = place(
       at,
       box,
       {
@@ -823,9 +833,10 @@ function SelectionAction<T>({
         last: bandOf(shown.clippers.last),
         whole: bandOf(shown.clippers.whole),
       },
+      directionIn(el) === "rtl",
     );
     el.style.top = `${top}px`;
-    el.style.left = `${right}px`;
+    el.style.left = `${edge}px`;
     el.style.visibility = hidden ? "hidden" : "";
   });
 
@@ -864,8 +875,9 @@ function SelectionAction<T>({
         {...keep}
         ref={floating}
         data-slot={slotOf("selection-action")}
+        dir={dir}
         // Moved left by its own width (selection-action.base.css), so `left`
-        // is its right edge.
+        // is its right edge; read from the right it is not, and `left` is its left one.
         className={clsx(partClass("selection-action"), className)}
       >
         {content}
@@ -875,6 +887,7 @@ function SelectionAction<T>({
       // selection-action.css, which tells the two forms apart by the Pane's own class.
       <Pane
         {...keep}
+        dir={dir}
         variant="toolbar"
         edge="top"
         data-slot={slotOf("selection-action")}

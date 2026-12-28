@@ -59,7 +59,7 @@ export const Matrix: Story = {
         aria-label="Across buffered"
         defaultValue={[40]}
         trackChildren={
-          <span className="absolute inset-y-0 left-0 w-3/5 bg-primary/25" />
+          <span className="absolute inset-y-0 start-0 w-3/5 bg-primary/25" />
         }
       />
       <div className="flex h-48 gap-6">

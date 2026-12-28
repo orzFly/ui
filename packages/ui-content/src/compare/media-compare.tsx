@@ -525,7 +525,7 @@ function SideBySide({
     );
   };
   return (
-    <div data-slot={slotOf("compare-body")} className={BODY}>
+    <div dir="ltr" data-slot={slotOf("compare-body")} className={BODY}>
       <div
         data-slot={slotOf("compare-sides")}
         className={partClass("compare-sides")}
@@ -622,7 +622,7 @@ function Overlay({
   );
 
   return (
-    <div data-slot={slotOf("compare-body")} className={BODY}>
+    <div dir="ltr" data-slot={slotOf("compare-body")} className={BODY}>
       <div
         data-slot={slotOf("compare-cell")}
         className={partClass("compare-cell")}

@@ -78,7 +78,7 @@ const indent = (
 ) =>
   depth > 0
     ? {
-        paddingLeft: `calc(0.25rem * ${3 + depth * step})`,
+        paddingInlineStart: `calc(0.25rem * ${3 + depth * step})`,
         ...style,
       }
     : style;

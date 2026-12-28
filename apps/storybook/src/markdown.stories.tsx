@@ -163,7 +163,7 @@ A plain [https link](https://example.com) still works.
 
 const BAND_COMPONENTS: MarkdownPlugin["components"] = {
   h2: ({ Next, ...props }) => (
-    <div className="border-l-4 border-primary pl-3">
+    <div className="border-s-4 border-primary ps-3">
       <Next {...props} />
     </div>
   ),
@@ -199,7 +199,7 @@ element the way it would have been drawn without it.
 `;
 
 const gutterClass =
-  "w-10 shrink-0 pt-0.5 text-right font-mono text-muted-foreground text-ui-sm select-none";
+  "w-10 shrink-0 pt-0.5 text-end font-mono text-muted-foreground text-ui-sm select-none";
 
 /** The `data-loc` stamp `rehypeSourceLines` puts on a block, as a gutter beside it. */
 const stamped = (props: object) =>
@@ -864,7 +864,7 @@ const decorate: MarkdownPlugin = {
   components: {
     // Wrap any element; Next draws it as the plugins after this one would.
     h2: ({ Next, ...props }) => (
-      <div className="border-l-4 border-primary pl-3">
+      <div className="border-s-4 border-primary ps-3">
         <Next {...props} />
       </div>
     ),

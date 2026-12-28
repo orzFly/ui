@@ -150,7 +150,7 @@ export const Extra: Story = {
               onValueChange={([next]) => setBlur(next ?? 0)}
               className="flex-1"
             />
-            <span className="w-8 text-right font-mono">{blur}px</span>
+            <span className="w-8 text-end font-mono">{blur}px</span>
           </div>
         }
       />

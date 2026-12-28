@@ -2195,7 +2195,16 @@ describe("QueryBox · where the panel goes", () => {
   const placed = (box: ReturnType<typeof mount>) => {
     const panel = box.listbox() as HTMLElement;
     return Object.fromEntries(
-      ["position", "top", "left", "right", "width", "min-width", "translate"]
+      [
+        "position",
+        "top",
+        "left",
+        "inset-inline-start",
+        "inset-inline-end",
+        "width",
+        "min-width",
+        "translate",
+      ]
         .map((property) => [property, partCascaded(panel, property)])
         .filter(([, value]) => value !== undefined),
     );
@@ -2221,7 +2230,7 @@ describe("QueryBox · where the panel goes", () => {
     );
   });
 
-  it("grows back from the box's right edge with listAlign end", () => {
+  it("grows back from the box's end with listAlign end", () => {
     const box = mount({ extra: { listAlign: "end" } });
     box.type("label:");
     const root = box.container.querySelector("search") as HTMLElement;
@@ -2232,18 +2241,18 @@ describe("QueryBox · where the panel goes", () => {
     expect(placed(box)).toEqual({
       position: "absolute",
       top: "100%",
-      right: "0",
+      "inset-inline-end": "0",
       width: "28rem",
     });
   });
 
-  it("grows from the box's left edge as wide as the box with listAlign start, never too narrow for a row", () => {
+  it("grows from the box's start as wide as the box with listAlign start, never too narrow for a row", () => {
     const box = mount({ extra: { listAlign: "start" } });
     box.type("label:");
     expect(placed(box)).toEqual({
       position: "absolute",
       top: "100%",
-      left: "0",
+      "inset-inline-start": "0",
       width: "100%",
       "min-width": "min(20rem, 100vw - 2rem)",
     });

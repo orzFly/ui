@@ -20,7 +20,7 @@
 
 @layer orz.context {
   .orz-content-collapse-bar {
-    @apply isolate flex cursor-pointer items-center gap-1.5 px-[9px] pb-0 text-left font-medium outline-none hover:text-foreground active:text-foreground;
+    @apply isolate flex cursor-pointer items-center gap-1.5 px-[9px] pb-0 text-start font-medium outline-none hover:text-foreground active:text-foreground;
   }
   .orz-content-collapse-bar::after {
     content: "";

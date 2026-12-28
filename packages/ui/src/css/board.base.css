@@ -178,7 +178,7 @@
   .orz-board-ghost-count {
     position: absolute;
     top: -0.5rem;
-    right: -0.5rem;
+    inset-inline-end: -0.5rem;
     height: 1.25rem;
     min-width: 1.25rem;
   }

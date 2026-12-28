@@ -370,7 +370,7 @@ export const completionTheme = EditorView.theme({
   ".cm-completionIcon": {
     flex: "none",
     width: "0.875rem",
-    paddingRight: "0",
+    paddingInline: "0",
     opacity: "1",
   },
   // The column holds the row's line, in the row's face, whether or not its

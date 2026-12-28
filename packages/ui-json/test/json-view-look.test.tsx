@@ -155,10 +155,10 @@ describe("a selection", () => {
     expect(row("$.text").getAttribute("data-selected")).toBe("block");
     const piece = at("$.text", "orz-json-view-content");
     expect(read(piece, "background-color", before)).toBe(CHOSEN);
-    expect(read(piece, "left", before)).toBe(
+    expect(read(piece, "inset-inline-start", before)).toBe(
       "calc(var(--orz-json-sel-left, 0px) - 2px)",
     );
-    expect(read(piece, "right", before)).toBe(
+    expect(read(piece, "inset-inline-end", before)).toBe(
       "calc(-1 * var(--orz-json-slot, 1.625rem))",
     );
     // One the selection goes on below reaches into the next, with no corner between the two.
@@ -186,7 +186,7 @@ describe("a selection", () => {
     });
     expect(row("$.count").getAttribute("data-selected")).toBe("value");
     const box = at("$.count", "orz-json-view-value-box");
-    expect(read(box, "left", before)).toBe("-.125rem");
+    expect(read(box, "inset-inline-start", before)).toBe("-.125rem");
     expect(read(box, "background-color", before)).toBe(CHOSEN);
     expect(read(row("$.count"), "background-color", { hover: true })).toBe(ROW);
 

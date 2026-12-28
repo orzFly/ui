@@ -49,7 +49,7 @@ const meta = {
   render: (args) => (
     <Window {...args}>
       <WindowTitleBar asChild>
-        <header className="flex shrink-0 items-center gap-1 py-1 pr-1 pl-3">
+        <header className="flex shrink-0 items-center gap-1 py-1 pe-1 ps-3">
           <h2 className="min-w-0 flex-1 truncate">New message</h2>
           <Button variant="ghost" size="icon-sm" aria-label="Minimise">
             <MinusIcon />
@@ -95,7 +95,7 @@ export const Matrix: Story = {
         <Window {...args} key={name} docked={docked} asChild>
           <section aria-label={name}>
             <WindowTitleBar asChild>
-              <header className="flex shrink-0 items-center gap-1 py-1 pr-1 pl-3">
+              <header className="flex shrink-0 items-center gap-1 py-1 pe-1 ps-3">
                 <h2 className="min-w-0 flex-1 truncate">{name}</h2>
                 <Button
                   variant="ghost"

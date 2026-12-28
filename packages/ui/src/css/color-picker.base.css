@@ -84,12 +84,12 @@
   .orz-color-picker-y-axis {
     position: absolute;
     top: 0.25rem;
-    left: 0.25rem;
+    inset-inline-start: 0.25rem;
     pointer-events: none;
   }
   .orz-color-picker-x-axis {
     position: absolute;
-    right: 0.25rem;
+    inset-inline-end: 0.25rem;
     bottom: 0.25rem;
     pointer-events: none;
   }

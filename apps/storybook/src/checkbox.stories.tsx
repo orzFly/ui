@@ -81,7 +81,7 @@ export const SelectAll: Story = {
         {SPEEDS.map((speed) => (
           <div
             key={speed}
-            className="ml-6 flex items-center gap-2 touch:min-h-touch"
+            className="ms-6 flex items-center gap-2 touch:min-h-touch"
           >
             <Checkbox
               {...args}

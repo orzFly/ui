@@ -37,7 +37,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { expect, fn, waitFor } from "storybook/test";
-import { withWidth } from "./decorators.tsx";
+import { withRtl, withWidth } from "./decorators.tsx";
 
 // Compiled once per mode at module load, as an app would: the schema is a
 // static table, and a new object per render would defeat memoised parsing.
@@ -1313,6 +1313,13 @@ export const Matrix: Story = {
       </div>
     );
   },
+};
+
+/** `Matrix` in a part of the page read from the right: the glass is there, and a query reads by what is typed. */
+export const MatrixRightToLeft: Story = {
+  tags: ["edge", "!autodocs"],
+  render: Matrix.render,
+  decorators: [withRtl],
 };
 
 /**
