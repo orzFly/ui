@@ -452,6 +452,104 @@ describe("on an iPhone (UI-730)", () => {
     );
   });
 
+  // What was logged on iOS 26.4 and 27.3 as the ✓ over the keys was tapped on pinyin with no word picked: the
+  // focus back after 4 to 41 ms, the word right after it, the page scrolled to the caret up to 118 ms later,
+  // the height after some 465.
+  describe("as the keyboard goes with a word of the input method still open (UI-769)", () => {
+    const UP = { ...AT_REST, innerHeight: 448, height: 383 };
+
+    function composing() {
+      vi.useFakeTimers();
+      const phone = iphone();
+      const composer = element("data-vv-follow");
+      const field = editor();
+      render(createElement(Insets));
+      field.focus();
+      phone(UP, "resize", "scroll");
+      vi.advanceTimersByTime(1100);
+      const word = (type: "start" | "end") =>
+        field.dispatchEvent(
+          new CompositionEvent(`composition${type}`, { bubbles: true }),
+        );
+      word("start");
+      const foot = () => chrome(composer).bottom;
+      expect(foot()).toBe("331px");
+      /** Safari's way back to the word: a selection in the field, which gives it the focus. */
+      const take = async () => {
+        field.focus();
+        word("end");
+        await observed();
+      };
+      return { phone, field, word, foot, take };
+    }
+
+    /** Where the bar's foot was, each time it was found elsewhere, over `ms`. */
+    function followed(foot: () => string, ms: number) {
+      const seen = [foot()];
+      for (let i = 0; i < ms / 10; i++) {
+        vi.advanceTimersByTime(10);
+        if (foot() !== seen.at(-1)) seen.push(foot());
+      }
+      return seen;
+    }
+
+    it("keeps the bar over the keys until Safari has the word and has looked for the caret, then has it down once", async () => {
+      const { phone, field, foot, take } = composing();
+      field.blur();
+      expect(followed(foot, 20)).toEqual(["331px"]);
+      await take();
+      expect(followed(foot, 100)).toEqual(["331px"]);
+      expect(followed(foot, 100)).toEqual(["331px", ""]);
+      expect(followed(foot, 250)).toEqual([""]);
+      phone(AT_REST, "resize");
+      expect(followed(foot, 2000)).toEqual([""]);
+    });
+
+    it("lets the field go again once it has the word, as where none was open", async () => {
+      const { field, take } = composing();
+      field.blur();
+      vi.advanceTimersByTime(12);
+      await take();
+      expect(document.activeElement).toBe(document.body);
+      // Come back to, it is a field like any other.
+      field.focus();
+      await observed();
+      expect(document.activeElement).toBe(field);
+    });
+
+    it("leaves a reader who went on to another field where Safari has them, the bar over the keys", async () => {
+      const { field, foot, take } = composing();
+      const other = editor();
+      other.focus();
+      vi.advanceTimersByTime(10);
+      await take();
+      expect(document.activeElement).toBe(field);
+      expect(followed(foot, 2000)).toEqual(["331px"]);
+      other.focus();
+      expect(followed(foot, 2000)).toEqual(["331px"]);
+      other.blur();
+      expect(followed(foot, 500)).toEqual(["331px", ""]);
+    });
+
+    it("waits no longer than a keyboard takes for a word that never comes", () => {
+      const { phone, field, foot } = composing();
+      field.blur();
+      expect(followed(foot, 450)).toEqual(["331px"]);
+      phone(AT_REST, "resize");
+      expect(foot()).toBe("");
+      expect(followed(foot, 2000)).toEqual([""]);
+    });
+
+    it("has the bar down at once where the word was picked, or the letters taken back", () => {
+      const { field, word, foot } = composing();
+      word("end");
+      field.blur();
+      expect(followed(foot, 500)).toEqual(["331px", ""]);
+      vi.advanceTimersByTime(20);
+      expect(foot()).toBe("");
+    });
+  });
+
   // A jump with the keyboard up, on iOS 26.4: where the page is now, `offsetTop` says two frames later.
   it("goes by where the page is, and not down to its foot, while `offsetTop` is late", () => {
     const phone = iphone();

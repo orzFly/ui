@@ -1,5 +1,5 @@
 import { useInsertionEffect } from "react";
-import { bringsKeyboard } from "./keyboard.ts";
+import { bringsKeyboard, hasFocus } from "./keyboard.ts";
 import { isCovered } from "./layout-viewport.ts";
 import { documentOf, isShadowRoot, windowOf } from "./other-window.ts";
 import { isTouchWebKit } from "./platform.ts";
@@ -98,10 +98,6 @@ function pinnedRound(field: Element): Element | null {
   }
   return null;
 }
-
-/** Whether `field` has the focus, in the page or in a shadow root of its own. */
-const hasFocus = (field: Element) =>
-  (field.getRootNode() as Document | ShadowRoot).activeElement === field;
 
 /** How tall a line of `field` is, near enough: what `normal` comes to is not told. */
 const lineHeightOf = (field: HTMLElement): number => {

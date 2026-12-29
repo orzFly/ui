@@ -130,7 +130,9 @@ let viewportMounts = 0;
  * keeps the empty element it measures by beside `<body>` while it is mounted.
  * There it also keeps Safari from scrolling the page behind a field in such an
  * edge, or in one pinned near the top of the window, as that takes the focus
- * (`holdFocusInPlace`).
+ * (`holdFocusInPlace`), and as the keyboard goes with a word of the input
+ * method still open: the edges wait for Safari to write it in, and the field,
+ * which Safari gives the focus back for that, is blurred again.
  */
 export function useVisualViewportInsets(): void {
   useEffect(() => {

@@ -5,6 +5,12 @@ import {
   layoutViewport,
   type Strip,
 } from "./layout-viewport.ts";
+import {
+  isTakingWord,
+  KEYBOARD_MS,
+  noteWord,
+  WORD_EVENTS,
+} from "./open-word.ts";
 import { isTouchWebKit } from "./platform.ts";
 
 /** What `viewportStrips` finds of a window, each strip where `getBoundingClientRect` would say it is. */
@@ -26,9 +32,6 @@ const covered = new WeakMap<Document, number>();
 /** When a field that brings a keyboard last lost the focus, in each document that is followed. */
 const left = new WeakMap<Document, number>();
 
-/** How long after the focus moves a keyboard is given to be there, or gone. */
-const KEYBOARD_MS = 1000;
-
 /** Whether the keyboard has been told to go, and has not had the time to. */
 const isLeaving = (doc: Document) =>
   performance.now() - (left.get(doc) ?? Number.NEGATIVE_INFINITY) < KEYBOARD_MS;
@@ -44,11 +47,17 @@ function readViewport(view: Window) {
   const height = layout.foot - layout.top;
   // A keyboard on its way out: the page is back where it was, and Safari still gives what the keyboard
   // took, first the pan and for longest the height. By then its numbers are those of one that is up
-  // over a page it never moved, but that nothing is typed in any more (UI-758).
+  // over a page it never moved, but that nothing is typed in any more (UI-758), nor is a word still to
+  // come from the input method (UI-769).
   const isBack = (pan ?? vv.offsetTop) < 1;
   const isLate = pan !== null && vv.offsetTop - pan > 1;
   const { document: doc } = view;
-  if (isBack && (isLate || isLeaving(doc)) && !mayBeTyping(doc))
+  if (
+    isBack &&
+    (isLate || isLeaving(doc)) &&
+    !mayBeTyping(doc) &&
+    !isTakingWord(doc)
+  )
     return { layout, insets: none };
   // Unfolded with its keyboard up, an iPhone gives a height under 0 until the page or the
   // keyboard moves again. How much was covered is nearest to what is.
@@ -164,6 +173,11 @@ export function followViewport(view: Window, read: () => void): () => void {
     read();
     if (isCovered(view)) followFor(RESIZED_MS);
   };
+  // Before `start`, whose first frame goes by it.
+  for (const type of WORD_EVENTS)
+    view.document.addEventListener(type, (e) => noteWord(view.document, e), {
+      signal,
+    });
   view.document.addEventListener("focusin", start, { signal });
   view.document.addEventListener("focusout", start, { signal });
   vv.addEventListener("resize", settle, { signal });

@@ -15,6 +15,10 @@ export function bringsKeyboard(target: unknown): target is HTMLElement {
   return isTyped ? !field.readOnly : field.isContentEditable;
 }
 
+/** Whether `field` has the focus, in the page or in a shadow root of its own. */
+export const hasFocus = (field: Element): boolean =>
+  (field.getRootNode() as Document | ShadowRoot).activeElement === field;
+
 /**
  * Whether what has the focus in `doc` may have a keyboard up: not where it surely has none. A frame
  * says nothing of what is typed in within it, nor does an element that keeps its own parts shut away.
