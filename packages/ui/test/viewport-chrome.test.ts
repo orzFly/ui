@@ -380,6 +380,96 @@ describe("on an iPhone (UI-730)", () => {
     expect(frames).not.toHaveBeenCalled();
   });
 
+  // The frames of one that closed on iOS 27.3: `offsetTop` right after 100 ms, the height after 490.
+  describe("as the keyboard goes, its height given for longest (UI-758)", () => {
+    const PANNED = {
+      ...{ innerHeight: 714, height: 383, offsetTop: 134.4, fixedTop: -134.4 },
+    };
+    const BACK = { fixedTop: 0 };
+
+    function typing() {
+      vi.useFakeTimers();
+      const phone = iphone();
+      const composer = element("data-vv-follow");
+      const field = editor();
+      render(createElement(Insets));
+      field.focus();
+      phone(PANNED, "resize", "scroll");
+      vi.advanceTimersByTime(1100);
+      expect(chrome(composer)).toEqual({
+        ...NONE,
+        top: "134px",
+        bottom: "197px",
+      });
+      return { phone, composer, field };
+    }
+
+    it("has the edges down once, and not up again", () => {
+      const { phone, composer, field } = typing();
+      field.blur();
+      phone(BACK);
+      vi.advanceTimersByTime(20);
+      expect(chrome(composer)).toEqual(NONE);
+      phone({ offsetTop: 0 }, "scroll");
+      expect(chrome(composer)).toEqual(NONE);
+      vi.advanceTimersByTime(380);
+      expect(chrome(composer)).toEqual(NONE);
+      phone({ height: 714 }, "resize");
+      vi.advanceTimersByTime(1000);
+      expect(chrome(composer)).toEqual(NONE);
+    });
+
+    it("has them down with a page the keyboard never moved, as well", () => {
+      const { phone, composer, field } = typing();
+      phone({ offsetTop: 0, fixedTop: 0 }, "scroll");
+      // Still typed in: it is up.
+      expect(chrome(composer).bottom).toBe("331px");
+      field.blur();
+      vi.advanceTimersByTime(20);
+      expect(chrome(composer)).toEqual(NONE);
+    });
+
+    it("has them up where it has stayed after all, once it has had the time to go", () => {
+      const { phone, composer, field } = typing();
+      field.blur();
+      phone({ offsetTop: 0, fixedTop: 0 }, "scroll");
+      expect(chrome(composer)).toEqual(NONE);
+      vi.advanceTimersByTime(1100);
+      expect(chrome(composer).bottom).toBe("331px");
+    });
+
+    it.each(["iframe", "x-editor"])(
+      "takes the focus in an %s, which does not say, for a field's",
+      (name) => {
+        const { phone, composer } = typing();
+        const other = document.createElement(name);
+        other.tabIndex = 0;
+        document.body.append(other);
+        other.focus();
+        phone({ offsetTop: 0, fixedTop: 0 }, "scroll");
+        expect(chrome(composer).bottom).toBe("331px");
+      },
+    );
+  });
+
+  // A jump with the keyboard up, on iOS 26.4: where the page is now, `offsetTop` says two frames later.
+  it("goes by where the page is, and not down to its foot, while `offsetTop` is late", () => {
+    const phone = iphone();
+    const composer = element("data-vv-follow");
+    render(createElement(Insets));
+    const bars = { innerHeight: 754, fixedHeight: 754 };
+    phone(
+      { ...TYPING, ...bars, height: 376, offsetTop: 378, fixedTop: -378 },
+      "scroll",
+    );
+    phone({ fixedTop: -176 }, "scroll");
+    expect(chrome(composer)).toEqual({
+      ...NONE,
+      top: "176px",
+      bottom: "202px",
+    });
+  });
+
   it("asks for no frame for what brings no keyboard", () => {
     iphone();
     render(createElement(Insets));

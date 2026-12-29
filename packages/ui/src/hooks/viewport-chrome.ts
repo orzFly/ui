@@ -1,5 +1,5 @@
 import { type RefObject, useEffect } from "react";
-import { bringsKeyboard } from "../lib/keyboard.ts";
+import { bringsKeyboard, mayBeTyping } from "../lib/keyboard.ts";
 import {
   holdLayoutProbe,
   isCovered,
@@ -24,6 +24,16 @@ export type ViewportStrips = {
 /** How much of each document's layout viewport was out of sight, the last time Safari gave a height that can be. */
 const covered = new WeakMap<Document, number>();
 
+/** When a field that brings a keyboard last lost the focus, in each document that is followed. */
+const left = new WeakMap<Document, number>();
+
+/** How long after the focus moves a keyboard is given to be there, or gone. */
+const KEYBOARD_MS = 1000;
+
+/** Whether the keyboard has been told to go, and has not had the time to. */
+const isLeaving = (doc: Document) =>
+  performance.now() - (left.get(doc) ?? Number.NEGATIVE_INFINITY) < KEYBOARD_MS;
+
 /** `insets`, and the layout viewport they are in from. */
 function readViewport(view: Window) {
   const layout = layoutViewport(view);
@@ -33,8 +43,13 @@ function readViewport(view: Window) {
     return { layout, insets: none };
   const { pan } = layout;
   const height = layout.foot - layout.top;
-  // The page is back where it was, and what the keyboard took is still given.
-  if (pan !== null && vv.offsetTop - pan > 1 && view.innerHeight > height - 1)
+  // A keyboard on its way out: the page is back where it was, and Safari still gives what the keyboard
+  // took, first the pan and for longest the height. By then its numbers are those of one that is up
+  // over a page it never moved, but that nothing is typed in any more (UI-758).
+  const isBack = (pan ?? vv.offsetTop) < 1;
+  const isLate = pan !== null && vv.offsetTop - pan > 1;
+  const { document: doc } = view;
+  if (isBack && (isLate || isLeaving(doc)) && !mayBeTyping(doc))
     return { layout, insets: none };
   // Unfolded with its keyboard up, an iPhone gives a height under 0 until the page or the
   // keyboard moves again. How much was covered is nearest to what is.
@@ -105,9 +120,6 @@ export function viewportStrips(view: Window = window): ViewportStrips {
   return { layout, shown, port: isTouchWebKit() ? shown : layout };
 }
 
-/** How long after the focus moves a keyboard is given to be there, or gone. */
-const KEYBOARD_MS = 1000;
-
 /** How long after the window's new size Safari is given to lay `fixed` boxes out for it: 125 ms were seen. */
 const RESIZED_MS = 300;
 
@@ -144,7 +156,10 @@ export function followViewport(view: Window, read: () => void): () => void {
     if (frame === 0) frame = view.requestAnimationFrame(follow);
   };
   const start = (event: Event) => {
-    if (bringsKeyboard(event.composedPath()[0])) followFor(KEYBOARD_MS);
+    if (!bringsKeyboard(event.composedPath()[0])) return;
+    if (event.type === "focusout") left.set(view.document, performance.now());
+    else left.delete(view.document);
+    followFor(KEYBOARD_MS);
   };
   const settle = () => {
     read();
