@@ -94,6 +94,17 @@ const IN_THE_PAGE: [string, () => HTMLElement][] = [
     "a field in the lower half of a box over the page",
     () => bar("position: fixed; top: 200px", 420).field,
   ],
+  // It is over the sheet, which rises, and does not rise itself (UI-770).
+  [
+    "a dialog that an app draws in a menu's sheet",
+    () => {
+      const { el } = bar("", 400);
+      cleanups.push(holdFocusInPlace(document, el));
+      const dialog = bar("position: fixed; top: 100px", 420);
+      el.append(dialog.el);
+      return dialog.field;
+    },
+  ],
 ];
 
 describe.each([26, 27] as const)("on an iPhone with Safari %i", (version) => {

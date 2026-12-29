@@ -1522,6 +1522,7 @@ function DropdownMenuSubContent({
   const titleId = useId();
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useComposedRef(ref, setSurface);
+  useMenuSheetRoom(surface, sheet);
   useOverlayReturn(surface);
   useKeepClear(surface);
   useFromKeyboard(surface);

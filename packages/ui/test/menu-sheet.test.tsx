@@ -336,6 +336,25 @@ describe("a sheet with little room over the keyboard (UI-734)", () => {
     });
   });
 
+  it("is not scrolled for a submenu's sheet that stands inside it (UI-770)", () => {
+    const { viewport, surface: sub, filter, wrapper, leave } = filterSheet();
+    const menu = document.createElement("div");
+    const outer = document.createElement("div");
+    outer.append(menu);
+    document.body.append(outer);
+    menu.append(wrapper);
+    menu.getBoundingClientRect = () => new DOMRect(0, 8, 390, 118);
+    const view = renderHook(() => useMenuSheetRoom(menu, true));
+    filter.focus();
+    viewport.keyboard(214);
+    expect(menu.hasAttribute("data-short")).toBe(true);
+    expect(sub.scrollTop).toBe(147 - 8 - 32 - 5);
+    expect(menu.scrollTop).toBe(0);
+    view.unmount();
+    leave();
+    outer.remove();
+  });
+
   it.each([26, 27] as const)(
     "has Safari %i leave the page behind it where it is, as a finger comes to its field",
     (version) => {

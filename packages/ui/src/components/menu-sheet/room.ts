@@ -22,6 +22,16 @@ const ROW = [
   sel("orz-dropdown-menu-sub-trigger"),
 ].join(", ");
 
+/** The surfaces that are sheets now, a submenu's among them, which stands inside its menu's. */
+const sheets = new WeakSet<Element>();
+
+/** Whether `el` is in the sheet `surface` itself, and not in one that stands inside it. */
+function isInSheet(el: Element | null, surface: HTMLElement): boolean {
+  let at = el;
+  while (at !== null && !sheets.has(at)) at = at.parentElement;
+  return at === surface;
+}
+
 /**
  * Keeps an open sheet clear of the on-screen keyboard. A phone's keyboard
  * shrinks only the visual viewport, so a sheet on the layout viewport's
@@ -29,9 +39,10 @@ const ROW = [
  * `surface`, how far the keyboard reaches up (`--orz-menu-sheet-bottom`, where
  * css/menu-sheet.base.css puts the wrapper's bottom edge) and how tall the visible part of
  * the page is (`--orz-menu-sheet-room`, which caps the sheet's height). A
- * submenu's sheet, inside the menu's, inherits both. Both are the sheet's own
- * window's: a sheet in a frame rises from the frame's bottom edge, and is no
- * taller than the frame (UI-466).
+ * submenu's sheet asks for itself: it may be portaled out of the menu's, and is
+ * a sheet of its own to all that is said below (UI-770). Both are the sheet's
+ * own window's: a sheet in a frame rises from the frame's bottom edge, and is
+ * no taller than the frame (UI-466).
  *
  * Over a keyboard it is marked `data-over-keyboard`: an iPhone's page shows for some hundred pixels
  * between what it calls visible and the keys, and the sheet's ground runs on down there.
@@ -49,6 +60,7 @@ export function useMenuSheetRoom(
     const wrapper = surface?.parentElement;
     if (!active || !surface || !wrapper) return;
     const view = windowOf(wrapper);
+    sheets.add(surface);
     let last = Number.NaN;
     let isTapped = false;
     const publish = () => {
@@ -75,7 +87,7 @@ export function useMenuSheetRoom(
     // `followViewport` reads again in the next frame there, once the tap is through: what moved under the
     // finger before it lifted would take the rest of the tap.
     const tap = ({ target }: Event) => {
-      isTapped = bringsKeyboard(target);
+      isTapped = bringsKeyboard(target) && isInSheet(target, surface);
     };
     if (isTouchWebKit()) surface.addEventListener("focusin", tap);
     const stop = followViewport(view, publish);
@@ -83,6 +95,7 @@ export function useMenuSheetRoom(
     // Safari would scroll the page behind for the filter, which rises with the sheet (UI-734).
     const letFocusGo = holdFocusInPlace(view.document, surface);
     return () => {
+      sheets.delete(surface);
       stop();
       surface.removeEventListener("focusin", tap);
       letFocusGo();
@@ -95,7 +108,7 @@ export function useMenuSheetRoom(
   }, [surface, active]);
 }
 
-/** What `surface` shows of its filter and its rows; a submenu's sheet stands in for its menu's. */
+/** What `surface` shows of its filter and its rows: a `FilterMenu`'s submenu takes the menu's place in it. */
 function partsOf(surface: HTMLElement) {
   const shown = (part: string) =>
     [...surface.querySelectorAll<HTMLElement>(part)].find(
@@ -122,7 +135,7 @@ function hasRowInSight(surface: HTMLElement): boolean {
 /** Scrolls `surface` to its rows, right under the filter, while the reader types there. */
 function showRows(surface: HTMLElement) {
   const { activeElement } = surface.ownerDocument;
-  if (!surface.contains(activeElement) || !bringsKeyboard(activeElement))
+  if (!isInSheet(activeElement, surface) || !bringsKeyboard(activeElement))
     return;
   const { rows, filter } = partsOf(surface);
   if (!rows || !filter) return;

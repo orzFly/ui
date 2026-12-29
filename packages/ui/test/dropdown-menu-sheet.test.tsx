@@ -6,13 +6,14 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FILTER_STATUS_MS } from "../src/components/dropdown-menu/filter-status.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuPortal,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSub,
@@ -24,7 +25,9 @@ import { SHEET_ROOM } from "../src/components/menu-sheet/sheet-style.ts";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { isPlainClick } from "../src/lib/link.ts";
 import { matches } from "./cascade.ts";
+import { AT_REST, iphone } from "./iphone.ts";
 import { compiledFile, drawn, partCascaded } from "./part-css.ts";
+import { safariFocus } from "./safari-focus.ts";
 
 /** A phone: no fine pointer, narrower than md. Either can be changed while a menu is open. */
 const device = { fine: false, wide: false };
@@ -61,13 +64,17 @@ function RowMenu({
   label,
   className,
   assigneeFilter = false,
+  isPortaled = false,
   children,
 }: {
   label?: string;
   className?: string;
   assigneeFilter?: boolean;
+  /** The filtering submenu in a `DropdownMenuPortal` of its own, out of the menu's sheet. */
+  isPortaled?: boolean;
   children?: ReactNode;
 }) {
+  const Around = isPortaled ? DropdownMenuPortal : Fragment;
   const [assignee, setAssignee] = useState("alice");
   const [query, setQuery] = useState("");
   const people = ["Alice", "bot-one", "Newcomer"].filter((name) =>
@@ -93,12 +100,16 @@ function RowMenu({
           <DropdownMenuItem asChild>
             <a href="#copy">Copy link</a>
           </DropdownMenuItem>
-          <DropdownMenuSub>
+          {/* Held open there: Radix takes the focus back into the menu, which happy-dom tells of once more
+              than a browser does, and that closes it. */}
+          <DropdownMenuSub open={isPortaled || undefined}>
             <DropdownMenuSubTrigger>Assign to</DropdownMenuSubTrigger>
             {assigneeFilter ? (
-              <DropdownMenuSubContent query={query} onQueryChange={setQuery}>
-                {rows}
-              </DropdownMenuSubContent>
+              <Around>
+                <DropdownMenuSubContent query={query} onQueryChange={setQuery}>
+                  {rows}
+                </DropdownMenuSubContent>
+              </Around>
             ) : (
               <DropdownMenuSubContent>{rows}</DropdownMenuSubContent>
             )}
@@ -381,6 +392,60 @@ describe("A submenu in a phone's sheet", () => {
     expect(said).toBe("2 results");
   });
 });
+
+// Each of them is a sheet of its own to the keyboard, wherever it stands in the page.
+describe.each([
+  ["in the menu's sheet", false],
+  ["portaled out of it", true],
+])(
+  "A submenu's filter over an iPhone's keyboard, %s (UI-770)",
+  (_, isPortaled) => {
+    async function openFilter() {
+      render(<RowMenu assigneeFilter isPortaled={isPortaled} />);
+      tap(trigger());
+      const menu = screen.getByRole("dialog", { name: "Actions for T-58" });
+      if (!isPortaled) tap(screen.getByRole("menuitem", { name: "Assign to" }));
+      const sub = await screen.findByRole("dialog", { name: "Assign to" });
+      expect(menu.contains(sub)).toBe(!isPortaled);
+      const box = screen.getByRole("combobox", { name: "Filter" });
+      // Low in the window, where only what rises with the keyboard stays clear of it.
+      box.getBoundingClientRect = () => new DOMRect(0, 500, 390, 32);
+      return { menu, sub, box, wrapper: sub.parentElement as HTMLElement };
+    }
+
+    it.each([26, 27] as const)(
+      "has Safari %i leave the page where it is as a finger comes to it",
+      async (version) => {
+        iphone();
+        stubDevice();
+        const safari = safariFocus(version);
+        const { box } = await openFilter();
+        safari.tap(box, 516);
+        expect(document.activeElement).toBe(box);
+        expect(safari.scrolls()).toBe(false);
+      },
+    );
+
+    it("stands over the keys, and scrolls whole where they leave little", async () => {
+      const phone = iphone();
+      stubDevice();
+      const { sub, box, wrapper } = await openFilter();
+      const at = () => [
+        wrapper.style.getPropertyValue("--orz-menu-sheet-bottom"),
+        wrapper.style.getPropertyValue("--orz-menu-sheet-room"),
+        sub.hasAttribute("data-short"),
+      ];
+      expect(at()).toEqual(["0px", "714px", false]);
+      act(() => box.focus());
+      phone({ innerHeight: 383, height: 383 }, "resize");
+      expect(at()).toEqual(["331px", "383px", false]);
+      phone({ innerHeight: 115, height: 115 }, "resize");
+      expect(at()).toEqual(["599px", "115px", true]);
+      phone(AT_REST, "resize");
+      expect(at()).toEqual(["0px", "714px", false]);
+    });
+  },
+);
 
 describe("Links in a phone's sheet", () => {
   beforeEach(() => {
