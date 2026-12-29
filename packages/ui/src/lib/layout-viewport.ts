@@ -50,6 +50,18 @@ export function holdLayoutProbe(view: Window): () => void {
 }
 
 /**
+ * Whether a keyboard may be over part of `view`: what shows is shorter than the page is laid out
+ * for with Safari's bars out, the shortest it ever is by itself.
+ */
+export function isCovered(view: Window): boolean {
+  const { scrollingElement, documentElement } = view.document;
+  const vv = view.visualViewport;
+  // Before the first layout the window has no height, and nothing over it.
+  if (vv == null || view.innerHeight === 0) return false;
+  return vv.height < (scrollingElement ?? documentElement).clientHeight - 1;
+}
+
+/**
  * The layout viewport, which `fixed` and `sticky` edges stand on, and how far down it the visual
  * viewport has been panned: null where only `visualViewport` knows.
  *
@@ -58,6 +70,11 @@ export function holdLayoutProbe(view: Window): () => void {
  * `clientHeight` keeps the height it has with Safari's bars out. A `fixed` box is what the edges
  * themselves go by. Client coordinates start at the top of the visual viewport there, so where the
  * box stands is the pan, at once, and `offsetTop` says it some 400 ms later.
+ *
+ * How tall the box is comes late in its turn, as the window takes another size: while a page loads it
+ * was still the whole screen's, 160px too tall, some 125 ms after the last event there was, and what
+ * was worked out from it then stayed (UI-757). So it is asked only while a keyboard may be up. With
+ * nothing over the window what shows is the layout viewport, and Safari's own number is on time.
  */
 export function layoutViewport(view: Window): Strip & { pan: number | null } {
   const whole = { top: 0, foot: view.innerHeight, pan: null };
@@ -67,8 +84,11 @@ export function layoutViewport(view: Window): Strip & { pan: number | null } {
   const el = held ?? put(doc);
   // Something may have emptied the document since.
   place(doc, el);
-  const { top, height } = el.getBoundingClientRect();
+  const box = el.getBoundingClientRect();
   if (held === undefined) el.remove();
+  const { top } = box;
+  const shown = view.visualViewport?.height ?? 0;
+  const height = shown > 0 && !isCovered(view) ? shown : box.height;
   if (height <= 0) return whole;
   if (top < -1) moves = true;
   return { top, foot: top + height, pan: moves ? -top : null };

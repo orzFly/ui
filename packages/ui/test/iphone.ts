@@ -9,20 +9,25 @@ export interface PhoneNumbers {
   offsetTop: number;
   /** Where a box that is `fixed` at `top: 0` stands, by `getBoundingClientRect`. */
   fixedTop: number;
+  /** How tall one is that is `fixed` at both ends: the layout viewport's, which no number gives, or late. */
+  fixedHeight: number;
+  /** The root's, which keeps the height the window has with Safari's bars out. */
+  clientHeight: number;
 }
 
-/** The layout viewport's height, which no number above gives. */
-const LAYOUT = 714;
+const LAYOUT = { fixedHeight: 714, clientHeight: 714 };
 
 /** With no keyboard. */
 export const AT_REST: PhoneNumbers = {
-  innerHeight: LAYOUT,
-  height: LAYOUT,
+  ...LAYOUT,
+  innerHeight: 714,
+  height: 714,
   offsetTop: 0,
   fixedTop: 0,
 };
 /** Its keyboard up, the page at its foot. */
 export const TYPING: PhoneNumbers = {
+  ...LAYOUT,
   innerHeight: 442,
   height: 377,
   offsetTop: 337,
@@ -31,6 +36,7 @@ export const TYPING: PhoneNumbers = {
 
 /** The page dragged back by 60 under it. */
 export const DRAGGED: PhoneNumbers = {
+  ...LAYOUT,
   innerHeight: 502,
   height: 376,
   offsetTop: 277,
@@ -63,6 +69,11 @@ export function iphone(view: Window & typeof globalThis = window) {
     Object.defineProperty(view, "visualViewport", { value: vv });
     Object.defineProperty(view, "innerHeight", { get: () => now.innerHeight });
   }
+  vi.spyOn(
+    view.document.documentElement,
+    "clientHeight",
+    "get",
+  ).mockImplementation(() => now.clientHeight);
   // Over another stub, what that one says of everything else stands.
   const { getBoundingClientRect } = view.Element.prototype;
   const other =
@@ -72,7 +83,7 @@ export function iphone(view: Window & typeof globalThis = window) {
     .spyOn(view.Element.prototype, "getBoundingClientRect")
     .mockImplementation(function (this: Element) {
       return this.localName === "orz-viewport"
-        ? new DOMRect(0, now.fixedTop, 0, LAYOUT)
+        ? new DOMRect(0, now.fixedTop, 0, now.fixedHeight)
         : other.call(this);
     });
   const phone = (

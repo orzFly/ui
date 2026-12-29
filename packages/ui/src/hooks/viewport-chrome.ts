@@ -2,6 +2,7 @@ import { type RefObject, useEffect } from "react";
 import { bringsKeyboard } from "../lib/keyboard.ts";
 import {
   holdLayoutProbe,
+  isCovered,
   layoutViewport,
   type Strip,
 } from "../lib/layout-viewport.ts";
@@ -107,22 +108,29 @@ export function viewportStrips(view: Window = window): ViewportStrips {
 /** How long after the focus moves a keyboard is given to be there, or gone. */
 const KEYBOARD_MS = 1000;
 
+/** How long after the window's new size Safari is given to lay `fixed` boxes out for it: 125 ms were seen. */
+const RESIZED_MS = 300;
+
 /**
  * Calls `read` whenever what `view` shows of its page may have changed, by a keyboard, a pan or a
  * window's new size, until the returned function is called.
  *
  * On an iPhone the page is moved as a keyboard comes and as it goes, and no event is sure to come
  * after it. So `read` is called each frame for a second there, once a field that brings a keyboard
- * takes the focus or loses it. Nowhere else does it ask for a frame, and a scroll of the page is
- * never listened to.
+ * takes the focus or loses it; and for a moment after the window changes its size under a keyboard
+ * that is up, on its side or unfolded, as the page is laid out for it only then. With no keyboard
+ * near, and nowhere else at all, does it ask for a frame, and a scroll of the page is never
+ * listened to.
  */
 export function followViewport(view: Window, read: () => void): () => void {
   const controller = new AbortController();
   const { signal } = controller;
   const vv = view.visualViewport;
-  vv?.addEventListener("resize", read, { signal });
   vv?.addEventListener("scroll", read, { signal });
-  if (vv == null || !isTouchWebKit()) return () => controller.abort();
+  if (vv == null || !isTouchWebKit()) {
+    vv?.addEventListener("resize", read, { signal });
+    return () => controller.abort();
+  }
 
   const letGo = holdLayoutProbe(view);
   let until = 0;
@@ -131,14 +139,25 @@ export function followViewport(view: Window, read: () => void): () => void {
     read();
     frame = performance.now() < until ? view.requestAnimationFrame(follow) : 0;
   };
-  const start = (event: Event) => {
-    if (!bringsKeyboard(event.composedPath()[0])) return;
-    until = performance.now() + KEYBOARD_MS;
+  const followFor = (ms: number) => {
+    until = Math.max(until, performance.now() + ms);
     if (frame === 0) frame = view.requestAnimationFrame(follow);
+  };
+  const start = (event: Event) => {
+    if (bringsKeyboard(event.composedPath()[0])) followFor(KEYBOARD_MS);
+  };
+  const settle = () => {
+    read();
+    if (isCovered(view)) followFor(RESIZED_MS);
   };
   view.document.addEventListener("focusin", start, { signal });
   view.document.addEventListener("focusout", start, { signal });
-  view.addEventListener("resize", read, { signal });
+  vv.addEventListener("resize", settle, { signal });
+  view.addEventListener("resize", settle, { signal });
+  // Back from another app, or from the page after this one, with no word of what has changed.
+  view.addEventListener("pageshow", settle, { signal });
+  view.document.addEventListener("visibilitychange", settle, { signal });
+  if (isCovered(view)) followFor(RESIZED_MS);
   return () => {
     controller.abort();
     view.cancelAnimationFrame(frame);

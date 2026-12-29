@@ -264,7 +264,7 @@ describe("visual viewport insets", () => {
 const MEASURED: [
   label: string,
   from: PhoneNumbers,
-  numbers: PhoneNumbers,
+  numbers: Partial<PhoneNumbers>,
   edges: { top: number; bottom: number },
 ][] = [
   [
@@ -344,8 +344,8 @@ describe("on an iPhone (UI-730)", () => {
       );
       // Client coordinates start at the top of what is in sight.
       expect(viewportStrips().shown).toEqual({
-        top: numbers.fixedTop + edges.top,
-        foot: numbers.fixedTop + 714 - edges.bottom,
+        top: (numbers.fixedTop ?? 0) + edges.top,
+        foot: (numbers.fixedTop ?? 0) + 714 - edges.bottom,
       });
     },
   );
@@ -451,6 +451,101 @@ describe("on an iPhone (UI-730)", () => {
       expect(chrome(composer)).toEqual(NONE);
     },
   );
+
+  // Loads of a page as they were seen on iOS 26.4 and 27.3: Safari lays it out for the whole screen
+  // first, 874, and for the window between its bars after, the fixed box last of all (UI-757).
+  describe("with a fixed box that is still as tall as the whole screen", () => {
+    const LATE = { ...AT_REST, fixedHeight: 874 };
+
+    it.each<
+      [string, (phone: ReturnType<typeof iphone>, mount: () => void) => void]
+    >([
+      [
+        "mounted after the last event there is (27.3)",
+        (phone, mount) => {
+          phone(LATE, "resize");
+          mount();
+        },
+      ],
+      [
+        "mounted before it (27.3)",
+        (phone, mount) => {
+          phone({ innerHeight: 0, height: 0, clientHeight: 874 }, "resize");
+          mount();
+          phone(LATE, "resize");
+          window.dispatchEvent(new Event("resize"));
+        },
+      ],
+      [
+        "and caught up since, with no word of it (26.4)",
+        (phone, mount) => {
+          phone(LATE, "resize");
+          mount();
+          phone(AT_REST);
+        },
+      ],
+    ])("has every edge where it is: %s", (_, load) => {
+      vi.useFakeTimers();
+      const phone = iphone();
+      const composer = element("data-vv-follow");
+      const frames = vi.spyOn(window, "requestAnimationFrame");
+      load(phone, () => render(createElement(Insets)));
+      expect(chrome(composer)).toEqual(NONE);
+      expect(viewportStrips().layout).toMatchObject({ top: 0, foot: 714 });
+      vi.advanceTimersByTime(1000);
+      expect(chrome(composer)).toEqual(NONE);
+      // With no keyboard there is nothing to follow.
+      expect(frames).not.toHaveBeenCalled();
+    });
+
+    it("has them where they are with Safari's bars in, as well", () => {
+      const phone = iphone();
+      const composer = element("data-vv-follow");
+      render(createElement(Insets));
+      // Taller by the bars, which `clientHeight` never says.
+      phone({ innerHeight: 754, height: 754, fixedHeight: 714 }, "resize");
+      expect(chrome(composer)).toEqual(NONE);
+      expect(viewportStrips().layout).toMatchObject({ top: 0, foot: 754 });
+    });
+
+    it("follows it for a moment under a keyboard, on its side or unfolded, until it has caught up", () => {
+      vi.useFakeTimers();
+      const phone = iphone();
+      const composer = element("data-vv-follow");
+      render(createElement(Insets));
+      phone(TYPING, "resize", "scroll");
+      const turned = {
+        ...{ innerHeight: 180, clientHeight: 340, height: 115 },
+        ...{ offsetTop: 0, fixedTop: 0 },
+      };
+      phone({ ...turned, fixedHeight: 714 }, "resize");
+      // Late, and nothing but the box to go by.
+      expect(chrome(composer).bottom).toBe("599px");
+      phone({ fixedHeight: 340 });
+      vi.advanceTimersByTime(20);
+      expect(chrome(composer).bottom).toBe("225px");
+      vi.advanceTimersByTime(400);
+      const frames = vi.spyOn(window, "requestAnimationFrame");
+      vi.advanceTimersByTime(1000);
+      expect(frames).not.toHaveBeenCalled();
+    });
+
+    it("looks again as the page comes back, from another app or from the page after it", () => {
+      const phone = iphone();
+      const composer = element("data-vv-follow");
+      render(createElement(Insets));
+      for (const back of [
+        () => window.dispatchEvent(new Event("pageshow")),
+        () => document.dispatchEvent(new Event("visibilitychange")),
+      ]) {
+        phone(DRAGGED, "scroll");
+        expect(chrome(composer).bottom).toBe("61px");
+        phone(AT_REST);
+        back();
+        expect(chrome(composer)).toEqual(NONE);
+      }
+    });
+  });
 
   it("moves the edges with the keyboard at once after a header has settled", () => {
     const phone = iphone();
