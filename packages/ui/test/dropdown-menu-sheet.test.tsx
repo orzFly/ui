@@ -100,9 +100,7 @@ function RowMenu({
           <DropdownMenuItem asChild>
             <a href="#copy">Copy link</a>
           </DropdownMenuItem>
-          {/* Held open there: Radix takes the focus back into the menu, which happy-dom tells of once more
-              than a browser does, and that closes it. */}
-          <DropdownMenuSub open={isPortaled || undefined}>
+          <DropdownMenuSub>
             <DropdownMenuSubTrigger>Assign to</DropdownMenuSubTrigger>
             {assigneeFilter ? (
               <Around>
@@ -393,6 +391,99 @@ describe("A submenu in a phone's sheet", () => {
   });
 });
 
+// An app may give a submenu a `DropdownMenuPortal` of its own, and its sheet then stands beside the menu's in
+// the page. It takes that one's place all the same (UI-771).
+describe.each([
+  ["inside", "inside"],
+  ["portaled", "portaled"],
+  ["inside", "portaled"],
+  ["portaled", "inside"],
+])("A submenu %s its menu's sheet, and one %s its own", (...written) => {
+  function Level({ children }: { children?: ReactNode }) {
+    return (
+      <>
+        {children}
+        <DropdownMenuItem>Row</DropdownMenuItem>
+      </>
+    );
+  }
+  function Nested({ level = 0 }: { level?: number }) {
+    const Around =
+      written[level] === "portaled" ? DropdownMenuPortal : Fragment;
+    return (
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger>{`To ${level + 1}`}</DropdownMenuSubTrigger>
+        <Around>
+          <DropdownMenuSubContent>
+            <Level>{level === 0 && <Nested level={1} />}</Level>
+          </DropdownMenuSubContent>
+        </Around>
+      </DropdownMenuSub>
+    );
+  }
+  const row = (name: string) => screen.getByRole("menuitem", { name });
+  const isHidden = (el: Element) => partCascaded(el, "visibility") === "hidden";
+  const focused = () => document.activeElement;
+
+  /** The menu and both submenus, open one after the other as a finger does. */
+  function openBoth() {
+    render(
+      <div data-pointer="coarse">
+        <DropdownMenu>
+          <DropdownMenuTrigger>open</DropdownMenuTrigger>
+          <DropdownMenuContent aria-label="Menu">
+            <Level>
+              <Nested />
+            </Level>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>,
+    );
+    tap(screen.getByRole("button", { name: "open" }));
+    const menu = sheetNamed("Menu");
+    expect(isHidden(menu)).toBe(false);
+    tap(row("To 1"));
+    const first = sheetNamed("To 1");
+    expect(menu.contains(first)).toBe(written[0] === "inside");
+    expect([menu, first].map(isHidden)).toEqual([true, false]);
+    expect(focused()).toBe(first);
+    tap(
+      [...first.querySelectorAll('[role="menuitem"]')].find((el) =>
+        el.textContent?.startsWith("To 2"),
+      ) as Element,
+    );
+    const second = sheetNamed("To 2");
+    expect(first.contains(second)).toBe(written[1] === "inside");
+    expect([menu, first, second].map(isHidden)).toEqual([true, true, false]);
+    expect(focused()).toBe(second);
+    return { menu, first, second };
+  }
+
+  it.each(["Escape", "ArrowLeft"])(
+    "gives each its place back on %s, the focus on the row it came from",
+    async (key) => {
+      const { menu, first } = openBoth();
+      fireEvent.keyDown(focused() as Element, { key });
+      await waitFor(() => expect(document.contains(first)).toBe(true));
+      expect([menu, first].map(isHidden)).toEqual([true, false]);
+      expect(focused()?.textContent).toBe("To 2");
+      fireEvent.keyDown(focused() as Element, { key });
+      await waitFor(() => expect(document.contains(first)).toBe(false));
+      expect(isHidden(menu)).toBe(false);
+      expect(focused()?.textContent).toBe("To 1");
+    },
+  );
+
+  it("closes them all from its own close button, the focus back on the menu's", async () => {
+    const { second } = openBoth();
+    fireEvent.click(within(second).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(focused()).toBe(screen.getByRole("button", { name: "open" })),
+    );
+  });
+});
+
 // Each of them is a sheet of its own to the keyboard, wherever it stands in the page.
 describe.each([
   ["in the menu's sheet", false],
@@ -400,12 +491,12 @@ describe.each([
 ])(
   "A submenu's filter over an iPhone's keyboard, %s (UI-770)",
   (_, isPortaled) => {
-    async function openFilter() {
+    function openFilter() {
       render(<RowMenu assigneeFilter isPortaled={isPortaled} />);
       tap(trigger());
       const menu = screen.getByRole("dialog", { name: "Actions for T-58" });
-      if (!isPortaled) tap(screen.getByRole("menuitem", { name: "Assign to" }));
-      const sub = await screen.findByRole("dialog", { name: "Assign to" });
+      tap(screen.getByRole("menuitem", { name: "Assign to" }));
+      const sub = sheetNamed("Assign to");
       expect(menu.contains(sub)).toBe(!isPortaled);
       const box = screen.getByRole("combobox", { name: "Filter" });
       // Low in the window, where only what rises with the keyboard stays clear of it.
@@ -415,21 +506,21 @@ describe.each([
 
     it.each([26, 27] as const)(
       "has Safari %i leave the page where it is as a finger comes to it",
-      async (version) => {
+      (version) => {
         iphone();
         stubDevice();
         const safari = safariFocus(version);
-        const { box } = await openFilter();
+        const { box } = openFilter();
         safari.tap(box, 516);
         expect(document.activeElement).toBe(box);
         expect(safari.scrolls()).toBe(false);
       },
     );
 
-    it("stands over the keys, and scrolls whole where they leave little", async () => {
+    it("stands over the keys, and scrolls whole where they leave little", () => {
       const phone = iphone();
       stubDevice();
-      const { sub, box, wrapper } = await openFilter();
+      const { sub, box, wrapper } = openFilter();
       const at = () => [
         wrapper.style.getPropertyValue("--orz-menu-sheet-bottom"),
         wrapper.style.getPropertyValue("--orz-menu-sheet-room"),

@@ -1105,6 +1105,9 @@ const NO_HIGHLIGHT: Highlight = { id: null, by: "user", pointed: false };
 const nothingMatches = (query: string) =>
   query === "" ? "Nothing to pick" : `No matches for "${query}"`;
 
+/** Radix's word to a layer's content that it keeps the focus now, and what was open before it no longer does. */
+const FOCUS_IS_ITS = "focusScope.autoFocusOnMount";
+
 /** The trigger a submenu is labelled by, which is where its focus goes back to. */
 function triggerOf(content: Element | null | undefined) {
   const id = content?.getAttribute("aria-labelledby");
@@ -1526,6 +1529,17 @@ function DropdownMenuSubContent({
   useOverlayReturn(surface);
   useKeepClear(surface);
   useFromKeyboard(surface);
+  const open = sub?.open ?? false;
+  const trigger = sub?.trigger;
+  // It takes the place of the sheet its trigger is in, which goes out of sight and reach
+  // (dropdown-menu.base.css), and is back before `leave` gives the trigger the focus. Marked, as the one
+  // is not inside the other where an app portals it out (UI-771).
+  useLayoutEffect(() => {
+    const behind = trigger?.current?.closest('[data-form="sheet"]');
+    if (!sheet || !open || surface === null || !behind) return;
+    behind.setAttribute("data-behind", "");
+    return () => behind.removeAttribute("data-behind");
+  }, [sheet, open, surface, trigger]);
   // Opened by a tap, Radix leaves the focus on the trigger, which the sheet
   // now hides; a screen reader would be left in a menu no longer shown.
   // Opened by a key in another window, where Radix heard none, the focus is
@@ -1536,10 +1550,20 @@ function DropdownMenuSubContent({
     if (surface === null) return;
     const fromKeysElsewhere = elsewhere !== null && usingKeys?.current;
     if (!sheet && !fromKeysElsewhere) return;
-    if (!surface.contains(surface.ownerDocument.activeElement)) {
-      surface.focus({ preventScroll: true });
+    const take = () => {
+      if (!surface.contains(surface.ownerDocument.activeElement))
+        surface.focus({ preventScroll: true });
+    };
+    const from = trigger?.current?.closest("[data-radix-menu-content]");
+    if (from == null || from.contains(surface)) {
+      take();
+      return;
     }
-  }, [sheet, surface, elsewhere, usingKeys]);
+    // Portaled out, it is outside to the menu that keeps the focus, and has it taken back at once until
+    // Radix has heard of it, a moment after it is drawn.
+    surface.addEventListener(FOCUS_IS_ITS, take, { once: true });
+    return () => surface.removeEventListener(FOCUS_IS_ITS, take);
+  }, [sheet, surface, elsewhere, usingKeys, trigger]);
   // A filtering submenu is named after its trigger.
   const { role: _role, "aria-labelledby": _labelledBy, ...unnamed } = props;
   const title = sheet
@@ -1561,7 +1585,7 @@ function DropdownMenuSubContent({
       };
   const { held } = useOpenLayer({
     owner: menu?.elsewhere ?? null,
-    open: sub?.open ?? false,
+    open,
     modal: false,
     surface: () => surface,
     onEscapeKeyDown: onEscape,

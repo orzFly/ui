@@ -22,9 +22,9 @@
    column here too, though a part's display is the look's elsewhere: the list scrolls only as an
    item of one, and in the flow it stood at its rows' whole height, those past the sheet's foot
    cut off with nothing to scroll them. A menu or
-   a submenu whose submenu's sheet stands in for it is hidden, from sight and from a screen
-   reader alike: what the sheet shows is the submenu (menu-sheet.base.css keeps the submenu's wrapper
-   visible inside it).
+   a submenu whose submenu's sheet stands in for it (`data-behind`, dropdown-menu.tsx) is hidden, from
+   sight and from a screen reader alike: what the sheet shows is the submenu, which stands inside it or,
+   portaled out, beside it (menu-sheet.base.css keeps the submenu's wrapper visible inside it).
 
    A row is at least a row's height, on touch the touch spacing, and a flex box for it: a row may
    be a link, which is inline, where no height holds; disabled, it takes no press. A
@@ -103,10 +103,7 @@
       overscroll-behavior: contain;
     }
   }
-  :is(
-    .orz-dropdown-menu-content,
-    .orz-dropdown-menu-sub-content
-  )[data-form="sheet"]:has(.orz-dropdown-menu-sub-content[data-state="open"]) {
+  :is(.orz-dropdown-menu-content, .orz-dropdown-menu-sub-content)[data-behind] {
     visibility: hidden;
   }
 
