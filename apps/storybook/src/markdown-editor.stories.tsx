@@ -220,15 +220,20 @@ const extensions = [
 const CODE_CONTEXT = `import { syntaxTree } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
 import { inCodeContext, inLiteralContext } from "@orz/ui-codemirror/extensions/code-context";
+import { useMemo } from "react";
 
-const report = EditorView.updateListener.of((update) => {
-  // Required: MarkdownEditor reconfigures its extensions on every render, which
-  // fires this listener, so reporting every update would loop on setContext.
-  if (!update.selectionSet && !update.docChanged) return;
-  const tree = syntaxTree(update.state);
-  const pos = update.state.selection.main.head;
-  setContext({ literal: inLiteralContext(tree, pos), code: inCodeContext(tree, pos) });
-});
+// Built once: MarkdownEditor keeps its extensions as long as \`extensions\` keeps
+// its identity, and a new one installs every extension again.
+const report = useMemo(
+  () =>
+    EditorView.updateListener.of((update) => {
+      if (!update.selectionSet && !update.docChanged) return;
+      const tree = syntaxTree(update.state);
+      const pos = update.state.selection.main.head;
+      setContext({ literal: inLiteralContext(tree, pos), code: inCodeContext(tree, pos) });
+    }),
+  [],
+);
 
 <MarkdownEditor extensions={report} />`;
 
@@ -1058,11 +1063,11 @@ export const CodeContext: Story = {
       literal: boolean;
       code: boolean;
     } | null>(null);
+    // Built once: MarkdownEditor keeps its extensions as long as `extensions`
+    // keeps its identity, and a new one installs every extension again.
     const report = useMemo(
       () =>
         EditorView.updateListener.of((update) => {
-          // MarkdownEditor reconfigures its extensions on every render, so a
-          // listener that reported every update would loop on its own setState.
           if (!update.selectionSet && !update.docChanged) return;
           const tree = syntaxTree(update.state);
           const pos = update.state.selection.main.head;
