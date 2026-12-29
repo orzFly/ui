@@ -64,7 +64,7 @@ export function useKeyboardRoom(
       // Another field may be in another scroller, which has as little left.
       if (now === last && !(isOther && scrollersIn(el).some(isTight))) return;
       last = now;
-      fit(el, place, view, () => {
+      layOut(el, place, view, () => {
         last = "";
         read();
       });
@@ -91,6 +91,18 @@ export function useKeyboardRoom(
   }, []);
 }
 
+/**
+ * What has a scroller in a column as tall as all it holds. The first does it, in every browser. A `min-height`
+ * of `min-content` alone is the same as none on what scrolls in a flex column, by the specification and in
+ * Safari 26 (RenderFlexibleBox::computeFlexItemMinMaxSizes): there the body was a slit over the buttons, its
+ * field out of sight, while Safari 27 and Chrome went by it. It is for an app's own grid.
+ */
+const WHOLE = [
+  ["flex", "none"],
+  ["max-height", "none"],
+  ["min-height", "min-content"],
+] as const;
+
 interface Fitted {
   /** What was written over in the inline style of the surface and of what is in it, the last first. */
   written: [HTMLElement, name: string, value: string][];
@@ -102,7 +114,12 @@ interface Fitted {
 const fitted = new WeakMap<Element, Fitted>();
 
 /** Has `el` stand in what is in sight. `again` is called where that is to be looked at once more. */
-function fit(el: HTMLElement, place: Place, view: Window, again: () => void) {
+function layOut(
+  el: HTMLElement,
+  place: Place,
+  view: Window,
+  again: () => void,
+) {
   const { layout, shown } = viewportStrips(view);
   const isUp = layout.foot - layout.top - (shown.foot - shown.top) > 1;
   const before = fitted.get(el);
@@ -175,7 +192,7 @@ function squeeze(
   );
   let at: HTMLElement | null | undefined = loose;
   for (; at && at !== el; at = at.parentElement)
-    write(at, "min-height", "min-content");
+    for (const [name, value] of WHOLE) write(at, name, value);
   fitted.set(el, { written, loose });
   return loose;
 }

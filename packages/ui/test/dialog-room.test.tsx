@@ -355,6 +355,14 @@ describe("over an iPhone's keyboard", () => {
 
   // 110 left for the title, the buttons and what is between them.
   describe("on a phone on its side", () => {
+    /**
+     * Whether what scrolls in a column is as tall as all it holds. Safari 26 makes nothing of a `min-height` of
+     * `min-content` there, which had the field out of sight on a phone (measured on 26.4, and not on 27.3).
+     */
+    const isWhole = ({ style }: HTMLElement) =>
+      /^(?:none|0 0 auto)$/.test(style.getPropertyValue("flex")) &&
+      style.maxHeight === "none";
+
     /** The body shows 200 with no keyboard, 20 with it, and all of its 400 where it may. */
     function onItsSide(Kind: (props: Kind) => ReactElement = Box) {
       const phone = iphone();
@@ -363,7 +371,7 @@ describe("over an iPhone's keyboard", () => {
         if (isSurface(el))
           return el.hasAttribute("data-over-keyboard") ? 110 : 370;
         if (!isBody(el)) return undefined;
-        if (el.style.minHeight === "min-content") return 400;
+        if (isWhole(el)) return 400;
         return surface().hasAttribute("data-over-keyboard") ? 20 : 200;
       });
       vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(
@@ -382,9 +390,10 @@ describe("over an iPhone's keyboard", () => {
     it.each(KINDS)("%s scrolls whole", (_, Kind) => {
       const { phone, body } = onItsSide(Kind);
       act(() => phone(SIDE_UP, "resize"));
-      expect(body.style.minHeight).toBe("min-content");
+      expect(isWhole(body)).toBe(true);
+      expect(body.clientHeight).toBe(400);
       act(() => phone(SIDE_REST, "resize"));
-      expect(body.style.minHeight).toBe("");
+      expect(body.style.cssText).toBe("");
     });
 
     it("and leaves the reader at what they had come to, in the one and in the other", () => {
@@ -426,12 +435,10 @@ describe("over an iPhone's keyboard", () => {
       act(() => phone(SIDE_UP, "resize"));
       const form = screen.getByRole("form");
       const own = form.firstElementChild as HTMLElement;
-      expect([form.style.minHeight, own.style.minHeight]).toEqual([
-        "min-content",
-        "min-content",
-      ]);
+      expect([form, own].map(isWhole)).toEqual([true, true]);
       act(() => phone(SIDE_REST, "resize"));
-      expect([form.style.minHeight, own.style.minHeight]).toEqual(["", ""]);
+      expect(form.style.cssText).toBe("");
+      expect(own.style.cssText).toBe("overflow-y: auto;");
     });
   });
 });
