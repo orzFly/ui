@@ -59,7 +59,7 @@ export const Playground: Story = {
 export const LongWord: Story = {
   tags: ["edge", "!autodocs"],
   render: () => (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <Banner className="flex items-center gap-3 px-5 py-2">
         <InfoIcon className="size-4 shrink-0" />
         {LONG_NAME}
@@ -70,10 +70,13 @@ export const LongWord: Story = {
       <Banner className="px-5 py-2">{LONG_NAME}</Banner>
     </div>
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     for (const words of canvas.getAllByText(LONG_NAME)) {
       const bar = words.closest(".orz-banner") as HTMLElement;
       expect(bar.scrollWidth).toBe(bar.clientWidth);
     }
+    // A bar that has grown as wide as the name holds it too, so the page is asked as well.
+    const page = canvasElement.ownerDocument.documentElement;
+    expect(page.scrollWidth).toBe(page.clientWidth);
   },
 };
