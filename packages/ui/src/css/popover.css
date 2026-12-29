@@ -11,7 +11,7 @@
 
    It pads what it holds by the lip a menu's rows stand in, so a list in it keeps corners that run
    with its own; words or fields in it bring their own room (`p-3`). Its words are the UI's size, as a
-   dialog's are. */
+   dialog's are, and one longer than its line breaks, as the surface is narrow. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -22,7 +22,7 @@
 
 @layer orz.default {
   .orz-popover-content:not([data-form="sheet"]) {
-    @apply float-surface origin-[var(--radix-popover-content-transform-origin,center)] p-lip text-ui;
+    @apply float-surface origin-[var(--radix-popover-content-transform-origin,center)] p-lip text-ui wrap-break-word;
   }
 
   .orz-popover-content[data-form="sheet"] {

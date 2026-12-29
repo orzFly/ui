@@ -15,8 +15,11 @@
    a field at its first or last line is not clipped on any side, and its padding puts the
    content back where it was.
 
-   The title keeps room at its end for the corner X. In a DialogTitleBar (`data-in-bar`) it is the
-   bar's words in ink beside its quiet commands, and needs none.
+   The title keeps room at its end for the corner X, and a word longer than its line, a file's name,
+   breaks inside it. Its words are a flex item, which is never narrower than its longest word unless
+   the word may break `anywhere`; an icon beside them keeps its size. In a DialogTitleBar
+   (`data-in-bar`) it is the bar's words in ink beside its quiet commands, cut to one line, and
+   needs none of that.
 
    Every child of the content but the body keeps its height, or a part drawn at a fixed one (a
    Skeleton, an image's box) would be the one to give; a link in the description is underlined
@@ -68,19 +71,23 @@
     @apply flex items-center gap-2 font-heading text-title font-semibold;
   }
   .orz-dialog-title:not([data-in-bar]) {
-    @apply pe-8;
+    @apply pe-8 wrap-anywhere;
   }
   .orz-dialog-title[data-in-bar] {
     @apply text-foreground;
   }
 
   .orz-dialog-description {
-    @apply text-ui text-pretty text-muted-foreground;
+    @apply text-ui text-pretty wrap-break-word text-muted-foreground;
   }
 }
 
 @layer orz.context {
   .orz-dialog-content > :not(.orz-dialog-body) {
+    @apply shrink-0;
+  }
+
+  .orz-dialog-title > :where(svg) {
     @apply shrink-0;
   }
 

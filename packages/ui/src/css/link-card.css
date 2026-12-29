@@ -43,7 +43,7 @@
   }
 
   .orz-link-card--variant-row {
-    @apply gap-x-3 gap-y-0.5 rounded-surface bg-card px-3 py-2 sm:grid-cols-[minmax(0,min(34%,11rem))_minmax(0,1fr)];
+    @apply grid-cols-[minmax(0,1fr)] gap-x-3 gap-y-0.5 rounded-surface bg-card px-3 py-2 sm:grid-cols-[minmax(0,min(34%,11rem))_minmax(0,1fr)];
   }
   .orz-link-card--variant-row + .orz-link-card--variant-row,
   li:has(> .orz-link-card--variant-row) + li > .orz-link-card--variant-row {
@@ -84,7 +84,7 @@
   }
 
   .orz-link-card-title {
-    @apply font-semibold decoration-1 underline-offset-3;
+    @apply font-semibold wrap-break-word decoration-1 underline-offset-3;
   }
   @media (hover: hover) {
     .orz-link-card:where(
@@ -97,7 +97,7 @@
   }
 
   .orz-link-card-description {
-    @apply text-prose-sm text-pretty text-muted-foreground;
+    @apply text-prose-sm text-pretty wrap-break-word text-muted-foreground;
   }
   /* A card's or a tile's description at the default size takes the prose's looser line. A value,
      not `leading-prose-sm`, whose --tw-leading would hold on to the line a caller's own text size

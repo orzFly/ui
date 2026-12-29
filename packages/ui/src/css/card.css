@@ -93,9 +93,11 @@
     @apply flex flex-wrap items-center gap-x-2 gap-y-0.5 px-(--orz-card-spacing) py-[5px] text-ui-sm text-muted-foreground;
   }
 
-  /* In a header narrower than 11rem the smaller text keeps its action beside the title. */
+  /* In a header narrower than 11rem the smaller text keeps its action beside the title. As an item
+     of the header's row the title is as wide as its longest word, unless the word may break
+     `anywhere`. */
   .orz-card-title {
-    @apply font-heading text-ui font-semibold text-card-foreground @max-[11rem]/card-header:text-ui-sm;
+    @apply font-heading text-ui font-semibold wrap-anywhere text-card-foreground @max-[11rem]/card-header:text-ui-sm;
   }
 
   .orz-card-action {

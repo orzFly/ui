@@ -3,7 +3,8 @@
    icon, the title, the words and the action; horizontal, the icon sits beside the text and the
    action at the end of the row, for a state among other content. The destructive tone takes the
    floor into the destructive colour (`groove-tint`) and draws the icon in it, and the title in the
-   ink a lid's words take on that floor. The floor is the ground it hands down.
+   ink a lid's words take on that floor. The floor is the ground it hands down. Its words may break
+   `anywhere`, as an item set to the middle of a grid is else as wide as its longest word.
 
    The lines are on a ::before under its content, in a stacking context of its own, so they never
    fall behind what the state stands on. */
@@ -46,7 +47,7 @@
   }
 
   .orz-empty-state-title {
-    @apply m-0 text-ui font-semibold;
+    @apply m-0 text-ui font-semibold wrap-anywhere;
   }
   .orz-empty-state--orientation-vertical .orz-empty-state-title {
     @apply text-title;
@@ -56,7 +57,7 @@
   }
 
   .orz-empty-state-description {
-    @apply m-0 text-ui text-pretty text-muted-foreground;
+    @apply m-0 text-ui text-pretty wrap-anywhere text-muted-foreground;
   }
   .orz-empty-state--orientation-horizontal .orz-empty-state-description {
     @apply text-ui-sm;

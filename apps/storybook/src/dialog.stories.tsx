@@ -22,10 +22,13 @@ import {
   PencilIcon,
   PrinterIcon,
   Share2Icon,
+  Trash2Icon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { fn } from "storybook/test";
+import { expect, fn, screen } from "storybook/test";
+
+const LONG_NAME = `${"quarterly_figures_".repeat(6)}2026.xlsx`;
 
 const meta = {
   title: "ui/Primitives/Dialog",
@@ -365,6 +368,40 @@ export const Matrix: Story = {
         </div>
       </div>
     );
+  },
+};
+
+/**
+ * A file's name longer than the title's line, which breaks inside it: nothing of it runs out of the
+ * dialog, and the icon keeps its size.
+ */
+export const LongTitle: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { defaultOpen: true },
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <Dialog {...args}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            <Trash2Icon className="size-4" />
+            {`Delete ${LONG_NAME}?`}
+          </DialogTitle>
+          <DialogDescription>{LONG_NAME} cannot be restored.</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="destructive">Delete</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    const title = await screen.findByRole("heading", { name: /^Delete/ });
+    const words = screen.getByText(/cannot be restored/);
+    for (const el of [title, words]) {
+      expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+    }
+    expect(title.querySelector("svg")?.getBoundingClientRect().width).toBe(16);
   },
 };
 

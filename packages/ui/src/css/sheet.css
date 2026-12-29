@@ -8,7 +8,8 @@
    down as `--orz-background`. The motion is the keyframes', and nothing transitions: their duration
    would ease every other property too, a resize while open first of all.
 
-   Its title, its body and its footer are a dialog's, with the room between them and no rule. The
+   Its title, its body and its footer are a dialog's, with the room between them and no rule, and a
+   word longer than the title's line breaks in it, as in a dialog's. The
    sheet has no padding of its own, as a caller may lay a list to its edges, so each part brings the
    room round it; a body with no footer after it leaves the sheet's own at its foot.
 
@@ -68,16 +69,20 @@
   }
 
   .orz-sheet-title {
-    @apply flex items-center gap-2 pe-8 font-heading text-title font-semibold text-foreground;
+    @apply flex items-center gap-2 pe-8 font-heading text-title font-semibold wrap-anywhere text-foreground;
   }
 
   .orz-sheet-description {
-    @apply text-ui text-pretty text-muted-foreground;
+    @apply text-ui text-pretty wrap-break-word text-muted-foreground;
   }
 }
 
 @layer orz.context {
   .orz-sheet-content > :not(.orz-sheet-body) {
+    @apply shrink-0;
+  }
+
+  .orz-sheet-title > :where(svg) {
     @apply shrink-0;
   }
 

@@ -38,6 +38,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   BellOffIcon,
   CheckIcon,
+  GitBranchIcon,
   InboxIcon,
   PanelBottomIcon,
   PanelLeftIcon,
@@ -46,9 +47,11 @@ import {
   XIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { fn } from "storybook/test";
+import { expect, fn, screen } from "storybook/test";
 
 const SIDES = ["top", "right", "bottom", "left"] as const;
+
+const LONG_NAME = `feature/${"retry_the_upload_".repeat(6)}once`;
 
 const meta = {
   title: "ui/Primitives/Sheet",
@@ -305,4 +308,32 @@ export const MatrixOnAPhone: Story = {
   args: { defaultOpen: true },
   parameters: { docs: { story: { inline: false } } },
   render: Matrix.render,
+};
+
+/** A branch's name longer than the title's line, which breaks inside it, as a dialog's does. */
+export const LongTitle: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { defaultOpen: true },
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <Sheet {...args}>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>
+            <GitBranchIcon className="size-4" />
+            {LONG_NAME}
+          </SheetTitle>
+          <SheetDescription>{LONG_NAME} has three commits.</SheetDescription>
+        </SheetHeader>
+      </SheetContent>
+    </Sheet>
+  ),
+  play: async () => {
+    const title = await screen.findByRole("heading", { name: LONG_NAME });
+    const words = screen.getByText(/has three commits/);
+    for (const el of [title, words]) {
+      expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+    }
+    expect(title.querySelector("svg")?.getBoundingClientRect().width).toBe(16);
+  },
 };
