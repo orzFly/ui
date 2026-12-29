@@ -209,6 +209,9 @@ export const ScrollToOffset: Story = {
           <Input
             className="w-40"
             aria-label="Offset"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             value={target}
             onChange={(event) => setTarget(event.target.value)}
           />

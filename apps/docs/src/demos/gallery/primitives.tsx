@@ -555,6 +555,8 @@ function HighlightedInputBody() {
       value={value}
       onValueChange={setValue}
       render={tags}
+      autoCapitalize="sentences"
+      autoCorrect="on"
       spellCheck
       className="w-full"
     />

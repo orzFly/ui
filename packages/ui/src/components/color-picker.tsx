@@ -1237,6 +1237,8 @@ export function ColorPicker({
         <Input
           aria-label="Colour value"
           dir="ltr"
+          autoCapitalize="none"
+          autoCorrect="off"
           spellCheck={false}
           autoComplete="off"
           disabled={disabled}

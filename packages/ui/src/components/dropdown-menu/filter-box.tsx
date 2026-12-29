@@ -28,6 +28,7 @@ export function FilterBox({
         aria-expanded={expanded}
         aria-autocomplete="list"
         autoComplete="off"
+        autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
         className={clsx(partClass("dropdown-menu-filter-input"), className)}

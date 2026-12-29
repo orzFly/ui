@@ -210,6 +210,9 @@ export const Search: Story = {
         <Input
           aria-label="Filter files"
           placeholder="Filter"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -224,7 +227,7 @@ export const Search: Story = {
       source: {
         code: `const [query, setQuery] = useState("retry");
 
-<Input aria-label="Filter files" value={query} onChange={(e) => setQuery(e.target.value)} />
+<Input aria-label="Filter files" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
 <FileTree aria-label="Files" paths={paths} query={query} filterMode="hide">
   ${ROW}
 </FileTree>`,

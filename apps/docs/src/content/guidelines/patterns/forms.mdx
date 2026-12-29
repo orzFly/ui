@@ -190,12 +190,17 @@ and the row's spacing and the separators between rows left to the list around it
 - A browser checks the spelling of what is typed and draws a wave under what it does not know, which
   a screen reader reads out as misspelled. The library's search, filter and query fields turn that
   off. Give an `Input` that holds a branch, a path or a code `spellCheck={false}`, and leave it on
-  where people write sentences.
+  where people write sentences. Such a field turns off [what a phone's keyboard changes](#touch) too.
 
 ### Touch
 
 - The `type` and `inputMode` pick the on-screen keyboard: `email` gets an @ key, `numeric` a digit
   pad. `autoComplete` lets the phone fill the field in.
+- A phone's keyboard begins a field with a capital and corrects its words: a label typed as `area:web`
+  is made as `Area:web`. The library's search, filter, query, rename and password fields turn both off,
+  and a field of type `email` or `url` never has them. Give an `Input` that holds a sign-in name, a
+  branch, a path or a code `autoCapitalize="none"` and `autoCorrect="off"`, beside
+  `spellCheck={false}`; a field of prose keeps all three.
 - Inputs use a 16px font on touch, so the phone does not zoom into the field on focus, and are
   taller to hold it. Every button, select and segmented control stands as tall there, so a field
   and the button that sends it still make one row.

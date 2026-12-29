@@ -42,6 +42,9 @@ export function SaveInAPane() {
             </Field>
             <Field label="Region">
               <Input
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={draft.region}
                 onChange={(event) => edit({ region: event.target.value })}
               />
@@ -49,6 +52,9 @@ export function SaveInAPane() {
             <Field label="Promote when">
               <Input
                 className="font-mono"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={draft.gate}
                 onChange={(event) => edit({ gate: event.target.value })}
               />

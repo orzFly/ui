@@ -331,6 +331,9 @@ export const Filter: Story = {
         <Input
           aria-label="Filter files"
           placeholder="Filter"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
@@ -346,7 +349,7 @@ const filter = text
   ? (item) => item.name.toLowerCase().includes(text.toLowerCase())
   : undefined;
 
-<Input aria-label="Filter files" value={text} onChange={(e) => setText(e.target.value)} />
+<Input aria-label="Filter files" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
 <Tree aria-label="Files" items={files} filter={filter}>
   ${FILE_ROW}
 </Tree>`,
@@ -382,6 +385,9 @@ export const FilterMode: Story = {
         <Input
           aria-label="Filter files"
           placeholder="Filter"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
@@ -418,7 +424,7 @@ const filter = useMemo(
   [text],
 );
 
-<Input aria-label="Filter files" value={text} onChange={(e) => setText(e.target.value)} />
+<Input aria-label="Filter files" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
 <Tree aria-label="Files" items={files} filter={filter} filterMode="expand">
   {(item, row) => (
     <TreeItem href={\`#\${item.id}\`}>

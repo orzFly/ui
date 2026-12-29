@@ -62,6 +62,10 @@ function PasswordInput({
         type={shown ? "text" : "password"}
         data-slot={slotOf("password-input-field")}
         disabled={disabled}
+        // Of a password field a browser asks none of it; shown, it is text.
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         className={partClass("password-input-field")}
         {...props}
       />

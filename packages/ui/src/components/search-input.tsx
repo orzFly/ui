@@ -57,6 +57,7 @@ function SearchInput({
         type="search"
         data-slot={slotOf("search-input-field")}
         disabled={disabled}
+        autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
         value={text}

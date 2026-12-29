@@ -32,6 +32,7 @@ const meta = {
     value: "Ship the #release after #review",
     spellCheck: true,
     autoCorrect: "on",
+    autoCapitalize: "sentences",
     render: tags,
     onValueChange: fn(),
     onCaretChange: fn(),

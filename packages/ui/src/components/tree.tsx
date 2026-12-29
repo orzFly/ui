@@ -2581,6 +2581,8 @@ function RenameField({
             aria-invalid={message !== undefined || undefined}
             aria-describedby={message === undefined ? undefined : messageId}
             autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
             spellCheck={false}
             value={value}
             onChange={(event) => setValue(event.target.value)}

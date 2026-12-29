@@ -168,6 +168,8 @@ export function Compose({
                 onChange={(event) => setTo(event.target.value)}
                 list="compose-people"
                 autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
                 spellCheck={false}
                 placeholder="alice, newcomer"
                 aria-invalid={error ? true : undefined}

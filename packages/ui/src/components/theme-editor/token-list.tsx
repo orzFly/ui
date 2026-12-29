@@ -411,6 +411,7 @@ function TokenListView<N extends string>({
           <Input
             ref={field}
             type="search"
+            autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
             value={query}

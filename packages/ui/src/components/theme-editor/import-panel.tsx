@@ -152,6 +152,8 @@ export function ImportPanel({
         aria-label="Theme file"
         aria-describedby={problem ? statusId : undefined}
         aria-invalid={problem ? true : undefined}
+        autoCapitalize="none"
+        autoCorrect="off"
         spellCheck={false}
         placeholder='{ "format": "orz-themes", … }'
         className={partClass("theme-editor-file")}

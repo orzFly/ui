@@ -646,6 +646,7 @@ export function TwoStepStep({ onCode }: { onCode: () => void }) {
             name="recovery-code"
             autoComplete="off"
             autoCapitalize="none"
+            autoCorrect="off"
             spellCheck={false}
           />
         ) : (
