@@ -333,6 +333,16 @@ function Thread() {
 }
 ```
 
+On an iPhone Safari also scrolls the page to a field that takes the focus, and leaves it there once the
+keyboard has gone. For a field in the page that is right. In a bar that rides the keyboard, or is pinned
+near the top of the window, the field goes nowhere by it, and only the page behind has moved. So under
+`useVisualViewportInsets` the page stays where it is for a field in such a bar, whether a finger or a
+script gives it the focus. The editors, `SearchInput`, `QueryBox` and a toolbar's search see to it
+themselves; a bar of your own in an app without that hook calls `useFocusInPlace()` of
+`@orz/ui/lib/focus-in-place`. A bar at the foot that is not marked `data-vv-follow` stays behind the
+keys, and Safari scrolls for it as before. Keep one that is marked no taller than what the keyboard
+leaves: a taller one runs out over the top, and only an editor that scrolls brings the caret's line back.
+
 A page in a `ModalPage` scrolls with the window, so both hooks work in it as on any page.
 
 On an iPhone no arithmetic on `innerHeight` gives the keyboard's edge: it shrinks as the keyboard

@@ -46,6 +46,7 @@ import {
   VIEWPORT_CHROME_EVENT,
   viewportStrips,
 } from "../hooks/viewport-chrome.ts";
+import { useFocusInPlace } from "../lib/focus-in-place.ts";
 import { isPlainClick } from "../lib/link.ts";
 import { documentOf, windowOf } from "../lib/other-window.ts";
 import { cls, partClass, slotOf } from "../names/index.ts";
@@ -572,6 +573,7 @@ export function QueryBox<R, C = never>({
   className?: string;
   panelClassName?: string;
 }) {
+  useFocusInPlace();
   const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   // A key, so a search answer that lands rows above it does not move it.

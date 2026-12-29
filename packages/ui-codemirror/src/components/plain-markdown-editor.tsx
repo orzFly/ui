@@ -1,6 +1,7 @@
 import "#base/markdown-editor.css";
 import "#look/markdown-editor.css";
 import { Textarea } from "@orz/ui/components/textarea";
+import { useFocusInPlace } from "@orz/ui/lib/focus-in-place";
 import { useDirtySource } from "@orz/ui/lib/unsaved-guard";
 import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
@@ -76,6 +77,7 @@ export function PlainMarkdownEditor({
   MarkdownEditorProps,
   "plain" | "extensions" | "onView" | "imagePairOffers" | "isImage"
 >) {
+  useFocusInPlace();
   const area = useRef<HTMLTextAreaElement>(null);
   // Read once, like the CodeMirror editor: the textarea owns the document
   // from then on, so it is uncontrolled.

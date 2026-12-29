@@ -1,0 +1,336 @@
+import { defineQuerySchema } from "@orz/query";
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { QueryBox } from "../src/components/query-box.tsx";
+import { SearchInput } from "../src/components/search-input.tsx";
+import { useVisualViewportInsets } from "../src/hooks/viewport-chrome.ts";
+import { holdFocusInPlace } from "../src/lib/focus-in-place.ts";
+import { iphone } from "./iphone.ts";
+import { safariFocus } from "./safari-focus.ts";
+
+// Safari on an iPhone scrolls the page to the middle of what a keyboard leaves for a field that takes the
+// focus, and never back. In a bar pinned to the window that moves the page behind and nothing else
+// (UI-762). What the two Safaris go by is in lib/focus-in-place.ts; that they do was measured on both.
+
+const cleanups: (() => void)[] = [];
+afterEach(() => {
+  for (const undo of cleanups.splice(0)) undo();
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
+
+const at = (el: Element, top: number, height: number) => {
+  el.getBoundingClientRect = () => new DOMRect(0, top, 390, height);
+};
+
+/** A bar of `style` with a field of `height` in it, both at `top`, on an iPhone's page 714 tall. */
+function bar(style: string, top: number, { height = 40, marked = false } = {}) {
+  const el = document.createElement("div");
+  el.style.cssText = style;
+  el.toggleAttribute("data-vv-follow", marked);
+  const field = document.createElement("textarea");
+  el.append(field);
+  document.body.append(el);
+  at(el, top, height);
+  at(field, top, height);
+  return { el, field };
+}
+const hold = () => cleanups.push(holdFocusInPlace());
+
+const PINNED: [string, () => HTMLElement][] = [
+  [
+    "a bar at the foot that rides the keyboard",
+    () => bar("position: sticky; bottom: 0px", 674, { marked: true }).field,
+  ],
+  [
+    "one that rides it and has not come to the foot",
+    () => bar("position: sticky; bottom: 0px", 560, { marked: true }).field,
+  ],
+  [
+    "a box over the page that rides it",
+    () => bar("position: fixed; bottom: 8px", 500, { marked: true }).field,
+  ],
+  ["a header at the top", () => bar("position: sticky; top: 0px", 0).field],
+  ["one fixed there", () => bar("position: fixed; top: 0px", 0).field],
+  [
+    "a list's own bar, in a panel fixed at the top",
+    () => {
+      const { el } = bar("position: fixed; top: 0px", 0);
+      const inner = bar("position: sticky; top: 0px", 60);
+      const scroller = document.createElement("div");
+      scroller.style.overflowY = "auto";
+      scroller.append(inner.el);
+      el.append(scroller);
+      return inner.field;
+    },
+  ],
+];
+const IN_THE_PAGE: [string, () => HTMLElement][] = [
+  ["a field in the page", () => bar("", 100).field],
+  [
+    "a sticky bar that has not come to its edge",
+    () => bar("position: sticky; top: 0px", 200).field,
+  ],
+  [
+    "one stuck to a scroller in the page",
+    () => {
+      const inner = bar("position: sticky; top: 0px", 0);
+      const scroller = document.createElement("div");
+      scroller.style.overflowY = "scroll";
+      document.body.append(scroller);
+      scroller.append(inner.el);
+      return inner.field;
+    },
+  ],
+  // The keys would cover them, and only Safari's scroll shows them.
+  [
+    "a bar at the foot that stays under the keyboard",
+    () => bar("position: fixed; bottom: 0px", 674).field,
+  ],
+  [
+    "a field in the lower half of a box over the page",
+    () => bar("position: fixed; top: 200px", 420).field,
+  ],
+];
+
+describe.each([26, 27] as const)("on an iPhone with Safari %i", (version) => {
+  const phone = () => {
+    const numbers = iphone();
+    vi.spyOn(window, "innerWidth", "get").mockReturnValue(390);
+    hold();
+    return { numbers, safari: safariFocus(version) };
+  };
+
+  describe.each(PINNED)("in %s", (_, place) => {
+    it("the page stays where it is for a finger", () => {
+      const { safari } = phone();
+      const field = place();
+      safari.tap(field);
+      expect(document.activeElement).toBe(field);
+      expect(safari.scrolls()).toBe(false);
+    });
+
+    it("and for a script", async () => {
+      const { safari } = phone();
+      place().focus();
+      await Promise.resolve();
+      safari.settle();
+      expect(safari.scrolls()).toBe(false);
+    });
+  });
+
+  it.each(IN_THE_PAGE)("%s is scrolled to as ever", async (_, place) => {
+    const { safari } = phone();
+    const field = place();
+    safari.tap(field);
+    expect(safari.scrolls()).toBe(true);
+    field.blur();
+    field.focus();
+    await Promise.resolve();
+    expect(safari.scrolls()).toBe(true);
+  });
+
+  it("stays for a finger on a field that had the focus and no keyboard", async () => {
+    const { safari } = phone();
+    const { field } = bar("position: fixed; top: 0px", 0);
+    field.focus();
+    await Promise.resolve();
+    safari.forget();
+    safari.tap(field);
+    expect(safari.scrolls()).toBe(false);
+  });
+
+  it("stays as the focus goes on to the next field, the keyboard up", async () => {
+    const { safari } = phone();
+    const one = bar("position: fixed; top: 0px", 0);
+    const next = bar("position: fixed; top: 0px", 40);
+    safari.tap(one.field);
+    safari.showKeyboard();
+    next.field.focus();
+    await Promise.resolve();
+    expect(safari.scrolls()).toBe(false);
+    safari.tap(one.field);
+    expect(safari.scrolls()).toBe(false);
+  });
+
+  it("stays for an editor that sets its selection once it has the focus", async () => {
+    const { safari } = phone();
+    const { el } = bar("position: fixed; top: 0px", 0);
+    const editor = document.createElement("div");
+    editor.contentEditable = "true";
+    el.replaceChildren(editor);
+    at(editor, 0, 40);
+    const take = () => {
+      editor.focus({ preventScroll: true });
+      document.getSelection()?.collapse(editor, 0);
+    };
+    for (const undo of cleanups.splice(0)) undo();
+    take();
+    await Promise.resolve();
+    // Held by nothing, 27 is told last by the selection.
+    expect(safari.scrolls()).toBe(version === 27);
+    editor.blur();
+    hold();
+    take();
+    await Promise.resolve();
+    expect(safari.scrolls()).toBe(false);
+  });
+
+  it("places the caret by the finger still", () => {
+    const { safari } = phone();
+    const { field } = bar("position: fixed; top: 0px", 0);
+    const pressed = vi.fn((event: Event) => event.defaultPrevented);
+    document.addEventListener("click", pressed, { once: true });
+    safari.tap(field);
+    expect(pressed).toHaveReturnedWith(false);
+  });
+
+  // Nothing holds it but the component, and React focuses the field before its layout effects.
+  it.each([
+    ["SearchInput", <SearchInput key="" autoFocus aria-label="Search" />],
+    [
+      "QueryBox",
+      <QueryBox
+        key=""
+        value=""
+        onValueChange={() => {}}
+        onSubmit={() => {}}
+        schema={defineQuerySchema({ qualifiers: {} })}
+        providers={{}}
+        inputProps={{ autoFocus: true, "aria-label": "Search" }}
+      />,
+    ],
+  ])("stays for a %s in a header, focused as it is mounted", async (_, box) => {
+    iphone();
+    const safari = safariFocus(version);
+    await act(async () => {
+      render(<header style={{ position: "fixed", top: 0 }}>{box}</header>);
+    });
+    expect(document.activeElement?.localName).toBe("input");
+    expect(safari.scrolls()).toBe(false);
+  });
+
+  it("is held for the app's own bars by useVisualViewportInsets", () => {
+    iphone();
+    const safari = safariFocus(version);
+    const Root = () => {
+      useVisualViewportInsets();
+      return null;
+    };
+    const { unmount } = render(<Root />);
+    const { field } = bar("position: sticky; bottom: 0px", 674, {
+      marked: true,
+    });
+    safari.tap(field);
+    expect(safari.scrolls()).toBe(false);
+    field.blur();
+    unmount();
+    safari.tap(field);
+    expect(safari.scrolls()).toBe(true);
+  });
+});
+
+describe("the line a finger comes to", () => {
+  let numbers: ReturnType<typeof iphone>;
+  /** A bar 500 tall over the keyboard, whose field scrolls: its text 900 tall, 400 of it over the top. */
+  function tall(clientY: number) {
+    vi.useFakeTimers();
+    numbers = iphone();
+    hold();
+    const safari = safariFocus(27);
+    const { el, field } = bar("position: sticky; bottom: 0px", 214, {
+      marked: true,
+      height: 500,
+    });
+    field.style.overflowY = "auto";
+    field.scrollTop = 400;
+    safari.tap(field, clientY);
+    // Up by the keyboard's 331, the bar's top at -117.
+    at(el, -117, 500);
+    at(field, -117, 500);
+    numbers({ height: 383, innerHeight: 383 }, "resize");
+    vi.advanceTimersByTime(40);
+    return field;
+  }
+
+  it("comes down in its field where the bar has risen over the top with it", () => {
+    // 40 down in the field, it is at -77 now: 8 clear of the top needs 85.
+    expect(tall(254).scrollTop).toBe(400 - 85);
+  });
+
+  it("is left where it is seen", () => {
+    expect(tall(500).scrollTop).toBe(400);
+  });
+
+  // A mail being written fills the window down to the keys, its fields one under another.
+  it("is a whole field, where a script comes to one lower down in its box", () => {
+    vi.useFakeTimers();
+    numbers = iphone();
+    hold();
+    const { el, field } = bar("position: fixed; top: 0px; bottom: 0px", 0, {
+      marked: true,
+    });
+    const body = document.createElement("div");
+    body.style.overflowY = "auto";
+    el.append(body);
+    body.append(field);
+    field.getBoundingClientRect = () =>
+      new DOMRect(0, 500 - body.scrollTop, 390, 40);
+    field.focus();
+    numbers({ height: 383, innerHeight: 383 }, "resize");
+    vi.advanceTimersByTime(40);
+    expect(body.scrollTop).toBe(540 - (383 - 8));
+  });
+
+  // Safari shows a field again as the phone is turned with the keyboard up, one it was to leave alone not.
+  it("is brought back as the phone is turned", () => {
+    vi.useFakeTimers();
+    numbers = iphone();
+    const width = vi.spyOn(window, "innerWidth", "get").mockReturnValue(390);
+    hold();
+    const { el } = bar("position: sticky; bottom: 0px", 414, { marked: true });
+    const editor = document.createElement("div");
+    editor.contentEditable = "true";
+    const line = document.createElement("p");
+    editor.append(line);
+    el.replaceChildren(editor);
+    editor.style.overflowY = "auto";
+    editor.scrollTop = 400;
+    at(editor, 83, 300);
+    let top = 200;
+    line.getBoundingClientRect = () =>
+      new DOMRect(0, top + 400 - editor.scrollTop, 390, 20);
+    document.getSelection()?.collapse(line, 0);
+    editor.focus();
+    numbers({ height: 383, innerHeight: 383 }, "resize");
+    vi.advanceTimersByTime(3000);
+    expect(editor.scrollTop).toBe(400);
+
+    width.mockReturnValue(844);
+    top = -60;
+    numbers(
+      { height: 160, innerHeight: 160, clientHeight: 390, fixedHeight: 390 },
+      "resize",
+    );
+    vi.advanceTimersByTime(20);
+    expect(editor.scrollTop).toBe(400 - 68);
+  });
+
+  it("is the reader's own once they have touched the bar again", () => {
+    const field = tall(254);
+    field.dispatchEvent(new Event("touchstart", { bubbles: true }));
+    field.scrollTop = 400;
+    vi.advanceTimersByTime(500);
+    expect(field.scrollTop).toBe(400);
+  });
+});
+
+it("listens for nothing in any other browser", () => {
+  const listened = vi.spyOn(document, "addEventListener");
+  hold();
+  render(<SearchInput autoFocus aria-label="Search" />);
+  expect(listened.mock.calls.filter(([type]) => type === "focus")).toEqual([]);
+});

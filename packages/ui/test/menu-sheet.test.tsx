@@ -14,6 +14,7 @@ import { cls, sel } from "../src/names/index.ts";
 import { AT_REST, DRAGGED, iphone, TYPING } from "./iphone.ts";
 import { closeWindows, openWindow } from "./other-window.tsx";
 import { drawn, partCascaded } from "./part-css.ts";
+import { safariFocus } from "./safari-focus.ts";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -255,23 +256,25 @@ describe("a sheet with little room over the keyboard (UI-734)", () => {
     leave();
   });
 
-  it("has an iPhone give its field the focus with no scroll of the page behind it", () => {
-    iphone();
-    const { filter, leave } = filterSheet();
-    const focused = vi.spyOn(filter, "focus");
-    expect(fireEvent.mouseDown(filter)).toBe(false);
-    expect(focused).toHaveBeenCalledWith({ preventScroll: true });
-    // In it already, the press places the caret.
-    expect(fireEvent.mouseDown(filter)).toBe(true);
-    leave();
-    vi.restoreAllMocks();
-  });
-
-  it("leaves the press to every other browser", () => {
-    const { filter, leave } = filterSheet();
-    expect(fireEvent.mouseDown(filter)).toBe(true);
-    leave();
-  });
+  it.each([26, 27] as const)(
+    "has Safari %i leave the page behind it where it is, as a finger comes to its field",
+    (version) => {
+      iphone();
+      const safari = safariFocus(version);
+      const { filter, leave } = filterSheet();
+      safari.tap(filter);
+      expect(document.activeElement).toBe(filter);
+      expect(safari.scrolls()).toBe(false);
+      leave();
+      safari.forget();
+      // Out of the sheet it is a field like any other.
+      document.body.append(filter);
+      safari.tap(filter);
+      expect(safari.scrolls()).toBe(true);
+      filter.remove();
+      vi.restoreAllMocks();
+    },
+  );
 });
 
 describe("nameOf", () => {

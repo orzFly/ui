@@ -106,7 +106,8 @@ flex-shrink src/hooks/use-cloned-edge-room.ts: word: a style property's name
 inline src/hooks/use-cloned-edge-room.ts: word: a computed `display` compared
 inline-flex src/hooks/use-cloned-edge-room.ts: word: a computed `display` compared
 resize src/hooks/use-element-height.ts: word: an event's name
-resize src/hooks/viewport-chrome.ts: word: an event's name
+fixed src/lib/focus-in-place.ts: word: a computed `position` compared
+sticky src/lib/focus-in-place.ts: word: a computed `position` compared
 hidden src/lib/other-window.ts: word: an input's `type` compared; an inline `overflow`
 inline src/lib/page-hold.ts: word: a value of `-moz-orient`, which only Firefox knows
 static src/lib/page-hold.ts: word: a computed `position`
@@ -117,6 +118,7 @@ hidden src/lib/page-scrollbar.ts: word: a computed `overflow`
 resize src/lib/page-scrollbar.ts: word: the event
 resize src/lib/toast-clearance.ts: word: an event's name
 transform src/lib/toast-clearance.ts: word: a property in an inline `transition`
+resize src/lib/viewport-strips.ts: word: an event's name
 absolute src/lib/wrap-hang.ts: word: `WRAP_MARKER`'s inline `position`
 ease-in-out src/theme/fade.ts: word: an animation's `easing`
 isolate src/theme/fade.ts: word: the inline `isolation` of a part that goes without its name

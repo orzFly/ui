@@ -22,6 +22,7 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
+import { useFocusInPlace } from "@orz/ui/lib/focus-in-place";
 import { useDirtySource } from "@orz/ui/lib/unsaved-guard";
 import { slotOf } from "@orz/ui/names";
 import { syntaxInks, syntaxSlots, useTheme } from "@orz/ui/theme";
@@ -373,6 +374,7 @@ export function CodeEditor({
   lineNumbers = false,
   ref,
 }: CodeEditorProps) {
+  useFocusInPlace();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   // Compared against, never written: a ref outlives the mount effect below,

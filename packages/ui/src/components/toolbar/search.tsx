@@ -3,6 +3,7 @@ import "#look/toolbar.css";
 import { clsx } from "clsx";
 import { ArrowLeftIcon, SearchIcon, XIcon } from "lucide-react";
 import * as React from "react";
+import { useFocusInPlace } from "../../lib/focus-in-place.ts";
 import { documentOf, isElement, isNode } from "../../lib/other-window.ts";
 import { cls, partClass, slotOf } from "../../names/index.ts";
 import { BUTTON_IN_FIELD, Button } from "../button.tsx";
@@ -117,6 +118,7 @@ export function ToolbarSearch({
   children,
   ref,
 }: ToolbarSearchProps) {
+  useFocusInPlace();
   const [own, setOwn] = React.useState(defaultValue ?? "");
   const text = value ?? own;
   const empty = text === "";

@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { SearchIcon, XIcon } from "lucide-react";
 import * as React from "react";
 
+import { useFocusInPlace } from "../lib/focus-in-place.ts";
 import { cls, partClass, slotOf } from "../names/index.ts";
 import { BUTTON_IN_FIELD, Button } from "./button.tsx";
 
@@ -32,6 +33,7 @@ function SearchInput({
   ref,
   ...props
 }: SearchInputProps) {
+  useFocusInPlace();
   const [own, setOwn] = React.useState(defaultValue ?? "");
   const text = value ?? own;
   const field = React.useRef<HTMLInputElement>(null);

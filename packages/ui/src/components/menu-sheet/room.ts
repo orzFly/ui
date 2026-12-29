@@ -1,8 +1,8 @@
 import { useLayoutEffect } from "react";
-import { followViewport, viewportStrips } from "../../hooks/viewport-chrome.ts";
+import { holdFocusInPlace } from "../../lib/focus-in-place.ts";
 import { bringsKeyboard } from "../../lib/keyboard.ts";
 import { windowOf } from "../../lib/other-window.ts";
-import { isTouchWebKit } from "../../lib/platform.ts";
+import { followViewport, viewportStrips } from "../../lib/viewport-strips.ts";
 import { sel } from "../../names/index.ts";
 
 /**
@@ -62,10 +62,11 @@ export function useMenuSheetRoom(
     };
     const stop = followViewport(view, publish);
     publish();
-    surface.addEventListener("mousedown", focusInPlace);
+    // Safari would scroll the page behind for the filter, which rises with the sheet (UI-734).
+    const letFocusGo = holdFocusInPlace(view.document, surface);
     return () => {
       stop();
-      surface.removeEventListener("mousedown", focusInPlace);
+      letFocusGo();
       wrapper.style.removeProperty("--orz-menu-sheet-bottom");
       wrapper.style.removeProperty("--orz-menu-sheet-room");
       wrapper.style.removeProperty("--orz-menu-sheet-strip");
@@ -94,19 +95,4 @@ function showRows(surface: HTMLElement) {
     rows.getBoundingClientRect().top -
     surface.getBoundingClientRect().top -
     (height + top);
-}
-
-/**
- * Safari scrolls the page some hundred pixels to show the field a finger comes to, though it is in a
- * sheet that rises with the keyboard by itself, and leaves the page there once the sheet has closed.
- * Not for one given the focus without scrolling.
- */
-function focusInPlace(event: MouseEvent) {
-  const [field] = event.composedPath();
-  if (event.defaultPrevented || !isTouchWebKit() || !bringsKeyboard(field))
-    return;
-  const el = field as HTMLElement;
-  if (el.ownerDocument.activeElement === el) return;
-  event.preventDefault();
-  el.focus({ preventScroll: true });
 }

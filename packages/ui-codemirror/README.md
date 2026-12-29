@@ -92,6 +92,10 @@ dirty tracking and paste and drop callbacks, and none of the CodeMirror extensio
 read once, at mount, so a reader's choice of editor can be offered as a setting without an open
 draft switching under them.
 
+In a bar that rides an iPhone's keyboard, marked `data-vv-follow` for `useVisualViewportInsets` of
+`@orz/ui`, an editor takes the focus without Safari scrolling the page behind it, by a finger, `autoFocus`
+or `focus()` alike, and scrolls its own text where the caret's line would be out of sight.
+
 ### Paste and quote
 
 `MarkdownEditor` turns a formatted paste into Markdown, GitHub style: links, emphasis, lists,
