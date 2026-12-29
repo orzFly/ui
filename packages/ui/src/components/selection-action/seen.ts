@@ -80,7 +80,7 @@ function letterIn(
 }
 
 /** `node` and every box around it, shadow hosts included. */
-function boxesAround(node: Node): Set<Node> {
+export function boxesAround(node: Node): Set<Node> {
   const boxes = new Set<Node>();
   for (let at: Node | null = node; at !== null; ) {
     boxes.add(at);

@@ -20,6 +20,7 @@ import { useOverlayDirection } from "../lib/standing-direction.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { partClass, slotOf } from "../names/index.ts";
 import {
+  boxesAround,
   boxOf,
   isUnselectable,
   type SelectionPoint,
@@ -64,8 +65,8 @@ const RegionsContext = React.createContext<Map<Element, Region> | null>(null);
 export type TextSelection<T> = {
   /**
    * The selected text, as `Selection.toString()` gives it. Of a selection clamped to its region
-   * it is the region's part alone, and of one that runs into or out of a shadow root (a code
-   * block's lines) all of it, both read off the page with a line break between blocks.
+   * it is the region's part alone, and of one that runs into a shadow root (a code block's lines),
+   * out of it or across it all of it, both read off the page with a line break between blocks.
    */
   text: string;
   /**
@@ -237,7 +238,7 @@ function breaksOf(el: Element, display: string): number {
  * what is not drawn or not selectable left out, spaces collapsed where the page collapses them,
  * and a line break between blocks. `Selection.toString()` gives this only for the whole
  * selection, and in Chrome only for one in a single tree; for one clamped to a region, which a
- * select-all runs far past, or one across a shadow root's edge, it is built here.
+ * select-all runs far past, or one that a shadow root is in or holds an end of, it is built here.
  */
 function textOf(
   scope: Element,
@@ -245,15 +246,14 @@ function textOf(
   end: SelectionPoint,
 ): string {
   // Everything before the start is passed over but for the boxes holding it.
-  const holding = new Set<Node>();
-  for (let at: Node | null = start.node; at !== null; ) {
-    holding.add(at);
-    at = isShadowRoot(at) ? at.host : at.parentNode;
-  }
+  const holding = boxesAround(start.node);
+  const holdingEnd = boxesAround(end.node);
   let inside = false;
   let done = false;
   let text = "";
   let owed = 0;
+  /** Whether the text ends on a line feed the page keeps. */
+  let feeds = false;
   const owe = (breaks: number) => {
     if (inside) owed = Math.max(owed, breaks);
   };
@@ -266,6 +266,12 @@ function textOf(
       text = `${text.replace(/ +$/, "")}${"\n".repeat(owed)}`;
     owed = 0;
     text += piece;
+    feeds = keep && piece.endsWith("\n");
+  };
+  /** Goes by what no reader selects, an end of the selection perhaps. */
+  const pass = (node: Node) => {
+    if (holding.has(node)) inside = true;
+    if (holdingEnd.has(node)) done = true;
   };
   const at = (node: Node, offset: number, point: SelectionPoint) =>
     point.node === node && point.offset === offset;
@@ -284,9 +290,9 @@ function textOf(
     let cell = false;
     let content: Node = node;
     if (isElement(node)) {
-      if (UNREAD.has(node.localName)) return;
+      if (UNREAD.has(node.localName)) return pass(node);
       const style = getComputedStyle(node);
-      if (style.display === "none" || isUnselectable(style)) return;
+      if (style.display === "none" || isUnselectable(style)) return pass(node);
       keep = /^(pre|break-spaces)/.test(style.whiteSpace);
       if (node.localName === "br") {
         if (inside) write("\n", true);
@@ -310,6 +316,12 @@ function textOf(
     }
     // A row's cells apart by a tab, as `innerText` has them.
     if (cell && inside && !done) write("\t", true);
+    // A line feed at a block's end begins no line of its own: an empty line
+    // of code is one line, not two.
+    if (breaks > 0 && feeds && !done) {
+      text = text.slice(0, -1);
+      feeds = false;
+    }
     owe(breaks);
   };
   visit(scope, false);
@@ -330,47 +342,102 @@ function addShadowRoots(scope: Element | ShadowRoot, into: Set<ShadowRoot>) {
   }
 }
 
-/**
- * The selection's ends where the reader put them. `getRangeAt` cannot reach into a shadow root
- * (a code block's lines): Chrome reports a selection in one as a range collapsed at its host,
- * with no box to place the action by. Only the regions the selection touches are searched for
- * them, as that walks every element.
- */
-function endsOf(
+type Ends = {
+  ends: AbstractRange;
+  /** The shadow roots in the regions it touches. */
+  roots: ShadowRoot[];
+};
+
+/** Whether two ranges, live or not, have the same ends. */
+function isSame(a: AbstractRange, b: AbstractRange): boolean {
+  return (
+    a.startContainer === b.startContainer &&
+    a.startOffset === b.startOffset &&
+    a.endContainer === b.endContainer &&
+    a.endOffset === b.endOffset
+  );
+}
+
+/** The selection's ends with those in `roots` told as they are, and those in any other shadow root as its host's place. */
+function composedOf(
   selection: Selection,
-  range: Range,
-  regions: Map<Element, Region>,
-): AbstractRange {
-  if (typeof selection.getComposedRanges !== "function") return range;
-  const roots = new Set<ShadowRoot>();
-  for (const el of regions.keys()) {
-    if (range.intersectsNode(el)) addShadowRoots(el, roots);
-  }
-  if (roots.size === 0) return range;
-  const shadowRoots = [...roots];
-  let ends: StaticRange | undefined;
+  roots: ShadowRoot[],
+): AbstractRange | undefined {
   try {
-    ends = selection.getComposedRanges({ shadowRoots })[0];
+    return selection.getComposedRanges({ shadowRoots: roots })[0];
   } catch {
     // The API's first form takes the roots as arguments of their own.
     try {
-      ends = Reflect.apply(
-        selection.getComposedRanges,
-        selection,
-        shadowRoots,
-      )[0];
-    } catch {}
+      return Reflect.apply(selection.getComposedRanges, selection, roots)[0];
+    } catch {
+      return undefined;
+    }
   }
-  if (
-    ends === undefined ||
-    (ends.startContainer === range.startContainer &&
-      ends.startOffset === range.startOffset &&
-      ends.endContainer === range.endContainer &&
-      ends.endOffset === range.endOffset)
-  ) {
-    return range;
+}
+
+/** Whether a range is round one field and nothing else, as a caret or a selection in it is told. */
+function isRoundField({
+  startContainer,
+  startOffset,
+  endContainer,
+  endOffset,
+}: AbstractRange): boolean {
+  if (startContainer !== endContainer || endOffset !== startOffset + 1)
+    return false;
+  const only = startContainer.childNodes[startOffset];
+  return isElement(only) && UNREAD.has(only.localName);
+}
+
+/**
+ * The selection's ends where the reader put them, null for none. `getRangeAt` and `toString()` are
+ * no guide where a shadow root is about (a code block's lines), into it, out of it or across it:
+ * Chrome gives a range collapsed at its host, Firefox one collapsed where the drag ended, with no
+ * text, and WebKit no range at all (UI-763). `getComposedRanges` tells the ends in each of them, so it
+ * is asked first. Only the regions the selection touches are searched for the shadow roots it wants
+ * named, as that walks every element.
+ */
+function endsOf(
+  selection: Selection,
+  regions: Map<Element, Region>,
+): Ends | null {
+  const live = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+  if (typeof selection.getComposedRanges !== "function")
+    return live === null || selection.toString() === ""
+      ? null
+      : { ends: live, roots: [] };
+  const around = composedOf(selection, []) ?? live ?? undefined;
+  if (around === undefined || around.collapsed || isRoundField(around))
+    return null;
+  const touching = documentOf(around.startContainer).createRange();
+  touching.setStart(around.startContainer, around.startOffset);
+  touching.setEnd(around.endContainer, around.endOffset);
+  const found = new Set<ShadowRoot>();
+  for (const el of regions.keys()) {
+    if (touching.intersectsNode(el)) addShadowRoots(el, found);
   }
-  return ends;
+  const roots = [...found];
+  const ends =
+    roots.length === 0 ? around : (composedOf(selection, roots) ?? around);
+  if (ends.collapsed) return null;
+  // A live range follows its text through a change of the page.
+  return { ends: live !== null && isSame(ends, live) ? live : ends, roots };
+}
+
+/**
+ * Whether the browser's own text of a selection is all of it: not where it runs into or out of a shadow
+ * root, or has one between its ends, whose text no `toString()` takes in, and in Firefox not where its
+ * range is short of the selection's ends.
+ */
+function hasOwnText(
+  selection: Selection,
+  { ends, roots }: Ends,
+  whole: Range,
+): boolean {
+  const root = ends.startContainer.getRootNode();
+  if (root !== ends.endContainer.getRootNode()) return false;
+  if (roots.some(({ host }) => whole.intersectsNode(host))) return false;
+  if (isShadowRoot(root)) return selection.toString() !== "";
+  return selection.rangeCount > 0 && isSame(selection.getRangeAt(0), ends);
 }
 
 /** `node`, then the host of each shadow root around it, innermost first. */
@@ -770,18 +837,19 @@ function SelectionAction<T>({
     const owner = ownerOf();
     const view = owner.defaultView ?? window;
     const selection = view.getSelection();
-    if (
-      selection === null ||
-      selection.rangeCount === 0 ||
-      selection.toString() === ""
-    ) {
+    // Mid-drag the action would sit under the words still being selected;
+    // the release reads the selection again. A press that lets go of one
+    // takes its action along.
+    if (dragging.current) {
+      if (selection === null || selection.toString() === "") setShown(null);
+      return;
+    }
+    const found = selection === null ? null : endsOf(selection, regions);
+    if (selection === null || found === null) {
       if (!pressingOwn.current) setShown(null);
       return;
     }
-    // Mid-drag the action would sit under the words still being selected;
-    // the release reads the selection again.
-    if (dragging.current) return;
-    const ends = endsOf(selection, selection.getRangeAt(0), regions);
+    const { ends } = found;
     const taken = take(regions, ends);
     if (taken === null) {
       setShown(null);
@@ -803,16 +871,22 @@ function SelectionAction<T>({
           }
         : ends,
     );
-    // Chrome's toString() of a selection running into or out of a shadow
-    // root (a code block's lines) keeps only the part inside it.
-    const crossing = start.node.getRootNode() !== end.node.getRootNode();
+    const text =
+      moved || !hasOwnText(selection, found, whole)
+        ? textOf(el, start, end)
+        : selection.toString();
+    // A picture alone, or what cannot be selected.
+    if (text === "") {
+      setShown(null);
+      return;
+    }
     const measured = {
       pieces,
       first: fine ? seenIn(el, start, end, true) : null,
       last: fine ? seenIn(el, start, end) : null,
     };
     setShown({
-      text: moved || crossing ? textOf(el, start, end) : selection.toString(),
+      text,
       range: whole,
       start,
       end,

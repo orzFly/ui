@@ -162,6 +162,46 @@ describe("SelectionAction", () => {
     expect(onQuote).toHaveBeenCalledWith("second", "Zeta");
   });
 
+  it("offers nothing for a caret in a field, nor searches the region for it", async () => {
+    function Editing() {
+      const region = useSelectionRegion("draft");
+      return (
+        <div ref={region}>
+          <textarea data-testid="field" defaultValue="A draft" />
+        </div>
+      );
+    }
+    render(
+      <SelectionActionProvider>
+        <Editing />
+        <SelectionAction<string>>
+          {() => <button type="button">Quote reply</button>}
+        </SelectionAction>
+      </SelectionActionProvider>,
+    );
+    const field = screen.getByTestId("field");
+    // As Chrome and WebKit tell a caret in it: the place of the field, and round the field.
+    const own = document.createRange();
+    own.setStartBefore(field);
+    own.collapse(true);
+    const around = document.createRange();
+    around.selectNode(field);
+    const asked = vi.fn(() => [around]);
+    vi.spyOn(window, "getSelection").mockReturnValue({
+      rangeCount: 1,
+      toString: () => "",
+      getRangeAt: () => own,
+      getComposedRanges: asked,
+      removeAllRanges: () => {},
+    } as unknown as Selection);
+    document.dispatchEvent(new Event("selectionchange"));
+    await settle();
+    expect(action()).toBeNull();
+    // Once a letter typed, with no shadow root looked for.
+    expect(asked).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
+
   it("goes once the selection does", async () => {
     mount();
     const alpha = textOf("first", "p");
@@ -530,11 +570,17 @@ describe("SelectionAction", () => {
         );
         const prose = textOf("fenced", "p");
         if (!a || !b) throw new Error("no lines");
-        // Each text's line box: the prose, then the two lines of code.
+        // Each text's line box: the prose, the two lines of code, and what comes after.
         const lines = new Map<Node, { top: number; bottom: number }>([
           [prose, { top: 40, bottom: 60 }],
           [a, { top: 100, bottom: 120 }],
           [b, { top: 120, bottom: 140 }],
+          [
+            screen.getByTestId("after").firstChild as Text,
+            { top: 160, bottom: 180 },
+          ],
+          [textOf("second", "header"), { top: 200, bottom: 220 }],
+          [textOf("second", "p"), { top: 220, bottom: 240 }],
         ]);
         vi.spyOn(Range.prototype, "getClientRects").mockImplementation(
           function (this: Range) {
@@ -560,39 +606,59 @@ describe("SelectionAction", () => {
         return { host, prose, after, a, b, seen, texts };
       }
 
+      type Point = [node: Node, offset: number];
+
+      /** A range as its ends are told outside every shadow root: one in the host's as the host's own place. */
+      function rescoped(host: Element, start: Point, end: Point): Range {
+        const range = document.createRange();
+        const isIn = ([node]: Point) => node.getRootNode() === host.shadowRoot;
+        if (isIn(start)) range.setStartBefore(host);
+        else range.setStart(...start);
+        if (isIn(end)) range.setEndAfter(host);
+        else range.setEnd(...end);
+        return range;
+      }
+
       /**
-       * Selects as Chrome reports a selection with an end in a shadow root: `getRangeAt` gives a
-       * range collapsed at the host, and only `getComposedRanges` given that shadow root tells
-       * where the ends are.
+       * Selects as each browser reports a selection that a shadow root is about, read from a real mouse
+       * in the three (UI-763). `getComposedRanges` tells the ends in all of them, given that shadow root,
+       * and without it the host's place. The rest is no guide: Chrome gives a range collapsed at the
+       * host, Firefox one collapsed where the drag ended, with no text, and WebKit no range at all.
        */
       function selectComposed(
         host: Element,
-        [startContainer, startOffset]: [Node, number],
-        [endContainer, endOffset]: [Node, number],
-        /** What Chrome's `toString()` gives for it. */
+        start: Point,
+        end: Point,
+        /** What the browser's `toString()` gives for it. */
         text = "const a",
+        browser: "Chrome" | "Firefox" | "WebKit" = "Chrome",
       ) {
-        const atHost = document.createRange();
-        atHost.setStartBefore(host);
-        atHost.collapse(true);
+        const own = document.createRange();
+        if (browser === "Firefox") own.setStart(...end);
+        else own.setStartBefore(host);
+        own.collapse(true);
+        const around = rescoped(host, start, end);
         const getComposedRanges = vi.fn(
           ({ shadowRoots = [] }: GetComposedRangesOptions = {}) =>
             shadowRoots.includes(host.shadowRoot as ShadowRoot)
               ? [
                   {
-                    startContainer,
-                    startOffset,
-                    endContainer,
-                    endOffset,
+                    startContainer: start[0],
+                    startOffset: start[1],
+                    endContainer: end[0],
+                    endOffset: end[1],
                     collapsed: false,
                   },
                 ]
-              : [atHost],
+              : [around],
         );
         vi.spyOn(window, "getSelection").mockReturnValue({
-          rangeCount: 1,
-          toString: () => text,
-          getRangeAt: () => atHost,
+          rangeCount: browser === "WebKit" ? 0 : 1,
+          toString: () => (browser === "Firefox" ? "" : text),
+          getRangeAt: () => {
+            if (browser === "WebKit") throw new DOMException("no range");
+            return own;
+          },
           getComposedRanges,
           removeAllRanges: () => {},
         } as unknown as Selection);
@@ -664,6 +730,73 @@ describe("SelectionAction", () => {
         selectComposed(host, [b, 5], [after, 5], " b = 2;");
         await screen.findByRole("button", { name: "Quote reply" });
         expect(texts.at(-1)).toBe("b = 2;\n\nAfter");
+      });
+
+      describe.each(["Chrome", "Firefox", "WebKit"] as const)(
+        "as %s reports it (UI-763)",
+        (browser) => {
+          it("takes a selection from the prose into the shadow root", async () => {
+            const { host, prose, a, texts } = mountFenced();
+            selectComposed(host, [prose, 3], [a, 5], "const", browser);
+            await screen.findByRole("button", { name: "Quote reply" });
+            expect(texts.at(-1)).toBe("ore the code.\n\nconst");
+          });
+
+          it("takes one out of the shadow root into the prose", async () => {
+            const { host, b, after, texts } = mountFenced();
+            selectComposed(host, [b, 5], [after, 5], " b = 2;", browser);
+            await screen.findByRole("button", { name: "Quote reply" });
+            expect(texts.at(-1)).toBe("b = 2;\n\nAfter");
+          });
+
+          it("takes one across the shadow root, its lines with it", async () => {
+            const { host, prose, after, texts, seen } = mountFenced();
+            selectComposed(
+              host,
+              [prose, 3],
+              [after, 5],
+              "ore the code.\n\nAfter",
+              browser,
+            );
+            await screen.findByRole("button", { name: "Quote reply" });
+            expect(texts.at(-1)).toBe(
+              "ore the code.\n\nconst a = 1;\nconst b = 2;\n\nAfter",
+            );
+            expect(seen.at(-1)?.endContainer).toBe(after);
+          });
+        },
+      );
+
+      it("reads an empty line of code as one, and stops at an end in what cannot be picked", async () => {
+        const { host, prose, after, texts } = mountFenced();
+        const shadow = host.shadowRoot as ShadowRoot;
+        shadow.innerHTML =
+          '<div style="white-space: pre">const a = 1;</div><div style="white-space: pre">\n</div><div style="white-space: pre">const b = 2;</div><div data-gutter style="user-select: none">3</div>';
+        selectComposed(host, [prose, 3], [after, 5]);
+        await screen.findByRole("button", { name: "Quote reply" });
+        expect(texts.at(-1)).toBe(
+          "ore the code.\n\nconst a = 1;\n\nconst b = 2;\n\nAfter",
+        );
+        const gutter = shadow.querySelector("[data-gutter]")
+          ?.firstChild as Text;
+        selectComposed(host, [prose, 3], [gutter, 1]);
+        await waitFor(() =>
+          expect(texts.at(-1)).toBe(
+            "ore the code.\n\nconst a = 1;\n\nconst b = 2;",
+          ),
+        );
+      });
+
+      it("takes the whole of a selection whose own range is short of its end, as Firefox has one dragged up", async () => {
+        const { host, prose, after, texts } = mountFenced();
+        const short = document.createRange();
+        short.setStart(prose, 3);
+        short.setEnd(prose, 8);
+        selectComposed(host, [prose, 3], [after, 5], "ore t");
+        const selection = window.getSelection() as Selection;
+        Object.assign(selection, { getRangeAt: () => short });
+        await screen.findByRole("button", { name: "Quote reply" });
+        expect(texts.at(-1)).toMatch(/After$/);
       });
 
       it("stays away when the selection runs out of the shadow root into another region", async () => {
