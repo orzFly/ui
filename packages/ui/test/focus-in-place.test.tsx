@@ -246,6 +246,7 @@ describe("the line a finger comes to", () => {
       height: 500,
     });
     field.style.overflowY = "auto";
+    field.style.lineHeight = "24px";
     field.scrollTop = 400;
     safari.tap(field, clientY);
     // Up by the keyboard's 331, the bar's top at -117.
@@ -257,8 +258,8 @@ describe("the line a finger comes to", () => {
   }
 
   it("comes down in its field where the bar has risen over the top with it", () => {
-    // 40 down in the field, it is at -77 now: 8 clear of the top needs 85.
-    expect(tall(254).scrollTop).toBe(400 - 85);
+    // 40 down in the field, it is at -77 now: a line's height over that and 8 clear of the top needs 109.
+    expect(tall(254).scrollTop).toBe(400 - 109);
   });
 
   it("is left where it is seen", () => {
@@ -278,6 +279,7 @@ describe("the line a finger comes to", () => {
         marked: true,
       });
       field.style.overflowY = "auto";
+      field.style.lineHeight = "24px";
       let foot = 714;
       const height = () =>
         Math.min(500, parseFloat(field.style.maxHeight) || 500);
@@ -323,6 +325,26 @@ describe("the line a finger comes to", () => {
       expect(line()).toBeGreaterThanOrEqual(top + 8);
       expect(line()).toBeLessThanOrEqual(bottom - 8);
     });
+
+    // A text field gives where the finger was, and not the line: 24px of it, wherever on it that is.
+    it.each([
+      ["its upper edge", 1],
+      ["its middle", 12],
+      ["its lower edge", 23],
+    ])("shows the last line whole, tapped on %s", (_, down) => {
+      // The line from 674 to 698, the field's foot at 706.
+      const { field, line } = fitted(1500, 674 + down);
+      const { top, bottom } = field.getBoundingClientRect();
+      expect(line() - down).toBeGreaterThanOrEqual(top);
+      expect(line() - down + 24).toBeLessThanOrEqual(bottom);
+    });
+
+    it.each([80, 500])(
+      "scrolls nothing for a line well inside it, %i down the text",
+      (scrollTop) => {
+        expect(fitted(scrollTop, 420).field.scrollTop).toBe(scrollTop);
+      },
+    );
 
     it("grows again with the bar on its way down, and scrolls no more", () => {
       const { field, close } = fitted(1500, 690);

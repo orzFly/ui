@@ -103,14 +103,24 @@ function pinnedRound(field: Element): Element | null {
 const hasFocus = (field: Element) =>
   (field.getRootNode() as Document | ShadowRoot).activeElement === field;
 
+/** How tall a line of `field` is, near enough: what `normal` comes to is not told. */
+const lineHeightOf = (field: HTMLElement): number => {
+  const { lineHeight, fontSize } = getComputedStyle(field);
+  return (
+    Number.parseFloat(lineHeight) || 1.5 * (Number.parseFloat(fontSize) || 16)
+  );
+};
+
 /**
- * The line the caret is on. A text field does not say which that is: it is the one that was tapped, and
- * where a script gave the focus, the whole field.
+ * The line the caret is on. A text field does not say which that is. It is the one that was tapped, and as
+ * the finger may have been on its upper edge or its lower one, a line's height either way; where a script
+ * gave the focus, it is the whole field.
  */
 function caretLine(field: HTMLElement, tapped: number | null) {
   if (tapped !== null) {
-    const top = field.getBoundingClientRect().top + tapped - field.scrollTop;
-    return { top, bottom: top };
+    const at = field.getBoundingClientRect().top + tapped - field.scrollTop;
+    const height = lineHeightOf(field);
+    return { top: at - height, bottom: at + height };
   }
   if (!field.isContentEditable) return field.getBoundingClientRect();
   const selection = documentOf(field).getSelection();
