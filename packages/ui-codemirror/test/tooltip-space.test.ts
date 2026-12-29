@@ -223,9 +223,9 @@ describe("visibleSpace under pinned bars (UI-737)", () => {
 });
 
 describe("popupFollow (UI-750)", () => {
-  it("places an open popup again as the viewport or a bar moves, and listens to nothing without one", async () => {
-    const phone = iphone();
-    const show = StateEffect.define<boolean>();
+  const show = StateEffect.define<boolean>();
+  /** An editor whose popup opens and closes by `show`. */
+  function editor() {
     const popup: Tooltip = {
       pos: 0,
       create: () => ({ dom: document.createElement("div") }),
@@ -243,7 +243,12 @@ describe("popupFollow (UI-750)", () => {
       parent: document.body,
       extensions: [parkedTooltip, tooltipSpace, open, popupFollow],
     });
-    const asked = vi.spyOn(view, "requestMeasure");
+    return { view, asked: vi.spyOn(view, "requestMeasure") };
+  }
+
+  it("places an open popup again as the viewport or a bar moves, and listens to nothing without one", async () => {
+    const phone = iphone();
+    const { view, asked } = editor();
     const placed = (move: () => void) => {
       asked.mockClear();
       move();
@@ -261,6 +266,45 @@ describe("popupFollow (UI-750)", () => {
     view.destroy();
     expect([placed(pan), placed(bar)]).toEqual([false, false]);
     expect(document.querySelector("orz-viewport")).toBeNull();
+  });
+
+  // Logged on iOS 26.4 and 27.3: for two frames after a script has scrolled the page `pageTop` is where it was,
+  // and nothing says when it is right again. By then CodeMirror has the popup put away.
+  it("has the editor measure again once an iPhone's numbers are right, after a scroll that found them wrong", () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    iphone();
+    let pageTop = 1500;
+    Object.defineProperty(window.visualViewport, "pageTop", {
+      get: () => pageTop,
+    });
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(149);
+    const { view, asked } = editor();
+    const scrolled = () => window.dispatchEvent(new Event("scroll"));
+    // The tooltips' own, which only places them, has a key.
+    const measures = () =>
+      asked.mock.calls.filter(([request]) => request && !("key" in request));
+    view.dispatch({ effects: show.of(true) });
+    vi.advanceTimersByTime(2000);
+    asked.mockClear();
+    scrolled();
+    scrolled();
+    vi.advanceTimersByTime(40);
+    expect(measures()).toEqual([]);
+    pageTop = 149;
+    vi.advanceTimersByTime(40);
+    const [[again] = []] = measures();
+    expect(measures()).toHaveLength(1);
+    // And only then is the popup placed, by what that has found.
+    asked.mockClear();
+    vi.spyOn(view, "inView", "get").mockReturnValue(true);
+    again?.write?.(undefined, view);
+    expect(asked).toHaveBeenCalled();
+    asked.mockClear();
+    scrolled();
+    vi.advanceTimersByTime(100);
+    expect(measures()).toEqual([]);
+    view.destroy();
   });
 });
 
