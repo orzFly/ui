@@ -439,6 +439,7 @@ function SelectionActionBody() {
       <SelectionAction<string>>
         {({ dismiss }) => (
           <Button
+            variant="ghost"
             size="sm"
             onClick={() => {
               toast("Quoted in your reply");

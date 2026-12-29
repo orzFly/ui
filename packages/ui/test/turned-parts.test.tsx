@@ -191,7 +191,7 @@ describe("a SelectionAction", () => {
     const rect = (x: number, y: number, width: number, height: number) =>
       DOMRect.fromRect({ x, y, width, height });
     vi.spyOn(Range.prototype, "getClientRects").mockReturnValue([
-      rect(100, 100, 40, 20),
+      rect(400, 100, 40, 20),
     ] as unknown as DOMRectList);
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
       function (this: Element) {
@@ -219,10 +219,11 @@ describe("a SelectionAction", () => {
     return slot("selection-action") as HTMLElement;
   }
 
-  it("stands at the region's end: its left edge from the right", async () => {
+  // What is picked ends 16px in from its end, at 416 from the right and at 424 from the left, and the
+  // bar, 120 wide, begins 32px before that.
+  it("runs on to the left of its point, read from the right", async () => {
     const box = await floating("rtl", <Region />);
-    expect(box.style.left).toBe("100px");
-    expect(partCascaded(box, "--tw-translate-x")).toBe("0px");
+    expect(box.style.left).toBe(`${416 + 32 - 120}px`);
     expect(box.hasAttribute("dir")).toBe(false);
   });
 
@@ -234,12 +235,11 @@ describe("a SelectionAction", () => {
       </div>,
     );
     expect(box.getAttribute("dir")).toBe("rtl");
-    expect(box.style.left).toBe("100px");
+    expect(box.style.left).toBe(`${416 + 32 - 120}px`);
   });
 
-  it("is moved back over the region's right edge from the left", async () => {
+  it("runs on to the right of it from the left", async () => {
     const box = await floating("ltr", <Region />);
-    expect(box.style.left).toBe("700px");
-    expect(partCascaded(box, "--tw-translate-x")).toBe("-100%");
+    expect(box.style.left).toBe(`${424 - 32}px`);
   });
 });

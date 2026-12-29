@@ -1,34 +1,83 @@
 /* What a selection action keeps with its look turned off: it is fixed in the window, over the
-   page and what is fixed on it. For a mouse it floats moved left by its own width, so the `left`
-   the component writes inline is its right edge (its left one read from the right, where it is not
-   moved), under the selection's last line or over its
-   first; the translate is Tailwind's pair of variables, so a caller's `translate-y-*` moves the
-   other axis and keeps this one. For touch it runs along the window's foot from edge to edge.
-   Where it sits is how it stays clear of the selection and of a thumb, whoever draws it. Plain
-   declarations, not @apply.
+   page and what is fixed on it, as wide as what the caller put in it and never wider than the
+   window. For a mouse the component writes its `top` and `left` inline, under the selection's last
+   line or over its first (`data-side`, `bottom` or `top`, as Radix names a side), or on the words
+   where neither has room. For touch (`data-form="foot"`) it stands in the middle of the window's
+   foot, clear of the home indicator, of a keyboard (`--orz-selection-action-lift`, as far as one
+   reaches up, inline as well) and of the last 4px, by which Safari on a phone colours its bar
+   (UI-748). Where it sits is how it stays clear of the selection and of a thumb, whoever draws it.
+   On paper it is put away, as what stands on the window stands on every sheet.
 
-   The bar is a Pane's (`.orz-pane.orz-selection-action`), and the Pane's look draws in a later
-   layer than this: it sets none of these. */
+   The point is a place 14px across and 7px high on the bar's edge towards the words, its middle at
+   the letter it is about: `--orz-selection-action-tip` in from the bar's start, which the component
+   writes on it, in pixels. It stops where the bar's corner begins. Over the words it is turned
+   round, so what is drawn in it points up in either place; where the bar lies on the words there is
+   nothing to point at, and it is put away. A bar too small for its corners and the point has it in
+   its middle.
+
+   Its two tokens: where the point stands before it is placed, and the bar's corner, which its look
+   draws and the point keeps off, so a skin with another corner sets it once for both. Plain
+   declarations, not @apply. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/put-away.css";
+
+@layer orz.tokens {
+  :root,
+  [data-orz-theme-root]:where([data-theme]) {
+    --orz-selection-action-tip: 2rem;
+    --orz-selection-action-corner: calc(
+      var(--orz-radius-control, 0.4375rem) +
+      var(--orz-spacing-lip, 0.3125rem)
+    );
+  }
+}
 
 @layer orz.base {
   .orz-selection-action {
     position: fixed;
     z-index: 50;
-  }
-  .orz-selection-action:not(.orz-pane) {
-    --tw-translate-x: -100%;
-    translate: var(--tw-translate-x) var(--tw-translate-y);
-  }
-  .orz-selection-action:not(.orz-pane) {
-    @variant from-right {
-      --tw-translate-x: 0px;
+    width: max-content;
+    max-width: calc(100% - 1rem);
+    @media print {
+      @apply put-away;
     }
   }
-  .orz-pane.orz-selection-action {
+  .orz-selection-action[data-form="foot"] {
     inset-inline: 0;
-    bottom: 0;
+    bottom: max(
+      0.875rem,
+      env(safe-area-inset-bottom),
+      calc(var(--orz-selection-action-lift, 0px) + 0.5rem)
+    );
+    max-width: calc(
+      100% -
+      2 *
+      max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right))
+    );
+    margin-inline: auto;
+  }
+
+  .orz-selection-action-point {
+    position: absolute;
+    bottom: 100%;
+    inset-inline-start: clamp(
+      min(var(--orz-selection-action-corner), 50% - 7px),
+      var(--orz-selection-action-tip) -
+      7px,
+      max(100% - var(--orz-selection-action-corner) - 14px, 50% - 7px)
+    );
+    width: 14px;
+    height: 7px;
+    pointer-events: none;
+  }
+  .orz-selection-action[data-side="top"] > .orz-selection-action-point {
+    top: 100%;
+    bottom: auto;
+    rotate: 180deg;
+  }
+  .orz-selection-action:not([data-side]) > .orz-selection-action-point {
+    @apply put-away;
   }
 }

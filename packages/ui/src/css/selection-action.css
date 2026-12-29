@@ -1,13 +1,19 @@
-/* SelectionAction's default look, in its two forms, which its host tells apart: for a mouse it
-   floats beside the selection, one float with a lip round what the caller put in it, 4px apart; for
-   touch it is a bar along the window's foot, a toolbar Pane
-   (`.orz-pane.orz-selection-action`), a float too, the caller's actions sharing its width 8px apart, its
-   padding clear of the home indicator and of the window's sides.
+/* SelectionAction's default look: one float with a lip round what the caller put in it, and, for a
+   mouse, a point at the letter it is about. Bare actions stand in it as words on the float itself,
+   a hairline between two of them (button.css); one with a face of its own is a block in it.
 
-   The bar is this family's part attached to the Pane, so its look is in `orz.context` and wins
-   over the Pane's in every state, as a caller's class would; it has no line along its top, as its
-   shade parts it from the page. What either form holds is the caller's: a bar's actions share its
-   width, a container's rule for any child, but a count, which is a label and takes its own. */
+   Bar and point are one shape. The bar is drawn by the shadow every float has, whose first layer is
+   the line round it on light and the light along its top on dark. The point is a square of 9px
+   turned by 45 degrees, its middle on the bar's edge, in the bar's own ground: it covers the edge it
+   stands on, and draws the same line along its own two. The part cuts it off where the bar's line
+   begins, but for the ground, which runs on into the bar: the line is thin ink, and where two of
+   them lay on each other the point's feet would be darker than the rest; two shapes that only meet
+   show the page between them at a scale of 1.25 or 1.75. A contrast theme draws the line as a border
+   round the bar, of the same width in the same place, and as an outline round the point.
+
+   Over the words the point hangs from the bar's lower edge, turned round by the base. There it casts
+   the shade the bar does, the second layer of the same shadow, its way down written for a square that
+   is turned; and on dark that edge has no light along it, nor has the point. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -15,17 +21,74 @@
 @reference "./shared/float-ground.css";
 
 @layer orz.default {
-  .orz-selection-action:not(.orz-pane) {
-    @apply flex items-center gap-1 rounded-[calc(var(--orz-radius-control)+var(--orz-spacing-lip))] contrast-edge float-ground p-lip shadow-overlay;
-  }
-}
-
-@layer orz.context {
-  .orz-pane.orz-selection-action {
-    @apply flex items-center gap-2 float-ground bg-none pt-2 pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] shadow-overlay forced-colors:border-t;
+  .orz-selection-action {
+    @apply flex items-center gap-[7px] rounded-(--orz-selection-action-corner) contrast-edge float-ground p-lip shadow-overlay;
   }
 
-  .orz-pane.orz-selection-action > :not(.orz-badge) {
-    @apply flex-1;
+  /* Behind what the bar holds, whose focus ring comes near the edge. What the cut leaves inside the
+     bar is as much as covers the line there: on light the line lies outside it, and the square's own,
+     along the two sides that point down, has to stay out of sight; on dark it is the bar's first pixel. */
+  .orz-selection-action-point {
+    --orz-selection-action-edge: 0 0 0 1px
+      color-mix(in oklab, var(--orz-shadow-tint) 12%, transparent);
+    z-index: -1;
+    clip-path: polygon(
+      -8px -8px,
+      22px -8px,
+      22px 6px,
+      12px 6px,
+      12.9px 7px,
+      10px 8px,
+      4px 8px,
+      1.1px 7px,
+      2px 6px,
+      -8px 6px
+    );
+  }
+  .orz-selection-action-point {
+    @variant dark {
+      --orz-selection-action-edge: inset 1px 1px 0 var(--orz-color-tone-3);
+      clip-path: polygon(
+        -8px -8px,
+        22px -8px,
+        22px 6px,
+        12px 6px,
+        12.9px 7px,
+        11px 9px,
+        3px 9px,
+        1.1px 7px,
+        2px 6px,
+        -8px 6px
+      );
+    }
+  }
+  .orz-selection-action[data-side="top"] > .orz-selection-action-point {
+    --orz-selection-action-edge:
+      0 0 0 1px color-mix(in oklab, var(--orz-shadow-tint) 12%, transparent),
+      -1.4px -1.4px 4px
+      color-mix(in oklab, var(--orz-shadow-tint) 7%, transparent);
+  }
+  .orz-selection-action[data-side="top"] > .orz-selection-action-point {
+    @variant dark {
+      --orz-selection-action-edge: -1.4px -1.4px 5px
+        color-mix(in oklab, var(--orz-shadow-tint) 64%, transparent);
+    }
+  }
+  .orz-selection-action-point::before {
+    content: "";
+    position: absolute;
+    top: 2.5px;
+    inset-inline-start: 2.5px;
+    width: 9px;
+    height: 9px;
+    /* Its corner that points up is the first one on any page. */
+    direction: ltr;
+    border-start-start-radius: 1.5px;
+    background: var(--orz-background);
+    box-shadow: var(--orz-selection-action-edge);
+    rotate: 45deg;
+    @media (forced-colors: active) {
+      outline: 1px solid;
+    }
   }
 }

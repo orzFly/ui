@@ -277,6 +277,89 @@
     @apply inset-ring-2 inset-ring-[color:var(--orz-frame-floor,var(--orz-color-groove))];
   }
 
+  /* In a SelectionAction's bar a bare action is all there is to read, so it is written in the bar's
+     own ink, and only the icon beside it is a step quieter, until the pointer or the keyboard comes:
+     the state sets a value on the button, and the icon reads it. */
+  .orz-selection-action
+  .orz-button--variant-ghost:where(
+    :not(
+      .orz-button--intent-success,
+      .orz-button--intent-warning,
+      .orz-button--intent-danger,
+      :disabled
+    )
+  ) {
+    --orz-button-icon: var(--orz-muted-foreground);
+    @apply text-popover-foreground;
+  }
+  .orz-selection-action
+    .orz-button--variant-ghost:is(
+      :hover,
+      :active,
+      :focus-visible,
+      [aria-expanded="true"],
+      [aria-pressed="true"]
+    ) {
+    --orz-button-icon: currentColor;
+  }
+  .orz-selection-action .orz-button--variant-ghost > svg {
+    color: var(--orz-button-icon, currentColor);
+    @media (forced-colors: active) {
+      color: inherit;
+    }
+  }
+  /* Words that wrap start beside their icon. */
+  .orz-selection-action .orz-button {
+    @apply text-start;
+  }
+  /* The bar leaves 5px round it, so the ring of one that has no face stands against it. In a contrast
+     theme the bar's line is edge enough, and the one under the pointer is filled, as a lit row is
+     marked. */
+  .orz-selection-action .orz-button--variant-ghost {
+    outline-offset: 0;
+    @media (forced-colors: active) {
+      border: 0;
+    }
+  }
+  .orz-selection-action
+    .orz-button--variant-ghost:is(:hover, :active):not(:disabled) {
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+      outline-color: CanvasText;
+    }
+  }
+  /* Between two of them a hairline, in the middle of the bar's 7px; a face needs none. It stays where
+     it is while the second is pressed down. */
+  .orz-selection-action
+    > .orz-button--variant-ghost
+    + .orz-button--variant-ghost::before {
+    content: "";
+    @apply pointer-events-none absolute inset-y-0 -start-1 my-auto h-3.5 w-px bg-hairline forced-colors:bg-[CanvasText];
+  }
+  .orz-selection-action
+    > .orz-button--variant-ghost
+    + .orz-button--variant-ghost:active:not([aria-haspopup])::before {
+    translate: 0 calc(-1 * var(--orz-translate-press));
+  }
+  /* At the window's foot, 44px high for a thumb (button.base.css), its words are a call to action's. */
+  .orz-selection-action[data-form="foot"]
+  .orz-button:where(
+    .orz-button--size-default,
+    .orz-button--size-xs,
+    .orz-button--size-sm,
+    .orz-button--size-lg
+  ) {
+    --orz-button-pad: --spacing(5);
+    @apply gap-1.5 text-prose-sm;
+  }
+  .orz-selection-action[data-form="foot"]
+    > .orz-button--variant-ghost
+    + .orz-button--variant-ghost::before {
+    @apply h-5;
+  }
+
   /* On the lid or the foot of a frame in an intent (FrameBar), whose words take the intent's
      ink, a bare command rests in the foreground, so the frame lends it no intent, unless it has
      one of its own. It weighs nothing, `:where()` round all of it: any other look's rule that

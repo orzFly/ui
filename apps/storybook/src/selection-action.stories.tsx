@@ -14,7 +14,7 @@ import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";
 import { mergeRefs } from "@orz/ui/lib/utils";
 import { CodeBlock } from "@orz/ui-code";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MessageSquarePlusIcon, TextQuoteIcon } from "lucide-react";
+import { LinkIcon, MessageSquarePlusIcon, TextQuoteIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { withWidth } from "./decorators.tsx";
 
@@ -40,6 +40,7 @@ function Comment({ comment }: { comment: Comment }) {
   <SelectionAction<Comment>>
     {({ text, value, dismiss }) => (
       <Button
+        variant="ghost"
         size="sm"
         onClick={() => {
           quote(value.author, text);
@@ -62,6 +63,7 @@ const OVERFLOW = `function FileView({ file }: { file: File }) {
 <SelectionAction<File>>
   {({ text, value, clamped, dismiss }) => (
     <Button
+      variant="ghost"
       size="sm"
       onClick={() => {
         // \`text\` is the file's part alone; \`clamped\` tells which ends were moved to its edge.
@@ -106,7 +108,7 @@ function Document({ file }: { file: File }) {
       </Pane>
       <SelectionAction<File>>
         {({ range, value, dismiss }) => (
-          <Button size="sm" onClick={() => { comment(value, range); dismiss(); }}>
+          <Button variant="ghost" size="sm" onClick={() => { comment(value, range); dismiss(); }}>
             <MessageSquarePlusIcon />
             Comment
           </Button>
@@ -181,9 +183,10 @@ function quoting(reply: string, who: string, text: string): string {
 }
 
 /**
- * Select a few words of the comment: Quote reply comes up under them and puts them in the reply
- * box. Select across into the heading and nothing comes up, as the selection is no longer the
- * comment's alone. On a touch screen the action is a bar along the window's foot.
+ * Select a few words of the comment: Quote reply comes up under them, its point at the last letter,
+ * and puts them in the reply box. Select across into the heading and nothing comes up, as the
+ * selection is no longer the comment's alone. On a touch screen the action stands at the window's
+ * foot, with no point.
  */
 export const Usage: Story = {
   parameters: { docs: { source: { code: USAGE, language: "tsx" } } },
@@ -218,6 +221,7 @@ export const Usage: Story = {
         <SelectionAction<string>>
           {({ text, value, dismiss }) => (
             <Button
+              variant="ghost"
               size="sm"
               onClick={() => {
                 setReply((was) => quoting(was, value, text));
@@ -273,6 +277,7 @@ export const Overflow: Story = {
         <SelectionAction<string>>
           {({ text, value, dismiss }) => (
             <Button
+              variant="ghost"
               size="sm"
               onClick={() => {
                 setReply((was) => quoting(was, value, text));
@@ -329,6 +334,7 @@ export const InShadowRoot: Story = {
         <SelectionAction<string>>
           {({ text, value, dismiss }) => (
             <Button
+              variant="ghost"
               size="sm"
               onClick={() => {
                 setReply((was) => quoting(was, value, text));
@@ -376,7 +382,7 @@ export const UnderStickyBar: Story = {
         </Pane>
         <SelectionAction<string>>
           {({ dismiss }) => (
-            <Button size="sm" onClick={dismiss}>
+            <Button variant="ghost" size="sm" onClick={dismiss}>
               <MessageSquarePlusIcon />
               Comment
             </Button>
@@ -433,6 +439,7 @@ export const InScrollBox: Story = {
         <SelectionAction<string>>
           {({ text, value, dismiss }) => (
             <Button
+              variant="ghost"
               size="sm"
               onClick={() => {
                 setReply((was) => quoting(was, value, text));
@@ -455,13 +462,28 @@ const MATRIX = `function Comment({ comment }: { comment: Comment }) {
 }
 
 <SelectionAction<Comment>>
-  {({ text, dismiss }) => (
+  {({ dismiss }) => (
     <>
-      <Button variant="outline" size="sm" onClick={dismiss}>
+      <Button variant="ghost" size="sm" onClick={dismiss}>
         <TextQuoteIcon />
         Quote reply
       </Button>
       <Button variant="ghost" size="sm" onClick={dismiss}>
+        <LinkIcon />
+        Copy link
+      </Button>
+    </>
+  )}
+</SelectionAction>`;
+
+const MATRIX_FACES = `<SelectionAction<Comment>>
+  {({ text, dismiss }) => (
+    <>
+      <Button size="sm" onClick={dismiss}>
+        <TextQuoteIcon />
+        Quote reply
+      </Button>
+      <Button variant="outline" size="sm" onClick={dismiss}>
         <MessageSquarePlusIcon />
         Comment
       </Button>
@@ -470,22 +492,64 @@ const MATRIX = `function Comment({ comment }: { comment: Comment }) {
   )}
 </SelectionAction>`;
 
+/** A comment with its first `letters` picked as it is drawn, so the action is up on load. */
+function usePicked(letters: number) {
+  const region = useSelectionRegion("alice");
+  const body = useRef<HTMLParagraphElement>(null);
+  const ref = useMemo(() => mergeRefs(region, body), [region]);
+  useEffect(() => {
+    const words = body.current?.firstChild;
+    if (!words) return;
+    words.ownerDocument
+      ?.getSelection()
+      ?.setBaseAndExtent(words, 0, words, letters);
+  }, [letters]);
+  return ref;
+}
+
 /**
- * The comment's words selected from the start, so the action is up on load: an outline and a
- * ghost button, and a badge that is no button. Under a fine pointer it floats under the
- * selection, under a coarse one it is the bar along the window's foot.
+ * The comment's words picked from the start to the middle of a line, so the action is up on load:
+ * two ghost buttons, a hairline between them. Under a fine pointer it floats under the selection,
+ * its point at the last letter; under a coarse one it stands at the window's foot.
  */
 export const Matrix: Story = {
   tags: ["edge", "!autodocs"],
   parameters: { docs: { source: { code: MATRIX, language: "tsx" } } },
   render: function Render() {
-    const region = useSelectionRegion("alice");
-    const body = useRef<HTMLParagraphElement>(null);
-    const ref = useMemo(() => mergeRefs(region, body), [region]);
-    useEffect(() => {
-      const el = body.current;
-      if (el) el.ownerDocument.getSelection()?.selectAllChildren(el);
-    }, []);
+    const ref = usePicked(110);
+    return (
+      <>
+        <p ref={ref} className="text-ui">
+          {BODY}
+        </p>
+        <SelectionAction<string>>
+          {({ dismiss }) => (
+            <>
+              <Button variant="ghost" size="sm" onClick={dismiss}>
+                <TextQuoteIcon />
+                Quote reply
+              </Button>
+              <Button variant="ghost" size="sm" onClick={dismiss}>
+                <LinkIcon />
+                Copy link
+              </Button>
+            </>
+          )}
+        </SelectionAction>
+      </>
+    );
+  },
+};
+
+/**
+ * What the bar is not meant for and has to bear: buttons with a face or a rim of their own, which
+ * stand in it as blocks with no hairline between them, and a badge that is no button.
+ */
+export const MatrixFaces: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { source: { code: MATRIX_FACES, language: "tsx" } } },
+  render: function Render() {
+    const ref = usePicked(110);
     return (
       <>
         <p ref={ref} className="text-ui">
@@ -494,11 +558,11 @@ export const Matrix: Story = {
         <SelectionAction<string>>
           {({ text, dismiss }) => (
             <>
-              <Button variant="outline" size="sm" onClick={dismiss}>
+              <Button size="sm" onClick={dismiss}>
                 <TextQuoteIcon />
                 Quote reply
               </Button>
-              <Button variant="ghost" size="sm" onClick={dismiss}>
+              <Button variant="outline" size="sm" onClick={dismiss}>
                 <MessageSquarePlusIcon />
                 Comment
               </Button>

@@ -183,6 +183,34 @@ sheet what it is along the window's edge:
 
 `--orz-bar-edge-bottom` is the same for the lower edge. A fill of one colour needs neither.
 
+### The point of a SelectionAction
+
+With the look of `selection-action` off, its point is a part of its own that draws nothing,
+`.orz-selection-action-point`, 14 by 7 pixels on the bar's edge, and stands where it should already:
+at the letter it is about, turned round where the bar is over the words, put away where there is
+nothing to point at. Draw one that points up, in the part or on its `::before`. It stops where the
+bar's corner begins, so say the corner once, for the bar and for the point:
+
+```css
+:root {
+  --orz-selection-action-corner: 3px;
+}
+.orz-selection-action {
+  --orz-background: var(--orz-popover);
+  border: 1px solid var(--orz-border);
+  border-radius: var(--orz-selection-action-corner);
+  background: var(--orz-popover);
+}
+.orz-selection-action-point {
+  background: var(--orz-border);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+```
+
+A point that needs another place reads `--orz-selection-action-tip`, which the component writes on
+it: how far in from the bar's start its middle belongs, before a corner stops it. On a touch screen
+the bar has `data-form="foot"` and no point.
+
 <DoDont>
   <Do>
     Select a part and its values by their classes, `.orz-button--variant-ghost`, and a state by

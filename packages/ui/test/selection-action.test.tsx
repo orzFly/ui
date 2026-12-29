@@ -7,6 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Button } from "../src/components/button.tsx";
 import {
   SelectionAction,
   SelectionActionProvider,
@@ -23,7 +24,7 @@ import {
   ownRealm,
   renderThere,
 } from "./other-window.tsx";
-import { drawn, partCascaded } from "./part-css.ts";
+import { drawn, partCascaded, partPx } from "./part-css.ts";
 
 /** One timeline entry: a header outside the region, and the body inside it. */
 function Entry({ id, body }: { id: string; body: string }) {
@@ -46,15 +47,16 @@ function mount() {
       <Entry id="second" body="Zeta eta." />
       <SelectionAction<string>>
         {({ text, value, dismiss }) => (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               onQuote(value, text);
               dismiss();
             }}
           >
             Quote reply
-          </button>
+          </Button>
         )}
       </SelectionAction>
     </SelectionActionProvider>,
@@ -86,6 +88,9 @@ function textOf(id: string, selector: string): Node {
   return node;
 }
 
+/** Between the words and the bar. */
+const GAP = 10;
+
 const action = () => screen.queryByRole("button", { name: "Quote reply" });
 
 afterEach(() => {
@@ -94,29 +99,30 @@ afterEach(() => {
 });
 
 /**
- * The touch form, read from the selection-action look's CSS (part-css.ts): a toolbar Pane fixed
- * along the window's foot, edge to edge, its padding clear of the home indicator, the actions it
- * holds sharing its width, none floating.
+ * The touch form, read from the selection-action look's CSS (part-css.ts): a float in the middle of
+ * the window's foot, as wide as what it holds and never as wide as the window, over 4px clear of its
+ * edge, which Safari on a phone colours its bar by; a button in it 44px high, and no point.
  */
-function expectBar(bar: Element, action: Element) {
+function expectAtFoot(bar: Element, action: Element) {
   expect(readPart(bar, "selection-action")).toEqual({});
-  expect(readPart(bar, "pane")?.variant).toBe("toolbar");
-  expect(bar.hasAttribute("data-variant")).toBe(false);
+  expect(readPart(bar, "pane")).toBeNull();
+  expect(bar.getAttribute("data-form")).toBe("foot");
+  expect(bar.hasAttribute("data-side")).toBe(false);
+  expect(bar.querySelector("[data-slot=selection-action-point]")).toBeNull();
+  expect((bar as HTMLElement).style.left).toBe("");
   expect(partCascaded(bar, "position")).toBe("fixed");
   expect(partCascaded(bar, "z-index")).toBe("50");
-  for (const [property, cls] of [
-    ["bottom", "bottom-0"],
-    ["inset-inline", "inset-x-0"],
-    ["padding-bottom", "pb-[max(0.5rem,env(safe-area-inset-bottom))]"],
-  ] as const)
-    expect(partCascaded(bar, property), property).toBe(
-      drawn("selection-action", cls, property),
-    );
-  expect(partCascaded(bar, "translate")).toBeUndefined();
-  expect(partCascaded(action, "flex")).toBe(
-    drawn("selection-action", "flex-1", "flex"),
+  expect(partCascaded(bar, "width")).toBe("max-content");
+  expect(partCascaded(bar, "inset-inline")).toBe("0");
+  expect(partCascaded(bar, "margin-left")).toBe("auto");
+  expect(partCascaded(bar, "margin-right")).toBe("auto");
+  expect(partCascaded(bar, "bottom")).toMatch(
+    /^max\(\s*0?\.875rem,\s*env\(safe-area-inset-bottom\)/,
   );
-  expect(partCascaded(action, "box-shadow")).toBeUndefined();
+  expect(partCascaded(bar, "--tw-shadow")).toBe(
+    drawn("selection-action", "shadow-overlay", "--tw-shadow"),
+  );
+  expect(partPx(action, "min-height")).toBe(44);
 }
 
 describe("SelectionAction", () => {
@@ -188,23 +194,21 @@ describe("SelectionAction", () => {
     expect(readPart(box, "pane")).toBeNull();
     expect(partCascaded(box, "position")).toBe("fixed");
     expect(partCascaded(box, "z-index")).toBe("50");
-    // Moved left by its own width, so the `left` written inline is its right edge.
-    for (const property of ["--tw-translate-x", "translate"])
-      expect(partCascaded(box, property), property).toBe(
-        drawn("selection-action", "-translate-x-full", property),
-      );
+    // As wide as what it holds wherever `left` puts it, near the window's edge as well.
+    expect(partCascaded(box, "width")).toBe("max-content");
     expect(partCascaded(box, "bottom")).toBeUndefined();
-    // One float holds every action, each of which keeps its own look and width.
+    expect(box.hasAttribute("data-form")).toBe(false);
+    // One float holds every action. A bare one is written in its ink, at its size's own height.
     expect(partCascaded(box, "--tw-shadow")).toBe(
       drawn("selection-action", "shadow-overlay", "--tw-shadow"),
     );
     expect(partCascaded(box, "background-color")).toBe(
       drawn("selection-action", "bg-popover", "background-color"),
     );
-    expect(partCascaded(button, "--tw-shadow")).not.toBe(
-      partCascaded(box, "--tw-shadow"),
+    expect(partCascaded(button, "color")).toBe(
+      drawn("button", "text-popover-foreground", "color"),
     );
-    expect(partCascaded(button, "flex")).toBeUndefined();
+    expect(partPx(button, "min-height")).toBe(24);
   });
 
   describe("in an 800 × 600 window", () => {
@@ -265,9 +269,9 @@ describe("SelectionAction", () => {
       const alpha = textOf("first", "p");
       select(alpha, 0, alpha, 5);
       const box = await floating();
-      expect(box.style.top).toBe(`${120 + 6}px`);
-      // The region reaches the window's edge; the action stops short of it.
-      expect(box.style.left).toBe(`${800 - 8}px`);
+      expect(box.style.top).toBe(`${120 + GAP}px`);
+      // The letter stands by the window's edge; the action stops short of it.
+      expect(box.style.left).toBe("8px");
     });
 
     it("floats over the selection's first line when the window ends below it", async () => {
@@ -276,8 +280,8 @@ describe("SelectionAction", () => {
       const alpha = textOf("first", "p");
       select(alpha, 0, alpha, 5);
       const box = await floating();
-      expect(box.style.top).toBe(`${560 - 6 - 28}px`);
-      expect(box.style.left).toBe("700px");
+      expect(box.style.top).toBe(`${560 - GAP - 28}px`);
+      expect(box.dataset.side).toBe("top");
     });
 
     it("stays inside the window by its edge when neither fits", async () => {
@@ -287,8 +291,8 @@ describe("SelectionAction", () => {
       select(alpha, 0, alpha, 5);
       const box = await floating();
       expect(box.style.top).toBe(`${600 - 8 - 28}px`);
-      // Its right edge as far right as its width and the gap need.
-      expect(box.style.left).toBe(`${120 + 8}px`);
+      expect(box.style.left).toBe("8px");
+      expect(box.hasAttribute("data-side")).toBe(false);
     });
 
     describe("in a box that scrolls, showing 100 to 300", () => {
@@ -344,7 +348,7 @@ describe("SelectionAction", () => {
 
       it("floats under a selection the box shows", async () => {
         const box = await placed({ top: 150, bottom: 170 });
-        expect(box.style.top).toBe(`${170 + 6}px`);
+        expect(box.style.top).toBe(`${170 + GAP}px`);
         expect(box.style.visibility).toBe("");
       });
 
@@ -361,7 +365,7 @@ describe("SelectionAction", () => {
 
       it("floats over a selection whose last line the box's foot cuts off", async () => {
         const box = await placed({ top: 270, bottom: 310 });
-        expect(box.style.top).toBe(`${270 - 6 - 28}px`);
+        expect(box.style.top).toBe(`${270 - GAP - 28}px`);
         expect(box.style.visibility).toBe("");
       });
 
@@ -401,7 +405,7 @@ describe("SelectionAction", () => {
           if (!el?.style.top) throw new Error("not placed");
           return el;
         });
-        expect(box.style.top).toBe(`${270 - 6 - 28}px`);
+        expect(box.style.top).toBe(`${270 - GAP - 28}px`);
       });
 
       it("follows a scroll of the box", async () => {
@@ -410,7 +414,7 @@ describe("SelectionAction", () => {
         scrollTo({ top: 60, bottom: 80 });
         await waitFor(() => expect(box.style.visibility).toBe("hidden"));
         scrollTo({ top: 180, bottom: 200 });
-        await waitFor(() => expect(box.style.top).toBe(`${200 + 6}px`));
+        await waitFor(() => expect(box.style.top).toBe(`${200 + GAP}px`));
         expect(box.style.visibility).toBe("");
       });
     });
@@ -448,7 +452,7 @@ describe("SelectionAction", () => {
 
       it("floats under the selection, clear of the bars", async () => {
         const box = await placed({ top: 100, bottom: 120 });
-        expect(box.style.top).toBe(`${120 + 6}px`);
+        expect(box.style.top).toBe(`${120 + GAP}px`);
         expect(box.style.visibility).toBe("");
       });
 
@@ -456,23 +460,23 @@ describe("SelectionAction", () => {
         const phone = () => iphone()(DRAGGED);
         const box = await placed({ top: 100, bottom: 120 }, phone);
         // Its style counts from the layout viewport's top, 277 above what is in sight.
-        expect(box.style.top).toBe(`${120 + 6 + 277}px`);
+        expect(box.style.top).toBe(`${120 + GAP + 277}px`);
         cleanup();
         // The strip ends at 376, less the bar's 100: over the selection, not under it.
         const over = await placed({ top: 230, bottom: 260 }, phone);
-        expect(over.style.top).toBe(`${230 - 6 - 28 + 277}px`);
+        expect(over.style.top).toBe(`${230 - GAP - 28 + 277}px`);
       });
 
       it("goes under the top bar with a selection scrolled under it", async () => {
         const box = await placed({ top: 20, bottom: 40 });
-        expect(box.style.top).toBe(`${40 + 6}px`);
+        expect(box.style.top).toBe(`${40 + GAP}px`);
         expect(box.style.visibility).toBe("hidden");
         expect(action()).toBeNull();
       });
 
       it("floats over the selection when the bottom bar covers the room under it", async () => {
         const box = await placed({ top: 400, bottom: 480 });
-        expect(box.style.top).toBe(`${400 - 6 - 28}px`);
+        expect(box.style.top).toBe(`${400 - GAP - 28}px`);
         expect(box.style.visibility).toBe("");
       });
 
@@ -601,7 +605,7 @@ describe("SelectionAction", () => {
         const { host, a, b, seen } = mountFenced();
         selectComposed(host, [a, 0], [b, 5]);
         const box = await floating();
-        expect(box.style.top).toBe(`${140 + 6}px`);
+        expect(box.style.top).toBe(`${140 + GAP}px`);
         expect(seen.at(-1)?.startContainer).toBe(a);
         expect(seen.at(-1)?.endContainer).toBe(b);
       });
@@ -611,7 +615,7 @@ describe("SelectionAction", () => {
         const { host, prose, a, seen } = mountFenced();
         selectComposed(host, [prose, 3], [a, 5]);
         const box = await floating();
-        expect(box.style.top).toBe(`${120 + 6}px`);
+        expect(box.style.top).toBe(`${120 + GAP}px`);
         const range = seen.at(-1);
         expect(range?.startContainer).toBe(prose);
         expect(range?.startOffset).toBe(3);
@@ -637,7 +641,7 @@ describe("SelectionAction", () => {
         });
         selectComposed(host, [prose, 3], [a, 5]);
         const box = await floating();
-        expect(box.style.top).toBe(`${120 + 6}px`);
+        expect(box.style.top).toBe(`${120 + GAP}px`);
       });
 
       it("takes the text of a selection inside the shadow root from the browser", async () => {
@@ -675,7 +679,7 @@ describe("SelectionAction", () => {
         const { host, a, b } = mountFenced();
         const read = selectComposed(host, [a, 0], [b, 5]);
         const box = await floating();
-        expect(box.style.top).toBe(`${140 + 6}px`);
+        expect(box.style.top).toBe(`${140 + GAP}px`);
         const reads = read.mock.calls.length;
         const rects = vi.mocked(Range.prototype.getClientRects);
         const before = rects.getMockImplementation();
@@ -685,13 +689,13 @@ describe("SelectionAction", () => {
           ) as unknown as DOMRectList;
         });
         fireEvent.scroll(document);
-        await waitFor(() => expect(box.style.top).toBe(`${90 + 6}px`));
+        await waitFor(() => expect(box.style.top).toBe(`${90 + GAP}px`));
         expect(read.mock.calls.length).toBe(reads);
       });
     });
   });
 
-  it("is a bar along the window's foot for touch", async () => {
+  it("is a bar at the window's foot for touch", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query !== POINTER_FINE,
       media: query,
@@ -702,7 +706,7 @@ describe("SelectionAction", () => {
     const alpha = textOf("first", "p");
     select(alpha, 0, alpha, 5);
     const button = await screen.findByRole("button", { name: "Quote reply" });
-    expectBar(button.parentElement as Element, button);
+    expectAtFoot(button.parentElement as Element, button);
   });
 
   it.each([
@@ -964,15 +968,16 @@ describe.each([
         <Entry id="second" body="Zeta eta." />
         <SelectionAction<string>>
           {({ text, value, dismiss }) => (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => {
                 onQuote(value, text);
                 dismiss();
               }}
             >
               Quote reply
-            </button>
+            </Button>
           )}
         </SelectionAction>
       </SelectionActionProvider>,
@@ -1152,8 +1157,8 @@ describe.each([
       mountThere(other);
       const box = await placed(other);
       // Under the last line, 336 to 364, would run past 365 less 8.
-      expect(box.style.top).toBe(`${300 - 6 - 28}px`);
-      expect(box.style.left).toBe(`${328 - 8}px`);
+      expect(box.style.top).toBe(`${300 - GAP - 28}px`);
+      expect(box.style.left).toBe("8px");
     });
 
     it("keeps off the bars that window's scroll-padding marks", async () => {
@@ -1169,7 +1174,7 @@ describe.each([
       expect(box.style.visibility).toBe("hidden");
     });
 
-    it("is a bar along that window's foot for touch", async () => {
+    it("is a bar at that window's foot for touch", async () => {
       const other = openWindow();
       stage(
         other,
@@ -1188,7 +1193,7 @@ describe.each([
       const alpha = textThere(other, "first");
       selectThere(other, alpha, 0, alpha, 5);
       const action = await shownThere(other);
-      expectBar(action.parentElement as Element, action);
+      expectAtFoot(action.parentElement as Element, action);
     });
   });
 });

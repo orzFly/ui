@@ -223,6 +223,50 @@
     }
   }
 
+  /* In a SelectionAction's bar, which is never wider than the window, the actions share what width
+     there is and their words wrap, each keeping its size's height until they do. One word longer than
+     the bar breaks, where it is the only action: among several no word breaks for want of room beside
+     another. At the window's foot, under a finger, every one of them is 44px high. */
+  .orz-selection-action
+  .orz-button:where(
+    .orz-button--size-default,
+    .orz-button--size-xs,
+    .orz-button--size-sm,
+    .orz-button--size-lg
+  ) {
+    --orz-button-least: var(--orz-spacing-control, 1.875rem);
+    flex-shrink: 1;
+    height: auto;
+    min-height: var(--orz-button-least);
+    white-space: normal;
+  }
+  .orz-selection-action:not(:has(.orz-button ~ .orz-button)) .orz-button {
+    overflow-wrap: anywhere;
+  }
+  .orz-selection-action .orz-button--size-xs {
+    --orz-button-least: var(--orz-spacing-control-xs, 1.375rem);
+  }
+  .orz-selection-action .orz-button--size-sm {
+    --orz-button-least: var(--orz-spacing-control-sm, 1.5rem);
+  }
+  .orz-selection-action .orz-button--size-lg {
+    --orz-button-least: var(--orz-spacing-control-lg, 2.25rem);
+  }
+  .orz-selection-action[data-form="foot"] .orz-button {
+    --orz-button-least: 2.75rem;
+  }
+  .orz-selection-action[data-form="foot"]
+    .orz-button:where(
+      .orz-button--size-icon,
+      .orz-button--size-icon-xs,
+      .orz-button--size-icon-sm,
+      .orz-button--size-icon-lg
+    ) {
+    width: 2.75rem;
+    height: 2.75rem;
+    --orz-hit-room: 0px;
+  }
+
   /* In a button group the faces join, and margin would part them: there an icon button is
      drawn P wide instead. */
   .orz-button-group

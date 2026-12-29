@@ -184,6 +184,18 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "a hair's corner, where two rows of a run meet",
   },
   {
+    file: "ui/src/css/selection-action.css",
+    utility: "rounded-(--orz-selection-action-corner)",
+    reason:
+      "a control's corner and the lip round it, which the point keeps off",
+  },
+  {
+    file: "ui/src/css/selection-action.css",
+    utility: "box-shadow: var(--orz-selection-action-edge)",
+    reason:
+      "an overlay's own layers on the point, their way down written for a square that is turned",
+  },
+  {
     file: "ui/src/css/table.css",
     utility: "rounded-(--orz-table-corner)",
     reason:

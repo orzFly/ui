@@ -6,18 +6,28 @@ import { createPortal } from "react-dom";
 
 import { usableViewport } from "../hooks/scroll-insets.ts";
 import { POINTER_FINE } from "../hooks/use-media-query.ts";
-import { viewportStrips } from "../hooks/viewport-chrome.ts";
+import { followViewport, viewportStrips } from "../hooks/viewport-chrome.ts";
 import { directionIn } from "../lib/direction.ts";
 import {
   documentOf,
   isCharacterData,
   isElement,
   isShadowRoot,
+  windowOf,
 } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { useOverlayDirection } from "../lib/standing-direction.ts";
-import { cls, partClass, slotOf } from "../names/index.ts";
-import { Pane } from "./pane.tsx";
+import { useKeepClear } from "../lib/toast-clearance.ts";
+import { partClass, slotOf } from "../names/index.ts";
+import {
+  boxOf,
+  isUnselectable,
+  type SelectionPoint,
+  seenIn,
+  UNREAD,
+} from "./selection-action/seen.ts";
+
+export type { SelectionPoint } from "./selection-action/seen.ts";
 
 /** Marks the action's own box, so a press on it is not a new selection. */
 const OWN = "data-selection-action";
@@ -27,9 +37,18 @@ const PRESS_MS = 300;
 
 /**
  * The gap between the selection's last line and the action under it, or its
- * first line and the action over it.
+ * first line and the action over it, which the point stands in.
  */
-const GAP = 6;
+const GAP = 10;
+
+/** How far in from its start the action has its point, where nothing is in the way. */
+const LEAD = 32;
+
+/**
+ * Half of the widest letter: the point aims at the middle of one, and this far in from the edge of
+ * a picture.
+ */
+const LETTER = 16;
 
 /** The least room the floating action keeps from the window's edges. */
 const EDGE = 8;
@@ -40,9 +59,6 @@ export type SelectionOverflow = "none" | "clamp";
 type Region = { value: () => unknown; overflow: () => SelectionOverflow };
 
 const RegionsContext = React.createContext<Map<Element, Region> | null>(null);
-
-/** One end of a selection: a boundary point, as a `Range`'s start or end is. */
-export type SelectionPoint = { node: Node; offset: number };
 
 /** The text selected inside one region, which a `SelectionAction`'s children act on. */
 export type TextSelection<T> = {
@@ -216,16 +232,6 @@ function breaksOf(el: Element, display: string): number {
   return el.localName === "p" ? 2 : 1;
 }
 
-/** Elements whose text a reader never selects: a form control's value, a script, a stylesheet. */
-const UNREAD = new Set([
-  "input",
-  "textarea",
-  "select",
-  "script",
-  "style",
-  "template",
-]);
-
 /**
  * The text between `start` and `end` in `scope`, as a reader sees it: shadow roots included,
  * what is not drawn or not selectable left out, spaces collapsed where the page collapses them,
@@ -280,7 +286,7 @@ function textOf(
     if (isElement(node)) {
       if (UNREAD.has(node.localName)) return;
       const style = getComputedStyle(node);
-      if (style.display === "none" || style.userSelect === "none") return;
+      if (style.display === "none" || isUnselectable(style)) return;
       keep = /^(pre|break-spaces)/.test(style.whiteSpace);
       if (node.localName === "br") {
         if (inside) write("\n", true);
@@ -436,19 +442,29 @@ type Shown = {
   value: unknown;
   region: Element;
   /** The selection, measured again as a scroll or a resize moves it. */
-  pieces: Range[];
+  measured: Measured;
   /** The boxes that clip it, measured again the same way. */
   clippers: Clippers;
   /** Where a mouse's action may float, in viewport coordinates; null for the bar on touch. */
   at: Places | null;
 };
 
+type Measured = {
+  /** The ranges the selection's box is measured on. */
+  pieces: Range[];
+  /** The first and the last letter picked that a reader sees, or a picture; null where there is none. */
+  first: Range | Element | null;
+  last: Range | Element | null;
+};
+
+/** The line one end of a selection stands on, and how far across the letter at that end is. */
+type Spot = { x: number; top: number; bottom: number };
+
 type Places = {
-  /** The top of the place under the selection's last line. */
-  below: number;
-  /** The bottom of the place over its first line. */
-  above: number;
-  /** The edges the action lines up to, one or the other by where the region is read from: its own. */
+  /** The action goes over the first, or under the last. */
+  first: Spot;
+  last: Spot;
+  /** The region's edges, which the action stays between. */
   left: number;
   right: number;
   /** The selection's own top and bottom. */
@@ -456,53 +472,96 @@ type Places = {
   bottom: number;
 };
 
-/** The places beside the selection that `pieces` make up, inside `region`. */
-function placesOf(pieces: Range[], region: Element): Places {
-  let first: DOMRect | undefined;
+/** Where a letter, or a picture, stands: the text it is of, or what holds the picture. */
+function placeOf(seen: Range | Element | null): Node | null {
+  if (seen === null) return null;
+  return isElement(seen) ? parentOf(seen) : (seen as Range).startContainer;
+}
+
+/**
+ * The line `seen` stands on: its letter's box, and as much over it and under it as the line is set
+ * wider, as a line is highlighted to its whole height and the point keeps off that. Null where
+ * nothing of it is drawn.
+ */
+function lineOf(seen: Range | Element | null, fromRight: boolean) {
+  const box = seen === null ? undefined : boxOf(seen);
+  if (seen === null || box === undefined) return null;
+  const { left, right, top, bottom, height } = box;
+  const text = isElement(seen) ? null : parentOf(placeOf(seen) as Node);
+  // `normal` is no higher than the letter.
+  const line =
+    text === null
+      ? 0
+      : Number.parseFloat(getComputedStyle(text).lineHeight) || 0;
+  const leading = Math.max(0, (line - height) / 2);
+  const inset = Math.min((right - left) / 2, LETTER);
+  const start = fromRight ? right - inset : left + inset;
+  const end = fromRight ? left + inset : right - inset;
+  return { box, start, end, top: top - leading, bottom: bottom + leading };
+}
+
+/** Where the selection is, and `region`. Reads the page and writes nothing, so all of it takes one layout. */
+function placesOf({ pieces, first, last }: Measured, region: Element): Places {
+  const fromRight = directionIn(region) === "rtl";
+  const from = lineOf(first, fromRight);
+  const to = lineOf(last, fromRight);
+  let one: DOMRect | undefined;
+  let other: DOMRect | undefined;
   let top = Number.POSITIVE_INFINITY;
   let bottom = Number.NEGATIVE_INFINITY;
-  for (const piece of pieces) {
+  for (const piece of pieces)
     for (const rect of piece.getClientRects()) {
       if (rect.width === 0 && rect.height === 0) continue;
-      first ??= rect;
+      one ??= rect;
+      other = rect;
       top = Math.min(top, rect.top);
       bottom = Math.max(bottom, rect.bottom);
+      // As much of its line as is picked: a letter smaller than the rest, a
+      // footnote's mark, ends higher. Not a block around several lines.
+      for (const line of [from, to]) {
+        if (line === null || rect.height > 2 * line.box.height) continue;
+        if (rect.top >= line.box.bottom || rect.bottom <= line.box.top)
+          continue;
+        line.top = Math.min(line.top, rect.top);
+        line.bottom = Math.max(line.bottom, rect.bottom);
+      }
     }
-  }
-  if (first === undefined) {
+  if (one === undefined || other === undefined) {
     // A range with no box of its own, as one collapsed at an element is:
     // the element its end lies in stands in for it.
-    const last = pieces.at(-1)?.endContainer;
+    const end = pieces.at(-1)?.endContainer;
     const el =
-      last === undefined
+      end === undefined
         ? region
-        : isElement(last)
-          ? last
-          : (parentOf(last) ?? region);
-    first = el.getBoundingClientRect();
-    top = first.top;
-    bottom = first.bottom;
+        : isElement(end)
+          ? end
+          : (parentOf(end) ?? region);
+    one = el.getBoundingClientRect();
+    other = one;
+    top = one.top;
+    bottom = one.bottom;
   }
-  const frame = region.getBoundingClientRect();
-  // A region that scrolls holds more than its box shows: its edges are its
-  // content's.
-  const scrolls = region.scrollHeight > region.clientHeight;
-  const start = frame.top + region.clientTop - region.scrollTop;
+  // A line with no letter picked on it has its break at its start.
+  const atBreak = (rect: DOMRect): Spot => {
+    const inset = Math.min(rect.width / 2, LETTER);
+    const x = fromRight ? rect.right - inset : rect.left + inset;
+    return { x, top: rect.top, bottom: rect.bottom };
+  };
+  const { left, right } = region.getBoundingClientRect();
   return {
-    // Never past the region: a selection ending on a block's last
-    // character can report the empty line after it.
-    below:
-      Math.min(bottom, scrolls ? start + region.scrollHeight : frame.bottom) +
-      GAP,
-    above: Math.max(first.top, scrolls ? start : frame.top) - GAP,
-    left: frame.left,
-    right: frame.right,
+    first: from === null ? atBreak(one) : { ...from, x: from.start },
+    last: to === null ? atBreak(other) : { ...to, x: to.end },
+    left,
+    right,
     top,
     bottom,
   };
 }
 
 type Band = { top: number; bottom: number };
+
+/** What is in sight of a box: its band of the window, and from where to where across. */
+type Port = Band & { left: number; right: number };
 
 /** The `overflow` values that clip what runs past the box. */
 const CLIPS = /^(hidden|clip|auto|scroll|overlay)$/;
@@ -525,22 +584,30 @@ function clippersOf(node: Node): Element[] {
   return found;
 }
 
-/** What `clippers` leave in sight, top to bottom; null for none. */
-function bandOf(clippers: Element[]): Band | null {
-  let top = Number.NEGATIVE_INFINITY;
-  let bottom = Number.POSITIVE_INFINITY;
+/** What `clippers` leave in sight; everything where there are none. */
+function portOf(clippers: Element[]): Port {
+  const port = {
+    top: Number.NEGATIVE_INFINITY,
+    bottom: Number.POSITIVE_INFINITY,
+    left: Number.NEGATIVE_INFINITY,
+    right: Number.POSITIVE_INFINITY,
+  };
   for (const el of clippers) {
-    const inner = el.getBoundingClientRect().top + el.clientTop;
-    top = Math.max(top, inner);
-    bottom = Math.min(bottom, inner + el.clientHeight);
+    const box = el.getBoundingClientRect();
+    const top = box.top + el.clientTop;
+    const left = box.left + el.clientLeft;
+    port.top = Math.max(port.top, top);
+    port.bottom = Math.min(port.bottom, top + el.clientHeight);
+    port.left = Math.max(port.left, left);
+    port.right = Math.min(port.right, left + el.clientWidth);
   }
-  return clippers.length === 0 ? null : { top, bottom };
+  return port;
 }
 
 /**
- * The boxes that clip each part of the selection from `start` to `end`: its last line those
- * around its end, its first those around its start, and the selection as a whole those around
- * both. A selection from a code block's lines out into the prose below is not cut off at the
+ * The boxes that clip each part of the selection from `start` to `end`, the first and the last of
+ * it a reader sees: its last line those around its end, its first those around its start, and the
+ * selection as a whole those around both. A selection from a code block's lines out into the prose below is not cut off at the
  * code block's foot. Read once a selection is, as a scroll moves the boxes, not which they are.
  */
 function clippersAround(start: Node, end: Node): Clippers {
@@ -551,15 +618,34 @@ function clippersAround(start: Node, end: Node): Clippers {
 
 type Clippers = { first: Element[]; last: Element[]; whole: Element[] };
 
-type Clips = { first: Band | null; last: Band | null; whole: Band | null };
+type Clips = { first: Port; last: Port; whole: Port };
+
+/** `value`, or the end of `from` to `to` it lies past; `from` where the two cross. */
+const between = (from: number, value: number, to: number) =>
+  Math.max(from, Math.min(value, to));
+
+type Placed = {
+  top: number;
+  left: number;
+  /** Which side of the words it stands on, as Radix names it; undefined where it lies on them. */
+  side: "bottom" | "top" | undefined;
+  /** How far across the window what it is about stands. */
+  x: number;
+  hidden: boolean;
+};
 
 /**
- * The action's top and its edge at the region's end, the right one or, `fromRight`, the left: under the selection's last line, over its first when the
+ * Where the action goes: under the selection's last line, over its first when the
  * window, short of the page's sticky bars (`inset`, its `scroll-padding`), ends below, and,
  * when neither fits while the selection is in sight, as far down as it lets it. A line counts
  * where it can be seen: below the bars and inside every box around it that clips (`clips`). A
  * selection out of sight takes the action along: out of the window, or, `hidden`, under a bar or
  * out of a box, as the action would cover what is outside it.
+ *
+ * Across, it goes with the letter that line ends on, or starts with: that stands `LEAD` in from
+ * the action's start, its right end where it is read `fromRight`, or in the middle of a small one.
+ * The action keeps between the region's edges, over all of a region narrower than itself, and
+ * before that inside the window.
  */
 function place(
   at: Places,
@@ -568,65 +654,88 @@ function place(
   inset: Band,
   clips: Clips,
   fromRight: boolean,
-): { top: number; edge: number; hidden: boolean } {
-  const within = (clip: Band | null): Band => ({
-    top: Math.max(inset.top, clip?.top ?? Number.NEGATIVE_INFINITY),
-    bottom: Math.min(
-      view.height - inset.bottom,
-      clip?.bottom ?? Number.POSITIVE_INFINITY,
-    ),
+): Placed {
+  const within = (clip: Port): Band => ({
+    top: Math.max(inset.top, clip.top),
+    bottom: Math.min(view.height - inset.bottom, clip.bottom),
   });
   const seenLast = within(clips.last);
   const seenFirst = within(clips.first);
   const seen = within(clips.whole);
   const upper = Math.max(EDGE, inset.top);
   const lower = view.height - Math.max(EDGE, inset.bottom);
-  const last = at.below - GAP;
-  const first = at.above + GAP;
-  let top = at.below;
+  const below = at.last.bottom + GAP;
+  const above = at.first.top - GAP - size.height;
+  let top = below;
+  let side: Placed["side"];
   let hidden = false;
   if (
-    last > seenLast.top &&
-    last <= seenLast.bottom &&
-    top + size.height <= lower
+    at.last.bottom > seenLast.top &&
+    at.last.bottom <= seenLast.bottom + 1 &&
+    below + size.height <= lower
   ) {
-    // Under the last line.
+    side = "bottom";
   } else if (
-    first >= seenFirst.top &&
-    first < seenFirst.bottom &&
-    at.above - size.height >= upper
+    at.first.top >= seenFirst.top - 1 &&
+    at.first.top < seenFirst.bottom &&
+    above >= upper
   ) {
-    top = at.above - size.height;
+    top = above;
+    side = "top";
   } else if (at.bottom > seen.top && at.top < seen.bottom) {
     top = Math.max(
       Math.max(upper, seen.top),
-      Math.min(at.below, Math.min(lower, seen.bottom) - size.height),
+      Math.min(below, Math.min(lower, seen.bottom) - size.height),
     );
   } else {
     hidden = seen.top > 0 || seen.bottom < view.height;
   }
-  const edge = fromRight
-    ? Math.max(Math.min(at.left, view.width - EDGE - size.width), EDGE)
-    : Math.min(Math.max(at.right, size.width + EDGE), view.width - EDGE);
-  return { top, edge, hidden };
+  const [spot, clip] =
+    side === "top" ? [at.first, clips.first] : [at.last, clips.last];
+  // A line that runs on past the edge of its box is about what shows of it.
+  const x = between(
+    Math.max(0, clip.left),
+    spot.x,
+    Math.min(view.width, clip.right),
+  );
+  const lead = Math.min(LEAD, size.width / 2);
+  const edges = [at.left, at.right - size.width];
+  const left = between(
+    EDGE,
+    between(
+      Math.min(...edges),
+      fromRight ? x + lead - size.width : x - lead,
+      Math.max(...edges),
+    ),
+    view.width - EDGE - size.width,
+  );
+  return { top, left, side, x, hidden };
 }
 
 /**
  * An action over text the reader selected inside one region (`useSelectionRegion`): a Quote
- * reply, a Comment, a Copy link to here. With a mouse it floats under the selection's last line
- * at the region's end (its right edge, or its left one read from the right), or over its first line when the window ends below it, and stays
- * inside the window and off the page's sticky bars, as far as `scroll-padding` on `<html>` tells
- * them (`useScrollInsets` sets it). A selection scrolled under a bar, or out of a box it scrolls
- * in, takes it out of sight. On touch, where the platform's own bubble floats against the
- * selection, it is a bar along the window's foot. It stays away while a drag is still selecting,
- * and when the selection runs out of its region (unless the region clamps it) or across two. A
- * press on it keeps the selection it would collapse, so the action still has it. Its window is
- * the one its portal container stands in (`PortalContainerContext`), or else its regions'.
+ * reply, a Comment, a Copy link to here. With a mouse it is a bar that floats under the
+ * selection's last line with its point at the last letter picked, or over the first line, at the
+ * first letter, when the window ends below it. It stays between the region's edges, inside the
+ * window and off the page's sticky bars, as far as `scroll-padding` on `<html>` tells them
+ * (`useScrollInsets` sets it), and lies on the words, with no point, where neither side has room.
+ * A selection scrolled under a bar, or out of a box it scrolls in, takes it out of sight. On
+ * touch, where the platform's own bubble floats against the selection, it stands in the middle of
+ * the window's foot, over a keyboard and the home indicator, with no point. The toasts keep off
+ * it. It stays away while a drag is still selecting, and when the selection runs out of its region
+ * (unless the region clamps it) or across two. A press on it keeps the selection it would
+ * collapse, so the action still has it. Its window is the one its portal container stands in
+ * (`PortalContainerContext`), or else its regions'.
  *
- * `children` draws the action from the selection: a `Button`, or several, or `null` for a
- * selection it has nothing for, which brings up nothing at all. It is the only way to the action
- * for a pointer; give it another way too (a row's menu), as a keyboard user selecting text has no
- * pointer to reach it with.
+ * `children` draws the action from the selection: a `Button` in its `ghost` variant, as the bar is
+ * the block already, or two, which a hairline parts; or `null` for a selection it has nothing for,
+ * which brings up nothing at all. It is the only way to the action for a pointer; give it another
+ * way too (a row's menu), as a keyboard user selecting text has no pointer to reach it with.
+ *
+ * An app's own look draws the point as the part `selection-action-point`, which stands where it
+ * should with the default look off. How far in from the bar's start its middle belongs, in pixels,
+ * is `--orz-selection-action-tip`, set on it as it is placed; `--orz-selection-action-corner` is
+ * the bar's corner, which the point stops at.
  */
 function SelectionAction<T>({
   children,
@@ -653,6 +762,8 @@ function SelectionAction<T>({
   shownRef.current = shown;
   const dragging = React.useRef(false);
   const pressingOwn = React.useRef(false);
+  /** Reads the selection again before the next frame, or measures the one read already. */
+  const again = React.useRef<(read?: boolean) => void>(() => {});
 
   const decide = React.useCallback(() => {
     if (!regions) return;
@@ -695,6 +806,11 @@ function SelectionAction<T>({
     // Chrome's toString() of a selection running into or out of a shadow
     // root (a code block's lines) keeps only the part inside it.
     const crossing = start.node.getRootNode() !== end.node.getRootNode();
+    const measured = {
+      pieces,
+      first: fine ? seenIn(el, start, end, true) : null,
+      last: fine ? seenIn(el, start, end) : null,
+    };
     setShown({
       text: moved || crossing ? textOf(el, start, end) : selection.toString(),
       range: whole,
@@ -703,9 +819,12 @@ function SelectionAction<T>({
       clamped,
       value: region.value(),
       region: el,
-      pieces,
-      clippers: clippersAround(start.node, end.node),
-      at: fine ? placesOf(pieces, el) : null,
+      measured,
+      clippers: clippersAround(
+        placeOf(measured.first) ?? start.node,
+        placeOf(measured.last) ?? end.node,
+      ),
+      at: fine ? placesOf(measured, el) : null,
     });
   }, [regions, ownerOf]);
 
@@ -729,11 +848,12 @@ function SelectionAction<T>({
           decide();
         } else {
           setShown((was) =>
-            was?.at ? { ...was, at: placesOf(was.pieces, was.region) } : was,
+            was?.at ? { ...was, at: placesOf(was.measured, was.region) } : was,
           );
         }
       });
     };
+    again.current = schedule;
     const endPress = () => {
       pressingOwn.current = false;
       if (pressTimer !== null) {
@@ -797,6 +917,7 @@ function SelectionAction<T>({
       controller.abort();
       if (frame !== null) view.cancelAnimationFrame(frame);
       endPress();
+      again.current = () => {};
     };
   }, [decide, ownerOf]);
 
@@ -806,13 +927,70 @@ function SelectionAction<T>({
     container,
   );
 
+  const [bar, setBar] = React.useState<HTMLElement | null>(null);
+  const region = shown?.region;
+  const isAtFoot = shown !== null && shown.at === null;
+  useKeepClear(bar);
+
+  // What moves the words with neither a scroll nor a window of a new size: larger type, a picture
+  // that loads above them, a comment that changes. Each box around them is watched, as one that
+  // keeps its height hides that what is in it has grown.
+  React.useEffect(() => {
+    if (bar === null || region === undefined || isAtFoot) return;
+    const view = windowOf(region);
+    let isFirst = true;
+    // Without one, in an old engine or a test's DOM, only a scroll and the window's size are followed.
+    const sizes = view.ResizeObserver
+      ? new view.ResizeObserver(() => {
+          // As it begins to watch it tells of all of them, which are placed already.
+          if (!isFirst) again.current(false);
+          isFirst = false;
+        })
+      : null;
+    for (let el: Element | null = region; el !== null; el = parentOf(el))
+      sizes?.observe(el);
+    sizes?.observe(bar);
+    const words = new view.MutationObserver(() => again.current());
+    words.observe(region, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    return () => {
+      sizes?.disconnect();
+      words.disconnect();
+    };
+  }, [bar, region, isAtFoot]);
+
+  // A phone's keyboard covers the window's foot and leaves its size alone.
+  React.useLayoutEffect(() => {
+    if (bar === null || !isAtFoot) return;
+    const view = windowOf(bar);
+    const publish = () => {
+      const { layout, shown } = viewportStrips(view);
+      bar.style.setProperty(
+        "--orz-selection-action-lift",
+        `${Math.max(0, layout.foot - shown.foot)}px`,
+      );
+    };
+    const stop = followViewport(view, publish);
+    publish();
+    return stop;
+  }, [bar, isAtFoot]);
+
   // Placed once drawn, before it is painted: where it fits takes its size.
-  const floating = React.useRef<HTMLDivElement>(null);
+  const floating = React.useRef<HTMLElement>(null);
+  const pointRef = React.useRef<HTMLSpanElement>(null);
+  const hold = React.useCallback((el: HTMLElement | null) => {
+    floating.current = el;
+    setBar(el);
+  }, []);
   React.useLayoutEffect(() => {
     const el = floating.current;
     const at = shown?.at;
     if (!el || !at) return;
     const box = el.getBoundingClientRect();
+    const border = el.clientLeft;
     // The window the action floats in, which is the selection's.
     const owner = el.ownerDocument;
     const view = owner.defaultView ?? window;
@@ -821,7 +999,8 @@ function SelectionAction<T>({
     // Where the window ends: with a keyboard up, an iPhone's page is panned past `clientHeight`.
     const { layout } = viewportStrips(view);
     const { foot } = layout;
-    const { top, edge, hidden } = place(
+    const fromRight = directionIn(el) === "rtl";
+    const placed = place(
       at,
       box,
       {
@@ -833,16 +1012,30 @@ function SelectionAction<T>({
         bottom: foot - usable.top - usable.height,
       },
       {
-        first: bandOf(shown.clippers.first),
-        last: bandOf(shown.clippers.last),
-        whole: bandOf(shown.clippers.whole),
+        first: portOf(shown.clippers.first),
+        last: portOf(shown.clippers.last),
+        whole: portOf(shown.clippers.whole),
       },
-      directionIn(el) === "rtl",
+      fromRight,
     );
+    // On the screen's own pixels, or its edges are drawn across two.
+    const scale = view.devicePixelRatio || 1;
+    const snap = (px: number) => Math.round(px * scale) / scale;
+    const left = snap(placed.left);
+    const tip = fromRight ? left + box.width - placed.x : placed.x - left;
     // Fixed, so from the layout viewport's top, wherever client coordinates start.
-    el.style.top = `${top - layout.top}px`;
-    el.style.left = `${edge}px`;
-    el.style.visibility = hidden ? "hidden" : "";
+    el.style.top = `${snap(placed.top - layout.top)}px`;
+    el.style.left = `${left}px`;
+    el.style.visibility = placed.hidden ? "hidden" : "";
+    // On the point alone: a variable on the bar has all it holds styled afresh each time it moves.
+    pointRef.current?.style.setProperty(
+      "--orz-selection-action-tip",
+      `${tip - border}px`,
+    );
+    if (placed.side !== el.dataset.side) {
+      if (placed.side === undefined) delete el.dataset.side;
+      else el.dataset.side = placed.side;
+    }
   });
 
   if (shown === null) return null;
@@ -861,7 +1054,7 @@ function SelectionAction<T>({
     region: shown.region,
     dismiss,
   });
-  // On touch the frame alone is a visible bar along the window's foot.
+  // The bar alone is in sight, with nothing in it to press.
   if (content == null || typeof content === "boolean" || content === "")
     return null;
   const keep = {
@@ -875,32 +1068,26 @@ function SelectionAction<T>({
   };
 
   return createPortal(
-    shown.at ? (
-      <div
-        {...keep}
-        ref={floating}
-        data-slot={slotOf("selection-action")}
-        dir={dir}
-        // Moved left by its own width (selection-action.base.css), so `left`
-        // is its right edge; read from the right it is not, and `left` is its left one.
-        className={clsx(partClass("selection-action"), className)}
-      >
-        {content}
-      </div>
-    ) : (
-      // The bar is this family's part on the Pane: its look over the Pane's is in
-      // selection-action.css, which tells the two forms apart by the Pane's own class.
-      <Pane
-        {...keep}
-        dir={dir}
-        variant="toolbar"
-        edge="top"
-        data-slot={slotOf("selection-action")}
-        className={clsx(cls("orz-selection-action"), className)}
-      >
-        {content}
-      </Pane>
-    ),
+    <div
+      // Each form anew, as the one beside the words is placed by its own style.
+      key={isAtFoot ? "foot" : "beside"}
+      {...keep}
+      ref={hold}
+      data-slot={slotOf("selection-action")}
+      data-form={isAtFoot ? "foot" : undefined}
+      dir={dir}
+      className={clsx(partClass("selection-action"), className)}
+    >
+      {!isAtFoot && (
+        <span
+          ref={pointRef}
+          aria-hidden
+          data-slot={slotOf("selection-action-point")}
+          className={partClass("selection-action-point")}
+        />
+      )}
+      {content}
+    </div>,
     container ?? document.body,
   );
 }

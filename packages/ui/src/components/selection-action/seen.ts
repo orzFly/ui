@@ -1,0 +1,165 @@
+import { isElement, isShadowRoot } from "../../lib/other-window.ts";
+
+/** One end of a selection: a boundary point, as a `Range`'s start or end is. */
+export type SelectionPoint = { node: Node; offset: number };
+
+/** Elements whose text a reader never selects: a form control's value, a script, a stylesheet. */
+export const UNREAD: ReadonlySet<string> = new Set([
+  "input",
+  "textarea",
+  "select",
+  "script",
+  "style",
+  "template",
+]);
+
+/** Elements seen whole: a picture, a frame. Text in one, an SVG's, is a picture's. */
+const PICTURES: ReadonlySet<string> = new Set([
+  "img",
+  "svg",
+  "canvas",
+  "video",
+  "iframe",
+  "object",
+  "embed",
+]);
+
+/** Whether a reader cannot select what is in an element of this style. Safari knows the prefixed name alone. */
+export function isUnselectable(style: CSSStyleDeclaration): boolean {
+  return (style.userSelect ?? style.webkitUserSelect) === "none";
+}
+
+/** Whether an element of this style is a box of a pixel, which holds words for a screen reader alone. */
+function isSpokenOnly(style: CSSStyleDeclaration): boolean {
+  return (
+    style.position === "absolute" &&
+    style.width === "1px" &&
+    style.height === "1px"
+  );
+}
+
+/** The last box `seen` draws that has a size, a letter's only one; undefined once it is gone. */
+export function boxOf(seen: Range | Element): DOMRect | undefined {
+  return [...seen.getClientRects()].findLast(
+    ({ width, height }) => width > 0 && height > 0,
+  );
+}
+
+/** The letter of `text` between `from` and `to` that is seen nearest to `to`, or, `first`, to `from`. */
+function letterIn(
+  text: Text,
+  from: number,
+  to: number,
+  first: boolean,
+): Range | null {
+  if (text.data.slice(from, to).trim() === "") return null;
+  if (
+    text.parentElement?.checkVisibility?.({ checkVisibilityCSS: true }) ===
+    false
+  )
+    return null;
+  const range = text.ownerDocument.createRange();
+  range.setStart(text, from);
+  range.setEnd(text, to);
+  if (boxOf(range) === undefined) return null;
+  // One more character at a time until there is a box: an accent, or half an emoji, has none alone.
+  let near = first ? from : to;
+  for (let far = near; first ? far < to : far > from; ) {
+    const at = first ? far : far - 1;
+    const isSpace = /\s/.test(text.data.charAt(at));
+    far += first ? 1 : -1;
+    if (isSpace && Math.abs(far - near) === 1) {
+      near = far;
+      continue;
+    }
+    range.setStart(text, Math.min(near, far));
+    range.setEnd(text, Math.max(near, far));
+    if (boxOf(range) !== undefined) return range;
+  }
+  return null;
+}
+
+/** `node` and every box around it, shadow hosts included. */
+function boxesAround(node: Node): Set<Node> {
+  const boxes = new Set<Node>();
+  for (let at: Node | null = node; at !== null; ) {
+    boxes.add(at);
+    at = isShadowRoot(at) ? at.host : at.parentNode;
+  }
+  return boxes;
+}
+
+/**
+ * What a reader sees last of the text between `start` and `end` in `scope`, or, `first`, sees
+ * first: a letter, as a range of its own, or a picture. A selection may end at the start of the
+ * next line or block, with nothing on it picked, or on spaces the page draws none of. Shadow roots
+ * are looked into, and what is not drawn, or cannot be selected, is passed over. Null where it
+ * holds nothing but space.
+ *
+ * The range follows its letter as the page moves, so it is looked for once a selection is.
+ */
+export function seenIn(
+  scope: Element,
+  start: SelectionPoint,
+  end: SelectionPoint,
+  first = false,
+): Range | Element | null {
+  const [near, far] = first ? [start, end] : [end, start];
+  // From the near end on: everything beyond it is passed over but for the boxes holding it.
+  const holding = boxesAround(near.node);
+  const holdingFar = boxesAround(far.node);
+  let inside = false;
+  let done = false;
+  /** Goes by `node` with nothing in it seen, an end of the selection perhaps. */
+  const pass = (node: Node) => {
+    if (holding.has(node)) inside = true;
+    if (holdingFar.has(node)) done = true;
+    return null;
+  };
+  const visit = (node: Node): Range | Element | null => {
+    if (!inside && !holding.has(node)) return null;
+    if (node.nodeType === 3) {
+      const text = node as Text;
+      if (node === near.node) inside = true;
+      if (node === far.node) done = true;
+      return letterIn(
+        text,
+        node === start.node ? start.offset : 0,
+        node === end.node ? end.offset : text.length,
+        first,
+      );
+    }
+    let content: Node = node;
+    if (isElement(node)) {
+      if (UNREAD.has(node.localName)) return pass(node);
+      const style = getComputedStyle(node);
+      if (
+        style.display === "none" ||
+        isUnselectable(style) ||
+        isSpokenOnly(style)
+      )
+        return pass(node);
+      if (PICTURES.has(node.localName) && !holding.has(node))
+        return boxOf(node) === undefined ? null : node;
+      if (node.shadowRoot !== null) content = node.shadowRoot;
+    }
+    const kids =
+      isElement(content) && content.localName === "slot"
+        ? (content as HTMLSlotElement).assignedNodes({ flatten: true })
+        : [...content.childNodes];
+    for (let i = 0; i <= kids.length; i++) {
+      const at = first ? i : kids.length - i;
+      if (content === near.node && at === near.offset) inside = true;
+      if (content === far.node && at === far.offset) done = true;
+      const kid = kids[first ? at : at - 1];
+      if (done || kid === undefined) break;
+      const seen = visit(kid);
+      if (seen !== null) return seen;
+      if (done) break;
+    }
+    // Beside a shadow root's content, in the light children it does not draw.
+    if (node === near.node) inside = true;
+    return null;
+  };
+  return visit(scope);
+}

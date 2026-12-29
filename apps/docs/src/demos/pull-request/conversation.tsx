@@ -421,6 +421,7 @@ export function Conversation({
       <SelectionAction<string>>
         {({ text, value, dismiss }) => (
           <Button
+            variant="ghost"
             size="sm"
             onClick={() => {
               dismiss();

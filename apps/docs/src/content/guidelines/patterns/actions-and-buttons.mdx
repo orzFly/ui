@@ -203,10 +203,11 @@ action never reaches a row the reader no longer sees. A `Table` or a `List` take
 ## Acting on selected text
 
 An action that takes the words the reader picked out, such as **Quote reply** on a comment, comes
-to the selection with `SelectionAction`: under its last line for a mouse, or over its first when
-the window ends below it, and on a touch screen as a bar along the window's foot, where the
-platform's own bubble cannot cover it. The Pull request demo quotes a comment into the reply box
-this way.
+to the selection with `SelectionAction`. For a mouse it is a small bar under the last line picked,
+with a point at the last letter, or over the first line, pointing at the first letter, when the
+window ends below it. On a touch screen it stands in the middle of the window's foot, with no point,
+where the platform's own bubble cannot cover it. The Pull request demo quotes a comment into the
+reply box this way.
 
 - Register each place a selection means something, a comment's body, with `useSelectionRegion`.
   A selection that runs out of it, into the comment's header or the next comment, offers nothing:
@@ -222,6 +223,10 @@ this way.
   there and stays inside that window, clear of the bars its own `scroll-padding` marks.
 - Offer one or two actions, the ones selecting the text was for. Copying is the platform's
   already.
+- Draw each as a `Button` in its `ghost` variant and its small size, an icon before its words. The
+  bar is the block already, so a button with a face of its own is a block in a block, and says that
+  one of two is the one to press. It parts two of them with a hairline by itself, and draws them
+  44px high under a finger.
 - Where a selection inside the region leaves the action nothing to work with, words that map to
   no line it could point at, offer nothing: return `null` rather than a disabled button.
 - On a page with a sticky header or toolbar, declare it with `useScrollInsets`, as the page's own
