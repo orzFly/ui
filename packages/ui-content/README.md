@@ -539,7 +539,8 @@ The page's `Content-Security-Policy` has to let it in:
 | `connect-src` | without `src`, the origin the file is read from, and `blob:` for a file the app holds itself |
 
 Where the policy says no, the file cannot be read, or it is no PDF, the frame is drawn as everywhere
-else, with the first page. No other browser reads the file or uses an `<embed>`.
+else, with the first page. Of an object URL such a frame draws nothing, so there the viewer says that
+the PDF can't be shown, and Download stays in its title bar. No other browser reads the file or uses an `<embed>`.
 `isTouchWebKit()` of `@orz/ui/lib/platform` is what tells such a browser, for an app that draws a PDF
 itself.
 

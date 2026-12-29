@@ -41,6 +41,7 @@ import {
 } from "./media-source.ts";
 import { ContentTextGate } from "./text-gate.tsx";
 import {
+  DownloadOnlyPane,
   type FileSource,
   useAttachmentViewer,
   useCanPreview,
@@ -208,6 +209,7 @@ export function htmlFile(options: HtmlContentOptions) {
 }
 
 const PDF = "application/pdf";
+const NO_PDF_HERE = "This PDF can't be shown here.";
 /** How far into a file its `%PDF-` may stand, as the readers of the format take it. */
 const PDF_HEAD = 1024;
 
@@ -307,6 +309,10 @@ export function pdfFile(options: FrameContentOptions) {
     if (pages === undefined) return <ContentLoading className={className} />;
     if (pages !== null && !refused) {
       return <embed key={pages} {...shared} type={PDF} src={pages} />;
+    }
+    // A frame there draws nothing at all of an object URL, not even the first page.
+    if (firstPageOnly && src.startsWith("blob:")) {
+      return <DownloadOnlyPane file={file} why={NO_PDF_HERE} />;
     }
     // No sandbox: Chromium's PDF viewer refuses to run in a sandboxed frame.
     return <iframe {...shared} src={src} title={file.name} />;

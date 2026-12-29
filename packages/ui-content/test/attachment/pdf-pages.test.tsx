@@ -183,6 +183,40 @@ describe("a PDF on an iPhone", () => {
     expect(frame()?.getAttribute("src")).toBe("/view/paper.pdf");
   });
 
+  // A frame there draws an object URL as a blank, not even the first page.
+  it("says a PDF at an object URL can't be shown, where no embed may be", async () => {
+    onAnIPhone();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("policy")));
+    const url = "blob:https://app.example/unsent";
+    const { unmount } = draw(file("unsent.pdf", { url }));
+    await screen.findByText("This PDF can't be shown here.");
+    expect(screen.getByText("unsent.pdf")).toBeTruthy();
+    expect(frame()).toBeNull();
+    unmount();
+
+    // Given by `src`, and kept out by the page's policy.
+    const renderers = [pdfContent({ src: () => url })];
+    await preloadRenderers(renderers);
+    render(
+      <ContentRenderers renderers={renderers}>
+        <Content source={file("unsent.pdf")} placement="viewer" />
+      </ContentRenderers>,
+    );
+    expect(embed()?.getAttribute("src")).toBe(url);
+    act(() => {
+      document.dispatchEvent(
+        Object.assign(new Event("securitypolicyviolation"), {
+          disposition: "enforce",
+          effectiveDirective: "object-src",
+          blockedURI: "blob",
+        }),
+      );
+    });
+    expect(screen.getByText("This PDF can't be shown here.")).toBeTruthy();
+    expect(embed()).toBeNull();
+    expect(frame()).toBeNull();
+  });
+
   it("lets the bytes go with the view", async () => {
     onAnIPhone();
     served(REAL, "application/pdf");
@@ -202,4 +236,11 @@ it("is the browser's own frame everywhere else, and nothing is read", async () =
   expect(frame()?.getAttribute("src")).toBe(file("paper.pdf").url);
   expect(embed()).toBeNull();
   expect(fetched).not.toHaveBeenCalled();
+});
+
+it("frames an object URL everywhere else, as it always did", async () => {
+  onAnIPhone(false);
+  const url = "blob:https://app.example/unsent";
+  draw(file("unsent.pdf", { url }));
+  await waitFor(() => expect(frame()?.getAttribute("src")).toBe(url));
 });

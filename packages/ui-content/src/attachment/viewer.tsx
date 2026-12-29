@@ -459,9 +459,15 @@ export function useCanPreview(file: FileSource): boolean {
 
 /**
  * Paging can land on types that only download — say so instead of a blank pane. Download is the
- * title bar's, where it stands for every file.
+ * title bar's, where it stands for every file. `why` where it is not the type's doing.
  */
-function DownloadOnlyPane({ file }: { file: FileSource }) {
+export function DownloadOnlyPane({
+  file,
+  why = "No inline preview for this file type.",
+}: {
+  file: FileSource;
+  why?: string;
+}) {
   return (
     <div
       data-slot={slotOf("attachment-viewer-no-preview")}
@@ -478,7 +484,7 @@ function DownloadOnlyPane({ file }: { file: FileSource }) {
       >
         {file.name}
       </span>
-      <span>No inline preview for this file type.</span>
+      <span>{why}</span>
     </div>
   );
 }
