@@ -247,6 +247,7 @@ export const CONTRACT = {
   "dialog-description": {},
   "dialog-title-bar": {},
   "dialog-title-text": {},
+  "confirm-dialog-body": {},
   "sheet-overlay": { overlay: { values: ["dim", "clear"], default: "dim" } },
   "sheet-content": {
     side: { values: ["top", "right", "bottom", "left"], default: "right" },
@@ -1015,6 +1016,7 @@ export const LOOK_OF: { readonly [P in PartName]?: LookName } = {
   "frame-bar": "frame",
   "dialog-title-bar": "dialog",
   "dialog-title-text": "dialog",
+  "confirm-dialog-body": "dialog",
   "selection-bar-box": "selection-bar",
   "selection-bar-count": "selection-bar",
   "media-controls-time": "media-controls",

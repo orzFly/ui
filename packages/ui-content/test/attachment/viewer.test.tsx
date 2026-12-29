@@ -233,9 +233,10 @@ describe("AttachmentViewer body", () => {
     }
   });
 
-  // Three quarters of the window, or what the dialog has left beside its bars (UI-736).
+  // Three quarters of the window, or what the dialog has left beside its bars (UI-736) and an on-screen
+  // keyboard (UI-777).
   const ROOM =
-    "max(4rem, min(75vh, calc(100dvh - 2rem - var(--orz-attachment-viewer-beside, 0px))))";
+    "max(4rem, min(75vh, calc(100dvh - 2rem - var(--orz-attachment-viewer-beside, 0px) - var(--orz-overlay-top, 0px) - var(--orz-overlay-bottom, 0px))))";
   const squeezed = (value: string | undefined) =>
     value?.replace(/\s+/g, " ").replaceAll("( ", "(").replaceAll(" )", ")");
 

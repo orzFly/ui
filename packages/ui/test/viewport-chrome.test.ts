@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMenuSheetRoom } from "../src/components/menu-sheet/room.ts";
 import {
   belowHeader,
+  followViewport,
   headerHidden,
   scrollPageBy,
   useAutoHideHeader,
@@ -549,6 +550,22 @@ describe("on an iPhone (UI-730)", () => {
       vi.advanceTimersByTime(20);
       expect(foot()).toBe("");
     });
+  });
+
+  it("asks for no frame more once what follows has what it waited for", () => {
+    vi.useFakeTimers();
+    const phone = iphone();
+    const field = editor();
+    let seen = 0;
+    const stop = followViewport(window, () => {
+      seen += 1;
+      if (seen === 3) stop();
+    });
+    field.focus();
+    phone({}, "resize");
+    vi.advanceTimersByTime(500);
+    expect(seen).toBe(3);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   // A jump with the keyboard up, on iOS 26.4: where the page is now, `offsetTop` says two frames later.

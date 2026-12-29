@@ -76,6 +76,17 @@ export function safariFocus(version: 26 | 27) {
       fireEvent.click(at, { clientY });
       settle();
     },
+    /**
+     * A finger on a field's `<label>`: the browser gives the field the focus last of all, with the tap's own
+     * events through, and nothing of the page's in line behind it (HTMLLabelElement::defaultEventHandler).
+     */
+    tapLabel(label: HTMLLabelElement) {
+      for (const press of [fireEvent.mouseDown, fireEvent.mouseUp])
+        press(label);
+      const { control } = label;
+      if (control instanceof HTMLElement) give(control);
+      settle();
+    },
     /** Draws a frame: 27 has made up its mind. */
     settle,
     /** The keyboard is up, and stays as the focus goes from one field to the next. */

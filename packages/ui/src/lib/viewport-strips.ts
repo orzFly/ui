@@ -157,7 +157,9 @@ export function followViewport(view: Window, read: () => void): () => void {
   let frame = 0;
   const follow = () => {
     read();
-    frame = performance.now() < until ? view.requestAnimationFrame(follow) : 0;
+    // It may have been what `read` was waiting for.
+    const isOn = !signal.aborted && performance.now() < until;
+    frame = isOn ? view.requestAnimationFrame(follow) : 0;
   };
   const followFor = (ms: number) => {
     until = Math.max(until, performance.now() + ms);

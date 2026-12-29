@@ -11,7 +11,7 @@ import { isTouchWebKit } from "@orz/ui/lib/platform";
 /** What is kept between the caret's line and the edge of what is in sight. */
 const CARET_ROOM = 8;
 
-/** Whether `el` stands where it is in the window however the page is scrolled, as what is in a dialog does. */
+/** Whether `el` stands where it is in the window however the page is scrolled, as in a box an app fixes over it. */
 function isFixed(el: Element): boolean {
   for (let at: Element | null = el; at !== null; ) {
     if (getComputedStyle(at).position === "fixed") return true;
@@ -54,8 +54,9 @@ function wayInto(view: EditorView): number {
  * 16 on 26.4 and now and then on 27.3, for no reason a page can see (UI-767). Told to leave it, as it is for a
  * field in a pinned bar (lib/focus-in-place.ts), it did each time, and a scroll of our own came each time.
  *
- * What scrolls round the editor within the page is left alone, and so is a bar that keeps its field in sight.
- * In a dialog it is Safari's as before: only the page behind would go.
+ * What scrolls round the editor within the page is left alone, and so is what keeps its field in sight by
+ * itself, a bar that rides the keyboard, a dialog or a sheet. In an app's own box over the page it is Safari's
+ * as before: only the page behind would go.
  */
 export class ScrolledToView extends EditorView {
   #letGo = () => {};

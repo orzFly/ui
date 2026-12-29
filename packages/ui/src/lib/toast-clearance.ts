@@ -39,6 +39,11 @@ export function keepClear(element: HTMLElement): () => void {
   };
 }
 
+/** For what moves something kept clear with no event that says so: a dialog as a keyboard comes and goes. */
+export function keptMoved(): void {
+  if (kept.size > 0) changed();
+}
+
 /**
  * Keeps the toasts off `element` while it is there: an overlay's surface or its row of buttons, or a bar
  * a page holds to its foot, whose buttons a toast in the corner would lie on. For a bar that

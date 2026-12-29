@@ -15,13 +15,24 @@
    calc-size() keeps a shorter body at its own height, and a browser without it lets the body
    shrink as far as it must.
 
+   While an on-screen keyboard is up (`data-over-keyboard`, dialog/room.ts) the content stands in the
+   middle of what that leaves of the window, clear of a notch at its top, and is no taller: the
+   keyboard covers the foot of the window and leaves its size alone. It steps there and back with
+   the keyboard, with nothing to ease.
+
    A caller's grid in the content or the body has a column no wider than it (popover.base.css).
+
+   A ConfirmDialog's own body (`confirm-dialog-body`) scrolls only while a keyboard is up. Else the
+   dialog does, whole, as what it asks is short, and nothing it holds has its shade cut off by a
+   scroller's edge. What it holds is a column as the dialog is, with the dialog's own gap, whoever
+   draws that. It takes no room, nor the gap beside it, where the component in it draws nothing.
 
    A title in a DialogTitleBar (`data-in-bar`) may shrink below its words' width, which the bar
    cuts short to fit. The corner X's place is the look's: it sits in the title row's padding. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/put-away.css";
 
 @layer orz.base {
   .orz-dialog-overlay {
@@ -56,6 +67,25 @@
     overflow-y: auto;
   }
 
+  .orz-dialog-content[data-over-keyboard] {
+    top: calc(
+      50% +
+      (
+        var(--orz-overlay-top, 0px) +
+        env(safe-area-inset-top, 0px) -
+        var(--orz-overlay-bottom, 0px)
+      ) /
+      2
+    );
+    max-height: calc(
+      100% -
+      var(--orz-overlay-top, 0px) -
+      env(safe-area-inset-top, 0px) -
+      var(--orz-overlay-bottom, 0px) -
+      1rem
+    );
+  }
+
   .orz-dialog-content,
   .orz-dialog-body,
   :where(.orz-dialog-content, .orz-dialog-body) > * {
@@ -64,5 +94,23 @@
 
   .orz-dialog-title[data-in-bar] {
     min-width: 0;
+  }
+}
+
+@layer orz.context {
+  .orz-confirm-dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: inherit;
+    > * {
+      flex-shrink: 0;
+    }
+  }
+  .orz-dialog-content:not([data-over-keyboard]) > .orz-confirm-dialog-body {
+    flex-shrink: 0;
+    overflow: visible;
+  }
+  .orz-confirm-dialog-body:empty {
+    @apply put-away;
   }
 }

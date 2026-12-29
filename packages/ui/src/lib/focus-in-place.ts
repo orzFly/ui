@@ -1,6 +1,7 @@
 import { useInsertionEffect } from "react";
+import { sel } from "../names/index.ts";
 import { bringsKeyboard, hasFocus } from "./keyboard.ts";
-import { isCovered } from "./layout-viewport.ts";
+import { isCovered, type Strip } from "./layout-viewport.ts";
 import { documentOf, isShadowRoot, windowOf } from "./other-window.ts";
 import { isTouchWebKit } from "./platform.ts";
 import { followViewport, viewportStrips } from "./viewport-strips.ts";
@@ -25,6 +26,9 @@ import { followViewport, viewportStrips } from "./viewport-strips.ts";
 //   Both are still in the reader's gesture. A frame later is too late, though it would count: outside of
 //   one, the last focus says that nobody is at the page, and no keyboard comes. With the keyboard up
 //   already, going from one field to the next, 27 goes by the first as 26 does.
+// - A tap on a field's <label> gives the focus last of all, once every event of the tap is through
+//   (HTMLLabelElement::defaultEventHandler), and a microtask then runs before Safari is told of it. The
+//   `focusin` that follows is the one place left for a last one, in the gesture still.
 //
 // A focus given again to what has it moves nothing and fires no event.
 
@@ -61,6 +65,14 @@ function scrollerOf(el: Element): Element | null {
 const rising = new WeakSet<Element>();
 
 /**
+ * And a dialog and a sheet, by dialog/room.ts. Known by their class: React gives an `autoFocus` in one before
+ * anything of the library's has been handed the surface. Each keeps to what the keyboard leaves, by its height
+ * too, so nothing in one is made shorter for it, and what shows of a line is what its own scrollers show, the
+ * surface on its way in or not.
+ */
+const FITTED = `${sel("orz-dialog-content")}, ${sel("orz-sheet-content")}`;
+
+/**
  * The bar or the sheet round `field` that keeps it in sight over a keyboard by itself, wherever the page
  * is scrolled to; null for a field that Safari has to scroll to.
  *
@@ -79,7 +91,7 @@ export function pinnedRound(field: Element): Element | null {
 
   let at: Element | null = field;
   while (at !== null) {
-    if (rising.has(at)) return at;
+    if (rising.has(at) || at.matches(FITTED)) return at;
     const style = getComputedStyle(at);
     const isRiding = at.hasAttribute("data-vv-follow");
     if (style.position === "fixed") return isRiding || isClear ? at : null;
@@ -131,6 +143,51 @@ function caretLine(field: HTMLElement, tapped: number | null) {
   return line === null || line === field ? null : line.getBoundingClientRect();
 }
 
+/** What of a text area's looks breaks its lines where they are. */
+const LINE_STYLES = [
+  "font",
+  "letter-spacing",
+  "word-spacing",
+  "text-indent",
+  "text-transform",
+  "tab-size",
+  "line-height",
+  "direction",
+  "padding",
+  "word-break",
+];
+
+/**
+ * How far down its own text the caret of a text area is, from the area's top, which no browser says: the text
+ * up to it is laid out once more, in the same lines.
+ */
+function caretDown(field: HTMLTextAreaElement): number {
+  const doc = documentOf(field);
+  const style = getComputedStyle(field);
+  const copy = doc.createElement("div");
+  copy.style.cssText = `all:initial;position:fixed;top:0;visibility:hidden;box-sizing:border-box;width:${field.clientWidth}px;white-space:pre-wrap;overflow-wrap:break-word`;
+  for (const name of LINE_STYLES)
+    copy.style.setProperty(name, style.getPropertyValue(name));
+  // A line that is still empty has a height with something in it.
+  copy.textContent = `${field.value.slice(0, field.selectionEnd)}\u200b`;
+  doc.body.append(copy);
+  const height = copy.offsetHeight;
+  copy.remove();
+  return (
+    field.clientTop +
+    height -
+    (Number.parseFloat(style.paddingBottom) || 0) -
+    lineHeightOf(field) / 2
+  );
+}
+
+/** What shows of what is in `at`, within its borders: a sheet's lower one is as tall as the keyboard. */
+function insideOf(at: Element) {
+  const { top, bottom } = at.getBoundingClientRect();
+  const border = Number.parseFloat(getComputedStyle(at).borderBottomWidth) || 0;
+  return { top: top + at.clientTop, foot: bottom - border };
+}
+
 /** Whether `el` is `sticky` and stands at an edge of `scroller`, whose scrolling moves it no further. */
 function isHeldAtEdge(el: Element, scroller: Element): boolean {
   const { position, top, bottom } = getComputedStyle(el);
@@ -170,6 +227,57 @@ function scrollersIn(bar: Element, field: HTMLElement) {
     at = at === bar ? null : parentOf(at);
   }
   return found;
+}
+
+/** Where in its own text the field that has the focus was tapped, or its caret is, down from its top. */
+type Tapped = { at: number | null };
+
+/**
+ * Scrolls each of `scrollers` round `field` by as little as shows the caret's line, or the whole field, and
+ * nothing where it shows already. One that did not bring it is no longer among them.
+ */
+function showLine(
+  field: HTMLElement,
+  bar: Element,
+  scrollers: Map<HTMLElement, Element[]>,
+  tapped: Tapped,
+  shown: Strip,
+): void {
+  const isFitted = bar.matches(FITTED);
+  const seenIn = (at: Element) => {
+    const { top, foot } = insideOf(at);
+    return {
+      top: (isFitted ? top : Math.max(shown.top, top)) + CARET_ROOM,
+      foot: (isFitted ? foot : Math.min(shown.foot, foot)) - CARET_ROOM,
+    };
+  };
+  // Of a text area that cannot show whole, the line the caret is on.
+  if (tapped.at === null && field.tagName === "TEXTAREA") {
+    const { height } = field.getBoundingClientRect();
+    for (const at of scrollers.keys()) {
+      if (at === field) continue;
+      const { top, foot } = seenIn(at);
+      if (height <= foot - top) continue;
+      tapped.at = caretDown(field as HTMLTextAreaElement);
+      break;
+    }
+  }
+  for (const [at, within] of scrollers) {
+    if (within.some((el) => isHeldAtEdge(el, at))) continue;
+    const line = caretLine(field, tapped.at);
+    if (line === null) return;
+    const { top, foot } = seenIn(at);
+    // A whole field that is taller than what is seen of it, or that is itself what scrolls.
+    if (line.bottom - line.top > foot - top) continue;
+    const was = at.scrollTop;
+    if (line.top < top) at.scrollTop -= top - line.top;
+    else if (line.bottom > foot) at.scrollTop += line.bottom - foot;
+    // Held there by now, or by something else: it would be scrolled on at every frame, for nothing.
+    if (at.scrollTop !== was && caretLine(field, tapped.at)?.top === line.top) {
+      at.scrollTop = was;
+      scrollers.delete(at);
+    }
+  }
 }
 
 /** The least that is left of what scrolls in a bar, two lines or so. */
@@ -223,11 +331,14 @@ function squeezer(bar: Element, scroller: HTMLElement | undefined) {
 function keepInSight(
   field: HTMLElement,
   bar: Element,
-  tapped: { at: number | null },
-): () => void {
+  tapped: Tapped,
+): { end: () => void; look: () => void } {
   const view = windowOf(field);
-  const scrollers = scrollersIn(bar, field);
-  const { squeeze, undo } = squeezer(bar, [...scrollers.keys()][0]);
+  let scrollers = scrollersIn(bar, field);
+  const { squeeze, undo } = squeezer(
+    bar,
+    bar.matches(FITTED) ? undefined : [...scrollers.keys()][0],
+  );
   const controller = new AbortController();
   const { signal } = controller;
   const end = () => controller.abort();
@@ -254,27 +365,7 @@ function keepInSight(
       tapped.at = null;
     }
     if (performance.now() > until) return;
-    for (const [at, within] of scrollers) {
-      if (within.some((el) => isHeldAtEdge(el, at))) continue;
-      const line = caretLine(field, tapped.at);
-      if (line === null) return;
-      const box = at.getBoundingClientRect();
-      const top = Math.max(shown.top, box.top) + CARET_ROOM;
-      const foot = Math.min(shown.foot, box.bottom) - CARET_ROOM;
-      // A whole field that is taller than what is seen of it, or that is itself what scrolls.
-      if (line.bottom - line.top > foot - top) continue;
-      const was = at.scrollTop;
-      if (line.top < top) at.scrollTop -= top - line.top;
-      else if (line.bottom > foot) at.scrollTop += line.bottom - foot;
-      // Held there by now, or by something else: it would be scrolled on at every frame, for nothing.
-      if (
-        at.scrollTop !== was &&
-        caretLine(field, tapped.at)?.top === line.top
-      ) {
-        at.scrollTop = was;
-        scrollers.delete(at);
-      }
-    }
+    showLine(field, bar, scrollers, tapped, shown);
   };
   const unfollow = followViewport(view, read);
   signal.addEventListener("abort", () => {
@@ -286,6 +377,8 @@ function keepInSight(
   const options = { capture: true, passive: true, signal };
   const leave = () => {
     until = 0;
+    // The caret goes on from where it was tapped as the reader types.
+    tapped.at = null;
   };
   bar.addEventListener(
     "focusout",
@@ -300,18 +393,26 @@ function keepInSight(
     bar.addEventListener(type, leave, options);
   // The keyboard may be up already, and another field have had the bar fitted for it.
   read();
-  return end;
+  return {
+    end,
+    look: () => {
+      if (signal.aborted || !hasFocus(field)) return;
+      // What held the field whole may scroll it now.
+      scrollers = scrollersIn(bar, field);
+      showLine(field, bar, scrollers, tapped, viewportStrips(view).shown);
+    },
+  };
 }
 
-const holds = new WeakMap<Document, { count: number; stop: () => void }>();
+type Held = { count: number; stop: () => void; look: () => void };
+const holds = new WeakMap<Document, Held>();
 
-function start(doc: Document): () => void {
+function start(doc: Document): Pick<Held, "stop" | "look"> {
   const controller = new AbortController();
   const { signal } = controller;
   const known = new WeakSet<Element>();
-  /** Where in its own text the field that has the focus was tapped, down from its top. */
-  const tapped: { at: number | null } = { at: null };
-  let letBarBe = () => {};
+  const tapped: Tapped = { at: null };
+  let kept: ReturnType<typeof keepInSight> | null = null;
 
   const again = (field: HTMLElement) => {
     if (hasFocus(field)) field.focus({ preventScroll: true });
@@ -352,14 +453,25 @@ function start(doc: Document): () => void {
       // The first that Safari 26 is told of, then the last that 27 is.
       again(field);
       queueMicrotask(() => again(field));
-      letBarBe();
-      letBarBe = keepInSight(field, bar, tapped);
+      kept?.end();
+      kept = keepInSight(field, bar, tapped);
     },
     { capture: true, signal },
   );
-  return () => {
-    letBarBe();
-    controller.abort();
+  doc.addEventListener(
+    "focusin",
+    (event) => {
+      const [field] = event.composedPath();
+      if (bringsKeyboard(field) && pinnedRound(field) !== null) again(field);
+    },
+    { capture: true, signal },
+  );
+  return {
+    stop: () => {
+      kept?.end();
+      controller.abort();
+    },
+    look: () => kept?.look(),
   };
 }
 
@@ -376,7 +488,7 @@ export function holdFocusInPlace(
   riser?: Element,
 ): () => void {
   if (!isTouchWebKit()) return () => {};
-  const held = holds.get(doc) ?? { count: 0, stop: start(doc) };
+  const held = holds.get(doc) ?? { count: 0, ...start(doc) };
   holds.set(doc, held);
   held.count += 1;
   if (riser !== undefined) rising.add(riser);
@@ -387,6 +499,28 @@ export function holdFocusInPlace(
     held.stop();
     holds.delete(doc);
   };
+}
+
+/**
+ * Has the field in `surface` that has the focus show there again, or the line its caret is on, now that a
+ * keyboard has left `surface` another height. Anywhere: Chrome on Android scrolls to a field as its keyboard
+ * comes, but to none that was given the focus with `preventScroll`, as the first in a dialog is
+ * (WebFrameWidgetImpl::ScrollFocusedEditableElementIntoView), nor again once the surface has moved for it.
+ */
+export function showFieldIn(surface: HTMLElement): void {
+  const doc = documentOf(surface);
+  const held = holds.get(doc);
+  if (held !== undefined) {
+    held.look();
+    return;
+  }
+  let field = doc.activeElement;
+  while (field?.shadowRoot?.activeElement)
+    field = field.shadowRoot.activeElement;
+  if (!bringsKeyboard(field) || pinnedRound(field) !== surface) return;
+  const { shown } = viewportStrips(windowOf(surface));
+  const scrollers = scrollersIn(surface, field);
+  showLine(field, surface, scrollers, { at: null }, shown);
 }
 
 /**

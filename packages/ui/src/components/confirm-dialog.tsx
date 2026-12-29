@@ -1,7 +1,9 @@
-import type { ComponentProps, ReactNode } from "react";
+import { Children, type ComponentProps, type ReactNode } from "react";
+import { partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -49,7 +51,10 @@ export function ConfirmDialog({
   destructive?: boolean;
   pending?: boolean;
   onConfirm: () => void;
-  /** Block content below the description, which is a paragraph. */
+  /**
+   * Block content below the description, which is a paragraph. Where a phone's keyboard leaves it too little
+   * room, it scrolls between the title and the buttons.
+   */
   children?: ReactNode;
   /** The element the dialog is portalled into, `document.body` by default. */
   container?: ComponentProps<typeof DialogContent>["container"];
@@ -68,7 +73,11 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        {children}
+        {Children.toArray(children).length > 0 && (
+          <DialogBody className={partClass("confirm-dialog-body")}>
+            {children}
+          </DialogBody>
+        )}
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="outline" disabled={pending}>

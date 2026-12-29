@@ -94,9 +94,9 @@ const IN_THE_PAGE: [string, () => HTMLElement][] = [
     "a field in the lower half of a box over the page",
     () => bar("position: fixed; top: 200px", 420).field,
   ],
-  // It is over the sheet, which rises, and does not rise itself (UI-770).
+  // It is over the sheet, which rises, and does not rise itself (UI-770), as the library's own does.
   [
-    "a dialog that an app draws in a menu's sheet",
+    "a box that an app draws over a menu's sheet",
     () => {
       const { el } = bar("", 400);
       cleanups.push(holdFocusInPlace(document, el));
@@ -131,6 +131,18 @@ describe.each([26, 27] as const)("on an iPhone with Safari %i", (version) => {
       safari.settle();
       expect(safari.scrolls()).toBe(false);
     });
+  });
+
+  it("stays for a finger on the field's label, which gives it the focus last of all", () => {
+    const { safari } = phone();
+    const { el, field } = bar("position: fixed; top: 0px", 0);
+    field.id = "field";
+    const label = document.createElement("label");
+    label.htmlFor = "field";
+    el.prepend(label);
+    safari.tapLabel(label);
+    expect(document.activeElement).toBe(field);
+    expect(safari.scrolls()).toBe(false);
   });
 
   it.each(IN_THE_PAGE)("%s is scrolled to as ever", async (_, place) => {

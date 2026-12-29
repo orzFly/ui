@@ -26,6 +26,7 @@ import {
   useOutside,
 } from "./dialog/elsewhere.tsx";
 import { pressOnScrim, useFocusHandlers } from "./dialog/hand-back.ts";
+import { useKeyboardRoom } from "./dialog/room.ts";
 import { isLeftUnkept } from "./menu-sheet/open-layers.ts";
 import { useComposedRef } from "./overflow/util.ts";
 import {
@@ -246,7 +247,13 @@ function DialogContent({
   const owner = otherDocument(container ?? fallback);
   const state = React.useContext(DialogOpen);
   const content = useRef<HTMLDivElement | null>(null);
-  const contentRef = useComposedRef(ref, content);
+  const room = useKeyboardRoom(
+    state?.open ?? false,
+    "middle",
+    state?.trigger,
+    container ?? fallback,
+  );
+  const contentRef = useComposedRef(ref, content, room);
   const { layer, held } = useDialogLayer(
     owner,
     state,

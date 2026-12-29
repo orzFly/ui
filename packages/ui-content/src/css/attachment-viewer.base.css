@@ -10,8 +10,8 @@
    where the dialog has not that much left beside its title bar, its footer and its padding
    (`--orz-attachment-viewer-beside`, which viewer.tsx measures). Told more, a picture was cut at the
    pane's foot on a phone on its side, and could not be dragged into sight, as its canvas takes every
-   touch. The room is counted in `dvh`, as the dialog's own height is. Maximized, it is
-   its own height. A view that fills it edge to edge (`data-content-flush`) scrolls itself, so its
+   touch. The room is counted in `dvh`, as the dialog's own height is, less what an on-screen keyboard
+   covers of the window, which the dialog hands down. Maximized, it is its own height. A view that fills it edge to edge (`data-content-flush`) scrolls itself, so its
    pane does not; maximized, the height it is told has to be a container's, as a percentage resolves
    to no cap through a view's wrappers of auto height, and a code file would run past the pane's foot.
 
@@ -47,7 +47,16 @@
     max-height: var(--orz-attachment-pane-height);
     --orz-attachment-pane-height: max(
       4rem,
-      min(75vh, calc(100dvh - 2rem - var(--orz-attachment-viewer-beside, 0px)))
+      min(
+        75vh,
+        calc(
+          100dvh -
+          2rem -
+          var(--orz-attachment-viewer-beside, 0px) -
+          var(--orz-overlay-top, 0px) -
+          var(--orz-overlay-bottom, 0px)
+        )
+      )
     );
     &:has(> [data-content-flush]) {
       overflow: hidden;

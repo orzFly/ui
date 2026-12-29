@@ -15,7 +15,17 @@
    here rather than in the look, as what keeps the content clear of a notch under any skin.
    Borders, not padding: a caller's padding then adds to them instead of replacing them, the
    background still runs under the notch, and the close button, placed against the padding box,
-   moves clear of it with the content. The look's own edge is the one side they leave. */
+   moves clear of it with the content. The look's own edge is the one side they leave.
+
+   While an on-screen keyboard is up (`data-over-keyboard`, dialog/room.ts) a sheet from the side
+   stays where it is, and its lower border is as tall as the keyboard: its content ends at the keys,
+   and its ground runs on behind them. One from the foot stands on the keys, as tall as may be but
+   for a strip of overlay to tap, and lays its ground below itself down to the window's foot, by a
+   pseudo-element that is fixed, as the sheet clips any other: an iPhone shows the page there,
+   behind the bar over its keys. That is under the sheet's own content, where an animation has it
+   in the sheet for a moment, and is not there as the sheet leaves, which it would not go down
+   with. Its colour is a sheet's token; a skin whose sheet has another fill sets it on `::after`.
+   One from the top is only no taller than what is left. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -94,6 +104,49 @@
     @variant sm {
       max-width: 24rem;
     }
+  }
+
+  .orz-sheet-content--side-top[data-over-keyboard] {
+    top: var(--orz-overlay-top, 0px);
+  }
+  .orz-sheet-content--side-bottom[data-over-keyboard] {
+    bottom: var(--orz-overlay-bottom, 0px);
+    border-bottom-width: 0;
+    &:not([data-state="closed"])::after {
+      content: "";
+      position: fixed;
+      inset-inline: 0;
+      bottom: 0;
+      z-index: -1;
+      height: var(--orz-overlay-bottom, 0px);
+      pointer-events: none;
+      background-color: var(--orz-popover, #ffffff);
+    }
+  }
+  :is(
+    .orz-sheet-content--side-top,
+    .orz-sheet-content--side-bottom
+  )[data-over-keyboard] {
+    max-height: calc(
+      100% -
+      var(--orz-overlay-top, 0px) -
+      var(--orz-overlay-bottom, 0px) -
+      env(safe-area-inset-top, 0px) -
+      0.5rem
+    );
+  }
+  :is(
+    .orz-sheet-content--side-right,
+    .orz-sheet-content--side-left
+  )[data-over-keyboard] {
+    border-top-width: calc(
+      env(safe-area-inset-top) +
+      var(--orz-overlay-top, 0px)
+    );
+    border-bottom-width: max(
+      env(safe-area-inset-bottom),
+      var(--orz-overlay-bottom, 0px)
+    );
   }
 
   .orz-sheet-body {

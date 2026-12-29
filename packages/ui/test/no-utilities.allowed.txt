@@ -19,6 +19,7 @@ outline src/components/dialog.tsx: word: Button's `variant`
 visible src/components/dialog.tsx: word: a computed `overflow` compared
 fixed src/components/dialog/bar-edges.tsx: word: an inline `position`
 resize src/components/dialog/bar-edges.tsx: word: an event's name
+running src/components/dialog/room.ts: word: an animation's `playState` compared
 blur src/components/dropdown-menu/elsewhere.ts: word: an event's name
 outline src/components/file-drop.tsx: word: Button's `variant`, a prop's default
 ease-out src/components/filter-menu.tsx: word: an inline `transition`'s easing

@@ -891,8 +891,8 @@ element of the fade's own. A `StickyTitle` is given by its ref alone.
 
 A field in such a bar that takes the focus moves no page either. Safari on an iPhone would scroll the
 page behind to it, and leave it there: `useVisualViewportInsets` keeps it from that in every bar that is
-marked `data-vv-follow` or pinned near the top of the window, and `SearchInput`, `QueryBox` and
-`ToolbarSearch` do for themselves. `useFocusInPlace` from `@orz/ui/lib/focus-in-place` does it for a
+marked `data-vv-follow` or pinned near the top of the window, and `SearchInput`, `QueryBox`,
+`ToolbarSearch`, a `Dialog` and a `Sheet` do for themselves. `useFocusInPlace` from `@orz/ui/lib/focus-in-place` does it for a
 field of an app's own without that hook.
 
 ## A picture the reader chose

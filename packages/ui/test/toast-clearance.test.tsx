@@ -1,4 +1,10 @@
-import { act, fireEvent, render, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { type ReactElement, useRef, useState } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,7 +42,7 @@ import {
 import { Toaster } from "../src/components/sonner.tsx";
 import { useScrollInsets } from "../src/hooks/scroll-insets.ts";
 import { useKeepClear } from "../src/lib/toast-clearance.ts";
-import { DRAGGED, iphone, TYPING } from "./iphone.ts";
+import { AT_REST, DRAGGED, iphone, TYPING } from "./iphone.ts";
 import { dismissToasts } from "./toasts.ts";
 
 // happy-dom lays nothing out: a phone's window, 390 by 844, with the toasts' list at its foot, 16px in,
@@ -483,6 +489,39 @@ describe("the toasts over a bar at the page's foot (UI-692)", () => {
     phone(TYPING, "resize", "scroll");
     phone(DRAGGED, "scroll");
     await stands(FOOT - 376 + GAP);
+    vi.unstubAllGlobals();
+  });
+
+  it("go down with a dialog's buttons as an iPhone's keyboard goes, before it says so (UI-777)", async () => {
+    const phone = iphone();
+    phone({ ...AT_REST, innerHeight: 448, height: 383 });
+    // Its buttons go where the dialog does.
+    Object.defineProperty(places, "dialog-footer", {
+      get: () =>
+        document.querySelector("[data-over-keyboard]") === null
+          ? [0, 583, 390, 655]
+          : [0, 287, 390, 359],
+    });
+    render(
+      page(
+        <Dialog open>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Rename</DialogTitle>
+            <input aria-label="Name" />
+            <DialogFooter />
+          </DialogContent>
+        </Dialog>,
+      ),
+    );
+    const field = screen.getByLabelText("Name");
+    field.focus();
+    await say();
+    await stands(FOOT - 287 + GAP);
+    await rest();
+    field.blur();
+    // Back under its buttons, at the window's foot, where there is room for one.
+    await stands(0);
+    expect(window.visualViewport?.height).toBe(383);
     vi.unstubAllGlobals();
   });
 

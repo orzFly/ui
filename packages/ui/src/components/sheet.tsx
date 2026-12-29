@@ -26,6 +26,7 @@ import {
   useOutside,
 } from "./dialog/elsewhere.tsx";
 import { pressOnScrim, useFocusHandlers } from "./dialog/hand-back.ts";
+import { useKeyboardRoom } from "./dialog/room.ts";
 import { isLeftUnkept } from "./menu-sheet/open-layers.ts";
 import { useComposedRef } from "./overflow/util.ts";
 
@@ -143,7 +144,18 @@ function SheetContent({
   const [surface, setSurface] = React.useState<HTMLDivElement | null>(null);
   // From the bottom edge it leaves room over it; the others run the window's height.
   useKeepClear(side === "bottom" ? surface : null);
-  const contentRef = useComposedRef(useComposedRef(ref, setSurface), content);
+  const room = useKeyboardRoom(
+    state?.open ?? false,
+    side,
+    state?.trigger,
+    container,
+  );
+  const contentRef = useComposedRef<HTMLDivElement>(
+    ref,
+    setSurface,
+    content,
+    room,
+  );
   const focus = useFocusHandlers(layer, state, content, {
     onKeyDown,
     onOpenAutoFocus,

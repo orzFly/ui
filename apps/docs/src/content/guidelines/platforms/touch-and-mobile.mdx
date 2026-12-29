@@ -358,8 +358,19 @@ know what is in sight reads `viewportStrips().shown`, whose top and foot are whe
 `getBoundingClientRect` would say they are. There, and nowhere else, the hooks measure by an empty
 `<orz-viewport>` element, which stands between `<head>` and `<body>` while one of them is mounted.
 
-A `Dialog` sits mid-screen with the keyboard under it; keep one that takes input to a field or two,
-so its buttons stay above the keyboard. Anything longer is a page or a `Sheet`.
+A `Dialog` and a `Sheet` see to the keyboard themselves, in an app with neither hook too. A dialog stands in
+the middle of what the keyboard leaves and is no taller, a sheet from the foot stands on the keys, and one
+from the side ends at them. The field that has the focus is scrolled into sight within, an editor's or a long
+text's by the line its caret is on, while the page behind stays where it is, and one step has all of it back
+as the keyboard goes. What that asks of an app:
+
+- Put the fields in `DialogBody` or `SheetBody`: that part scrolls, and the title and the buttons stay in
+  sight. On a phone on its side, where that would leave a field no room, the whole of it scrolls.
+- Keep a dialog to a field or two all the same, as half the screen is what is left. Anything longer is a
+  page or a `Sheet`.
+- A height or a place of your own on `DialogContent` or `SheetContent` gives way while the keyboard is up. A
+  part in one whose height you work out from the window takes `var(--orz-overlay-top, 0px)` and
+  `var(--orz-overlay-bottom, 0px)` off it, the pixels of the window that are out of sight.
 
 ## Auto-hiding header
 
