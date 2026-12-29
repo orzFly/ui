@@ -174,6 +174,26 @@ function regionAround(regions: Map<Element, Region>, node: Node): Found | null {
   return null;
 }
 
+/** Where a letter, or a picture, starts or ends; null for none. */
+function edgeOf(
+  seen: Range | Element | null,
+  edge: "start" | "end",
+): SelectionPoint | null {
+  if (seen === null) return null;
+  if (!isElement(seen)) {
+    const { startContainer, startOffset, endOffset } = seen as Range;
+    // A letter's range is within one text.
+    return {
+      node: startContainer,
+      offset: edge === "start" ? startOffset : endOffset,
+    };
+  }
+  const parent = seen.parentNode;
+  if (parent === null) return null;
+  const at = [...parent.childNodes].indexOf(seen);
+  return { node: parent, offset: edge === "start" ? at : at + 1 };
+}
+
 type Taken = Found & {
   start: SelectionPoint;
   end: SelectionPoint;
@@ -186,6 +206,10 @@ type Taken = Found & {
  * clamp is taken with its outer end at that edge, and one around such a region, both ends
  * outside every region, with both; so long as it touches no other region, as there it would no
  * longer be one region's words. A region around or inside the one taking it does not count.
+ *
+ * An end may lie past the region's edge with nothing picked beyond it: three clicks on a region's last
+ * paragraph end at the start of the next block, wherever that is. So one is judged by the letters
+ * picked, and such an end is moved back to the last of them, or forward to the first.
  */
 function take(
   regions: Map<Element, Region>,
@@ -196,6 +220,24 @@ function take(
   const from = regionAround(regions, start.node);
   if (from !== null && within(from.el, end.node)) {
     return { ...from, start, end, clamped: { start: false, end: false } };
+  }
+  const page = documentOf(start.node).documentElement;
+  const first = edgeOf(seenIn(page, start, end, true), "start");
+  const last = edgeOf(seenIn(page, start, end), "end");
+  // None is seen where nothing is laid out, in an app's own tests: there it goes by the ends.
+  const picked = first === null ? null : regionAround(regions, first.node);
+  if (
+    first !== null &&
+    last !== null &&
+    picked !== null &&
+    within(picked.el, last.node)
+  ) {
+    return {
+      ...picked,
+      start: within(picked.el, start.node) ? start : first,
+      end: within(picked.el, end.node) ? end : last,
+      clamped: { start: false, end: false },
+    };
   }
   const to = regionAround(regions, end.node);
   if (from !== null && to !== null) return null;
@@ -856,7 +898,11 @@ function SelectionAction<T>({
       return;
     }
     const { el, region, start, end, clamped } = taken;
-    const moved = clamped.start || clamped.end;
+    const moved =
+      start.node !== ends.startContainer ||
+      start.offset !== ends.startOffset ||
+      end.node !== ends.endContainer ||
+      end.offset !== ends.endOffset;
     const fine =
       typeof view.matchMedia !== "function" ||
       view.matchMedia(POINTER_FINE).matches;

@@ -202,6 +202,93 @@ describe("SelectionAction", () => {
     vi.restoreAllMocks();
   });
 
+  describe("judges a region by the letters picked, not by where the selection ends (UI-764)", () => {
+    // Every letter is drawn somewhere, or none is seen.
+    beforeEach(() => {
+      vi.spyOn(Range.prototype, "getClientRects").mockImplementation(function (
+        this: Range,
+      ) {
+        const box = DOMRect.fromRect({ x: 0, y: 0, width: 10, height: 20 });
+        return (this.toString().trim() === ""
+          ? []
+          : [box]) as unknown as DOMRectList;
+      });
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("takes three clicks on a region's last paragraph, which end at the next block's start", async () => {
+      const { onQuote } = mount();
+      const second = screen.getByTestId("second");
+      const alpha = textOf("first", "p");
+      // The next entry's header, and the next entry itself.
+      for (const [node, offset] of [
+        [textOf("second", "header"), 0],
+        [second, 0],
+      ] as const) {
+        select(alpha, 0, node, offset);
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Quote reply" }),
+        );
+        expect(onQuote).toHaveBeenLastCalledWith("first", "Alpha beta gamma.");
+        await waitFor(() => expect(action()).toBeNull());
+      }
+    });
+
+    it("tells the end as the last letter's, and that nothing was cut off", async () => {
+      const seen = vi.fn();
+      render(
+        <>
+          <SelectionActionProvider>
+            <Entry id="only" body="Alpha beta." />
+            <SelectionAction<string>>
+              {(selection) => {
+                seen(selection);
+                return <button type="button">Quote reply</button>;
+              }}
+            </SelectionAction>
+          </SelectionActionProvider>
+          <p data-testid="after">Not part of it.</p>
+        </>,
+      );
+      const words = textOf("only", "p");
+      select(words, 0, screen.getByTestId("after"), 0);
+      await screen.findByRole("button", { name: "Quote reply" });
+      expect(seen).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          text: "Alpha beta.",
+          start: { node: words, offset: 0 },
+          end: { node: words, offset: 11 },
+          clamped: { start: false, end: false },
+        }),
+      );
+    });
+
+    it("takes one that starts after the last letter of the block before", async () => {
+      const { onQuote } = mount();
+      const alpha = textOf("first", "p") as Text;
+      select(alpha, alpha.length, textOf("second", "p"), 4);
+      await settle();
+      // The second entry's header lies between, and is picked.
+      expect(action()).toBeNull();
+      const header = screen.getByTestId("second").querySelector("header")
+        ?.lastChild as Text;
+      select(header, header.length, textOf("second", "p"), 4);
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Quote reply" }),
+      );
+      expect(onQuote).toHaveBeenCalledWith("second", "Zeta");
+    });
+
+    it("stays away once a letter of the next block is picked", async () => {
+      mount();
+      select(textOf("first", "p"), 0, textOf("second", "header"), 1);
+      await settle();
+      expect(action()).toBeNull();
+    });
+  });
+
   it("goes once the selection does", async () => {
     mount();
     const alpha = textOf("first", "p");
