@@ -1,6 +1,12 @@
-import type { EditorView } from "@codemirror/view";
+import { EditorView, showTooltip } from "@codemirror/view";
 import { afterEach, describe, expect, it } from "vitest";
-import { visibleSpace } from "../src/extensions/tooltip-space.ts";
+import {
+  readSpace,
+  SPACE_HEIGHT,
+  SPACE_WIDTH,
+  tooltipSpace,
+  visibleSpace,
+} from "../src/extensions/tooltip-space.ts";
 
 /** happy-dom has no layout: give an element the box a browser would. */
 function box(
@@ -46,6 +52,8 @@ const SCROLL_X = Object.getOwnPropertyDescriptor(window, "scrollX");
 
 afterEach(() => {
   document.body.replaceChildren();
+  document.documentElement.removeAttribute("style");
+  Reflect.deleteProperty(document, "elementFromPoint");
   if (SCROLL_X) Object.defineProperty(window, "scrollX", SCROLL_X);
   else Reflect.deleteProperty(window, "scrollX");
 });
@@ -122,5 +130,86 @@ describe("visibleSpace", () => {
       bottom: 400,
       right: 700,
     });
+  });
+});
+
+describe("visibleSpace under pinned bars (UI-737)", () => {
+  /** An editor whose caret stands on the line from `top` to 20 below it. */
+  function caretAt(top: number, position: "fixed" | "absolute" = "fixed") {
+    const { dom } = mount(position);
+    return {
+      dom,
+      state: { selection: { main: { head: 0 } } },
+      defaultLineHeight: 20,
+      coordsAtPos: () => ({ top, bottom: top + 20, left: 0, right: 0 }),
+    } as unknown as EditorView;
+  }
+  /** Bars as deep as the page's `scroll-padding`, as a page without `useScrollInsets` says it. */
+  const bars = (top: number, bottom = 0) => {
+    const { style } = document.documentElement;
+    style.scrollPaddingTop = `${top}px`;
+    style.scrollPaddingBottom = `${bottom}px`;
+  };
+
+  it("ends at the bars", () => {
+    bars(128, 60);
+    expect(visibleSpace(caretAt(400))).toEqual({
+      top: 128,
+      left: 0,
+      bottom: 708,
+      right: 1024,
+    });
+  });
+
+  it("is what the clipping ancestors leave, where that is less", () => {
+    bars(128, 60);
+    expect(visibleSpace(caretAt(300, "absolute"))).toMatchObject({
+      top: 200,
+      bottom: 400,
+    });
+    bars(260);
+    expect(visibleSpace(caretAt(320, "absolute"))).toMatchObject({
+      top: 260,
+      bottom: 400,
+    });
+  });
+
+  it("goes over the bars where they leave no room for a row beside the caret", () => {
+    bars(128, 768 - 200);
+    // 43 above the line and 9 under it.
+    expect(visibleSpace(caretAt(171))).toMatchObject({ top: 0, bottom: 768 });
+    expect(visibleSpace(caretAt(172))).toMatchObject({ top: 128, bottom: 200 });
+  });
+
+  it("keeps to the last sliver in a panel the bars stand in front of", () => {
+    const view = caretAt(262);
+    // The dialog reaches up to 200, and a bar is what is seen there.
+    document.elementFromPoint = () => document.documentElement;
+    bars(240);
+    // 22 above the line, and the window under it is taken.
+    document.documentElement.style.scrollPaddingBottom = `${768 - 290}px`;
+    expect(visibleSpace(view)).toMatchObject({ top: 240, bottom: 290 });
+  });
+});
+
+describe("readSpace (UI-737)", () => {
+  it("hands each popup the space, before CodeMirror reads how large it is", () => {
+    box(document.documentElement, { top: 0, left: 0, width: 390, height: 420 });
+    const popup = {
+      pos: 0,
+      create: () => ({ dom: document.createElement("div") }),
+    };
+    const view = new EditorView({
+      parent: document.body,
+      extensions: [tooltipSpace, showTooltip.of(popup)],
+    });
+    view.coordsAtPos = () => ({ top: 330, bottom: 350, left: 0, right: 0 });
+    const list = view.dom.querySelector<HTMLElement>(".cm-tooltip");
+    document.documentElement.style.scrollPaddingTop = "128.5px";
+    readSpace(view, [popup]);
+    expect(list?.style.getPropertyValue(SPACE_WIDTH)).toBe("390px");
+    // The room over the line, in whole pixels: a fraction more and CodeMirror cuts the list itself.
+    expect(list?.style.getPropertyValue(SPACE_HEIGHT)).toBe("201px");
+    view.destroy();
   });
 });

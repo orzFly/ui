@@ -1,5 +1,6 @@
 import { Prec } from "@codemirror/state";
-import { showTooltip, type Tooltip } from "@codemirror/view";
+import { type EditorView, showTooltip, type Tooltip } from "@codemirror/view";
+import { readSpace } from "./tooltip-space.ts";
 
 // Above every viewport, so the tooltip plugin's "outside the editor" check
 // sends it back to its parking spot on every measure.
@@ -7,12 +8,25 @@ const nowhere = { top: -1e6, bottom: -1e6, left: 0, right: 0 };
 
 const parked: Tooltip = {
   pos: 0,
-  create: () => {
+  create: (view) => {
     const dom = document.createElement("div");
     dom.setAttribute("aria-hidden", "true");
-    return { dom, getCoords: () => nowhere };
+    return {
+      dom,
+      // CodeMirror asks for this before it reads the size of any popup.
+      getCoords: () => {
+        readSpace(view, popupsOf(view));
+        return nowhere;
+      },
+    };
   },
 };
+
+const popupsOf = (view: EditorView): Tooltip[] =>
+  view.state
+    .facet(showTooltip)
+    .filter((tooltip) => tooltip !== null)
+    .filter((tooltip) => tooltip !== parked);
 
 /**
  * Keeps Safari's tooltips `position: fixed`, so a clipping ancestor cannot

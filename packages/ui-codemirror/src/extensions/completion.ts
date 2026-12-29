@@ -12,6 +12,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { commandLineRows } from "../lib/command-lines.ts";
 import { spaceAfterAccept } from "./completion-space.ts";
 import { snippetFieldKeys, tagCompletionSource } from "./tag-completion.ts";
+import { SPACE_HEIGHT, SPACE_WIDTH } from "./tooltip-space.ts";
 
 /**
  * How a surface draws its rows beyond label, detail and type icon: a class
@@ -80,6 +81,8 @@ function commandPart(option: Completion): Node | null {
   part.textContent = command;
   return part;
 }
+
+const LIST_HEIGHT = `min(16rem, var(${SPACE_HEIGHT}, 16rem))`;
 
 /** Every `reactOption` host, which `completionTheme` sizes to its part. */
 const PART = "cm-completionPart";
@@ -207,7 +210,9 @@ export const completionTheme = EditorView.theme({
   // through `.cm-tooltip.cm-tooltip-autocomplete > ul`, which outranks a
   // shorter selector.
   ".cm-tooltip.cm-tooltip-autocomplete > ul": {
-    maxHeight: "16rem",
+    // The base theme's cap, and no more than the space the list is seen in.
+    maxWidth: `min(700px, 95vw, var(${SPACE_WIDTH}, 95vw))`,
+    maxHeight: LIST_HEIGHT,
     padding: "var(--orz-spacing-lip)",
     // A picked row brought into view keeps the room at the list's end.
     scrollPaddingBlock: "var(--orz-spacing-lip)",
@@ -240,6 +245,10 @@ export const completionTheme = EditorView.theme({
   },
   "@media (forced-colors: active)": {
     ".cm-tooltip.cm-tooltip-autocomplete": { border: "1px solid" },
+    // Short of the space by that edge.
+    ".cm-tooltip.cm-tooltip-autocomplete > ul": {
+      maxHeight: `calc(${LIST_HEIGHT} - 2px)`,
+    },
   },
   // Pointing at a row shows it can be clicked; Enter still takes the picked
   // one, which alone has the ring.

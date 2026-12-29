@@ -24,6 +24,7 @@ import {
 } from "@orz/query";
 import { Avatar, AvatarBadge, AvatarFallback } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
+import { Banner } from "@orz/ui/components/banner";
 import { Button } from "@orz/ui/components/button";
 import {
   Dialog,
@@ -32,6 +33,9 @@ import {
   DialogTitle,
 } from "@orz/ui/components/dialog";
 import { FieldError } from "@orz/ui/components/field";
+import { Frame, FrameBar } from "@orz/ui/components/frame";
+import { ToolbarItem, ToolbarItemText } from "@orz/ui/components/toolbar";
+import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";
 import {
   type EditorFileStaging,
   MarkdownEditor,
@@ -66,7 +70,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { fireEvent, fn } from "storybook/test";
+import { expect, fireEvent, fn, waitFor } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
 
 const COMPLETION = `import { completionRowClass, completionWith, reactOption } from "@orz/ui-codemirror/extensions/completion";
@@ -107,6 +111,17 @@ const avatar = reactOption(20, "cm-completionAvatar", (option) => {
     addToOptions: [avatar],
   })}
 />`;
+
+const UNDER_BARS = `import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";
+
+const bar = useRef<HTMLDivElement>(null);
+useScrollInsets({ top: [bar] });
+
+<Banner ref={bar} className="sticky top-0 z-30">…</Banner>
+<Frame className="fixed inset-x-4 bottom-4 z-20 translate-y-0 overflow-clip">
+  <FrameBar aria-label="Comment">…</FrameBar>
+  <MarkdownEditor extensions={extensions} />
+</Frame>`;
 
 const COMPLETION_ICONS = `import { completionRowClass, completionWith, reactOption } from "@orz/ui-codemirror/extensions/completion";
 import { applyWithSpace } from "@orz/ui-codemirror/extensions/completion-space";
@@ -692,6 +707,11 @@ const statusPill = reactOption(90, "cm-completionPill", (option) => {
   );
 });
 
+const taskRows = completionWith([references], {
+  optionClass: (option) => (tasks.has(option) ? completionRowClass.icon : ""),
+  addToOptions: [statusIcon, statusPill],
+});
+
 /**
  * Type `#` for a task. Each row draws the task's status icon with React where
  * the type icon stands, and its status at the end of the row; the reference
@@ -701,11 +721,7 @@ const statusPill = reactOption(90, "cm-completionPill", (option) => {
 export const CompletionWithIcons: Story = {
   args: {
     initialValue: "Same cause as ",
-    extensions: completionWith([references], {
-      optionClass: (option) =>
-        tasks.has(option) ? completionRowClass.icon : "",
-      addToOptions: [statusIcon, statusPill],
-    }),
+    extensions: taskRows,
   },
   parameters: {
     docs: { source: { code: COMPLETION_ICONS, language: "tsx" } },
@@ -737,6 +753,78 @@ export const CompletionInDialog: Story = {
     ),
   ],
   parameters: { docs: { source: { code: COMPLETION, language: "tsx" } } },
+};
+
+/**
+ * A panel at the foot of a phone's page, in a window as short as the keyboard leaves it, behind the
+ * bar the page pins over the text. The page tells `useScrollInsets` of the bar and nothing more: the
+ * list ends under it with the picked row in sight, scrolls the rest, and is no wider than the panel,
+ * which cuts what stands out of it. The panel is moved into place, as one that rises is, so
+ * CodeMirror places the list `absolute`, as it always does on iOS.
+ */
+export const CompletionUnderBars: Story = {
+  tags: ["edge", "!autodocs"],
+  args: {
+    initialValue: `${"\n".repeat(12)}#`,
+    extensions: taskRows,
+    className: "max-h-[70dvh]",
+  },
+  parameters: {
+    layout: "fullscreen",
+    docs: { source: { code: UNDER_BARS, language: "tsx" } },
+    viewport: {
+      options: {
+        typing: {
+          name: "Phone, keyboard up",
+          type: "mobile",
+          styles: { width: "390px", height: "360px" },
+        },
+      },
+    },
+  },
+  globals: { viewport: { value: "typing", isRotated: false } },
+  render: function Render(args) {
+    const bar = useRef<HTMLDivElement>(null);
+    useScrollInsets({ top: [bar] });
+    return (
+      <div className="min-h-[200vh]">
+        <Banner ref={bar} className="sticky top-0 z-30 px-4 py-9">
+          <span className="font-medium">Review design.md</span>
+        </Banner>
+        <Frame className="fixed inset-x-4 bottom-4 z-20 translate-y-0 overflow-clip">
+          <FrameBar aria-label="Comment">
+            <ToolbarItem flex>
+              <ToolbarItemText>Comment on line 5</ToolbarItemText>
+            </ToolbarItem>
+          </FrameBar>
+          <MarkdownEditor {...args} />
+        </Frame>
+      </div>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const view = EditorView.findFromDOM(canvasElement);
+    if (view === null) throw new Error("no editor");
+    view.focus();
+    view.dispatch({
+      selection: { anchor: view.state.doc.length },
+      scrollIntoView: true,
+    });
+    startCompletion(view);
+    const list = await canvas.findByRole("listbox");
+    const picked = await canvas.findByRole("option", { selected: true });
+    await waitFor(() => {
+      const box = picked.getBoundingClientRect();
+      for (const y of [box.top + 3, box.bottom - 3])
+        expect(picked).toContainElement(
+          document.elementFromPoint(box.left + 24, y) as HTMLElement,
+        );
+      const { right, top } = list.getBoundingClientRect();
+      expect(list).toContainElement(
+        document.elementFromPoint(right - 12, top + 12) as HTMLElement,
+      );
+    });
+  },
 };
 
 /**

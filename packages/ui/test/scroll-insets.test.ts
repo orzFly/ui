@@ -13,6 +13,7 @@ import {
 } from "../src/components/sticky-title.tsx";
 import {
   blockFor,
+  coveredFor,
   holdRevealed,
   isHoldingTarget,
   landAtBottom,
@@ -26,6 +27,7 @@ import {
   useAutoHideHeader,
   VIEWPORT_CHROME_EVENT,
 } from "../src/hooks/viewport-chrome.ts";
+import { openOver } from "../src/lib/under-overlays.ts";
 import { FakeResizeObserver, resizePage } from "./fake-resize-observer.ts";
 
 // Overlays measured on a 1280×800 screen: app header 57, floating title bar
@@ -1365,5 +1367,145 @@ describe("one hold per page", () => {
     resizePage();
     expect(reveal).not.toHaveBeenCalled();
     expect(isHoldingTarget()).toBe(false);
+  });
+});
+
+/** What a popup keeps off, by the bars as they stand rather than by where a jump would land. */
+describe("coveredFor (UI-737)", () => {
+  /** What is drawn over the rest where it reaches, in the window's one column. */
+  let front: Element | null = null;
+
+  beforeEach(() => {
+    stubHeights();
+    front = null;
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: (_x: number, y: number) =>
+        [front, ...document.querySelectorAll("[data-h]")].find((el) => {
+          const box = el?.getBoundingClientRect();
+          return box && box.top <= y && y < box.top + box.height;
+        }) ?? null,
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(document, "elementFromPoint");
+    document.documentElement.removeAttribute("style");
+  });
+
+  /** A header, a bar under it, a composer, and a panel `y` down the window with a field in it. */
+  function Page({ y = "300", bar = "57" }: { y?: string; bar?: string }) {
+    const header = useRef<HTMLElement>(null);
+    const tools = useRef<HTMLDivElement>(null);
+    const composer = useRef<HTMLDivElement>(null);
+    const heading = useRef<HTMLHeadingElement>(null);
+    const title = useRef<HTMLDivElement>(null);
+    useScrollInsets({
+      top: [header, title, { ref: tools, gap: 12 }],
+      bottom: [composer],
+    });
+    return createElement(
+      "div",
+      null,
+      createElement(
+        "header",
+        { ref: header, "data-h": "57" },
+        createElement("input", { "aria-label": "search" }),
+      ),
+      createElement(
+        StickyTitle,
+        { ref: title, watch: heading },
+        createElement(StickyTitleText, null, "Navigation"),
+      ),
+      createElement("h1", { ref: heading }, "Navigation"),
+      createElement("div", { ref: tools, "data-h": "40", "data-y": bar }),
+      createElement("textarea", { "aria-label": "in the page" }),
+      createElement(
+        "div",
+        {
+          style: { position: "fixed" },
+          "data-testid": "panel",
+          "data-h": "400",
+          "data-y": y,
+        },
+        createElement("textarea", {
+          "aria-label": "in the panel",
+          "data-h": "40",
+          "data-y": "200",
+        }),
+      ),
+      createElement("div", {
+        ref: composer,
+        "data-h": "93",
+        "data-foot": "0",
+      }),
+    );
+  }
+
+  it("is the bars' depth and the room past them, for a field in the page", () => {
+    const view = render(createElement(Page));
+    expect(coveredFor(view.getByLabelText("in the page"))).toEqual({
+      top: 109,
+      bottom: 101,
+      behind: false,
+    });
+  });
+
+  it("leaves out a toolbar that is still on its way up, and a title that does not show", () => {
+    const view = render(createElement(Page, { bar: "240" }));
+    // A jump lands clear of both.
+    expect(usableViewport().top).toBe(109);
+    expect(coveredFor(view.getByLabelText("in the page")).top).toBe(65);
+  });
+
+  it("counts the bars whole for a field in a panel behind them, though the padding gives way", () => {
+    const view = render(createElement(Page, { y: "30" }));
+    const panel = view.getByTestId("panel");
+    const field = view.getByLabelText("in the panel");
+    // The middle of the panel is in sight, so the browser scrolls nothing for the caret in it.
+    field.focus();
+    fireEvent(window, new Event("resize"));
+    expect(insets().top).toBe("22px");
+    expect(coveredFor(field)).toMatchObject({ top: 109, behind: true });
+    expect(insets().top).toBe("22px");
+    // And where it stands in front, only what shows past its edge.
+    front = panel;
+    expect(coveredFor(field)).toMatchObject({ top: 30, behind: false });
+  });
+
+  it("counts no bar for a field in the bar, nor one under the modal overlay it is in", () => {
+    const view = render(createElement(Page));
+    expect(coveredFor(view.getByLabelText("search")).top).toBe(0);
+
+    const close = openOver(document.body, null);
+    const dialog = document.createElement("div");
+    document.body.append(dialog);
+    expect(coveredFor(dialog)).toMatchObject({ top: 0, bottom: 0 });
+    // The page's own field is under it with them.
+    expect(coveredFor(view.getByLabelText("in the page")).top).toBe(109);
+    close();
+    dialog.remove();
+  });
+
+  it("goes by the stylesheet's scroll-padding where no bar is declared", () => {
+    const root = document.documentElement;
+    root.style.scrollPaddingTop = "64px";
+    const field = document.body.appendChild(document.createElement("textarea"));
+    expect(coveredFor(field)).toMatchObject({ top: 64, bottom: 0 });
+    root.style.scrollPaddingTop = "";
+    expect(coveredFor(field)).toMatchObject({ top: 0, bottom: 0 });
+    field.remove();
+  });
+
+  it("adds what a keyboard covers, and the strip it has moved the window's top by", () => {
+    vi.stubGlobal("visualViewport", {
+      ...{ scale: 1, offsetTop: 100, height: window.innerHeight - 400 },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+    const field = document.body.appendChild(document.createElement("textarea"));
+    expect(coveredFor(field)).toMatchObject({ top: 100, bottom: 300 });
+    field.remove();
   });
 });

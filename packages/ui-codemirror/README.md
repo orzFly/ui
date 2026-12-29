@@ -225,6 +225,11 @@ Pass every source through one `completionWith` call. It installs the only `autoc
 the editor, binds Tab only while a panel is open, adds the `<details>` tag template, and keeps the
 space after an accepted row out of the way of punctuation typed next.
 
+The panel opens on the side of the line with room for it, and where neither has, it takes the roomier
+one and scrolls, with the picked row in sight. It keeps clear of the bars `useScrollInsets` of
+`@orz/ui/hooks/scroll-insets` is told of, or of the `scroll-padding` your stylesheet gives the page,
+and is no wider than a panel around the editor that would cut it.
+
 A row's label is what it completes, the character that opened the panel included (`@alice`,
 `/close`, `<details>`), and the package's own rows draw no type icon, leaving the icon column empty. An
 icon for a `type` of your own goes in an `EditorView.theme` passed beside `completionWith`; one of

@@ -7,6 +7,7 @@ import {
 } from "react";
 import { isElement } from "../lib/other-window.ts";
 import { keepClear } from "../lib/toast-clearance.ts";
+import { isOverlaid, isUnder } from "../lib/under-overlays.ts";
 import { sel } from "../names/index.ts";
 import {
   headerHidden,
@@ -400,6 +401,136 @@ const elementOf = (overlay: ScrollInsetOverlay) =>
  * unmount took the other's padding off with its own.
  */
 const entries = new Set<InsetEntry>();
+
+/** How far in from the window's top and foot something lies over it, in pixels. */
+export type CoveredEdges = { top: number; bottom: number };
+
+/** Where something lies over the window, and how far past its inner edge the window is covered too. */
+type Band = { top: number; foot: number; past: number };
+
+/** The overlays declared at `edge` as they stand now, from the top of the window down. */
+function barsAt(edge: "top" | "bottom") {
+  return [...entries]
+    .flatMap((entry) => entry[edge])
+    .flatMap((overlay) => {
+      const el = elementOf(overlay);
+      const part = el && coveringPart(el);
+      if (part === null || part.closest("[inert]") !== null) return [];
+      const { top, height } = part.getBoundingClientRect();
+      const gap = "gap" in overlay ? overlay.gap : 0;
+      return { part, top, foot: top + height, gap };
+    })
+    .sort((a, b) => a.top - b.top);
+}
+
+/** How far in a keyboard and `bands`, each edge's from the top of the window down, reach now. */
+function coveredBy(
+  view: Window,
+  bands: { top: Band[]; bottom: Band[] },
+): CoveredEdges {
+  const edges = visualViewportInsets(view);
+  let { top } = edges;
+  let foot = view.innerHeight - edges.bottom;
+  const past = { top: 0, bottom: 0 };
+  // Each stands on the one before, or floats a little off it.
+  for (const band of bands.top)
+    if (band.foot > top && band.top <= top + BREATHING_ROOM) {
+      top = band.foot;
+      past.top = Math.max(past.top, band.past);
+    }
+  for (const band of bands.bottom.toReversed())
+    if (band.top < foot && band.foot >= foot - BREATHING_ROOM) {
+      foot = band.top;
+      past.bottom = Math.max(past.bottom, band.past);
+    }
+  return {
+    top: top + past.top,
+    bottom: view.innerHeight - foot + past.bottom,
+  };
+}
+
+/**
+ * How far in from the window's top and foot a popup opened from `el` has to stand to be clear of
+ * the bars `useScrollInsets` is told of, and of a keyboard. It reads the layout and writes nothing.
+ *
+ * Not `usableViewport`, which is where a landing comes to rest: that counts a title the jump will
+ * show and a toolbar it will pin, and a popup kept off those would have no place beside a line in
+ * plain sight. Nor is a bar in the way of what stands over it. Of one that the sheet `el` is in
+ * partly hides, what still shows counts; one under a modal overlay that `el` is in, or that holds
+ * `el` itself, does not. With none declared, the bars are as deep as the `scroll-padding` the page's
+ * stylesheet gives.
+ *
+ * `behind` says that what `el` is pinned in was found behind a bar, so that a popup standing over
+ * that bar after all would not be seen either.
+ */
+export function coveredFor(el: Element): CoveredEdges & { behind: boolean } {
+  const doc = el.ownerDocument;
+  const view = doc.defaultView ?? window;
+  let behind = false;
+  /** What `el` is pinned in, looked for once a bar is there to be hidden by it. */
+  let known: { el: HTMLElement; box: DOMRect } | null | undefined;
+  const surface = () => {
+    if (known === undefined) {
+      const pin = pinAround(el)?.el;
+      known = pin ? { el: pin, box: pin.getBoundingClientRect() } : null;
+    }
+    return known;
+  };
+  /** What shows of a bar past the edge of that surface, where the surface is the one in front. */
+  const shown = (
+    edge: "top" | "bottom",
+    band: Band,
+    part?: HTMLElement,
+  ): Band => {
+    const over = surface();
+    if (over === null) return band;
+    const { left, top, width, height } = over.box;
+    const foot = top + height;
+    if (top >= band.foot || foot <= band.top) return band;
+    const hit = doc.elementFromPoint?.(
+      Math.max(0, left) + Math.min(view.innerWidth, width) / 2,
+      edge === "top"
+        ? Math.max(top, band.top) + 1
+        : Math.min(foot, band.foot) - 1,
+    );
+    const inside = hit !== null && over.el.contains(hit);
+    behind ||= hit !== null && !inside;
+    // A bar in the same box as `el`, an app's own shell, is in front of it all the same.
+    if (!inside || part?.contains(hit)) return band;
+    return edge === "top"
+      ? { ...band, foot: Math.max(band.top, top), past: 0 }
+      : { ...band, top: Math.min(band.foot, foot), past: 0 };
+  };
+  const under = isUnder(el);
+  // The bars are this window's own, and so is the `scroll-padding` written for them.
+  if (doc !== document || entries.size === 0) {
+    if (!under && isOverlaid(doc))
+      return { ...visualViewportInsets(view), behind };
+    const style = view.getComputedStyle(doc.documentElement);
+    const foot = pixelsOf(style.scrollPaddingTop);
+    const top = view.innerHeight - pixelsOf(style.scrollPaddingBottom);
+    const lower = { top, foot: view.innerHeight, past: 0 };
+    const covered = coveredBy(view, {
+      top: foot > 0 ? [shown("top", { top: 0, foot, past: 0 })] : [],
+      bottom: top < lower.foot ? [shown("bottom", lower)] : [],
+    });
+    return { ...covered, behind };
+  }
+  const bands = (edge: "top" | "bottom") =>
+    barsAt(edge)
+      .filter(({ part }) => !part.contains(el) && (under || !isUnder(part)))
+      .map(({ part, top, foot, gap }) => {
+        const fade = edge === "top" ? fadeBelow(part) : 0;
+        const past = Math.max(BREATHING_ROOM, gap, fade);
+        return shown(edge, { top, foot, past }, part);
+      });
+  const covered = coveredBy(view, {
+    top: bands("top"),
+    bottom: bands("bottom"),
+  });
+  return { ...covered, behind };
+}
+
 let remeasure: () => void = () => {};
 /** Has every overlay counted for a landing made in this turn, whatever holds the focus. */
 let land: () => void = () => {};
@@ -465,28 +596,9 @@ function install(): () => void {
    * reader reads and selects the text there.
    */
   const uncovered = () => {
-    const boxes = (edge: "top" | "bottom") =>
-      [...entries]
-        .flatMap((entry) => entry[edge])
-        .flatMap((overlay) => {
-          const el = elementOf(overlay);
-          const part = el && coveringPart(el);
-          return part === null || part.closest("[inert]") !== null
-            ? []
-            : part.getBoundingClientRect();
-        })
-        .sort((a, b) => a.top - b.top);
-    const edges = visualViewportInsets();
-    let top = edges.top;
-    // Each stands on the one before, or floats a little off it.
-    for (const box of boxes("top"))
-      if (box.top <= top + BREATHING_ROOM)
-        top = Math.max(top, box.top + box.height);
-    let foot = window.innerHeight - edges.bottom;
-    for (const box of boxes("bottom").reverse())
-      if (box.top + box.height >= foot - BREATHING_ROOM)
-        foot = Math.min(foot, box.top);
-    return { top, bottom: window.innerHeight - foot };
+    const bands = (edge: "top" | "bottom") =>
+      barsAt(edge).map((bar) => ({ ...bar, past: 0 }));
+    return coveredBy(window, { top: bands("top"), bottom: bands("bottom") });
   };
   /** Writes the padding: all of it `landing`, else as much as what the browser follows allows. */
   const measure = (landing = false) => {
@@ -798,6 +910,9 @@ function register(entry: InsetEntry): () => void {
  * pinned to the window: a column beside the text covers none of it, and is not
  * to be declared. Text selected with a mouse right beside an overlay scrolls
  * nothing either, and a drag on past the overlay's edge does.
+ *
+ * What opens beside a caret in one of `@orz/ui-codemirror`'s editors, a completion list or the
+ * paste options, keeps clear of the overlays as well.
  *
  * Any number may be mounted at once, each page declaring its own: the padding
  * sums what all of them declare, an element declared twice counted once, and

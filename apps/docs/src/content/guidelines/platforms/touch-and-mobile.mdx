@@ -299,9 +299,10 @@ A keyboard opening shrinks only the visual viewport: the page keeps its height, 
 - **`useScrollInsets({ top, bottom })`** declares the page's sticky header and composer, so every
   `scrollIntoView`, and the anchor and step landings of `revealBlock`, stop clear of them and of
   the keyboard. The [toasts](/guidelines/patterns/feedback/#desktop--pointer) keep off the bottom
-  ones as well. Where a bar of your own fades out the text beside it, say how far the fade runs, in
-  pixels, `{ ref: composer, gap: 16 }`, and a landing stops past it too; a `StickyTitle`'s fade is
-  known by its ref.
+  ones as well, and a `MarkdownEditor`'s completion list and paste options open clear of them all.
+  Where a bar of your own fades out the text beside it, say how far the fade runs, in pixels,
+  `{ ref: composer, gap: 16 }`, and a landing stops past it too; a `StickyTitle`'s fade is known by
+  its ref.
 
 ```tsx
 import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";
