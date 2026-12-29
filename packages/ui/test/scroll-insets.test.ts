@@ -140,18 +140,24 @@ describe("usableViewport (T-299)", () => {
  * reach the hook when the element carries one. `data-h` puts each test's
  * numbers in the markup instead of in a lookup table beside it, `data-y` how
  * far down the window it stands, or `data-foot` how far above its foot, and
- * `data-x` how far in. Each is 100 wide.
+ * `data-x` how far in. Each is 100 wide, or `data-w`.
  */
 function stubHeights() {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
-      const { h = 0, x = 0, y = 0, foot } = (this as HTMLElement).dataset ?? {};
+      const {
+        h = 0,
+        x = 0,
+        y = 0,
+        w = 100,
+        foot,
+      } = (this as HTMLElement).dataset ?? {};
       const height = Number(h);
       const top =
         foot === undefined
           ? Number(y)
           : window.innerHeight - Number(foot) - height;
-      return { height, width: 100, top, left: Number(x) } as DOMRect;
+      return { height, width: Number(w), top, left: Number(x) } as DOMRect;
     },
   );
 }
@@ -1372,7 +1378,7 @@ describe("one hold per page", () => {
 
 /** What a popup keeps off, by the bars as they stand rather than by where a jump would land. */
 describe("coveredFor (UI-737)", () => {
-  /** What is drawn over the rest where it reaches, in the window's one column. */
+  /** What is drawn over the rest where it reaches. */
   let front: Element | null = null;
 
   beforeEach(() => {
@@ -1380,10 +1386,16 @@ describe("coveredFor (UI-737)", () => {
     front = null;
     Object.defineProperty(document, "elementFromPoint", {
       configurable: true,
-      value: (_x: number, y: number) =>
+      value: (x: number, y: number) =>
         [front, ...document.querySelectorAll("[data-h]")].find((el) => {
           const box = el?.getBoundingClientRect();
-          return box && box.top <= y && y < box.top + box.height;
+          return (
+            box &&
+            box.top <= y &&
+            y < box.top + box.height &&
+            box.left <= x &&
+            x < box.left + box.width
+          );
         }) ?? null,
     });
   });
@@ -1472,6 +1484,99 @@ describe("coveredFor (UI-737)", () => {
     // And where it stands in front, only what shows past its edge.
     front = panel;
     expect(coveredFor(field)).toMatchObject({ top: 30, behind: false });
+  });
+
+  /** Bars that leave part of the window's width free, and a panel 20 in from either side of it. */
+  describe("a bar narrower than the panel (UI-746)", () => {
+    const WIDE = window.innerWidth;
+    type Place = { x: number; w: number; h?: number };
+    /** Only the page's stylesheet tells of the bars, unless `refs` hands them on. */
+    function Narrow({
+      bars,
+      refs = [],
+    }: {
+      bars: Place[];
+      refs?: RefObject<HTMLDivElement | null>[];
+    }) {
+      return createElement(
+        "div",
+        null,
+        bars.map(({ x, w, h = 90 }, at) =>
+          createElement("div", {
+            key: x,
+            ref: refs[at],
+            "data-h": h,
+            "data-x": x,
+            "data-w": w,
+          }),
+        ),
+        createElement(
+          "div",
+          {
+            style: { position: "fixed" },
+            "data-testid": "panel",
+            "data-h": "400",
+            "data-y": "30",
+            "data-x": "20",
+            "data-w": WIDE - 40,
+          },
+          createElement("textarea", { "aria-label": "draft" }),
+        ),
+      );
+    }
+    function Declared({ bars }: { bars: Place[] }) {
+      const refs = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
+      useScrollInsets({ top: refs });
+      return createElement(Narrow, { bars, refs });
+    }
+    const half = WIDE * 0.45;
+
+    it.each<[string, Place[], number]>([
+      ["over its start", [{ x: 0, w: half }], 98],
+      ["over its end", [{ x: WIDE - half, w: half }], 98],
+      ["over a strip of it", [{ x: 0, w: 28 }], 98],
+      [
+        "at either end, the deeper first",
+        [
+          { x: 0, w: 200 },
+          { x: WIDE - 200, w: 200, h: 60 },
+        ],
+        98,
+      ],
+      [
+        "at either end, the deeper last",
+        [
+          { x: 0, w: 200, h: 60 },
+          { x: WIDE - 200, w: 200 },
+        ],
+        98,
+      ],
+    ])("counts whole %s", (_, bars, top) => {
+      const view = render(createElement(Declared, { bars }));
+      const field = view.getByLabelText("draft");
+      expect(coveredFor(field)).toMatchObject({ top, behind: true });
+      front = view.getByTestId("panel");
+      expect(coveredFor(field)).toMatchObject({ top: 30, behind: false });
+    });
+
+    it("lies over none of a panel it stands beside", () => {
+      const bars = [{ x: 0, w: 15 }];
+      const view = render(createElement(Declared, { bars }));
+      const field = view.getByLabelText("draft");
+      expect(coveredFor(field)).toMatchObject({ top: 30, behind: false });
+    });
+
+    it.each([
+      ["start", 0],
+      ["end", WIDE - half],
+    ])("is found at the %s where only the stylesheet tells of it", (_, x) => {
+      const view = render(createElement(Narrow, { bars: [{ x, w: half }] }));
+      const field = view.getByLabelText("draft");
+      document.documentElement.style.scrollPaddingTop = "98px";
+      expect(coveredFor(field)).toMatchObject({ top: 98, behind: true });
+      front = view.getByTestId("panel");
+      expect(coveredFor(field)).toMatchObject({ top: 30, behind: false });
+    });
   });
 
   it("counts no bar for a field in the bar, nor one under the modal overlay it is in", () => {

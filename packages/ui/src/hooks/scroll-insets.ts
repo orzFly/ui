@@ -408,6 +408,14 @@ export type CoveredEdges = { top: number; bottom: number };
 /** Where something lies over the window, and how far past its inner edge the window is covered too. */
 type Band = { top: number; foot: number; past: number };
 
+/**
+ * Where along the stretch two boxes share to look for which is in front. More than the middle, as
+ * a stylesheet's `scroll-padding` does not say how far across its bar runs.
+ */
+const ACROSS = [1 / 6, 1 / 2, 5 / 6];
+/** How far in from an edge to look, past a rounded corner. */
+const INWARD = 24;
+
 /** The overlays declared at `edge` as they stand now, from the top of the window down. */
 function barsAt(edge: "top" | "bottom") {
   return [...entries]
@@ -484,19 +492,32 @@ export function coveredFor(el: Element): CoveredEdges & { behind: boolean } {
   ): Band => {
     const over = surface();
     if (over === null) return band;
-    const { left, top, width, height } = over.box;
+    const { top, height } = over.box;
     const foot = top + height;
     if (top >= band.foot || foot <= band.top) return band;
-    const hit = doc.elementFromPoint?.(
-      Math.max(0, left) + Math.min(view.innerWidth, width) / 2,
-      edge === "top"
-        ? Math.max(top, band.top) + 1
-        : Math.min(foot, band.foot) - 1,
+    // Only where the two meet: a bar may be narrower than what `el` is in, and at one side of it.
+    const bar = part?.getBoundingClientRect();
+    const from = Math.max(0, over.box.left, bar?.left ?? 0);
+    const to = Math.min(
+      view.innerWidth,
+      over.box.left + over.box.width,
+      bar ? bar.left + bar.width : view.innerWidth,
     );
-    const inside = hit !== null && over.el.contains(hit);
-    behind ||= hit !== null && !inside;
+    const first = Math.max(top, band.top);
+    const last = Math.min(foot, band.foot);
+    const inward = Math.min(INWARD, (last - first) / 2);
+    const y = edge === "top" ? first + inward : last - inward;
+    // Beside it, the bar lies over none of it.
+    const hits =
+      from < to
+        ? ACROSS.map(
+            (at) => doc.elementFromPoint?.(from + (to - from) * at, y) ?? null,
+          )
+        : [];
+    behind ||= hits.some((hit) => hit !== null && !over.el.contains(hit));
     // A bar in the same box as `el`, an app's own shell, is in front of it all the same.
-    if (!inside || part?.contains(hit)) return band;
+    if (hits.some((hit) => !over.el.contains(hit) || part?.contains(hit)))
+      return band;
     return edge === "top"
       ? { ...band, foot: Math.max(band.top, top), past: 0 }
       : { ...band, top: Math.min(band.foot, foot), past: 0 };
