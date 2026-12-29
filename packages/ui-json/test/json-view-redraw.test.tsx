@@ -4,20 +4,23 @@ import { fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const drawn = vi.hoisted(() => ({ chevron: 0, more: 0, bar: 0 }));
-vi.mock("lucide-react", async (importOriginal) => {
-  const icons = await importOriginal<typeof import("lucide-react")>();
-  const counted =
-    (Icon: typeof icons.ChevronRightIcon, name: keyof typeof drawn) =>
-    (props: Parameters<typeof Icon>[0]) => {
-      drawn[name]++;
-      return <Icon {...props} />;
-    };
-  return {
-    ...icons,
-    ChevronRightIcon: counted(icons.ChevronRightIcon, "chevron"),
-    MoreHorizontalIcon: counted(icons.MoreHorizontalIcon, "more"),
-    ChevronsDownUpIcon: counted(icons.ChevronsDownUpIcon, "bar"),
+// Every icon is a blank one: reading the library's own thousands took a second of each run.
+vi.mock("lucide-react", () => {
+  const counted = (name: keyof typeof drawn) => () => {
+    drawn[name]++;
+    return <svg aria-hidden />;
   };
+  const Blank = () => <svg aria-hidden />;
+  const icons: Record<PropertyKey, unknown> = {
+    ChevronRightIcon: counted("chevron"),
+    MoreHorizontalIcon: counted("more"),
+    ChevronsDownUpIcon: counted("bar"),
+  };
+  return new Proxy(icons, {
+    has: () => true,
+    // What a module resolves to is asked whether it is a promise.
+    get: (own, name) => own[name] ?? (name === "then" ? undefined : Blank),
+  });
 });
 
 import { JsonView } from "../src/json-view.tsx";
@@ -42,11 +45,14 @@ beforeEach(() => {
       return rect(this.getAttribute("role") === "tree" ? 600 : 22);
     },
   );
-  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(
-    function (this: HTMLElement) {
-      return this.getAttribute("role") === "tree" ? 600 : 22;
-    },
-  );
+  // Under wrap a row is measured by its `offsetHeight`: at happy-dom's 0 each, hundreds of rows fit in the
+  // window, and drawing them took this file 12 seconds (UI-729).
+  for (const measure of ["clientHeight", "offsetHeight"] as const)
+    vi.spyOn(HTMLElement.prototype, measure, "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.getAttribute("role") === "tree" ? 600 : 22;
+      },
+    );
 });
 
 afterEach(() => vi.restoreAllMocks());
