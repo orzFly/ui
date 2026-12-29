@@ -6,16 +6,16 @@ import { partClass } from "../names.ts";
 import { UNDRAWN_LINE } from "./color.ts";
 import type { RowGeometry } from "./geometry.tsx";
 
-/** A line or an area, as the chart has resolved it. */
+/** A line, an area or a band, as the chart has resolved it. */
 export interface PathSeries {
   key: string;
   color: string;
-  mark: "line" | "area";
+  mark: "line" | "area" | "band";
   /** The value held across each bucket, edge to edge, rather than joined from middle to middle. */
   step: boolean;
   /** One of a stack of areas: opaque, parted from the next by the surface. */
   stacked: boolean;
-  /** Each row's run from and to, `null` where the value is not known. */
+  /** Each row's run from and to, `null` where the value, or a band's edge, is not known. */
   spans: readonly ([number, number] | null)[];
 }
 
@@ -74,11 +74,13 @@ const path = (points: readonly Point[]) =>
   `M${points.map(([x, y]) => `${x},${y}`).join("L")}`;
 
 /**
- * The lines and areas of a chart: joined middle to middle (`linear`), or each bucket's value
- * held edge to edge (`step`), the first and last buckets whole. Broken where a value is not
- * known; the stretch into a bucket still counting dashed, and its area paler. A stack of areas
- * is drawn top first, so each area's edge, drawn in the surface, parts it from the one above.
- * Given `cut`, an id for it, what lies under the plot's foot is cut off there.
+ * The lines, areas and bands of a chart: joined middle to middle (`linear`), or each bucket's
+ * value held edge to edge (`step`), the first and last buckets whole. Broken where a value is
+ * not known; the stretch into a bucket still counting dashed, and its area paler. A stack of
+ * areas is drawn top first, so each area's edge, drawn in the surface, parts it from the one
+ * above. A band is its fill alone, on the lines' own points; where its two edges cross, it still
+ * fills what is between them. Given `cut`, an id for it, what lies under the plot's foot is cut
+ * off there.
  */
 export function SeriesPaths({
   series,
@@ -146,7 +148,7 @@ export function SeriesPaths({
                     ] as Point[])
                   : [];
               const area =
-                each.mark === "area"
+                each.mark !== "line"
                   ? `${path([...top, ...points(part.from, part.to, 0).reverse()])}Z`
                   : undefined;
               return (
@@ -157,10 +159,12 @@ export function SeriesPaths({
                       d={area}
                       data-stacked={each.stacked ? "" : undefined}
                       data-partial={part.partial ? "" : undefined}
-                      className={partClass("chart-area")}
+                      className={partClass("chart-area", {
+                        mark: each.mark === "band" ? "band" : "area",
+                      })}
                     />
                   )}
-                  {!each.stacked && (
+                  {!each.stacked && each.mark !== "band" && (
                     <path
                       data-slot={slotOf("chart-line")}
                       d={path([...top, ...riser])}

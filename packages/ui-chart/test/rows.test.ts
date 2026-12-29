@@ -118,6 +118,56 @@ describe("resolveRows", () => {
     expect(span("area")).toEqual([0, 1225]);
   });
 
+  describe("a band", () => {
+    const series = [
+      { key: "left", mark: "band" as const, between: ["done", "all"] as const },
+    ];
+
+    it("runs between its two fields, broken where either is not known", () => {
+      const rows = resolveRows(
+        [
+          day("2026-11-28", { all: 9, done: 4, left: 5 }),
+          day("2026-11-29", { all: null, done: 4, left: 5 }),
+          day("2026-11-30", { all: 9, left: 5 }),
+          day("2026-12-01", { all: 3, done: 8, left: null }),
+        ],
+        series,
+        true,
+      );
+      // The higher second or first, as they are given: two lines may cross.
+      expect(rows.series[0]?.spans).toEqual([[4, 9], null, null, [8, 3]]);
+      expect(rows.series[0]?.values).toEqual([5, 5, 5, null]);
+    });
+
+    it("spans its edges, whole or not, and never its own value", () => {
+      const rows = resolveRows(
+        [day("2026-12-01", { all: 1250.5, done: 1225, left: 25.5 })],
+        series,
+        false,
+      );
+      expect([rows.min, rows.max, rows.integer]).toEqual([1225, 1250.5, false]);
+    });
+
+    it("leaves a stack as it is", () => {
+      const rows = resolveRows(
+        [day("2026-12-01", { all: 9, done: 4, left: 5, a: 2, b: 3 })],
+        [{ key: "a", mark: "area" }, ...series, { key: "b", mark: "area" }],
+        true,
+      );
+      expect(rows.series.map((each) => each.spans[0])).toEqual([
+        [0, 2],
+        [4, 9],
+        [2, 5],
+      ]);
+    });
+
+    it("is empty where nothing can be drawn, its own value known or not", () => {
+      expect(
+        resolveRows([day("2026-12-01", { left: 5 })], series, false).empty,
+      ).toBe(true);
+    });
+  });
+
   it("is empty with no rows, or with no value known", () => {
     expect(resolveRows([], [{ key: "n" }], false).empty).toBe(true);
     expect(

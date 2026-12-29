@@ -5,7 +5,7 @@ import { clsx } from "clsx";
 import * as React from "react";
 import { partClass } from "../names.ts";
 import { Swatch } from "./legend.tsx";
-import type { Mark } from "./types.ts";
+import type { AnyMark } from "./types.ts";
 
 /**
  * The readout's box, in a popover's look. It never takes the pointer, and a screen reader reads
@@ -58,7 +58,7 @@ export interface ReadoutRow {
   key: string;
   label: string;
   color: string;
-  mark: Mark;
+  mark: AnyMark;
   value: string;
 }
 

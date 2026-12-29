@@ -57,6 +57,7 @@ import { type PathSeries, SeriesPaths } from "./lib/step-series.tsx";
 import { DataTable, LiveRegion } from "./lib/table.tsx";
 import { bucketTicks, sampleTicks, type TimeTick } from "./lib/time-ticks.ts";
 import type {
+  AnyMark,
   Mark,
   Named,
   NumericKeys,
@@ -95,6 +96,23 @@ export interface TimeChartSeries<Row> {
   color?: SeriesColor;
 }
 
+/** The fill between two of the row's values: what is left between two lines, or a range. */
+export interface TimeChartBand<Row> {
+  /** The row's field that holds the band's own value, for the readout and the table. */
+  key: NumericKeys<Row>;
+  /** Its name in the legend, the readout and the table. */
+  label: string;
+  mark: "band";
+  /**
+   * The two fields it lies between, whichever is the higher. It has no edge of its own, so draw
+   * each of them as a line. It breaks where either is not known, and never stacks.
+   */
+  between: readonly [NumericKeys<Row>, NumericKeys<Row>];
+  /** Default the curve of the series that draws either field, so its edges are that line's. */
+  curve?: "linear" | "step";
+  color?: SeriesColor;
+}
+
 export interface TimeChartLabels {
   /** A bucket still counting. Default `` (value) => `${value} so far` ``. */
   partial: (value: string) => string;
@@ -113,8 +131,11 @@ const LABELS: TimeChartLabels = { ...VALUE_LABELS, date: "Date", time: "Time" };
 export type TimeChartProps<Row extends TimeChartRow> = RootProps &
   Named & {
     data: readonly Row[];
-    series: readonly TimeChartSeries<Row>[];
-    /** Stacks the bars, and the areas, in the series' order, the first at the bottom. Lines never stack. */
+    series: readonly (TimeChartSeries<Row> | TimeChartBand<Row>)[];
+    /**
+     * Stacks the bars, and the areas, in the series' order, the first at the bottom. Lines and
+     * bands never stack.
+     */
     stack?: boolean;
     /** The value axis's top, such as a percentage's 100; by default a round number past the data. */
     max?: number;
@@ -142,7 +163,12 @@ export type TimeChartProps<Row extends TimeChartRow> = RootProps &
      * axis it is called without a series. By default as the reader's language writes a number,
      * on the axis past ten thousand compact (12K).
      */
-    formatValue?: (value: number, series?: TimeChartSeries<Row>) => string;
+    // A method, whose parameters are checked both ways: a function written for a
+    // `TimeChartSeries`, before there were bands, is still taken.
+    formatValue?(
+      value: number,
+      series?: TimeChartSeries<Row> | TimeChartBand<Row>,
+    ): string;
     /** The index of the row read, `null` for none. Given, the reading is the app's. */
     active?: number | null;
     /**
@@ -168,18 +194,18 @@ const READOUT_CLEAR = 8;
 const PLACEHOLDER = [46, 64, 52, 78, 58, 70, 40, 62, 84, 56, 68, 50, 74, 60];
 
 interface Resolved<Row> {
-  series: TimeChartSeries<Row>;
+  series: TimeChartSeries<Row> | TimeChartBand<Row>;
   /** Its place in `series`. */
   index: number;
   color: string;
-  mark: Mark;
+  mark: AnyMark;
 }
 
 /**
- * Values over time, in the theme's series colours: each series as bars, a line or an area,
- * bars and areas stacked if asked. A row is a bucket of time or a sample; a bucket still
- * counting is outlined and hatched. A pointer over a bucket, a finger on it or the arrow keys
- * read it in a readout, and a screen reader reads every value in a table.
+ * Values over time, in the theme's series colours: each series as bars, a line, an area or the
+ * band between two others, bars and areas stacked if asked. A row is a bucket of time or a
+ * sample; a bucket still counting is outlined and hatched. A pointer over a bucket, a finger on
+ * it or the arrow keys read it in a readout, and a screen reader reads every value in a table.
  *
  * On the server, and until it has measured its box, it draws its frame, legend and table but
  * not the plot, which recharts draws once measured; the box keeps its height meanwhile.
@@ -234,17 +260,18 @@ export function TimeChart<Row extends TimeChartRow>({
     .map((each) => ({
       key: each.series.key,
       color: each.color,
-      mark: each.mark as "line" | "area",
-      step: each.series.curve === "step",
+      mark: each.mark as PathSeries["mark"],
+      step: curveOf(each.series, series) === "step",
       stacked: stack && each.mark === "area",
       spans: rows.series[each.index]?.spans ?? [],
     }));
+  const bands = paths.filter((each) => each.mark === "band");
 
   const plainNumber = React.useMemo(
     () => defaultValueWriter(options.locale),
     [options.locale],
   );
-  const write = (value: number, each: TimeChartSeries<Row>) =>
+  const write = (value: number, each: Resolved<Row>["series"]) =>
     formatValue ? formatValue(value, each) : plainNumber(value);
   const valueAt = (each: Resolved<Row>, row: number) =>
     valueText(
@@ -260,7 +287,8 @@ export function TimeChart<Row extends TimeChartRow>({
   const foot =
     typeof min === "number" && Number.isFinite(min) ? min : undefined;
   const fromData =
-    min === "auto" && resolved.every((each) => each.mark === "line");
+    min === "auto" &&
+    resolved.every((each) => each.mark === "line" || each.mark === "band");
   const scale = rows.empty
     ? { ticks: [foot ?? 0], low: foot ?? 0, high: (foot ?? 0) + 1 }
     : niceScale(rows.min, rows.max, {
@@ -576,6 +604,18 @@ export function TimeChart<Row extends TimeChartRow>({
                 bucketed={bucketed}
               />
             </ZIndexLayer>
+            {/* Over the areas, which are opaque in a stack, and under every line. */}
+            {bands.length > 0 && (
+              <ZIndexLayer zIndex={150}>
+                <SeriesPathsAt
+                  cut={cut ? `${id}-cut-bands` : undefined}
+                  series={bands}
+                  partial={partial}
+                  times={starts}
+                  bucketed={bucketed}
+                />
+              </ZIndexLayer>
+            )}
             <ZIndexLayer zIndex={400}>
               <SeriesPathsAt
                 cut={cut ? `${id}-cut-lines` : undefined}
@@ -601,7 +641,7 @@ export function TimeChart<Row extends TimeChartRow>({
                     times={starts}
                     bucketed={bucketed}
                     index={index}
-                    series={paths}
+                    series={paths.filter((each) => each.mark !== "band")}
                     low={scale.low}
                   />
                 </ZIndexLayer>
@@ -633,6 +673,17 @@ export function TimeChart<Row extends TimeChartRow>({
       <LiveRegion id={liveId} text={live} />
     </div>
   );
+}
+
+/** A band's curve is its own, or that of the series its edges are drawn by. */
+function curveOf<Row>(
+  each: Resolved<Row>["series"],
+  series: readonly Resolved<Row>["series"][],
+) {
+  if (each.mark !== "band" || each.curve !== undefined) return each.curve;
+  return series.find(
+    (other) => other.curve !== undefined && each.between.includes(other.key),
+  )?.curve;
 }
 
 /** Whether a focus event's target is the chart's own SVG. */

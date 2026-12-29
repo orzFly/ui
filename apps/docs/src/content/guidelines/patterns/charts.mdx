@@ -60,6 +60,7 @@ sample, with a `start` alone. Pick the mark by what the value is:
   still open at each day's end. The value runs edge to edge across its bucket, as it held.
 - **A line** for samples taken at instants: CPU every ten minutes.
 - **Stacked areas** for the parts of a whole: the cards in each status.
+- **A band** for what lies between two lines: the cards left, between all there are and those done.
 
 <Example of={CardsByStatus} />
 
@@ -82,6 +83,17 @@ elsewhere, so a line along the foot is at 0. Values that do not change run acros
 `min` takes a number too, as `max` does. Give both to charts the reader compares, as `"auto"`
 picks for each chart alone. A number cuts off what lies under it, and a bar or an area over it
 no longer says how much by its height.
+
+### Between two lines
+
+The chart above fills what is left between its two lines with a band: `mark: "band"`, and in
+`between` the two fields it lies between. Draw each of the two as a line, as a band has no edge of
+its own. It takes the curve of those lines, breaks where either is not known, and keeps out of a
+`stack`. Its `key` names the field that holds its own number, since it is a series like any other:
+the legend, the readout and the table give it its name and colour beside theirs.
+
+Two stacked areas would show the same gap, but would fill everything under the lower line as well,
+and hold the axis to 0.
 
 ### One quantity a chart
 

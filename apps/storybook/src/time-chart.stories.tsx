@@ -93,6 +93,114 @@ const BURN_LINES = [
   { key: "completed", label: "Completed", mark: "line", curve: "step" },
 ] as const satisfies TimeChartProps<Row>["series"];
 
+const REMAINING = {
+  key: "remaining",
+  label: "Remaining",
+  mark: "band",
+  between: ["completed", "scope"],
+} as const satisfies TimeChartProps<Row>["series"][number];
+
+/** A band by what its rows hold, and by the lines and the marks about it. */
+const BAND_CASES: {
+  name: string;
+  data: Row[];
+  series: TimeChartProps<Row>["series"];
+  min?: number | "auto";
+  max?: number;
+  stack?: boolean;
+  loading?: boolean;
+}[] = [
+  {
+    name: "Days not known",
+    data: burnDaysWithGaps,
+    series: [...BURN_LINES, REMAINING],
+  },
+  {
+    name: "One line not known for longer than the other",
+    data: burnDays.map((day, i) => ({
+      ...day,
+      scope: i > 7 && i < 13 ? null : day.scope,
+      completed: i > 10 && i < 17 ? null : day.completed,
+    })),
+    series: [...BURN_LINES, REMAINING],
+  },
+  {
+    name: "Joined middle to middle",
+    data: burnDaysWithGaps,
+    series: [
+      { ...BURN_LINES[0], curve: "linear" },
+      { ...BURN_LINES[1], curve: "linear" },
+      REMAINING,
+    ],
+  },
+  {
+    name: "Lines that cross",
+    data: burnDays.map((day, i) => ({
+      ...day,
+      scope: 900 + i * 4,
+      completed: 840 + i * 9,
+    })),
+    series: [
+      { key: "scope", label: "Planned", mark: "line" },
+      { key: "completed", label: "Done", mark: "line" },
+      {
+        key: "remaining",
+        label: "Apart",
+        mark: "band",
+        between: ["scope", "completed"],
+      },
+    ],
+  },
+  {
+    name: "Out of 100, a line inside",
+    data: cpuSamples.map((at) => ({
+      ...at,
+      review: at.user === null ? null : at.user + 12,
+      ready: at.user === null ? null : at.user - 9,
+    })),
+    max: 100,
+    series: [
+      { key: "review", label: "Highest", mark: "line" },
+      { key: "user", label: "Average", mark: "line" },
+      { key: "ready", label: "Lowest", mark: "line" },
+      {
+        key: "system",
+        label: "Spread",
+        mark: "band",
+        between: ["ready", "review"],
+      },
+    ],
+  },
+  {
+    name: "Over stacked bars",
+    data: flowDays.map((day) => ({ ...day, scope: 8, jobs: 14, balance: 6 })),
+    stack: true,
+    min: 0,
+    series: [
+      { key: "todo", label: "Todo" },
+      { key: "review", label: "Review" },
+      {
+        key: "balance",
+        label: "Usual",
+        mark: "band",
+        between: ["scope", "jobs"],
+      },
+    ],
+  },
+  {
+    name: "Cut off at 1000",
+    data: burnDays,
+    min: 1000,
+    series: [...BURN_LINES, REMAINING],
+  },
+  {
+    name: "On its way",
+    data: burnDays,
+    loading: true,
+    series: [...BURN_LINES, REMAINING],
+  },
+];
+
 /** The burn days with other counts, `[scope, completed]` by the day's place. */
 const burnAs = (counts: (i: number) => [number, number]): Row[] =>
   burnDays.map((day, i) => {
@@ -239,6 +347,20 @@ export const AutoMin: Story = {
     "aria-label": "Cards in scope and completed, last 30 days",
     data: burnDays,
     series: BURN_LINES,
+    legend: true,
+    min: "auto",
+  },
+};
+
+/**
+ * What is left between two lines: a `band` fills it, named by its own `key` and broken where either
+ * of the lines is. It has no edge of its own, and takes the curve of the lines it lies `between`.
+ */
+export const Band: Story = {
+  args: {
+    "aria-label": "Cards in scope, completed and remaining, last 30 days",
+    data: burnDays,
+    series: [...BURN_LINES, REMAINING],
     legend: true,
     min: "auto",
   },
@@ -438,6 +560,23 @@ export const MinCases: Story = {
   ),
 };
 
+/**
+ * A band where its lines break, cross, are joined middle to middle or run inside it, and beside a
+ * stack, which it keeps out of.
+ */
+export const BandCases: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { min: "auto", legend: true },
+  decorators: [withWidth("w-full")],
+  render: (args) => (
+    <div className="grid gap-6 md:grid-cols-2">
+      {BAND_CASES.map(({ name, ...each }) => (
+        <TimeChart {...args} key={name} aria-label={name} {...each} />
+      ))}
+    </div>
+  ),
+};
+
 /** The day New York's clocks went forward: 23 hours, ticked at 6 AM, noon and 6 PM there. */
 export const ClockChange: Story = {
   tags: ["edge", "!autodocs"],
@@ -528,6 +667,19 @@ export const Matrix: Story = {
       />
       <TimeChart {...args} aria-label="Loading, no rows" data={[]} loading />
       <TimeChart {...args} aria-label="Empty" data={[]} />
+      <TimeChart
+        {...args}
+        aria-label="A band"
+        series={[
+          { key: "system", label: "System", mark: "line" },
+          {
+            key: "user",
+            label: "User",
+            mark: "band",
+            between: ["system", "user"],
+          },
+        ]}
+      />
     </div>
   ),
 };

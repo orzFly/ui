@@ -364,6 +364,35 @@ const FILES: typeof ROWS = [
   ],
 ];
 
+/** The rule a part's class alone draws in a look, as the build writes it. */
+const share = (look: string, part: string, property: string) =>
+  Number(
+    new RegExp(`\\.${part} \\{[^}]*${property}: ([\\d.]+)`).exec(
+      cssOf(look),
+    )?.[1],
+  );
+
+// A line at the edge of a band has the block on its other side, where contrast.ts holds it to 3:1; a
+// line inside one has the band on both. No fill keeps every palette's lines at 3:1, as some hold no
+// more on the block, so the band is as strong as leaves them this.
+it("a line reads on another series' band in every palette", () => {
+  const fill = share("chart", "orz-chart-area--mark-band", "fill-opacity");
+  expect(fill).toBeGreaterThan(0);
+  const series = [1, 2, 3, 4, 5].map((n) => `chart-${n}` as TokenName);
+  const short = resolvedPalettes.flatMap((palette) => {
+    const at = drawing(palette);
+    return series.flatMap((band) => {
+      const ground = at.tone(at.on("block"), fill, at.of(band));
+      return series
+        .filter((line) => line !== band)
+        .map((line) => contrast(srgb(at.of(line)), srgb(ground)))
+        .filter((ratio) => ratio < 2)
+        .map((ratio) => `${palette.name} on ${band} ${ratio.toFixed(2)}`);
+    });
+  });
+  expect(short).toEqual([]);
+});
+
 describe("in every palette", () => {
   it.each([...ROWS, ...FILES])(
     "%s reads",

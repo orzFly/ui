@@ -28,7 +28,11 @@
    beat. Below 0 (`data-down`) the far end is the foot, and no gap is left.
 
    An area under a line is the colour at 14%, and half that while counting. One of a stack is
-   opaque, parted from the next by an edge in the surface.
+   opaque, parted from the next by an edge in the surface. A band is all there is of its series, so
+   it is laid on at 20%, half that while counting too: the lines at its edges have the surface on
+   their other side, where they hold 3:1, and at more the side to the band falls away in many a
+   palette. Its mark in the legend is filled as it is, in an edge of the colour, as the fill
+   alone would be lost there.
 
    In a document the legend is a list with no list's marker or margins. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
@@ -82,8 +86,16 @@
     background-color: var(--orz-series, var(--orz-chart-1));
     forced-color-adjust: none;
   }
-  .orz-chart-legend-mark--mark-square {
+  :is(.orz-chart-legend-mark--mark-square, .orz-chart-legend-mark--mark-band) {
     @apply rounded-[min(var(--orz-radius-chip),2px)];
+  }
+  .orz-chart-legend-mark--mark-band {
+    border: 1px solid var(--orz-series, var(--orz-chart-1));
+    background-color: color-mix(
+      in oklab,
+      var(--orz-series, var(--orz-chart-1)) 20%,
+      transparent
+    );
   }
   .orz-chart-legend-mark--mark-line {
     @apply rounded-[min(var(--orz-radius-chip),1px)];
@@ -202,6 +214,12 @@
   }
   .orz-chart-area[data-partial] {
     fill-opacity: 0.07;
+  }
+  .orz-chart-area--mark-band {
+    fill-opacity: 0.2;
+  }
+  .orz-chart-area--mark-band[data-partial] {
+    fill-opacity: 0.1;
   }
   .orz-chart-area[data-stacked] {
     fill-opacity: 1;

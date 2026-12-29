@@ -50,7 +50,7 @@
     width: 0.75rem;
     height: 0.125rem;
   }
-  .orz-chart-legend-mark--mark-square {
+  :is(.orz-chart-legend-mark--mark-square, .orz-chart-legend-mark--mark-band) {
     width: 0.5rem;
     height: 0.5rem;
   }

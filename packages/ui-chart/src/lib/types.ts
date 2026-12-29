@@ -35,3 +35,5 @@ export type RootProps = Omit<
 
 /** How a series is drawn. */
 export type Mark = "bar" | "line" | "area";
+/** The same, with the fill between two of a row's values. */
+export type AnyMark = Mark | "band";

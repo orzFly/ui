@@ -11,7 +11,7 @@ export const CONTRACT = {
   "chart-legend": {},
   "chart-legend-item": {},
   "chart-legend-mark": {
-    mark: { values: ["line", "square"] },
+    mark: { values: ["line", "square", "band"] },
   },
   "chart-readout": {},
   "chart-readout-when": {},
@@ -31,7 +31,9 @@ export const CONTRACT = {
   "chart-row-cue": {},
   "chart-hatch": {},
   "chart-bar": {},
-  "chart-area": {},
+  "chart-area": {
+    mark: { values: ["area", "band"] },
+  },
   "chart-line": {},
 
   "time-chart": {},

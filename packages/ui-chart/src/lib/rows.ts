@@ -1,4 +1,5 @@
 import type { TimestampValue } from "@orz/ui/components/timestamp";
+import type { AnyMark } from "./types.ts";
 
 /** An instant as milliseconds: a `Date`, a number, or an ISO string. */
 export function toTime(value: TimestampValue): number {
@@ -21,7 +22,8 @@ export interface SeriesRows {
   values: (number | null)[];
   /**
    * Where each row's mark runs from and to: from 0 to the value, or within a stack from the
-   * total below it. `null` where the value is not known.
+   * total below it. A band's runs from the one of the two fields it lies between to the
+   * other, as they are given. `null` where the value, or either of the two, is not known.
    */
   spans: ([number, number] | null)[];
 }
@@ -49,7 +51,7 @@ export interface ResolvedRows {
 /**
  * The rows as the series draw them. With `stack`, the bars stack in the series' order, the
  * first at the bottom, and so do the areas; a value not known stacks as 0, yet stays not
- * known. Lines never stack.
+ * known. Lines and bands never stack.
  */
 export function resolveRows<
   Row extends {
@@ -59,7 +61,11 @@ export function resolveRows<
   },
 >(
   data: readonly Row[],
-  series: readonly { key: string; mark?: "bar" | "line" | "area" }[],
+  series: readonly {
+    key: string;
+    mark?: AnyMark;
+    between?: readonly [string, string];
+  }[],
   stack: boolean,
 ): ResolvedRows {
   const bucketed = data[0]?.end !== undefined;
@@ -68,8 +74,25 @@ export function resolveRows<
   let max = Number.NEGATIVE_INFINITY;
   let integer = true;
   let known = false;
-  const resolved = series.map(({ key, mark = "bar" }): SeriesRows => {
+  const include = (from: number, to: number) => {
+    known = true;
+    min = Math.min(min, from, to);
+    max = Math.max(max, from, to);
+  };
+  const resolved = series.map(({ key, mark = "bar", between }): SeriesRows => {
     const values = data.map((row) => fieldValue(row, key));
+    if (between) {
+      // The axis is for what is drawn, the two edges: the band's own value may be far below.
+      const spans = data.map((row): [number, number] | null => {
+        const from = fieldValue(row, between[0]);
+        const to = fieldValue(row, between[1]);
+        if (from === null || to === null) return null;
+        if (!Number.isInteger(from) || !Number.isInteger(to)) integer = false;
+        include(from, to);
+        return [from, to];
+      });
+      return { values, spans };
+    }
     // The running total under this series, per row, shared by the marks of its kind.
     let below: number[] | undefined;
     if (stack && mark !== "line") {
@@ -84,11 +107,8 @@ export function resolveRows<
       const to = from + (value ?? 0);
       if (below) below[i] = to;
       if (value === null) return null;
-      known = true;
       if (!Number.isInteger(value)) integer = false;
-      const foot = mark === "line" ? to : from;
-      min = Math.min(min, foot, to);
-      max = Math.max(max, foot, to);
+      include(mark === "line" ? to : from, to);
       return [from, to];
     });
     return { values, spans };

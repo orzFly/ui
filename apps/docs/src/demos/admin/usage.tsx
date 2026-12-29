@@ -1,4 +1,4 @@
-import { PEOPLE, PLANS } from "@orz/fixtures/workspace.ts";
+import { NOW, PEOPLE, PLANS } from "@orz/fixtures/workspace.ts";
 import { Button } from "@orz/ui/components/button";
 import {
   Card,
@@ -34,10 +34,11 @@ import {
   TableHeader,
   TableRow,
 } from "@orz/ui/components/table";
-import { Timestamp } from "@orz/ui/components/timestamp";
+import { Timestamp, TimestampProvider } from "@orz/ui/components/timestamp";
+import { TimeChart } from "@orz/ui-chart/time-chart";
 import { DatabaseIcon, LockIcon, ReceiptIcon, WalletIcon } from "lucide-react";
-import { useEffect, useId, useState } from "react";
-import { Seats } from "./overview.tsx";
+import { useEffect, useId, useMemo, useState } from "react";
+import { isNew, Seats } from "./overview.tsx";
 import { PageHead, useAdmin, useWorkspace } from "./parts.tsx";
 import { intentFor, LATENCY_MS, myRole, owners } from "./state.ts";
 
@@ -52,6 +53,54 @@ function size(bytes: number): string {
   if (bytes >= 1e9) return `${Number((bytes / 1e9).toFixed(1))} GB`;
   if (bytes >= 1e6) return `${Math.round(bytes / 1e6)} MB`;
   return bytes === 0 ? "0 GB" : `${Math.round(bytes / 1e3)} KB`;
+}
+
+const DAY = 24 * 60 * 60_000;
+
+/** Fast some days and hardly at all others, never back. */
+const climbed = (day: number) => day - 0.8 * Math.sin(day * 1.1);
+
+/** What was stored at the end of each of the last 30 days, up to what is stored now. */
+function storageDays(used: number, limit: number) {
+  const today = NOW.getTime() - (NOW.getTime() % DAY);
+  return Array.from({ length: 30 }, (_, i) => {
+    const start = today - (29 - i) * DAY;
+    const share = 0.78 + (0.22 * climbed(i)) / climbed(29);
+    const stored = Math.round(used * share);
+    return {
+      start,
+      end: start + DAY,
+      partial: i === 29,
+      used: stored,
+      limit,
+      free: Math.max(0, limit - stored),
+    };
+  });
+}
+
+function StorageChart({ used, limit }: { used: number; limit: number }) {
+  const days = useMemo(() => storageDays(used, limit), [used, limit]);
+  return (
+    <TimestampProvider timeZone="UTC" now={NOW}>
+      <TimeChart
+        aria-label="Storage used and free, last 30 days"
+        data={days}
+        series={[
+          { key: "limit", label: "Limit", mark: "line", color: "gray" },
+          { key: "used", label: "Used", mark: "line", color: 1 },
+          {
+            key: "free",
+            label: "Free",
+            mark: "band",
+            between: ["used", "limit"],
+            color: 2,
+          },
+        ]}
+        min="auto"
+        formatValue={size}
+      />
+    </TimestampProvider>
+  );
 }
 
 function Storage() {
@@ -83,6 +132,7 @@ function Storage() {
             intent={intentFor(used, ws.storageLimit)}
           />
         </div>
+        {!isNew(ws) && <StorageChart used={used} limit={ws.storageLimit} />}
         <ul className="grid gap-1">
           {ws.storage.map((each) => (
             <li key={each.kind} className="flex justify-between gap-2">
@@ -254,7 +304,7 @@ function Billing() {
   const owner = owners(ws)[0]?.login ?? "";
   if (myRole(ws) !== "owner") {
     return (
-      <Card className="@3xl:col-span-2">
+      <Card>
         <CardHeader icon={<WalletIcon />}>
           <CardTitle>
             <h3>Billing</h3>
@@ -275,7 +325,7 @@ function Billing() {
   }
   const plan = PLANS.find((each) => each.name === ws.plan.name);
   return (
-    <Card className="@3xl:col-span-2">
+    <Card>
       <CardHeader icon={<WalletIcon />}>
         <CardTitle>
           <h3>Billing</h3>
@@ -336,8 +386,10 @@ export function Usage({ titleId }: { titleId: string }) {
         }
       />
       <ModuleGrid className="@3xl:grid-cols-2">
-        <Seats link={false} />
-        <Storage />
+        <ModuleGrid>
+          <Seats link={false} />
+          <Storage />
+        </ModuleGrid>
         <Billing />
       </ModuleGrid>
     </>

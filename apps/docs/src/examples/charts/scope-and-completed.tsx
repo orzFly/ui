@@ -24,7 +24,7 @@ export function ScopeAndCompleted() {
         </CardHeader>
         <CardContent>
           <TimeChart
-            aria-label="Cards in scope and completed, last 30 days"
+            aria-label="Cards in scope, completed and remaining, last 30 days"
             className="h-48"
             data={burnDays}
             series={[
@@ -34,6 +34,12 @@ export function ScopeAndCompleted() {
                 label: "Completed",
                 mark: "line",
                 curve: "step",
+              },
+              {
+                key: "remaining",
+                label: "Remaining",
+                mark: "band",
+                between: ["completed", "scope"],
               },
             ]}
             min="auto"

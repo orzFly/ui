@@ -30,6 +30,7 @@ async function chart() {
         series={[
           { key: "n", label: "Bars" },
           { key: "m", label: "Line", mark: "line" },
+          { key: "n", label: "Band", mark: "band", between: ["n", "m"] },
         ]}
         active={1}
       />
@@ -96,14 +97,15 @@ describe("a chart's ground", () => {
 });
 
 describe("a series' mark", () => {
-  it("is a line for a line and a square for any other, in the legend and the readout", async () => {
+  it("is a line for a line, a band's own for a band and a square for any other, in the legend and the readout", async () => {
     const container = await chart();
     const marks = [...container.querySelectorAll(".orz-chart-legend-mark")];
     expect(
       marks.map((mark) => readPart(mark, "chart-legend-mark")?.mark),
-    ).toEqual(["square", "line", "square", "line"]);
-    const [square, line] = marks as [Element, Element];
-    expect([partPx(square, "width"), partPx(square, "height")]).toEqual([8, 8]);
+    ).toEqual(["square", "line", "band", "square", "line", "band"]);
+    const [square, line, band] = marks as [Element, Element, Element];
+    for (const each of [square, band])
+      expect([partPx(each, "width"), partPx(each, "height")]).toEqual([8, 8]);
     expect([partPx(line, "width"), partPx(line, "height")]).toEqual([12, 2]);
   });
 });

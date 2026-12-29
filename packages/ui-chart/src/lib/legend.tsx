@@ -3,19 +3,20 @@ import "#look/chart.css";
 import { slotOf } from "@orz/ui/names";
 import type * as React from "react";
 import { partClass } from "../names.ts";
-import type { Mark } from "./types.ts";
+import type { AnyMark } from "./types.ts";
 
 /**
- * A series' colour beside its name: a square for bars and areas, a short line for a line. Its
- * colour is `--orz-series`, set on it, so a theme repaints it with no render.
+ * A series' colour beside its name: a square for bars and areas, a short line for a line, and a
+ * band's own square, filled as it is. Its colour is `--orz-series`, set on it, so a theme
+ * repaints it with no render.
  */
-export function Swatch({ color, mark }: { color: string; mark: Mark }) {
+export function Swatch({ color, mark }: { color: string; mark: AnyMark }) {
   return (
     <span
       aria-hidden
       data-slot={slotOf("chart-legend-mark")}
       className={partClass("chart-legend-mark", {
-        mark: mark === "line" ? "line" : "square",
+        mark: mark === "line" || mark === "band" ? mark : "square",
       })}
       style={{ "--orz-series": color } as React.CSSProperties}
     />
@@ -26,7 +27,7 @@ export interface LegendItem {
   key: string;
   label: string;
   color: string;
-  mark: Mark;
+  mark: AnyMark;
 }
 
 /** The series' names with their colours, above the plot; it wraps on a narrow chart. */

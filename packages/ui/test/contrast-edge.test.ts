@@ -267,6 +267,7 @@ describe("in a contrast theme", () => {
     ["calendar-heatmap", "calendar-heatmap-cell"],
     ["category-chart", "category-chart-bar"],
     ["chart", "chart-bar"],
+    ["chart", "chart-area"],
     ["chart", "chart-legend-mark"],
     ["chart", "chart-line"],
     ["media-compare", "compare-tick"],

@@ -10,8 +10,10 @@ import { type ReactNode, useState } from "react";
 import { Bar, ComposedChart, XAxis, YAxis } from "recharts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { drawn, partCascaded } from "../../ui/test/part-css.ts";
+import { readPart } from "../src/names.ts";
 import {
   TimeChart,
+  type TimeChartBand,
   type TimeChartProps,
   type TimeChartRow,
   type TimeChartSeries,
@@ -489,6 +491,130 @@ describe("TimeChart", () => {
           container.querySelector(".orz-chart-band-stub")?.getAttribute("y"),
         ),
       ).toBeCloseTo(Number(grid?.getAttribute("y1")) + 0.5, 0);
+    });
+  });
+
+  describe("a band", () => {
+    const LINES: TimeChartSeries<Day>[] = [
+      { key: "signIns", label: "Low", mark: "line", curve: "step" },
+      { key: "other", label: "High", mark: "line", curve: "step" },
+    ];
+    const BAND: TimeChartBand<Day> = {
+      key: "third",
+      label: "Between",
+      mark: "band",
+      between: ["signIns", "other"],
+    };
+    const fills = (container: HTMLElement) => [
+      ...container.querySelectorAll(".orz-chart-area"),
+    ];
+    const lines = (container: HTMLElement) => [
+      ...container.querySelectorAll(".orz-chart-line"),
+    ];
+    const points = (path?: Element | null) =>
+      (path?.getAttribute("d") ?? "")
+        .replace(/^M|Z$/g, "")
+        .split("L")
+        .map((pair) => pair.split(",").map(Number));
+
+    it.each(["step", "linear"] as const)(
+      "lies on its lines' own points, %s as they are, with no line of its own",
+      async (curve) => {
+        const { container } = await draw({
+          data: days().map((day) => ({ ...day, partial: false })),
+          series: [...LINES.map((line) => ({ ...line, curve })), BAND],
+        });
+        expect(lines(container)).toHaveLength(2);
+        const [fill, ...rest] = fills(container);
+        expect(rest).toEqual([]);
+        // Drawn first series last: the upper line, then the lower.
+        const [upper, lower] = lines(container).map(points);
+        expect(points(fill)).toEqual([
+          ...(upper ?? []),
+          ...(lower ?? []).reverse(),
+        ]);
+      },
+    );
+
+    it("breaks where either of its lines does, and is paler where they are dashed", async () => {
+      const data = days().map((day, i) => ({
+        ...day,
+        signIns: i === 4 ? null : day.signIns,
+        other: i === 9 ? null : (day.signIns ?? 0) + 1,
+      }));
+      const { container } = await draw({ data, series: [...LINES, BAND] });
+      const drawnFills = fills(container);
+      const width = bucketX(container, 1) - bucketX(container, 0);
+      const left = bucketX(container, 0) - width / 2;
+      const buckets = drawnFills.map((fill) => {
+        const xs = points(fill).map(([x = 0]) => (x - left) / width);
+        return [Math.min(...xs), Math.max(...xs)].map(Math.round);
+      });
+      expect(buckets).toEqual([
+        [0, 4],
+        [5, 9],
+        [10, 13],
+        [13, 14],
+      ]);
+      expect(
+        drawnFills.map((fill) => Number(partCascaded(fill, "fill-opacity"))),
+      ).toEqual([0.2, 0.2, 0.2, 0.1]);
+    });
+
+    it("lies under the lines and over the areas", async () => {
+      const { container } = await draw({
+        series: [
+          ...LINES,
+          BAND,
+          { key: "third", label: "Area", mark: "area", color: 5 },
+        ],
+      });
+      const layers = [
+        ...container.querySelectorAll("[class*=recharts-zIndex-layer]"),
+      ].filter((layer) =>
+        layer.querySelector(".orz-chart-area, .orz-chart-line"),
+      );
+      expect(
+        layers.map((layer) =>
+          layer.querySelector(".orz-chart-area--mark-band")
+            ? "band"
+            : layer.querySelector(".orz-chart-area")
+              ? "area"
+              : "lines",
+        ),
+      ).toEqual(["area", "band", "lines"]);
+    });
+
+    it("is a series of its own in the legend, the readout and the table, with no dot", async () => {
+      const { container } = await draw({ series: [...LINES, BAND] });
+      expect(
+        [...container.querySelectorAll(".orz-chart-legend-mark")].map(
+          (mark) => readPart(mark, "chart-legend-mark")?.mark,
+        ),
+      ).toEqual(["line", "line", "band"]);
+      point(container, 0);
+      expect(readout(container)?.textContent).toBe("Nov 18Low9High10Between2");
+      expect(live(container)).toBe("Nov 18: Low 9, High 10, Between 2");
+      expect(container.querySelectorAll(".orz-chart-dot")).toHaveLength(2);
+      const table = container.querySelector("[data-slot=chart-table]");
+      expect(
+        [...(table?.querySelectorAll("tr:first-child > *") ?? [])].map(
+          (cell) => cell.textContent,
+        ),
+      ).toEqual(["Date", "Low", "High", "Between", "Nov 18", "9", "10", "2"]);
+    });
+
+    it("leaves min auto to the lines, its own value far below them", async () => {
+      const { container } = await draw({
+        data: days(COUNTS.map((count) => 1000 + count * 10)),
+        series: [...LINES, BAND],
+        min: "auto",
+      });
+      expect(
+        [...container.querySelectorAll(".orz-chart-tick")].find(
+          (text) => text.getAttribute("dy") === "0.35em",
+        )?.textContent,
+      ).toBe("1,000");
     });
   });
 
