@@ -46,6 +46,7 @@ import {
   previewForVariant,
   schemesDefining,
 } from "../theme/picks.ts";
+import { fitPick } from "../theme/pref.ts";
 import { Button, buttonVariants } from "./button.tsx";
 import { DropdownMenuCheckboxItem } from "./dropdown-menu.tsx";
 import { PageSkinContext } from "./filter-menu/hold-skin.ts";
@@ -154,6 +155,21 @@ function paletteHit(theme: TerminalTheme, query: string): string | undefined {
   return schemesOf(theme)
     .map((scheme) => theme[scheme]?.label)
     .find((label) => label !== undefined && matchText(label, query));
+}
+
+/**
+ * The default variant's name, when that alone is what a query hit of the theme. Its row is the
+ * theme's own: what a query finds lists no second one for it.
+ */
+function defaultHit(theme: TerminalTheme, query: string): string | undefined {
+  const label = theme.defaultVariantLabel;
+  return query !== "" &&
+    label !== undefined &&
+    matchText(label, query) &&
+    !matchText(theme.label, query) &&
+    paletteHit(theme, query) === undefined
+    ? label
+    : undefined;
 }
 
 /** The variants a menu offers: AMOLED is part of the pick, under the modes. */
@@ -354,6 +370,11 @@ export function ThemeMenu({
   const committedTheme = following
     ? undefined
     : themes.find((t) => t.id === current.theme);
+  // What shows: a theme with one side draws that side, and the mode asked for waits in the pick for
+  // the next theme.
+  const shownMode = committedTheme
+    ? fitPick(current, committedTheme).mode
+    : current.mode;
   const showFollow = slot === "terminal" && slots.ui;
 
   const cancelTimers = () => {
@@ -582,15 +603,20 @@ export function ThemeMenu({
         ) {
           return [row];
         }
-        return menuVariantsOf(theme)
+        const variants = menuVariantsOf(theme)
           .filter((v) => v.id !== "default" && matchText(v.label, q))
-          .map((variant) => ({
-            id: `variant:${theme.id}:${variant.id}`,
-            kind: "variant",
-            theme,
-            variant,
-            flat: true,
-          }));
+          .map(
+            (variant): Row => ({
+              id: `variant:${theme.id}:${variant.id}`,
+              kind: "variant",
+              theme,
+              variant,
+              flat: true,
+            }),
+          );
+        return defaultHit(theme, q) === undefined
+          ? variants
+          : [row, ...variants];
       });
     const custom = themes.filter((t) => customIds.has(t.id));
     const rest = themes.filter((t) => !customIds.has(t.id));
@@ -719,7 +745,8 @@ export function ThemeMenu({
         </>
       );
     }
-    const palette = paletteHit(theme, query.trim());
+    const palette =
+      paletteHit(theme, query.trim()) ?? defaultHit(theme, query.trim());
     return (
       <>
         <Swatch theme={theme as Theme} />
@@ -767,7 +794,7 @@ export function ThemeMenu({
   const modes = (
     <SegmentedControl
       aria-label="Mode"
-      value={following ? undefined : committed?.mode}
+      value={following ? undefined : shownMode}
       onValueChange={(mode) => setMode(mode as ThemeMode)}
       className={cls("orz-theme-menu-modes")}
     >
@@ -817,9 +844,9 @@ export function ThemeMenu({
   const Icon: LucideIcon =
     slot === "terminal"
       ? SquareTerminalIcon
-      : current.mode === "system"
+      : shownMode === "system"
         ? MonitorIcon
-        : current.mode === "dark"
+        : shownMode === "dark"
           ? amoled
             ? FilledMoonIcon
             : MoonIcon

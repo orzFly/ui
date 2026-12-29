@@ -139,11 +139,12 @@ describe("terminal custom themes in the store", () => {
     const first = store({ themes: undefined, terminalThemes: [ink, paper] });
     first.setCustomThemes([dusk]);
     first.setPref({ terminal: { theme: "custom-dusk", mode: "light" } });
-    // One dark side serves a light pick too.
+    // One dark side serves a light pick too, which stays for the next theme.
     expect(first.getPref().terminal).toEqual({
       theme: "custom-dusk",
-      mode: "dark",
+      mode: "light",
     });
+    expect(first.getTerminal().colorScheme).toBe("dark");
     expect(first.getTerminal().tokens["ansi-red"]).toBe("#e0533d");
     first.dispose();
 

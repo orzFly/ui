@@ -121,7 +121,7 @@ export interface ThemeStoreOptions {
 }
 
 export interface ThemeStore {
-  /** Normalized; the same object until it changes. A pick is here at once, though its skin's stylesheet may keep it off the screen for a while. */
+  /** Normalized; the same object until it changes. Its mode is the one asked for, which a theme with one side may not show: `getResolved().pick` is what shows. A pick is here at once, though its skin's stylesheet may keep it off the screen for a while. */
   getPref(): ThemePref;
   /** What is shown, the preview included. null in a terminal-only store. The same object until it changes. */
   getResolved(): ResolvedTheme | null;
@@ -605,9 +605,9 @@ export function createThemeStore({
   }
 
   function writePaintCookie(name: string) {
-    const ui = pref.ui;
-    const theme = ui && themes?.find((t) => t.id === ui.theme);
-    if (!ui || !theme) return;
+    const theme = themes?.find((t) => t.id === pref.ui?.theme);
+    if (!pref.ui || !theme) return;
+    const ui = fitPick(pref.ui, theme);
     const value: PaintCookie = {};
     for (const scheme of schemesFor(ui)) {
       const palette = resolvePalette(theme, scheme, ui.variant, optionsOf(ui));

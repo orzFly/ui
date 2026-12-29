@@ -9,6 +9,10 @@ import {
 export type ThemeMode = "system" | ColorScheme;
 export interface ThemePick {
   theme: string;
+  /**
+   * The mode asked for. A theme with one side shows that side whatever this says, and the next
+   * theme takes it up again.
+   */
   mode: ThemeMode;
   /** One id for the whole theme; absent = "default". */
   variant?: string;
@@ -82,13 +86,12 @@ function definesVariant(theme: TerminalTheme, id: string): boolean {
 }
 
 /**
- * The pick made valid for one theme: a possible mode, a defined variant, and
- * AMOLED only where there is a dark side to show in it.
+ * The pick as the store keeps it for one theme: a variant the theme defines, the mode and AMOLED as
+ * asked for. A theme with one side cannot show every mode, but the reader did not choose one by
+ * picking it: Auto comes back with the next theme that has both.
  */
-export function fitPick(pick: ThemePick, theme: TerminalTheme): ThemePick {
-  const mode =
-    theme.light && theme.dark ? pick.mode : theme.light ? "light" : "dark";
-  const out: ThemePick = { theme: theme.id, mode };
+function keepPick(pick: ThemePick, theme: TerminalTheme): ThemePick {
+  const out: ThemePick = { theme: theme.id, mode: pick.mode };
   if (
     pick.variant !== undefined &&
     pick.variant !== DEFAULT_VARIANT &&
@@ -96,16 +99,30 @@ export function fitPick(pick: ThemePick, theme: TerminalTheme): ThemePick {
   ) {
     out.variant = pick.variant;
   }
-  if (pick.amoled === true && theme.dark) out.amoled = true;
+  if (pick.amoled === true) out.amoled = true;
   return out;
 }
 
-const SYSTEM = (theme: TerminalTheme) =>
-  fitPick({ theme: theme.id, mode: "system" }, theme);
+/**
+ * What a pick shows on one theme: a mode it has a side for, a variant it
+ * defines, and AMOLED only where there is a dark side to show in it.
+ */
+export function fitPick(pick: ThemePick, theme: TerminalTheme): ThemePick {
+  const out = keepPick(pick, theme);
+  if (!theme.light || !theme.dark) out.mode = theme.light ? "light" : "dark";
+  if (!theme.dark) delete out.amoled;
+  return out;
+}
+
+const SYSTEM = (theme: TerminalTheme): ThemePick => ({
+  theme: theme.id,
+  mode: "system",
+});
 
 /**
  * The pref made valid for the slots the store has. A UI pick naming no theme
  * falls back to the first in `fallback`'s list, by default the slot's own.
+ * A mode stays as asked for, though the theme may have no side for it.
  */
 export function normalizePref(
   pref: ThemePref,
@@ -122,7 +139,7 @@ export function normalizePref(
     const theme = ui && themes.find((t) => t.id === ui.theme);
     out.ui =
       ui && theme
-        ? fitPick(ui, theme)
+        ? keepPick(ui, theme)
         : SYSTEM((fallback.themes ?? themes)[0] as Theme);
   }
 
@@ -130,7 +147,7 @@ export function normalizePref(
   if (terminalThemes !== undefined && terminalThemes.length > 0) {
     const theme =
       terminal && terminalThemes.find((t) => t.id === terminal.theme);
-    if (terminal && theme) out.terminal = fitPick(terminal, theme);
+    if (terminal && theme) out.terminal = keepPick(terminal, theme);
     // Without a UI to follow, the terminal always has a pick of its own.
     else if (!uiSlot) {
       out.terminal = SYSTEM((fallback.terminalThemes ?? terminalThemes)[0]);

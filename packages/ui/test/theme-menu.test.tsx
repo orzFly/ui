@@ -275,6 +275,33 @@ describe("ThemeMenu: filtering", () => {
     expect(highlighted()).toBe(rows()[0]);
   });
 
+  // Tessera's own look is Graphite, which said that nothing matched (UI-738).
+  it.each(["ui", "terminal"] as const)(
+    "finds a theme by its default variant's name, on its own row, in the %s menu",
+    (slot) => {
+      const themes = setup({ slot });
+      const which = slot === "ui" ? undefined : "terminal";
+      open(which);
+      type("graph");
+      expect(rows()[0]).toBe("Tessera · Graphite");
+      expect(list().querySelector("mark")?.textContent).toBe("Graph");
+      fireEvent.click(row("Tessera · Graphite"));
+      expect(themes.getPref()[slot]).toEqual({
+        theme: "default",
+        mode: "system",
+      });
+    },
+  );
+
+  it("lists the variants a query finds beside the default one", () => {
+    setup();
+    open();
+    // Graphite, and Green.
+    type("gr");
+    expect(rows()).toContain("Tessera · Graphite");
+    expect(rows()).toContain("Tessera › Green");
+  });
+
   it("finds no AMOLED variant, which is part of the pick", () => {
     setup();
     open();
@@ -567,14 +594,44 @@ describe("ThemeMenu: what a pick commits", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
   });
 
-  it("carries a mode the store normalized to the next pick", () => {
+  // Trying a theme with one side turned Auto into that side for good (UI-738).
+  it("keeps Auto through a theme with one side, which shows that side", () => {
     const themes = setup({ pref: { ui: { theme: "vs", mode: "system" } } });
+    const pressed = () =>
+      within(screen.getByRole("group", { name: "Mode" }))
+        .getAllByRole("button")
+        .filter((b) => b.getAttribute("aria-pressed") === "true")
+        .map((b) => b.textContent);
     open();
     fireEvent.click(row("Dracula"));
-    expect(themes.getPref().ui).toEqual({ theme: "dracula", mode: "dark" });
+    expect(themes.getPref().ui).toEqual({ theme: "dracula", mode: "system" });
+    // The trigger and the mode row say what shows.
+    expect(document.querySelector("button .lucide-moon")).not.toBeNull();
     open();
+    expect(pressed()).toEqual(["Dark"]);
     fireEvent.click(row("Solarized"));
-    expect(themes.getPref().ui).toEqual({ theme: "solarized", mode: "dark" });
+    expect(themes.getPref().ui).toEqual({ theme: "solarized", mode: "system" });
+    open();
+    expect(pressed()).toEqual(["Auto"]);
+  });
+
+  it("keeps the terminal's mode through a theme with one side too", () => {
+    const themes = setup({
+      slot: "terminal",
+      pref: {
+        ui: { theme: "vs", mode: "light" },
+        terminal: { theme: "solarized", mode: "system" },
+      },
+    });
+    open("terminal");
+    fireEvent.click(row("Paper"));
+    expect(themes.getTerminal().colorScheme).toBe("light");
+    open("terminal");
+    fireEvent.click(row("Solarized"));
+    expect(themes.getPref().terminal).toEqual({
+      theme: "solarized",
+      mode: "system",
+    });
   });
 
   it("keeps system for a variant one palette has, by Enter", () => {

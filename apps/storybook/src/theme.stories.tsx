@@ -103,7 +103,8 @@ function Swatch({ surface, accent }: { surface: string; accent: string }) {
 export const Usage: Story = {
   parameters: { docs: { source: { code: USE_THEME, language: "tsx" } } },
   render: function Render() {
-    const { pref, themes, theme, colorScheme, variant, setPref } = useTheme();
+    const { pref, pick, themes, theme, colorScheme, variant, setPref } =
+      useTheme();
     const terminal = useTerminalTheme();
     const ui = pref.ui;
     return (
@@ -113,7 +114,7 @@ export const Usage: Story = {
             <h2>
               Active: {theme.label} ({colorScheme}
               {variant !== "default" ? `, ${variant}` : ""}
-              {ui?.mode === "system" ? ", following the system" : ""}) ·
+              {pick.mode === "system" ? ", following the system" : ""}) ·
               terminal:{" "}
               {terminal.following
                 ? "following"

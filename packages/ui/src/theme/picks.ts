@@ -24,7 +24,7 @@ export function schemesDefining(
 
 /**
  * Picking a theme row: its default variant, the current mode and AMOLED kept
- * as stored. The store fits them to a one-palette theme.
+ * as stored, whatever sides the theme has. The store fits what it shows.
  */
 export function pickForTheme(
   current: ThemePick,
@@ -36,7 +36,8 @@ export function pickForTheme(
 /**
  * Picking a variant. Under `system` the mode stays, so a dark-only variant
  * picked by day shows at night. A pinned mode whose palette lacks the variant
- * moves to one that has it, or the click would show nothing.
+ * moves to one that has it, or the click would show nothing. One the theme has
+ * no palette for at all is not what shows, and stays.
  */
 export function pickForVariant(
   current: ThemePick,
@@ -45,7 +46,9 @@ export function pickForVariant(
 ): ThemePick {
   const defining = schemesDefining(theme, variantId);
   const mode =
-    current.mode !== "system" && !defining.includes(current.mode)
+    current.mode !== "system" &&
+    theme[current.mode] !== undefined &&
+    !defining.includes(current.mode)
       ? (defining[0] ?? current.mode)
       : current.mode;
   const pick: ThemePick = { theme: theme.id, mode };

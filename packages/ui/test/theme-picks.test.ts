@@ -99,12 +99,12 @@ describe("pickForVariant", () => {
     });
   });
 
-  it("leaves a one-palette theme's mode for the store to fit", () => {
+  it("keeps the mode on a one-palette theme, which shows its own side", () => {
     expect(pickForVariant(system, dracula, "default")).toEqual({
       theme: "dracula",
       mode: "system",
     });
-    expect(pickForVariant(light, dracula, "default").mode).toBe("dark");
+    expect(pickForVariant(light, dracula, "default").mode).toBe("light");
   });
 
   it("keeps AMOLED, as it keeps the mode", () => {

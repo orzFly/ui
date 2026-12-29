@@ -14,6 +14,7 @@ import {
   createThemeStore,
   normalizePref,
   parseStoredPref,
+  type ThemePick,
   type ThemeStore,
 } from "../src/theme/index.ts";
 
@@ -99,13 +100,12 @@ describe("normalizePref", () => {
     });
   });
 
-  it("pins a one-palette theme's mode to the side it has", () => {
-    expect(
-      normalizePref({ ui: { theme: "dracula", mode: "system" } }, slots),
-    ).toEqual({ ui: { theme: "dracula", mode: "dark" } });
-    expect(
-      normalizePref({ ui: { theme: "dracula", mode: "light" } }, slots),
-    ).toEqual({ ui: { theme: "dracula", mode: "dark" } });
+  // Auto was written over by the one side a theme has, and lost for the next theme (UI-738).
+  it("keeps the mode asked for on a theme with one palette", () => {
+    for (const mode of ["system", "light", "dark"] as const) {
+      const pref = { ui: { theme: "dracula", mode } };
+      expect(normalizePref(pref, slots)).toEqual(pref);
+    }
   });
 
   it("keeps a defined variant and drops an undefined or default one", () => {
@@ -131,7 +131,7 @@ describe("normalizePref", () => {
     ).toEqual({ ui: { theme: "solarized", mode: "light" } });
   });
 
-  it("keeps amoled only when true, and only on a theme with a dark side", () => {
+  it("keeps amoled only when true, on a theme with no dark side too", () => {
     expect(
       normalizePref(
         { ui: { theme: "github", mode: "system", amoled: true } },
@@ -149,7 +149,7 @@ describe("normalizePref", () => {
         { ui: { theme: "daylight", mode: "light", amoled: true } },
         { themes: [...builtinThemes, daylight] },
       ).ui,
-    ).toEqual({ theme: "daylight", mode: "light" });
+    ).toEqual({ theme: "daylight", mode: "light", amoled: true });
   });
 
   it("reads the AMOLED variant stored before as amoled: true", () => {
@@ -188,7 +188,7 @@ describe("normalizePref", () => {
         },
         { terminalThemes: [ink, ...builtinThemes] },
       ),
-    ).toEqual({ terminal: { theme: "ink", mode: "dark" } });
+    ).toEqual({ terminal: { theme: "ink", mode: "system" } });
   });
 
   it("drops the terminal pick in a store with no terminal slot", () => {
@@ -320,8 +320,61 @@ describe("createThemeStore", () => {
     });
     expect(stored()).toEqual({
       ui: { theme: "github", mode: "light" },
-      terminal: { theme: "dracula", mode: "dark", amoled: true },
+      terminal: { theme: "dracula", mode: "system", amoled: true },
     });
+  });
+
+  // The mode chosen is the reader's; the side a theme lacks is the theme's (UI-738).
+  it("goes back to Auto, or the side pinned, after a theme with one side", () => {
+    const os = stubDarkQuery(false);
+    const themes = store({ themes: [...builtinThemes, daylight] });
+    const pick = (theme: string) =>
+      themes.setPref({ ui: { ...(themes.getPref().ui as ThemePick), theme } });
+    themes.setPref({ ui: { theme: "github", mode: "system", amoled: true } });
+    pick("daylight");
+    os.set(true);
+    // Shown and painted for the next load as the side it has, and stored as asked for.
+    expect(themes.getResolved()).toMatchObject({
+      colorScheme: "light",
+      amoled: false,
+      pick: { theme: "daylight", mode: "light" },
+    });
+    expect(Object.keys(stored("app-theme-paint").ui)).toEqual([
+      "theme",
+      "light",
+    ]);
+    expect(stored().ui).toEqual({
+      theme: "daylight",
+      mode: "system",
+      amoled: true,
+    });
+    pick("github");
+    expect(themes.getResolved()).toMatchObject({
+      colorScheme: "dark",
+      amoled: true,
+    });
+    themes.setPref({ ui: { theme: "github", mode: "dark" } });
+    pick("daylight");
+    expect(themes.getResolved()?.colorScheme).toBe("light");
+    expect(Object.keys(stored("app-theme-paint").ui)).toEqual([
+      "theme",
+      "light",
+    ]);
+    pick("github");
+    expect(themes.getResolved()?.colorScheme).toBe("dark");
+  });
+
+  it("reads a pick stored when the one side was written over the mode", () => {
+    stubDarkQuery(true);
+    localStorage.setItem(
+      "app-theme",
+      JSON.stringify({ ui: { theme: "dracula", mode: "dark" } }),
+    );
+    const themes = store();
+    expect(themes.getPref()).toEqual({
+      ui: { theme: "dracula", mode: "dark" },
+    });
+    expect(themes.getResolved()?.colorScheme).toBe("dark");
   });
 
   it("rewrites a stored AMOLED variant as amoled on the next write", () => {
@@ -565,7 +618,7 @@ describe("createThemeStore", () => {
       expect(themes.getResolved()).toBeNull();
       expect(themes.getThemes()).toEqual([]);
       expect(themes.getPref()).toEqual({
-        terminal: { theme: "ink", mode: "dark" },
+        terminal: { theme: "ink", mode: "system" },
       });
       expect(themes.getTerminal()).toMatchObject({
         following: false,

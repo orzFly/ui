@@ -9,7 +9,12 @@ import {
   type TerminalTheme,
   type Theme,
 } from "@orz/themes";
-import type { ThemePick, ThemePref, ThemeSlots } from "./pref.ts";
+import {
+  fitPick,
+  type ThemePick,
+  type ThemePref,
+  type ThemeSlots,
+} from "./pref.ts";
 
 /** One side of the paint cache: the declarations each scheme would write. */
 export interface PaintSide {
@@ -29,7 +34,7 @@ export interface PaintCache {
   terminal?: PaintSide;
 }
 
-/** The schemes a pick can show: both under system on a two-palette theme. */
+/** The schemes a pick fitted to its theme can show: both under system on a two-palette theme. */
 export function schemesFor(pick: ThemePick): ColorScheme[] {
   return pick.mode === "system" ? ["light", "dark"] : [pick.mode];
 }
@@ -46,8 +51,9 @@ export function paintCacheOf(
 ): PaintCache {
   const cache: PaintCache = {};
   if (pref.ui && themes) {
-    const ui = pref.ui;
-    const theme = themes.find((t) => t.id === ui.theme) as Theme;
+    const id = pref.ui.theme;
+    const theme = themes.find((t) => t.id === id) as Theme;
+    const ui = fitPick(pref.ui, theme);
     const side: PaintSide = { theme: ui.theme };
     if (ui.variant) side.variant = ui.variant;
     if (ui.amoled) side.amoled = true;
@@ -67,10 +73,9 @@ export function paintCacheOf(
     cache.ui = side;
   }
   if (pref.terminal && terminalThemes) {
-    const pick = pref.terminal;
-    const theme = terminalThemes.find(
-      (t) => t.id === pick.theme,
-    ) as TerminalTheme;
+    const id = pref.terminal.theme;
+    const theme = terminalThemes.find((t) => t.id === id) as TerminalTheme;
+    const pick = fitPick(pref.terminal, theme);
     const side: PaintSide = { theme: pick.theme };
     if (pick.variant) side.variant = pick.variant;
     if (pick.amoled) side.amoled = true;

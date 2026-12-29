@@ -230,13 +230,14 @@ store.setPref({
 });
 ```
 
-- `mode` is `"system"`, `"light"` or `"dark"`. On a theme with one palette it is always that
-  palette's side.
+- `mode` is `"system"`, `"light"` or `"dark"`. A theme with one palette shows that palette's side
+  whatever the mode says. The pick keeps the mode asked for, so Auto is back with the next theme that
+  has both; `getResolved().pick` and `useTheme().pick` say what shows.
 - `variant` names one variant for the whole theme. A palette that does not define it shows its
   default, so Catppuccin Frappé under `system` is Latte by day and Frappé at night.
 - `amoled: true` draws the dark side in true black wherever the pick shows it: always under
-  `"dark"`, at night under `"system"`, over any variant. A theme with no dark side drops it, and
-  picking another theme or variant keeps it, as the mode is kept.
+  `"dark"`, at night under `"system"`, over any variant. A theme with no dark side shows none of
+  it, and picking another theme or variant keeps it, as the mode is kept.
 - Every read and write normalizes the pref against the current lists: an unknown theme falls back
   to the first theme of the list the app passed, under `system`, or to following for a terminal
   pick.

@@ -56,6 +56,14 @@ const themeOf = (state: SiteState, id: string): Theme | undefined =>
 const currentTheme = (state: SiteState): Theme | undefined =>
   state.pref.ui === undefined ? undefined : themeOf(state, state.pref.ui.theme);
 
+/** The mode the site shows: a theme with one side shows that side, whatever mode was asked for. */
+function shownMode(state: SiteState): Mode {
+  const theme = currentTheme(state);
+  if (theme !== undefined && !theme.dark) return "light";
+  if (theme !== undefined && !theme.light) return "dark";
+  return modeOf(state.pref.ui?.mode);
+}
+
 /**
  * Why `command` would change nothing, or would draw nothing, said as a
  * sentence; null when it changes something.
@@ -84,7 +92,7 @@ function refusal(command: SiteCommand, state: SiteState): string | null {
       if (theme !== undefined && lacking !== null) {
         return `${theme.label} has no ${lacking} palette.`;
       }
-      return modeOf(state.pref.ui?.mode) === command.mode
+      return shownMode(state) === command.mode
         ? `Mode is already ${MODE_NAME[command.mode]}.`
         : null;
     }
@@ -185,7 +193,7 @@ export function siteCommands(state: SiteState): CommandRegistry<SiteCommand> {
       state,
       {
         name: "mode",
-        detail: MODE_NAME[modeOf(state.pref.ui?.mode)],
+        detail: MODE_NAME[shownMode(state)],
         args: [{ name: "mode", value: { kind: "enum", values: MODES } }],
         foundByValue: true,
         summarize: ([value]) => summary(mode(String(value))),
@@ -244,7 +252,7 @@ export function isCurrent(
       );
     }
     case "mode":
-      return value === modeOf(state.pref.ui?.mode);
+      return value === shownMode(state);
     case "sizes":
       return value === state.sizes;
     default:
@@ -281,7 +289,7 @@ export function runSiteCommand(
     case "theme": {
       const theme = themeOf(state, command.theme);
       if (theme === undefined) return () => {};
-      // The store fits the mode to a theme with one side.
+      // A theme with one side shows that side; the mode stays for the next theme.
       state.setPref({
         ...state.pref,
         ui: {
