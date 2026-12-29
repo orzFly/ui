@@ -36,6 +36,7 @@ import {
 import { compositionPromptRead } from "../extensions/composition-prompt-read.ts";
 import { compositionSafeMeasure } from "../extensions/composition-safe-measure.ts";
 import { parkedTooltip } from "../extensions/parked-tooltip.ts";
+import { popupFollow } from "../extensions/popup-follow.ts";
 import { tooltipSpace } from "../extensions/tooltip-space.ts";
 import { syntaxInk, syntaxTheme } from "../lib/syntax-theme.ts";
 import { partClass } from "../names.ts";
@@ -495,6 +496,7 @@ export function CodeEditor({
           blurredSelection,
           parkedTooltip,
           tooltipSpace,
+          popupFollow,
           EditorView.contentAttributes.of({
             // CodeMirror's contenteditable opts out of the niceties a
             // <textarea> gets for free. A code language such as

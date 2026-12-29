@@ -22,7 +22,8 @@ const parked: Tooltip = {
   },
 };
 
-const popupsOf = (view: EditorView): Tooltip[] =>
+/** The popups an editor has open. */
+export const popupsOf = (view: EditorView): Tooltip[] =>
   view.state
     .facet(showTooltip)
     .filter((tooltip) => tooltip !== null)

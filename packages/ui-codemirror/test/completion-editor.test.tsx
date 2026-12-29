@@ -9,7 +9,13 @@ import {
 } from "@codemirror/autocomplete";
 import type { EditorView } from "@codemirror/view";
 import { createCommandRegistry, type ValueProviders } from "@orz/query";
-import { act, fireEvent, render, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarkdownEditor } from "../src/components/markdown-editor.tsx";
 import { completionWith } from "../src/extensions/completion.ts";
@@ -385,6 +391,68 @@ describe("the completion panel's keys", () => {
     const event = cmPressKey(view.container, "Tab", { shiftKey: true });
     expect(cmGetValue(view.container)).toBe("hi @");
     expect(event.defaultPrevented).toBe(false);
+  });
+
+  describe("with the list out of sight (UI-750)", () => {
+    /** Where the picked row stands: `Outside` is where CodeMirror puts a list it has no room for. */
+    function pickedAt(top: number) {
+      const real = Element.prototype.getBoundingClientRect;
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+        function (this: Element) {
+          return this.matches(".cm-tooltip-autocomplete [aria-selected]")
+            ? new DOMRect(0, top, 200, 30)
+            : real.call(this);
+        },
+      );
+    }
+    const OUTSIDE = -10_000;
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    async function open(top: number) {
+      const { container } = editor();
+      cmType(container, "@");
+      await settle();
+      expect(completionStatus(cmView(container).state)).toBe("active");
+      pickedAt(top);
+      return container;
+    }
+
+    it("breaks the line on Enter, and closes the list", async () => {
+      const container = await open(OUTSIDE);
+      cmPressKey(container, "Enter");
+      expect(cmGetValue(container)).toBe("@\n");
+      expect(completionStatus(cmView(container).state)).toBeNull();
+    });
+
+    it.each(["Tab", "ArrowUp", "ArrowDown", "PageDown"])(
+      "leaves %s to the editor",
+      async (key) => {
+        const container = await open(OUTSIDE);
+        cmPressKey(container, key);
+        expect(cmGetValue(container)).toBe("@");
+        expect(completionStatus(cmView(container).state)).toBeNull();
+      },
+    );
+
+    it("writes the row where at least half of it shows", async () => {
+      vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(
+        window.innerHeight,
+      );
+      const foot = window.innerHeight;
+      const cut = await open(foot - 14);
+      cmPressKey(cut, "Enter");
+      expect(cmGetValue(cut)).toBe("@\n");
+      cleanup();
+      vi.restoreAllMocks();
+      vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(
+        window.innerHeight,
+      );
+      const shown = await open(foot - 16);
+      cmPressKey(shown, "Enter");
+      expect(cmGetValue(shown)).toBe("@alice ");
+    });
   });
 
   it("lets the open panel consume Enter without inserting a newline", async () => {

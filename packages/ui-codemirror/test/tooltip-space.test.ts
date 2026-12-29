@@ -1,6 +1,10 @@
-import { EditorView, showTooltip } from "@codemirror/view";
+import { StateEffect, StateField } from "@codemirror/state";
+import { EditorView, showTooltip, type Tooltip } from "@codemirror/view";
+import { VIEWPORT_CHROME_EVENT } from "@orz/ui/hooks/viewport-chrome";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DRAGGED, iphone, TYPING } from "../../ui/test/iphone.ts";
+import { parkedTooltip } from "../src/extensions/parked-tooltip.ts";
+import { popupFollow } from "../src/extensions/popup-follow.ts";
 import {
   readSpace,
   SPACE_HEIGHT,
@@ -52,6 +56,8 @@ function mount(position: "fixed" | "absolute") {
 const SCROLL_X = Object.getOwnPropertyDescriptor(window, "scrollX");
 
 afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   document.body.replaceChildren();
   document.documentElement.removeAttribute("style");
   Reflect.deleteProperty(document, "elementFromPoint");
@@ -172,8 +178,17 @@ describe("visibleSpace under pinned bars (UI-737)", () => {
     // No room beside the caret: over the bars, and still off the keyboard.
     bars(300);
     expect(visibleSpace(caretAt(320))).toMatchObject({ top: 0, bottom: 376 });
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
+  });
+
+  // A comment box pushed up by the keyboard, 8 lines down it (UI-750): the caret is on the screen at
+  // 297, a box fixed at the window's top at -331, `pageTop` and `scrollY` both 437. Counted from
+  // `offsetTop`, the space was 331 to 714, the caret outside it, and CodeMirror took the list away.
+  it("has the caret in it with an iPhone's page pushed up by its keyboard", () => {
+    iphone()({ innerHeight: 448, height: 383, offsetTop: 331, fixedTop: -331 });
+    const space = visibleSpace(caretAt(297));
+    expect(space).toMatchObject({ top: 0, bottom: 383 });
+    // Below the line there is no room for the list, so it opens over it.
+    expect(space.bottom - (297 + 20)).toBeLessThan(297 - space.top);
   });
 
   it("is what the clipping ancestors leave, where that is less", () => {
@@ -204,6 +219,48 @@ describe("visibleSpace under pinned bars (UI-737)", () => {
     // 22 above the line, and the window under it is taken.
     document.documentElement.style.scrollPaddingBottom = `${768 - 290}px`;
     expect(visibleSpace(view)).toMatchObject({ top: 240, bottom: 290 });
+  });
+});
+
+describe("popupFollow (UI-750)", () => {
+  it("places an open popup again as the viewport or a bar moves, and listens to nothing without one", async () => {
+    const phone = iphone();
+    const show = StateEffect.define<boolean>();
+    const popup: Tooltip = {
+      pos: 0,
+      create: () => ({ dom: document.createElement("div") }),
+    };
+    const open = StateField.define<Tooltip | null>({
+      create: () => null,
+      update: (now, tr) =>
+        tr.effects.reduce(
+          (_, e) => (e.is(show) && e.value ? popup : null),
+          now,
+        ),
+      provide: (field) => showTooltip.from(field),
+    });
+    const view = new EditorView({
+      parent: document.body,
+      extensions: [parkedTooltip, tooltipSpace, open, popupFollow],
+    });
+    const asked = vi.spyOn(view, "requestMeasure");
+    const placed = (move: () => void) => {
+      asked.mockClear();
+      move();
+      return asked.mock.calls.length > 0;
+    };
+    const pan = () => phone(DRAGGED, "scroll");
+    const bar = () => window.dispatchEvent(new Event(VIEWPORT_CHROME_EVENT));
+    expect([placed(pan), placed(bar)]).toEqual([false, false]);
+    view.dispatch({ effects: show.of(true) });
+    expect([placed(pan), placed(bar)]).toEqual([true, true]);
+    expect(document.querySelector("orz-viewport")).not.toBeNull();
+    view.dispatch({ effects: show.of(false) });
+    expect([placed(pan), placed(bar)]).toEqual([false, false]);
+    view.dispatch({ effects: show.of(true) });
+    view.destroy();
+    expect([placed(pan), placed(bar)]).toEqual([false, false]);
+    expect(document.querySelector("orz-viewport")).toBeNull();
   });
 });
 

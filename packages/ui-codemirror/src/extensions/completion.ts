@@ -9,7 +9,9 @@ import {
 import { type Extension, Prec } from "@codemirror/state";
 import {
   EditorView,
+  getTooltip,
   keymap,
+  showTooltip,
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
@@ -19,7 +21,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { commandLineRows } from "../lib/command-lines.ts";
 import { spaceAfterAccept } from "./completion-space.ts";
 import { snippetFieldKeys, tagCompletionSource } from "./tag-completion.ts";
-import { SPACE_HEIGHT, SPACE_WIDTH } from "./tooltip-space.ts";
+import { SPACE_HEIGHT, SPACE_WIDTH, visibleSpace } from "./tooltip-space.ts";
 
 /**
  * How a surface draws its rows beyond label, detail and type icon: a class
@@ -105,6 +107,7 @@ export function completionWith(
   rows: CompletionRows = {},
 ): Extension {
   return [
+    unseenListKeys,
     Prec.high(keymap.of([{ key: "Tab", run: acceptCompletion }])),
     snippetFieldKeys,
     // With filter:false CodeMirror ignores boost and preserves source order.
@@ -131,6 +134,40 @@ export function completionWith(
     completionTheme,
   ];
 }
+
+/** Whether the row a key would take shows, by half of it at least; true with no list open. */
+function isPickedSeen(view: EditorView): boolean {
+  const list = view.state
+    .facet(showTooltip)
+    .map((tooltip) => tooltip && getTooltip(view, tooltip)?.dom)
+    .find((dom) => dom?.classList.contains("cm-tooltip-autocomplete"));
+  const { top, height } =
+    list?.querySelector("[aria-selected]")?.getBoundingClientRect() ?? {};
+  // Of no height where nothing is laid out, as in a test's DOM.
+  if (top === undefined || !height) return true;
+  const space = visibleSpace(view);
+  const seen = Math.min(space.bottom, top + height) - Math.max(space.top, top);
+  return seen >= height / 2;
+}
+
+/**
+ * Closes a list that cannot be seen as a key comes that would act on it, and leaves the key to the
+ * editor. CodeMirror puts a list that has no room beside its line off the window and keeps it open:
+ * Enter, pressed for a new line, wrote its picked row into the text (UI-750).
+ */
+const unseenListKeys = Prec.highest(
+  keymap.of(
+    ["Enter", "Tab", "ArrowDown", "ArrowUp", "PageDown", "PageUp"].map(
+      (key) => ({
+        key,
+        run: (view: EditorView) => {
+          if (!isPickedSeen(view)) closeCompletion(view);
+          return false;
+        },
+      }),
+    ),
+  ),
+);
 
 /** A whole command line's command (`/label`), ahead of its value. */
 function commandPart(option: Completion): Node | null {
