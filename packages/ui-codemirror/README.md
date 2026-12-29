@@ -407,6 +407,22 @@ const extensions = [
 ];
 ```
 
+### Input methods
+
+Write to the editor whenever you have something to write, a word half composed in pinyin or kana
+included: a dispatch, a completion's late answer or a changed prop leaves the word being typed as it
+is. `CodeEditor` takes each step of a composition into the document as the input method writes it,
+on iOS too, where CodeMirror alone would leave some of them for the next frame and lose them to a
+dispatch in between. So do not wait for the composition to end: the picked word can still be on its
+way then, and Android composes every English word. Only what redraws the composed text itself, a
+mark around it, can cut it short, and waits for `view.composing` to be false. For a view of your
+own, add `compositionPromptRead` from `extensions/composition-prompt-read`, and `compositionSafeMeasure` from
+`extensions/composition-safe-measure` beside it.
+
+Hold the props an editor is set up from to one identity: `extensions`, and `isImage` and an
+`imagePairOffers` function of `MarkdownEditor`. A new one installs every extension again, at every
+key where the host keeps the text in its own state.
+
 ### Provenance
 
 `CodeEditorHandle.userChanged()` reports whether the reader changed the document since mount.
@@ -429,7 +445,7 @@ The handle's `setValue` and `append` are not marked, so they count as the reader
 | `@orz/ui-codemirror/components/editor-shortcuts-help` | `EditorShortcutsHelp` |
 | `@orz/ui-codemirror/components/plain-markdown-editor` | `PlainMarkdownEditor` |
 | `@orz/ui-codemirror/components/markdown-editor` | `MarkdownEditor`, `MarkdownEditorHandle`, `MarkdownEditorProps`, `FileClipboardEvent`, `FileDragEvent`, `markdownLanguage`, `markdownHighlightStyle` |
-| `@orz/ui-codemirror/extensions/<name>` | `code-context`, `completion`, `completion-space`, `composition-safe-measure`, `editor-toolbar`, `escape-markdown`, `image-pairs`, `json`, `parked-tooltip`, `paste-as`, `quote-toggle`, `slash-commands`, `staged-token-atoms`, `staged-tokens`, `tag-completion`, `tooltip-space`, `trim-trailing-space` |
+| `@orz/ui-codemirror/extensions/<name>` | `code-context`, `completion`, `completion-space`, `composition-prompt-read`, `composition-safe-measure`, `editor-toolbar`, `escape-markdown`, `image-pairs`, `json`, `parked-tooltip`, `paste-as`, `quote-toggle`, `slash-commands`, `staged-token-atoms`, `staged-tokens`, `tag-completion`, `tooltip-space`, `trim-trailing-space` |
 | `@orz/ui-codemirror/hooks/<name>` | `use-staged-files` |
 | `@orz/ui-codemirror/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
 | `@orz/ui-codemirror/css/<name>` | `all.css`, `code-editor.base.css`, `code-editor.css`, `editor-shortcuts-help.base.css`, `editor-shortcuts-help.css`, `editor-toolbar.base.css`, `editor-toolbar.css`, `markdown-editor.base.css`, `markdown-editor.css`, `properties.css`, `staged-token.base.css`, `staged-token.css` |

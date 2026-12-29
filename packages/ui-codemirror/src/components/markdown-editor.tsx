@@ -20,7 +20,7 @@ import { dropCursor, EditorView } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { parser as commonmarkParser, GFM } from "@lezer/markdown";
 import { clsx } from "clsx";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { type ImagePairOffers, imagePairs } from "../extensions/image-pairs.ts";
 import {
@@ -213,7 +213,7 @@ export type MarkdownEditorProps = {
    * Which images a paste or a drop just put in may be offered to join the
    * image beside them as a pair, as `imagePairs` takes it: every image when
    * left out, `"staged"` for only the files `staging` took. The green arrow
-   * marks every pair either way.
+   * marks every pair either way. Build a function once, as `extensions`.
    */
   imagePairOffers?: ImagePairOffers;
   /**
@@ -221,10 +221,14 @@ export type MarkdownEditorProps = {
    * a pair with another file in it gets no green arrow and no offer. For an
    * app that embeds files written as images, the renderer's own test
    * (`pairableImage` of `@orz/ui-markdown`). Every address when left out; a
-   * staged file goes by its own type.
+   * staged file goes by its own type. Build it once, as `extensions`.
    */
   isImage?: (url: string) => boolean;
-  /** Extra CodeMirror extensions, appended last so they can override. */
+  /**
+   * Extra CodeMirror extensions, appended last so they can override. Build
+   * them once (module scope or `useMemo`): a new identity installs every
+   * extension again and closes an open completion.
+   */
   extensions?: Extension;
   /**
    * The underlying EditorView once mounted, and null once gone, as
@@ -385,6 +389,51 @@ function CodeMirrorMarkdownEditor({
           ),
         ],
   );
+  // Built once for as long as the props in it stay the same, like the handlers:
+  // a host that keeps the text in its own state draws this at every key, and a
+  // new array makes the compartment install every extension again.
+  const installed = useMemo<Extension>(
+    () => [
+      lineDirection,
+      pasteAs(),
+      imagePairs({ offers: imagePairOffers, isImage }),
+      dropCursorExtension,
+      stagingExtension,
+      EditorView.domEventHandlers({
+        // Staging, then `onPaste`: a paste either takes as files is
+        // default-prevented, and handlePaste then leaves it alone. All
+        // three live in this one handler because the order of separate
+        // handlers is decided by extension precedence, not by position.
+        paste: (event, view) => {
+          handlers.current.staging?.paste(event, viewSurface(view));
+          handlers.current.onPaste?.(event);
+          return handlePaste(view, event);
+        },
+        drop: (event, view) => {
+          const staging = handlers.current.staging;
+          if (staging?.drop(event, viewSurface(view))) return true;
+          // A staged file's drag means nothing to an editor that stages
+          // no files.
+          if (
+            staging === undefined &&
+            event.dataTransfer?.types.includes(STAGED_FILE_TYPE)
+          ) {
+            event.preventDefault();
+            return true;
+          }
+          handlers.current.onDrop?.(event);
+          return false;
+        },
+        dragover: (event) => {
+          handlers.current.staging?.dragOver(event);
+          handlers.current.onDragOver?.(event);
+          return false;
+        },
+      }),
+      ...(extensions ? [extensions] : []),
+    ],
+    [stagingExtension, imagePairOffers, isImage, extensions],
+  );
   const bindView = useCallback((view: EditorView | null) => {
     handlers.current.staging?.bind(view === null ? null : viewSurface(view));
     handlers.current.onView?.(view);
@@ -448,45 +497,7 @@ function CodeMirrorMarkdownEditor({
         handlers.current.staging?.sync(value);
         onChange?.(value);
       }}
-      extensions={[
-        lineDirection,
-        pasteAs(),
-        imagePairs({ offers: imagePairOffers, isImage }),
-        dropCursorExtension,
-        stagingExtension,
-        EditorView.domEventHandlers({
-          // Staging, then `onPaste`: a paste either takes as files is
-          // default-prevented, and handlePaste then leaves it alone. All
-          // three live in this one handler because the order of separate
-          // handlers is decided by extension precedence, not by position.
-          paste: (event, view) => {
-            handlers.current.staging?.paste(event, viewSurface(view));
-            handlers.current.onPaste?.(event);
-            return handlePaste(view, event);
-          },
-          drop: (event, view) => {
-            const staging = handlers.current.staging;
-            if (staging?.drop(event, viewSurface(view))) return true;
-            // A staged file's drag means nothing to an editor that stages
-            // no files.
-            if (
-              staging === undefined &&
-              event.dataTransfer?.types.includes(STAGED_FILE_TYPE)
-            ) {
-              event.preventDefault();
-              return true;
-            }
-            handlers.current.onDrop?.(event);
-            return false;
-          },
-          dragover: (event) => {
-            handlers.current.staging?.dragOver(event);
-            handlers.current.onDragOver?.(event);
-            return false;
-          },
-        }),
-        ...(extensions ? [extensions] : []),
-      ]}
+      extensions={installed}
       variant={variant}
       className={clsx(partClass("markdown-editor", { variant }), className)}
     />

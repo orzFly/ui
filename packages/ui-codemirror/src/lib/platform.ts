@@ -11,6 +11,18 @@ export function isApplePlatform(): boolean {
   return /mac|iphone|ipad/i.test(data?.platform ?? navigator.platform ?? "");
 }
 
+/**
+ * iOS and iPadOS, whichever browser, by the test CodeMirror itself goes by:
+ * what is done for a way it has there is done where it has it.
+ */
+export function isIOS(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /Apple Computer/.test(navigator.vendor) &&
+    (/Mobile\/\w+/.test(navigator.userAgent) || navigator.maxTouchPoints > 2)
+  );
+}
+
 /** The modifiers CodeMirror's key names spell, as this platform prints them. */
 export type ModKeyLabels = {
   mod: string;

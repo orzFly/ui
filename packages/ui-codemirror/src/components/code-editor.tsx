@@ -33,6 +33,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { compositionPromptRead } from "../extensions/composition-prompt-read.ts";
 import { compositionSafeMeasure } from "../extensions/composition-safe-measure.ts";
 import { parkedTooltip } from "../extensions/parked-tooltip.ts";
 import { tooltipSpace } from "../extensions/tooltip-space.ts";
@@ -476,6 +477,7 @@ export function CodeEditor({
           history(),
           drawSelection(),
           compositionSafeMeasure,
+          compositionPromptRead,
           // Without this CM silently collapses every extra range, which is
           // what makes Mod-D look like a no-op.
           EditorState.allowMultipleSelections.of(true),
