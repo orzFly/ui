@@ -57,10 +57,16 @@ interface Layer {
 }
 /** Those open, the last over the others. */
 const layers: Layer[] = [];
+/** What is still on the page of those that have closed, on its way out: no part of the page either. */
+const leaving = new Set<Element>();
 
 /** Gives each strip its colour, from the page up: over a sheet, a dialog's scrim dims the sheet's. */
 function paint() {
-  const overlays = layers.flatMap(({ overlay }) => overlay() ?? []);
+  for (const gone of leaving) if (!gone.isConnected) leaving.delete(gone);
+  const overlays = [
+    ...layers.flatMap(({ overlay }) => overlay() ?? []),
+    ...leaving,
+  ];
   for (const edge of EDGES) {
     if (!layers.some(({ strips }) => strips.has(edge))) continue;
     let under = pageAt(edge, overlays);
@@ -96,6 +102,9 @@ let themes: MutationObserver | null = null;
 /** Lists an overlay's strips until the returned function is called. */
 function lay(layer: Layer): () => void {
   layers.push(layer);
+  const drawn = layer.overlay();
+  // Opened again before it had gone.
+  if (drawn) leaving.delete(drawn);
   if (themes === null) {
     themes = new MutationObserver(repaint);
     themes.observe(document.documentElement, { attributes: true });
@@ -104,6 +113,8 @@ function lay(layer: Layer): () => void {
   repaint();
   return () => {
     layers.splice(layers.indexOf(layer), 1);
+    const last = layer.overlay();
+    if (last) leaving.add(last);
     if (layers.length > 0) {
       repaint();
       return;
@@ -143,6 +154,8 @@ function Strips({
         : undefined,
     [open, dims],
   );
+  // They go with their overlay, once it has faded: what it was over is painted by the page as it is then.
+  useLayoutEffect(() => repaint, []);
   return EDGES.map((edge) => {
     const colour = colours[edge];
     return (

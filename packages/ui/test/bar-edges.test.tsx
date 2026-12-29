@@ -520,6 +520,44 @@ describe("one over another", () => {
     expect(found("bottom")).toBe(mix(SURFACE, SCRIM));
   });
 
+  // Its scrim fades on the page for a while after it has closed, over the header and the sheet alike.
+  it("is of the lower one alone from the moment the upper one closes, and stays so (UI-756)", async () => {
+    drawn.width = WINDOW.width;
+    sheet.textContent +=
+      '[data-slot^="dialog"][data-state="closed"] { animation-name: exit }';
+    const header = document.createElement("header");
+    header.style.cssText =
+      "position: sticky; background-color: rgb(10, 60, 90)";
+    document.body.append(header);
+    onTestFinished(() => header.remove());
+    standing.top.push(header);
+    render(
+      <Panel side="bottom">
+        <Box />
+      </Panel>,
+    );
+    await press("Open a sheet");
+    const [lower] = strips();
+    const colour = mix("rgb(10, 60, 90)", SCRIM);
+    expect(lower?.style.backgroundColor).toBe(colour);
+    await press("Open a dialog");
+    expect(found("top")).toBe(mix("rgb(10, 60, 90)", SCRIM, SCRIM));
+    await pressEscape();
+    // Still there, and still in the last word on the bar.
+    expect(document.querySelector('[data-slot="dialog-overlay"]')).toBeTruthy();
+    expect(lower?.style.backgroundColor).toBe(colour);
+    for (const slot of ["dialog-content", "dialog-overlay"])
+      await act(async () => {
+        fireEvent.animationEnd(
+          document.querySelector(`[data-slot="${slot}"]`) as Element,
+          { animationName: "exit" },
+        );
+      });
+    await settle();
+    expect(document.querySelector('[data-slot="dialog-overlay"]')).toBeNull();
+    expect([found("top"), found("bottom")]).toEqual([colour, SURFACE]);
+  });
+
   // The dialog is on the page before the menu is told to close.
   it("is of its own alone once the menu that opened it has gone", async () => {
     function FromMenu() {
@@ -553,7 +591,7 @@ describe("one over another", () => {
   });
 });
 
-// Luna Desk's header and titles are blue, and its page is not (UI-745).
+// A skin's header and titles may be blue, and its page not (UI-745).
 describe("beside a bar that is not the page's colour", () => {
   const BLUE = "rgb(30, 82, 220)";
   /** A bar of the page's own, at one edge of the window. */
