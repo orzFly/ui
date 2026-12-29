@@ -7,6 +7,7 @@ import { useMenuSheetRoom } from "../src/components/menu-sheet/room.ts";
 import {
   belowHeader,
   headerHidden,
+  scrollPageBy,
   useAutoHideHeader,
   useVisualViewportInsets,
   VIEWPORT_CHROME_EVENT,
@@ -867,6 +868,23 @@ describe("auto-hiding header", () => {
     // A landing or an anchor jump with no input behind it.
     scrollTo(3500);
     expect(hidden()).toBe("");
+  });
+
+  it("stays put for a scroll of the page's own that a tap asked for, until the reader scrolls again (UI-767)", () => {
+    mount();
+    const scrolled = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    touch("touchstart");
+    touch("touchend");
+    scrollPageBy(600);
+    expect(scrolled).toHaveBeenCalledWith({ top: 600, behavior: "smooth" });
+    for (let at = 2050; at <= 2600; at += 50) {
+      vi.advanceTimersByTime(30);
+      scrollTo(at);
+      expect(hidden()).toBe("");
+    }
+    touch("touchstart");
+    scrollTo(2630);
+    expect(hidden()).toBe("30px");
   });
 
   it("settles fully out once the finger lifts, never under it", () => {

@@ -174,6 +174,23 @@ const SETTLE_MS = 170;
 /** How long after the reader's last input a scroll still counts as theirs. */
 const READER_WINDOW_MS = 600;
 
+/** The longest a scroll of `scrollPageBy` is taken to run. */
+const PLACING_MS = 1000;
+
+/** Until when the page is scrolling itself. */
+let placing = Number.NEGATIVE_INFINITY;
+
+/**
+ * Scrolls `view`'s page by `top`, smoothly but for a reader who asked for less motion, as the page placing
+ * itself: `useAutoHideHeader` leaves the header where it is, though the reader has just tapped what asked for
+ * it. Under an iPhone's keyboard it goes on past the end of the page, by what the keyboard covers.
+ */
+export function scrollPageBy(top: number, view: Window = window): void {
+  if (view === window) placing = performance.now() + PLACING_MS;
+  const isStill = view.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  view.scrollBy({ top, behavior: isStill ? "instant" : "smooth" });
+}
+
 /**
  * Slide a sticky header away while the reader scrolls down, and back as they
  * scroll up, the way Safari's own toolbar does — written as `--orz-header-hide`,
@@ -269,7 +286,7 @@ export function useAutoHideHeader(
       const dy = y - lastY;
       lastY = y;
       const now = performance.now();
-      if (now > readerUntil) return;
+      if (now > readerUntil || now < placing) return;
       readerUntil = now + READER_WINDOW_MS;
       if (isInUse()) return;
       const height = header.offsetHeight;
@@ -289,6 +306,8 @@ export function useAutoHideHeader(
         type,
         () => {
           readerUntil = performance.now() + READER_WINDOW_MS;
+          // Typed meanwhile, a key scrolls nothing.
+          if (type !== "keydown") placing = Number.NEGATIVE_INFINITY;
         },
         { capture: true, passive: true, signal },
       );

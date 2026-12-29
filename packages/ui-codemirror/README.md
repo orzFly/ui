@@ -97,8 +97,9 @@ In a bar that rides an iPhone's keyboard, marked `data-vv-follow` for `useVisual
 or `focus()` alike. While the keyboard is up it is no taller than the bar has room for, and scrolls its own
 text to keep the caret's line in sight.
 
-In the page itself Safari scrolls to it as the keyboard comes, as it does to a text field, wherever in the
-window it stands.
+In the page itself it scrolls the page as the keyboard comes, so that the whole of it, or the caret's line
+where it is taller, stands clear of the keyboard and of the bars `useScrollInsets` was told of. That is for
+`autoFocus` and `focus()`; to a finger's tap Safari scrolls by itself.
 
 ### Paste and quote
 

@@ -1,5 +1,5 @@
-import type { EditorView } from "@codemirror/view";
-import { act, cleanup, render } from "@testing-library/react";
+import { EditorView } from "@codemirror/view";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { iphone } from "../../ui/test/iphone.ts";
@@ -7,6 +7,7 @@ import { safariFocus } from "../../ui/test/safari-focus.ts";
 import {
   CodeEditor,
   type CodeEditorHandle,
+  type CodeEditorProps,
 } from "../src/components/code-editor.tsx";
 import { PlainMarkdownEditor } from "../src/components/plain-markdown-editor.tsx";
 
@@ -42,11 +43,11 @@ const typed = () =>
   document.querySelector<HTMLElement>(".cm-content, textarea") as HTMLElement;
 
 describe.each([26, 27] as const)("on an iPhone with Safari %i", (version) => {
-  const setUp = (reveal = 0) => {
-    iphone();
+  const setUp = () => {
+    const phone = iphone();
     // happy-dom tells of a selection in the middle of CodeMirror's own change to it, a browser after.
     document.addEventListener("selectionchange", unheard, { capture: true });
-    return safariFocus(version, { reveal });
+    return Object.assign(safariFocus(version), { phone });
   };
   const bar = (editor: React.ReactNode, marked = true) => (
     <div
@@ -83,14 +84,6 @@ describe.each([26, 27] as const)("on an iPhone with Safari %i", (version) => {
       expect(document.activeElement).toBe(typed());
       expect(safari.scrolls()).toBe(false);
     });
-
-    it("is scrolled to it where it stands in the page itself", async () => {
-      const safari = setUp();
-      await act(async () => {
-        render(bar(<Editor autoFocus ariaLabel="Comment" />, false));
-      });
-      expect(safari.scrolls()).toBe(true);
-    });
   });
 
   it("stays as an app or an extension focuses the view by itself", async () => {
@@ -111,65 +104,186 @@ describe.each([26, 27] as const)("on an iPhone with Safari %i", (version) => {
     expect(safari.scrolls()).toBe(false);
   });
 
-  // In the page itself, near the foot of the window, where the caret is behind its edge: the engine scrolls
-  // to it by itself, and CodeMirror would put that back, the end of the scroll that brings the editor over
-  // the keys (UI-767).
-  describe("near the foot of the page", () => {
-    const setUpAtFoot = () => setUp(40);
-
-    it.each(EDITORS)("a %s is scrolled to as it opens", async (_, Editor) => {
-      const safari = setUpAtFoot();
-      await act(async () => {
-        render(bar(<Editor autoFocus ariaLabel="Body" />, false));
-      });
-      expect(document.activeElement).toBe(typed());
-      expect(safari.scrolls()).toBe(true);
-    });
-
-    it.each(EDITORS)(
-      "a %s is scrolled to as its handle gives it the focus",
-      async (_, Editor) => {
-        const safari = setUpAtFoot();
-        const handle = createRef<CodeEditorHandle>();
-        render(bar(<Editor ref={handle} ariaLabel="Body" />, false));
-        await act(async () => handle.current?.focus());
-        expect(document.activeElement).toBe(typed());
-        expect(safari.scrolls()).toBe(true);
-      },
-    );
-
-    it("an editor is, whoever focuses its view, and its caret is where it was", async () => {
-      const safari = setUpAtFoot();
+  // In the page itself Safari was to scroll to it as the keyboard came, and to an editor it did not always.
+  // It is told to leave the page there too, and the page is scrolled from here (UI-767).
+  describe("in the page itself", () => {
+    const UP = { innerHeight: 448, height: 376 };
+    /** The editor from `top`, `height` tall; the caret's line, where it is said, 24 tall. */
+    function stand(top: number, height: number, line?: number) {
+      const box = document.querySelector(".cm-editor") as HTMLElement;
+      box.getBoundingClientRect = () => new DOMRect(0, top, 390, height);
+      if (line !== undefined)
+        vi.spyOn(EditorView.prototype, "coordsAtPos").mockReturnValue({
+          ...{ left: 0, right: 0 },
+          ...{ top: line, bottom: line + 24 },
+        });
+    }
+    function open(props: Partial<CodeEditorProps> = {}) {
+      const safari = setUp();
+      const scrolled = vi
+        .spyOn(window, "scrollBy")
+        .mockImplementation(() => {});
       let view: EditorView | null = null;
-      render(
+      const { unmount } = render(
         bar(
           <CodeEditor
-            initialValue={"one\ntwo"}
             ariaLabel="Body"
             onView={(now) => {
               view = now;
             }}
+            {...props}
           />,
           false,
         ),
       );
-      const now = view as EditorView | null;
-      now?.dispatch({ selection: { anchor: 7, head: 5 } });
-      await act(async () => now?.focus());
-      expect(safari.scrolls()).toBe(true);
-      expect(document.documentElement.scrollTop).toBe(0);
-      const { anchor, head } = now?.state.selection.main ?? {};
+      const by = () =>
+        scrolled.mock.calls.map(([to]) => (to as ScrollToOptions).top);
+      const { phone } = safari;
+      return {
+        ...{ safari, phone, scrolled, by, unmount },
+        view: view as unknown as EditorView,
+        focus: () => act(async () => (view as EditorView | null)?.focus()),
+        keyboard: () => phone(UP, "resize"),
+      };
+    }
+
+    afterEach(() => {
+      document.documentElement.removeAttribute("style");
+    });
+
+    it("has Safari leave the page, and scrolls to it once the keyboard is there, the whole of it midway", async () => {
+      const { safari, focus, keyboard, scrolled } = open();
+      stand(610, 320);
+      await focus();
+      expect(document.activeElement).toBe(typed());
+      expect(safari.scrolls()).toBe(false);
+      expect(scrolled).not.toHaveBeenCalled();
+      keyboard();
+      expect(scrolled.mock.calls).toEqual([
+        [{ top: 610 - (376 - 320) / 2, behavior: "smooth" }],
+      ]);
+      // Once: the reader's own from here on.
+      keyboard();
+      expect(scrolled).toHaveBeenCalledTimes(1);
+    });
+
+    it("does as much as it opens with `autoFocus`", async () => {
+      const { safari, keyboard, by } = open({ autoFocus: true });
+      await act(async () => {});
+      stand(610, 320);
+      expect(safari.scrolls()).toBe(false);
+      keyboard();
+      expect(by()).toEqual([582]);
+    });
+
+    it("keeps it clear of the page's own bars", async () => {
+      const { focus, keyboard, by } = open();
+      const { style } = document.documentElement;
+      style.scrollPaddingTop = "76px";
+      style.scrollPaddingBottom = "20px";
+      stand(610, 200);
+      await focus();
+      keyboard();
+      // Midway between 76 and 356.
+      expect(by()).toEqual([610 - 76 - (280 - 200) / 2]);
+    });
+
+    it.each([
+      ["from its start, where that has the caret in sight", 500, 540, 500],
+      // From its start the line would stand at 1500. Midway it is at 176.
+      ["to the caret", 500, 2000, 2000 + 12 - 188],
+      ["back to the caret, past which the page has gone", -900, -300, -476],
+    ])(
+      "goes to a taller one %s",
+      async (_, top: number, line: number, way: number) => {
+        const { focus, keyboard, by } = open();
+        stand(top, 3000, line);
+        await focus();
+        keyboard();
+        expect(by()).toEqual([way]);
+      },
+    );
+
+    it.each([
+      ["the whole of it in sight", 40, 320, undefined],
+      ["a taller one's caret in sight", -500, 3000, 200],
+    ])("leaves the page alone with %s", async (_, top, height, line) => {
+      const { focus, keyboard, scrolled } = open();
+      stand(top, height, line);
+      await focus();
+      keyboard();
+      expect(scrolled).not.toHaveBeenCalled();
+    });
+
+    it.each<[string, (now: ReturnType<typeof open>) => void]>([
+      ["the page has been scrolled", () => vi.stubGlobal("scrollY", 40)],
+      ["a finger has come to it", () => fireEvent.touchStart(typed())],
+      ["the focus has gone on", () => typed().blur()],
+      ["the editor has gone", ({ unmount }) => unmount()],
+    ])("and once %s before the keyboard came", async (_, meanwhile) => {
+      const opened = open();
+      stand(610, 320);
+      await opened.focus();
+      await act(async () => meanwhile(opened));
+      opened.keyboard();
+      expect(opened.scrolled).not.toHaveBeenCalled();
+    });
+
+    it("scrolls at once with the keyboard up already, for the field before it", async () => {
+      const { safari, focus, keyboard, by } = open();
+      stand(610, 320);
+      const before = document.createElement("input");
+      document.body.append(before);
+      before.focus();
+      safari.showKeyboard();
+      keyboard();
+      await focus();
+      expect(by()).toEqual([582]);
+      before.remove();
+    });
+
+    it("does it in one step for a reader who asked for less motion", async () => {
+      const { focus, keyboard, scrolled } = open();
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query.includes("reduced-motion"),
+      }));
+      stand(610, 320);
+      await focus();
+      keyboard();
+      expect(scrolled.mock.calls[0]).toEqual([
+        { top: 582, behavior: "instant" },
+      ]);
+    });
+
+    it("keeps the selection it had, and the page where CodeMirror found it", async () => {
+      const { view, focus } = open({ initialValue: "one\ntwo" });
+      view.dispatch({ selection: { anchor: 7, head: 5 } });
+      await focus();
+      const { anchor, head } = view.state.selection.main;
       expect([anchor, head]).toEqual([7, 5]);
       expect(String(document.getSelection())).toBe("wo");
     });
 
-    it("one in a bar that rides the keyboard still leaves the page where it is", async () => {
-      const safari = setUpAtFoot();
+    it("leaves a PlainMarkdownEditor, a text field, to Safari, which never misses one", async () => {
+      const safari = setUp();
+      const scrolled = vi.spyOn(window, "scrollBy");
       await act(async () => {
-        render(bar(<CodeEditor autoFocus ariaLabel="Comment" />));
+        render(bar(<PlainMarkdownEditor autoFocus ariaLabel="Body" />, false));
       });
-      expect(safari.scrolls()).toBe(false);
+      expect(safari.scrolls()).toBe(true);
+      safari.phone(UP, "resize");
+      expect(scrolled).not.toHaveBeenCalled();
     });
+  });
+
+  it("scrolls nothing for one in a bar that rides the keyboard", async () => {
+    const safari = setUp();
+    const scrolled = vi.spyOn(window, "scrollBy");
+    await act(async () => {
+      render(bar(<CodeEditor autoFocus ariaLabel="Comment" />));
+    });
+    safari.phone({ innerHeight: 448, height: 376 }, "resize");
+    expect(scrolled).not.toHaveBeenCalled();
   });
 });
 
