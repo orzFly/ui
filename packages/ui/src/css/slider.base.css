@@ -21,6 +21,9 @@
     position: relative;
     display: flex;
     touch-action: none;
+    /* Held for half a second, a finger on iOS picks a word instead, and takes the drag with it. */
+    -webkit-user-select: none;
+    user-select: none;
     @variant touch {
       isolation: isolate;
       contain: layout;

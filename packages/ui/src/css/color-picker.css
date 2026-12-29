@@ -111,7 +111,7 @@
   }
 
   .orz-color-picker-slider {
-    @apply items-center select-none forced-color-adjust-none data-disabled:opacity-50;
+    @apply items-center forced-color-adjust-none data-disabled:opacity-50;
   }
   .orz-color-picker-slider-track {
     @apply isolate overflow-hidden rounded-full;

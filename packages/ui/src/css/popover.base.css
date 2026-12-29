@@ -36,5 +36,9 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    /* Clear of the phone's own insets, as a Sheet is (sheet.base.css says why these are borders). */
+    border: solid transparent;
+    border-width: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
   }
 }

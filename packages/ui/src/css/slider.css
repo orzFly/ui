@@ -22,21 +22,21 @@
 
 @layer orz.default {
   .orz-slider {
-    @apply items-center select-none data-disabled:opacity-50;
+    @apply items-center data-disabled:opacity-50;
   }
   .orz-slider-track {
     @apply contrast-edge overflow-hidden rounded-control bg-groove shadow-groove;
   }
 
   .orz-slider-range {
-    @apply bg-primary select-none forced-colors:bg-[Highlight];
+    @apply bg-primary forced-colors:bg-[Highlight];
   }
 
   .orz-slider-thumb {
     --orz-slider-cap: var(--orz-card);
     --orz-slider-cap-held: var(--orz-color-card-hover);
     --orz-slider-cut: var(--orz-color-seam);
-    @apply contrast-edge grid shrink-0 place-items-center rounded-[min(var(--orz-radius-chip),4px)] bg-(--orz-slider-cap) shadow-raised outline-none select-none hover:shadow-raised-hover focus-visible:focus-ring forced-colors:bg-[ButtonFace];
+    @apply contrast-edge grid shrink-0 place-items-center rounded-[min(var(--orz-radius-chip),4px)] bg-(--orz-slider-cap) shadow-raised outline-none hover:shadow-raised-hover focus-visible:focus-ring forced-colors:bg-[ButtonFace];
     transition:
       background-color var(--orz-duration-state),
       box-shadow var(--orz-duration-state);

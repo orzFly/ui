@@ -226,13 +226,10 @@
     border-radius: var(--orz-radius-overlay);
     box-shadow: var(--ds-lift);
   }
-  /* On a phone the list is drawn on the screen's foot, the insets of its corners and its bar kept
-     clear by borders nobody sees. */
+  /* On a phone the list lies along the foot of the screen, and its base keeps the rows clear of the
+     screen's own insets. */
   .orz-select-content[data-form="sheet"] {
-    border: solid transparent;
-    border-width: 2px env(safe-area-inset-right) env(safe-area-inset-bottom)
-      env(safe-area-inset-left);
-    border-top-color: var(--ds-ink);
+    border-top: 2px solid var(--ds-ink);
   }
   .orz-select-viewport {
     padding: 4px;

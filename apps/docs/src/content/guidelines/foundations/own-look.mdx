@@ -73,7 +73,9 @@ their line, and every state.
 
 What only a phone does stays as well. On a touch screen a toast comes, goes and is pulled over a few
 pixels, short of the window's edge, or Safari colours its bar by it, and a skin cannot have it move
-otherwise.
+otherwise. A menu or a sheet that lies along the edge of the screen keeps its rows clear of the
+rounded corners and the home bar by transparent borders there: draw the one edge that shows, as with
+`border-top`, never `border`.
 
 A height your skin sets replaces the base's on a coarse pointer too, as the skin comes later. A
 height of your own for touch goes inside `@variant touch { … }` where Tailwind compiles the skin,

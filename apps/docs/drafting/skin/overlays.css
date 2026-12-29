@@ -41,18 +41,14 @@
     padding: 12px;
   }
 
-  /* On a phone a menu lies along the foot of the screen. The borders at its sides and its foot keep
-     the rows clear of the screen's own insets. */
+  /* On a phone a menu lies along the foot of the screen, and its base keeps the rows clear of the
+     screen's own insets. */
   :is(
     .orz-dropdown-menu-content,
     .orz-dropdown-menu-sub-content,
     .orz-popover-content
   )[data-form="sheet"] {
     padding: 0;
-    border: 0 solid transparent;
-    border-right-width: env(safe-area-inset-right);
-    border-bottom-width: env(safe-area-inset-bottom);
-    border-left-width: env(safe-area-inset-left);
     border-top: var(--ds-object);
   }
   .orz-dropdown-menu-sheet-list {

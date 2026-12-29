@@ -100,6 +100,9 @@
     width: 100%;
     height: 0.75rem;
     touch-action: none;
+    /* Held for half a second, a finger on iOS picks a word instead, and takes the drag with it. */
+    -webkit-user-select: none;
+    user-select: none;
     @variant touch {
       height: var(--orz-spacing-touch, 36px);
     }

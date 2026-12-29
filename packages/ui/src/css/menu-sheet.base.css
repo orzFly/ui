@@ -7,7 +7,13 @@
    to the bottom edge over the inline position floating-ui writes on it, above the on-screen
    keyboard (menu-sheet/room.ts). Visible even inside a menu hidden while its submenu's sheet
    stands in for it. floating-ui's will-change on a high-density screen would make the wrapper
-   the box its scrim fills. */
+   the box its scrim fills.
+
+   Over an on-screen keyboard the sheet's ground runs on below it: an iPhone shows the page between
+   the sheet and the keys, behind the bar over them, bright under the scrim (UI-734). A colour is
+   the look's elsewhere, but the gap shows on a phone alone, and a skin that draws its own sheet
+   would never learn of it (UI-754). It is the token a sheet is filled with; a skin whose sheet has
+   another fill sets it on `::after` of the same wrapper. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -28,5 +34,17 @@
     min-width: 0 !important;
     visibility: visible !important;
     /* biome-ignore-end lint/complexity/noImportantStyles: Radix's popper wrapper sets these inline, so only !important overrides them */
+  }
+  /* Down to the keys and under them. Not as the sheet leaves, which it would not go down with. */
+  [data-radix-popper-content-wrapper]:has(
+    > [data-form="sheet"][data-over-keyboard]:not([data-state="closed"])
+  )::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 50vh;
+    pointer-events: none;
+    background-color: var(--orz-popover, #ffffff);
   }
 }

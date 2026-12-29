@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { toast } from "sonner";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Board,
   BoardCard,
@@ -12,6 +12,7 @@ import {
 } from "../src/components/board.tsx";
 import { Button } from "../src/components/button.tsx";
 import { SelectSlot } from "../src/components/checkbox.tsx";
+import { ColorPicker } from "../src/components/color-picker.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "../src/components/dropdown-menu.tsx";
 import { LinkCard, LinkCardTitle } from "../src/components/link-card.tsx";
+import { SheetFormContext } from "../src/components/menu-sheet/form.ts";
 import {
   NavList,
   NavListGroup,
@@ -28,14 +30,28 @@ import {
   NavListLink,
 } from "../src/components/nav-list.tsx";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../src/components/popover.tsx";
+import {
   SegmentedControl,
   SegmentedControlItem,
 } from "../src/components/segmented-control.tsx";
-import { SelectButton } from "../src/components/select.tsx";
+import {
+  Select,
+  SelectButton,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../src/components/select.tsx";
+import { Slider } from "../src/components/slider.tsx";
 import { Toaster } from "../src/components/sonner.tsx";
 import { Toggle } from "../src/components/toggle.tsx";
 import { partClass } from "../src/names/index.ts";
-import { type PartQuery, partDeclaration } from "./part-css.ts";
+import { matches, rulesOf } from "./cascade.ts";
+import { compiledFile, type PartQuery, partDeclaration } from "./part-css.ts";
 
 // A size in a part's base holds only on a box, and a share of a row only in a row: where the part
 // is an inline element or its parts would lie one under another, the `display` it takes is in the
@@ -205,6 +221,8 @@ describe("With its look off a part keeps", () => {
 // What only a phone shows, and a skin's author would not know to draw (UI-754). No look says any of
 // it again, or `layer` below would be the look's.
 describe("With its look off a phone still has", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   const touch = { touch: true } as const;
   const layerOf = (el: Element, property: string, query: PartQuery = touch) =>
     partDeclaration(el, property, query)?.layer;
@@ -238,6 +256,96 @@ describe("With its look off a phone still has", () => {
         "orz.base",
       );
     act(() => void toast.dismiss());
+  });
+
+  it.each([
+    [
+      "a menu",
+      "dropdown-menu-content",
+      <DropdownMenu key="" open>
+        <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>A</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    ],
+    [
+      "a select",
+      "select-content",
+      <Select key="" open value="a">
+        <SelectTrigger aria-label="Pick">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="a">A</SelectItem>
+        </SelectContent>
+      </Select>,
+    ],
+    [
+      "a filter menu",
+      "popover-content",
+      <Popover key="" open>
+        <PopoverTrigger>Open</PopoverTrigger>
+        <SheetFormContext.Provider value={true}>
+          <PopoverContent>A</PopoverContent>
+        </SheetFormContext.Provider>
+      </Popover>,
+    ],
+  ])(
+    "%s clear of the screen's insets, and its ground down to the keys",
+    (_, part, tree) => {
+      // Neither a fine pointer nor a wide window: a phone.
+      vi.stubGlobal("matchMedia", (media: string) => ({
+        matches: false,
+        media,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      render(tree);
+      const surface = slot(part);
+      expect(surface.getAttribute("data-form")).toBe("sheet");
+      for (const side of ["right", "bottom", "left"])
+        expect(
+          partDeclaration(surface, `border-${side}-width`, touch),
+          side,
+        ).toMatchObject({
+          value: `env(safe-area-inset-${side})`,
+          layer: "orz.base",
+        });
+
+      // Radix's wrapper is no part, so what draws below the sheet is read from the base file itself.
+      const wrapper = surface.parentElement as Element;
+      const ground = () =>
+        rulesOf(compiledFile("menu-sheet.base.css"))
+          .filter(
+            ({ selector }) =>
+              selector.endsWith(":after") &&
+              matches(wrapper, selector.replace(/::?after$/, "")),
+          )
+          .map(({ declarations }) => declarations["background-color"]);
+      surface.removeAttribute("data-over-keyboard");
+      expect(ground()).toEqual([]);
+      surface.setAttribute("data-over-keyboard", "");
+      expect(ground()).toEqual(["var(--orz-popover, #fff)"]);
+      surface.setAttribute("data-state", "closed");
+      expect(ground()).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["a slider", <Slider key="" aria-label="Volume" />, "slider"],
+    [
+      "a colour's",
+      <ColorPicker key="" value="#336699" onValueChange={() => {}} />,
+      "color-picker-slider",
+    ],
+  ])("%s that a finger drags, and picks no words with", (_, tree, part) => {
+    render(tree);
+    for (const property of ["touch-action", "user-select"])
+      expect(
+        partDeclaration(slot(part), property, touch),
+        property,
+      ).toMatchObject({ value: "none", layer: "orz.base" });
   });
 });
 

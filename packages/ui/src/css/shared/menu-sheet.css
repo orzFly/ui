@@ -7,19 +7,19 @@
    These hold the look's half. The sizes, the whole width and as tall as what it holds up to the
    room above a keyboard, are written inline by the component (`sheetStyle`,
    menu-sheet/sheet-style.ts), as a caller's class sizing the floating surface beats every rule of
-   a look; the stacking, the clip and the column its list scrolls in, and the list's scrolling,
-   are each base file's, under its sheet's selector, held equal by test/shared-looks.test.ts.
+   a look; the stacking, the clip and the column its list scrolls in, the list's scrolling, and the
+   borders that keep it off the phone's own insets are each base file's, under its sheet's
+   selector, held equal by test/shared-looks.test.ts.
 
-   It stands on the screen's edge, so only its upper corners are round, and it has no border but
-   what keeps it off the safe area, transparent, as the sheet's are; a contrast theme, which drops
-   its shadow, draws its upper edge. It hands its colour down as a floating surface does. It slides in as the sheet
-   does and leaves faster; handed over from another sheet (`data-handoff`) it neither enters nor
-   leaves, so the swap reads as one surface changing what it holds. That rule weighs one
-   attribute more than the motion's, which Tailwind writes in `:where()`. It transitions nothing:
-   its duration alone would transition every property, visibility with it, and a menu a submenu
-   hid would show again late. */
+   It stands on the screen's edge, so only its upper corners are round, and it draws no border; a
+   contrast theme, which drops its shadow, draws its upper edge. It hands its colour down as a
+   floating surface does. It slides in as the sheet does and leaves faster; handed over from
+   another sheet (`data-handoff`) it neither enters nor leaves, so the swap reads as one surface
+   changing what it holds. That rule weighs one attribute more than the motion's, which Tailwind
+   writes in `:where()`. It transitions nothing: its duration alone would transition every
+   property, visibility with it, and a menu a submenu hid would show again late. */
 @utility menu-sheet {
-  @apply rounded-t-overlay border-0 border-transparent border-r-[length:env(safe-area-inset-right)] border-b-[length:env(safe-area-inset-bottom)] border-l-[length:env(safe-area-inset-left)] float-ground p-0 shadow-overlay outline-none duration-(--orz-duration-sheet) transition-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-sheet data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-sheet data-closed:duration-[calc(var(--orz-duration-sheet)*0.75)];
+  @apply rounded-t-overlay float-ground p-0 shadow-overlay outline-none duration-(--orz-duration-sheet) transition-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-sheet data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-sheet data-closed:duration-[calc(var(--orz-duration-sheet)*0.75)];
   &[data-handoff] {
     @apply animate-none;
   }

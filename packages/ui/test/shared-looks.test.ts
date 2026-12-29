@@ -12,9 +12,10 @@ import { rulesOf } from "./cascade.ts";
 // A look several families share is an @utility in src/css/shared/, which each part's file
 // @references and @applies (api.md 7). A phone's sheet is the shared `menu-sheet` look, and its
 // list `menu-sheet-list`; what keeps either usable with a look turned off, the sheet's stacking,
-// its clip and the column its list scrolls in, and that list's scrolling, is each base file's under
-// its sheet's selector, and stays the same in every look that draws one. Its sizes are no rule's: the component writes them
-// inline (`sheetStyle`), as a caller's class sizing the floating surface beats every rule.
+// its clip, the column its list scrolls in and the borders that keep it off the phone's insets, and
+// that list's scrolling, is each base file's under its sheet's selector, and stays the same in every
+// look that draws one. Its sizes are no rule's: the component writes them inline (`sheetStyle`), as
+// a caller's class sizing the floating surface beats every rule.
 
 const CSS = join(import.meta.dirname, "../src/css");
 
@@ -69,6 +70,11 @@ async function base(look: string, selector: string) {
 
 /** The properties a sheet's base or the component holds: none is the shared looks'. */
 const KEPT = [
+  "border",
+  "border-width",
+  "border-right-width",
+  "border-bottom-width",
+  "border-left-width",
   "width",
   "min-width",
   "max-width",
@@ -115,6 +121,10 @@ describe("a phone's sheet", () => {
         display: "flex",
         "flex-direction": "column",
         overflow: "hidden",
+        // Clear of the home indicator and the notch, under a skin as well (UI-754).
+        border: "solid #0000",
+        "border-width":
+          "0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)",
       });
     },
   );
