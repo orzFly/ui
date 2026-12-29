@@ -356,4 +356,76 @@ describe("a toast's look", () => {
       partCascaded(undo, "content", { pseudo: "::after" }),
     ).toBeUndefined();
   });
+
+  // Safari on a phone colours its bar by what it finds within 4px of the window's edge, and a toast
+  // stands 16 from it. sonner's own sheet has each of these cross it.
+  describe("keeps off the window's edge on touch, in every state sonner moves it in (UI-748)", () => {
+    const touch = { touch: true } as const;
+    const state = (el: Element, states: Record<string, string>) => {
+      for (const [name, value] of Object.entries(states))
+        el.setAttribute(`data-${name}`, value);
+    };
+    async function toasted() {
+      render(<Toaster />);
+      act(() => void toast("Saved"));
+      const el = (await screen.findByText("Saved")).closest("li") as Element;
+      state(el, { mounted: "true", removed: "false", "swipe-out": "false" });
+      return el;
+    }
+    const gone = { removed: "true", "swipe-out": "false" };
+    const TO_EDGE = "translateY(calc(var(--lift, -1) * -8px))";
+
+    it.each<[string, Record<string, string>, string]>([
+      ["coming in", { mounted: "false" }, TO_EDGE],
+      ["leaving from the front", { ...gone, front: "true" }, TO_EDGE],
+      [
+        "leaving from behind",
+        { ...gone, front: "false", expanded: "false" },
+        "translateY(calc(var(--lift-amount, 0px) * var(--toasts-before, 0))) scale(calc(-1 * var(--scale, 1)))",
+      ],
+      [
+        "leaving from a stack that is spread",
+        { ...gone, front: "false", expanded: "true" },
+        "translateY(calc(var(--lift, -1) * var(--offset, 0px) + var(--lift, -1) * -8px))",
+      ],
+    ])("%s", async (_, states, y) => {
+      const el = await toasted();
+      expect(partCascaded(el, "--y", touch)).toBeUndefined();
+      state(el, states);
+      expect(
+        partCascaded(el, "--y", touch)
+          ?.replace(/\s+/g, " ")
+          .replace(/\( | \)/g, (at) => at.trim()),
+      ).toBe(y);
+      // A mouse's toast slides as sonner has it.
+      expect(partCascaded(el, "--y")).toBeUndefined();
+    });
+
+    it("under a finger that pulls it there, and let go of", async () => {
+      const el = await toasted();
+      const pull = () => partCascaded(el, "--orz-sonner-pull", touch);
+      state(el, { "y-position": "bottom", swiping: "true" });
+      expect(pull()).toBe("min(var(--swipe-amount-y, 0px), 8px)");
+      expect(partCascaded(el, "transform", touch)).toContain(
+        "translateY(var(--orz-sonner-pull))",
+      );
+      state(el, { "y-position": "top" });
+      expect(pull()).toBe("max(var(--swipe-amount-y, 0px), -8px)");
+      state(el, { "swipe-out": "true", "swipe-direction": "up" });
+      expect(partCascaded(el, "animation-name", touch)).toBe(
+        "toast-pulled-out",
+      );
+      // To a side it goes as sonner has it, no nearer the edge.
+      state(el, { "swipe-direction": "right" });
+      expect(partCascaded(el, "animation-name", touch)).toBeUndefined();
+    });
+
+    it("nor with what holds a mouse's hover around it", async () => {
+      const el = await toasted();
+      for (const pseudo of ["::before", "::after"] as const) {
+        expect(partCascaded(el, "content", { ...touch, pseudo })).toBe("none");
+        expect(partCascaded(el, "content", { pseudo })).toBeUndefined();
+      }
+    });
+  });
 });

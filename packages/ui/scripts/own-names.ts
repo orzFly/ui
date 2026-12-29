@@ -27,9 +27,22 @@ export const OTHERS: Readonly<Record<string, string>> = {
   "--term-color-": "asciinema-player",
 };
 
+/** What sonner moves a toast by, each name whole: so short, they start names of anyone's. */
+const SONNER_MOVES: ReadonlySet<string> = new Set([
+  "--y",
+  "--lift",
+  "--lift-amount",
+  "--offset",
+  "--scale",
+  "--toasts-before",
+  "--swipe-amount-x",
+  "--swipe-amount-y",
+]);
+
 /** Whether a package may name `property`: its own, or another library's. */
 export const mayName = (property: string): boolean =>
   property.startsWith("--orz-") ||
+  SONNER_MOVES.has(property) ||
   Object.keys(OTHERS).some((start) => property.startsWith(start));
 
 const NAME = /(?<![\w-])--[a-zA-Z][\w-]*/g;
