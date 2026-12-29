@@ -2,6 +2,7 @@ import { useLayoutEffect } from "react";
 import { holdFocusInPlace } from "../../lib/focus-in-place.ts";
 import { bringsKeyboard } from "../../lib/keyboard.ts";
 import { windowOf } from "../../lib/other-window.ts";
+import { isTouchWebKit } from "../../lib/platform.ts";
 import { followViewport, viewportStrips } from "../../lib/viewport-strips.ts";
 import { sel } from "../../names/index.ts";
 
@@ -11,8 +12,15 @@ import { sel } from "../../names/index.ts";
  */
 const SHORT = 320;
 
-/** The rows under a sheet's filter. */
+/** The rows under a sheet's filter, and each of them. */
 const ROWS = `${sel("orz-filter-menu-list")}, ${sel("orz-dropdown-menu-filter-list")}`;
+const ROW = [
+  sel("orz-filter-menu-row"),
+  sel("orz-dropdown-menu-item"),
+  sel("orz-dropdown-menu-checkbox-item"),
+  sel("orz-dropdown-menu-radio-item"),
+  sel("orz-dropdown-menu-sub-trigger"),
+].join(", ");
 
 /**
  * Keeps an open sheet clear of the on-screen keyboard. A phone's keyboard
@@ -30,7 +38,8 @@ const ROWS = `${sel("orz-filter-menu-list")}, ${sel("orz-dropdown-menu-filter-li
  *
  * Where that is little, the sheet is marked `data-short`: it takes nearly all of it and scrolls
  * whole, its filter alone staying at the top, and as a reader comes to type it is scrolled to its
- * rows (UI-734).
+ * rows (UI-734). One whose keyboard was up before they came is scrolled where they would see none
+ * (UI-768).
  */
 export function useMenuSheetRoom(
   surface: HTMLElement | null,
@@ -41,6 +50,7 @@ export function useMenuSheetRoom(
     if (!active || !surface || !wrapper) return;
     const view = windowOf(wrapper);
     let last = Number.NaN;
+    let isTapped = false;
     const publish = () => {
       const { layout, shown } = viewportStrips(view);
       const room = shown.foot - shown.top;
@@ -57,15 +67,24 @@ export function useMenuSheetRoom(
         "data-over-keyboard",
         layout.foot - layout.top - room > 1,
       );
-      if (isShort && room !== last) showRows(surface);
+      if (isShort && (room !== last || (isTapped && !hasRowInSight(surface))))
+        showRows(surface);
+      isTapped = false;
       last = room;
     };
+    // `followViewport` reads again in the next frame there, once the tap is through: what moved under the
+    // finger before it lifted would take the rest of the tap.
+    const tap = ({ target }: Event) => {
+      isTapped = bringsKeyboard(target);
+    };
+    if (isTouchWebKit()) surface.addEventListener("focusin", tap);
     const stop = followViewport(view, publish);
     publish();
     // Safari would scroll the page behind for the filter, which rises with the sheet (UI-734).
     const letFocusGo = holdFocusInPlace(view.document, surface);
     return () => {
       stop();
+      surface.removeEventListener("focusin", tap);
       letFocusGo();
       wrapper.style.removeProperty("--orz-menu-sheet-bottom");
       wrapper.style.removeProperty("--orz-menu-sheet-room");
@@ -76,17 +95,36 @@ export function useMenuSheetRoom(
   }, [surface, active]);
 }
 
+/** What `surface` shows of its filter and its rows; a submenu's sheet stands in for its menu's. */
+function partsOf(surface: HTMLElement) {
+  const shown = (part: string) =>
+    [...surface.querySelectorAll<HTMLElement>(part)].find(
+      (el) => el.getClientRects().length > 0,
+    );
+  return {
+    rows: shown(ROWS),
+    filter: shown(sel("orz-dropdown-menu-filter-box")),
+  };
+}
+
+/** Whether one row at least is whole between the filter and the foot of `surface`. */
+function hasRowInSight(surface: HTMLElement): boolean {
+  const { rows, filter } = partsOf(surface);
+  if (!rows || !filter) return false;
+  const top = filter.getBoundingClientRect().bottom - 1;
+  const foot = surface.getBoundingClientRect().bottom + 1;
+  return [...rows.querySelectorAll(ROW)].some((row) => {
+    const box = row.getBoundingClientRect();
+    return box.height > 0 && box.top >= top && box.bottom <= foot;
+  });
+}
+
 /** Scrolls `surface` to its rows, right under the filter, while the reader types there. */
 function showRows(surface: HTMLElement) {
   const { activeElement } = surface.ownerDocument;
   if (!surface.contains(activeElement) || !bringsKeyboard(activeElement))
     return;
-  const shown = (part: string) =>
-    [...surface.querySelectorAll<HTMLElement>(part)].find(
-      (el) => el.getClientRects().length > 0,
-    );
-  const rows = shown(ROWS);
-  const filter = shown(sel("orz-dropdown-menu-filter-box"));
+  const { rows, filter } = partsOf(surface);
   if (!rows || !filter) return;
   // As far down as the filter reaches while it is held there, and as much under it as over it.
   const { height } = filter.getBoundingClientRect();

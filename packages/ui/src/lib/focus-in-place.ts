@@ -156,26 +156,24 @@ function isHeldAtEdge(el: Element, scroller: Element): boolean {
 }
 
 /**
- * What scrolls in `bar` round `field`, the field itself among them, from the inside out, and which of it
- * moves the field: a menu's filter stays at the top of a menu that scrolls whole (UI-766).
+ * What scrolls in `bar` round `field`, the field itself among them, from the inside out, and what each has
+ * between it and the field, or the next of them. Whether that is held at its edge is asked before each
+ * scroll: a menu's filter stays at the top of a menu that scrolls whole (UI-766), and may come there only as
+ * the menu is scrolled to its rows, the focus in it already (UI-768).
  */
 function scrollersIn(bar: Element, field: HTMLElement) {
-  const all: HTMLElement[] = [];
-  const moving = new Set<HTMLElement>();
+  const found = new Map<HTMLElement, Element[]>();
   let within: Element[] = [];
   let at: Element | null = field;
   while (at !== null) {
     if (scrolls(getComputedStyle(at))) {
-      const scroller = at as HTMLElement;
-      all.push(scroller);
-      if (!within.some((el) => isHeldAtEdge(el, scroller)))
-        moving.add(scroller);
+      found.set(at as HTMLElement, within);
       within = [];
     }
     within.push(at);
     at = at === bar ? null : parentOf(at);
   }
-  return { all, moving };
+  return found;
 }
 
 /** The least that is left of what scrolls in a bar, two lines or so. */
@@ -232,8 +230,8 @@ function keepInSight(
   tapped: { at: number | null },
 ): () => void {
   const view = windowOf(field);
-  const { all, moving } = scrollersIn(bar, field);
-  const { squeeze, undo } = squeezer(bar, all[0]);
+  const scrollers = scrollersIn(bar, field);
+  const { squeeze, undo } = squeezer(bar, [...scrollers.keys()][0]);
   const controller = new AbortController();
   const { signal } = controller;
   const end = () => controller.abort();
@@ -260,7 +258,8 @@ function keepInSight(
       tapped.at = null;
     }
     if (performance.now() > until) return;
-    for (const at of moving) {
+    for (const [at, within] of scrollers) {
+      if (within.some((el) => isHeldAtEdge(el, at))) continue;
       const line = caretLine(field, tapped.at);
       if (line === null) return;
       const box = at.getBoundingClientRect();
@@ -277,7 +276,7 @@ function keepInSight(
         caretLine(field, tapped.at)?.top === line.top
       ) {
         at.scrollTop = was;
-        moving.delete(at);
+        scrollers.delete(at);
       }
     }
   };

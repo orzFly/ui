@@ -187,8 +187,7 @@ describe("a sheet over an iPhone's keyboard (UI-730)", () => {
 
 describe("a sheet with little room over the keyboard (UI-734)", () => {
   /** A FilterMenu's sheet as it lays itself out: a title of 42, the filter, 45 of options, the rows. */
-  function filterSheet() {
-    const viewport = stubVisualViewport(340);
+  function filterSheet(viewport = stubVisualViewport(340)) {
     const wrapper = document.createElement("div");
     wrapper.innerHTML = `<div><input class="${cls("orz-dropdown-menu-filter-box")}" style="top: 5px"><div class="${cls("orz-filter-menu-list")}"></div></div>`;
     document.body.append(wrapper);
@@ -254,6 +253,87 @@ describe("a sheet with little room over the keyboard (UI-734)", () => {
     // The rows from 147 to under the filter, held 5 down the sheet's 8 and 32 tall.
     expect(surface.scrollTop).toBe(147 - 8 - 32 - 5);
     leave();
+  });
+
+  describe("whose filter a finger comes to with the keyboard up already (UI-768)", () => {
+    /** On its side, 126 left; its filter stands at 55, and is held 5 down the sheet, over rows of 32 from 97. */
+    function onItsSide(isPhone = true) {
+      vi.useFakeTimers();
+      vi.spyOn(window, "innerWidth", "get").mockReturnValue(750);
+      const phone = iphone();
+      if (!isPhone) vi.stubGlobal("CSS", { supports: () => false });
+      phone({
+        ...{ innerHeight: 402, height: 402 },
+        ...{ clientHeight: 402, fixedHeight: 402 },
+      });
+      const { surface, filter, leave } = filterSheet({ keyboard: () => {} });
+      surface.style.overflowY = "auto";
+      filter.style.position = "sticky";
+      Object.defineProperty(surface, "clientHeight", { value: 118 });
+      const stands = (el: Element, top: () => number, height: number) => {
+        el.getBoundingClientRect = () => new DOMRect(0, top(), 750, height);
+        el.getClientRects = () => [el.getBoundingClientRect()] as never;
+      };
+      const list = surface.querySelector(sel("orz-filter-menu-list"));
+      stands(filter, () => Math.max(55 - surface.scrollTop, 13), 32);
+      stands(list as Element, () => 92 - surface.scrollTop, 900);
+      for (let i = 0; i < 20; i++) {
+        const row = document.createElement("div");
+        row.className = cls("orz-filter-menu-row");
+        stands(row, () => 97 + 32 * i - surface.scrollTop, 32);
+        list?.append(row);
+      }
+      // Past the second in which a field that was left may still have its keyboard on its way down.
+      vi.advanceTimersByTime(2000);
+      phone({ innerHeight: 126, height: 126 }, "resize");
+      vi.advanceTimersByTime(2000);
+      expect(surface.hasAttribute("data-short")).toBe(true);
+      expect(surface.scrollTop).toBe(0);
+      return { surface, filter, leave };
+    }
+
+    afterEach(() => vi.restoreAllMocks());
+
+    describe.each([26, 27] as const)("on Safari %i", (version) => {
+      it("comes to its rows where none was in sight, once the finger is through", () => {
+        const { surface, filter, leave } = onItsSide();
+        const safari = safariFocus(version);
+        safari.showKeyboard();
+        safari.tap(filter, 71);
+        expect(surface.scrollTop).toBe(0);
+        vi.advanceTimersByTime(20);
+        // The rows from 92 to under the filter, held 5 down the sheet's 8 and 32 tall.
+        expect(surface.scrollTop).toBe(92 - 8 - 32 - 5);
+        // And stays there, with the filter kept in sight as well.
+        vi.advanceTimersByTime(1500);
+        expect(surface.scrollTop).toBe(92 - 8 - 32 - 5);
+        expect(safari.scrolls()).toBe(false);
+        leave();
+      });
+
+      it.each([30, 300])(
+        "stays where the reader has it with a row in sight, at %i",
+        (scrollTop) => {
+          const { surface, filter, leave } = onItsSide();
+          const safari = safariFocus(version);
+          safari.showKeyboard();
+          surface.scrollTop = scrollTop;
+          const { top, height } = filter.getBoundingClientRect();
+          safari.tap(filter, top + height / 2);
+          vi.advanceTimersByTime(1500);
+          expect(surface.scrollTop).toBe(scrollTop);
+          leave();
+        },
+      );
+    });
+
+    it("scrolls nothing in another browser", () => {
+      const { surface, filter, leave } = onItsSide(false);
+      filter.focus();
+      vi.advanceTimersByTime(1500);
+      expect(surface.scrollTop).toBe(0);
+      leave();
+    });
   });
 
   it.each([26, 27] as const)(
