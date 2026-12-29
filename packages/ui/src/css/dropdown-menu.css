@@ -264,7 +264,7 @@
      it, and out of the lip of the sheet around it. */
   .orz-popover-content[data-short] .orz-dropdown-menu-filter-box,
   .orz-dropdown-menu-sub-content[data-short] .orz-dropdown-menu-filter-box {
-    @apply ring-lip ring-(--orz-background);
+    @apply ring-(length:--orz-spacing-lip) ring-(--orz-background);
   }
   /* Any icon in a row. */
   :is(
