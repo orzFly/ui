@@ -55,6 +55,7 @@ import {
   compiledFile,
   type PartLooks,
   partCascaded,
+  partDeclaration,
   partLength,
   px,
 } from "./part-css.ts";
@@ -775,6 +776,105 @@ describe("Board drag, kept off the cards (UI-505)", () => {
     expect(refused(link("b"))).toBe(true);
     await pointer("pointerup", 320, 120);
     expect(refused(link("b"))).toBe(false);
+  });
+});
+
+// iOS picks a word from a finger held half a second without a `selectstart` to turn down, and scrolls
+// the board to its end as it goes on selecting under the drag, so the card dropped into another
+// column (UI-733). What it asks is whether the thing under the finger can be selected, and by then
+// the board has lifted the card: first the card, then the copy, has to say no.
+describe("Board under a held finger (UI-733)", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    restore = lay();
+  });
+  afterEach(() => {
+    restore();
+    vi.useRealTimers();
+  });
+  const at = { pointerId: 1, isPrimary: true, button: 0, pointerType: "touch" };
+  const touch = { touch: true };
+  const ghost = () =>
+    document.querySelector("[data-slot=board-ghost]") as HTMLElement;
+  /** Holds a finger on card `a` until it lifts, wandering to `y` on the way. */
+  const hold = (y = 70) => {
+    fireEvent.pointerDown(screen.getByTestId("a"), {
+      ...at,
+      clientX: 100,
+      clientY: 70,
+    });
+    act(() => {
+      window.dispatchEvent(
+        new PointerEvent("pointermove", { ...at, clientX: 100, clientY: y }),
+      );
+      vi.advanceTimersByTime(400);
+    });
+  };
+  const selects = (id: string, looks = {}) =>
+    partCascaded(screen.getByTestId(id), "user-select", looks);
+
+  it("selects no word of a card a finger can lift, from before it is held", () => {
+    render(<Example canMove={(id) => id !== "b"} />);
+    // In the base file, so with the look off too.
+    expect(
+      partDeclaration(screen.getByTestId("a"), "user-select", touch),
+    ).toMatchObject({ value: "none", layer: "orz.base" });
+    // A card that stays where it is keeps its words to copy, and so does each under a mouse.
+    expect(selects("b", touch)).toBeUndefined();
+    expect(selects("a")).toBeUndefined();
+  });
+
+  it("leaves the words of every card on a board whose cards do not move", () => {
+    render(<Example disabled />);
+    for (const id of ["a", "b", "d"])
+      expect(selects(id, touch)).toBeUndefined();
+  });
+
+  it("follows the board as its cards come to move and no longer do", () => {
+    const { rerender } = render(<Example disabled />);
+    rerender(<Example />);
+    expect(selects("a", touch)).toBe("none");
+    rerender(<Example canMove={() => false} />);
+    expect(selects("a", touch)).toBeUndefined();
+  });
+
+  it("lays the copy under the finger, which selects nothing there and follows no link", () => {
+    render(<Example />);
+    hold();
+    const copy = ghost().firstElementChild as HTMLElement;
+    for (const looks of [touch, {}]) {
+      expect(partCascaded(ghost(), "pointer-events", looks)).toBe("auto");
+      expect(partCascaded(ghost(), "user-select", looks)).toBe("none");
+      expect(partCascaded(copy, "pointer-events", looks)).toBe("none");
+    }
+    // Let go, it glides over cards a tap may be meant for.
+    ghost().setAttribute("data-settling", "");
+    expect(partCascaded(ghost(), "pointer-events", touch)).toBe("none");
+  });
+
+  it("lifts the copy where the finger has wandered to, not where it came down", () => {
+    render(<Example />);
+    const { left, top } = screen.getByTestId("a").getBoundingClientRect();
+    hold(64);
+    expect(ghost().style.transform).toBe(`translate(${left}px, ${top - 6}px)`);
+  });
+
+  it("leaves a mouse what lies under the copy", () => {
+    render(<Example />);
+    grab("a", 100, 70);
+    act(() => {
+      window.dispatchEvent(
+        new PointerEvent("pointermove", {
+          ...at,
+          pointerType: "mouse",
+          clientX: 320,
+          clientY: 120,
+        }),
+      );
+    });
+    for (const looks of [touch, {}])
+      expect(partCascaded(ghost(), "pointer-events", looks)).toBe("none");
   });
 });
 

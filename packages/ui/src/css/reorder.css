@@ -41,7 +41,7 @@
   }
 
   .orz-reorder-handle {
-    @apply flex shrink-0 cursor-grab items-center justify-center self-stretch rounded-chip text-muted-foreground outline-none transition-colors select-none focus-visible:focus-ring-inset not-data-disabled:hover:text-foreground in-data-lifted:cursor-grabbing in-data-lifted:text-foreground data-disabled:cursor-default data-disabled:opacity-50;
+    @apply flex shrink-0 cursor-grab items-center justify-center self-stretch rounded-chip text-muted-foreground outline-none transition-colors focus-visible:focus-ring-inset not-data-disabled:hover:text-foreground in-data-lifted:cursor-grabbing in-data-lifted:text-foreground data-disabled:cursor-default data-disabled:opacity-50;
   }
 
   .orz-reorder-buttons {

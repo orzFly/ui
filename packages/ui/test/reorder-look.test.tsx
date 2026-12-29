@@ -92,7 +92,12 @@ describe("a row's grip", () => {
     expect(partCascaded(grip, "display")).toBe("flex");
     expect(partCascaded(grip, "align-self")).toBe("stretch");
     expect(partCascaded(grip, "flex-shrink")).toBe("0");
-    expect(partCascaded(grip, "touch-action")).toBe("none");
+    // What a finger's drag needs stays with the look off (UI-733).
+    for (const property of ["touch-action", "user-select"])
+      expect(partDeclaration(grip, property), property).toMatchObject({
+        value: "none",
+        layer: "orz.base",
+      });
     const icon = grip.querySelector("svg") as Element;
     for (const side of ["width", "height"])
       expect(partCascaded(icon, side), side).toBe(

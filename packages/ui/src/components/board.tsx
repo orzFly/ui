@@ -96,7 +96,7 @@ export type BoardProps = React.ComponentProps<"div"> & {
   selected?: readonly string[];
   /** Hears each tick and untick of a `BoardCardSelect`, with the ids in the board's order. */
   onSelectedChange?: (selected: string[]) => void;
-  /** Default: every card moves. */
+  /** Default: every card moves. Asked as the cards draw, as well as when one is moved. */
   canMove?: (id: string) => boolean;
   /** No card moves for now, while a move is being saved say. */
   disabled?: boolean;
@@ -170,6 +170,8 @@ interface Press {
   touch: boolean;
   x: number;
   y: number;
+  /** Where the pointer is by now: a resting finger wanders before its card lifts. */
+  at: { x: number; y: number };
   timer?: ReturnType<typeof setTimeout>;
 }
 
@@ -448,8 +450,7 @@ class Engine {
   }
 
   movable(id: string) {
-    const { disabled, canMove } = this.rules;
-    return !disabled && (!canMove || canMove(id));
+    return movableIn(this.rules, id);
   }
 
   pointerDown(id: string, event: React.PointerEvent<HTMLElement>) {
@@ -466,6 +467,7 @@ class Engine {
       touch,
       x: event.clientX,
       y: event.clientY,
+      at: { x: event.clientX, y: event.clientY },
     };
     this.press = press;
     if (touch) press.timer = setTimeout(() => this.begin(), HOLD_MS);
@@ -546,6 +548,7 @@ class Engine {
   private pointerMove(e: PointerEvent) {
     const press = this.press;
     if (!press || e.pointerId !== press.pointerId) return;
+    press.at = { x: e.clientX, y: e.clientY };
     if (!this.drag) {
       const far = Math.hypot(e.clientX - press.x, e.clientY - press.y);
       if (press.touch) {
@@ -603,8 +606,7 @@ class Engine {
       touch: press.touch,
       own,
       to: own,
-      x: press.x,
-      y: press.y,
+      ...press.at,
       dx: press.x - rect.left,
       dy: press.y - rect.top,
       ghost,
@@ -695,6 +697,8 @@ class Engine {
     // The copy stands out of the board, where its box cannot see the board's ticks.
     if (this.rules.selected.length > 0)
       ghost.setAttribute("data-selecting", "");
+    // Under a finger it takes the finger's place on the page: see board.base.css.
+    if (touch) ghost.setAttribute("data-touch", "");
     // Nor its lane's colour, by which its box's edge is drawn.
     if (card.closest(sel("orz-board-column"))?.hasAttribute("data-color"))
       ghost.setAttribute("data-color", "");
@@ -1640,6 +1644,12 @@ function focusCard(card: HTMLElement) {
   target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 }
 
+/** Whether the board lets card `id` be moved. */
+const movableIn = (
+  { disabled, canMove }: Pick<BoardProps, "disabled" | "canMove">,
+  id: string,
+) => !disabled && (!canMove || canMove(id));
+
 const samePlace = (a: BoardPlace, b: BoardPlace) =>
   a.column === b.column && a.index === b.index;
 
@@ -1693,6 +1703,8 @@ interface BoardShared {
   folded: ReadonlySet<string>;
   /** Whether each column's header draws its button to fold. */
   foldable: boolean;
+  disabled: boolean;
+  canMove?: (id: string) => boolean;
 }
 
 /**
@@ -1793,7 +1805,8 @@ function useBoard(part: string) {
  * Cards in columns, moved between them by hand: each column a `BoardColumn` with its
  * `BoardCards`, each card a `BoardCard`. A card is dragged anywhere but its controls, lifted by a
  * held finger on a touch screen, or moved with Alt and the arrow keys from its link; a ticked
- * card carries the others ticked with it. With `onSelectedChange`, a press on a card's box
+ * card carries the others ticked with it. The words of a card a finger can lift are not selected on
+ * a touch screen, where holding them lifts the card. With `onSelectedChange`, a press on a card's box
  * dragged across other cards ticks them all, across columns, or unticks them from a ticked box;
  * the board scrolls a column at its top and foot and itself at its ends on the way. A column
  * with `landsAt` keeps its own order: cards move into it, never within it. A column in `folded`
@@ -1828,6 +1841,8 @@ function Board({
     labels: merged,
     folded: shut,
     foldable: onFoldedChange !== undefined,
+    disabled,
+    canMove,
   };
   const [board] = React.useState(() => ({
     engine: new Engine(),
@@ -2328,14 +2343,15 @@ function BoardCard({
   // `order`, so the tree stays as it is. Elsewhere they stand in their order already, and are
   // left alone: each card given an order draws again when the drag ends.
   const rows = React.useContext(RowsContext);
-  const { selected, lifted, landing, hovered, order } = useShare(
+  const { selected, movable, lifted, landing, hovered, order } = useShare(
     store,
-    ({ drag, columns, selected, landed }) => {
+    ({ drag, columns, selected, landed, disabled, canMove }) => {
       const lifted = drag?.ids.includes(id) ?? false;
       const at =
         drag && !rows && !lifted ? placeOf(columns, id, drag.ids) : undefined;
       return {
         selected: selected.has(id),
+        movable: movableIn({ disabled, canMove }, id),
         lifted,
         landing: drag?.landing?.includes(id) ?? false,
         hovered: landed === id,
@@ -2357,6 +2373,7 @@ function BoardCard({
       data-sweep-key={id}
       data-selected={selected || undefined}
       data-current={current ? "" : undefined}
+      data-movable={movable ? "" : undefined}
       data-dragging={lifted ? "" : undefined}
       data-landing={landing ? "" : undefined}
       data-hovered={hovered ? "" : undefined}

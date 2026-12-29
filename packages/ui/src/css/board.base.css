@@ -20,8 +20,18 @@
      only as its copy, and with the look off it would show twice. By `display`, unlike what else is
      put away: `visibility` is inherited, and would restyle all the card holds as a drag begins and
      ends (UI-505). So a skin gives a card no `display` of its own;
+   - on touch nothing in a card that moves can be selected, from before the finger comes down: iOS
+     picks a word from a finger held half a second without a `selectstart` the board could turn
+     down, then goes on selecting under the drag and scrolls the board to its end on its own, and
+     the card drops into another column (UI-733). A card that stays put, and every card under a
+     mouse, keeps its words to copy;
    - the copy's holder is fixed over the page and takes no pointer, and the `ul`'s own margin,
-     padding and bullets are reset, which would set the copy off the pointer;
+     padding and bullets are reset, which would set the copy off the pointer. Held by a finger
+     (`data-touch`) it does take it, and can no more be selected: the card is gone from under the
+     finger by the time iOS looks what is there, and the place, the column or a header it finds
+     instead would give it words to select. The drag hears the finger from the node it came down
+     on, whatever lies over it. The card in it takes none still, or a second finger would follow
+     its link;
    - what an empty column says is put away, out of the lane and out of sight, while the place a
      drag would land stands there (`data-open`), or it would stand over that place: not by
      `display`, which a skin's own would undo;
@@ -117,6 +127,11 @@
     display: flex;
     flex-shrink: 0;
   }
+  .orz-board-card[data-movable] {
+    @variant touch {
+      user-select: none;
+    }
+  }
   .orz-board-card[data-dragging] {
     display: none;
   }
@@ -172,6 +187,13 @@
     margin: 0;
     padding: 0;
     list-style: none;
+    pointer-events: none;
+  }
+  .orz-board-ghost[data-touch]:not([data-settling]) {
+    pointer-events: auto;
+    user-select: none;
+  }
+  .orz-board-ghost[data-touch] > .orz-board-card {
     pointer-events: none;
   }
 
