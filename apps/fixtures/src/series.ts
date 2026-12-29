@@ -105,6 +105,42 @@ export const FLOW_STATUSES = [
   { key: "ready", label: "Ready" },
 ] as const;
 
+const SCOPE = [
+  848, 853, 866, 880, 885, 889, 889, 889, 889, 893, 905, 916, 935, 951, 978,
+  980, 980, 980, 980, 980, 983, 989, 1010, 1035, 1042, 1060, 1068, 1110, 1166,
+  1250,
+];
+const LEFT = [
+  67, 56, 54, 41, 34, 31, 31, 31, 31, 31, 35, 35, 38, 36, 33, 32, 32, 32, 32,
+  32, 33, 33, 38, 34, 36, 44, 38, 34, 35, 25,
+];
+
+export interface BurnDay {
+  start: string;
+  end: string;
+  partial?: boolean;
+  /** Every card the project has had by the day's end. */
+  scope: number | null;
+  /** Those done by then. */
+  completed: number | null;
+  /** Those left: the one less the other. */
+  remaining: number | null;
+}
+
+/** An old project's last 30 days: its counts are large, and a month adds little to them. */
+export const burnDays: BurnDay[] = days(SCOPE.length, (i) => {
+  const scope = SCOPE[i] as number;
+  const remaining = LEFT[i] as number;
+  return { scope, completed: scope - remaining, remaining };
+});
+
+/** The same, with two stretches of days whose counts were lost. */
+export const burnDaysWithGaps: BurnDay[] = burnDays.map((day, i) =>
+  (i >= 10 && i <= 12) || i === 22
+    ? { ...day, scope: null, completed: null, remaining: null }
+    : day,
+);
+
 /**
  * 24 hours of CPU, in percent, every 10 minutes to now; 40 minutes are missing where the agent
  * stopped reporting.

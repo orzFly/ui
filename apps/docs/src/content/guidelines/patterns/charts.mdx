@@ -19,6 +19,7 @@ import { CardsByStatus } from "../../../examples/charts/cards-by-status.tsx";
 import { FiguresWithTrends } from "../../../examples/charts/figures-with-trends.tsx";
 import { MembersByRole } from "../../../examples/charts/members-by-role.tsx";
 import { RemainingAndCompleted } from "../../../examples/charts/remaining-and-completed.tsx";
+import { ScopeAndCompleted } from "../../../examples/charts/scope-and-completed.tsx";
 import { SignInsADay } from "../../../examples/charts/sign-ins-a-day.tsx";
 import { SignInsAYear } from "../../../examples/charts/sign-ins-a-year.tsx";
 
@@ -65,6 +66,22 @@ sample, with a `start` alone. Pick the mark by what the value is:
 A missing bucket is a row with a value of `null`, never a row left out: the buckets stand side by
 side, and a gap in the line or a missing bar is the reader's cue that the count was lost. A day of
 none is 0, drawn as a stub, and reads differently from a day not known.
+
+### Where the value axis starts
+
+At 0, so a bar twice as tall is twice as much. Lines whose values are large and change by little
+then run flat near the top, the change the reader came for squeezed into a strip. Give such a
+chart `min="auto"`: its axis starts at the gridline under the lowest value.
+
+<Example of={ScopeAndCompleted} />
+
+It still starts at 0 where 0 is hardly further, and in any chart with a bar or an area, which
+say how much by their height. The lowest value never lies on the foot of an axis that starts
+elsewhere, so a line along the foot is at 0. Values that do not change run across the middle.
+
+`min` takes a number too, as `max` does. Give both to charts the reader compares, as `"auto"`
+picks for each chart alone. A number cuts off what lies under it, and a bar or an area over it
+no longer says how much by its height.
 
 ### One quantity a chart
 

@@ -78,21 +78,24 @@ const path = (points: readonly Point[]) =>
  * held edge to edge (`step`), the first and last buckets whole. Broken where a value is not
  * known; the stretch into a bucket still counting dashed, and its area paler. A stack of areas
  * is drawn top first, so each area's edge, drawn in the surface, parts it from the one above.
+ * Given `cut`, an id for it, what lies under the plot's foot is cut off there.
  */
 export function SeriesPaths({
   series,
   partial,
   geometry,
   bucketed,
+  cut,
 }: {
   series: readonly PathSeries[];
   partial: readonly boolean[];
   geometry: RowGeometry | undefined;
   /** Rows of buckets; a sample's value is held to the next sample. */
   bucketed: boolean;
+  cut?: string;
 }) {
   if (!geometry) return null;
-  const { xs, lefts, y } = geometry;
+  const { plot, xs, lefts, y } = geometry;
   const rights = bucketed ? geometry.rights : xs.map((x, k) => xs[k + 1] ?? x);
   const ordered = [...series].reverse();
   return (
@@ -100,7 +103,19 @@ export function SeriesPaths({
       data-slot={slotOf("chart-layer")}
       aria-hidden
       className={partClass("chart-layer")}
+      clipPath={cut === undefined ? undefined : `url(#${cut})`}
     >
+      {cut !== undefined && (
+        <clipPath id={cut}>
+          {/* Cut at the foot alone, past the half of a line that runs along it. */}
+          <rect
+            x={plot.x - plot.width}
+            y={plot.y - plot.height}
+            width={3 * plot.width}
+            height={2 * plot.height + 1}
+          />
+        </clipPath>
+      )}
       {ordered.map((each) => {
         const bound = (row: number, edge: 0 | 1): number =>
           y((each.spans[row] as [number, number])[edge]);

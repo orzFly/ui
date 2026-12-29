@@ -5,18 +5,26 @@ import {
 } from "@orz/ui/components/timestamp";
 import { DAY, HOUR } from "./time-ticks.ts";
 
-/** Writes a value; on an axis, `axis` asks for the compact form past ten thousand (12K). */
-export type ValueWriter = (value: number, axis?: boolean) => string;
+/**
+ * Writes a value; on an axis, `axis` asks for the compact form past ten thousand (12K), and
+ * `exact` for every digit of it (12.25K): off 0, two gridlines may stand closer than a rounded
+ * label tells apart.
+ */
+export type ValueWriter = (value: number, axis?: boolean | "exact") => string;
 
 const numbers = new Map<string, Intl.NumberFormat>();
-function numberFormat(locale: string, compact: boolean) {
-  const key = `${locale}|${compact}`;
+function numberFormat(locale: string, compact: boolean, exact: boolean) {
+  const key = `${locale}|${compact}|${exact}`;
   let format = numbers.get(key);
   if (format === undefined) {
-    format = new Intl.NumberFormat(
-      locale,
-      compact ? { notation: "compact", maximumFractionDigits: 1 } : undefined,
-    );
+    format = new Intl.NumberFormat(locale, {
+      ...(compact && { notation: "compact", maximumFractionDigits: 1 }),
+      // A gridline is a multiple of its step, rounded to as many.
+      ...(exact && {
+        maximumFractionDigits: undefined,
+        maximumSignificantDigits: 12,
+      }),
+    });
     numbers.set(key, format);
   }
   return format;
@@ -25,7 +33,11 @@ function numberFormat(locale: string, compact: boolean) {
 /** A value as the reader's language writes a number, compact on an axis past ten thousand. */
 export function defaultValueWriter(locale: string): ValueWriter {
   return (value, axis = false) =>
-    numberFormat(locale, axis && Math.abs(value) >= 10_000).format(value);
+    numberFormat(
+      locale,
+      axis !== false && Math.abs(value) >= 10_000,
+      axis === "exact",
+    ).format(value);
 }
 
 /**

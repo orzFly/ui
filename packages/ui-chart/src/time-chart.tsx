@@ -119,6 +119,15 @@ export type TimeChartProps<Row extends TimeChartRow> = RootProps &
     /** The value axis's top, such as a percentage's 100; by default a round number past the data. */
     max?: number;
     /**
+     * The value axis's bottom; by default 0, or a round number below the lowest value where one
+     * is negative. `"auto"` is for lines whose values are large and change by little: the axis
+     * starts at the gridline under the lowest value, and still at 0 where that is hardly nearer,
+     * or where a series is a bar or an area, which are read by their height. A number is taken
+     * as it is, and cuts off what lies under it, a bar's or an area's foot too: their heights
+     * are then no longer in proportion.
+     */
+    min?: number | "auto";
+    /**
      * The width in px of the value labels' column; by default as wide as its widest label, at
      * least 3ch. Two charts aligned one over the other take the same.
      */
@@ -182,6 +191,7 @@ export function TimeChart<Row extends TimeChartRow>({
   series,
   stack = false,
   max,
+  min,
   axisWidth,
   legend,
   formatValue,
@@ -236,8 +246,6 @@ export function TimeChart<Row extends TimeChartRow>({
   );
   const write = (value: number, each: TimeChartSeries<Row>) =>
     formatValue ? formatValue(value, each) : plainNumber(value);
-  const axisLabel = (value: number) =>
-    formatValue ? formatValue(value) : plainNumber(value, true);
   const valueAt = (each: Resolved<Row>, row: number) =>
     valueText(
       rows.series[each.index]?.values[row] ?? null,
@@ -248,10 +256,24 @@ export function TimeChart<Row extends TimeChartRow>({
   const when = (row: number) =>
     rowTime(starts[row] as number, ends[row], kind, options);
 
+  const minGiven = min !== undefined;
+  const foot =
+    typeof min === "number" && Number.isFinite(min) ? min : undefined;
+  const fromData =
+    min === "auto" && resolved.every((each) => each.mark === "line");
   const scale = rows.empty
-    ? { ticks: [0], low: 0, high: 1 }
-    : niceScale(rows.min, rows.max, { integer: rows.integer, top: max });
+    ? { ticks: [foot ?? 0], low: foot ?? 0, high: (foot ?? 0) + 1 }
+    : niceScale(rows.min, rows.max, {
+        integer: rows.integer,
+        top: max,
+        bottom: fromData ? "auto" : foot,
+      });
+  const axisLabel = (value: number) =>
+    formatValue
+      ? formatValue(value)
+      : plainNumber(value, minGiven ? "exact" : true);
   const axisText = scale.ticks.map(axisLabel);
+  const cut = !rows.empty && rows.min < scale.low;
   // Measured once the root is there to measure in; until then, a guess by characters.
   const [measuredAxis, setMeasuredAxis] = React.useState(
     () => Math.max(3, ...axisText.map((text) => text.length)) * 7,
@@ -263,12 +285,12 @@ export function TimeChart<Row extends TimeChartRow>({
     const root = rootRef.current;
     if (!root) return;
     const measure = textMeasurer(root);
-    const widest = Math.max(
-      measure("000"),
-      ...axisKey.split("\n").map(measure),
-    );
+    // The labels' figures are tabular, which a canvas does not measure: a 1 is as wide as a 0.
+    // From 0 a label has one 1 at most, and its side bearing covers that.
+    const labels = minGiven ? axisKey.replace(/\d/g, "0") : axisKey;
+    const widest = Math.max(measure("000"), ...labels.split("\n").map(measure));
     setMeasuredAxis(Math.ceil(widest));
-  }, [axisKey, fonts]);
+  }, [axisKey, fonts, minGiven]);
   const yAxisWidth = axisWidth ?? measuredAxis + LABEL_GAP;
 
   const reading = useReading({ active, onActiveChange, count });
@@ -547,6 +569,7 @@ export function TimeChart<Row extends TimeChartRow>({
             ))}
             <ZIndexLayer zIndex={100}>
               <SeriesPathsAt
+                cut={cut ? `${id}-cut-areas` : undefined}
                 series={paths.filter((each) => each.mark === "area")}
                 partial={partial}
                 times={starts}
@@ -555,6 +578,7 @@ export function TimeChart<Row extends TimeChartRow>({
             </ZIndexLayer>
             <ZIndexLayer zIndex={400}>
               <SeriesPathsAt
+                cut={cut ? `${id}-cut-lines` : undefined}
                 series={paths.filter((each) => each.mark === "line")}
                 partial={partial}
                 times={starts}
@@ -578,6 +602,7 @@ export function TimeChart<Row extends TimeChartRow>({
                     bucketed={bucketed}
                     index={index}
                     series={paths}
+                    low={scale.low}
                   />
                 </ZIndexLayer>
               </>
@@ -645,11 +670,13 @@ function SeriesPathsAt({
   partial,
   times,
   bucketed,
+  cut,
 }: {
   series: readonly PathSeries[];
   partial: readonly boolean[];
   times: readonly number[];
   bucketed: boolean;
+  cut?: string;
 }) {
   const geometry = useRowGeometry(times, bucketed);
   if (series.length === 0) return null;
@@ -659,6 +686,7 @@ function SeriesPathsAt({
       partial={partial}
       geometry={geometry}
       bucketed={bucketed}
+      cut={cut}
     />
   );
 }
@@ -668,11 +696,14 @@ function DotsAt({
   bucketed,
   index,
   series,
+  low,
 }: {
   times: readonly number[];
   bucketed: boolean;
   index: number;
   series: readonly PathSeries[];
+  /** The value axis's bottom: a point under it is off the plot. */
+  low: number;
 }) {
   const geometry = useRowGeometry(times, bucketed);
   const x = geometry?.xs[index];
@@ -681,7 +712,7 @@ function DotsAt({
     <>
       {series.map((each) => {
         const span = each.spans[index];
-        if (!span) return null;
+        if (!span || span[1] < low) return null;
         return (
           <ActiveDot
             key={each.key}

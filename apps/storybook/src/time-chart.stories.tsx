@@ -1,5 +1,7 @@
 import {
   balanceDays,
+  burnDays,
+  burnDaysWithGaps,
   clockChangeHours,
   cpuSamples,
   FLOW_STATUSES,
@@ -31,6 +33,7 @@ type Row = TimeChartRow &
       | "review"
       | "ready"
       | "remaining"
+      | "scope"
       | "completed"
       | "completedWeek"
       | "user"
@@ -85,6 +88,65 @@ const MATRIX_DAYS: Row[] = [3, null, 2, 5, 4].map((user, i) => ({
   system: 1,
 }));
 
+const BURN_LINES = [
+  { key: "scope", label: "Scope", mark: "line", curve: "step" },
+  { key: "completed", label: "Completed", mark: "line", curve: "step" },
+] as const satisfies TimeChartProps<Row>["series"];
+
+/** The burn days with other counts, `[scope, completed]` by the day's place. */
+const burnAs = (counts: (i: number) => [number, number]): Row[] =>
+  burnDays.map((day, i) => {
+    const [scope, completed] = counts(i);
+    return { ...day, scope, completed, remaining: scope - completed };
+  });
+
+/** What `min="auto"` starts at, by what the rows hold. */
+const MIN_CASES: {
+  name: string;
+  data: Row[];
+  min?: number | "auto";
+  series?: TimeChartProps<Row>["series"];
+}[] = [
+  {
+    name: "From a project's first day: from 0",
+    data: burnAs((i) => [
+      Math.round(1235 * (i / 29) ** 1.4),
+      Math.round(1210 * (i / 29) ** 1.6),
+    ]),
+  },
+  { name: "No change, 25 left", data: burnAs(() => [1250, 1225]) },
+  { name: "No change, none left", data: burnAs(() => [1250, 1250]) },
+  {
+    name: "A card or two: from 0",
+    data: burnAs((i) => (i < 15 ? [1, 0] : [2, 1])),
+  },
+  {
+    name: "None left on any day",
+    data: burnDays.map((day) => ({ ...day, completed: day.scope })),
+  },
+  { name: "Days not known", data: burnDaysWithGaps },
+  {
+    name: "One line and a bar: from 0",
+    data: burnDays,
+    series: [BURN_LINES[0], { key: "remaining", label: "Remaining" }],
+  },
+  { name: "From 1000, lines cut off", data: burnDays, min: 1000 },
+  {
+    name: "From 1000, an area cut off",
+    data: burnDays,
+    min: 1000,
+    series: [
+      { key: "completed", label: "Completed", mark: "area", curve: "step" },
+    ],
+  },
+  {
+    name: "From 1000, bars cut off",
+    data: burnDays,
+    min: 1000,
+    series: [{ key: "completed", label: "Completed" }],
+  },
+];
+
 const meta = {
   title: "ui-chart/TimeChart",
   component: TimeChart,
@@ -102,6 +164,7 @@ const meta = {
     data: { control: false },
     series: { control: false },
     max: { control: "number" },
+    min: { control: "select", options: ["auto", 0, 5] },
     axisWidth: { control: "number" },
     active: { control: "number" },
   },
@@ -164,6 +227,20 @@ export const StackedAreas: Story = {
       curve: "step" as const,
     })),
     stack: true,
+  },
+};
+
+/**
+ * Lines whose values are large and change by little: `min="auto"` starts the value axis at the
+ * gridline under the lowest of them. With a bar or an area in the chart it still starts at 0.
+ */
+export const AutoMin: Story = {
+  args: {
+    "aria-label": "Cards in scope and completed, last 30 days",
+    data: burnDays,
+    series: BURN_LINES,
+    legend: true,
+    min: "auto",
   },
 };
 
@@ -335,6 +412,30 @@ export const Negative: Story = {
     data: balanceDays,
     series: [{ key: "balance", label: "Balance" }],
   },
+};
+
+/**
+ * Where `min="auto"` starts the axis: under the lowest value, at 0 where 0 is near or a series is
+ * read by its height, and about the middle where nothing changes; and a number, which cuts off
+ * what lies under it.
+ */
+export const MinCases: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { min: "auto", legend: true },
+  decorators: [withWidth("w-full")],
+  render: (args) => (
+    <div className="grid gap-6 md:grid-cols-2">
+      {MIN_CASES.map(({ name, ...each }) => (
+        <TimeChart
+          {...args}
+          key={name}
+          aria-label={name}
+          series={BURN_LINES}
+          {...each}
+        />
+      ))}
+    </div>
+  ),
 };
 
 /** The day New York's clocks went forward: 23 hours, ticked at 6 AM, noon and 6 PM there. */

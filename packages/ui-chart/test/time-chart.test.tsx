@@ -14,6 +14,7 @@ import {
   TimeChart,
   type TimeChartProps,
   type TimeChartRow,
+  type TimeChartSeries,
 } from "../src/time-chart.tsx";
 
 const DAY = 86_400_000;
@@ -382,6 +383,113 @@ describe("TimeChart", () => {
     expect(
       areas[0]?.parentElement?.parentElement?.getAttribute("style"),
     ).toContain("--orz-chart-2");
+  });
+
+  describe("min", () => {
+    const LARGE = COUNTS.map((count) => 1000 + count * 10);
+    const line = (
+      ...others: TimeChartSeries<Day>[]
+    ): TimeChartSeries<Day>[] => [
+      { key: "signIns", label: "Sign-ins", mark: "line" },
+      ...others,
+    ];
+    /** The value axis's labels, from its foot up. */
+    const axis = (container: HTMLElement) =>
+      [...container.querySelectorAll("[data-slot=chart-plot] text")]
+        .filter((text) => text.getAttribute("dy") === "0.35em")
+        .map((text) => text.textContent);
+
+    it("starts at 0 by default, and with auto at the gridline under the lowest value", async () => {
+      const from0 = await draw({ data: days(LARGE), series: line() });
+      expect(axis(from0.container)).toEqual(["0", "500", "1,000", "1,500"]);
+      from0.unmount();
+      const { container } = await draw({
+        data: days(LARGE),
+        series: line(),
+        min: "auto",
+      });
+      expect(axis(container)).toEqual(["1,000", "1,050", "1,100", "1,150"]);
+      // The seam is 0's alone.
+      expect(
+        container.querySelector(".orz-chart-grid-line[data-zero]"),
+      ).toBeNull();
+      // The table says what it said.
+      expect(
+        container.querySelector("[data-slot=chart-table] tbody td")
+          ?.textContent,
+      ).toBe("1,090");
+    });
+
+    it("leaves a value not known out of where auto starts", async () => {
+      const { container } = await draw({
+        data: days([null, ...LARGE.slice(1)]),
+        series: line(),
+        min: "auto",
+      });
+      expect(axis(container)[0]).toBe("1,000");
+    });
+
+    it.each(["bar", "area"] as const)(
+      "keeps auto at 0 where a series is a %s, read by its height",
+      async (mark) => {
+        const { container } = await draw({
+          data: days(LARGE),
+          series: line({ key: "other", label: "Other", mark }),
+          min: "auto",
+        });
+        expect(axis(container)[0]).toBe("0");
+      },
+    );
+
+    it("starts at a number as it is given, and cuts a line and an area off there", async () => {
+      const { container } = await draw({
+        data: days(LARGE),
+        series: line({ key: "other", label: "Other", mark: "area" }),
+        min: 1050,
+      });
+      expect(axis(container)[0]).toBe("1,050");
+      const [grid] = container.querySelectorAll(".orz-chart-grid-line");
+      const foot = Number(grid?.getAttribute("y1")) + 0.5;
+      const layers = [
+        ...container.querySelectorAll(".orz-chart-layer[clip-path]"),
+      ];
+      expect(layers).toHaveLength(2);
+      for (const layer of layers) {
+        const rect = layer.querySelector("clipPath rect") as Element;
+        expect(layer.getAttribute("clip-path")).toBe(
+          `url(#${rect.parentElement?.id})`,
+        );
+        expect(
+          Number(rect.getAttribute("y")) + Number(rect.getAttribute("height")),
+        ).toBeCloseTo(foot + 1);
+      }
+      // A point under the foot has no dot: only the readout says it.
+      point(container, 4);
+      expect(container.querySelectorAll(".orz-chart-dot")).toHaveLength(0);
+      expect(readout(container)?.textContent).toContain("1,030");
+      point(container, 6);
+      expect(container.querySelectorAll(".orz-chart-dot")).toHaveLength(2);
+    });
+
+    it("cuts nothing off where nothing lies under the foot", async () => {
+      const { container } = await draw({
+        data: days(LARGE),
+        series: line(),
+        min: 1000,
+      });
+      expect(container.querySelector("[clip-path]")).toBeNull();
+    });
+
+    it("stands the stub of the bar read on the foot, 0 being off the plot", async () => {
+      const { container } = await draw({ data: days(LARGE), min: 900 });
+      point(container, 6);
+      const [grid] = container.querySelectorAll(".orz-chart-grid-line");
+      expect(
+        Number(
+          container.querySelector(".orz-chart-band-stub")?.getAttribute("y"),
+        ),
+      ).toBeCloseTo(Number(grid?.getAttribute("y1")) + 0.5, 0);
+    });
   });
 
   it("names two series or more in a legend, a stack from the top", async () => {

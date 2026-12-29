@@ -100,6 +100,24 @@ describe("resolveRows", () => {
     expect(fractional.integer).toBe(false);
   });
 
+  it("spans a line's own values, and a bar's and an area's from 0, a value not known out of it", () => {
+    const span = (mark: "bar" | "line" | "area") => {
+      const { min, max } = resolveRows(
+        [
+          day("2026-11-29", { n: 781 }),
+          day("2026-11-30", { n: null }),
+          day("2026-12-01", { n: 1225 }),
+        ],
+        [{ key: "n", mark }],
+        false,
+      );
+      return [min, max];
+    };
+    expect(span("line")).toEqual([781, 1225]);
+    expect(span("bar")).toEqual([0, 1225]);
+    expect(span("area")).toEqual([0, 1225]);
+  });
+
   it("is empty with no rows, or with no value known", () => {
     expect(resolveRows([], [{ key: "n" }], false).empty).toBe(true);
     expect(

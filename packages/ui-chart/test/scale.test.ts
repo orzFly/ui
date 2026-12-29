@@ -79,3 +79,106 @@ describe("niceScale", () => {
     });
   });
 });
+
+describe("niceScale from the data", () => {
+  const auto = { ...whole, bottom: "auto" as const };
+  const ticks = (min: number, max: number, options = {}) =>
+    niceScale(min, max, { ...auto, ...options }).ticks;
+
+  it("starts at the gridline under the lowest value, stepping by 250 too", () => {
+    expect(niceScale(781, 1250, auto)).toEqual({
+      ticks: [750, 1000, 1250],
+      low: 750,
+      high: 1250,
+    });
+    expect(ticks(1225, 1250)).toEqual([1220, 1230, 1240, 1250]);
+    expect(ticks(12_200, 12_700)).toEqual([12_000, 12_250, 12_500, 12_750]);
+  });
+
+  it("never lays the lowest value on the foot, which is 0's place", () => {
+    expect(ticks(750, 1250)).toEqual([500, 750, 1000, 1250]);
+    expect(niceScale(-5, 8, auto).low).toBe(-10);
+  });
+
+  it("starts at 0 where the gridline under the lowest value is 0 or the first over it", () => {
+    for (const [min, max] of [
+      [0, 1235],
+      [300, 1250],
+    ] as const)
+      expect(niceScale(min, max, auto)).toEqual(niceScale(min, max, whole));
+  });
+
+  it("starts at 0 where the counts are so few that each has a gridline of its own", () => {
+    for (const [min, max] of [
+      [1, 2],
+      [3, 4],
+      [4, 4],
+    ] as const)
+      expect(niceScale(min, max, auto)).toEqual(niceScale(min, max, whole));
+  });
+
+  it("lays values all alike along the middle, two gridlines either side", () => {
+    expect(ticks(1250, 1250)).toEqual([1248, 1249, 1250, 1251, 1252]);
+    expect(
+      niceScale(62.5, 62.5, { ...fractional, bottom: "auto" }).ticks,
+    ).toEqual([62.4, 62.45, 62.5, 62.55, 62.6]);
+    // Off a step, between the middle two.
+    expect(ticks(12_345, 12_345)).toEqual([12_330, 12_340, 12_350, 12_360]);
+  });
+
+  it("does not blow up a change too small to count", () => {
+    expect(ticks(1_250_000, 1_250_001)).toEqual([
+      1_249_000, 1_250_000, 1_251_000, 1_252_000,
+    ]);
+    // A sum's binary dust.
+    expect(
+      niceScale(0.3, 0.1 + 0.2, { ...fractional, bottom: "auto" }).ticks,
+    ).toEqual([0.2996, 0.2998, 0.3, 0.3002, 0.3004]);
+  });
+
+  it("goes up to a top it is given", () => {
+    expect(
+      niceScale(82, 91.5, { ...fractional, top: 100, bottom: "auto" }),
+    ).toEqual({ ticks: [80, 90, 100], low: 80, high: 100 });
+    // Far under it, the axis is as good as from 0.
+    expect(
+      niceScale(22, 68.2, { ...fractional, top: 100, bottom: "auto" }).low,
+    ).toBe(0);
+    // Every value over it: nothing to start by.
+    expect(ticks(780, 1250, { top: 500 })[0]).toBe(0);
+  });
+});
+
+describe("niceScale from a bottom it is given", () => {
+  it("starts there, its gridlines the steps over it", () => {
+    expect(niceScale(781, 1250, { ...whole, bottom: 750 })).toEqual({
+      ticks: [750, 1000, 1250],
+      low: 750,
+      high: 1250,
+    });
+    expect(niceScale(781, 1250, { ...whole, bottom: 700 })).toEqual({
+      ticks: [750, 1000, 1250],
+      low: 700,
+      high: 1250,
+    });
+    expect(niceScale(62, 68, { ...whole, bottom: 50, top: 100 }).ticks).toEqual(
+      [60, 80, 100],
+    );
+  });
+
+  it("draws 0 as by default, and cuts off what is negative", () => {
+    expect(niceScale(0, 13, { ...whole, bottom: 0 })).toEqual(
+      niceScale(0, 13, whole),
+    );
+    expect(niceScale(-3, 8, { ...whole, bottom: 0 }).low).toBe(0);
+  });
+
+  it("still has an axis where every value, or the top, is under it", () => {
+    for (const top of [undefined, 90])
+      expect(niceScale(62, 68, { ...whole, bottom: 100, top })).toEqual({
+        ticks: [100, 101],
+        low: 100,
+        high: 101,
+      });
+  });
+});

@@ -31,6 +31,13 @@ describe("defaultValueWriter", () => {
     expect(write(12_500, true)).toBe("12.5K");
     expect(write(9_000, true)).toBe("9,000");
   });
+
+  it("writes every digit of an exact axis's value, where two may stand close", () => {
+    expect(write(12_250, "exact")).toBe("12.25K");
+    expect(write(1_249_000, "exact")).toBe("1.249M");
+    expect(write(1_250, "exact")).toBe("1,250");
+    expect(write(0.0005, "exact")).toBe("0.0005");
+  });
 });
 
 describe("timeKind", () => {

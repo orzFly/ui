@@ -34,7 +34,10 @@ export interface ResolvedRows {
   ends: (number | undefined)[];
   partial: boolean[];
   series: SeriesRows[];
-  /** The lowest and highest value drawn, a stack's totals included; 0 with nothing drawn. */
+  /**
+   * The lowest and highest value drawn: a line's own values, a bar's and an area's from 0 or
+   * from the total below. 0 with nothing drawn.
+   */
   min: number;
   max: number;
   /** Every value is whole. */
@@ -61,8 +64,8 @@ export function resolveRows<
 ): ResolvedRows {
   const bucketed = data[0]?.end !== undefined;
   const totals = new Map<string, number[]>();
-  let min = 0;
-  let max = 0;
+  let min = Number.POSITIVE_INFINITY;
+  let max = Number.NEGATIVE_INFINITY;
   let integer = true;
   let known = false;
   const resolved = series.map(({ key, mark = "bar" }): SeriesRows => {
@@ -83,8 +86,9 @@ export function resolveRows<
       if (value === null) return null;
       known = true;
       if (!Number.isInteger(value)) integer = false;
-      min = Math.min(min, from, to);
-      max = Math.max(max, from, to);
+      const foot = mark === "line" ? to : from;
+      min = Math.min(min, foot, to);
+      max = Math.max(max, foot, to);
       return [from, to];
     });
     return { values, spans };
@@ -97,8 +101,8 @@ export function resolveRows<
     ),
     partial: data.map((row) => row.partial === true),
     series: resolved,
-    min,
-    max,
+    min: known ? min : 0,
+    max: known ? max : 0,
     integer,
     empty: !known,
   };

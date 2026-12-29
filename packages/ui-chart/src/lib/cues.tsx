@@ -28,7 +28,8 @@ export function BandCue({
   }
   const band = right - left;
   const w = barWidth(band);
-  const zero = Math.round(geometry.y(0));
+  // At the plot's foot where the axis starts over 0.
+  const zero = Math.round(Math.min(geometry.y(0), plot.y + plot.height));
   return (
     <g
       data-slot={slotOf("chart-layer")}
