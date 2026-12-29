@@ -277,6 +277,19 @@ function useRefused(url: string | null | undefined): boolean {
   return Boolean(url) && refused === url;
 }
 
+const stopHere = (event: Event) => event.stopPropagation();
+
+/**
+ * Leaves what is done over `el` to `el`, which scrolls its own pages where no script sees it. The scroll
+ * lock of an open dialog listens on the document and refuses a finger, or a wheel, over whatever it does
+ * not find a scroller in: an `<embed>` then stayed at its first page. It is not to hear of these. The
+ * page behind stays still, which the lock holds by its style.
+ */
+function leaveScrolling(el: HTMLElement | null) {
+  for (const type of ["touchmove", "wheel"])
+    el?.addEventListener(type, stopHere, { passive: true });
+}
+
 const neverChanges = () => () => {};
 
 /** `pdfContent`'s component, for the options it was made with. */
@@ -308,7 +321,15 @@ export function pdfFile(options: FrameContentOptions) {
     };
     if (pages === undefined) return <ContentLoading className={className} />;
     if (pages !== null && !refused) {
-      return <embed key={pages} {...shared} type={PDF} src={pages} />;
+      return (
+        <embed
+          key={pages}
+          ref={leaveScrolling}
+          {...shared}
+          type={PDF}
+          src={pages}
+        />
+      );
     }
     // A frame there draws nothing at all of an object URL, not even the first page.
     if (firstPageOnly && src.startsWith("blob:")) {

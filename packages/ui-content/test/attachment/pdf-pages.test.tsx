@@ -1,3 +1,4 @@
+import { Dialog, DialogContent, DialogTitle } from "@orz/ui/components/dialog";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import {
   afterEach,
@@ -215,6 +216,43 @@ describe("a PDF on an iPhone", () => {
     expect(screen.getByText("This PDF can't be shown here.")).toBeTruthy();
     expect(embed()).toBeNull();
     expect(frame()).toBeNull();
+  });
+
+  // The lock listens on the document and refuses what it finds no scroller under: over an embed, whose
+  // pages scroll where no script sees them, as over the title.
+  it("scrolls by a finger and by a wheel in a dialog, whose lock holds all else still", async () => {
+    onAnIPhone();
+    served(REAL, "application/pdf");
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Paper</DialogTitle>
+          <ContentRenderers renderers={RENDERERS}>
+            <Content source={file("paper.pdf")} placement="viewer" />
+          </ContentRenderers>
+        </DialogContent>
+      </Dialog>,
+    );
+    await waitFor(() => expect(embed()).not.toBeNull());
+    const refused = (target: Element) => {
+      const init = { bubbles: true, cancelable: true, deltaY: 60 };
+      const finger = { clientX: 5, clientY: 5, identifier: 1, target };
+      const touches = [finger as unknown as Touch];
+      return [
+        new TouchEvent("touchmove", {
+          ...init,
+          touches,
+          changedTouches: touches,
+        }),
+        new WheelEvent("wheel", init),
+      ].map((event) => {
+        target.dispatchEvent(event);
+        return event.defaultPrevented;
+      });
+    };
+    expect(refused(screen.getByText("Paper"))).toEqual([true, true]);
+    expect(refused(embed() as Element)).toEqual([false, false]);
+    expect(document.body.hasAttribute("data-scroll-locked")).toBe(true);
   });
 
   it("lets the bytes go with the view", async () => {

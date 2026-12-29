@@ -542,7 +542,8 @@ Where the policy says no, the file cannot be read, or it is no PDF, the frame is
 else, with the first page. Of an object URL such a frame draws nothing, so there the viewer says that
 the PDF can't be shown, and Download stays in its title bar. No other browser reads the file or uses an `<embed>`.
 `isTouchWebKit()` of `@orz/ui/lib/platform` is what tells such a browser, for an app that draws a PDF
-itself.
+itself. In a dialog it also has to keep `touchmove` and `wheel` over the `<embed>` from bubbling to the
+document, as `pdfContent` does: the dialog's scroll lock refuses them there, and the pages stay where they are.
 
 A video or audio file the browser cannot play (an `.avi`, a `.wma`) falls through to the renderers
 after `videoContent`/`audioContent`, usually the download link, with "This browser can't play this
