@@ -135,15 +135,47 @@ function caretLine(field: HTMLElement, tapped: number | null) {
   return line === null || line === field ? null : line.getBoundingClientRect();
 }
 
-/** What scrolls in `bar` round `field`, the field itself among them, from the inside out. */
-function scrollersIn(bar: Element, field: HTMLElement): HTMLElement[] {
-  const found: HTMLElement[] = [];
+/** Whether `el` is `sticky` and stands at an edge of `scroller`, whose scrolling moves it no further. */
+function isHeldAtEdge(el: Element, scroller: Element): boolean {
+  const { position, top, bottom } = getComputedStyle(el);
+  if (position !== "sticky") return false;
+  const { paddingTop, paddingBottom } = getComputedStyle(scroller);
+  const box = el.getBoundingClientRect();
+  const start = scroller.getBoundingClientRect().top + scroller.clientTop;
+  const over = box.top - start - (Number.parseFloat(paddingTop) || 0);
+  const under =
+    start +
+    scroller.clientHeight -
+    (Number.parseFloat(paddingBottom) || 0) -
+    box.bottom;
+  // `auto` is not a number, and near to none.
+  return (
+    Math.abs(over - Number.parseFloat(top)) <= 1 ||
+    Math.abs(under - Number.parseFloat(bottom)) <= 1
+  );
+}
+
+/**
+ * What scrolls in `bar` round `field`, the field itself among them, from the inside out, and which of it
+ * moves the field: a menu's filter stays at the top of a menu that scrolls whole (UI-766).
+ */
+function scrollersIn(bar: Element, field: HTMLElement) {
+  const all: HTMLElement[] = [];
+  const moving = new Set<HTMLElement>();
+  let within: Element[] = [];
   let at: Element | null = field;
   while (at !== null) {
-    if (scrolls(getComputedStyle(at))) found.push(at as HTMLElement);
+    if (scrolls(getComputedStyle(at))) {
+      const scroller = at as HTMLElement;
+      all.push(scroller);
+      if (!within.some((el) => isHeldAtEdge(el, scroller)))
+        moving.add(scroller);
+      within = [];
+    }
+    within.push(at);
     at = at === bar ? null : parentOf(at);
   }
-  return found;
+  return { all, moving };
 }
 
 /** The least that is left of what scrolls in a bar, two lines or so. */
@@ -200,8 +232,8 @@ function keepInSight(
   tapped: { at: number | null },
 ): () => void {
   const view = windowOf(field);
-  const scrollers = scrollersIn(bar, field);
-  const { squeeze, undo } = squeezer(bar, scrollers[0]);
+  const { all, moving } = scrollersIn(bar, field);
+  const { squeeze, undo } = squeezer(bar, all[0]);
   const controller = new AbortController();
   const { signal } = controller;
   const end = () => controller.abort();
@@ -228,7 +260,7 @@ function keepInSight(
       tapped.at = null;
     }
     if (performance.now() > until) return;
-    for (const at of scrollers) {
+    for (const at of moving) {
       const line = caretLine(field, tapped.at);
       if (line === null) return;
       const box = at.getBoundingClientRect();
@@ -236,8 +268,17 @@ function keepInSight(
       const foot = Math.min(shown.foot, box.bottom) - CARET_ROOM;
       // A whole field that is taller than what is seen of it, or that is itself what scrolls.
       if (line.bottom - line.top > foot - top) continue;
+      const was = at.scrollTop;
       if (line.top < top) at.scrollTop -= top - line.top;
       else if (line.bottom > foot) at.scrollTop += line.bottom - foot;
+      // Held there by now, or by something else: it would be scrolled on at every frame, for nothing.
+      if (
+        at.scrollTop !== was &&
+        caretLine(field, tapped.at)?.top === line.top
+      ) {
+        at.scrollTop = was;
+        moving.delete(at);
+      }
     }
   };
   const unfollow = followViewport(view, read);

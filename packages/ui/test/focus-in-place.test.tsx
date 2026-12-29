@@ -444,6 +444,109 @@ describe("the line a finger comes to", () => {
   });
 });
 
+// A phone on its side, 126 of its window left over the keyboard: a menu that scrolls whole there, its filter
+// held 5 down it over the rows, the picked one of which is in sight with the menu scrolled to 102 (UI-766).
+describe("in what holds the field at its edge and scrolls the rest", () => {
+  const SHEET = { top: 8, height: 118 };
+  const UP = { innerHeight: 126, height: 126 };
+
+  /** The filter's own place is `place` down the page with nothing scrolled; `edge` is where it is held. */
+  function menu(version: 26 | 27, { place = 55, edge = "top: 5px" } = {}) {
+    vi.useFakeTimers();
+    vi.spyOn(window, "innerWidth", "get").mockReturnValue(750);
+    const numbers = iphone();
+    numbers({
+      ...{ innerHeight: 402, height: 402 },
+      ...{ clientHeight: 402, fixedHeight: 402 },
+    });
+    const { el: box, field } = bar(`position: sticky; ${edge}`, 0);
+    field.style.lineHeight = "24px";
+    const sheet = document.createElement("div");
+    sheet.style.overflowY = "auto";
+    sheet.append(box);
+    document.body.append(sheet);
+    cleanups.push(holdFocusInPlace(document, sheet));
+    at(sheet, SHEET.top, SHEET.height);
+    Object.defineProperty(sheet, "clientHeight", { value: SHEET.height });
+    const inset = Number.parseFloat(edge.split(":")[1] ?? "");
+    const stands = () => {
+      const top = place - sheet.scrollTop;
+      return edge.startsWith("top")
+        ? Math.max(top, SHEET.top + inset)
+        : Math.min(top, SHEET.top + SHEET.height - inset - 32);
+    };
+    for (const el of [box, field])
+      el.getBoundingClientRect = () => new DOMRect(0, stands(), 750, 32);
+    const safari = safariFocus(version);
+    return {
+      ...{ numbers, sheet, field, safari },
+      /** The keyboard, up before the finger comes. */
+      up() {
+        numbers(UP, "resize");
+        safari.showKeyboard();
+        vi.advanceTimersByTime(2000);
+      },
+    };
+  }
+
+  describe.each([26, 27] as const)("on Safari %i", (version) => {
+    // It comes to its edge at 42.
+    it.each([102, 43])(
+      "nothing is scrolled for a finger on it, the keyboard up already, from %i",
+      (scrollTop) => {
+        const { up, sheet, field, safari } = menu(version);
+        up();
+        sheet.scrollTop = scrollTop;
+        safari.tap(field, 29);
+        vi.advanceTimersByTime(500);
+        expect(sheet.scrollTop).toBe(scrollTop);
+        expect(safari.scrolls()).toBe(false);
+      },
+    );
+
+    it("nor as the keyboard comes, which has the menu scroll", () => {
+      const { numbers, sheet, field, safari } = menu(version);
+      sheet.style.overflowY = "hidden";
+      safari.tap(field, 71);
+      numbers(UP, "resize");
+      sheet.style.overflowY = "auto";
+      sheet.scrollTop = 102;
+      vi.advanceTimersByTime(500);
+      expect(sheet.scrollTop).toBe(102);
+    });
+
+    it("nor once it is held there after the focus came", () => {
+      const { up, numbers, sheet, field, safari } = menu(version);
+      up();
+      safari.tap(field, 71);
+      sheet.scrollTop = 102;
+      numbers({}, "resize");
+      vi.advanceTimersByTime(500);
+      expect(sheet.scrollTop).toBe(102);
+    });
+
+    it("nor for one held at the foot", () => {
+      const { up, sheet, field, safari } = menu(version, {
+        place: 400,
+        edge: "bottom: 5px",
+      });
+      up();
+      sheet.scrollTop = 40;
+      safari.tap(field, 105);
+      vi.advanceTimersByTime(500);
+      expect(sheet.scrollTop).toBe(40);
+    });
+
+    it("one that has not come to its edge is brought into sight", () => {
+      const { up, sheet, field } = menu(version, { place: 200 });
+      up();
+      field.focus();
+      vi.advanceTimersByTime(500);
+      expect(sheet.scrollTop).toBe(200 + 32 - (126 - 8));
+    });
+  });
+});
+
 it("listens for nothing in any other browser", () => {
   const listened = vi.spyOn(document, "addEventListener");
   hold();
