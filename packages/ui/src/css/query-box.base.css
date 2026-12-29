@@ -11,7 +11,9 @@
    Floating (`orz-query-box--panel-float`), the panel drops over the page from the box's foot,
    above what follows it, never wider than the window short of a margin, and scrolls; its
    height is measured and written inline (query-box.tsx), up to the window's edge on the side of
-   the box it stands on, so a skin may open it up from the box (`top: auto; bottom: 100%`). Where it grows from is the box's
+   the box it stands on, or an on-screen keyboard's, so a skin may open it up from the box
+   (`top: auto; bottom: 100%`). A finger on it scrolls it alone, and nothing where all of it shows
+   (`data-scrolls` absent): the page under it would go by behind what is being typed. Where it grows from is the box's
    (`orz-query-box--list-align-*`), and only a floating panel's: one set in the flow is as wide
    as the box.
    - `start`: from the box's left edge, as wide as the box, for a box that starts at the edge of
@@ -60,6 +62,12 @@
     z-index: 50;
     max-width: calc(100vw - 2rem);
     overflow-y: auto;
+    @variant touch {
+      overscroll-behavior: contain;
+      &:not([data-scrolls]) {
+        touch-action: pinch-zoom;
+      }
+    }
   }
   .orz-query-box--panel-float.orz-query-box--list-align-start
     > .orz-query-box-panel {

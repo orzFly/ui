@@ -22,6 +22,7 @@ import {
 import type { QueryHistoryEntry } from "../src/hooks/use-query-history.ts";
 import { partClass, readPart } from "../src/names/index.ts";
 import { LOOK, LOOK_PROVIDERS, type LookCommand } from "./command-fixture.ts";
+import { iphone } from "./iphone.ts";
 import { drawn, partCascaded } from "./part-css.ts";
 
 const PROVIDERS: ValueProviders = {
@@ -689,6 +690,28 @@ describe("QueryBox · the panel", () => {
       expect(capped()).toBe(`${FOOT - 8}px`);
     } finally {
       rects.mockRestore();
+    }
+  });
+
+  it("ends at an on-screen keyboard, and follows it (UI-735)", () => {
+    const phone = iphone();
+    const heights = vi
+      .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+      .mockReturnValue(400);
+    try {
+      const box = mount();
+      box.type("label:");
+      const panel = box.listbox() as HTMLElement;
+      expect(panel.style.maxHeight).toBe("706px");
+      expect(panel.hasAttribute("data-scrolls")).toBe(false);
+      act(() => phone({ innerHeight: 441, height: 376 }, "resize"));
+      expect(panel.style.maxHeight).toBe("368px");
+      // Under a finger it scrolls by itself, where some of it does not show.
+      expect(panel.hasAttribute("data-scrolls")).toBe(true);
+    } finally {
+      heights.mockRestore();
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
     }
   });
 

@@ -660,6 +660,62 @@ describe("auto-hiding header", () => {
     expect(hidden()).toBe("30px");
   });
 
+  describe("with something in it in use (UI-735)", () => {
+    /** Something in the header that takes the focus, with a ring or a caret or without. */
+    function inHeader(shows: boolean) {
+      const el = document.createElement("input");
+      const matches = el.matches.bind(el);
+      el.matches = ((selector: string) =>
+        selector === ":focus-visible"
+          ? shows && document.activeElement === el
+          : matches(selector)) as typeof el.matches;
+      header.current?.append(el);
+      return el;
+    }
+
+    it("stays where it is, whatever the reader drags", () => {
+      mount();
+      const box = inHeader(true);
+      box.focus();
+      touch("touchstart");
+      scrollTo(2300);
+      expect(hidden()).toBe("");
+      touch("touchend");
+      vi.advanceTimersByTime(200);
+      expect(hidden()).toBe("");
+
+      // Let go of, it slides away from where the page is, not by what was scrolled since.
+      box.blur();
+      touch("touchstart");
+      scrollTo(2330);
+      expect(hidden()).toBe("30px");
+    });
+
+    it("comes back for what takes the focus in it, and says so once it is in", () => {
+      mount();
+      const box = inHeader(true);
+      touch("touchstart");
+      scrollTo(2200);
+      expect(hidden()).toBe(`${HEADER}px`);
+      const announced = vi.fn();
+      window.addEventListener(VIEWPORT_CHROME_EVENT, announced);
+      box.focus();
+      expect(hidden()).toBe("");
+      expect(root.hasAttribute("data-header-settling")).toBe(true);
+      vi.advanceTimersByTime(200);
+      expect(announced).toHaveBeenCalled();
+      window.removeEventListener(VIEWPORT_CHROME_EVENT, announced);
+    });
+
+    it("is not held by a button a finger has pressed", () => {
+      mount();
+      inHeader(false).focus();
+      touch("touchstart");
+      scrollTo(2030);
+      expect(hidden()).toBe("30px");
+    });
+  });
+
   it("writes on a layer that arrives under a slid-away header", async () => {
     mount();
     touch("touchstart");

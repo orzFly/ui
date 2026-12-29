@@ -338,6 +338,12 @@ const READER_WINDOW_MS = 600;
  * Once scrolling stops the header settles fully in or fully out, as Safari's
  * does; a header left half-cut reads as broken.
  *
+ * While what has the focus in it shows a focus ring or a caret, a search box
+ * the reader types in, the header stays, and comes back for one that takes
+ * the focus: a finger on the page, or on the box's own suggestions, would
+ * take away what is being typed in. A button a finger has pressed shows
+ * neither, and holds nothing.
+ *
  * `resetKey` brings the header back whenever it changes: an app shell that
  * mounts this once passes the route's path, so every new page arrives with
  * the header in view, as a full load would.
@@ -374,16 +380,31 @@ export function useAutoHideHeader(
       root.toggleAttribute("data-header-settling", animate);
       write("--orz-header-hide", hidden);
     };
+    /** Whether the reader is at something in the header, which has to stay in sight. */
+    const isInUse = () => {
+      const active = document.activeElement;
+      return (
+        active !== null &&
+        header.contains(active) &&
+        active.matches(":focus-visible")
+      );
+    };
+    const settleTo = (next: number) => {
+      publish(next, true);
+      // After the settling transition, not at its start: the scroll insets
+      // measure where the header is, and mid-slide it is neither in nor out.
+      window.clearTimeout(settled);
+      settled = window.setTimeout(announce, SETTLE_MS);
+    };
     const snap = () => {
       const height = header.offsetHeight;
       // Near the top there is no room to keep it hidden: what it covers is
       // the start of the page itself.
       const out = hidden > height / 2 && window.scrollY > height;
-      publish(out ? height : 0, true);
-      // After the settling transition, not at its start: the scroll insets
-      // measure where the header is, and mid-slide it is neither in nor out.
-      window.clearTimeout(settled);
-      settled = window.setTimeout(announce, SETTLE_MS);
+      settleTo(out && !isInUse() ? height : 0);
+    };
+    const onFocus = () => {
+      if (hidden > 0 && isInUse()) settleTo(0);
     };
     const onScroll = () => {
       const y = window.scrollY;
@@ -392,6 +413,7 @@ export function useAutoHideHeader(
       const now = performance.now();
       if (now > readerUntil) return;
       readerUntil = now + READER_WINDOW_MS;
+      if (isInUse()) return;
       const height = header.offsetHeight;
       // Overscroll at either end bounces `scrollY` past the range; the bounce
       // is not the reader asking for the header.
@@ -426,6 +448,7 @@ export function useAutoHideHeader(
       );
     }
     window.addEventListener("scroll", onScroll, { passive: true, signal });
+    header.addEventListener("focusin", onFocus, { signal });
     return () => {
       controller.abort();
       window.clearTimeout(settle);

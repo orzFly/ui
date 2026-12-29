@@ -346,7 +346,8 @@ so its buttons stay above the keyboard. Anything longer is a page or a `Sheet`.
 
 On a phone a sticky header is a large share of a small screen. On a long page that is read by
 scrolling, a thread or a log, `useAutoHideHeader(header, enabled)` slides it away as the reader
-scrolls down and back as they scroll up, the way Safari's toolbar does.
+scrolls down and back as they scroll up, the way Safari's toolbar does. It stays while a field in it
+is typed in, and comes back for one that takes the focus.
 
 ```tsx
 import { useElementHeight } from "@orz/ui/hooks/use-element-height";

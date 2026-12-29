@@ -41,6 +41,11 @@ import type {
   QueryHistory,
   QueryHistoryEntry,
 } from "../hooks/use-query-history.ts";
+import {
+  followViewport,
+  VIEWPORT_CHROME_EVENT,
+  viewportStrips,
+} from "../hooks/viewport-chrome.ts";
 import { isPlainClick } from "../lib/link.ts";
 import { documentOf, windowOf } from "../lib/other-window.ts";
 import { cls, partClass, slotOf } from "../names/index.ts";
@@ -731,6 +736,7 @@ export function QueryBox<R, C = never>({
   // was; the far edge is the one that moves, and says nothing of the room.
   // An inline panel is scrolled by what holds it, and measures nothing.
   const [maxHeight, setMaxHeight] = useState<number | undefined>(undefined);
+  const [scrolls, setScrolls] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure whenever the panel opens or changes length
   useLayoutEffect(() => {
     const el = list.current;
@@ -739,19 +745,29 @@ export function QueryBox<R, C = never>({
       return;
     }
     // The panel's own window: a box in a Picture-in-Picture window has that
-    // window's height below it, not this one's.
+    // window's height below it, not this one's. Down to an on-screen keyboard,
+    // which covers its foot, and the last rows with it.
     const view = windowOf(el);
     const measure = () => {
       const panelAt = el.getBoundingClientRect();
       const boxAt = el.parentElement?.getBoundingClientRect() ?? panelAt;
       const above = panelAt.top + panelAt.bottom < boxAt.top + boxAt.bottom;
-      setMaxHeight(
-        (above ? panelAt.bottom : view.innerHeight - panelAt.top) - 8,
-      );
+      const { shown } = viewportStrips(view);
+      const room =
+        (above ? panelAt.bottom - shown.top : shown.foot - panelAt.top) - 8;
+      setMaxHeight(room);
+      setScrolls(el.scrollHeight > Math.ceil(room));
     };
     measure();
+    const stop = followViewport(view, measure);
     view.addEventListener("resize", measure);
-    return () => view.removeEventListener("resize", measure);
+    // A header that had slid away comes back for the focus, the box in it.
+    view.addEventListener(VIEWPORT_CHROME_EVENT, measure);
+    return () => {
+      stop();
+      view.removeEventListener("resize", measure);
+      view.removeEventListener(VIEWPORT_CHROME_EVENT, measure);
+    };
   }, [open, rows.length, panel]);
 
   // A scroll container can hold the highlight out of sight, and then the
@@ -1298,6 +1314,7 @@ export function QueryBox<R, C = never>({
           // Without this, pressing on a row blurs the input first and the
           // listbox is gone before the click arrives.
           onMouseDown={(e) => e.preventDefault()}
+          data-scrolls={panel !== "inline" && scrolls ? "" : undefined}
           style={panel === "inline" ? undefined : { maxHeight }}
           className={clsx(partClass("query-box-panel"), panelClassName)}
         >
