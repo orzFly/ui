@@ -97,6 +97,9 @@ In a bar that rides an iPhone's keyboard, marked `data-vv-follow` for `useVisual
 or `focus()` alike. While the keyboard is up it is no taller than the bar has room for, and scrolls its own
 text to keep the caret's line in sight.
 
+In the page itself Safari scrolls to it as the keyboard comes, as it does to a text field, wherever in the
+window it stands.
+
 ### Paste and quote
 
 `MarkdownEditor` turns a formatted paste into Markdown, GitHub style: links, emphasis, lists,

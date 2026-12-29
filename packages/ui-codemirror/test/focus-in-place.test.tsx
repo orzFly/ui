@@ -42,11 +42,11 @@ const typed = () =>
   document.querySelector<HTMLElement>(".cm-content, textarea") as HTMLElement;
 
 describe.each([26, 27] as const)("on an iPhone with Safari %i", (version) => {
-  const setUp = () => {
+  const setUp = (reveal = 0) => {
     iphone();
     // happy-dom tells of a selection in the middle of CodeMirror's own change to it, a browser after.
     document.addEventListener("selectionchange", unheard, { capture: true });
-    return safariFocus(version);
+    return safariFocus(version, { reveal });
   };
   const bar = (editor: React.ReactNode, marked = true) => (
     <div
@@ -109,5 +109,87 @@ describe.each([26, 27] as const)("on an iPhone with Safari %i", (version) => {
     await act(async () => (view as EditorView | null)?.focus());
     expect(document.activeElement).toBe(typed());
     expect(safari.scrolls()).toBe(false);
+  });
+
+  // In the page itself, near the foot of the window, where the caret is behind its edge: the engine scrolls
+  // to it by itself, and CodeMirror would put that back, the end of the scroll that brings the editor over
+  // the keys (UI-767).
+  describe("near the foot of the page", () => {
+    const setUpAtFoot = () => setUp(40);
+
+    it.each(EDITORS)("a %s is scrolled to as it opens", async (_, Editor) => {
+      const safari = setUpAtFoot();
+      await act(async () => {
+        render(bar(<Editor autoFocus ariaLabel="Body" />, false));
+      });
+      expect(document.activeElement).toBe(typed());
+      expect(safari.scrolls()).toBe(true);
+    });
+
+    it.each(EDITORS)(
+      "a %s is scrolled to as its handle gives it the focus",
+      async (_, Editor) => {
+        const safari = setUpAtFoot();
+        const handle = createRef<CodeEditorHandle>();
+        render(bar(<Editor ref={handle} ariaLabel="Body" />, false));
+        await act(async () => handle.current?.focus());
+        expect(document.activeElement).toBe(typed());
+        expect(safari.scrolls()).toBe(true);
+      },
+    );
+
+    it("an editor is, whoever focuses its view, and its caret is where it was", async () => {
+      const safari = setUpAtFoot();
+      let view: EditorView | null = null;
+      render(
+        bar(
+          <CodeEditor
+            initialValue={"one\ntwo"}
+            ariaLabel="Body"
+            onView={(now) => {
+              view = now;
+            }}
+          />,
+          false,
+        ),
+      );
+      const now = view as EditorView | null;
+      now?.dispatch({ selection: { anchor: 7, head: 5 } });
+      await act(async () => now?.focus());
+      expect(safari.scrolls()).toBe(true);
+      expect(document.documentElement.scrollTop).toBe(0);
+      const { anchor, head } = now?.state.selection.main ?? {};
+      expect([anchor, head]).toEqual([7, 5]);
+      expect(String(document.getSelection())).toBe("wo");
+    });
+
+    it("one in a bar that rides the keyboard still leaves the page where it is", async () => {
+      const safari = setUpAtFoot();
+      await act(async () => {
+        render(bar(<CodeEditor autoFocus ariaLabel="Comment" />));
+      });
+      expect(safari.scrolls()).toBe(false);
+    });
+  });
+});
+
+describe("in any other browser", () => {
+  it("an editor takes the focus as CodeMirror gives it", async () => {
+    let view: EditorView | null = null;
+    render(
+      <CodeEditor
+        ariaLabel="Body"
+        onView={(now) => {
+          view = now;
+        }}
+      />,
+    );
+    const set = vi.spyOn(Selection.prototype, "collapse");
+    let before = Number.NaN;
+    typed().addEventListener("focus", () => {
+      before = set.mock.calls.length;
+    });
+    await act(async () => (view as EditorView | null)?.focus());
+    expect(before).toBe(0);
   });
 });

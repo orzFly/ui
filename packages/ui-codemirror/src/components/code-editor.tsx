@@ -39,6 +39,7 @@ import { compositionSafeMeasure } from "../extensions/composition-safe-measure.t
 import { parkedTooltip } from "../extensions/parked-tooltip.ts";
 import { popupFollow } from "../extensions/popup-follow.ts";
 import { tooltipSpace } from "../extensions/tooltip-space.ts";
+import { ScrolledToView } from "../lib/scrolled-to-view.ts";
 import { syntaxInk, syntaxTheme } from "../lib/syntax-theme.ts";
 import { partClass } from "../names.ts";
 
@@ -472,7 +473,7 @@ export function CodeEditor({
   useEffect(() => {
     const parent = host.current;
     if (parent === null) return;
-    const instance = new EditorView({
+    const instance = new ScrolledToView({
       parent,
       state: EditorState.create({
         doc: latestInitialValue.current,

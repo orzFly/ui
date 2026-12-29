@@ -8,8 +8,13 @@ import { onTestFinished, vi } from "vitest";
  * event is through, and before its `focusin` (Element::dispatchFocusEvent). A selection set in an element that can be edited gives that the focus
  * once more, and says nothing of the scroll, so an editor that sets its own after `focus({ preventScroll })`
  * is scrolled to in 27 (measured on 27.3). Undone by `vi.restoreAllMocks`.
+ *
+ * `reveal` is how far the engine itself scrolls the page at once for an element that can be edited, whose
+ * caret `focus()` puts out of sight; a selection set in one gives it the focus and scrolls nothing. A script
+ * that then puts the page back where it was has Safari give up the scroll that comes with the keyboard
+ * (UI-767: 18 of 18 on 26.4 and 27.3).
  */
-export function safariFocus(version: 26 | 27) {
+export function safariFocus(version: 26 | 27, { reveal = 0 } = {}) {
   let noted: { field: Element; still: boolean } | null = null;
   let isDrawn = false;
   let isUp = false;
@@ -19,6 +24,22 @@ export function safariFocus(version: 26 | 27) {
       isDrawn = false;
     } else if (version === 27 && !isDrawn && !isUp) noted.still = still;
   };
+  const page = document.documentElement;
+  let at = page.scrollTop;
+  let isPutBack = false;
+  if (reveal > 0) {
+    Object.defineProperty(page, "scrollTop", {
+      configurable: true,
+      get: () => at,
+      set: (value: number) => {
+        isPutBack = true;
+        at = value;
+      },
+    });
+    onTestFinished(() => {
+      Reflect.deleteProperty(page, "scrollTop");
+    });
+  }
   const { focus } = HTMLElement.prototype;
   const { activeElement } = document;
   if (activeElement !== null && activeElement !== document.body)
@@ -38,6 +59,8 @@ export function safariFocus(version: 26 | 27) {
     isStill = options?.preventScroll === true;
     focus.call(field, options);
     isStill = was;
+    if (reveal > 0 && field.isContentEditable && !options?.preventScroll)
+      at += reveal;
   };
   vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (
     this: HTMLElement,
@@ -52,6 +75,12 @@ export function safariFocus(version: 26 | 27) {
       ...given: unknown[]
     ) {
       set.apply(this, given);
+      const { focusNode } = this;
+      const within =
+        focusNode instanceof Element ? focusNode : focusNode?.parentElement;
+      const root = within?.closest<HTMLElement>("[contenteditable=true]");
+      if (reveal > 0 && root != null && document.activeElement !== root)
+        focus.call(root);
       const field = document.activeElement as HTMLElement | null;
       if (field?.isContentEditable && field.contains(this.focusNode))
         tell(field, false);
@@ -87,6 +116,6 @@ export function safariFocus(version: 26 | 27) {
       noted = null;
     },
     /** Whether the page is scrolled for the field that has the focus. */
-    scrolls: () => noted !== null && !noted.still,
+    scrolls: () => noted !== null && !noted.still && !isPutBack,
   };
 }

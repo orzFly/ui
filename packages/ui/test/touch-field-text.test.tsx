@@ -260,7 +260,7 @@ function drawsField(text: string): boolean {
   return (
     /<textarea\b/.test(source) ||
     /\bcontentEditable\b/.test(source) ||
-    /\bnew EditorView\(/.test(source)
+    /\bnew (?:Editor|ScrolledTo)View\(/.test(source)
   );
 }
 

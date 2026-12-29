@@ -69,7 +69,7 @@ const rising = new WeakSet<Element>();
  * the middle, it would end up behind the keys. A `sticky` bar that has not come to its edge yet is a part
  * of the page like any other.
  */
-function pinnedRound(field: Element): Element | null {
+export function pinnedRound(field: Element): Element | null {
   const view = windowOf(field);
   const { layout, shown } = viewportStrips(view);
   const height = layout.foot - layout.top;
