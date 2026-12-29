@@ -238,12 +238,11 @@ describe("Field", () => {
     const head = body.firstElementChild;
     if (!head) throw new Error("no head");
     expect(head.getAttribute("data-slot")).toBe("field-head");
-    expect(partCascaded(head, "min-width")).toBe(
-      drawn("field-head", "min-w-0", "min-width"),
-    );
+    // The lines are a column as wide as the body, which narrows for all of them.
     expect(partCascaded(body, "display")).toBe(
-      drawn("field-body", "grid", "display"),
+      drawn("field-body", "flex", "display"),
     );
+    expect(partCascaded(body, "flex-direction")).toBe("column");
     expect(partCascaded(body, "min-width")).toBe(
       drawn("field-body", "min-w-0", "min-width"),
     );

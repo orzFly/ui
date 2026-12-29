@@ -160,6 +160,12 @@
   .orz-filter-menu-sheet-menu[hidden] {
     display: none;
   }
+
+  /* What stands beside a row's words gives way before them (dropdown-menu.base.css). */
+  :where(.orz-filter-menu-row, .orz-filter-menu-submenu-action)
+  > :where(:not(:empty, svg)) {
+    flex-shrink: 9999;
+  }
 }
 
 @layer orz.context {

@@ -3,8 +3,13 @@
    icon, the title, the words and the action; horizontal, the icon sits beside the text and the
    action at the end of the row, for a state among other content. The destructive tone takes the
    floor into the destructive colour (`groove-tint`) and draws the icon in it, and the title in the
-   ink a lid's words take on that floor. The floor is the ground it hands down. Its words may break
-   `anywhere`, as an item set to the middle of a grid is else as wide as its longest word.
+   ink a lid's words take on that floor. The floor is the ground it hands down.
+
+   A word longer than the state breaks in it, and one that fits never does, in a table's cell and
+   in a row as well. Its columns are `100%` for that: where a width is worked out from the words it
+   counts as `auto`, so the state asks for its longest word, and where there is a width it is that
+   and no more. `minmax(0, 1fr)`, and words that may break `anywhere`, ask for nothing, and a table
+   took a state down to less than a file's name (UI-760).
 
    The lines are on a ::before under its content, in a stacking context of its own, so they never
    fall behind what the state stands on. */
@@ -26,7 +31,7 @@
     @apply flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5;
   }
   .orz-empty-state--orientation-vertical {
-    @apply grid justify-items-center px-5 py-6 text-center;
+    @apply grid grid-cols-[100%] justify-items-center px-5 py-6 text-center;
   }
 
   .orz-empty-state-icon {
@@ -40,14 +45,14 @@
   }
 
   .orz-empty-state--orientation-horizontal .orz-empty-state-body {
-    @apply grid;
+    @apply grid grid-cols-[100%];
   }
   .orz-empty-state--orientation-vertical .orz-empty-state-body {
     @apply contents;
   }
 
   .orz-empty-state-title {
-    @apply m-0 text-ui font-semibold wrap-anywhere;
+    @apply m-0 text-ui font-semibold wrap-break-word;
   }
   .orz-empty-state--orientation-vertical .orz-empty-state-title {
     @apply text-title;
@@ -57,7 +62,7 @@
   }
 
   .orz-empty-state-description {
-    @apply m-0 text-ui text-pretty wrap-anywhere text-muted-foreground;
+    @apply m-0 text-ui text-pretty wrap-break-word text-muted-foreground;
   }
   .orz-empty-state--orientation-horizontal .orz-empty-state-description {
     @apply text-ui-sm;

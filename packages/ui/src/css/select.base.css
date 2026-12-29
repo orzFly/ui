@@ -129,6 +129,15 @@
       pointer-events: none;
     }
   }
+  /* An option's words and what stands beside them, which gives way before them
+     (dropdown-menu.base.css). */
+  .orz-select-item > span:not(.orz-select-item-indicator) {
+    min-width: 0;
+  }
+  :where(.orz-select-item > span:not(.orz-select-item-indicator))
+    > :where(:not(:empty, svg)) {
+    flex-shrink: 9999;
+  }
   .orz-select-item-indicator {
     position: absolute;
     inset-inline-end: 0.5rem;

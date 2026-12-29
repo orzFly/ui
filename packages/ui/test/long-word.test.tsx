@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { Banner } from "../src/components/banner.tsx";
@@ -71,13 +71,19 @@ import {
   SheetDescription,
   SheetTitle,
 } from "../src/components/sheet.tsx";
+import { rulesOf } from "./cascade.ts";
+import { compiledLooks } from "./compile-looks.ts";
 import { partCascaded } from "./part-css.ts";
 
 // A title often holds a file's name or a branch's, one word that may be longer than its line. It ran
-// out of the surface, which cut it (UI-742). Where the words are a flex or a grid item of their own
-// width, `break-word` is not enough: it leaves the item as wide as its longest word, and only
-// `anywhere` lets it narrow. No styles are computed here, so the lines themselves are measured by the
-// `LongTitle` stories of Dialog and Sheet.
+// out of the surface, which cut it (UI-742). It breaks with `break-word`, which changes no line that
+// fits. `anywhere` lets a part ask for the width of one letter, and a table's cell or a row beside
+// other words then takes it down to less than a word that fitted (UI-760): it is for loose words in a
+// flex row alone, an item no rule reaches, and in what never stands in a cell. So a part's own layout
+// has to let its words narrow, and still ask for the longest. A flex item with `min-width: 0` does, and
+// a grid's column of `100%`; a grid item with `min-width: 0` and a column of `minmax(0, 1fr)` ask for
+// nothing. No styles are computed here: the lines were measured in three browsers on UI-760, and the
+// `LongTitle` stories of Dialog and Sheet and `InACell` of EmptyState show them.
 
 const NAME = "a".repeat(100);
 
@@ -136,17 +142,17 @@ describe("a word longer than its line", () => {
     ["sheet-description", "break-word", sheet],
     [
       "card-title",
-      "anywhere",
+      "break-word",
       <Card key="card">
         <CardHeader>
           <CardTitle>{NAME}</CardTitle>
         </CardHeader>
       </Card>,
     ],
-    ["empty-state-title", "anywhere", <EmptyState key="e" title={NAME} />],
+    ["empty-state-title", "break-word", <EmptyState key="e" title={NAME} />],
     [
       "empty-state-description",
-      "anywhere",
+      "break-word",
       <EmptyState key="e" title="None">
         {NAME}
       </EmptyState>,
@@ -154,7 +160,7 @@ describe("a word longer than its line", () => {
     ["link-card-title", "break-word", linkCard],
     ["link-card-description", "break-word", linkCard],
     ["preview-card-title", "break-word", previewCard],
-    ["preview-card-description", "anywhere", previewCard],
+    ["preview-card-description", "break-word", previewCard],
     ["group-heading", "break-word", group],
     ["group-description", "break-word", group],
     [
@@ -179,16 +185,51 @@ describe("a word longer than its line", () => {
     expect(partCascaded(icon, "flex-shrink")).toBe("0");
   });
 
-  // A row's one column is as wide as its longest word unless its least is 0.
-  it("keeps a link card's row in the width it is given", () => {
-    render(linkCard);
-    expect(
-      partCascaded(part("link-card"), "grid-template-columns")?.replace(
-        /\s/g,
-        "",
-      ),
-    ).toMatch(/^minmax\(0,/);
+  // An item of a flex row is as wide as its longest word unless its least is 0.
+  it.each([
+    [
+      "card-title",
+      <Card key="card">
+        <CardHeader>
+          <CardTitle>{NAME}</CardTitle>
+        </CardHeader>
+      </Card>,
+    ],
+    ["preview-card-title", previewCard],
+    ["preview-card-description", previewCard],
+  ])("lets %s narrow to its line", (slot, element) => {
+    render(element);
+    expect(partCascaded(part(slot), "min-width")).toBe("0");
   });
+
+  // A grid's one column is as wide as its longest word unless its own width says otherwise.
+  it("keeps a link card's row on a phone in the width it is given, and asks for its longest word", () => {
+    render(linkCard);
+    const row = part("link-card");
+    expect(partCascaded(row, "grid-template-columns")).toBe("100%");
+    expect(partCascaded(row, "min-width")).toBe("0");
+  });
+
+  it.each(["vertical", "horizontal"] as const)(
+    "keeps the lines of a %s empty state in its width, and asks for their longest word",
+    (orientation) => {
+      render(
+        <EmptyState orientation={orientation} title={NAME}>
+          {NAME}
+        </EmptyState>,
+      );
+      const holder = part(
+        orientation === "vertical" ? "empty-state" : "empty-state-body",
+      );
+      expect(partCascaded(holder, "grid-template-columns")).toBe("100%");
+      for (const slot of ["empty-state-title", "empty-state-description"])
+        expect(partCascaded(part(slot), "max-width"), slot).toBe("100%");
+      // Nothing as a caller's grid is laid out, and in a row the room of a word or two.
+      expect(
+        partCascaded(part("empty-state"), "min-width")?.replace(/\s/g, ""),
+      ).toBe("min(100%,9rem)");
+    },
+  );
 
   // Cut to one line there, by the bar's own item.
   it("leaves the title of a title bar to the bar", () => {
@@ -209,7 +250,7 @@ describe("a word longer than its line", () => {
 describe("a word longer than its place, outside a title", () => {
   const breaks = (el: Element) => partCascaded(el, "overflow-wrap");
 
-  it("breaks in a field's label and the lines under it, and not in any other label", () => {
+  it("breaks in a label, a field's or its own, and in the lines under a field", () => {
     render(
       <>
         <Field label={NAME} description={NAME} error={NAME}>
@@ -218,11 +259,55 @@ describe("a word longer than its place, outside a title", () => {
         <Label data-testid="own">{NAME}</Label>
       </>,
     );
+    expect(breaks(part("label"))).toBe("break-word");
+    expect(breaks(part("field-description"))).toBe("break-word");
+    expect(breaks(part("field-error"))).toBe("break-word");
+    // The column its lines and its input stand in is the field's width, not the longest word's.
+    expect(partCascaded(part("field"), "grid-template-columns")).toBe("100%");
+    expect(partCascaded(part("field"), "min-width")).toBe("0");
+    // Anywhere else too. In a row a block still asks for its longest word, so beside an input as wide as
+    // the row a label's own word does not break before the input narrows.
+    const own = screen.getByTestId("own");
+    expect(breaks(own)).toBe("break-word");
+    expect(partCascaded(own, "display")).toBe("block");
+  });
+
+  it("breaks loose words beside an icon in a field's label, which no other value lets narrow", () => {
+    render(
+      <Field
+        label={
+          <>
+            <svg aria-hidden />
+            {NAME}
+          </>
+        }
+      >
+        <Input />
+      </Field>,
+    );
     expect(breaks(part("label"))).toBe("anywhere");
-    expect(breaks(part("field-description"))).toBe("anywhere");
-    expect(breaks(part("field-error"))).toBe("anywhere");
-    // Beside an input as wide as the row, a label's own word would break sooner than the input narrows.
-    expect(breaks(screen.getByTestId("own"))).toBeUndefined();
+    expect(partCascaded(part("label"), "display")).toBe("flex");
+    cleanup();
+    // Beside a control it would break before the control gave way.
+    render(
+      <Label>
+        <svg aria-hidden />
+        {NAME}
+      </Label>,
+    );
+    expect(breaks(part("label"))).toBeUndefined();
+  });
+
+  it("has a setting's words ask for their longest, and narrow beside the control", () => {
+    render(
+      <Field variant="setting" label={NAME} description={NAME}>
+        <Input />
+      </Field>,
+    );
+    // A column of a flex box asks for its longest word whatever its items may narrow to.
+    expect(partCascaded(part("field-body"), "display")).toBe("flex");
+    expect(partCascaded(part("field-body"), "flex-direction")).toBe("column");
+    expect(partCascaded(part("field-body"), "min-width")).toBe("0");
   });
 
   it("breaks in a menu's row, and leaves what stands at the row's end its width", () => {
@@ -245,6 +330,10 @@ describe("a word longer than its place, outside a title", () => {
     expect(breaks(part("dropdown-menu-checkbox-item"))).toBe("anywhere");
     // `anywhere` would let 12 narrow to a 1 over a 2.
     expect(breaks(screen.getByTestId("count"))).toBe("break-word");
+    // The rest gives way before the row's words, which a share of a few pixels would break.
+    expect(partCascaded(screen.getByTestId("count"), "flex-shrink")).toBe(
+      "9999",
+    );
     expect(partCascaded(part("dropdown-menu-shortcut"), "flex-shrink")).toBe(
       "0",
     );
@@ -272,10 +361,13 @@ describe("a word longer than its place, outside a title", () => {
       </FilterMenu>,
     );
     expect(breaks(part("filter-menu-row"))).toBe("anywhere");
-    expect(breaks(document.querySelector(".orz-matched-text") as Element)).toBe(
-      "anywhere",
-    );
+    const found = document.querySelector(".orz-matched-text") as Element;
+    expect(breaks(found)).toBe("anywhere");
+    expect(partCascaded(found, "flex-shrink")).toBe("1");
     expect(breaks(screen.getByTestId("count"))).toBe("break-word");
+    expect(partCascaded(screen.getByTestId("count"), "flex-shrink")).toBe(
+      "9999",
+    );
   });
 
   it("breaks in a select's option", () => {
@@ -293,6 +385,7 @@ describe("a word longer than its place, outside a title", () => {
       (el) => el.textContent === NAME,
     ) as Element;
     expect(breaks(words)).toBe("anywhere");
+    expect(partCascaded(words, "min-width")).toBe("0");
   });
 
   it("breaks in a banner, a card and a page over the page", () => {
@@ -326,5 +419,35 @@ describe("a word longer than its place, outside a title", () => {
         "",
       ),
     ).toBe("autominmax(5rem,1fr)");
+  });
+});
+
+/** What may break `anywhere`, each with why a table's cell or a row never takes it down to a letter. */
+const ANYWHERE: Record<string, string> = {
+  "button.base.css":
+    "the one action of a SelectionAction's bar, as wide as its words",
+  "description-list.css":
+    "a list of facts keeps its values room, and its terms give way",
+  "dialog.css": "loose words beside an icon, in a dialog, which is in no cell",
+  "dropdown-menu.css": "a menu's row",
+  "filter-menu.css": "a menu's row",
+  "label.css": "loose words beside an icon, in a field's label",
+  "load-failure.css": "a line of an error, under what failed",
+  "matched-text.css": "a menu's row by the words a query found",
+  "query-box.css": "a suggestion's row, as a menu's",
+  "select.css": "a menu's row",
+  "sheet.css": "loose words beside an icon, in a sheet, which is in no cell",
+};
+
+describe("a word that fits", () => {
+  it("is broken by no part that a caller may stand in a cell or a row", () => {
+    const found = [...compiledLooks(["@orz/ui"])].flatMap(([{ file }, css]) =>
+      rulesOf(css).some(
+        ({ declarations }) => declarations["overflow-wrap"] === "anywhere",
+      )
+        ? [file]
+        : [],
+    );
+    expect(found.sort()).toEqual(Object.keys(ANYWHERE).sort());
   });
 });

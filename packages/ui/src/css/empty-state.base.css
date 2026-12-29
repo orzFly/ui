@@ -1,6 +1,8 @@
 /* What an empty state keeps with its look turned off: its icon at the orientation's size, and,
    set beside the text, the text's column taking the rest of the row and shrinking before the
-   action wraps under it. */
+   action wraps under it; its lines no wider than the state; and the state narrowing to a caller's
+   grid, whose column its longest word would widen, but in a row to no less than a word or two: a
+   percentage counts for nothing as a grid's column is sized, and for the row's width in a row. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -18,5 +20,12 @@
     flex: 1;
     flex-basis: 12rem;
     min-width: 0;
+  }
+  .orz-empty-state {
+    min-width: min(100%, 9rem);
+  }
+  .orz-empty-state-title,
+  .orz-empty-state-description {
+    max-width: 100%;
   }
 }

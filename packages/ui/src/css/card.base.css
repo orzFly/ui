@@ -1,5 +1,6 @@
 /* What a card keeps with its look turned off: it and a ModuleGrid narrow to their column, as
-   whatever the grid holds does (card.css); the marker is an icon's square; the header is at least
+   whatever the grid holds does (card.css); the marker is an icon's square; the title narrows to its line, where
+   a word longer than that breaks; the header is at least
    `--orz-card-header-h` tall (a row where nothing sets it), and on touch, when it holds a target, an
    action or a link, at least the touch spacing, so a card that clips leaves the hit area whole
    and the content under it stands clear; the footer is the touch spacing tall on touch, as such
@@ -38,6 +39,10 @@
         );
       }
     }
+  }
+
+  .orz-card-title {
+    min-width: 0;
   }
 
   .orz-card-action {

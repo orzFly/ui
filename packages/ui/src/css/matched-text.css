@@ -17,7 +17,8 @@
 }
 
 @layer orz.context {
-  /* A menu's row by the words a query found: they break as the row's own would. */
+  /* A menu's row by the words a query found: they break as the row's own would, and give way after what
+     stands beside them. */
   :is(
     .orz-dropdown-menu-item,
     .orz-dropdown-menu-checkbox-item,
@@ -25,6 +26,6 @@
     .orz-filter-menu-row,
     .orz-filter-menu-submenu-action
   ) > .orz-matched-text {
-    @apply wrap-anywhere;
+    @apply shrink wrap-anywhere;
   }
 }

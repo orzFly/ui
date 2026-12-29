@@ -1,7 +1,9 @@
 /* What a field keeps with its look turned off: a setting's row at least a finger tall on touch,
-   as a phone's settings rows are, whatever the height of the control in it; and the label's line
-   and the column it heads shrinking below their words' width, so a long label wraps or truncates
-   rather than pushing the control out of the row. */
+   as a phone's settings rows are, whatever the height of the control in it; the label's line
+   and the column it heads shrinking below their words' width in that row, so a long label wraps or
+   truncates rather than pushing the control out of it; and the field narrowing to a caller's grid,
+   whose column a long word would widen, a setting in a row to no less than a word or two, as an
+   EmptyState does (empty-state.base.css). */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -13,8 +15,12 @@
     }
   }
 
-  .orz-field-head,
-  .orz-field-body {
+  .orz-field,
+  .orz-field--variant-setting > :is(.orz-field-head, .orz-field-body),
+  .orz-field-head > .orz-label {
     min-width: 0;
+  }
+  .orz-field--variant-setting {
+    min-width: min(100%, 9rem);
   }
 }

@@ -122,6 +122,7 @@ apps/docs/src/examples/actions-and-buttons/one-primary-action.tsx	ml-auto	.orz-b
 apps/docs/src/examples/actions-and-buttons/selected-threads.tsx	py-1.5	.orz-list-item:has( > .orz-input)	padding-block	# never enters: the row holds no input
 apps/docs/src/examples/actions-and-buttons/thread-actions.tsx	ml-auto	.orz-button-group .orz-button:where(.orz-button--size-icon, .orz-button--size-icon-xs, .orz-button--size-icon-sm, .orz-button--size-icon-lg)	margin-inline	# group only: the rule is for a button in SplitButton's root, which this one never sits in
 apps/docs/src/examples/actions-and-buttons/trash-thread-menu.tsx	ml-auto	.orz-button-group .orz-button:where(.orz-button--size-icon, .orz-button--size-icon-xs, .orz-button--size-icon-sm, .orz-button--size-icon-lg)	margin-inline	# group only: the rule is for a button in SplitButton's root, which this one never sits in
+apps/docs/src/examples/choosing-a-control/controls-compared.tsx	min-w-0	.orz-field-head > .orz-label	min-width	# same value: 0
 apps/docs/src/examples/choosing-a-control/label-colours.tsx	py-1.5	.orz-list-item:has( > .orz-input)	padding-block	# never enters: the row holds no input
 apps/docs/src/examples/choosing-a-control/labels-for-selected.tsx	py-2	.orz-list-item:has( > .orz-input)	padding-block	# never enters: the row holds no input
 apps/docs/src/examples/color/mail-surfaces.tsx	mr-2	.orz-button-group .orz-button:where(.orz-button--size-icon, .orz-button--size-icon-xs, .orz-button--size-icon-sm, .orz-button--size-icon-lg)	margin-inline	# group only: the rule is for a button in SplitButton's root, which this one never sits in
@@ -166,6 +167,7 @@ apps/docs/src/examples/motion/arriving-jobs.tsx	min-h-row	@media (pointer: coars
 apps/docs/src/examples/motion/arriving-jobs.tsx	py-0.5	.orz-list-item:has( > .orz-input)	padding-block	# never enters: the row holds no input
 apps/docs/src/examples/motion/arriving-jobs.tsx	py-1.5	.orz-list-item:has( > .orz-input)	padding-block	# never enters: the row holds no input
 apps/docs/src/examples/principles/mail-selection.tsx	py-2	.orz-list-item:has( > .orz-input)	padding-block	# never enters: the row holds no input
+apps/docs/src/examples/principles/mail-selection.tsx	min-w-0	.orz-field-head > .orz-label	min-width	# same value: 0
 apps/docs/src/examples/principles/mail-states.tsx	min-h-36	.orz-tabs--variant-pane .orz-tabs-content:not(.orz-tabs--variant-pane .orz-tabs:not(.orz-tabs--variant-pane) *)	min-height	# never enters: its panels are a framed set's, never a pane set's
 apps/docs/src/examples/principles/mail-states.tsx	min-h-row	@media (pointer: coarse) .orz-list-item--orientation-vertical:has(button, a[href], input, [role="checkbox"])	min-height	# never enters: the row holds no control and is no button or link
 apps/docs/src/examples/principles/mail-states.tsx	min-h-row	@media (pointer: coarse) .orz-list-item--orientation-vertical:is(button, a[href])	min-height	# never enters: the row holds no control and is no button or link

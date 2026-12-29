@@ -116,6 +116,7 @@
   .orz-empty-state--orientation-vertical {
     --orz-background: var(--ds-paper);
     display: grid;
+    grid-template-columns: 100%;
     gap: 6px;
     justify-items: center;
     padding: 24px 28px;
@@ -142,6 +143,7 @@
   }
   .orz-empty-state--orientation-horizontal .orz-empty-state-body {
     display: grid;
+    grid-template-columns: 100%;
     gap: 2px;
   }
   .orz-empty-state-title {

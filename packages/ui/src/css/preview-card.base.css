@@ -1,7 +1,7 @@
 /* What a preview card keeps with its look turned off: the link's hit area over the whole card,
    so a click anywhere on it, a middle click and the context menu all take the link, which
-   places its pseudo-element against the card; the card, and the name in it, narrow to the room
-   they are given; and a picture is drawn at its frame's width and its own proportions, which is
+   places its pseudo-element against the card; the card, and the name and the description in it, narrow to
+   the room they are given; and a picture is drawn at its frame's width and its own proportions, which is
    what sets the frame's height. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
@@ -18,7 +18,8 @@
     height: auto;
   }
 
-  .orz-preview-card-title {
+  .orz-preview-card-title,
+  .orz-preview-card-description {
     min-width: 0;
   }
 

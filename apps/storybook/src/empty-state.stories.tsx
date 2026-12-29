@@ -2,6 +2,7 @@ import { Button } from "@orz/ui/components/button";
 import { EmptyState } from "@orz/ui/components/empty-state";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
+  ImageOffIcon,
   InboxIcon,
   LockIcon,
   NotebookIcon,
@@ -9,7 +10,25 @@ import {
   ServerCrashIcon,
 } from "lucide-react";
 import type { ComponentProps } from "react";
+import { expect } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
+
+const IN_A_CELL = `<table>
+  <tbody>
+    <tr>
+      <td>
+        <EmptyState
+          icon={ImageOffIcon}
+          title="eight.png · example.com"
+          action={<Button variant="outline" size="sm">Load all</Button>}
+        >
+          Couldn't load the image
+        </EmptyState>
+      </td>
+      <td>Some words beside it, which take as much of the table as they are given.</td>
+    </tr>
+  </tbody>
+</table>`;
 
 const meta = {
   title: "ui/EmptyState",
@@ -116,6 +135,49 @@ export const Destructive: Story = {
         Retry
       </Button>
     ),
+  },
+};
+
+/**
+ * In a table's narrow cell a word that fits stays whole, the name of the site here: the state asks for
+ * its longest word, and the words beside it give way.
+ */
+export const InACell: Story = {
+  tags: ["edge", "!autodocs"],
+  decorators: [withWidth("max-w-[356px]")],
+  parameters: { docs: { source: { code: IN_A_CELL, language: "tsx" } } },
+  render: (args) => (
+    <table className="w-full text-ui">
+      <tbody>
+        <tr className="align-top">
+          <td className="p-1">
+            <EmptyState {...args} />
+          </td>
+          <td className="p-1">
+            Some words beside it, which take as much of the table as they are
+            given.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  ),
+  args: {
+    icon: ImageOffIcon,
+    title: "eight.png · example.com",
+    children: "Couldn't load the image",
+    action: (
+      <Button variant="outline" size="sm">
+        Load all
+      </Button>
+    ),
+  },
+  play: async ({ canvas }) => {
+    // The name of the site, on one line.
+    const words = canvas.getByText(/example\.com/).firstChild as Text;
+    const range = words.ownerDocument.createRange();
+    range.setStart(words, words.data.indexOf("example"));
+    range.setEnd(words, words.length);
+    expect(range.getClientRects()).toHaveLength(1);
   },
 };
 

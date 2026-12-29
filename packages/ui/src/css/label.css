@@ -2,6 +2,10 @@
    names it is one of the choices, in the page's own weight; at the head of a form's field, a small
    heading over the control.
 
+   Of words alone it is a block, in the middle of its height as the row it is otherwise has them: a word
+   longer than its place breaks, and in a row it still asks for its longest word, so a short name is
+   never broken for the control beside it. As a flex box the words were an item no rule reaches.
+
    The group's and the peer's states are read as `:where(.group)…` and `:where(.peer):disabled ~`,
    never as Tailwind's `group-…:` and `peer-…:`, which write `.label:is(… *)`, from which Chromium
    cannot tell which elements a state styles. */
@@ -16,12 +20,16 @@
   :where(.peer) ~ .orz-label {
     @apply font-normal;
   }
+  .orz-label:not(:has(> *)) {
+    @apply block content-center wrap-break-word;
+  }
 }
 
 @layer orz.context {
-  /* In a field, and not wherever a label stands: beside a control that takes the row, one would break
-     its only word sooner than the control gives way. */
-  .orz-field-head > .orz-label {
+  /* Loose words beside an icon are an item of their own, which no rule reaches, and narrow only if they
+     may break `anywhere`. In a field alone, where the head has the row to itself: beside a control one
+     would break its only word sooner than the control gives way. */
+  .orz-field-head > .orz-label:has(> *) {
     @apply wrap-anywhere;
   }
   /* The head's own: a choice inside the control has a label too. */

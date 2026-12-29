@@ -114,6 +114,10 @@
 }
 
 @layer orz.context {
+  .orz-query-box-option {
+    @apply menu-row-parts;
+  }
+
   .orz-query-box-leading :where(svg),
   .orz-query-value-trailing :where(svg) {
     @apply size-3.5;

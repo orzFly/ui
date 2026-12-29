@@ -41,7 +41,8 @@
 
 /* What stands in such a row beside its words is no narrower than its own longest word, or a count of 12
    would be a 1 over a 2 before the row's words gave way. A part that may shrink further (`min-w-0`) still
-   breaks a word in itself. Applied in `orz.context`, as it is about any part in the row. */
+   breaks a word in itself. And it gives way first, down to that, which the base file of each such row says
+   (dropdown-menu.base.css). Applied in `orz.context`, as it is about any part in the row. */
 @utility menu-row-parts {
   @apply [&>*]:wrap-break-word;
 }

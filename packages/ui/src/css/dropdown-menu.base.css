@@ -147,6 +147,21 @@
     }
   }
 
+  /* A long description beside a short name gives way before the name does. The row's own words are an
+     item no rule reaches, which may be as narrow as a letter (shared/rows.css), so shrinking in
+     proportion took a few pixels off a name that fitted, and broke it (UI-760). It weighs nothing: a
+     part that keeps its size, a shortcut, an avatar, says so itself. A thing with no words in it, a
+     dot of an app's, has no least width to stop at, and shrinks as it always did. The other rows of
+     this kind say the same (filter-menu.base.css, select.base.css). */
+  :where(
+    .orz-dropdown-menu-item,
+    .orz-dropdown-menu-checkbox-item,
+    .orz-dropdown-menu-radio-item,
+    .orz-dropdown-menu-sub-trigger
+  ) > :where(:not(:empty, svg)) {
+    flex-shrink: 9999;
+  }
+
   .orz-dropdown-menu-mark-room {
     position: relative;
   }

@@ -5,6 +5,7 @@
 @layer components {
   .orz-field--variant-form {
     display: grid;
+    grid-template-columns: 100%;
     gap: 5px;
   }
   .orz-field--variant-setting {

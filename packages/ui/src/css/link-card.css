@@ -3,7 +3,8 @@
    when held. A tile lies in a surface that is a block already, so it is a shallow groove in it, and
    comes up out of it under the pointer. A row is one block of a directory, a hair apart from the next, the
    run of them round at its two ends, its description beside the title from `sm` up; its rows stand in
-   an `li` each, or side by side as they are. The title of a tile and of a row takes the underline a
+   an `li` each, or side by side as they are; its one column on a phone is `100%`, for
+   empty-state.css's reason. The title of a tile and of a row takes the underline a
    link takes, which does there what the lift does for a card.
 
    `default` sets it in the prose of a page that is read, `sm` in the UI text of an app's own
@@ -43,7 +44,7 @@
   }
 
   .orz-link-card--variant-row {
-    @apply grid-cols-[minmax(0,1fr)] gap-x-3 gap-y-0.5 rounded-surface bg-card px-3 py-2 sm:grid-cols-[minmax(0,min(34%,11rem))_minmax(0,1fr)];
+    @apply grid-cols-[100%] gap-x-3 gap-y-0.5 rounded-surface bg-card px-3 py-2 sm:grid-cols-[minmax(0,min(34%,11rem))_minmax(0,1fr)];
   }
   .orz-link-card--variant-row + .orz-link-card--variant-row,
   li:has(> .orz-link-card--variant-row) + li > .orz-link-card--variant-row {
