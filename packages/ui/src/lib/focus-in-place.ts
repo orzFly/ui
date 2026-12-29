@@ -125,59 +125,135 @@ function caretLine(field: HTMLElement, tapped: number | null) {
   return line === null || line === field ? null : line.getBoundingClientRect();
 }
 
+/** What scrolls in `bar` round `field`, the field itself among them, from the inside out. */
+function scrollersIn(bar: Element, field: HTMLElement): HTMLElement[] {
+  const found: HTMLElement[] = [];
+  let at: Element | null = field;
+  while (at !== null) {
+    if (scrolls(getComputedStyle(at))) found.push(at as HTMLElement);
+    at = at === bar ? null : parentOf(at);
+  }
+  return found;
+}
+
+/** The least that is left of what scrolls in a bar, two lines or so. */
+const LEAST = 64;
+
 /**
- * Keeps the caret's line in what is in sight as the keyboard comes, and as the phone is turned with it up,
- * which Safari no longer does, for as long as `field` has the focus. A bar that rides the keyboard and is
- * taller than what that leaves runs out over the top, with the line a finger has just come to in it. What
- * scrolls inside the bar is scrolled for it, never the page.
+ * Keeps `bar` no taller than what a keyboard leaves, by what scrolls in it. Riding the keyboard, a taller
+ * one runs out over the top of the window, and the start of its text with it: no scrolling brings that
+ * down. `squeeze` is given where what is in sight begins.
  */
-function keepCaretInSight(
+function squeezer(bar: Element, scroller: HTMLElement | undefined) {
+  let was: string | null = null;
+  let full = 0;
+  let cap = 0;
+  let isRigid = scroller === undefined;
+  const undo = () => {
+    if (scroller !== undefined && was !== null) scroller.style.maxHeight = was;
+    was = null;
+  };
+  const squeeze = (from: number) => {
+    if (scroller === undefined || isRigid) return;
+    const top = bar.getBoundingClientRect().top;
+    const over = from - top;
+    if (was === null) {
+      if (over < 1) return;
+      was = scroller.style.maxHeight;
+      full = scroller.offsetHeight;
+      cap = full;
+    } else if (Math.abs(over) < 1) return;
+    cap = Math.max(LEAST, cap - over);
+    if (cap >= full) {
+      undo();
+      return;
+    }
+    scroller.style.maxHeight = `${cap}px`;
+    // One of a height of its own does not follow what is in it.
+    if (over >= 1 && Math.abs(bar.getBoundingClientRect().top - top) < 1) {
+      isRigid = true;
+      undo();
+    }
+  };
+  return { squeeze, undo };
+}
+
+/**
+ * Keeps `bar` and the caret's line in what is in sight as the keyboard comes, and as the phone is turned
+ * with it up, which Safari no longer does. What scrolls inside the bar is made shorter and scrolled for it,
+ * never the page. It stays so until the bar goes back down, not until `field` lets the focus go, some frames
+ * before: the text would jump between the two.
+ */
+function keepInSight(
   field: HTMLElement,
   bar: Element,
   tapped: { at: number | null },
 ): () => void {
   const view = windowOf(field);
+  const scrollers = scrollersIn(bar, field);
+  const { squeeze, undo } = squeezer(bar, scrollers[0]);
   const controller = new AbortController();
   const { signal } = controller;
   const end = () => controller.abort();
   let width = view.innerWidth;
   let until = performance.now() + KEYBOARD_MS;
+  let left = Number.POSITIVE_INFINITY;
   const read = () => {
+    if (signal.aborted) return;
+    const { layout, shown } = viewportStrips(view);
+    const isUp = shown.foot - shown.top < layout.foot - layout.top - 1;
+    if (performance.now() - left > (isUp ? KEYBOARD_MS : 0)) {
+      end();
+      return;
+    }
+    if (!isUp) {
+      undo();
+      return;
+    }
+    squeeze(shown.top);
     if (view.innerWidth !== width) {
       width = view.innerWidth;
       until = performance.now() + KEYBOARD_MS;
       // Its lines are broken elsewhere now.
       tapped.at = null;
     }
-    if (performance.now() > until || !isCovered(view)) return;
-    const line = caretLine(field, tapped.at);
-    const { shown } = viewportStrips(view);
-    if (line === null || line.bottom - line.top > shown.foot - shown.top)
-      return;
-    const over = shown.top + CARET_ROOM - line.top;
-    const under = line.bottom - (shown.foot - CARET_ROOM);
-    let by = over > 0 ? -over : Math.max(0, under);
-    let at: Element | null = field;
-    while (at !== null && Math.abs(by) >= 1) {
-      if (scrolls(getComputedStyle(at))) {
-        const was = at.scrollTop;
-        at.scrollTop += by;
-        by -= at.scrollTop - was;
-      }
-      at = at === bar ? null : parentOf(at);
+    if (performance.now() > until) return;
+    for (const at of scrollers) {
+      const line = caretLine(field, tapped.at);
+      if (line === null) return;
+      const box = at.getBoundingClientRect();
+      const top = Math.max(shown.top, box.top) + CARET_ROOM;
+      const foot = Math.min(shown.foot, box.bottom) - CARET_ROOM;
+      // A whole field that is taller than what is seen of it, or that is itself what scrolls.
+      if (line.bottom - line.top > foot - top) continue;
+      if (line.top < top) at.scrollTop -= top - line.top;
+      else if (line.bottom > foot) at.scrollTop += line.bottom - foot;
     }
   };
-  signal.addEventListener("abort", followViewport(view, read));
+  const unfollow = followViewport(view, read);
+  signal.addEventListener("abort", () => {
+    unfollow();
+    undo();
+  });
   // On the bar and not the document, where WebKit works the whole page's style out anew for the first
   // listener of a kind.
   const options = { capture: true, passive: true, signal };
-  bar.addEventListener("focusout", end, options);
-  // The reader's own from here on.
   const leave = () => {
     until = 0;
   };
+  bar.addEventListener(
+    "focusout",
+    () => {
+      leave();
+      left = performance.now();
+    },
+    options,
+  );
+  // The reader's own from here on.
   for (const type of ["touchstart", "keydown"])
     bar.addEventListener(type, leave, options);
+  // The keyboard may be up already, and another field have had the bar fitted for it.
+  read();
   return end;
 }
 
@@ -189,7 +265,7 @@ function start(doc: Document): () => void {
   const known = new WeakSet<Element>();
   /** Where in its own text the field that has the focus was tapped, down from its top. */
   const tapped: { at: number | null } = { at: null };
-  let letCaretBe = () => {};
+  let letBarBe = () => {};
 
   const again = (field: HTMLElement) => {
     if (hasFocus(field)) field.focus({ preventScroll: true });
@@ -230,13 +306,13 @@ function start(doc: Document): () => void {
       // The first that Safari 26 is told of, then the last that 27 is.
       again(field);
       queueMicrotask(() => again(field));
-      letCaretBe();
-      letCaretBe = keepCaretInSight(field, bar, tapped);
+      letBarBe();
+      letBarBe = keepInSight(field, bar, tapped);
     },
     { capture: true, signal },
   );
   return () => {
-    letCaretBe();
+    letBarBe();
     controller.abort();
   };
 }

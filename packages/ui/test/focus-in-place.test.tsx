@@ -265,6 +265,98 @@ describe("the line a finger comes to", () => {
     expect(tall(500).scrollTop).toBe(400);
   });
 
+  // Measured on 26.4 and 27.3: 80 down a long text, a finger on its fourth line, and nothing left to scroll
+  // that would bring it down from over the top of the window.
+  describe("in a bar taller than the keyboard leaves", () => {
+    /** The bar stands on the keys or the window's foot, 16 taller than the field, which is 500 where it may be. */
+    function fitted(scrollTop: number, clientY: number) {
+      vi.useFakeTimers();
+      numbers = iphone();
+      hold();
+      const safari = safariFocus(26);
+      const { el, field } = bar("position: sticky; bottom: 0px", 198, {
+        marked: true,
+      });
+      field.style.overflowY = "auto";
+      let foot = 714;
+      const height = () =>
+        Math.min(500, parseFloat(field.style.maxHeight) || 500);
+      Object.defineProperty(field, "offsetHeight", { get: height });
+      el.getBoundingClientRect = () =>
+        new DOMRect(0, foot - height() - 16, 390, height() + 16);
+      field.getBoundingClientRect = () =>
+        new DOMRect(0, foot - height() - 8, 390, height());
+      field.scrollTop = scrollTop;
+      const tapped = clientY - field.getBoundingClientRect().top + scrollTop;
+      safari.tap(field, clientY);
+      foot = 383;
+      numbers({ height: 383, innerHeight: 383 }, "resize");
+      vi.advanceTimersByTime(40);
+      return {
+        el,
+        field,
+        /** Where the line that was tapped stands now. */
+        line: () =>
+          field.getBoundingClientRect().top + tapped - field.scrollTop,
+        close() {
+          field.blur();
+          const between = field.style.maxHeight;
+          // The bar is let down in the next frame, before Safari gives the height again (UI-758).
+          foot = 714;
+          vi.advanceTimersByTime(20);
+          const down = field.style.maxHeight;
+          numbers({ height: 714, innerHeight: 714 }, "resize");
+          vi.advanceTimersByTime(20);
+          return [between, down];
+        },
+      };
+    }
+
+    it.each([
+      ["near the start of the text", 80, 230],
+      ["halfway down it", 500, 450],
+      ["at its end", 1500, 690],
+    ])("is in sight %s", (_, scrollTop, clientY) => {
+      const { el, field, line } = fitted(scrollTop, clientY);
+      expect(el.getBoundingClientRect().top).toBe(0);
+      const { top, bottom } = field.getBoundingClientRect();
+      expect(line()).toBeGreaterThanOrEqual(top + 8);
+      expect(line()).toBeLessThanOrEqual(bottom - 8);
+    });
+
+    it("grows again with the bar on its way down, and scrolls no more", () => {
+      const { field, close } = fitted(1500, 690);
+      const { maxHeight } = field.style;
+      const { scrollTop } = field;
+      expect(maxHeight).toBe("367px");
+      // Not as the focus goes, with the bar still up on the keys.
+      expect(close()).toEqual([maxHeight, ""]);
+      expect(field.style.maxHeight).toBe("");
+      expect(field.scrollTop).toBe(scrollTop);
+      vi.advanceTimersByTime(2000);
+      expect(field.scrollTop).toBe(scrollTop);
+    });
+
+    it("leaves a bar as it is that has a height of its own", () => {
+      vi.useFakeTimers();
+      numbers = iphone();
+      hold();
+      const { el, field } = bar("position: sticky; bottom: 0px", 214, {
+        marked: true,
+        height: 500,
+      });
+      field.style.overflowY = "auto";
+      field.style.maxHeight = "70vh";
+      Object.defineProperty(field, "offsetHeight", { value: 500 });
+      field.focus();
+      at(el, -117, 500);
+      at(field, -117, 500);
+      numbers({ height: 383, innerHeight: 383 }, "resize");
+      vi.advanceTimersByTime(40);
+      expect(field.style.maxHeight).toBe("70vh");
+    });
+  });
+
   // A mail being written fills the window down to the keys, its fields one under another.
   it("is a whole field, where a script comes to one lower down in its box", () => {
     vi.useFakeTimers();
@@ -277,6 +369,7 @@ describe("the line a finger comes to", () => {
     body.style.overflowY = "auto";
     el.append(body);
     body.append(field);
+    at(body, 0, 714);
     field.getBoundingClientRect = () =>
       new DOMRect(0, 500 - body.scrollTop, 390, 40);
     field.focus();
@@ -311,6 +404,7 @@ describe("the line a finger comes to", () => {
 
     width.mockReturnValue(844);
     top = -60;
+    at(editor, -140, 300);
     numbers(
       { height: 160, innerHeight: 160, clientHeight: 390, fixedHeight: 390 },
       "resize",

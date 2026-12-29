@@ -94,7 +94,8 @@ draft switching under them.
 
 In a bar that rides an iPhone's keyboard, marked `data-vv-follow` for `useVisualViewportInsets` of
 `@orz/ui`, an editor takes the focus without Safari scrolling the page behind it, by a finger, `autoFocus`
-or `focus()` alike, and scrolls its own text where the caret's line would be out of sight.
+or `focus()` alike. While the keyboard is up it is no taller than the bar has room for, and scrolls its own
+text to keep the caret's line in sight.
 
 ### Paste and quote
 
