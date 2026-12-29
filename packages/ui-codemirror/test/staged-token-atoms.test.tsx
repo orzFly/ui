@@ -981,6 +981,110 @@ describe("pressing a chip", () => {
     expect(cm.state.selection.main).toMatchObject({ from: 0, to: doc.length });
   });
 
+  /**
+   * A press as a browser sends it: the caret CodeMirror places as it goes down
+   * may draw what was pressed anew, and then the browser clicks nothing.
+   */
+  describe("right after another", () => {
+    const [ONE, TWO] = [
+      "![one.png](staged:1-k3f9)",
+      "![two.png](staged:2-abcd)",
+    ];
+    const files = () => [
+      staged("1-k3f9", png("one.png")),
+      staged("2-abcd", png("two.png")),
+    ];
+    const at = { clientX: 100, clientY: 20 };
+
+    async function pressAs(
+      cm: EditorView,
+      target: Element,
+      caret: number,
+      up: { clientX: number; clientY: number; target?: Element } = at,
+    ) {
+      const event = (type: string, where: MouseEventInit) =>
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerType: "mouse",
+          button: 0,
+          ...where,
+        });
+      act(() => {
+        target.dispatchEvent(event("pointerdown", at));
+      });
+      act(() => {
+        cm.dispatch({
+          selection: { anchor: caret },
+          userEvent: "select.pointer",
+        });
+      });
+      const { target: over = cm.contentDOM, ...where } = up;
+      const same = target.isConnected && over.contains(target);
+      act(() => {
+        over.dispatchEvent(event("mouseup", where));
+        if (same) target.dispatchEvent(event("click", where));
+      });
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 0));
+      });
+      return { clicked: same };
+    }
+
+    /** The first chip pressed, its toolbar up, the second right beside it. */
+    function first() {
+      const mounted = mount(`a  ${ONE}  ${TWO}, both`, 0, { files: files() });
+      cmPress(chipIn(mounted.cm));
+      expect(toolbarIn(mounted.root)?.getAttribute("aria-label")).toBe(
+        "Image: one.png",
+      );
+      // The far end of the second, where CodeMirror takes the caret for a press
+      // on its middle.
+      const between = 4 + ONE.length;
+      return { ...mounted, between, far: between + 1 + TWO.length };
+    }
+
+    it("opens the second's toolbar, though the browser clicks nothing", async () => {
+      const { root, cm, far } = first();
+      const { clicked } = await pressAs(cm, chipsIn(cm)[1] as Element, far);
+      expect(clicked).toBe(false);
+      expect(toolbarIn(root)?.getAttribute("aria-label")).toBe(
+        "Image: two.png",
+      );
+      expect(cm.state.selection.main.head).toBe(far);
+    });
+
+    it("opens it while Edit text has the first open", async () => {
+      const { root, cm, far } = first();
+      act(() => {
+        toolbarIn(root)?.querySelector("button")?.click();
+      });
+      expect(chipsIn(cm)).toHaveLength(1);
+      await pressAs(cm, chipIn(cm), far);
+      expect(chipsIn(cm)).toHaveLength(2);
+      expect(toolbarIn(root)?.getAttribute("aria-label")).toBe(
+        "Image: two.png",
+      );
+    });
+
+    it("takes a press let go somewhere else for no press", async () => {
+      const { root, cm, far } = first();
+      await pressAs(cm, chipsIn(cm)[1] as Element, far, {
+        clientX: 160,
+        clientY: 20,
+      });
+      expect(toolbarIn(root)).toBeNull();
+    });
+
+    it("puts the caret on the side of the space pressed", async () => {
+      const { cm, between, far } = first();
+      const target = chipsIn(cm)[1]?.closest('[data-space="before"]');
+      // CodeMirror takes the right half of that space for the chip's far end.
+      await pressAs(cm, target as Element, far);
+      expect(cm.state.selection.main.head).toBe(between);
+    });
+  });
+
   it("leaves a chip under a selection to that selection", () => {
     const { root, cm } = mount(doc, 0);
     act(() => {

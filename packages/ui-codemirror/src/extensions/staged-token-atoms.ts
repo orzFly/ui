@@ -559,7 +559,7 @@ function chipAt(target: EventTarget | null): Element | null {
   return target instanceof Element ? target.closest(CHIP) : null;
 }
 
-/** The unit a chip on screen draws. */
+/** The unit a chip on screen, or a space it draws, belongs to. */
 function unitOf(view: EditorView, chip: Element): StagedTokenRange | null {
   // A widget's position is where it starts, which is its unit's.
   const pos = view.posAtDOM(chip);
@@ -571,6 +571,14 @@ function unitOf(view: EditorView, chip: Element): StagedTokenRange | null {
   );
 }
 
+type Side = "before" | "after";
+
+/** The side of its chip a space on screen stands on, if `target` is one. */
+function sideOf(target: EventTarget | null): Side | null {
+  if (!(target instanceof HTMLElement) || chipAt(target) !== null) return null;
+  return (target.dataset.space as Side | undefined) ?? null;
+}
+
 /**
  * A plain press on a space a chip draws puts the caret at its unit's end on
  * that side. CodeMirror's hit test takes the space before the chip for a box
@@ -578,14 +586,9 @@ function unitOf(view: EditorView, chip: Element): StagedTokenRange | null {
  * leaves the browser's caret inside the widget, which reads as the unit's
  * start whichever space it was on.
  */
-function pressSpace(view: EditorView, target: EventTarget | null) {
-  if (!(target instanceof HTMLElement) || chipAt(target) !== null) return;
-  const side = target.dataset.space;
+function pressSpace(view: EditorView, range: StagedTokenRange, side: Side) {
   const selection = view.state.selection;
-  if (side === undefined || selection.ranges.length > 1) return;
-  if (!selection.main.empty) return;
-  const range = unitOf(view, target);
-  if (range === null) return;
+  if (selection.ranges.length > 1 || !selection.main.empty) return;
   const anchor = side === "before" ? range.unitFrom : range.unitTo;
   if (selection.main.head === anchor) return;
   view.dispatch({ selection: { anchor }, userEvent: "select.pointer" });
@@ -595,13 +598,41 @@ function pressSpace(view: EditorView, target: EventTarget | null) {
 type Thumbnail = { file: File } & ReturnType<typeof pictureUrl>;
 
 /**
+ * A press that went down on a chip or a space it draws, told by where its unit
+ * starts: the element pressed may be gone by the time it is let go. Going down
+ * moves the caret, which closes the toolbar of the chip pressed before or
+ * folds up the placeholder Edit text opened, and CodeMirror draws a chip right
+ * after the one that changed anew.
+ */
+type Press = {
+  unitFrom: number;
+  /** The side of a space that was pressed; null for the chip itself. */
+  side: Side | null;
+  /** Under a selection, which is that selection's to drag. */
+  covered: boolean;
+  x: number;
+  y: number;
+  touch: boolean;
+};
+
+function isPlain(event: MouseEvent): boolean {
+  return (
+    event.button === 0 &&
+    !(event.shiftKey || event.altKey || event.ctrlKey || event.metaKey)
+  );
+}
+
+/** How far a mouse may slip, in px, and still have pressed where it went down. */
+const SLIP = 4;
+
+/**
  * The thumbnails' addresses by key, given back once the text no longer
- * places the key; and the chip a press went down on.
+ * places the key; and what of a chip a press went down on.
  */
 const chipView = ViewPlugin.fromClass(
   class {
     thumbnails = new Map<string, Thumbnail>();
-    pressing: { chip: Element; covered: boolean } | null = null;
+    pressing: Press | null = null;
 
     thumbnail(key: string, file: File): string | Promise<string> {
       const known = this.thumbnails.get(key);
@@ -619,6 +650,10 @@ const chipView = ViewPlugin.fromClass(
     }
 
     update(update: ViewUpdate) {
+      if (this.pressing !== null && update.docChanged) {
+        const { pressing } = this;
+        pressing.unitFrom = update.changes.mapPos(pressing.unitFrom, 1);
+      }
       const ranges = update.state.field(rangesField);
       if (ranges === update.startState.field(rangesField)) return;
       const placed = new Set(ranges.map((r) => r.key));
@@ -629,7 +664,46 @@ const chipView = ViewPlugin.fromClass(
       }
     }
 
+    /** The press is over, and counts if it was let go where it went down. */
+    release(event: MouseEvent, view: EditorView) {
+      const { pressing } = this;
+      this.pressing = null;
+      if (pressing === null || pressing.covered || !isPlain(event)) return;
+      // The line may have moved from under the pointer in between, as the
+      // placeholder Edit text opened is longer than its chip: then where the
+      // pointer is says more than what is there now. A finger that moved
+      // scrolls, and its tap comes to nothing by itself.
+      const still =
+        pressing.touch ||
+        Math.max(
+          Math.abs(event.clientX - pressing.x),
+          Math.abs(event.clientY - pressing.y),
+        ) <= SLIP;
+      if (!still) {
+        const on = chipAt(event.target) ?? event.target;
+        if (!(on instanceof Element) || sideOf(on) !== pressing.side) return;
+        if (unitOf(view, on)?.unitFrom !== pressing.unitFrom) return;
+      }
+      const expanded = view.state.field(expandedField);
+      const range = view.state
+        .field(rangesField)
+        .find(
+          (r) => r.unitFrom === pressing.unitFrom && !inSegment(r, expanded),
+        );
+      if (range === undefined) return;
+      if (pressing.side !== null) {
+        pressSpace(view, range, pressing.side);
+        return;
+      }
+      view.dispatch({
+        selection: { anchor: range.unitTo },
+        effects: pressChip.of(range),
+        userEvent: "select.pointer",
+      });
+    }
+
     destroy() {
+      this.pressing = null;
       for (const { revoke } of this.thumbnails.values()) revoke();
       this.thumbnails.clear();
     }
@@ -641,44 +715,44 @@ const chipView = ViewPlugin.fromClass(
       // selection is that selection's to drag.
       pointerdown(event, view) {
         this.pressing = null;
-        const chip = chipAt(event.target);
-        if (chip === null) return false;
-        const range = unitOf(view, chip);
+        const side = sideOf(event.target);
+        const on = side === null ? chipAt(event.target) : event.target;
+        const range = on instanceof Element ? unitOf(view, on) : null;
         if (range === null) return false;
         const covered = view.state.selection.ranges.some(
           (r) => !r.empty && r.from <= range.from && r.to >= range.to,
         );
-        this.pressing = { chip, covered };
+        const press: Press = {
+          unitFrom: range.unitFrom,
+          side,
+          covered,
+          x: event.clientX,
+          y: event.clientY,
+          touch: event.pointerType === "touch",
+        };
+        this.pressing = press;
+        // A browser clicks what the press went down on, and nothing where
+        // that element is gone since. The click comes in the task of the
+        // mouseup, on a finger's tap as well, so by the next one it is known.
+        view.contentDOM.ownerDocument.addEventListener(
+          "mouseup",
+          (up) =>
+            setTimeout(() => {
+              if (this.pressing === press) this.release(up, view);
+            }),
+          { capture: true, once: true },
+        );
         return false;
       },
-      // After the press has placed the caret, on a mouse and a finger alike;
-      // a drag that ends elsewhere clicks no chip.
+      // After the press has placed the caret, on a mouse and a finger alike.
       click(event, view) {
-        const pressing = this.pressing;
-        this.pressing = null;
-        if (
-          event.button !== 0 ||
-          event.shiftKey ||
-          event.altKey ||
-          event.ctrlKey ||
-          event.metaKey
-        ) {
-          return false;
+        const side = sideOf(event.target);
+        if (this.pressing !== null) this.release(event, view);
+        else if (side !== null && isPlain(event)) {
+          // A finger that went down beside the space it is taken to tap.
+          const range = unitOf(view, event.target as Element);
+          if (range !== null) pressSpace(view, range, side);
         }
-        if (pressing === null) {
-          pressSpace(view, event.target);
-          return false;
-        }
-        if (pressing.covered || chipAt(event.target) !== pressing.chip) {
-          return false;
-        }
-        const range = unitOf(view, pressing.chip);
-        if (range === null) return false;
-        view.dispatch({
-          selection: { anchor: range.unitTo },
-          effects: pressChip.of(range),
-          userEvent: "select.pointer",
-        });
         return false;
       },
     },
