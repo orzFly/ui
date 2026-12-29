@@ -50,6 +50,22 @@ import { closeWindows, openWindow, there } from "./other-window.tsx";
 const device = { fine: false, wide: false };
 const SCRIM = "rgba(20, 20, 20, 0.3)";
 const SURFACE = "rgb(255, 255, 255)";
+const PAGE = "rgb(200, 200, 200)";
+const parts = (colour: string) => (colour.match(/[\d.]+/g) ?? []).map(Number);
+/** The colours laid over one another as a canvas draws them, the first the lowest. */
+const mix = (...colours: string[]) =>
+  `rgb(${colours
+    .map(parts)
+    .reduce(
+      (under, [r = 0, g = 0, b = 0, a = 1]) =>
+        [r, g, b].map((c, i) => Math.round(c * a + (under[i] ?? 0) * (1 - a))),
+      [0, 0, 0],
+    )
+    .join(", ")})`;
+const DIMMED = mix(PAGE, SCRIM);
+const TWICE = mix(DIMMED, SCRIM);
+/** What stands at the window's edges on the page itself, the one on top first. */
+const standing: Record<"top" | "bottom", Element[]> = { top: [], bottom: [] };
 const WINDOW = { width: 390, height: 700 };
 /** How large the dialog or the sheet is drawn, as happy-dom lays nothing out. */
 const drawn = { width: 0, height: 0 };
@@ -101,10 +117,40 @@ beforeEach(() => {
   sheet = document.createElement("style");
   sheet.textContent = `
     :root { --orz-popover: ${SURFACE}; --orz-color-scrim: ${SCRIM} }
+    body { background-color: ${PAGE} }
     .orz-dialog-overlay, .orz-sheet-overlay--overlay-dim { background-color: ${SCRIM} }
     .orz-dialog-content, .orz-sheet-content { background-color: ${SURFACE} }
   `;
   document.head.append(sheet);
+  Object.assign(standing, { top: [], bottom: [] });
+  Object.defineProperty(document, "elementsFromPoint", {
+    configurable: true,
+    value: (_: number, y: number) => [
+      ...document.querySelectorAll("[data-slot$=-overlay]"),
+      ...standing[y < WINDOW.height / 2 ? "top" : "bottom"],
+      document.body,
+      document.documentElement,
+    ],
+  });
+  // One pixel that takes one colour after another, as the real one does.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => {
+    let laid: string[] = [];
+    return {
+      fillStyle: "",
+      clearRect: () => {
+        laid = [];
+      },
+      fillRect(this: { fillStyle: string }) {
+        laid.push(this.fillStyle);
+      },
+      getImageData: () => ({
+        data: [
+          ...parts(mix(...laid)),
+          laid.some((c) => (parts(c)[3] ?? 1) === 1) ? 255 : 0,
+        ],
+      }),
+    } as unknown as GPUCanvasContext;
+  });
   const { getComputedStyle: computed } = window;
   vi.stubGlobal("getComputedStyle", (element: Element, pseudo?: string) =>
     pseudo === "::before" &&
@@ -114,13 +160,19 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  Reflect.deleteProperty(document, "elementsFromPoint");
+  document.documentElement.removeAttribute("class");
   sheet.remove();
   watching.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
-const settle = () => act(async () => {});
+/** Past the frame the strips are painted in. */
+const settle = () =>
+  act(
+    () => new Promise<void>((done) => void requestAnimationFrame(() => done())),
+  );
 /** The dialog or the sheet comes to another size. */
 const resize = (width: number, height: number) =>
   act(async () => {
@@ -242,7 +294,7 @@ describe("on a touch screen", () => {
   it("a dialog lays both under it, in its scrim and the scrim's colour, and they go with it", async () => {
     render(<Box />);
     await press("Open a dialog");
-    expect(laid()).toEqual(["top under inherit", "bottom under inherit"]);
+    expect(laid()).toEqual([`top under ${DIMMED}`, `bottom under ${DIMMED}`]);
     const scrim = document.querySelector('[data-slot="dialog-overlay"]');
     for (const strip of strips()) expect(strip.parentElement).toBe(scrim);
     await pressEscape();
@@ -259,8 +311,8 @@ describe("on a touch screen", () => {
       render(<Panel side={side} />);
       await press("Open a sheet");
       expect(laid()).toEqual([
-        `${edge} under inherit`,
-        `${side} over var(--orz-popover)`,
+        `${edge} under ${DIMMED}`,
+        `${side} over ${SURFACE}`,
       ]);
       await pressEscape();
       expect(strips()).toEqual([]);
@@ -280,7 +332,7 @@ describe("on a touch screen", () => {
       render(<Panel side={side} />);
       await press("Open a sheet");
       const open = [found("top"), found("bottom")];
-      expect(open).toContain("var(--orz-popover)");
+      expect(open).toContain(SURFACE);
       const over = (slot: string) =>
         act(async () => {
           fireEvent.animationEnd(
@@ -304,10 +356,7 @@ describe("on a touch screen", () => {
     Object.assign(drawn, { width: 292, height: WINDOW.height });
     render(<Panel side="left" modal={false} />);
     await press("Open a sheet");
-    expect(laid()).toEqual([
-      "top over var(--orz-popover)",
-      "bottom over var(--orz-popover)",
-    ]);
+    expect(laid()).toEqual([`top over ${SURFACE}`, `bottom over ${SURFACE}`]);
     await pressEscape();
     expect(strips()).toEqual([]);
   });
@@ -319,10 +368,10 @@ describe("on a touch screen", () => {
       render(<Panel side={side} />);
       await press("Open a sheet");
       expect(laid()).toEqual([
-        "top under inherit",
-        "bottom under inherit",
-        "top over var(--orz-popover)",
-        "bottom over var(--orz-popover)",
+        `top under ${DIMMED}`,
+        `bottom under ${DIMMED}`,
+        `top over ${SURFACE}`,
+        `bottom over ${SURFACE}`,
       ]);
       await pressEscape();
       expect(strips()).toEqual([]);
@@ -333,27 +382,24 @@ describe("on a touch screen", () => {
     Object.assign(drawn, { width: 180, height: WINDOW.height });
     render(<Panel side="left" />);
     await press("Open a sheet");
-    expect(laid()).toEqual(["top under inherit", "bottom under inherit"]);
+    expect(laid()).toEqual([`top under ${DIMMED}`, `bottom under ${DIMMED}`]);
   });
 
   it("a sheet that dims nothing lays none in a scrim's colour", async () => {
     Object.assign(drawn, { width: 292, height: WINDOW.height });
     render(<Panel side="left" overlay="clear" />);
     await press("Open a sheet");
-    expect(laid()).toEqual([
-      "top over var(--orz-popover)",
-      "bottom over var(--orz-popover)",
-    ]);
+    expect(laid()).toEqual([`top over ${SURFACE}`, `bottom over ${SURFACE}`]);
   });
 
   it("a dialog that comes to fill the window lays them over it, and takes them back", async () => {
     render(<Box />);
     await press("Open a dialog");
     await resize(WINDOW.width, WINDOW.height);
-    expect(found("top")).toBe("var(--orz-popover)");
-    expect(found("bottom")).toBe("var(--orz-popover)");
+    expect(found("top")).toBe(SURFACE);
+    expect(found("bottom")).toBe(SURFACE);
     await resize(300, 200);
-    expect(laid()).toEqual(["top under inherit", "bottom under inherit"]);
+    expect(laid()).toEqual([`top under ${DIMMED}`, `bottom under ${DIMMED}`]);
   });
 
   it("takes a colour an app gave the surface", async () => {
@@ -402,7 +448,7 @@ describe("a phone's sheet of a menu lays one at the top, over the scrim its wrap
     const wrapper = document.querySelector(
       "[data-radix-popper-content-wrapper]",
     ) as HTMLElement;
-    expect(laid(wrapper)).toEqual(["top over var(--orz-color-scrim)"]);
+    expect(laid(wrapper)).toEqual([`top over ${DIMMED}`]);
     await pressEscape();
     expect(strips()).toEqual([]);
   });
@@ -432,11 +478,8 @@ describe("a phone's sheet of a menu lays one at the top, over the scrim its wrap
   });
 });
 
-// Safari lays a scrim's colour over the page's own, whatever lies between.
+// Safari lays a scrim's colour over the page's own, whatever lies between: worked out for it.
 describe("one over another", () => {
-  const twice =
-    /^rgb\(from .*r g b \/ min\(0\.74, 1 - pow\(1 - alpha, 2\)\)\)$/;
-
   it("is as dense as both, until the one over it has gone", async () => {
     render(
       <Box>
@@ -445,9 +488,9 @@ describe("one over another", () => {
     );
     await press("Open a dialog");
     await press("Open a menu");
-    expect(found("top")).toMatch(twice);
+    expect(found("top")).toBe(TWICE);
     await pressEscape();
-    expect(found("top")).toBe("inherit");
+    expect(found("top")).toBe(DIMMED);
   });
 
   it("is of its own scrim alone at an edge a sheet stands on", async () => {
@@ -459,8 +502,8 @@ describe("one over another", () => {
     );
     await press("Open a sheet");
     await press("Open a dialog");
-    expect(found("top")).toMatch(twice);
-    expect(found("bottom")).toBe("inherit");
+    expect(found("top")).toBe(TWICE);
+    expect(found("bottom")).toBe(mix(SURFACE, SCRIM));
   });
 
   it("is so over a sheet that stands on both", async () => {
@@ -473,8 +516,8 @@ describe("one over another", () => {
     await press("Open a sheet");
     drawn.height = 200;
     await press("Open a dialog");
-    expect(found("top")).toBe("inherit");
-    expect(found("bottom")).toBe("inherit");
+    expect(found("top")).toBe(mix(SURFACE, SCRIM));
+    expect(found("bottom")).toBe(mix(SURFACE, SCRIM));
   });
 
   // The dialog is on the page before the menu is told to close.
@@ -505,7 +548,115 @@ describe("one over another", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Rename…" }));
     await settle();
     expect(screen.getByRole("dialog", { name: "Rename" })).toBeTruthy();
-    expect(found("top")).toBe("inherit");
-    expect(found("bottom")).toBe("inherit");
+    expect(found("top")).toBe(DIMMED);
+    expect(found("bottom")).toBe(DIMMED);
+  });
+});
+
+// Luna Desk's header and titles are blue, and its page is not (UI-745).
+describe("beside a bar that is not the page's colour", () => {
+  const BLUE = "rgb(30, 82, 220)";
+  /** A bar of the page's own, at one edge of the window. */
+  function bar(edge: "top" | "bottom", css: string, position = "sticky") {
+    const el = document.createElement("header");
+    el.style.cssText = `position: ${position}; ${css}`;
+    document.body.append(el);
+    onTestFinished(() => el.remove());
+    standing[edge].push(el);
+    return el;
+  }
+
+  it("a scrim's is that bar's, dimmed, in a colour that cannot be seen through", async () => {
+    bar("top", `background-color: ${BLUE}`);
+    render(<Box />);
+    await press("Open a dialog");
+    expect([found("top"), found("bottom")]).toEqual([mix(BLUE, SCRIM), DIMMED]);
+  });
+
+  it("a menu's is so too, and a dialog's over a dialog twice", async () => {
+    bar("top", `background-color: ${BLUE}`);
+    render(
+      <Box>
+        <Menu />
+      </Box>,
+    );
+    await press("Open a dialog");
+    await press("Open a menu");
+    expect(found("top")).toBe(mix(BLUE, SCRIM, SCRIM));
+  });
+
+  it("counts what a bar lets through, and no picture that scrolls by behind one that does not", async () => {
+    bar("top", "background-color: rgba(0, 0, 0, 0.5)");
+    bar("bottom", `background-color: ${BLUE}`, "fixed");
+    const picture = document.createElement("div");
+    picture.style.backgroundImage = "linear-gradient(red, blue)";
+    standing.bottom.push(picture);
+    render(<Box />);
+    await press("Open a dialog");
+    expect(found("top")).toBe(mix(PAGE, "rgba(0, 0, 0, 0.5)", SCRIM));
+    expect(found("bottom")).toBe(mix(BLUE, SCRIM));
+  });
+
+  it("is the page's where what is there scrolls with it", async () => {
+    bar("top", `background-color: ${BLUE}`, "static");
+    render(<Box />);
+    await press("Open a dialog");
+    expect(found("top")).toBe(DIMMED);
+  });
+
+  it("follows a theme that changes while it is open", async () => {
+    const header = bar("top", `background-color: ${BLUE}`);
+    render(<Box />);
+    await press("Open a dialog");
+    header.style.backgroundColor = "rgb(10, 30, 90)";
+    document.documentElement.classList.add("dark");
+    await settle();
+    expect(found("top")).toBe(mix("rgb(10, 30, 90)", SCRIM));
+  });
+
+  it("is what the skin says over a gradient, and the page's where it says nothing", async () => {
+    bar("top", "background-image: linear-gradient(red, blue)");
+    render(<Box />);
+    await press("Open a dialog");
+    expect(found("top")).toBe(DIMMED);
+    await pressEscape();
+    sheet.textContent +=
+      ".orz-dialog-overlay { --orz-bar-edge-top: rgb(1, 2, 3) }";
+    await press("Open a dialog");
+    expect(found("top")).toBe("rgb(1, 2, 3)");
+  });
+
+  /** A sheet from the side, `css` on its title, which runs along its upper edge. */
+  async function titled(css: string) {
+    Object.assign(drawn, { width: 292, height: WINDOW.height });
+    const real = Element.prototype.getBoundingClientRect;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        if (this.matches('[data-slot="sheet-content"]'))
+          // Still on its way in.
+          return new DOMRect(-200, 0, 292, WINDOW.height);
+        if (this.matches('[data-slot="sheet-title"]'))
+          return new DOMRect(-200, 0, 292, 44);
+        return real.call(this);
+      },
+    );
+    sheet.textContent += `.orz-sheet-title { ${css} }`;
+    render(<Panel side="left" />);
+    await press("Open a sheet");
+  }
+
+  it("a sheet's is its title's at the top, and its own at the foot", async () => {
+    await titled(`background-color: ${BLUE}`);
+    expect([found("top"), found("bottom")]).toEqual([BLUE, SURFACE]);
+  });
+
+  it("a sheet's is what the skin says over a gradient", async () => {
+    await titled("background-image: linear-gradient(red, blue)");
+    expect(found("top")).toBe(SURFACE);
+    await pressEscape();
+    sheet.textContent +=
+      ".orz-sheet-content { --orz-bar-edge-top: rgb(1, 2, 3) }";
+    await press("Open a sheet");
+    expect(found("top")).toBe("rgb(1, 2, 3)");
   });
 });

@@ -9,6 +9,14 @@ import { createPortal } from "react-dom";
 import { finePointer } from "../../lib/fine-pointer.ts";
 import { windowOf } from "../../lib/other-window.ts";
 import { slotOf } from "../../names/index.ts";
+import {
+  type Edge,
+  laid,
+  pageAt,
+  pageGround,
+  skinAt,
+  surfaceAt,
+} from "./edge-colour.ts";
 
 /**
  * What Safari on a phone colours its status bar and its toolbar by while an overlay is open (UI-728).
@@ -19,8 +27,11 @@ import { slotOf } from "../../names/index.ts";
  * strip along the edge alone it reads each time anew, by its `background-color`. So an overlay lays
  * one at each edge it changes the look of. A strip draws nothing: its ground is clipped to its words,
  * and it has none. Only a touch screen has them, and this window alone.
+ *
+ * Its colour is the one seen beside the bar (UI-745): the title bar of a sheet, or, under a scrim, the
+ * page's own bar, whose colour a skin may choose. Safari lays a colour that can be seen through over
+ * the page's ground, and knows of neither, so a strip is given one that cannot.
  */
-type Edge = "top" | "bottom";
 const EDGES: Edge[] = ["top", "bottom"];
 type Colours = Partial<Record<Edge, string>>;
 
@@ -36,76 +47,100 @@ const strip = (edge: Edge, backgroundColor: string): CSSProperties => ({
   backgroundClip: "text",
 });
 
-/** The strips of each overlay open, the last over the others. */
+/** The strips of an overlay, and how each comes by its colour. */
 interface Layer {
   strips: Map<Edge, HTMLElement>;
-  /** Whether they are a scrim's, over what was at the edge, and not a surface's in place of it. */
-  dims: boolean;
+  /** The scrim, or the surface: what is on the page for the overlay, and no part of the page. */
+  overlay: () => Element | null;
+  /** The scrim's colour, which is laid over what was at the edge; none for a surface, in place of it. */
+  scrim?: () => string;
 }
+/** Those open, the last over the others. */
 const layers: Layer[] = [];
-/** How many scrims deep a strip is, and the colour it has over the page alone. */
-const depths = new WeakMap<HTMLElement, { depth: number; own: string }>();
 
-/** Any denser, and Safari takes a colour to be a solid one rather than lay it over the page's. */
-const DENSEST = 0.74;
-
-/**
- * Safari lays a scrim's colour over the page's own and knows of no other scrim between, so over one a
- * strip is as dense as the two together. Worked out for all of them as one comes or goes: a dialog a
- * menu's row opens is there before the menu goes.
- */
-function deepen() {
-  const under = { top: 0, bottom: 0 };
-  for (const { strips, dims } of layers)
-    for (const edge of EDGES) {
-      const element = strips.get(edge);
-      if (!element) continue;
-      const depth = dims ? under[edge] + 1 : 0;
-      under[edge] = depth;
-      const { style } = element;
-      const was = depths.get(element) ?? {
-        depth: 1,
-        own: style.backgroundColor,
-      };
-      if (depth === was.depth || !dims) continue;
-      depths.set(element, { depth, own: was.own });
-      style.backgroundColor = was.own;
-      if (depth > 1)
-        style.backgroundColor = `rgb(from ${getComputedStyle(element).backgroundColor} r g b / min(${DENSEST}, 1 - pow(1 - alpha, ${depth})))`;
+/** Gives each strip its colour, from the page up: over a sheet, a dialog's scrim dims the sheet's. */
+function paint() {
+  const overlays = layers.flatMap(({ overlay }) => overlay() ?? []);
+  for (const edge of EDGES) {
+    if (!layers.some(({ strips }) => strips.has(edge))) continue;
+    let under = pageAt(edge, overlays);
+    for (const { strips, overlay, scrim } of layers) {
+      const strip = strips.get(edge);
+      const drawn = overlay();
+      if (!strip || !drawn) continue;
+      // What cannot be told, a gradient's, the skin says, in the colour that is seen in the end.
+      const colour = scrim
+        ? under === null
+          ? skinAt(drawn, edge) || laid([...pageGround(), scrim()])
+          : laid([under, scrim()])
+        : surfaceAt(drawn, edge) ||
+          skinAt(drawn, edge) ||
+          getComputedStyle(drawn).backgroundColor;
+      if (!colour) continue;
+      strip.style.backgroundColor = colour;
+      under = colour;
     }
+  }
 }
+
+let frame = 0;
+/** In the frame that first shows what has changed, all of it there by then: the page is laid out once. */
+function repaint() {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(paint);
+}
+
+/** A theme is written on the root, and a `ThemeMenu`'s sheet tries one after another while it is open. */
+let themes: MutationObserver | null = null;
 
 /** Lists an overlay's strips until the returned function is called. */
 function lay(layer: Layer): () => void {
   layers.push(layer);
-  deepen();
+  if (themes === null) {
+    themes = new MutationObserver(repaint);
+    themes.observe(document.documentElement, { attributes: true });
+    window.addEventListener("resize", repaint);
+  }
+  repaint();
   return () => {
     layers.splice(layers.indexOf(layer), 1);
-    deepen();
+    if (layers.length > 0) {
+      repaint();
+      return;
+    }
+    themes?.disconnect();
+    themes = null;
+    window.removeEventListener("resize", repaint);
+    cancelAnimationFrame(frame);
   };
 }
 
-/** `colours` are the library's own; `drawn` is what the overlay is seen to have, where it may differ. */
+/** `colours` are the library's own: a strip has its until it is painted, and keeps it where it cannot be. */
 function Strips({
   open,
   colours,
-  drawn,
-  dims = false,
+  overlay,
+  scrim,
+  within,
 }: {
   open: boolean;
   colours: Colours;
-  drawn?: string;
-  dims?: boolean;
-}) {
+  /** Told what the strips stand in, where that is the scrim. */
+  within?: RefObject<HTMLElement | null>;
+} & Pick<Layer, "overlay" | "scrim">) {
   const strips = useRef(new Map<Edge, HTMLElement>());
-  useLayoutEffect(() => {
-    // An app's own colour. The library's stays the token, which follows the theme while it is open.
-    for (const element of strips.current.values())
-      if (drawn && getComputedStyle(element).backgroundColor !== drawn)
-        element.style.backgroundColor = drawn;
-  }, [drawn]);
+  const now = useRef({ overlay, scrim });
+  now.current = { overlay, scrim };
+  const dims = scrim !== undefined;
   useLayoutEffect(
-    () => (open ? lay({ strips: strips.current, dims }) : undefined),
+    () =>
+      open
+        ? lay({
+            strips: strips.current,
+            overlay: () => now.current.overlay(),
+            ...(dims && { scrim: () => now.current.scrim?.() ?? "" }),
+          })
+        : undefined,
     [open, dims],
   );
   return EDGES.map((edge) => {
@@ -117,6 +152,7 @@ function Strips({
           ref={(element) => {
             if (element) strips.current.set(edge, element);
             else strips.current.delete(edge);
+            if (within && element) within.current = element.parentElement;
           }}
           data-slot={slotOf("bar-edge")}
           style={strip(edge, colour)}
@@ -143,10 +179,21 @@ export function ScrimEdges({
   trigger?: RefObject<Element | null>;
   covered?: string;
 }) {
+  const scrim = useRef<HTMLElement | null>(null);
   if (!useTouch(trigger)) return null;
   const colours: Colours = {};
   for (const edge of EDGES) if (edge !== covered) colours[edge] = "inherit";
-  return <Strips open={open} colours={colours} dims />;
+  return (
+    <Strips
+      open={open}
+      colours={colours}
+      within={scrim}
+      overlay={() => scrim.current}
+      scrim={() =>
+        scrim.current ? getComputedStyle(scrim.current).backgroundColor : ""
+      }
+    />
+  );
 }
 
 /**
@@ -174,7 +221,7 @@ export function SurfaceEdges({
   into: Element | DocumentFragment | null | undefined;
 }) {
   const touch = useTouch(trigger);
-  const [drawn, setDrawn] = useState<string | null>(null);
+  const [wide, setWide] = useState(false);
   const [tall, setTall] = useState(false);
   // The content's own ref is set after the effects of what it holds: looked at in the turn after,
   // which comes before anything is painted.
@@ -187,9 +234,9 @@ export function SurfaceEdges({
     const view = windowOf(element);
     const look = () => {
       // Its box at rest, not where its entrance has it.
-      const wide = element.offsetWidth > view.innerWidth / 2;
       setTall(element.offsetHeight >= view.innerHeight - 8);
-      setDrawn(wide ? getComputedStyle(element).backgroundColor : null);
+      setWide(element.offsetWidth > view.innerWidth / 2);
+      repaint();
     };
     look();
     const sizes = new ResizeObserver(look);
@@ -199,9 +246,9 @@ export function SurfaceEdges({
   const colours: Colours = {};
   for (const edge of EDGES)
     if (tall || edge === side) colours[edge] = "var(--orz-popover)";
-  if (drawn === null || Object.keys(colours).length === 0) return null;
+  if (!wide || Object.keys(colours).length === 0) return null;
   return createPortal(
-    <Strips open={open} colours={colours} drawn={drawn} />,
+    <Strips open={open} colours={colours} overlay={() => surface.current} />,
     into ?? document.body,
   );
 }
@@ -221,27 +268,29 @@ export function MenuSheetEdge({
   /** What the overlay is portalled into, `<body>` when undefined. */
   into: Element | DocumentFragment | null | undefined;
 }) {
-  const [drawn, setDrawn] = useState<string | null>(null);
+  const [isDimmed, setDimmed] = useState(false);
   useLayoutEffect(() => {
     // Radix keeps what a select's list holds rendered while it is shut, off the page; and no bar of
     // Safari's is another window's, or a frame's.
     const wrapper = document.contains(surface) ? surface?.parentElement : null;
-    if (!wrapper) return setDrawn(null);
-    const scrim = getComputedStyle(wrapper, "::before");
-    setDrawn(
-      ["none", "normal", ""].includes(scrim.content)
-        ? null
-        : scrim.backgroundColor,
-    );
+    setDimmed(!!wrapper && scrimOf(wrapper) !== null);
   }, [surface]);
-  if (drawn === null) return null;
+  if (!isDimmed) return null;
   return createPortal(
     <Strips
       open={open}
       colours={{ top: "var(--orz-color-scrim)" }}
-      drawn={drawn}
-      dims
+      overlay={() => surface?.parentElement ?? null}
+      scrim={() =>
+        (surface?.parentElement && scrimOf(surface.parentElement)) ?? ""
+      }
     />,
     into ?? document.body,
   );
+}
+
+/** The colour of the scrim a sheet's wrapper draws before itself, null where it draws none. */
+function scrimOf(wrapper: Element): string | null {
+  const { content, backgroundColor } = getComputedStyle(wrapper, "::before");
+  return ["none", "normal", ""].includes(content) ? null : backgroundColor;
 }

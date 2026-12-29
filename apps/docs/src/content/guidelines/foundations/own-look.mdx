@@ -164,6 +164,25 @@ An app colours the floor of one list or table, a group's by its status, by setti
 Where your skin fills the groove their rows lie in, read it first, with your own colour after it:
 `background: var(--orz-color-floor, var(--orz-color-groove))`.
 
+### Safari's bars on a phone
+
+An open dialog, sheet or menu tells Safari what to colour its bars by, from the fill that is seen beside
+each. A gradient or a picture has no one colour to read. Where your skin gives the header one, say on
+the scrim what it comes to with the scrim over it; where it gives a sheet's title bar one, say on the
+sheet what it is along the window's edge:
+
+```css
+.orz-dialog-overlay,
+.orz-sheet-overlay {
+  --orz-bar-edge-top: #0b2f7d;
+}
+.orz-sheet-content {
+  --orz-bar-edge-top: #3c78f0;
+}
+```
+
+`--orz-bar-edge-bottom` is the same for the lower edge. A fill of one colour needs neither.
+
 <DoDont>
   <Do>
     Select a part and its values by their classes, `.orz-button--variant-ghost`, and a state by

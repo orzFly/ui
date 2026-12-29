@@ -277,8 +277,10 @@ the same `env(safe-area-inset-top)`.
 
 Safari on an iPhone colours its status bar and its toolbar by what is fixed or sticky at that edge of
 the window, so a `Masthead` carries on into the status bar. `Dialog`, `Sheet` and a menu's sheet see
-to both while they are open: a bar dims with the page beside it, and takes the sheet's own colour
-where the sheet stands on that edge.
+to both while they are open: a bar dims with the header or the foot bar beside it, and takes the
+colour a sheet has at the edge it stands on, its title bar's included. They read those colours off the
+page, so a theme or a skin needs to say nothing, but [for a gradient or a
+picture](/guidelines/foundations/own-look/#safaris-bars-on-a-phone).
 
 - A scrim or a full-window layer an app draws itself has none of that, and leaves the bars as they
   were over a dimmed page. Use a `Dialog` or a `Sheet` for it.
