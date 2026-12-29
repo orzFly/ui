@@ -11,6 +11,16 @@ import { isTouchWebKit } from "@orz/ui/lib/platform";
 /** What is kept between the caret's line and the edge of what is in sight. */
 const CARET_ROOM = 8;
 
+/** Whether `el` stands where it is in the window however the page is scrolled, as what is in a dialog does. */
+function isFixed(el: Element): boolean {
+  for (let at: Element | null = el; at !== null; ) {
+    if (getComputedStyle(at).position === "fixed") return true;
+    const root = at.getRootNode();
+    at = at.parentElement ?? ("host" in root ? (root.host as Element) : null);
+  }
+  return false;
+}
+
 /** How far the page has to go for `view` to stand clear of the keyboard and the page's own bars. */
 function wayInto(view: EditorView): number {
   const { top, height } = usableViewport(view.dom.ownerDocument);
@@ -45,6 +55,7 @@ function wayInto(view: EditorView): number {
  * field in a pinned bar (lib/focus-in-place.ts), it did each time, and a scroll of our own came each time.
  *
  * What scrolls round the editor within the page is left alone, and so is a bar that keeps its field in sight.
+ * In a dialog it is Safari's as before: only the page behind would go.
  */
 export class ScrolledToView extends EditorView {
   #letGo = () => {};
@@ -53,7 +64,8 @@ export class ScrolledToView extends EditorView {
     const isOurs =
       isTouchWebKit() &&
       !this.hasFocus &&
-      pinnedRound(this.contentDOM) === null;
+      pinnedRound(this.contentDOM) === null &&
+      !isFixed(this.dom);
     // The first focus Safari 26 is told of.
     if (isOurs) this.contentDOM.focus({ preventScroll: true });
     super.focus();

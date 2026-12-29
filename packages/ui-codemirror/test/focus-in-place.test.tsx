@@ -276,6 +276,25 @@ describe.each([26, 27] as const)("on an iPhone with Safari %i", (version) => {
     });
   });
 
+  it("leaves the page behind a dialog where it is, for an editor in that", async () => {
+    const safari = setUp();
+    const scrolled = vi.spyOn(window, "scrollBy");
+    const handle = createRef<CodeEditorHandle>();
+    render(
+      <div style={{ position: "fixed", top: 200 }}>
+        <CodeEditor ref={handle} ariaLabel="Comment" />
+      </div>,
+    );
+    // Low in the window, or it is taken for one no keyboard reaches.
+    for (const el of [document.querySelector(".cm-editor"), typed()])
+      (el as HTMLElement).getBoundingClientRect = () =>
+        new DOMRect(0, 500, 390, 120);
+    await act(async () => handle.current?.focus());
+    expect(document.activeElement).toBe(typed());
+    safari.phone({ innerHeight: 448, height: 376 }, "resize");
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
   it("scrolls nothing for one in a bar that rides the keyboard", async () => {
     const safari = setUp();
     const scrolled = vi.spyOn(window, "scrollBy");
