@@ -7,7 +7,9 @@
    to the bottom edge over the inline position floating-ui writes on it, above the on-screen
    keyboard (menu-sheet/room.ts). Visible even inside a menu hidden while its submenu's sheet
    stands in for it. floating-ui's will-change on a high-density screen would make the wrapper
-   the box its scrim fills.
+   the box its scrim fills. It takes no press itself, only the sheet in it does: with a shorter
+   submenu's sheet in place of the menu's, it stands as tall as before with nothing drawn in it, and
+   one inside another sheet had the scrim there taken for the menu, which stayed open (UI-776).
 
    Over an on-screen keyboard the sheet's ground runs on below it: an iPhone shows the page between
    the sheet and the keys, behind the bar over them, bright under the scrim (UI-734). A colour is
@@ -34,6 +36,10 @@
     min-width: 0 !important;
     visibility: visible !important;
     /* biome-ignore-end lint/complexity/noImportantStyles: Radix's popper wrapper sets these inline, so only !important overrides them */
+    pointer-events: none;
+  }
+  [data-radix-popper-content-wrapper] > [data-form="sheet"] {
+    pointer-events: auto;
   }
   /* Down to the keys and under them. Not as the sheet leaves, which it would not go down with. */
   [data-radix-popper-content-wrapper]:has(

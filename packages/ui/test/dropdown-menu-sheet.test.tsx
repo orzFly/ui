@@ -24,7 +24,7 @@ import {
 import { SHEET_ROOM } from "../src/components/menu-sheet/sheet-style.ts";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { isPlainClick } from "../src/lib/link.ts";
-import { matches } from "./cascade.ts";
+import { matches, rulesOf } from "./cascade.ts";
 import { AT_REST, iphone } from "./iphone.ts";
 import { compiledFile, drawn, partCascaded } from "./part-css.ts";
 import { safariFocus } from "./safari-focus.ts";
@@ -458,6 +458,23 @@ describe.each([
     expect(focused()).toBe(second);
     return { menu, first, second };
   }
+
+  it("leaves the scrim over each to a press outside, which what Radix places them in would take (UI-776)", () => {
+    // The wrapper Radix places a sheet in is no part, so its rules are read as they are.
+    const rules = rulesOf(compiledFile("menu-sheet.base.css")).filter(
+      ({ declarations, selector }) =>
+        "pointer-events" in declarations &&
+        !/:(?:before|after)$/.test(selector),
+    );
+    const takes = (el: Element) =>
+      rules.findLast((rule) => matches(el, rule.selector))?.declarations[
+        "pointer-events"
+      ];
+    for (const sheet of Object.values(openBoth())) {
+      expect(takes(sheet.parentElement as Element)).toBe("none");
+      expect(takes(sheet)).toBe("auto");
+    }
+  });
 
   it.each(["Escape", "ArrowLeft"])(
     "gives each its place back on %s, the focus on the row it came from",
