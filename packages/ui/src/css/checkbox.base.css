@@ -10,7 +10,12 @@
    it, the look's elsewhere, but one under the other they are twice the cell's height, and the box
    lay over the row below. The cell is no larger for an icon that is, a sender's face say, which
    reaches past it evenly. Plain declarations, every token read with theme.css's value as its
-   fallback, so a page without theme.css still sizes a box for a finger. */
+   fallback, so a page without theme.css still sizes a box for a finger.
+
+   On touch it cannot be selected (`user-select`), as no control that a finger presses can: iOS
+   answers a finger held for half a second by picking a word, and where the control has none, the
+   words beside it, with Copy and Look Up over them (UI-755). Under a mouse a drag through the words
+   of a row goes over the box as before. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -23,6 +28,7 @@
     height: 1rem;
     vertical-align: middle;
     @variant touch {
+      user-select: none;
       contain: layout;
       &::after {
         content: "";

@@ -64,6 +64,8 @@
   .orz-nav-list-group-toggle[data-icon-only] {
     width: var(--orz-spacing-row, 1.875rem);
     @variant touch {
+      /* No words picked under a held finger (checkbox.base.css). */
+      user-select: none;
       width: var(--orz-spacing-touch, 36px);
     }
   }

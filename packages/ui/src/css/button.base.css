@@ -4,7 +4,8 @@
    though a part's display is the look's elsewhere: its height is set, so an icon over its words
    (a page's reset makes an svg a block) or words that wrapped would run over what is under it, or
    be cut off by a toolbar, which clips; and a button that is a link is inline, where no height
-   holds. Plain declarations, not @apply: every token is read with its theme.css value as a
+   holds. Neither can its words be selected, or a finger held on it would pick them, or those beside
+   an icon (checkbox.base.css). Plain declarations, not @apply: every token is read with its theme.css value as a
    fallback, so a page without theme.css still sizes a button for a finger. One layer, so the
    exceptions in a group win by weight, and no property here is set again in button.css, whose
    layer comes later and would win over the exceptions. A size set by an app's own CSS comes in a
@@ -23,6 +24,7 @@
     display: inline-flex;
     flex-shrink: 0;
     white-space: nowrap;
+    user-select: none;
     @variant touch {
       contain: layout;
       vertical-align: middle;

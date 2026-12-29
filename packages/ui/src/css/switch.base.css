@@ -13,6 +13,8 @@
     width: 2.25rem;
     height: 1.25rem;
     @variant touch {
+      /* No words picked under a held finger (checkbox.base.css). */
+      user-select: none;
       contain: layout;
       vertical-align: middle;
       &::after {

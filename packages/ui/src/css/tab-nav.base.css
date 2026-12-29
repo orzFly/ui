@@ -79,6 +79,8 @@
   }
   .orz-tab-nav-overflow-trigger {
     @variant touch {
+      /* No words picked under a held finger (checkbox.base.css). */
+      user-select: none;
       min-width: var(--orz-spacing-touch, 36px);
     }
   }

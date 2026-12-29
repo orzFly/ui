@@ -20,6 +20,8 @@
       pointer-events: none;
     }
     @variant touch {
+      /* No words picked under a held finger (checkbox.base.css). */
+      user-select: none;
       contain: layout;
       vertical-align: middle;
       min-width: var(--orz-spacing-touch, 36px);

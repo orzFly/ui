@@ -60,6 +60,10 @@
     position: relative;
     height: 10.5rem;
     touch-action: none;
+    @variant touch {
+      /* No words picked under a held finger (checkbox.base.css). */
+      user-select: none;
+    }
   }
   .orz-color-picker-area[aria-disabled="true"] {
     pointer-events: none;
@@ -162,6 +166,8 @@
   .orz-color-picker-swatch {
     position: relative;
     @variant touch {
+      /* No words picked under a held finger (checkbox.base.css). */
+      user-select: none;
       contain: layout;
       vertical-align: middle;
       &::after {

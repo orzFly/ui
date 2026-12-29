@@ -315,6 +315,8 @@ describe("AsciinemaPlayer", () => {
       partCascaded(disc, "background-color", { hover: true }),
     );
     expect(partPx(disc, "width")).toBe(56);
+    // Held by a finger, it picks no words of the page round it on iOS (UI-755).
+    expect(partCascaded(overlay, "user-select", { touch: true })).toBe("none");
     expect(partPx(disc.firstElementChild as Element, "width")).toBe(24);
     fireEvent.click(overlay);
     expect(player.play).toHaveBeenCalledTimes(1);

@@ -55,6 +55,10 @@
     inset: 0;
     display: grid;
     place-items: center;
+    @variant touch {
+      /* No words picked under a held finger (checkbox.base.css). */
+      user-select: none;
+    }
   }
   .orz-media-player-start-disc {
     display: grid;

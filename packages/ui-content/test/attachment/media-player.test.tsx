@@ -432,6 +432,8 @@ describe("a video's look", () => {
     const start = at("media-player-start");
     expect(partCascaded(start, "position")).toBe("absolute");
     expect(partCascaded(start, "place-items")).toBe("center");
+    // Held by a finger, it picks no words of the page round it on iOS (UI-755).
+    expect(partCascaded(start, "user-select", { touch: true })).toBe("none");
     expect(partCascaded(at("media-player-start-disc"), "width")).toBe("3.5rem");
     expect(partCascaded(at("media-player-start-disc"), "color")).toBe(
       drawn("media-player-start-disc", "text-black", "color"),

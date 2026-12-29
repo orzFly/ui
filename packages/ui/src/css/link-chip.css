@@ -328,7 +328,7 @@
   }
 
   .orz-link-chip-action {
-    @apply appearance-none rounded-[min(var(--orz-radius-chip),6px)] border-0 bg-transparent p-0 text-center [font:inherit] text-(--orz-link-chip-ink) no-underline outline-none select-none focus-visible:focus-ring-inset;
+    @apply appearance-none rounded-[min(var(--orz-radius-chip),6px)] border-0 bg-transparent p-0 text-center [font:inherit] text-(--orz-link-chip-ink) no-underline outline-none focus-visible:focus-ring-inset;
     @variant can-hover {
       --orz-link-chip-icon: 0.5;
       --orz-link-chip-shut: calc(

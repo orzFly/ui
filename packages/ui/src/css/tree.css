@@ -122,7 +122,7 @@
       var(--orz-foreground),
       var(--orz-muted-foreground) 40%
     );
-    @apply items-stretch text-ui select-none;
+    @apply items-stretch text-ui;
   }
   .orz-tree-row:not([data-loading]) {
     transition:

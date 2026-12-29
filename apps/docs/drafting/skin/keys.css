@@ -14,7 +14,6 @@
     font-size: var(--orz-text-ui);
     font-weight: 600;
     white-space: nowrap;
-    user-select: none;
     outline: none;
   }
   .orz-button :where(svg) {

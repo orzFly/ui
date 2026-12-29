@@ -70,6 +70,8 @@
     min-width: 0;
     white-space: nowrap;
     @variant touch {
+      /* No words picked under a held finger (checkbox.base.css). */
+      user-select: none;
       contain: layout;
       vertical-align: middle;
       &::after {
@@ -159,6 +161,10 @@
     width: var(--orz-spacing-control-sm, 1.5rem);
     height: var(--orz-spacing-control-sm, 1.5rem);
     flex-shrink: 0;
+    @variant touch {
+      /* No words picked under a held finger (checkbox.base.css). */
+      user-select: none;
+    }
   }
   /* In a token row as tall as the ↺ beside it, on touch too: a field's height there. Heavier than
      the swatch's own size, which it replaces. */

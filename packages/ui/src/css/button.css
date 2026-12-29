@@ -40,7 +40,7 @@
     /* And what one is shaded with while it is held. */
     --orz-button-shade: var(--orz-color-pressed);
     --orz-button-pad: --spacing(3);
-    @apply items-center justify-center gap-1.5 rounded-control px-(--orz-button-pad) text-ui font-medium outline-none select-none focus-visible:focus-ring disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+    @apply items-center justify-center gap-1.5 rounded-control px-(--orz-button-pad) text-ui font-medium outline-none focus-visible:focus-ring disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
     transition:
       background-color var(--orz-duration-state),
       color var(--orz-duration-state),

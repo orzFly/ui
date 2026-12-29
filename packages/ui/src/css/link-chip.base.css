@@ -1,6 +1,7 @@
 /* What a link chip keeps with its look turned off: the action at its end stays in the line after it, as
    wide on touch as a finger hits there, its icon at the size of the words, and is left off paper. It
-   takes 24px and no hit area round that, which would lie over the links on the lines above and below.
+   takes 24px and no hit area round that, which would lie over the links on the lines above and below,
+   and cannot be selected, or a finger held on it would pick the chip's words (checkbox.base.css).
    All the rest is how the chip is drawn on the line, and a skin draws it its own way (`data-wrap`,
    `data-boxed`): whether it is cut to one line or breaks with the words around it, its box and its
    icon's, and how the action waits for the pointer, its places among them. The marks of the ground the
@@ -16,6 +17,7 @@
     position: relative;
   }
   .orz-link-chip-action {
+    user-select: none;
     @variant no-hover {
       width: 24px;
     }

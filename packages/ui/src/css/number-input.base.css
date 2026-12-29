@@ -45,6 +45,8 @@
     position: relative;
     width: 1.5rem;
     @variant touch {
+      /* No words picked under a held finger (checkbox.base.css). */
+      user-select: none;
       width: var(--orz-spacing-touch, 36px);
     }
   }

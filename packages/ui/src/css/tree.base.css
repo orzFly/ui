@@ -20,7 +20,8 @@
    foot at its inline place and takes no press. A row, and the item in it, are each a line of
    their parts, here though a part's display is the look's elsewhere: a row of a virtual tree
    cannot grow, so in the flow its toggle, its item and its ⋯ stood one under another over the
-   rows below it. The toggle's column keeps its width and its 14px chevron; the item takes the
+   rows below it. Its words cannot be selected, as it is pressed and dragged whole, its checkbox with
+   it (checkbox.base.css). The toggle's column keeps its width and its 14px chevron; the item takes the
    rest of the row and narrows, and a label, an item of its line, or a heading's text keeps to one
    line, clipped. In a selectable tree a label that leads its item keeps an icon's room
    and its gap before it, where the checkbox is placed (tree.tsx, `iconPlace`): padding, which is
@@ -74,6 +75,7 @@
   }
 
   .orz-tree-row {
+    user-select: none;
     position: relative;
     display: flex;
     min-height: var(--orz-tree-row);

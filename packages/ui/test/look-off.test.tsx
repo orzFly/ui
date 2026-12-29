@@ -1,4 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
+import { XIcon } from "lucide-react";
 import type { ReactElement } from "react";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +21,8 @@ import {
   DropdownMenuTrigger,
 } from "../src/components/dropdown-menu.tsx";
 import { LinkCard, LinkCardTitle } from "../src/components/link-card.tsx";
+import { LinkChipAction } from "../src/components/link-chip.tsx";
+import { MediaControls } from "../src/components/media-controls.tsx";
 import { SheetFormContext } from "../src/components/menu-sheet/form.ts";
 import {
   NavList,
@@ -29,11 +32,13 @@ import {
   NavListItem,
   NavListLink,
 } from "../src/components/nav-list.tsx";
+import { NumberInput } from "../src/components/number-input.tsx";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "../src/components/popover.tsx";
+import { RadioGroup, RadioGroupItem } from "../src/components/radio-group.tsx";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -48,6 +53,8 @@ import {
 } from "../src/components/select.tsx";
 import { Slider } from "../src/components/slider.tsx";
 import { Toaster } from "../src/components/sonner.tsx";
+import { Switch } from "../src/components/switch.tsx";
+import { Tabs, TabsList, TabsTrigger } from "../src/components/tabs.tsx";
 import { Toggle } from "../src/components/toggle.tsx";
 import { partClass } from "../src/names/index.ts";
 import { matches, rulesOf } from "./cascade.ts";
@@ -346,6 +353,105 @@ describe("With its look off a phone still has", () => {
         partDeclaration(slot(part), property, touch),
         property,
       ).toMatchObject({ value: "none", layer: "orz.base" });
+  });
+
+  // Held for half a second on one of these, which have no words of their own or a name that is pressed and
+  // not read, iOS picked the words beside it (UI-755). A mouse still drags its selection over them.
+  const presses: [part: string, tree: ReactElement][] = [
+    ["checkbox", <SelectSlot key="" icon={<svg />} aria-label="Pick" />],
+    [
+      "radio-group-item",
+      <RadioGroup key="">
+        <RadioGroupItem value="a" aria-label="A" />
+      </RadioGroup>,
+    ],
+    ["switch", <Switch key="" aria-label="Live" />],
+    ["toggle", <Toggle key="">Bold</Toggle>],
+    [
+      "segmented-control-item",
+      <SegmentedControl key="" value="a" aria-label="View">
+        <SegmentedControlItem value="a">A</SegmentedControlItem>
+      </SegmentedControl>,
+    ],
+    [
+      "tabs-trigger",
+      <Tabs key="" value="a">
+        <TabsList>
+          <TabsTrigger value="a">A</TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    ],
+    ["nav-list-group-toggle", places("rows")],
+    ["number-input-step", <NumberInput key="" aria-label="Minutes" />],
+    [
+      "media-marker",
+      <MediaControls
+        key=""
+        playing={false}
+        time={0}
+        duration={60}
+        speed={1}
+        markers={[{ time: 15, label: "Intro" }]}
+        onToggle={() => {}}
+        onSeek={() => {}}
+        onSpeed={() => {}}
+      />,
+    ],
+    [
+      "color-picker-area",
+      <ColorPicker key="" value="#336699" onValueChange={() => {}} />,
+    ],
+    // Drawn only where a bar has no room, or a panel is open: the part's class alone.
+    ...(
+      [
+        "segmented-control-menu",
+        "tabs-overflow-trigger",
+        "tab-nav-overflow-trigger",
+        "color-picker-map",
+        "color-picker-swatch",
+        "theme-editor-mode-option",
+        "theme-editor-swatch",
+      ] as const
+    ).map((part): (typeof presses)[number] => [
+      part,
+      <button
+        key=""
+        type="button"
+        data-slot={part}
+        className={partClass(part)}
+      />,
+    ]),
+  ];
+  it.each(presses)("no words picked by a finger held on a %s", (part, tree) => {
+    render(tree);
+    const el = slot(part);
+    expect(partDeclaration(el, "user-select", touch)).toMatchObject({
+      value: "none",
+      layer: "orz.base",
+    });
+    expect(partDeclaration(el, "user-select")).toBeUndefined();
+  });
+
+  it.each([
+    ["button", <Button key="">Save</Button>],
+    [
+      "link-chip-action",
+      <LinkChipAction key="" aria-label="Remove">
+        <XIcon />
+      </LinkChipAction>,
+    ],
+    // A row is taken hold of whole, its box with it, which takes no press of its own.
+    [
+      "tree-row",
+      <div key="" data-slot="tree-row" className={partClass("tree-row")} />,
+    ],
+  ])("nor on a %s, whose words no pointer picks", (part, tree) => {
+    render(tree);
+    for (const query of [touch, {}])
+      expect(partDeclaration(slot(part), "user-select", query)).toMatchObject({
+        value: "none",
+        layer: "orz.base",
+      });
   });
 });
 
