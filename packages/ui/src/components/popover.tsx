@@ -33,6 +33,7 @@ import { usePageHold } from "../lib/page-hold.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { useOverlayDirection } from "../lib/standing-direction.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
+import { steady } from "../lib/steady-rect.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { partClass, slotOf } from "../names/index.ts";
@@ -97,7 +98,7 @@ function PopoverTrigger({
 }: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
   return (
     <PopoverPrimitive.Trigger
-      ref={useComposedRef(ref, useContext(PopoverOpen)?.trigger)}
+      ref={useComposedRef(ref, useContext(PopoverOpen)?.trigger, steady)}
       data-slot={slotOf("popover-trigger")}
       {...props}
     />
@@ -116,9 +117,14 @@ function PopoverAnchor({
   ref,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
+  // An element of the app's own, a toolbar's ⋯, or what it measures itself.
+  useLayoutEffect(() => {
+    const against = props.virtualRef?.current;
+    if (isElement(against)) steady(against);
+  });
   return (
     <PopoverPrimitive.Anchor
-      ref={useComposedRef(ref, useContext(PopoverOpen)?.anchor)}
+      ref={useComposedRef(ref, useContext(PopoverOpen)?.anchor, steady)}
       data-slot={slotOf("popover-anchor")}
       {...props}
     />

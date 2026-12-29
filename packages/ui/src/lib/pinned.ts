@@ -41,7 +41,8 @@ export function isPinned(el: Element): boolean {
       const scroller = scrollerOf(at);
       if (scroller === null) {
         const { layout } = viewportStrips(windowOf(at));
-        const box = at.getBoundingClientRect();
+        // As the browser has it, the layout viewport being measured so too (steady-rect.ts).
+        const box = Element.prototype.getBoundingClientRect.call(at);
         // `auto` is not a number, and near to none.
         return (
           Math.abs(box.top - layout.top - Number.parseFloat(top)) <= 1 ||

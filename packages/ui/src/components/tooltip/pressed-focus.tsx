@@ -2,6 +2,7 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 import type { Direction } from "../../lib/direction.ts";
 import { isElement } from "../../lib/other-window.ts";
+import { steady } from "../../lib/steady-rect.ts";
 import {
   arrowGroup,
   arrowsElsewhere,
@@ -89,7 +90,8 @@ export function KeyedFocusTrigger({
   return (
     <Element
       {...props}
-      ref={useComposedRef(ref, watchFrom)}
+      // Of a tooltip and a hover card, both placed against it.
+      ref={useComposedRef(ref, watchFrom, steady)}
       onFocus={(event) => {
         onAnyFocus?.(event as React.FocusEvent<never>);
         if (pressedLast.get(event.currentTarget.ownerDocument) !== true)

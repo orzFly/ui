@@ -26,6 +26,7 @@ import {
   useStandingDirection,
 } from "../lib/standing-direction.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
+import { steady } from "../lib/steady-rect.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { type PartState, partClass, sel, slotOf } from "../names/index.ts";
 import { MenuSheetEdge } from "./dialog/bar-edges.tsx";
@@ -235,7 +236,7 @@ function SelectTrigger({
   size?: SelectSize;
 }) {
   const form = useContext(SelectFormContext);
-  const triggerRef = useComposedRef(ref, form?.triggerRef);
+  const triggerRef = useComposedRef(ref, form?.triggerRef, steady);
   const heard = (key: boolean) => {
     if (form) form.fromKeyboard.current = key;
   };

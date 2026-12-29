@@ -32,6 +32,7 @@ import {
   useStandingDirection,
 } from "../lib/standing-direction.ts";
 import { useStandingListeners } from "../lib/standing-listeners.ts";
+import { steady } from "../lib/steady-rect.ts";
 import { useKeepClear } from "../lib/toast-clearance.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { type PartState, partClass, slotOf } from "../names/index.ts";
@@ -398,7 +399,7 @@ function DropdownMenuTrigger({
   // an open menu is dismissed by that same pointerdown landing outside it,
   // and by click time `open` already reads false.
   const deferred = useRef<boolean | null>(null);
-  const triggerRef = useComposedRef(ref, context?.triggerRef);
+  const triggerRef = useComposedRef(ref, context?.triggerRef, steady);
   return (
     <DropdownMenuPrimitive.Trigger
       ref={triggerRef}
@@ -955,7 +956,7 @@ function DropdownMenuSubTrigger({
   const pressedWith = useRef<string | null>(null);
   // Whether the click being handled is a tap the capture phase took over.
   const tapped = useRef(false);
-  const triggerRef = useComposedRef(ref, sub?.trigger);
+  const triggerRef = useComposedRef(ref, sub?.trigger, steady);
   return (
     <DropdownMenuPrimitive.SubTrigger
       ref={triggerRef}
