@@ -7,6 +7,7 @@ import { isTouchWebKit } from "../../lib/platform.ts";
 import { keptMoved } from "../../lib/toast-clearance.ts";
 import { followViewport, viewportStrips } from "../../lib/viewport-strips.ts";
 import { sel } from "../../names/index.ts";
+import { giveWay, WrittenOver } from "./gives-way.ts";
 
 /** Where an overlay stands: in the middle of the window, or on an edge of it. */
 type Place = "middle" | "top" | "right" | "bottom" | "left";
@@ -104,8 +105,8 @@ const WHOLE = [
 ] as const;
 
 interface Fitted {
-  /** What was written over in the inline style of the surface and of what is in it, the last first. */
-  written: [HTMLElement, name: string, value: string][];
+  /** In the inline style of the surface and of what is in it. */
+  written: WrittenOver;
   /** What shows whole in the surface, that would have had next to nothing left to scroll in. */
   loose: HTMLElement | undefined;
 }
@@ -127,8 +128,7 @@ function layOut(
   const scrollers = scrollersIn(el);
   const tops = [el, ...scrollers].map((at) => [at, at.scrollTop] as const);
 
-  for (const [at, name, value] of before?.written ?? [])
-    at.style.setProperty(name, value);
+  before?.written.undo();
   fitted.delete(el);
   if (!isUp) {
     el.removeAttribute("data-over-keyboard");
@@ -161,11 +161,7 @@ function squeeze(
   el.removeAttribute("data-over-keyboard");
   const heights = scrollers.map((at) => at.clientHeight);
 
-  const written: Fitted["written"] = [];
-  const write = (at: HTMLElement, name: string, value: string) => {
-    written.unshift([at, name, at.style.getPropertyValue(name)]);
-    at.style.setProperty(name, value);
-  };
+  const written = new WrittenOver();
   const isAtSide = place === "left" || place === "right";
   const setFoot = (px: number) =>
     el.style.setProperty("--orz-overlay-bottom", `${px}px`);
@@ -179,10 +175,8 @@ function squeeze(
   else {
     const most =
       room - (isWhole ? 0 : place === "middle" ? LEFT.middle : LEFT.edge);
-    if (el.offsetHeight > most + 1) write(el, "max-height", `${most}px`);
-    if (el.offsetHeight > most + 1) write(el, "min-height", "0");
-    const off = outOfSight(el, shown, again);
-    if (off !== 0) write(el, "translate", movedUp(el, off));
+    // An app may have put it anywhere, a palette in the window's upper third.
+    giveWay(el, most, shown, written.write, again);
   }
 
   // With next to nothing left to scroll in, a phone on its side, what scrolls shows whole, and the surface
@@ -192,7 +186,7 @@ function squeeze(
   );
   let at: HTMLElement | null | undefined = loose;
   for (; at && at !== el; at = at.parentElement)
-    for (const [name, value] of WHOLE) write(at, name, value);
+    for (const [name, value] of WHOLE) written.write(at, name, value);
   fitted.set(el, { written, loose });
   return loose;
 }
@@ -213,33 +207,4 @@ function scrollersIn(el: HTMLElement): HTMLElement[] {
   return [...new Set(found)].sort((a, b) =>
     a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
   );
-}
-
-/**
- * How far a surface that an app placed itself, a palette in the window's upper third, reaches out of sight:
- * under the foot of it, or, less than nothing, over its top. On its way in it is somewhere else for a moment,
- * and is looked at once it is there.
- */
-function outOfSight(
-  el: HTMLElement,
-  shown: { top: number; foot: number },
-  again: () => void,
-): number {
-  const { top, bottom } = el.getBoundingClientRect();
-  const off = Math.min(top - shown.top, Math.max(0, bottom - shown.foot));
-  if (Math.abs(off) <= 1) return 0;
-  const motion = el
-    .getAnimations?.()
-    .find(({ playState }) => playState === "running");
-  if (motion === undefined) return off;
-  motion.finished.then(again, () => {});
-  return 0;
-}
-
-/** The `translate` that has `el` stand `px` higher than its own does. */
-function movedUp(el: HTMLElement, px: number): string {
-  const { translate } = getComputedStyle(el);
-  const [, x = "0px", y = "0px"] =
-    /^(calc\(.*?\)|\S+)(?: (.+))?$/.exec(translate.replace("none", "")) ?? [];
-  return `${x} calc(${y} - ${px}px)`;
 }

@@ -1,8 +1,9 @@
 import { useInsertionEffect } from "react";
 import { sel } from "../names/index.ts";
-import { bringsKeyboard, hasFocus } from "./keyboard.ts";
+import { bringsKeyboard, focusedIn, hasFocus } from "./keyboard.ts";
 import { isCovered, type Strip } from "./layout-viewport.ts";
-import { documentOf, isShadowRoot, windowOf } from "./other-window.ts";
+import { documentOf, windowOf } from "./other-window.ts";
+import { isWithin, parentOf, scrollerOf, scrolls } from "./pinned.ts";
 import { isTouchWebKit } from "./platform.ts";
 import { followViewport, viewportStrips } from "./viewport-strips.ts";
 
@@ -42,35 +43,20 @@ const KEYBOARD_MS = 1000;
 /** What is kept between the caret's line and the edge of what is in sight. */
 const CARET_ROOM = 8;
 
-const parentOf = (el: Element): Element | null => {
-  if (el.parentElement !== null) return el.parentElement;
-  const root = el.getRootNode();
-  return isShadowRoot(root) ? root.host : null;
-};
-
-const scrolls = ({ overflowY }: CSSStyleDeclaration) =>
-  /^(?:auto|scroll|overlay)$/.test(overflowY);
-
-/** What scrolls `el` within the page, if anything does before the page itself. */
-function scrollerOf(el: Element): Element | null {
-  const { body, documentElement } = el.ownerDocument;
-  for (let at = parentOf(el); at !== null; at = parentOf(at)) {
-    if (at === body || at === documentElement) return null;
-    if (scrolls(getComputedStyle(at))) return at;
-  }
-  return null;
-}
-
 /** What rises with a keyboard by itself and is not marked: a phone's menu, by menu-sheet/room.ts. */
 const rising = new WeakSet<Element>();
 
 /**
- * And a dialog and a sheet, by dialog/room.ts. Known by their class: React gives an `autoFocus` in one before
- * anything of the library's has been handed the surface. Each keeps to what the keyboard leaves, by its height
- * too, so nothing in one is made shorter for it, and what shows of a line is what its own scrollers show, the
- * surface on its way in or not.
+ * And a dialog and a sheet, by dialog/room.ts, and a popover, by popover/over-keyboard.ts. Known by their
+ * class: React gives an `autoFocus` in one before anything of the library's has been handed the surface. Each
+ * keeps to what the keyboard leaves, by its height too, so nothing in one is made shorter for it, and what
+ * shows of a line is what its own scrollers show, the surface on its way in or not.
  */
-const FITTED = `${sel("orz-dialog-content")}, ${sel("orz-sheet-content")}`;
+const FITTED = [
+  sel("orz-dialog-content"),
+  sel("orz-sheet-content"),
+  `${sel("orz-popover-content")}:not([data-form="sheet"])`,
+].join(", ");
 
 /**
  * The bar or the sheet round `field` that keeps it in sight over a keyboard by itself, wherever the page
@@ -120,12 +106,12 @@ const lineHeightOf = (field: HTMLElement): number => {
 };
 
 /**
- * The line the caret is on. A text field does not say which that is. It is the one that was tapped, and as
+ * The line the caret is on. A text area does not say which that is. It is the one that was tapped, and as
  * the finger may have been on its upper edge or its lower one, a line's height either way; where a script
- * gave the focus, it is the whole field.
+ * gave the focus, it is the whole field, as it is of one line.
  */
 function caretLine(field: HTMLElement, tapped: number | null) {
-  if (tapped !== null) {
+  if (tapped !== null && field.tagName !== "INPUT") {
     const at = field.getBoundingClientRect().top + tapped - field.scrollTop;
     const height = lineHeightOf(field);
     return { top: at - height, bottom: at + height };
@@ -332,7 +318,7 @@ function keepInSight(
   field: HTMLElement,
   bar: Element,
   tapped: Tapped,
-): { end: () => void; look: () => void } {
+): { bar: Element; end: () => void; look: () => void } {
   const view = windowOf(field);
   let scrollers = scrollersIn(bar, field);
   const { squeeze, undo } = squeezer(
@@ -394,6 +380,7 @@ function keepInSight(
   // The keyboard may be up already, and another field have had the bar fitted for it.
   read();
   return {
+    bar,
     end,
     look: () => {
       if (signal.aborted || !hasFocus(field)) return;
@@ -404,7 +391,12 @@ function keepInSight(
   };
 }
 
-type Held = { count: number; stop: () => void; look: () => void };
+type Held = {
+  count: number;
+  stop: () => void;
+  /** Has the field in `bar` show there again, if that is the one it keeps. */
+  look: (bar: Element) => boolean;
+};
 const holds = new WeakMap<Document, Held>();
 
 function start(doc: Document): Pick<Held, "stop" | "look"> {
@@ -471,7 +463,11 @@ function start(doc: Document): Pick<Held, "stop" | "look"> {
       kept?.end();
       controller.abort();
     },
-    look: () => kept?.look(),
+    look: (bar) => {
+      if (kept?.bar !== bar) return false;
+      kept.look();
+      return true;
+    },
   };
 }
 
@@ -509,15 +505,9 @@ export function holdFocusInPlace(
  */
 export function showFieldIn(surface: HTMLElement): void {
   const doc = documentOf(surface);
-  const held = holds.get(doc);
-  if (held !== undefined) {
-    held.look();
-    return;
-  }
-  let field = doc.activeElement;
-  while (field?.shadowRoot?.activeElement)
-    field = field.shadowRoot.activeElement;
-  if (!bringsKeyboard(field) || pinnedRound(field) !== surface) return;
+  if (holds.get(doc)?.look(surface)) return;
+  const field = focusedIn(doc);
+  if (!bringsKeyboard(field) || !isWithin(surface, field)) return;
   const { shown } = viewportStrips(windowOf(surface));
   const scrollers = scrollersIn(surface, field);
   showLine(field, surface, scrollers, { at: null }, shown);

@@ -44,6 +44,7 @@ import { usePressOutside } from "./menu-sheet/press-outside.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { sheetStyle } from "./menu-sheet/sheet-style.ts";
 import { useComposedRef } from "./overflow/util.ts";
+import { useOverKeyboard } from "./popover/over-keyboard.ts";
 
 type InteractOutside = Parameters<
   NonNullable<
@@ -167,6 +168,7 @@ function PopoverContent({
   const state = useContext(PopoverOpen);
   const open = state?.open ?? false;
   const modal = state?.modal ?? false;
+  useOverKeyboard(surface, open && !sheet, state?.anchor, state?.trigger);
   // Another window's, when the popover is portalled into one.
   const owner = otherDocument(container ?? fallback);
   // Until it has left the page, not until it is told to close: Radix keeps the
