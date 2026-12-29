@@ -5,7 +5,8 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
-import { holdLayoutProbe } from "../lib/layout-viewport.ts";
+import { holdLayoutProbe, isCovered } from "../lib/layout-viewport.ts";
+import { isTakingWord, KEYBOARD_MS, noteWord } from "../lib/open-word.ts";
 import { isElement } from "../lib/other-window.ts";
 import { keepClear } from "../lib/toast-clearance.ts";
 import { isOverlaid, isUnder } from "../lib/under-overlays.ts";
@@ -600,6 +601,14 @@ function install(): () => void {
   };
   /** What the focus is on its way to, until the browser has scrolled for it. */
   let heading: Node | null = null;
+  /**
+   * Until when at most that is a field an iPhone's focus has left with a word of the input method open in it,
+   * or just written in: Safari looks for the caret there once more, by the padding. With the padding back by
+   * then it scrolled the page by what the caret stood under its edge, 48 px, for good (UI-778). It did so 31
+   * and 123 ms after the field was let go of for the last time, so this waits for the keyboard to be gone, some
+   * 465 ms, however soon the bar goes down: nothing on the page shows that it does.
+   */
+  let wordUntil = 0;
   /** Whether the reader has turned from the caret to a jump: pressed a button beside it, or Enter. */
   let jumping = false;
   /** What the last node asked of is pinned in, as it is asked again at every measure. */
@@ -648,8 +657,17 @@ function install(): () => void {
       barsAt(edge).map((bar) => ({ ...bar, past: 0 }));
     return coveredBy(window, { top: bands("top"), bottom: bands("bottom") });
   };
+  const forgetWord = () => {
+    wordUntil = 0;
+    heading = null;
+  };
   /** Writes the padding: all of it `landing`, else as much as what the browser follows allows. */
   const measure = (landing = false) => {
+    if (
+      wordUntil !== 0 &&
+      (performance.now() >= wordUntil || !isCovered(window))
+    )
+      forgetWord();
     const held = landing ? [] : holders();
     // An overlay two pages both declare, a shared header, covers once.
     const counted = new Set<HTMLElement>();
@@ -741,6 +759,11 @@ function install(): () => void {
   // overlay uncounted until the next press. Nor a press of another button:
   // its context menu may keep the pointerup from the page.
   const press = (event: PointerEvent) => {
+    // Any press is the reader's, who may be about to scroll.
+    if (wordUntil !== 0) {
+      forgetWord();
+      measure();
+    }
     if (event.pointerType === "touch" || event.button !== 0) return;
     pressed = event.target instanceof Node ? event.target : null;
     jumping = false;
@@ -757,7 +780,7 @@ function install(): () => void {
     if (jumping === now && (!now || heading === null)) return;
     jumping = now;
     // The press gave the focus as it went down, and the browser is done with it.
-    if (now) heading = null;
+    if (now) forgetWord();
     measure();
   };
   // A press that leaves the caret where it is, on a button that keeps the
@@ -799,16 +822,24 @@ function install(): () => void {
     // to, and in it after the callbacks.
     settled = window.setTimeout(() => {
       drawn = window.requestAnimationFrame(() => {
-        settled = window.setTimeout(() => {
-          heading = null;
+        const done = () => {
+          forgetWord();
           measure();
-        });
+        };
+        settled = window.setTimeout(done, wordUntil && KEYBOARD_MS);
       });
     }, SCROLLED_MS);
   };
   // Chromium scrolls between this and `focusin`, WebKit a moment after both.
-  const leave = ({ relatedTarget }: FocusEvent) =>
-    follow(relatedTarget instanceof Node ? relatedTarget : null);
+  const leave = (event: FocusEvent) => {
+    const { target, relatedTarget } = event;
+    const to = relatedTarget instanceof Node ? relatedTarget : null;
+    // Who follows the keyboard keeps note of the words, and may hear of this after us.
+    noteWord(document, event);
+    const isForWord = to === null && isTakingWord(document);
+    wordUntil = isForWord ? performance.now() + KEYBOARD_MS : 0;
+    follow(isForWord ? (target as Node) : to);
+  };
   // With nothing focused nothing loses it, and Chromium scrolls by the
   // padding for all of them, on the way in from the browser's own bar before
   // the page hears of anything. Where it stood is noted as Tab goes down, and
@@ -838,6 +869,7 @@ function install(): () => void {
   const arrive = ({ target }: FocusEvent) => {
     const from = stood;
     stood = null;
+    wordUntil = 0;
     follow(target instanceof Node ? target : null);
     if (holderOf(heading) === null) return;
     if (from === null || !document.hasFocus()) return;

@@ -25,6 +25,7 @@ import {
 } from "../src/hooks/scroll-insets.ts";
 import {
   useAutoHideHeader,
+  useVisualViewportInsets,
   VIEWPORT_CHROME_EVENT,
 } from "../src/hooks/viewport-chrome.ts";
 import { openOver } from "../src/lib/under-overlays.ts";
@@ -1239,6 +1240,175 @@ describe("useScrollInsets on an iPhone (UI-730)", () => {
     expect(document.querySelector("orz-viewport")).toBe(box);
     view.unmount();
     expect(document.querySelector("orz-viewport")).toBeNull();
+  });
+});
+
+// Logged on iOS 26.4 and 27.3 as the ✓ over the keys was tapped on pinyin with no word picked (UI-769, UI-778):
+// the focus back and the word in it a few ms later, the field let go of once more, and then the page scrolled
+// until the caret stood clear of the padding, by 48 where a composer of one line had its own back too soon.
+describe("a word of the input method still open as an iPhone's keyboard goes (UI-778)", () => {
+  const UP = { ...AT_REST, innerHeight: 448, height: 383 };
+  const HEADER = 57;
+
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  /** An app's shell: a header, a composer `height` tall that rides the keyboard, and a field in the text. */
+  function Shell({ height }: { height: number }) {
+    const header = useRef<HTMLElement>(null);
+    const composer = useRef<HTMLDivElement>(null);
+    useVisualViewportInsets();
+    useScrollInsets({ top: [header], bottom: [composer] });
+    return createElement(
+      "div",
+      null,
+      createElement("header", {
+        ref: header,
+        style: { position: "sticky", top: 0 },
+      }),
+      createElement("input", { "aria-label": "In the text" }),
+      createElement(
+        "div",
+        {
+          ref: composer,
+          "data-vv-follow": "",
+          "data-testid": "composer",
+          "data-height": height,
+          style: { position: "sticky", bottom: "var(--orz-vv-bottom, 0px)" },
+        },
+        createElement("textarea", { "aria-label": "Comment" }),
+        createElement("input", { "aria-label": "Title" }),
+      ),
+    );
+  }
+
+  /** The shell, its composer typed in for a while, with a word open and the keyboard up. */
+  async function composing(height: number) {
+    const foots = (el: HTMLElement) =>
+      el.style.getPropertyValue("--orz-vv-bottom");
+    const { getBoundingClientRect } = Element.prototype;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        if (this.localName === "header") return new DOMRect(0, 0, 390, HEADER);
+        const composer = this.closest<HTMLElement>("[data-height]");
+        if (composer === null) return getBoundingClientRect.call(this);
+        const foot = 714 - Number.parseFloat(foots(composer) || "0");
+        return new DOMRect(0, foot - height, 390, height);
+      },
+    );
+    const phone = iphone();
+    const view = render(createElement(Shell, { height }));
+    const field = view.getByLabelText("Comment");
+    const composer = view.getByTestId("composer");
+    const word = (type: "start" | "end") =>
+      field.dispatchEvent(
+        new CompositionEvent(`composition${type}`, { bubbles: true }),
+      );
+    const bottom = () => document.documentElement.style.scrollPaddingBottom;
+    field.focus();
+    phone(UP, "resize", "scroll");
+    await vi.advanceTimersByTimeAsync(1100);
+    word("start");
+    expect(foots(composer)).toBe("331px");
+    expect(bottom()).toBe("0px");
+    /** The padding, and where the bar's foot is, each time either is found changed, over `ms`. */
+    const seen: string[] = [];
+    const look = () => {
+      const now = `${bottom()} on ${foots(composer) || "the window"}`;
+      if (now !== seen.at(-1)) seen.push(now);
+    };
+    const over = async (ms: number) => {
+      for (let i = 0; i < ms; i++) {
+        look();
+        await vi.advanceTimersByTimeAsync(1);
+      }
+      look();
+      return seen;
+    };
+    return { ...{ phone, view, field, word, over, seen, look, bottom } };
+  }
+
+  // One line, eight, and thirty.
+  describe.each([139, 248, 338])("in a composer %i tall", (height) => {
+    it.each([
+      ["26", 4, 31],
+      ["26, late to the word", 41, 118],
+      ["27", 9, 123],
+    ])(
+      "counts for no landing until Safari has looked for the caret: iOS %s",
+      async (_, back, scrolled) => {
+        const { phone, field, word, over, look } = await composing(height);
+        field.blur();
+        look();
+        await over(back);
+        field.focus();
+        look();
+        word("end");
+        expect(await over(scrolled)).toEqual(["0px on 331px"]);
+        expect(document.activeElement).toBe(document.body);
+        // The bar goes down, once, and is to be kept clear of again once the keyboard has gone.
+        await over(465 - back - scrolled);
+        phone(AT_REST, "resize");
+        expect(await over(1500)).toEqual([
+          "0px on 331px",
+          "0px on the window",
+          `${height}px on the window`,
+        ]);
+      },
+    );
+  });
+
+  it("counts again for a jump all the same", async () => {
+    const { field, over } = await composing(139);
+    field.blur();
+    await over(10);
+    // 383 in sight, less the bar and the header with its room.
+    expect(usableViewport().height).toBe(383 - 139 - HEADER - 8);
+    await over(2);
+    expect(document.documentElement.style.scrollPaddingBottom).toBe("0px");
+  });
+
+  it("counts again at once where no word is open", async () => {
+    const { field, word, bottom } = await composing(139);
+    word("end");
+    field.blur();
+    expect(bottom()).toBe("139px");
+  });
+
+  it("counts again after a second where the keyboard says nothing of having gone", async () => {
+    const { field, word, over, bottom } = await composing(139);
+    field.blur();
+    expect(await over(900)).toEqual(["0px on 331px"]);
+    await over(300);
+    expect(bottom()).toBe("139px");
+    field.focus();
+    word("start");
+    field.blur();
+    field.focus();
+    word("end");
+    await over(900);
+    expect(bottom()).toBe("0px");
+    await over(300);
+    expect(bottom()).toBe("139px");
+  });
+
+  it("counts again at once for a reader who touches the page", async () => {
+    const { field, over, bottom } = await composing(139);
+    field.blur();
+    await over(20);
+    expect(bottom()).toBe("0px");
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
+    expect(bottom()).toBe("139px");
+  });
+
+  it("counts for a reader who goes on to a field in the text", async () => {
+    const { view, bottom } = await composing(139);
+    view.getByLabelText("In the text").focus();
+    expect(bottom()).toBe("139px");
   });
 });
 

@@ -346,8 +346,9 @@ line stays in sight. So give the editor a `max-height`, and not a height of its 
 
 A keyboard may be sent away with a word of the input method still open, pinyin with no word picked. Safari
 then gives the field the focus back to write the word in, and looks for the caret, so the bar goes down
-only after that. The field is blurred again once it has the word: its `onBlur` runs twice, and the second
-time finds the whole text.
+only after that, and `useScrollInsets` has the browser keep clear of it again once the keyboard has gone.
+The field is blurred again once it has the word: its `onBlur` runs twice, and the second time finds the
+whole text.
 
 A page in a `ModalPage` scrolls with the window, so both hooks work in it as on any page.
 
