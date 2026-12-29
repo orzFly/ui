@@ -17,12 +17,6 @@
      no dark toast shows; and the three colours it gives an inverted toast itself.
    A toast an app draws whole (`toast.custom`) takes none of it but the corner and the ground.
 
-   On a touch screen a toast comes in and goes out over 8px, half its distance from the window's edge,
-   where sonner slides it its whole height through that edge: Safari on a phone colours its bar by what
-   it finds within 4px of the edge, and kept a toast's colour until it had gone (UI-748). A finger that
-   pulls one towards the edge moves it as far, and fades it. sonner's sheet sets what it slides by
-   itself, so these are `!important` too.
-
    The overlay's shadow and the toast's own ring in focus are inline (sonner.tsx), as sonner writes
    its own shadow in both states. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
@@ -234,80 +228,5 @@
 
   .orz-sonner-loading-icon {
     @apply animate-spin;
-  }
-}
-
-@layer orz.default {
-  /* biome-ignore-start lint/complexity/noImportantStyles: sonner's stylesheet, outside every layer, sets each of these */
-  /* `--lift` is -1 at the foot of the window and 1 at its top: both ways here are to the edge. */
-  .orz-sonner-toast:is(
-    [data-mounted="false"],
-    [data-removed="true"][data-front="true"][data-swipe-out="false"]
-  ) {
-    @variant touch {
-      --y: translateY(calc(var(--lift, -1) * -8px)) !important;
-    }
-  }
-  .orz-sonner-toast[data-removed="true"][data-front="false"][data-swipe-out="false"] {
-    @variant touch {
-      --y: translateY(calc(var(--lift-amount, 0px) * var(--toasts-before, 0)))
-        scale(calc(-1 * var(--scale, 1))) !important;
-    }
-    &[data-expanded="true"] {
-      @variant touch {
-        --y: translateY(
-          calc(var(--lift, -1) * var(--offset, 0px) + var(--lift, -1) * -8px)
-        ) !important;
-      }
-    }
-  }
-  /* What holds a mouse's hover around a toast that moves, which no finger has: it reaches the edge. */
-  .orz-sonner-toast {
-    @variant touch {
-      &::before,
-      &::after {
-        content: none !important;
-      }
-    }
-  }
-
-  .orz-sonner-toast {
-    --orz-sonner-pull: min(var(--swipe-amount-y, 0px), 8px);
-  }
-  .orz-sonner-toast[data-y-position="top"] {
-    --orz-sonner-pull: max(var(--swipe-amount-y, 0px), -8px);
-  }
-  .orz-sonner-toast[data-swiping="true"] {
-    @variant touch {
-      transform: var(--y, translateY(0)) translateY(var(--orz-sonner-pull))
-        translateX(var(--swipe-amount-x, 0px)) !important;
-      /* Where a length cannot be divided by one, it stays whole until it is let go of. */
-      opacity: calc(
-        1 -
-        max(0px, var(--lift, -1) * -1 * var(--swipe-amount-y, 0px)) /
-        120px
-      ) !important;
-    }
-  }
-  .orz-sonner-toast[data-swipe-out="true"]:is(
-    [data-y-position="bottom"][data-swipe-direction="down"],
-    [data-y-position="top"][data-swipe-direction="up"]
-  ) {
-    @variant touch {
-      @media (prefers-reduced-motion: no-preference) {
-        animation-name: toast-pulled-out !important;
-      }
-    }
-  }
-  /* biome-ignore-end lint/complexity/noImportantStyles: sonner's stylesheet, outside every layer, sets each of these */
-}
-
-@keyframes toast-pulled-out {
-  from {
-    transform: var(--y, translateY(0)) translateY(var(--orz-sonner-pull));
-  }
-  to {
-    opacity: 0;
-    transform: var(--y, translateY(0)) translateY(var(--orz-sonner-pull));
   }
 }

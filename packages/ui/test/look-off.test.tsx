@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { toast } from "sonner";
 import { describe, expect, it } from "vitest";
 import {
   Board,
@@ -31,9 +32,10 @@ import {
   SegmentedControlItem,
 } from "../src/components/segmented-control.tsx";
 import { SelectButton } from "../src/components/select.tsx";
+import { Toaster } from "../src/components/sonner.tsx";
 import { Toggle } from "../src/components/toggle.tsx";
 import { partClass } from "../src/names/index.ts";
-import { partDeclaration } from "./part-css.ts";
+import { type PartQuery, partDeclaration } from "./part-css.ts";
 
 // A size in a part's base holds only on a box, and a share of a row only in a row: where the part
 // is an inline element or its parts would lie one under another, the `display` it takes is in the
@@ -197,6 +199,45 @@ describe("With its look off a part keeps", () => {
         value,
         layer: "orz.base",
       });
+  });
+});
+
+// What only a phone shows, and a skin's author would not know to draw (UI-754). No look says any of
+// it again, or `layer` below would be the look's.
+describe("With its look off a phone still has", () => {
+  const touch = { touch: true } as const;
+  const layerOf = (el: Element, property: string, query: PartQuery = touch) =>
+    partDeclaration(el, property, query)?.layer;
+
+  it("a toast that keeps off the window's edge, coming, going and pulled", async () => {
+    render(<Toaster />);
+    act(() => void toast("Saved"));
+    const el = (await screen.findByText("Saved")).closest("li") as Element;
+    const states = {
+      mounted: "false",
+      removed: "true",
+      front: "false",
+      expanded: "true",
+      swiping: "true",
+      "swipe-out": "true",
+      "swipe-direction": "down",
+      "y-position": "bottom",
+    };
+    for (const [name, value] of Object.entries(states))
+      el.setAttribute(`data-${name}`, value);
+    for (const property of [
+      "--y",
+      "--orz-sonner-pull",
+      "transform",
+      "opacity",
+      "animation-name",
+    ])
+      expect(layerOf(el, property), property).toBe("orz.base");
+    for (const pseudo of ["::before", "::after"] as const)
+      expect(layerOf(el, "content", { ...touch, pseudo }), pseudo).toBe(
+        "orz.base",
+      );
+    act(() => void toast.dismiss());
   });
 });
 

@@ -62,13 +62,15 @@ const COARSE_RE = /pointer:\s*coarse/;
 
 /**
  * What compiled base files draw on the pseudo-elements of parts, by part. A rule without `content`
- * draws nothing: it places what the part's look puts there.
+ * draws nothing, it places what the part's look puts there, and nor does one whose `content` is `none`.
  */
 export function basePseudos(roots: Iterable<Root>): Map<string, PartPseudos> {
   const found = new Map<string, PartPseudos>();
   for (const root of roots)
     root.walkDecls("content", (decl) => {
       if (decl.parent?.type !== "rule") return;
+      // One a rule takes away: another library's, around a toast that moves.
+      if (/^(?:none|normal)$/i.test(decl.value.trim())) return;
       const rule = decl.parent as Rule;
       const pointer = atRulesOver(rule).some(({ params }) =>
         COARSE_RE.test(params),

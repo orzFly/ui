@@ -422,10 +422,20 @@ describe("a toast's look", () => {
 
     it("nor with what holds a mouse's hover around it", async () => {
       const el = await toasted();
-      for (const pseudo of ["::before", "::after"] as const) {
-        expect(partCascaded(el, "content", { ...touch, pseudo })).toBe("none");
-        expect(partCascaded(el, "content", { pseudo })).toBeUndefined();
-      }
+      const drawn = (pseudo: "::before" | "::after", looks = {}) =>
+        partCascaded(el, "content", { ...looks, pseudo });
+      // At rest a skin may draw there.
+      expect(drawn("::before", touch)).toBeUndefined();
+      expect(drawn("::after", touch)).toBeUndefined();
+      state(el, { swiping: "true", expanded: "true" });
+      expect(drawn("::before", touch)).toBe("none");
+      expect(drawn("::after", touch)).toBe("none");
+      state(el, { swiping: "false", removed: "true" });
+      expect(drawn("::before", touch)).toBe("none");
+      expect([drawn("::before"), drawn("::after")]).toEqual([
+        undefined,
+        undefined,
+      ]);
     });
   });
 });

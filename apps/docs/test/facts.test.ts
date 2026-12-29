@@ -752,13 +752,20 @@ describe("the contract", () => {
     ).toEqual([]);
   });
 
-  // What a skin may draw on: the page tells it to take ::before, as the base files keep ::after.
+  // What a skin may draw on: the page tells it to take ::before, as the base files keep ::after. A base
+  // that only takes another library's ::before away, as a moving toast's, keeps none (contract.json's
+  // `pseudos` counts the same).
   it("names every look whose base file keeps the ::before", () => {
     const keeping = CONTRACTS.flatMap(({ dir }) =>
       readdirSync(new URL(`../../../${dir}/src/css`, import.meta.url))
         .filter((file) => file.endsWith(".base.css"))
         .filter((file) =>
-          /::?before\b/.test(rulesOnly(`${dir}/src/css/${file}`)),
+          /::?before\b/.test(
+            rulesOnly(`${dir}/src/css/${file}`).replace(
+              /[^{}]*::?before\b[^{}]*\{\s*content:\s*none[^{}]*\}/g,
+              "",
+            ),
+          ),
         )
         .map((file) => file.replace(".base.css", "")),
     );

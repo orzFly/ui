@@ -71,6 +71,10 @@ beside an icon button, so a skin writes nothing for touch. Everything drawn goes
 the fill, the edge, the corners, the padding, the type, where the icon and the words stand on
 their line, and every state.
 
+What only a phone does stays as well. On a touch screen a toast comes, goes and is pulled over a few
+pixels, short of the window's edge, or Safari colours its bar by it, and a skin cannot have it move
+otherwise.
+
 A height your skin sets replaces the base's on a coarse pointer too, as the skin comes later. A
 height of your own for touch goes inside `@variant touch { … }` where Tailwind compiles the skin,
 as the base's does.

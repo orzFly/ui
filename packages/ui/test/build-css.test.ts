@@ -49,6 +49,14 @@ describe("the pseudo-elements a base file draws", () => {
   const base = (css: string) =>
     Object.fromEntries(basePseudos([postcss.parse(css)]));
 
+  it("are none where a rule takes one away, as a toast's on touch are while it moves (UI-754)", () => {
+    expect(base(".orz-x::before { content: none !important }")).toEqual({});
+    expect(base(".orz-x::before { content: normal }")).toEqual({});
+    expect(base('.orz-x::before { content: "none" }')).toEqual({
+      x: { "::before": { use: "text", pointer: "any" } },
+    });
+  });
+
   it("are read from what every package ships, by part", async () => {
     const drawn = new Map(
       (
