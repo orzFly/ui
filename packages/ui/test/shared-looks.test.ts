@@ -3,7 +3,10 @@ import { join } from "node:path";
 import { compile } from "@tailwindcss/node";
 import { describe, expect, it } from "vitest";
 import { optimized } from "../scripts/optimize-css.ts";
-import { sheetStyle } from "../src/components/menu-sheet/sheet-style.ts";
+import {
+  SHEET_ROOM,
+  sheetStyle,
+} from "../src/components/menu-sheet/sheet-style.ts";
 import { rulesOf } from "./cascade.ts";
 
 // A look several families share is an @utility in src/css/shared/, which each part's file
@@ -137,7 +140,7 @@ describe("a phone's sheet", () => {
       maxWidth: "none",
       minWidth: 0,
       height: "auto",
-      maxHeight: "min(85dvh, calc(var(--orz-menu-sheet-room, 100dvh) - 3rem))",
+      maxHeight: `min(85dvh, ${SHEET_ROOM})`,
     });
     expect(sheetStyle({ maxHeight: "50dvh", font: "inherit" })).toEqual(
       expect.objectContaining({ maxHeight: "50dvh", font: "inherit" }),

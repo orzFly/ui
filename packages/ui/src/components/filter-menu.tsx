@@ -45,6 +45,7 @@ import { DropdownMenuItem } from "./dropdown-menu.tsx";
 import { useHeldSkin } from "./filter-menu/hold-skin.ts";
 import { nameOf, SheetFormContext, useSheetForm } from "./menu-sheet/form.ts";
 import { markHandoff } from "./menu-sheet/handoff.ts";
+import { SHEET_ROOM } from "./menu-sheet/sheet-style.ts";
 import { MenuSheetTitleBar } from "./menu-sheet/title-bar.tsx";
 import {
   Popover,
@@ -2083,7 +2084,7 @@ export function FilterMenu<R extends FilterMenuRow>({
               sheetLock === null
                 ? undefined
                 : {
-                    minHeight: `min(${sheetLock}px, var(--orz-menu-sheet-room, 100dvh) - 3rem)`,
+                    minHeight: `min(${sheetLock}px, ${SHEET_ROOM})`,
                   },
           })}
           onPointerDown={onSurfacePointerDown}

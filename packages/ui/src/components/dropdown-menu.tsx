@@ -55,7 +55,7 @@ import { onceHeard } from "./menu-sheet/heard-press.ts";
 import { useOpenLayer } from "./menu-sheet/open-layers.ts";
 import { usePressOutside } from "./menu-sheet/press-outside.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
-import { sheetStyle } from "./menu-sheet/sheet-style.ts";
+import { SHEET_ROOM, sheetStyle } from "./menu-sheet/sheet-style.ts";
 import { useTapOutside } from "./menu-sheet/tap-outside.ts";
 import { MenuSheetTitleBar } from "./menu-sheet/title-bar.tsx";
 import { useComposedRef } from "./overflow/util.ts";
@@ -1298,7 +1298,7 @@ function useSubFilter(
         (sheet
           ? // A sheet is the screen's width, and sits on the keyboard.
             {
-              minHeight: `min(${lock.height}px, var(--orz-menu-sheet-room, 100dvh) - 3rem)`,
+              minHeight: `min(${lock.height}px, ${SHEET_ROOM})`,
             }
           : {
               minWidth: `min(${lock.width}px, 100dvw - 1rem)`,

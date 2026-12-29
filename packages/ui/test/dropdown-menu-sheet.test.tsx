@@ -20,6 +20,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "../src/components/dropdown-menu.tsx";
+import { SHEET_ROOM } from "../src/components/menu-sheet/sheet-style.ts";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { isPlainClick } from "../src/lib/link.ts";
 import { matches } from "./cascade.ts";
@@ -249,7 +250,7 @@ describe("DropdownMenu on a phone", () => {
       maxWidth: "none",
       minWidth: "0",
       height: "auto",
-      maxHeight: "min(85dvh, calc(var(--orz-menu-sheet-room, 100dvh) - 3rem))",
+      maxHeight: `min(85dvh, ${SHEET_ROOM})`,
     });
     // The rest of the caller's classes draw the sheet too.
     expect(partCascaded(sheet, "font-family")).toBe(

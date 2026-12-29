@@ -29,7 +29,10 @@ function zIndexOf(popup: Element): number {
   const values = new Set(
     [...bases.matchAll(/([^{};]+)\{([^{}]*)/g)]
       .filter(([, selector]) =>
-        new RegExp(`\\.orz-${slot}(?![\\w-])`).test(selector),
+        // The popup's own rule, not one for what stands in it: it ends a selector.
+        new RegExp(`\\.orz-${slot}(?![\\w-])[^\\s>+~,]*\\s*(?:,|$)`).test(
+          selector,
+        ),
       )
       .flatMap(([, , body]) => /\bz-index:\s*(-?\d+)/.exec(body)?.[1] ?? []),
   );

@@ -1,11 +1,11 @@
 import { type RefObject, useEffect } from "react";
+import { bringsKeyboard } from "../lib/keyboard.ts";
 import {
   holdLayoutProbe,
   isTouchWebKit,
   layoutViewport,
   type Strip,
 } from "../lib/layout-viewport.ts";
-import { isElement } from "../lib/other-window.ts";
 
 /** What `viewportStrips` finds of a window, each strip where `getBoundingClientRect` would say it is. */
 export type ViewportStrips = {
@@ -102,21 +102,6 @@ export function viewportStrips(view: Window = window): ViewportStrips {
     foot: layout.foot - insets.bottom,
   };
   return { layout, shown, port: isTouchWebKit() ? shown : layout };
-}
-
-/** Input types that bring no keyboard. */
-const KEYLESS =
-  /^(?:button|checkbox|color|date|datetime-local|file|hidden|image|month|radio|range|reset|submit|time|week)$/;
-
-/** Whether a phone brings its keyboard as `target` takes the focus. */
-function bringsKeyboard(target: EventTarget | undefined): boolean {
-  if (!isElement(target)) return false;
-  const field = target as HTMLElement & Partial<HTMLInputElement>;
-  if (field.inputMode === "none") return false;
-  const isTyped =
-    field.tagName === "TEXTAREA" ||
-    (field.tagName === "INPUT" && !KEYLESS.test(field.type ?? ""));
-  return isTyped ? !field.readOnly : field.isContentEditable;
 }
 
 /** How long after the focus moves a keyboard is given to be there, or gone. */

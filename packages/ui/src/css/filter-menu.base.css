@@ -32,6 +32,9 @@
    edge, short of the row's top and foot. A placeholder's line is one line of the row's text
    tall, so its bar stands where the words will.
 
+   In a sheet with little room over the keyboard (`data-short`, menu-sheet/room.ts) the sheet scrolls
+   whole, and the list is as tall as its rows in it.
+
    In a phone's sheet the menu's own parts sit in a box that lays itself out as what it holds
    (`display: contents`), so the list stays a flex item of the sheet and scrolls, and is hidden
    (`hidden`) while a submenu's rows stand in for it. Display is otherwise the look's; here it is
@@ -156,5 +159,26 @@
   }
   .orz-filter-menu-sheet-menu[hidden] {
     display: none;
+  }
+}
+
+@layer orz.context {
+  /* Over the clip of the column it is otherwise. Its rows keep the room for the filter held over them
+     themselves, as `scroll-margin`: a browser takes the caret in a `scroll-padding` for one out of
+     sight, and scrolled the sheet back at each letter. */
+  .orz-filter-menu-content[data-short] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .orz-popover-content[data-short] .orz-filter-menu-list {
+    flex: none;
+    overflow: visible;
+  }
+  .orz-popover-content[data-short] .orz-filter-menu-row {
+    scroll-margin-top: calc(
+      var(--orz-spacing-field-touch, 2rem) +
+      2 *
+      var(--orz-spacing-lip, 0.3125rem)
+    );
   }
 }

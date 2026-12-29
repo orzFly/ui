@@ -10,6 +10,7 @@ import {
 import { useMenuSheetRoom } from "../src/components/menu-sheet/room.ts";
 import { MenuSheetTitleBar } from "../src/components/menu-sheet/title-bar.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
+import { cls, sel } from "../src/names/index.ts";
 import { AT_REST, DRAGGED, iphone, TYPING } from "./iphone.ts";
 import { closeWindows, openWindow } from "./other-window.tsx";
 import { drawn, partCascaded } from "./part-css.ts";
@@ -180,6 +181,96 @@ describe("a sheet over an iPhone's keyboard (UI-730)", () => {
     );
     unmount();
     wrapper.remove();
+  });
+});
+
+describe("a sheet with little room over the keyboard (UI-734)", () => {
+  /** A FilterMenu's sheet as it lays itself out: a title of 42, the filter, 45 of options, the rows. */
+  function filterSheet() {
+    const viewport = stubVisualViewport(340);
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = `<div><input class="${cls("orz-dropdown-menu-filter-box")}" style="top: 5px"><div class="${cls("orz-filter-menu-list")}"></div></div>`;
+    document.body.append(wrapper);
+    const [surface, filter, list] = [
+      wrapper.firstElementChild,
+      wrapper.querySelector("input"),
+      wrapper.querySelector(sel("orz-filter-menu-list")),
+    ] as [HTMLElement, HTMLInputElement, HTMLElement];
+    const at = (el: Element, top: number, height: number) => {
+      el.getBoundingClientRect = () => new DOMRect(0, top, 390, height);
+      el.getClientRects = () => [new DOMRect(0, top, 390, height)] as never;
+    };
+    at(surface, 8, 118);
+    at(filter, 55, 32);
+    at(list, 147, 900);
+    const view = renderHook(() => useMenuSheetRoom(surface, true));
+    return {
+      ...{ viewport, wrapper, surface, filter },
+      leave: () => {
+        view.unmount();
+        wrapper.remove();
+      },
+    };
+  }
+
+  it("scrolls whole and takes nearly all of it, while there is little", () => {
+    const { viewport, wrapper, surface, leave } = filterSheet();
+    const strip = () =>
+      wrapper.style.getPropertyValue("--orz-menu-sheet-strip");
+    expect([surface.hasAttribute("data-short"), strip()]).toEqual([false, ""]);
+    viewport.keyboard(214);
+    expect([surface.hasAttribute("data-short"), strip()]).toEqual([
+      true,
+      "8px",
+    ]);
+    viewport.keyboard(0);
+    expect([surface.hasAttribute("data-short"), strip()]).toEqual([false, ""]);
+    viewport.keyboard(214);
+    leave();
+    expect([surface.hasAttribute("data-short"), strip()]).toEqual([false, ""]);
+  });
+
+  it("says while it stands over a keyboard, whose gap its ground fills", () => {
+    const { viewport, surface, leave } = filterSheet();
+    const isOver = () => surface.hasAttribute("data-over-keyboard");
+    expect(isOver()).toBe(false);
+    viewport.keyboard(100);
+    expect(isOver()).toBe(true);
+    viewport.keyboard(0);
+    expect(isOver()).toBe(false);
+    viewport.keyboard(100);
+    leave();
+    expect(isOver()).toBe(false);
+  });
+
+  it("comes to its rows under the filter for a reader who types there, and stays put otherwise", () => {
+    const { viewport, surface, filter, leave } = filterSheet();
+    viewport.keyboard(214);
+    expect(surface.scrollTop).toBe(0);
+    viewport.keyboard(0);
+    filter.focus();
+    viewport.keyboard(214);
+    // The rows from 147 to under the filter, held 5 down the sheet's 8 and 32 tall.
+    expect(surface.scrollTop).toBe(147 - 8 - 32 - 5);
+    leave();
+  });
+
+  it("has an iPhone give its field the focus with no scroll of the page behind it", () => {
+    iphone();
+    const { filter, leave } = filterSheet();
+    const focused = vi.spyOn(filter, "focus");
+    expect(fireEvent.mouseDown(filter)).toBe(false);
+    expect(focused).toHaveBeenCalledWith({ preventScroll: true });
+    // In it already, the press places the caret.
+    expect(fireEvent.mouseDown(filter)).toBe(true);
+    leave();
+    vi.restoreAllMocks();
+  });
+
+  it("leaves the press to every other browser", () => {
+    const { filter, leave } = filterSheet();
+    expect(fireEvent.mouseDown(filter)).toBe(true);
+    leave();
   });
 });
 

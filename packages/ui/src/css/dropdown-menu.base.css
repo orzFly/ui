@@ -92,6 +92,12 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    /* Little room over an on-screen keyboard (menu-sheet/room.ts): it scrolls whole, as
+       filter-menu.base.css's does. */
+    &[data-short] {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
   }
   :is(
     .orz-dropdown-menu-content,
@@ -185,5 +191,33 @@
     clip-path: inset(50%);
     white-space: nowrap;
     border-width: 0;
+  }
+}
+
+@layer orz.context {
+  :is(.orz-dropdown-menu-content, .orz-dropdown-menu-sub-content)[data-short]
+    > :is(.orz-dropdown-menu-sheet-list, .orz-dropdown-menu-filter-list) {
+    flex: none;
+    overflow: visible;
+  }
+  .orz-dropdown-menu-sub-content[data-short]
+    .orz-dropdown-menu-filter-list
+    :is(
+      .orz-dropdown-menu-item,
+      .orz-dropdown-menu-checkbox-item,
+      .orz-dropdown-menu-radio-item
+    ) {
+    scroll-margin-top: calc(
+      var(--orz-spacing-field-touch, 2rem) +
+      2 *
+      var(--orz-spacing-lip, 0.3125rem)
+    );
+  }
+  .orz-popover-content[data-short] .orz-dropdown-menu-filter-box,
+  .orz-dropdown-menu-sub-content[data-short] .orz-dropdown-menu-filter-box {
+    position: sticky;
+    top: var(--orz-spacing-lip, 0.3125rem);
+    /* Over the options under it, whose picked one stands over its neighbours. */
+    z-index: 10;
   }
 }

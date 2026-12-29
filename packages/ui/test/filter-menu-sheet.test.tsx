@@ -15,6 +15,7 @@ import {
   type FilterMenuSection,
 } from "../src/components/filter-menu.tsx";
 import { matchText } from "../src/components/matched-text.tsx";
+import { SHEET_ROOM } from "../src/components/menu-sheet/sheet-style.ts";
 import {
   Popover,
   PopoverContent,
@@ -260,9 +261,7 @@ describe("FilterMenu on a phone", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Filter fruit" }), {
       target: { value: "pl" },
     });
-    expect(sheet.style.minHeight).toBe(
-      "min(300px, var(--orz-menu-sheet-room, 100dvh) - 3rem)",
-    );
+    expect(sheet.style.minHeight).toBe(`min(300px, ${SHEET_ROOM})`);
   });
 
   it("puts a submenu's box under the title bar, unfocused after a tap", () => {
