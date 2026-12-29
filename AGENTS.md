@@ -388,6 +388,9 @@ In `@orz/ui`, and in every package but for the above:
   reason nothing the library writes on `<html>` or `<body>` as something opens is inherited, and
   `<html>` neither gains nor loses a pseudo-element then, which Firefox lays the page out afresh
   for.
+  The hook also keeps the page's width under Radix's scroll lock, where the scroll bar takes room
+  (`src/lib/scroll-lock.ts`): the lock's margin and the bar change places in one layout, or the browser
+  lays the whole page out twice as an overlay closes. A lock of our own (`lockScroll`) does the same.
 - An overlay that dims the page lays `ScrimEdges` in its scrim, and one that may stand on the window's
   upper or lower edge lays `SurfaceEdges` there too, or in its content where it has no scrim
   (`src/components/dialog/bar-edges.tsx`; a menu's sheet, `MenuSheetEdge`). Safari on a phone colours its bars by what is fixed at the window's edges: a scrim

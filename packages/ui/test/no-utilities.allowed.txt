@@ -110,6 +110,7 @@ hidden src/lib/other-window.ts: word: an input's `type` compared; an inline `ove
 inline src/lib/page-hold.ts: word: a value of `-moz-orient`, which only Firefox knows
 static src/lib/page-hold.ts: word: a computed `position`
 backdrop-filter src/lib/page-hold.ts: word: a CSS property, read as computed
+visible src/lib/scroll-lock.ts: word: `overflow-y` compared
 visible src/lib/page-scrollbar.ts: word: a computed `overflow`
 hidden src/lib/page-scrollbar.ts: word: a computed `overflow`
 resize src/lib/page-scrollbar.ts: word: the event

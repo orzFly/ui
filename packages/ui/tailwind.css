@@ -202,7 +202,11 @@ html[data-header-settling] [data-header-follow] {
    The second is lib/page-hold.ts's: Radix's own `pointer-events: none`, written inline, is not to
    reach the page, which a dialog's scrim keeps from the pointer, and under a menu a cover with
    nothing drawn on it, as high as the overlays and before them. What the app stacks in front of that
-   is held by itself, unless a class of its own says otherwise. */
+   is held by itself, unless a class of its own says otherwise.
+
+   The margin react-remove-scroll-bar writes for the bar it took away is none where the root keeps the
+   bar's gutter, which lib/scroll-lock.ts marks: the page has that room already, and would shift aside
+   by as much again as a menu opens (UI-732). */
 @property --removed-body-scroll-bar-size {
   syntax: "*";
   inherits: false;
@@ -216,6 +220,10 @@ html[data-header-settling] [data-header-follow] {
   }
   body[data-orz-held] {
     pointer-events: auto !important;
+  }
+  body[data-orz-gutter][data-scroll-locked] {
+    --removed-body-scroll-bar-size: 0px !important;
+    margin-right: 0 !important;
   }
   :root[data-orz-cover]::before {
     content: "";

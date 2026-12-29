@@ -310,6 +310,9 @@ export function lockScroll(owner: Document): () => void {
       count: 1,
       release() {
         root.style.overflow = overflow;
+        // Laid out with the gutter still there: Firefox would first try the page without the bar, then
+        // with it (UI-732).
+        if (bar) void root.offsetHeight;
         root.style.scrollbarGutter = scrollbarGutter;
       },
     });

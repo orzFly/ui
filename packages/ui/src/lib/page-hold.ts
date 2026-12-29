@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { isElement } from "./other-window.ts";
+import { keepPageWidth } from "./scroll-lock.ts";
 import { isOverlaid, isUnder, openOver } from "./under-overlays.ts";
 
 /**
@@ -582,6 +583,7 @@ export function usePageHold(
       if (scrim === null && isAtEnd(into)) putUpSoon();
       return;
     }
+    keepPageWidth();
     under.current ??= holdUnder(into, already.current);
     if (page.current.length > 0 || !isOnPage(into) || !hasRules()) return;
     if (scrim === null) {
