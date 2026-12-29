@@ -56,8 +56,9 @@ export type ZoomCanvasProps = {
 
 /**
  * A picture the attachment viewer zooms and pans: wheel or pinch zooms about
- * the pointer, pausing at contain, cover and 100%, drag pans, a click toggles
- * fit ↔ actual pixels, and − 100%▾ + sit in the viewer's title bar. Restored,
+ * the pointer, pausing at contain, cover and 100%, drag pans, a mouse's click
+ * or a finger's double tap toggles fit ↔ actual pixels, and − 100%▾ + sit in
+ * the viewer's title bar. Restored,
  * the viewer grows with the zoom, taller and then wider. A renderer draws it
  * in `"viewer"` placement; mount it keyed by the picture, so paging starts
  * the next at fit. Outside a viewer it zooms in a box of its own.

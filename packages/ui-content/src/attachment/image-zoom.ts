@@ -182,7 +182,7 @@ export function panBy(f: Frame, v: View, dx: number, dy: number): View {
 }
 
 /**
- * Click / tap: from fit, zoom at the pointer to actual pixels or twice the
+ * A click, or a double tap: from fit, zoom at the pointer to actual pixels or twice the
  * fit, whichever is deeper — a fit of 0.8 jumping to 1.0 would look like
  * nothing happened. From anything else, back to fit.
  */

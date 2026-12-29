@@ -30,8 +30,18 @@ import {
 
 type Point = { x: number; y: number };
 
-/** Movement under this is still a click/tap, not a drag. */
+/** Movement under this is still a click, not a drag. */
 const TAP_SLOP = 4;
+/** A finger rolls as it lands and lifts: this far, it still tapped, though a drag has begun. */
+const FINGER_SLOP = 10;
+/**
+ * Two taps are one double tap when the second lands this soon after the first lifts, and this near
+ * it. A little more than Android's 300ms, as one tap alone does nothing that would have to wait.
+ */
+const DOUBLE_TAP_MS = 350;
+const DOUBLE_TAP_REACH = 48;
+/** A finger that rests longer than this is no tap. */
+const LONG_PRESS_MS = 500;
 /** How far one − / + press zooms. */
 export const ZOOM_STEP = 1.25;
 /** The restored canvas's height changes. */
@@ -137,8 +147,9 @@ export type UseZoomPanOptions = {
 
 /**
  * The zoom and pan of the attachment viewer's canvas, apart from what it
- * draws: wheel or pinch zooms about the pointer, drag pans, a click toggles
- * fit ↔ actual pixels, and 0 / 1 / + / − work from the keyboard. Every pane
+ * draws: wheel or pinch zooms about the pointer, drag pans, a mouse's click or
+ * a double tap of a finger or a pen toggles fit ↔ actual pixels, and
+ * 0 / 1 / + / − work from the keyboard. Every pane
  * the canvas is cut into shows the same view, so a pointer is read in the
  * pane it is over and the result moves them all. Restored, the canvas grows
  * with the zoom, tweening: taller itself, and wider by widening `dialog` up
@@ -459,6 +470,27 @@ export function useZoomPan({
   const moved = useRef(false);
   const downAt = useRef<Point>({ x: 0, y: 0 });
   const gesturePane = useRef(0);
+  // What a finger's taps are told by, in window coordinates, as the canvas grows between two of them:
+  // where and when the gesture landed, how far it strayed from there, and the last tap's lift.
+  const landed = useRef({ x: 0, y: 0, t: 0, strayed: 0 });
+  const lastTap = useRef<{ x: number; y: number; t: number } | null>(null);
+
+  // A finger's gesture on the canvas is answered here alone: without this the browser would go on to
+  // a click, and a double tap to a dblclick, for whatever the canvas stands in. Its own zoom and
+  // its selection of a word are off already (zoom-canvas.base.css). A native listener, as React may
+  // attach a passive one; what stops its pointer events (Swipe's grip) keeps its touches too.
+  const touching = useRef(false);
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (el === null) return;
+    const onTouchEnd = (e: TouchEvent) => {
+      if (!touching.current) return;
+      if (e.cancelable) e.preventDefault();
+      if (e.touches.length === 0) touching.current = false;
+    };
+    el.addEventListener("touchend", onTouchEnd, { passive: false });
+    return () => el.removeEventListener("touchend", onTouchEnd);
+  }, []);
 
   const canvasOf = (e: ReactPointerEvent): Point =>
     canvasPoint(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY);
@@ -472,12 +504,20 @@ export function useZoomPan({
       gesturePane.current = paneUnder(canvasOf(e));
     const p = localOf(e);
     pointers.current.set(e.pointerId, p);
+    if (e.pointerType === "touch") touching.current = true;
     if (pointers.current.size === 1) {
       moved.current = false;
       downAt.current = p;
+      landed.current = {
+        x: e.clientX,
+        y: e.clientY,
+        t: e.timeStamp,
+        strayed: 0,
+      };
     } else {
       // A second finger makes this a pinch, never a tap.
       moved.current = true;
+      landed.current.strayed = Number.POSITIVE_INFINITY;
     }
   };
 
@@ -486,6 +526,11 @@ export function useZoomPan({
     const { frame, view } = live.current;
     if (prev === undefined || frame === null || view === null) return;
     const p = localOf(e);
+    const from = landed.current;
+    from.strayed = Math.max(
+      from.strayed,
+      Math.hypot(e.clientX - from.x, e.clientY - from.y),
+    );
     if (
       !moved.current &&
       Math.hypot(p.x - downAt.current.x, p.y - downAt.current.y) > TAP_SLOP
@@ -517,13 +562,33 @@ export function useZoomPan({
     if (pointers.current.size > 0) return;
     setDragging(false);
     const { frame, view } = live.current;
-    if (moved.current || frame === null || view === null) return;
+    // By what pressed, not by the machine: one with a touch screen and a mouse has both.
+    const byFinger = e.pointerType === "touch" || e.pointerType === "pen";
+    if (byFinger ? !isSecondTap(e) : moved.current) return;
+    if (frame === null || view === null) return;
     const p = localOf(e);
     apply(toggleAt(frame, view, p.x, p.y));
   };
 
+  /** Whether the finger that lifts ends a double tap; a first tap is kept for the next to find. */
+  const isSecondTap = (e: ReactPointerEvent): boolean => {
+    const { x, y, t, strayed } = landed.current;
+    const before = lastTap.current;
+    lastTap.current = null;
+    if (strayed > FINGER_SLOP || e.timeStamp - t > LONG_PRESS_MS) return false;
+    if (
+      before !== null &&
+      t - before.t <= DOUBLE_TAP_MS &&
+      Math.hypot(x - before.x, y - before.y) <= DOUBLE_TAP_REACH
+    )
+      return true;
+    lastTap.current = { x, y, t: e.timeStamp };
+    return false;
+  };
+
   const onPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
     pointers.current.delete(e.pointerId);
+    lastTap.current = null;
     if (pointers.current.size === 0) setDragging(false);
   };
 

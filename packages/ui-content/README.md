@@ -731,8 +731,8 @@ text, and on touch each takes a hit area of the touch spacing.
 
 An image in the viewer sits on a canvas. The wheel zooms about the pointer, as do a trackpad pinch
 (ctrl+wheel, or Safari's gesture events) and a two-finger pinch on a phone; dragging pans once
-zoomed; a click toggles between fit and actual pixels (or twice the fit, if that is deeper) at the
-pointer. Zoom runs from fit, or 100% if that is smaller, to 8× natural pixels, and panning never
+zoomed; a mouse's click toggles between fit and actual pixels (or twice the fit, if that is deeper)
+at the pointer, and so does a double tap of a finger or a pen, whose single tap does nothing. Zoom runs from fit, or 100% if that is smaller, to 8× natural pixels, and panning never
 pulls an image edge inside the canvas. Restored, fit never enlarges an image; maximized, it fills
 the window. Paging starts every image at fit; maximize keeps the zoom and the point at the centre.
 Restored, the canvas asks for the image's height at its zoom, so zooming in grows the dialog up to
