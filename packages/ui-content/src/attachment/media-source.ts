@@ -5,6 +5,11 @@ export type FrameContentOptions = {
   /**
    * Where the frame loads the file from. Default: the provider's `viewHref`, else `url`; an object
    * URL (`blob:`) in `url` comes before `viewHref`.
+   *
+   * Given to `pdfContent`, it is the app's word for the type as well: neither its frame nor the
+   * `<embed>` an iPhone draws has a sandbox, and both run what is sent as `text/html`. The server
+   * has to answer with `application/pdf` and `X-Content-Type-Options: nosniff`, never with the type
+   * whoever uploaded the file gave it.
    */
   src?: (file: FileSource) => string;
 };

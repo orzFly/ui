@@ -1,11 +1,17 @@
 import "#base/attachment-viewer.css";
 import "#look/attachment-viewer.css";
+import { isTouchWebKit } from "@orz/ui/lib/platform";
 import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
 import { ZapOffIcon } from "lucide-react";
-import { useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { formatSize } from "../file-kind.ts";
-import { downloadUrlOf } from "../file-url.ts";
+import { downloadUrlOf, rawUrlOf } from "../file-url.ts";
 import { ContentLoading } from "../loading.tsx";
 import { partClass } from "../names.ts";
 import {
@@ -201,6 +207,76 @@ export function htmlFile(options: HtmlContentOptions) {
   };
 }
 
+const PDF = "application/pdf";
+/** How far into a file its `%PDF-` may stand, as the readers of the format take it. */
+const PDF_HEAD = 1024;
+
+/**
+ * The file as an object URL that can only be a PDF, or null where its bytes cannot be read or are no
+ * PDF's. An `<embed>` runs what the server calls a page, whatever its own `type` says, so a file's
+ * own address, of which nobody has said what it answers with, is never given to one: only bytes that
+ * begin as a PDF, under a type set here.
+ */
+async function pdfObjectUrl(
+  url: string,
+  signal: AbortSignal,
+): Promise<string | null> {
+  const response = await fetch(url, { signal });
+  if (!response.ok) return null;
+  const blob = await response.blob();
+  const head = await blob.slice(0, PDF_HEAD).text();
+  if (!head.includes("%PDF-")) return null;
+  return URL.createObjectURL(blob.slice(0, blob.size, PDF));
+}
+
+/** `undefined` while the file is read, and always null where `wanted` is false. */
+function usePdfObjectUrl(
+  url: string | undefined,
+  wanted: boolean,
+): string | null | undefined {
+  const [read, setRead] = useState<{ of?: string; url: string | null }>();
+  useEffect(() => {
+    if (!wanted || url === undefined) return;
+    const aborted = new AbortController();
+    let made: string | null = null;
+    pdfObjectUrl(url, aborted.signal)
+      .catch(() => null)
+      .then((object) => {
+        made = object;
+        if (!aborted.signal.aborted) setRead({ of: url, url: object });
+        else if (object !== null) URL.revokeObjectURL(object);
+      });
+    return () => {
+      aborted.abort();
+      if (made !== null) URL.revokeObjectURL(made);
+    };
+  }, [url, wanted]);
+  if (!wanted || url === undefined) return null;
+  return read?.of === url ? read?.url : undefined;
+}
+
+/** Whether the page's policy (`object-src`) has kept an `<embed>` of `url` out. */
+function useRefused(url: string | null | undefined): boolean {
+  const [refused, setRefused] = useState<string>();
+  // Listening before the browser gets to say so of the embed this render puts in.
+  useLayoutEffect(() => {
+    if (!url) return;
+    const onViolation = (event: SecurityPolicyViolationEvent) => {
+      if (event.disposition === "report") return;
+      if (event.effectiveDirective !== "object-src") return;
+      // The policy names a blob: by its scheme alone, and another origin's address by the origin.
+      const at = new URL(url, document.baseURI).href;
+      if (at.startsWith(event.blockedURI)) setRefused(url);
+    };
+    document.addEventListener("securitypolicyviolation", onViolation);
+    return () =>
+      document.removeEventListener("securitypolicyviolation", onViolation);
+  }, [url]);
+  return Boolean(url) && refused === url;
+}
+
+const neverChanges = () => () => {};
+
 /** `pdfContent`'s component, for the options it was made with. */
 export function pdfFile(options: FrameContentOptions) {
   return function PdfFile({ source, className }: ContentProps) {
@@ -209,16 +285,31 @@ export function pdfFile(options: FrameContentOptions) {
     // Lent the viewer's title bar, it fills the pane edge to edge, the pane
     // being its edge.
     const flush = useContentTitleBar(source) !== undefined;
-    return (
-      // No sandbox: Chromium's PDF viewer refuses to run in a sandboxed frame.
-      <iframe
-        data-slot={slotOf("attachment-viewer-pdf")}
-        src={src}
-        title={file.name}
-        data-content-flush={flush ? "" : undefined}
-        className={clsx(partClass("attachment-viewer-pdf"), className)}
-      />
+    // Safari on a phone or a tablet draws the first page alone in an <iframe>, and every page in an
+    // <embed>, which scrolls them. Everywhere else the frame is the browser's viewer whole.
+    const firstPageOnly = useSyncExternalStore(
+      neverChanges,
+      isTouchWebKit,
+      () => false,
     );
+    // An address the app names for the frame is one it answers for, its type with it, and may be one
+    // no script can read (a storage bucket's). Any other file is read.
+    const named = firstPageOnly && options.src !== undefined;
+    const read = usePdfObjectUrl(rawUrlOf(file), firstPageOnly && !named);
+    const pages = named ? src : read;
+    const refused = useRefused(pages);
+    const shared = {
+      "data-slot": slotOf("attachment-viewer-pdf"),
+      title: file.name,
+      "data-content-flush": flush ? "" : undefined,
+      className: clsx(partClass("attachment-viewer-pdf"), className),
+    };
+    if (pages === undefined) return <ContentLoading className={className} />;
+    if (pages !== null && !refused) {
+      return <embed key={pages} {...shared} type={PDF} src={pages} />;
+    }
+    // No sandbox: Chromium's PDF viewer refuses to run in a sandboxed frame.
+    return <iframe {...shared} src={src} title={file.name} />;
   };
 }
 

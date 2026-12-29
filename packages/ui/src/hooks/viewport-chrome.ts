@@ -2,10 +2,10 @@ import { type RefObject, useEffect } from "react";
 import { bringsKeyboard } from "../lib/keyboard.ts";
 import {
   holdLayoutProbe,
-  isTouchWebKit,
   layoutViewport,
   type Strip,
 } from "../lib/layout-viewport.ts";
+import { isTouchWebKit } from "../lib/platform.ts";
 
 /** What `viewportStrips` finds of a window, each strip where `getBoundingClientRect` would say it is. */
 export type ViewportStrips = {

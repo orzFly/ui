@@ -179,8 +179,10 @@ export function htmlContent(options: HtmlContentOptions = {}): ContentRenderer {
 }
 
 /**
- * PDFs, in the browser's own viewer. Not offered in documents. The frame is fetched the first
- * time it draws.
+ * PDFs, in the browser's own viewer. Not offered in documents. On an iPhone or an iPad, whose
+ * frames show the first page alone, it is an `<embed>`, where the page's policy lets one in
+ * (`object-src`): of the address `src` gives, whose type the server has to fix, or, without `src`,
+ * of the file's bytes, read first. The frame is fetched the first time it draws.
  */
 export function pdfContent(options: FrameContentOptions = {}): ContentRenderer {
   return {

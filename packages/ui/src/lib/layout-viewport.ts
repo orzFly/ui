@@ -1,17 +1,10 @@
+import { isTouchWebKit } from "./platform.ts";
+
 /** A stretch of the window from top to foot, where `getBoundingClientRect` would say it is. */
 export type Strip = { top: number; foot: number };
 
-/**
- * Whether the browser is WebKit on a phone or a tablet, by a property it alone knows. Everywhere
- * else `innerHeight` is the layout viewport's height and `visualViewport` is on time, so nothing
- * there pays for the measuring below.
- */
-export function isTouchWebKit(): boolean {
-  const knows = (value: string) =>
-    globalThis.CSS?.supports?.("-webkit-touch-callout", value) ?? false;
-  // The DOM an app's tests run in may say yes to anything.
-  return knows("none") && !knows("no-such-value");
-}
+// Off WebKit on a phone or a tablet (`isTouchWebKit`), `innerHeight` is the layout viewport's height
+// and `visualViewport` is on time, so nothing there pays for the measuring below.
 
 type Probe = { el: HTMLElement; holds: number };
 const probes = new WeakMap<Document, Probe>();

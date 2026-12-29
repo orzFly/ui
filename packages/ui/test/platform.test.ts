@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isApplePlatform } from "../src/lib/platform.ts";
+import { isApplePlatform, isTouchWebKit } from "../src/lib/platform.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -24,5 +24,30 @@ describe("isApplePlatform", () => {
   it.each(["Win32", "Linux x86_64"])("is false on %s", (platform) => {
     stub(platform);
     expect(isApplePlatform()).toBe(false);
+  });
+});
+
+describe("isTouchWebKit", () => {
+  const supports = (answer: (value: string) => boolean) =>
+    vi.stubGlobal("CSS", {
+      supports: (property: string, value: string) =>
+        property === "-webkit-touch-callout" && answer(value),
+    });
+
+  it("goes by a property only an iPhone's and an iPad's browsers know", () => {
+    supports((value) => value === "none");
+    expect(isTouchWebKit()).toBe(true);
+    supports(() => false);
+    expect(isTouchWebKit()).toBe(false);
+  });
+
+  it("does not take a DOM that knows every value for one", () => {
+    supports(() => true);
+    expect(isTouchWebKit()).toBe(false);
+  });
+
+  it("is false with no CSS to ask, as on a server", () => {
+    vi.stubGlobal("CSS", undefined);
+    expect(isTouchWebKit()).toBe(false);
   });
 });

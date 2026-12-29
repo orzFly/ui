@@ -11,3 +11,15 @@ export function isApplePlatform(): boolean {
   // userAgentData says "macOS", navigator.platform "MacIntel".
   return /mac|iphone|ipad/i.test(data?.platform ?? navigator.platform ?? "");
 }
+
+/**
+ * Whether the browser is WebKit on a phone or a tablet: every browser on an iPhone or an iPad. By a
+ * property it alone knows, as an iPad's Safari gives the user agent of a Mac. False on the server, so
+ * what a page renders by it is chosen once it has hydrated.
+ */
+export function isTouchWebKit(): boolean {
+  const knows = (value: string) =>
+    globalThis.CSS?.supports?.("-webkit-touch-callout", value) ?? false;
+  // The DOM an app's tests run in may say yes to anything.
+  return knows("none") && !knows("no-such-value");
+}

@@ -1,8 +1,8 @@
 import { useLayoutEffect } from "react";
 import { followViewport, viewportStrips } from "../../hooks/viewport-chrome.ts";
 import { bringsKeyboard } from "../../lib/keyboard.ts";
-import { isTouchWebKit } from "../../lib/layout-viewport.ts";
 import { windowOf } from "../../lib/other-window.ts";
+import { isTouchWebKit } from "../../lib/platform.ts";
 import { sel } from "../../names/index.ts";
 
 /**

@@ -474,7 +474,7 @@ The order matters, because the first renderer that accepts a source draws it:
 | `attachmentCard({ maxBytes?, hardMaxBytes?, maxDepth? })` | text files that are not images, and mail messages | `document` | `DocumentCard` around `Next` |
 | `imageContent()` | images with a `url` | both | `<img>`, its alt the source's `alt` or the file's name; in a document under a viewer, a link to the file whose plain click opens the viewer, named by the file where `alt` is empty, its place held where the source has `dimensions`; in the viewer, a zoomable canvas |
 | `htmlContent({ src?, sandbox? })` | HTML with a `url` | both | `<iframe sandbox="allow-scripts">`, or the tokens `sandbox` gives for the file: filling the viewer's pane, or in an `attachmentCard` as tall as its cut and loaded lazily; Source shows the page's text through `Next`. In a document with no card around, `Next` |
-| `pdfContent({ src? })` | PDF with a `url` | `viewer` | `<iframe>`, unsandboxed |
+| `pdfContent({ src? })` | PDF with a `url` | `viewer` | `<iframe>`, unsandboxed; on an iPhone or an iPad an `<embed>` of the bytes, with every page ([below](#pdfs-on-an-iphone)) |
 | `videoContent()` | video with a `url` | both | `VideoPlayer`; in a document, under a `ContentHeader` with the file's icon, name, size, Download and, inside a provider, ⤢ |
 | `audioContent()` | audio with a `url` | both | `AudioPlayer`; in a document, under a `ContentHeader` with the file's icon, name, size, Download and, inside a provider, ⤢ |
 
@@ -516,7 +516,32 @@ run." stands over it. "Open in new tab" goes where it did.
 `sandboxedPage`, the page "Open in new tab" can show for a file that is only an object URL so far,
 always frames it with `allow-scripts` alone: an object URL is on the app's own origin. The PDF frame
 carries no sandbox because Chromium's PDF viewer refuses to run in a sandboxed frame, so serve PDFs
-from a URL that cannot be mistaken for the app.
+from a URL that cannot be mistaken for the app, under a type the server sets: a frame runs what is
+sent as `text/html` as a page of that address, whatever the file is called.
+
+#### PDFs on an iPhone
+
+Safari on an iPhone or an iPad draws only a PDF's first page in an `<iframe>`, and all of them in an
+`<embed>`, which `pdfContent` uses there. An `<embed>` runs what is sent as `text/html` as a page too,
+so it only gets what is sure to be a PDF:
+
+- **An address `src` gives** goes into it as it is. By naming one the app answers for its type: the
+  server has to send `application/pdf` with `X-Content-Type-Options: nosniff`, never the type whoever
+  uploaded the file gave it.
+- **Without `src`** the file's `rawUrl`, else its `url`, is read, and the `<embed>` gets an object URL
+  of the bytes, typed `application/pdf`. Bytes that do not begin as a PDF's never reach one.
+
+The page's `Content-Security-Policy` has to let it in:
+
+| Directive | Needs |
+|---|---|
+| `object-src` | the origin `src` gives, and any it redirects to; without `src`, `blob:`. `'none'` keeps the `<embed>` out |
+| `connect-src` | without `src`, the origin the file is read from, and `blob:` for a file the app holds itself |
+
+Where the policy says no, the file cannot be read, or it is no PDF, the frame is drawn as everywhere
+else, with the first page. No other browser reads the file or uses an `<embed>`.
+`isTouchWebKit()` of `@orz/ui/lib/platform` is what tells such a browser, for an app that draws a PDF
+itself.
 
 A video or audio file the browser cannot play (an `.avi`, a `.wma`) falls through to the renderers
 after `videoContent`/`audioContent`, usually the download link, with "This browser can't play this
