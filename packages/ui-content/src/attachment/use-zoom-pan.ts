@@ -94,7 +94,13 @@ function paneAt(panes: Pane[], p: Point): number {
   return best;
 }
 
-type Layout = { width: number; height: number; rest: number; panes: Pane[] };
+type Layout = {
+  width: number;
+  height: number;
+  rest: number;
+  tallest: number;
+  panes: Pane[];
+};
 
 /** Applies `op` to the live view about the canvas centre. */
 export type AtCentre = (
@@ -107,10 +113,16 @@ export type UseZoomPanOptions = {
   /**
    * The panes a canvas of this size is cut into, every one showing the same
    * view; the frame is the first's. `rest` is the canvas's width before the
-   * zoom widened it. Default: one pane filling the canvas. Memoise it: a new
-   * function measures the canvas again.
+   * zoom widened it, and `tallest` the height it may grow to; NaN with no
+   * styles to read it from. Default: one pane filling the canvas. Memoise it:
+   * a new function measures the canvas again.
    */
-  panes?: (width: number, height: number, rest: number) => Pane[];
+  panes?: (
+    width: number,
+    height: number,
+    rest: number,
+    tallest: number,
+  ) => Pane[];
   /** Whether the canvas fills the window rather than following the zoom. */
   maximized: boolean;
   /** The last canvas height, so a remounted canvas tweens from it. */
@@ -208,7 +220,7 @@ export function useZoomPan({
       }
       if (!(width > 0 && height > 0 && Number.isFinite(width + height)))
         return none;
-      return layoutPanes(width, height, rest)[0] ?? none;
+      return layoutPanes(width, height, rest, height)[0] ?? none;
     },
     [maximized, dialog, layoutPanes],
   );
@@ -238,7 +250,10 @@ export function useZoomPan({
       const rest = maximized
         ? width
         : Math.min(width, widening?.current.rest ?? width);
-      const panes = layoutPanes(width, height, rest);
+      const tallest = maximized
+        ? height
+        : Number.parseFloat(getComputedStyle(el).maxHeight);
+      const panes = layoutPanes(width, height, rest, tallest);
       const first = panes[0] ?? { width, height };
       // Where the canvas will follow the zoom, the view is clamped against
       // the size it is heading for, not the size of this frame.
@@ -250,7 +265,7 @@ export function useZoomPan({
         naturalWidth: natural.w,
         naturalHeight: natural.h,
         upscale: maximized,
-        restWidth: layoutPanes(rest, height, rest)[0]?.width ?? rest,
+        restWidth: layoutPanes(rest, height, rest, tallest)[0]?.width ?? rest,
         ...(room !== null && Number.isFinite(room.width + room.height)
           ? { room: { width: room.width, height: room.height } }
           : {}),
@@ -260,7 +275,7 @@ export function useZoomPan({
       place(
         next,
         prev === null || v === null ? fitView(next) : reframe(prev, next, v),
-        { width, height, rest, panes },
+        { width, height, rest, tallest, panes },
       );
       return { width, height };
     };
@@ -519,7 +534,7 @@ export function useZoomPan({
     () =>
       layout === null
         ? null
-        : layoutPanes(layout.width, layout.height, layout.rest),
+        : layoutPanes(layout.width, layout.height, layout.rest, layout.tallest),
     [layout, layoutPanes],
   );
 

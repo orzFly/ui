@@ -548,6 +548,21 @@ function ViewerBody({ file, slot, status }: { file: FileSource } & Lent) {
   );
 }
 
+/** What the pane's height is worked out from (attachment-viewer.base.css). */
+const BESIDE = "--orz-attachment-viewer-beside";
+
+/**
+ * How much of `dialog`'s height is not `pane`'s: its padding, its title bar, its footer and the gaps.
+ * From the styles, which keep the fraction of a pixel and do not count the scale the dialog opens
+ * with. A dialog too short for them scrolls, and is as tall as what it holds.
+ */
+function heightBeside(dialog: HTMLElement, pane: HTMLElement): number {
+  const height = (el: HTMLElement) =>
+    Number.parseFloat(getComputedStyle(el).height) || 0;
+  const hidden = dialog.scrollHeight - dialog.clientHeight;
+  return Math.max(height(dialog) + hidden - height(pane), 0);
+}
+
 /**
  * The viewer's scrolling body, between its title row and its footer. A renderer in "viewer"
  * placement does not know the pane it is drawn in: the pane hands down the height it may fill
@@ -556,8 +571,27 @@ function ViewerBody({ file, slot, status }: { file: FileSource } & Lent) {
  * its root).
  */
 function ViewerPane({ children }: { children: ReactNode }) {
+  const paneRef = useRef<HTMLDivElement>(null);
+  // Kept on the dialog, so the next file's pane starts from it.
+  useLayoutEffect(() => {
+    const pane = paneRef.current;
+    const dialog = pane?.parentElement;
+    if (!pane || !dialog) return;
+    const measure = () => {
+      const beside = `${heightBeside(dialog, pane)}px`;
+      if (dialog.style.getPropertyValue(BESIDE) !== beside)
+        dialog.style.setProperty(BESIDE, beside);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    // A footer that wraps, or comes later, moves one of the two.
+    const ro = new ResizeObserver(measure);
+    ro.observe(dialog);
+    ro.observe(pane);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <DialogBody className={partClass("attachment-viewer-pane")}>
+    <DialogBody ref={paneRef} className={partClass("attachment-viewer-pane")}>
       {children}
     </DialogBody>
   );

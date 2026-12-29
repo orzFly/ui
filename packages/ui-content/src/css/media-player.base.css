@@ -4,13 +4,13 @@
    The button covers the picture and centres its disc, and the disc its mark: both are boxes with a
    size only as grids, so the display and the centring are here with the sizes.
 
-   Full screen, the frame is a column: the bar keeps its height and the picture takes the rest. It
-   is in orz.context, as a frame's look sets its display.
+   The frame is a column, in which the bar and a lid keep their height and the picture gives way: it is
+   no taller than the frame's cap leaves it, and full screen it takes what they leave. That is in
+   orz.context, as a frame's look sets its display.
 
-   In a viewer the picture is no taller than what the bar, 2.25rem, leaves of the pane, until it
-   fills the screen. Outside one
-   there is no pane, and it has no cap: a length no picture reaches, since `none` has no place in a
-   sum. */
+   In a viewer the cap is the pane's height. In a page it is most of the screen, so a video held
+   upright and its bar are in sight together, with room for the bars an app pins over the page. It is
+   counted in `svh`: in `dvh` the page would move under the reader as a phone's own bars go. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
@@ -19,25 +19,35 @@
   .orz-media-screen {
     position: relative;
   }
-  .orz-video-player:fullscreen > .orz-media-screen {
+  .orz-video-player {
+    max-height: 85svh;
+  }
+  .orz-video-player.orz-attachment-viewer-video {
+    max-height: var(--orz-attachment-pane-height, 85svh);
+  }
+  .orz-video-player:fullscreen {
+    max-height: none;
+  }
+  .orz-video-player > :not(.orz-media-screen) {
+    flex-shrink: 0;
+  }
+  .orz-video-player > .orz-media-screen {
+    display: flex;
+    flex-direction: column;
     min-height: 0;
+  }
+  .orz-video-player:fullscreen > .orz-media-screen {
     flex: 1;
   }
 
   .orz-media-player-video {
     display: block;
     width: 100%;
+    min-height: 0;
     object-fit: contain;
-  }
-  .orz-attachment-viewer-video .orz-media-player-video {
-    max-height: calc(
-      var(--orz-attachment-pane-height, calc(infinity * 1px)) -
-      2.25rem
-    );
   }
   .orz-video-player:fullscreen .orz-media-player-video {
     height: 100%;
-    max-height: none;
   }
 
   .orz-media-player-start {
@@ -55,7 +65,7 @@
 }
 
 @layer orz.context {
-  .orz-frame.orz-video-player:fullscreen {
+  .orz-frame.orz-video-player {
     display: flex;
     flex-direction: column;
   }

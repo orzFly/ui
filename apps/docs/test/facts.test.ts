@@ -650,7 +650,7 @@ describe("package READMEs", () => {
     );
     const [pane = ""] = captured(
       read("packages/ui-content/src/css/attachment-viewer.base.css"),
-      /--orz-attachment-pane-height: (\d+vh);/,
+      /--orz-attachment-pane-height: max\(\s*4rem,\s*min\(\s*(\d+vh),/,
     );
     expect(patchPane).toBe(pane);
     const code = read("packages/ui-code/README.md");
@@ -666,7 +666,7 @@ describe("package READMEs", () => {
     expect(
       captured(
         read("packages/ui-content/README.md"),
-        /`--orz-attachment-pane-height` \(`(\d+vh)`, or the remaining height when maximized\)/,
+        /`--orz-attachment-pane-height` \(`(\d+vh)`, or the remaining height when maximized or in a window too short for that\)/,
       ),
     ).toEqual([pane]);
   });

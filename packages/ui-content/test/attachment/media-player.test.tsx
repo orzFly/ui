@@ -403,16 +403,28 @@ describe("a video's look", () => {
     at("video-player").classList.add(
       ...partClass("attachment-viewer-video").split(" "),
     );
-    expect(partCascaded(media(), "max-height")).toBe("none");
+    expect(partCascaded(at("video-player"), "max-height")).toBe("none");
   });
 
-  it("is a frame at its picture's height otherwise", () => {
+  // Held upright, a video as wide as the column was taller than the screen, its bar out of sight
+  // (UI-736).
+  it("is at its picture's height up to most of the screen, the picture giving way and not the bar", () => {
     draw(false);
-    expect(partCascaded(at("video-player"), "display")).toBe("flow-root");
+    const frame = at("video-player");
+    expect(partCascaded(frame, "display")).toBe("flex");
+    expect(partCascaded(frame, "flex-direction")).toBe("column");
+    // Not `dvh`: the page would move as a phone's bars slide away.
+    expect(partCascaded(frame, "max-height")).toBe("85svh");
     expect(partCascaded(at("media-screen"), "flex")).toBeUndefined();
+    expect(partCascaded(at("media-screen"), "min-height")).toBe("0");
+    expect(partCascaded(at("media-controls"), "flex-shrink")).toBe("0");
     expect(partCascaded(media(), "height")).toBeUndefined();
+    expect(partCascaded(media(), "min-height")).toBe("0");
     expect(partCascaded(media(), "width")).toBe("100%");
-    expect(partCascaded(media(), "max-height")).toBeUndefined();
+    frame.classList.add(...partClass("attachment-viewer-video").split(" "));
+    expect(partCascaded(frame, "max-height")).toBe(
+      "var(--orz-attachment-pane-height, 85svh)",
+    );
   });
 
   it("covers the picture with the button that starts it, its disc in the middle", () => {

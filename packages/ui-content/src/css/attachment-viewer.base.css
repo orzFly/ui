@@ -6,7 +6,11 @@
 
    Maximized (`data-maximized`), the content fills the window, clear of the translate that centres
    a dialog, and stays a modal. The pane scrolls what is taller than it, and tells the renderer in
-   it how tall it may be (`--orz-attachment-pane-height`): three quarters of the window, or, maximized,
+   it how tall it may be (`--orz-attachment-pane-height`): three quarters of the window, or less
+   where the dialog has not that much left beside its title bar, its footer and its padding
+   (`--orz-attachment-viewer-beside`, which viewer.tsx measures). Told more, a picture was cut at the
+   pane's foot on a phone on its side, and could not be dragged into sight, as its canvas takes every
+   touch. The room is counted in `dvh`, as the dialog's own height is. Maximized, it is
    its own height. A view that fills it edge to edge (`data-content-flush`) scrolls itself, so its
    pane does not; maximized, the height it is told has to be a container's, as a percentage resolves
    to no cap through a view's wrappers of auto height, and a code file would run past the pane's foot.
@@ -40,8 +44,11 @@
 
   .orz-dialog-body.orz-attachment-viewer-pane {
     overflow: auto;
-    max-height: 75vh;
-    --orz-attachment-pane-height: 75vh;
+    max-height: var(--orz-attachment-pane-height);
+    --orz-attachment-pane-height: max(
+      4rem,
+      min(75vh, calc(100dvh - 2rem - var(--orz-attachment-viewer-beside, 0px)))
+    );
     &:has(> [data-content-flush]) {
       overflow: hidden;
     }

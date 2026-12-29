@@ -1161,3 +1161,35 @@ export const MatrixPhone: ViewerStory = {
     await body.findByRole("menuitem", { name: "Next comparison" });
   },
 };
+
+/**
+ * On a phone on its side the title bar, the footer and the dialog's margins take more than a quarter
+ * of the window: the picture is drawn whole in what they leave, none of it past the pane's foot.
+ */
+export const MatrixPhoneOnItsSide: ViewerStory = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  globals: {
+    pointer: "coarse",
+    viewport: { value: "mobile2", isRotated: true },
+  },
+  args: opened({ items: SCREENSHOT, index: 0 }),
+  render: (args) => <AttachmentViewerView {...args} />,
+  play: async ({ canvasElement }) => {
+    const part = (name: string) =>
+      canvasElement.ownerDocument.querySelector(
+        `[data-slot="${name}"]`,
+      ) as HTMLElement;
+    await waitFor(() =>
+      expect(part("zoom-canvas")?.hasAttribute("data-zoom")).toBe(true),
+    );
+    await waitFor(() => {
+      const pane = part("dialog-body");
+      expect(pane.scrollHeight).toBe(pane.clientHeight);
+      const picture = part("zoom-canvas-picture").getBoundingClientRect();
+      expect(picture.bottom).toBeLessThanOrEqual(
+        pane.getBoundingClientRect().bottom + 1,
+      );
+    });
+  },
+};

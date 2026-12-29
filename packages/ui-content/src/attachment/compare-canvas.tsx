@@ -228,7 +228,7 @@ export function CompareCanvas({
   const windowHeight = useWindowHeight();
   // Memoised: a new callback measures the canvas again.
   const panes = useCallback(
-    (width: number, height: number, rest: number): Pane[] => {
+    (width: number, height: number, rest: number, tallest: number): Pane[] => {
       if (!twoUp || natural === null) return [{ x: 0, y: 0, width, height }];
       // The arrangement is chosen against the tallest the canvas may get and
       // the width it rests at, so it does not flip while a restored canvas
@@ -236,7 +236,11 @@ export function CompareCanvas({
       // has now. A drawing sits left and right whatever its shape, the two
       // read against each other, except where the page's comparison would
       // stack too: halves that narrow draw it smaller than the page did.
-      const cap = maximized ? height : windowHeight * 0.75;
+      const cap = maximized
+        ? height
+        : Number.isFinite(tallest)
+          ? tallest
+          : windowHeight * 0.75;
       const direction = isDrawn
         ? rest < STACKED_BELOW_REM * rootFontSize()
           ? "column"

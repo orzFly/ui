@@ -65,3 +65,26 @@ export const Matrix: Story = {
     });
   },
 };
+
+/**
+ * In a window shorter than the picture would be, a phone's on its side, the picture gives way and
+ * the bar stays: the two are in sight together.
+ */
+export const ShortWindow: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  globals: {
+    pointer: "coarse",
+    viewport: { value: "mobile2", isRotated: true },
+  },
+  args: Header.args,
+  play: async ({ canvasElement }) => {
+    const video = canvasElement.querySelector("video") as HTMLVideoElement;
+    await waitFor(() => expect(video.readyState).toBeGreaterThan(0));
+    const player = canvasElement.querySelector(
+      '[data-slot="video-player"]',
+    ) as HTMLElement;
+    expect(player.offsetHeight).toBeLessThan(window.innerHeight);
+    expect(player.scrollHeight).toBe(player.clientHeight);
+  },
+};

@@ -583,6 +583,9 @@ import { VideoPlayer } from "@orz/ui-content/attachment";
 - `onError` is called when the element cannot load or decode `src`, and the player then draws
   nothing; without it, the player says "This browser can't play this file." in place of the
   picture (for audio, the bar).
+- A video is as wide as its place, and the player no taller than 85% of the screen (`85svh`): one held
+  upright gives way at its sides, and its bar is in sight with it. A `max-height` of the app's own in
+  `className` takes its place.
 - A video adds picture-in-picture and fullscreen where the document offers them. Fullscreen takes
   the whole frame, so the bar stays.
 - Keys, anywhere in the frame unless the focused control uses the key itself (a slider its arrows,
@@ -698,7 +701,7 @@ with a `downloadUrl` or a `url`, Open in new tab where `viewHref` gives one, and
 sets those off from the viewer's own, ‹ n / m › for a set (← and → page, wrapping), a maximize toggle that fills
 the window and stays a modal, and the close button, all in one row. Its body is
 `<Content placement="viewer">`, or a pane that says a file nothing can draw has no preview. The body sets `--orz-attachment-pane-height` (`75vh`, or the remaining
-height when maximized); a renderer in `"viewer"` placement sizes to it, as in
+height when maximized or in a window too short for that); a renderer in `"viewer"` placement sizes to it, as in
 `max-h-(--orz-attachment-pane-height)`. The title bar lends the renderer drawing the file a slot
 after the name, through `ContentTitleBar`, for controls of its own and the text to copy; the
 footer lends one after the file's type and size,

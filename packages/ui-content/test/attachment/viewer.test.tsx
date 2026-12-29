@@ -233,6 +233,61 @@ describe("AttachmentViewer body", () => {
     }
   });
 
+  // Three quarters of the window, or what the dialog has left beside its bars (UI-736).
+  const ROOM =
+    "max(4rem, min(75vh, calc(100dvh - 2rem - var(--orz-attachment-viewer-beside, 0px))))";
+  const squeezed = (value: string | undefined) =>
+    value?.replace(/\s+/g, " ").replaceAll("( ", "(").replaceAll(" )", ")");
+
+  // On a phone on its side the bars take more than the quarter left, and a picture told 75vh was cut
+  // at the pane's foot. No layout here: the heights are the test's, the room the story's
+  // `MatrixPhoneOnItsSide` measures.
+  it("tells its pane how much of the dialog stands beside it, and again as that changes", () => {
+    const heights: Record<string, string> = {
+      "attachment-viewer": "358px",
+      "attachment-viewer-pane": "250.5px",
+    };
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
+      const style = real(el, pseudo);
+      const part = Object.keys(heights).find((name) =>
+        el.classList.contains(`orz-${name}`),
+      );
+      return part === undefined
+        ? style
+        : new Proxy(style, {
+            get: (target, key) =>
+              key === "height" ? heights[part] : Reflect.get(target, key),
+          });
+    });
+    let measure = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          measure = callback;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    try {
+      body(file("notes.txt", { size: 10 }));
+      const beside = () =>
+        screen
+          .getByRole("dialog")
+          .style.getPropertyValue("--orz-attachment-viewer-beside");
+      expect(beside()).toBe("107.5px");
+      heights["attachment-viewer-pane"] = "230.5px";
+      measure();
+      expect(beside()).toBe("127.5px");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
+
   it("is as wide as a page, and fills the window once maximized", () => {
     body(file("notes.txt", { size: 10 }));
     const dialog = screen.getByRole("dialog");
@@ -243,7 +298,7 @@ describe("AttachmentViewer body", () => {
       top: partCascaded(dialog, "top"),
       shift: partCascaded(dialog, "--tw-translate-y"),
       corner: partDeclaration(dialog, "border-radius")?.layer,
-      pane: partCascaded(pane, "--orz-attachment-pane-height"),
+      pane: squeezed(partCascaded(pane, "--orz-attachment-pane-height")),
       cap: partCascaded(pane, "max-height"),
     });
     expect(size()).toEqual({
@@ -252,8 +307,8 @@ describe("AttachmentViewer body", () => {
       top: "50%",
       shift: "calc(calc(1 / 2 * 100%) * -1)",
       corner: "orz.default",
-      pane: "75vh",
-      cap: "75vh",
+      pane: ROOM,
+      cap: "var(--orz-attachment-pane-height)",
     });
     fireEvent.click(screen.getByRole("button", { name: "Maximize" }));
     expect(size()).toEqual({
@@ -284,7 +339,9 @@ describe("AttachmentViewer body", () => {
     );
     const pane = document.querySelector("[data-slot=dialog-body]") as Element;
     expect(partCascaded(pane, "overflow")).toBe("hidden");
-    expect(partCascaded(pane, "--orz-attachment-pane-height")).toBe("75vh");
+    expect(squeezed(partCascaded(pane, "--orz-attachment-pane-height"))).toBe(
+      ROOM,
+    );
     expect(partCascaded(pane, "margin-left")).toBe(
       drawn("dialog-body", "-mx-5", "margin-left"),
     );
