@@ -49,6 +49,13 @@
    by its margin box, so giving those 4px back as margin is what the line reads, while the border
    box still paints where the baseline puts it. The 2px is the padding per side, so neither may move without the other following.
 
+   A box as wide as what it holds, a table's cell, is as wide as the chip and its margins, and the
+   chip is no wider than that box. Plain, its margins take back its padding, which left the words
+   0.44em short of their own width, cut with nothing beside them (UI-740). So the margin at its end
+   is `max(-0.22em, -100%)`: a box asking what it holds how wide it is counts a percentage as none,
+   and leaves the 0.22em there; in the line it is -0.22em, as at the start. The chip then ends with
+   the box, and has no scroller scroll.
+
    Its icon, at the label's font size (1em, because a chip inside a heading is drawn at the
    heading's font size and a glyph in rem stays at the body's, T-495), sits `align-top` and
    `mt-[0.1em]`, centred on the chip's 1.2em line, where the label's box is: an SVG has no
@@ -103,6 +110,11 @@
       color 0.25s ease;
     /* No line said outright, as a document underlines every link in it. */
     @apply -mx-[0.22em] px-[0.22em] font-medium no-underline hover:bg-tone-2 hover:text-primary-ink-raised active:bg-tone-3 active:text-primary-ink-raised active:duration-(--orz-duration-press);
+  }
+  /* As wide as its line and the padding that stands before it, so cut, it ends where the line does. */
+  .orz-link-chip:not([data-boxed], [data-wrap]) {
+    margin-inline-end: max(-0.22em, -100%);
+    @apply max-w-[calc(100%+0.22em)];
   }
   .orz-link-chip:not([data-boxed], :focus-visible) {
     @variant hover {
@@ -446,6 +458,9 @@
   /* Cut to one line, it leaves the action room on that line. */
   .orz-link-chip-group > .orz-link-chip:not([data-wrap]) {
     @apply no-hover:max-w-[calc(100%-24px-0.1em)];
+  }
+  .orz-link-chip-group > .orz-link-chip:not([data-boxed], [data-wrap]) {
+    @apply no-hover:max-w-[calc(100%+0.22em-24px-0.1em)];
   }
   /* The one shape that says a plain chip is a link: at 75% it is under 3:1 in some palettes. */
   .orz-link-chip:not([data-boxed]) .orz-link-chip-icon {

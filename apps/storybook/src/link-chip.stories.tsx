@@ -13,6 +13,7 @@ import {
   FileTextIcon,
   GlobeIcon,
 } from "lucide-react";
+import { expect } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
 
 const meta = {
@@ -209,4 +210,67 @@ export const Matrix: Story = {
       )}
     </div>
   ),
+};
+
+/**
+ * In a box as wide as what it holds (a table's cell, an `inline-block`, an item of a flex row) the
+ * name is whole. In one with less room than the name it is cut where the box ends, and the box does
+ * not scroll.
+ */
+export const SizedByIt: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { children: "report.pdf", href: "#report" },
+  render: (args) => {
+    const chips = [
+      <LinkChip key="plain" {...args} />,
+      <LinkChip
+        key="action"
+        {...args}
+        action={
+          <LinkChipAction aria-label="Download report.pdf">
+            <DownloadIcon />
+          </LinkChipAction>
+        }
+      />,
+    ];
+    return (
+      <div className="flex flex-col items-start gap-3 text-ui">
+        <table>
+          <tbody>
+            <tr>
+              {chips.map((chip) => (
+                <td key={chip.key}>{chip}</td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+        {chips.map((chip) => (
+          <span key={chip.key} className="inline-block">
+            {chip}
+          </span>
+        ))}
+        <div className="flex gap-4">
+          {chips.map((chip) => (
+            <span key={chip.key}>{chip}</span>
+          ))}
+        </div>
+        {chips.map((chip) => (
+          <div key={chip.key} data-narrow className="w-14 overflow-x-auto">
+            {chip}
+          </div>
+        ))}
+      </div>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const links = canvas.getAllByRole("link");
+    expect(links).toHaveLength(8);
+    for (const link of links) {
+      const cut = link.scrollWidth > link.clientWidth;
+      expect(cut).toBe(link.closest("[data-narrow]") !== null);
+    }
+    for (const box of canvasElement.querySelectorAll("[data-narrow]")) {
+      expect(box.scrollWidth).toBe(box.clientWidth);
+    }
+  },
 };

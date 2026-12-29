@@ -625,7 +625,36 @@ describe("LinkChip action", () => {
     ).toBeUndefined();
     expect(partCascaded(group(), "white-space", touch)).toBe("nowrap");
     expect(partCascaded(screen.getByRole("link"), "max-width", touch)).toMatch(
-      /100% - 24px/,
+      /^calc\(100% .*- 24px\)$/,
+    );
+  });
+
+  // A table's cell is as wide as the chip and its margins, which take back its padding: the name
+  // was cut with nothing beside it (UI-740). No widths are measured here; the `SizedByIt` story does.
+  it("leaves a box sized by it the room its padding takes, and ends with that box", () => {
+    render(
+      <>
+        <LinkChip href="#a">plain</LinkChip>
+        <LinkChip href="#b" boxed>
+          boxed
+        </LinkChip>
+        <LinkChip href="#c" wrap>
+          wrapped
+        </LinkChip>
+        <LinkChip href="#d" action={download}>
+          notes
+        </LinkChip>
+      </>,
+    );
+    const link = (name: string) => screen.getByRole("link", { name });
+    const plain = link("plain");
+    expect(partCascaded(plain, "margin-right")).toBe("max(-.22em, -100%)");
+    expect(partCascaded(plain, "max-width")).toBe("calc(100% + .22em)");
+    expect(partCascaded(link("boxed"), "max-width")).toBe("100%");
+    expect(partCascaded(link("wrapped"), "max-width")).toBeUndefined();
+    // The action's 24px and the gap before it come off that.
+    expect(partCascaded(link("notes"), "max-width", { touch: true })).toBe(
+      "calc(100% + .12em - 24px)",
     );
   });
 
