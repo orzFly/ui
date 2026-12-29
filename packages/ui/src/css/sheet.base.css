@@ -8,7 +8,8 @@
    and scrolls while the title, the X and the footer stay put, and a sheet without one, or too
    short even for those, scrolls whole. It is clipped across, as the X's touch hit area reaches
    past the padding box. The footer's auto margin places it at the column's foot, and a body
-   stops shrinking a few lines short of nothing, as a dialog's does.
+   stops shrinking a few lines short of nothing, as a dialog's does. A caller's grid in it has a
+   column no wider than it (popover.base.css).
 
    The safe-area insets are transparent borders on the edges the sheet touches, and they are
    here rather than in the look, as what keeps the content clear of a notch under any skin.
@@ -98,6 +99,12 @@
   .orz-sheet-body {
     min-height: calc-size(max-content, min(size, 4rem));
     overflow-y: auto;
+  }
+
+  .orz-sheet-content,
+  .orz-sheet-body,
+  :where(.orz-sheet-content, .orz-sheet-body) > * {
+    grid-auto-columns: minmax(0, auto);
   }
 
   .orz-sheet-footer {

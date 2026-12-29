@@ -1,5 +1,6 @@
 import { Button } from "@orz/ui/components/button";
 import { Dialog, DialogContent, DialogTitle } from "@orz/ui/components/dialog";
+import { Field } from "@orz/ui/components/field";
 import { Input } from "@orz/ui/components/input";
 import { Label } from "@orz/ui/components/label";
 import { List, ListItem } from "@orz/ui/components/list";
@@ -12,8 +13,10 @@ import {
 } from "@orz/ui/components/popover";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
+
+const LONG_NAME = `feature_${"retry_the_upload_".repeat(5)}once`;
 
 const meta = {
   title: "ui/Primitives/Popover",
@@ -122,6 +125,41 @@ export const InDialog: Story = {
     ),
   ],
   render: LongList.render,
+};
+
+/**
+ * A branch's name longer than the surface is wide breaks in it, in a label, in a paragraph and in the
+ * hint of a field, though they stand in a grid, whose own column would be as wide as the name.
+ */
+export const LongWord: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { defaultOpen: true },
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <Popover {...args}>
+      <PopoverTrigger asChild>
+        <Button variant="outline">Rename</Button>
+      </PopoverTrigger>
+      <PopoverContent aria-label="Rename" className="grid gap-2 p-3">
+        <Label htmlFor="popover-name">{LONG_NAME}</Label>
+        <Input id="popover-name" defaultValue={LONG_NAME} />
+        <p>{LONG_NAME}</p>
+        <form className="grid gap-2">
+          <Field label="Based on" description={LONG_NAME}>
+            <Input defaultValue="main" />
+          </Field>
+        </form>
+      </PopoverContent>
+    </Popover>
+  ),
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const surface = await body.findByRole("dialog");
+    expect(surface.scrollWidth).toBe(surface.clientWidth);
+    const edge = surface.getBoundingClientRect().right;
+    for (const words of body.getAllByText(LONG_NAME))
+      expect(words.getBoundingClientRect().right).toBeLessThan(edge);
+  },
 };
 
 /**

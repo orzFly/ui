@@ -7,6 +7,11 @@
    equal by a test. The floating sizes are scoped
    as the floating look is (popover.css), so neither form sets a property the other does.
 
+   A caller's grid in it, on the surface itself or one in, has a column no wider than the surface,
+   where it names none of its own: a grid's `auto` column is as wide as the longest word in it, and a
+   longer one ran out (UI-759). Said of the columns a grid makes by itself, so a row or a block, and
+   a grid that names its columns, never read it. A dialog, a sheet and a ModalPage's page say the same.
+
    The viewport term alone let a surface taller than the room on its chosen side run off the
    screen past that side's edge. The Radix variable bounds it to that room; min() keeps both
    terms for the reason DropdownMenuContent gives. The width is capped the same way: shift pins a
@@ -29,6 +34,11 @@
       var(--radix-popover-content-available-height, 100dvh)
     );
     overflow-y: auto;
+  }
+
+  .orz-popover-content,
+  :where(.orz-popover-content) > * {
+    grid-auto-columns: minmax(0, auto);
   }
 
   .orz-popover-content[data-form="sheet"] {

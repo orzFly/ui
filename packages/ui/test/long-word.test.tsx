@@ -14,6 +14,7 @@ import {
 } from "../src/components/description-list.tsx";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -67,6 +68,7 @@ import {
 } from "../src/components/select.tsx";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetTitle,
@@ -138,8 +140,10 @@ describe("a word longer than its line", () => {
   it.each<[string, "anywhere" | "break-word", ReactElement]>([
     ["dialog-title", "anywhere", dialog],
     ["dialog-description", "break-word", dialog],
+    ["dialog-content", "break-word", dialog],
     ["sheet-title", "anywhere", sheet],
     ["sheet-description", "break-word", sheet],
+    ["sheet-content", "break-word", sheet],
     [
       "card-title",
       "break-word",
@@ -402,9 +406,72 @@ describe("a word longer than its place, outside a title", () => {
         </ModalPage>
       </>,
     );
-    for (const slot of ["banner", "card-content", "modal-page-content"]) {
+    for (const slot of ["card-content", "modal-page-content"]) {
       expect(breaks(part(slot)), slot).toBe("break-word");
     }
+  });
+
+  it("breaks a banner's own words laid out as a row, and no short name beside them (UI-759)", () => {
+    render(
+      <Banner className="flex">
+        {NAME}
+        <span data-testid="name">Mail</span>
+      </Banner>,
+    );
+    expect(breaks(part("banner"))).toBe("anywhere");
+    expect(breaks(screen.getByTestId("name"))).toBe("break-word");
+    expect(partCascaded(screen.getByTestId("name"), "max-width")).toBe("100%");
+  });
+
+  it("keeps a caller's grid in a surface to its width (UI-759)", () => {
+    render(
+      <>
+        <Popover open>
+          <PopoverTrigger>Open</PopoverTrigger>
+          <PopoverContent>
+            <form data-testid="in-popover" />
+          </PopoverContent>
+        </Popover>
+        <Dialog open>
+          <DialogContent>
+            <DialogTitle>Rename</DialogTitle>
+            <DialogBody>
+              <form data-testid="in-dialog" />
+            </DialogBody>
+          </DialogContent>
+        </Dialog>
+        <Sheet open>
+          <SheetContent>
+            <SheetTitle>Filters</SheetTitle>
+            <SheetBody>
+              <form data-testid="in-sheet" />
+            </SheetBody>
+          </SheetContent>
+        </Sheet>
+        <ModalPage open onOpenChange={() => {}}>
+          <ModalPageContent>
+            <ModalPageTitle>{NAME}</ModalPageTitle>
+            <form data-testid="in-page" />
+          </ModalPageContent>
+        </ModalPage>
+      </>,
+    );
+    const columns = (el: Element) =>
+      partCascaded(el, "grid-auto-columns")?.replace(/\s/g, "");
+    for (const el of [
+      ...[
+        "popover-content",
+        "dialog-content",
+        "dialog-body",
+        "sheet-content",
+        "sheet-body",
+        "modal-page-content",
+      ].map(part),
+      ...["in-popover", "in-dialog", "in-sheet", "in-page"].map((id) =>
+        screen.getByTestId(id),
+      ),
+    ])
+      expect(columns(el), el.outerHTML.slice(0, 60)).toBe("minmax(0,auto)");
   });
 
   it("leaves the values of a list of facts room for a word or two", () => {
@@ -424,6 +491,7 @@ describe("a word longer than its place, outside a title", () => {
 
 /** What may break `anywhere`, each with why a table's cell or a row never takes it down to a letter. */
 const ANYWHERE: Record<string, string> = {
+  "banner.css": "a bar as wide as the page",
   "button.base.css":
     "the one action of a SelectionAction's bar, as wide as its words",
   "description-list.css":

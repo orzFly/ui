@@ -9,7 +9,7 @@
    would ease every other property too, a resize while open first of all.
 
    Its title, its body and its footer are a dialog's, with the room between them and no rule, and a
-   word longer than the title's line breaks in it, as in a dialog's. The
+   word longer than its line breaks in the title and in the body, as in a dialog's. The
    sheet has no padding of its own, as a caller may lay a list to its edges, so each part brings the
    room round it; a body with no footer after it leaves the sheet's own at its foot.
 
@@ -38,7 +38,7 @@
   }
 
   .orz-sheet-content {
-    @apply gap-2 float-ground text-ui shadow-overlay outline-none transition-none duration-(--orz-duration-sheet) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-[calc(var(--orz-duration-sheet)*0.75)];
+    @apply gap-2 float-ground text-ui wrap-break-word shadow-overlay outline-none transition-none duration-(--orz-duration-sheet) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:duration-[calc(var(--orz-duration-sheet)*0.75)];
   }
   .orz-sheet-content--side-top {
     @apply rounded-b-overlay data-open:slide-in-from-top-sheet data-closed:slide-out-to-top-sheet forced-colors:border-b;

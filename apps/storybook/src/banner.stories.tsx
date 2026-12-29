@@ -3,9 +3,12 @@ import { Button } from "@orz/ui/components/button";
 import { SearchInput } from "@orz/ui/components/search-input";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { SettingsIcon, SunIcon } from "lucide-react";
+import { InfoIcon, SettingsIcon, SunIcon } from "lucide-react";
+import { expect } from "storybook/test";
 
 const FOLDERS = ["Inbox", "Sent", "Drafts"];
+
+const LONG_NAME = `feature_${"retry_the_upload_".repeat(12)}once`;
 
 const meta = {
   title: "ui/Primitives/Banner",
@@ -46,5 +49,31 @@ export const Playground: Story = {
         </Button>
       </>
     ),
+  },
+};
+
+/**
+ * A name longer than the bar is wide breaks in it, loose in a bar laid out as a row and in an element of
+ * its own there. The page is never wider than the window for one.
+ */
+export const LongWord: Story = {
+  tags: ["edge", "!autodocs"],
+  render: () => (
+    <div className="grid gap-4">
+      <Banner className="flex items-center gap-3 px-5 py-2">
+        <InfoIcon className="size-4 shrink-0" />
+        {LONG_NAME}
+      </Banner>
+      <Banner className="flex items-center gap-3 px-5 py-2">
+        <span className="font-semibold">{LONG_NAME}</span>
+      </Banner>
+      <Banner className="px-5 py-2">{LONG_NAME}</Banner>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    for (const words of canvas.getAllByText(LONG_NAME)) {
+      const bar = words.closest(".orz-banner") as HTMLElement;
+      expect(bar.scrollWidth).toBe(bar.clientWidth);
+    }
   },
 };
