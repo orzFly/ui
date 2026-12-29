@@ -243,7 +243,7 @@
 
   /* Its own start is at the left on any page (the base file), and its row's may be at the right. */
   .orz-dropdown-menu-shortcut {
-    @apply ms-auto ps-3 text-ui-sm text-muted-foreground from-right:ms-0 from-right:me-auto from-right:ps-0 from-right:pe-3;
+    @apply ms-auto shrink-0 ps-3 text-ui-sm text-muted-foreground from-right:ms-0 from-right:me-auto from-right:ps-0 from-right:pe-3;
   }
 
   .orz-dropdown-menu-filter-box {
@@ -273,7 +273,7 @@
     .orz-dropdown-menu-radio-item,
     .orz-dropdown-menu-sub-trigger
   ) {
-    @apply menu-row-icons;
+    @apply menu-row-icons menu-row-parts;
   }
   /* An icon a row in an intent holds, in the words' ink. */
   :is(

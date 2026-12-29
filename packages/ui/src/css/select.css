@@ -126,7 +126,7 @@
      and what they hold, on one line. Not `span:last-child`: with an `svg` after it, Chromium
      restyles every icon of the page whenever the page's last element changes (UI-614). */
   .orz-select-item > span:not(.orz-select-item-indicator) {
-    @apply flex items-center gap-[9px] [&>svg]:text-muted-foreground;
+    @apply flex items-center gap-[9px] wrap-anywhere [&>svg]:text-muted-foreground;
   }
   /* Any icon in a trigger: its size weighs one class, as a row's does, so a part in the value (a
      badge, a warning) draws its own icon at its own size. */

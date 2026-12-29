@@ -9,7 +9,7 @@
 
 @layer orz.default {
   .orz-banner {
-    @apply bg-sidebar/95 text-sidebar-foreground backdrop-blur supports-[backdrop-filter]:bg-sidebar/88 shell-ground forced-colors:border-b;
+    @apply wrap-break-word bg-sidebar/95 text-sidebar-foreground backdrop-blur supports-[backdrop-filter]:bg-sidebar/88 shell-ground forced-colors:border-b;
     box-shadow: 0 2px 4px -1px var(--orz-color-tone-2);
   }
 }

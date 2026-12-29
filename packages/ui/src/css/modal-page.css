@@ -29,7 +29,7 @@
   }
 
   .orz-modal-page-content {
-    @apply bg-background text-foreground outline-none focus-visible:focus-ring-inset md:rounded-t-surface md:shadow-overlay md:forced-colors:border;
+    @apply bg-background wrap-break-word text-foreground outline-none focus-visible:focus-ring-inset md:rounded-t-surface md:shadow-overlay md:forced-colors:border;
   }
 }
 

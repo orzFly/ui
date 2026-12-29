@@ -251,10 +251,14 @@
 
 @layer orz.context {
   .orz-filter-menu-row {
-    @apply menu-row-icons;
+    @apply menu-row-icons menu-row-parts;
   }
   .orz-filter-menu-submenu-action {
     @apply [&>svg]:text-muted-foreground forced-colors:[&>svg]:text-[inherit];
+  }
+  /* The row's words, where it is two blocks. */
+  .orz-filter-menu-row > .orz-filter-menu-submenu-action {
+    @apply wrap-anywhere menu-row-parts;
   }
 
   .orz-filter-menu-content {

@@ -105,7 +105,7 @@
   }
 
   .orz-card-content {
-    @apply px-(--orz-card-spacing);
+    @apply wrap-break-word px-(--orz-card-spacing);
   }
 
   .orz-card-footer {

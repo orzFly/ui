@@ -43,7 +43,7 @@ describe("DescriptionList", () => {
       </DescriptionList>,
     );
     expect(draws(container.querySelector("dl"), "grid-template-columns")).toBe(
-      value("grid-cols-[auto_minmax(0,1fr)]", "grid-template-columns"),
+      value("grid-cols-[auto_minmax(5rem,1fr)]", "grid-template-columns"),
     );
     rerender(
       <DescriptionList variant="keys">

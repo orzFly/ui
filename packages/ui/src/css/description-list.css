@@ -5,7 +5,10 @@
    bottom edge, a field's text is larger on touch). A figure stacks its term over its value; the
    other purposes lay the pair out in the list's own columns. A fact's term, and a figure's, is
    quiet and small beside its value, as a field's label is. What a key does is the line itself, in the
-   list's own colour, which a list of keys turned off mutes. */
+   list's own colour, which a list of keys turned off mutes.
+
+   A fact's term takes the width of its words, up to what leaves the values room for a word or two: a
+   term that filled the list left them a column one letter wide. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -26,7 +29,7 @@
     @apply grid-cols-[minmax(0,1fr)_auto] gap-x-6;
   }
   .orz-description-list--variant-facts {
-    @apply grid-cols-[auto_minmax(0,1fr)];
+    @apply grid-cols-[auto_minmax(5rem,1fr)];
   }
 
   .orz-description-item {

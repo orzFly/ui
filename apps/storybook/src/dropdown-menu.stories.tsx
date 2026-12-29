@@ -36,7 +36,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { fn, within } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 import { withRtl } from "./decorators.tsx";
 
 const meta = {
@@ -48,6 +48,8 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+const LONG_NAME = `feature/${"retry_the_upload_".repeat(5)}once`;
 
 /** Each intent a row takes, none first, with the icon it leads with. */
 const INTENTS = [
@@ -717,5 +719,47 @@ export const SubmenuOnAPhone: Story = {
         </DropdownMenuContent>
       </DropdownMenu>
     );
+  },
+};
+
+/**
+ * A branch's name longer than the menu is wide breaks in its row, and what stands at the row's end, a
+ * shortcut or a count, keeps its place inside the menu.
+ */
+export const LongWord: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { defaultOpen: true },
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <DropdownMenu {...args}>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="w-56">
+          Branches
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem>
+          <CopyIcon />
+          {LONG_NAME}
+          <DropdownMenuShortcut>⌘C</DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuItem>
+          {LONG_NAME}
+          <span className="ms-auto text-muted-foreground tabular-nums">12</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const menu = await body.findByRole("menu");
+    expect(menu.scrollWidth).toBe(menu.clientWidth);
+    const edge = menu.getBoundingClientRect().right;
+    for (const end of ["⌘C", "12"]) {
+      const box = body.getByText(end).getBoundingClientRect();
+      expect(box.right).toBeLessThan(edge);
+      // On one line.
+      expect(box.height).toBeLessThan(30);
+    }
   },
 };

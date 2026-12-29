@@ -1,7 +1,17 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
-import { Card, CardHeader, CardTitle } from "../src/components/card.tsx";
+import { Banner } from "../src/components/banner.tsx";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../src/components/card.tsx";
+import {
+  DescriptionItem,
+  DescriptionList,
+} from "../src/components/description-list.tsx";
 import {
   Dialog,
   DialogContent,
@@ -9,16 +19,35 @@ import {
   DialogTitle,
   DialogTitleBar,
 } from "../src/components/dialog.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from "../src/components/dropdown-menu.tsx";
 import { EmptyState } from "../src/components/empty-state.tsx";
+import { Field } from "../src/components/field.tsx";
+import { FilterMenu } from "../src/components/filter-menu.tsx";
 import {
   GroupDescription,
   GroupHeading,
 } from "../src/components/group-heading.tsx";
+import { Input } from "../src/components/input.tsx";
+import { Label } from "../src/components/label.tsx";
 import {
   LinkCard,
   LinkCardDescription,
   LinkCardTitle,
 } from "../src/components/link-card.tsx";
+import { MatchedText } from "../src/components/matched-text.tsx";
+import {
+  ModalPage,
+  ModalPageContent,
+  ModalPageTitle,
+} from "../src/components/modal-page.tsx";
 import {
   Popover,
   PopoverContent,
@@ -29,6 +58,13 @@ import {
   PreviewCardDescription,
   PreviewCardTitle,
 } from "../src/components/preview-card.tsx";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../src/components/select.tsx";
 import {
   Sheet,
   SheetContent,
@@ -166,5 +202,129 @@ describe("a word longer than its line", () => {
       </Dialog>,
     );
     expect(partCascaded(part("dialog-title"), "overflow-wrap")).toBeUndefined();
+  });
+});
+
+// What is no title ran out of its box as well: a menu's row, a field's lines, a bar (UI-752).
+describe("a word longer than its place, outside a title", () => {
+  const breaks = (el: Element) => partCascaded(el, "overflow-wrap");
+
+  it("breaks in a field's label and the lines under it, and not in any other label", () => {
+    render(
+      <>
+        <Field label={NAME} description={NAME} error={NAME}>
+          <Input />
+        </Field>
+        <Label data-testid="own">{NAME}</Label>
+      </>,
+    );
+    expect(breaks(part("label"))).toBe("anywhere");
+    expect(breaks(part("field-description"))).toBe("anywhere");
+    expect(breaks(part("field-error"))).toBe("anywhere");
+    // Beside an input as wide as the row, a label's own word would break sooner than the input narrows.
+    expect(breaks(screen.getByTestId("own"))).toBeUndefined();
+  });
+
+  it("breaks in a menu's row, and leaves what stands at the row's end its width", () => {
+    render(
+      <DropdownMenu open>
+        <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuLabel>{NAME}</DropdownMenuLabel>
+          <DropdownMenuItem>
+            {NAME}
+            <span data-testid="count">12</span>
+            <DropdownMenuShortcut>Ctrl C</DropdownMenuShortcut>
+          </DropdownMenuItem>
+          <DropdownMenuCheckboxItem checked>{NAME}</DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    expect(breaks(part("dropdown-menu-label"))).toBe("break-word");
+    expect(breaks(part("dropdown-menu-item"))).toBe("anywhere");
+    expect(breaks(part("dropdown-menu-checkbox-item"))).toBe("anywhere");
+    // `anywhere` would let 12 narrow to a 1 over a 2.
+    expect(breaks(screen.getByTestId("count"))).toBe("break-word");
+    expect(partCascaded(part("dropdown-menu-shortcut"), "flex-shrink")).toBe(
+      "0",
+    );
+  });
+
+  it("breaks in a filter menu's row and in the words a query found there", () => {
+    render(
+      <FilterMenu
+        open
+        onOpenChange={() => {}}
+        query="a"
+        onQueryChange={() => {}}
+        sections={[{ id: "all", rows: [{ id: NAME }] }]}
+        renderRow={(row) => (
+          <>
+            <MatchedText text={row.id} query="a" />
+            <span data-testid="count">12</span>
+          </>
+        )}
+        onSelect={() => {}}
+        inputLabel="Filter"
+        empty={() => "None"}
+      >
+        <button type="button">Labels</button>
+      </FilterMenu>,
+    );
+    expect(breaks(part("filter-menu-row"))).toBe("anywhere");
+    expect(breaks(document.querySelector(".orz-matched-text") as Element)).toBe(
+      "anywhere",
+    );
+    expect(breaks(screen.getByTestId("count"))).toBe("break-word");
+  });
+
+  it("breaks in a select's option", () => {
+    render(
+      <Select open value="a">
+        <SelectTrigger>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="a">{NAME}</SelectItem>
+        </SelectContent>
+      </Select>,
+    );
+    const words = [...part("select-item").children].find(
+      (el) => el.textContent === NAME,
+    ) as Element;
+    expect(breaks(words)).toBe("anywhere");
+  });
+
+  it("breaks in a banner, a card and a page over the page", () => {
+    render(
+      <>
+        <Banner>{NAME}</Banner>
+        <Card>
+          <CardContent>{NAME}</CardContent>
+        </Card>
+        <ModalPage open onOpenChange={() => {}}>
+          <ModalPageContent>
+            <ModalPageTitle>{NAME}</ModalPageTitle>
+          </ModalPageContent>
+        </ModalPage>
+      </>,
+    );
+    for (const slot of ["banner", "card-content", "modal-page-content"]) {
+      expect(breaks(part(slot)), slot).toBe("break-word");
+    }
+  });
+
+  it("leaves the values of a list of facts room for a word or two", () => {
+    render(
+      <DescriptionList>
+        <DescriptionItem term={NAME}>Alice</DescriptionItem>
+      </DescriptionList>,
+    );
+    expect(
+      partCascaded(part("description-list"), "grid-template-columns")?.replace(
+        /\s/g,
+        "",
+      ),
+    ).toBe("autominmax(5rem,1fr)");
   });
 });

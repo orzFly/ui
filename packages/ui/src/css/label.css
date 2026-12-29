@@ -19,6 +19,11 @@
 }
 
 @layer orz.context {
+  /* In a field, and not wherever a label stands: beside a control that takes the row, one would break
+     its only word sooner than the control gives way. */
+  .orz-field-head > .orz-label {
+    @apply wrap-anywhere;
+  }
   /* The head's own: a choice inside the control has a label too. */
   .orz-field--variant-form > .orz-field-head > .orz-label {
     @apply text-ui-sm font-semibold;

@@ -15,3 +15,16 @@
     @apply bg-transparent font-semibold text-inherit underline decoration-current/65 decoration-[1.5px] underline-offset-2 forced-colors:bg-[Mark] forced-colors:text-[MarkText];
   }
 }
+
+@layer orz.context {
+  /* A menu's row by the words a query found: they break as the row's own would. */
+  :is(
+    .orz-dropdown-menu-item,
+    .orz-dropdown-menu-checkbox-item,
+    .orz-dropdown-menu-radio-item,
+    .orz-filter-menu-row,
+    .orz-filter-menu-submenu-action
+  ) > .orz-matched-text {
+    @apply wrap-anywhere;
+  }
+}
