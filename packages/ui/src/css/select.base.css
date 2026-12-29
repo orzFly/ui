@@ -16,7 +16,8 @@
    field's width at least. These are scoped as the floating look is (select.css). As a sheet the
    sizes are written inline (`sheetStyle`); here it stacks and clips, as DropdownMenu's and
    Popover's sheets do, a column whose viewport is the list that scrolls, held equal by
-   test/shared-looks.test.ts. The scroll buttons sit over the list.
+   test/shared-looks.test.ts. The scroll buttons sit over the list, in place of a scroll bar; a
+   finger needs neither.
 
    An item is at least a row's height, on touch the touch spacing; disabled, it takes no press.
    Its check stands at its end and takes no press, as the item does. */
@@ -91,6 +92,13 @@
     width: 100%;
     height: var(--radix-select-trigger-height, auto);
     min-width: var(--radix-select-trigger-width, auto);
+  }
+
+  .orz-select-viewport {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
   .orz-select-content[data-form="sheet"] {

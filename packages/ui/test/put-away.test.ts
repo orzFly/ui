@@ -34,8 +34,10 @@ describe("A part put away", () => {
     for (const [{ file }, css] of sheets)
       for (const rule of rulesOf(css)) {
         if (rule.declarations.display !== "none") continue;
-        // The browser's own clear button in a search field, which no skin can display.
-        if (rule.selector.includes("::-webkit-search-cancel-button")) continue;
+        // The browser's own, which no skin can display: the clear button in a search field, and the
+        // scroll bar of a list that has none.
+        if (/::-webkit-(?:search-cancel-button|scrollbar)$/.test(rule.selector))
+          continue;
         found.add(rule.selector);
         expect(Object.keys(UNDISPLAYED), `${file}: ${rule.selector}`).toContain(
           rule.selector,

@@ -7,7 +7,9 @@ import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 import type * as React from "react";
 import {
+  Children,
   createContext,
+  isValidElement,
   useContext,
   useEffect,
   useId,
@@ -318,6 +320,29 @@ function SelectButton({
   );
 }
 
+type ViewportProps = React.ComponentProps<typeof SelectPrimitive.Viewport>;
+
+/**
+ * Radix's, without the `<style>` it draws beside itself, which hides the scroll bar and is in
+ * select.base.css instead. Its rules name an attribute alone, and Firefox, which goes by the classes and
+ * the tags a new stylesheet names, worked the style of every element on the page out anew as a list
+ * opened, and again as it closed (UI-731). Radix has no switch for it.
+ */
+function Viewport({ ref = null, ...props }: ViewportProps) {
+  const { render } = SelectPrimitive.Viewport as unknown as {
+    render?: (
+      props: ViewportProps,
+      ref: ViewportProps["ref"] | null,
+    ) => React.ReactElement<React.PropsWithChildren>;
+  };
+  // In a Radix to come that is no `forwardRef`, as Radix draws it.
+  if (render === undefined)
+    return <SelectPrimitive.Viewport ref={ref} {...props} />;
+  return Children.toArray(render(props, ref).props.children).filter(
+    (child) => !isValidElement(child) || child.type !== "style",
+  );
+}
+
 function SelectContent({
   ref,
   className,
@@ -447,7 +472,7 @@ function SelectContent({
         ) : (
           <SelectScrollUpButton />
         )}
-        <SelectPrimitive.Viewport
+        <Viewport
           data-slot={slotOf("select-viewport")}
           className={partClass("select-viewport", { position })}
           // Not named again: the focus goes to an option, and a screen reader
@@ -455,7 +480,7 @@ function SelectContent({
           {...(sheet && { role: "listbox", id: form?.listId })}
         >
           {children}
-        </SelectPrimitive.Viewport>
+        </Viewport>
         {/* A finger scrolls the sheet's list itself. */}
         {!sheet && <SelectScrollDownButton />}
         {form?.elsewhere && <FreeThisWindow locked={form.open} />}

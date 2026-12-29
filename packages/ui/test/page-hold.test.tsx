@@ -195,6 +195,27 @@ const trigger = () =>
   screen.getByRole("button", { name: "Open", hidden: true });
 
 describe.each(OVERLAYS)("$name", ({ covers, draw }) => {
+  // Firefox narrows a new stylesheet down by the class, the id or the tag each of its selectors names,
+  // and works the whole page out anew for one that names none, and again as it goes (UI-731).
+  it("brings the page no stylesheet with a selector that could be any element's", async () => {
+    render(draw());
+    await settle();
+    const before = new Set(document.querySelectorAll("style"));
+    press(trigger());
+    await settle();
+    const loose: string[] = [];
+    for (const style of document.querySelectorAll("style")) {
+      if (before.has(style)) continue;
+      postcss.parse(style.textContent).walkRules(({ selectors }) => {
+        for (const selector of selectors) {
+          const named = selector.replace(/\[[^\]]*\]|::?[\w-]+/g, "");
+          if (!/\w/.test(named)) loose.push(selector);
+        }
+      });
+    }
+    expect(loose).toEqual([]);
+  });
+
   it("leaves the page the style it has, from the moment it opens to the moment it is gone", async () => {
     render(draw());
     // The focus moves into the overlay straight after Radix writes on <body>, and lays the page out.
