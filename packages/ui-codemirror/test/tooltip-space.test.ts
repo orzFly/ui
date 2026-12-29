@@ -1,5 +1,6 @@
 import { EditorView, showTooltip } from "@codemirror/view";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DRAGGED, iphone, TYPING } from "../../ui/test/iphone.ts";
 import {
   readSpace,
   SPACE_HEIGHT,
@@ -159,6 +160,20 @@ describe("visibleSpace under pinned bars (UI-737)", () => {
       bottom: 708,
       right: 1024,
     });
+  });
+
+  it("ends at an iPhone's keyboard, and starts where the page is panned to", () => {
+    bars(64);
+    const phone = iphone();
+    phone(TYPING, "scroll");
+    expect(visibleSpace(caretAt(200))).toMatchObject({ top: 64, bottom: 377 });
+    phone(DRAGGED, "scroll");
+    expect(visibleSpace(caretAt(200))).toMatchObject({ top: 64, bottom: 376 });
+    // No room beside the caret: over the bars, and still off the keyboard.
+    bars(300);
+    expect(visibleSpace(caretAt(320))).toMatchObject({ top: 0, bottom: 376 });
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("is what the clipping ancestors leave, where that is less", () => {

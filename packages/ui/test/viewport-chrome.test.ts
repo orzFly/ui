@@ -3,14 +3,23 @@ import { join } from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import { createElement, createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useMenuSheetRoom } from "../src/components/menu-sheet/room.ts";
 import {
   belowHeader,
   headerHidden,
   useAutoHideHeader,
   useVisualViewportInsets,
   VIEWPORT_CHROME_EVENT,
+  viewportStrips,
   visualViewportInsets,
 } from "../src/hooks/viewport-chrome.ts";
+import {
+  AT_REST,
+  DRAGGED,
+  iphone,
+  type PhoneNumbers,
+  TYPING,
+} from "./iphone.ts";
 
 const root = document.documentElement;
 
@@ -247,6 +256,267 @@ describe("visual viewport insets", () => {
     const form = view.container.querySelector("form") as HTMLFormElement;
     expect(form.style.minHeight).toBe("10rem");
     expect(chrome(form).bottom).toBe("337px");
+  });
+});
+
+// iOS 26.4 on an iPhone 17, with the system's Pinyin keyboard (UI-730). The keyboard leaves 376 or
+// 377 of the 714 pixels a sticky edge stands in.
+const MEASURED: [
+  label: string,
+  from: PhoneNumbers,
+  numbers: PhoneNumbers,
+  edges: { top: number; bottom: number },
+][] = [
+  [
+    "a keyboard up, the page at its foot",
+    AT_REST,
+    TYPING,
+    { top: 337, bottom: 0 },
+  ],
+  [
+    "the page dragged back a little under it",
+    TYPING,
+    DRAGGED,
+    { top: 277, bottom: 61 },
+  ],
+  [
+    "the page dragged back further",
+    TYPING,
+    { innerHeight: 561, height: 376, offsetTop: 218, fixedTop: -218 },
+    { top: 218, bottom: 120 },
+  ],
+  [
+    "the first 400 ms of a keyboard, the page moved and `offsetTop` not",
+    AT_REST,
+    { innerHeight: 376, height: 376, offsetTop: 0, fixedTop: -338 },
+    { top: 338, bottom: 0 },
+  ],
+  [
+    "the 420 ms after it, the page back and the keyboard still in the numbers",
+    TYPING,
+    { innerHeight: 714, height: 376, offsetTop: 282, fixedTop: 0 },
+    { top: 0, bottom: 0 },
+  ],
+  [
+    "the bounce at the foot of a page",
+    AT_REST,
+    { innerHeight: 714, height: 714, offsetTop: 138, fixedTop: -138 },
+    { top: 0, bottom: 0 },
+  ],
+];
+
+describe("on an iPhone (UI-730)", () => {
+  const px = (value: number) => (value === 0 ? "" : `${value}px`);
+  const editor = () => {
+    const field = document.createElement("textarea");
+    document.body.append(field);
+    return field;
+  };
+  const probes = () => document.querySelectorAll("orz-viewport").length;
+
+  it.each(MEASURED)(
+    "keeps the edges in sight: %s",
+    (_, from, numbers, edges) => {
+      const phone = iphone();
+      const composer = element("data-vv-follow");
+      const sheet = element();
+      const surface = sheet.appendChild(document.createElement("div"));
+      render(
+        createElement(() => {
+          useVisualViewportInsets();
+          useMenuSheetRoom(surface, true);
+          return null;
+        }),
+      );
+      phone(from, "resize", "scroll");
+      phone(numbers, "resize");
+      expect(chrome(composer)).toEqual({
+        ...NONE,
+        top: px(edges.top),
+        bottom: px(edges.bottom),
+      });
+      // A menu's sheet stands on the same edge, and takes the height between the two.
+      expect(sheet.style.getPropertyValue("--orz-menu-sheet-bottom")).toBe(
+        `${edges.bottom}px`,
+      );
+      expect(sheet.style.getPropertyValue("--orz-menu-sheet-room")).toBe(
+        `${714 - edges.top - edges.bottom}px`,
+      );
+      // Client coordinates start at the top of what is in sight.
+      expect(viewportStrips().shown).toEqual({
+        top: numbers.fixedTop + edges.top,
+        foot: numbers.fixedTop + 714 - edges.bottom,
+      });
+    },
+  );
+
+  it("follows the page each frame for a second as a field takes the focus and loses it, no event needed", () => {
+    vi.useFakeTimers();
+    const phone = iphone();
+    const composer = element("data-vv-follow");
+    const field = editor();
+    render(createElement(Insets));
+    const frames = vi.spyOn(window, "requestAnimationFrame");
+
+    field.focus();
+    vi.advanceTimersByTime(100);
+    phone({ innerHeight: 376, height: 376, fixedTop: -338 });
+    vi.advanceTimersByTime(20);
+    expect(chrome(composer)).toEqual({ ...NONE, top: "338px" });
+
+    phone({ ...TYPING }, "scroll");
+    vi.advanceTimersByTime(1000);
+    frames.mockClear();
+    vi.advanceTimersByTime(1000);
+    expect(frames).not.toHaveBeenCalled();
+
+    field.blur();
+    phone({ innerHeight: 714, height: 376, offsetTop: 282, fixedTop: 0 });
+    vi.advanceTimersByTime(20);
+    expect(chrome(composer)).toEqual(NONE);
+    vi.advanceTimersByTime(1000);
+    frames.mockClear();
+    vi.advanceTimersByTime(1000);
+    expect(frames).not.toHaveBeenCalled();
+  });
+
+  it("asks for no frame for what brings no keyboard", () => {
+    iphone();
+    render(createElement(Insets));
+    const frames = vi.spyOn(window, "requestAnimationFrame");
+    const keyless = [
+      document.createElement("button"),
+      Object.assign(document.createElement("input"), { type: "checkbox" }),
+      Object.assign(document.createElement("input"), { type: "date" }),
+      Object.assign(document.createElement("input"), { readOnly: true }),
+      Object.assign(document.createElement("textarea"), { inputMode: "none" }),
+    ];
+    for (const el of keyless) {
+      document.body.append(el);
+      el.focus();
+      el.blur();
+    }
+    expect(frames).not.toHaveBeenCalled();
+
+    const text = document.createElement("div");
+    text.setAttribute("contenteditable", "true");
+    text.tabIndex = 0;
+    document.body.append(text);
+    text.focus();
+    expect(frames).toHaveBeenCalled();
+  });
+
+  it("measures nothing as the page scrolls", () => {
+    const phone = iphone();
+    render(createElement(Insets));
+    const before = phone.measured();
+    for (let i = 0; i < 5; i++) window.dispatchEvent(new Event("scroll"));
+    expect(phone.measured()).toBe(before);
+  });
+
+  // An iPhone Duo unfolded with its keyboard up, on iOS 27.3.
+  it.each([-73, -132, 0])(
+    "keeps clear of the keyboard as before while Safari gives a height of %d",
+    (height) => {
+      const phone = iphone();
+      const composer = element("data-vv-follow");
+      render(createElement(Insets));
+      // The first there is: nothing is known of a keyboard.
+      phone({ height }, "resize");
+      expect(chrome(composer)).toEqual(NONE);
+
+      phone(DRAGGED, "resize");
+      expect(chrome(composer)).toEqual({
+        ...NONE,
+        top: "277px",
+        bottom: "61px",
+      });
+      phone({ innerHeight: 596, height }, "resize");
+      expect(chrome(composer)).toEqual({
+        ...NONE,
+        top: "277px",
+        bottom: "61px",
+      });
+      // The page is still followed, by as much as was covered.
+      phone({ offsetTop: 218, fixedTop: -218 }, "scroll");
+      expect(chrome(composer)).toEqual({
+        ...NONE,
+        top: "218px",
+        bottom: "120px",
+      });
+      phone(
+        { innerHeight: 714, height: 714, offsetTop: 0, fixedTop: 0 },
+        "resize",
+      );
+      expect(chrome(composer)).toEqual(NONE);
+    },
+  );
+
+  it("moves the edges with the keyboard at once after a header has settled", () => {
+    const phone = iphone();
+    render(createElement(Insets));
+    // `useAutoHideHeader` leaves it, and a marked edge would take 150 ms to the keyboard.
+    root.setAttribute("data-header-settling", "");
+    phone(TYPING, "scroll");
+    expect(root.hasAttribute("data-header-settling")).toBe(false);
+  });
+
+  it("puts nothing in the body, and takes the box it measures by away with the last hook", () => {
+    iphone();
+    const one = render(createElement(Insets));
+    const two = render(createElement(Insets));
+    expect(probes()).toBe(1);
+    expect(document.body.contains(document.querySelector("orz-viewport"))).toBe(
+      false,
+    );
+    expect(document.body.matches(":last-child")).toBe(true);
+    one.unmount();
+    expect(probes()).toBe(1);
+    two.unmount();
+    expect(probes()).toBe(0);
+    // Read by itself, it leaves none either.
+    visualViewportInsets();
+    expect(probes()).toBe(0);
+  });
+
+  it("puts the box back after something has emptied the document", () => {
+    const phone = iphone();
+    const composer = element("data-vv-follow");
+    render(createElement(Insets));
+    document.querySelector("orz-viewport")?.remove();
+    phone(TYPING, "scroll");
+    expect(probes()).toBe(1);
+    expect(chrome(composer).top).toBe("337px");
+  });
+});
+
+describe("where there is no iPhone (UI-730)", () => {
+  it("puts nothing on the page and asks for no frame, though a field takes the focus", () => {
+    stubVisualViewport({ offsetTop: 0, height: 714 });
+    vi.stubGlobal("CSS", { supports: () => false });
+    const measured = vi.spyOn(Element.prototype, "getBoundingClientRect");
+    const field = document.createElement("textarea");
+    document.body.append(field);
+    render(createElement(Insets));
+    const frames = vi.spyOn(window, "requestAnimationFrame");
+    field.focus();
+    field.blur();
+    window.dispatchEvent(new Event("scroll"));
+    expect(frames).not.toHaveBeenCalled();
+    expect(measured).not.toHaveBeenCalled();
+    expect(document.querySelector("orz-viewport")).toBeNull();
+  });
+
+  it("takes a test's DOM, which says yes to any property, for none", () => {
+    vi.stubGlobal("CSS", { supports: () => true });
+    render(createElement(Insets));
+    expect(document.querySelector("orz-viewport")).toBeNull();
+  });
+
+  it("holds the edges to what the keyboard can cover, past the end of the page too", () => {
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(714);
+    stubVisualViewport({ offsetTop: 90, height: 714 });
+    expect(visualViewportInsets()).toEqual({ top: 0, bottom: 0 });
   });
 });
 

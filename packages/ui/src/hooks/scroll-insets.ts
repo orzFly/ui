@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
+import { holdLayoutProbe } from "../lib/layout-viewport.ts";
 import { isElement } from "../lib/other-window.ts";
 import { keepClear } from "../lib/toast-clearance.ts";
 import { isOverlaid, isUnder } from "../lib/under-overlays.ts";
@@ -12,7 +13,8 @@ import { sel } from "../names/index.ts";
 import {
   headerHidden,
   VIEWPORT_CHROME_EVENT,
-  visualViewportInsets,
+  type ViewportStrips,
+  viewportStrips,
 } from "./viewport-chrome.ts";
 
 /** Page coordinates of the thing to be revealed. */
@@ -151,13 +153,14 @@ function pinAround(node: Node): Pin | null {
  */
 function isInSight({ el, part }: Pin): boolean {
   const { left, top, width, height } = part.getBoundingClientRect();
+  const { layout } = viewportStrips();
   const [x0, x1] = [
     Math.max(0, left),
     Math.min(window.innerWidth, left + width),
   ];
   const [y0, y1] = [
-    Math.max(0, top),
-    Math.min(window.innerHeight, top + height),
+    Math.max(layout.top, top),
+    Math.min(layout.foot, top + height),
   ];
   if (x0 >= x1 || y0 >= y1) return false;
   return el.contains(
@@ -173,15 +176,23 @@ function isInSight({ el, part }: Pin): boolean {
 function roomBeside(el: HTMLElement): { top: number; bottom: number } {
   const { top, height } = el.getBoundingClientRect();
   const style = getComputedStyle(el);
-  const room = (now: number, offset: string) => {
+  const { layout, port } = viewportStrips();
+  // Its own offset is from the layout viewport's edge, `past` it into the port.
+  const room = (now: number, offset: string, past: number) => {
     const stuck =
-      style.position === "sticky" ? Number.parseFloat(offset) : Number.NaN;
+      style.position === "sticky"
+        ? Number.parseFloat(offset) - past
+        : Number.NaN;
     const least = Number.isFinite(stuck) ? Math.min(now, stuck) : now;
     return Math.max(0, Math.floor(least - BREATHING_ROOM));
   };
   return {
-    top: room(top, style.top),
-    bottom: room(window.innerHeight - top - height, style.bottom),
+    top: room(top - port.top, style.top, port.top - layout.top),
+    bottom: room(
+      port.foot - top - height,
+      style.bottom,
+      layout.foot - port.foot,
+    ),
   };
 }
 
@@ -195,9 +206,10 @@ export function usableViewport(doc: Document = document): UsableViewport {
   if (doc === document) land();
   const view = doc.defaultView ?? window;
   const style = view.getComputedStyle(doc.documentElement);
-  const top = pixelsOf(style.scrollPaddingTop);
-  const bottom = pixelsOf(style.scrollPaddingBottom);
-  return { top, height: view.innerHeight - top - bottom };
+  const { port } = viewportStrips(view);
+  const top = port.top + pixelsOf(style.scrollPaddingTop);
+  const foot = port.foot - pixelsOf(style.scrollPaddingBottom);
+  return { top, height: foot - top };
 }
 
 /** One-shot highlight; restartable when the same target is revealed again. */
@@ -402,8 +414,16 @@ const elementOf = (overlay: ScrollInsetOverlay) =>
  */
 const entries = new Set<InsetEntry>();
 
-/** How far in from the window's top and foot something lies over it, in pixels. */
+/**
+ * How far something reaches in over the window from its top and its foot, in pixels: from those of
+ * the `port` of `viewportStrips`, as `scroll-padding` does.
+ */
 export type CoveredEdges = { top: number; bottom: number };
+
+/** What a keyboard, and a page panned under it, cover by themselves. */
+function keyboardIn({ shown, port }: ViewportStrips): CoveredEdges {
+  return { top: shown.top - port.top, bottom: port.foot - shown.foot };
+}
 
 /** Where something lies over the window, and how far past its inner edge the window is covered too. */
 type Band = { top: number; foot: number; past: number };
@@ -436,9 +456,8 @@ function coveredBy(
   view: Window,
   bands: { top: Band[]; bottom: Band[] },
 ): CoveredEdges {
-  const edges = visualViewportInsets(view);
-  let { top } = edges;
-  let foot = view.innerHeight - edges.bottom;
+  const { shown, port } = viewportStrips(view);
+  let { top, foot } = shown;
   const past = { top: 0, bottom: 0 };
   // Each stands on the one before, or floats a little off it.
   for (const band of bands.top)
@@ -452,8 +471,8 @@ function coveredBy(
       past.bottom = Math.max(past.bottom, band.past);
     }
   return {
-    top: top + past.top,
-    bottom: view.innerHeight - foot + past.bottom,
+    top: top - port.top + past.top,
+    bottom: port.foot - foot + past.bottom,
   };
 }
 
@@ -525,15 +544,23 @@ export function coveredFor(el: Element): CoveredEdges & { behind: boolean } {
   const under = isUnder(el);
   // The bars are this window's own, and so is the `scroll-padding` written for them.
   if (doc !== document || entries.size === 0) {
-    if (!under && isOverlaid(doc))
-      return { ...visualViewportInsets(view), behind };
+    const strips = viewportStrips(view);
+    if (!under && isOverlaid(doc)) return { ...keyboardIn(strips), behind };
     const style = view.getComputedStyle(doc.documentElement);
-    const foot = pixelsOf(style.scrollPaddingTop);
-    const top = view.innerHeight - pixelsOf(style.scrollPaddingBottom);
-    const lower = { top, foot: view.innerHeight, past: 0 };
+    const { port } = strips;
+    const upper = {
+      top: port.top,
+      foot: port.top + pixelsOf(style.scrollPaddingTop),
+      past: 0,
+    };
+    const lower = {
+      top: port.foot - pixelsOf(style.scrollPaddingBottom),
+      foot: port.foot,
+      past: 0,
+    };
     const covered = coveredBy(view, {
-      top: foot > 0 ? [shown("top", { top: 0, foot, past: 0 })] : [],
-      bottom: top < lower.foot ? [shown("bottom", lower)] : [],
+      top: upper.foot > upper.top ? [shown("top", upper)] : [],
+      bottom: lower.top < lower.foot ? [shown("bottom", lower)] : [],
     });
     return { ...covered, behind };
   }
@@ -656,14 +683,16 @@ function install(): () => void {
     const overTop = cover("top", (el) => el.getBoundingClientRect().height);
     // A keyboard covers the layout viewport's bottom and can pan its top
     // out of view; sticky edges follow it, and so must the padding, or a
-    // reveal would centre its target behind the keyboard. A header
+    // reveal would centre its target behind the keyboard. On an iPhone the
+    // browser leaves both out of what it counts the padding from. A header
     // useAutoHideHeader has slid partly away covers that much less.
-    const edges = visualViewportInsets();
+    const strips = viewportStrips();
+    const keyboard = keyboardIn(strips);
     let topInset =
       Math.max(BREATHING_ROOM, overTop.gap) +
-      edges.top +
+      keyboard.top +
       Math.max(0, overTop.height - headerHidden());
-    const floor = edges.bottom;
+    const floor = strips.layout.foot - strips.shown.foot;
     const pinned = new Set<HTMLElement>();
     for (const { bottom } of entries)
       for (const overlay of bottom) {
@@ -683,7 +712,7 @@ function install(): () => void {
       const below = Math.max(0, floor - (pinnedBottom(el) ?? floor));
       return Math.max(0, el.getBoundingClientRect().height - below);
     });
-    let bottomInset = floor + overFoot.height + overFoot.gap;
+    let bottomInset = keyboard.bottom + overFoot.height + overFoot.gap;
     // A mouse is pressed on the page, and may be selecting. The browser takes a pointer in the
     // padding for one at the window's edge, and ran the page up from the first lines under a bar
     // (UI-719). Past the bars themselves it is right to.
@@ -818,6 +847,7 @@ function install(): () => void {
 
   observer =
     typeof ResizeObserver === "undefined" ? null : new ResizeObserver(again);
+  const letGoProbe = holdLayoutProbe(window);
   remeasure = again;
   land = () => {
     const before = last;
@@ -877,6 +907,7 @@ function install(): () => void {
     window.removeEventListener("pointercancel", release, true);
     window.removeEventListener("blur", release);
     observer?.disconnect();
+    letGoProbe();
     for (const letGo of clear.values()) letGo();
     clear.clear();
     remeasure = () => {};

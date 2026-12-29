@@ -29,6 +29,7 @@ import {
 } from "../src/hooks/viewport-chrome.ts";
 import { openOver } from "../src/lib/under-overlays.ts";
 import { FakeResizeObserver, resizePage } from "./fake-resize-observer.ts";
+import { AT_REST, DRAGGED, iphone, TYPING } from "./iphone.ts";
 
 // Overlays measured on a 1280×800 screen: app header 57, floating title bar
 // 40, a composer 93 collapsed — 129, 167 and 385 as a draft grows.
@@ -1191,6 +1192,53 @@ describe("useScrollInsets with an overlay pinned over a keyboard (UI-515)", () =
     // Left at the window's edge, behind the keyboard.
     pin(composer, "0px");
     expect(insets().bottom).toBe("237px");
+  });
+});
+
+// WebKit there scrolls into what is in sight, and counts the padding in from its edges.
+describe("useScrollInsets on an iPhone (UI-730)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("pads by the bars alone, whatever the keyboard takes and however far the page is panned", () => {
+    stubHeights();
+    const phone = iphone();
+    render(createElement(Harness, { composer: "mounted" }));
+    for (const [numbers, height] of [
+      [AT_REST, 714],
+      [TYPING, 377],
+      [DRAGGED, 376],
+    ] as const) {
+      phone(numbers, "resize", "scroll");
+      expect(insets()).toEqual({ top: "105px", bottom: "93px" });
+      expect(usableViewport()).toEqual({ top: 105, height: height - 105 - 93 });
+    }
+  });
+
+  it("counts of a bar left at the window's foot what shows over the keyboard", () => {
+    stubHeights();
+    const phone = iphone();
+    const view = render(createElement(Harness, { composer: "mounted" }));
+    const composer = view.container.querySelector<HTMLElement>("[data-h='93']");
+    if (composer === null) throw new Error("no composer");
+    composer.style.position = "sticky";
+    composer.style.bottom = "0px";
+    // 61 of its 93 are behind the keyboard.
+    phone(DRAGGED, "scroll");
+    expect(insets().bottom).toBe("32px");
+  });
+
+  it("measures the window by one box, there for as long as the hook is", () => {
+    const phone = iphone();
+    const view = render(createElement(Harness, { composer: "absent" }));
+    const box = document.querySelector("orz-viewport");
+    expect(box).not.toBeNull();
+    phone(TYPING, "scroll");
+    expect(document.querySelector("orz-viewport")).toBe(box);
+    view.unmount();
+    expect(document.querySelector("orz-viewport")).toBeNull();
   });
 });
 

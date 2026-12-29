@@ -10,6 +10,7 @@ import {
 import { useMenuSheetRoom } from "../src/components/menu-sheet/room.ts";
 import { MenuSheetTitleBar } from "../src/components/menu-sheet/title-bar.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
+import { AT_REST, DRAGGED, iphone, TYPING } from "./iphone.ts";
 import { closeWindows, openWindow } from "./other-window.tsx";
 import { drawn, partCascaded } from "./part-css.ts";
 
@@ -121,6 +122,64 @@ describe("a sheet in another window (UI-466)", () => {
     expect(wrapper.style.getPropertyValue("--orz-menu-sheet-room")).toBe(
       "250px",
     );
+  });
+});
+
+describe("a sheet over an iPhone's keyboard (UI-730)", () => {
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await closeWindows();
+  });
+
+  it("stands on it in the window it opens in, and measures that window alone", () => {
+    const other = openWindow();
+    const phone = iphone(other.defaultView as Window & typeof globalThis);
+    const wrapper = other.createElement("div");
+    const surface = other.createElement("div");
+    const field = other.createElement("input");
+    surface.append(field);
+    wrapper.append(surface);
+    other.body.append(wrapper);
+    const at = () => [
+      wrapper.style.getPropertyValue("--orz-menu-sheet-bottom"),
+      wrapper.style.getPropertyValue("--orz-menu-sheet-room"),
+    ];
+    const { unmount } = renderHook(() => useMenuSheetRoom(surface, true));
+    expect(at()).toEqual(["0px", "714px"]);
+    expect(other.querySelector("orz-viewport")).not.toBeNull();
+    expect(document.querySelector("orz-viewport")).toBeNull();
+
+    phone(DRAGGED, "scroll");
+    expect(at()).toEqual(["61px", "376px"]);
+
+    unmount();
+    expect(other.querySelector("orz-viewport")).toBeNull();
+  });
+
+  it("goes back down with the page as its field lets the focus go, no event needed", () => {
+    vi.useFakeTimers();
+    const phone = iphone();
+    const wrapper = document.createElement("div");
+    const surface = document.createElement("div");
+    const field = document.createElement("input");
+    surface.append(field);
+    wrapper.append(surface);
+    document.body.append(wrapper);
+    const { unmount } = renderHook(() => useMenuSheetRoom(surface, true));
+    field.focus();
+    phone(TYPING, "resize", "scroll");
+    phone(DRAGGED, "scroll");
+    expect(wrapper.style.getPropertyValue("--orz-menu-sheet-bottom")).toBe(
+      "61px",
+    );
+    field.blur();
+    phone({ ...AT_REST, height: 376, offsetTop: 277 });
+    vi.advanceTimersByTime(20);
+    expect(wrapper.style.getPropertyValue("--orz-menu-sheet-bottom")).toBe(
+      "0px",
+    );
+    unmount();
+    wrapper.remove();
   });
 });
 

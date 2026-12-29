@@ -1,5 +1,5 @@
 import { useLayoutEffect } from "react";
-import { visualViewportInsets } from "../../hooks/viewport-chrome.ts";
+import { followViewport, viewportStrips } from "../../hooks/viewport-chrome.ts";
 import { windowOf } from "../../lib/other-window.ts";
 
 /**
@@ -22,20 +22,20 @@ export function useMenuSheetRoom(
     if (!active || !wrapper) return;
     const view = windowOf(wrapper);
     const publish = () => {
-      const { top, bottom } = visualViewportInsets(view);
-      wrapper.style.setProperty("--orz-menu-sheet-bottom", `${bottom}px`);
+      const { layout, shown } = viewportStrips(view);
+      wrapper.style.setProperty(
+        "--orz-menu-sheet-bottom",
+        `${layout.foot - shown.foot}px`,
+      );
       wrapper.style.setProperty(
         "--orz-menu-sheet-room",
-        `${view.innerHeight - top - bottom}px`,
+        `${shown.foot - shown.top}px`,
       );
     };
+    const stop = followViewport(view, publish);
     publish();
-    const vv = view.visualViewport;
-    vv?.addEventListener("resize", publish);
-    vv?.addEventListener("scroll", publish);
     return () => {
-      vv?.removeEventListener("resize", publish);
-      vv?.removeEventListener("scroll", publish);
+      stop();
       wrapper.style.removeProperty("--orz-menu-sheet-bottom");
       wrapper.style.removeProperty("--orz-menu-sheet-room");
     };

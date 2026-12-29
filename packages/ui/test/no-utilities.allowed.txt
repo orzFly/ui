@@ -30,7 +30,6 @@ inline src/components/link-chip/place.ts: word: a computed `display` compared
 list-item src/components/list.tsx: word: a part's name
 outline src/components/load-failure.tsx: word: Button's `variant`
 outline src/components/load-more.tsx: word: Button's `variant`
-resize src/components/menu-sheet/room.ts: word: an event's name
 block src/components/modal-page.tsx: word: an inline `display`
 contents src/components/modal-page.tsx: word: an inline `display`
 fixed src/components/modal-page.tsx: word: an inline `position`

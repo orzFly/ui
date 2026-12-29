@@ -1,5 +1,6 @@
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -14,6 +15,7 @@ import {
 } from "../src/components/selection-action.tsx";
 import { POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { readPart } from "../src/names/index.ts";
+import { DRAGGED, iphone } from "./iphone.ts";
 import {
   closeWindows,
   opener,
@@ -424,8 +426,12 @@ describe("SelectionAction", () => {
         root.style.removeProperty("scroll-padding-bottom");
       });
 
-      async function placed(selection: { top: number; bottom: number }) {
+      async function placed(
+        selection: { top: number; bottom: number },
+        onStage = () => {},
+      ) {
         stage(selection, { top: 0, bottom: 595, right: 700 });
+        onStage();
         mount();
         const alpha = textOf("first", "p");
         select(alpha, 0, alpha, 5);
@@ -444,6 +450,17 @@ describe("SelectionAction", () => {
         const box = await placed({ top: 100, bottom: 120 });
         expect(box.style.top).toBe(`${120 + 6}px`);
         expect(box.style.visibility).toBe("");
+      });
+
+      it("keeps to what an iPhone's keyboard leaves, where the page is panned under it (UI-730)", async () => {
+        const phone = () => iphone()(DRAGGED);
+        const box = await placed({ top: 100, bottom: 120 }, phone);
+        // Its style counts from the layout viewport's top, 277 above what is in sight.
+        expect(box.style.top).toBe(`${120 + 6 + 277}px`);
+        cleanup();
+        // The strip ends at 376, less the bar's 100: over the selection, not under it.
+        const over = await placed({ top: 230, bottom: 260 }, phone);
+        expect(over.style.top).toBe(`${230 - 6 - 28 + 277}px`);
       });
 
       it("goes under the top bar with a selection scrolled under it", async () => {

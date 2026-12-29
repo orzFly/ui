@@ -1,15 +1,72 @@
 import { type RefObject, useEffect } from "react";
+import {
+  holdLayoutProbe,
+  isTouchWebKit,
+  layoutViewport,
+  type Strip,
+} from "../lib/layout-viewport.ts";
+import { isElement } from "../lib/other-window.ts";
+
+/** What `viewportStrips` finds of a window, each strip where `getBoundingClientRect` would say it is. */
+export type ViewportStrips = {
+  /** The layout viewport, which `fixed` and `sticky` edges stand on. */
+  layout: Strip;
+  /** What of it is in sight, less a keyboard and what the page is panned past. */
+  shown: Strip;
+  /**
+   * What `scroll-padding` counts in from, as the browser scrolls something into sight: the layout
+   * viewport, and on an iPhone the part of it in sight.
+   */
+  port: Strip;
+};
+
+/** How much of each document's layout viewport was out of sight, the last time Safari gave a height that can be. */
+const covered = new WeakMap<Document, number>();
+
+/** `insets`, and the layout viewport they are in from. */
+function readViewport(view: Window) {
+  const layout = layoutViewport(view);
+  const vv = view.visualViewport;
+  const none = { top: 0, bottom: 0 };
+  if (vv == null || Math.abs(vv.scale - 1) > 0.01)
+    return { layout, insets: none };
+  const { pan } = layout;
+  const height = layout.foot - layout.top;
+  // The page is back where it was, and what the keyboard took is still given.
+  if (pan !== null && vv.offsetTop - pan > 1 && view.innerHeight > height - 1)
+    return { layout, insets: none };
+  // Unfolded with its keyboard up, an iPhone gives a height under 0 until the page or the
+  // keyboard moves again. How much was covered is nearest to what is.
+  const isKnown = vv.height > 0;
+  const room = isKnown
+    ? Math.max(0, height - vv.height)
+    : (covered.get(view.document) ?? 0);
+  if (isKnown) covered.set(view.document, room);
+  // The visual viewport can pan no further than to the layout one's foot. Past either end of the
+  // page, Safari's bounce moves it too, with nowhere to go.
+  const top = Math.min(Math.max(0, pan ?? vv.offsetTop), room);
+  const least = Math.max(1, 1 / view.devicePixelRatio);
+  const edge = (px: number) => (px < least ? 0 : Math.round(px));
+  return { layout, insets: { top: edge(top), bottom: edge(room - top) } };
+}
 
 /**
  * How the visual viewport sits inside the layout viewport: the `--orz-vv-top` and
  * `--orz-vv-bottom` `useVisualViewportInsets` writes for the page's sticky edges.
  *
  * An on-screen keyboard shrinks only the visual viewport on iOS Safari (and on
- * Chrome for Android since 108): `innerHeight` keeps its value, so a sticky
- * `bottom: 0` lands behind the keyboard, and dragging the page then pans the
- * visual viewport down the layout one instead of scrolling — the header slides
- * off the top while a composer floats mid-screen. iOS 26 ignores
- * `interactive-widget=resizes-content`, so the edges have to follow by hand.
+ * Chrome for Android since 108): the layout viewport, which sticky edges stand
+ * on, keeps its height, so a sticky `bottom: 0` lands behind the keyboard, and
+ * dragging the page then pans the visual viewport down the layout one instead
+ * of scrolling: the header slides off the top while a composer floats
+ * mid-screen. iOS 26 ignores `interactive-widget=resizes-content`, so the
+ * edges have to follow by hand.
+ *
+ * On Android `innerHeight` is the layout viewport's height, and stays. On an
+ * iPhone it is not: it shrinks with the keyboard, by not quite as much, and
+ * grows again as the page is dragged. So there the layout viewport is measured
+ * (lib/layout-viewport.ts), from an element that stands in the document only
+ * while something reads it, or for as long as a hook that follows it is mounted.
  *
  * A pinch zoom moves the visual viewport too, and there the sticky edges have
  * to stay where the page put them: both values are zero unless the scale is 1.
@@ -30,13 +87,77 @@ export function visualViewportInsets(view: Window = window): {
   top: number;
   bottom: number;
 } {
+  return readViewport(view).insets;
+}
+
+/**
+ * Where `view`'s viewports are, for what places itself by `getBoundingClientRect`. Client
+ * coordinates start at the top of the layout viewport, and on an iPhone at the top of what is in
+ * sight, so with a keyboard up no arithmetic on `innerHeight` holds in both.
+ */
+export function viewportStrips(view: Window = window): ViewportStrips {
+  const { layout, insets } = readViewport(view);
+  const shown = {
+    top: layout.top + insets.top,
+    foot: layout.foot - insets.bottom,
+  };
+  return { layout, shown, port: isTouchWebKit() ? shown : layout };
+}
+
+/** Input types that bring no keyboard. */
+const KEYLESS =
+  /^(?:button|checkbox|color|date|datetime-local|file|hidden|image|month|radio|range|reset|submit|time|week)$/;
+
+/** Whether a phone brings its keyboard as `target` takes the focus. */
+function bringsKeyboard(target: EventTarget | undefined): boolean {
+  if (!isElement(target)) return false;
+  const field = target as HTMLElement & Partial<HTMLInputElement>;
+  if (field.inputMode === "none") return false;
+  const isTyped =
+    field.tagName === "TEXTAREA" ||
+    (field.tagName === "INPUT" && !KEYLESS.test(field.type ?? ""));
+  return isTyped ? !field.readOnly : field.isContentEditable;
+}
+
+/** How long after the focus moves a keyboard is given to be there, or gone. */
+const KEYBOARD_MS = 1000;
+
+/**
+ * Calls `read` whenever what `view` shows of its page may have changed, by a keyboard, a pan or a
+ * window's new size, until the returned function is called.
+ *
+ * On an iPhone the page is moved as a keyboard comes and as it goes, and no event is sure to come
+ * after it. So `read` is called each frame for a second there, once a field that brings a keyboard
+ * takes the focus or loses it. Nowhere else does it ask for a frame, and a scroll of the page is
+ * never listened to.
+ */
+export function followViewport(view: Window, read: () => void): () => void {
+  const controller = new AbortController();
+  const { signal } = controller;
   const vv = view.visualViewport;
-  if (vv == null || Math.abs(vv.scale - 1) > 0.01) return { top: 0, bottom: 0 };
-  const least = Math.max(1, 1 / view.devicePixelRatio);
-  const edge = (px: number) => (px < least ? 0 : Math.round(px));
-  return {
-    top: edge(vv.offsetTop),
-    bottom: edge(view.innerHeight - vv.height - vv.offsetTop),
+  vv?.addEventListener("resize", read, { signal });
+  vv?.addEventListener("scroll", read, { signal });
+  if (vv == null || !isTouchWebKit()) return () => controller.abort();
+
+  const letGo = holdLayoutProbe(view);
+  let until = 0;
+  let frame = 0;
+  const follow = () => {
+    read();
+    frame = performance.now() < until ? view.requestAnimationFrame(follow) : 0;
+  };
+  const start = (event: Event) => {
+    if (!bringsKeyboard(event.composedPath()[0])) return;
+    until = performance.now() + KEYBOARD_MS;
+    if (frame === 0) frame = view.requestAnimationFrame(follow);
+  };
+  view.document.addEventListener("focusin", start, { signal });
+  view.document.addEventListener("focusout", start, { signal });
+  view.addEventListener("resize", read, { signal });
+  return () => {
+    controller.abort();
+    view.cancelAnimationFrame(frame);
+    letGo();
   };
 }
 
@@ -152,11 +273,14 @@ let viewportMounts = 0;
  * tailwind.css stops them at its children, so each write restyles a few
  * elements rather than the page. `useScrollInsets` counts the keyboard
  * whether or not this is mounted.
+ *
+ * On an iPhone it reads the page each frame for a second as a field that
+ * brings the keyboard takes the focus or loses it (`followViewport`), and
+ * keeps the empty element it measures by beside `<body>` while it is mounted.
  */
 export function useVisualViewportInsets(): void {
   useEffect(() => {
-    const vv = window.visualViewport;
-    if (vv == null) return;
+    if (window.visualViewport == null) return;
     viewportMounts += 1;
     let last = "";
     const publish = () => {
@@ -164,16 +288,17 @@ export function useVisualViewportInsets(): void {
       const next = `${top}/${bottom}`;
       if (next === last) return;
       last = next;
+      // The settling slide is the header's own: what a keyboard moves is moved with it.
+      document.documentElement.removeAttribute("data-header-settling");
       write("--orz-vv-top", top);
       write("--orz-vv-bottom", bottom);
       announce();
     };
+    // Held before the first read, which would put the probe there and take it away again.
+    const stop = followViewport(window, publish);
     publish();
-    vv.addEventListener("resize", publish);
-    vv.addEventListener("scroll", publish);
     return () => {
-      vv.removeEventListener("resize", publish);
-      vv.removeEventListener("scroll", publish);
+      stop();
       viewportMounts -= 1;
       if (viewportMounts > 0) return;
       write("--orz-vv-top", 0);

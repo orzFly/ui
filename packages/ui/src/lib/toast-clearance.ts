@@ -1,6 +1,7 @@
 import { useLayoutEffect } from "react";
-import { visualViewportInsets } from "../hooks/viewport-chrome.ts";
+import { viewportStrips } from "../hooks/viewport-chrome.ts";
 import { sel } from "../names/index.ts";
+import { holdLayoutProbe } from "./layout-viewport.ts";
 import { windowOf } from "./other-window.ts";
 
 /**
@@ -121,9 +122,9 @@ function liftOf(list: HTMLElement): number {
     (isBehind ? behind : inReach).push(rect);
   }
   // Over the on-screen keyboard, which covers the window's foot and leaves its size alone.
-  const view = windowOf(list);
-  const shown = view.innerHeight - visualViewportInsets(view).bottom;
-  const start = shown < view.innerHeight ? Math.min(foot, shown - GAP) : foot;
+  const { layout, shown } = viewportStrips(windowOf(list));
+  const start =
+    shown.foot < layout.foot ? Math.min(foot, shown.foot - GAP) : foot;
   /** From `start` up, past each of `off` in the way. */
   const climb = (off: DOMRect[]) => {
     let bottom = start;
@@ -182,6 +183,7 @@ export function keepToastsClear(region: HTMLElement): () => void {
   let last = "";
   /** While there are toasts. */
   let listening: AbortController | null = null;
+  let letGo = () => {};
   const look = () => {
     view.cancelAnimationFrame(frame);
     frame = 0;
@@ -220,6 +222,7 @@ export function keepToastsClear(region: HTMLElement): () => void {
   function listen() {
     listening = new AbortController();
     const { signal } = listening;
+    letGo = holdLayoutProbe(view);
     watchers.add(watch);
     follow();
     view.addEventListener("resize", wake, { signal });
@@ -236,6 +239,8 @@ export function keepToastsClear(region: HTMLElement): () => void {
   function stop() {
     listening?.abort();
     listening = null;
+    letGo();
+    letGo = () => {};
     watchers.delete(watch);
     sizes?.disconnect();
   }

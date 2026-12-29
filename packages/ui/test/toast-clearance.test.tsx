@@ -36,6 +36,7 @@ import {
 import { Toaster } from "../src/components/sonner.tsx";
 import { useScrollInsets } from "../src/hooks/scroll-insets.ts";
 import { useKeepClear } from "../src/lib/toast-clearance.ts";
+import { DRAGGED, iphone, TYPING } from "./iphone.ts";
 import { dismissToasts } from "./toasts.ts";
 
 // happy-dom lays nothing out: a phone's window, 390 by 844, with the toasts' list at its foot, 16px in,
@@ -470,6 +471,18 @@ describe("the toasts over a bar at the page's foot (UI-692)", () => {
     places[BAR] = [0, 460, 390, 514];
     rerender(page(<Told />));
     await stands(FOOT - 460 + GAP);
+    vi.unstubAllGlobals();
+  });
+
+  it("come up with an iPhone's, though the page is dragged back under it (UI-730)", async () => {
+    render(page(<Told there={false} />));
+    const phone = iphone();
+    await say();
+    await rest();
+    expect(lift()).toBe(0);
+    phone(TYPING, "resize", "scroll");
+    phone(DRAGGED, "scroll");
+    await stands(FOOT - 376 + GAP);
     vi.unstubAllGlobals();
   });
 

@@ -6,7 +6,7 @@ import {
   tooltips,
 } from "@codemirror/view";
 import { type CoveredEdges, coveredFor } from "@orz/ui/hooks/scroll-insets";
-import { visualViewportInsets } from "@orz/ui/hooks/viewport-chrome";
+import { viewportStrips } from "@orz/ui/hooks/viewport-chrome";
 
 function clips(style: CSSStyleDeclaration): boolean {
   return style.overflowX !== "visible" || style.overflowY !== "visible";
@@ -75,22 +75,23 @@ const ROW = 44;
  * CodeMirror shows no popup at all, though Enter still takes its picked row.
  */
 function clearOfBars(view: EditorView, space: Rect): Rect {
-  const { clientHeight } = view.dom.ownerDocument.documentElement;
-  // Counted from the box the space starts as: with a keyboard up, iOS's
-  // `innerHeight` is no longer as tall as that.
+  const { port, shown } = viewportStrips(
+    view.dom.ownerDocument.defaultView ?? window,
+  );
   const within = ({ top, bottom }: CoveredEdges): Rect => ({
     ...space,
-    top: Math.max(space.top, top),
-    bottom: Math.min(space.bottom, clientHeight - bottom),
+    top: Math.max(space.top, port.top + top),
+    bottom: Math.min(space.bottom, port.foot - bottom),
   });
   const { behind, ...covered } = coveredFor(view.dom);
   const clear = within(covered);
   if (clear.top === space.top && clear.bottom === space.bottom) return space;
   const room = roomAt(view, view.state.selection.main.head, clear);
   if (room >= (behind ? view.defaultLineHeight : ROW)) return clear;
-  return within(
-    visualViewportInsets(view.dom.ownerDocument.defaultView ?? window),
-  );
+  return within({
+    top: shown.top - port.top,
+    bottom: port.foot - shown.foot,
+  });
 }
 
 /** The more of what `space` leaves over the line at `pos` and under it. */

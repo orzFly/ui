@@ -288,8 +288,9 @@ where the sheet stands on that edge.
 
 ## The on-screen keyboard
 
-A keyboard opening shrinks only the visual viewport: the page keeps its height, and a sticky
-`bottom: 0` lands behind the keyboard. Two hooks keep the page in the strip that is left:
+A keyboard opening shrinks only the visual viewport: a sticky edge stands on the layout viewport,
+which keeps its height, so `bottom: 0` lands behind the keyboard. Two hooks keep the page in the
+strip that is left:
 
 - **`useVisualViewportInsets()`**, mounted once at the app's root, writes `--orz-vv-top` and
   `--orz-vv-bottom` on each element marked `data-vv-follow`. A sticky edge so marked rides the
@@ -331,6 +332,12 @@ function Thread() {
 ```
 
 A page in a `ModalPage` scrolls with the window, so both hooks work in it as on any page.
+
+On an iPhone no arithmetic on `innerHeight` gives the keyboard's edge: it shrinks as the keyboard
+comes, by not quite as much, and grows again as the page is dragged. A part of your own that has to
+know what is in sight reads `viewportStrips().shown`, whose top and foot are where
+`getBoundingClientRect` would say they are. There, and nowhere else, the hooks measure by an empty
+`<orz-viewport>` element, which stands between `<head>` and `<body>` while one of them is mounted.
 
 A `Dialog` sits mid-screen with the keyboard under it; keep one that takes input to a field or two,
 so its buttons stay above the keyboard. Anything longer is a page or a `Sheet`.

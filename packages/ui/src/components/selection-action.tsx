@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 
 import { usableViewport } from "../hooks/scroll-insets.ts";
 import { POINTER_FINE } from "../hooks/use-media-query.ts";
+import { viewportStrips } from "../hooks/viewport-chrome.ts";
 import { directionIn } from "../lib/direction.ts";
 import {
   documentOf,
@@ -817,16 +818,19 @@ function SelectionAction<T>({
     const view = owner.defaultView ?? window;
     const root = owner.documentElement;
     const usable = usableViewport(owner);
+    // Where the window ends: with a keyboard up, an iPhone's page is panned past `clientHeight`.
+    const { layout } = viewportStrips(view);
+    const { foot } = layout;
     const { top, edge, hidden } = place(
       at,
       box,
       {
         width: root.clientWidth || view.innerWidth,
-        height: root.clientHeight || view.innerHeight,
+        height: Math.min(root.clientHeight || foot, foot),
       },
       {
         top: usable.top,
-        bottom: view.innerHeight - usable.top - usable.height,
+        bottom: foot - usable.top - usable.height,
       },
       {
         first: bandOf(shown.clippers.first),
@@ -835,7 +839,8 @@ function SelectionAction<T>({
       },
       directionIn(el) === "rtl",
     );
-    el.style.top = `${top}px`;
+    // Fixed, so from the layout viewport's top, wherever client coordinates start.
+    el.style.top = `${top - layout.top}px`;
     el.style.left = `${edge}px`;
     el.style.visibility = hidden ? "hidden" : "";
   });
