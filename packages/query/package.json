@@ -1,6 +1,6 @@
 {
   "name": "@orz/query",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "The grammar of a search box and a slash-command line",
   "license": "BSD-3-Clause",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@orz/ui-hex",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "A hex view, editor and data inspector",
   "license": "BSD-3-Clause",
   "repository": {

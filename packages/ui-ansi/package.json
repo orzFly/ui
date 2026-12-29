@@ -1,6 +1,6 @@
 {
   "name": "@orz/ui-ansi",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Text with ANSI escapes, and logs by level",
   "license": "BSD-3-Clause",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@orz/ui-mail",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Mail messages (.eml): headers, body and attachments",
   "license": "BSD-3-Clause",
   "repository": {

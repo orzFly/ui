@@ -1,6 +1,6 @@
 {
   "name": "@orz/ui-asciinema",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Terminal recordings played in the page",
   "license": "BSD-3-Clause",
   "repository": {
