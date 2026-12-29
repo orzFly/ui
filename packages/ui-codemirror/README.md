@@ -223,7 +223,9 @@ const extensions = [completionWith([mentions])];
 
 Pass every source through one `completionWith` call. It installs the only `autocompletion()` for
 the editor, binds Tab only while a panel is open, adds the `<details>` tag template, and keeps the
-space after an accepted row out of the way of punctuation typed next.
+space after an accepted row out of the way of punctuation typed next. A panel goes as the reader
+leaves the editor, and one a source has yet to answer for does not come: back in the editor, the
+next character asks again.
 
 The panel opens on the side of the line with room for it, and where neither has, it takes the roomier
 one and scrolls, with the picked row in sight. It keeps clear of the bars `useScrollInsets` of

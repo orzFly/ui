@@ -3,9 +3,16 @@ import {
   autocompletion,
   type Completion,
   type CompletionSource,
+  closeCompletion,
+  completionStatus,
 } from "@codemirror/autocomplete";
 import { type Extension, Prec } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
+import {
+  EditorView,
+  keymap,
+  ViewPlugin,
+  type ViewUpdate,
+} from "@codemirror/view";
 import { sel } from "@orz/ui/names";
 import type { ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -25,6 +32,58 @@ export type CompletionRows = Pick<
   NonNullable<Parameters<typeof autocompletion>[0]>,
   "optionClass" | "addToOptions"
 >;
+
+/**
+ * No list comes up in an editor the reader has left. CodeMirror takes away one
+ * that is up as the focus goes, but not one still on its way: a source yet to
+ * answer, or yet to be asked, as it is 100 ms after the last key. The list
+ * then opened behind the reader's back, and the first Enter once they were
+ * back took a row nobody had picked. Calling it off once, as the focus goes, is
+ * not enough: a composition that the press elsewhere ended asks again after it.
+ */
+const calledOffOnLeaving = ViewPlugin.fromClass(
+  class {
+    left = false;
+    readonly #view: EditorView;
+    #timer: ReturnType<typeof setTimeout> | undefined;
+
+    constructor(view: EditorView) {
+      this.#view = view;
+    }
+
+    update(update: ViewUpdate) {
+      if (this.left && completionStatus(update.state) !== null) this.callOff();
+    }
+
+    // As long as CodeMirror gives a list that is up, so a focus that only
+    // passes through somewhere else on its way back takes nothing away. And a
+    // view takes no transaction while it is being updated.
+    callOff() {
+      this.#timer ??= setTimeout(() => {
+        this.#timer = undefined;
+        if (this.left) closeCompletion(this.#view);
+      }, 10);
+    }
+
+    destroy() {
+      clearTimeout(this.#timer);
+    }
+  },
+  {
+    eventObservers: {
+      focus() {
+        this.left = false;
+      },
+      blur(event) {
+        // Into the list itself, a link in what a row says of itself: the list
+        // is still in use, and CodeMirror sees to it from there.
+        const to = event.relatedTarget as Element | null;
+        this.left = !to?.closest?.(".cm-tooltip-autocomplete");
+        if (this.left) this.callOff();
+      },
+    },
+  },
+);
 
 /**
  * One `autocompletion()` for a surface. Several sources have to share one
@@ -67,6 +126,7 @@ export function completionWith(
         ...(rows.addToOptions ?? []),
       ],
     }),
+    calledOffOnLeaving,
     spaceAfterAccept,
     completionTheme,
   ];

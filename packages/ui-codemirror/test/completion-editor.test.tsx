@@ -7,9 +7,10 @@ import {
   hasNextSnippetField,
   startCompletion,
 } from "@codemirror/autocomplete";
+import type { EditorView } from "@codemirror/view";
 import { createCommandRegistry, type ValueProviders } from "@orz/query";
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarkdownEditor } from "../src/components/markdown-editor.tsx";
 import { completionWith } from "../src/extensions/completion.ts";
 import {
@@ -24,6 +25,7 @@ import {
   cmType,
   cmView,
   handleViewInput,
+  queueSelectionChange,
 } from "./cm.ts";
 
 /**
@@ -662,5 +664,125 @@ describe("the slash panel's whole lines", () => {
     await panelFor(view.container, "/tail");
     // The value the word begins is offered, so the panel is open.
     expect(labels(view.container)).toEqual(["/label tailwind"]);
+  });
+});
+
+/**
+ * CodeMirror closes a list that is up as the focus goes, and none that is
+ * still on its way (UI-741).
+ */
+describe("a reader who leaves while a completion is on its way", () => {
+  let undoQueue = () => {};
+  beforeEach(() => {
+    undoQueue = queueSelectionChange();
+  });
+  afterEach(() => undoQueue());
+
+  /** A source that answers when it is told to, and counts the asking. */
+  function slowEditor() {
+    let answer = () => {};
+    const source = vi.fn<CompletionSource>(async (context) => {
+      const match = context.matchBefore(/#\w*$/);
+      if (match === null) return null;
+      await new Promise<void>((done) => {
+        answer = done;
+      });
+      return {
+        from: match.from,
+        options: [{ label: "#3" }],
+        validFor: /^#\w*$/,
+      };
+    });
+    const { container } = editor(undefined, [source]);
+    const view = cmView(container);
+    act(() => view.contentDOM.focus());
+    return { container, view, source, answer: () => act(async () => answer()) };
+  }
+  const leave = (view: EditorView) => act(() => view.contentDOM.blur());
+  const list = (view: EditorView) =>
+    view.dom.querySelector(".cm-tooltip-autocomplete");
+
+  /** Back in the editor, Enter breaks the line and takes no row. */
+  function expectPlainEnter(container: ParentNode, text: string) {
+    act(() => cmView(container).contentDOM.focus());
+    cmPressKey(container, "Enter");
+    expect(cmGetValue(container)).toBe(`${text}\n`);
+  }
+
+  it("brings no list up once the answer comes", async () => {
+    const { container, view, source, answer } = slowEditor();
+    act(() => cmType(container, "你好#"));
+    await waitFor(() => expect(source).toHaveBeenCalled());
+    leave(view);
+    await delay(30);
+    await answer();
+    await settle();
+    expect(list(view)).toBeNull();
+    expectPlainEnter(container, "你好#");
+  });
+
+  it("does not ask a source it had yet to ask", async () => {
+    const { container, view, source } = slowEditor();
+    act(() => cmType(container, "你好#"));
+    leave(view);
+    await settle();
+    expect(source).not.toHaveBeenCalled();
+    expect(completionStatus(view.state)).toBeNull();
+    expectPlainEnter(container, "你好#");
+  });
+
+  it("nor for what a composition leaves in the text as it ends after the focus", async () => {
+    const { container, view, source } = slowEditor();
+    act(() => cmType(container, "你好"));
+    await settle();
+    source.mockClear();
+    leave(view);
+    act(() => cmType(container, "你好#"));
+    await settle();
+    expect(source).not.toHaveBeenCalled();
+    expect(completionStatus(view.state)).toBeNull();
+  });
+
+  it("calls it off however often the app writes to the editor meanwhile", async () => {
+    const { container, view, source, answer } = slowEditor();
+    act(() => cmType(container, "你好#"));
+    await waitFor(() => expect(source).toHaveBeenCalled());
+    leave(view);
+    for (let i = 0; i < 12; i++) {
+      view.dispatch({});
+      await delay(4);
+    }
+    expect(completionStatus(view.state)).toBeNull();
+    await answer();
+  });
+
+  it("offers again to one who is back and types on", async () => {
+    const { container, view, source, answer } = slowEditor();
+    act(() => cmType(container, "你好#"));
+    await waitFor(() => expect(source).toHaveBeenCalled());
+    leave(view);
+    await delay(30);
+    act(() => view.contentDOM.focus());
+    act(() => cmType(container, "你好#3"));
+    // The first answer belongs to a question called off; it is asked anew.
+    await answer();
+    await waitFor(() => expect(source).toHaveBeenCalledTimes(2));
+    await answer();
+    await active(container);
+    expect(list(view)).not.toBeNull();
+  });
+
+  it("goes on for a focus that only passes through elsewhere", async () => {
+    const { container, view, source, answer } = slowEditor();
+    act(() => cmType(container, "你好#"));
+    await waitFor(() => expect(source).toHaveBeenCalled());
+    act(() => {
+      view.contentDOM.blur();
+      view.contentDOM.focus();
+    });
+    await delay(30);
+    await answer();
+    await active(container);
+    expect(list(view)).not.toBeNull();
   });
 });
