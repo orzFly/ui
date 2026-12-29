@@ -17,11 +17,17 @@ import {
 } from "@codemirror/view";
 import { sel } from "@orz/ui/names";
 import type { ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { commandLineRows } from "../lib/command-lines.ts";
 import { spaceAfterAccept } from "./completion-space.ts";
 import { snippetFieldKeys, tagCompletionSource } from "./tag-completion.ts";
-import { SPACE_HEIGHT, SPACE_WIDTH, visibleSpace } from "./tooltip-space.ts";
+import {
+  FULL_HEIGHT,
+  SPACE_HEIGHT,
+  SPACE_WIDTH,
+  visibleSpace,
+} from "./tooltip-space.ts";
 
 /**
  * How a surface draws its rows beyond label, detail and type icon: a class
@@ -179,7 +185,7 @@ function commandPart(option: Completion): Node | null {
   return part;
 }
 
-const LIST_HEIGHT = `min(16rem, var(${SPACE_HEIGHT}, 16rem))`;
+const LIST_HEIGHT = `min(${FULL_HEIGHT}, var(${SPACE_HEIGHT}, ${FULL_HEIGHT}))`;
 
 /** Every `reactOption` host, which `completionTheme` sizes to its part. */
 const PART = "cm-completionPart";
@@ -189,6 +195,31 @@ const AVATAR = sel("orz-avatar");
 const AVATAR_BADGE = sel("orz-avatar-badge");
 const BADGE = sel("orz-badge");
 
+/** What draws the parts of the rows made since, and takes down those of the rows gone. */
+const undrawn: (() => void)[] = [];
+
+/**
+ * Draws a list's parts together, at the end of the task that makes its rows.
+ *
+ * CodeMirror reads how wide the list is, and shows it, in the next frame. Left
+ * to React, each part is a task of its own, some frames later on a busy
+ * machine: at every key the list came up without them and widened a row at a
+ * time, over the window's edge until CodeMirror read it again (UI-772).
+ *
+ * Not on the spot: the rows are made in the midst of an update of the view,
+ * and what React does at once includes the app's own effects that wait their
+ * turn, where a dispatch to the view would throw.
+ */
+function drawTogether(draw: () => void) {
+  if (undrawn.push(draw) > 1) return;
+  queueMicrotask(() => {
+    const parts = undrawn.splice(0);
+    flushSync(() => {
+      for (const part of parts) part();
+    });
+  });
+}
+
 /**
  * An `addToOptions` entry drawn by React, for a part of a row that a
  * hand-built DOM copy would drift from (an avatar, a status pill). `draw`
@@ -196,7 +227,11 @@ const BADGE = sel("orz-badge");
  * CodeMirror's own: the icon is 20, the label 50, the detail 80.
  *
  * Each part is a React root of its own and sees no context from the
- * editor's tree, so `draw` wraps it in whatever providers it needs.
+ * editor's tree, so `draw` wraps it in whatever providers it needs. Parts are
+ * drawn by the time the list shows, which opens as wide as they make it: one
+ * whose size comes later (a component loaded for it, an image given no width)
+ * widens a list already up.
+ *
  * CodeMirror gives no hook for a row leaving the DOM, so each root is
  * unmounted on a later render once its host is gone; the newest batch is
  * spared until it has had a chance to be attached.
@@ -215,7 +250,7 @@ export function reactOption(
         if (entry === undefined || !entry.settled || entry.host.isConnected) {
           continue;
         }
-        entry.root.unmount();
+        drawTogether(() => entry.root.unmount());
         mounted.splice(i, 1);
       }
       const node = draw(completion);
@@ -223,7 +258,7 @@ export function reactOption(
       const host = document.createElement("span");
       host.className = `${PART} ${className}`;
       const root = createRoot(host);
-      root.render(node);
+      drawTogether(() => root.render(node));
       const entry = { host, root, settled: false };
       mounted.push(entry);
       queueMicrotask(() => {

@@ -4,6 +4,7 @@ import {
   type CompletionSource,
   completionStatus,
 } from "@codemirror/autocomplete";
+import { EditorView } from "@codemirror/view";
 import { createCommandRegistry, type ValueProviders } from "@orz/query";
 import { Avatar, AvatarBadge } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
@@ -17,7 +18,7 @@ import {
   reactOption,
 } from "../src/extensions/completion.ts";
 import { commandCompletionSource } from "../src/extensions/slash-commands.ts";
-import { cmType, cmView } from "./cm.ts";
+import { cmInput, cmType, cmView } from "./cm.ts";
 
 const people = new WeakMap<Completion, string>();
 
@@ -37,6 +38,11 @@ const mentions: CompletionSource = (context) => {
 const avatar = reactOption(20, "cm-completionAvatar", (completion) => {
   const initial = people.get(completion);
   return initial === undefined ? null : <b data-avatar>{initial}</b>;
+});
+
+const initials = reactOption(90, "cm-completionInitials", (completion) => {
+  const initial = people.get(completion);
+  return initial === undefined ? null : <b>{initial}</b>;
 });
 
 function mount() {
@@ -145,6 +151,44 @@ describe("completion rows drawn by React", () => {
         (row) => row.querySelector(".cm-completionAvatar")?.textContent ?? null,
       ),
     ).toEqual(["A", "B", null]);
+  });
+
+  // CodeMirror reads how wide a list is in the frame after it builds it, and a
+  // part drawn later than that widens a list that is already up (UI-772).
+  it("draws every row's part in the task the list is built in, at each key", async () => {
+    const built: { rows: number; drawn: number }[] = [];
+    const parts = (view: EditorView, selector: string) =>
+      view.dom.querySelectorAll(`.cm-tooltip-autocomplete ${selector}`).length;
+    let list: Element | null = null;
+    const { container } = render(
+      <MarkdownEditor
+        ariaLabel="Body"
+        extensions={[
+          completionWith([mentions], {
+            optionClass: (c) => (people.has(c) ? completionRowClass.drawn : ""),
+            addToOptions: [avatar, initials],
+          }),
+          EditorView.updateListener.of(({ view }) => {
+            const now = view.dom.querySelector(".cm-tooltip-autocomplete > ul");
+            if (now === null || now === list) return;
+            list = now;
+            queueMicrotask(() =>
+              built.push({
+                rows: parts(view, ".cm-completionPart"),
+                drawn: parts(view, ".cm-completionPart > b"),
+              }),
+            );
+          }),
+        ]}
+      />,
+    );
+    await open(container);
+    act(() => cmInput(container, "b"));
+    await waitFor(() => expect(built).toHaveLength(2));
+    expect(built).toEqual([
+      { rows: 4, drawn: 4 },
+      { rows: 2, drawn: 2 },
+    ]);
   });
 
   it("sizes an avatar in a drawn row to the row's line", async () => {

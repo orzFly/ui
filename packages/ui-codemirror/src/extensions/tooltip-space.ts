@@ -105,6 +105,9 @@ function roomAt(view: EditorView, pos: number, space: Rect): number {
 export const SPACE_WIDTH = "--orz-cm-space-width";
 export const SPACE_HEIGHT = "--orz-cm-space-height";
 
+/** As tall as a list gets where there is room for it, for its theme. */
+export const FULL_HEIGHT = "16rem";
+
 /** What the parked tooltip read for the measure under way. */
 const spaces = new WeakMap<EditorView, Rect>();
 
@@ -126,17 +129,78 @@ export function readSpace(view: EditorView, popups: readonly Tooltip[]): void {
   for (const popup of popups) {
     const dom = getTooltip(view, popup)?.dom;
     if (dom === undefined) continue;
-    const height = roomAt(view, popup.pos, space) / view.scaleY;
-    put(dom, SPACE_WIDTH, (space.right - space.left) / view.scaleX);
-    put(dom, SPACE_HEIGHT, Math.max(0, height));
+    // Whole pixels, rounded down: a fraction over the space would have CodeMirror shorten it after all.
+    const height = Math.floor(
+      Math.max(0, roomAt(view, popup.pos, space) / view.scaleY),
+    );
+    put(dom, SPACE_WIDTH, Math.floor((space.right - space.left) / view.scaleX));
+    put(dom, SPACE_HEIGHT, height);
+    const list = dom.querySelector<HTMLElement>(":scope > ul");
+    if (list !== null) holdWidth(view, dom, list, height);
   }
 }
 
-/** Whole pixels, rounded down: a fraction over the space would have CodeMirror shorten it after all. */
 function put(dom: HTMLElement, name: string, px: number) {
-  const value = `${Math.floor(px)}px`;
+  const value = `${px}px`;
   if (dom.style.getPropertyValue(name) !== value)
     dom.style.setProperty(name, value);
+}
+
+type Size = { width: number; height: number };
+
+/** The size a list the space shortens has without that, and the list and the space it was read for. */
+const fullSizes = new WeakMap<
+  HTMLElement,
+  Size & { list: HTMLElement; within: string }
+>();
+
+/**
+ * Holds a list the space shortens at the width it has at its whole height.
+ *
+ * Chromium adds a scroll bar to a width worked out from the rows, so a list
+ * near the window's edge was a bar wider, and near its side a bar further
+ * from it, each time the page scrolled under it took some of its height, and
+ * back as it had it again (UI-772).
+ *
+ * By its own `width`, not one more property for its theme: that would be
+ * inherited, and each row styled again as it changes.
+ */
+function holdWidth(
+  view: EditorView,
+  dom: HTMLElement,
+  list: HTMLElement,
+  room: number,
+) {
+  let width = "";
+  if (dom.offsetHeight < room) fullSizes.delete(dom);
+  else {
+    const full = fullSize(view, dom, list);
+    if (full.height > room) width = `${full.width}px`;
+  }
+  if (dom.style.width !== width) dom.style.width = width;
+}
+
+/** Read once for the rows a list shows: CodeMirror makes a new list for new ones. */
+function fullSize(view: EditorView, dom: HTMLElement, list: HTMLElement): Size {
+  const within = dom.style.getPropertyValue(SPACE_WIDTH);
+  const known = fullSizes.get(dom);
+  if (known?.list === list && known.within === within) return known;
+  const { scrollTop } = list;
+  dom.style.width = "";
+  list.style.maxHeight = FULL_HEIGHT;
+  const box = dom.getBoundingClientRect();
+  list.style.maxHeight = "";
+  // At its whole height it may have had nothing to scroll.
+  if (scrollTop > 0) list.scrollTop = scrollTop;
+  const full = {
+    // Up to a hundredth, which a style gives back as it was written: a little less would cut the widest row.
+    width: Math.ceil((box.width / view.scaleX) * 100) / 100,
+    height: box.height / view.scaleY,
+    list,
+    within,
+  };
+  fullSizes.set(dom, full);
+  return full;
 }
 
 export const tooltipSpace = tooltips({

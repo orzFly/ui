@@ -1,6 +1,7 @@
 import {
   type Completion as CompletionOption,
   type CompletionSource,
+  closeCompletion,
   startCompletion,
 } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
@@ -675,20 +676,22 @@ const STATUS: Record<TaskStatus, { name: string; dot: string }> = {
   closed: { name: "Done", dot: "bg-success" },
 };
 
-const references: CompletionSource = (context) => {
-  const match = context.matchBefore(/#\d*$/);
-  if (match === null) return null;
-  const options = TASKS.slice(0, 12).map((task) => {
-    const option: CompletionOption = {
-      label: `#${task.id}`,
-      detail: task.title,
-      apply: applyWithSpace(`#${task.id}`),
-    };
-    tasks.set(option, task);
-    return option;
-  });
-  return { from: match.from, options, validFor: /^#\d*$/ };
-};
+const references =
+  (count: number): CompletionSource =>
+  (context) => {
+    const match = context.matchBefore(/#\d*$/);
+    if (match === null) return null;
+    const options = TASKS.slice(0, count).map((task) => {
+      const option: CompletionOption = {
+        label: `#${task.id}`,
+        detail: task.title,
+        apply: applyWithSpace(`#${task.id}`),
+      };
+      tasks.set(option, task);
+      return option;
+    });
+    return { from: match.from, options, validFor: /^#\d*$/ };
+  };
 
 const statusIcon = reactOption(20, "cm-completionStatus", (option) => {
   const task = tasks.get(option);
@@ -712,10 +715,14 @@ const statusPill = reactOption(90, "cm-completionPill", (option) => {
   );
 });
 
-const taskRows = completionWith([references], {
-  optionClass: (option) => (tasks.has(option) ? completionRowClass.icon : ""),
-  addToOptions: [statusIcon, statusPill],
-});
+const taskRowsOf = (count: number) =>
+  completionWith([references(count)], {
+    optionClass: (option) => (tasks.has(option) ? completionRowClass.icon : ""),
+    addToOptions: [statusIcon, statusPill],
+  });
+
+const taskRows = taskRowsOf(12);
+const sixRows = taskRowsOf(6);
 
 /**
  * Type `#` for a task. Each row draws the task's status icon with React where
@@ -829,6 +836,85 @@ export const CompletionUnderBars: Story = {
         document.elementFromPoint(right - 12, top + 12) as HTMLElement,
       );
     });
+  },
+};
+
+/**
+ * A list by the window's edge, in a window so short that the page scrolled under it takes some of its
+ * height and gives it back. It comes up as wide as its rows are, what React draws in them included,
+ * and keeps that width: a scroll bar that comes with a shorter list takes its room from the rows.
+ */
+export const CompletionWidth: Story = {
+  tags: ["edge", "!autodocs"],
+  args: {
+    initialValue: "Same cause as #",
+    extensions: sixRows,
+  },
+  parameters: {
+    docs: { source: { code: COMPLETION_ICONS, language: "tsx" } },
+    viewport: {
+      options: {
+        typing: {
+          name: "Phone, keyboard up",
+          type: "mobile",
+          styles: { width: "390px", height: "360px" },
+        },
+      },
+    },
+  },
+  globals: { viewport: { value: "typing", isRotated: false } },
+  decorators: [
+    (Story) => (
+      <div className="py-[100vh]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    const view = EditorView.findFromDOM(canvasElement);
+    if (view === null) throw new Error("no editor");
+    const end = view.state.doc.length;
+    const caretAt = (y: number) => {
+      const line = view.coordsAtPos(end);
+      if (line === null) throw new Error("the caret's line is not drawn");
+      window.scrollBy({ top: line.top - y, behavior: "instant" });
+    };
+    view.focus();
+    view.dispatch({ selection: { anchor: end } });
+    caretAt(20);
+    // Once unwatched: the first list on a page may come before its words' face.
+    startCompletion(view);
+    await canvas.findByRole("listbox");
+    await document.fonts.ready;
+    closeCompletion(view);
+
+    const boxes: DOMRect[] = [];
+    const watch = async (frames: number) => {
+      for (let i = 0; i < frames; i++) {
+        await new Promise(requestAnimationFrame);
+        const list = canvas.queryByRole("listbox")?.getBoundingClientRect();
+        // It waits off the window's top until it is placed.
+        if (list !== undefined && list.bottom > 0) boxes.push(list);
+      }
+    };
+    startCompletion(view);
+    await waitFor(async () => {
+      await watch(1);
+      expect(boxes).not.toHaveLength(0);
+    });
+    await watch(20);
+    for (const y of [60, 100, 140, 180, 100, 20]) {
+      caretAt(y);
+      await watch(4);
+    }
+    await watch(10);
+    const heights = boxes.map((box) => Math.round(box.height));
+    expect(Math.min(...heights)).toBeLessThan(Math.max(...heights));
+    expect([...new Set(boxes.map((box) => box.width.toFixed(1)))]).toHaveLength(
+      1,
+    );
+    for (const { right } of boxes)
+      expect(right).toBeLessThanOrEqual(window.innerWidth);
   },
 };
 

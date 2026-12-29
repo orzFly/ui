@@ -239,7 +239,9 @@ next character asks again.
 The panel opens on the side of the line with room for it, and where neither has, it takes the roomier
 one and scrolls, with the picked row in sight. It keeps clear of the bars `useScrollInsets` of
 `@orz/ui/hooks/scroll-insets` is told of, or of the `scroll-padding` your stylesheet gives the page,
-and is no wider than a panel around the editor that would cut it.
+and is no wider than a panel around the editor that would cut it. It is as wide as its rows, and
+keeps that width while the page scrolls under it: the scroll bar a shorter panel gets takes its room
+from the rows.
 
 A row's label is what it completes, the character that opened the panel included (`@alice`,
 `/close`, `<details>`), and the package's own rows draw no type icon, leaving the icon column empty. An
@@ -248,7 +250,9 @@ the label's first character shows it twice.
 
 A row can draw more than a label: `completionWith`'s second argument takes CodeMirror's
 `optionClass` and `addToOptions`. `reactOption(position, className, draw)` is an `addToOptions`
-entry that renders a part with React, an `Avatar` say, and unmounts it once its row is gone. Return
+entry that renders a part with React, an `Avatar` say, and unmounts it once its row is gone. Parts are
+drawn by the time the panel shows, so give one a size from the start: an image without a width, or a
+component still loading, widens a panel that is already up. Return
 `completionRowClass.drawn` from `optionClass` for a row whose part takes the type icon's place,
 `completionRowClass.icon` for one whose part is an icon of the app's own (a task's status) in that
 place, or `completionRowClass.face` for one whose part (a pill, a chip) shows the label itself,

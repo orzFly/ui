@@ -1,7 +1,7 @@
 import { StateEffect, StateField } from "@codemirror/state";
 import { EditorView, showTooltip, type Tooltip } from "@codemirror/view";
 import { VIEWPORT_CHROME_EVENT } from "@orz/ui/hooks/viewport-chrome";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { DRAGGED, iphone, TYPING } from "../../ui/test/iphone.ts";
 import { parkedTooltip } from "../src/extensions/parked-tooltip.ts";
 import { popupFollow } from "../src/extensions/popup-follow.ts";
@@ -283,5 +283,91 @@ describe("readSpace (UI-737)", () => {
     // The room over the line, in whole pixels: a fraction more and CodeMirror cuts the list itself.
     expect(list?.style.getPropertyValue(SPACE_HEIGHT)).toBe("201px");
     view.destroy();
+  });
+
+  /**
+   * A list `rows` tall and 300 wide, under a cap of 256, whose scroll bar adds its 10 to a width
+   * worked out from the rows, as Chromium's does. `room` is what the window leaves under the line.
+   */
+  function listOf(rows: number) {
+    box(document.documentElement, { top: 0, left: 0, width: 800, height: 600 });
+    const dom = document.createElement("div");
+    let list = dom.appendChild(document.createElement("ul"));
+    const at = { rows, wide: 300, line: 0 };
+    const px = (name: string) => parseFloat(dom.style.getPropertyValue(name));
+    const height = () =>
+      Math.min(at.rows, 256, list.style.maxHeight ? 256 : px(SPACE_HEIGHT));
+    const width = () => px("width") || at.wide + (at.rows > height() ? 10 : 0);
+    dom.getBoundingClientRect = () => new DOMRect(0, 0, width(), height());
+    Object.defineProperty(dom, "offsetHeight", { get: height });
+    const popup = { pos: 0, create: () => ({ dom }) };
+    const view = new EditorView({
+      parent: document.body,
+      extensions: [tooltipSpace, showTooltip.of(popup)],
+    });
+    onTestFinished(() => view.destroy());
+    view.coordsAtPos = () => ({
+      top: at.line - 20,
+      bottom: at.line,
+      left: 0,
+      right: 0,
+    });
+    /** The room under the line, which is the roomier side of it. */
+    const room = (px: number) => {
+      box(document.documentElement, {
+        top: 0,
+        left: 0,
+        width: 800,
+        height: px + 20,
+      });
+      at.line = 20;
+      readSpace(view, [popup]);
+      return [width(), height()];
+    };
+    const rebuild = (rows: number, wide: number) => {
+      Object.assign(at, { rows, wide });
+      list.remove();
+      list = dom.appendChild(document.createElement("ul"));
+    };
+    return { dom, room, rebuild, at };
+  }
+
+  it("keeps a list's width as the window's edge shortens it and gives its height back (UI-772)", () => {
+    const { room } = listOf(190);
+    expect([400, 163, 143, 400, 120].map(room)).toEqual([
+      [300, 190],
+      [300, 163],
+      [300, 143],
+      [300, 190],
+      [300, 120],
+    ]);
+  });
+
+  it("opens a list short at the edge as wide as it is far from it", () => {
+    expect(listOf(190).room(120)).toEqual([300, 120]);
+    // Taller than its own cap, it has the bar wherever it opens.
+    expect(listOf(400).room(120)).toEqual([310, 120]);
+    expect(listOf(400).room(500)).toEqual([310, 256]);
+  });
+
+  it("gives a shortened list the width of the rows a key leaves it", () => {
+    const { room, rebuild } = listOf(190);
+    room(120);
+    rebuild(160, 280);
+    expect(room(120)).toEqual([280, 120]);
+    rebuild(400, 350);
+    expect(room(120)).toEqual([360, 120]);
+    rebuild(70, 260);
+    expect(room(120)).toEqual([260, 70]);
+  });
+
+  it("holds no width where the list has its height, for a row that widens later", () => {
+    const { dom, room, at } = listOf(190);
+    room(120);
+    room(400);
+    expect(dom.style.width).toBe("");
+    at.wide = 320;
+    expect(room(400)).toEqual([320, 190]);
+    expect(room(120)).toEqual([320, 120]);
   });
 });
