@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -7,8 +13,9 @@ import {
   useSelectionRegion,
 } from "../src/components/selection-action.tsx";
 
-// Three clicks on a paragraph pick that paragraph alone (UI-783). WebKit ends such a selection at the
-// next paragraph outside a shadow root, so that of one before a code block has the whole block in it.
+// Three clicks on a paragraph pick that paragraph alone (UI-783), and all of it (UI-786). WebKit ends such
+// a selection at the next paragraph outside a shadow root, so that of one before a code block has the whole
+// block in it, and it and Chrome end one at a box in the paragraph that breaks no line.
 // Every selection here is as a real mouse left it in WebKit (Playwright's 26.0 and WebKitGTK 2.54),
 // Chrome and Firefox.
 
@@ -27,11 +34,6 @@ class FakeSelection {
       document.dispatchEvent(new Event("selectionchange"));
     },
   );
-  /** To the edge of the paragraph the moving end is in, which here is one text. */
-  modify = vi.fn((_: string, way: string) => {
-    const [node] = this.focus as Point;
-    this.focus = [node, way === "forward" ? (node as Text).length : 0];
-  });
   addRange = vi.fn((range: Range) => {
     this.anchor = [range.startContainer, range.startOffset];
     this.focus = [range.endContainer, range.endOffset];
@@ -646,7 +648,6 @@ describe("A Shift click after three clicks", () => {
     expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
     await shift("before", [[words("zero"), 0], pastCode("code")]);
     expect(selection.ends()).toEqual([[words("zero"), 0], end("before")]);
-    expect(selection.modify).not.toHaveBeenCalled();
   });
 
   it("goes by the letter once the keyboard has moved the end", async () => {
@@ -659,6 +660,412 @@ describe("A Shift click after three clicks", () => {
       [words("after"), 5],
     ]);
     expect(selection.ends()?.[1]).toEqual([words("after"), 5]);
-    expect(selection.modify).not.toHaveBeenCalled();
+  });
+});
+
+/** What stands in a line and breaks none, by the styles its look gives it. */
+const INLINE = {
+  "a person's initials": (
+    <span style={{ display: "inline-flex", userSelect: "none" }}>
+      <span style={{ display: "block", position: "absolute" }}>AB</span>
+    </span>
+  ),
+  "a link with a button of its own": (
+    <span style={{ display: "inline", position: "relative" }}>
+      <a href="#file" style={{ display: "inline-block" }}>
+        notes.txt
+      </a>
+      <button
+        type="button"
+        style={{ display: "block", position: "absolute", userSelect: "none" }}
+      >
+        <svg />
+      </button>
+    </span>
+  ),
+  "what cannot be picked": (
+    <span style={{ display: "inline", userSelect: "none" }}>set</span>
+  ),
+  "a button with an icon and a label": (
+    <span style={{ display: "inline-flex", userSelect: "none" }}>
+      <svg style={{ display: "block" }} />
+      <span style={{ display: "block" }}>Press</span>
+    </span>
+  ),
+  "a tag with an icon": (
+    <span style={{ display: "inline-flex" }}>
+      <svg style={{ display: "block" }} />
+      Beta
+    </span>
+  ),
+  "a mark placed over the end of a word": (
+    <span style={{ display: "inline", position: "relative" }}>
+      word
+      <span style={{ display: "block", position: "absolute" }}>
+        <svg />
+      </span>
+    </span>
+  ),
+};
+const paragraphs = (el: ReactNode) => (
+  <>
+    <p id="zero">Zero stands first.</p>
+    <p id="before">Before {el} after it.</p>
+    <p id="after">After it all.</p>
+  </>
+);
+/** The words between two ends, as they stand in the page. */
+function rangeText(ends: [Point, Point] | null): string {
+  const range = document.createRange();
+  if (ends === null) return "";
+  range.setStart(...ends[0]);
+  range.setEnd(...ends[1]);
+  return range.toString();
+}
+const own = (id: string) =>
+  [...el(id).childNodes].filter((node) => node.nodeType === 3) as Text[];
+
+describe("Three clicks on a paragraph with something in it that breaks no line (UI-786)", () => {
+  const whole = () => {
+    const [first, last] = own("before") as [Text, Text];
+    return [
+      [first, 0],
+      [last, last.length],
+    ];
+  };
+
+  describe.each(Object.entries(INLINE))("%s", (_, inline) => {
+    it.each([
+      [
+        "before it, in Chrome",
+        0,
+        (texts: Text[]): Point => [texts[0] as Text, 7],
+      ],
+      [
+        "before it, in WebKit",
+        0,
+        (texts: Text[]): Point => [texts[1] as Text, 0],
+      ],
+      ["after it", 1, (): Point => [el("after"), 0]],
+    ])("are all of it, clicked %s", async (_, from, to) => {
+      show(paragraphs(inline));
+      const texts = own("before");
+      await triple("before", to(texts), { anchor: [texts[from] as Text, 0] });
+      expect(selection.ends()?.[0]).toEqual(whole()[0]);
+      expect(rangeText(selection.ends())).toMatch(/^Before .* after it\.$/);
+      expect(action()).toBeTruthy();
+    });
+  });
+
+  it("are all of it where the browser stopped in the middle of a tag's word", async () => {
+    show(paragraphs(INLINE["a tag with an icon"]));
+    const [first] = own("before") as [Text];
+    const tag = el("before").querySelector("span")?.lastChild as Text;
+    await triple("before", [tag, 1], { anchor: [first, 0] });
+    expect(selection.ends()).toEqual(whole());
+  });
+
+  it("are left as Firefox has them, which is all of it", async () => {
+    show(paragraphs(INLINE["a person's initials"]));
+    await triple("before", [el("before"), 3], { anchor: [el("before"), 0] });
+    expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+  });
+
+  it("are all of it in a shadow root, whose words stand in it with no box of their own", async () => {
+    show(
+      <>
+        <p id="zero">Zero stands first.</p>
+        <div id="before" />
+      </>,
+    );
+    const root = el("before").attachShadow({ mode: "open" });
+    root.innerHTML =
+      'One.<br>Before <span style="display: block; position: absolute"></span> after it.';
+    const [, first, last] = [...root.childNodes].filter(
+      (node) => node.nodeType === 3,
+    ) as [Text, Text, Text];
+    await press(
+      el("before"),
+      70,
+      [
+        [first, 0],
+        [first, 7],
+      ],
+      { detail: 3 },
+    );
+    expect(selection.ends()).toEqual([
+      [first, 0],
+      [last, last.length],
+    ]);
+  });
+
+  it("stop with the region, where its line goes on past it", async () => {
+    function Title() {
+      const region = useSelectionRegion("title");
+      return (
+        <p id="before">
+          alice renamed{" "}
+          <span id="zero" ref={region} style={{ display: "inline" }}>
+            Before {INLINE["a person's initials"]} after it.
+          </span>{" "}
+          today
+        </p>
+      );
+    }
+    render(
+      <SelectionActionProvider>
+        <Title />
+        <SelectionAction>
+          {() => <button type="button">Quote reply</button>}
+        </SelectionAction>
+      </SelectionActionProvider>,
+    );
+    const [first, last] = own("zero") as [Text, Text];
+    await triple("zero", [first, 7], { anchor: [first, 0] });
+    expect(selection.ends()).toEqual([
+      [first, 0],
+      [last, last.length],
+    ]);
+  });
+
+  it("dragged on, end and begin with whole paragraphs", async () => {
+    show(paragraphs(INLINE["a person's initials"]));
+    const [first, last] = own("before") as [Text, Text];
+    await triple("before", [el("last") ?? el("after"), 1], {
+      anchor: [last, 0],
+      to: el("after"),
+      toY: 310,
+    });
+    expect(selection.anchor).toEqual([first, 0]);
+    await triple("before", [words("zero"), 0], {
+      anchor: [first, 7],
+      to: el("zero"),
+      toY: 30,
+    });
+    // Up, so that it goes on from its start.
+    expect(selection.anchor).toEqual([last, last.length]);
+    expect(selection.focus).toEqual([words("zero"), 0]);
+  });
+});
+
+describe("A line that does end within the paragraph is no longer than that", () => {
+  const untouched = () => {
+    expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+    expect(action()).toBeTruthy();
+  };
+  const initials = INLINE["a person's initials"];
+
+  it("at a br, and is whole between two", async () => {
+    show(
+      <p id="before">
+        First line.
+        <br />
+        Before {initials} after it.
+        <br />
+        Third line.
+      </p>,
+    );
+    const [first, from, to, third] = own("before") as Text[];
+    await triple("before", [el("before"), 2], { anchor: [first as Text, 0] });
+    untouched();
+    await triple("before", [from as Text, 7], { anchor: [from as Text, 0] });
+    expect(selection.ends()).toEqual([
+      [from, 0],
+      [to, to?.length],
+    ]);
+    selection.setBaseAndExtent.mockClear();
+    await triple("before", [third as Text, 11], { anchor: [third as Text, 0] });
+    untouched();
+  });
+
+  it("at a line feed the page keeps, a log's or a mail's", async () => {
+    const pre = (whiteSpace: "pre-wrap" | "pre-line") => (
+      <div id="before" style={{ whiteSpace }}>
+        {"First line.\nBefore "}
+        {initials}
+        {" after it.\nThird line."}
+      </div>
+    );
+    for (const kind of ["pre-wrap", "pre-line"] as const) {
+      show(pre(kind));
+      const [from, to] = own("before") as [Text, Text];
+      await triple("before", [from, 12], { anchor: [from, 0] });
+      untouched();
+      await triple("before", [from, 19], { anchor: [from, 12] });
+      const all = [
+        [from, 12],
+        [to, 10],
+      ];
+      expect(selection.ends()).toEqual(all);
+      await triple("before", [to, 11], { anchor: [to, 0] });
+      expect(selection.ends()?.[0]).toEqual(all[0]);
+      selection.setBaseAndExtent.mockClear();
+      await triple("before", [to, to.length], { anchor: [to, 11] });
+      untouched();
+      cleanup();
+    }
+  });
+
+  it.each([
+    [
+      "a picture in a row of its own",
+      <img key="" alt="" style={{ display: "block" }} />,
+    ],
+    [
+      "a block of words",
+      <span key="" style={{ display: "block" }}>
+        A row.
+      </span>,
+    ],
+    [
+      "a label that cannot be picked, in a row of its own",
+      <span key="" style={{ display: "block", userSelect: "none" }}>
+        Label
+      </span>,
+    ],
+    [
+      "a box in the line that has rows in it",
+      <span key="" style={{ display: "inline-block" }}>
+        <span style={{ display: "block" }}>One.</span>
+        <span style={{ display: "block" }}>Two.</span>
+      </span>,
+    ],
+    [
+      "a box in the line that has a break in it",
+      <span key="" style={{ display: "inline-block" }}>
+        One.
+        <br />
+        Two.
+      </span>,
+    ],
+  ])("at %s", async (_, block) => {
+    show(paragraphs(block));
+    const [first, last] = own("before") as [Text, Text];
+    await triple("before", [first, 7], { anchor: [first, 0] });
+    untouched();
+    await triple("before", [el("after"), 0], { anchor: [last, 0] });
+    untouched();
+  });
+
+  it("at the edge of a cell, of a list item, and of a list in it", async () => {
+    show(
+      <>
+        <table>
+          <tbody>
+            <tr>
+              <td id="zero">Cell one {initials}</td>
+              <td>Cell two</td>
+            </tr>
+          </tbody>
+        </table>
+        <ul>
+          <li id="before" style={{ display: "list-item" }}>
+            Before {initials} after it.
+            <ul style={{ display: "block" }}>
+              <li id="after">Inner item</li>
+            </ul>
+          </li>
+        </ul>
+      </>,
+    );
+    await triple("zero", [words("zero"), 9]);
+    untouched();
+    const [first, last] = own("before") as [Text, Text];
+    await triple("before", [first, 7], { anchor: [first, 0] });
+    expect(selection.ends()).toEqual([
+      [first, 0],
+      [last, last.length],
+    ]);
+  });
+
+  it("nowhere, for what is written in: that keeps its own selection", async () => {
+    show(
+      <div id="before" contentEditable suppressContentEditableWarning>
+        Before {initials} after it.
+      </div>,
+    );
+    await triple("before", [words("before"), 7]);
+    untouched();
+  });
+});
+
+describe("A Shift click after three clicks that were taken to the whole paragraph", () => {
+  const shift = (id: string, at: [Point, Point]) =>
+    press(el(id), (TOPS[id] as number) + 10, at, { shiftKey: true });
+  const initials = INLINE["a person's initials"];
+
+  it("goes on by the paragraph, and keeps the whole of the one it started from", async () => {
+    show(paragraphs(initials));
+    const [first, last] = own("before") as [Text, Text];
+    await triple("before", [el("after"), 0], { anchor: [last, 0] });
+    await shift("after", [
+      [first, 0],
+      [words("after"), 3],
+    ]);
+    expect(selection.ends()).toEqual([[first, 0], end("after")]);
+    await shift("zero", [
+      [first, 0],
+      [words("zero"), 5],
+    ]);
+    expect(selection.anchor).toEqual([el("after"), 0]);
+    expect(selection.focus).toEqual([words("zero"), 0]);
+  });
+
+  it("takes the whole of a paragraph it comes to", async () => {
+    show(paragraphs(initials));
+    const [first, last] = own("before") as [Text, Text];
+    await triple("zero", [el("before"), 0]);
+    expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+    await shift("before", [
+      [words("zero"), 0],
+      [first, 7],
+    ]);
+    expect(selection.ends()).toEqual([
+      [words("zero"), 0],
+      [last, last.length],
+    ]);
+  });
+
+  it("goes on from the paragraph of the three clicks, not from all it has come to since", async () => {
+    show(
+      <>
+        <p id="zero">Zero stands first.</p>
+        <p id="after">In the middle.</p>
+        <p id="before">Before {initials} after it.</p>
+      </>,
+    );
+    const [first, last] = own("before") as [Text, Text];
+    await triple("after", [el("before"), 0]);
+    await shift("before", [
+      [words("after"), 0],
+      [first, 7],
+    ]);
+    expect(selection.ends()).toEqual([
+      [words("after"), 0],
+      [last, last.length],
+    ]);
+    await shift("zero", [
+      [words("after"), 0],
+      [words("zero"), 5],
+    ]);
+    expect(rangeText(selection.ends())).toBe(
+      "Zero stands first.In the middle.",
+    );
+  });
+
+  it("goes by the letter in Firefox, whatever it stops at", async () => {
+    vi.stubGlobal("CSS", {
+      supports: (name: string, value: string) =>
+        name === "-moz-orient" && value === "inline",
+    });
+    show(paragraphs(initials));
+    const [first] = own("before") as [Text];
+    await triple("zero", [el("zero"), 1], { anchor: [el("zero"), 0] });
+    await shift("before", [
+      [el("zero"), 0],
+      [first, 7],
+    ]);
+    expect(selection.setBaseAndExtent).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });

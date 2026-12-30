@@ -31,6 +31,7 @@ import {
   edgeOf,
   hostsOf,
   isUnselectable,
+  kidsOf,
   parentOf,
   placeOf,
   type SelectionPoint,
@@ -319,10 +320,7 @@ function textOf(
       if (node.shadowRoot !== null) content = node.shadowRoot;
     }
     owe(breaks);
-    const kids =
-      isElement(content) && content.localName === "slot"
-        ? (content as HTMLSlotElement).assignedNodes({ flatten: true })
-        : [...content.childNodes];
+    const kids = kidsOf(content);
     for (let i = 0; i <= kids.length; i++) {
       if (at(content, i, start)) inside = true;
       if (at(content, i, end)) done = true;
@@ -788,8 +786,9 @@ function place(
  * the window's foot, over a keyboard and the home indicator, with no point. The toasts keep off
  * it. It stays away while a drag is still selecting, and when the selection runs out of its region
  * (unless the region clamps it) or across two. A press on it keeps the selection it would
- * collapse, so the action still has it. Three clicks are the paragraph clicked and no more: where
- * the browser selects a code block after it too, as WebKit does, the selection itself is set back.
+ * collapse, so the action still has it. Three clicks are the paragraph clicked, all of it and no
+ * more: where the browser stops at a picture of a person in it, or a link's own button, as Chrome and
+ * WebKit do, or selects a code block after it too, as WebKit does, the selection itself is set anew.
  * Its window is the one its portal container stands in (`PortalContainerContext`), or else its
  * regions'.
  *
@@ -854,7 +853,7 @@ function SelectionAction<T>({
         selection,
         found?.ends ?? null,
         (ends) => spansOf(ends).whole,
-        (node) => regionAround(regions, node) !== null,
+        (node) => regionAround(regions, node)?.el ?? null,
       )
     )
       found = endsOf(selection, regions);

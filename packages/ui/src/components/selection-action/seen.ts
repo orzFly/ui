@@ -14,7 +14,7 @@ export const UNREAD: ReadonlySet<string> = new Set([
 ]);
 
 /** Elements seen whole: a picture, a frame. Text in one, an SVG's, is a picture's. */
-const PICTURES: ReadonlySet<string> = new Set([
+export const PICTURES: ReadonlySet<string> = new Set([
   "img",
   "svg",
   "canvas",
@@ -110,17 +110,26 @@ export function hostsOf(node: Node): Node[] {
 }
 
 /**
- * `node` and every box around it as the page draws them: shadow hosts included, and of what a host
- * takes into a slot (a diff's title), the slot and the shadow root it is in.
+ * What `node` stands in as the page draws it: a shadow root's host for the root, and the slot for what
+ * a host takes into one (a diff's title).
  */
+export function drawnIn(node: Node): Node | null {
+  if (isShadowRoot(node)) return node.host;
+  return (node as Element).assignedSlot ?? node.parentNode;
+}
+
+/** What is drawn in `node`, or in its shadow root, and what of the page's a slot takes in. */
+export function kidsOf(node: Node): Node[] {
+  const content = isElement(node) ? (node.shadowRoot ?? node) : node;
+  return isElement(content) && content.localName === "slot"
+    ? (content as HTMLSlotElement).assignedNodes({ flatten: true })
+    : [...content.childNodes];
+}
+
+/** `node` and every box around it as the page draws them. */
 export function boxesAround(node: Node): Set<Node> {
   const boxes = new Set<Node>();
-  for (let at: Node | null = node; at !== null; ) {
-    boxes.add(at);
-    at = isShadowRoot(at)
-      ? at.host
-      : ((at as Element).assignedSlot ?? at.parentNode);
-  }
+  for (let at: Node | null = node; at !== null; at = drawnIn(at)) boxes.add(at);
   return boxes;
 }
 
@@ -178,10 +187,7 @@ export function seenIn(
         return boxOf(node) === undefined ? null : node;
       if (node.shadowRoot !== null) content = node.shadowRoot;
     }
-    const kids =
-      isElement(content) && content.localName === "slot"
-        ? (content as HTMLSlotElement).assignedNodes({ flatten: true })
-        : [...content.childNodes];
+    const kids = kidsOf(content);
     for (let i = 0; i <= kids.length; i++) {
       const at = first ? i : kids.length - i;
       if (content === near.node && at === near.offset) inside = true;

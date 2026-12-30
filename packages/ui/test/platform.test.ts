@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isApplePlatform, isTouchWebKit } from "../src/lib/platform.ts";
+import {
+  isApplePlatform,
+  isFirefox,
+  isTouchWebKit,
+} from "../src/lib/platform.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -49,5 +53,27 @@ describe("isTouchWebKit", () => {
   it("is false with no CSS to ask, as on a server", () => {
     vi.stubGlobal("CSS", undefined);
     expect(isTouchWebKit()).toBe(false);
+  });
+});
+
+describe("isFirefox", () => {
+  const supports = (answer: (value: string) => boolean) =>
+    vi.stubGlobal("CSS", {
+      supports: (property: string, value: string) =>
+        property === "-moz-orient" && answer(value),
+    });
+
+  it("goes by a property only Firefox knows", () => {
+    supports((value) => value === "inline");
+    expect(isFirefox()).toBe(true);
+    supports(() => false);
+    expect(isFirefox()).toBe(false);
+  });
+
+  it("does not take a DOM that knows every value for one, nor a server", () => {
+    supports(() => true);
+    expect(isFirefox()).toBe(false);
+    vi.stubGlobal("CSS", undefined);
+    expect(isFirefox()).toBe(false);
   });
 });

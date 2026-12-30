@@ -23,3 +23,11 @@ export function isTouchWebKit(): boolean {
   // The DOM an app's tests run in may say yes to anything.
   return knows("none") && !knows("no-such-value");
 }
+
+/** Whether the browser is Firefox, or another of its engine, by a property it alone knows. False on the server. */
+export function isFirefox(): boolean {
+  const knows = (value: string) =>
+    globalThis.CSS?.supports?.("-moz-orient", value) ?? false;
+  // The DOM an app's tests run in may say yes to anything.
+  return knows("inline") && !knows("no-such-value");
+}
