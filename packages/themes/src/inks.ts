@@ -1,11 +1,11 @@
 import type { Lab } from "./rgb.ts";
 import {
-  type FIVE_SERIES,
+  FIVE_SERIES,
   type MoreSeriesName,
   WRITTEN_SERIES,
   writtenSeriesOf,
 } from "./series.ts";
-import { reads, settled } from "./settle.ts";
+import { reads, settled, thinned } from "./settle.ts";
 import {
   type Change,
   LINK_LAYERS,
@@ -28,6 +28,7 @@ export const INK_NAMES = [
   "diff-addition-ink",
   "diff-deletion-ink",
   "control-edge",
+  "chart-selection",
   "ink-bound",
   ...WRITTEN_SERIES,
   ...TINT_INKS,
@@ -37,6 +38,9 @@ export type InkName = (typeof INK_NAMES)[number];
 
 /** WCAG AA for normal-size text. */
 const TEXT = 4.5;
+
+/** WCAG 1.4.11's 3:1 for a mark, as a chart's series are held to on a card. */
+const MARK = 3;
 
 /**
  * WCAG 1.4.11's 3:1 for the edge a control is found by, and a hair over: a browser may round a
@@ -154,6 +158,21 @@ function controlEdge(
 }
 
 /**
+ * What lies under a stretch selected in a chart: `selection` laid into the card the chart stands on,
+ * as thick as leaves each of its series 3:1. By itself, as the edge of a control is.
+ */
+function chartSelection(
+  tokens: Pick<Tokens, "card" | "selection" | (typeof FIVE_SERIES)[number]>,
+): string {
+  try {
+    const series = FIVE_SERIES.map((name) => labOfValue(tokens[name]));
+    return thinned(tokens.selection, tokens.card, reads(MARK, series));
+  } catch {
+    return tokens.selection;
+  }
+}
+
+/**
  * The words a side draws where a token's own colour falls short of 4.5:1. The
  * primary and a status's colour fill a button as the theme publishes them, and
  * written on a card or a popover, a link or an error, they are `primary-ink`,
@@ -164,6 +183,8 @@ function controlEdge(
  * a changed line. `control-edge` is a line, not a word: the rim of a box to tick, a radio and a
  * switch, which until they are on have nothing else to be found by, and on dark the line round a
  * control that stays on, held to 3:1 where a field's `input` is held to nothing. Each is as the theme has it where that reads already.
+ * `chart-selection` is no word either but a ground, that of a stretch selected in a chart: `selection`
+ * laid into a card as thick as leaves the five series 3:1 on it.
  * `ink-bound` is no colour but a lightness, for a colour no theme names, a log's
  * or one a person picked: held to it, whatever its hue, it reads on a card. The five after it are no
  * words but what a diagram writes on: a chart's series, stepped until the words on them read
@@ -244,6 +265,7 @@ export function inksOf(
       "warning-ink": inks.warning,
       ...changeInks(tokens, scheme),
       "control-edge": controlEdge(tokens, scheme),
+      "chart-selection": chartSelection(tokens),
       "ink-bound": boundOf([on.block, on.hover, ...washed], scheme),
       ...drawn,
     };
@@ -257,6 +279,7 @@ export function inksOf(
       "warning-ink": tokens.warning,
       ...changeInks(tokens, scheme),
       "control-edge": controlEdge(tokens, scheme),
+      "chart-selection": chartSelection(tokens),
       "ink-bound": WIDEST[scheme],
       ...drawn,
     };

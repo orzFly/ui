@@ -1,5 +1,5 @@
 import { contrast, type Lab, srgb } from "./rgb.ts";
-import { gamutChroma, labOfLch, labOfValue, lchOf } from "./tag.ts";
+import { gamutChroma, labOfLch, labOfValue, lchOf, mixOklab } from "./tag.ts";
 import type { ColorScheme } from "./types.ts";
 
 const STEP = 0.005;
@@ -25,6 +25,32 @@ export function settled(
     if (holds(labOfLch(lch)) || l === 0 || l === 1)
       return `oklch(${lch[0]} ${lch[1]} ${lch[1] === 0 ? 0 : lch[2]})`;
   }
+}
+
+/**
+ * `value` laid into `ground` as thick as `holds` lets it, to a hundredth: as it was written where it
+ * holds whole, and `ground` itself where a hundredth of it is too much.
+ */
+export function thinned(
+  value: string,
+  ground: string,
+  holds: (lab: Lab) => boolean,
+): string {
+  const whole = labOfValue(value);
+  if (holds(whole)) return value;
+  const under = labOfValue(ground);
+  const at = (share: number): Lab => {
+    const [l, c, h] = lchOf(mixOklab(under, whole, share / 100)).map(round);
+    return [l, c, c === 0 ? 0 : h];
+  };
+  let low = 0;
+  let high = 100;
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (holds(labOfLch(at(middle)))) low = middle;
+    else high = middle;
+  }
+  return low === 0 ? ground : `oklch(${at(low).join(" ")})`;
 }
 
 /**

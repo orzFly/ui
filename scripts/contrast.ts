@@ -326,5 +326,12 @@ export function contrastRows(
       "groove",
       "float",
     ]);
+  for (const chart of [1, 2, 3, 4, 5] as const)
+    row(
+      "chart",
+      `chart-${chart}`,
+      "a stretch selected",
+      ratio(tokens[`chart-${chart}`], inks["chart-selection"]),
+    );
   return rows;
 }

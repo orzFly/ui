@@ -1414,7 +1414,8 @@
      held is in --orz-primary-ink-raised, over the ground that comes up round
      it. The control edge is
      no word but the rim of a box to tick, --orz-input stepped until it shows on
-     every layer. The bound is no colour but a lightness, the darkest (on dark, the lightest) a colour no
+     every layer. The ground of a stretch selected in a chart is --orz-selection laid into the card as
+     thick as leaves each series 3:1 on it. The bound is no colour but a lightness, the darkest (on dark, the lightest) a colour no
      theme names has to be to read on a card, whatever its hue. The last are a chart's series as a
      diagram draws them, deep enough (on dark, pale enough) for the words it writes on them, and what it
      writes in where it lays one thin. */
@@ -1427,6 +1428,7 @@
   --orz-diff-addition-ink: oklch(0.496 0.113 159.474);
   --orz-diff-deletion-ink: oklch(0.535 0.203 24.008);
   --orz-control-edge: oklch(0.606 0.01 106.69);
+  --orz-chart-selection: oklch(0.913 0.019 263.186);
   --orz-ink-bound: 0.495;
   --orz-chart-1-written: #2f6fd0;
   --orz-chart-2-written: oklch(0.55 0.133 152.548);
@@ -1521,6 +1523,7 @@
   --orz-diff-addition-ink: #07c480;
   --orz-diff-deletion-ink: oklch(0.747 0.152 23.794);
   --orz-control-edge: oklch(0.63 0.004 286);
+  --orz-chart-selection: #3b455e;
   --orz-ink-bound: 0.725;
   --orz-chart-1-written: oklch(0.72 0.12 255);
   --orz-chart-2-written: oklch(0.72 0.15 150);

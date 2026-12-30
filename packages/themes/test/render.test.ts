@@ -15,6 +15,7 @@ import {
 } from "../src/index.ts";
 import { BOUND_CHROMA } from "../src/inks.ts";
 import { contrast, srgb } from "../src/rgb.ts";
+import { FIVE_SERIES } from "../src/series.ts";
 import { labOfLch, labOfValue } from "../src/tag.ts";
 import { terminal, tokens } from "./fixtures.ts";
 
@@ -69,6 +70,7 @@ describe("inksOf", () => {
       "diff-addition-ink": dark["diff-addition"],
       "diff-deletion-ink": dark["diff-deletion"],
       "control-edge": dark.input,
+      "chart-selection": dark.selection,
       "ink-bound": "0.94",
       "chart-1-written": dark["chart-1"],
       "chart-2-written": dark["chart-2"],
@@ -104,6 +106,30 @@ describe("inksOf", () => {
       ...inks,
       "control-edge": thin,
     });
+  });
+
+  it("lays the selection under a chart as thick as leaves its series 3:1, all of it where it may", () => {
+    // Its nearest series stands 3:1 off it as it is.
+    const inks = inksOf(dark, "dark");
+    expect(inks["chart-selection"]).toBe(dark.selection);
+    const light = resolvePalette(defaultTheme, "light")?.tokens ?? tokens(0.5);
+    const least = (ground: string) =>
+      Math.min(
+        ...FIVE_SERIES.map((name) =>
+          contrast(srgb(labOfValue(light[name])), srgb(labOfValue(ground))),
+        ),
+      );
+    expect(least(light.selection)).toBeLessThan(3);
+    const thinner = least(inksOf(light, "light")["chart-selection"]);
+    expect(thinner).toBeGreaterThanOrEqual(3);
+    expect(thinner).toBeLessThan(3.05);
+    // A series none of it leaves 3:1 has the card alone, and one it cannot read the selection.
+    const pale = { ...light, "chart-2": light.border };
+    expect(inksOf(pale, "light")["chart-selection"]).toBe(light.card);
+    const unread = "rgb(47 111 208)";
+    expect(
+      inksOf({ ...light, "chart-1": unread }, "light")["chart-selection"],
+    ).toBe(light.selection);
   });
 
   it("bounds the lightness of a colour of any hue to where it reads on a card", () => {

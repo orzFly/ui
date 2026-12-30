@@ -156,7 +156,9 @@ syntax theme and its JSON round trip.
   the quiet words of a popover and of a hovered or picked row; `--orz-primary-ink-raised`, a link that is
   pointed at or held, on the ground that comes up round it; and `--orz-control-edge`, no word but the
   rim of a box to tick and, on dark, the line round a control that stays on, `input` stepped until it keeps 3:1 on every layer, which `@orz/ui`'s board draws darker in a
-  coloured lane, as its floor is darker than any of them. Each is the token itself where that reads already. `--orz-ink-bound`
+  coloured lane, as its floor is darker than any of them. Each is the token itself where that reads already. `--orz-chart-selection`
+  is the ground of a stretch selected in a chart, `selection` laid into the card as thick as leaves each of
+  the five series 3:1 on it. `--orz-ink-bound`
   is a lightness for a colour no theme names, a log's: held to it, a colour of any hue reads on a card.
   `--orz-chart-1-written` to `--orz-chart-5-written` are a chart's series as a diagram
   draws them, stepped until words on them read at 4.5:1, white on light and near black on dark, and
