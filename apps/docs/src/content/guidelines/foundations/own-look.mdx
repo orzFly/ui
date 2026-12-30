@@ -76,9 +76,8 @@ pixels, short of the window's edge, or Safari colours its bar by it, and a skin 
 otherwise. A menu or a sheet that lies along the edge of the screen keeps its rows clear of the
 rounded corners and the home bar by transparent borders there: draw the one edge that shows, as with
 `border-top`, never `border`. A sheet from the side ends at an on-screen keyboard by the same border. One from
-the foot has its ground run on behind the keys, in `--orz-popover`: a skin that fills it with something else
-gives its `::after` the same. And a finger held on a control, a box to tick or a slider, picks no words
-beside it.
+the foot has [its ground run on behind the keys](#the-ground-behind-the-keys). And a finger held on a
+control, a box to tick or a slider, picks no words beside it.
 
 A height your skin sets replaces the base's on a coarse pointer too, as the skin comes later. A
 height of your own for touch goes inside `@variant touch { … }` where Tailwind compiles the skin,
@@ -505,7 +504,8 @@ not:
   `ansi-view`, `attachment-list`, `code-block` and `page-scrollbar`. `contract.json` lists each under its part, as `pseudos`, and
   [`orzui skin lint`](#checking-a-skin) reports a rule that paints one. A rule that moves or
   enlarges it, or rounds it, is fine, and so is one in `@media (pointer: fine)` where only touch
-  has the hit area.
+  has the hit area. One it lists as a `ground` is yours to fill: a sheet's,
+  [behind the keys](#the-ground-behind-the-keys).
 - **A contrast theme takes what you fill.** Under `@media (forced-colors: active)` every ground is the
   page's own colour, and a gradient or a shadow is not drawn. The default looks give what they say by
   one of those a line there; with a look off, yours has to. A rule, a dot, a slider's track, the bar
@@ -519,6 +519,29 @@ not:
   sizes and its colours from the theme, so a drawn part beside a default one has the same radius
   and changes with the same theme. Where it fills a surface, it hands
   [the ground](#the-ground-it-hands-down) down too.
+
+## The ground behind the keys
+
+What comes up from the foot of a phone's screen stands on the on-screen keyboard, and lays its ground
+below itself, as an iPhone shows the page there. That ground is filled with `--orz-popover`. A skin that
+fills a sheet with something else fills it with the same:
+
+```css
+@layer components {
+  .orz-sheet-content--side-bottom::after,
+  [data-radix-popper-content-wrapper]:has(
+      > .orz-dropdown-menu-content,
+      > .orz-dropdown-menu-sub-content,
+      > .orz-select-content,
+      > .orz-popover-content
+    )::after {
+    background: var(--orz-card);
+  }
+}
+```
+
+A `Sheet` draws it on its own `::after`. A menu, a select's list and a popover that come up as sheets
+have it on what Radix places them in, so a rule for the part's `::after` never comes to it.
 
 ## In a CSS Module
 

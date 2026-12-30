@@ -203,6 +203,16 @@ describe("orzui skin lint", () => {
                 { "::after": { ...always, when: "[data-draggable]" } },
               ],
               ["kbd", { "::before": { use: "text", pointer: "any" } }],
+              [
+                "sheet-content",
+                {
+                  "::after": {
+                    use: "ground",
+                    pointer: "any",
+                    when: '[data-over-keyboard]:not([data-state="closed"])',
+                  },
+                },
+              ],
             ]),
           }),
         ),
@@ -273,6 +283,10 @@ describe("orzui skin lint", () => {
       [
         "the element its base leaves out",
         ".orz-nav-list-group-toggle[data-icon-only]::after, .orz-media-marker:not([data-draggable])::after { background: red }",
+      ],
+      [
+        "the ground a base fills, a sheet's behind the keys (UI-785)",
+        ".orz-sheet-content--side-bottom::after { background: red } .orz-sheet-content[data-over-keyboard]::after { background-color: red }",
       ],
       [
         "a colour for the text a base writes",

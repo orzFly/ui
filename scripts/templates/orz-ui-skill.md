@@ -146,7 +146,8 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   select by `[data-theme="…"]` to change shapes. The theme store loads the stylesheet and changes the
   colours and the look together (Your own look, **A look for one theme**).
 - In a skin, draw on a part's `::before`, never its `::after`, which is its hit area on touch;
-  `contract.json` lists a part's `pseudos`, and `orzui skin lint` reports one painted.
+  `contract.json` lists a part's `pseudos`, and `orzui skin lint` reports one painted, but for a
+  `ground`, a sheet's behind a phone's keys, which takes the sheet's own fill.
   Where a look left on fits one of the skin's parts to itself (a toolbar in a viewer's lid),
   give the property back: `.orz-toolbar.orz-frame-bar { padding: revert-layer; }`.
 - Where a skin fills a surface (a pane, a card, a dialog), set `--orz-background` there to the same

@@ -779,6 +779,34 @@ describe("the contract", () => {
     ).toEqual(keeping.sort());
   });
 
+  // The page's rule for the ground behind a phone's keys: on the part where its base draws it there,
+  // and round every part whose look has it come up as a menu's sheet.
+  it("fills the ground behind the keys where the base files draw it (UI-785)", () => {
+    const rule =
+      /```css\n([^`]*data-radix-popper-content-wrapper[^`]*)```/.exec(
+        read(OWN_LOOK),
+      )?.[1] ?? "";
+    const css = (name: string) => rulesOnly(`packages/ui/src/css/${name}.css`);
+    const parts = (text: string) =>
+      [...text.matchAll(/\.orz-([\w-]+)/g)].map(([, name = ""]) => name);
+    const [own = "", wrapper = ""] = rule.split(
+      "[data-radix-popper-content-wrapper]",
+    );
+    expect(parts(own)).toEqual(["sheet-content--side-bottom"]);
+    expect(css("sheet.base")).toMatch(
+      /\.orz-sheet-content--side-bottom\[data-over-keyboard\] \{[^}]*&[^{]*::after \{[^}]*background-color: var\(--orz-popover/,
+    );
+    expect(css("menu-sheet.base")).toMatch(
+      /\[data-radix-popper-content-wrapper\]:has\([^{]*\)::after \{[^}]*background-color: var\(--orz-popover/,
+    );
+    const sheets = ["dropdown-menu", "popover", "select"].flatMap((look) =>
+      [...css(look).matchAll(/([^{}]*)\{\s*@apply menu-sheet;/g)].flatMap(
+        ([, selector = ""]) => parts(selector),
+      ),
+    );
+    expect(parts(wrapper).sort()).toEqual(sheets.sort());
+  });
+
   it("gives the short name a hashed build gives", () => {
     const pairs = [
       ...read(OWN_LOOK)

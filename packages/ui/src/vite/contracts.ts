@@ -99,7 +99,7 @@ function readLooks(looks: Record<string, unknown>): {
 
 const isBasePseudo = (value: unknown): value is BasePseudo =>
   isRecord(value) &&
-  (value.use === "hit-area" || value.use === "text") &&
+  ["hit-area", "text", "ground"].includes(value.use as string) &&
   (value.pointer === "any" || value.pointer === "coarse") &&
   (value.when === undefined || typeof value.when === "string");
 

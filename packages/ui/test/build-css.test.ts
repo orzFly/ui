@@ -83,6 +83,14 @@ describe("the pseudo-elements a base file draws", () => {
     expect(drawn.get("ansi-view-gutter")).toEqual({
       "::before": { use: "text", pointer: "any" },
     });
+    // Filled behind a phone's keys, so a skin that fills the sheet fills it too (UI-785).
+    expect(drawn.get("sheet-content")).toEqual({
+      "::after": {
+        use: "ground",
+        pointer: "any",
+        when: '[data-over-keyboard]:not([data-state="closed"])',
+      },
+    });
     // Its base places the ::after its look draws a hairline on.
     expect(drawn.has("avatar")).toBe(false);
     // Every part is one its package names, so contract.json leaves none of them out.
@@ -101,6 +109,23 @@ describe("the pseudo-elements a base file draws", () => {
         .orz-lamp::after { inset: 0 }
       `),
     ).toEqual({ dial: { "::after": { use: "hit-area", pointer: "any" } } });
+  });
+
+  it("are a ground where the base fills them, and a hit area where another rule has them clear", () => {
+    const clear = '.orz-x::after { content: "" }';
+    const filled =
+      '.orz-x[data-up]::after { content: ""; background-color: var(--orz-popover, #fff) }';
+    const use = (css: string) => base(css).x?.["::after"]?.use;
+    expect(use(filled)).toBe("ground");
+    expect(use(filled + clear)).toBe("hit-area");
+    expect(use(clear + filled)).toBe("hit-area");
+    // Named, and filled with nothing.
+    expect(
+      use('.orz-x::after { content: ""; background-color: transparent }'),
+    ).toBe("hit-area");
+    expect(use('.orz-x::after { content: "1"; background-color: red }')).toBe(
+      "text",
+    );
   });
 
   it("stand under their part in contract.json", () => {

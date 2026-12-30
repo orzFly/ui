@@ -17,8 +17,12 @@ export type PseudoName = "::before" | "::after";
 
 /** What a base file draws on one pseudo-element of a part. */
 export interface BasePseudo {
-  /** A clear area that takes the press, or text the base puts there (a line's number). */
-  use: "hit-area" | "text";
+  /**
+   * A clear area that takes the press; text the base puts there (a line's number); or a ground it
+   * fills, which a skin that fills the part otherwise fills with the same (a sheet's, behind the
+   * keys of a phone).
+   */
+  use: "hit-area" | "text" | "ground";
   /** The pointers it is there for. */
   pointer: "any" | "coarse";
   /** What the part's element matches as well where it is there, `[data-draggable]`. */
@@ -77,6 +81,14 @@ export function basePseudos(roots: Iterable<Root>): Map<string, PartPseudos> {
       )
         ? "coarse"
         : "any";
+      const isFilled = rule.nodes.some(
+        (node) => node.type === "decl" && node !== decl && paints(node),
+      );
+      const use = !EMPTY_RE.test(decl.value)
+        ? "text"
+        : isFilled
+          ? "ground"
+          : "hit-area";
       for (const { parts, conditions, name } of pseudosOf(rule)) {
         const when = conditions.join("");
         for (const part of parts) {
@@ -84,7 +96,8 @@ export function basePseudos(roots: Iterable<Root>): Map<string, PartPseudos> {
           found.set(part, {
             ...found.get(part),
             [name]: {
-              use: EMPTY_RE.test(decl.value) ? "hit-area" : "text",
+              // One that is clear elsewhere is a hit area still.
+              use: use === "ground" && other ? other.use : use,
               pointer: other?.pointer === "any" ? "any" : pointer,
               ...(when === "" || (other && other.when !== when)
                 ? {}
@@ -185,6 +198,8 @@ export function pseudoProblems(
           const base = pseudos.get(part)?.[name];
           if (
             base === undefined ||
+            // The skin's to fill, with what it fills the part with.
+            base.use === "ground" ||
             (base.when !== undefined && ruledOut(base.when, conditions)) ||
             (base.pointer === "coarse" && fine) ||
             !(base.use === "text" ? decl.prop === "content" : paints(decl))
