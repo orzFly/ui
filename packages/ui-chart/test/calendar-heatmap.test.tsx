@@ -2,6 +2,7 @@ import { TimestampProvider } from "@orz/ui/components/timestamp";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FakeResizeObserver } from "../../ui/test/fake-resize-observer.ts";
 import { partCascaded } from "../../ui/test/part-css.ts";
 import {
   type CalendarDay,
@@ -34,6 +35,7 @@ const TWO_WEEKS = days([1, 1, 1, 1, 2, 3, 10, 40, 0, 0, null, 2, 5, 4]);
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const inEnglish = (children: ReactNode) => (
@@ -127,6 +129,29 @@ describe("CalendarHeatmap", () => {
     );
     // September starts a column before October, too near for both names.
     expect(months).toEqual(["Oct", "Nov"]);
+  });
+
+  it("names again, once widened, the months the weekdays' column hid", () => {
+    FakeResizeObserver.instances = [];
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    // Scrolled to its end, a heatmap 200px narrower than its weeks has them that far to the left.
+    let hidden = 200;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        if (this.matches("[data-weekdays]")) return new DOMRect(0, 0, 40, 16);
+        const column = Number.parseInt(this.style.gridColumn, 10);
+        return new DOMRect(40 + (column - 2) * 14 - hidden, 0, 42, 16);
+      },
+    );
+    const { container } = draw({ data: days(Array(200).fill(2)) });
+    const named = () =>
+      [...container.querySelectorAll<HTMLElement>("[data-month]")]
+        .filter((month) => month.style.visibility !== "hidden")
+        .map((month) => month.textContent);
+    expect(named()).toEqual(["Sep", "Oct", "Nov"]);
+    hidden = 0;
+    for (const observer of FakeResizeObserver.instances) observer.fire();
+    expect(named()).toEqual(["May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]);
   });
 
   it("writes every day in a table, in UTC with no day moved", () => {

@@ -7,6 +7,7 @@ import {
   formatTimestamp,
   useTimestampOptions,
 } from "@orz/ui/components/timestamp";
+import { windowOf } from "@orz/ui/lib/other-window";
 import { mergeRefs } from "@orz/ui/lib/utils";
 import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
@@ -210,8 +211,9 @@ export function CalendarHeatmap({
     });
   }, [index, scrolled, via]);
   // A month whose name the weekdays' column would cut is not named until it is scrolled clear:
-  // its last letters beside the weekdays would read as a word of their own.
-  React.useLayoutEffect(() => {
+  // its last letters beside the weekdays would read as a word of their own. Told again as the
+  // heatmap widens or narrows, which draws nothing here.
+  const nameMonths = React.useCallback(() => {
     const names =
       gridRef.current?.querySelector<HTMLElement>("[data-weekdays]");
     if (!names) return;
@@ -222,7 +224,16 @@ export function CalendarHeatmap({
       month.style.visibility =
         month.getBoundingClientRect().left < edge - 1 ? "hidden" : "";
     }
-  });
+  }, []);
+  React.useLayoutEffect(nameMonths);
+  React.useEffect(() => {
+    const scroller = scrollerRef.current;
+    const view = windowOf(scroller);
+    if (!scroller || typeof view.ResizeObserver === "undefined") return;
+    const observer = new view.ResizeObserver(nameMonths);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [nameMonths]);
   // A day read by keys is scrolled clear of the weekdays' column.
   React.useLayoutEffect(() => {
     if (index === null || via !== "keys") return;
@@ -293,7 +304,10 @@ export function CalendarHeatmap({
           style={{
             width: `calc(${LABELS_REM}rem + round(down, 100% - ${LABELS_REM}rem, ${CELL_MIN_REM}rem + 2px))`,
           }}
-          onScroll={() => setScrolled((n) => n + 1)}
+          onScroll={() => {
+            nameMonths();
+            setScrolled((n) => n + 1);
+          }}
           onKeyDown={(event) => {
             if (!drawn) return;
             const next = keyTarget(event.key, index, count, "weeks");
