@@ -3,10 +3,7 @@ import "#look/chart.css";
 import "#base/calendar-heatmap.css";
 import "#look/calendar-heatmap.css";
 import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
-import {
-  formatTimestamp,
-  useTimestampOptions,
-} from "@orz/ui/components/timestamp";
+import { formatTimestamp } from "@orz/ui/components/timestamp";
 import { windowOf } from "@orz/ui/lib/other-window";
 import { mergeRefs } from "@orz/ui/lib/utils";
 import { slotOf } from "@orz/ui/names";
@@ -24,6 +21,7 @@ import { levelBounds, levelOf, levelRanges, shadeOf } from "./lib/levels.ts";
 import { keyTarget, useEscape, useReading } from "./lib/reading.tsx";
 import { READOUT_EDGE, ReadoutBox, roomAbove } from "./lib/readout.tsx";
 import { DataTable, LiveRegion } from "./lib/table.tsx";
+import { useSteadyOptions } from "./lib/time-options.ts";
 import type { Weekday } from "./lib/time-ticks.ts";
 import type { Named, RootProps, SeriesColor } from "./lib/types.ts";
 import { partClass } from "./names.ts";
@@ -117,8 +115,10 @@ export function CalendarHeatmap({
   ref,
   ...props
 }: CalendarHeatmapProps) {
-  const options = useTimestampOptions();
+  // The dates are the server's, read at midnight UTC so none moves.
+  const options = useSteadyOptions("UTC");
   const labels = { ...VALUE_LABELS, date: "Date", ...wording };
+  const { partial: partialText, missing: missingText, date: dateText } = labels;
   const id = React.useId().replace(/[^\w-]/g, "");
   const liveId = `${id}-live`;
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -140,11 +140,20 @@ export function CalendarHeatmap({
     () => defaultValueWriter(options.locale),
     [options.locale],
   );
-  const write = formatValue ?? ((value: number) => plainNumber(value));
-  const utc = { ...options, timeZone: "UTC" };
-  const when = (day: CalendarDay) => formatTimestamp(at(day.date), "date", utc);
-  const text = (day: CalendarDay) =>
-    valueText(day.count, day.partial === true, write, labels);
+  const when = React.useCallback(
+    (day: CalendarDay) => formatTimestamp(at(day.date), "date", options),
+    [options],
+  );
+  const text = React.useCallback(
+    (day: CalendarDay) =>
+      valueText(
+        day.count,
+        day.partial === true,
+        formatValue ?? ((value: number) => plainNumber(value)),
+        { partial: partialText, missing: missingText },
+      ),
+    [formatValue, plainNumber, partialText, missingText],
+  );
   const monthName = new Intl.DateTimeFormat(options.locale, {
     month: "short",
     timeZone: "UTC",
@@ -264,12 +273,23 @@ export function CalendarHeatmap({
   };
   const drawn = count > 0;
   const fill = seriesColor(color ?? 1, 0);
-  const name =
-    labelledBy === undefined ? { label: ariaLabel ?? "" } : { labelledBy };
   const live =
     index === null || data[index] === undefined
       ? ""
       : `${when(data[index])}: ${label} ${text(data[index])}`;
+  // Kept from one day read to the next: a year is over a thousand elements.
+  const table = React.useMemo(
+    () => (
+      <DataTable
+        name={
+          labelledBy === undefined ? { label: ariaLabel ?? "" } : { labelledBy }
+        }
+        head={[dateText, label]}
+        rows={data.map((day) => [when(day), text(day)])}
+      />
+    ),
+    [ariaLabel, data, dateText, label, labelledBy, text, when],
+  );
   const levels = bounds.length;
   const legend = levelRanges(bounds);
   const weeks = drawn ? grid.weeks : 53;
@@ -312,7 +332,7 @@ export function CalendarHeatmap({
           }}
           onScroll={() => {
             nameMonths();
-            setScrolled((n) => n + 1);
+            if (index !== null) setScrolled((n) => n + 1);
           }}
           onKeyDown={(event) => {
             if (!drawn) return;
@@ -506,11 +526,7 @@ export function CalendarHeatmap({
           </span>
         </ReadoutBox>
       )}
-      <DataTable
-        name={name}
-        head={[labels.date, label]}
-        rows={data.map((day) => [when(day), text(day)])}
-      />
+      {table}
       <LiveRegion id={liveId} text={live} />
     </div>
   );

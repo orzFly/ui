@@ -3,10 +3,7 @@ import "#look/chart.css";
 import "#base/time-chart.css";
 import "#look/time-chart.css";
 import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
-import {
-  type TimestampValue,
-  useTimestampOptions,
-} from "@orz/ui/components/timestamp";
+import type { TimestampValue } from "@orz/ui/components/timestamp";
 import { mergeRefs } from "@orz/ui/lib/utils";
 import { slotOf } from "@orz/ui/names";
 import { clsx } from "clsx";
@@ -37,6 +34,7 @@ import {
 } from "./lib/grid.tsx";
 import { Hatch } from "./lib/hatch.tsx";
 import { Legend } from "./lib/legend.tsx";
+import { MarksContext } from "./lib/marks-context.ts";
 import { textMeasurer, useFontsLoaded } from "./lib/measure.ts";
 import {
   bandAt,
@@ -55,6 +53,7 @@ import { resolveRows } from "./lib/rows.ts";
 import { niceScale } from "./lib/scale.ts";
 import { type PathSeries, SeriesPaths } from "./lib/step-series.tsx";
 import { DataTable, LiveRegion } from "./lib/table.tsx";
+import { useSteadyOptions } from "./lib/time-options.ts";
 import { bucketTicks, sampleTicks, type TimeTick } from "./lib/time-ticks.ts";
 import type {
   AnyMark,
@@ -230,8 +229,14 @@ export function TimeChart<Row extends TimeChartRow>({
   ref,
   ...props
 }: TimeChartProps<Row>) {
-  const options = useTimestampOptions();
+  const options = useSteadyOptions();
   const labels = { ...LABELS, ...wording };
+  const {
+    partial: partialText,
+    missing: missingText,
+    date: dateText,
+    time: timeText,
+  } = labels;
   const id = React.useId().replace(/[^\w-]/g, "");
   const liveId = `${id}-live`;
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -246,42 +251,52 @@ export function TimeChart<Row extends TimeChartRow>({
   const { bucketed, starts, ends, partial } = rows;
   const kind = timeKind(starts, ends[0]);
   const colors = React.useMemo(() => seriesColors(series), [series]);
-  const resolved: Resolved<Row>[] = series.map((each, index) => ({
-    series: each,
-    index,
-    color: colors[index] as string,
-    mark: each.mark ?? "bar",
-  }));
-  // A stack reads from the top down, as it is drawn.
-  const listed = stack ? [...resolved].reverse() : resolved;
-  const bars = resolved.filter((each) => each.mark === "bar");
-  const paths: PathSeries[] = resolved
-    .filter((each) => each.mark !== "bar")
-    .map((each) => ({
-      key: each.series.key,
-      color: each.color,
-      mark: each.mark as PathSeries["mark"],
-      step: curveOf(each.series, series) === "step",
-      stacked: stack && each.mark === "area",
-      spans: rows.series[each.index]?.spans ?? [],
+  const { resolved, listed, bars, paths } = React.useMemo(() => {
+    const resolved: Resolved<Row>[] = series.map((each, index) => ({
+      series: each,
+      index,
+      color: colors[index] as string,
+      mark: each.mark ?? "bar",
     }));
-  const bands = paths.filter((each) => each.mark === "band");
+    const paths: PathSeries[] = resolved
+      .filter((each) => each.mark !== "bar")
+      .map((each) => ({
+        key: each.series.key,
+        color: each.color,
+        mark: each.mark as PathSeries["mark"],
+        step: curveOf(each.series, series) === "step",
+        stacked: stack && each.mark === "area",
+        spans: rows.series[each.index]?.spans ?? [],
+      }));
+    return {
+      resolved,
+      // A stack reads from the top down, as it is drawn.
+      listed: stack ? [...resolved].reverse() : resolved,
+      bars: resolved.filter((each) => each.mark === "bar"),
+      paths,
+    };
+  }, [series, colors, stack, rows]);
 
   const plainNumber = React.useMemo(
     () => defaultValueWriter(options.locale),
     [options.locale],
   );
-  const write = (value: number, each: Resolved<Row>["series"]) =>
-    formatValue ? formatValue(value, each) : plainNumber(value);
-  const valueAt = (each: Resolved<Row>, row: number) =>
-    valueText(
-      rows.series[each.index]?.values[row] ?? null,
-      partial[row] === true,
-      (value) => write(value, each.series),
-      labels,
-    );
-  const when = (row: number) =>
-    rowTime(starts[row] as number, ends[row], kind, options);
+  const valueAt = React.useCallback(
+    (each: Resolved<Row>, row: number) =>
+      valueText(
+        rows.series[each.index]?.values[row] ?? null,
+        rows.partial[row] === true,
+        (value) =>
+          formatValue ? formatValue(value, each.series) : plainNumber(value),
+        { partial: partialText, missing: missingText },
+      ),
+    [rows, formatValue, plainNumber, partialText, missingText],
+  );
+  const when = React.useCallback(
+    (row: number) =>
+      rowTime(rows.starts[row] as number, rows.ends[row], kind, options),
+    [rows, kind, options],
+  );
 
   const minGiven = min !== undefined;
   const foot =
@@ -289,19 +304,25 @@ export function TimeChart<Row extends TimeChartRow>({
   const fromData =
     min === "auto" &&
     resolved.every((each) => each.mark === "line" || each.mark === "band");
-  const scale = rows.empty
-    ? { ticks: [foot ?? 0], low: foot ?? 0, high: (foot ?? 0) + 1 }
-    : niceScale(rows.min, rows.max, {
-        integer: rows.integer,
-        top: max,
-        bottom: fromData ? "auto" : foot,
-      });
-  const axisLabel = (value: number) =>
-    formatValue
-      ? formatValue(value)
-      : plainNumber(value, minGiven ? "exact" : true);
+  const scale = React.useMemo(
+    () =>
+      rows.empty
+        ? { ticks: [foot ?? 0], low: foot ?? 0, high: (foot ?? 0) + 1 }
+        : niceScale(rows.min, rows.max, {
+            integer: rows.integer,
+            top: max,
+            bottom: fromData ? "auto" : foot,
+          }),
+    [rows, foot, max, fromData],
+  );
+  const axisLabel = React.useCallback(
+    (value: number) =>
+      formatValue
+        ? formatValue(value)
+        : plainNumber(value, minGiven ? "exact" : true),
+    [formatValue, plainNumber, minGiven],
+  );
   const axisText = scale.ticks.map(axisLabel);
-  const cut = !rows.empty && rows.min < scale.low;
   // Measured once the root is there to measure in; until then, a guess by characters.
   const [measuredAxis, setMeasuredAxis] = React.useState(
     () => Math.max(3, ...axisText.map((text) => text.length)) * 7,
@@ -340,36 +361,6 @@ export function TimeChart<Row extends TimeChartRow>({
       ? bucketTicks(starts, zone)
       : sampleTicks(first, last, zone);
   }, [bucketed, starts, zone]);
-  const tickText = (tick: TimeTick) =>
-    tickTime(tick.time, kind, tick.dayStart, options);
-  const measure = (text: string) =>
-    rootRef.current ? textMeasurer(rootRef.current)(text) : text.length * 7;
-
-  // Each row's index and time, and each bar's value by its series' place: what recharts lays
-  // the bars out from.
-  const chartData = React.useMemo(
-    () =>
-      starts.map((time, row) => {
-        const entry: Record<string, number | null> = { i: row, t: time };
-        series.forEach((each, place) => {
-          if ((each.mark ?? "bar") !== "bar") return;
-          entry[`v${place}`] = rows.series[place]?.values[row] ?? null;
-        });
-        return entry;
-      }),
-    [starts, rows, series],
-  );
-
-  // Where each bar sits in its stack: the top one rounds, one on another leaves a gap below.
-  const barPlace = (row: number, place: number) => {
-    if (!stack) return { top: true, onAnother: false };
-    const drawn = bars.filter(
-      (each) => (rows.series[each.index]?.values[row] ?? 0) !== 0,
-    );
-    const at = drawn.findIndex((each) => each.index === place);
-    return { top: at === drawn.length - 1, onAnother: at > 0 };
-  };
-
   // The pointer and the finger find a row by the plot's place in the element they land on.
   const rowAt = (event: React.PointerEvent) => {
     const box = plotRef.current?.getBoundingClientRect();
@@ -451,10 +442,219 @@ export function TimeChart<Row extends TimeChartRow>({
       : `${when(index)}: ${listed
           .map((each) => `${each.series.label} ${valueAt(each, index)}`)
           .join(", ")}`;
-  const name =
-    labelledBy === undefined ? { label: ariaLabel ?? "" } : { labelledBy };
   const drawn = count > 0;
   const placeholder = loading && !drawn;
+
+  const marks = React.useMemo(() => ({ index, via }), [index, via]);
+  // recharts' tree and the table are kept from one step of a pointer to the next: a year of hours
+  // is thousands of elements, and what a step changes is the marks over them, which read
+  // `MarksContext`. Whatever they are drawn from is held above by what it comes from.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: labels are measured again once a font lands
+  const chart = React.useMemo(() => {
+    // Each row's index and time, and each bar's value by its series' place: what recharts lays
+    // the bars out from.
+    const chartData = starts.map((time, row) => {
+      const entry: Record<string, number | null> = { i: row, t: time };
+      for (const each of bars)
+        entry[`v${each.index}`] = rows.series[each.index]?.values[row] ?? null;
+      return entry;
+    });
+    // Where each bar sits in its stack: the top one rounds, one on another leaves a gap below.
+    const barPlace = (row: number, place: number) => {
+      if (!stack) return { top: true, onAnother: false };
+      const drawn = bars.filter(
+        (each) => (rows.series[each.index]?.values[row] ?? 0) !== 0,
+      );
+      const at = drawn.findIndex((each) => each.index === place);
+      return { top: at === drawn.length - 1, onAnother: at > 0 };
+    };
+    const tickText = (tick: TimeTick) =>
+      tickTime(tick.time, kind, tick.dayStart, options);
+    const measure = (text: string) =>
+      rootRef.current ? textMeasurer(rootRef.current)(text) : text.length * 7;
+    const cut = !rows.empty && rows.min < scale.low;
+    const bands = paths.filter((each) => each.mark === "band");
+    return (
+      <ComposedChart
+        responsive
+        style={{ width: "100%", height: "100%" }}
+        data={chartData}
+        margin={MARGIN}
+        barCategoryGap={0}
+        barGap={0}
+        accessibilityLayer={false}
+        role="img"
+        tabIndex={drawn ? 0 : undefined}
+        aria-label={ariaLabel}
+        aria-labelledby={labelledBy}
+        aria-describedby={liveId}
+      >
+        <defs>
+          {bars.map((each) => (
+            <Hatch
+              key={each.index}
+              id={`${id}-hatch-${each.index}`}
+              color={each.color}
+            />
+          ))}
+        </defs>
+        <SurfaceState plotRef={plotRef} />
+        <GridLines ticks={scale.ticks} label={axisLabel} />
+        <TimeAxis ticks={ticks} text={tickText} measure={measure} />
+        <PlotGeometry
+          times={starts}
+          bucketed={bucketed}
+          onChange={setGeometry}
+        />
+        {bars.length > 0 && bucketed && (
+          <BandCueAt times={starts} bucketed={bucketed} />
+        )}
+        <XAxis
+          dataKey={bucketed ? "i" : "t"}
+          type={bucketed ? "category" : "number"}
+          scale={bucketed ? "band" : "linear"}
+          domain={
+            bucketed
+              ? undefined
+              : [starts[0] ?? 0, starts[starts.length - 1] ?? 0]
+          }
+          height={TIME_AXIS_HEIGHT}
+          tick={false}
+          tickLine={false}
+          axisLine={false}
+        />
+        <YAxis
+          width={yAxisWidth}
+          domain={[scale.low, scale.high]}
+          ticks={scale.ticks}
+          allowDataOverflow
+          tick={false}
+          tickLine={false}
+          axisLine={false}
+        />
+        {bars.map((each) => (
+          <Bar
+            key={each.index}
+            dataKey={`v${each.index}`}
+            stackId={stack ? "bars" : undefined}
+            isAnimationActive={false}
+            activeBar={false}
+            shape={(shape: BarShapeProps) => (
+              <BarShape
+                {...shape}
+                color={each.color}
+                hatch={`${id}-hatch-${each.index}`}
+                bucket={(row) => {
+                  const left = geometry?.lefts[row];
+                  const right = geometry?.rights[row];
+                  return bucketed && left !== undefined && right !== undefined
+                    ? { left, width: right - left }
+                    : undefined;
+                }}
+                place={(row) => barPlace(row, each.index)}
+                partial={(row) => partial[row] === true}
+                value={(row) => rows.series[each.index]?.values[row] ?? null}
+              />
+            )}
+          />
+        ))}
+        <ZIndexLayer zIndex={100}>
+          <SeriesPathsAt
+            cut={cut ? `${id}-cut-areas` : undefined}
+            series={paths.filter((each) => each.mark === "area")}
+            partial={partial}
+            times={starts}
+            bucketed={bucketed}
+          />
+        </ZIndexLayer>
+        {/* Over the areas, which are opaque in a stack, and under every line. */}
+        {bands.length > 0 && (
+          <ZIndexLayer zIndex={150}>
+            <SeriesPathsAt
+              cut={cut ? `${id}-cut-bands` : undefined}
+              series={bands}
+              partial={partial}
+              times={starts}
+              bucketed={bucketed}
+            />
+          </ZIndexLayer>
+        )}
+        <ZIndexLayer zIndex={400}>
+          <SeriesPathsAt
+            cut={cut ? `${id}-cut-lines` : undefined}
+            series={paths.filter((each) => each.mark === "line")}
+            partial={partial}
+            times={starts}
+            bucketed={bucketed}
+          />
+        </ZIndexLayer>
+        {paths.length > 0 && bars.length === 0 && (
+          <ZIndexLayer zIndex={450}>
+            <LineCueAt times={starts} bucketed={bucketed} />
+          </ZIndexLayer>
+        )}
+        {paths.length > 0 && (
+          <ZIndexLayer zIndex={500}>
+            <DotsAt
+              times={starts}
+              bucketed={bucketed}
+              series={paths.filter((each) => each.mark !== "band")}
+              low={scale.low}
+            />
+          </ZIndexLayer>
+        )}
+      </ComposedChart>
+    );
+  }, [
+    ariaLabel,
+    axisLabel,
+    bars,
+    bucketed,
+    drawn,
+    fonts,
+    geometry,
+    id,
+    kind,
+    labelledBy,
+    liveId,
+    options,
+    partial,
+    paths,
+    rows,
+    scale,
+    stack,
+    starts,
+    ticks,
+    yAxisWidth,
+  ]);
+  const table = React.useMemo(
+    () => (
+      <DataTable
+        name={
+          labelledBy === undefined ? { label: ariaLabel ?? "" } : { labelledBy }
+        }
+        head={[
+          kind === "date" ? dateText : timeText,
+          ...resolved.map((each) => each.series.label),
+        ]}
+        rows={starts.map((_, row) => [
+          when(row),
+          ...resolved.map((each) => valueAt(each, row)),
+        ])}
+      />
+    ),
+    [
+      ariaLabel,
+      dateText,
+      kind,
+      labelledBy,
+      resolved,
+      starts,
+      timeText,
+      valueAt,
+      when,
+    ],
+  );
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's group, and would disable what it holds with it
@@ -508,146 +708,7 @@ export function TimeChart<Row extends TimeChartRow>({
             ))}
           </DelayedSkeleton>
         ) : (
-          <ComposedChart
-            responsive
-            style={{ width: "100%", height: "100%" }}
-            data={chartData}
-            margin={MARGIN}
-            barCategoryGap={0}
-            barGap={0}
-            accessibilityLayer={false}
-            role="img"
-            tabIndex={drawn ? 0 : undefined}
-            aria-label={ariaLabel}
-            aria-labelledby={labelledBy}
-            aria-describedby={liveId}
-            data-reading={via ?? undefined}
-          >
-            <defs>
-              {bars.map((each) => (
-                <Hatch
-                  key={each.index}
-                  id={`${id}-hatch-${each.index}`}
-                  color={each.color}
-                />
-              ))}
-            </defs>
-            <GridLines ticks={scale.ticks} label={axisLabel} />
-            <TimeAxis ticks={ticks} text={tickText} measure={measure} />
-            <PlotGeometry
-              times={starts}
-              bucketed={bucketed}
-              onChange={setGeometry}
-            />
-            {index !== null && bars.length > 0 && bucketed && (
-              <BandCueAt times={starts} bucketed={bucketed} index={index} />
-            )}
-            <XAxis
-              dataKey={bucketed ? "i" : "t"}
-              type={bucketed ? "category" : "number"}
-              scale={bucketed ? "band" : "linear"}
-              domain={
-                bucketed
-                  ? undefined
-                  : [starts[0] ?? 0, starts[starts.length - 1] ?? 0]
-              }
-              height={TIME_AXIS_HEIGHT}
-              tick={false}
-              tickLine={false}
-              axisLine={false}
-            />
-            <YAxis
-              width={yAxisWidth}
-              domain={[scale.low, scale.high]}
-              ticks={scale.ticks}
-              allowDataOverflow
-              tick={false}
-              tickLine={false}
-              axisLine={false}
-            />
-            {bars.map((each) => (
-              <Bar
-                key={each.index}
-                dataKey={`v${each.index}`}
-                stackId={stack ? "bars" : undefined}
-                isAnimationActive={false}
-                activeBar={false}
-                shape={(shape: BarShapeProps) => (
-                  <BarShape
-                    {...shape}
-                    color={each.color}
-                    hatch={`${id}-hatch-${each.index}`}
-                    bucket={(row) => {
-                      const left = geometry?.lefts[row];
-                      const right = geometry?.rights[row];
-                      return bucketed &&
-                        left !== undefined &&
-                        right !== undefined
-                        ? { left, width: right - left }
-                        : undefined;
-                    }}
-                    place={(row) => barPlace(row, each.index)}
-                    partial={(row) => partial[row] === true}
-                    value={(row) =>
-                      rows.series[each.index]?.values[row] ?? null
-                    }
-                  />
-                )}
-              />
-            ))}
-            <ZIndexLayer zIndex={100}>
-              <SeriesPathsAt
-                cut={cut ? `${id}-cut-areas` : undefined}
-                series={paths.filter((each) => each.mark === "area")}
-                partial={partial}
-                times={starts}
-                bucketed={bucketed}
-              />
-            </ZIndexLayer>
-            {/* Over the areas, which are opaque in a stack, and under every line. */}
-            {bands.length > 0 && (
-              <ZIndexLayer zIndex={150}>
-                <SeriesPathsAt
-                  cut={cut ? `${id}-cut-bands` : undefined}
-                  series={bands}
-                  partial={partial}
-                  times={starts}
-                  bucketed={bucketed}
-                />
-              </ZIndexLayer>
-            )}
-            <ZIndexLayer zIndex={400}>
-              <SeriesPathsAt
-                cut={cut ? `${id}-cut-lines` : undefined}
-                series={paths.filter((each) => each.mark === "line")}
-                partial={partial}
-                times={starts}
-                bucketed={bucketed}
-              />
-            </ZIndexLayer>
-            {index !== null && paths.length > 0 && (
-              <>
-                {bars.length === 0 && (
-                  <ZIndexLayer zIndex={450}>
-                    <LineCueAt
-                      times={starts}
-                      bucketed={bucketed}
-                      index={index}
-                    />
-                  </ZIndexLayer>
-                )}
-                <ZIndexLayer zIndex={500}>
-                  <DotsAt
-                    times={starts}
-                    bucketed={bucketed}
-                    index={index}
-                    series={paths.filter((each) => each.mark !== "band")}
-                    low={scale.low}
-                  />
-                </ZIndexLayer>
-              </>
-            )}
-          </ComposedChart>
+          <MarksContext value={marks}>{chart}</MarksContext>
         )}
         {readout}
         {rows.empty && !loading && empty !== undefined && (
@@ -659,17 +720,7 @@ export function TimeChart<Row extends TimeChartRow>({
           </div>
         )}
       </div>
-      <DataTable
-        name={name}
-        head={[
-          kind === "date" ? labels.date : labels.time,
-          ...series.map((each) => each.label),
-        ]}
-        rows={starts.map((_, row) => [
-          when(row),
-          ...resolved.map((each) => valueAt(each, row)),
-        ])}
-      />
+      {table}
       <LiveRegion id={liveId} text={live} />
     </div>
   );
@@ -691,29 +742,40 @@ const isSurface = (target: EventTarget) =>
   target instanceof SVGSVGElement &&
   target.classList.contains("recharts-surface");
 
-/** The parts drawn inside the chart, each on the rows' geometry. */
-function BandCueAt({
-  times,
-  bucketed,
-  index,
+/**
+ * What the reading writes on the SVG, which recharts draws and which keeps the attributes it was
+ * drawn with.
+ */
+function SurfaceState({
+  plotRef,
 }: {
-  times: readonly number[];
-  bucketed: boolean;
-  index: number;
+  plotRef: React.RefObject<HTMLElement | null>;
 }) {
-  return <BandCue geometry={useRowGeometry(times, bucketed)} index={index} />;
+  const { via } = React.useContext(MarksContext);
+  React.useLayoutEffect(() => {
+    const svg = plotRef.current?.querySelector(".recharts-surface");
+    if (via === null) svg?.removeAttribute("data-reading");
+    else svg?.setAttribute("data-reading", via);
+  }, [plotRef, via]);
+  return null;
 }
 
-function LineCueAt({
-  times,
-  bucketed,
-  index,
-}: {
+/** The parts drawn inside the chart, each on the rows' geometry. */
+interface AtRows {
   times: readonly number[];
   bucketed: boolean;
-  index: number;
-}) {
-  return <LineCue geometry={useRowGeometry(times, bucketed)} index={index} />;
+}
+
+function BandCueAt({ times, bucketed }: AtRows) {
+  const geometry = useRowGeometry(times, bucketed);
+  const { index } = React.useContext(MarksContext);
+  return index !== null && <BandCue geometry={geometry} index={index} />;
+}
+
+function LineCueAt({ times, bucketed }: AtRows) {
+  const geometry = useRowGeometry(times, bucketed);
+  const { index } = React.useContext(MarksContext);
+  return index !== null && <LineCue geometry={geometry} index={index} />;
 }
 
 function SeriesPathsAt({
@@ -722,11 +784,9 @@ function SeriesPathsAt({
   times,
   bucketed,
   cut,
-}: {
+}: AtRows & {
   series: readonly PathSeries[];
   partial: readonly boolean[];
-  times: readonly number[];
-  bucketed: boolean;
   cut?: string;
 }) {
   const geometry = useRowGeometry(times, bucketed);
@@ -745,20 +805,17 @@ function SeriesPathsAt({
 function DotsAt({
   times,
   bucketed,
-  index,
   series,
   low,
-}: {
-  times: readonly number[];
-  bucketed: boolean;
-  index: number;
+}: AtRows & {
   series: readonly PathSeries[];
   /** The value axis's bottom: a point under it is off the plot. */
   low: number;
 }) {
   const geometry = useRowGeometry(times, bucketed);
-  const x = geometry?.xs[index];
-  if (!geometry || x === undefined) return null;
+  const { index } = React.useContext(MarksContext);
+  const x = index === null ? undefined : geometry?.xs[index];
+  if (index === null || !geometry || x === undefined) return null;
   return (
     <>
       {series.map((each) => {
