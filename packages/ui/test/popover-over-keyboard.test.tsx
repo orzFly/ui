@@ -266,6 +266,35 @@ describe("beside a trigger near the window's upper edge, a phone on its side (UI
     expect(content().style.maxHeight).toBe("");
   });
 
+  it("its field was scrolled to in the strip, and its label shows again in all that room (UI-794)", async () => {
+    const sheet = document.createElement("style");
+    sheet.textContent = ".orz-popover-content { overflow-y: auto }";
+    document.head.append(sheet);
+    places = { trigger: 55, popover: 8, tall: 110, room: 43 };
+    render(<Rename style={PINNED} />);
+    const field = screen.getByLabelText("Name");
+    // Under its label, 33 down what is in the popover.
+    field.getBoundingClientRect = () =>
+      new DOMRect(29, 41 - content().scrollTop, 262, 32);
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    const seen: number[] = [];
+    let at = 0;
+    Object.defineProperty(content(), "scrollTop", {
+      get: () => at,
+      set: (to: number) => {
+        at = to;
+        seen.push(to);
+      },
+    });
+    act(() => phone(SIDE, "resize"));
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    sheet.remove();
+    // Midway in 43, which leaves 5.5 round it.
+    expect(seen[0]).toBe(33 + 32 - (43 - 5.5));
+    expect(edges()).toEqual([8, 98]);
+    expect(at).toBe(0);
+  });
+
   it("one taller than that is as tall as that", async () => {
     places = { trigger: 55, popover: 8, tall: 210, room: 43 };
     await opened(<Rename style={PINNED} />, () => phone(SIDE, "resize"));

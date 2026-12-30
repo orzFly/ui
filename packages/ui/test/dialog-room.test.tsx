@@ -448,14 +448,19 @@ function laidOut(
   at: number,
   height: number,
   field: () => HTMLElement,
-  up = 200,
+  up: number | (() => number) = 200,
 ) {
   const body = surface().querySelector<HTMLElement>(
     "[data-slot='dialog-body']",
   ) as HTMLElement;
   const isUp = () => surface().hasAttribute("data-over-keyboard");
   body.getBoundingClientRect = () =>
-    new DOMRect(16, 80, 358, isUp() ? up : 500);
+    new DOMRect(
+      16,
+      80,
+      358,
+      isUp() ? (typeof up === "number" ? up : up()) : 500,
+    );
   field().getBoundingClientRect = () =>
     new DOMRect(36, 80 + at - body.scrollTop, 318, height);
   return body;
@@ -546,6 +551,86 @@ describe("the field that has the focus", () => {
       expect(scrolls).toHaveBeenCalledTimes(1);
     });
 
+    // A row of words to pick from comes over a keyboard and goes, and a popover is a strip at first.
+    it("goes back to where the reader had it as there is room for that again (UI-794)", () => {
+      const keyboard = device();
+      let up = 46;
+      render(<Box focused />);
+      const body = laidOut(
+        108,
+        32,
+        () => screen.getByLabelText("Note"),
+        () => up,
+      );
+      body.scrollTop = 10;
+      act(() => keyboard(126));
+      vi.advanceTimersByTime(40);
+      expect(body.scrollTop).toBe(101);
+      up = 100;
+      act(() => keyboard(180));
+      vi.advanceTimersByTime(40);
+      expect(body.scrollTop).toBe(108 + 32 - (100 - 8));
+      up = 200;
+      act(() => keyboard(280));
+      vi.advanceTimersByTime(40);
+      expect(body.scrollTop).toBe(10);
+    });
+
+    it("and so it does where the browser has taken some of it back, with less to scroll", () => {
+      const keyboard = device();
+      let up = 46;
+      let top = 0;
+      render(<Box focused />);
+      const body = laidOut(
+        108,
+        32,
+        () => screen.getByLabelText("Note"),
+        () => up,
+      );
+      const most = () => 220 - up;
+      Object.defineProperties(body, {
+        scrollHeight: { get: () => 220 },
+        clientHeight: { get: () => up },
+        scrollTop: {
+          get: () => {
+            top = Math.min(top, most());
+            return top;
+          },
+          set: (to: number) => {
+            top = Math.max(0, Math.min(to, most()));
+          },
+        },
+      });
+      act(() => keyboard(126));
+      vi.advanceTimersByTime(40);
+      expect(body.scrollTop).toBe(101);
+      up = 200;
+      act(() => keyboard(280));
+      vi.advanceTimersByTime(40);
+      expect(body.scrollTop).toBe(0);
+    });
+
+    it("stays where the reader has scrolled it since", () => {
+      const keyboard = device();
+      let up = 46;
+      render(<Box focused />);
+      const body = laidOut(
+        108,
+        32,
+        () => screen.getByLabelText("Note"),
+        () => up,
+      );
+      Object.defineProperty(body, "scrollHeight", { get: () => 500 });
+      act(() => keyboard(126));
+      vi.advanceTimersByTime(40);
+      expect(body.scrollTop).toBe(101);
+      body.scrollTop = 96;
+      up = 200;
+      act(() => keyboard(280));
+      vi.advanceTimersByTime(40);
+      expect(body.scrollTop).toBe(96);
+    });
+
     it("is asked for once where it has no further to scroll (UI-793)", () => {
       const keyboard = device();
       render(<Box focused />);
@@ -629,6 +714,39 @@ describe("the field that has the focus", () => {
     vi.advanceTimersByTime(40);
     expect(body.scrollTop + 18).toBe(300);
   });
+});
+
+it("a long text stays as the reader types in it, though there is room for more of it again", () => {
+  vi.useFakeTimers();
+  styled(".orz-dialog-body { overflow-y: auto }");
+  const phone = iphone();
+  let up = 60;
+  render(
+    <Box>
+      <textarea aria-label="Text" style={{ lineHeight: "20px" }} />
+    </Box>,
+  );
+  const field = screen.getByLabelText<HTMLTextAreaElement>("Text");
+  const body = laidOut(
+    0,
+    800,
+    () => field,
+    () => up,
+  );
+  const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get");
+  // The text up to the caret, laid out once more.
+  height.mockReturnValue(310);
+  field.focus();
+  fireEvent.mouseUp(field, { clientY: 380 });
+  act(() => phone({ ...UP, height: 126 }, "resize"));
+  vi.advanceTimersByTime(40);
+  // The line the finger was on, 300 down, and one over it and under it.
+  expect(body.scrollTop).toBe(320 - (60 - 8));
+  fireEvent.keyDown(field, { key: "a" });
+  up = 200;
+  act(() => phone({ height: 280 }, "resize"));
+  vi.advanceTimersByTime(40);
+  expect(body.scrollTop).toBe(320 - (60 - 8));
 });
 
 it("follows nothing under a mouse, whose window may have a scroll bar at its foot", () => {

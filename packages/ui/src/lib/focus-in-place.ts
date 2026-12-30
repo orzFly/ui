@@ -216,14 +216,34 @@ function scrollersIn(bar: Element, field: HTMLElement) {
 }
 
 /** Where in its own text the field that has the focus was tapped, or its caret is, down from its top. */
-type Tapped = { at: number | null };
+type Tapped = {
+  at: number | null;
+  /** Whether the reader has touched or typed since: a line of a longer text is where they have it from then on. */
+  isTheirs: boolean;
+};
 
-/** What a scroller was last asked for, by where it was to go and how far it can. */
-const asked = new WeakMap<Element, string>();
+/**
+ * What was scrolled for a field: from where the reader had it, to where it then was, and by what was asked. A
+ * popover is a strip beside its trigger as the keyboard comes, and all that is in sight a few frames later
+ * (UI-784): what it was scrolled by as a strip stayed, and the field's label out of sight (UI-794).
+ */
+type Moved = { field: Element; from: number; to: number; asked: string };
+const moved = new WeakMap<Element, Moved>();
+
+/** What was done for `field` in `at`, unless something else has scrolled it since. */
+function movedFor(field: Element, at: Element, most: number): Moved | null {
+  const own = moved.get(at);
+  if (own?.field !== field) return null;
+  const { scrollTop } = at;
+  if (Math.abs(scrollTop - own.to) < 1) return own;
+  // Grown, it has less to scroll, and the browser takes it back to its end by itself.
+  return scrollTop < own.to && scrollTop >= most - 1 ? own : null;
+}
 
 /**
  * Scrolls each of `scrollers` round `field` by as little as shows the caret's line, or the whole field, and
- * nothing where it shows already. One that did not bring it is no longer among them.
+ * nothing where it shows already, each time from where the reader had it. One that did not bring it is no
+ * longer among them.
  *
  * An iPhone on its side leaves some 50 pixels over its keyboard, and a dialog there shows 36 of itself, four
  * more than a field is tall (UI-789): the line has as much room round it as there is, and stands midway where
@@ -265,19 +285,28 @@ function showLine(
     const { top, foot } = seenIn(at);
     const spare = foot - top - (line.bottom - line.top);
     const room = Math.min(CARET_ROOM, spare / 2);
-    const over = top + room - line.top;
-    const under = line.bottom - (foot - room);
-    if (Math.max(over, under) <= 0) continue;
     const was = at.scrollTop;
-    const to = was + (over > 0 ? -over : under);
-    // At its end already, or rounded: it would be scrolled on at every frame, for nothing.
-    const now = `${was}/${to}/${at.scrollHeight - at.clientHeight}`;
-    if (asked.get(at) === now) continue;
-    asked.set(at, now);
+    const most = at.scrollHeight - at.clientHeight;
+    const own = movedFor(field, at, most);
+    // What is there now, a strip of it taken back by the browser or not.
+    if (own !== null) own.to = was;
+    // A text would jump under the reader's eyes each time a row of words to pick from comes and goes.
+    const isWhole = tapped.at === null && !field.isContentEditable;
+    const from = isWhole || !tapped.isTheirs ? (own?.from ?? was) : was;
+    // Where the line stands with `at` scrolled to there.
+    const over = top + room - (line.top + was - from);
+    const under = line.bottom + was - from - (foot - room);
+    const to = from + (over > 0 ? -over : Math.max(under, 0));
+    if (to === was) continue;
+    // At its end already, or rounded: it would be scrolled at every frame, for nothing.
+    const asked = `${to}/${most}`;
+    if (own?.asked === asked) continue;
     at.scrollTop = to;
+    moved.set(at, { field, from, to: at.scrollTop, asked });
     // Held there by now, or by something else.
     if (at.scrollTop !== was && caretLine(field, tapped.at)?.top === line.top) {
       at.scrollTop = was;
+      moved.delete(at);
       scrollers.delete(at);
     }
   }
@@ -380,6 +409,7 @@ function keepInSight(
   const options = { capture: true, passive: true, signal };
   const leave = () => {
     until = 0;
+    tapped.isTheirs = true;
     // The caret goes on from where it was tapped as the reader types.
     tapped.at = null;
   };
@@ -420,7 +450,7 @@ function start(doc: Document): Pick<Held, "stop" | "look"> {
   const controller = new AbortController();
   const { signal } = controller;
   const known = new WeakSet<Element>();
-  const tapped: Tapped = { at: null };
+  const tapped: Tapped = { at: null, isTheirs: false };
   let kept: ReturnType<typeof keepInSight> | null = null;
 
   const again = (field: HTMLElement) => {
@@ -433,6 +463,7 @@ function start(doc: Document): Pick<Held, "stop" | "look"> {
       const [field] = event.composedPath();
       if (!bringsKeyboard(field)) return;
       tapped.at = null;
+      tapped.isTheirs = false;
       const bar = pinnedRound(field);
       // A tap on one that has the focus and no keyboard, given it as the page loaded, asks for the page to
       // be scrolled as well, and there is no `focus` event for it.
@@ -527,7 +558,7 @@ export function showFieldIn(surface: HTMLElement): void {
   if (!bringsKeyboard(field) || !isWithin(surface, field)) return;
   const { shown } = viewportStrips(windowOf(surface));
   const scrollers = scrollersIn(surface, field);
-  showLine(field, surface, scrollers, { at: null }, shown);
+  showLine(field, surface, scrollers, { at: null, isTheirs: true }, shown);
 }
 
 /**
