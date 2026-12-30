@@ -180,6 +180,9 @@ describe("a sheet over an iPhone's keyboard (UI-730)", () => {
     expect(wrapper.style.getPropertyValue("--orz-menu-sheet-bottom")).toBe(
       "0px",
     );
+    // When it let go is remembered for the document, by these timers' clock, which starts at 0. By the real
+    // one, in a worker less than a second old, the tests after this had a keyboard still on its way out.
+    field.focus();
     unmount();
     wrapper.remove();
   });
