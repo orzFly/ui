@@ -265,6 +265,44 @@ describe("With its look off a phone still has", () => {
     act(() => void toast.dismiss());
   });
 
+  it("a toast of one line, where a keyboard leaves next to nothing (UI-790)", async () => {
+    render(<Toaster />);
+    act(
+      () =>
+        void toast("Not saved", {
+          description: "The server did not answer.",
+          closeButton: true,
+        }),
+    );
+    const el = (await screen.findByText("Not saved")).closest("li") as Element;
+    const drawn = (part: Element | null, property: string) =>
+      part === null
+        ? undefined
+        : partDeclaration(part, property, { ...touch, wide: true });
+    const description = el.querySelector("[data-description]");
+    expect(drawn(description, "clip-path")).toBeUndefined();
+    el.setAttribute("data-one-line", "");
+    el.setAttribute("data-front", "false");
+    for (const [part, property, value] of [
+      [el, "min-height", "var(--orz-spacing-touch, 36px)"],
+      [el, "width", "max-content"],
+      [el, "height", "auto"],
+      [el, "opacity", "0"],
+      [el.querySelector("[data-title]"), "white-space", "nowrap"],
+      [el.querySelector("[data-title]"), "text-overflow", "ellipsis"],
+      // In no way that takes it from a screen reader, as `display` and `visibility` would.
+      [description, "clip-path", "inset(50%)"],
+      [description, "display", undefined],
+      [description, "visibility", undefined],
+      [el.querySelector("[data-close-button]"), "position", "relative"],
+    ] as const) {
+      const found = drawn(part, property);
+      expect(found?.value, property).toBe(value);
+      if (value !== undefined) expect(found?.layer, property).toBe("orz.base");
+    }
+    act(() => void toast.dismiss());
+  });
+
   it.each([
     [
       "a menu",

@@ -108,6 +108,12 @@ function useFocusReturn(region: HTMLElement | null) {
  * (Alt+T) takes the focus to the toasts and back past the overlay's trap.
  * They stand clear of the rows of a menu or a list and of a dialog's or a
  * sheet's buttons, moving up while one is open under them.
+ *
+ * Over a phone's keyboard they stand clear of the line that is typed on too.
+ * Where that leaves less than 200px of the window, as on its side, a toast is
+ * one line, its title and its buttons; its description is still read out. One
+ * an app draws itself (`toast.custom`) is marked `data-one-line` for as long,
+ * for the app to lay out as one.
  */
 const Toaster = ({ ...props }: ToasterProps) => {
   const { colorScheme } = useTheme();

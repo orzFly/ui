@@ -549,3 +549,263 @@ describe("the toasts over a bar at the page's foot (UI-692)", () => {
     expect(await scroll()).toBe(0);
   });
 });
+
+// Over the keyboard of a phone held sideways a toast lay on the words being typed and on the button beside
+// them, wherever it stood (UI-790). The window is 874 by 338, and `left` of it is over the keyboard; each
+// toast is 200 wide, 60 tall and 36 as one line, in the corner. What it hides of what was looked at in a
+// browser, with 126, 114, 106, 90, 62 and 50 left.
+describe("a toast where a phone's keyboard leaves next to nothing (UI-790)", () => {
+  const LIST = 314;
+  let base = LIST;
+  let keyboard: (left: number) => void;
+  /** How far down a text its caret is, by the copy of it that is laid out once more. */
+  let down = 0;
+  /** Where the field, and what is by it, stands: by its label or its name. */
+  let at: Record<
+    string,
+    [left: number, top: number, right: number, bottom: number]
+  >;
+
+  beforeEach(() => {
+    at = {};
+    base = LIST;
+    let height = 338;
+    const view = Object.assign(new EventTarget(), {
+      ...{ scale: 1, offsetTop: 0, width: 874 },
+    });
+    Object.defineProperty(view, "height", { get: () => height });
+    vi.stubGlobal("visualViewport", view);
+    vi.stubGlobal("innerHeight", 338);
+    keyboard = (left) => {
+      height = left;
+      act(() => void view.dispatchEvent(new Event("resize")));
+    };
+    const isLine = (el: Element) => el.hasAttribute("data-one-line");
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(
+      function (this: Element) {
+        if (this.matches("[data-sonner-toaster]")) {
+          const top =
+            this.getAttribute("data-y-position") === "top" ? 24 : base;
+          return new DOMRect(494, top - lifted(this), 356, 0);
+        }
+        if (this.matches("[data-sonner-toast]"))
+          return new DOMRect(650, 0, 200, isLine(this) ? 36 : 60);
+        const name = this.getAttribute("aria-label") ?? this.textContent ?? "";
+        const [left, top, right, bottom] = at[name] ??
+          places[this.getAttribute("data-slot") ?? ""] ?? [0, 0, 0, 0];
+        return new DOMRect(left, top, right - left, bottom - top);
+      },
+    );
+    for (const [name, of] of [
+      ["offsetWidth", () => 200],
+      ["offsetLeft", () => 156],
+      ["offsetHeight", (el: Element) => (isLine(el) ? 36 : 60)],
+    ] as const)
+      vi.spyOn(HTMLElement.prototype, name, "get").mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        if (this.style.whiteSpace === "pre-wrap") return down;
+        return this.matches("[data-sonner-toast]") ? of(this) : 0;
+      });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const one = (n = 0) =>
+    [...document.querySelectorAll<HTMLElement>("[data-sonner-toast]")].sort(
+      (a, b) => Number(a.dataset.index) - Number(b.dataset.index),
+    )[n] as HTMLElement;
+  const isLine = () => one().hasAttribute("data-one-line");
+  /** From where to where the front toast stands. */
+  const stood = () => {
+    const isTop = list().dataset.yPosition === "top";
+    const foot = (isTop ? 24 + one().offsetHeight : LIST) - lift();
+    return [foot - one().offsetHeight, foot];
+  };
+  const Form = ({ children }: { children?: ReactElement }) => (
+    <form>
+      <input aria-label="Title" />
+      <button type="button">Save</button>
+      {children}
+    </form>
+  );
+  const typing = async (left: number, ui: ReactElement = <Form />) => {
+    render(page(ui));
+    screen.getByLabelText("Title").focus();
+    await say();
+    keyboard(left);
+    await rest();
+  };
+
+  it("is one line with less than 200 left, and whole again with more", async () => {
+    await typing(200);
+    expect(isLine()).toBe(false);
+    expect(lift()).toBe(LIST - (200 - GAP));
+    keyboard(199);
+    await rest();
+    expect(isLine()).toBe(true);
+    keyboard(338);
+    await rest();
+    expect(isLine()).toBe(false);
+    expect(list().style.translate).toBe("");
+  });
+
+  it("is told to sonner at its whole height, which it opens the stack by later", async () => {
+    await typing(90);
+    const told = (n: number) =>
+      one(n).style.getPropertyValue("--initial-height");
+    expect(told(0)).toBe("60px");
+    // One that comes up over the keyboard, and one whose words change there.
+    await say("Archived");
+    await rest();
+    expect([told(0), told(1)]).toEqual(["60px", "60px"]);
+    expect(isLine()).toBe(true);
+    act(() => void toast("Uploading", { id: "up", duration: 1e6 }));
+    await rest();
+    act(() => void toast("Uploaded", { id: "up", duration: 1e6 }));
+    await rest();
+    expect(one().textContent).toContain("Uploaded");
+    expect(told(0)).toBe("60px");
+    // Anyone else is told what is drawn.
+    expect(one().getBoundingClientRect().height).toBe(36);
+    keyboard(338);
+    await rest();
+    expect(Object.hasOwn(one(), "getBoundingClientRect")).toBe(false);
+  });
+
+  it.each<[string, number, typeof at, [number, number]]>([
+    [
+      "over the keys, clear of a field at the top",
+      90,
+      { Title: [20, 8, 300, 40] },
+      [48, 84],
+    ],
+    ["over a field that is low", 106, { Title: [20, 50, 300, 82] }, [8, 44]],
+    // 5 of it are hidden there, and 11 over the keys.
+    [
+      "at the top, where that hides less",
+      90,
+      { Title: [20, 31, 300, 63] },
+      [0, 36],
+    ],
+    [
+      "off a button by the field, on another line",
+      126,
+      { Title: [20, 4, 300, 36], Save: [700, 84, 850, 112] },
+      [42, 78],
+    ],
+    [
+      "over one that it does not reach",
+      126,
+      { Title: [20, 4, 300, 36], Save: [20, 84, 170, 112] },
+      [84, 120],
+    ],
+    // A field's own button is on its line, whatever that is in.
+    [
+      "off the line, not the field alone",
+      126,
+      { Title: [20, 80, 300, 112] },
+      [38, 74],
+    ],
+    [
+      "with its head in sight, where not even it fits",
+      30,
+      { Title: [20, 0, 300, 30] },
+      [0, 36],
+    ],
+  ])("stands %s", async (_, left, places, stands) => {
+    at = places;
+    await typing(left);
+    expect(stood()).toEqual(stands);
+  });
+
+  it("lies on a bar told of where that has room, between what is pressed in it", async () => {
+    at = { Title: [20, 10, 600, 42], Save: [610, 10, 700, 42] };
+    places["page-bar"] = [0, 0, 874, 106];
+    await typing(
+      106,
+      <>
+        <Form />
+        <Told />
+      </>,
+    );
+    expect(stood()).toEqual([64, 100]);
+  });
+
+  it("follows the focus to another field, and the field as it moves", async () => {
+    at = { Title: [20, 8, 300, 40], Note: [20, 60, 300, 92] };
+    await typing(
+      126,
+      <Form>
+        <input aria-label="Note" />
+      </Form>,
+    );
+    expect(stood()).toEqual([84, 120]);
+    act(() => screen.getByLabelText("Note").focus());
+    await waitFor(() => expect(stood()).toEqual([18, 54]));
+    at.Note = [20, 8, 300, 40];
+    fireEvent.input(screen.getByLabelText("Note"));
+    await waitFor(() => expect(stood()).toEqual([84, 120]));
+  });
+
+  it("keeps off the caret's line of a longer text, by where the caret is", async () => {
+    at = { Text: [20, 4, 600, 104] };
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(100);
+    render(page(<textarea aria-label="Text" style={{ lineHeight: "20px" }} />));
+    const field = screen.getByLabelText<HTMLTextAreaElement>("Text");
+    field.focus();
+    await say();
+    // At its first line, then at its fifth.
+    down = 20;
+    keyboard(106);
+    await rest();
+    expect(stood()).toEqual([64, 100]);
+    down = 100;
+    fireEvent(document, new Event("selectionchange"));
+    await waitFor(() => expect(stood()).toEqual([42, 78]));
+  });
+
+  // Held upright a toast is as it was, and stands where it did but for the line that is typed on.
+  it.each<[string, typeof at, [number, number]]>([
+    ["over a line it lay on", { Title: [600, 330, 860, 362] }, [258, 318]],
+    [
+      "where it did, by one it did not reach",
+      { Title: [600, 270, 860, 302] },
+      [304, 364],
+    ],
+    ["where it did, beside one", { Title: [20, 330, 300, 362] }, [304, 364]],
+    [
+      "where it did, with no room over it",
+      { Title: [600, 20, 860, 370] },
+      [304, 364],
+    ],
+  ])("with more left, it stands %s", async (_, places, stands) => {
+    at = places;
+    vi.stubGlobal("innerHeight", 714);
+    const LOW_LIST = 698;
+    base = LOW_LIST;
+    await typing(376);
+    expect(isLine()).toBe(false);
+    expect([LOW_LIST - lift() - 60, LOW_LIST - lift()]).toEqual(stands);
+  });
+
+  it("does the same where an app has them at the head of the window", async () => {
+    at = { Title: [20, 20, 300, 52] };
+    render(
+      <>
+        <Form />
+        <Toaster position="top-right" />
+      </>,
+    );
+    screen.getByLabelText("Title").focus();
+    await say();
+    await rest();
+    expect(list().style.translate).toBe("");
+    keyboard(106);
+    await rest();
+    expect(stood()).toEqual([58, 94]);
+    keyboard(338);
+    await rest();
+    expect(isLine()).toBe(false);
+    expect(list().style.translate).toBe("");
+  });
+});

@@ -191,6 +191,17 @@
   .orz-sonner-toast[data-styled="true"] [data-button] {
     @apply -my-[9px];
   }
+  /* Over a phone's keyboard a toast is 36px by itself (sonner.base.css), with nothing to give back. */
+  .orz-sonner-toast[data-one-line][data-styled="true"]
+  :is([data-icon], [data-content], [data-button]) {
+    @apply my-0;
+  }
+  /* As wide as its words, it leaves none of the room that parts them from a button. */
+  .orz-sonner-toast[data-one-line][data-styled="true"]
+    [data-content]
+    + [data-button] {
+    @apply ltr:[--toast-button-margin-start:8px] rtl:[--toast-button-margin-end:8px];
+  }
   /* sonner fills the action with the toast's text colour and writes it in the toast's fill. */
   .orz-sonner-toast[data-styled="true"] [data-action] {
     --normal-bg: var(--orz-sonner-ink);
@@ -200,6 +211,19 @@
   /* The last stands as far from the toast's end as from its top. */
   .orz-sonner-toast[data-styled="true"] [data-button]:last-child {
     @apply ltr:[--toast-button-margin-end:-9px] rtl:[--toast-button-margin-start:-9px];
+  }
+  .orz-sonner-toast[data-one-line][data-styled="true"]
+    [data-button]:last-child {
+    @apply ltr:[--toast-button-margin-end:-11px] rtl:[--toast-button-margin-start:-11px];
+  }
+  /* With a close button after it, it is not the last that is drawn. */
+  .orz-sonner-toast[data-one-line][data-styled="true"]
+    [data-close-button]
+    ~ [data-button]:last-child {
+    @apply ltr:[--toast-button-margin-end:0px] rtl:[--toast-button-margin-start:0px];
+  }
+  .orz-sonner-toast[data-one-line][data-styled="true"] [data-close-button] {
+    @apply -me-[9px] touch:ms-2;
   }
   /* The way out beside an action is its words alone, until the pointer comes. */
   .orz-sonner-toast[data-styled="true"] [data-cancel] {

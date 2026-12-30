@@ -401,7 +401,9 @@ In `@orz/ui`, and in every package but for the above:
   standing in sight while it waits.
 - An overlay's surface, or the row of buttons at the foot of one that runs the window's height, calls
   `useKeepClear` (`src/lib/toast-clearance.ts`), and the Toaster stands its toasts over it. The overlay
-  never moves for a toast: a row would slip from under the finger.
+  never moves for a toast: a row would slip from under the finger. Where a keyboard leaves less than 200px
+  a toast is one line, marked `data-one-line`, which an app's own (`toast.custom`) reads too; sonner is told
+  its whole height still, by which it opens the stack.
 - The root of every overlay calls `useStandingListeners` (`src/lib/standing-listeners.ts`). WebKit keeps
   which kinds of pointer, touch and wheel listener the document and its window have as a value every
   element inherits, so the first of a kind to come and the last to go restyle the whole page; the hook

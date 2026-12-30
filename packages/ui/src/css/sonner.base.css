@@ -12,7 +12,13 @@
    a phone colours its bar by what it finds within 4px of the edge, and kept a toast's colour until it
    had gone (UI-748). A finger that pulls one towards the edge moves it as far, and fades it, which is all
    that says it is being pulled. sonner's sheet, outside every layer, sets each of these itself, so they
-   are `!important`. */
+   are `!important`.
+
+   And that a toast is one line where a phone's keyboard leaves no room for more (`data-one-line`,
+   lib/toast-clearance.ts): its height, its width, what is not drawn, and the close button in the row,
+   where sonner's corner of the toast may be out of sight. A skin that drew two lines there would lie on
+   what is being typed (UI-790). One an app draws whole (`toast.custom`) is placed the same, and the app
+   lays out what is in it. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -128,6 +134,56 @@
         animation-name: toast-pulled-out !important;
       }
     }
+  }
+  /* biome-ignore-end lint/complexity/noImportantStyles: sonner's stylesheet, outside every layer, sets each of these */
+}
+
+/* As tall as a finger needs for its buttons, as wide as its words, on the side of the window the toasts are on.
+   In a window as narrow as a phone's held upright, sonner has every toast as wide as that, and so is this one. */
+@layer orz.base {
+  /* biome-ignore-start lint/complexity/noImportantStyles: sonner's stylesheet, outside every layer, sets each of these */
+  .orz-sonner-toast[data-one-line] {
+    height: auto !important;
+    @media (width >= 40rem) {
+      width: max-content !important;
+      max-width: 100%;
+    }
+  }
+  .orz-sonner-toast[data-one-line][data-x-position="center"] {
+    @media (width >= 40rem) {
+      left: 0;
+      right: 0;
+      margin-inline: auto;
+    }
+  }
+  /* Those behind would show an edge each, over the line that is typed. The next is seen as the first goes. */
+  .orz-sonner-toast[data-one-line][data-front="false"] {
+    opacity: 0 !important;
+    pointer-events: none;
+  }
+  .orz-sonner-toast[data-one-line][data-styled="true"] {
+    min-height: var(--orz-spacing-touch, 36px);
+    padding-block: 5px !important;
+  }
+  .orz-sonner-toast[data-one-line][data-styled="true"] [data-title] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Out of sight, and a screen reader still reads it. */
+  .orz-sonner-toast[data-one-line][data-styled="true"] [data-description] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .orz-sonner-toast[data-one-line][data-styled="true"] [data-close-button] {
+    position: relative !important;
+    order: 1;
+    flex-shrink: 0;
+    transform: none !important;
   }
   /* biome-ignore-end lint/complexity/noImportantStyles: sonner's stylesheet, outside every layer, sets each of these */
 }

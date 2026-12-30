@@ -167,6 +167,17 @@ function caretDown(field: HTMLTextAreaElement): number {
   );
 }
 
+/** The line of `field` that is typed on, where it stands in the window: the whole field, where it is of one. */
+export function typedLine(field: HTMLElement): { top: number; bottom: number } {
+  const box = field.getBoundingClientRect();
+  if (field.tagName !== "TEXTAREA") return caretLine(field, null) ?? box;
+  const area = field as HTMLTextAreaElement;
+  const height = lineHeightOf(area);
+  if (area.clientHeight < 2 * height) return box;
+  const middle = box.top + caretDown(area) - area.scrollTop;
+  return { top: middle - height / 2, bottom: middle + height / 2 };
+}
+
 /** What shows of what is in `at`, within its borders: a sheet's lower one is as tall as the keyboard. */
 function insideOf(at: Element) {
   const { top, bottom } = at.getBoundingClientRect();

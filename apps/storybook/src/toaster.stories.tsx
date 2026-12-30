@@ -5,6 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
+import { Input } from "@orz/ui/components/input";
 import {
   Sheet,
   SheetClose,
@@ -201,6 +202,73 @@ export const OverAPagesBar: Story = {
         />
         <Button type="submit">Post</Button>
       </form>
+    );
+  },
+};
+
+/**
+ * Over the keyboard of a phone held sideways, which is told here and not drawn: 106px are left. A toast is
+ * one line, and one an app draws itself (`toast.custom`) is laid out as one by `data-one-line`. It keeps off
+ * the line that is typed on and the button beside it.
+ */
+export const OverAKeyboard: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: { id: "keyboard" },
+  beforeEach: () => {
+    const view = window.visualViewport;
+    if (view === null) return;
+    Object.defineProperty(view, "height", {
+      configurable: true,
+      get: () => 106,
+    });
+    return () => {
+      Reflect.deleteProperty(view, "height");
+    };
+  },
+  render: function Render(args) {
+    useEffect(() => {
+      const kept = {
+        toasterId: "keyboard",
+        duration: Number.POSITIVE_INFINITY,
+      } as const;
+      const onClick = () => {};
+      const ids = [
+        toast.error("Couldn't save the title", {
+          ...kept,
+          description: "The server did not answer in time.",
+          closeButton: true,
+          action: { label: "Retry", onClick },
+        }),
+        toast("Conversation archived", {
+          ...kept,
+          position: "bottom-left",
+          action: { label: "Undo", onClick },
+        }),
+        toast.custom(
+          () => (
+            <div className="in-data-one-line:flex in-data-one-line:h-8.5 in-data-one-line:items-center rounded-lg bg-popover px-3 py-2 text-ui shadow-overlay">
+              A newer version is ready
+              <p className="in-data-one-line:sr-only text-muted-foreground">
+                It was published while this page was open.
+              </p>
+            </div>
+          ),
+          { ...kept, position: "bottom-center" },
+        ),
+      ];
+      return () => {
+        for (const id of ids) toast.dismiss(id);
+      };
+    }, []);
+    return (
+      <>
+        <form className="flex gap-2">
+          <Input aria-label="Title" autoFocus defaultValue="Release notes" />
+          <Button type="button">Save title</Button>
+        </form>
+        <Toaster {...args} />
+      </>
     );
   },
 };

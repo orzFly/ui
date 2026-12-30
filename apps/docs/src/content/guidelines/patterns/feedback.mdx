@@ -161,6 +161,25 @@ only pull them away. Its failure still toasts, since the button cannot say why i
 - A toast covers part of a small screen. Keep it to one line, and swipe it away to dismiss. A menu
   opened under one keeps every row in reach: the toast stands over the menu's sheet until it closes.
 - It comes up with the on-screen keyboard, which would hide it, and stands over a bar that rides the
-  keyboard too.
+  keyboard too, and over the line being typed.
+- On its side, a phone shows 50 to 126px over its keyboard. There a toast is one line, its title and
+  its buttons, and stands clear of the line being typed and the buttons beside it, or hides as little
+  of them as it can. Its description is not drawn until the keyboard goes, though a screen reader
+  still reads it, so say what matters in the title. A toast you draw yourself with `toast.custom` is
+  marked `data-one-line` for as long, on the element around it: lay it out as one line there, 34px
+  tall and as wide as what is in it.
+
+  ```css
+  [data-one-line] .release-card {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    white-space: nowrap;
+  }
+  [data-one-line] .release-card p {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  ```
 - An inline error must stay visible above the on-screen keyboard: put it directly under the field,
   not at the top of the form.
