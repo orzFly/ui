@@ -218,6 +218,9 @@ function scrollersIn(bar: Element, field: HTMLElement) {
 /** Where in its own text the field that has the focus was tapped, or its caret is, down from its top. */
 type Tapped = { at: number | null };
 
+/** What a scroller was last asked for, by where it was to go and how far it can. */
+const asked = new WeakMap<Element, string>();
+
 /**
  * Scrolls each of `scrollers` round `field` by as little as shows the caret's line, or the whole field, and
  * nothing where it shows already. One that did not bring it is no longer among them.
@@ -266,8 +269,13 @@ function showLine(
     const under = line.bottom - (foot - room);
     if (Math.max(over, under) <= 0) continue;
     const was = at.scrollTop;
-    at.scrollTop += over > 0 ? -over : under;
-    // Held there by now, or by something else: it would be scrolled on at every frame, for nothing.
+    const to = was + (over > 0 ? -over : under);
+    // At its end already, or rounded: it would be scrolled on at every frame, for nothing.
+    const now = `${was}/${to}/${at.scrollHeight - at.clientHeight}`;
+    if (asked.get(at) === now) continue;
+    asked.set(at, now);
+    at.scrollTop = to;
+    // Held there by now, or by something else.
     if (at.scrollTop !== was && caretLine(field, tapped.at)?.top === line.top) {
       at.scrollTop = was;
       scrollers.delete(at);

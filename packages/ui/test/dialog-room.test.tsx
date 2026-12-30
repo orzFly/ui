@@ -546,6 +546,19 @@ describe("the field that has the focus", () => {
       expect(scrolls).toHaveBeenCalledTimes(1);
     });
 
+    it("is asked for once where it has no further to scroll (UI-793)", () => {
+      const keyboard = device();
+      render(<Box focused />);
+      // 5 under the upper edge, 3 short of its room, in a body that is at its start.
+      const body = laidOut(5, 32, () => screen.getByLabelText("Note"), 82);
+      const asked = vi.fn();
+      Object.defineProperty(body, "scrollTop", { get: () => 0, set: asked });
+      act(() => keyboard());
+      vi.advanceTimersByTime(900);
+      // Laying the dialog out sets it to its start as well.
+      expect(asked.mock.calls.filter(([to]) => to !== 0)).toEqual([[-3]]);
+    });
+
     it("shows the caret's line of a text taller than the body", () => {
       const keyboard = device();
       const text = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`);
