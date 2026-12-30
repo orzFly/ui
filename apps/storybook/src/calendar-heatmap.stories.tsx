@@ -5,11 +5,15 @@ import {
   type CalendarHeatmapProps,
 } from "@orz/ui-chart/calendar-heatmap";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { argsUpdater } from "./args.ts";
 import { withWidth } from "./decorators.tsx";
 
-/** The fixtures' now, so this year's dates go without a year whenever the page is opened. */
-const withFixtureNow: Decorator = (Story) => (
-  <TimestampProvider now={NOW}>
+/**
+ * The fixtures' now, so this year's dates go without a year whenever the page is opened. A story whose
+ * days are told by the hour names their zone in `parameters.timeZone`.
+ */
+const withFixtureNow: Decorator = (Story, { parameters }) => (
+  <TimestampProvider now={NOW} timeZone={parameters.timeZone}>
     <Story />
   </TimestampProvider>
 );
@@ -80,6 +84,27 @@ export const Missing: Story = {
   },
 };
 
+/**
+ * With `selected` and `onSelectedChange` a reader selects days: a drag over them, a click or a tap on
+ * one, or Shift with the arrow keys. A stretch that begins or ends within a day cuts it there.
+ */
+export const Selecting: Story = {
+  args: {
+    selected: { start: "2026-10-14T08:00:00Z", end: "2026-10-27T20:00:00Z" },
+  },
+  parameters: { timeZone: "UTC" },
+  render: (args, context) => {
+    const updateArgs = argsUpdater(context);
+    return (
+      <CalendarHeatmap
+        {...args}
+        selected={args.selected ?? null}
+        onSelectedChange={(selected) => updateArgs({ selected })}
+      />
+    );
+  },
+};
+
 /** One day, still counting. */
 export const OneDay: Story = {
   tags: ["edge", "!autodocs"],
@@ -92,6 +117,36 @@ export const AllZero: Story = {
   args: {
     data: signInYear.slice(-91).map((day) => ({ ...day, count: 0 })),
   },
+};
+
+/** What is selected, by where it begins and ends: hours of one day, within weeks, over the edge. */
+export const Selected: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { data: MATRIX_DAYS },
+  parameters: { timeZone: "UTC" },
+  render: (args) => (
+    <div className="grid gap-12 pt-12">
+      {(
+        [
+          ["Eight to twenty", "2026-11-18T08:00:00Z", "2026-11-18T20:00:00Z"],
+          ["A day read", "2026-11-18T00:00:00Z", "2026-11-19T00:00:00Z"],
+          ["Two weeks apart", "2026-11-14T00:00:00Z", "2026-11-17T00:00:00Z"],
+          ["Two weeks met", "2026-11-11T08:00:00Z", "2026-11-19T20:00:00Z"],
+          ["Whole weeks", "2026-11-08T00:00:00Z", "2026-11-22T00:00:00Z"],
+          ["From before", "2026-10-01T00:00:00Z", "2026-11-12T12:00:00Z"],
+          ["On after", "2026-11-24T12:00:00Z", "2027-01-01T00:00:00Z"],
+        ] as const
+      ).map(([name, start, end]) => (
+        <CalendarHeatmap
+          {...args}
+          key={name}
+          aria-label={name}
+          selected={{ start, end }}
+          active={name === "A day read" ? 21 : null}
+        />
+      ))}
+    </div>
+  ),
 };
 
 /**

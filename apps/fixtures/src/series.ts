@@ -252,3 +252,132 @@ export const signInYear = Array.from({ length: 365 }, (_, i) => {
     ...(i === 364 && { partial: true }),
   };
 });
+
+/** What a made-up project's cards go through, and when: each step's instants, earliest first. */
+const cardSteps = (() => {
+  let seed = 20261201;
+  const random = () => {
+    seed = (seed * 1_664_525 + 1_013_904_223) >>> 0;
+    return seed / 2 ** 32;
+  };
+  const steps = {
+    opened: [],
+    started: [],
+    reviewed: [],
+    completed: [],
+  } as Record<"opened" | "started" | "reviewed" | "completed", number[]>;
+  const add = (step: keyof typeof steps, time: number) => {
+    if (time <= NOW.getTime()) steps[step].push(time);
+    return time;
+  };
+  // From some weeks before the year, so it does not begin with an empty project.
+  for (let day = TODAY - 385 * DAY; day <= TODAY; day += DAY) {
+    const age = (day - TODAY) / DAY + 364;
+    const weekend = [0, 6].includes(new Date(day).getUTCDay());
+    const pace =
+      (weekend ? 0.8 : 3) *
+      (0.55 + 0.55 * Math.sin(age / 23) ** 2 + (age > 335 ? 0.5 : 0)) *
+      (random() < 0.08 ? 3 : 1);
+    // Two weeks in the summer with hardly a card.
+    const quiet = age > 210 && age < 224 ? 0.05 : 1;
+    for (let n = Math.floor(pace * quiet + random()); n > 0; n--) {
+      const hour = 8 + ((random() + random() + random()) / 3) * 14;
+      const opened = add("opened", day + hour * HOUR);
+      if (random() < 0.05) continue;
+      const started = add("started", opened + (0.05 + random() ** 2 * 6) * DAY);
+      const reviewed = add("reviewed", started + (0.1 + random() * 2.2) * DAY);
+      add("completed", reviewed + (0.04 + random() * 1.4) * DAY);
+    }
+  }
+  for (const times of Object.values(steps)) times.sort((a, b) => a - b);
+  return steps;
+})();
+
+/** How many times a step was taken before an instant. */
+function takenBefore(step: keyof typeof cardSteps, time: number): number {
+  const times = cardSteps[step];
+  let low = 0;
+  let high = times.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((times[middle] as number) < time) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+/** Every step taken from one instant to another. */
+const changesIn = (start: number, end: number) =>
+  (["opened", "started", "reviewed", "completed"] as const).reduce(
+    (sum, step) => sum + takenBefore(step, end) - takenBefore(step, start),
+    0,
+  );
+
+export interface CardBucket {
+  start: string;
+  end: string;
+  partial?: boolean;
+  /** Cards opened by the bucket's end, those completed, and those left. */
+  scope: number;
+  completed: number;
+  remaining: number;
+  /** Those left, by where they stand. */
+  todo: number;
+  inProgress: number;
+  review: number;
+  /** Cards opened, started, sent to review or completed in it. */
+  changes: number;
+}
+
+/** The project's cards from `first` to now, in buckets of `every`. */
+function cardBuckets(first: number, every: number): CardBucket[] {
+  const rows: CardBucket[] = [];
+  for (let start = first; start <= NOW.getTime(); start += every) {
+    const end = start + every;
+    const [scope, started, reviewed, completed] = (
+      ["opened", "started", "reviewed", "completed"] as const
+    ).map((step) => takenBefore(step, end)) as [number, number, number, number];
+    rows.push({
+      start: iso(start),
+      end: iso(end),
+      ...(end > NOW.getTime() && { partial: true }),
+      scope,
+      completed,
+      remaining: scope - completed,
+      todo: scope - started,
+      inProgress: started - reviewed,
+      review: reviewed - completed,
+      changes: changesIn(start, end),
+    });
+  }
+  return rows;
+}
+
+/**
+ * A project's cards over the last 30 days in buckets of four hours, over its last 26 weeks in weeks from
+ * Monday, and its changes a day over a year: counted from one log, so what is selected in one says the
+ * same of the others.
+ */
+export const cardHours = cardBuckets(TODAY - 29 * DAY, 4 * HOUR);
+export const cardWeeks = cardBuckets(
+  // Dec 1, 2026 is a Tuesday.
+  TODAY - (25 * 7 + 1) * DAY,
+  7 * DAY,
+);
+export const cardYear = Array.from({ length: 365 }, (_, i) => {
+  const start = TODAY - (364 - i) * DAY;
+  return {
+    date: iso(start).slice(0, 10),
+    count: changesIn(start, start + DAY),
+    ...(i === 364 && { partial: true }),
+  };
+});
+
+/** The project's cards that took each step in a stretch of time. */
+export const cardsIn = (start: number, end: number) => ({
+  Opened: takenBefore("opened", end) - takenBefore("opened", start),
+  Started: takenBefore("started", end) - takenBefore("started", start),
+  "Sent to review":
+    takenBefore("reviewed", end) - takenBefore("reviewed", start),
+  Completed: takenBefore("completed", end) - takenBefore("completed", start),
+});

@@ -1,12 +1,13 @@
 export const meta = {
   title: "Charts",
   description:
-    "TimeChart for values over time, CategoryChart for a value across categories, CalendarHeatmap for a count a day over a year and Sparkline beside a figure: which to use, one quantity a chart, colours, a bucket still counting, and reading a value.",
+    "TimeChart for values over time, CategoryChart for a value across categories, CalendarHeatmap for a count a day over a year and Sparkline beside a figure: which to use, one quantity a chart, colours, a bucket still counting, reading a value, and charts that read and select one stretch of time together.",
   order: 38,
   api: [
     "ui-chart/TimeChart",
     "ui-chart/CategoryChart",
     "ui-chart/CalendarHeatmap",
+    "ui-chart/useLinkedCharts",
     "ui-chart/Sparkline",
     "ui/Primitives/Meter",
     "ui/Primitives/DescriptionList",
@@ -17,6 +18,7 @@ export const meta = {
 
 import { CardsByStatus } from "../../../examples/charts/cards-by-status.tsx";
 import { FiguresWithTrends } from "../../../examples/charts/figures-with-trends.tsx";
+import { LinkedCharts } from "../../../examples/charts/linked-charts.tsx";
 import { MembersByRole } from "../../../examples/charts/members-by-role.tsx";
 import { RemainingAndCompleted } from "../../../examples/charts/remaining-and-completed.tsx";
 import { ScopeAndCompleted } from "../../../examples/charts/scope-and-completed.tsx";
@@ -166,8 +168,40 @@ read the last bucket when the chart takes the focus from the keyboard, then ← 
 End go to the ends, and Escape stops. A screen reader is told each bucket read, and reads every
 value in the chart's table. Nothing is in the readout alone.
 
-`active` and `onActiveChange` hand the bucket read to the app: to read one day in two charts, or
-to have a figure above follow the chart.
+`active` and `onActiveChange` hand the bucket read to the app: to read one day in two charts of the
+same buckets, or to have a figure above follow the chart.
+
+## Several charts of one time
+
+Charts of the same weeks answer one another: where the line jumps, which status grew, and was it a busy
+day. Join them with `useLinkedCharts`, called once, and give each `TimeChart` and `CalendarHeatmap` the
+`link` it returns. They are joined by time, so buckets of four hours, buckets of a week and a year of
+days go together. A bucket read on one is read on them all; a day read on the calendar is a band over the
+others, and a bucket longer than a day rings each day it runs over.
+
+<Example of={LinkedCharts} />
+
+### Selecting a stretch
+
+Where a stretch of time picks what the rest of the page shows, a list of the cards changed in it or its
+totals, let the reader select it on the charts. Give the hook `selected` and `onSelectedChange`, or a
+chart by itself the same two.
+
+- A drag selects the buckets or the days it goes over, and a click or a tap one of them; the same
+  click again clears it. Shift and a click goes on from where the last one began.
+- A finger rests on a chart until the bucket under it is framed, and then drags; drawn across at once,
+  it reads. On the calendar it taps one day at a time, since drawn across it scrolls the weeks. To
+  select several days with a finger, the reader drags on a chart beside it.
+- Shift with the arrow keys selects from the bucket read, Enter selects it, and Escape goes back a
+  step at a time.
+
+It stops at whole buckets, the same ones the readout reads: a chart of days selects no half a day. The
+calendar draws a stretch from another chart to the hour, a day from the top down.
+
+Hold `selected` in state. The app hears once, as the press or the key is let go, so what it fetches for
+the stretch it fetches once; a chart draws the old stretch again where the app does not take the new
+one. Put a button that clears it beside the words that say what is selected, as a press elsewhere on
+the page does not: the reader goes on to the list under the charts with the stretch still framed.
 
 ## Empty, loading and failed
 

@@ -508,6 +508,26 @@ export const Aligned: Story = {
   },
 };
 
+/**
+ * With `selected` and `onSelectedChange` a reader selects buckets: a drag over them, a click on one,
+ * a finger held, or Shift with the arrow keys. The app holds the stretch, and hears of it once.
+ */
+export const Selecting: Story = {
+  args: {
+    selected: { start: "2026-11-21T00:00:00Z", end: "2026-11-26T00:00:00Z" },
+  },
+  render: (args, context) => {
+    const updateArgs = argsUpdater(context);
+    return (
+      <TimeChart
+        {...args}
+        selected={args.selected ?? null}
+        onSelectedChange={(selected) => updateArgs({ selected })}
+      />
+    );
+  },
+};
+
 /** 720 hourly buckets: a month of hours, its bars a pixel apart. */
 export const MonthOfHours: Story = {
   tags: ["edge", "!autodocs"],

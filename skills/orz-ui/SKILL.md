@@ -35,7 +35,8 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   a page's title that stays once it scrolls away `StickyTitle`, an item's whole page opened over
   its collection `ModalPage`, and from `@orz/ui-chart` values over time `TimeChart`, a value
   across categories `CategoryChart`, a count a day over a year `CalendarHeatmap`, a trend
-  beside a figure `Sparkline`). A `Toolbar`, a `TabNav` or a `Breadcrumb` moves what
+  beside a figure `Sparkline`, and charts of one time read together, a stretch of it selected on
+  any of them, `useLinkedCharts`). A `Toolbar`, a `TabNav` or a `Breadcrumb` moves what
   does not fit into its `⋯` (a `Breadcrumb` into its `…`) in the order you give it: never hide a
   command, a section or a level at a breakpoint by hand.
 - An app's panes are tiled in a `PaneGroup`, square and meeting on one hairline the group draws; a
