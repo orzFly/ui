@@ -311,6 +311,84 @@ describe("SelectionAction", () => {
     ).toBeTruthy();
   });
 
+  // Three clicks held and dragged on came to the action of the second, at the end of the page, and WebKit and
+  // Chrome selected all up to there.
+  describe("lets a mouse that selects through to the words under it (UI-787)", () => {
+    const LEFT = { pointerType: "mouse", button: 0 };
+    async function shown() {
+      mount();
+      const alpha = textOf("first", "p");
+      select(alpha, 0, alpha, 5);
+      const button = await screen.findByRole("button", { name: "Quote reply" });
+      return button.closest<HTMLElement>("[data-selection-action]");
+    }
+    const passes = (bar: HTMLElement | null) => bar?.style.pointerEvents;
+    const words = () => screen.getByTestId("first");
+
+    it("from a press beside it until the button is up", async () => {
+      const bar = await shown();
+      expect(passes(bar)).toBe("");
+      fireEvent.pointerDown(words(), LEFT);
+      expect(passes(bar)).toBe("none");
+      fireEvent.pointerUp(words(), LEFT);
+      expect(passes(bar)).toBe("");
+      fireEvent.pointerDown(words(), LEFT);
+      fireEvent.pointerCancel(words(), LEFT);
+      expect(passes(bar)).toBe("");
+    });
+
+    it("where it is drawn with the button down already, as a quick third click has it", async () => {
+      mount();
+      const alpha = textOf("first", "p");
+      await act(async () => {
+        select(alpha, 0, alpha, 5);
+        for (let i = 0; i < 3; i++)
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        fireEvent.pointerDown(words(), LEFT);
+        expect(action()).toBeNull();
+      });
+      const bar = action()?.closest<HTMLElement>("[data-selection-action]");
+      expect(passes(bar ?? null)).toBe("none");
+      fireEvent.pointerUp(words(), LEFT);
+      expect(passes(bar ?? null)).toBe("");
+    });
+
+    it("not from a press on itself, nor for a finger or another button", async () => {
+      const bar = await shown();
+      fireEvent.pointerDown(action() as Element, LEFT);
+      expect(passes(bar)).toBe("");
+      fireEvent.pointerUp(words(), LEFT);
+      for (const other of [
+        { ...LEFT, pointerType: "touch" },
+        { ...LEFT, button: 2 },
+      ]) {
+        fireEvent.pointerDown(words(), other);
+        expect(passes(bar)).toBe("");
+        fireEvent.pointerUp(words(), other);
+      }
+    });
+
+    it("until the words themselves are dragged, of which WebKit tells no end", async () => {
+      const bar = await shown();
+      fireEvent.pointerDown(words(), LEFT);
+      // One the app will not have goes on as a selection.
+      const refuse = (event: Event) => event.preventDefault();
+      words().addEventListener("dragstart", refuse);
+      fireEvent.dragStart(words());
+      expect(passes(bar)).toBe("none");
+      words().removeEventListener("dragstart", refuse);
+      fireEvent.dragStart(words());
+      expect(passes(bar)).toBe("");
+      // And the next selection is read.
+      const zeta = textOf("second", "p");
+      select(zeta, 0, zeta, 4);
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Quote reply" }),
+      );
+      await waitFor(() => expect(action()).toBeNull());
+    });
+  });
+
   it("floats beside the selection for a mouse", async () => {
     mount();
     const alpha = textOf("first", "p");

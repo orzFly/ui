@@ -827,8 +827,11 @@ function SelectionAction<T>({
   shownRef.current = shown;
   const dragging = React.useRef(false);
   const pressingOwn = React.useRef(false);
+  /** Whether a mouse is down that went down beside the action, and may be selecting. */
+  const isPassed = React.useRef(false);
   /** The mouse's last press, but on the action itself. */
   const pressed = React.useRef<Press | null>(null);
+  const floating = React.useRef<HTMLElement>(null);
   /** Reads the selection again before the next frame, or measures the one read already. */
   const again = React.useRef<(read?: boolean) => void>(() => {});
 
@@ -944,6 +947,13 @@ function SelectionAction<T>({
       });
     };
     again.current = schedule;
+    // The action of the words before stays up while more are selected, over the lines a mouse goes on to. The
+    // drag goes to those, not to the action, which is at the end of the page: all of it would be selected.
+    const letPass = (isPassing: boolean) => {
+      isPassed.current = isPassing;
+      const el = floating.current;
+      if (el !== null) el.style.pointerEvents = isPassing ? "none" : "";
+    };
     const endPress = () => {
       pressingOwn.current = false;
       if (pressTimer !== null) {
@@ -965,6 +975,7 @@ function SelectionAction<T>({
           isElement(event.target) && event.target.closest(`[${OWN}]`) !== null;
         if (!own) {
           dragging.current = true;
+          letPass(event.pointerType === "mouse" && event.button === 0);
           pressed.current = pressOf(
             event,
             view.getSelection(),
@@ -983,6 +994,7 @@ function SelectionAction<T>({
       "pointerup",
       () => {
         dragging.current = false;
+        letPass(false);
         schedule();
       },
       { signal },
@@ -996,11 +1008,18 @@ function SelectionAction<T>({
       },
       { capture: true, signal },
     );
+    const stop = () => {
+      dragging.current = false;
+      letPass(false);
+      releaseOwn();
+    };
+    owner.addEventListener("pointercancel", stop, { signal });
+    // The words picked are being dragged somewhere themselves. The others cancel the pointer for that; WebKit
+    // tells nothing more of it, not even that the button came up.
     owner.addEventListener(
-      "pointercancel",
-      () => {
-        dragging.current = false;
-        releaseOwn();
+      "dragstart",
+      (event) => {
+        if (!event.defaultPrevented) stop();
       },
       { signal },
     );
@@ -1021,6 +1040,7 @@ function SelectionAction<T>({
       controller.abort();
       if (frame !== null) view.cancelAnimationFrame(frame);
       endPress();
+      letPass(false);
       again.current = () => {};
     };
   }, [decide, ownerOf]);
@@ -1082,13 +1102,14 @@ function SelectionAction<T>({
     return stop;
   }, [bar, isAtFoot]);
 
-  // Placed once drawn, before it is painted: where it fits takes its size.
-  const floating = React.useRef<HTMLElement>(null);
   const pointRef = React.useRef<HTMLSpanElement>(null);
   const hold = React.useCallback((el: HTMLElement | null) => {
     floating.current = el;
+    // A quick third click is down before the action of the second is drawn.
+    if (el !== null && isPassed.current) el.style.pointerEvents = "none";
     setBar(el);
   }, []);
+  // Placed once drawn, before it is painted: where it fits takes its size.
   React.useLayoutEffect(() => {
     const el = floating.current;
     const at = shown?.at;
